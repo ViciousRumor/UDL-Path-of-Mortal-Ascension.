@@ -933,6 +933,17 @@ function G.drawTracker(key)
     else f.title:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15) end
     f.minButton.text:SetText(mini and "+" or "-")
     if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount()) end
+    -- 0.134.0: an icon beside the title, when the member chose one.
+    local own = not mini and ns.iconChoice(ui, "tracker", key)
+    if own and not f.icon then
+        f.icon = f:CreateTexture(nil, "OVERLAY")
+        f.icon:SetPoint("TOPLEFT", 5, -3)
+    end
+    if f.icon then
+        f.icon:SetShown(own and true or false)
+        if own then f.icon:SetSize(16, 16); G.paintIcon(f.icon, own) end
+        f.title:SetPoint("TOPLEFT", own and 25 or 8, -4)
+    end
     local width = o("width")
     local lineHeight = o("text") + 4
     local rows = {}
@@ -1323,6 +1334,9 @@ local function trackerMenuMake()
         if G.gearDraw then G.gearDraw() end
     end)
     m.level:SetPoint("TOPLEFT", 172, y)
+    y = y - 24
+    m.icon = menuButton(m, "Icon", 320, function(self) G.pickIcon("tracker", m.key, self) end)
+    m.icon:SetPoint("TOPLEFT", 10, y)
     y = y - 32
     m.all = menuButton(m, "Use on all trackers", 140, function()
         local ui = G.trackerUi()
@@ -1388,6 +1402,9 @@ function G.showTrackerOptions(key, anchor)
     m.color:SetText("Color: " .. (ns.pickOf(ns.ALERT_COLORS, G.trackerOpt(ui, s, "tint")) or ns.ALERT_COLORS[1]).name:gsub("^The game's own$", "the theme's"))
     m.color:SetShown(look)
     m.level:SetText("Level: " .. ns.trackerLevel(ui, s))
+    local own = ns.iconChoice(ui, "tracker", key)
+    m.icon:SetText("Icon beside the title: " .. (own and ns.iconPlain(own) or "none"))
+    m.icon:SetShown(ns.featureOn(ui, "iconlook"))
     m.reset:SetShown(ns.trackerChanged(s))
     local parts = G.trackerPartsNow(key)
     for i, b in ipairs(m.parts) do
@@ -1450,6 +1467,7 @@ G.slash = {
             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
             "/bl splash - the login splash. /bl splash lines, /bl splash and a line - its lines. /bl card and a piece - the enemy card. /bl mark kos icon skull, size, place, tint, glow, off, reset",
             "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
+            "/bl icon and a name - choose that screen's or tracker's icon. /bl icon reset puts every icon back",
             "/bl look and a name - that tracker's size, color, lines and more",
             "/bl alert and a name - that alert's sound, banner, color and more. /bl alert reset puts every alert back",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
@@ -1581,6 +1599,7 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.icon = function(rest) return say(G.iconCmd, rest) end
 G.slash.look = function(rest) return say(G.lookCmd, rest) end
 G.slash.alert = function(rest) return say(G.alertCmd, rest) end
 G.slash.banner = function(rest) return say(G.bfCmd, "banner", rest) end

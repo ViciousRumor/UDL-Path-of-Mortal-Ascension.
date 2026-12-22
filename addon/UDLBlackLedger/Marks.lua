@@ -98,6 +98,48 @@ function ns.markTint(c)
     for _, t in ipairs(ns.MARK_TINTS) do if t.key == c.tint then return t.rgb end end
     return nil
 end
+-- Icon choices (0.134.0, overhaul stage 6): the same picker for the menu's tabs, each screen and each tracker.
+-- Saved as ui.icons["screen:souls"] = {icon, tex, label}. Nothing saved means the first icon, or none on a tracker.
+ns.ICON_GROUPS = {{key = "tab", name = "Menu tab", many = "Menu tabs"}, {key = "screen", name = "Screen", many = "Screens"},
+    {key = "tracker", name = "Tracker", many = "Trackers"}}
+ns.ICON_SHEET = {"INV_Crown_01", "INV_Misc_Bone_HumanSkull_01", "INV_Misc_Bone_Skull_01", "INV_Misc_Bone_01", "INV_Misc_Bone_02",
+    "INV_Misc_Head_Dragon_01", "INV_BannerPVP_01", "INV_BannerPVP_02", "INV_Banner_02", "INV_Banner_03", "INV_Sword_04", "INV_Sword_27",
+    "INV_Sword_39", "INV_Sword_48", "INV_Shield_05", "INV_Shield_06", "Ability_DualWield", "Ability_Rogue_Eviscerate",
+    "Ability_Hunter_SniperShot", "Ability_Warrior_BattleShout", "Spell_Shadow_RaiseDead", "Spell_Shadow_Possession",
+    "Spell_Shadow_DeathScream", "Spell_Shadow_AuraOfDarkness", "Spell_Holy_SealOfWisdom", "Spell_Holy_SealOfSacrifice",
+    "Spell_Holy_Righteousness", "Spell_Holy_PrayerOfHealing", "Spell_Nature_TimeStop", "INV_Misc_Book_06", "INV_Misc_Book_09",
+    "INV_Misc_Book_11", "INV_Scroll_03", "INV_Letter_15", "INV_Misc_Note_01", "INV_Misc_Map_01", "INV_Misc_Spyglass_02",
+    "INV_Misc_PocketWatch_01", "INV_Misc_Key_10", "INV_Misc_Coin_02", "INV_Misc_Gem_Pearl_04", "INV_Misc_Gift_02", "INV_Misc_Ribbon_01"}
+function ns.iconSheet()
+    local out = {}
+    for i = 1, 8 do out[#out+1] = "raid" .. i end
+    for _, c in ipairs(ns.MARK_CLASSES) do out[#out+1] = "class:" .. c end
+    for _, n in ipairs(ns.ICON_SHEET) do out[#out+1] = "icon:" .. n end
+    return out
+end
+-- An icon's name in plain words: INV_Misc_Bone_HumanSkull_01 reads Bone human skull.
+function ns.iconPlain(c)
+    if not c.icon:find("^icon:") then return ns.markIconName(c) end
+    local n = c.icon:sub(6):gsub("^INV_", ""):gsub("^Misc_", ""):gsub("^Ability_%a-_", ""):gsub("^Ability_", ""):gsub("^Spell_%a-_", "")
+    n = n:gsub("_?%d+$", ""):gsub("PVP", " PvP"):gsub("(%l)(%u)", "%1 %2"):gsub("_", " "):gsub("%s+", " ")
+    return n:sub(1, 1):upper() .. n:sub(2):lower():gsub("pvp", "PvP")
+end
+function ns.iconChoice(ui, group, key)
+    if not (ui and type(ui.icons) == "table" and ns.featureOn(ui, "iconlook")) then return nil end
+    local c = ui.icons[group .. ":" .. tostring(key)]
+    return type(c) == "table" and type(c.icon) == "string" and c or nil
+end
+-- Choose an icon, or nil for the first one again.
+function ns.setIconChoice(ui, group, key, c)
+    ui.icons = type(ui.icons) == "table" and ui.icons or {}
+    ui.icons[group .. ":" .. tostring(key)] = c and {icon = c.icon, tex = c.tex, label = c.label} or nil
+    if next(ui.icons) == nil then ui.icons = nil end
+end
+function ns.iconsChanged(ui)
+    local n = 0
+    for _ in pairs(type(ui.icons) == "table" and ui.icons or {}) do n = n + 1 end
+    return n
+end
 -- Which kinds an enemy is, best first. on: a table of feature switches by kind (false leaves the kind out).
 function ns.plateKinds(db, name, now, today, on)
     on = on or {}

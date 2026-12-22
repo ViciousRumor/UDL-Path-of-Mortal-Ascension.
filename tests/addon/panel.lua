@@ -20,6 +20,7 @@ local guild = {
     {name = "Ghoul-Forever", rank = "Recruit", index = 5, online = true},
 }
 local clients = {}
+local lowerKey, noop = {}, function() end
 
 local function newClient(player)
     local env = {frames = {}, tickers = {}, sent = {}, printed = {}}
@@ -102,8 +103,10 @@ local function newClient(player)
             if methods[key] then return methods[key] end
             if key == "TitleText" then local t = widget("FontString"); rawset(w, key, t); return t end
             -- The game's methods start with a capital letter. Any other field a frame lacks is nil, as in the game.
-            if type(key) == "string" and key:match("^%l") then return nil end
-            return function() end
+            local small = lowerKey[key]
+            if small == nil then small = type(key) == "string" and key:match("^%l") ~= nil; lowerKey[key] = small end
+            if small then return nil end
+            return noop
         end})
         env.frames[#env.frames+1] = w
         if name then env[name] = w end
@@ -10750,6 +10753,101 @@ do
     for _, fr in pairs(VP.trackerFrames) do fr.placedAt = "" end
     vigil.ns.panelEnv.refresh()
     VP.drawTrackers()
+end
+
+-- 0.134.0: icons for tabs, screens and trackers, and colors and sounds for the older banners and notices.
+do
+    local VP, vdb, vns, env = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.env
+    local cards = vigil.ns.panelEnv.cards
+    local keepUi = vns.copyTable(vdb.ui)
+    local ui = vdb.ui
+    ui.icons, ui.looks, ui.trackersOff = nil, nil, nil
+    vns.setFeature(ui, "iconlook", true); vns.setFeature(ui, "alertlook", true)
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER("") end
+    VP.openView("path")
+    check(vns.iconPlain({icon = "icon:INV_Misc_Bone_HumanSkull_01"}) == "Bone human skull" and vns.iconPlain({icon = "raid8"}) == "Skull", "an icon has a plain name")
+    local first = cards.path.icon.texturePath
+    -- The icon beside a screen's title opens the picker. The menu and the header follow each choice.
+    VP.headerIconButton.scripts.OnClick(VP.headerIconButton)
+    local p = VP.iconPicker
+    check(p and p.shown and p.group == "screen" and p.key == "path" and not p.reset.shown and #p.cells == 60, "selecting a screen's icon opens the picker on it")
+    p.cells[8].scripts.OnClick(p.cells[8])
+    check(cards.path.icon.texturePath:find("RaidTargetingIcon_8", 1, true) and VP.headerIcon.texturePath == cards.path.icon.texturePath and p.reset.shown,
+        "the menu and the header show the icon at once")
+    p.undo.scripts.OnClick(p.undo)
+    check(cards.path.icon.texturePath == first and ui.icons == nil, "Undo puts back the icon it had when the picker opened")
+    p.cells[20].scripts.OnClick(p.cells[20])
+    p.reset.scripts.OnClick(p.reset)
+    check(cards.path.icon.texturePath == first and not p.reset.shown, "Reset puts the first icon back")
+    -- By name, whatever the game answers.
+    local keepSpell, keepC = env.GetSpellTexture, env.C_Spell
+    env.C_Spell, env.GetSpellTexture = nil, function(name) return name == "Shadow Bolt" and 136197 or nil end
+    p.box:SetText("Nonsense"); p.use.scripts.OnClick(p.use)
+    check(p.now.text:find("knows no spell", 1, true) and ui.icons == nil, "a name the game does not know changes nothing")
+    p.box:SetText("Shadow Bolt"); p.use.scripts.OnClick(p.use)
+    check(cards.path.icon.texturePath == 136197 and p.now.text == "Shadow Bolt", "an icon by name")
+    env.GetSpellTexture, env.C_Spell = keepSpell, keepC
+    -- Tabs, and stepping to the next one.
+    VP.pickIcon("tab", "pvp")
+    p.cells[1].scripts.OnClick(p.cells[1])
+    check(VP.tabButtons.pvp.icon.texturePath:find("RaidTargetingIcon_1", 1, true), "a menu tab has its own icon")
+    local was = p.key
+    p.next.scripts.OnClick(p.next)
+    check(p.key ~= was and p.group == "tab", "the small button steps to the next tab")
+    p.back.scripts.OnClick(p.back)
+    check(p.key == was, "and back")
+    -- A tracker has none until one is chosen.
+    VP.setTracker("daily", true)
+    local f = VP.trackerFrames.daily
+    check(not (f.icon and f.icon.shown), "a tracker has no icon at first")
+    VP.pickIcon("tracker", "daily")
+    p.cells[18].scripts.OnClick(p.cells[18])
+    check(f.icon.shown and f.icon.texturePath:find("INV_Crown_01", 1, true), "a chosen icon sits beside the tracker's title")
+    VP.showTrackerOptions("daily")
+    check(VP.trackerMenu.icon.text == "Icon beside the title: Crown", "the tracker's choices name its icon")
+    VP.trackerMenu:Hide()
+    check(vns.iconsChanged(ui) == 3, "three icons are changed")
+    -- The switch off: the first icons, and the choices are kept.
+    vns.setFeature(ui, "iconlook", false); VP.layout(); VP.drawTracker("daily")
+    check(cards.path.icon.texturePath == first and not f.icon.shown and type(VP.pickIcon("tab", "pvp")) == "string", "with the switch off every icon is the first one")
+    vns.setFeature(ui, "iconlook", true); VP.layout()
+    check(cards.path.icon.texturePath == 136197, "and yours are back with it on")
+    check(VP.iconCmd("war room"):find("choose an icon", 1, true) and VP.iconCmd("zzz"):find("No screen or tracker", 1, true), "/bl icon opens the picker by name")
+    VP.resetIcons()
+    check(cards.path.icon.texturePath == first and ui.icons == nil and not f.icon.shown, "Reset every icon")
+    check(vns.TEST_BY.iconlook.run():find("picker is open", 1, true), "/bl test iconlook opens the picker")
+    p:Hide()
+    -- Older banners and notices: a color, and a sound for notices.
+    local big, played, tones = {}, {}, 0
+    local keepBig, keepSound, keepTone = VP.bigAlert, VP.playSound, env.PlaySound
+    VP.bigAlert = function(text, color) big[#big+1] = color or false end
+    VP.playSound = function(s) played[#played+1] = s end
+    env.PlaySound = function() tones = tones + 1 end
+    ui.bigAlerts, ui.sounds, ui.quietInInstances, ui.notices.sightings = true, true, false, nil
+    VP.tryNotice("sightings")
+    check(big[1] == false and tones == 1 and #played == 0, "a notice with nothing chosen is as it was")
+    vns.lookColorNext(ui, "sightings"); vns.lookSoundNext(ui, "sightings")
+    VP.tryNotice("sightings")
+    check(big[2] and big[2][1] == .92 and played[1] == "horn" and tones == 1, "a notice has its own color and sound")
+    for _ = 1, #vns.ALERT_SOUNDS do vns.lookSoundNext(ui, "sightings") end
+    VP.tryNotice("sightings")
+    check(ui.looks.sightings.snd == "none" and #played == 1 and tones == 1, "or no sound")
+    check(vns.lookSoundNext(ui, "sightings") == nil and ui.looks.sightings.snd == nil, "and its own again")
+    vns.lookColorNext(ui, "kills")
+    check(vns.lookColor(ui, "kills") and vns.alertsChanged(ui) >= 2, "killing blows have a color")
+    vns.setFeature(ui, "alertlook", false)
+    check(vns.lookColor(ui, "kills") == nil, "with the switch off the first color")
+    vns.setFeature(ui, "alertlook", true)
+    vns.resetAlert(ui)
+    check(ui.looks == nil, "Reset every alert covers the older ones too")
+    VP.bigAlert, VP.playSound, env.PlaySound = keepBig, keepSound, keepTone
+    VP.openTab("settings")
+    check(anyText(vigil, "Menu tabs: Home, My Path and the rest") and anyText(vigil, "Every icon is the first one"), "Settings has an Icons section")
+    for k in pairs(vdb.ui) do vdb.ui[k] = nil end
+    for k, v in pairs(keepUi) do vdb.ui[k] = v end
+    VP.iconSeen = false
+    vigil.ns.panelEnv.refresh()
+    VP.layout(); VP.drawTrackers()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

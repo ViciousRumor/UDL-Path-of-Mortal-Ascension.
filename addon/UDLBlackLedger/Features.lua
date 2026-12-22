@@ -126,6 +126,7 @@ ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once
 ns.addFeature({key = "guildsetup", name = "Guild setup", line = "Inner Council publishes a setup. New members are offered it first in First-time setup", group = "Getting around"})
 ns.addFeature({key = "alertlook", name = "Alert choices", line = "Each alert's own sound and banner color, and where the banner sits. Off: every alert keeps its first look", group = "Getting around"})
 ns.addFeature({key = "trackerlook", name = "Tracker choices", line = "Each tracker's own color, how many lines it shows, and which. Off: every tracker shows all its lines", group = "Getting around"})
+ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each menu tab, screen and tracker. Off: the first icons, and none on trackers", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies. Settings, Your setup restores one in a click", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
@@ -220,6 +221,38 @@ function ns.alertSoundNext(ui, key)
     else c.snd = nextPick(ns.ALERT_SOUNDS, c.snd) end
     return c.sound and (c.snd or (ns.ALERT_BY[key] or {}).sound) or nil
 end
+-- 0.134.0: the older banners and chat notices have a color of their own too, and the notices a sound.
+-- Saved as ui.looks[kind] = {color, snd}. snd "none" is silent. Nothing saved follows the Notices settings.
+function ns.lookOf(ui, kind)
+    if not (ui and type(ui.looks) == "table" and ns.featureOn(ui, "alertlook")) then return {} end
+    return type(ui.looks[kind]) == "table" and ui.looks[kind] or {}
+end
+function ns.lookColor(ui, kind)
+    local p = ns.pickOf(ns.ALERT_COLORS, ns.lookOf(ui, kind).color)
+    return p and p.rgb or nil
+end
+function ns.setLook(ui, kind, field, value)
+    ui.looks = type(ui.looks) == "table" and ui.looks or {}
+    local c = type(ui.looks[kind]) == "table" and ui.looks[kind] or {}
+    c[field] = value
+    ui.looks[kind] = next(c) ~= nil and c or nil
+    if next(ui.looks) == nil then ui.looks = nil end
+end
+function ns.lookColorNext(ui, kind)
+    local n = nextPick(ns.ALERT_COLORS, type(ui.looks) == "table" and ui.looks[kind] and ui.looks[kind].color or "game")
+    ns.setLook(ui, kind, "color", n ~= "game" and n or nil)
+end
+-- The next sound for a notice: its own, each recorded one, then none.
+function ns.lookSoundNext(ui, kind)
+    local now = type(ui.looks) == "table" and ui.looks[kind] and ui.looks[kind].snd
+    local n
+    if now == "none" then n = nil
+    elseif not now then n = ns.ALERT_SOUNDS[1].key
+    elseif now == ns.ALERT_SOUNDS[#ns.ALERT_SOUNDS].key then n = "none"
+    else n = nextPick(ns.ALERT_SOUNDS, now) end
+    ns.setLook(ui, kind, "snd", n)
+    return n ~= "none" and n or nil
+end
 -- True when any of an alert's choices differ from the ones it starts with.
 function ns.alertChanged(ui, key)
     local c, first = ns.alertConf(ui, key), ns.alertConf({}, key)
@@ -231,11 +264,12 @@ end
 function ns.alertsChanged(ui)
     local n = 0
     for _, a in ipairs(ns.ALERTS) do if ns.alertChanged(ui, a.key) then n = n + 1 end end
+    for _ in pairs(type(ui.looks) == "table" and ui.looks or {}) do n = n + 1 end
     return n
 end
 function ns.resetAlert(ui, key)
     if key then ns.alertConf(ui, key); ui.alerts[key] = nil return end
-    ui.alerts, ui.bannerPlace, ui.bannerSize = {}, nil, nil
+    ui.alerts, ui.bannerPlace, ui.bannerSize, ui.looks = {}, nil, nil, nil
 end
 -- Quiet: do not disturb until a time, or quiet hours by the hour of day (from 22 to 7 crosses midnight).
 ns.QUIET_HOURS = {{nil, nil, "Off"}, {22, 7, "22:00 to 7:00"}, {23, 8, "23:00 to 8:00"}, {0, 8, "0:00 to 8:00"}, {1, 9, "1:00 to 9:00"}}
