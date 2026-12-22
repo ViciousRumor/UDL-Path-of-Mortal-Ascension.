@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.157.0
+- **Recruitment has two tabs.** Ads, and Interested. Both are for those who may recruit.
+- **Interested.** Someone outside the guild who whispers you within 15 minutes of your ad, or answers your friendly line, brings one question: add them? Recruiters share the name, class, level, status, recruiter, date and answers. A whisper's words are never read, kept or shared.
+- **I've got this.** One recruiter talks with a player. After 3 days without a change they are free again. New players show how long they have waited.
+- **Three questions, five ready replies.** Each is a button that sends one whisper. Our nights shows only while Guild nights are on. Inner Council edits the replies.
+- **First event.** Tick their answers and the next Calendar event that fits is suggested. No scores.
+- **Friends.** Link players who come together. They get the same recruiter and the same first event.
+- **Joining.** Copy /ginvite and the name. The roster marks Joined by itself. Names leave after 60 days. Do not contact stays.
+- **Past members.** A folded section for Inner Council, kept in their addons only. When one returns, one click welcomes them in guild chat.
+
 ## 0.156.0
 - **One wait for every recruiter.** After a post to General, Trade, LFG or Yell, everyone waits 15 minutes for that channel and zone. The button shows the minutes. Inner Council sets 10 to 60.
 - **Messages 8 and 9.** Ride with us and Earn your rank, in the owner's wording.

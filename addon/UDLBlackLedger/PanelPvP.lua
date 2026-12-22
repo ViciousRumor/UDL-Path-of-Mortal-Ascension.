@@ -6028,3 +6028,66 @@ function G.practiceMeet()
     if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.meetStep, #ns.PRACTICE_MEET, line) .. (P.meetStep < #ns.PRACTICE_MEET and " Next: /bl practice meet" or ""))
 end
+function G.practiceTalk()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.talkOn() then return false, "Play as a Knight or an Officer, with Talk with new players on: /bl practice knight." end
+    if P.talkWho ~= P.as.name then P.talkWho, P.talkStep = P.as.name, 0 end
+    P.talkStep = (P.talkStep or 0) % #ns.PRACTICE_TALK + 1
+    local step, mate, b, line = ns.PRACTICE_TALK[P.talkStep], ns.practiceMate(P.as.name), ns.talkBook(db), nil
+    local now = G.serverNow()
+    local function krag() return G.talkGet("Krag") or G.talkAdd("Krag", "an ad", "Warrior", 32) end
+    local ok, err = pcall(function()
+        G.recruitTab = "interested"
+        if step == "whisper" then
+            b.people, b.asked = {}, {}
+            ns.adBook(db).last = now
+            G.talkHeard("Krag", "Warrior")
+            line = "Krag, a stranger, whispered you after your ad. The box asks once: add them to Interested?"
+        elseif step == "claim" then
+            krag()
+            local dura = {by = mate, name = "Dura", class = "Priest", level = 28, status = "New", recruiter = "", added = now - 7200, changed = now - 7200, from = "an ad"}
+            ns.receiveInterested(db, ns.decode(ns.buildInterested(dura)), mate, me, roster, now)
+            G.talkPick = "Krag"
+            if not G.talkMine(G.talkGet("Krag")) then G.talkDo("take") end
+            line = "you have Krag now. Dura came from " .. mate .. " and has waited 2 h"
+        elseif step == "fit" then
+            local e = krag(); G.talkPick = "Krag"
+            if not G.talkMine(e) then G.talkDo("take") end
+            G.talkDo("ask", ns.TALK_ASKS[1])
+            local json = ns.buildEvent({organizer = mate, kind = "Dungeon", place = "Stratholme: Main Gate", startsAt = ns.shiftDay(G.realmNow(), 1), size = 5, id = "EV-practice-meet"})
+            ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
+            if not ns.ticked(G.talkGet("Krag").enjoy, "Dungeons") then G.talkDo("enjoy", "Dungeons") end
+            line = "the first question is sent, and you ticked Dungeons. The next dungeon on the Calendar is suggested"
+        elseif step == "reply" then
+            krag(); G.talkPick = "Krag"
+            if not G.talkMine(G.talkGet("Krag")) then G.talkDo("take") end
+            G.talkDo("reply", ns.TALK_REPLIES[3])
+            line = "How ranks work is sent. Our nights shows only while Guild nights are on"
+        elseif step == "friend" then
+            krag(); G.talkPick = "Krag"
+            if not G.talkGet("Dura") then G.talkAdd("Dura", "by hand", "Priest", 28); G.talkPick = "Krag" end
+            if not G.talkMine(G.talkGet("Krag")) then G.talkDo("take") end
+            if G.talkGet("Krag").friends == "" then G.talkDo("link"); G.talkSelect("Dura") end
+            line = "Dura is a friend of Krag. They now share your name and one first event"
+        elseif step == "joined" then
+            krag()
+            roster.Krag = {name = "Krag", rank = "Recruit", online = true, level = 32, class = "Warrior"}
+            ns.talkJoin(db, roster, now)
+            G.talkPick = "Dura"
+            line = "Krag took the invite. The roster marked them Joined by itself"
+        elseif myRank() == "Inner Council" then
+            b.past, db.pastAsked = {}, nil
+            G.talkBuild()
+            G.pastAdd("Wulfgar, Knight, Ultima Online\nMorwen, Officer, the first years")
+            roster.Wulfgar = {name = "Wulfgar", rank = "Recruit", online = true, level = 12, class = "Warrior"}
+            G.talkFold = "past"
+            G.pastBack()
+            line = "Wulfgar is back. The box offers a welcome in guild chat that names their history"
+        else line = "past members are for Inner Council. Play as an Officer to see them" end
+    end)
+    G.openView("recruitment")
+    if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.talkStep, #ns.PRACTICE_TALK, line) .. (P.talkStep < #ns.PRACTICE_TALK and " Next: /bl practice talk" or ""))
+end
