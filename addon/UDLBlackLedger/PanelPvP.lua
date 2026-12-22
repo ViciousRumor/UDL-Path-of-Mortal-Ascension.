@@ -759,7 +759,10 @@ function G.onScore()
     if not recap then return end
     ns.addRecap(db, recap)
     local band = ns.warbandOf(db, me)
-    if band then pcall(ns.warbandRecap, band, recap, G.groupGuildmates()) end
+    if band then
+        pcall(ns.warbandRecap, band, recap, G.groupGuildmates())
+        if band.jobs then band.inMatch = true end   -- Battleground jobs (0.150.0): its ticks open once you are outside
+    end
     G.notice("records", "Black Ledger: " .. ns.recapText(recap))
     if db.ui.bgAlerts ~= false then pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills", ns.lookColor(db.ui, "matches")) end
     -- Proof Capture: the scoreboard is on screen, for the Path's quest that names this battleground.
@@ -4924,4 +4927,411 @@ function G.practiceBattle()
     G.battleDraw()
     if G.nav and G.nav.view ~= "wars" and cards.wars and cards.wars:IsShown() then pcall(G.openView, "wars") end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.battleStep, #ns.PRACTICE_BATTLE, line) .. (P.battleStep < #ns.PRACTICE_BATTLE and " Next: /bl practice battle" or ""))
+end
+
+-- Battleground jobs (0.150.0, Jobs.lua). On the Battlegrounds screen and the Warband tracker. --------------------------------
+function G.jobsOn() return db and me and G.featureOn("warbands") and G.featureOn("bgjobs") or false end
+function G.jobBand() return G.jobSample or ns.warbandOf(db, me) end
+function G.jobLead(w) return w ~= nil and ns.sameName(w.leader, me) end
+function G.jobDraw()
+    if G.drawTracker then pcall(G.drawTracker, "warband") end
+    if G.nav and G.nav.view == "battlegrounds" and frame:IsShown() then pcall(refresh) end
+end
+function G.jobMine()
+    assert(G.jobsOn(), "Battleground jobs are off in Settings, Feature switches")
+    local w = assert(ns.warbandOf(db, me), "Join or start a warband first")
+    assert(G.jobLead(w), "Only the warband's leader gives jobs")
+    return w
+end
+function G.jobGive(name, text)
+    local w = G.jobMine()
+    local who, job = ns.giveJob(w, me, name, text)
+    G.jobFor = nil
+    G.jobDraw()
+    return job and (who .. ": " .. job .. ". Press Send jobs when all are set") or who .. " has no job"
+end
+function G.jobSend()
+    local w = G.jobMine()
+    assert(G.practice or not G.instanceKind(), "Send jobs before the match. Guild messages wait in here")
+    assert(ns.jobCount(w) > 0, "Give a job first")
+    local to, n = {}, 0
+    for _, m in ipairs(w.members) do if not ns.sameName(m.name, me) then to[m.name] = true; n = n + 1 end end
+    w.jobsAt = math.max((w.jobsAt or 0) + 1, time())
+    if n > 0 then courier.post(ns.buildJobs(me, w, w.jobsAt), to, "Battleground jobs") end
+    w.jobsSent, w.did, w.played = ns.jobKey(w), nil, nil
+    G.jobDraw()
+    return ("Jobs sent to %d member%s"):format(n, n == 1 and "" or "s")
+end
+-- Only that member is told, and only of a tick. There is no mark for a job not done.
+function G.jobDid(name)
+    local w = G.jobMine()
+    assert(w.played, "Tick jobs after the match")
+    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Tick them outside")
+    assert(ns.jobOf(w, name), name .. " had no job")
+    local k = ns.shortName(name):lower()
+    w.did = w.did or {}
+    w.did[k] = not w.did[k] or nil
+    w.didAt = math.max((w.didAt or 0) + 1, time())
+    if not ns.sameName(name, me) then courier.post(ns.buildDid(me, w, name, w.did[k], w.didAt), {[name] = true}, "Battleground job") end
+    G.jobDraw()
+    return w.did[k] and (name .. " did their job. Only they are told") or name .. " is no longer ticked"
+end
+function G.jobSave(name)
+    local w = G.jobMine()
+    local l = ns.saveJobs(db, w, name and name ~= "" and name or w.name)
+    G.jobDraw()
+    return ("%s is saved with %d jobs"):format(l.name, #l.jobs)
+end
+function G.jobFind(name)
+    for i, l in ipairs(ns.jobLists(db)) do if l.name:lower() == tostring(name):lower() then return l, i end end
+    error("No saved list is named " .. tostring(name))
+end
+function G.jobUse(name)
+    local w = G.jobMine()
+    local n, left = ns.useJobs(w, me, (G.jobFind(name)))
+    G.jobDraw()
+    return ("%d jobs given%s. Press Send jobs"):format(n, left > 0 and (", %d left over"):format(left) or "")
+end
+function G.jobDrop(name)
+    local l, i = G.jobFind(name)
+    table.remove(ns.jobLists(db), i)
+    G.jobDraw()
+    return l.name .. " is removed"
+end
+function G.onJobs(kind, what)
+    if not G.jobsOn() then return end
+    if kind == "warband-jobs" and what ~= "" then G.alert("bgjob", "Your job in the battleground: " .. what)
+    elseif kind == "warband-did" and what == true then G.alert("bgjobdone", "Your warband's leader says you did your job") end
+    G.jobDraw()
+end
+-- The match is over when you leave the battleground you entered with your band.
+function G.jobTick()
+    if not G.jobsOn() then return end
+    local w = ns.warbandOf(db, me)
+    if not (w and w.jobs and next(w.jobs)) then return end
+    if G.instanceKind() == "pvp" then w.inMatch = true
+    elseif w.inMatch then
+        w.inMatch, w.played = nil, true
+        if G.jobLead(w) then G.alert("bgjobtick", "Match over. You may tick who did their job on Battlegrounds") end
+        G.jobDraw()
+    end
+end
+-- The Warband tracker: your job first, then the others.
+function G.jobTrack(out, max)
+    local w = G.jobsOn() and G.jobBand()
+    if not (w and w.jobs and next(w.jobs)) then return false end
+    local mine = ns.jobOf(w, me)
+    if mine then out[#out+1] = {"Your job: " .. mine .. (w.did and w.did[ns.shortName(me):lower()] and ". Done" or ""), "gold"} end
+    if G.jobLead(w) and w.jobsSent ~= ns.jobKey(w) and not w.played then out[#out+1] = {"Jobs are not sent yet", "red", "send", "Send"} end
+    for _, r in ipairs(ns.jobRows(w)) do
+        if #out >= max then break end
+        if not ns.sameName(r.name, me) then
+            local tick = G.jobLead(w) and w.played and r.job and not r.did
+            out[#out+1] = {r.name .. ": " .. (r.job or "no job") .. (G.jobLead(w) and r.did and ". Done" or ""), nil, tick and ("did:" .. r.name) or nil, tick and "Did it" or nil}
+        end
+    end
+    return true
+end
+function G.jobLine(what)
+    local kind, name = tostring(what):match("^(%a+):?(.*)$")
+    if kind == "send" then return G.jobSend() end
+    if kind == "did" then return G.jobDid(name) end
+    return G.likelyTell()
+end
+-- The Battlegrounds screen: the leader's list.
+function G.jobScreen(rows, go)
+    local w = G.jobsOn() and G.jobBand()
+    if G.wbName and G.wbName.label then G.wbName.label:SetText(w and G.jobFor and "Job" or "Name") end
+    if not w then return end
+    local function put(line, fn)
+        line = safeText(line)
+        rows[#rows+1] = "\226\128\162 " .. line
+        go[line] = function() status:SetText(safeText(fn())); refresh() end
+    end
+    if not G.jobLead(w) then
+        if not (w.jobs and next(w.jobs)) then return end
+        rows[#rows+1] = "Jobs for " .. safeText(w.name) .. ":"
+        for _, r in ipairs(ns.jobRows(w)) do if r.job then rows[#rows+1] = "  " .. safeText(r.name .. ": " .. r.job) end end
+        rows[#rows+1] = ""
+        return
+    end
+    rows[#rows+1] = w.played and "Jobs (select who did theirs):" or "Jobs (select a member):"
+    for _, r in ipairs(ns.jobRows(w)) do
+        if w.played then
+            if r.job then put((r.did and "[x] " or "[  ] ") .. r.name .. ": " .. r.job, function() return G.jobDid(r.name) end) end
+        else
+            put(r.name .. ": " .. (r.job or "no job"), function() G.jobFor = G.jobFor ~= r.name and r.name or nil; return "Pick a job for " .. r.name end)
+            if G.jobFor == r.name then
+                for _, j in ipairs(ns.jobsFor(w.bg)) do put(j .. ", for " .. r.name, function() return G.jobGive(r.name, j) end) end
+                put("Give the job typed in the Job box below", function()
+                    local text = G.wbName:GetText()
+                    assert(text and text:match("%S"), "Type the job in the Job box first")
+                    G.wbName:SetText("")
+                    return G.jobGive(r.name, text)
+                end)
+                if r.job then put("Take the job back from " .. r.name, function() return G.jobGive(r.name, "") end) end
+            end
+        end
+    end
+    if w.played then put("Give jobs for the next match", function() w.played, w.did, w.jobsSent = nil, nil, nil; G.jobDraw(); return "Jobs are open again" end)
+    elseif ns.jobCount(w) > 0 then
+        if w.jobsSent ~= ns.jobKey(w) then put("Send jobs now, before the match", G.jobSend) else rows[#rows+1] = "  Jobs are sent. Each member sees theirs all match" end
+        put("Save these jobs as " .. w.name, function() return G.jobSave() end)
+    end
+    if not w.played then for _, l in ipairs(ns.jobLists(db)) do put(("Use saved jobs: %s, %d jobs"):format(l.name, #l.jobs), function() return G.jobUse(l.name) end) end end
+    rows[#rows+1] = ""
+end
+-- /bl jobs, /bl jobs send, save NAME, use NAME, remove NAME. /bl job Morth Guard our flag.
+function G.jobsCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word = word:lower()
+    if word == "send" then return G.jobSend() elseif word == "save" then return G.jobSave(arg) elseif word == "use" then return G.jobUse(arg)
+    elseif word == "remove" then return G.jobDrop(arg) elseif word == "did" then return G.jobDid(arg) end
+    local w = assert(G.jobsOn() and ns.warbandOf(db, me), "Join or start a warband first")
+    for _, r in ipairs(ns.jobRows(w)) do print("|cffbb9a6eBlack Ledger:|r " .. r.name .. ": " .. (r.job or "no job") .. ".") end
+    return "Jobs for " .. w.name
+end
+function G.jobCmd(rest)
+    local name, text = tostring(rest or ""):match("^%s*(%S+)%s*(.-)%s*$")
+    assert(name, "Type a name and a job, like /bl job Morth Guard our flag")
+    return G.jobGive(name, text)
+end
+-- Practice: give jobs in a band of two, tick them after the match, then be the member who is told.
+function G.practiceJobs()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.jobsOn() then return false, "Battleground jobs or Warbands is off in Settings, Feature switches." end
+    if P.jobWho ~= P.as.name then P.jobWho, P.jobStep = P.as.name, 0 end
+    P.jobStep = (P.jobStep or 0) % #ns.PRACTICE_JOBS + 1
+    local step, mate, now, line = ns.PRACTICE_JOBS[P.jobStep], ns.practiceMate(P.as.name), time(), nil
+    local function band(leader, other)
+        local w = {id = "WB-practice-" .. leader:lower(), leader = leader, name = "Night Fangs", bg = "Warsong Gulch", size = 10, startsAt = 0, at = now,
+            members = {{name = leader, role = "Damage"}, {name = other, role = "Healer"}}, waiting = {}, record = {won = 0, lost = 0}, open = true}
+        db.warbands = {[w.id] = w}
+        return w
+    end
+    if step == "give" then
+        band(me, mate)
+        G.jobFor = mate
+        line = ("you lead Night Fangs with %s. On Battlegrounds pick a job for each, then Send jobs"):format(mate)
+    elseif step == "after" then
+        local w = ns.warbandOf(db, me)
+        if not (w and G.jobLead(w)) then w = band(me, mate) end
+        if ns.jobCount(w) == 0 then ns.giveJob(w, me, mate, "Heal the carrier"); ns.giveJob(w, me, me, "Guard our flag") end
+        w.jobsSent, w.inMatch = ns.jobKey(w), true
+        G.jobTick()
+        line = "the match is over. Tick who did their job. Only they are told"
+    elseif step == "told" then
+        local w = band(mate, me)
+        ns.giveJob(w, mate, me, "Carry the flag"); ns.giveJob(w, mate, mate, "Escort the carrier")
+        G.onJobs(ns.receiveJobs(db, ns.decode(ns.buildJobs(mate, w, now)), mate, me, roster))
+        line = mate .. " gave you a job. It stays on the Warband tracker all match"
+    else
+        local w = ns.warbandOf(db, me)
+        if not w or G.jobLead(w) then w = band(mate, me); ns.giveJob(w, mate, me, "Carry the flag") end
+        G.onJobs(ns.receiveJobs(db, ns.decode(ns.buildDid(mate, w, me, true, now + 1)), mate, me, roster))
+        line = mate .. " ticked your job. Nobody else sees it"
+    end
+    G.jobDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.jobStep, #ns.PRACTICE_JOBS, line) .. (P.jobStep < #ns.PRACTICE_JOBS and " Next: /bl practice jobs" or ""))
+end
+
+-- Bring me there (0.150.0, Bringme.lua). On your event in the Calendar and on the Same layer tracker. ------------------------
+function G.bmOn() return db and db.ui and me and G.featureOn("bringme") or false end
+function G.bmDraw()
+    if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    if G.nav and G.nav.view == "calendar" and frame:IsShown() then pcall(refresh) end
+end
+function G.bmMinutes(e)
+    local b = db.guildBattles and db.guildBattles[tostring(e.id):match("^EV%-(.+)$") or ""]
+    return b and b.minutes or nil
+end
+function G.bmIsOn(e) return ns.eventOn(e, G.realmNow(), e and G.bmMinutes(e)) end
+-- The event being held now: the one you signed up for first, else the first to start.
+function G.bmEvent()
+    local best
+    for id, e in pairs(db.events or {}) do
+        if G.bmIsOn(e) then
+            local s = db.signups and db.signups[id] and db.signups[id][tostring(me):lower()]
+            local rank = (s and s.status == "Coming" and "0" or "1") .. e.startsAt .. id
+            if not best or rank < best.rank then best = {rank = rank, e = e} end
+        end
+    end
+    return best and best.e or nil
+end
+-- Are you there? By the place it names, or because you said so.
+function G.bmThere(e)
+    if G.instanceKind() or not e then return false end
+    if ns.bringBook(db).here[e.id] then return true end
+    return ns.placeMatches(e.place, G.zoneName(), G.readableOr(_G.GetSubZoneText and _G.GetSubZoneText()) or "")
+end
+function G.bmHere(e)
+    e = assert(e or G.bmEvent(), "No guild event is on now")
+    local h = ns.bringBook(db).here
+    h[e.id] = not h[e.id] or nil
+    G.bmDraw()
+    return h[e.id] and "You are at " .. e.title .. ". Members can ask you for an invite" or "You are no longer marked as there"
+end
+-- Can you invite one more? "full" means the group has no room. nil means the game lets only your leader invite.
+function G.bmRoom()
+    local n = G.groupSize()
+    if n >= ((IsInRaid and IsInRaid()) and 40 or 5) then return "full" end
+    if n > 1 and not G.practice then
+        local lead = G.readableOr(UnitIsGroupLeader and UnitIsGroupLeader("player")) or G.readableOr(_G.UnitIsGroupAssistant and _G.UnitIsGroupAssistant("player"))
+        if not lead then return nil end
+    end
+    return "room"
+end
+function G.bmAsk(e)
+    assert(G.bmOn(), "Bring me there is off in Settings, Feature switches")
+    e = assert(e or G.bmEvent(), "No guild event is on now")
+    assert(G.bmIsOn(e), "That event is not on now")
+    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(G.practice or G.groupSize() <= 1, "Leave your group first, then you can be invited")
+    local b, now = ns.bringBook(db), G.serverNow()
+    assert(not (b.mine and now - b.mine.at < ns.BRING_GAP), "You asked a moment ago")
+    assert(G.practice or (courier and G.guildOK()), "Guild messages are not allowed right now")
+    b.mine = {event = e.id, at = now, full = {}}
+    courier.broadcast(ns.buildBring(me, "ask", e.id, now))
+    G.bmDraw()
+    return "Asked those already at " .. e.title .. " for an invite"
+end
+function G.bmStop()
+    local b = ns.bringBook(db)
+    assert(b.mine, "You asked nobody")
+    b.mine = nil
+    courier.broadcast(ns.buildBring(me, "stop", "", G.serverNow()))
+    G.bmDraw()
+    return "You stopped asking"
+end
+-- Your click sends the invite and tells everyone it is answered.
+function G.bmInvite(name)
+    local a = assert(ns.bringBook(db).asks[tostring(name or ""):lower()], "That ask is over")
+    assert(not a.answered, (a.answered or "Someone") .. " already sent the invite")
+    local room = G.bmRoom()
+    if room == "full" then
+        a.said = true
+        courier.broadcast(ns.buildBring(me, "full", a.event, G.serverNow(), a.by, a.at))
+        G.askDone("bringme"); G.bmDraw()
+        return "Your group is full. " .. a.by .. " is told, and the others are asked"
+    end
+    assert(room, "Only your group's leader can invite")
+    local msg = G.practice and ("In the real game this invites " .. a.by) or G.questInvite(a.by)
+    a.answered, a.when = ns.shortName(me), G.serverNow()
+    courier.broadcast(ns.buildBring(me, "sent", a.event, G.serverNow(), a.by, a.at))
+    G.askDone("bringme"); G.bmDraw()
+    return msg
+end
+function G.bmIgnore(name)
+    ns.bringBook(db).asks[tostring(name or ""):lower()] = nil
+    G.askDone("bringme"); G.bmDraw()
+    return "Ignored. Nobody is told"
+end
+function G.bmAskable(on)
+    if on == nil then on = db.ui.bringOff == true end
+    db.ui.bringOff = not on or nil
+    if db.ui.bringOff then G.askDone("bringme") end
+    G.bmDraw()
+    return on and "Members can ask you for an invite at events" or "You are not asked for invites at events"
+end
+function G.onBring(r)
+    if type(r) ~= "table" or not G.bmOn() then return end
+    local b = ns.bringBook(db)
+    if r.kind == "ask" and not ns.sameName(r.by, me) then
+        local a, e = b.asks[r.by:lower()], db.events and db.events[r.event]
+        local room = e and not db.ui.bringOff and G.bmThere(e) and G.bmRoom()
+        if not room then b.asks[r.by:lower()] = nil
+        elseif room == "full" then
+            -- No room here: say so at once, so they know the others are asked.
+            b.asks[r.by:lower()] = nil
+            courier.broadcast(ns.buildBring(me, "full", r.event, G.serverNow(), a.by, a.at))
+        else
+            local line = ("%s asks to be brought to %s"):format(r.by, e.title)
+            G.alert("bringask", line .. ". The Same layer tracker has Invite", {subject = "bring" .. r.by})
+            G.askOne({key = "bringme", title = "Bring me there", line = line, buttons = {{"Invite", function() return G.bmInvite(r.by) end},
+                {"Ignore", function() return G.bmIgnore(r.by) end}, {"Never ask me", function() return G.bmAskable(false) end}}})
+        end
+    elseif r.kind == "sent" and r.mine then G.alert("bringsent", r.by .. " sent you an invite. Accept it in the game's box", {subject = r.by})
+    elseif r.kind == "full" then G.alert("bringfull", ns.bringLine(b.mine), {subject = r.by})
+    elseif r.kind == "sent" or r.kind == "stop" then G.askDone("bringme") end
+    G.bmDraw()
+end
+-- Rows for the Same layer tracker.
+function G.bmRows()
+    if G.bmSample then return G.bmSample end
+    if not G.bmOn() or G.instanceKind() then return {} end
+    local out, b = {}, ns.bringBook(db)
+    for _, a in pairs(b.asks) do
+        if a.answered then out[#out+1] = {("%s: answered by %s"):format(a.by, a.answered)}
+        else out[#out+1] = {a.by .. " asks for an invite", "gold", "invite:" .. a.by, "Invite"} end
+    end
+    local e = G.bmEvent()
+    if b.mine then
+        out[#out+1] = {ns.bringLine(b.mine), b.mine.sent and "gold" or nil, "stop:", b.mine.sent and "Clear" or "Stop"}
+        if not b.mine.sent and next(b.mine.full) and G.serverNow() - b.mine.at >= ns.BRING_GAP then out[#out+1] = {"Ask the others again", nil, "ask:", "Ask"} end
+    elseif e and G.groupSize() <= 1 and not ns.sameName(e.organizer, me) then
+        out[#out+1] = {e.title .. " is on now", "gold", "ask:", "Bring me"}
+    end
+    return out
+end
+function G.bmLine(what)
+    local kind, name = tostring(what):match("^(%a+):?(.*)$")
+    local fn = ({invite = G.bmInvite, stop = G.bmStop, ignore = G.bmIgnore, ask = function() return G.bmAsk() end})[kind]
+    assert(fn, "Nothing to do here")
+    return fn(name)
+end
+function G.bmTick()
+    if not G.bmOn() then return end
+    local b = ns.bringBook(db)
+    if next(b.asks) or b.mine then ns.bringTrim(db, G.serverNow()); if G.drawTracker then pcall(G.drawTracker, "samelayer") end end
+    for id in pairs(b.here) do if not G.bmIsOn(db.events and db.events[id]) then b.here[id] = nil end end
+end
+-- /bl bringme asks. here, stop, off and on do what they say. invite NAME answers an ask.
+function G.bmCmd(rest)
+    local word, arg = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "here" then return G.bmHere() elseif word == "stop" then return G.bmStop() elseif word == "off" then return G.bmAskable(false) elseif word == "on" then return G.bmAskable(true)
+    elseif word == "invite" then return G.bmInvite(arg) end
+    return G.bmAsk()
+end
+-- Practice: ask, hear a group is full, get the invite, then be the one who is asked, twice.
+function G.practiceBring()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.bmOn() then return false, "Bring me there is off in Settings, Feature switches." end
+    if P.bringWho ~= P.as.name then P.bringWho, P.bringStep = P.as.name, 0 end
+    P.bringStep = (P.bringStep or 0) % #ns.PRACTICE_BRING + 1
+    local step, mate, now = ns.PRACTICE_BRING[P.bringStep], ns.practiceMate(P.as.name), G.serverNow()
+    local other = mate == "Bonewick" and "Mournel" or "Bonewick"
+    if ns.sameName(other, me) then other = "Mournel" end
+    local b, line = ns.bringBook(db), nil
+    local id = "EV-practice-ritual"
+    if not (db.events and db.events[id] and G.bmIsOn(db.events[id])) then
+        local json = ns.buildEvent({id = id, organizer = mate, kind = "Other", place = "Deathknell", title = "Ritual at Deathknell", startsAt = G.realmNow(), size = 10, notes = "Practice"})
+        ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
+    end
+    local function hear(who, kind, to, ask, late) G.onBring(select(2, ns.receiveBring(db, ns.decode(ns.buildBring(who, kind, id, now + (late or 0), to, ask)), who, me, roster, now))) end
+    local function mine() if not b.mine then b.mine = {event = id, at = now, full = {}} end return b.mine.at end
+    if step == "ask" then
+        b.mine, b.asks = nil, {}
+        line = "Ritual at Deathknell is on now. Press Bring me there on the Calendar or the Same layer tracker"
+    elseif step == "full" then
+        hear(other, "full", me, mine())
+        line = other .. "'s group is full, so the others are asked"
+    elseif step == "sent" then
+        hear(mate, "sent", me, mine())
+        line = mate .. " clicked Invite. You accept it in the game's own box"
+    elseif step == "asked" then
+        b.mine, b.here[id] = nil, true
+        hear(other, "ask")
+        line = "now you are there, and " .. other .. " asks you. Press Invite, Ignore or Never ask me"
+    else
+        b.here[id] = true
+        if not b.asks[other:lower()] or b.asks[other:lower()].answered then hear(other, "ask") end
+        hear(mate, "sent", other, b.asks[other:lower()] and b.asks[other:lower()].at or 0)
+        line = mate .. " was first. You see it was answered"
+    end
+    G.bmDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.bringStep, #ns.PRACTICE_BRING, line) .. (P.bringStep < #ns.PRACTICE_BRING and " Next: /bl practice bringme" or ""))
 end

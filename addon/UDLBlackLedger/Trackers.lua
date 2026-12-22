@@ -114,9 +114,17 @@ G.TRACKERS = {
         return out
     end},
     {key = "samelayer", names = true, title = "Same layer?", view = "guildmap", default = true,
-        only = function() return G.featureOn("samelayer") and #G.layerLines() > 0 end,
+        lineAction = "Invite", lineWide = 62, lineTip = "Bring me there: a group invite at a guild event",
+        onLine = function(what) local ok, msg = pcall(G.bmLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        only = function() return G.featureOn("samelayer") and #G.layerLines() > 0 or #G.bmRows() > 0 end,
         action = function() return G.layerAction() end, onAction = function() G.layerOnAction() end,
-        lines = function() return G.layerLines() end},
+        lines = function()
+        local out = G.bmRows()
+        local all = {}
+        for _, r in ipairs(out) do all[#all+1] = r end
+        if G.featureOn("samelayer") then for _, r in ipairs(G.layerLines()) do all[#all+1] = r end end
+        return all
+    end},
     {key = "replay", names = true, title = "Battle replay", view = "guildmap", default = true,
         only = function() return G.featureOn("replay") and G.rpNow() ~= nil end,
         action = function() return G.rp.playing and "Pause" or "Play" end,
@@ -485,15 +493,16 @@ G.TRACKERS = {
     end},
     -- Warband (0.86.0): slots, roles and who is in.
     {key = "warband", names = true, title = "Warband", view = "battlegrounds", default = true, lineAction = "Tell",
-        lineTip = "Tells your group in chat",
-        onLine = function() local ok, msg = pcall(G.likelyTell); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
-        only = function(db) return ns.warbandOf(db, G.me()) ~= nil or G.likelyRow() ~= nil end,
+        lineTip = "Sends your jobs, ticks who did theirs, or tells your group in chat",
+        onLine = function(what) local ok, msg = pcall(G.jobLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        only = function(db) return G.jobBand() ~= nil or G.likelyRow() ~= nil end,
         lines = function(db)
-        local w = ns.warbandOf(db, G.me())
+        local w = G.jobBand()
         local out = {}
         out[1] = G.likelyRow()
         if not w then return out end
         out[#out+1] = {w.name .. ", " .. w.bg, "gold"}
+        if G.jobTrack(out, LINES) then return out end
         for _, l in ipairs(ns.warbandCheck(w)) do out[#out+1] = {l} end
         for _, m in ipairs(w.members) do if #out >= LINES then break end; out[#out+1] = {m.name .. ", " .. m.role} end
         return out
@@ -1502,6 +1511,9 @@ G.slash = {
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
             "/bl battle - guild battles on Wars. /bl battle copy, accept, off or rematch, for Inner Council",
+            "/bl bringme - ask those at the guild event for an invite. here, stop, invite NAME, off or on",
+            "/bl job NAME and a job - gives a warband member their job. No job takes it back",
+            "/bl jobs - the warband's jobs. send, save NAME, use NAME, remove NAME or did NAME",
             "/bl stay - how long you can stay for this run: 30, 1 hour, 2 hours or no limit",
             "/bl unfinished - dungeons at your level you never finished. ask 1, hide 1, done 1, stop or private",
             "/bl fill - who can join your raid. /bl fill healer, ask, stop, yes or no",
@@ -1522,6 +1534,8 @@ G.slash = {
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice bringme - five steps through Bring me there: asking, a full group, an invite, being asked",
+            "/bl practice jobs - four steps through Battleground jobs: giving, ticking, being given one, being ticked",
             "/bl practice unfinished - four steps through Unfinished business: the list, a yes, being asked, ticking",
             "/bl practice fill - four steps through a raid fill-in: someone leaves, a yes, being asked, a locked sign-up",
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
@@ -1659,6 +1673,9 @@ G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.battle = function(rest) return say(G.battleCmd, rest) end
+G.slash.bringme = function(rest) return say(G.bmCmd, rest) end
+G.slash.job = function(rest) return say(G.jobCmd, rest) end
+G.slash.jobs = function(rest) return say(G.jobsCmd, rest) end
 G.slash.stay = function(rest) return say(G.stayPick, rest) end
 G.slash.unfinished = function(rest) return say(G.unCmd, rest) end
 G.slash.fill = function(rest) return say(G.fillCmd, rest) end

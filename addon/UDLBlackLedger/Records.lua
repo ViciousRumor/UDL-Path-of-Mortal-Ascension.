@@ -419,6 +419,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.battle" then return ns.receiveBattle(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.battle-tally" then return ns.receiveTally(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.bringme" then return ns.receiveBring(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.warband-jobs" or record.schema == "udl.warband-did" then return ns.receiveJobs(db, record, sender, me, roster) end
     if record.schema == "udl.unfinished" then return ns.receiveUnfinished(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.unfinished-ask" then return ns.receiveUnfinAsk(db, record, sender, roster, time()) end
     if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, time()) end

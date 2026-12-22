@@ -90,6 +90,8 @@ Don't know a word? Select it.
 - War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score.
 - Claimed Grounds: 3 zones a week. UDL holds a ground by out-killing the enemy there.
 - Be on a ground flagged and active and you count as present. A ground held last week pays 25% more Souls.
+- Bring me there: at a guild event, ask those already there for an invite. It also puts you on their layer.
+- Battleground jobs: the warband's leader gives each member a job before the queue. Yours stays on the tracker.
 - Guild battle: an agreed fight with an Alliance guild. Sign up on the Calendar. The score is our count.
 - War Season: four game weeks with one guild goal. It ends with a ceremony and titles.
 

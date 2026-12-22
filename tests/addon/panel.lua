@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -13129,6 +13129,205 @@ do
     check(found, "and shows Too long for 1 member")
     re.SlashCmdList.UDLBLACKLEDGER("practice reset"); re.SlashCmdList.UDLBLACKLEDGER("practice end")
     check(not (re.UDLBlackLedgerCharDB.unfinished and re.UDLBlackLedgerCharDB.unfinished.mine), "practice leaves no record")
+end
+
+do
+    -- 0.150.0: Bring me there (Bringme.lua) and Battleground jobs (Jobs.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local MP, BP = morth.ns.panel, bone.ns.panel
+    local vdb, mdb, bdb = env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, bone.env.UDLBlackLedgerCharDB
+    -- When an event is on, and where.
+    local e = {id = "EV-x", kind = "Other", startsAt = "2026-12-22 20:00", place = "Hillsbrad Foothills", title = "Ritual"}
+    check(ns.eventOn(e, "2026-12-22 19:45") and not ns.eventOn(e, "2026-12-22 19:44") and ns.eventOn(e, "2026-12-22 23:00") and not ns.eventOn(e, "2026-12-22 23:01"), "on from 15 minutes before, for 3 hours")
+    check(not ns.eventOn(e, "2026-12-22 20:31", 30) and ns.eventOn(e, "2026-12-22 20:30", 30), "a guild battle ends when it ends")
+    for _, k in ipairs({"Dungeon", "Raid", "Battleground"}) do check(not ns.eventOn({kind = k, startsAt = e.startsAt}, "2026-12-22 20:00"), k .. " events have no button: messages wait inside") end
+    check(ns.eventOn({kind = "Drill", startsAt = e.startsAt}, "2026-12-22 20:00") and not ns.eventOn({kind = "Drill", startsAt = e.startsAt, cancelled = true}, "2026-12-22 20:00"), "war drills too, but none that is cancelled")
+    check(ns.placeMatches("Tarren Mill, Hillsbrad Foothills", "Hillsbrad Foothills") and ns.placeMatches("Tarren Mill", "Hillsbrad Foothills", "Tarren Mill") and not ns.placeMatches("Hillsbrad Foothills", "Durotar", "") and not ns.placeMatches("", "Durotar"), "the place is matched by zone or by the name on screen")
+    -- The first to click is the one that counts.
+    local ros, u = {Bone = {}, Morth = {}, Vigil = {}}, {}
+    local function got(who, kind, at, to, ask, as) return ns.receiveBring(u, ns.decode(ns.buildBring(as or who, kind, "EV-x", at or 1000, to, ask)), who, "Vigil", ros, 1000) end
+    check(got("Stranger", "ask") == nil and got("Bone", "ask", nil, nil, nil, "Morth") == nil and got("Bone", "ask", 1) == nil, "only guildmates, for themselves, and not late")
+    got("Bone", "ask", 990)
+    check(got("Morth", "sent", 1000, "Bone", 990) == "bringme" and u.bringme.asks.bone.answered == "Morth" and got("Vigil", "sent", 1000, "Bone", 990) == nil and u.bringme.asks.bone.answered == "Morth", "the first answer stands, the second does not")
+    u.bringme.mine = {event = "EV-x", at = 995, full = {}}
+    check(ns.bringLine(u.bringme.mine) == "Asked those already there" and got("Bone", "full", 1000, "Vigil", 995) and ns.bringLine(u.bringme.mine) == "Bone's group is full. The others are asked", "a full group says so, and the others are asked")
+    got("Morth", "full", 1000, "Vigil", 995)
+    check(ns.bringLine(u.bringme.mine) == "2 groups are full. The others are asked" and select(2, got("Bone", "sent", 1000, "Vigil", 995)).mine and u.bringme.mine.sent == "Bone", "then one with room sends it")
+    check(got("Morth", "sent", 1000, "Vigil", 995) == nil and got("Morth", "full", 1000, "Vigil", 995) == nil, "later answers change nothing")
+    ns.bringTrim(u, 1000 + ns.BRING_KEEP + 1)
+    check(not u.bringme.mine and next(u.bringme.asks) == nil, "asks do not stay")
+
+    -- Three members and one event, over the guild channel.
+    local trio, was = {vigil, morth, bone}, {}
+    local alerts, invited = {}, {}
+    for _, c in ipairs(trio) do
+        local G, d, ce = c.ns.panel, c.env.UDLBlackLedgerCharDB, c.env
+        was[c] = {alert = G.alert, events = d.events, bring = d.bringme, zone = ce.game.zone, C = ce.C_PartyInfo, inside = ce.game.inInstance, kind = ce.game.kind, size = G.groupSize}
+        G.alert = function(key, text) alerts[#alerts+1] = c.name .. " " .. key .. ": " .. text end
+        ce.C_PartyInfo = {InviteUnit = function(n) invited[#invited+1] = c.name .. ">" .. n end}
+        ce.game.inInstance, ce.game.kind = false, "none"
+        G.groupSize = function() return 0 end
+        d.bringme, d.ui.bringOff = nil, nil
+        c.ns.setFeature(d.ui, "bringme", true)
+        d.events = {["EV-x"] = {id = "EV-x", kind = "Other", organizer = "Hollow", startsAt = G.realmNow(), place = "Hillsbrad Foothills", title = "Ritual", size = 10}}
+        if G.groupFrame then G.groupFrame:Hide() end
+    end
+    env.game.zone = "Durotar"; morth.env.game.zone = "Hillsbrad Foothills"; bone.env.game.zone = "Hillsbrad Foothills"
+    VP.selectedWas, VP.selectedEvent = VP.selectedEvent, function() return vdb.events["EV-x"] end
+    check(VP.bmRows()[1][1] == "Ritual is on now" and VP.bmRows()[1][4] == "Bring me", "the Same layer tracker offers it during the event")
+    VP.openView("calendar"); VP.calEvent = nil
+    check(VP.bmLine("ask:"):find("Asked those already at Ritual", 1, true) and not pcall(VP.bmAsk), "a click asks, and not twice")
+    network()
+    check(mdb.bringme.asks.vigil and bdb.bringme.asks.vigil and #invited == 0, "both there are asked, and nobody invites by itself")
+    check(MP.groupFrame and MP.groupFrame:IsShown() and MP.groupFrame.title:GetText() == "Bring me there" and MP.groupFrame.buttons[1]:GetText() == "Invite", "one box asks them")
+    check(MP.bmRows()[1][3] == "invite:Vigil", "and the tracker too")
+    MP.groupFrame.buttons[1]:GetScript("OnClick")(MP.groupFrame.buttons[1])
+    check(#invited == 1 and invited[1] == "Morth>Vigil", "the click sends the invite")
+    network()
+    check(bdb.bringme.asks.vigil.answered == "Morth" and not BP.groupFrame:IsShown() and BP.bmRows()[1][1] == "Vigil: answered by Morth" and not pcall(BP.bmInvite, "Vigil") and #invited == 1, "the other sees it was answered")
+    check(vdb.bringme.mine.sent == "Morth" and VP.bmRows()[1][1] == "Morth sent you an invite. Accept it in the game's box", "and the one who asked knows. Accepting is their own click")
+    VP.bmLine("stop:"); network()
+    check(not vdb.bringme.mine and not mdb.bringme.asks.vigil, "it clears")
+    -- Full, and turned off.
+    clock = clock + 60
+    MP.groupSize = function() return 5 end
+    check(BP.bmAskable(false):find("not asked", 1, true) and bdb.ui.bringOff, "a member can turn off being asked")
+    VP.bmAsk(vdb.events["EV-x"]); network(); network()
+    check(not bdb.bringme.asks.vigil and not mdb.bringme.asks.vigil and VP.bmRows()[1][1] == "Morth's group is full. The others are asked", "a full group is told to the one who asked, and nobody off is asked")
+    clock = clock + ns.BRING_GAP
+    check(VP.bmRows()[2][4] == "Ask", "and the others can be asked again")
+    VP.bmStop(); network(); BP.bmAskable(true)
+    -- A place the game does not name: say it by hand.
+    vdb.events["EV-x"].place = "The old ruins"
+    check(not VP.bmThere(vdb.events["EV-x"]) and VP.bmHere(vdb.events["EV-x"]):find("You are at Ritual", 1, true) and VP.bmThere(vdb.events["EV-x"]), "I am there marks it by hand")
+    VP.bmHere(vdb.events["EV-x"])
+    env.game.inInstance, env.game.kind = true, "party"
+    check(#VP.bmRows() == 0 and not pcall(VP.bmAsk, vdb.events["EV-x"]), "nothing inside instances")
+    env.game.inInstance, env.game.kind = false, "none"
+    VP.groupSize = function() return 3 end
+    check(not pcall(VP.bmAsk, vdb.events["EV-x"]), "in a group you leave it first")
+    VP.groupSize = function() return 0 end
+    ns.setFeature(vdb.ui, "bringme", false)
+    check(#VP.bmRows() == 0 and not pcall(VP.bmAsk, vdb.events["EV-x"]), "its own switch turns it off")
+    ns.setFeature(vdb.ui, "bringme", true)
+    check(ns.TEST_BY.bringme.run():find("samples", 1, true) and #VP.bmRows() == 3, "/bl test bringme shows samples")
+    VP.bmSample = nil
+
+    -- Battleground jobs.
+    for bg, list in pairs(ns.JOBS) do check(#list >= 5 and #list <= 8, "a short list for " .. bg); for _, j in ipairs(list) do check(#j <= ns.JOB_LETTERS, j) end end
+    for _, bg in ipairs(ns.WARBAND_BGS) do check(ns.JOBS[bg], "jobs for " .. bg) end
+    local function band() return {id = "WB-t", leader = "Vigil", name = "Night Fangs", bg = "Warsong Gulch", size = 10, startsAt = 0, at = clock, open = true, waiting = {}, record = {won = 0, lost = 0},
+        members = {{name = "Vigil", role = "Damage"}, {name = "Morth", role = "Damage"}, {name = "Bone", role = "Healer"}}} end
+    local bands = {}
+    for _, c in ipairs(trio) do
+        local d = c.env.UDLBlackLedgerCharDB
+        bands[c], d.warbands = d.warbands, {["WB-t"] = band()}
+        c.ns.setFeature(d.ui, "bgjobs", true); c.ns.setFeature(d.ui, "warbands", true)
+    end
+    local w = vdb.warbands["WB-t"]
+    check(not pcall(MP.jobGive, "Bone", "Scout") and not pcall(VP.jobGive, "Ghoul", "Scout") and not pcall(VP.jobGive, "Bone", ("x"):rep(41)), "only the leader, only members, 40 letters at most")
+    VP.jobFor = "Morth"; VP.openView("battlegrounds")
+    check(VP.wbRoleBtn:GetText() == "As: Damage" and VP.wbSizeBtn:GetText() == "Size: 10" and VP.wbBgBtn:GetText() == "Any" and VP.wbInvite:IsShown(), "the warband buttons name what they hold")
+    VP.wbWidgets[8]:GetScript("OnClick")(VP.wbWidgets[8])
+    check(VP.wbRoleBtn:GetText() ~= "As: Damage", "and change with a click: " .. VP.wbRoleBtn:GetText())
+    VP.wbRole = 2; VP.refresh()
+    check(anyText(vigil, "Carry the flag, for Morth") and anyText(vigil, "Give the job typed in the Job box below"), "the leader picks from the short list or types one")
+    check(VP.jobGive("Morth", "Carry the flag"):find("Morth: Carry the flag", 1, true) and VP.jobCmd("Bone Guard the tunnel~;"):find("Bone: Guard the tunnel", 1, true), "both ways")
+    VP.jobGive("Vigil", "Hold midfield")
+    local rows = {}
+    VP.jobTrack(rows, 9)
+    check(rows[1][1] == "Your job: Hold midfield" and rows[2][3] == "send" and rows[3][1] == "Morth: Carry the flag", "the Warband tracker says they are not sent yet")
+    env.game.inInstance, env.game.kind = true, "pvp"
+    check(not pcall(VP.jobSend), "inside they cannot be sent")
+    env.game.inInstance, env.game.kind = false, "none"
+    check(VP.jobSend() == "Jobs sent to 2 members", "before the match they can")
+    network()
+    check(ns.jobOf(mdb.warbands["WB-t"], "Morth") == "Carry the flag" and ns.jobOf(bdb.warbands["WB-t"], "Bone") == "Guard the tunnel", "each member has theirs")
+    rows = {}
+    morth.env.game.inInstance, morth.env.game.kind = true, "pvp"
+    MP.jobTrack(rows, 9)
+    check(rows[1][1] == "Your job: Carry the flag" and rows[1][2] == "gold", "it stays on the tracker all match")
+    check(ns.receiveJobs(vdb, ns.decode(ns.buildJobs("Morth", mdb.warbands["WB-t"], clock + 9)), "Morth", "Vigil", {Morth = {}}) == nil, "nobody but the leader gives jobs")
+    -- After the match.
+    check(not pcall(VP.jobDid, "Morth"), "no ticks before the match is over")
+    env.game.inInstance, env.game.kind = true, "pvp"; VP.jobTick()
+    env.game.inInstance, env.game.kind = false, "none"; VP.jobTick()
+    morth.env.game.inInstance, morth.env.game.kind = false, "none"
+    check(w.played and alerts[#alerts]:find("bgjobtick", 1, true), "leaving the battleground opens the ticks")
+    local souls = ns.copyTable(mdb.souls)
+    check(VP.jobDid("Morth"):find("Only they are told", 1, true), "the leader ticks")
+    network()
+    check(mdb.warbands["WB-t"].did.morth and not (bdb.warbands["WB-t"].did and next(bdb.warbands["WB-t"].did)), "Morth sees it, Bone does not")
+    local function same(a, b) if type(a) ~= "table" or type(b) ~= "table" then return a == b end for k, v in pairs(a) do if not same(v, b[k]) then return false end end return true end
+    check(same(souls, mdb.souls), "no Souls depend on it")
+    for _, l in ipairs(alerts) do check(not l:find("did not", 1, true), "no word for a job not done") end
+    check(VP.jobDid("Morth"):find("no longer ticked", 1, true), "and may take it back")
+    network()
+    check(not mdb.warbands["WB-t"].did.morth, "taken back there too")
+    -- Saved lists.
+    vdb.jobLists = nil
+    check(VP.jobSave("Flag run"):find("3 jobs", 1, true) and #vdb.jobLists == 1 and VP.jobSave("flag run") and #vdb.jobLists == 1, "a list is saved, the same name replaces it")
+    w.played = nil
+    w.members[3] = {name = "Rumor", role = "Healer"}
+    check(VP.jobUse("Flag run"):find("3 jobs given", 1, true) and ns.jobOf(w, "Morth") == "Carry the flag" and ns.jobOf(w, "Rumor") == "Guard the tunnel", "used again: the same members keep theirs, a new one takes the job left")
+    check(w.jobsSent == nil and VP.jobDrop("Flag run") and #vdb.jobLists == 0, "it is sent again by a click, and a list can go")
+    ns.setFeature(vdb.ui, "bgjobs", false)
+    rows = {}
+    check(VP.jobTrack(rows, 9) == false and not pcall(VP.jobGive, "Morth", "Scout"), "its own switch turns it off")
+    ns.setFeature(vdb.ui, "bgjobs", true)
+    check(ns.TEST_BY.bgjobs.run():find("samples", 1, true) and VP.jobTrack(rows, 9) and rows[1][1] == "Your job: Escort the carrier", "/bl test bgjobs shows samples")
+    VP.jobSample = nil
+    for _, c in ipairs(trio) do
+        local G, d, ce, k = c.ns.panel, c.env.UDLBlackLedgerCharDB, c.env, was[c]
+        G.alert, G.groupSize, d.events, d.bringme, ce.C_PartyInfo, d.warbands = k.alert, k.size, k.events, k.bring, k.C, bands[c]
+        ce.game.zone, ce.game.inInstance, ce.game.kind = k.zone, k.inside, k.kind
+        if G.groupFrame then G.groupFrame:Hide() end
+    end
+    VP.selectedEvent, VP.selectedWas = VP.selectedWas, nil
+    vdb.jobLists = nil
+
+    -- Practice, one player.
+    local re, RP = rumor.env, rumor.ns.panel
+    re.SlashCmdList.UDLBLACKLEDGER("practice"); re.SlashCmdList.UDLBLACKLEDGER("practice duskhelm")
+    local pdb = re.UDLBlackLedgerCharDB
+    for _, k in ipairs({"bringme", "bgjobs", "warbands"}) do rumor.ns.setFeature(pdb.ui, k, true) end
+    local function step(word, want) local ok, said = RP.practiceSlash(word); check(ok and tostring(said):find(want, 1, true), "practice " .. word .. ": " .. want .. " / " .. tostring(said)) end
+    step("bringme", "is on now. Press Bring me there")
+    check(RP.bmCmd(""):find("Asked those already at", 1, true), "ask")
+    step("bringme", "group is full, so the others are asked")
+    step("bringme", "You accept it in the game's own box")
+    step("bringme", "asks you. Press Invite")
+    check(RP.bmCmd("invite bonewick"):find("In the real game", 1, true), "answer")
+    step("bringme", "You see it was answered")
+    step("jobs", "pick a job for each")
+    check(RP.jobCmd("Graveth Heal the carrier"):find("Graveth: Heal the carrier", 1, true) and RP.jobSend():find("Jobs sent to 1 member", 1, true), "give and send")
+    step("jobs", "Tick who did their job")
+    check(RP.jobDid("Graveth"):find("Only they are told", 1, true), "tick")
+    step("jobs", "stays on the Warband tracker all match")
+    step("jobs", "ticked your job. Nobody else sees it")
+    re.SlashCmdList.UDLBLACKLEDGER("practice reset"); re.SlashCmdList.UDLBLACKLEDGER("practice end")
+    check(not (re.UDLBlackLedgerCharDB.bringme and re.UDLBlackLedgerCharDB.bringme.mine) and not (re.UDLBlackLedgerCharDB.warbands or {})["WB-practice-duskhelm"], "practice leaves no record")
+end
+
+do
+    -- 0.150.0. Every screen with every switch on: no Lua error in the status line.
+    for _, c in ipairs({vigil, rumor, ghoul}) do
+        local G, ui = c.ns.panel, c.env.UDLBlackLedgerCharDB.ui
+        local keep, view = c.ns.copyTable(ui.features), G.nav and G.nav.view
+        for k in pairs(c.ns.FEATURE_BY) do pcall(c.ns.setFeature, ui, k, true) end
+        if not c.env.UDLBlackLedgerFrame:IsShown() then c.env.SlashCmdList.UDLBLACKLEDGER() end
+        local n = 0
+        for key in pairs(G.views or c.ns.panelEnv and c.ns.panelEnv.views or {}) do
+            local st = c.ns.panelEnv.status
+            st:SetText("")
+            local ok, err = pcall(G.openView, key)
+            n = n + 1
+            local t = tostring(st:GetText())
+            if not ok or t:find("%.lua:%d") then check(false, c.name .. " cannot open " .. key .. ": " .. tostring(err) .. " " .. t) end
+        end
+        check(n > 60, "every screen was opened")
+        ui.features = keep
+    end
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

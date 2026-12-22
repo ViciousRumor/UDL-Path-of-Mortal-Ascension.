@@ -649,7 +649,11 @@ function G.refreshCalendar()
     local cv = views.calendar
     G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, 0)
     G.centerRow(cv, {cv.newEvent, cv.ask, cv.attend, cv.cancel}, 32)
-    G.centerRow(cv, {cv.invite, cv.fill}, 64)
+    local on = selected and G.bmOn() and G.bmIsOn(selected) or false
+    cv.bring:SetShown(on and not ns.sameName(selected.organizer, me) and not G.bmThere(selected))
+    cv.here:SetShown(on)
+    if on then cv.here:SetText(G.bmThere(selected) and "You are there" or "I am there") end
+    G.centerRow(cv, {cv.invite, cv.fill, cv.bring, cv.here}, 64)
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
@@ -2112,6 +2116,7 @@ function G.refreshBattlegrounds()
     local week = ns.recapTotals(db, time() - 7 * 86400)
     local all = ns.recapTotals(db, 0)
     G.bgHeading:SetText("Battlegrounds")
+    local go = {}
     local rows = {"Your battlegrounds:",
         ("  Last 7 days: %d matches, %d won, %d killing blows, %d honorable kills, %d deaths."):format(week.matches, week.wins, week.kb, week.hk, week.deaths),
         ("  All told: %d matches, %d won (%d%%), %d killing blows, %d honorable kills."):format(all.matches, all.wins,
@@ -2123,7 +2128,10 @@ function G.refreshBattlegrounds()
         if i > 15 then break end
         rows[#rows+1] = "  " .. date("%d %b %H:%M", r.at) .. "  " .. safeText(ns.recapText(r))
     end
-    G.bgDetails(table.concat(rows, "\n"))
+    local jobs = {}
+    pcall(G.jobScreen, jobs, go)
+    for i = #jobs, 1, -1 do table.insert(rows, 1, jobs[i]) end
+    G.bgDetails(table.concat(rows, "\n"), function(text) return go[text] end)
 end
 
 -- Enemy intelligence screen.
@@ -2817,6 +2825,7 @@ G.wbWidgets = {G.wbList, G.wbName, G.wbName.label,
         G.wbSend(ns.buildWarbandMove(me, w.id, "leave", nil, time()))
         return "You left " .. w.name .. "."
     end)}
+G.wbSizeBtn, G.wbBgBtn, G.wbRoleBtn = G.wbWidgets[5], G.wbWidgets[6], G.wbWidgets[8]
 -- Leader tools: invite everyone (out of combat), a ready check, save the roster. The leader queues with the game's button.
 G.wbInvite = action(views.battlegrounds, 242, 90, "Invite all", function()
     local w = ns.warbandOf(db, me); assert(w and ns.sameName(w.leader, me), "Only the leader invites")
@@ -3682,6 +3691,22 @@ function G.onDungeonBoss(name)
     if G.kyBoss and name == G.kyBoss then G.kyBoss = nil end
     return G.oldKyDungeonBoss(name)
 end
+ns.addTest({key = "bringme", about = "Bring me there: an ask, an answer and your own ask on the Same layer tracker", run = function()
+    G.bmSample = {{"Morth asks for an invite", "gold", "invite:Morth", "Invite"}, {"Bone: answered by Vigil"}, {"Hollow's group is full. The others are asked", nil, "stop:", "Stop"}}
+    G.bmDraw()
+    G.alert("bringask", "Sample: Morth asks to be brought to Guild battle. The Same layer tracker has Invite", {force = true})
+    C_Timer.After(20, function() G.bmSample = nil; G.bmDraw() end)
+    return "The Same layer tracker shows samples for 20 seconds"
+end})
+ns.addTest({key = "bgjobs", about = "Battleground jobs: a warband with jobs on the Warband tracker and Battlegrounds", run = function()
+    G.jobSample = {id = "WB-sample", leader = "Morth", name = "Night Fangs", bg = "Warsong Gulch", size = 10, at = time(), open = true, waiting = {}, record = {won = 0, lost = 0},
+        members = {{name = "Morth", role = "Damage"}, {name = ns.shortName(me), role = "Damage"}, {name = "Bone", role = "Healer"}},
+        jobs = {morth = "Carry the flag", bone = "Heal the carrier", [ns.shortName(me):lower()] = "Escort the carrier"}}
+    G.jobDraw()
+    G.alert("bgjob", "Sample: Your job in the battleground: Escort the carrier", {force = true})
+    C_Timer.After(20, function() G.jobSample = nil; G.jobDraw() end)
+    return "The Warband tracker and Battlegrounds show samples for 20 seconds"
+end})
 G.oldUnRunRows = G.questRunRows
 function G.questRunRows(rows, go)
     G.oldUnRunRows(rows, go)
@@ -5580,6 +5605,9 @@ views.calendar.fill = action(views.calendar, 174, 100, "Fill-ins", function()
     G.openView("runs")
     return msg
 end, 64)
+-- Bring me there (0.150.0): while the event is on.
+views.calendar.bring = action(views.calendar, 278, 120, "Bring me there", function() return G.bmAsk(G.selectedEvent()) end, 64)
+views.calendar.here = action(views.calendar, 402, 110, "I am there", function() return G.bmHere(G.selectedEvent()) end, 64)
 views.calendar.newEvent = action(views.calendar, 432, 110, "New event", function() G.newEvent() end, 32)
 views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -5854,7 +5882,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()

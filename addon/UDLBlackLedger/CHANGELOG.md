@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.150.0
+- **Bring me there.** While a guild battle, drill, duel night or other open world event is on, the Calendar and the Same layer tracker have Bring me there.
+- It asks members already there for a group invite, which also puts you on their layer. The first click sends it, and the others see who answered.
+- A full group says so by itself, and the others are still asked. Nothing is invited or accepted without a click.
+- You count as there by the zone, or press I am there. Never ask me, or Settings, turns being asked off.
+- **Battleground jobs.** The warband's leader gives each member a job from a short list for that battleground, or types one, and sends them before the match.
+- Your job stays on the Warband tracker all match. Afterward the leader may tick who did theirs. Only that member is told, and nothing depends on it.
+- Job lists can be saved and used again.
+- Fixed: the Battlegrounds screen stopped halfway when Warbands was on, so its role, size and battleground buttons never changed their names. A new test opens every screen with every switch on.
+- /bl bringme, /bl job, /bl jobs, /bl practice bringme, /bl practice jobs, /bl test bringme and /bl test bgjobs.
+
 ## 0.149.0
 - **Time check.** The Group pace box now also asks how long you can stay: 30 min, 1 hour, 2 hours or No limit. It is still one box.
 - The shortest pick is compared with the guild's usual time for the dungeon. The Current run tracker says This run fits, or Too long for 1 member. It never says who.
