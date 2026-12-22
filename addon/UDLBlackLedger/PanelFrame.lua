@@ -67,8 +67,7 @@ end
 -- Its own choices: a tracker's look and place, an alert's sound, banner, chat line, speech and cooldown.
 function G.gearOwn(row, anchor)
     if row.kind == "tracker" then
-        if not G.shapeTrackersShown()[row.key] then G.setTrackerLevel(row.key, "Full"); G.gearDraw() end
-        return G.showTrackerOptions(row.key, G.trackerFrames[row.key] or anchor)
+        return G.showTrackerOptions(row.key, anchor)
     elseif row.kind == "alert" then
         return G.showAlertOptions(row.key, anchor)
     end

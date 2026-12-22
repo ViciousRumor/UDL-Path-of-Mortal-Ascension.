@@ -29,6 +29,7 @@ ns.WORDS = {
     {"Fold away unused screens", "Once a month, asks to hide screens you never opened. Settings, Folded screens brings them back", "Settings"},
     {"Your setup", "Switches, trackers and hidden screens, saved by name, copied as text, or reset to the start", "Settings"},
     {"Guild setup", "The setup Inner Council publishes. First-time setup offers it to new members before the two questions", "Settings"},
+    {"Tracker choices", "Each tracker's size, color, lines and more, seen live as you change them, with Undo and Reset", "Settings, Trackers"},
     {"Alert choices", "Each alert's sound, banner, color, chat line and seconds, with Try it and Reset", "Settings, Alert center"},
     {"Settings backups", "Your settings kept once a day, ten copies. Restore settings puts one back and keeps the ones you had", "Settings"},
     {"Rank ready alert", "Inner Council hears once when an Initiate or Squire meets every gate for the next rank", "Settings"},

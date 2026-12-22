@@ -8913,7 +8913,7 @@ do
     VP.showTrackerOptions = function(k) opened = k end
     trow.scripts.OnClick(trow, "RightButton")
     VP.showTrackerOptions = oldShow
-    check(opened == trow.row.key and VP.shapeTrackersShown()[opened], "right-click on a tracker row opens that tracker's own choices")
+    check(opened == trow.row.key, "right-click on a tracker row opens that tracker's own choices")
     if arow then
         arow.scripts.OnClick(arow, "RightButton")
         check(VP.alertMenu.shown and VP.alertMenu.key == arow.row.key, "right-click on an alert row opens that alert's own choices")
@@ -10684,6 +10684,72 @@ do
     for k in pairs(vdb.ui) do vdb.ui[k] = nil end
     for k, v in pairs(keepUi) do vdb.ui[k] = v end
     vigil.ns.panelEnv.refresh()
+end
+
+-- 0.133.0: each tracker's own color and lines, seen live, with Undo and Reset.
+do
+    local VP, vdb, vns, env = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.env
+    local keepUi = vns.copyTable(vdb.ui)
+    -- What a line is, whatever its numbers say.
+    local pvp, daily = VP.TRACKER_BY.pvp, VP.TRACKER_BY.daily
+    check((vns.trackerLineKind(pvp, {"Last 24 h: 2 kills, 1 death"}, 2)) == (vns.trackerLineKind(pvp, {"Last 24 h: 0 kills, 9 deaths"}, 3)), "a line is known by its heading")
+    check((vns.trackerLineKind(pvp, {"Streak 2 - best 9"}, 1)) == "first" and (vns.trackerLineKind(daily, {"|cff7fd17f[done]|r Kill"}, 2)) == "list", "the first line and list rows are parts of their own")
+    check((vns.trackerLineKind(VP.TRACKER_BY.run, {"1 boss, 0 deaths"}, 2)) == (vns.trackerLineKind(VP.TRACKER_BY.run, {"3 bosses, 1 death"}, 2)), "one boss or three is the same line")
+    check(#vns.trackerParts(VP.TRACKER_BY.lfg, {{"Morth - Deadmines"}, {"Bone - Quests"}}) == 0, "a tracker that is only a list offers no lines to hide")
+    check(#vns.trackerRows(VP.TRACKER_BY.proof, {{"a"}, {"b"}}, {first = "x"}, 1) == 2, "the proof stamp always shows whole")
+    -- No tracker loses a line until the member hides one.
+    for _, t in ipairs(VP.TRACKERS) do
+        local rows = {{"One: 1"}, {"[    ] Two"}, {"Three"}}
+        check(#vns.trackerRows(t, rows, nil, 10) == 3, t.key .. " shows every line at first")
+    end
+    -- The choices window, on World PvP while it is hidden: the tracker shows while the window is open.
+    local ui = VP.trackerUi()
+    ui.trackersOff = nil
+    vns.setFeature(ui, "trackerlook", true)
+    VP.resetTracker("pvp")
+    VP.setTracker("pvp", false)
+    if VP.trackerMenu then VP.trackerMenu:Hide() end
+    VP.showTrackerOptions("pvp")
+    local m, f = VP.trackerMenu, VP.trackerFrames.pvp
+    check(m.shown and f and f.shown and not m.reset.shown, "a hidden tracker shows while its choices are open")
+    local function part(name) for _, b in ipairs(m.parts) do if b.shown and b.part and b.part.name == name then return b end end end
+    local function says(text) for _, l in ipairs(f.lines) do if l.shown and tostring(l.text):find(text, 1, true) then return true end end return false end
+    check(part("Last 24 h") and part("The first line") and says("Last 24 h") and m.width == 616, "its lines are listed beside its look")
+    local b = part("Last 24 h")
+    b.scripts.OnClick(b)
+    check(not says("Last 24 h") and says("7 days") and part("Last 24 h").text == "Hidden: Last 24 h", "selecting a line hides it at once")
+    m.color.scripts.OnClick(m.color); m.color.scripts.OnClick(m.color)
+    check(m.color.text == "Color: Gold" and m.reset.shown, "the color steps through the list")
+    VP.setTrackerOpt("pvp", "lines", 1)
+    check(says("Streak") and not says("7 days"), "Lines at most keeps the first ones")
+    m.undo.scripts.OnClick(m.undo)
+    check(says("Last 24 h") and says("7 days") and m.color.text == "Color: the theme's" and not m.reset.shown, "Undo puts back what it was when the window opened")
+    b = part("Last 24 h"); b.scripts.OnClick(b)
+    m.reset.scripts.OnClick(m.reset)
+    check(says("Last 24 h") and ui.trackers.pvp.hide == nil, "Reset puts one tracker back")
+    -- The switch off: every line shows, and the choice is kept.
+    b = part("Last 24 h"); b.scripts.OnClick(b)
+    vns.setFeature(ui, "trackerlook", false)
+    VP.showTrackerOptions("pvp")
+    check(says("Last 24 h") and m.width == 340 and not m.color.shown, "with the switch off every line shows")
+    vns.setFeature(ui, "trackerlook", true)
+    VP.showTrackerOptions("pvp")
+    check(not says("Last 24 h"), "and it is hidden again with the switch on")
+    -- Another tracker with nothing to say: a sample line. Closed, both go back to hidden.
+    VP.showTrackerOptions("ferry")
+    check(VP.trackerFrames.ferry.shown and not f.shown and VP.trackerFrames.ferry.lines[1].text == "Soul Ferry shows here", "a tracker with nothing to say shows a sample line, and the last one hides")
+    m:Hide(); VP.drawTrackers()
+    check(not VP.trackerFrames.ferry.shown, "closed, it hides again")
+    check(VP.lookCmd("world pvp"):find("choices are open", 1, true) and VP.lookCmd("zzz"):find("No tracker is called that", 1, true), "/bl look opens a tracker by name")
+    check(vns.TEST_BY.trackerlook.run():find("choices are open", 1, true), "/bl test trackerlook opens the World PvP tracker's choices")
+    m:Hide()
+    VP.resetTrackers()
+    check(ui.trackers.pvp.hide == nil and ui.trackerLines == 10 and type(vdb.settingsBackups[1].ui.trackers.pvp.hide) == "table", "Reset all keeps your settings as a backup first")
+    for k in pairs(vdb.ui) do vdb.ui[k] = nil end
+    for k, v in pairs(keepUi) do vdb.ui[k] = v end
+    for _, fr in pairs(VP.trackerFrames) do fr.placedAt = "" end
+    vigil.ns.panelEnv.refresh()
+    VP.drawTrackers()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

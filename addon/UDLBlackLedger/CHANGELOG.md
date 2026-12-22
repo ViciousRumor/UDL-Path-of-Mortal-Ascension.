@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.133.0
+- **Tracker choices** (overhaul stage 6). The o button, a gear row or Choices in Settings, Trackers opens one window with everything for that tracker: level, opacity, size, text size, width, lines at most, color, lock and when it hides.
+- **Pick its lines.** The right side lists the lines the tracker has. Select one to hide it. A line stays hidden as its numbers change.
+- **Live preview.** The tracker shows while its choices are open, even when it is hidden or has nothing to say. Each change shows at once.
+- **Undo and Reset.** Undo puts back what it was when the window opened. Reset puts one tracker back to its first look, lines and place. Reset all keeps your settings as a backup first.
+- /bl look and a tracker's name opens its choices. The proof stamp always shows whole.
+- New switch in Settings, Feature switches: Tracker choices. /bl test trackerlook.
+
 ## 0.132.0
 - **Alert choices** (overhaul stage 6, customize everything). Choices beside each alert opens a small window: its level, sound, Myrkul's line, banner, banner color, chat line, speech, and seconds before it may repeat.
 - **Pick the sound.** Eight recorded sounds, its own, or none. Each plays as you choose it. A chosen sound plays in place of Myrkul's line.
