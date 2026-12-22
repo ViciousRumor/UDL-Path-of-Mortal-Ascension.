@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.155.0
+- **Settings in groups.** Nine groups open and fold with a click: Your records, Features, Look, Alerts, Trackers, Path and deeds, PvP, Dungeons, Guild life.
+- A folded group names the sections it holds. Only the first is open until you choose, and your choice is kept.
+- The list on the left shows the groups and the sections of those that are open. Open all and Fold all stand at its top.
+- Search, the gear buttons and /bl still lead to a section, and open its group on the way.
+
 ## 0.154.0
 - **Favor and Souls by member.** Open a member's line on the Roster to see their Favor and Souls. Select Follow to keep them on the new Favor and Souls tracker, 9 members at most.
 - Inner Council and Mentors see everyone: Favor, Souls on the Roster puts both in columns you can sort, and Show everyone on the tracker lists the guild, most Favor first.

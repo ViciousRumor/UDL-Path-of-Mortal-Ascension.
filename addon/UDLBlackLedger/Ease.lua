@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.155.0"] = "Settings stands in nine groups that open and fold. Open all shows everything",
     ["0.154.0"] = "Favor and Souls by member: open a line on the Roster and select Follow",
     ["0.153.0"] = "Debt of Mercy: target an enemy player and select Spare. The guild sees it for 1 day",
     ["0.152.0"] = "Past the cap: help guildmates who still need rank points. Nobody left out: new members get company",
