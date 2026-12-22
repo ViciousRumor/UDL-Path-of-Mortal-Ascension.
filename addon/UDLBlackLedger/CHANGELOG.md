@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.152.0
+- **Past the cap.** At the weekly rank cap, Looking for group and its tracker show one line: You are capped, and how many guildmates still need rank points.
+- Online guildmates who need them have an Ask to queue button. They answer Queue together or Not now, and your click then sends the invite.
+- A capped member who finishes a battleground with one of them earns 10 bonus Souls, win or lose, 3 times a day.
+- Rank points are read from the game when it shows them. If not, tick I am capped by hand. The tick clears at the weekly reset.
+- Settings, Past the cap: My rank progress can be private. Then you are not listed.
+- **Nobody left out.** A new member who was online on 3 days and has not played with a guildmate after 7 days is brought to their Mentor and online Knights once. With no Mentor, Inner Council hears it.
+- The reminder has Invite and Whisper, in a box and on the member's open line on the Roster. When one person takes it, it clears for the others.
+- It is never said in guild chat and never shown to the new member. Without their Black Ledger the Roster says Not enough information.
+- Inner Council can change the days in Settings, New members. The newest change stands for everyone.
+- /bl capped, /bl practice capped, /bl practice newcomer, /bl test capped and /bl test leftout.
+
 ## 0.151.0
 - **Leader calls.** Your group's leader calls Attack, Fall back, Regroup or Hide from a small tracker. Every member with the Black Ledger sees it large, with an icon, words and a sound.
 - A new call replaces the old one, each fades after a few seconds, and there is one every 2 seconds at most.

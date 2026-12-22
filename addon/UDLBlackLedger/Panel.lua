@@ -3698,6 +3698,20 @@ ns.addTest({key = "bringme", about = "Bring me there: an ask, an answer and your
     C_Timer.After(20, function() G.bmSample = nil; G.bmDraw() end)
     return "The Same layer tracker shows samples for 20 seconds"
 end})
+ns.addTest({key = "capped", about = "Past the cap: you are capped, and two guildmates still need rank points", run = function()
+    local ends, now = G.capEnds(), G.serverNow()
+    G.capSample = {cap = {members = {morth = {name = "Morth", have = 320, cap = 1000, ends = ends, at = now}, rumor = {name = "Rumor", have = 0, cap = 0, ends = ends, at = now}}}}
+    G.alert("capped", "Sample: " .. ns.capLine(2), {force = true})
+    G.capDraw()
+    C_Timer.After(20, function() G.capSample = nil; G.capDraw() end)
+    return "Looking for group and its tracker show it for 20 seconds, and nothing is sent"
+end})
+ns.addTest({key = "leftout", about = "Nobody left out: the reminder and its box", run = function()
+    G.alert("leftout", "Sample: Bonewick has not played with a guildmate yet. Open their line on the Roster", {force = true})
+    local function done() G.askDone("leftsample"); return "Sample: nobody is invited or whispered" end
+    G.askOne({key = "leftsample", title = "Nobody left out", line = "Sample: Bonewick has not played with a guildmate yet", buttons = {{"Invite", done}, {"Whisper", done}}})
+    return "The box asks once. Nothing is sent"
+end})
 ns.addTest({key = "leadercalls", about = "Leader calls: the buttons on their tracker, and Attack shown on your screen", run = function()
     G.leadSample = true
     G.leadShow("attack", "Attack")
@@ -3811,6 +3825,8 @@ G.oldKyRosterDetail = ns.rosterDetail
 function ns.rosterDetail(row)
     local more = G.oldKyRosterDetail(row)
     if db and G.featureOn("attuneroster") then for _, l in ipairs(ns.keysAbout(db, row.name)) do more[#more+1] = l end end
+    local new = db and G.leftNoteText(row.name)
+    if new then table.insert(more, 1, new) end
     return more
 end
 views.roster.keys = action(views.roster, 338, 210, "Keys: everyone", function()
@@ -3905,6 +3921,11 @@ function G.refreshLfg()
     end
     G.lfgHeading:SetText(("Looking for group - %d ready, %d premade%s"):format(#list, #pre, #pre == 1 and "" or "s"))
     G.lfgHelp:SetText("Select a premade to sign up or leave. Its leader selects it to invite everyone signed.\nSelect a member to whisper them. Post premade reads the box: a battleground, then minutes.")
+end
+G.oldCapLfg = G.refreshLfg
+function G.refreshLfg()
+    G.oldCapLfg()
+    G.capScreen()
 end
 G.muPost = action(views.lfg, 536, 120, "Post premade", function()
     local msg = G.premadePost(G.lfgNote:GetText())
@@ -5897,7 +5918,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6938,6 +6959,8 @@ afterReceive = function(kind, reason)
             for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
             pcall(G.kosTell)
             pcall(G.battleCatchUp)
+            pcall(G.capTell, true)
+            pcall(G.leftCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end

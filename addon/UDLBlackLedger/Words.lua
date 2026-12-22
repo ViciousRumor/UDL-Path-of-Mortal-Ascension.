@@ -207,6 +207,8 @@ ns.WORDS = {
     -- 0.97.0
     {"Same layer?", "A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it", "Guild Map"},
     {"The Banner", "A Knight or Inner Council member raises it. Every member gets an arrow and a distance to them for 30 minutes", "Guild Map"},
+    {"Past the cap", "You reached the weekly rank cap. It shows who still needs rank points and pays for helping them", "Looking for group"},
+    {"Nobody left out", "New members in their first two weeks who have not played with a guildmate yet", "Guild roster"},
     {"Leader calls", "Attack, Fall back, Regroup or Hide from your group's leader, large on every member's screen", "Guild Map"},
     {"War Camp", "A plan for a guild campfire: who brings which profession piece. No reward", "War Room"},
     {"Proof that confirms itself", "A match line under a game log entry that guildmates' addons also recorded. Never verification", "Deeds"},
@@ -276,7 +278,7 @@ ns.SCREEN_WORDS = {
     warchronicle = {"War Chronicle", "Battle replay"},
     bounties = {"Bounty", "Automatic bounty", "Pledge", "Outside bounty", "Revenge bounty"},
     placebounty = {"Bounty", "Revenge bounty"},
-    lfg = {"Escort duty", "Premade", "Rare call"},
+    lfg = {"Past the cap", "Escort duty", "Premade", "Rare call"},
     myrecord = {"Blood Pact", "Pact streak", "Vow of Vengeance", "Sworn, Blooded, Bonded, Unbroken"},
     handbook = {"PvP guide", "Dungeon guide"},
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},

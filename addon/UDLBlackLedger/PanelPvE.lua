@@ -2565,3 +2565,409 @@ function G.practiceUnfin()
     G.unDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.unStep, #ns.PRACTICE_UNFIN, line) .. (P.unStep < #ns.PRACTICE_UNFIN and " Next: /bl practice unfinished" or ""))
 end
+
+-- Past the cap (0.152.0, Cap.lua). On Looking for group and its tracker. ---------------------------------------------------
+function G.capOn() return db and me and G.featureOn("pastcap") or false end
+function G.capEnds()
+    local get = C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset
+    local ok, left = pcall(get or error)
+    return ns.weekEnd(G.serverNow(), ok and G.readable(left) and tonumber(left) or nil)
+end
+-- What the game shows of your rank points: have and cap, or nothing. The currency is looked for once, a few numbers a second.
+function G.capRead()
+    if G.practice then return nil end
+    local info = G.rankInfo(tonumber(db.rankCurrency))
+    if info and ns.rankNamed(info.name) then
+        local have, cap = ns.rankFrom(info)
+        if cap then return have, cap end
+        return nil
+    end
+    if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and (G.capLook or 0) < ns.RANK_IDS then
+        local from = G.capLook or 0
+        G.capLook = from + 200
+        for i = from + 1, G.capLook do
+            local x = G.rankInfo(i)
+            if x and ns.rankNamed(x.name) then db.rankCurrency, G.capLook = i, ns.RANK_IDS; break end
+        end
+    end
+    return nil
+end
+function G.capMe()
+    if G.capSample then return true, nil, nil, true end
+    local have, cap = G.capRead()
+    return ns.capMine(db, have, cap, G.serverNow())
+end
+function G.capOnline(name) return G.capSample ~= nil or G.gatherOnline(name) end
+function G.capDb() return G.capSample or db end
+function G.capPlays() return G.practice ~= nil or (G.intelLevel("player") or 0) >= ns.CAP_LEVEL end
+function G.capDraw()
+    if G.drawTracker then pcall(G.drawTracker, "lfg") end
+    if G.nav and G.nav.view == "lfg" and frame:IsShown() then pcall(refresh) end
+end
+-- Tell the guild, when it changed or someone came online. A private member says so once and is then not listed.
+function G.capTell(force)
+    if not G.capOn() or G.practice or G.instanceKind() or not courier or not G.guildOK() or not G.capPlays() then return end
+    local b = ns.capBook(db)
+    local capped, have, cap = G.capMe()
+    local key = b.private and "off" or table.concat({tostring(capped), tostring(have), tostring(cap), tostring(capped and G.capEnds())}, " ")
+    if b.private and b.said == "off" and not force then return end
+    local flip = b.saidCapped ~= capped or (b.said == "off") ~= (key == "off")
+    if not force and (key == b.said or (not flip and time() - (b.saidAt or 0) < 300)) then return end
+    b.said, b.saidCapped, b.saidAt = key, capped, time()
+    courier.broadcast(ns.buildCap(me, {off = b.private, capped = capped, have = b.private and 0 or have, cap = b.private and 0 or cap, ends = G.capEnds()}, G.serverNow()))
+end
+function G.capTickNow()
+    if not G.capOn() then return end
+    -- The match is over once: the scoreboard and the game's own event both say so.
+    if G.capPaid and G.instanceKind() ~= "pvp" then G.capPaid = nil end
+    local have, cap = G.capRead()
+    if (G.capAt or 0) > time() - 10 then return end
+    G.capAt = time()
+    ns.capTrim(db, G.serverNow())
+    local b, capped = ns.capBook(db), ns.capMine(db, have, cap, G.serverNow())
+    if capped and b.toldEnds ~= G.capEnds() then
+        b.toldEnds = G.capEnds()
+        G.alert("capped", ns.capLine(#ns.capNeedy(db, G.serverNow(), G.capOnline)))
+        G.capDraw()
+    end
+    if G.capWas ~= capped then G.capWas = capped; G.capDraw() end
+    pcall(G.capTell)
+end
+function G.capHand()
+    assert(G.capOn(), "Past the cap is off in Settings, Feature switches")
+    local _, have = G.capMe()
+    assert(not have, "The game shows your rank points, so nothing needs ticking")
+    local on = ns.capTick(db, G.serverNow(), G.capEnds())
+    if on then ns.capBook(db).toldEnds = G.capEnds() end
+    pcall(G.capTell)
+    G.capDraw()
+    return on and "Ticked: you are capped. It clears at the weekly reset" or "You still need rank points"
+end
+function G.capShare()
+    local b = ns.capBook(db)
+    b.private = not b.private or nil
+    pcall(G.capTell)
+    G.capDraw()
+    return b.private and "Your rank progress is private. You are not listed" or "Guildmates see if you still need rank points"
+end
+function G.capAsk(name)
+    assert(G.capOn(), "Past the cap is off in Settings, Feature switches")
+    if G.capSample then return "Sample: nothing is sent" end
+    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    local found
+    for _, m in ipairs((ns.capNeedy(db, G.serverNow(), G.capOnline))) do if ns.sameName(m.name, name) then found = m end end
+    assert(found, tostring(name) .. " is not on the list")
+    assert(found.online, found.name .. " is offline")
+    local b, k, now = ns.capBook(db), found.name:lower(), G.serverNow()
+    assert(not (b.asked[k] and now - b.asked[k].at < ns.CAP_ASK_GAP), "You asked a moment ago")
+    b.asked[k] = {name = found.name, at = now}
+    courier.post(ns.buildCapAsk(me, "ask", now), {[found.name] = true}, "Ask to queue")
+    G.capDraw()
+    return found.name .. " is asked to queue with you"
+end
+function G.capYes(name)
+    local b, k = ns.capBook(db), tostring(name):lower()
+    local a = assert(b.asks[k], "That ask is over")
+    b.asks[k] = nil
+    G.askDone("queue")
+    courier.post(ns.buildCapAsk(me, "yes", G.serverNow()), {[a.by] = true}, "Ask to queue")
+    G.capDraw()
+    return a.by .. " knows. Wait for the invite"
+end
+function G.capNo(name)
+    ns.capBook(db).asks[tostring(name):lower()] = nil
+    G.askDone("queue")
+    G.capDraw()
+    return "Ignored. Nobody is told"
+end
+function G.capInvite(name)
+    ns.capBook(db).asked[tostring(name):lower()] = nil
+    local msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
+    G.capDraw()
+    return msg
+end
+function G.onCapAsk(a)
+    if type(a) ~= "table" or not G.capOn() then return end
+    if a.kind == "ask" then
+        local line = a.by .. " is capped and will queue with you"
+        G.alert("queueask", line .. ". Answer on Looking for group", {subject = a.by})
+        G.askOne({key = "queue", title = "Ask to queue", line = line, buttons = {{"Queue together", function() return G.capYes(a.by) end}, {"Not now", function() return G.capNo(a.by) end}}})
+    else G.alert("queueyes", a.by .. " will queue with you. Invite them", {subject = a.by}) end
+    G.capDraw()
+end
+-- The end of a battleground, win or lose.
+function G.capMatch(names)
+    if not G.capOn() or G.capPaid then return nil end
+    G.capPaid = true
+    local who, left = ns.capBonus(db, (G.capMe()), names or G.groupGuildmates(), G.today(), G.serverNow())
+    if not who then return nil end
+    G.addSouls(ns.CAP_SOULS)
+    G.alert("capbonus", ("You are capped and helped %s: %d bonus Souls. %d more today"):format(who, ns.CAP_SOULS, left))
+    return who
+end
+-- Rows for the tracker and the screen: {text, color, id, button}.
+function G.capRows(max)
+    if not G.capOn() then return {} end
+    local out, d, now = {}, G.capDb(), G.serverNow()
+    local function add(text, color, id, button) if #out < max then out[#out+1] = {text, color, id, button} end end
+    local b = ns.capBook(d)
+    for _, a in pairs(b.asks) do add(a.by .. " will queue with you", "gold", "capyes:" .. a.by, "Queue") end
+    local yes = {}
+    for _, a in pairs(b.asked) do if a.yes then yes[a.name:lower()] = true; add(a.name .. " will queue", "gold", "capinvite:" .. a.name, "Invite") end end
+    local capped, have, cap = G.capMe()
+    if capped then
+        local list = ns.capNeedy(d, now, G.capOnline)
+        add(ns.capLine(#list), "gold")
+        for _, m in ipairs(list) do
+            if m.online and not yes[m.name:lower()] then
+                local asked = b.asked[m.name:lower()]
+                add(m.name .. (m.cap > 0 and (", %d of %d"):format(m.have, m.cap) or "") .. (asked and ", asked" or ""), nil, not asked and "capask:" .. m.name or nil, not asked and "Ask to queue" or nil)
+            end
+        end
+    elseif have then add(("Your rank points this week: %d of %d"):format(have, cap)) end
+    return out
+end
+function G.capLineClick(what)
+    local kind, name = tostring(what):match("^(%a+):(.*)$")
+    local fn = ({capask = G.capAsk, capyes = G.capYes, capinvite = G.capInvite, caphand = G.capHand})[kind or ""]
+    assert(fn, "Nothing to do here")
+    return fn(name)
+end
+-- Looking for group: under the premades and those who are ready.
+function G.capScreen()
+    if not G.capOn() then return end
+    local rows = G.capRows(6)
+    local capped, _, _, byHand = G.capMe()
+    if byHand and G.capPlays() then rows[#rows+1] = {capped and "You ticked I am capped. Select to take it back" or "Reached the weekly rank cap? Select to tick I am capped", nil, "caphand:"} end
+    if #rows == 0 then return end
+    local used = 0
+    for i, b in ipairs(G.lfgRows) do if b:IsShown() then used = i end end
+    local at = math.min(used, #G.lfgRows - #rows)
+    for i, r in ipairs(rows) do
+        local b = G.lfgRows[at + i]
+        b.text:SetText(safeText(r[1] .. (r[4] and (". " .. r[4]) or "")))
+        b.name = nil
+        b:SetScript("OnClick", r[3] and function() local ok, msg = pcall(G.capLineClick, r[3]); status:SetText(safeText((tostring(msg):gsub("^.-:%d+: ", "")))) end or nil)
+        b:Show()
+    end
+end
+function G.capSettings()
+    G.settingChoice("My rank progress", "Shared", function() G.capShare() end,
+        function() return "Past the cap: guildmates see if you still need rank points", ns.capBook(db).private and "Private" or "Shared" end)
+end
+function G.capCmd(rest)
+    local word, name = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word = word:lower()
+    if word == "tick" then return G.capHand() end
+    if word == "share" then return G.capShare() end
+    if word == "ask" then return G.capAsk(name) end
+    assert(G.capOn(), "Past the cap is off in Settings, Feature switches")
+    for _, r in ipairs(G.capRows(20)) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
+    local capped, have = G.capMe()
+    return capped and "/bl capped ask and a name asks them to queue" or have and "You still need rank points" or "Type /bl capped tick when you reach the weekly cap"
+end
+function G.practiceCap()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.capOn() then return false, "Past the cap is off in Settings, Feature switches." end
+    if P.capWho ~= P.as.name then P.capWho, P.capStep = P.as.name, 0 end
+    P.capStep = (P.capStep or 0) % #ns.PRACTICE_CAP + 1
+    local step, mate, now, b, line = ns.PRACTICE_CAP[P.capStep], ns.practiceMate(P.as.name), G.serverNow(), ns.capBook(db), nil
+    local function cap() if not (G.capMe()) then b.hand = G.capEnds(); b.toldEnds = b.hand end end
+    if step == "tick" then
+        b.hand, b.asks, b.asked, b.bonus = nil, {}, {}, nil
+        for i, n in ipairs({mate, "Bonewick"}) do
+            if not ns.sameName(n, P.as.name) then b.members[n:lower()] = {name = n, have = 0, cap = 0, ends = G.capEnds(), at = now} end
+        end
+        line = "nothing reads your rank points here. On Looking for group select I am capped, then Ask to queue beside " .. mate
+    elseif step == "yes" then
+        cap()
+        b.asked[mate:lower()] = b.asked[mate:lower()] or {name = mate, at = now}
+        local kind, a = ns.receiveCapAsk(db, ns.decode(ns.buildCapAsk(mate, "yes", now)), mate, roster, now)
+        if kind then G.onCapAsk(a) end
+        line = mate .. " will queue with you. Select Invite"
+    elseif step == "match" then
+        cap()
+        G.capPaid = nil
+        local before = ns.souls(db).pot
+        G.capMatch({mate})
+        line = ("you lost the match beside %s and still earned %d bonus Souls. It pays 3 times a day"):format(mate, ns.souls(db).pot - before)
+    else
+        b.hand = nil
+        local _, a = ns.receiveCapAsk(db, ns.decode(ns.buildCapAsk(mate, "ask", now)), mate, roster, now)
+        G.onCapAsk(a)
+        line = "now you still need rank points, and " .. mate .. " asks you. Select Queue together or Not now"
+    end
+    G.capDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.capStep, #ns.PRACTICE_CAP, line) .. (P.capStep < #ns.PRACTICE_CAP and " Next: /bl practice capped" or ""))
+end
+
+-- Nobody left out (0.152.0, Left.lua). On the Roster. ------------------------------------------------------------------------
+function G.leftOn() return db and me and G.featureOn("leftout") or false end
+function G.leftJoined(name)
+    local k = ns.shortName(name):lower()
+    for key, j in pairs(db.joinedOn or {}) do if ns.shortName(key) == k then return j.day end end
+    return nil
+end
+-- What you may see of a new member: their Mentor, Knights and Inner Council only, and never the member.
+function G.leftState(name)
+    if not G.leftOn() or ns.sameName(ns.shortName(name), ns.shortName(me)) then return nil end
+    local rank = myRank()
+    local m = ns.leftBook(db).members[ns.shortName(name):lower()]
+    if rank ~= "Knight" and rank ~= "Inner Council" and not (m and m.mentor and ns.sameName(m.mentor, me)) then return nil end
+    return ns.leftState(db, name, G.leftJoined(name), G.today())
+end
+function G.leftNoteText(name)
+    local state, age = G.leftState(name)
+    if not state then return nil end
+    return ns.leftText(state, age, ns.leftBook(db).taken[ns.shortName(name):lower()])
+end
+function G.leftWaits(name)
+    local state, _, m = G.leftState(name)
+    return state == "alone" and not ns.leftBook(db).taken[ns.shortName(name):lower()] and ns.leftFor(m, me, myRank()) or false
+end
+-- Your own count while you are new. It is sent quietly and shown nowhere on your screen.
+function G.leftOwn()
+    local grouped = #G.groupGuildmates() > 0
+    local m, fresh = ns.leftNote(db, myRank(), G.today(), grouped)
+    if m and (fresh or not G.leftSent) and courier and not G.instanceKind() and G.guildOK() then
+        G.leftSent = true
+        courier.broadcast(ns.buildNewcomer(me, m, type(db.mentor) == "string" and db.mentor or "", G.serverNow()))
+    elseif m and fresh then G.leftSent = nil end
+end
+function G.leftTick()
+    if not G.leftOn() or G.practice or not roster[me] or (G.leftAt or 0) > time() - 15 then return end
+    G.leftAt = time()
+    pcall(G.leftOwn)
+    pcall(G.leftRemind)
+end
+function G.leftRemind()
+    local b = ns.leftBook(db)
+    G.leftAsks = G.leftAsks or {}
+    for k, m in pairs(b.members) do
+        if G.gatherOnline(m.name) and G.leftWaits(m.name) then
+            if not b.told[k] then
+                b.told[k] = G.today()
+                G.alert("leftout", m.name .. " has not played with a guildmate yet. Open their line on the Roster", {subject = k})
+                G.leftAsks[k] = true
+            end
+            if G.leftAsks[k] and not (G.askNow and tostring(G.askNow.key):find("^left:")) and G.leftBox(m.name) then G.leftAsks[k] = nil end
+        end
+    end
+end
+function G.leftBox(name)
+    return G.askOne({key = "left:" .. name:lower(), title = "Nobody left out", line = name .. " has not played with a guildmate yet",
+        buttons = {{"Invite", function() return G.leftTake(name, "invite") end}, {"Whisper", function() return G.leftTake(name, "whisper") end}}})
+end
+function G.leftDraw() if G.nav and G.nav.view == "roster" and frame:IsShown() then G.rosterKeepScroll = true; pcall(refresh) end end
+-- Taking it: your invite or your whisper, and it clears for the others.
+function G.leftTake(name, how)
+    assert(G.leftOn(), "Nobody left out is off in Settings, Feature switches")
+    assert(G.leftWaits(name), "Nothing waits for " .. tostring(name))
+    local msg
+    if how == "invite" then msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
+    else
+        if ChatFrame_OpenChat and not G.practice then ChatFrame_OpenChat("/w " .. name .. " ") end
+        msg = "Whisper " .. name .. " in the chat box"
+    end
+    local json = ns.buildLeftTake(me, name, G.serverNow())
+    ns.receiveLeftTake(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    G.askDone("left:" .. ns.shortName(name):lower())
+    G.leftDraw()
+    return msg
+end
+function G.onLeftTake(t)
+    G.askDone("left:" .. t.name:lower())
+    if G.leftAsks then G.leftAsks[t.name:lower()] = nil end
+    G.leftDraw()
+end
+-- Someone came online: your takes and Inner Council's days again.
+function G.leftCatchUp()
+    if not G.leftOn() or not courier then return end
+    local b = ns.leftBook(db)
+    G.leftSent = nil
+    local old = G.serverNow() - ns.leftRule(db).watch * 86400
+    for k, t in pairs(b.taken) do
+        if t.at < old then b.taken[k], b.told[k], b.members[k] = nil, nil, nil
+        elseif ns.sameName(t.by, me) and t.json then courier.broadcast(t.json) end
+    end
+    if b.rule and b.rule.json and ns.sameName(b.rule.by, me) and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(b.rule.json) end
+end
+function G.leftSetRule(key)
+    assert(G.council(), "Only Inner Council changes these days")
+    local r = ns.leftRule(db)
+    local n = {watch = r.watch, online = r.online, after = r.after}
+    n[key] = ns.cycleNext(ns.LEFT_STEPS[key], r[key])
+    local json = ns.buildLeftRule(me, n, math.max(G.serverNow(), (r.at or 0) + 1))
+    local k, why = ns.receiveLeftRule(db, json, ns.decode(json), me, roster)
+    assert(k, why)
+    courier.broadcast(json)
+    G.leftDraw()
+    return n[key]
+end
+-- The Roster: Invite and Whisper on an open line that waits.
+function G.leftRowButtons(row, name)
+    if not (name and G.leftWaits(name)) then if row.leftA then row.leftA:Hide(); row.leftB:Hide() end return end
+    if not row.leftA then
+        for i, b in ipairs({{"leftA", "Invite", "invite", -4}, {"leftB", "Whisper", "whisper", -80}}) do
+            local w = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+            w:SetSize(72, 18)
+            w:SetPoint("TOPRIGHT", row, "TOPRIGHT", b[4], -21)
+            w:SetText(b[2])
+            w:SetScript("OnClick", function(self)
+                local ok, msg = pcall(G.leftTake, self.member, b[3])
+                status:SetText(safeText((tostring(msg):gsub("^.-:%d+: ", ""))))
+            end)
+            row[b[1]] = w
+        end
+    end
+    for _, w in ipairs({row.leftA, row.leftB}) do w.member = name; w:Show() end
+end
+function G.leftSettings()
+    local function days(key, text)
+        G.settingChoice(text[1], text[2], function() G.leftSetRule(key) end,
+            function() return text[3] .. (G.council() and "" or ". Set by Inner Council"), ns.leftRule(db)[key] .. " days" end)
+    end
+    days("watch", {"New members are watched for", "14 days", "Nobody left out: how long a member counts as new"})
+    days("online", {"Online days before a reminder", "3 days", "Nobody left out: days online that are needed"})
+    days("after", {"Reminder after", "7 days", "Nobody left out: days without a guild group before the reminder"})
+end
+function G.practiceLeft()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.leftOn() then return false, "Nobody left out is off in Settings, Feature switches." end
+    local rank = myRank()
+    if rank ~= "Knight" and rank ~= "Inner Council" then return false, "Play as a Knight or an Officer: /bl practice knight." end
+    if P.leftWho ~= P.as.name then P.leftWho, P.leftStep = P.as.name, 0 end
+    P.leftStep = (P.leftStep or 0) % #ns.PRACTICE_LEFT + 1
+    local step, new, b, line = ns.PRACTICE_LEFT[P.leftStep], "Bonewick", ns.leftBook(db), nil
+    local rule, mate = ns.leftRule(db), ns.practiceMate(P.as.name)
+    db.joinedOn = db.joinedOn or {}
+    local function joined(days) db.joinedOn[new:lower()] = {name = new, day = ns.shiftDay(G.today(), -days)} end
+    local function hear(days, grouped) b.members[new:lower()] = {name = new, days = days, grouped = grouped, mentor = rank == "Knight" and P.as.name or nil, at = G.serverNow()} end
+    G.rosterOpen[new] = true
+    if step == "unknown" then
+        joined(2); b.members[new:lower()], b.taken[new:lower()], b.told[new:lower()] = nil, nil, nil
+        line = new .. " joined 2 days ago and has no Black Ledger. The Roster says Not enough information"
+    elseif step == "early" then
+        joined(4); hear(3)
+        line = new .. " was online on 3 days, but it is too early for a reminder"
+    elseif step == "alone" then
+        joined(rule.after); hear(rule.online); b.taken[new:lower()] = nil
+        G.alert("leftout", new .. " has not played with a guildmate yet. Open their line on the Roster", {subject = "practice" .. time()})
+        G.leftBox(new)
+        line = "the reminder is here. Select Invite or Whisper in the box, or on " .. new .. "'s line on the Roster"
+    elseif step == "taken" then
+        b.taken[new:lower()] = {by = mate, name = new, at = G.serverNow()}
+        G.onLeftTake(b.taken[new:lower()])
+        line = mate .. " took it first, and it cleared for you"
+    else
+        b.taken[new:lower()] = nil; hear(rule.online + 1, G.today())
+        line = new .. " played with a guildmate. Nothing more is needed"
+    end
+    G.leftDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.leftStep, #ns.PRACTICE_LEFT, line) .. (P.leftStep < #ns.PRACTICE_LEFT and " Next: /bl practice newcomer" or ""))
+end

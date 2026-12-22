@@ -5200,7 +5200,7 @@ function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "jobs" or word == "calls" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
@@ -5214,6 +5214,8 @@ function G.practiceSlash(rest)
         elseif word == "bringme" then ok, why = G.practiceBring()
         elseif word == "jobs" then ok, why = G.practiceJobs()
         elseif word == "calls" then ok, why = G.practiceCalls()
+        elseif word == "capped" then ok, why = G.practiceCap()
+        elseif word == "newcomer" then ok, why = G.practiceLeft()
         elseif word == "mate" then
             if not G.practice then ok, why = false, "Practice is off. Type /bl practice first."
             else

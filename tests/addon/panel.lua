@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1511,7 +1511,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Your dungeon group", "Leader calls", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Your dungeon group", "Leader calls", "Past the cap", "New members", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -13508,6 +13508,210 @@ do
     re.SlashCmdList.UDLBLACKLEDGER("practice reset"); re.SlashCmdList.UDLBLACKLEDGER("practice end")
     RP.lead = nil
     if RP.leadFrame then RP.leadFrame:Hide() end
+end
+
+do
+    -- 0.152.0: Past the cap (Cap.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    -- The week, with and without the game's own answer.
+    check(ns.weekEnd(1000000, 7300) == math.floor((1007300) / 3600 + .5) * 3600, "the game says when the week ends")
+    local tue = ns.weekEnd(1766361600)     -- a Monday, December 22, 2025
+    check(os.date("!%w %H:%M", tue) == "2 15:00" and tue > 1766361600 and tue - 1766361600 <= 604800, "without it, Tuesday 15:00 UTC")
+    check(ns.weekEnd(tue) == tue + 604800, "a new week starts then")
+    -- Capped or not: the game's answer wins over the tick, and the tick ends with the week.
+    local d = {}
+    check(ns.capMine(d, 500, 500, 100) == true and ns.capMine(d, 499, 500, 100) == false, "at the cap you are capped")
+    check(ns.capMine(d, nil, nil, 100) == false and ns.capTick(d, 100, 900) == true and ns.capMine(d, nil, nil, 899) == true and ns.capMine(d, nil, nil, 900) == false, "the tick clears at the weekly reset")
+    check(ns.capMine(d, 10, 500, 200) == false and ns.capTick(d, 200, 900) == false, "the game's answer wins, and the tick can be taken back")
+    -- What is shared, and who is listed.
+    local r = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local function hear(from, c, at, by) return ns.receiveCap(d, ns.decode(ns.buildCap(by or from, c, at)), from, "Vigil", r, 10000) end
+    check(hear("Morth", {capped = false, have = 320, cap = 1000, ends = 20000}, 9000) == "rank-progress" and hear("Bone", {capped = false, ends = 20000}, 9000), "a member's own progress is kept")
+    check(hear("Rumor", {capped = true, have = 1000, cap = 1000, ends = 20000}, 9000), "a capped member too")
+    check(not hear("Morth", {capped = true}, 8000) and not hear("Morth", {capped = true}, 9500, "Bone") and not hear("Nobody", {}, 9500) and not hear("Vigil", {}, 9500), "nothing old, for others, from outside or your own")
+    local list, on = ns.capNeedy(d, 10000, function(n) return n == "Morth" end)
+    check(#list == 2 and on == 1 and list[1].name == "Morth" and list[1].have == 320 and list[2].name == "Bone", "those online come first, and a capped one is not listed")
+    check(#ns.capNeedy(d, 20000, function() return true end) == 3, "last week's cap is over")
+    check(hear("Morth", {off = true}, 9600) and #ns.capNeedy(d, 10000, function() return true end) == 1, "a private member is not listed")
+    check(ns.capLine(1) == "You are capped. 1 guildmate still needs rank points" and ns.capLine(3) == "You are capped. 3 guildmates still need rank points", "one line")
+    -- Bonus Souls: capped, beside one who is not, 3 a day.
+    check(not ns.capBonus(d, false, {"Bone"}, "2026-01-01", 10000) and not ns.capBonus(d, true, {"Rumor", "Morth"}, "2026-01-01", 10000), "not for the uncapped, nor beside the capped or the private")
+    for i = 1, 3 do local who, left = ns.capBonus(d, true, {"Rumor", "Bone"}, "2026-01-01", 10000); check(who == "Bone" and left == 3 - i, "paid " .. i) end
+    check(not ns.capBonus(d, true, {"Bone"}, "2026-01-01", 10000) and ns.capBonus(d, true, {"Bone"}, "2026-01-02", 10000) == "Bone", "3 a day, and again tomorrow")
+    -- Asks.
+    local function ask(from, kind, at) return ns.receiveCapAsk(d, ns.decode(ns.buildCapAsk(from, kind, at)), from, r, 10000) end
+    check(ask("Morth", "ask", 9900) == "queue-ask" and not ask("Morth", "ask", 9000) and not ask("Bone", "yes", 9900) and not ask("Bone", "bad", 9900), "an ask is fresh, and a yes needs one")
+
+    -- Between two members, in the open world. Vigil ticks by hand and Morth still needs rank points.
+    local MP, mdb = morth.ns.panel, morth.env.UDLBlackLedgerCharDB
+    local kept, alerts, invited = {}, {}, {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local G = c.ns.panel
+        kept[c] = {alert = G.alert, inside = c.env.game.inInstance, kind = c.env.game.kind, invite = G.questInvite}
+        c.env.UDLBlackLedgerCharDB.cap = nil
+        c.env.game.inInstance, c.env.game.kind = false, "none"
+        c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "pastcap", true)
+        G.alert = function(key, text) alerts[#alerts+1] = c.name .. " " .. key .. ": " .. text end
+        G.questInvite = function(name) invited[#invited+1] = name; return "Invited " .. name end
+        G.capAt, G.capWas, G.capPaid = nil, nil, nil
+        G.askDone("queue")
+    end
+    MP.capTell(true); network()
+    check(vdb.cap.members.morth and not vdb.cap.members.morth.capped, "Morth's addon says rank points are still needed")
+    check(#VP.capRows(9) == 0, "nothing shows before the cap")
+    check(VP.capHand():find("weekly reset", 1, true), "ticked by hand"); network()
+    check(ns.capBook(mdb).members.vigil.capped == true, "the guild hears it")
+    local function about(name) for _, r in ipairs(VP.capRows(9)) do if r[1]:find("^" .. name) then return r end end end
+    local rows = VP.capRows(9)
+    check(rows[1][1]:find("^You are capped%. %d+ guildmate") and about("Morth")[4] == "Ask to queue", "one line, then who to ask")
+    VP.openView("lfg")
+    local seen = {}
+    for _, b in ipairs(VP.lfgRows) do if b:IsShown() then seen[#seen+1] = b.text:GetText() end end
+    seen = table.concat(seen, "\n")
+    check(seen:find("You are capped", 1, true) and seen:find("Morth. Ask to queue", 1, true) and seen:find("You ticked I am capped", 1, true), "Looking for group shows it")
+    check(VP.capLineClick("capask:Morth"):find("is asked", 1, true) and not pcall(VP.capAsk, "Morth") and not pcall(VP.capAsk, "Rumor2"), "asked once"); network()
+    check(MP.askNow and MP.askNow.key == "queue" and table.concat(alerts, "\n"):find("Morth queueask: Vigil is capped", 1, true), "Morth is asked in the one ask box")
+    check(#invited == 0 and about("Morth")[1] == "Morth, asked", "nobody is invited before a yes")
+    MP.capYes("Vigil"); network()
+    check(VP.capRows(9)[1][4] == "Invite" and VP.capLineClick("capinvite:Morth") == "Invited Morth" and invited[1] == "Morth", "a yes, then your click invites")
+    -- The match: win or lose, once.
+    local pot = ns.souls(vdb).pot
+    check(VP.capMatch({"Morth"}) == "Morth" and ns.souls(vdb).pot == pot + ns.CAP_SOULS and not VP.capMatch({"Morth"}) and ns.souls(vdb).pot == pot + ns.CAP_SOULS, "paid once for a match")
+    check(not MP.capMatch({"Vigil"}), "not for a member who is not capped")
+    -- Private: said once, then not listed.
+    MP.capShare(); network()
+    check(vdb.cap.members.morth.off and not about("Morth"), "a private member is not listed")
+    mdb.cap.private = nil
+    -- The game's own rank points, when it shows them.
+    local cc, rc = env.C_CurrencyInfo, vdb.rankCurrency
+    vdb.cap.hand, vdb.rankCurrency = nil, nil
+    VP.capLook = nil
+    local quantity = 700
+    env.C_CurrencyInfo = {GetCurrencyInfo = function(id) if id == 321 then return {name = "Rank Points", quantity = quantity, quantityEarnedThisWeek = quantity, maxWeeklyQuantity = 1000, canEarnPerWeek = true} end end}
+    VP.capRead(); check(not vdb.rankCurrency, "looked for a few numbers at a time")
+    VP.capRead(); check(vdb.rankCurrency == 321, "and found")
+    local capped, have, cap, hand = VP.capMe()
+    check(capped == false and have == 700 and cap == 1000 and not hand and not pcall(VP.capHand), "what the game shows is used, and nothing is ticked by hand")
+    quantity, VP.capAt, vdb.cap.toldEnds = 1000, nil, nil
+    alerts = {}
+    VP.capTickNow()
+    check(table.concat(alerts, "\n"):find("Vigil capped: You are capped", 1, true), "told once at the cap")
+    alerts, VP.capAt = {}, nil; VP.capTickNow()
+    check(#alerts == 0, "and not again this week")
+    env.C_CurrencyInfo, vdb.rankCurrency = cc, rc
+    env.game.inInstance, env.game.kind = true, "pvp"
+    vdb.cap.hand = VP.capEnds()
+    vdb.cap.members.morth = {name = "Morth", have = 0, cap = 0, ends = 0, at = VP.serverNow()}
+    check(not pcall(VP.capAsk, "Morth"), "no ask from inside, where guild messages wait")
+    env.game.inInstance, env.game.kind = false, "none"
+    ns.setFeature(vdb.ui, "pastcap", false)
+    check(#VP.capRows(9) == 0 and not VP.capMatch({"Morth"}) and not pcall(VP.capHand), "the switch turns all of it off")
+    ns.setFeature(vdb.ui, "pastcap", true)
+    for c, k in pairs(kept) do
+        local G = c.ns.panel
+        G.alert, G.questInvite, c.env.game.inInstance, c.env.game.kind = k.alert, k.invite, k.inside, k.kind
+        c.env.UDLBlackLedgerCharDB.cap, G.capPaid = nil, nil
+        G.askDone("queue")
+    end
+end
+
+do
+    -- 0.152.0: Nobody left out (Left.lua), rule by rule.
+    local ns = rumor.ns
+    local r = {Zelax = {rank = "Inner Council"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Vigil = {rank = "Squire"}, Ghoul = {rank = "Recruit"}}
+    -- The new member's own count.
+    local own = {}
+    check(not ns.leftNote(own, "Squire", "2026-01-01"), "only Recruits and Initiates count their days")
+    ns.leftNote(own, "Recruit", "2026-01-01"); ns.leftNote(own, "Recruit", "2026-01-01"); ns.leftNote(own, "Recruit", "2026-01-05")
+    local m = ns.leftNote(own, "Recruit", "2026-01-08")
+    check(m.days == 3 and not m.grouped and ns.leftNote(own, "Recruit", "2026-01-08", true).grouped == "2026-01-08", "days online, and the day they played with a guildmate")
+    check(not ns.leftNote(own, "Recruit", "2026-01-16"), "the count ends after 14 days")
+    -- Who keeps it.
+    local d = {}
+    local function hear(db, me, from, mm, mentor, at, by) return ns.receiveNewcomer(db, ns.decode(ns.buildNewcomer(by or from, mm, mentor, at or 100)), from, me, r) end
+    check(hear(d, "Morth", "Bone", {days = 3}, "") == "newcomer" and not hear({}, "Vigil", "Bone", {days = 3}, "") and hear({}, "Vigil", "Bone", {days = 3}, "Vigil"), "Knights, Inner Council and the Mentor keep it, others do not")
+    check(not hear({}, "Bone", "Bone", {days = 3}, "") and not hear({}, "Morth", "Bone", {days = 3}, "", 100, "Ghoul") and not hear(d, "Morth", "Bone", {days = 9}, "", 50), "never the member, never for another, nothing older")
+    -- The state, day by day.
+    check(not ns.leftState(d, "Bone", nil, "2026-01-08") and not ns.leftState(d, "Bone", "2026-01-01", "2026-01-16"), "only in the first 14 days of a member seen joining")
+    check(ns.leftState(d, "Ghoul", "2026-01-01", "2026-01-10") == "unknown" and ns.leftText("unknown", 9) == "New, day 10. Not enough information", "without a Black Ledger there is not enough information")
+    check(ns.leftState(d, "Bone", "2026-01-01", "2026-01-07") == "early" and ns.leftState(d, "Bone", "2026-01-01", "2026-01-08") == "alone", "alone after 7 days and 3 days online")
+    d.left.members.bone.days = 2
+    check(ns.leftState(d, "Bone", "2026-01-01", "2026-01-12") == "early", "not with fewer days online")
+    d.left.members.bone.days, d.left.members.bone.grouped = 5, "2026-01-03"
+    check(ns.leftState(d, "Bone", "2026-01-01", "2026-01-12") == "grouped", "nor after a group with a guildmate")
+    -- Who hears it.
+    check(ns.leftFor({mentor = "Vigil"}, "Vigil", "Squire") and ns.leftFor({mentor = "Vigil"}, "Morth", "Knight") and not ns.leftFor({mentor = "Vigil"}, "Zelax", "Inner Council"), "the Mentor and Knights")
+    check(ns.leftFor({}, "Zelax", "Inner Council") and not ns.leftFor({}, "Morth", "Knight"), "Inner Council when there is no Mentor")
+    -- Inner Council's days: the newest change stands, whoever made it.
+    local function rule(from, w, o, a, at) local j = ns.buildLeftRule(from, {watch = w, online = o, after = a}, at); return ns.receiveLeftRule(d, j, ns.decode(j), from, r) end
+    check(not rule("Morth", 21, 2, 5, 10) and not rule("Zelax", 13, 2, 5, 10) and rule("Zelax", 21, 2, 5, 10) == "newcomer-rule" and not rule("Zelax", 14, 3, 7, 9) and ns.leftRule(d).watch == 21, "Inner Council only, from the listed numbers, and never an older one")
+    -- A take is not kept by the member, nor by those who never hear of it.
+    local function take(db, me, from) local j = ns.buildLeftTake(from, "Bone", 100); return ns.receiveLeftTake(db, j, ns.decode(j), from, me, r) end
+    check(take(d, "Morth", "Zelax") == "newcomer-take" and not take(d, "Morth", "Vigil") and not take({}, "Bone", "Zelax") and not take({}, "Vigil", "Zelax"), "the first take stands, and the new member never hears of it")
+
+    -- In game: Bone is new, and Rumor and Grave are Inner Council.
+    local bdb, alerts, invited, said, kept = bone.env.UDLBlackLedgerCharDB, {}, {}, {}, {}
+    local RP, GP, BP, MP = rumor.ns.panel, grave.ns.panel, bone.ns.panel, morth.ns.panel
+    for _, c in ipairs({rumor, grave, bone, morth}) do
+        local G, x = c.ns.panel, c.env.UDLBlackLedgerCharDB
+        kept[c] = {alert = G.alert, invite = G.questInvite, inside = c.env.game.inInstance, kind = c.env.game.kind, joined = x.joinedOn, chat = c.env.SendChatMessage, mates = G.groupGuildmates}
+        x.left, x.joinedOn = nil, {bone = {name = "Bone", day = c.ns.shiftDay(G.today(), -8)}}
+        c.env.game.inInstance, c.env.game.kind = false, "none"
+        c.ns.setFeature(x.ui, "leftout", true)
+        G.alert = function(key, text) alerts[#alerts+1] = c.name .. " " .. key .. ": " .. text end
+        G.questInvite = function(name) invited[#invited+1] = c.name .. " " .. name; return "Invited " .. name end
+        c.env.SendChatMessage = function(text) said[#said+1] = text end
+        G.groupGuildmates = function() return {} end
+        G.leftAt, G.leftSent, G.leftAsks = nil, nil, nil
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    local mentor = bdb.mentor
+    bdb.mentor = nil
+    bdb.left = {mine = {from = BP.today(), last = "", days = 3}}
+    check(RP.leftNoteText("Bone"):find("Not enough information", 1, true) and not RP.leftWaits("Bone"), "not called left out before their addon speaks")
+    BP.leftTick(); network()
+    check(rumor.env.UDLBlackLedgerCharDB.left.members.bone.days == 4, "their own addon says the days")
+    RP.leftAt, GP.leftAt, MP.leftAt = nil, nil, nil
+    RP.leftTick(); GP.leftTick(); MP.leftTick()
+    local all = table.concat(alerts, "\n")
+    check(all:find("Rumor leftout: Bone", 1, true) and all:find("Grave leftout: Bone", 1, true) and not all:find("Morth", 1, true) and not all:find("Bone leftout", 1, true), "no Mentor: Inner Council hears it, and never the member")
+    check(RP.askNow and RP.askNow.buttons[1][1] == "Invite" and RP.askNow.buttons[2][1] == "Whisper" and not BP.leftNoteText("Bone"), "Invite and Whisper, and nothing on the member's own line")
+    alerts = {}
+    RP.leftAt = nil; RP.leftTick()
+    check(#alerts == 0, "once")
+    RP.openView("roster"); RP.rosterOpen.Bone = true; rumor.ns.panelEnv.refresh()
+    local shown
+    for _, row in ipairs(RP.rosterRows) do if row.leftA and row.leftA:IsShown() then shown = row.member end end
+    check(shown == "Bone", "the open line on the Roster has both buttons")
+    check(RP.askNow.buttons[1][2]() == "Invited Bone" and invited[1] == "Rumor Bone", "the click invites"); network()
+    check(not GP.askNow and not GP.leftWaits("Bone") and GP.leftNoteText("Bone"):find("Rumor is on it", 1, true) and not pcall(GP.leftTake, "Bone", "invite"), "and it clears for the others")
+    check(#said == 0 and not (bdb.left.taken and next(bdb.left.taken)), "never in chat, and never on the new member's side")
+    -- Two of Inner Council change the days. The newest stands.
+    local a = RP.leftSetRule("after"); network(); clock = clock + 5
+    check(GP.leftSetRule("after") == grave.ns.cycleNext(ns.LEFT_STEPS.after, a), "the second change starts from the first"); network()
+    check(ns.leftRule(rumor.env.UDLBlackLedgerCharDB).after == ns.leftRule(grave.env.UDLBlackLedgerCharDB).after and not pcall(MP.leftSetRule, "after"), "both follow the newest, and a Knight cannot")
+    for c, k in pairs(kept) do
+        local G, x = c.ns.panel, c.env.UDLBlackLedgerCharDB
+        G.alert, G.questInvite, G.groupGuildmates, c.env.game.inInstance, c.env.game.kind, x.joinedOn, c.env.SendChatMessage, x.left = k.alert, k.invite, k.mates, k.inside, k.kind, k.joined, k.chat, nil
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    bdb.mentor = mentor
+end
+
+do
+    -- 0.152.0: both in practice, with one player.
+    local RP, env = rumor.ns.panel, rumor.env
+    env.SlashCmdList.UDLBLACKLEDGER("practice")
+    env.SlashCmdList.UDLBLACKLEDGER("practice duskhelm")
+    local function step(word) local ok, why = RP.practiceSlash(word); check(ok, tostring(why)); return tostring(why) end
+    check(step("capped"):find("Step 1", 1, true) and RP.capHand() and #RP.capRows(9) >= 2, "practice: the tick, and who to ask")
+    check(step("capped"):find("will queue", 1, true) and RP.capRows(9)[1][4] == "Invite", "a yes")
+    check(step("capped"):find("10 bonus Souls", 1, true), "a match lost still pays")
+    check(step("capped"):find("asks you", 1, true) and RP.capYes(RP.askNow and RP.askNow.line:match("^(%S+)")), "and being asked")
+    for _, want in ipairs({"Not enough information", "too early", "Invite or Whisper", "cleared for you", "Nothing more"}) do check(step("newcomer"):find(want, 1, true), "practice newcomer: " .. want) end
+    env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
