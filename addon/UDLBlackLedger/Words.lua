@@ -190,6 +190,9 @@ ns.WORDS = {
     {"Lockout board", "Who is saved to which raid or dungeon this week", "Dungeons and raids"},
     {"Boss briefing", "A short tactics card shown when you reach a boss", "Dungeons and raids"},
     {"Summon line", "Group members who are not at the dungeon yet", "Dungeons and raids"},
+    {"Group pace", "Slow, Steady or Fast for a dungeon group. Only the slowest pick shows", "Dungeons and raids"},
+    {"First run bonus", "Souls for the whole group when a member finishes a dungeon or a role for the first time", "Dungeons and raids"},
+    {"What went wrong", "One vote after a wipe. The top answer shows with 3 votes or more", "Dungeons and raids"},
     {"Ready check plus", "At a ready check: your durability, bags, potions and food. Problems only", "Dungeons and raids"},
     {"Repair warning", "Low durability when you enter a dungeon or join a group", "Dungeons and raids"},
     -- 0.97.0
@@ -269,7 +272,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Myrkul's Draft", "Draft Champion"},
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
-    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Repair warning", "Ghost run"},
+    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "First run bonus", "What went wrong", "Repair warning", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

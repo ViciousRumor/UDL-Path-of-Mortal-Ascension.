@@ -113,5 +113,6 @@ ns.PRACTICE_WAYS = {
     kill = "/bl practice kill kills the practice enemy near you",
     death = "/bl practice death lets the practice enemy kill you",
     call = "/bl practice call lets your practice guildmate call to arms, so you can press I'm coming",
+    run = "/bl practice run walks you through a dungeon group: pace, first run, a wipe, the final boss",
     mate = "The practice guildmate answers your Call to Arms, joins your warband, accepts your pact and avenges you",
 }

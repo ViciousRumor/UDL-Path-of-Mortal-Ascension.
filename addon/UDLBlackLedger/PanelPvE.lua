@@ -1172,3 +1172,419 @@ function G.gtCmd(word, rest)
     end
     return G.rpPlay(tonumber(sub) or G.rp.sel or 1)
 end
+
+-- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
+
+function G.groupOn() return G.featureOn("grouppace") or G.featureOn("firstrun") or G.featureOn("whatwrong") end
+
+-- How many are in the group, you included, and which guildmates in it run the Black Ledger.
+function G.groupSize()
+    if G.practice and G.practice.party then return #G.practice.party + 1 end
+    return GetNumGroupMembers and GetNumGroupMembers() or 0
+end
+function G.groupMates()
+    if G.practice and G.practice.party then return G.practice.party end
+    local out = {}
+    for _, n in ipairs(G.groupGuildmates()) do if ns.addonStatus(db, n) ~= nil then out[#out+1] = n end end
+    return out
+end
+
+-- What this group has said. Memory only, and gone with the group.
+function G.groupBook()
+    if not G.gp then
+        G.gp = {token = math.random(100000, 999999), picks = {}, wipes = {}, first = {}, out = {}, size = 0}
+    end
+    return G.gp
+end
+function G.groupReset() G.gp = nil; if G.groupFrame then G.groupFrame:Hide() end end
+
+-- Say something to the group. It is tried again until the game hands it back, and once you are outside if it is held in here.
+function G.groupSay(kind, text)
+    G.groupBook().out[kind] = {text = text, tries = 0, next = 0}
+    return G.groupPump()
+end
+function G.groupPump()
+    local b = G.gp
+    if not b or G.practice then return end
+    local now = time()
+    for _, m in pairs(b.out) do
+        local inside = G.instanceKind() ~= nil
+        if m.next <= now and not (inside and m.tries >= 3) and not (UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player"))) then
+            m.tries = inside and m.tries + 1 or m.tries
+            m.next = now + 10
+            G.groupSend(m.text)
+        end
+    end
+end
+
+-- What the group said. A pick or a vote keeps its number and forgets its sender at once.
+function G.groupHeard(text, sender)
+    local r = ns.groupRead(text)
+    if not (r and db and me) then return nil end
+    local b, size = G.groupBook(), math.max(G.groupSize(), 2)
+    if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
+        for k, m in pairs(b.out) do if m.text == text then b.out[k] = nil end end
+        if r.kind == "first" then return r.kind end
+    end
+    if r.kind == "pace" and G.featureOn("grouppace") then ns.groupAnswer(b.picks, r.token, r.value, size)
+    elseif r.kind == "vote" and G.featureOn("whatwrong") then
+        local w = b.wipes[#b.wipes]
+        if not w or time() - w.at > ns.WIPE_WINDOW then w = {at = time(), votes = {}}; b.wipes[#b.wipes+1] = w end
+        ns.groupAnswer(w.votes, r.token, r.value, size)
+        -- Votes that were held inside arrive after the run: the answer is told then.
+        if b.left and not b.told then G.wipeReport(b) end
+    elseif r.kind == "first" and G.featureOn("firstrun") then G.firstHeard(ns.shortName(sender), r.tick) end
+    G.groupDraw()
+    return r.kind
+end
+
+function G.groupDraw() if G.drawTracker then pcall(G.drawTracker, "run") end end
+
+-- Group pace. Everyone's own pick, and only the slowest is shown.
+function G.pacePick(i)
+    assert(G.featureOn("grouppace"), "Group pace is off in Settings, Feature switches")
+    if type(i) == "string" then
+        local want = i:lower():match("^%s*(%a*)")
+        for k, p in ipairs(ns.PACES) do if p:lower() == want then i = k end end
+    end
+    assert(ns.PACES[i], "Type slow, steady or fast")
+    assert(G.groupSize() > 1, "Join a group first")
+    local b = G.groupBook()
+    b.mine = i
+    ns.groupAnswer(b.picks, b.token, i, math.max(G.groupSize(), 2))
+    G.groupSay("pace", ns.paceText(b.token, i))
+    G.groupDraw()
+    return "Your pace: " .. ns.PACES[i] .. ". Nobody sees who picked it"
+end
+
+-- First run bonus. Only the member themselves ticks it, and it is checked against the run records first.
+function G.firstRole()
+    local role = UnitGroupRolesAssigned and G.readableOr(UnitGroupRolesAssigned("player"))
+    role = ({TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage"})[role or ""]
+    return role or db.ui.groupRole or "Damage"
+end
+function G.firstTick(kind)
+    assert(G.featureOn("firstrun"), "First run bonus is off in Settings, Feature switches")
+    local a = ns.runs(db).active
+    assert(a and ns.DUNGEON_BOSSES[ns.placeKey(a.place)], "Tick this inside a dungeon")
+    local b = G.groupBook()
+    assert(not b.done, "The final boss is down. Tick it before the end next time")
+    local was = b.myFirst and b.myFirst.kind
+    local tick = {kind = was == kind and "none" or kind, role = G.firstRole(), place = ns.placeKey(a.place)}
+    if tick.kind ~= "none" then
+        assert(ns.firstOK(db, me, tick, a.start - 60, true), tick.kind == "here" and "Your records show an earlier run here" or ("Your records show an earlier run here as " .. tick.role))
+        db.firstRuns = type(db.firstRuns) == "table" and db.firstRuns or {}
+        assert(not db.firstRuns[ns.shortName(me):lower() .. "|" .. tick.place .. "|" .. tick.role], "This bonus was paid before")
+    end
+    b.myFirst = tick.kind ~= "none" and tick or nil
+    G.groupSay("first", ns.firstText(tick))
+    G.groupDraw()
+    if tick.kind == "none" then return "Taken off" end
+    return ("Ticked: first time %s. %d Souls for each member when the final boss falls"):format(kind == "here" and "here" or "as " .. tick.role, ns.FIRST_SOULS)
+end
+function G.firstHeard(name, tick)
+    if not G.inGuild(name) and not (G.practice and G.practice.party) then return end
+    local b = G.groupBook()
+    b.first[name:lower()] = tick.kind ~= "none" and {name = name, tick = tick} or nil
+    if b.done and time() - b.done.at <= ns.FIRST_WINDOW then G.firstPayAll() end
+end
+-- The final boss is down: pay for each member who ticked and is still here.
+function G.firstPayAll()
+    local b = G.gp
+    if not (b and b.done and G.featureOn("firstrun")) then return 0 end
+    local d, n = b.done, 0
+    local function pay(name, tick, mine)
+        if ns.placeKey(tick.place) ~= d.place or not (mine or d.with[name:lower()]) then return end
+        if not ns.firstOK(db, name, tick, d.start - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
+        n = n + 1
+        G.addSouls(ns.FIRST_SOULS)
+        G.alert("firstrun", mine and ("Your first run is done: %d Souls"):format(ns.FIRST_SOULS) or ("A member finished their first run with you: %d Souls"):format(ns.FIRST_SOULS), {subject = tostring(n) .. name})
+    end
+    if b.myFirst then pay(ns.shortName(me), b.myFirst, true) end
+    for _, f in pairs(b.first) do pay(f.name, f.tick, false) end
+    return n
+end
+function G.groupBossDown(name)
+    local a = ns.runs(db).active
+    if not (a and G.gp and not G.gp.done and ns.isFinalBoss(a.place, name)) then return end
+    local with = {}
+    for _, m in ipairs(G.practice and G.practice.party or G.groupGuildmates()) do with[m:lower()] = true end
+    G.gp.done = {place = ns.placeKey(a.place), at = time(), start = a.start, with = with}
+    G.firstPayAll()
+end
+
+-- What went wrong. A wipe is every member of the group dead at once.
+function G.groupAllDead()
+    if not UnitIsDeadOrGhost then return false end
+    local n, raid = G.groupSize(), IsInRaid and IsInRaid()
+    if n < 3 or not G.readableOr(UnitIsDeadOrGhost("player")) then return false end
+    for i = 1, raid and n or n - 1 do
+        local unit = (raid and "raid" or "party") .. i
+        if UnitExists(unit) and (not UnitIsConnected or G.readableOr(UnitIsConnected(unit)) ~= false) then
+            local dead = UnitIsDeadOrGhost(unit)
+            if not G.readable(dead) or not dead then return false end
+        end
+    end
+    return true
+end
+function G.wipeNow()
+    local b = G.groupBook()
+    b.wipes[#b.wipes+1] = {at = time(), votes = {}}
+    if #G.groupMates() >= ns.WIPE_VOTES - 1 then G.groupAsk("wipe") end
+    G.groupDraw()
+end
+function G.wipeVote(i)
+    assert(G.featureOn("whatwrong"), "What went wrong is off in Settings, Feature switches")
+    i = tonumber(i)
+    assert(ns.WIPE_CAUSES[i or 0], "Pick 1 to 5: " .. table.concat(ns.WIPE_CAUSES, ", "))
+    local b = G.gp
+    local w = b and b.wipes[#b.wipes]
+    assert(w and time() - w.at <= ns.WIPE_WINDOW, "No wipe in the last 10 minutes")
+    ns.groupAnswer(w.votes, b.token, i, math.max(G.groupSize(), 2))
+    w.mine = i
+    G.groupSay("vote", ns.voteText(b.token, i))
+    G.groupDraw()
+    return "Your vote is in. Nobody sees who voted"
+end
+-- After the run: the answers of the night, one line. Held votes can add to it, so it waits for them.
+function G.wipeReport(b)
+    local seen, out = {}, {}
+    for _, w in ipairs(b.wipes) do
+        local top = ns.wipeTop(w.votes)
+        if top and not seen[top] then seen[top] = true; out[#out+1] = top end
+    end
+    if #out == 0 then return nil end
+    b.told = true
+    local line = "What went wrong: " .. table.concat(out, ", ")
+    G.notice("records", "Black Ledger: " .. line .. ".")
+    return line
+end
+
+-- One box asks everything, so there are never two. kind: "pace" (with the first time ticks) or "wipe".
+function G.groupFrameMake()
+    if G.groupFrame then return G.groupFrame end
+    local f = CreateFrame("Frame", "UDLBlackLedgerGroupAsk", UIParent)
+    f:SetSize(330, 118)
+    if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local l, t = self:GetLeft(), self:GetTop()
+        if db and db.ui and type(l) == "number" and type(t) == "number" then db.ui.groupAskAt = {l, t} end
+    end)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(.051, .047, .043, .96)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("TOP", 0, -10)
+    f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -5)
+    f.line:SetWidth(300)
+    f.buttons = {}
+    for i = 1, 8 do
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        b:SetHeight(20)
+        b:SetScript("OnClick", function(self)
+            local ok, msg = pcall(self.act)
+            print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
+            if ok and self.closes then f:Hide() else G.groupFill() end
+        end)
+        f.buttons[i] = b
+    end
+    f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+    f.close:SetScript("OnClick", function() f:Hide() end)
+    f:Hide()
+    G.groupFrame = f
+    return f
+end
+function G.groupFill()
+    local f = G.groupFrame
+    if not (f and f.kind) then return end
+    local n = 0
+    local function put(row, col, cols, text, act, closes, on)
+        n = n + 1
+        local b, w = f.buttons[n], math.floor((330 - 20 - (cols - 1) * 4) / cols)
+        b:SetWidth(w)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), -44 - (row - 1) * 24)
+        b:SetText(on and ("> " .. text) or text)
+        b.act, b.closes = act, closes
+        b:Show()
+    end
+    local rows = 0
+    local b = G.groupBook()
+    if f.kind == "wipe" then
+        f.title:SetText("What went wrong?")
+        f.line:SetText(("Only the top answer shows, with %d votes or more"):format(ns.WIPE_VOTES))
+        local w = b.wipes[#b.wipes]
+        for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 3), (i - 1) % 3 + 1, 3, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
+        rows = 2
+    else
+        local pace = G.featureOn("grouppace")
+        f.title:SetText(pace and "How fast shall we go?" or "Is this new to you?")
+        f.line:SetText(pace and "Only the slowest pick shows. Nobody sees who picked it" or "Only you can tick this")
+        local ticks = G.featureOn("firstrun") and ns.runs(db).active ~= nil and ns.DUNGEON_BOSSES[ns.placeKey(ns.runs(db).active.place)] ~= nil and not b.done
+        if pace then
+            rows = 1
+            for i, p in ipairs(ns.PACES) do put(1, i, 3, p, function() return G.pacePick(i) end, not ticks, b.mine == i) end
+        end
+        if ticks then
+            local kind = b.myFirst and b.myFirst.kind
+            put(rows + 1, 1, 2, "First time here", function() return G.firstTick("here") end, false, kind == "here")
+            put(rows + 1, 2, 2, "First time as " .. G.firstRole(), function() return G.firstTick("role") end, false, kind == "role")
+            rows = rows + 1
+        end
+    end
+    for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
+    f:SetHeight(50 + rows * 24)
+    pcall(G.lookPanel, f, f.bg)
+    for i = 1, n do pcall(G.skin, f.buttons[i]) end
+end
+-- Show the box, unless the member wants the questions on the tracker only.
+function G.groupAsk(kind, force)
+    if not force and (db.ui.groupAskOff or G.inCombat) then return nil end
+    local f = G.groupFrameMake()
+    -- A vote takes the place of an open pace box.
+    if f:IsShown() and f.kind ~= kind and kind == "pace" and not force then return f end
+    f.kind, f.at = kind, time()
+    f:ClearAllPoints()
+    local at = db.ui.groupAskAt
+    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -160) end
+    G.groupFill()
+    f:Show()
+    return f
+end
+
+-- Ask once for each group: when a party is full, at a ready check, or on the way into a dungeon.
+function G.paceMaybe(why)
+    if not (db and db.ui and me) or not (G.featureOn("grouppace") or G.featureOn("firstrun")) then return nil end
+    if not (G.practice and G.practice.party) and ((IsInRaid and IsInRaid()) or #G.groupMates() == 0) then return nil end
+    local kind = G.instanceKind()
+    if kind and kind ~= "party" then return nil end
+    if not kind and not (why == "full" or why == "ready" or why == "practice") then return nil end
+    local b = G.groupBook()
+    -- Outside, only the pace is asked. The ticks need the dungeon, so the box may come once more at the door.
+    local key = (kind or why == "practice") and "door" or "form"
+    if b.asked == "door" or b.asked == key then return nil end
+    if key == "door" and b.mine and not G.featureOn("firstrun") then return nil end
+    if key == "form" and not G.featureOn("grouppace") then return nil end
+    b.asked = key
+    return G.groupAsk("pace")
+end
+
+-- The run began or ended. Leaving tells the answers; what was held inside goes out now that you are outside.
+function G.groupRunStart()
+    local b = G.gp
+    if b then b.done, b.left, b.told, b.myFirst, b.first, b.wipes, b.down = nil, nil, nil, nil, {}, {}, nil; if b.asked == "door" then b.asked = "form" end end
+end
+function G.groupRunEnd()
+    local b = G.gp
+    if not b then return end
+    b.left = time()
+    for _, m in pairs(b.out) do m.tries, m.next = 0, 0 end
+    if G.featureOn("whatwrong") then G.wipeReport(b) end
+    if G.groupFrame and G.groupFrame.kind == "pace" then G.groupFrame:Hide() end
+    G.groupDraw()
+end
+
+function G.groupTick()
+    if not (db and db.ui and me) or G.practice or not G.groupOn() then return end
+    local now, n = time(), G.groupSize()
+    if n < 2 then if G.gp then G.groupReset(); G.groupDraw() end return end
+    local b = G.groupBook()
+    -- Someone joined or left: every pick is told again, so a member who left no longer counts.
+    if b.size ~= n then
+        if b.size > 0 then b.picks = {[b.token] = b.mine} end
+        b.size, b.again = n, b.mine and now + 3 or nil
+        if n == 5 then pcall(G.paceMaybe, "full") end
+    end
+    if b.again and now >= b.again then b.again = nil; G.groupSay("pace", ns.paceText(b.token, b.mine)) end
+    if G.instanceKind() == "party" and ns.runs(db).active then pcall(G.paceMaybe, "door") end
+    local kind = G.instanceKind()
+    if G.featureOn("whatwrong") and (kind == "party" or kind == "raid") then
+        local dead = G.groupAllDead()
+        if dead and not b.down then G.wipeNow() end
+        b.down = dead
+    end
+    G.groupPump()
+    if G.groupFrame and G.groupFrame:IsShown() and now - (G.groupFrame.at or now) > 90 then G.groupFrame:Hide() end
+end
+
+-- The Current run tracker's lines: {text, color, what its button does, the button}.
+function G.groupRows(out, max)
+    if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
+    if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
+    local b, a = G.gp, ns.runs(db).active
+    if not b then return out end
+    local function add(r) if #out < max then out[#out+1] = r end end
+    if G.featureOn("grouppace") and (b.asked or b.mine or next(b.picks)) then add({ns.paceLine(b.picks), ns.paceSlowest(b.picks) and "gold" or nil, "pace", b.mine and "Change" or "Pick"}) end
+    if G.featureOn("firstrun") and a then
+        local n = b.myFirst and 1 or 0
+        for _ in pairs(b.first) do n = n + 1 end
+        if n > 0 then add({("First run bonus: %d member%s"):format(n, n == 1 and "" or "s"), "gold", not b.done and "pace" or nil, "Mine"})
+        elseif not G.featureOn("grouppace") and not b.done and ns.DUNGEON_BOSSES[ns.placeKey(a.place)] then add({"Is this new to you?", nil, "pace", "Tick"}) end
+    end
+    local w = b.wipes[#b.wipes]
+    if G.featureOn("whatwrong") and w and time() - w.at <= ns.WIPE_WINDOW then add({ns.wipeLine(w.votes), "red", "wipe", w.mine and "Change" or "Vote"}) end
+    return out
+end
+function G.groupLine(what) return G.groupAsk(what == "wipe" and "wipe" or "pace", true) end
+
+-- Practice: one dungeon run, a step at a time, with two practice guildmates.
+function G.practiceRun()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not (P.party and P.runWho == P.as.name) then P.runWho, P.runStep, P.party = P.as.name, 0, nil; G.groupReset() end
+    P.runStep = (P.runStep or 0) % #ns.PRACTICE_RUN + 1
+    local step, mate = ns.PRACTICE_RUN[P.runStep], ns.practiceMate(P.as.name)
+    local other = P.as.name == "Mournel" and "Ashgrave" or "Mournel"
+    local line
+    if step == "pace" then
+        P.party = {mate, other}
+        G.groupReset()
+        ns.runs(db).active = nil
+        ns.runStart(db, time() - 600, "Deadmines", "party", P.party)
+        G.paceMaybe("practice")
+        G.groupHeard(ns.paceText(1, 2), mate); G.groupHeard(ns.paceText(2, 1), other)
+        line = "you are in the Deadmines with " .. mate .. " and " .. other .. ". Pick your pace, and see only the slowest"
+    elseif step == "first" then
+        G.groupHeard(ns.firstText({kind = "here", role = "Healer", place = "Deadmines"}), other)
+        G.groupAsk("pace", true)
+        line = "a guildmate ticked First time here. Tick your own if you like"
+    elseif step == "wipe" then
+        G.wipeNow()
+        G.groupHeard(ns.voteText(1, 1), mate); G.groupHeard(ns.voteText(2, 1), other)
+        line = "the group wiped and two have voted. Your vote is the third, and shows the answer"
+    elseif step == "boss" then
+        local before = ns.souls(db).pot
+        local final = ns.DUNGEON_BOSSES.Deadmines.final
+        ns.runBoss(db, final, time())
+        G.groupBossDown(final)
+        line = ("%s is dead. First run bonus: %d Souls"):format(final, ns.souls(db).pot - before)
+    else
+        local told = G.gp and G.wipeReport(G.gp)
+        ns.runs(db).active = nil
+        G.groupReset()
+        P.party = nil
+        line = "you left the dungeon. " .. (told or "No answer had 3 votes")
+    end
+    G.groupDraw()
+    if frame:IsShown() then refresh() end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.runStep, #ns.PRACTICE_RUN, line) .. (P.runStep < #ns.PRACTICE_RUN and " Next: /bl practice run" or ""))
+end
+
+function G.groupSettings()
+    G.settingRow("Your dungeon group", true)
+    G.settingChoice("Group questions", "In a box", function() db.ui.groupAskOff = not db.ui.groupAskOff or nil end,
+        function() return "Pace, first time and what went wrong. Drag the box where you like", db.ui.groupAskOff and "On the tracker" or "In a box" end)
+    G.settingChoice("Your usual role", "Damage", function()
+        db.ui.groupRole = ({Tank = "Healer", Healer = "Damage", Damage = "Tank"})[db.ui.groupRole or "Damage"]
+    end,
+        function() return "Used for First time in this role when the game gives you none", db.ui.groupRole or "Damage" end)
+end

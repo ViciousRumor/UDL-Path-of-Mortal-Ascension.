@@ -80,7 +80,9 @@ G.TRACKERS = {
         if #out == 0 then out[1] = {"Nobody is looking right now."} end
         return out
     end},
-    {key = "run", title = "Current run", view = "runs",
+    {key = "run", title = "Current run", view = "runs", lineAction = "Pick", lineWide = 52,
+        lineTip = "Opens the question. Nobody sees who picked or voted what",
+        onLine = function(what) pcall(G.groupLine, what) end,
         -- 0.94.0: the boss card in front of you, who needs a summon, and Ask a warlock.
         action = function() return G.summonAction and G.summonAction() or nil end,
         onAction = function() local ok, msg = pcall(G.summonAsk); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
@@ -90,11 +92,14 @@ G.TRACKERS = {
         if a or (G.kySample and G.runExtra) then
             local out = a and {{("%s - %d min"):format(a.place, math.floor((now - a.start) / 60)), "gold"},
                 {plural(#a.bosses, "boss"):gsub("bosss", "bosses") .. ", " .. plural(a.deaths, "death")}} or {{"Sample run", "gold"}}
+            G.groupRows(out, LINES)
             if a and a.bosses[#a.bosses] then out[#out+1] = {"Last: " .. a.bosses[#a.bosses].name} end
             if G.runExtra then pcall(G.runExtra, out, LINES) end
             return out
         end
         local last = r.list[1]
+        local out = G.groupRows({}, LINES)
+        if #out > 0 then return out end
         return {{"Not in a run."}, last and {"Last: " .. ns.runText(last)} or nil}
     end},
     -- 0.97.0: the Banner, Same layer? and the War Camp. Each shows only while it has something to say.
@@ -877,10 +882,12 @@ function G.mergedRunDef()
     if not ns.dungeonProgress(G.state()) then return run end
     G.runMerged = G.runMerged or {key = "run", title = run.title, view = run.view,
         action = dungeon.action, button = dungeon.button, onAction = dungeon.onAction,
+        lineAction = run.lineAction, lineWide = run.lineWide, lineTip = run.lineTip, onLine = run.onLine,
         lines = function(db, now)
             local out = {}
             local ok, mine = pcall(run.lines, db, now)
             if ok and mine and mine[1] and ns.runs(db).active then out[1] = mine[1] end
+            G.groupRows(out, LINES)
             local ok2, theirs = pcall(dungeon.lines, db, now)
             for _, row in ipairs(ok2 and theirs or {}) do if #out < LINES then out[#out+1] = row end end
             return out
@@ -982,6 +989,7 @@ function G.drawTracker(key)
                 lb.questId = row[3]
                 lb:SetShown(row[3] ~= nil)
                 if row[3] then
+                    if row[4] then lb:SetText(row[4]) end
                     lb:ClearAllPoints()
                     lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - (i - 1) * lineHeight)
                     lb:SetHeight(math.max(12, lineHeight - 2))
@@ -1488,6 +1496,7 @@ G.slash = {
             "/bl palette and a name, next or off - colors for color blind eyes: red and green, blue and yellow, or light and dark",
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
+            "/bl pace slow, steady or fast - your pace for the group. /bl first here or role - the First run bonus. /bl wipe 1 to 5 - what went wrong",
             "/bl coming and a name - tell a guildmate who called to arms that you are coming",
             "/bl speed - the memory and time the Black Ledger uses, beside its goals. /bl speed reset counts again",
             "/bl icon and a name - choose that screen's or tracker's icon. /bl icon reset puts every icon back",
@@ -1499,6 +1508,7 @@ G.slash = {
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
+            "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
             "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
         return "help"
@@ -1631,6 +1641,9 @@ G.slash.palette = function(rest) return say(G.paletteCmd, rest) end
 G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
+G.slash.pace = function(rest) if tostring(rest or ""):match("%S") then return say(G.pacePick, rest) end return say(function() G.groupAsk("pace", true); return "Pick your pace" end) end
+G.slash.first = function(rest) return say(G.firstTick, tostring(rest or ""):lower():find("role", 1, true) and "role" or "here") end
+G.slash.wipe = function(rest) if tostring(rest or ""):match("%d") then return say(G.wipeVote, rest:match("%d")) end return say(function() G.groupAsk("wipe", true); return "Pick one answer" end) end
 G.slash.speed = function(rest) return say(G.speedCmd, rest) end
 G.slash.icon = function(rest) return say(G.iconCmd, rest) end
 G.slash.look = function(rest) return say(G.lookCmd, rest) end

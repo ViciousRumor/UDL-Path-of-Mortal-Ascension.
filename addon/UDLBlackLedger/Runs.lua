@@ -75,7 +75,7 @@ function ns.runEnd(db, now)
     r.active = nil
     if not a or now - a.start < MIN_SECONDS then return nil end
     local recap = {place = a.place, kind = a.kind, start = a.start, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
-        bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with}
+        bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with, role = a.role}
     for _, b in ipairs(a.bosses) do recap.bosses[#recap.bosses+1] = b.name end
     -- Your best: the fastest run of this place with as many bosses. A first clear is not a best yet.
     if #recap.bosses > 0 then
@@ -122,7 +122,15 @@ function ns.buildRun(me, rc, now)
     for _, n in ipairs(rc.with or {}) do with[#with+1] = ns.quote(n) end
     return '{"schema":"udl.run","version":1,"by":' .. ns.quote(me) .. ',"place":' .. ns.quote(rc.place) .. ',"kind":' .. ns.quote(rc.kind or "")
         .. ',"minutes":' .. math.floor(rc.minutes) .. ',"deaths":' .. math.floor(rc.deaths or 0) .. ',"bosses":[' .. table.concat(bosses, ",")
-        .. '],"with":[' .. table.concat(with, ",") .. '],"start":' .. math.floor(rc.start or now) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+        .. '],"with":[' .. table.concat(with, ",") .. '],"role":' .. ns.quote(rc.role or "") .. ',"start":' .. math.floor(rc.start or now) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+-- The role each reporter had (0.145.0), so First time in this role can be checked.
+local ROLES = {Tank = true, Healer = true, Damage = true}
+local function noteRole(g, sender, role)
+    if not ROLES[role] then return end
+    g.roles = type(g.roles) == "table" and g.roles or {}
+    g.roles[ns.shortName(sender):lower()] = role
 end
 
 function ns.receiveRun(db, record, sender, roster, now)
@@ -136,6 +144,7 @@ function ns.receiveRun(db, record, sender, roster, now)
         if g.place == record.place and math.abs((g.start or 0) - start) < 600 then
             g.reporters = g.reporters or {}
             g.reporters[ns.shortName(sender)] = true
+            noteRole(g, sender, record.role)
             if #record.bosses > #g.bosses then g.bosses = record.bosses end
             return "run", record.place
         end
@@ -146,6 +155,7 @@ function ns.receiveRun(db, record, sender, roster, now)
     table.insert(db.guildRuns, 1, {place = record.place:sub(1, 60), kind = tostring(record.kind or ""), by = ns.shortName(sender),
         minutes = math.max(1, math.floor(tonumber(record.minutes) or 1)), deaths = math.max(0, math.floor(tonumber(record.deaths) or 0)),
         bosses = bosses, with = with, start = start, seen = now, reporters = {[ns.shortName(sender)] = true}})
+    noteRole(db.guildRuns[1], sender, record.role)
     while #db.guildRuns > 100 do table.remove(db.guildRuns) end
     if ns.scribeLine and #bosses > 0 then pcall(ns.scribeLine, db, "run", {with = with}, sender, now) end
     return "run", record.place

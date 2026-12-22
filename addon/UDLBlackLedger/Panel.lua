@@ -3584,6 +3584,35 @@ ns.addTest({key = "groupquests", about = "The Group quests tracker and the Dunge
     G.alert("turnin", "Sample: Turn in 2 quests: Collecting Memories at Wilder Thistlenettle, Stormwind City. Oh Brother at the same", {force = true})
     return "Group quests shown with samples"
 end})
+-- Your dungeon group (0.145.0): a run's start and end, and its final boss.
+G.oldGroupTrackRun = G.trackRun
+function G.trackRun()
+    -- A practice run is walked with /bl practice run, not by where you stand.
+    if G.practice and G.practice.party then return end
+    local was = db and ns.runs(db).active
+    G.oldGroupTrackRun()
+    local a = db and ns.runs(db).active
+    if a and a ~= was then pcall(G.groupRunStart) end
+    if a then a.role = G.firstRole() end
+end
+G.oldGroupFinishRun = G.finishRun
+function G.finishRun()
+    G.oldGroupFinishRun()
+    pcall(G.groupRunEnd)
+end
+G.oldGroupDungeonBoss = G.onDungeonBoss
+function G.onDungeonBoss(name)
+    pcall(G.groupBossDown, name)
+    return G.oldGroupDungeonBoss(name)
+end
+ns.addTest({key = "group", about = "Your dungeon group: the pace box, and the Current run tracker with a pace, a first run and a wipe", run = function()
+    G.groupSample = {{"Pace: Slow", "gold", "pace", "Change"}, {"First run bonus: 1 member", "gold", "pace", "Mine"}, {"What went wrong: Pull too big", "red", "wipe", "Vote"}}
+    G.groupDraw()
+    G.groupAsk("pace", true)
+    G.alert("firstrun", ("Sample: A member finished their first run with you: %d Souls"):format(ns.FIRST_SOULS), {force = true})
+    C_Timer.After(20, function() G.groupSample = nil; if G.groupFrame then G.groupFrame:Hide() end; G.groupDraw() end)
+    return "The Current run tracker shows samples for 20 seconds"
+end})
 -- Lines the Current run tracker adds: the boss card in front of you and who needs a summon.
 function G.runExtra(out, max)
     local a = db and ns.runs(db).active
@@ -3666,7 +3695,7 @@ G.once(function()
             G.kyTitles = G.kyTitles or {}
             for _, q in ipairs(G.questLog() or {}) do G.kyTitles[q.id] = q.title end
             G.kyDirty = true
-        elseif event == "READY_CHECK" then pcall(G.readyCheck)
+        elseif event == "READY_CHECK" then pcall(G.readyCheck); pcall(G.paceMaybe, "ready")
         elseif event == "START_PLAYER_COUNTDOWN" then pcall(G.kyPull, "the game's countdown", b)
         elseif event == "START_TIMER" then pcall(G.kyPull, "the game's countdown", b)
         elseif event == "GROUP_ROSTER_UPDATE" then
@@ -5720,7 +5749,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
