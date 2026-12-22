@@ -211,7 +211,7 @@ ns.WORDS = {
     {"Favor and Souls", "What a member has gathered so far. Their own Black Ledger tells the guild, and awards nothing", "Guild roster"},
     {"Debt of Mercy", "An enemy player a member spares for 1 day. Honoring it is each member's choice", "World PvP"},
     {"Past the cap", "You reached the weekly rank cap. It shows who still needs rank points and pays for helping them", "Looking for group"},
-    {"Nobody left out", "New members in their first two weeks who have not played with a guildmate yet", "Guild roster"},
+    {"Nobody left out", "New members play with 3 guildmates in their first week. Those who play alone are noticed", "Guild roster"},
     {"Leader calls", "Attack, Fall back, Regroup or Hide from your group's leader, large on every member's screen", "Guild Map"},
     {"War Camp", "A plan for a guild campfire: who brings which profession piece. No reward", "War Room"},
     {"Proof that confirms itself", "A match line under a game log entry that guildmates' addons also recorded. Never verification", "Deeds"},

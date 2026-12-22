@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.159.0
+- **One goal for the first week.** A new member plays with 3 different guildmates. First Steps and a small tracker show their progress. Five minutes in a group counts as playing together.
+- **Friends who joined together count.** One of the three must still be someone new to them.
+- **Happy to help new members.** A switch under Settings, New members, off until you choose it. New members see up to three helpers who are online and near their level, with a Whisper button.
+- **Who sees the progress.** Their Mentor, their recruiter, Knights and Inner Council, on the Roster and on Interested. Without their Black Ledger it says Not enough information.
+- **One reminder.** This is part of Nobody left out. After 7 days without a group the same single reminder goes out, and their recruiter now gets it too.
+- **The whole way in practice.** /bl practice journey takes one new player from your ad to the end of their first week.
+
 ## 0.158.0
 - **Guests.** Recruiters give a player outside the guild a seat on a Calendar event, with a name and a role. Guests need no addon, count toward open roles and are never listed as members.
 - **Your guest's start.** You are reminded 10 minutes before. Afterward one question: Ask to join, Invite again, Not now.

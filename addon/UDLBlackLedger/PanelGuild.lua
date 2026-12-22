@@ -1778,6 +1778,7 @@ function G.refreshSteps()
     local rows, done, all = ns.firstSteps(db, me)
     G.stepsHeading:SetText(("Welcome to <Undead Lords> - %d of %d first steps"):format(done, all))
     local lines = {"Recruits earn no Favor. These steps help you find your way. Each ticks itself when the Black Ledger sees it done.", ""}
+    pcall(G.weekSteps, lines)
     pcall(G.welcomeRows, lines)
     for _, r in ipairs(rows) do lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text end
     lines[#lines+1] = "\nWhen you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
@@ -3034,6 +3035,8 @@ function startCourier()
         if kind == "signup" then pcall(G.onFillSign, reason, sender) end
         if kind == "battle" or kind == "battle-tally" then pcall(G.onBattle, kind, reason) end
         if kind == "gather" then pcall(G.onGather, reason) end
+        if kind == "recruited" or kind == "helper" then pcall(G.weekDraw) end
+        if kind == "newcomer" then pcall(G.talkDraw) end
         if kind == "company" then pcall(G.onCompany, reason) end
         if kind == "avoid" then pcall(G.talkDraw); if G.companyBox and G.companyBox:IsShown() then pcall(G.companyDraw) end end
         if kind == "guest" and frame:IsShown() and G.nav.view == "calendar" then pcall(refresh) end
@@ -3899,6 +3902,7 @@ function G.talkTick()
         if e.recruiter ~= "" and ns.sameName(e.recruiter, me) then G.alert("interested", e.name .. " joined the guild", {subject = e.name .. "joined"}) end
         G.talkDraw()
     end
+    pcall(G.stayTell)
     if myRank() == "Inner Council" then pcall(G.pastBack) end
 end
 -- Someone came on line: a recruiter is told what they missed, by name and to them alone.
@@ -4134,7 +4138,8 @@ function G.talkShow(rank, width)
         b:SetPoint("TOPLEFT", 0, -y)
         b:SetSize(width, 18)
         local avoid = G.playOn() and ns.avoidLine(db, e.name, now)
-        b.text:SetText(safeText("\226\128\162 " .. ns.talkLine(e, now) .. (avoid and ". " .. avoid or "")))
+        local week = e.status == "Joined" and G.leftNoteText(e.name)
+        b.text:SetText(safeText("\226\128\162 " .. ns.talkLine(e, now) .. (week and ". " .. week or "") .. (avoid and ". " .. avoid or "")))
         b:Show()
         y = y + 18
         if ns.sameName(e.name, G.talkPick or "") and G.talkPick ~= "" then

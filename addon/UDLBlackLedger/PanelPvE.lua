@@ -2809,17 +2809,17 @@ function G.leftState(name)
     if not G.leftOn() or ns.sameName(ns.shortName(name), ns.shortName(me)) then return nil end
     local rank = myRank()
     local m = ns.leftBook(db).members[ns.shortName(name):lower()]
-    if rank ~= "Knight" and rank ~= "Inner Council" and not (m and m.mentor and ns.sameName(m.mentor, me)) then return nil end
+    if rank ~= "Knight" and rank ~= "Inner Council" and not (m and m.mentor and ns.sameName(m.mentor, me)) and not G.leftRecruiter(name) then return nil end
     return ns.leftState(db, name, G.leftJoined(name), G.today())
 end
 function G.leftNoteText(name)
-    local state, age = G.leftState(name)
+    local state, age, m = G.leftState(name)
     if not state then return nil end
-    return ns.leftText(state, age, ns.leftBook(db).taken[ns.shortName(name):lower()])
+    return ns.leftText(state, age, ns.leftBook(db).taken[ns.shortName(name):lower()], m and m.score)
 end
 function G.leftWaits(name)
     local state, _, m = G.leftState(name)
-    return state == "alone" and not ns.leftBook(db).taken[ns.shortName(name):lower()] and ns.leftFor(m, me, myRank()) or false
+    return state == "alone" and not ns.leftBook(db).taken[ns.shortName(name):lower()] and ns.leftFor(m, me, myRank(), G.leftRecruiter(name)) or false
 end
 -- Your own count while you are new. It is sent quietly and shown nowhere on your screen.
 function G.leftOwn()
@@ -2827,12 +2827,14 @@ function G.leftOwn()
     local m, fresh = ns.leftNote(db, myRank(), G.today(), grouped)
     if m and (fresh or not G.leftSent) and courier and not G.instanceKind() and G.guildOK() then
         G.leftSent = true
+        m.score = ns.weekScore(m.with, (ns.leftBook(db).recruited or {}).friends)
         courier.broadcast(ns.buildNewcomer(me, m, type(db.mentor) == "string" and db.mentor or "", G.serverNow()))
     elseif m and fresh then G.leftSent = nil end
 end
 function G.leftTick()
     if not G.leftOn() or G.practice or not roster[me] or (G.leftAt or 0) > time() - 15 then return end
     G.leftAt = time()
+    pcall(G.weekCount)
     pcall(G.leftOwn)
     pcall(G.leftRemind)
 end
@@ -3374,4 +3376,212 @@ function G.practicePlay()
     if frame:IsShown() then refresh() end
     if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.playStep, #ns.PRACTICE_PLAY, line) .. (P.playStep < #ns.PRACTICE_PLAY and " Next: /bl practice play" or ""))
+end
+
+-- Recruiting, step 4: Stay (0.159.0, Stay.lua). The first week, on First Steps, its tracker, the Roster and Interested. -----------
+-- You brought them: your Interested list has the name with you as recruiter.
+function G.leftRecruiter(name)
+    local e = db.talk and db.talk.people and db.talk.people[ns.shortName(tostring(name or "")):lower()]
+    return e ~= nil and e.recruiter ~= "" and ns.sameName(e.recruiter, me)
+end
+function G.week()
+    if not G.leftOn() then return nil end
+    local rank = myRank()
+    if rank ~= "Recruit" and rank ~= "Initiate" then return nil end
+    return ns.weekMine(db, G.today())
+end
+-- Five minutes in a group with a guildmate is playing with them.
+function G.weekCount()
+    local m = ns.leftBook(db).mine
+    if not m or not G.week() then return end
+    local now, here, fresh = time(), {}, false
+    G.weekTime = G.weekTime or {}
+    for _, name in ipairs(G.groupGuildmates()) do
+        local k = name:lower()
+        here[k] = true
+        G.weekTime[k] = G.weekTime[k] or now
+        if now - G.weekTime[k] >= ns.WEEK_SECONDS and ns.weekMet(m, name) then fresh = true end
+    end
+    for k in pairs(G.weekTime) do if not here[k] then G.weekTime[k] = nil end end
+    if not fresh then return end
+    G.leftSent = nil
+    local w = G.week()
+    if w and w.done and not m.weekTold then
+        m.weekTold = true
+        G.alert("firstweek", "Your first week's goal is done: you played with 3 guildmates", {subject = "week"})
+    end
+    G.weekDraw()
+end
+function G.weekDraw()
+    if G.drawTracker then pcall(G.drawTracker, "firstweek") end
+    if G.nav and G.nav.view == "firststeps" and frame:IsShown() then pcall(refresh) end
+end
+function G.weekGoal(w)
+    return ("Play with 3 different guildmates: %d of 3"):format(w.score) .. (w.needNew and ". The last must be new to you" or w.done and ". Done" or "")
+end
+function G.weekRows(max)
+    local w = G.week()
+    if not w then return {} end
+    local out = {{G.weekGoal(w), "gold"}}
+    local function add(...) if #out < max then out[#out+1] = {...} end end
+    if #w.with > 0 then add("  Played with " .. table.concat(w.with, ", ")) end
+    if not w.done then for _, h in ipairs(ns.weekHelpers(db, w, me, roster)) do add(("%s, level %d, is happy to help"):format(h.name, h.level), nil, h.name, "Whisper") end end
+    return out
+end
+-- Opens the chat box with their name. You write and send it.
+function G.weekWhisper(name)
+    if ChatFrame_OpenChat and not G.practice then ChatFrame_OpenChat("/w " .. name .. " ") end
+    return "Whisper " .. name .. " in the chat box"
+end
+-- First Steps, under the first line.
+function G.weekSteps(lines)
+    local w = G.week()
+    if not w then return end
+    lines[#lines+1] = "Your first week, day " .. w.day .. "."
+    lines[#lines+1] = "  " .. G.weekGoal(w) .. "."
+    if #w.with > 0 then lines[#lines+1] = "  Played with: " .. safeText(table.concat(w.with, ", ")) .. "." end
+    local near = {}
+    if not w.done then for _, h in ipairs(ns.weekHelpers(db, w, me, roster)) do near[#near+1] = h.name .. " (" .. h.level .. ")" end end
+    if not w.done then lines[#lines+1] = #near > 0 and "  Online, near your level and happy to help: " .. safeText(table.concat(near, ", ")) .. "." or "  Nobody near your level offers help right now. Ask in guild chat." end
+    if w.recruiter then lines[#lines+1] = "  Your recruiter: " .. safeText(w.recruiter) .. "." end
+    lines[#lines+1] = ""
+end
+function G.helpNewOn() local h = ns.leftBook(db).helpers; h = h and h[ns.shortName(me):lower()]; return h and h.on or false end
+function G.helpNewSet(on)
+    local json = ns.buildHelper(me, on, G.serverNow())
+    assert(ns.receiveHelper(db, ns.decode(json), me, roster))
+    if courier then courier.broadcast(json) end
+end
+-- A recruiter tells the player who joined, once a session or when a friend joins too. Members who log in hear the helpers again.
+function G.stayTell()
+    if G.practice or not courier or not G.leftOn() or not G.talkOn() then return end
+    G.stayTold = G.stayTold or {}
+    for _, e in ipairs(ns.talkList(db)) do
+        if e.status == "Joined" and e.recruiter ~= "" and ns.sameName(e.recruiter, me) and G.serverNow() - e.changed < ns.leftRule(db).watch * 86400 and G.gatherOnline(e.name) then
+            local friends = {}
+            for _, n in ipairs(G.talkFriends(e)) do if G.inGuild(n) then friends[#friends+1] = n end end
+            local key = table.concat(friends, ",")
+            if G.stayTold[e.name] ~= key then
+                G.stayTold[e.name] = key
+                courier.post(ns.buildRecruited(me, e.name, friends, G.serverNow()), {[e.name] = true}, "First week")
+            end
+        end
+    end
+end
+function G.stayCatchUp(who)
+    if G.practice or not courier or not G.leftOn() then return end
+    if G.stayTold then G.stayTold[ns.shortName(who)] = nil end
+    if G.helpNewOn() then courier.post(ns.buildHelper(me, true, ns.leftBook(db).helpers[ns.shortName(me):lower()].at), {[ns.shortName(who)] = true}, "First week") end
+end
+function G.staySettings()
+    G.settingChoice("Happy to help new members", "Off", function() G.helpNewSet(not G.helpNewOn()) end,
+        function() return "Happy to help new members. They see your name while you are online", G.helpNewOn() and "On" or "Off" end)
+end
+-- A new member sees their goal. A Mentor, a Knight or Inner Council sees the progress on the Roster.
+function G.practiceStay()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.leftOn() then return false, "Nobody left out is off in Settings, Feature switches." end
+    local rank = myRank()
+    local new = rank == "Recruit" or rank == "Initiate"
+    if not new and rank ~= "Knight" and rank ~= "Inner Council" then return false, "Play as a Recruit, a Knight or an Officer: /bl practice bonewick." end
+    if P.stayWho ~= P.as.name then P.stayWho, P.stayStep = P.as.name, 0 end
+    local steps = new and ns.PRACTICE_STAY or ns.PRACTICE_STAY_SEEN
+    P.stayStep = (P.stayStep or 0) % #steps + 1
+    local step, b, line = steps[P.stayStep], ns.leftBook(db), nil
+    if new then
+        local m = b.mine or {}
+        b.mine = m
+        m.from, m.last, m.days = ns.shiftDay(G.today(), -2), G.today(), 3
+        b.helpers = {mournel = {name = "Mournel", on = true, at = 1}, duskhelm = {name = "Duskhelm", on = true, at = 1}}
+        b.recruited = {by = "Duskhelm", friends = {"Ashgrave"}, at = 1}
+        if step == "goal" then m.with = nil; line = "your goal is on First Steps and the First week tracker. Those happy to help and near your level are named"
+        elseif step == "friend" then m.with = {"Ashgrave"}; line = "you played with Ashgrave, a friend who joined with you. That is 1 of 3"
+        else m.with = {"Ashgrave", "Mournel", "Duskhelm"}; line = "three guildmates, two of them new to you. The goal is done" end
+        G.openView("firststeps")
+    else
+        local name = "Bonewick"
+        db.joinedOn = db.joinedOn or {}
+        db.joinedOn[name:lower()] = {name = name, day = ns.shiftDay(G.today(), -2)}
+        if step == "none" then b.members[name:lower()] = nil; line = name .. " joined 2 days ago without a Black Ledger. Their line on the Roster says Not enough information"
+        else
+            local with = step == "one" and {"Ashgrave"} or {"Ashgrave", "Mournel", "Duskhelm"}
+            b.members[name:lower()] = {name = name, days = 3, grouped = G.today(), at = G.serverNow(), score = #with, mentor = rank == "Knight" and P.as.name or nil}
+            line = name .. "'s line on the Roster says " .. G.leftNoteText(name)
+        end
+        G.rosterOpen[name] = true
+        G.openView("roster")
+    end
+    G.weekDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.stayStep, #steps, line) .. (P.stayStep < #steps and " Next: /bl practice stay" or ""))
+end
+-- The whole way of one player, from your ad to the end of their first week.
+function G.practiceJourney()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not (G.meetOn() and G.talkOn() and G.playOn() and G.leftOn()) then return false, "Play as a Knight or an Officer with the four recruiting switches on." end
+    if P.wayWho ~= P.as.name then P.wayWho, P.wayStep = P.as.name, 0 end
+    P.wayStep = (P.wayStep or 0) % #ns.PRACTICE_JOURNEY + 1
+    local step, mate, line = ns.PRACTICE_JOURNEY[P.wayStep], ns.practiceMate(P.as.name), nil
+    local function krag() local e = G.talkGet("Krag") or G.talkAdd("Krag", "an ad", "Warrior", 32); G.talkPick = "Krag"; if not G.talkMine(e) then G.talkDo("take") end return G.talkGet("Krag") end
+    local id = "EV-practice-guest"
+    local function event(minutes)
+        db.events = db.events or {}
+        db.events[id] = nil
+        local json = ns.buildEvent({organizer = me, kind = "Dungeon", place = "Stratholme: Main Gate", startsAt = ns.shiftWhen(G.realmNow(), minutes), size = 5, id = id})
+        ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+        for i, e in ipairs(G.events()) do if e.id == id then G.event, G.calLastEvent = i, nil end end
+    end
+    local function joined()
+        roster.Krag = {name = "Krag", rank = "Recruit", online = true, level = 32, class = "Warrior"}
+        db.joinedOn = db.joinedOn or {}
+        db.joinedOn.krag = {name = "Krag", day = ns.shiftDay(G.today(), -3)}
+        krag()
+        ns.talkJoin(db, roster, G.serverNow())
+    end
+    local ok, err = pcall(function()
+        if step == "ad" then
+            db.ads, db.talk, db.guests, G.recruitTab = nil, nil, nil, "ads"
+            roster.Krag = nil
+            G.postRecruit(8, "General")
+            G.openView("recruitment")
+            line = "your ad is in General, and every recruiter waits 15 minutes there"
+        elseif step == "whisper" then
+            ns.adBook(db).last = G.serverNow()
+            ns.talkBook(db).asked.krag, ns.talkBook(db).people.krag = nil, nil
+            G.talkHeard("Krag", "Warrior")
+            line = "Krag whispered you. Select Add in the box"
+        elseif step == "talk" then
+            krag(); G.recruitTab = "interested"; G.talkDo("ask", ns.TALK_ASKS[1]); G.openView("recruitment")
+            line = "you have Krag, and the first question is sent. Tick the answers when they come"
+        elseif step == "guest" then
+            krag(); event(60); G.role = 2
+            if #ns.guestsOf(db, id) == 0 then G.guestAdd("Krag") end
+            G.openView("calendar")
+            line = "Krag has the healer's seat for Stratholme tonight"
+        elseif step == "after" then
+            krag(); event(-5)
+            if #ns.guestsOf(db, id) == 0 then local json = ns.buildGuest(me, id, "Krag", "Healer", G.serverNow()); ns.receiveGuest(db, json, ns.decode(json), me, roster, G.serverNow()) end
+            local g = db.guests[id].krag
+            g.warned, g.asked, G.guestOver = true, nil, {at = time(), met = {}}
+            G.guestTick()
+            line = "the run is over. Select Ask to join in the box"
+        elseif step == "joined" then
+            joined(); G.recruitTab = "interested"; G.openView("recruitment")
+            line = "you copied /ginvite Krag, and the roster marked them Joined"
+        elseif step == "week" then
+            joined(); ns.leftBook(db).members.krag = {name = "Krag", days = 3, grouped = G.today(), at = G.serverNow(), score = 1}
+            G.recruitTab = "interested"; G.openView("recruitment")
+            line = "Krag played with 1 of 3 guildmates. You see it on Interested and on the Roster"
+        else
+            joined(); ns.leftBook(db).members.krag = {name = "Krag", days = 6, grouped = G.today(), at = G.serverNow(), score = 3}
+            G.recruitTab = "interested"; G.openView("recruitment")
+            line = "Krag played with 3 guildmates. The first week is done"
+        end
+    end)
+    if frame:IsShown() then refresh() end
+    if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.wayStep, #ns.PRACTICE_JOURNEY, line) .. (P.wayStep < #ns.PRACTICE_JOURNEY and " Next: /bl practice journey" or ""))
 end
