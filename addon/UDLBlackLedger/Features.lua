@@ -141,6 +141,7 @@ ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon
 ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time, with named tiles. Off, the three branches side by side", group = "Getting around"})
 ns.addFeature({key = "recruitmeet", name = "Meet new players", line = "Tonight's ad, guild nights, open seats, the Sermon and a friendly line to strangers you help", group = "Guild", trackers = {"sermon"}})
 ns.addFeature({key = "recruittalk", name = "Talk with new players", line = "For recruiters: the Interested tab, ready replies and past members", group = "Guild"})
+ns.addFeature({key = "recruitplay", name = "Play with new players", line = "Guests on Calendar events, and Good company or Avoid after a run", group = "Guild"})
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council chooses which Knights and Squires recruit. Off, Knights and Inner Council do", group = "Guild"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together are one. Off, each stands alone", group = "Getting around"})
 ns.addFeature({key = "winsize", name = "Window sizes", line = "A Standard or Compact window in Settings, Window, and a test of which screens fit. Off, 810 by 590 at least", group = "Getting around"})
@@ -174,7 +175,7 @@ function ns.alertConf(ui, key)
     local c = type(ui.alerts[key]) == "table" and ui.alerts[key] or {}
     ui.alerts[key] = c
     if c.on == nil then c.on = true end
-    if c.sound == nil then c.sound = true end
+    if c.sound == nil then c.sound = def.silent ~= true end
     if c.banner == nil then c.banner = def.banner ~= false end
     if c.chat == nil then c.chat = true end
     if c.speech == nil then c.speech = false end
@@ -849,6 +850,8 @@ ns.addAlert({key = "queueask", name = "A capped guildmate asks you to queue", fe
 ns.addAlert({key = "queueyes", name = "A guildmate will queue with you", feature = "pastcap", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "capbonus", name = "Bonus Souls for helping a guildmate", feature = "pastcap", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "interested", name = "A new player is on Interested, or yours joined", feature = "recruittalk", group = "Guild life", sound = "heartbeat", cooldown = 0})
+ns.addAlert({key = "guest", name = "Your guest's event starts in 10 minutes", feature = "recruitplay", group = "Guild life", sound = "heartbeat", cooldown = 0})
+ns.addAlert({key = "avoid", name = "A player to avoid is near you", feature = "recruitplay", group = "Guild life", sound = "heartbeat", cooldown = 0, banner = false, silent = true})
 ns.addAlert({key = "sermon", name = "Your line is next in a Sermon", feature = "recruitmeet", group = "Guild life", sound = "heartbeat", cooldown = 0})
 ns.addAlert({key = "leftout", name = "A new member has not played with a guildmate", feature = "leftout", group = "Guild life", sound = "horn", cooldown = 0})
 ns.addAlert({key = "leadercall", name = "Leader calls", feature = "leadcalls", group = "Guild life", sound = "horn", cooldown = 0, banner = false})

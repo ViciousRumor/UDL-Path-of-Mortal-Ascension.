@@ -654,7 +654,10 @@ function G.refreshCalendar()
     cv.here:SetShown(on)
     if on then cv.here:SetText(G.bmThere(selected) and "You are there" or "I am there") end
     cv.sermon:SetShown(G.sermonMay(selected))
-    G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, cv.bring, cv.here}, 64)
+    local guest = G.guestMay(selected) and not cv.bring:IsShown()
+    cv.guest:SetShown(guest); G.guestName:SetShown(guest)
+    G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, G.guestName, cv.guest, cv.bring, cv.here}, 64)
+    if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, 72) end end
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
@@ -698,7 +701,10 @@ G.gameFrame = CreateFrame("Frame")
 G.gameFrame:SetScript("OnEvent", function(_, event, a, b) pcall(G.onGameTest, event, a, b) end)
 -- Recruiting (0.157.0): who whispered a recruiter. The words are not passed on, read or kept.
 G.talkFrame = CreateFrame("Frame")
-G.talkFrame:SetScript("OnEvent", function(_, _, _, sender, ...) pcall(G.onStrangerWhisper, sender, (select(10, ...))) end)
+G.talkFrame:SetScript("OnEvent", function(_, _, _, sender, ...)
+    pcall(G.onStrangerWhisper, sender, (select(10, ...)))
+    if not G.practice and G.readable(sender) and sender then pcall(G.avoidWarn, sender, "whispered you") end
+end)
 pcall(G.talkFrame.RegisterEvent, G.talkFrame, "CHAT_MSG_WHISPER")
 -- Recruiting (0.156.0): friendly strangers near you who fight or have died, as far as the game shows them.
 G.strangerFrame = CreateFrame("Frame")
@@ -3744,6 +3750,12 @@ ns.addTest({key = "talk", about = "Recruiting talk: the players on Interested an
     G.alert("interested", "Sample: Krag is on Interested, from an ad", {force = true})
     return "Nothing was sent. /bl practice talk walks through each part"
 end})
+ns.addTest({key = "play", about = "Recruiting play: the box after a run, with sample players. Nothing is sent until you select a button", run = function()
+    G.alert("guest", "Sample: Krag rides with you in 10 min: Stratholme. Invite them", {force = true})
+    G.alert("avoid", "Sample: Zog is in your group. 1 report: Left the group", {force = true})
+    G.companyShow({place = "Sample", list = {}})
+    return "Nothing was sent. /bl practice play walks through each part"
+end})
 ns.addTest({key = "totals", about = "Favor and Souls: your own line and two samples, in chat", run = function()
     local rows = {{name = "Morth", favor = 240, target = 500, pot = 35, banked = 420}, {name = "Bone", pot = 12, banked = 0}}
     print("|cffbb9a6eBlack Ledger:|r You: " .. ns.tallyLine(ns.tallyMine(db, me)))
@@ -3837,7 +3849,7 @@ end
 ns.addTest({key = "elitequests", about = "Elite quest groups: the Group quests tracker with an ask, a group and a stranger", run = function()
     G.gatherSample = {needs = {{id = 176, title = "Hogger's Head", names = {"Morth", "Bone"}, count = 3, mine = true, size = 5}},
         rows = {{"Morth gathers: Hogger's Head", "gold", "join:Morth", "Join"}, {"Bone will join", nil, "invite:Bone", "Invite"},
-            {"Krag asks for it in chat", nil, "say:Krag", "Whisper"}, {"Krag: good company?", nil, "pass:Krag", "Pass on"}}}
+            {"Krag asks for it in chat", nil, "say:Krag", "Whisper"}, {"Krag: good company?", nil, "pass:Krag", "Good"}}}
     G.gatherDraw()
     G.alert("gatherask", "Sample: Morth gathers a group for Hogger's Head. The Group quests tracker has Join", {force = true})
     C_Timer.After(20, function() G.gatherSample = nil; G.gatherDraw() end)
@@ -5701,14 +5713,22 @@ views.calendar.attend = action(views.calendar, 288, 140, "Take attendance", func
     local e = G.selectedEvent()
     return G.takeAttendance(e)
 end, 32)
-views.calendar.invite = action(views.calendar, 0, 170, "Invite those coming", function() return G.inviteComing() end, 64)
-views.calendar.fill = action(views.calendar, 174, 100, "Fill-ins", function()
+views.calendar.invite = action(views.calendar, 0, 140, "Invite those coming", function() return G.inviteComing() end, 64)
+views.calendar.fill = action(views.calendar, 174, 70, "Fill-ins", function()
     local e = G.selectedEvent()
     local msg = G.fillOpen(assert(e, "Choose a raid").place)
     G.openView("runs")
     return msg
 end, 64)
-views.calendar.sermon = action(views.calendar, 174, 100, "Sermon", function() return G.sermonOpen(G.selectedEvent()) end, 64)
+-- Guests (0.158.0): a name and the role on the Role button. The same button takes a guest off again.
+G.guestName = CreateFrame("EditBox", "UDLBlackLedgerGuestName", views.calendar, "InputBoxTemplate")
+G.guestName:SetSize(84, 20)
+G.guestName:SetAutoFocus(false)
+G.guestName:SetMaxLetters(24)
+G.guestName:SetScript("OnEscapePressed", G.guestName.ClearFocus)
+G.guestName:SetScript("OnEnterPressed", G.guestName.ClearFocus)
+views.calendar.guest = action(views.calendar, 270, 84, "Add guest", function() return G.guestClick(G.guestName:GetText()) end, 64)
+views.calendar.sermon = action(views.calendar, 174, 70, "Sermon", function() return G.sermonOpen(G.selectedEvent()) end, 64)
 -- Bring me there (0.150.0): while the event is on.
 views.calendar.bring = action(views.calendar, 278, 120, "Bring me there", function() return G.bmAsk(G.selectedEvent()) end, 64)
 views.calendar.here = action(views.calendar, 402, 110, "I am there", function() return G.bmHere(G.selectedEvent()) end, 64)
@@ -5986,7 +6006,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6461,7 +6481,7 @@ G.SETTING_GROUPS = {
     {key = "path", name = "Path and deeds", icon = "INV_Scroll_03", sections = {"The Path", "Valor and reviews"}},
     {key = "pvp", name = "PvP", icon = "Ability_DualWield", sections = {"Nearby enemies card", "Nameplate marks", "Enemy intelligence", "Souls of the Slain", "Past the cap", "War Room", "Wars",
         "Claimed Grounds and seasons", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure"}},
-    {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "Leader calls"}},
+    {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "After a run", "Leader calls"}},
     {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
 }
 G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
@@ -7047,6 +7067,7 @@ afterReceive = function(kind, reason)
             pcall(G.tallyTell, true)
             pcall(G.adTell)
             pcall(G.replyTell)
+            pcall(G.avoidTell)
             pcall(G.leftCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end

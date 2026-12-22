@@ -1727,15 +1727,8 @@ end
 function G.gatherPass(name)
     local g = ns.gatherBook(db)
     local m = assert(g.met[tostring(name or ""):lower()], "That player is no longer listed")
-    local to, n = {}, 0
-    for rname, r in pairs(roster) do
-        if not ns.sameName(ns.shortName(rname), me) and ns.mayRecruit(db, ns.shortName(rname), r.rank) then to[ns.shortName(rname)] = true; n = n + 1 end
-    end
-    local json = ns.buildGoodStranger(me, m, time())
-    local mine = ns.mayRecruit(db, me, myRank())
-    if mine then ns.receiveGoodStranger(db, ns.decode(json), me, roster, time(), true) end
-    assert(n > 0 or mine, "No recruiter is known yet")
-    if n > 0 then courier.post(json, to, "Good stranger") end
+    -- 0.158.0: the same mark as the box after a run.
+    G.companySend(m, m.title)
     g.met[m.name:lower()] = nil
     G.gatherDraw()
     return m.name .. " was passed to the recruiters"
@@ -1756,7 +1749,7 @@ function G.onGather(a)
     G.gatherDraw()
 end
 function G.onGoodStranger(e)
-    if type(e) ~= "table" or not G.featureOn("elitequests") then return end
+    if type(e) ~= "table" or not (G.featureOn("elitequests") or G.playOn()) then return end
     G.alert("goodstranger", "A good stranger to talk to: " .. ns.goodStrangerLine(e), {subject = e.name})
 end
 
@@ -1824,7 +1817,7 @@ function G.gatherRows(out, max)
             end
         end
     end
-    for _, s in pairs(g.met) do if s.left then add({s.name .. ": good company?", nil, "pass:" .. s.name, "Pass on"}) end end
+    for _, s in pairs(g.met) do if s.left then add({s.name .. ": good company?", nil, "pass:" .. s.name, "Good"}) end end
     if not m then
         for _, e in ipairs(G.gatherNeeds()) do if e.mine then add({ns.eliteLine(e), nil, "gather:" .. e.id, "Gather"}); break end end
     end
@@ -1900,7 +1893,7 @@ function G.practiceGather()
     else
         g.mine = nil
         g.met.krag = {name = "Krag", class = "Warrior", level = 11, title = title, left = now}
-        line = "the group is over. Press Pass on to give Krag's name to the recruiters"
+        line = "the group is over. Press Good to give Krag's name to the recruiters"
     end
     G.gatherDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.gatherStep, #ns.PRACTICE_GATHER, line) .. (P.gatherStep < #ns.PRACTICE_GATHER and " Next: /bl practice gather" or ""))
@@ -2971,4 +2964,414 @@ function G.practiceLeft()
     end
     G.leftDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.leftStep, #ns.PRACTICE_LEFT, line) .. (P.leftStep < #ns.PRACTICE_LEFT and " Next: /bl practice newcomer" or ""))
+end
+
+-- Recruiting, step 3: Play (0.158.0, Play.lua). Guests, and the box after a run or a battleground. -------------------------------
+function G.playOn() return db and me and G.featureOn("recruitplay") or false end
+-- Who is in the group with you and not in the guild, as far as the game shows them. Kept for as long as the run lasts.
+function G.companySee()
+    local kind = G.instanceKind()
+    local inside = kind == "party" or kind == "raid" or kind == "pvp"
+    local r = G.ride
+    if not inside then
+        if r then G.ride = nil; G.companyOver(r) end
+        return
+    end
+    if not r then r = {at = time(), place = G.readableOr(GetInstanceInfo and (GetInstanceInfo())) or G.zoneName(), met = {}, n = 0}; G.ride = r end
+    for i = 1, math.min(40, G.groupSize()) do
+        local unit = (IsInRaid and IsInRaid() and "raid" or "party") .. i
+        if UnitExists and UnitExists(unit) then
+            local name = UnitName(unit)
+            if G.readable(name) and name and name ~= "" and not ns.sameName(name, me) and not G.inGuild(name) then
+                local key = ns.shortName(name):lower()
+                if not r.met[key] and r.n < 40 then r.met[key] = {name = ns.shortName(name)}; r.n = r.n + 1 end
+                local m = r.met[key]
+                if m and not m.guild then
+                    local _, class = UnitClass(unit)
+                    local ok, guild = pcall(GetGuildInfo, unit)
+                    m.class, m.level = m.class or G.readableOr(class), m.level or G.readableOr(UnitLevel and UnitLevel(unit))
+                    if ok and (guild == nil or G.readable(guild)) then m.guild = guild and guild ~= "" and "has" or nil; m.none = not m.guild or nil end
+                end
+            end
+        end
+    end
+end
+function G.companyOver(r)
+    G.guestOver = {at = time(), met = r.met}
+    if not G.playOn() or r.n == 0 or time() - r.at < 300 or db.ui.companyOff then return end
+    G.companyWait = {list = r.met, place = r.place, at = time()}
+    G.companyTry()
+end
+function G.companyTry()
+    local w = G.companyWait
+    if not w then return end
+    if time() - w.at > 180 then G.companyWait = nil return end
+    if G.inCombat or G.instanceKind() then return end
+    G.companyWait = nil
+    G.companyShow(w)
+end
+function G.companyShow(w)
+    local list = {}
+    for _, m in pairs(w.list) do list[#list+1] = m end
+    table.sort(list, function(a, b) return a.name < b.name end)
+    G.companyNow = {mode = "run", place = w.place, list = list, page = 1}
+    G.companyDraw(true)
+end
+-- One box for both: who rode with you, and the names to avoid. ---------------------------------------------------------------------
+function G.companyMake()
+    if G.companyBox then return G.companyBox end
+    local f = CreateFrame("Frame", "UDLBlackLedgerCompany", UIParent)
+    f:SetFrameStrata("DIALOG")
+    f:SetSize(380, 120)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(.051, .047, .043, .96)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("TOPLEFT", 10, -10)
+    f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.line:SetPoint("TOPLEFT", 10, -28)
+    f.line:SetWidth(360)
+    f.line:SetJustifyH("LEFT")
+    f.rows = {}
+    for i = 1, 6 do
+        local r = {}
+        r.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.text:SetWidth(190)
+        r.text:SetJustifyH("LEFT")
+        r.text:SetWordWrap(false)
+        r.one = G.companyButton(f, "Good company", 100)
+        r.two = G.companyButton(f, "Avoid", 60)
+        f.rows[i] = r
+    end
+    f.why = {}
+    for i, reason in ipairs(ns.AVOID_REASONS) do f.why[i] = G.companyButton(f, reason, i == 1 and 124 or 104); f.why[i].act = function() f.reason:SetText(reason) end end
+    f.reason = CreateFrame("EditBox", "UDLBlackLedgerAvoidReason", f, "InputBoxTemplate")
+    f.reason:SetSize(346, 20)
+    f.reason:SetAutoFocus(false)
+    f.reason:SetMaxLetters(ns.AVOID_MAX)
+    f.reason:SetScript("OnEscapePressed", f.reason.ClearFocus)
+    f.keep = G.companyButton(f, "Keep private", 110)
+    f.share = G.companyButton(f, "Share with the guild", 150)
+    f.more = G.companyButton(f, "More", 60)
+    f.other = G.companyButton(f, "Avoid list", 90)
+    f.close = G.companyButton(f, "Skip", 60)
+    f:Hide()
+    G.companyBox = f
+    return f
+end
+function G.companyButton(f, text, width)
+    local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    b:SetSize(width, 20)
+    b:SetText(text)
+    f.all = f.all or {}
+    f.all[#f.all+1] = b
+    b:SetScript("OnClick", function(self)
+        local ok, msg = pcall(self.act)
+        if msg then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end
+        if f:IsShown() then G.companyDraw() end
+    end)
+    return b
+end
+function G.companyDraw(open)
+    local f, c = G.companyMake(), G.companyNow
+    if not c then f:Hide() return end
+    if open then f.reason:SetText("") end
+    local list = c.mode == "run" and c.list or ns.avoidList(db, G.serverNow())
+    local pages = math.max(1, math.ceil(#list / #f.rows))
+    c.page = (c.page - 1) % pages + 1
+    f.title:SetText(c.mode == "run" and "Who was in your group?" or "Names to avoid")
+    f.line:SetText(safeText(c.mode == "run" and c.place .. ". Skipping is fine. Nobody you mark is told" or #list == 0 and "No names. Only you see your own marks" or "Shared names leave after 90 days"))
+    local y, rank = -46, myRank()
+    for i, r in ipairs(f.rows) do
+        local m = list[(c.page - 1) * #f.rows + i]
+        r.text:SetShown(m ~= nil); r.one:SetShown(m ~= nil); r.two:SetShown(m ~= nil)
+        if m then
+            r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4)
+            r.one:ClearAllPoints(); r.one:SetPoint("TOPLEFT", f, "TOPLEFT", 206, y)
+            r.two:ClearAllPoints(); r.two:SetPoint("TOPLEFT", f, "TOPLEFT", 310, y)
+            if c.mode == "run" then
+                r.text:SetText(safeText(m.name .. (m.said and ". " .. m.said or m.guild == "has" and ". Has a guild" or "")))
+                r.one:SetText("Good company"); r.two:SetText("Avoid")
+                r.one:SetShown(not m.said); r.two:SetShown(not m.said)
+                r.one.act = function() return G.companyGood(m) end
+                r.two.act = function() c.avoid = m; f.reason:SetText("") end
+            else
+                local own = ns.avoidBook(db).shared[m.name:lower()]
+                own = own and own[ns.shortName(me):lower()]
+                r.text:SetText(safeText(m.name .. ". " .. tostring(m.line)))
+                r.one:SetText("Take back"); r.two:SetText("Remove")
+                r.one:SetShown(ns.avoidBook(db).mine[m.name:lower()] ~= nil or own ~= nil and not own.off)
+                r.two:SetShown((rank == "Knight" or rank == "Inner Council") and #ns.avoidReports(db, m.name, G.serverNow()) > 0)
+                r.one.act = function() return G.avoidBack(m.name) end
+                r.two.act = function() return G.avoidRemove(m.name) end
+            end
+            y = y - 23
+        end
+    end
+    local why = c.avoid ~= nil
+    for i, b in ipairs(f.why) do b:SetShown(why); b:ClearAllPoints(); b:SetPoint("TOPLEFT", f, "TOPLEFT", ({10, 138, 246})[i], y - 20) end
+    for _, w in ipairs({f.reason, f.keep, f.share}) do w:SetShown(why); w:ClearAllPoints() end
+    if why then
+        f.line:SetText("Why avoid " .. safeText(c.avoid.name) .. "? Private unless you share it")
+        f.reason:SetPoint("TOPLEFT", f, "TOPLEFT", 16, y - 44)
+        f.keep:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 68)
+        f.share:SetPoint("TOPLEFT", f, "TOPLEFT", 124, y - 68)
+        f.keep.act = function() return G.avoidKeep(c.avoid, f.reason:GetText()) end
+        f.share.act = function() return G.avoidShare(c.avoid, f.reason:GetText()) end
+        y = y - 94
+    end
+    f.more:SetShown(pages > 1); f.more:ClearAllPoints(); f.more:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4); f.more.act = function() c.page = c.page + 1 end
+    f.other:ClearAllPoints(); f.other:SetPoint("TOPRIGHT", f, "TOPRIGHT", -74, y - 4)
+    f.other:SetText(c.mode == "run" and "Avoid list" or "Last group"); f.other:SetShown(c.mode == "run" or c.list ~= nil)
+    f.other.act = function() c.mode = c.mode == "run" and "list" or "run"; c.page, c.avoid = 1, nil end
+    f.close:SetText(c.mode == "run" and "Skip" or "Close")
+    f.close:ClearAllPoints(); f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, y - 4); f.close.act = function() f:Hide() end
+    f:SetHeight(-y + 32)
+    pcall(G.lookPanel, f, f.bg)
+    for _, b in ipairs(f.all) do pcall(G.skin, b) end
+    if open then f:Show() end
+end
+-- Good company goes to the recruiters, with your name and nothing else.
+function G.companySend(m, place)
+    local to, n = {}, 0
+    for rname, r in pairs(roster) do
+        if not ns.sameName(ns.shortName(rname), me) and ns.mayRecruit(db, ns.shortName(rname), r.rank) then to[ns.shortName(rname)] = true; n = n + 1 end
+    end
+    local json = ns.buildGoodStranger(me, {name = m.name, class = tostring(m.class or ""):lower():gsub("^%l", string.upper), level = m.level, title = place}, time())
+    json = json:sub(1, -2) .. ',"guild":' .. ns.quote(m.guild == "has" and "has" or m.none and "none" or "") .. "}"
+    local mine = ns.mayRecruit(db, me, myRank())
+    if mine then
+        local kind, e = ns.receiveGoodStranger(db, ns.decode(json), me, roster, time(), true)
+        if kind == "company" then G.onCompany(e) end
+    end
+    assert(n > 0 or mine, "No recruiter is known yet")
+    if n > 0 then courier.post(json, to, "Good stranger") end
+end
+function G.companyGood(m)
+    G.companySend(m, G.companyNow and G.companyNow.place or "")
+    m.said = "Good company"
+    return "The recruiters know " .. m.name .. " was good company"
+end
+function G.onCompany(e)
+    if G.talkOn() then G.alert("interested", ("%s is on Interested, from %s"):format(e.name, e.from), {subject = e.name}); G.talkDraw() end
+end
+function G.avoidKeep(m, reason)
+    local b = ns.avoidBook(db)
+    assert(not G.inGuild(m.name), "Not for guildmates")
+    assert(not ns.kosFind(db, m.name), m.name .. " is an enemy player. Use Kill on Sight")
+    b.mine[m.name:lower()] = {name = m.name, reason = ns.adTrim(reason):sub(1, ns.AVOID_MAX), at = G.serverNow()}
+    m.said = "You avoid them"
+    if G.companyNow then G.companyNow.avoid = nil end
+    return "Only you know you avoid " .. m.name
+end
+function G.avoidShare(m, reason)
+    reason = ns.avoidReason(reason)
+    G.avoidKeep(m, reason)
+    local json = ns.buildAvoid(me, m.name, reason, G.serverNow())
+    local kind, why = ns.receiveAvoid(db, json, ns.decode(json), me, roster, G.serverNow())
+    assert(kind, why)
+    if courier then courier.broadcast(json) end
+    m.said = "Reported"
+    return "Shared. " .. ns.avoidLine(db, m.name, G.serverNow())
+end
+function G.avoidBack(name)
+    local b, k = ns.avoidBook(db), name:lower()
+    b.mine[k] = nil
+    local own = b.shared[k] and b.shared[k][ns.shortName(me):lower()]
+    if own and not own.off then
+        local json = ns.buildAvoid(me, name, own.reason, math.max(G.serverNow(), own.at + 1), true)
+        ns.receiveAvoid(db, json, ns.decode(json), me, roster, math.max(G.serverNow(), own.at + 1))
+        if courier then courier.broadcast(json) end
+        return "You took back your report on " .. name
+    end
+    return "You no longer avoid " .. name
+end
+function G.avoidRemove(name)
+    local rank = myRank()
+    assert(rank == "Knight" or rank == "Inner Council", "Knights and Inner Council remove a name")
+    local at = G.serverNow()
+    for _, r in ipairs(ns.avoidReports(db, name, at)) do at = math.max(at, r.at) end
+    local json = ns.buildAvoidRemove(me, name, at)
+    local kind, why = ns.receiveAvoid(db, json, ns.decode(json), me, roster, at)
+    assert(kind, why)
+    if courier then courier.broadcast(json) end
+    return name .. " was removed for the whole guild"
+end
+function G.avoidCmd(rest)
+    assert(G.playOn(), "Play with new players is off in Settings, Feature switches")
+    local name = ns.adTrim(rest):match("^%S+")
+    if name then
+        assert(not G.inGuild(name), "Not for guildmates")
+        local m = {name = name:sub(1, 1):upper() .. name:sub(2)}
+        G.companyNow = {mode = "run", place = "By hand", list = {m}, page = 1, avoid = m}
+        G.companyDraw(true)
+        return "Pick a reason, then keep it private or share it"
+    end
+    G.companyNow = {mode = "list", page = 1, list = G.companyNow and G.companyNow.list}
+    G.companyDraw(true)
+    return #ns.avoidList(db, G.serverNow()) .. " names to avoid"
+end
+-- A quiet word to you alone, once an hour for each player: they joined your group or whispered you.
+function G.avoidWarn(name, how)
+    if not G.playOn() or G.inGuild(name) then return end
+    local line, told = ns.avoidLine(db, name, G.serverNow()), ns.avoidBook(db).told
+    local k = ns.shortName(name):lower()
+    if not line or told[k] and time() - told[k] < 3600 then return end
+    told[k] = time()
+    G.alert("avoid", ("%s %s. %s"):format(ns.shortName(name), how, line), {subject = k .. told[k]})
+    return line
+end
+function G.avoidGroup()
+    for i = 1, math.min(40, G.groupSize()) do
+        local unit = (IsInRaid and IsInRaid() and "raid" or "party") .. i
+        local name = UnitExists and UnitExists(unit) and UnitName(unit)
+        if name and G.readable(name) and not ns.sameName(name, me) then G.avoidWarn(name, "is in your group") end
+    end
+end
+function G.avoidTell()
+    if G.practice or not courier then return end
+    for _, json in ipairs(ns.myAvoidRecords(db, me, myRank() == "Inner Council")) do courier.broadcast(json) end
+    for _, list in pairs(db.guests or {}) do for _, g in pairs(list) do if ns.sameName(g.by, me) and g.json then courier.broadcast(g.json) end end end
+end
+
+-- Guests. ---------------------------------------------------------------------------------------------------------------------------
+function G.guestMay(e) return e and not e.cancelled and G.playOn() and ns.isRecruiter(db, me, roster[me] or {rank = myRank()}) and ns.whenToMinutes(e.startsAt) > ns.whenToMinutes(G.realmNow()) - 180 or false end
+function G.guestAdd(name, off)
+    local e = assert(G.selectedEvent(), "Choose an event first")
+    assert(G.guestMay(e), "Only recruiters add guests")
+    name = ns.shortName(ns.adTrim(name)):sub(1, 24)
+    assert(name ~= "" and not name:find("%s"), "Write the guest's name first")
+    assert(not G.inGuild(name), name .. " is in the guild. Members sign up themselves")
+    local old = db.guests and db.guests[e.id] and db.guests[e.id][name:lower()]
+    assert(not off or old and not old.off, name .. " is not a guest here")
+    local at = math.max(G.serverNow(), old and old.at + 1 or 0)
+    local json = ns.buildGuest(me, e.id, name, off and old.role or ns.SIGNUP_ROLES[G.role or 3], at, off)
+    local kind, why = ns.receiveGuest(db, json, ns.decode(json), me, roster, at)
+    assert(kind, why)
+    if courier then courier.broadcast(json) end
+    if not off and G.talkOn() then
+        local t = G.talkGet(name)
+        if not t then t = G.talkAdd(name, "a guest seat") end
+        if t.status == "New" or t.status == "Talking" then pcall(G.talkPut, t, {status = "Guest", event = e.id}) end
+    end
+    return name .. (off and " is no longer a guest" or " is a guest: " .. ns.SIGNUP_ROLES[G.role or 3])
+end
+-- The same button adds a guest, or takes off one who is there already.
+function G.guestClick(name)
+    local e = G.selectedEvent()
+    local g = e and db.guests and db.guests[e.id] and db.guests[e.id][ns.adTrim(name):lower()]
+    local msg = G.guestAdd(name, g ~= nil and not g.off)
+    G.guestName:SetText("")
+    return msg
+end
+function G.guestTick()
+    if not G.playOn() then return end
+    local over = G.guestOver and time() - G.guestOver.at < 900
+    local kind, g, e, left = ns.guestDue(db, me, ns.whenToMinutes(G.realmNow()), over)
+    if not kind then return end
+    if kind == "soon" then
+        g.warned = true
+        G.alert("guest", ("%s rides with you in %d min: %s. Invite them"):format(g.name, left, ns.eventTitle(e)), {subject = g.name .. e.id})
+    elseif not G.inCombat and not G.instanceKind() then
+        local function say(text, status)
+            if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, g.name) end
+            local t = G.talkOn() and G.talkGet(g.name)
+            if t and t.status ~= "Joined" and t.status ~= "Do not contact" then pcall(G.talkPut, t, {status = status}) end
+            G.askDone("guest")
+            return "Sent to " .. g.name
+        end
+        local box = G.askOne({key = "guest", title = g.name .. " rode with you", line = ns.eventTitle(e) .. ". What now?", buttons = {
+            {"Ask to join", function() return say(ns.GUEST_JOIN, "Talking") end},
+            {"Invite again", function() return say(ns.GUEST_AGAIN, "Guest") end},
+            {"Not now", function() G.askDone("guest"); return "Nothing was sent" end}}})
+        if box then g.asked = true end
+    end
+end
+function G.playTick()
+    if not (db and me) then return end
+    if G.practice then return end
+    if (G.playAt or 0) > time() - 5 then return end
+    G.playAt = time()
+    pcall(G.companySee)
+    pcall(G.companyTry)
+    pcall(G.guestTick)
+    if G.groupSize() > 1 then pcall(G.avoidGroup) end
+    if (G.playTrim or 0) < time() - 3600 then G.playTrim = time(); ns.guestTrim(db, G.serverNow()); ns.avoidTrim(db, G.serverNow()) end
+end
+function G.playSettings()
+    G.settingRow("After a run", true)
+    G.settingChoice("Ask who was good company after a run", "On", function() db.ui.companyOff = not db.ui.companyOff or nil end,
+        function() return "Ask who was good company after a run", db.ui.companyOff and "Off" or "On" end)
+    G.settingChoice("Names to avoid", "Open the list", function() pcall(G.avoidCmd, "") end, function() return "Names to avoid: " .. #ns.avoidList(db, G.serverNow()), "Open the list" end)
+end
+function G.practicePlay()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.playOn() then return false, "Play with new players is off in Settings, Feature switches." end
+    if not ns.isRecruiter(db, me, roster[me] or {rank = myRank()}) then return false, "Play as a Knight or an Officer: /bl practice knight." end
+    if P.playWho ~= P.as.name then P.playWho, P.playStep = P.as.name, 0 end
+    P.playStep = (P.playStep or 0) % #ns.PRACTICE_PLAY + 1
+    local step, mate, line = ns.PRACTICE_PLAY[P.playStep], ns.practiceMate(P.as.name), nil
+    local id = "EV-practice-guest"
+    local function event(minutes)
+        local at = ns.shiftWhen(G.realmNow(), minutes)
+        db.events = db.events or {}
+        db.events[id] = nil
+        local json = ns.buildEvent({organizer = me, kind = "Dungeon", place = "Stratholme: Main Gate", startsAt = at, size = 5, id = id})
+        ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+        for i, e in ipairs(G.events()) do if e.id == id then G.event, G.calLastEvent = i, nil end end
+    end
+    local function guest(minutes) event(minutes); if #ns.guestsOf(db, id) == 0 then local json = ns.buildGuest(me, id, "Krag", "Healer", G.serverNow()); ns.receiveGuest(db, json, ns.decode(json), me, roster, G.serverNow()) end end
+    local ok, err = pcall(function()
+        if step == "guest" then
+            db.guests = nil
+            event(60)
+            G.role = 2
+            G.guestAdd("Krag")
+            G.openView("calendar")
+            line = "Krag, a stranger, has the healer's seat for Stratholme in an hour. The open roles count them"
+        elseif step == "soon" then guest(9); G.guestTick(); line = "ten minutes before the start you are told to invite Krag"
+        elseif step == "after" then guest(-5); db.guests[id].krag.warned = true; G.guestOver = {at = time(), met = {}}; G.guestTick(); line = "the run is over. The box asks once what to say to Krag"
+        elseif step == "company" then
+            ns.talkBook(db).people, db.goodStrangers = {}, {}
+            G.companyShow({place = "Stratholme", list = {krag = {name = "Krag", class = "WARRIOR", level = 32, none = true}, zog = {name = "Zog", class = "ROGUE", level = 30, none = true}}})
+            line = "the box lists who was in your group and not in the guild. Select Good company for Krag"
+        elseif step == "second" then
+            if not (db.goodStrangers and db.goodStrangers[1]) then G.companySend({name = "Krag", class = "WARRIOR", level = 32, none = true}, "Stratholme") end
+            local json = ns.buildGoodStranger(mate, {name = "Krag", class = "Warrior", level = 32, title = "Stratholme"}, time())
+            local kind, e = ns.receiveGoodStranger(db, ns.decode(json), mate, roster, time(), true)
+            if kind == "company" then G.onCompany(e) end
+            line = mate .. " marked Krag too. Two marks put Krag on Interested, with both names"
+        elseif step == "avoid" then
+            G.companyNow = {mode = "run", place = "Stratholme", list = {{name = "Zog", none = true}}, page = 1}
+            G.companyNow.avoid = G.companyNow.list[1]
+            G.companyDraw(true)
+            line = "select a reason for Zog, then Keep private or Share with the guild"
+        elseif step == "share" then
+            if #ns.avoidReports(db, "Zog", G.serverNow()) == 0 then G.avoidShare({name = "Zog"}, "Left the group") end
+            local json = ns.buildAvoid(mate, "Zog", "Took loot unfairly", G.serverNow())
+            ns.receiveAvoid(db, json, ns.decode(json), mate, roster, G.serverNow())
+            G.companyNow = {mode = "list", page = 1}
+            G.companyDraw(true)
+            line = mate .. " reported Zog too. Two reports make a guild warning. Take back or Remove ends it"
+        else
+            if G.companyBox then G.companyBox:Hide() end
+            ns.avoidBook(db).told = {}
+            local json = ns.buildAvoid(mate, "Zog", "Took loot unfairly", G.serverNow())
+            if #ns.avoidReports(db, "Zog", G.serverNow()) == 0 then ns.receiveAvoid(db, json, ns.decode(json), mate, roster, G.serverNow()) end
+            G.avoidWarn("Zog", "is in your group")
+            line = "Zog joined your group. Only you see the warning"
+        end
+    end)
+    if frame:IsShown() then refresh() end
+    if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.playStep, #ns.PRACTICE_PLAY, line) .. (P.playStep < #ns.PRACTICE_PLAY and " Next: /bl practice play" or ""))
 end

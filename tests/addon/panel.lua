@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -12547,7 +12547,7 @@ do
     check(vdb.gather.met.krag and not vdb.gather.met.morth and row("pass:Krag") == nil, "a stranger in the group is remembered while you play")
     env.game.party = {}
     clock = clock + 6; VP.gatherTick()
-    check(row("pass:Krag")[4] == "Pass on" and mdb.goodStrangers == nil, "after the group you may pass the name on")
+    check(row("pass:Krag")[4] == "Good" and mdb.goodStrangers == nil, "after the group you may pass the name on")
     network()
     check(mdb.goodStrangers == nil, "nothing was sent without the click")
     VP.gatherClick("pass:Krag"); network()
@@ -12555,7 +12555,8 @@ do
     check(#vigil.chat == 1, "the stranger is not contacted")
     MP.openView("recruitment")
     check(MP.goodLine and MP.goodLine.shown ~= false and MP.goodLine.text:find("Krag", 1, true), "a recruiter sees the name on Recruitment")
-    check(ns.receiveGoodStranger(mdb, {by = "Bone", name = "Krag", class = "Warrior", level = 11, title = "x", at = clock}, "Bone", {Bone = {}}, clock, true) and #mdb.goodStrangers == 1 and #mdb.goodStrangers[1].by == 2, "two members who pass on the same name make one entry")
+    check(ns.receiveGoodStranger(mdb, {by = "Bone", name = "Krag", class = "Warrior", level = 11, title = "x", at = clock}, "Bone", {Bone = {}}, clock, true) == "company" and #mdb.goodStrangers == 0 and mdb.talk.people.krag.from == "Bone and Vigil", "two members who pass on the same name put it on Interested, once")
+    mdb.talk = nil
     check(ns.receiveGoodStranger(mdb, {by = "Bone", name = "Vigil", at = clock}, "Bone", {Bone = {}, Vigil = {}}, clock, true) == nil, "a guildmate is not a stranger")
     -- Stop, and the switch.
     VP.gatherStop(); network()
@@ -14435,6 +14436,162 @@ do
         if i == 1 or i == 7 then check(RP.askNow, "the box shows " .. i); RP.askNow.buttons[1][2]() end
     end
     check(#rumor.env.chat == sent and not rdb.talk, "practice sends nothing and keeps nothing")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.158.0: recruiting, step 3: Play (Play.lua), rule by rule.
+    local ns = vigil.ns
+    local DAY, now = 86400, 10000000
+    local r = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local d = {}
+    local ej = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Stratholme", startsAt = "2026-12-24 20:00", size = 5, id = "EV-g"})
+    ns.receiveCalendar(d, ej, ns.decode(ej), "Morth", "Vigil", r)
+    local function guest(who, name, role, at, off, id) local j = ns.buildGuest(who, id or "EV-g", name, role, at or now, off); return ns.receiveGuest(d, j, ns.decode(j), who, r, now) end
+    for i, n in ipairs({"Vigil", "Bone"}) do local su = ns.buildSignup({id = "EV-g"}, n, i == 1 and "Tank" or "Damage", "Coming", "", i); ns.receiveCalendar(d, su, ns.decode(su), n, "Vigil", r) end
+    check(guest("Morth", "Krag", "Healer") == "guest" and not guest("Bone", "Dura", "Tank") and not guest("Morth", "Vigil", "Tank") and not guest("Morth", "Two Words", "Tank", now, nil, ""), "a recruiter adds a guest, never a member")
+    local e = d.events["EV-g"]
+    local ros = ns.eventRoster(d, e)
+    check(ros.confirmed == 3 and ros.members == 2 and #ros.coming == 2 and ros.roles.Healer == 1 and #ros.guests == 1, "a guest takes a seat and fills a role, and is not among the members")
+    check(ns.openRoles("Dungeon", 5, ros.roles) == "2 damage", "open roles count them: " .. tostring(ns.openRoles("Dungeon", 5, ros.roles)))
+    e.size = 2; ros = ns.eventRoster(d, e); check(ros.waiting == 1 and ros.confirmed == 2, "a full event keeps the guest's seat"); e.size = 5
+    d.attendance = nil
+    local start = ns.whenToMinutes("2026-12-24 20:00")
+    check(ns.guestDue(d, "Morth", start - 11) == nil and ns.guestDue(d, "Morth", start - 10) == "soon" and ns.guestDue(d, "Rumor", start - 5) == nil, "the reminder is 10 minutes before, for their own recruiter")
+    check(ns.guestDue(d, "Morth", start + 30) == nil and ns.guestDue(d, "Morth", start + 30, true) == "after" and ns.guestDue(d, "Morth", start + 120) == "after", "the question comes after the run, or two hours after the start")
+    d.guests["EV-g"].krag.asked = true; check(ns.guestDue(d, "Morth", start + 200) == nil, "once")
+    check(guest("Morth", "Krag", "Healer", now + 1, true) and #ns.guestsOf(d, "EV-g") == 0 and ns.eventRoster(d, e).confirmed == 2, "a guest is taken off again")
+    ns.guestTrim(d, now + 15 * DAY); check(next(d.guests) == nil, "guests leave after 14 days")
+    -- Good company: two members, a player with no guild.
+    local g = {}
+    local function good(who, name, guild) local j = ns.buildGoodStranger(who, {name = name, class = "Warrior", level = 30, title = "Stratholme"}, now):sub(1, -2) .. ',"guild":' .. ns.quote(guild) .. "}"; return ns.receiveGoodStranger(g, ns.decode(j), who, r, now, true) end
+    check(good("Vigil", "Krag", "none") == "good-stranger" and good("Vigil", "Krag", "none") == "good-stranger" and not (g.talk and g.talk.people.krag), "one member, twice, is one mark")
+    g.ui = {features = {recruittalk = false}}
+    check(good("Bone", "Grok", "none") and good("Vigil", "Grok", "none") == "good-stranger" and #g.goodStrangers >= 1, "with Interested off the name stays on the old list")
+    for i = #g.goodStrangers, 1, -1 do if g.goodStrangers[i].name == "Grok" then table.remove(g.goodStrangers, i) end end
+    g.ui = nil
+    check(good("Bone", "Krag", "none") == "company" and g.talk.people.krag.from == "Bone and Vigil" and g.talk.people.krag.status == "New" and #g.goodStrangers == 0, "two members put them on Interested, with both names")
+    good("Vigil", "Dura", "has"); check(good("Bone", "Dura", "has") == "good-stranger" and not g.talk.people.dura, "not a player who has a guild")
+    check(not good("Vigil", "Morth", "none"), "not a guildmate")
+    -- Avoid.
+    local a = {}
+    local function report(who, name, reason, at, off) local j = ns.buildAvoid(who, name, reason, at or now, off); return ns.receiveAvoid(a, j, ns.decode(j), who, r, at or now) end
+    local function remove(who, name, at) local j = ns.buildAvoidRemove(who, name, at); return ns.receiveAvoid(a, j, ns.decode(j), who, r, at) end
+    check(not pcall(ns.avoidReason, " ") and not report("Vigil", "Zog", ""), "sharing needs a reason")
+    check(report("Vigil", "Zog", "Left the group") == "avoid" and ns.avoidLine(a, "Zog", now) == "1 report: Left the group", "one member shows as 1 report")
+    report("Vigil", "Zog", "Left the group", now + 1); check(#ns.avoidReports(a, "Zog", now + 1) == 1, "one member is one report, however often")
+    report("Bone", "Zog", "Harassment", now + 2); check(ns.avoidLine(a, "Zog", now + 2) == "Guild warning, 2 reports: Left the group. Harassment", "two make a guild warning")
+    check(not report("Vigil", "Morth", "Harassment") , "not for guildmates")
+    local kf = ns.kosFind; ns.kosFind = function(_, n) return n == "Dawnbrand" end
+    check(not report("Vigil", "Dawnbrand", "Harassment"), "not for enemy players"); ns.kosFind = kf
+    check(report("Bone", "Zog", "", now + 3, true) and #ns.avoidReports(a, "Zog", now + 3) == 1, "the reporter takes it back")
+    check(not remove("Vigil", "Zog", now + 4) and remove("Morth", "Zog", now + 4) and ns.avoidLine(a, "Zog", now + 4) == nil, "a Squire cannot remove a name, a Knight can")
+    check(not report("Vigil", "Zog", "Left the group", now + 1) and #ns.avoidReports(a, "Zog", now + 4) == 0, "an older report does not come back")
+    check(report("Vigil", "Zog", "Harassment", now + 9) and #ns.avoidReports(a, "Zog", now + 9) == 1, "a newer one counts")
+    check(#ns.avoidReports(a, "Zog", now + 91 * DAY) == 0, "shared names expire after 90 days")
+    ns.avoidTrim(a, now + 91 * DAY); check(next(a.avoid.shared) == nil and next(a.avoid.removed) == nil, "and leave the saved data")
+    check(ns.shiftWhen("2026-12-31 23:55", 10) == "2027-01-01 00:05" and ns.shiftWhen("2026-12-22 00:05", -10) == "2026-12-21 23:55", "minutes across midnight")
+    check(not ns.GUEST_JOIN:lower():find("work") and #ns.GUEST_JOIN <= 255, "the guest lines")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local mdb, rdb, vdb = morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB
+    local kept, prints = {}, {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local x = c.env.UDLBlackLedgerCharDB
+        kept[c] = {inside = c.env.game.inInstance, kind = c.env.game.kind, clock = c.env.GetServerTime, chat = c.env.chat, send = c.env.SendChatMessage, events = x.events, ask = x.ui.groupAskOff, alert = c.ns.panel.alert, good = x.goodStrangers}
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = nil, {}, false, "none"
+        c.env.SendChatMessage = function(text, kind, _, channel) c.env.chat[#c.env.chat+1] = {text = text, kind = kind, channel = channel} end
+        x.talk, x.events, x.ui.groupAskOff, x.goodStrangers, x.avoid, x.guests = nil, {}, nil, nil, nil, nil
+        for _, k in ipairs({"recruittalk", "recruitmeet", "recruitplay"}) do c.ns.setFeature(x.ui, k, true) end
+        prints[c] = {}
+        c.ns.panel.alert = function(key, text) if key == "guest" or key == "avoid" then table.insert(prints[c], key .. ": " .. text) end return true end
+        if c.ns.panel.groupFrame then c.ns.panel.groupFrame:Hide() end
+        c.ns.panel.askNow, c.ns.panel.inCombat, c.ns.panel.companyNow, c.ns.panel.ride, c.ns.panel.guestOver = nil, nil, nil, nil, nil
+    end
+    -- A guest on the Calendar, seen by all, asked about once.
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    local json = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Scholomance", startsAt = ns.shiftWhen(MP.realmNow(), 9), size = 5, id = "EV-play"})
+    for _, x in ipairs({mdb, vdb, rdb}) do ns.receiveCalendar(x, json, ns.decode(json), "Morth", "Morth", r) end
+    MP.openView("calendar"); MP.event, MP.calLastEvent, MP.role = 1, nil, 2; morth.ns.panelEnv.refresh()
+    check(morth.ns.panelEnv.views.calendar.guest.shown and MP.guestName:IsShown(), "a recruiter sees Add guest")
+    MP.guestName:SetText("Krag"); MP.guestClick("Krag"); network()
+    check(#ns.guestsOf(vdb, "EV-play") == 1 and MP.eventDetails(mdb.events["EV-play"]):find("Guest: Krag (Healer)", 1, true) and MP.talkGet("Krag").status == "Guest", "the guild sees the guest, and Interested reads Guest")
+    check(not pcall(VP.guestAdd, "Dura") and not VP.guestMay(vdb.events["EV-play"]), "a Squire adds none")
+    MP.guestTick(); MP.guestTick()
+    check(#prints[morth] == 1 and prints[morth][1]:find("guest: Krag rides with you in 9 min: Scholomance", 1, true), "one reminder: " .. tostring(prints[morth][1]))
+    mdb.events["EV-play"].startsAt = ns.shiftWhen(MP.realmNow(), -5); MP.guestTick(); check(not MP.askNow, "not in the middle of the run")
+    MP.guestOver = {at = clock, met = {}}; MP.guestTick()
+    check(MP.askNow and MP.askNow.key == "guest" and #MP.askNow.buttons == 3 and #morth.env.chat == 0, "afterward it asks, and sends nothing")
+    MP.askNow.buttons[1][2](); MP.guestTick(); network()
+    check(not MP.askNow and morth.env.chat[1].kind == "WHISPER" and morth.env.chat[1].text == ns.GUEST_JOIN, "a click asks them to join, once")
+    -- After a run: who was with you, read as far as the game shows.
+    local env = vigil.env
+    local keepV = {env.UnitExists, env.UnitName, env.UnitClass, env.GetGuildInfo, VP.groupSize, env.issecretvalue, env.UnitLevel}
+    local real = env.UnitName
+    env.UnitExists = function(u) return u == "party1" or u == "party2" or u == "party3" end
+    env.UnitName = function(u) return ({party1 = "Zog", party2 = "Morth", party3 = "hidden"})[u] or real(u) end
+    env.UnitClass = function() return "Rogue", "ROGUE" end
+    env.UnitLevel = function() return 31 end
+    env.issecretvalue = function(v) return v == "hidden" end
+    env.GetGuildInfo = function(u) if u == "player" then return "Undead Lords" end end
+    VP.groupSize = function() return 4 end
+    env.game.inInstance, env.game.kind = true, "party"
+    VP.companySee(); clock = clock + 400; VP.companySee()
+    check(VP.ride and VP.ride.n == 1 and VP.ride.met.zog.none, "only those outside the guild, and only names the game shows")
+    env.game.inInstance, env.game.kind = false, "none"
+    VP.companySee()
+    check(VP.companyBox and VP.companyBox:IsShown() and VP.companyBox.rows[1].one:IsShown() and not VP.companyBox.rows[2].one:IsShown(), "the box opens after the run")
+    VP.companyBox.rows[1].one.scripts.OnClick(VP.companyBox.rows[1].one); network()
+    check(#mdb.goodStrangers == 1 and not MP.talkGet("Zog") and not vdb.goodStrangers, "Good company goes to recruiters only")
+    RP.companySend({name = "Zog", class = "ROGUE", level = 31, none = true}, "Stratholme"); network()
+    check(MP.talkGet("Zog") and RP.talkGet("Zog") and MP.talkGet("Zog").from == "Rumor and Vigil", "the second mark puts Zog on Interested")
+    -- Avoid: private first.
+    local before = #vigil.env.chat
+    VP.companyNow = {mode = "run", place = "Stratholme", page = 1, list = {{name = "Dura", none = true}}}
+    VP.companyDraw(true)
+    VP.companyBox.rows[1].two.scripts.OnClick(VP.companyBox.rows[1].two)
+    check(VP.companyBox.keep:IsShown() and VP.companyBox.share:IsShown(), "Avoid asks why")
+    VP.companyBox.share.scripts.OnClick(VP.companyBox.share); network(); check(not ns.avoidLine(mdb, "Dura", clock), "no reason, no sharing")
+    VP.companyBox.keep.scripts.OnClick(VP.companyBox.keep); network()
+    check(ns.avoidLine(vdb, "Dura", clock) == "You avoid them" and not ns.avoidLine(mdb, "Dura", clock), "private by default")
+    VP.avoidShare({name = "Dura"}, "Took loot unfairly"); network()
+    check(ns.avoidLine(mdb, "Dura", clock) == "1 report: Took loot unfairly", "shared with a reason")
+    check(not pcall(VP.avoidShare, {name = "Morth"}, "Harassment"), "never a guildmate")
+    -- The quiet warning: a line for you alone.
+    prints[morth] = {}
+    MP.avoidWarn("Dura", "whispered you"); MP.avoidWarn("Dura", "whispered you")
+    check(#prints[morth] == 1 and prints[morth][1] == "avoid: Dura whispered you. 1 report: Took loot unfairly" and #morth.env.chat == 1, "one quiet line, and nothing is posted")
+    check(ns.alertConf({}, "avoid").sound == false and ns.alertConf({}, "avoid").banner == false, "no sound and no banner")
+    MP.talkAdd("Dura", "by hand"); MP.recruitTab = "interested"; MP.openView("recruitment"); morth.ns.panelEnv.refresh()
+    local seen; for _, b in ipairs(MP.talkPane.rows) do if b.shown and b.text.text:find("Dura", 1, true) and b.text.text:find("1 report", 1, true) then seen = true end end
+    check(seen, "and it shows on Interested")
+    check(not pcall(VP.avoidRemove, "Dura"), "a Squire cannot remove a name")
+    clock = clock + 5; MP.avoidRemove("Dura"); network()
+    check(#ns.avoidReports(vdb, "Dura", clock) == 0 and #ns.avoidReports(rdb, "Dura", clock) == 0, "a Knight removes it for all")
+    clock = clock + 5; VP.avoidShare({name = "Dura"}, "Harassment"); network(); clock = clock + 5
+    VP.avoidBack("Dura"); network(); check(not ns.avoidLine(mdb, "Dura", clock) and not ns.avoidLine(vdb, "Dura", clock), "the reporter takes it back for all")
+    -- The switch.
+    vigil.ns.setFeature(vdb.ui, "recruitplay", false)
+    check(not VP.playOn() and not VP.avoidWarn("Dura", "x") and not pcall(VP.avoidCmd, ""), "off is off"); vigil.ns.setFeature(vdb.ui, "recruitplay", true)
+    if VP.companyBox then VP.companyBox:Hide() end
+    env.UnitExists, env.UnitName, env.UnitClass, env.GetGuildInfo, VP.groupSize, env.issecretvalue, env.UnitLevel = keepV[1], keepV[2], keepV[3], keepV[4], keepV[5], keepV[6], keepV[7]
+    for c, k in pairs(kept) do
+        local x = c.env.UDLBlackLedgerCharDB
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind, c.env.SendChatMessage = k.clock, k.chat, k.inside, k.kind, k.send
+        x.talk, x.events, x.ui.groupAskOff, x.goodStrangers, x.avoid, x.guests, c.ns.panel.alert, c.ns.panel.recruitTab, c.ns.panel.talkPick = nil, k.events, k.ask, k.good, nil, nil, k.alert, "ads", nil
+    end
+    -- Practice: all eight steps with one player.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    local sent = #rumor.env.chat
+    for i, want in ipairs({"has the healer's seat", "told to invite Krag", "asks once", "Select Good company", "with both names", "Keep private or Share", "Two reports make a guild warning", "Only you see the warning"}) do
+        local ok, why = RP.practiceSlash("play")
+        check(ok and tostring(why):find(want, 1, true), "practice play " .. i .. ": " .. tostring(why))
+        if i == 3 then check(RP.askNow and RP.askNow.key == "guest", "the box asks"); RP.askNow.buttons[3][2]() end
+        if i == 5 then check(RP.talkGet("Krag") and RP.talkGet("Krag").from:find(" and ", 1, true), "Krag is on Interested") end
+    end
+    check(#rumor.env.chat == sent and not rdb.avoid, "practice sends nothing and keeps nothing")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
