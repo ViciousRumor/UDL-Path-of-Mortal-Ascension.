@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.137.0
+- **Color blind palettes** (overhaul stage 7). Settings, Look has Color blind palette: Standard, Red and green, Blue and yellow, or Light and dark. Good, careful and danger take colors you can tell apart on screens, trackers, tooltips and the map.
+- With a palette on, a danger line on a tracker starts with a "!", a map mark has a short word beside it, and an event on the calendar starts with the letter of its kind.
+- For everyone: a target you have met on Plan my Path says "met", and a battle replay mark says Kill or Death. Color was the only sign before.
+- Standard is the default and keeps every other color as it was. The palette is shared by your characters when they share settings.
+- New: /bl palette and a name, next or off. New switch in Settings, Feature switches: Color blind palette. /bl test palette shows all four in chat.
+
 ## 0.136.0
 - **Kill event test.** The game event PARTY_KILL may say who landed a killing blow. /blackledger check now says whether it fires here, whether the attacker and the victim are readable or secret, and whether the victim's name can be read.
 - The open world, battlegrounds and dungeons are counted apart. /bl killtest shows these lines alone, and /bl killtest reset counts again.

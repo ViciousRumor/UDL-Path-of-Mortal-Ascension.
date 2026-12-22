@@ -27,6 +27,42 @@ ns.UDL = {
     crimson = {.420, .012, .004},   -- 6B0301: the title bar, main buttons, items on or picked
     soft = {.204, .071, .063},      -- 341210: the soft crimson highlight
 }
+-- Color blind palettes (0.137.0, overhaul stage 7). Three roles carry a meaning: good, warn (careful) and bad (danger).
+-- Standard keeps every color as it was. The others were picked with each kind of color blindness simulated, and
+-- tests/addon/panel.lua holds them to it. A new color with a meaning goes through ns.hue, ns.hueRgb or ns.hueText,
+-- and a word, number or shape beside it says the same thing.
+ns.PALETTES = {
+    {key = "standard", name = "Standard", line = "Green, amber and red"},
+    {key = "redgreen", name = "Red and green", line = "Blue, yellow and orange", good = {.40, .72, 1}, warn = {1, .86, .35}, bad = {.93, .42, .12}},
+    {key = "blueyellow", name = "Blue and yellow", line = "Teal, pink and red", good = {.25, .85, .80}, warn = {1, .75, .82}, bad = {1, .32, .30}},
+    {key = "mono", name = "Light and dark", line = "Gray, light gray and white", good = {.62, .62, .62}, warn = {.80, .80, .80}, bad = {1, 1, 1}},
+}
+ns.PALETTE_BY = {}
+for _, p in ipairs(ns.PALETTES) do ns.PALETTE_BY[p.key] = p end
+-- Sets the palette in use. Returns true when it changed.
+function ns.paletteSet(key)
+    local p = ns.PALETTE_BY[key or "standard"]
+    p = p and p.good and p or nil
+    if ns.paletteNow == p then return false end
+    ns.paletteNow = p
+    return true
+end
+-- The color for a role: the palette's, or the one given.
+function ns.hue(role, r, g, b)
+    local c = ns.paletteNow and ns.paletteNow[role]
+    if c then return c[1], c[2], c[3] end
+    return r, g, b
+end
+function ns.hueRgb(role, rgb) return ns.paletteNow and ns.paletteNow[role] or rgb end
+function ns.hueText(role, hex)
+    local c = ns.paletteNow and ns.paletteNow[role]
+    if not c then return "|cff" .. hex end
+    return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5))
+end
+-- The three roles as words in their colors, for Settings and /bl test palette.
+function ns.paletteSample()
+    return ns.hueText("good", "7fd17f") .. "good|r, " .. ns.hueText("warn", "ffb840") .. "careful|r, " .. ns.hueText("bad", "ff7366") .. "danger|r"
+end
 ns.ACCENT_ORDER = {"Theme", "Gold", "Bone", "Crimson"}
 -- UDL colours only (the overhaul plan, December 20): heading gold D8C5A7, text bone E8D9C1, banner crimson 6B0301.
 ns.ACCENTS = {Gold = {.847, .773, .655}, Bone = {.910, .851, .757}, Crimson = {.420, .012, .004}}

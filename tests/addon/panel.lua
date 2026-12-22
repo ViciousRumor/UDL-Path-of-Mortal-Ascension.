@@ -463,7 +463,7 @@ do
     -- A received Path at a glance: the same cells as Plan my Path, and the totals left out of the text below.
     local labels = {}
     for _, c in ipairs(rumor.ns.panel.councilCells) do if c.label.shown then labels[#labels+1] = c.label.text end end
-    check(table.concat(labels, ",") == "Mandatory,Sworn Oaths,Epic Quest,Oath Favor", "Inner Council sees a Squire's Path in four cells: " .. table.concat(labels, ","))
+    check(table.concat(labels, ",") == "Mandatory, met,Sworn Oaths, met,Epic Quest,Oath Favor, met", "Inner Council sees a Squire's Path in four cells: " .. table.concat(labels, ","))
     check(rumor.ns.panel.councilCells[4].value.text:find(" / 500$") and rumor.ns.panel.councilCells[4].sub.text == "600 with the Epic Quest",
         "the Oath Favor cell shows the Path against its target")
     check(not seesTextR(rumor, "Planned Oath Favor:"), "the Path text no longer repeats the totals")
@@ -480,7 +480,7 @@ morth.click("Mentor")
 do
     local labels = {}
     for _, c in ipairs(morth.ns.panel.mentorCells) do if c.label.shown then labels[#labels+1] = c.label.text end end
-    check(table.concat(labels, ",") == "Mandatory,Sworn Oaths,Epic Quest,Oath Favor", "the Mentor sees the Squire's Path in four cells")
+    check(table.concat(labels, ",") == "Mandatory, met,Sworn Oaths, met,Epic Quest,Oath Favor, met", "the Mentor sees the Squire's Path in four cells")
 end
 do
     -- Every writing box is sized when its screen shows, before any typing (owner report, December 16, 2026:
@@ -645,7 +645,7 @@ check(vigil.ns.favorSummary(db).mandatory == favor, "a second authorization is r
 vigil.click("Favor ledger")
 local shown = false
 for _, c in ipairs(vigil.ns.panel.favorCells) do
-    if c.label.shown and c.label.text == "Oath Favor" and c.value.text == favor .. " / 500" then shown = true end
+    if c.label.shown and (c.label.text == "Oath Favor" or c.label.text == "Oath Favor, met") and c.value.text == favor .. " / 500" then shown = true end
 end
 check(shown, "the Favor ledger shows authorized Favor against the Path in its own cell")
 
@@ -2260,7 +2260,7 @@ do
     VP.drawPlanTree()
     -- The Path at a glance: one cell per part, green once met, and the colour key under "What do these mean?".
     local cellText = {}
-    for _, c in ipairs(VP.planCells) do if c.label.shown then cellText[c.label.text] = c.value.text .. "|" .. c.sub.text end end
+    for _, c in ipairs(VP.planCells) do if c.label.shown then cellText[(c.label.text:gsub(", met$", ""))] = c.value.text .. "|" .. c.sub.text end end
     check(cellText.Mandatory and cellText["Sworn Oaths"] and cellText["Epic Quest"] and cellText["Oath Favor"]
         and cellText["Sworn Oaths"]:find(" / 275|", 1, true) and cellText["Oath Favor"]:find(" / 500|600 with the Epic Quest", 1, true),
         "the planner shows each part of the Path in its own cell against its own target")
@@ -10993,6 +10993,89 @@ do
     check(ns.TEST_BY.killevent.run():find("samples", 1, true) and vdb.killTest == nil, "/bl test killevent counts nothing")
     env.game.kind, env.game.inInstance, env.issecretvalue = savedGame[1], savedGame[2], savedGame[3]
     env.UnitGUID, env.GetPlayerInfoByGUID, env.UnitNameFromGUID = nil, nil, nil
+end
+
+do
+    -- 0.137.0 (overhaul stage 7): color blind palettes. Each is measured through the eyes it is for (Machado, Oliveira
+    -- and Fernandes, 2009, full severity), as the distance between two colors in CIE Lab. About 10 is hard to tell apart.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local EYES = {
+        protan = {{.152286, 1.052583, -.204868}, {.114503, .786281, .099216}, {-.003882, -.048116, 1.051998}},
+        deutan = {{.367322, .860646, -.227968}, {.280085, .672501, .047413}, {-.011820, .042940, .968881}},
+        tritan = {{1.255528, -.076749, -.178779}, {-.078411, .930809, .147602}, {.004733, .691367, .303900}},
+        mono = {{.2126, .7152, .0722}, {.2126, .7152, .0722}, {.2126, .7152, .0722}},
+    }
+    local function lab(c, eye)
+        local l = {}
+        for i = 1, 3 do l[i] = c[i] <= .04045 and c[i] / 12.92 or ((c[i] + .055) / 1.055) ^ 2.4 end
+        local m, o = EYES[eye], {}
+        for i = 1, 3 do o[i] = math.max(0, math.min(1, m[i][1] * l[1] + m[i][2] * l[2] + m[i][3] * l[3])) end
+        local function f(t) return t > .008856 and t ^ (1 / 3) or 7.787 * t + 16 / 116 end
+        local x = f((.4124 * o[1] + .3576 * o[2] + .1805 * o[3]) / .9505)
+        local y = f(.2126 * o[1] + .7152 * o[2] + .0722 * o[3])
+        local z = f((.0193 * o[1] + .1192 * o[2] + .9505 * o[3]) / 1.089)
+        return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+    end
+    local function apart(a, b, eye)
+        local l1, a1, b1 = lab(a, eye); local l2, a2, b2 = lab(b, eye)
+        return math.sqrt((l1 - l2) ^ 2 + (a1 - a2) ^ 2 + (b1 - b2) ^ 2)
+    end
+    check(apart({.45, .85, .45}, {1, .45, .40}, "deutan") < 10, "the standard green and red are hard to tell apart for the commonest color blindness")
+    for key, eyes in pairs({redgreen = {"protan", "deutan"}, blueyellow = {"tritan"}, mono = {"mono"}}) do
+        local p, least = ns.PALETTE_BY[key], key == "mono" and 15 or 25
+        for _, eye in ipairs(eyes) do
+            for _, pair in ipairs({{"good", "bad"}, {"good", "warn"}, {"warn", "bad"}}) do
+                local d = apart(p[pair[1]], p[pair[2]], eye)
+                check(d >= least, ("%s: %s and %s are %d apart for %s"):format(key, pair[1], pair[2], d, eye))
+            end
+        end
+    end
+    local function shows(text) for _, w in ipairs(env.frames) do if w.kind == "FontString" and w.shown and tostring(w.text):find(text, 1, true) then return w end end end
+    -- Standard changes nothing.
+    vdb.ui.palette = nil; VP.paletteSync()
+    local r, g, b = ns.hue("bad", 1, .45, .40)
+    check(ns.paletteNow == nil and r == 1 and g == .45 and b == .40 and ns.hueText("good", "7fd17f") == "|cff7fd17f", "Standard keeps every color as it was")
+    -- Settings steps through them, and the counts painted once follow.
+    VP.openTab("settings")
+    check(shows("Color blind palette: |cff7fd17fgood|r"), "Settings, Look shows the three words in their colors")
+    VP.paletteNext()
+    check(vdb.ui.palette == "redgreen" and ns.hueText("good", "7fd17f") == "|cff66b8ff", "the next palette is in use at once")
+    check(ns.hueRgb("good", {1, 1, 1})[3] == 1 and select(3, ns.hue("bad", 1, .45, .40)) == .12, "each way to ask gives the palette's color")
+    -- A danger line on a tracker carries a mark too.
+    local real, painted = VP.TRACKER_BY.pvp.lines, nil
+    VP.TRACKER_BY.pvp.lines = function() return {{"Revenge: Skarlok (3 min ago)", "red"}, {"A plain line"}} end
+    vdb.ui.trackers.pvp.shown = true
+    VP.drawTracker("pvp")
+    check(shows("! Revenge: Skarlok") and shows("A plain line") and not shows("! A plain line"), "with a palette, a danger line has a mark")
+    check(VP.paletteCmd("off"):find("Standard", 1, true) and vdb.ui.palette == nil, "/bl palette off")
+    VP.drawTracker("pvp")
+    check(shows("Revenge: Skarlok") and not shows("! Revenge"), "with Standard it reads as before")
+    VP.TRACKER_BY.pvp.lines = real
+    -- By name, and an unknown name.
+    check(VP.paletteCmd("light"):find("Light and dark", 1, true) and vdb.ui.palette == "mono" and VP.paletteCmd("zzz"):find("No such palette", 1, true) and vdb.ui.palette == "mono", "/bl palette and a name")
+    -- Map marks: a word where color was the only sign.
+    local marks = ns.warfrontMarks({{name = "Keep", mapID = 1, x = .5, y = .5, holder = "Undead Lords", faction = "Horde"}, {name = "Post", mapID = 1, x = .5, y = .5, holder = "Foe", faction = "Alliance"}}, "Undead Lords")
+    check(marks[1].tag == "Ours" and marks[2].tag == "Alliance", "a held site has a word for its holder")
+    local track = {{0, .5, .5}, {5, .5, .5}}
+    local flashes = ns.replayAt({mapID = 1, tracks = {Vigil = track}, events = {{t = 1, kind = "kill", by = "Vigil", enemy = "A"}, {t = 1, kind = "death", by = "Vigil", enemy = "B"}}}, 1)
+    local words = {}
+    for _, m in ipairs(flashes) do if m.tag then words[m.tag] = m.tagAlways end end
+    check(words.Kill and words.Death, "a replay flash says Kill or Death for everyone")
+    -- Plan my Path says met in words, with every palette.
+    vdb.ui.palette = nil; VP.paletteSync()
+    VP.openView("plan")
+    local store = {}
+    VP.drawCells(store, VP.miniBar, {{"Mandatory", "300 / 300", "15 of 15 picked", true}, {"Sworn Oaths", "10 / 200", "1 Oath chosen", false}, {"Epic Quest", "Proposed", "x", "epic"}})
+    check(store[1].label.text == "Mandatory, met" and store[2].label.text == "Sworn Oaths" and store[3].label.text == "Epic Quest", "a met target says met")
+    -- The test command puts yours back. The switch turns it off and keeps the choice.
+    vdb.ui.palette = "blueyellow"; VP.paletteSync()
+    local said = #env.printed
+    check(ns.TEST_BY.palette.run():find("Pick the one", 1, true) and #env.printed >= said + 4 and ns.paletteNow.key == "blueyellow", "/bl test palette shows all four and keeps yours")
+    ns.setFeature(vdb.ui, "palettes", false); VP.paletteSync()
+    check(ns.paletteNow == nil and vdb.ui.palette == "blueyellow" and VP.paletteCmd("next"):find("is off", 1, true), "off, the colors are the standard ones")
+    ns.setFeature(vdb.ui, "palettes", true)
+    vdb.ui.palette = nil; VP.paletteSync()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

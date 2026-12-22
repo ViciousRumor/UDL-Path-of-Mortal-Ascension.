@@ -570,7 +570,7 @@ function G.rosterTooltip(tt, name)
     if myRank() ~= "Inner Council" then return end
     local book = ns.rosterBook(db)
     local ban = ns.banOf(book, name)
-    if ban then tt:AddLine("BANNED: " .. (ban.reason ~= "" and ban.reason or "no reason given"), 1, .25, .2) end
+    if ban then tt:AddLine("BANNED: " .. (ban.reason ~= "" and ban.reason or "no reason given"), ns.hue("bad", 1, .25, .2)) end
     local b = book.members[ns.rosterKey(name)]
     if b then
         local parts = {}
@@ -601,7 +601,7 @@ function G.refreshRosterBook()
         local bd = ns.birthdayOf(db, exact)
         if bd then rows[#rows+1] = "Birthday: " .. ns.birthdayText(bd) .. "." end
         local ban = ns.banOf(book, exact)
-        if ban then rows[#rows+1] = "|cffff4030BANNED|r: " .. safeText(ban.reason) .. " (by " .. safeText(ban.by) .. ", " .. date("%d %b %Y", ban.at) .. ")." end
+        if ban then rows[#rows+1] = ns.hueText("bad", "ff4030") .. "BANNED|r: " .. safeText(ban.reason) .. " (by " .. safeText(ban.by) .. ", " .. date("%d %b %Y", ban.at) .. ")." end
         if m.note and m.note ~= "" then rows[#rows+1] = "Public note: " .. safeText(m.note) end
         if m.onote and m.onote ~= "" then rows[#rows+1] = "Officer note: " .. safeText(m.onote) end
         rows[#rows+1] = ""
@@ -1378,6 +1378,8 @@ function G.buildSettings()
         if ui().accent == "Theme" then ui().accent = nil end
         G.lookRedraw()
     end, function() return "Accent color: " .. (ui().accent or "the theme's own"), "Next color" end)
+    G.settingChoice("Color blind palette", "Standard", function() G.paletteNext() end,
+        function() return "Color blind palette: " .. ns.paletteSample(), (ns.PALETTE_BY[ui().palette or "standard"] or ns.PALETTES[1]).name end)
     local _, rc = G.settingRow("Corner size")
     G.settingButton(rc, 300, 90, "Corners -", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) - 25, 50, 150); G.lookRedraw() end)
     G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)

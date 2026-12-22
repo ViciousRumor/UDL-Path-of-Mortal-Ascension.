@@ -299,7 +299,8 @@ end
 function G.proofStrengthLine(entry)
     local word = G.proofStrength(entry)
     local color = ({witnessed = "8fd18f", matched = "c8e07a", ["log only"] = "e0b85a", ["picture only"] = "e07a50"})[word]
-    return "|cff" .. color .. "Proof strength: " .. word .. "|r"
+    local role = ({witnessed = "good", matched = "good", ["log only"] = "warn", ["picture only"] = "bad"})[word]
+    return ns.hueText(role, color) .. "Proof strength: " .. word .. "|r"
 end
 
 -- The Council count (0.128.0): what waits for Inner Council judgment, deeds and campaign deeds together.

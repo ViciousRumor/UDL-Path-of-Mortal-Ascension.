@@ -96,7 +96,7 @@ function G.drawRoster(rows, viewerRank)
                     c.status:SetTextColor(1, .82, 0)
                 elseif r.online then
                     c.status:SetText("Online" .. (r.zone and r.zone ~= "" and (" - " .. safeText(r.zone)) or ""))
-                    c.status:SetTextColor(.45, .85, .45)
+                    c.status:SetTextColor(ns.hue("good", .45, .85, .45))
                 else
                     local away = tonumber(r.daysAway)
                     c.status:SetText("Offline" .. (away and away > 0 and (" - %d day%s"):format(away, away == 1 and "" or "s") or ""))
@@ -105,7 +105,7 @@ function G.drawRoster(rows, viewerRank)
                 if r.addon then
                     local _, cmp = ns.addonStatus(db, r.name, G.myVersion)
                     c.ledger:SetText(tostring(r.addon) .. ((cmp or 0) < 0 and " (old)" or ""))
-                    if (cmp or 0) < 0 then c.ledger:SetTextColor(1, .72, .25) else c.ledger:SetTextColor(.45, .85, .45) end
+                    if (cmp or 0) < 0 then c.ledger:SetTextColor(ns.hue("warn", 1, .72, .25)) else c.ledger:SetTextColor(ns.hue("good", .45, .85, .45)) end
                 else
                     c.ledger:SetText("none")
                     c.ledger:SetTextColor(.45, .42, .40)
@@ -587,7 +587,7 @@ function G.refreshNews()
         end
         local m = roster[item.subject or ""] or {}
         local cc = (item.class and G.classColor({classFile = tostring(item.class):upper():gsub("%s", "")})) or G.classColor(m)
-        local kc = G.NEWS_COLORS[item.kind] or {.80, .76, .70}
+        local kc = G.newsColor(item.kind) or {.80, .76, .70}
         local time_ = clockTime
         table.insert(byDay[day].rows, {id = i, selected = i == G.newsIndex,
             cells = {at = {time_, {.62, .56, .5}}, kind = {ns.NEWS_KINDS[item.kind] or item.kind, kc},
@@ -1647,7 +1647,8 @@ function G.enemyTooltip(tt, unit)
     local name = G.enemyIn(unit)
     if not name then return end
     for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today())) do
-        if i == 1 then tt:AddLine(line, 1, .25, .25, true) else tt:AddLine(line, .85, .65, .45, true) end
+        local r, g, b = ns.hue("bad", 1, .25, .25)
+        if i == 1 then tt:AddLine(line, r, g, b, true) else tt:AddLine(line, .85, .65, .45, true) end
     end
 end
 
@@ -2055,9 +2056,9 @@ function G.memberCells(name, issue, issueSort)
         name = {safeText(m.display or name), cc},
         rank = {safeText(m.seat or m.rankName or m.rank or "no UDL rank")},
         issue = {issue},
-        where = {where, m.online and {.45, .85, .45} or {.55, .52, .48}},
+        where = {where, m.online and ns.hueRgb("good", {.45, .85, .45}) or {.55, .52, .48}},
         ledger = {version and (version .. ((cmp or 0) < 0 and " (old)" or "")) or "none",
-            version and ((cmp or 0) < 0 and {1, .72, .25} or {.45, .85, .45}) or {.45, .42, .40}},
+            version and ((cmp or 0) < 0 and ns.hueRgb("warn", {1, .72, .25}) or ns.hueRgb("good", {.45, .85, .45})) or {.45, .42, .40}},
     }, {
         name = tostring(m.display or name):lower(), rank = tostring(m.seat or m.rankName or m.rank or ""):lower(),
         issue = issueSort, where = (m.online and "0" or "1") .. ("%05d"):format(away or 0),
@@ -2700,7 +2701,7 @@ function G.drawHomeNews(parent, contentHeight)
         local wanted, topN = {}, G.wantedCount()
         local numerals = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
         for i, e in ipairs(ns.mostWanted(db, time(), false, topN)) do
-            wanted[#wanted+1] = {icon = "Ability_Rogue_Eviscerate", color = e.kos and {1, .45, .40} or {.95, .88, .75},
+            wanted[#wanted+1] = {icon = "Ability_Rogue_Eviscerate", color = e.kos and ns.hueRgb("bad", {1, .45, .40}) or {.95, .88, .75},
                 text = ("%s. %s%s - killed %d of us"):format(numerals[i] or tostring(i), safeText(e.name), e.kos and " (kill on sight)" or "", e.killedUs),
                 right = e.lastZone and safeText(e.lastZone) or ""}
         end
@@ -2741,7 +2742,7 @@ function G.drawHomeNews(parent, contentHeight)
         r.icon:Show()
         G.setIcon(r.icon, G.NEWS_ICONS[item.kind] or "INV_Scroll_03")
         r.text:SetText(safeText(item.text))
-        local kc = G.NEWS_COLORS and G.NEWS_COLORS[item.kind]
+        local kc = G.newsColor(item.kind)
         if kc then r.text:SetTextColor(kc[1], kc[2], kc[3]) else r.text:SetTextColor(.92, .88, .82) end
         local at = G.newsLocal and G.newsLocal(item.at) or tostring(item.at or ""):sub(1, 10)
         local mo, dd = tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
@@ -3057,6 +3058,12 @@ function G.refreshSoon(tick)
     if not tick and G.refreshedAt and now - G.refreshedAt < 1 then G.refreshDue = true return end
     G.refreshDue, G.refreshedAt = nil, now
     refresh()
+end
+
+-- A news kind's color: good, bad and careful follow the palette.
+function G.newsColor(kind)
+    local role, rgb = G.NEWS_ROLES[kind], G.NEWS_COLORS[kind]
+    return role and ns.hueRgb(role, rgb) or rgb
 end
 
 -- The last session, kept at logout and shown once at the next login (sessions under five minutes are not kept).

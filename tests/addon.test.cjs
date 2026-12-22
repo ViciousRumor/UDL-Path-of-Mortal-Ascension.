@@ -100,3 +100,23 @@ test('The addon stays within its speed and memory budget',()=>{
  const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/budget.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Within budget\./);
 });
+
+test('A red or a green with a meaning goes through the palette',()=>{
+ // 0.137.0: ns.hue, ns.hueRgb and ns.hueText in Skin.lua. Left out: colors a member picks by name, themes, art, and
+ // tables whose values go through the palette where they are used.
+ const fine=[/rgb = \{/,/ns\.hue/,/SetTexCoord|coords/,/THEMES|\["Knight's Codex"\]|activeBorder/,/KIND_COLORS|NEWS_COLORS|level60 = |CELL_GREEN|FRAME_COLORS/,/DEED_STATE_COLOR|\["Rejected"\]|witnessed = /,
+  /border = \{|crimson = \{|ns\.ACCENTS/,/good = \{/,/s\.faction ==/,/Sworn Oath"|Planning ahead/,/barFill|kosBg|p\.title|badgeBg|f\.rule|m\.fill|stBadgeText/,/ns\.tierName\(tier\)|Blood Pact:/,/miniBar\.count:SetTextColor|b\.badge:SetTextColor/,/added\|r"/,/edge = lit and|local red|local green/,/k == "UDL_CALL"|class == "UDL_CALL"/,/enemies near|c\.edge/];
+ const hsv=(r,g,b)=>{const x=Math.max(r,g,b),d=x-Math.min(r,g,b);if(!d)return[0,0,x];const h=x===r?((g-b)/d+6)%6:x===g?(b-r)/d+2:(r-g)/d+4;return[h*60,d/x,x];};
+ const loud=(r,g,b)=>{const[h,s,v]=hsv(r,g,b);return s>.4&&v>.4&&(h<18||h>340||(h>80&&h<170));};
+ const found=[];
+ for(const f of fs.readdirSync(path.join(root,addon)).filter(f=>f.endsWith('.lua')&&!['Catalog.lua','Handbook.lua'].includes(f))){
+  read(addon+f).split('\n').forEach((line,i)=>{
+   if(fine.some(re=>re.test(line)))return;
+   let hit=false;
+   for(const m of line.matchAll(/\|cff([0-9a-f]{6})/gi))if(loud(...[0,2,4].map(j=>parseInt(m[1].slice(j,j+2),16)/255)))hit=true;
+   for(const m of line.matchAll(/(?<![\w.])(0?\.\d+|1|0)\s*,\s*(0?\.\d+|1|0)\s*,\s*(0?\.\d+|1|0)(?![\w.])/g))if(loud(+m[1],+m[2],+m[3]))hit=true;
+   if(hit)found.push(f+':'+(i+1)+' '+line.trim().slice(0,120));
+  });
+ }
+ assert.deepEqual(found,[]);
+});

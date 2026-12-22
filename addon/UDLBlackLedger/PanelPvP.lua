@@ -1466,7 +1466,7 @@ function G.refreshGrounds()
     rows[#rows+1] = ""
     rows[#rows+1] = "This week:"
     for _, st in ipairs(list) do
-        local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and "|cffff4030" or "|cffd8cfc0"
+        local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and ns.hueText("bad", "ff4030") or "|cffd8cfc0"
         rows[#rows+1] = "  " .. color .. ns.groundLine(st) .. "|r"
         local top = {}
         for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end

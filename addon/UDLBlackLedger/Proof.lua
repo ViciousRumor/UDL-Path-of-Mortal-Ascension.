@@ -84,6 +84,7 @@ end
 ns.DEED_STATES = {"Open", "Proof taken", "Sent", "Revision asked", "Rejected", "Verified", "Favor authorized", "Closed"}
 ns.DEED_STATE_COLOR = {["Open"] = "e0b85a", ["Proof taken"] = "d8c5a7", ["Sent"] = "c4b398", ["Revision asked"] = "e07a50",
     ["Rejected"] = "d04848", ["Verified"] = "8fd18f", ["Favor authorized"] = "6fe06f", ["Closed"] = "8a7f70"}
+ns.DEED_STATE_ROLE = {["Open"] = "warn", ["Revision asked"] = "bad", ["Rejected"] = "bad", ["Verified"] = "good", ["Favor authorized"] = "good"}
 ns.DEED_NEXT = {["Open"] = "Capture proof, then send it", ["Proof taken"] = "Send your evidence",
     ["Sent"] = "Inner Council has it", ["Revision asked"] = "Inner Council asks for more: read the answer below",
     ["Rejected"] = "Inner Council refused it: read the answer below", ["Verified"] = "Verified. Favor waits on Inner Council",
@@ -108,5 +109,6 @@ end
 
 -- The state as a chip in its color, for text lines.
 function ns.deedChip(state)
-    return "|cff" .. (ns.DEED_STATE_COLOR[state] or "c4b398") .. "[" .. tostring(state) .. "]|r"
+    local hex, role = ns.DEED_STATE_COLOR[state] or "c4b398", ns.DEED_STATE_ROLE[state]
+    return (role and ns.hueText and ns.hueText(role, hex) or "|cff" .. hex) .. "[" .. tostring(state) .. "]|r"
 end
