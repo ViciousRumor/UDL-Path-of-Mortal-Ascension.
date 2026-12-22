@@ -61,9 +61,10 @@ function ns.summarizeRecap(entries, maxHealth, me, now)
     local function enemyName(e)
         if not isPlayerGuid(e.sourceGUID) then return nil end
         if hostile(e.sourceFlags) == false then return nil end
-        local name = ns.shortName(tostring(e.sourceName or ""))
+        -- 0.142.0: the first name alone, as every other screen has it. The surname goes to the Armory link.
+        local name = ns.shortName(tostring(e.sourceName or "")):match("^(%S+)") or ""
         if name == "" or name == myName then return nil end
-        return name
+        return name, tostring(e.sourceName):match("^%S-[%-%s](.+)$")
     end
     -- The killing blow: the last hit that overkilled, else the last hit.
     local blow
@@ -84,7 +85,7 @@ function ns.summarizeRecap(entries, maxHealth, me, now)
     local out = {attackers = order, stamp = stamp}
     local blowName = enemyName(blow)
     if blowName then
-        out.killer = {name = blowName, guid = blow.sourceGUID, blow = true}
+        out.killer = {name = blowName, guid = blow.sourceGUID, blow = true, sur = select(2, enemyName(blow))}
     elseif #order > 0 then
         local top = order[1]
         for _, n in ipairs(order) do if damage[n] > damage[top] then top = n end end

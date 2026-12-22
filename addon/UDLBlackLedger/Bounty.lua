@@ -20,6 +20,7 @@ local function hold(db, bountyId, json, sender)
     db.bountyPending[bountyId] = list
     return "bounty-waiting", bountyId
 end
+ns.bountyHold = hold
 local function replay(db, bountyId, me, roster, today)
     local waiting = db.bountyPending and db.bountyPending[bountyId]
     if not waiting then return end
@@ -28,6 +29,19 @@ local function replay(db, bountyId, me, roster, today)
         local ok, r = pcall(ns.decode, item.json)
         if ok then ns.receiveBounty(db, item.json, r, item.sender, me, roster, today) end
     end
+end
+
+-- 0.142.0: what waited for an automatic bounty, pledges among it. The senders were members when it came.
+function ns.bountyReplay(db, bountyId)
+    local waiting = db.bountyPending and db.bountyPending[bountyId]
+    if not waiting then return false end
+    db.bountyPending[bountyId] = nil
+    for _, item in ipairs(waiting) do
+        local ok, r = pcall(ns.decode, item.json)
+        if ok and r.schema == "udl.bounty-pledge" then pcall(ns.takePledge, db, db.bounties[bountyId], item.sender, r.gold, tonumber(r.at) or 0)
+        elseif ok then pcall(ns.receiveBounty, db, item.json, r, item.sender, ns.me, {}) end
+    end
+    return true
 end
 
 function ns.buildBounty(input)
@@ -188,8 +202,8 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
             return nil, "claim does not match the bounty"
         end
         if ns.sameName(record.hunter, b.placer) then return nil, "the placer cannot claim their own bounty" end
-        if record.killedAt < b.placedAt then return nil, "the kill came before the bounty" end
-        if b.status ~= "Open" then return nil, "bounty is closed" end
+        if record.killedAt < b.placedAt and not b.auto then return nil, "the kill came before the bounty" end
+        if b.status ~= "Open" and not b.auto then return nil, "bounty is closed" end
         b.claims = b.claims or {}
         if b.claims[record.id] then return "bounty-claim", record.id end
         local witnesses = {}
@@ -198,6 +212,8 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
             witnesses = witnesses, source = record.source}
         -- The first kill claims the bounty.
         if not b.claim or record.killedAt < b.claims[b.claim].killedAt then b.claim = record.id end
+        -- 0.142.0: an automatic bounty closes here, and the next kill on a member opens the next one (Strikes.lua).
+        if b.auto then ns.autoClaimed(db, b, me); ns.kosSettle(db) end
         replay(db, record.bountyId, me, roster, today)
         return "bounty-claim", record.id
     elseif s == "udl.bounty-witness" then
@@ -210,6 +226,14 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         c.witnessJson[base(sender)] = ns.minify(json)
         return "bounty-witness", record.claimId
     elseif s == "udl.bounty-paid" then
+        if b.auto and ns.sameName(record.placer, sender) then
+            -- Each member who pledged marks their own share.
+            if not (b.claims and b.claims[record.claimId]) then return hold(db, record.bountyId, json, sender) end
+            local p, why = ns.pledgePaid(b, sender, record.paidAt)
+            if not p then return nil, why end
+            p.paidJson = ns.minify(json)
+            return "bounty-paid", record.bountyId
+        end
         if not ns.sameName(b.placer, sender) or not ns.sameName(record.placer, sender) then return nil, "only the placer marks it paid" end
         if not (b.claims and b.claims[record.claimId]) then return hold(db, record.bountyId, json, sender) end
         b.paid, b.paidClaim, b.paidAt, b.paidJson = true, record.claimId, record.paidAt, ns.minify(json)
@@ -230,7 +254,8 @@ function ns.bountyBoard(db, today)
     local rows = {}
     for id, b in pairs(db.bounties or {}) do
         -- Bounties are cleared 30 days after they expire or close.
-        if b.expiresOn < ns.shiftDay(today, -30) then db.bounties[id] = nil else rows[#rows+1] = b end
+        if b.expiresOn < ns.shiftDay(today, -30) then db.bounties[id] = nil
+        elseif not (b.auto and not b.claim and b.status ~= "Open") then rows[#rows+1] = b end
     end
     local rank = function(b)
         if b.status == "Open" and not b.claim and b.expiresOn >= today then return 1 end
@@ -273,6 +298,7 @@ function ns.myBountyRecords(db, me)
     local out = {}
     for _, b in pairs(db.bounties or {}) do
         if ns.sameName(b.placer, me) or (b.closedBy and ns.sameName(b.closedBy, me)) then out[#out+1] = b.json end
+        for _, p in pairs(b.pledges or {}) do if p.paidJson and ns.sameName(p.by, me) then out[#out+1] = p.paidJson end end
         if b.paidJson and ns.sameName(b.placer, me) then out[#out+1] = b.paidJson end
         for _, c in pairs(b.claims or {}) do
             if ns.sameName(c.hunter, me) then out[#out+1] = c.json end

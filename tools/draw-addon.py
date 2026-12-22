@@ -63,6 +63,7 @@ def paste(layer, x, y, clip):
     if clip:
         cl, ct, cr, cb = box(clip)
         m = Image.new("L", layer.size, 0)
+        if cr <= cl or cb <= ct: return
         ImageDraw.Draw(m).rectangle((cl - x, ct - y, cr - x - 1, cb - y - 1), fill=255)
         layer.putalpha(ImageChops.multiply(layer.getchannel("A"), m))
     img.paste(layer, (x, y), layer)

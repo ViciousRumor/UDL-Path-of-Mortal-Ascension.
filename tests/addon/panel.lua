@@ -271,7 +271,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1566,9 +1566,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 52, "the check names the game interface and fifty-one things")
-check(checkLines[46]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[47]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 53 and checkLines[45]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-two things")
+check(checkLines[47]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[48]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1586,7 +1586,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 46, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 47, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -3108,8 +3108,8 @@ do
     local byMember = vigil.ns.buildKos("Vigil", "Nobody", true, "ganked me twice", clock)
     check(vigil.ns.receiveWar(rdb, byMember, vigil.ns.decode(byMember), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == "kos", "any member adds a name with a reason")
     local remove = vigil.ns.buildKos("Vigil", "Nobody", false, "", clock)
-    check(vigil.ns.receiveWar(rdb, remove, vigil.ns.decode(remove), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil and rumor.ns.guildWar(rdb).kos.Nobody,
-        "only Knights and Inner Council take a name off")
+    check(vigil.ns.receiveWar(rdb, remove, vigil.ns.decode(remove), "Vigil", "Rumor", {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}) == "kos" and not rumor.ns.guildWar(rdb).kos.Nobody,
+        "0.142.0: a member takes off a name they added")
     local noReason = vigil.ns.buildKos("Vigil", "Someone", true, "", clock)
     check(vigil.ns.receiveWar(rdb, noReason, vigil.ns.decode(noReason), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil, "a name without a reason is refused")
     rumor.ns.guildWar(rdb).kos.Nobody = nil
@@ -3248,7 +3248,7 @@ do
     vigil.click("Kill on sight")
     network()
     check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "a Squire's Kill on Sight name reaches the guild with its reason")
-    check(not VP.kosRemove.shown, "a Squire has no Take off list button")
+    check(VP.kosRemove.shown, "0.142.0: a Squire who added a name has the Take off list button")
     local mw = vigil.ns.mostWanted(vdb, clock, false, 10)
     local onPoster = false
     for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then onPoster = true end end
@@ -7347,7 +7347,7 @@ do
         "a mark starts as it always was: the skull, above the nameplate")
     check(vns.markTexture(c) == "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" and vns.markTexture(vns.markConf(ui, "bounty")) == "Interface\\Icons\\INV_Misc_Coin_01",
         "the skull and the coin are the first icons")
-    check(#vns.markIconList() == 21 and vns.markIconList()[1] == "raid1" and vns.markIconList()[9] == "class:WARRIOR" and vns.markIconList()[18] == "own",
+    check(#vns.markIconList() == 22 and vns.markIconList()[1] == "raid1" and vns.markIconList()[9] == "class:WARRIOR" and vns.markIconList()[18] == "own",
         "the Icon button steps through the 8 raid marks, the class icons and Their own class")
     check(vns.markSet(ui, "kos", "icon", "star") == "Kill on Sight mark icon: Star" and c.icon == "raid1" and vns.markIconName(c) == "Star", "/bl mark kos icon star")
     check(vns.markSet(ui, "kos", "icon", "mage") and c.icon == "class:MAGE" and vns.markTexture(c) == "Interface\\Icons\\ClassIcon_Mage", "a class icon by name")
@@ -7367,13 +7367,13 @@ do
     vns.guildWar(mdb).kos.Markfoe = {note = "", by = "Rumor", at = now}
     mdb.bounties = {b1 = {status = "Open", target = "Coinfoe", expiresOn = "2999-01-01", placedAt = "2026-12-01"}, b2 = {status = "Open", target = "Markfoe", expiresOn = "2999-01-01", placedAt = "2026-12-01"}}
     local kinds = vns.plateKinds(mdb, "Markfoe", now, "2026-12-20")
-    check(kinds[1] == "bounty" and kinds[2] == "kos" and #kinds == 2 and #vns.plateKinds(mdb, "Nobody", now, "2026-12-20") == 0, "an enemy can be several kinds, the bounty first")
+    check(kinds[1] == "kos" and kinds[2] == "bounty" and #kinds == 2 and #vns.plateKinds(mdb, "Nobody", now, "2026-12-20") == 0, "an enemy can be several kinds, their own Kill on Sight mark first")
     local mui = {}
-    check(vns.plateKind(mdb, mui, "Markfoe", now, "2026-12-20") == "bounty", "the nameplate carries the best kind")
-    vns.markConf(mui, "bounty").on = false
-    check(vns.plateKind(mdb, mui, "Markfoe", now, "2026-12-20") == "kos" and vns.plateKind(mdb, mui, "Coinfoe", now, "2026-12-20") == nil, "a kind turned off hides just that mark")
+    check(vns.plateKind(mdb, mui, "Markfoe", now, "2026-12-20") == "kos", "the nameplate carries the best kind")
+    vns.markConf(mui, "kos").on = false
+    check(vns.plateKind(mdb, mui, "Markfoe", now, "2026-12-20") == "bounty" and vns.plateKind(mdb, mui, "Coinfoe", now, "2026-12-20") == "bounty", "a kind turned off hides just that mark")
     vns.crown(mdb).thief = "Markfoe"
-    check(vns.plateKinds(mdb, "Markfoe", now, "2026-12-20")[1] == "crownthief" and vns.plateKinds(mdb, "Markfoe", now, "2026-12-20", {crownthief = false})[1] == "bounty", "the Crown-thief comes first while the Crown feature is on")
+    check(vns.plateKinds(mdb, "Markfoe", now, "2026-12-20")[2] == "crownthief" and vns.plateKinds(mdb, "Markfoe", now, "2026-12-20", {crownthief = false})[2] == "bounty", "the Crown-thief comes next while the Crown feature is on")
 
     -- In game: the mark is painted as chosen.
     local saved = {UnitExists = env.UnitExists, UnitIsPlayer = env.UnitIsPlayer, UnitIsEnemy = env.UnitIsEnemy, UnitName = env.UnitName, UnitClass = env.UnitClass,
@@ -9212,7 +9212,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[45] and lines[45]:find("Skin: Rounded", 1, true) and lines[45]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[46] and lines[46]:find("Skin: Rounded", 1, true) and lines[46]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -11449,4 +11449,407 @@ do
     VP.layout()
 end
 
+do
+    -- 0.142.0: automatic Kill on Sight, guild strikes and the automatic bounty (Strikes.lua), rule by rule.
+    local ns, DAY = vigil.ns, 86400
+    local start = clock
+    local R = {Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}, Hollow = {rank = "Inner Council"}}
+    local function kill(d, victim, enemy, guild, at, extra)
+        local x = {guess = 0, stamp = at}
+        for k, v in pairs(extra or {}) do x[k] = v end
+        if x.guess == "none" then x.guess = nil end
+        local json = ns.buildWarEvent(victim, "death", enemy, "Rogue", "Hillsbrad Foothills", at, guild, nil, x)
+        return ns.receiveWar(d, json, ns.decode(json), victim, "Vigil", R)
+    end
+    local function names(d) local out = {}; for n in pairs(ns.guildWar(d).kos) do out[#out+1] = n end; table.sort(out); return table.concat(out, ",") end
+    local function hand(d, by, enemy, add, note, at)
+        local json = ns.buildKos(by, enemy, add, note or "", at)
+        return ns.receiveWar(d, json, ns.decode(json), by, "Vigil", R)
+    end
+
+    -- 1. The killer joins at once, with the reason, zone and time.
+    local d = {}
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock)
+    local k = ns.guildWar(d).kos.Skarlok
+    check(k and k.auto and k.note == "killed Bone in Hillsbrad Foothills" and k.at == clock, "a killer joins Kill on Sight with the reason, zone and time")
+    -- 2. Battlegrounds, arenas, dungeons, duels, guesses and older versions never count.
+    d = {}
+    for i, x in ipairs({{bg = 1}, {inst = 1}, {duel = 1}, {guess = 1}, {guess = "none"}, {battle = 1}}) do kill(d, "Bone", "Foe" .. string.char(96 + i), "Iron Vow", clock + i * 60, x) end
+    check(names(d) == "" and ns.strikes(d, "Iron Vow") == 0 and next(d.bounties or {}) == nil, "battlegrounds, dungeons, duels and guesses never add a name, a strike or a bounty: " .. names(d))
+    -- 3. One death is one death, whoever sends it and however often.
+    d = {}
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock)
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock + 4)
+    local relay = ns.kosUnpack(ns.kosPack({{k = "death", e = "Skarlok", v = "Bone", g = "Iron Vow", z = "Hillsbrad Foothills", c = "Rogue", s = "", at = clock + 1}}))
+    ns.kosTake(d, relay, "Morth", "Vigil", R)
+    ns.kosTake(d, relay, "Rumor", "Vigil", R)
+    check(#ns.kosBook(d).deaths == 1 and ns.strikes(d, "Iron Vow") == 1 and ns.guildWar(d).enemies.Skarlok.killedUs == 1, "a death sent by several members counts once")
+    kill(d, "Vigil", "Skarlok", "Iron Vow", clock + 4)
+    check(ns.strikes(d, "Iron Vow") == 2, "two members killed at the same moment are two deaths")
+    -- 4. Fourteen days without a kill, or as the rule says. Names added by hand stay.
+    d = {}
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock)
+    hand(d, "Vigil", "Byhand", true, "camps the mailbox", clock)
+    clock = start + 13 * DAY; ns.kosSettle(d)
+    check(names(d) == "Byhand,Skarlok", "an automatic name stays 13 days: " .. names(d))
+    clock = start + 14 * DAY + 1; ns.kosSettle(d)
+    check(names(d) == "Byhand", "it leaves after 14 days, and a name added by hand stays: " .. names(d))
+    local function rule(by, days, hands, at)
+        local json = ns.buildKosRule(by, days, hands, at)
+        return ns.receiveKos(d, json, ns.decode(json), by, "Vigil", R)
+    end
+    check(rule("Morth", 30, "all", clock) == nil and ns.kosRule(d).days == 14, "only Inner Council sets the guild's rule")
+    rule("Rumor", 30, "all", clock)
+    check(names(d) == "Byhand,Skarlok", "30 days keeps the name longer")
+    rule("Rumor", 7, "all", clock + 1)
+    check(names(d) == "Byhand", "7 days lets it go sooner")
+    rule("Rumor", 0, "all", clock + 2)
+    clock = start + 40 * DAY; ns.kosSettle(d)
+    check(names(d) == "Byhand,Skarlok", "Only by hand keeps it until someone takes it off")
+    check(rule("Rumor", 9, "all", clock) == nil, "other day counts are refused")
+    -- 5. Who adds names by hand.
+    check(hand(d, "Bone", "Recruitadd", true, "ganked me", clock) == "kos", "every member adds a name at first")
+    rule("Rumor", 14, "knights", clock)
+    check(hand(d, "Bone", "Nope", true, "ganked me", clock) == nil and hand(d, "Morth", "Knightadd", true, "ganked me", clock) == "kos", "Knights and up: a Recruit is refused and a Knight is not")
+    rule("Rumor", 14, "auto", clock + 1)
+    check(hand(d, "Rumor", "Nope", true, "ganked me", clock) == nil, "Automatic only refuses every name added by hand")
+    clock = start
+
+    -- 6. The Armory link.
+    check(ns.armoryUrl("Skarlok", "Iron Jaw") == "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/skarlok-iron-jaw", "the US Armory link: " .. tostring(ns.armoryUrl("Skarlok", "Iron Jaw")))
+    check(ns.armoryUrl("Skarlok", "Ironjaw", true) == "https://worldofwarcraft.blizzard.com/en-gb/forever/eu/armory/character/skarlok-ironjaw", "the EU Armory link")
+    check(ns.armoryUrl("Skarlok", nil) == nil, "no link without a surname")
+
+    -- 7, 8. Every counted kill is a strike, camping counts, and strikes never fade.
+    d = {}
+    for i = 1, 5 do
+        kill(d, "Bone", "Skarlok", "Iron Vow", clock + i * 60)
+        check(ns.strikes(d, "iron vow") == math.min(3, i), "kill " .. i .. " by one enemy is a strike, 3 at most")
+    end
+    local ui = {}
+    check(select(2, ns.strikeLook(ui, 1)) == "Green" and select(2, ns.strikeLook(ui, 2)) == "Yellow" and select(2, ns.strikeLook(ui, 3)) == "Red", "strike 1 is green, 2 yellow, 3 red")
+    ui.strikeColors = {[2] = "blue"}
+    check(select(2, ns.strikeLook(ui, 2)) == "Blue", "a member changes a color")
+    clock = start + 400 * DAY; ns.kosSettle(d); clock = start
+    check(ns.strikes(d, "Iron Vow") == 3 and names(d) == "", "strikes never fade, though the name has left")
+    -- 9, 10. The number on the tooltip, and the enemy's own mark first.
+    d = {}
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock)
+    ns.warSeen(d, clock, "Mateofhis", "Mage", "Hillsbrad Foothills", "Iron Vow")
+    ns.guildWar(d).enemies.Mateofhis = {name = "Mateofhis", guild = "Iron Vow", killedUs = 0, weKilled = 0, week = {}, victims = {}}
+    local tip = ns.enemyTipLines(d, "Mateofhis", clock, "2025-12-10")
+    check(tip[#tip] == "1 strike against <Iron Vow>", "a guildmate of the killer shows the number: " .. tostring(tip[#tip]))
+    check(ns.plateKind(d, {}, "Mateofhis", clock, "2025-12-10", {}) == "strikes" and ns.plateKind(d, {}, "Skarlok", clock, "2025-12-10", {}) == "kos", "the killer's own mark leads, a guildmate gets the guild mark")
+    check(ns.plateKind(d, {}, "Stranger", clock, "2025-12-10", {}, "Iron Vow") == "strikes" and ns.plateKind(d, {}, "Stranger", clock, "2025-12-10", {}, "Other") == nil, "the guild the game shows is enough")
+    check(ns.plateKind(d, {}, "Mateofhis", clock, "2025-12-10", {strikes = false}) == nil, "the switch hides the guild mark")
+    -- 11. An unknown guild waits for the enemy to be seen. No guild is no strike.
+    d = {}
+    kill(d, "Bone", "Hidden", nil, clock)
+    check(ns.strikes(d, "Shade Company") == 0 and ns.guildWaits(d, "hidden") and names(d) == "Hidden", "an unknown guild waits, the name does not")
+    local json = ns.buildWarEvent("Morth", "seen", "Hidden", "Rogue", "Arathi Highlands", clock + 900, "Shade Company")
+    ns.receiveWar(d, json, ns.decode(json), "Morth", "Vigil", R)
+    check(ns.strikes(d, "Shade Company") == 1 and not ns.guildWaits(d, "Hidden"), "the strike lands when that enemy is next seen")
+    kill(d, "Bone", "Loner", nil, clock + 60)
+    json = ns.buildWarEvent("Morth", "seen", "Loner", "Rogue", "Arathi Highlands", clock + 990, nil, nil, {noguild = 1})
+    ns.receiveWar(d, json, ns.decode(json), "Morth", "Vigil", R)
+    check(not ns.guildWaits(d, "Loner") and #ns.strikeBoard(d) == 1, "an enemy with no guild gives no strike")
+    -- 12. One Inner Council member takes a guild off, with a reason. Older kills never count again.
+    local function clear(by, guild, why, at)
+        local j = ns.buildStrikeClear(by, guild, why, at)
+        return ns.receiveKos(d, j, ns.decode(j), by, "Vigil", R)
+    end
+    d = {}
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock); kill(d, "Bone", "Skarlok", "Iron Vow", clock + 60)
+    check(clear("Morth", "Iron Vow", "peace", clock + 100) == nil and clear("Rumor", "Iron Vow", " ", clock + 100) == nil and ns.strikes(d, "Iron Vow") == 2, "a Knight cannot, and Inner Council needs a reason")
+    check(clear("Rumor", "iron vow", "they made peace", clock + 100) == "strike-clear" and ns.strikes(d, "Iron Vow") == 0, "one Inner Council member clears a guild at any color")
+    local c = ns.kosBook(d).clears["iron vow"]
+    check(c.by == "Rumor" and c.at == clock + 100 and c.note == "they made peace", "who, when and why are kept")
+    kill(d, "Vigil", "Skarlok", "Iron Vow", clock + 30)
+    check(ns.strikes(d, "Iron Vow") == 0, "an older kill that arrives late never counts again")
+    kill(d, "Vigil", "Skarlok", "Iron Vow", clock + 200)
+    check(ns.strikes(d, "Iron Vow") == 1, "a new kill starts at 1")
+
+    -- 13. One open bounty for each enemy, for Souls. More kills update it.
+    local function auto(x, name) return ns.kosOpenBounty(x, name) end
+    local function count(x, status) local n = 0; for _, b in pairs(x.bounties or {}) do if b.auto and b.status == status then n = n + 1 end end; return n end
+    d = {}
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock)
+    local b = auto(d, "skarlok")
+    check(b and b.souls == 15 and b.gold == 0 and count(d, "Open") == 1, "a counted kill opens a bounty of 15 Souls")
+    kill(d, "Vigil", "Skarlok", "Iron Vow", clock + 60)
+    check(auto(d, "Skarlok") == b and b.souls == 20 and b.kills == 2 and count(d, "Open") == 1 and b.reason == "Killed Vigil, Bone", "a second kill updates the same bounty: " .. b.reason)
+    for i = 3, 8 do kill(d, "Bone", "Skarlok", "Iron Vow", clock + 60 * i) end
+    check(b.souls == 30, "it pays 30 Souls at most")
+    check(#ns.openBountiesOn(d, "Skarlok", "2025-12-10") == 1 and #ns.bountyBoard(d, "2025-12-10") == 1, "it shows on the board and on the enemy like any bounty")
+    -- 14, 15. Pledges from several members, in a record of their own.
+    local function pledge(x, by, gold, at)
+        local j = ns.buildPledge(by, ns.autoBountyId("Skarlok", 0), gold, at)
+        return ns.receiveKos(x, j, ns.decode(j), by, "Vigil", R)
+    end
+    local t0 = clock + 600
+    clock = t0
+    pledge(d, "Bone", 10, t0); pledge(d, "Morth", 25, t0); pledge(d, "Bone", 12, t0 + 1); pledge(d, "Bone", 99, t0 - 5)
+    local list, gold = ns.bountyPledges(b)
+    check(#list == 2 and gold == 37 and list[1].by == "Morth" and list[2].gold == 12, "two members pledge on one bounty, the newest from each counts: " .. gold)
+    check(ns.takePledge(d, b, "Bone", -1, t0 + 2) == nil and ns.takePledge(d, b, "Bone", 1.5, t0 + 2) == nil, "a pledge is a whole number of gold")
+    pledge(d, "Bone", 0, t0 + 3)
+    check(#ns.bountyPledges(b) == 1, "0 takes a pledge back")
+    pledge(d, "Bone", 5, t0 + 4)
+    local old = ns.buildBounty and select(2, pcall(ns.receiveBounty, {}, '{"schema":"udl.bounty"}', {schema = "udl.bounty", version = 1, gold = 0, placer = "Bone"}, "Bone", "Vigil", R))
+    check(old == nil, "udl.bounty itself still needs gold, so older versions are not surprised")
+    -- 16, 17. The claim closes it; each pays their own share; a new kill opens the next one.
+    local function claim(x, by, bounty, at)
+        local j = ns.buildBountyClaim(bounty, by, {target = bounty.target, zone = "Arathi Highlands", at = at, witnesses = {}, source = "honorable kill"}, at)
+        return ns.receiveBounty(x, j, ns.decode(j), by, "Vigil", R)
+    end
+    check(claim(d, "Morth", b, t0 + 60) == "bounty-claim" and b.claim and auto(d, "Skarlok") == nil and b.paysSouls, "a claim closes the bounty and pays Souls")
+    check(pledge(d, "Vigil", 5, t0 + 90) == nil, "nobody pledges after the claim")
+    list = ns.bountyPledges(b, true)
+    check(#list == 1 and list[1].by == "Bone" and not b.paid, "the hunter owes themselves nothing, the other pledger owes a share")
+    json = ns.buildBountyPaid(b, b.claim, "Vigil")
+    check(ns.receiveBounty(d, json, ns.decode(json), "Vigil", "Vigil", R) == nil, "a member who never pledged cannot mark it paid")
+    json = ns.buildBountyPaid(b, b.claim, "Bone")
+    check(ns.receiveBounty(d, json, ns.decode(json), "Bone", "Vigil", R) == "bounty-paid" and b.pledges.bone.paid and b.paid, "each pledger marks their own share paid")
+    ns.kosSettle(d)
+    check(auto(d, "Skarlok") == nil, "it stays closed without a new kill")
+    kill(d, "Bone", "Skarlok", "Iron Vow", t0 + 120)
+    local b2 = auto(d, "Skarlok")
+    check(b2 and b2 ~= b and b2.kills == 1 and b2.souls == 15, "a new kill opens the next bounty")
+    claim(d, "Morth", b2, t0 + 180)
+    check(b2.claim and not b2.paysSouls, "the same enemy pays Souls once a day")
+    clock = t0 + DAY + 200
+    kill(d, "Bone", "Skarlok", "Iron Vow", clock)
+    local b3 = auto(d, "Skarlok")
+    claim(d, "Morth", b3, clock + 60)
+    check(b3.paysSouls == true, "the next day it pays again")
+    clock = start
+
+    -- 18. A removal is dated, so the newest action wins on every list.
+    local function catchup(from, to, by, me, since)
+        local text = ns.buildCatchup(from, by, me, since or 0, clock)
+        return ns.receiveCatchup(to, ns.decode(text), by, me, R, clock, {[by] = true})
+    end
+    local a, off = {}, {}
+    for _, x in ipairs({a, off}) do hand(x, "Morth", "Gravefoe", true, "ganks at the bridge", clock); kill(x, "Bone", "Skarlok", "Iron Vow", clock) end
+    hand(a, "Morth", "Gravefoe", false, "", clock + 60)
+    check(names(a) == "Skarlok" and names(off) == "Gravefoe,Skarlok", "one member missed the removal")
+    catchup(off, a, "Vigil", "Morth")
+    check(names(a) == "Skarlok", "a removed name does not come back from a member who was offline")
+    catchup(a, off, "Morth", "Vigil")
+    check(names(off) == "Skarlok", "the member who was offline takes the removal")
+    hand(a, "Vigil", "Gravefoe", true, "back again", clock + 120)
+    check(names(a) == "Gravefoe,Skarlok", "a newer action puts the name back")
+    -- An older version sends the name alone: it stays off.
+    local oldList = ns.decode(ns.buildCatchup(off, "Morth", "Vigil", 0, clock))
+    oldList.facts, oldList.kos = nil, "Gravefoe~Morth~ganks at the bridge~" .. clock
+    ns.receiveCatchup(off, oldList, "Morth", "Vigil", R, clock, {Morth = true})
+    check(names(off) == "Skarlok", "nor does it come back from an older version")
+    -- 24. Two members end up the same after one was offline, whatever happened on each side.
+    a, off = {}, {}
+    for _, x in ipairs({a, off}) do kill(x, "Bone", "Skarlok", "Iron Vow", clock); hand(x, "Bone", "Oldname", true, "camps", clock) end
+    kill(a, "Morth", "skarlok", "Iron Vow", clock + 300); kill(a, "Morth", "Newfoe", "Shade Company", clock + 310)
+    hand(a, "Morth", "Oldname", false, "", clock + 320)
+    kill(a, "Bone", "Nogulid", nil, clock + 330)
+    json = ns.buildStrikeClear("Rumor", "Iron Vow", "peace", clock + 340); ns.receiveKos(a, json, ns.decode(json), "Rumor", "Vigil", R)
+    json = ns.buildKosRule("Rumor", 30, "knights", clock + 350); ns.receiveKos(a, json, ns.decode(json), "Rumor", "Vigil", R)
+    json = ns.buildPledge("Morth", ns.autoBountyId("Newfoe", 0), 20, clock + 360); ns.receiveKos(a, json, ns.decode(json), "Morth", "Vigil", R)
+    claim(a, "Morth", auto(a, "Skarlok"), clock + 370); kill(a, "Morth", "Skarlok", "Iron Vow", clock + 380)
+    kill(off, "Vigil", "Farfoe", "Iron Vow", clock + 390)
+    clock = start + 400
+    catchup(a, off, "Morth", "Vigil"); catchup(off, a, "Vigil", "Morth")
+    local function whole(x)
+        ns.kosSettle(x)
+        local out = {names(x), tostring(ns.kosRule(x).days), ns.kosRule(x).hand}
+        for _, s in ipairs(ns.strikeBoard(x)) do out[#out+1] = s.name .. s.n end
+        local rows = {}
+        for id, bb in pairs(x.bounties) do local l, g = ns.bountyPledges(bb); rows[#rows+1] = id .. bb.status .. tostring(bb.souls) .. tostring(bb.claim ~= nil) .. #l .. g end
+        table.sort(rows)
+        return table.concat(out, " ") .. " " .. table.concat(rows, " ")
+    end
+    check(whole(a) == whole(off), "two members' lists end up the same after one was offline:\n  " .. whole(a) .. "\n  " .. whole(off))
+    -- What is relayed is checked: a Recruit cannot remove or clear through someone else.
+    a = {}
+    hand(a, "Morth", "Gravefoe", true, "ganks", clock); kill(a, "Bone", "Skarlok", "Iron Vow", clock)
+    ns.kosTake(a, {{k = "del", e = "Gravefoe", by = "Bone", at = clock + 5}, {k = "clear", g = "Iron Vow", by = "Morth", note = "x", at = clock + 5}}, "Hollow", "Vigil", R)
+    check(names(a) == "Gravefoe,Skarlok" and ns.strikes(a, "Iron Vow") == 1, "a relayed removal needs the rank of who made it")
+    ns.kosTake(a, {{k = "death", e = "Faker", v = "Bone", g = "", at = clock}}, "Morth", "Vigil", R, nil, true)
+    check(names(a) == "Gravefoe,Skarlok", "a member's own facts are only their own")
+    check(ns.kosFact(a, {k = "add", e = "Future", by = "Bone", note = "x", at = clock + 9000}) == nil, "a record dated ahead is refused")
+
+    -- 19. Capitals do not matter, and the game's spelling shows.
+    a = {}
+    hand(a, "Vigil", "skarlok", true, "camps", clock)
+    check(ns.kosFind(a, "Skarlok") and ns.kosFind(a, "SKARLOK") and ns.wantedReason(a, "Skarlok", clock) == "kill on sight: camps", "skarlok matches Skarlok")
+    hand(a, "Bone", "SKARLOK", true, "camps too", clock + 5)
+    local n = 0; for _ in pairs(ns.guildWar(a).kos) do n = n + 1 end
+    check(n == 1, "one enemy is listed once whatever the capitals")
+    a = {}
+    hand(a, "Vigil", "mcfoe", true, "camps", clock)
+    json = ns.buildWarEvent("Morth", "seen", "McFoe", "Rogue", "Arathi Highlands", clock + 30, "Iron Vow")
+    ns.receiveWar(a, json, ns.decode(json), "Morth", "Vigil", R)
+    check(names(a) == "McFoe", "the game's spelling replaces what was typed: " .. names(a))
+    -- 20. A member takes off a name they added. Knights and Inner Council take off any.
+    a = {}
+    hand(a, "Vigil", "Mine", true, "camps", clock); hand(a, "Bone", "Theirs", true, "camps", clock)
+    check(hand(a, "Vigil", "mine", false, "", clock + 1) == "kos" and hand(a, "Vigil", "Theirs", false, "", clock + 1) == nil and names(a) == "Theirs", "a Squire takes off their own name, not another's")
+    check(hand(a, "Morth", "Theirs", false, "", clock + 2) == "kos" and names(a) == "", "a Knight takes off any name")
+    kill(a, "Bone", "Skarlok", "Iron Vow", clock); hand(a, "Vigil", "Skarlok", true, "camps", clock + 5); hand(a, "Vigil", "Skarlok", false, "", clock + 9)
+    check(names(a) == "Skarlok" and ns.guildWar(a).kos.Skarlok.auto, "their kills keep the name on after your own is taken back")
+    hand(a, "Rumor", "Skarlok", false, "", clock + 20)
+    check(names(a) == "" and auto(a, "Skarlok") == nil, "Inner Council takes that off too, and its bounty closes")
+    -- 22. Each has its own switch.
+    a = {ui = {}}
+    kill(a, "Bone", "Skarlok", "Iron Vow", clock)
+    check(names(a) == "Skarlok" and auto(a, "Skarlok"), "all three are on by default")
+    ns.setFeature(a.ui, "autokos", false); ns.kosSettle(a)
+    check(names(a) == "", "automatic names off hides them")
+    ns.setFeature(a.ui, "autokos", true); ns.setFeature(a.ui, "autobounty", false); ns.kosSettle(a)
+    check(names(a) == "Skarlok" and auto(a, "Skarlok") == nil, "automatic bounties off hides them")
+    clock = start
+end
+do
+    -- The same in the game: a death with a recap reaches the guild, and the screens show it.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local vdb, mdb, rdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local ns, start = vigil.ns, clock
+    local saved = {morth.env.C_DeathRecap, morth.env.GetGuildInfo, morth.env.game.target, morth.env.game.targetDead}
+    clock = clock + 7200
+    -- The calendar and the clock on the same day.
+    local cals = {}
+    for _, c in ipairs({vigil, morth, rumor}) do cals[c] = c.env.C_DateAndTime.GetCurrentCalendarTime
+        c.env.C_DateAndTime.GetCurrentCalendarTime = function() return {year = 2025, month = 12, monthDay = 10, hour = 22, minute = 0} end end
+    local function recap(name, over)
+        MP.lastRecapStamp = nil
+        rawset(morth.ns.panelEnv, "C_DeathRecap", {HasRecapEvents = function() return true end, GetRecapMaxHealth = function() return 1000 end, GetRecapEvents = function()
+            return {{timestamp = clock, event = "SWING_DAMAGE", sourceGUID = "Player-9", sourceName = name, sourceFlags = 0x548, currentHP = 0, amount = 900, overkill = over or 5}} end})
+    end
+    local function dies(name) recap(name); MP.nearby.Skarnok = {name = "Skarnok", class = "Rogue", guild = "Silver Vow", at = clock, lastSeen = clock}; morth.event("PLAYER_DEAD"); network() end
+    dies("Skarnok Ironjaw")
+    local k = ns.guildWar(vdb).kos.Skarnok
+    check(k and k.auto and ns.strikes(vdb, "Silver Vow") == 1 and ns.kosOpenBounty(vdb, "Skarnok"), "a real death puts the killer, the strike and the bounty on a guildmate's screen")
+    -- A duel does not.
+    clock = clock + 60
+    MP.duelFrame.scripts.OnEvent(MP.duelFrame, "DUEL_INBOUNDS")
+    dies("Skarnok Ironjaw")
+    check(ns.strikes(vdb, "Silver Vow") == 1, "a death in a duel adds no strike")
+    MP.duelFrame.scripts.OnEvent(MP.duelFrame, "DUEL_FINISHED")
+    clock = clock + 60
+    MP.duelFrame.scripts.OnEvent(MP.duelFrame, "DUEL_REQUESTED", "Skarnok")
+    dies("Skarnok Ironjaw")
+    check(ns.strikes(vdb, "Silver Vow") == 2, "a duel that was only asked for protects nobody")
+    -- World PvP shows both, and a Squire sees the add button.
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openView("worldpvp")
+    check(anyText(vigil, "Skarnok: killed Morth") and anyText(vigil, "2 strikes") and anyText(vigil, "Guild strikes"), "World PvP lists the name and the guild's strikes")
+    local go = VP.kosRowClick("  Skarnok: killed Morth in Durotar")
+    check(type(go) == "function", "a name's line is a button")
+    vigil.ns.warRecord(vdb).enemies.Skarnok = vigil.ns.warRecord(vdb).enemies.Skarnok or {name = "Skarnok"}
+    go()
+    check(VP.exportBox:GetText():find("armory/character/skarnok-ironjaw", 1, true), "it opens the Armory link in the copy box: " .. tostring(VP.exportBox:GetText()))
+    VP.exportPop:Hide()
+    check(not pcall(VP.clearStrikes, "<Silver Vow>: peace"), "a Squire cannot clear a guild")
+    -- Pledges on Bounties.
+    VP.openView("bounties")
+    for i, b in ipairs(VP.boardRows()) do if b.auto and b.target == "Skarnok" then VP.bounty = i end end
+    VP.refreshBounties()
+    check(VP.pledgeButton.shown and VP.pledgeBox.shown and anyText(vigil, "Skarnok: 20 Souls. Killed Morth"), "Bounties shows the automatic bounty with a pledge box")
+    VP.pledgeBox:SetText("15")
+    vigil.click("Pledge gold")
+    network()
+    local rb = rumor.ns.kosOpenBounty(rdb, "Skarnok")
+    check(rb and select(2, rumor.ns.bountyPledges(rb)) == 15, "the pledge reaches the guild")
+    check(anyText(vigil, "Vigil pledged 15 gold"), "who pledged what is shown")
+    -- Rumor hunts it down, sacrifices once, and is paid Souls.
+    local pot = rumor.ns.souls(rdb).pot
+    RP.bountyDead("Skarnok", clock)
+    RP.huntSacrifice()
+    network()
+    check(rumor.ns.souls(rdb).pot == pot + 20, "the hunter's pot grows by the bounty: " .. pot .. " to " .. rumor.ns.souls(rdb).pot)
+    check(ns.kosOpenBounty(vdb, "Skarnok") == nil, "the claim closes it for everyone")
+    VP.refreshBounties()
+    for i, b in ipairs(VP.boardRows()) do if b.auto and b.target == "Skarnok" then VP.bounty = i end end
+    VP.refreshBounties()
+    check(vigil.env.UDLBlackLedgerFrame.shown and anyText(vigil, "Mail Rumor your 15 gold"), "the pledger is told to mail their share")
+    vigil.click("Mark paid"); network()
+    local paid
+    for _, b in pairs(rdb.bounties) do if b.auto and b.target == "Skarnok" and b.claim then paid = b.paid end end
+    check(paid, "and marks it paid for all to see")
+    -- Inner Council clears the guild.
+    local said = RP.clearStrikes("<silver vow>: they made peace")
+    network()
+    check(ns.strikes(vdb, "Silver Vow") == 0 and said:find("back to 0", 1, true), "Inner Council clears the guild for everyone")
+    check(ns.kosBook(vdb).clears["silver vow"].by == "Rumor", "everyone knows who")
+    RP.setKosRule(7); network()
+    check(ns.kosRule(vdb).days == 7, "the rule reaches the guild")
+    RP.setKosRule(14); network()
+    rawset(morth.ns.panelEnv, "C_DeathRecap", nil)
+    morth.env.game.target, morth.env.game.targetDead = saved[3], saved[4]
+    -- In a small window the wanted are lines, so the lists under them keep their room.
+    local env = vigil.env
+    local wide, high = env.UDLBlackLedgerFrame:GetWidth(), env.UDLBlackLedgerFrame:GetHeight()
+    VP.openView("worldpvp")
+    env.UDLBlackLedgerFrame:SetSize(736, 484)
+    VP.refreshWorldPvp()
+    check(not VP.posters[1].shown and anyText(vigil, "I. "), "a small window lists the wanted as lines")
+    env.UDLBlackLedgerFrame:SetSize(wide, high)
+    VP.refreshWorldPvp()
+    check(VP.posters[1].shown, "a larger one shows the posters")
+    -- Marks count 1 to 3.
+    VP.mkSample, VP.mkSampleN = "strikes", 3
+    VP.muTargetMark()
+    check(VP.muTargetIcon.udlCount and VP.muTargetIcon.udlCount.text == "3" and VP.muTargetIcon.udlCount.shown ~= false, "the number stands beside the mark")
+    VP.mkSample = nil
+    VP.muTargetMark()
+    check(ns.TEST_BY.kos.run():find("1, 2, 3", 1, true), "/bl test kos runs")
+    VP.mkSample = nil
+    for c, f in pairs(cals) do c.env.C_DateAndTime.GetCurrentCalendarTime = f end
+    clock = start
+end
+do
+    -- 0.142.0: practice walks all of automatic Kill on Sight with one player, as a Squire and as an Officer.
+    local G, ns, env = rumor.ns.panel, rumor.ns, rumor.env
+    network()
+    env.sent = {}
+    local start, run = clock, env.SlashCmdList.UDLBLACKLEDGER
+    local realDb = G.state()
+    local realNames, realPot = ns.kosPack(ns.kosFacts(realDb, "Rumor", 0)), ns.souls(realDb).pot
+    local oldGuildInfo, oldInGuild, oldCal = env.GetGuildInfo, env.IsInGuild, env.C_DateAndTime.GetCurrentCalendarTime
+    env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    env.IsInGuild = function() return true end
+    env.C_DateAndTime.GetCurrentCalendarTime = function() return {year = 2025, month = 12, monthDay = 10, hour = 21, minute = 0} end
+    local function ptick(n) for _ = 1, n do clock = clock + 1; for _, tick in ipairs(env.tickers) do tick() end end end
+    check(G.practiceKos() == false, "the Kill on Sight walk needs practice on")
+    for _, who in ipairs({"squire", "officer"}) do
+        run("practice reset"); run("practice " .. who)
+        local pdb = G.state()
+        for i = 1, 3 do
+            clock = clock + 60; ptick(4)
+            local ok, why = run("practice kos")
+            check(ok and ns.strikes(pdb, "Silver Oath") == i, who .. " step " .. i .. ": strike " .. i .. ": " .. tostring(why))
+        end
+        check(ns.guildWar(pdb).kos.Dawnbrand and ns.guildWar(pdb).kos.Stillwater and ns.kosOpenBounty(pdb, "Dawnbrand").souls == 20, who .. ": the pretend kills add the names and the bounty")
+        local b = ns.kosOpenBounty(pdb, "Dawnbrand")
+        clock = clock + 60; ptick(4)
+        local ok, why = run("practice kos")
+        ptick(4)
+        local list, gold = ns.bountyPledges(b)
+        check(ok and #list == 2 and gold == 15, who .. " step 4: two pledges, 15 gold: " .. tostring(why))
+        clock = clock + 60; ptick(4)
+        local pot = ns.souls(pdb).pot
+        ok, why = run("practice kos")
+        check(ok and b.claim and ns.souls(pdb).pot >= pot + 20 and ns.kosOpenBounty(pdb, "Dawnbrand") == nil, who .. " step 5: the claim pays and closes: " .. tostring(why))
+        clock = clock + 60; ptick(4)
+        ok, why = run("practice kos")
+        ptick(4)
+        check(ok and ns.strikes(pdb, "Silver Oath") == 0 and ns.kosBook(pdb).clears["silver oath"].note == "practice peace", who .. " step 6: Inner Council takes the guild off: " .. tostring(why))
+        check(G.state() == pdb and G.practice.acting == nil, "you are yourself again")
+    end
+    check(#env.sent == 0, "practice sends nothing to the guild")
+    run("practice end")
+    check(G.state() == realDb and ns.kosPack(ns.kosFacts(realDb, "Rumor", 0)) == realNames and ns.souls(realDb).pot == realPot, "the real lists and Souls are untouched")
+    run("practice reset")
+    env.GetGuildInfo, env.IsInGuild, env.C_DateAndTime.GetCurrentCalendarTime = oldGuildInfo, oldInGuild, oldCal
+    clock = start
+    network()
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

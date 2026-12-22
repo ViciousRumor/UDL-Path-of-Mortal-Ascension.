@@ -14,14 +14,16 @@ end
 ns.cycleNext = cycle
 
 -- Nameplate icon picker ----------------------------------------------------------------------------------------
--- Six kinds of marked enemy. When an enemy is more than one, the first kind in this order wins.
+-- Seven kinds of marked enemy. When an enemy is more than one, the first kind in this order wins. 0.142.0: the enemy's
+-- own Kill on Sight mark leads, and their guild's strikes come last.
 ns.MARK_KINDS = {
+    {key = "kos", name = "Kill on Sight", icon = "raid8"},
     {key = "crownthief", name = "Crown-thief", icon = "icon:INV_Crown_01"},
     {key = "bounty", name = "Bounty", icon = "icon:INV_Misc_Coin_01"},
-    {key = "kos", name = "Kill on Sight", icon = "raid8"},
     {key = "blacklist", name = "Black List", icon = "raid7"},
     {key = "wanted", name = "Most Wanted", icon = "raid8"},
     {key = "hunted", name = "The Hunted", icon = "icon:Ability_Hunter_SniperShot"},
+    {key = "strikes", name = "Guild strikes", icon = "dot"},
 }
 ns.MARK_KIND = {}
 for _, k in ipairs(ns.MARK_KINDS) do ns.MARK_KIND[k.key] = k end
@@ -39,6 +41,7 @@ function ns.markIconList()
     for i = 1, 8 do out[#out+1] = "raid" .. i end
     for _, c in ipairs(ns.MARK_CLASSES) do out[#out+1] = "class:" .. c end
     out[#out+1] = "own"
+    out[#out+1] = "dot"
     out[#out+1] = "icon:INV_Misc_Coin_01"
     out[#out+1] = "icon:INV_Crown_01"
     out[#out+1] = "icon:Ability_Hunter_SniperShot"
@@ -70,6 +73,7 @@ function ns.markIconName(c)
     local n = tonumber(icon:match("^raid(%d)$"))
     if n then return ns.RAID_MARKS[n] end
     if icon == "own" then return "Their own class" end
+    if icon == "dot" then return "Dot" end
     if icon:find("^class:") then return proper(icon:sub(7)) end
     if icon == "typed" then return tostring(c.label or "By name") end
     if icon == "icon:INV_Misc_Coin_01" then return "Coin" end
@@ -91,6 +95,7 @@ function ns.markTexture(c, class, coords)
         return "Interface\\Icons\\ClassIcon_" .. proper(cls)
     end
     if icon == "typed" and c.tex then return c.tex end
+    if icon == "dot" then return "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\Dot" end
     if icon:find("^icon:") then return "Interface\\Icons\\" .. icon:sub(6) end
     return "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 end
@@ -141,22 +146,23 @@ function ns.iconsChanged(ui)
     return n
 end
 -- Which kinds an enemy is, best first. on: a table of feature switches by kind (false leaves the kind out).
-function ns.plateKinds(db, name, now, today, on)
+function ns.plateKinds(db, name, now, today, on, guild)
     on = on or {}
     local out, n = {}, short(name)
+    local listed = ns.kosFind(db, name)
+    if listed then out[#out+1] = "kos" end
     local crown = ns.crown and ns.crown(db)
     if on.crownthief ~= false and crown and crown.thief and ns.sameName(crown.thief, n) then out[#out+1] = "crownthief" end
     if on.bounty ~= false and ns.openBountiesOn and #ns.openBountiesOn(db, name, today) > 0 then out[#out+1] = "bounty" end
-    local g = ns.guildWar(db)
-    if g.kos[n] then out[#out+1] = "kos" end
     if on.blacklist ~= false and ns.onBlacklist and ns.onBlacklist(db, n, now) then out[#out+1] = "blacklist" end
-    if not g.kos[n] and ns.wantedReason(db, name, now) then out[#out+1] = "wanted" end
+    if not listed and ns.wantedReason(db, name, now) then out[#out+1] = "wanted" end
     if on.hunted ~= false and ns.huntedTier and (ns.huntedTier(db, n)) > 0 then out[#out+1] = "hunted" end
+    if on.strikes ~= false and ns.strikeTip and ns.strikeTip(db, name, guild) then out[#out+1] = "strikes" end
     return out
 end
 -- The one mark a nameplate carries: the best kind the member has not turned off.
-function ns.plateKind(db, ui, name, now, today, on)
-    for _, kind in ipairs(ns.plateKinds(db, name, now, today, on)) do
+function ns.plateKind(db, ui, name, now, today, on, guild)
+    for _, kind in ipairs(ns.plateKinds(db, name, now, today, on, guild)) do
         if ns.markConf(ui, kind).on then return kind end
     end
     return nil
@@ -164,7 +170,7 @@ end
 -- /bl mark: one word sets one thing. Returns the line to print, or nil and why.
 function ns.markSet(ui, kind, word, rest)
     local c = ns.markConf(ui, kind)
-    if not c then return nil, "No such mark. Try kos, wanted, bounty, blacklist, hunted or crownthief" end
+    if not c then return nil, "No such mark. Try kos, wanted, bounty, blacklist, hunted, crownthief or strikes" end
     local name = ns.MARK_KIND[kind].name
     word = tostring(word or ""):lower()
     if word == "on" or word == "off" then c.on = word == "on"; return name .. " mark: " .. word end

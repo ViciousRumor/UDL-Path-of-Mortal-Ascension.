@@ -459,6 +459,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.ferry" then return ns.receiveFerry(record, sender, me, roster, time()) end
     if record.schema == "udl.soul" then return ns.receiveSoul(db, record, sender, roster, time()) end
     if record.schema == "udl.war-event" or record.schema == "udl.kos" then return ns.receiveWar(db, json, record, sender, me, roster) end
+    if ns.KOS_SCHEMAS[record.schema] then return ns.receiveKos(db, json, record, sender, me, roster) end
     if record.schema == "udl.recover-bundle" then return ns.receiveRecoverBundle(db, record, sender, me, roster) end
     if not sealed and ns.needsSeals(record) then return nil, "needs the seals of the Arch Lich and two Officers" end
     local myRank = roster[me] and roster[me].rank

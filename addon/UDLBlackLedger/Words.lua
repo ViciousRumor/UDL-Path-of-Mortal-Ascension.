@@ -80,7 +80,10 @@ ns.WORDS = {
     {"Soul Ferry", "Asking a guildmate for a group invite to join their fight", "Souls of the Slain"},
     -- Enemies
     {"Most Wanted", "The enemies who killed guild members most", "World PvP"},
-    {"Kill on Sight", "Enemies any member names. You are alerted when one is near", "World PvP"},
+    {"Kill on Sight", "Enemies who killed a member, or whom a member named. You are alerted when one is near", "World PvP"},
+    {"Guild strikes", "Kills on members by one enemy guild: 1 green, 2 yellow, 3 red. They never fade", "World PvP"},
+    {"Automatic bounty", "Opens when an enemy kills a member. Pays the hunter Souls, and any gold members pledge", "Bounties"},
+    {"Pledge", "Gold you add to an automatic bounty. You mail it to the hunter yourself", "Bounties"},
     {"Fair-fight tags", "Labels on enemies by how they fight: Ganker, Camper, Cheap shot, Giant slayer", "World PvP"},
     {"Private K/D", "Your kills against your deaths. Only you see it", "World PvP"},
     {"Zone pressure", "Where and when the guild is seeing and fighting enemies", "War Room"},
@@ -244,7 +247,7 @@ for _, w in ipairs(ns.WORDS) do ns.WORD_BY[w[1]:lower()] = w end
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
-    worldpvp = {"Most Wanted", "Kill on Sight", "Fair-fight tags", "Private K/D", "Call to Arms", "Wardens of the Veil", "Watch", "Save",
+    worldpvp = {"Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Holding, Contested, Slipping", "Presence", "Myrkul's Tithe"},
@@ -257,7 +260,7 @@ ns.SCREEN_WORDS = {
     hunted = {"Hierarchy of the Hunted", "Marked", "Hunted", "Captain", "Warlord", "Bane of the Dead", "Scar", "Traits", "Ossuary", "Nemesis Breaker"},
     reviews = {"Death Review"},
     warchronicle = {"War Chronicle", "Battle replay"},
-    bounties = {"Bounty", "Outside bounty", "Revenge bounty"},
+    bounties = {"Bounty", "Automatic bounty", "Pledge", "Outside bounty", "Revenge bounty"},
     placebounty = {"Bounty", "Revenge bounty"},
     lfg = {"Escort duty", "Premade", "Rare call"},
     myrecord = {"Blood Pact", "Pact streak", "Vow of Vengeance", "Sworn, Blooded, Bonded, Unbroken"},

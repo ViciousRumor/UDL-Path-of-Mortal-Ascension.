@@ -1276,6 +1276,7 @@ function G.buildSettings()
         function() return "Share where you were attacked or killed with the guild's gank map", "Share: " .. G.onOff(ui().gankShare ~= false) end)
     G.settingChoice("Kill on Sight sync", "Sync: on", function() ui().kosSync = ui().kosSync == false end,
         function() return "Send and receive the guild's Kill on Sight list", "Sync: " .. G.onOff(ui().kosSync ~= false) end)
+    G.kosSettings(ui)
     G.settingRow("Souls of the Slain", true)
     G.settingRow("The game hides layers. Joining a guildmate's group can move you to theirs")
     G.settingChoice("Souls", "Souls: on", function() ui().soulsOff = not ui().soulsOff end,
