@@ -1395,7 +1395,9 @@ function G.questLog()
             end
             local okDone, done = pcall(q.IsComplete or q.ReadyForTurnIn or function() end, id)
             local okPush, push = pcall(q.IsPushableQuest or function() end, id)
-            out[#out+1] = {id = id, title = tostring(info.title or ("Quest " .. id)), have = have, need = need, done = okDone and done == true, pushable = okPush and push == true}
+            local elite, size = G.questElite(id)
+            out[#out+1] = {id = id, title = tostring(info.title or ("Quest " .. id)), have = have, need = need, done = okDone and done == true, pushable = okPush and push == true,
+                elite = elite, size = size}
         end
     end
     G.can.questLog = true
@@ -1417,7 +1419,7 @@ end
 
 -- Tell the guild your quest log when it changed. Held inside instances like every guild message.
 function G.questTell(force)
-    if not (db and me and courier and (G.featureOn("groupquests") or G.featureOn("questmatches"))) then return end
+    if not (db and me and courier and (G.featureOn("groupquests") or G.featureOn("questmatches") or G.featureOn("elitequests"))) then return end
     local list = G.questLog()
     if not list then return end
     local now = time()
@@ -2475,6 +2477,24 @@ function G.recruitRightsSet(what, name)
     return said .. ". The guild hears it now. Members away hear it when they log in"
 end
 
+-- Good strangers passed on after an elite quest group (0.146.0), the newest three. Returns the height used.
+function G.goodStrangers(width, y, may)
+    local list = may and G.featureOn("elitequests") and db.goodStrangers or {}
+    if not G.goodLine then
+        G.goodLine = G.recruitContent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        G.goodLine:SetJustifyH("LEFT")
+    end
+    local out = {}
+    for i, e in ipairs(list) do if i <= 3 then out[#out+1] = safeText(ns.goodStrangerLine(e)) end end
+    G.goodLine:SetShown(#out > 0)
+    if #out == 0 then return 0 end
+    G.goodLine:ClearAllPoints()
+    G.goodLine:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 10, -y)
+    G.goodLine:SetWidth(width - 20)
+    G.goodLine:SetText("Good strangers: " .. table.concat(out, ". "))
+    return math.max(14, tonumber(G.goodLine:GetStringHeight()) or 14) + 8
+end
+
 function G.refreshRecruitRights(rank, width)
     G.buildRecruitRights()
     local c = G.rr
@@ -2493,7 +2513,7 @@ function G.refreshRecruitRights(rank, width)
     c.knights:SetText(ns.recruitRights(db).knights == false and "Knights: none recruit" or "Knights: all recruit")
     local h = council and 68 or 40
     c:SetSize(width, h)
-    return h + 6
+    return h + 6 + G.goodStrangers(width, h + 6, may)
 end
 
 function G.refreshRecruit(rank)
@@ -2978,6 +2998,8 @@ function startCourier()
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "gather" then pcall(G.onGather, reason) end
+        if kind == "good-stranger" then pcall(G.onGoodStranger, reason) end
         if kind == "call-answer" then pcall(G.onCallAnswer, reason) end
         if kind == "rare" then pcall(G.onRareHeard, reason) end
         if kind == "banner-raise" or kind == "banner-lower" then pcall(G.onBannerHeard, kind) end

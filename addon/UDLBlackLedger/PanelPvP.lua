@@ -311,7 +311,11 @@ end
 function G.onGroupMessage(text, channel, sender)
     if G.practice or not (G.readable(text) and G.readable(sender)) then return end
     local kind, token = ns.groupTestRead(text)
-    if not kind then return G.groupHeard(text, sender) end
+    if not kind then
+        local n = ns.likelyRead(text)
+        if n then return G.likelyHeard(n, sender) end
+        return G.groupHeard(text, sender)
+    end
     local t = G.groupTry
     if kind == "T" then
         if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
@@ -329,7 +333,8 @@ function G.questElite(id)
     local okTag, tag = pcall(q.GetQuestTagInfo or function() end, id)
     local okSize, size = pcall(q.GetSuggestedGroupSize or function() end, id)
     if not ((okTag and type(tag) == "table") or (okSize and G.readable(size) and tonumber(size))) then return nil end
-    return ns.questIsElite(okTag and tag or nil, okSize and G.readableOr(size) or nil)
+    size = okSize and tonumber(G.readableOr(size)) or nil
+    return ns.questIsElite(okTag and tag or nil, size), size
 end
 
 function G.eliteTest()
@@ -4520,4 +4525,99 @@ function G.practiceKos()
     if frame:IsShown() then refresh() end
     if ok == false then P.kosStep = step - 1; return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
     return true, G.practiceSay(line .. (step < #ns.PRACTICE_KOS and ". Next: /bl practice kos" or "."))
+end
+
+-- Premade check (0.146.0, Premade.lua). ------------------------------------------------------------------------------------
+-- In a battleground: who stands on the other side, from the scoreboard when the game shows it, and always from nameplates
+-- and targets (G.intelSee). One alert a match, and the number to the group.
+function G.likelyTick()
+    if not (db and me) or G.practice or not G.featureOn("likely") then return end
+    if (G.likelyAt or 0) > time() - 5 then return end
+    G.likelyAt = time()
+    local book = ns.likelyBook(db)
+    if G.instanceKind() ~= "pvp" then
+        if G.likelyNow and not G.likelyNow.sample then G.likelyNow = nil; G.likelyDraw() end
+        if book.now and (book.now.over or time() - book.now.last > ns.LIKELY_BACK) then ns.likelyClose(db, time()) end
+        return
+    end
+    if book.now and book.now.over then return end
+    ns.likelyStart(db, G.zoneName(), time())
+    local side = ({Horde = 0, Alliance = 1})[UnitFactionGroup and UnitFactionGroup("player") or ""]
+    local _, rows = G.scoreRows()
+    for _, r in ipairs(rows) do if side and tonumber(r.faction) and r.faction ~= side then ns.likelySaw(db, r.name, time()) end end
+    G.likelyLook()
+    local winner = GetBattlefieldWinner and select(2, pcall(GetBattlefieldWinner))
+    if G.matchOver or G.recapDone or (type(winner) == "number" and G.readable(winner)) then book.now.over = true end
+end
+
+-- An enemy the game shows on a nameplate, target or mouseover.
+function G.likelySee(name)
+    if G.practice or not G.featureOn("likely") or G.instanceKind() ~= "pvp" then return end
+    local cur = ns.likelyBook(db).now
+    if cur and not cur.over then ns.likelySaw(db, name, time()) end
+end
+
+function G.likelyLook()
+    local n = ns.likelyCount(db)
+    if n < ns.likelyMin(db.ui) then return nil end
+    if G.likelyNow and G.likelyNow.mine then G.likelyNow.n = math.max(n, G.likelyNow.n); return n end
+    if not G.likelyNow then G.likelyShow(n) end
+    G.likelyNow.mine, G.likelyNow.n = true, math.max(n, G.likelyNow.n)
+    if not G.practice then G.groupSend(ns.likelyText(n)) end
+    return n
+end
+function G.likelyShow(n)
+    G.likelyNow = {n = n, at = time()}
+    G.alert("likely", ns.likelyLine(n), {subject = tostring(time())})
+    G.likelyDraw()
+end
+function G.likelyDraw() if G.drawTracker then pcall(G.drawTracker, "warband") end end
+
+-- A guildmate in the same battleground worked it out first.
+function G.likelyHeard(n, sender)
+    if not G.featureOn("likely") or ns.sameName(ns.shortName(sender), ns.shortName(me)) or not G.inGuild(ns.shortName(sender)) then return nil end
+    if G.instanceKind() ~= "pvp" or G.likelyNow then return nil end
+    G.likelyShow(n)
+    return n
+end
+
+-- One click tells the whole group in chat, for those without the addon.
+function G.likelyTell()
+    assert(G.featureOn("likely"), "Premade check is off in Settings, Feature switches")
+    local p = assert(G.likelyNow, "No likely premade here")
+    assert(not p.told, "Your group was told already")
+    local line = ns.likelyLine(p.n)
+    if G.practice or p.sample then p.told = true; return "In a real match your group would read: " .. line end
+    local channel = assert(G.groupChannel(), "You are not in a group")
+    SendChatMessage(line .. ". It is a guess.", channel)
+    p.told = true
+    G.likelyDraw()
+    return "Your group was told"
+end
+function G.likelyRow()
+    local p = G.likelyNow
+    if not (p and G.featureOn("likely")) then return nil end
+    return {ns.likelyLine(p.n), "red", not p.told and "premade" or nil, "Tell"}
+end
+
+-- Practice: a first match against six players, then the same six again.
+function G.practicePremade()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("likely") then return false, "Premade check is off in Settings, Feature switches." end
+    local now = time()
+    db.likely, G.likelyNow = nil, nil
+    for i = 1, 2 do
+        ns.likelyStart(db, "Warsong Gulch", now - (i == 1 and 3600 or 0))
+        for _, name in ipairs(ns.PRACTICE_LIKELY) do ns.likelySaw(db, name, now - (i == 1 and 3600 or 0)) end
+        if i == 1 then ns.likelyClose(db, now) end
+    end
+    local n = G.likelyLook()
+    if not n then return true, G.practiceSay(("6 enemies came back, and your setting asks for %d. Lower it in Settings."):format(ns.likelyMin(db.ui))) end
+    return true, G.practiceSay(("%d enemies from an earlier match stand together again. The Warband tracker shows it, with Tell."):format(n))
+end
+function G.likelySettings()
+    G.settingChoice("Premade check", "5 players", function() db.ui.likelyMin = ns.cycleNext(ns.LIKELY_CHOICES, ns.likelyMin(db.ui)) end,
+        function() return "How many known together make a likely premade. Raise it for large battlegrounds", ns.likelyMin(db.ui) .. " players" end)
 end

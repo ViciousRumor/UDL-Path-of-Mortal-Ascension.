@@ -102,6 +102,7 @@ ns.WORDS = {
     {"Outside bounty", "A bounty from the Bounty Hunter addon, only shown here. It earns no Souls, marks or Favor", "Bounties"},
     {"Revenge bounty", "Extra bounty gold if one chosen guildmate makes the kill", "Bounties"},
     -- Organized fights
+    {"Premade check", "Enemies seen together before are back. It is a guess, and nothing follows from it", "Battlegrounds"},
     {"Warband", "A guild battleground group with role slots and a waiting list", "Battlegrounds"},
     {"Duel Grounds", "Practice duels with guildmates. Strangers never count", "PvP"},
     {"Tournament", "A guild duel bracket run by a Knight or Inner Council", "Duel Grounds"},
@@ -180,6 +181,7 @@ ns.WORDS = {
     {"Group quests", "Every quest in your group: who has it, who lacks it, and progress", "Dungeons and raids"},
     {"Share all", "One button that shares every quest the game lets you share", "Dungeons and raids"},
     {"Guild quest matches", "Guildmates outside your group on one of your quests", "Dungeons and raids"},
+    {"Elite quest groups", "Elite and group quests online members need. One click asks them to join", "Dungeons and raids"},
     {"Quest starter", "An item in your bags that begins a quest you have not taken", "Dungeons and raids"},
     {"Before you go", "The dungeon quests you lack, with who gives them. Needs Questie", "Dungeons and raids"},
     {"Turn-in reminder", "After a run: finished quests and who takes them. Needs Questie", "Dungeons and raids"},
@@ -259,7 +261,7 @@ ns.SCREEN_WORDS = {
     souls = {"Pot", "Bank", "Bloodrush", "Revenant", "Crown of Bones", "Crown glory", "Phylactery", "Grave Ledger", "Wraith Walk", "The last word"},
     intel = {"Myrkul's Omens", "Bloodtide", "Unclear omen", "Omen streak", "Calm before the storm", "Matchup notes", "Fair-fight tags", "Kill on Sight", "Catch-up", "Nameplate mark"},
     duels = {"Duel Grounds", "Tournament", "Battle drill"},
-    battlegrounds = {"Warband"},
+    battlegrounds = {"Warband", "Premade check"},
     blooding = {"The Blooding", "Shepherd", "Rites"},
     hunted = {"Hierarchy of the Hunted", "Marked", "Hunted", "Captain", "Warlord", "Bane of the Dead", "Scar", "Traits", "Ossuary", "Nemesis Breaker"},
     reviews = {"Death Review"},
@@ -272,7 +274,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Myrkul's Draft", "Draft Champion"},
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
-    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "First run bonus", "What went wrong", "Repair warning", "Ghost run"},
+    runs = {"Group quests", "Share all", "Guild quest matches", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "First run bonus", "What went wrong", "Repair warning", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

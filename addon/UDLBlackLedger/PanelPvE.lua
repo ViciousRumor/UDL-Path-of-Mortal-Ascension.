@@ -1588,3 +1588,273 @@ function G.groupSettings()
     end,
         function() return "Used for First time in this role when the game gives you none", db.ui.groupRole or "Damage" end)
 end
+
+-- Elite quest groups (0.146.0, Gather.lua). --------------------------------------------------------------------------------
+function G.gatherOnline(name)
+    for rname, m in pairs(roster) do if ns.sameName(ns.shortName(rname), name) then return m.online and true or false end end
+    return false
+end
+function G.gatherNeeds()
+    if G.gatherSample then return G.gatherSample.needs or {} end
+    if not (db and me and G.featureOn("elitequests")) then return {} end
+    return (ns.eliteNeeds(G.questDb(), me, G.questLog() or {}, time(), G.questSample and function() return true end or G.gatherOnline))
+end
+function G.gatherDraw()
+    if G.drawTracker then pcall(G.drawTracker, "groupquests") end
+    if G.nav and G.nav.view == "runs" and frame:IsShown() then pcall(refresh) end
+end
+-- Who is in your group, by name, and the unit each stands in.
+function G.gatherGroup()
+    local out = {}
+    for i = 1, 4 do
+        local unit = "party" .. i
+        if UnitExists and UnitExists(unit) then
+            local name = UnitName(unit)
+            if G.readable(name) and name then out[ns.shortName(name):lower()] = {name = ns.shortName(name), unit = unit} end
+        end
+    end
+    return out
+end
+
+-- Ask the online members who need this quest.
+function G.gather(id)
+    assert(G.featureOn("elitequests"), "Elite quest groups is off in Settings, Feature switches")
+    assert(not G.gatherSample, "This is a sample")
+    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    local quest
+    for _, e in ipairs(G.gatherNeeds()) do if e.id == tonumber(id) then quest = e end end
+    assert(quest, "Nobody online needs that quest now")
+    local g, now, group = ns.gatherBook(db), time(), G.gatherGroup()
+    assert(not (g.mine and g.mine.id == quest.id and now - g.mine.at < ns.GATHER_GAP), "You asked a moment ago")
+    if g.mine and g.mine.id ~= quest.id then G.gatherStop() end
+    local to, asked, n = {}, {}, 0
+    for _, name in ipairs(quest.names) do
+        if not group[name:lower()] then to[name] = true; asked[name:lower()] = name; n = n + 1 end
+    end
+    assert(n > 0, "Everyone who needs it is in your group")
+    g.mine = {id = quest.id, title = quest.title, size = quest.size, at = now, asked = asked, yes = {}, strangers = {}}
+    courier.post(ns.buildGather(me, "ask", quest.id, quest.title, now), to, "Group quest ask")
+    G.gatherDraw()
+    return ("Asked %d member%s to join you for %s"):format(n, n == 1 and "" or "s", quest.title)
+end
+function G.gatherStop()
+    local g = ns.gatherBook(db)
+    local m = assert(g.mine, "You are not gathering a group")
+    g.mine = nil
+    local to = {}
+    for _, name in pairs(m.asked) do to[name] = true end
+    courier.post(ns.buildGather(me, "stop", m.id, m.title, time()), to, "Group quest ask")
+    G.gatherDraw()
+    return "You stopped gathering for " .. m.title
+end
+function G.gatherJoin(name)
+    local a = assert(ns.gatherBook(db).asks[tostring(name or ""):lower()], "That ask is over")
+    assert(not a.joined, "You said yes already. Wait for the invite")
+    a.joined = true
+    courier.post(ns.buildGather(me, "yes", a.id, a.title, time()), {[a.by] = true}, "Group quest answer")
+    G.gatherDraw()
+    return a.by .. " knows you will join. Wait for the invite"
+end
+function G.gatherInvite(name)
+    local m = ns.gatherBook(db).mine
+    local msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
+    for _, s in ipairs(m and m.strangers or {}) do if ns.sameName(s.name, name) then s.invited = true end end
+    if m then m.invited = m.invited or {}; m.invited[name:lower()] = true end
+    G.gatherDraw()
+    return msg
+end
+function G.gatherSay(name)
+    local m = assert(ns.gatherBook(db).mine, "You are not gathering a group")
+    for _, s in ipairs(m.strangers) do
+        if ns.sameName(s.name, name) then
+            assert(not s.said, "You whispered them already")
+            if not G.practice then SendChatMessage(ns.gatherWhisper(m.title), "WHISPER", nil, s.name) end
+            s.said = true
+            G.gatherDraw()
+            return (G.practice and "In the real game this whispers " or "Whispered ") .. s.name
+        end
+    end
+    error("That player is no longer listed")
+end
+-- One click passes a good stranger's name to the recruiters. The stranger hears nothing.
+function G.gatherPass(name)
+    local g = ns.gatherBook(db)
+    local m = assert(g.met[tostring(name or ""):lower()], "That player is no longer listed")
+    local to, n = {}, 0
+    for rname, r in pairs(roster) do
+        if not ns.sameName(ns.shortName(rname), me) and ns.mayRecruit(db, ns.shortName(rname), r.rank) then to[ns.shortName(rname)] = true; n = n + 1 end
+    end
+    local json = ns.buildGoodStranger(me, m, time())
+    local mine = ns.mayRecruit(db, me, myRank())
+    if mine then ns.receiveGoodStranger(db, ns.decode(json), me, roster, time(), true) end
+    assert(n > 0 or mine, "No recruiter is known yet")
+    if n > 0 then courier.post(json, to, "Good stranger") end
+    g.met[m.name:lower()] = nil
+    G.gatherDraw()
+    return m.name .. " was passed to the recruiters"
+end
+-- What a tracker or screen line does. "join:Morth", "pass:Krag" and so on.
+function G.gatherClick(what)
+    local kind, rest = tostring(what):match("^(%a+):(.*)$")
+    local fn = ({gather = G.gather, stop = G.gatherStop, join = G.gatherJoin, invite = G.gatherInvite, say = G.gatherSay, pass = G.gatherPass})[kind or ""]
+    assert(fn, "Nothing to do here")
+    return fn(rest)
+end
+
+-- An ask, a yes or a stop arrived.
+function G.onGather(a)
+    if type(a) ~= "table" or not G.featureOn("elitequests") then return end
+    if a.kind == "ask" then G.alert("gatherask", ("%s gathers a group for %s. The Group quests tracker has Join"):format(a.by, a.title), {subject = a.by .. a.title})
+    elseif a.kind == "yes" then G.alert("gatheryes", ("%s will join you for %s"):format(a.by, a.title), {subject = a.by}) end
+    G.gatherDraw()
+end
+function G.onGoodStranger(e)
+    if type(e) ~= "table" or not G.featureOn("elitequests") then return end
+    G.alert("goodstranger", "A good stranger to talk to: " .. ns.goodStrangerLine(e), {subject = e.name})
+end
+
+function G.gatherShort(m)
+    local n = 1
+    for _ in pairs(G.gatherGroup()) do n = n + 1 end
+    return n < ns.gatherWant(m), n
+end
+-- Public chat, read only while you gather and are short of players.
+function G.onQuestChat(text, sender)
+    if not (db and me) or not G.featureOn("elitequests") then return nil end
+    local m = ns.gatherBook(db).mine
+    if not m or not G.gatherShort(m) or not (G.readable(text) and G.readable(sender)) or type(sender) ~= "string" then return nil end
+    local name = ns.shortName(sender)
+    if ns.sameName(name, ns.shortName(me)) or G.inGuild(name) or G.gatherGroup()[name:lower()] then return nil end
+    if not ns.wantsQuest(text, m.id, m.title) then return nil end
+    ns.gatherStranger(db, name, time())
+    G.gatherDraw()
+    return name
+end
+-- Remember the strangers in your group while it is for a group quest.
+function G.gatherTick()
+    if not (db and me) or not G.featureOn("elitequests") or (G.gatherAt or 0) > time() - 5 then return end
+    G.gatherAt = time()
+    ns.gatherTrim(db, time())
+    if G.practice then return end
+    local g, quest = ns.gatherBook(db), nil
+    if g.mine then quest = g.mine.title end
+    for _, a in pairs(g.asks) do if a.joined then quest = quest or a.title end end
+    local group, changed = G.gatherGroup(), false
+    if quest then
+        for k, u in pairs(group) do
+            if not G.inGuild(u.name) and not g.met[k] then
+                local class = UnitClass and UnitClass(u.unit)
+                g.met[k] = {name = u.name, class = G.readableOr(class) or "", level = G.readableOr(UnitLevel and UnitLevel(u.unit)) or 0, title = quest}
+            end
+        end
+    end
+    for k, m in pairs(g.met) do
+        if group[k] then m.left = nil elseif not m.left then m.left = time(); changed = true end
+    end
+    if changed then G.gatherDraw() end
+end
+
+-- The Group quests tracker's lines: {text, color, what its button does, the button}.
+function G.gatherRows(out, max)
+    if G.gatherSample then for _, r in ipairs(G.gatherSample.rows) do if #out < max then out[#out+1] = r end end return out end
+    if not (db and me and G.featureOn("elitequests")) then return out end
+    local function add(r) if #out < max then out[#out+1] = r end end
+    local g, group = ns.gatherBook(db), G.gatherGroup()
+    for _, a in pairs(g.asks) do
+        if not group[a.by:lower()] then add({a.joined and ("You told %s you will join"):format(a.by) or ("%s gathers: %s"):format(a.by, a.title), "gold", not a.joined and "join:" .. a.by or nil, "Join"}) end
+    end
+    local m = g.mine
+    if m then
+        local isShort, n = G.gatherShort(m)
+        add({("Gathering %s: %d of %d"):format(m.title, n, ns.gatherWant(m)), "gold", "stop:", "Stop"})
+        for k, name in pairs(m.yes) do if not group[k] then add({name .. " will join", nil, not (m.invited and m.invited[k]) and "invite:" .. name or nil, "Invite"}) end end
+        if isShort then
+            for _, s in ipairs(m.strangers) do
+                if not group[s.name:lower()] then
+                    if not s.said then add({s.name .. " asks for it in chat", nil, "say:" .. s.name, "Whisper"}) end
+                    add({s.said and (s.name .. " was whispered") or ("  " .. s.name), nil, not s.invited and "invite:" .. s.name or nil, "Invite"})
+                end
+            end
+        end
+    end
+    for _, s in pairs(g.met) do if s.left then add({s.name .. ": good company?", nil, "pass:" .. s.name, "Pass on"}) end end
+    if not m then
+        for _, e in ipairs(G.gatherNeeds()) do if e.mine then add({ns.eliteLine(e), nil, "gather:" .. e.id, "Gather"}); break end end
+    end
+    return out
+end
+-- The Dungeons and raids screen: the same lines, and every elite quest members need.
+function G.gatherRunRows(rows, go)
+    local function put(line, what)
+        line = safeText(line)
+        rows[#rows+1] = "\226\128\162 " .. line
+        go[line] = function() status:SetText(safeText(G.gatherClick(what))) end
+    end
+    local open = {}
+    for _, r in ipairs(G.gatherRows({}, 12)) do if r[3] and not tostring(r[3]):find("^gather:") then open[#open+1] = r end end
+    if #open > 0 then
+        rows[#rows+1] = "Your quest group (select a line):"
+        for _, r in ipairs(open) do put(r[4] .. ": " .. r[1]:gsub("^%s+", ""), r[3]) end
+        rows[#rows+1] = ""
+    end
+    local needs = G.gatherNeeds()
+    if #needs > 0 then
+        rows[#rows+1] = "Elite and group quests members need (select to gather):"
+        for i, e in ipairs(needs) do if i <= 5 then put(ns.eliteLine(e), "gather:" .. e.id) end end
+        rows[#rows+1] = ""
+    end
+end
+-- /bl gather lists them. /bl gather 1 asks for the first. join, stop and pass do what they say.
+function G.gatherCmd(rest)
+    assert(G.featureOn("elitequests"), "Elite quest groups is off in Settings, Feature switches")
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word = word:lower()
+    if word == "stop" then return G.gatherStop() end
+    if word == "join" or word == "pass" or word == "invite" then
+        if arg == "" then
+            for _, r in ipairs(G.gatherRows({}, 12)) do if arg == "" and tostring(r[3] or ""):find("^" .. word .. ":") then arg = r[3]:match(":(.*)$") end end
+        end
+        return G.gatherClick(word .. ":" .. arg)
+    end
+    local needs = G.gatherNeeds()
+    if tonumber(word) then return G.gather(assert(needs[tonumber(word)], "There is no number " .. word).id) end
+    assert(#needs > 0, "No elite quest that another online member needs")
+    for i, e in ipairs(needs) do if i <= 5 then print("|cffbb9a6eBlack Ledger:|r " .. i .. ". " .. ns.eliteLine(e) .. ".") end end
+    return "Type /bl gather and a number to ask them"
+end
+
+-- Practice: be asked, gather, hear answers, meet a stranger, and pass their name on.
+function G.practiceGather()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("elitequests") then return false, "Elite quest groups is off in Settings, Feature switches." end
+    if P.gatherWho ~= P.as.name then P.gatherWho, P.gatherStep = P.as.name, 0 end
+    P.gatherStep = (P.gatherStep or 0) % #ns.PRACTICE_GATHER + 1
+    local step, mate, now = ns.PRACTICE_GATHER[P.gatherStep], ns.practiceMate(P.as.name), time()
+    local g, title, line = ns.gatherBook(db), "Hogger's Head", nil
+    if step == "asked" then
+        db.gather = nil
+        G.onGather(select(2, ns.receiveGather(db, ns.decode(ns.buildGather(mate, "ask", 176, title, now)), mate, roster, now)))
+        line = mate .. " asks you to join for " .. title .. ". Press Join on the Group quests tracker"
+    elseif step == "list" then
+        g.asks = {}
+        ns.questBook(db).logs[ns.shortName(mate)] = {at = now, list = {[176] = {title = title, have = 0, need = 1, elite = true, size = 5}}}
+        line = mate .. " needs an elite quest. Press Gather on Dungeons and raids, or type /bl gather 1"
+    elseif step == "answers" then
+        if not g.mine then g.mine = {id = 176, title = title, size = 5, at = now, asked = {}, yes = {}, strangers = {}} end
+        g.mine.asked[mate:lower()] = mate
+        G.onGather(select(2, ns.receiveGather(db, ns.decode(ns.buildGather(mate, "yes", 176, title, now)), mate, roster, now)))
+        line = mate .. " said yes. Press Invite"
+    elseif step == "stranger" then
+        if not g.mine then g.mine = {id = 176, title = title, size = 5, at = now, asked = {}, yes = {}, strangers = {}} end
+        ns.gatherStranger(db, "Krag", now)
+        line = "Krag asks for the quest in public chat. Press Whisper or Invite"
+    else
+        g.mine = nil
+        g.met.krag = {name = "Krag", class = "Warrior", level = 11, title = title, left = now}
+        line = "the group is over. Press Pass on to give Krag's name to the recruiters"
+    end
+    G.gatherDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.gatherStep, #ns.PRACTICE_GATHER, line) .. (P.gatherStep < #ns.PRACTICE_GATHER and " Next: /bl practice gather" or ""))
+end

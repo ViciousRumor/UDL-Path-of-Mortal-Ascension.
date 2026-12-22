@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.146.0
+- **Premade check.** Your addon remembers which enemies stood together in a battleground, for 30 days. When 5 or more of one earlier match are back, it says Likely premade with the number. Guildmates in your group hear the number too.
+- The 5 is a setting under Enemy intelligence, from 3 to 10. It is a guess, so nobody is ever added to Kill on Sight from it, and the names are never sent.
+- If the game hides the scoreboard, names from nameplates and targets are used.
+- The Warband tracker shows it with Tell: one click writes it in your group's chat. /bl likely does the same.
+- **Elite quest groups.** Shared quest logs now say which quests are elite or meant for a group. Dungeons and raids lists the ones the most online members need.
+- Gather asks those members to join. They press Join, or ignore it. You see who will join, with Invite.
+- While your group is short, players asking for that quest in public chat are listed with Whisper and Invite. Nothing is said and nobody is invited without a click.
+- After the group, Pass on gives a good stranger's name to the recruiters. They see it on Recruitment. The stranger is not contacted.
+- If the game does not say which quests are elite, quests that three or more members need are listed instead.
+- /bl gather, /bl practice gather and /bl practice premade, and /bl test likely and /bl test elitequests. Each feature has its own switch.
+
 ## 0.145.0
 - **Group pace.** When a dungeon group forms, each member is asked: Slow, Steady or Fast. The Current run tracker shows only the slowest pick, once two members have picked. Nobody sees who picked what, and nothing is saved. Change it any time.
 - **First run bonus.** Tick First time here, or First time in your role. When the final boss falls, every member with the addon earns 10 Souls. It is never announced for you, it checks the run records first, and it pays once for each member, dungeon and role.

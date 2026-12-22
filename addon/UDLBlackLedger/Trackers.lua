@@ -483,12 +483,16 @@ G.TRACKERS = {
         return out
     end},
     -- Warband (0.86.0): slots, roles and who is in.
-    {key = "warband", names = true, title = "Warband", view = "battlegrounds", default = true,
-        only = function(db) return ns.warbandOf(db, G.me()) ~= nil end,
+    {key = "warband", names = true, title = "Warband", view = "battlegrounds", default = true, lineAction = "Tell",
+        lineTip = "Tells your group in chat",
+        onLine = function() local ok, msg = pcall(G.likelyTell); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        only = function(db) return ns.warbandOf(db, G.me()) ~= nil or G.likelyRow() ~= nil end,
         lines = function(db)
         local w = ns.warbandOf(db, G.me())
-        if not w then return {} end
-        local out = {{w.name .. ", " .. w.bg, "gold"}}
+        local out = {}
+        out[1] = G.likelyRow()
+        if not w then return out end
+        out[#out+1] = {w.name .. ", " .. w.bg, "gold"}
         for _, l in ipairs(ns.warbandCheck(w)) do out[#out+1] = {l} end
         for _, m in ipairs(w.members) do if #out >= LINES then break end; out[#out+1] = {m.name .. ", " .. m.role} end
         return out
@@ -541,14 +545,14 @@ G.TRACKERS = {
         return out
     end},
     -- Group quests (0.93.0): who in the group has each quest, Share all, and guildmates on your quests.
-    {key = "groupquests", names = true, title = "Group quests", view = "runs", default = true, lineAction = "Invite",
-        lineTip = "Invite this guildmate: they are on the same quest",
-        onLine = function(name) local ok, msg = pcall(G.questInvite, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+    {key = "groupquests", names = true, title = "Group quests", view = "runs", default = true, lineAction = "Invite", lineWide = 54,
+        lineTip = "Does what it says, at once. Nothing is sent without your click",
+        onLine = function(name) local ok, msg = pcall(tostring(name):find(":", 1, true) and G.gatherClick or G.questInvite, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
         action = function() local _, _, n = G.questLines(); return G.featureOn("questshare") and not G.questSample and n > 0 and ("Share all (" .. n .. ")") or nil end,
         onAction = function() local ok, msg = pcall(G.questShareAll); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
-        only = function() local lines, matches = G.questLines(); return #lines + #matches > 0 end,
+        only = function() local lines, matches = G.questLines(); return #lines + #matches > 0 or #G.gatherRows({}, 1) > 0 end,
         lines = function()
-        local out = {}
+        local out = G.gatherRows({}, 6)
         local lines, matches = G.questLines()
         for _, l in ipairs(lines) do
             if #out >= LINES - math.min(#matches, 2) then break end
@@ -556,7 +560,7 @@ G.TRACKERS = {
         end
         for i, m in ipairs(matches) do
             if #out >= LINES or i > ns.QUEST_MATCH_LINES then break end
-            out[#out+1] = {("%s: %s also on it"):format(m.title, table.concat(m.names, ", ")), nil, m.names[1]}
+            out[#out+1] = {("%s: %s also on it"):format(m.title, table.concat(m.names, ", ")), nil, m.names[1], "Invite"}
         end
         return out
     end},
@@ -1496,6 +1500,8 @@ G.slash = {
             "/bl palette and a name, next or off - colors for color blind eyes: red and green, blue and yellow, or light and dark",
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
+            "/bl gather - elite quests online members need. /bl gather 1 asks them. /bl gather join, invite, pass or stop",
+            "/bl likely - tells your battleground group about a likely premade",
             "/bl pace slow, steady or fast - your pace for the group. /bl first here or role - the First run bonus. /bl wipe 1 to 5 - what went wrong",
             "/bl coming and a name - tell a guildmate who called to arms that you are coming",
             "/bl speed - the memory and time the Black Ledger uses, beside its goals. /bl speed reset counts again",
@@ -1508,6 +1514,8 @@ G.slash = {
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
+            "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
             "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
             "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
@@ -1641,6 +1649,8 @@ G.slash.palette = function(rest) return say(G.paletteCmd, rest) end
 G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
+G.slash.gather = function(rest) return say(G.gatherCmd, rest) end
+G.slash.likely = function() return say(G.likelyTell) end
 G.slash.pace = function(rest) if tostring(rest or ""):match("%S") then return say(G.pacePick, rest) end return say(function() G.groupAsk("pace", true); return "Pick your pace" end) end
 G.slash.first = function(rest) return say(G.firstTick, tostring(rest or ""):lower():find("role", 1, true) and "role" or "here") end
 G.slash.wipe = function(rest) if tostring(rest or ""):match("%d") then return say(G.wipeVote, rest:match("%d")) end return say(function() G.groupAsk("wipe", true); return "Pick one answer" end) end

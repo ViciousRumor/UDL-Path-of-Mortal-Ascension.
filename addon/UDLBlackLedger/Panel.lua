@@ -690,6 +690,10 @@ G.KILL_PLACES = {{key = "world", name = "open world"}, {key = "battleground", na
 G.GAME_EVENTS = {"PLAYER_TARGET_CHANGED", "UPDATE_BATTLEFIELD_SCORE", "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL"}
 G.gameFrame = CreateFrame("Frame")
 G.gameFrame:SetScript("OnEvent", function(_, event, a) pcall(G.onGameTest, event, a) end)
+-- Elite quest groups (0.146.0): public chat, looked at only while you gather and are short of players.
+G.gatherFrame = CreateFrame("Frame")
+G.gatherFrame:SetScript("OnEvent", function(_, _, text, sender) pcall(G.onQuestChat, text, sender) end)
+pcall(G.gatherFrame.RegisterEvent, G.gatherFrame, "CHAT_MSG_CHANNEL")
 G.killTestLast = {}
 G.killFrame = CreateFrame("Frame")
 G.killFrame:SetScript("OnEvent", function(_, event, attacker, victim) if event == "PARTY_KILL" then pcall(G.onKillTest, attacker, victim) end end)
@@ -780,6 +784,7 @@ function G.intelSee(unit, source)
     -- An enemy whose target is you: the sign a fight is yours, not a mob's.
     if UnitIsUnit and G.readableOr(select(2, pcall(UnitIsUnit, unit .. "target", "player"))) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
+    pcall(G.likelySee, name)
     if fresh then G.can.enemiesSeen = (G.can.enemiesSeen or 0) + 1; if guild and guild ~= "" then G.can.enemyGuilds = (G.can.enemyGuilds or 0) + 1 end end
     if fresh and e.level then G.can.enemyLevels = (G.can.enemyLevels or 0) + 1 end
     if fresh and G.featureOn("blacklist") then pcall(G.blacklistSeen, name) end
@@ -2111,6 +2116,7 @@ function G.refreshBattlegrounds()
         ("  All told: %d matches, %d won (%d%%), %d killing blows, %d honorable kills."):format(all.matches, all.wins,
             all.matches > 0 and math.floor(all.wins * 100 / all.matches) or 0, all.kb, all.hk), "",
         "Recent matches:"}
+    if G.likelyNow and G.featureOn("likely") then table.insert(rows, 1, safeText(ns.likelyLine(G.likelyNow.n)) .. ". It is a guess. /bl likely tells your group"); table.insert(rows, 2, "") end
     if #w.recaps == 0 then rows[#rows+1] = "  None yet. When a battleground ends, its recap appears here and on screen." end
     for i, r in ipairs(w.recaps) do
         if i > 15 then break end
@@ -3638,6 +3644,27 @@ function G.onDungeonBoss(name)
     if G.kyBoss and name == G.kyBoss then G.kyBoss = nil end
     return G.oldKyDungeonBoss(name)
 end
+G.oldGatherRunRows = G.questRunRows
+function G.questRunRows(rows, go)
+    pcall(G.gatherRunRows, rows, go)
+    return G.oldGatherRunRows(rows, go)
+end
+ns.addTest({key = "elitequests", about = "Elite quest groups: the Group quests tracker with an ask, a group and a stranger", run = function()
+    G.gatherSample = {needs = {{id = 176, title = "Hogger's Head", names = {"Morth", "Bone"}, count = 3, mine = true, size = 5}},
+        rows = {{"Morth gathers: Hogger's Head", "gold", "join:Morth", "Join"}, {"Bone will join", nil, "invite:Bone", "Invite"},
+            {"Krag asks for it in chat", nil, "say:Krag", "Whisper"}, {"Krag: good company?", nil, "pass:Krag", "Pass on"}}}
+    G.gatherDraw()
+    G.alert("gatherask", "Sample: Morth gathers a group for Hogger's Head. The Group quests tracker has Join", {force = true})
+    C_Timer.After(20, function() G.gatherSample = nil; G.gatherDraw() end)
+    return "The Group quests tracker shows samples for 20 seconds"
+end})
+ns.addTest({key = "likely", about = "Premade check: the alert and its line on the Warband tracker", run = function()
+    G.likelyNow = {n = 7, at = time(), sample = true}
+    G.alert("likely", "Sample: " .. ns.likelyLine(7), {force = true})
+    G.likelyDraw()
+    C_Timer.After(20, function() if G.likelyNow and G.likelyNow.sample then G.likelyNow = nil; G.likelyDraw() end end)
+    return "The Warband tracker shows a sample for 20 seconds"
+end})
 G.oldKyRunRows = G.questRunRows
 function G.questRunRows(rows, go)
     pcall(G.kyRunRows, rows, go)
@@ -5749,7 +5776,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
