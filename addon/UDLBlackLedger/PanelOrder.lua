@@ -1389,6 +1389,8 @@ function G.buildSettings()
         function() return "Shadow under the window and trackers", "Shadow: " .. G.onOff(G.lookNow().shadow) end)
     G.settingChoice("Section cards", "Cards: on", function() ui().skinCards = not G.lookNow().cards; G.lookRedraw() end,
         function() return "Each section of a screen on its own card", "Cards: " .. G.onOff(G.lookNow().cards) end)
+    G.settingChoice("Red buttons", "Red buttons: on", function() ui().skinRed = not (ui().skinRed ~= false); G.lookRedraw() end,
+        function() return "The buttons under a screen in the emblem's red", "Red buttons: " .. G.onOff(ui().skinRed ~= false) end)
     G.settingChoice("Motion", "Motion: on", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", "Motion: " .. G.onOff(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
@@ -1417,7 +1419,7 @@ function G.buildSettings()
 
     G.settingRow("The Path", true)
     G.settingChoice("Tile click", "Opens the quest", function() ui().tileClick = ui().tileClick ~= "pick" and "pick" or nil end,
-        function() return "What selecting a tile in Plan my Path does", ui().tileClick == "pick" and "Picks at once" or "Opens the quest" end)
+        function() return "What a click on a tile in Plan my Path does. A right-click always picks", ui().tileClick == "pick" and "Picks at once" or "Opens the quest" end)
     G.settingChoice("Sacrifice", "Target the dead boss", function() ui().sacrificeTarget = ui().sacrificeTarget == false and nil or false end,
         function() return "When the Sacrifice button lights up in a dungeon", ui().sacrificeTarget == false and "When the boss falls" or "Target the dead boss" end)
     G.settingChoice("Favor on tiles", "Favor on tiles: off", function() ui().tileFavor = not ui().tileFavor or nil end,
@@ -1425,6 +1427,10 @@ function G.buildSettings()
     -- 0.116.0: the rest of the Path settings from the mockup.
     G.settingChoice("Tile size", "Tile size: Medium", function() ui().tileSize = G.cycle({"Small", "Medium", "Large"}, ui().tileSize or "Medium") end,
         function() return "How tall the tiles in Plan my Path are", "Tile size: " .. (ui().tileSize or "Medium") end)
+    G.settingChoice("Mandatory outline", "Outline: Yellow", function()
+            ui().mandatoryEdge = ns.cycleNext(ns.MANDATORY_EDGES, ns.mandatoryEdge(ui()).key, "key")
+        end,
+        function() return "The outline of the Mandatory tiles in Plan my Path", "Outline: " .. ns.mandatoryEdge(ui()).name end)
     G.settingChoice("Sacrifice hotkey", "Where to set it", function()
             print("|cffbb9a6eBlack Ledger:|r Game menu, Options, Keybindings, Black Ledger, Sacrifice to Myrkul")
         end,
