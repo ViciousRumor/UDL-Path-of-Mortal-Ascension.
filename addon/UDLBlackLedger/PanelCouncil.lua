@@ -337,6 +337,7 @@ function G.startPractice(who)
     if G.practice then return G.playAs(who or G.practice.as.name) end
     if not db then return false, "The Black Ledger is still loading." end
     if not G.canPractice() then return false, "Practice is for Inner Council." end
+    G.undoSettle()
     local store = G.practiceStore()
     local P = {real = {db = db, me = me, roster = roster, courier = courier}, roster = ns.practiceRoster(),
         dbs = {}, couriers = {}, wire = {}}

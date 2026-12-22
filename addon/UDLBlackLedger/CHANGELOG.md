@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.138.0
+- **Undo** (overhaul stage 7). What you send or remove waits 10 seconds before it goes. The Undo button at the bottom right of the window counts down, and one click takes it back.
+- Undo puts your records back as they were and gives back what you had typed. Nothing reaches the guild. Anything that arrived in the meantime stays.
+- It covers buttons and commands by themselves: evidence, Paths, judgments, seals, notices, polls, bounties, events, notes, bans, stakes and every Reset or Clear in Settings. /bl undo does the same as the button.
+- These go at once: live calls (Call to arms, ready check, rally, escorts), random draws, and lines in chat.
+- Settings, Behavior: Undo time is 5, 10, 20 or 30 seconds. Chat lines can be set to wait too, once a test in game shows the game allows it. New line in /blackledger check.
+- Records that wait now go oldest first, so a comment never arrives before the seal that shares it.
+- New switch in Settings, Feature switches: Undo. Off, everything goes at once. /bl test undo.
+
 ## 0.137.0
 - **Color blind palettes** (overhaul stage 7). Settings, Look has Color blind palette: Standard, Red and green, Blue and yellow, or Light and dark. Good, careful and danger take colors you can tell apart on screens, trackers, tooltips and the map.
 - With a palette on, a danger line on a tracker starts with a "!", a map mark has a short word beside it, and an event on the calendar starts with the letter of its kind.

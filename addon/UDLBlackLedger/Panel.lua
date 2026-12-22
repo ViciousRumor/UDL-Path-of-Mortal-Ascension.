@@ -1654,14 +1654,14 @@ views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
     local item = (db.news or {})[G.newsIndex]
     assert(item and item.kind == "joined", "Choose a new member's news item")
     local name = (roster[item.subject or ""] or {}).display or item.subject
-    if G.guildOK() and not G.practice then SendChatMessage("Welcome to <Undead Lords>, " .. tostring(name) .. "!", "GUILD") end
+    if G.guildOK() and not G.practice then G.chatLine("Welcome to <Undead Lords>, " .. tostring(name) .. "!", "GUILD") end
     return "Said welcome in guild chat."
 end)
 views.news.announce = action(views.news, 168, 200, "Announce in guild chat", function()
     assert(myRank() == "Inner Council", "Officers and the Arch Lich announce news")
     local item = (db.news or {})[G.newsIndex]
     assert(item, "Choose a news item")
-    if G.guildOK() and not G.practice then SendChatMessage(ns.newsAnnouncement(item), "GUILD") end
+    if G.guildOK() and not G.practice then G.chatLine(ns.newsAnnouncement(item), "GUILD") end
     return "Posted in guild chat."
 end)
 
@@ -2675,17 +2675,27 @@ ns.addTest({key = "valor", about = "Outnumbered, Last Stand and Shield alerts, w
 end})
 ns.addTest({key = "reviews", about = "The Death Review screen", run = function() G.openView("reviews"); return "Death Review shown" end})
 
--- Undo (0.86.0): 10 seconds to take back withdrawing a bounty or leaving a warband. The step waits, then goes.
+-- Undo (0.138.0): the button, with the seconds left on it. G.undoRun in PanelShared.lua does the work.
 G.undoBtn = CreateFrame("Button", "UDLBlackLedgerUndo", frame, "UIPanelButtonTemplate")
 G.undoBtn:SetSize(90, 22)
 G.undoBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 28)
 G.undoBtn:SetText("Undo")
 G.undoBtn:Hide()
-G.undoBtn:SetScript("OnClick", function()
-    if G.undoPending then G.undoPending.cancelled = true; G.undoPending = nil end
-    G.undoBtn:Hide()
-    status:SetText("Undone.")
+G.undoBtn:SetScript("OnClick", function() status:SetText(G.undoNow()) end)
+G.undoBtn:SetScript("OnEnter", function(self)
+    if not (GameTooltip and G.undoPending) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Take back: " .. tostring(G.undoPending.name), .94, .84, .56)
+    GameTooltip:AddLine("It has not been sent yet. Your records go back as they were.", .95, .90, .82, true)
+    GameTooltip:Show()
 end)
+G.undoBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+ns.addTest({key = "undo", about = "Undo: a sample note is added and its Undo button shows. Nothing is sent", run = function()
+    db.undoSample = nil
+    G.undoRun("Sample note", function() db.undoSample = {"sample"}; G.undoOn.sent = 1 end)
+    if not G.undoPending then return "Undo is off in Settings, Feature switches" end
+    return "Undo shows at the bottom right of the window. Select it, or type /bl undo"
+end})
 
 -- Warbands on the Battlegrounds screen (0.86.0).
 G.wbSel, G.wbRole, G.wbSize, G.wbBg = 1, 2, 2, 1
@@ -2737,7 +2747,8 @@ G.wbWidgets = {G.wbList, G.wbName, G.wbName.label,
     end),
     action(views.battlegrounds, 178, 60, "Leave", function()
         local w = ns.warbandOf(db, me); assert(w, "You are in no warband")
-        return G.undoable("Leaving " .. w.name, function() G.wbSend(ns.buildWarbandMove(me, w.id, "leave", nil, time())) end)
+        G.wbSend(ns.buildWarbandMove(me, w.id, "leave", nil, time()))
+        return "You left " .. w.name .. "."
     end)}
 -- Leader tools: invite everyone (out of combat), a ready check, save the roster. The leader queues with the game's button.
 G.wbInvite = action(views.battlegrounds, 242, 90, "Invite all", function()
@@ -5388,7 +5399,7 @@ end)
 -- Bounty actions
 action(views.bounties, 0, 80, "< Bounty", function() G.bounty = G.bounty - 1; refresh() end)
 action(views.bounties, 84, 80, "Bounty >", function() G.bounty = G.bounty + 1; refresh() end)
-views.bounties.withdraw = action(views.bounties, 168, 100, "Withdraw", function() return G.undoable("Bounty withdrawn", function() G.closeSelected("Withdrawn") end) end)
+views.bounties.withdraw = action(views.bounties, 168, 100, "Withdraw", function() G.closeSelected("Withdrawn"); return "Bounty withdrawn." end)
 views.bounties.remove = action(views.bounties, 272, 100, "Remove", function()
     assert((roster[me] and roster[me].rank) == "Inner Council", "Only Inner Council removes a bounty")
     return G.closeSelected("Removed")
@@ -5619,7 +5630,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6869,7 +6880,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
     if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" then rest = rest:lower() end
-    if word ~= "" and G.slash and G.slash[word] then return G.slash[word](rest) end
+    if word ~= "" and G.slash and G.slash[word] then return G.undoRun(word, function() return G.slash[word](rest) end, "slash") end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
     local state = G.guildState()

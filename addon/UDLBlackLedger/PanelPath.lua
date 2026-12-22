@@ -874,7 +874,7 @@ function G.planPageFrame()
     f.main:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 8)
     f.main:SetScript("OnClick", function(self)
         if not self.run then return end
-        local ok, message = pcall(self.run)
+        local ok, message = pcall(G.undoRun, self:GetText(), self.run)
         if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
         if type(message) == "string" then status:SetText(safeText(message)) end
     end)

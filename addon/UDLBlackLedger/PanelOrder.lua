@@ -1482,6 +1482,10 @@ function G.buildSettings()
     G.settingChoice("Tooltips", "Guild lines in tooltips: on", function() ui().tooltips = ui().tooltips == false end,
         function() return "Guild rank and main in player tooltips", "Guild lines in tooltips: " .. G.onOff(ui().tooltips ~= false) end)
 
+    G.settingChoice("Undo time", "10 seconds", function() ui().undoTime = G.cycle(ns.UNDO_TIMES, ns.undoSeconds(ui())) end,
+        function() return "Undo: how long you can take back what you send or remove", ns.undoSeconds(ui()) .. " seconds" end)
+    G.settingChoice("Undo and chat", "Chat lines: go at once", function() ui().undoChat = not ui().undoChat or nil end,
+        function() return "Undo for guild, party and raid lines", "Chat lines: " .. (ui().undoChat and "wait" or "go at once") end)
     G.settingRow("Notices", true)
     G.soundButton = G.settingChoice("Sounds", "Sounds: on", function() ui().sounds = not ui().sounds end,
         function() return "Sounds with notices", "Sounds: " .. G.onOff(ui().sounds) end)

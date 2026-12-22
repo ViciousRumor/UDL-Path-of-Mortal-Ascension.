@@ -222,7 +222,7 @@ function G.shapeBuild()
     m.label:SetTextColor(.96, .90, .78)
     m:SetScript("OnClick", function(self)
         if not self.run then return end
-        local ok, message = pcall(self.run)
+        local ok, message = pcall(G.undoRun, self.label and self.label.GetText and self.label:GetText() or self:GetText(), self.run)
         if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
         status:SetText(safeText(type(message) == "string" and message or ""))
     end)
@@ -264,7 +264,7 @@ function G.shapeBuild()
     e.button:SetPoint("TOP", e.text, "BOTTOM", 0, -12)
     e.button:SetScript("OnClick", function(self)
         if not self.run then return end
-        local ok, message = pcall(self.run)
+        local ok, message = pcall(G.undoRun, self.label and self.label.GetText and self.label:GetText() or self:GetText(), self.run)
         if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
         status:SetText(safeText(type(message) == "string" and message or ""))
     end)

@@ -44,7 +44,8 @@ function ns.courierWait(tries)
 end
 
 function ns.newCourier(db, env, onReceive)
-    local courier = {queue = {}, partial = {}, pending = {}, heard = {}, known = {}}
+    -- held: outbox ids that wait out the undo time (0.138.0), kept in memory only, so a reload lets them go.
+    local courier = {queue = {}, partial = {}, pending = {}, heard = {}, known = {}, held = {}}
     db.outbox = db.outbox or {}
     db.seen = db.seen or {}
 
@@ -60,39 +61,54 @@ function ns.newCourier(db, env, onReceive)
         end
         local to = {}
         for name in pairs(recipients) do to[short(name)] = {done = false, last = 0} end
-        db.outbox[id] = {json = json, to = to, created = env.now(), label = label}
+        db.outbox[id] = {json = json, to = to, created = env.now(), label = label, n = db.courierSeq}
+        local hold = courier.holding
+        if hold then
+            courier.held[id] = hold
+            hold.sent = hold.sent + 1
+            hold.order[#hold.order+1] = id
+        end
         courier.pump()
         return id
     end
 
-    -- Queue parts for every online recipient who has not confirmed. Call on a timer and when the
-    -- guild roster changes.
-    function courier.pump()
-        local now, roster = env.now(), env.roster()
-        for id, item in pairs(db.outbox) do
-            if now - item.created > EXPIRE then
-                db.outbox[id] = nil
-            else
-                local parts = math.max(1, math.ceil(#item.json / CHUNK))
-                for name, state in pairs(item.to) do
-                    local member = roster[name]
-                    -- No new copy while the last one is still waiting to go out; the retry clock
-                    -- starts when its final part is sent.
-                    local ready = not env.hasAddon or courier.known[name] or env.hasAddon(name)
-                    state.noAddon = not ready or nil
-                    if not state.done and ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
-                        and now - state.last >= ns.courierWait(state.attempts) then
-                        state.attempts = (state.attempts or 0) + 1
-                        courier.pending[id .. "|" .. name] = parts
-                        for part = 1, parts do
-                            local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
-                            courier.queue[#courier.queue+1] = {member.full or name,
-                                ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state}
-                        end
-                    end
+    -- Queue one record's parts for every online recipient who has not confirmed.
+    local function queueRecord(id, item, now, roster)
+        local parts = math.max(1, math.ceil(#item.json / CHUNK))
+        for name, state in pairs(item.to) do
+            local member = roster[name]
+            -- No new copy while the last one is still waiting to go out; the retry clock
+            -- starts when its final part is sent.
+            local ready = not env.hasAddon or courier.known[name] or env.hasAddon(name)
+            state.noAddon = not ready or nil
+            if not state.done and ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
+                and now - state.last >= ns.courierWait(state.attempts) then
+                state.attempts = (state.attempts or 0) + 1
+                courier.pending[id .. "|" .. name] = parts
+                for part = 1, parts do
+                    local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
+                    courier.queue[#courier.queue+1] = {member.full or name,
+                        ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state}
                 end
             end
         end
+    end
+
+    -- Queue what waits, oldest first: a record can depend on the one sent before it, as a shared comment does on
+    -- its seal. Call on a timer and when the guild roster changes.
+    function courier.pump()
+        local now, roster, ids = env.now(), env.roster(), {}
+        for id, item in pairs(db.outbox) do
+            if now - item.created > EXPIRE then db.outbox[id] = nil
+            elseif not courier.held[id] then ids[#ids+1] = id end
+        end
+        table.sort(ids, function(a, b)
+            local x, y = db.outbox[a], db.outbox[b]
+            if x.created ~= y.created then return x.created < y.created end
+            if (x.n or 0) ~= (y.n or 0) then return (x.n or 0) < (y.n or 0) end
+            return a < b
+        end)
+        for _, id in ipairs(ids) do queueRecord(id, db.outbox[id], now, roster) end
         for key, partial in pairs(courier.partial) do
             if now - partial.started > PARTIAL then courier.partial[key] = nil end
         end
@@ -142,10 +158,37 @@ function ns.newCourier(db, env, onReceive)
         db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
         local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
         local parts = math.max(1, math.ceil(#json / CHUNK))
+        local hold = courier.holding
+        local into = hold and {} or courier.queue
         for part = 1, parts do
-            courier.queue[#courier.queue+1] = {GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))}
+            into[#into+1] = {GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))}
+        end
+        if hold then
+            hold.sent = hold.sent + 1
+            hold.order[#hold.order+1] = into
         end
         return id
+    end
+
+    -- Undo (0.138.0): while courier.holding is set ({sent = 0, order = {}}), what is sent waits in it. Then it is
+    -- let go, in the order it was sent, or dropped unsent.
+    function courier.release(hold)
+        local now, roster = env.now(), env.roster()
+        for _, what in ipairs(hold.order) do
+            if type(what) == "table" then
+                for _, message in ipairs(what) do courier.queue[#courier.queue+1] = message end
+            else
+                courier.held[what] = nil
+                if db.outbox[what] then queueRecord(what, db.outbox[what], now, roster) end
+            end
+        end
+        hold.order = {}
+    end
+    function courier.drop(hold)
+        for _, what in ipairs(hold.order) do
+            if type(what) ~= "table" then courier.held[what] = nil; db.outbox[what] = nil end
+        end
+        hold.order = {}
     end
 
     function courier.onMessage(prefix, text, sender)
