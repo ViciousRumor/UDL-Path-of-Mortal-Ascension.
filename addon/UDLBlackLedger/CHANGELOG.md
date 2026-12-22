@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.145.0
+- **Group pace.** When a dungeon group forms, each member is asked: Slow, Steady or Fast. The Current run tracker shows only the slowest pick, once two members have picked. Nobody sees who picked what, and nothing is saved. Change it any time.
+- **First run bonus.** Tick First time here, or First time in your role. When the final boss falls, every member with the addon earns 10 Souls. It is never announced for you, it checks the run records first, and it pays once for each member, dungeon and role.
+- **What went wrong.** After a full wipe the group is asked for one cause. Only the top answer shows, and only with 3 votes or more. Nobody sees who voted. If the game holds messages inside, the answer is told after the run.
+- One small box asks it all. Drag it where you like, or keep the questions on the tracker only: Settings, Your dungeon group.
+- Run records now keep the role you had.
+- /bl pace, /bl first, /bl first role and /bl wipe do the same. /bl practice run walks one player through a whole dungeon group in five steps. /bl test group shows samples.
+- Each of the three has its own switch in Settings, Feature switches.
+
 ## 0.144.0
 - **Right rescuer.** A Call to Arms carries the enemy's level. It reaches the guildmates who can win the fight first, nearest first, five every 10 seconds. After 30 seconds without an answer everyone hears it.
 - Wardens on watch still hear it at once. The others start 10 seconds later.

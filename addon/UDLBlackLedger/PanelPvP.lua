@@ -311,7 +311,7 @@ end
 function G.onGroupMessage(text, channel, sender)
     if G.practice or not (G.readable(text) and G.readable(sender)) then return end
     local kind, token = ns.groupTestRead(text)
-    if not kind then return end
+    if not kind then return G.groupHeard(text, sender) end
     local t = G.groupTry
     if kind == "T" then
         if ns.sameName(ns.shortName(sender), ns.shortName(me)) then

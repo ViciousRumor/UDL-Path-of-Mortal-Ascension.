@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1511,7 +1511,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Your dungeon group", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -12147,6 +12147,218 @@ do
     re.SlashCmdList.UDLBLACKLEDGER("practice end")
     env.game.kind, env.game.inInstance, env.game.target, env.game.targetDead, env.game.zone = saved.kind, saved.inside, saved.target, saved.dead, saved.zone
     env.issecretvalue, env.UnitLevel, env.C_PvP, env.UnitAffectingCombat, env.C_QuestLog = saved.secret, saved.level, saved.pvp, saved.combat, saved.quests
+end
+
+do
+    -- 0.145.0: the dungeon group. Group pace, First run bonus and What went wrong (Group.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb, mdb, bdb = env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, bone.env.UDLBlackLedgerCharDB
+    -- Pace: the slowest pick, and only once two have picked.
+    check(ns.paceLine({}) == "Pace: not picked" and ns.paceLine({[1] = 3}) == "Pace: waiting for the others" and ns.paceLine({[1] = 3, [2] = 2}) == "Pace: Steady" and ns.paceLine({[1] = 3, [2] = 2, [3] = 1}) == "Pace: Slow",
+        "only the slowest pick shows")
+    local list = {}
+    check(ns.groupAnswer(list, 1, 3, 2) and ns.groupAnswer(list, 2, 3, 2) and not ns.groupAnswer(list, 9, 1, 2) and ns.groupAnswer(list, 1, 1, 2) and list[1] == 1, "one answer for each member, and it can be changed")
+    -- The vote: 3 or more, and only the top answer.
+    check(select(2, ns.wipeTop({1, 1})) == "few" and ns.wipeTop({1, 1, 2}) == "Pull too big" and select(2, ns.wipeTop({1, 1, 2, 2})) == "split" and ns.wipeLine({1, 1}) == "What went wrong: 2 of 3 votes", "the top answer needs 3 votes")
+    check(ns.WIPE_CAUSES[1] == "Pull too big" and #ns.WIPE_CAUSES == 5 and ns.WIPE_CAUSES[5] == "Other", "five causes")
+    -- Messages: read back as sent, junk refused, and no name inside a pick or a vote.
+    local t = ns.groupRead(ns.firstText({kind = "role", role = "Tank", place = "Deadmines"}))
+    check(ns.groupRead(ns.paceText(7, 2)).value == 2 and ns.groupRead(ns.voteText(7, 5)).kind == "vote" and t.tick.kind == "role" and t.tick.role == "Tank" and t.tick.place == "Deadmines", "each message reads back")
+    check(ns.groupRead("P:1:4") == nil and ns.groupRead("V:1:9") == nil and ns.groupRead("N:q:T:x") == nil and ns.groupRead("hello") == nil, "anything else is refused")
+    -- Final bosses, wings included.
+    check(ns.isFinalBoss("The Deadmines", ns.DUNGEON_BOSSES.Deadmines.final) and ns.isFinalBoss("Scarlet Monastery", "Herod") and not ns.isFinalBoss("Deadmines", "Rhahk'Zor"), "the final boss of a dungeon or a wing")
+    -- The run records.
+    local d = {guildRuns = {{place = "The Deadmines", by = "Vigil", bosses = {"Rhahk'Zor"}, with = {"Bone"}, start = 1000, roles = {vigil = "Tank"}}}}
+    check(ns.ranBefore(d, "Bone", "Deadmines", nil, 5000) and not ns.ranBefore(d, "Morth", "Deadmines", nil, 5000) and not ns.ranBefore(d, "Bone", "Stratholme", nil, 5000) and not ns.ranBefore(d, "Bone", "Deadmines", nil, 900), "the records show who ran it before")
+    check(ns.ranBefore(d, "Vigil", "Deadmines", "Tank", 5000) and not ns.ranBefore(d, "Vigil", "Deadmines", "Healer", 5000), "and in which role")
+    d.guildRuns[1].bosses = {}
+    check(not ns.ranBefore(d, "Bone", "Deadmines", nil, 5000), "a run with no boss down is not a run")
+    check(ns.firstPay(d, "Bone", "The Deadmines", "Tank", 1) and not ns.firstPay(d, "bone", "Deadmines", "Tank", 2) and ns.firstPay(d, "Bone", "Deadmines", "Healer", 3), "paid once for each member, dungeon and role")
+    local rd = {}
+    ns.receiveRun(rd, ns.decode(ns.buildRun("Vigil", {place = "Deadmines", bosses = {"a"}, with = {"Bone"}, minutes = 20, start = 1000, role = "Healer"}, clock)), "Vigil", {Vigil = {}, Bone = {}}, clock)
+    ns.receiveRun(rd, ns.decode(ns.buildRun("Bone", {place = "Deadmines", bosses = {"a"}, with = {"Vigil"}, minutes = 20, start = 1100, role = "Tank"}, clock)), "Bone", {Vigil = {}, Bone = {}}, clock)
+    check(#rd.guildRuns == 1 and rd.guildRuns[1].roles.vigil == "Healer" and rd.guildRuns[1].roles.bone == "Tank", "each reporter's role is kept with the run")
+
+    -- Three members in the Deadmines, over the group channel.
+    local trio, was = {vigil, morth, bone}, {}
+    local spare = {Vigil = {"Morth", "Bone"}, Morth = {"Vigil", "Bone"}, Bone = {"Vigil", "Morth"}}
+    local combat, dead, chatOpen = false, false, true
+    for _, c in ipairs(trio) do
+        local e, cd = c.env, c.env.UDLBlackLedgerCharDB
+        was[c] = {kind = e.game.kind, inside = e.game.inInstance, name = e.game.instanceName, inst = e.game.instance, party = e.game.party, group = e.IsInGroup, raid = e.IsInRaid, dead = e.UnitIsDeadOrGhost, combat = e.UnitAffectingCombat, exists = e.UnitExists,
+            runs = cd.runs, guildRuns = cd.guildRuns, first = cd.firstRuns, role = e.UnitGroupRolesAssigned, souls = ns.copyTable(cd.souls)}
+        cd.runs, cd.guildRuns, cd.firstRuns = nil, nil, nil
+        cd.hellos = cd.hellos or {}
+        for _, o in pairs(clients) do cd.hellos[o.name:lower()] = cd.hellos[o.name:lower()] or {addon = "0.145.0", at = clock} end
+        e.game.party, e.game.kind, e.game.inInstance = spare[c.name], "none", false
+        e.IsInGroup = function(cat) return cat == nil end
+        e.IsInRaid = function() return false end
+        e.UnitExists = function(u) return u == "player" or (tostring(u):find("^party[12]$") ~= nil) end
+        e.UnitIsDeadOrGhost = function() return dead end
+        e.UnitAffectingCombat = function() return combat end
+        for _, k in ipairs({"grouppace", "firstrun", "whatwrong", "souls"}) do ns.setFeature(cd.ui, k, true) end
+        cd.ui.groupAskOff = nil
+        c.ns.panel.groupReset()
+    end
+    groupClients = trio
+    local MP, BP = morth.ns.panel, bone.ns.panel
+    local function each(fn) for _, c in ipairs(trio) do fn(c.ns.panel, c) end end
+    local function go() network(); end
+    each(function(G) G.groupTick() end)
+    check(VP.gp and VP.gp.size == 3, "a group is noticed")
+    VP.paceMaybe("ready")
+    check(VP.groupFrame and VP.groupFrame.shown and VP.groupFrame.title.text == "How fast shall we go?" and VP.groupFrame.buttons[1].text == "Slow", "a ready check asks for the pace")
+    VP.groupFrame:Hide()
+    VP.paceMaybe("ready")
+    check(not VP.groupFrame.shown, "and asks once")
+    VP.pacePick(3); go()
+    check(VP.groupRows({}, 10)[1][1] == "Pace: waiting for the others", "one pick alone shows nothing")
+    MP.pacePick("slow"); BP.pacePick(2); go()
+    for _, c in ipairs(trio) do check(c.ns.panel.groupRows({}, 10)[1][1] == "Pace: Slow", c.name .. " sees the slowest pick") end
+    check(next(VP.gp.out) == nil, "a message the game handed back is not sent again")
+    -- Nobody can see or save who picked what.
+    local function holds(tbl, word, seen)
+        seen = seen or {}
+        if seen[tbl] then return false end
+        seen[tbl] = true
+        for k, v in pairs(tbl) do
+            if tostring(k):lower():find(word, 1, true) or (type(v) ~= "table" and tostring(v):lower():find(word, 1, true)) then return true end
+            if type(v) == "table" and holds(v, word, seen) then return true end
+        end
+        return false
+    end
+    check(not holds(VP.gp.picks, "morth") and not holds(VP.gp.picks, "bone") and vdb.gp == nil and vdb.picks == nil, "who picked what is neither shown nor saved")
+    MP.pacePick("fast"); go()
+    check(VP.groupRows({}, 10)[1][1] == "Pace: Steady", "a pick can be changed during the run")
+    -- A member leaves: their pick goes.
+    env.game.party = {"Morth"}; VP.groupTick()
+    check(ns.paceLine(VP.gp.picks) == "Pace: waiting for the others", "when the group changes, everyone's pick is told again")
+    clock = clock + 4; env.sent = {}; VP.groupTick()
+    check(env.sent[1] and env.sent[1][2]:find("^P:") ~= nil, "yours too")
+    env.game.party = spare.Vigil
+    go()
+    -- Into the dungeon: the box comes with the ticks.
+    each(function(G, c) c.env.game.kind, c.env.game.inInstance, c.env.game.instanceName = "party", true, "The Deadmines"; c.env.game.instance = "The Deadmines"; G.trackRun(); G.gp.mine = nil; G.groupTick() end)
+    check(VP.groupFrame.shown and VP.groupFrame.buttons[4].text == "First time here" and VP.groupFrame.buttons[5].text:find("First time as ", 1, true), "at the door the box also has the first time ticks")
+    do
+        local d = VP.mergedRunDef()
+        check(d ~= VP.TRACKER_BY.run and d.lineAction and d.onLine and d.lineWide == VP.TRACKER_BY.run.lineWide, "in a listed dungeon the Current run tracker keeps its Pick button")
+    end
+    -- First run: only the member's own tick, checked first.
+    vdb.runs.list = {{place = "The Deadmines", bosses = {"Rhahk'Zor"}, start = clock - 90000, minutes = 30}}
+    check(select(2, pcall(VP.firstTick, "here")):find("earlier run here", 1, true), "your own records are checked first")
+    vdb.runs.list = {}
+    check(BP.firstTick("here"):find("10 Souls", 1, true), "Bone ticks First time here")
+    go()
+    check(VP.groupRows({}, 10)[2][1] == "First run bonus: 1 member" and not VP.groupRows({}, 10)[2][1]:find("Bone", 1, true), "the others see that there is one, not who")
+    local vs, ms, bs = ns.souls(vdb).pot, ns.souls(mdb).pot, ns.souls(bdb).pot
+    local final = ns.DUNGEON_BOSSES.Deadmines.final
+    each(function(G) G.onDungeonBoss("Rhahk'Zor") end)
+    check(ns.souls(vdb).pot == vs, "another boss pays nothing")
+    each(function(G) G.onDungeonBoss(final) end)
+    check(ns.souls(vdb).pot == vs + 10 and ns.souls(mdb).pot == ms + 10 and ns.souls(bdb).pot == bs + 10, "the final boss pays every member with the addon")
+    each(function(G) G.onDungeonBoss(final); G.firstPayAll() end)
+    check(ns.souls(vdb).pot == vs + 10, "once")
+    check(not pcall(MP.firstTick, "here"), "no tick after the final boss")
+    -- The same member again: nothing more. A claim the records deny: nothing.
+    each(function(G) G.gp.done = nil end)
+    each(function(G) G.onDungeonBoss(final) end)
+    check(ns.souls(vdb).pot == vs + 10, "the same member, dungeon and role never pays twice")
+    each(function(G) G.gp.done, G.gp.first, G.gp.myFirst = nil, {}, nil end)
+    vdb.guildRuns = {{place = "Deadmines", by = "Morth", bosses = {"x"}, with = {}, start = clock - 90000}}
+    MP.firstTick("here"); go()
+    each(function(G) G.onDungeonBoss(final) end)
+    check(ns.souls(vdb).pot == vs + 10 and ns.souls(bdb).pot == bs + 20, "a tick your records deny pays nothing on your side")
+    -- A tick held inside arrives after the run.
+    each(function(G) G.gp.done, G.gp.first, G.gp.myFirst = nil, {}, nil end)
+    each(function(G) G.onDungeonBoss(final) end)
+    VP.groupHeard(ns.firstText({kind = "role", role = "Tank", place = "Deadmines"}), "Bone-Forever")
+    check(ns.souls(vdb).pot == vs + 20, "a tick that was held inside still pays after the final boss")
+    VP.groupHeard(ns.firstText({kind = "role", role = "Healer", place = "Deadmines"}), "Hollow-Forever")
+    check(ns.souls(vdb).pot == vs + 20, "a member who was not there pays nothing")
+    -- A wipe: everyone dead at once.
+    each(function(G) G.groupFrame:Hide() end)
+    env.UnitIsDeadOrGhost = function(u) return u ~= "party2" end
+    VP.groupTick()
+    check(#VP.gp.wipes == 0, "one member alive is no wipe")
+    dead = true
+    env.UnitIsDeadOrGhost = function() return true end
+    each(function(G) G.groupTick(); G.groupTick() end)
+    check(#VP.gp.wipes == 1 and VP.groupFrame.shown and VP.groupFrame.title.text == "What went wrong?" and VP.groupFrame.buttons[5].text == "Other", "a full wipe asks once")
+    VP.wipeVote(1); MP.wipeVote(1); go()
+    check(VP.groupRows({}, 10)[3][1] == "What went wrong: 2 of 3 votes", "two votes show no answer")
+    BP.wipeVote(2); go()
+    for _, c in ipairs(trio) do local ok; for _, r in ipairs(c.ns.panel.groupRows({}, 10)) do if r[1] == "What went wrong: Pull too big" then ok = true end end; check(ok, c.name .. " sees the top answer") end
+    check(not holds(VP.gp.wipes, "morth") and not pcall(VP.wipeVote, 6), "who voted is neither shown nor saved")
+    -- Held inside: tried three times, then again once outside, and the answer is told after the run.
+    dead = false
+    env.UnitIsDeadOrGhost = function() return dead end
+    each(function(G) G.groupTick(); G.gp.wipes = {}; G.gp.out = {} end)
+    dead = true
+    each(function(G) G.groupTick() end)
+    each(function(G, c) c.env.sent = {} end)
+    VP.wipeVote(3)
+    for _ = 1, 6 do clock = clock + 11; VP.groupPump() end
+    check(#env.sent == 3 and next(VP.gp.out) ~= nil, "a message held inside is tried three times and kept")
+    MP.wipeVote(3); BP.wipeVote(3)
+    each(function(G, c) c.env.sent = {} end)
+    each(function(G, c) c.env.game.kind, c.env.game.inInstance = "none", false; clock = clock + 1; ns.runs(c.env.UDLBlackLedgerCharDB).active.start = clock - 900; G.trackRun() end)
+    check(VP.gp.left and not VP.gp.told, "the run ends with the votes still held")
+    clock = clock + 11
+    combat = true; VP.groupPump(); check(#env.sent == 0 or not env.sent[1][2]:find("^V"), "nothing is sent in a fight")
+    combat = false
+    each(function(G) G.groupPump() end)
+    go()
+    check(VP.gp.told == true, "outside, the held votes go out and the answer is told")
+    -- The switches, the tracker only choice, and the end of the group.
+    ns.setFeature(vdb.ui, "whatwrong", false)
+    check(not pcall(VP.wipeVote, 1), "off, there is no vote")
+    ns.setFeature(vdb.ui, "whatwrong", true)
+    ns.setFeature(vdb.ui, "grouppace", false); ns.setFeature(vdb.ui, "firstrun", false)
+    VP.gp.asked = nil
+    check(VP.paceMaybe("ready") == nil and not pcall(VP.pacePick, 1) and not pcall(VP.firstTick, "here"), "off, nothing is asked or ticked")
+    ns.setFeature(vdb.ui, "grouppace", true); ns.setFeature(vdb.ui, "firstrun", true)
+    vdb.ui.groupAskOff = true
+    VP.groupFrame:Hide(); VP.gp.asked = nil; VP.paceMaybe("ready")
+    check(not VP.groupFrame.shown and VP.groupRows({}, 10)[1][3] == "pace", "on the tracker only, no box opens and the line has a button")
+    VP.groupLine("pace")
+    check(VP.groupFrame.shown, "which opens it")
+    vdb.ui.groupAskOff = nil
+    env.game.party = {}
+    VP.groupTick()
+    check(VP.gp == nil and not VP.groupFrame.shown, "when the group ends, everything it said is gone")
+    -- Two boxes never show: there is one frame.
+    local frames = 0
+    for _, w in ipairs(env.frames) do if w.name == "UDLBlackLedgerGroupAsk" then frames = frames + 1 end end
+    check(frames <= 1, "there is only ever one box")
+    for _, c in ipairs(trio) do
+        local w, e, cd = was[c], c.env, c.env.UDLBlackLedgerCharDB
+        e.game.kind, e.game.inInstance, e.game.instanceName, e.game.instance, e.game.party = w.kind, w.inside, w.name, w.inst, w.party
+        e.IsInGroup, e.IsInRaid, e.UnitIsDeadOrGhost, e.UnitAffectingCombat, e.UnitExists, e.UnitGroupRolesAssigned = w.group, w.raid, w.dead, w.combat, w.exists, w.role
+        cd.runs, cd.guildRuns, cd.firstRuns, cd.souls = w.runs, w.guildRuns, w.first, w.souls
+        c.ns.panel.groupReset()
+    end
+    groupClients = {}
+    check(ns.TEST_BY.group.run():find("20 seconds", 1, true), "/bl test group shows samples")
+    VP.groupSample = nil; VP.groupReset()
+    -- Practice: the whole run with one player.
+    local RP, re = rumor.ns.panel, rumor.env
+    for _, k in ipairs({"grouppace", "firstrun", "whatwrong", "souls"}) do ns.setFeature(re.UDLBlackLedgerCharDB.ui, k, true) end
+    if not RP.practice then re.SlashCmdList.UDLBLACKLEDGER("practice") end
+    re.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    local ok, said = RP.practiceSlash("run")
+    check(ok and said:find("Step 1 of 5", 1, true) and RP.groupFrame.shown, "practice step 1 asks for your pace")
+    check(RP.pacePick("fast") and RP.groupRows({}, 10)[1][1] == "Pace: Slow", "and shows only the slowest")
+    ok, said = RP.practiceSlash("run")
+    check(ok and RP.groupRows({}, 10)[2][1] == "First run bonus: 1 member", "practice step 2 has a first run")
+    ok, said = RP.practiceSlash("run"); RP.wipeVote(1)
+    check(ok and RP.groupRows({}, 10)[3][1] == "What went wrong: Pull too big", "practice step 3: your vote is the third")
+    ok, said = RP.practiceSlash("run")
+    check(ok and said:find("First run bonus: 10 Souls", 1, true), "practice step 4 pays the bonus: " .. tostring(said))
+    ok, said = RP.practiceSlash("run")
+    check(ok and said:find("What went wrong: Pull too big", 1, true) and RP.practice.party == nil, "practice step 5 tells the answer")
+    re.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    re.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
