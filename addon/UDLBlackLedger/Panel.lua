@@ -4395,6 +4395,20 @@ ns.addTest({key = "card", about = "Two sample enemies with the full card, and a 
     G.ecBountyNear({name = "Samplefoe", sample = true})
     return "Nearby enemies shows Samplefoe and Samplemage with the full card for a minute. An alert says a bounty is near"
 end})
+-- Outside bounties (0.140.0): what was last read from the Bounty Hunter addon. Never saved.
+G.outside = {}
+ns.addTest({key = "outside", about = "Two sample outside bounties on the Bounties screen for a minute, and a bounty-near alert", run = function()
+    if not G.featureOn("outside") then return "Outside bounties is off in Settings, Feature switches" end
+    if G.practice then return "End practice first: outside bounties do not show in it" end
+    local now = G.serverNow()
+    G.outside = {at = now, sampleTill = now + 60, state = "read", odd = 0}
+    G.outside.rows = ns.outsideBounties({{{target = "Samplefoe", by = "Sampleplacer", amt = 52000, exp = now + 3 * 86400},
+        {target = "Samplemage", by = "Sampleplacer", amt = 10000, exp = now + 7200}, {target = "Claimed", by = "Sampleplacer", amt = 90000, exp = now + 7200, hunter = "Someone"}}}, now)
+    G.outside.byName = {samplefoe = G.outside.rows[1], samplemage = G.outside.rows[2]}
+    G.openView("bounties")
+    G.outsideNear({name = "Samplefoe", sample = true})
+    return "Bounties lists Samplefoe and Samplemage as Outside for a minute. The claimed sample is left out"
+end})
 ns.addTest({key = "marks", about = "Each nameplate mark beside your target frame in turn", run = function()
     local now = time()
     G.mkSample, G.mkSampleUntil = "kos", now + 12
@@ -5649,7 +5663,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6297,7 +6311,7 @@ ns.shape("duels", {line = "Practice duels, tournaments and battle drills"})
 ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt them",
     main = {label = "Place bounty", show = function() return cards.placebounty:IsShown() end, run = function() showView("placebounty") end},
     empty = function()
-        if #G.boardRows() > 0 then return nil end
+        if #G.boardRows() > 0 or #G.outsideOpen() > 0 then return nil end
         if cards.placebounty:IsShown() then
             return "No bounty is open. Mark an enemy for death and the guild hunts them", "Place bounty", function() showView("placebounty") end
         end

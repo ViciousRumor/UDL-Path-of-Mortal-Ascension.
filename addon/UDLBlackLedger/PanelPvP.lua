@@ -62,6 +62,7 @@ function G.refreshBounties()
     G.bountyRuleLine = (rule.open and "Recruits, Initiates and Squires may place bounties" or "Only Knights and Inner Council may place bounties")
         .. (rule.by and (" (set by " .. safeText(rule.by) .. ")") or " (the default)") .. "."
     lines[#lines+1] = "\n" .. G.bountyRuleLine
+    for _, line in ipairs(G.outsideLines(10)) do lines[#lines+1] = line end
     G.bountyDetails(table.concat(lines, "\n"))
     views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
 end
@@ -3274,7 +3275,8 @@ function G.ecRead(e, unit, fresh)
         local ok, race = pcall(UnitRace, unit)
         if ok and G.readable(race) and type(race) == "string" and race ~= "" then e.race = race end
     end
-    if fresh and ns.openBountiesOn and #ns.openBountiesOn(db, e.name, G.today()) > 0 then pcall(G.ecBountyNear, e, unit == "target") end
+    if fresh and ns.openBountiesOn and #ns.openBountiesOn(db, e.name, G.today()) > 0 then pcall(G.ecBountyNear, e, unit == "target")
+    elseif fresh then pcall(G.outsideNear, e) end
     if not G.featureOn("enemycard") then return end
     if InCombatLockdown and InCombatLockdown() or G.inCombat then return end
     -- Range: the game answers two distances, out of combat only.
@@ -3325,6 +3327,84 @@ function G.ecLines(limit)
         end
     end
     return out
+end
+
+-- Outside bounties (0.140.0): the Bounty Hunter addon's open bounties, read at most once a minute and kept in memory only.
+-- Its two list functions are called and nothing else of it is touched. Missing, changed or not ready: no rows and no error.
+function G.outsideRead(force)
+    local o = G.outside
+    local now = G.serverNow()
+    if o.sampleTill and now < o.sampleTill then return end
+    if not force and o.at and now - o.at < 60 and now >= o.at then return end
+    o.at, o.rows, o.byName, o.sampleTill = now, {}, {}, nil
+    if not G.featureOn("outside") then o.state = "off"; return end
+    if G.practice then o.state = "practice"; return end
+    local other = _G.BountyHunter
+    if type(other) ~= "table" then o.state = "missing"; return end
+    local lists, heard = {}, 0
+    for _, name in ipairs({"GoldList", "GlobalList"}) do
+        local ok, list = pcall(function() return other[name](other) end)
+        if ok and type(list) == "table" then heard = heard + 1; lists[#lists+1] = list end
+    end
+    if heard == 0 then o.state = "changed"; return end
+    local ok, rows, odd = pcall(ns.outsideBounties, lists, now)
+    if not ok then o.state = "changed"; return end
+    o.rows, o.odd, o.state = rows, odd, "read"
+    if #rows == 0 and odd > 0 then o.state = "changed" end
+    for _, r in ipairs(rows) do
+        local key = ns.bountyName(r.target)
+        o.byName[key] = o.byName[key] or r
+    end
+end
+
+function G.outsideTick()
+    if G.inCombat then return end
+    local was = G.outside.at
+    G.outsideRead()
+    -- An open Bounties screen follows the list.
+    if G.outside.at ~= was and G.nav and G.nav.view == "bounties" and frame:IsShown() and G.outside.state == "read" then G.refreshSoon() end
+end
+
+-- What is open now: the list is up to a minute old, so an ended one is left out here too.
+function G.outsideOpen()
+    G.outsideRead()
+    local out, now = {}, G.serverNow()
+    if not G.featureOn("outside") or G.practice then return out end
+    for _, r in ipairs(G.outside.rows or {}) do if r.ends > now then out[#out+1] = r end end
+    return out
+end
+
+function G.outsideLines(most)
+    local rows, lines, now = G.outsideOpen(), {}, G.serverNow()
+    if #rows == 0 then return lines end
+    lines[1] = ("\nOutside bounties, %d open. From the Bounty Hunter addon, only shown here:"):format(#rows)
+    for i, r in ipairs(rows) do
+        if i > most then lines[#lines+1] = ("  and %d more in Bounty Hunter"):format(#rows - most); break end
+        lines[#lines+1] = ("  Outside: %s - %s - placed by %s - %s"):format(safeText(r.target), ns.copperText(r.copper), safeText(r.placer), ns.outsideLeft(r.ends, now))
+    end
+    lines[#lines+1] = "Claims and gold are settled in Bounty Hunter. No Souls, marks or Favor for these."
+    return lines
+end
+
+-- An enemy near you with an outside bounty: the bounty alert that already exists, said as Outside.
+function G.outsideNear(e)
+    if not G.featureOn("outside") or G.practice then return end
+    local r = (G.outside.byName or {})[ns.bountyName(e.name)]
+    if not r or r.ends <= G.serverNow() then return end
+    local text = ("Outside bounty: %s is near you. %s from %s"):format(safeText(r.target), ns.copperText(r.copper), safeText(r.placer))
+    local shown = G.alert("bountynear", text, {subject = e.name, force = e.sample})
+    if shown and db.ui.bigAlerts and not ns.alertConf(db.ui, "bountynear").banner then pcall(G.bigAlert, text) end
+    return shown
+end
+
+function G.outsideCheckLine()
+    G.outsideRead(true)
+    local o = G.outside
+    if o.state == "off" then return "Outside bounties: off in Settings, Feature switches." end
+    if o.state == "practice" then return "Outside bounties: not shown in practice." end
+    if o.state == "missing" then return "Outside bounties: the Bounty Hunter addon is not loaded, so none show." end
+    if o.state == "changed" then return "Outside bounties: Bounty Hunter's lists could not be read, so none show. It may have changed." end
+    return ("Outside bounties: %d open read from Bounty Hunter.%s"):format(#(o.rows or {}), (o.odd or 0) > 0 and (" %d could not be read."):format(o.odd) or "")
 end
 
 -- A targeted bounty already gets its sighting line in chat, so this alert keeps to banner and sound then.

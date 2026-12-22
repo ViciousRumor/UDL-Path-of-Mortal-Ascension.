@@ -738,6 +738,7 @@ ns.addFeature({key = "hoverhelp", name = "Hover help", line = "Every bottom-row 
 ns.addFeature({key = "weakauras", name = "WeakAuras events", line = "Every alert is also sent to WeakAuras, when it is installed", group = "Other addons"})
 ns.addFeature({key = "databar", name = "Display bar", line = "Pot, Favor and what is waiting on Titan Panel, ElvUI and other data bars", group = "Other addons"})
 ns.addFeature({key = "atlasloot", name = "AtlasLoot", line = "An Oath that names a boss lists its loot, when AtlasLoot is installed", group = "Other addons"})
+ns.addFeature({key = "outside", name = "Outside bounties", line = "Open bounties of the Bounty Hunter addon on the Bounties screen, when it is installed. Only shown", group = "Other addons"})
 ns.addFeature({key = "shopping", name = "Shopping list", line = "A list of raid supplies for Auctionator, or for chat", group = "Other addons"})
 ns.addFeature({key = "chatlinks", name = "Chat links", line = "Oaths, bounties and runs as links in chat", group = "Getting around"})
 ns.addFeature({key = "rarecalls", name = "Rare spawn calls", line = "A rare or world boss you see is told to guildmates in the zone", group = "Guild life"})

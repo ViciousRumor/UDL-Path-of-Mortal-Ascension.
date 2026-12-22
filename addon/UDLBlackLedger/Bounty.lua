@@ -282,3 +282,47 @@ function ns.myBountyRecords(db, me)
     end
     return out
 end
+
+-- Outside bounties (0.140.0, New ideas row 31). Another addon's open bounties, shown and nothing more: they are never
+-- saved, sent, claimed or paid here, and a kill on one earns nothing extra. lists: what that addon handed over.
+-- Returns {{target, placer, copper, ends}}, most gold first, and how many entries were no bounty we can read.
+function ns.outsideBounties(lists, now)
+    local out, odd = {}, 0
+    for _, list in ipairs(lists) do
+        for _, c in ipairs(list) do
+            -- An entry with a shape we do not know is counted and left out, never guessed at.
+            local ok, row = pcall(function()
+                local copper, ends = c.amt, c.exp
+                assert(type(c.target) == "string" and c.target ~= "" and type(c.by) == "string" and c.by ~= "")
+                assert(type(copper) == "number" and type(ends) == "number")
+                if c.cancelled or c.hunter or c.paid or c.test or c.gtest or c.npc then return false end
+                if copper <= 0 or ends <= now then return false end
+                return {target = (c.target:gsub("%-.*$", "")), placer = (c.by:gsub("%-.*$", "")), copper = copper, ends = ends}
+            end)
+            if not ok then odd = odd + 1 elseif row then out[#out+1] = row end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.copper ~= b.copper then return a.copper > b.copper end
+        if a.target ~= b.target then return a.target < b.target end
+        return a.ends < b.ends
+    end)
+    return out, odd
+end
+
+function ns.copperText(copper)
+    copper = math.max(0, math.floor(tonumber(copper) or 0))
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local parts = {}
+    if g > 0 then parts[#parts+1] = g .. "g" end
+    if s > 0 then parts[#parts+1] = s .. "s" end
+    if c > 0 or #parts == 0 then parts[#parts+1] = c .. "c" end
+    return table.concat(parts, " ")
+end
+
+function ns.outsideLeft(ends, now)
+    local s = ends - now
+    if s >= 86400 then local d = math.floor(s / 86400); return d .. (d == 1 and " day left" or " days left") end
+    if s >= 3600 then local h = math.floor(s / 3600); return h .. (h == 1 and " hour left" or " hours left") end
+    return "under an hour left"
+end

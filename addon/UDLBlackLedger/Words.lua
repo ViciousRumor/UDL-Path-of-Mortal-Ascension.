@@ -96,6 +96,7 @@ ns.WORDS = {
     {"War Season", "Four game weeks with one guild goal", "War Season"},
     {"Ceremony", "The season-end Guild Notice the addon drafts for Inner Council", "War Season"},
     {"Bounty", "Gold a member pledges for a kill. The placer pays by mail, never the addon", "Bounties"},
+    {"Outside bounty", "A bounty from the Bounty Hunter addon, only shown here. It earns no Souls, marks or Favor", "Bounties"},
     {"Revenge bounty", "Extra bounty gold if one chosen guildmate makes the kill", "Bounties"},
     -- Organized fights
     {"Warband", "A guild battleground group with role slots and a waiting list", "Battlegrounds"},
@@ -256,7 +257,7 @@ ns.SCREEN_WORDS = {
     hunted = {"Hierarchy of the Hunted", "Marked", "Hunted", "Captain", "Warlord", "Bane of the Dead", "Scar", "Traits", "Ossuary", "Nemesis Breaker"},
     reviews = {"Death Review"},
     warchronicle = {"War Chronicle", "Battle replay"},
-    bounties = {"Bounty", "Revenge bounty"},
+    bounties = {"Bounty", "Outside bounty", "Revenge bounty"},
     placebounty = {"Bounty", "Revenge bounty"},
     lfg = {"Escort duty", "Premade", "Rare call"},
     myrecord = {"Blood Pact", "Pact streak", "Vow of Vengeance", "Sworn, Blooded, Bonded, Unbroken"},
