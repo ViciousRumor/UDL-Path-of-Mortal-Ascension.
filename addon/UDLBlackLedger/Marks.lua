@@ -14,10 +14,11 @@ end
 ns.cycleNext = cycle
 
 -- Nameplate icon picker ----------------------------------------------------------------------------------------
--- Seven kinds of marked enemy. When an enemy is more than one, the first kind in this order wins. 0.142.0: the enemy's
+-- Eight kinds of marked enemy. When an enemy is more than one, the first kind in this order wins. 0.142.0: the enemy's
 -- own Kill on Sight mark leads, and their guild's strikes come last.
 ns.MARK_KINDS = {
     {key = "kos", name = "Kill on Sight", icon = "raid8"},
+    {key = "spared", name = "Spared", icon = "raid5"},   -- 0.153.0: the Moon. Never green by itself: green is guild strike 1
     {key = "crownthief", name = "Crown-thief", icon = "icon:INV_Crown_01"},
     {key = "bounty", name = "Bounty", icon = "icon:INV_Misc_Coin_01"},
     {key = "blacklist", name = "Black List", icon = "raid7"},
@@ -151,6 +152,7 @@ function ns.plateKinds(db, name, now, today, on, guild)
     local out, n = {}, short(name)
     local listed = ns.kosFind(db, name)
     if listed then out[#out+1] = "kos" end
+    if on.spared ~= false and ns.mercyOn and ns.mercyOn(db, name, now, today) then out[#out+1] = "spared" end
     local crown = ns.crown and ns.crown(db)
     if on.crownthief ~= false and crown and crown.thief and ns.sameName(crown.thief, n) then out[#out+1] = "crownthief" end
     if on.bounty ~= false and ns.openBountiesOn and #ns.openBountiesOn(db, name, today) > 0 then out[#out+1] = "bounty" end
@@ -170,7 +172,7 @@ end
 -- /bl mark: one word sets one thing. Returns the line to print, or nil and why.
 function ns.markSet(ui, kind, word, rest)
     local c = ns.markConf(ui, kind)
-    if not c then return nil, "No such mark. Try kos, wanted, bounty, blacklist, hunted, crownthief or strikes" end
+    if not c then return nil, "No such mark. Try kos, spared, wanted, bounty, blacklist, hunted, crownthief or strikes" end
     local name = ns.MARK_KIND[kind].name
     word = tostring(word or ""):lower()
     if word == "on" or word == "off" then c.on = word == "on"; return name .. " mark: " .. word end

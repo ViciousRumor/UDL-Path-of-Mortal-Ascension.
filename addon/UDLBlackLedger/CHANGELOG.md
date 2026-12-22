@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.153.0
+- **Debt of Mercy.** Target an enemy player and select Spare on World PvP, beside Kill on Sight. Choose Let me live, Helped me or Fair fight, or type a reason. It has a key in the game's Keybindings too.
+- The guild sees it for 1 day. The enemy's tooltip shows who asked, why and the time left.
+- Spared is a new nameplate mark, a Moon, with the same icon, size, place, tint and glow choices as the others. The guild's strike number still shows.
+- Honoring it is each member's choice. There are no Souls for it, no penalty and no message if a member attacks.
+- An enemy on Kill on Sight or the Black List, or with an open bounty, cannot be spared.
+- If a spared enemy kills a member in the open world, the mercy ends at once and Kill on Sight takes over.
+- Each member spares 3 enemies at a time. The member who gave it, Knights and Inner Council can take it back.
+- Ends are dated, so an old mark cannot come back when members catch up.
+- /bl spare, /bl practice spare and /bl test spared.
+
 ## 0.152.0
 - **Past the cap.** At the weekly rank cap, Looking for group and its tracker show one line: You are capped, and how many guildmates still need rank points.
 - Online guildmates who need them have an Ask to queue button. They answer Queue together or Not now, and your click then sends the invite.

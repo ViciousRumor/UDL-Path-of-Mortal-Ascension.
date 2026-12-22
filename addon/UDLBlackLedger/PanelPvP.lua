@@ -1312,6 +1312,7 @@ function G.refreshWorldPvp()
     end
     if shown == 0 then rows[#rows+1] = "" end
     for _, l in ipairs(G.kosRows(now)) do rows[#rows+1] = l end
+    for _, l in ipairs(G.mercyRows()) do rows[#rows+1] = l end
     rows[#rows+1] = ""
     local week = ns.warTotals(db, now - 7 * 86400)
     local life = ns.warTotals(db, 0)
@@ -1375,8 +1376,11 @@ function G.refreshWorldPvp()
         if caller then
             return function() status:SetText(safeText((tostring(select(2, pcall(G.imComing, caller))):gsub("^.-:%d+: ", "")))) end, "I'm coming", "Tells them you are on your way"
         end
+        local fn, name, tip = G.mercyRowClick(text)
+        if fn then return fn, name, tip end
         return G.kosRowClick(text)
     end)
+    G.mercyButton:SetShown(G.mercyOnNow())
     local keeper = myRank() == "Knight" or myRank() == "Inner Council"
     G.kosAdd:SetShown((ns.kosHandOK(db, myRank()))); G.kosRemove:SetShown(keeper or G.kosMine()); G.kosName:SetShown(true)
     if G.wpBounty then G.wpBounty:SetShown(ns.canPlaceBounty(db, myRank())) end
@@ -3681,7 +3685,7 @@ function G.mkResolve(text)
 end
 
 function G.mkTyped(kind, text)
-    local c = assert(ns.markConf(db.ui, kind), "No such mark. Try kos, wanted, bounty, blacklist, hunted, crownthief or strikes")
+    local c = assert(ns.markConf(db.ui, kind), "No such mark. Try kos, spared, wanted, bounty, blacklist, hunted, crownthief or strikes")
     local tex, clean = G.mkResolve(text)
     assert(tex, "The game knows no spell or item by that name. An item must have been seen this session")
     c.icon, c.tex, c.label = "typed", tex, clean
@@ -5668,4 +5672,149 @@ function G.rankTest()
     if tonumber(h) and tonumber(m) then say(("The honor bar: %d of %d"):format(h, m)) end
     G.gameNote("rankcap", cap ~= nil, cap)
     return cap and "Rank points and the cap were read. Compare them with the game's PvP window" or "The cap was not read. Copy these lines into Notes"
+end
+
+-- Debt of Mercy (0.153.0, Mercy.lua). On World PvP beside Kill on Sight, on nameplates and on the enemy's tooltip. ---------
+function G.mercyOnNow() return db and me and G.featureOn("mercy") or false end
+function G.mercyDraw() if G.nav and G.nav.view == "worldpvp" and frame:IsShown() then pcall(refresh) end end
+function G.mercyGet(name)
+    if not G.mercyOnNow() then return nil end
+    return ns.mercyOn(db, name, G.serverNow(), G.today())
+end
+-- Spare the enemy in your target, for a reason.
+function G.mercyGive(name, why, class)
+    assert(G.mercyOnNow(), "Debt of Mercy is off in Settings, Feature switches")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.practice or not G.instanceKind(), "Open world only. Guild messages wait in here")
+    assert(name, "Target an enemy player first")
+    why = tostring(why or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(why ~= "", "Add a reason")
+    assert(#why <= ns.MERCY_REASON_MAX, ns.MERCY_REASON_MAX .. " letters at most")
+    local now, k = G.serverNow(), ns.shortName(name):lower()
+    local m = G.mercyGet(name)
+    assert(not m, m and (m.name .. " is spared already, by " .. m.by) or "")
+    local blocked = ns.mercyBlocked(db, name, now, G.today())
+    assert(not blocked, ns.shortName(name) .. " " .. tostring(blocked) .. ", so nobody can spare them")
+    assert(ns.mercyCount(db, me, now, k) < ns.MERCY_EACH, "You spare 3 enemies already. Take one back first")
+    -- After an end, a new mark is always dated later.
+    for _, e in ipairs({ns.mercyBook(db).ends[k] or false, ns.mercyBook(db).ends[k .. "|" .. ns.shortName(me):lower()] or false}) do if e then now = math.max(now, e.at + 1) end end
+    local json = ns.buildMercy(me, ns.shortName(name), why, class, now)
+    local kind, err = ns.receiveMercy(db, json, ns.decode(json), me, roster, now, G.today())
+    assert(kind == "mercy", err or "Not saved")
+    courier.broadcast(json)
+    G.askDone("mercy")
+    G.mercyDraw()
+    return ns.shortName(name) .. " is spared for 1 day. The guild can see it"
+end
+-- The Spare button: the reason typed in the box, or a choice of three.
+function G.mercyPress(text)
+    assert(G.mercyOnNow(), "Debt of Mercy is off in Settings, Feature switches")
+    local name, class = G.enemyIn("target")
+    assert(name, "Target an enemy player first")
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text ~= "" then return G.mercyGive(name, text, class) end
+    local blocked = ns.mercyBlocked(db, name, G.serverNow(), G.today())
+    assert(not blocked, ns.shortName(name) .. " " .. tostring(blocked) .. ", so nobody can spare them")
+    local buttons = {}
+    for i, why in ipairs(ns.MERCY_REASONS) do buttons[i] = {why, function() return G.mercyGive(name, why, class) end} end
+    if G.askOne({key = "mercy", title = "Debt of Mercy", line = "Spare " .. ns.shortName(name) .. " for 1 day. Why?", buttons = buttons}) then
+        return "Choose why, or type a reason in the box and select Spare again"
+    end
+    return "Type a reason in the box, then select Spare again"
+end
+function G.mercyBack(name)
+    local m = assert(G.mercyGet(name), tostring(name) .. " is not spared")
+    assert(ns.mercyMayEnd(m, me, myRank()), "Only " .. m.by .. ", Knights and Inner Council take this back")
+    local json = ns.buildMercyEnd(me, m.name, math.max(G.serverNow(), m.at))
+    ns.receiveMercy(db, json, ns.decode(json), me, roster, G.serverNow(), G.today())
+    courier.broadcast(json)
+    G.mercyDraw()
+    return m.name .. " is no longer spared"
+end
+function G.onMercy(kind, m)
+    if type(m) == "table" and G.mercyOnNow() and not ns.sameName(m.by, me) then
+        if kind == "mercy" then G.alert("mercy", ("%s spares %s for 1 day: %s"):format(m.by, m.name, m.why), {subject = m.name})
+        else G.alert("mercyover", ("%s took back the mercy on %s"):format(m.by, m.name), {subject = m.name}) end
+    end
+    G.mercyDraw()
+end
+-- A spared enemy killed a member: the mark is over at once.
+function G.onMercyDeath(info)
+    if info.db ~= db or not G.mercyOnNow() then return end
+    G.alert("mercyover", ("%s killed %s. The mercy of %s is over"):format(info.name, info.victim, info.giver), {subject = info.name})
+    G.mercyDraw()
+end
+function G.mercyTell()
+    if not G.mercyOnNow() or not courier then return end
+    for _, json in ipairs(ns.myMercyRecords(db, me, G.serverNow())) do courier.broadcast(json) end
+end
+-- World PvP: the list, each line with Take back for those who may.
+function G.mercyRows()
+    if not G.mercyOnNow() then return {} end
+    local out, now = {"Spared:"}, G.serverNow()
+    for _, m in ipairs(ns.mercyList(db, now, G.today())) do out[#out+1] = ("  %s, by %s: %s. %s"):format(safeText(m.name), safeText(m.by), safeText(m.why), ns.mercyLeft(m, now)) end
+    if #out == 1 then out[2] = "  Nobody. Target an enemy player and select Spare." end
+    out[#out+1] = ""
+    return out
+end
+function G.mercyRowClick(text)
+    if not G.mercyOnNow() then return nil end
+    local name, by = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%s*([^,]+), by ([^:]+): ")
+    local m = name and G.mercyGet(name)
+    if not m or not ns.sameName(m.by, by) or not ns.mercyMayEnd(m, me, myRank()) then return nil end
+    return function()
+        local ok, msg = pcall(G.mercyBack, m.name)
+        status:SetText(safeText((tostring(msg):gsub("^.-:%d+: ", ""))))
+    end, "Take back", "Ends this mercy for the whole guild"
+end
+function G.mercyCmd(rest)
+    local word, name = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word:lower() == "back" then return G.mercyBack(name) end
+    if word:lower() == "list" then
+        assert(G.mercyOnNow(), "Debt of Mercy is off in Settings, Feature switches")
+        for _, l in ipairs(G.mercyRows()) do if l ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. l) end end
+        return "/bl spare back and a name takes one back"
+    end
+    return G.mercyPress(rest)
+end
+function G.practiceMercy()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.mercyOnNow() then return false, "Debt of Mercy is off in Settings, Feature switches." end
+    if P.mercyWho ~= P.as.name then P.mercyWho, P.mercyStep = P.as.name, 0 end
+    P.mercyStep = (P.mercyStep or 0) % #ns.PRACTICE_MERCY + 1
+    local step, mate, b, line = ns.PRACTICE_MERCY[P.mercyStep], ns.practiceMate(P.as.name), ns.mercyBook(db), nil
+    local ok, err = true, nil
+    if step == "give" then
+        b.marks, b.ends = {}, {}
+        ok, err = G.practiceEnemy("emberlock")
+        if ok then ok, err = pcall(G.mercyGive, "Emberlock", "Fair fight", "Mage") end
+        line = "you spare Emberlock: Fair fight. The mark is on the nameplate and the tooltip, and the list is on World PvP"
+    elseif step == "mate" then
+        local json = ns.buildMercy(mate, "Ashford", "Helped me", "Priest", G.serverNow())
+        local kind, m = ns.receiveMercy(db, json, ns.decode(json), mate, roster, G.serverNow(), G.today())
+        if kind then G.onMercy(kind, m) end
+        line = mate .. " spares Ashford: Helped me. Honoring it is your choice, and nothing is lost if you attack"
+    elseif step == "refused" then
+        local g = ns.guildWar(db)
+        local was = g.kos.Dawnbrand
+        g.kos.Dawnbrand = was or {by = mate, note = "Practice", at = time()}
+        local fine, why = pcall(G.mercyGive, "Dawnbrand", "Let me live", "Paladin")
+        ok, err = not fine, "it was allowed"
+        g.kos.Dawnbrand = was
+        line = "refused. " .. tostring(why):gsub("^.-:%d+: ", "")
+    elseif step == "back" then
+        if G.mercyGet("Emberlock") then ok, err = pcall(G.mercyBack, "Emberlock") end
+        line = "you took Emberlock's mercy back. The end is dated, so the old mark cannot return"
+    else
+        b.ends = {}
+        ok, err = G.practiceEnemy("emberlock")
+        if ok and not G.mercyGet("Emberlock") then ok, err = pcall(G.mercyGive, "Emberlock", "Let me live", "Mage") end
+        if ok then ok, err = G.practiceDeath() end
+        line = "you spared Emberlock and they killed you. The mercy ended at once, and Kill on Sight took over"
+    end
+    G.mercyDraw()
+    if not ok then return false, G.practiceSay("that step failed: " .. tostring(err)) end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.mercyStep, #ns.PRACTICE_MERCY, line) .. (P.mercyStep < #ns.PRACTICE_MERCY and " Next: /bl practice spare" or ""))
 end

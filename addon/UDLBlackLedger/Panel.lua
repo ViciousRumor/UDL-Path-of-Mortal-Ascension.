@@ -2094,6 +2094,17 @@ G.kosName:SetScript("OnEscapePressed", G.kosName.ClearFocus)
 G.kosAdd = action(views.worldpvp, 162, 130, "Kill on sight", function() return G.setKos(true) end, 36)
 G.kosRemove = action(views.worldpvp, 296, 130, "Take off list", function() return G.setKos(false) end, 36)
 G.noteButton = action(views.worldpvp, 430, 110, "Private note", function() return G.saveEnemyNote() end, 36)
+G.mercyButton = action(views.worldpvp, 544, 78, "Spare", function()
+    local msg = G.mercyPress(G.kosName:GetText())
+    G.kosName:SetText("")
+    return msg
+end, 36)
+ns.mercyHook = function(info) return G.onMercyDeath(info) end
+function _G.UDLBlackLedger_Spare()
+    local ok, msg = pcall(G.mercyPress)
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
+end
+_G.BINDING_NAME_UDLBLACKLEDGER_SPARE = "Spare your target for 1 day"
 G.wpAllTime = action(views.worldpvp, 0, 150, "Show: all told", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
 G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
@@ -3697,6 +3708,13 @@ ns.addTest({key = "bringme", about = "Bring me there: an ask, an answer and your
     G.alert("bringask", "Sample: Morth asks to be brought to Guild battle. The Same layer tracker has Invite", {force = true})
     C_Timer.After(20, function() G.bmSample = nil; G.bmDraw() end)
     return "The Same layer tracker shows samples for 20 seconds"
+end})
+ns.addTest({key = "spared", about = "Debt of Mercy: the Spared mark beside your target frame, and the tooltip line in chat", run = function()
+    G.mkSample = "spared"
+    G.muTargetMark()
+    C_Timer.After(10, function() G.mkSample = nil; G.muTargetMark() end)
+    G.alert("mercy", "Sample: Morth spares Emberlock for 1 day: Fair fight", {force = true})
+    return "On the tooltip: " .. ns.mercyLine({by = "Morth", why = "Fair fight", at = G.serverNow()}, G.serverNow() + 3600)
 end})
 ns.addTest({key = "capped", about = "Past the cap: you are capped, and two guildmates still need rank points", run = function()
     local ends, now = G.capEnds(), G.serverNow()
@@ -6960,6 +6978,7 @@ afterReceive = function(kind, reason)
             pcall(G.kosTell)
             pcall(G.battleCatchUp)
             pcall(G.capTell, true)
+            pcall(G.mercyTell)
             pcall(G.leftCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end

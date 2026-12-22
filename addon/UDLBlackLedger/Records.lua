@@ -428,6 +428,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.newcomer" then return ns.receiveNewcomer(db, record, sender, me, roster) end
     if record.schema == "udl.newcomer-take" then return ns.receiveLeftTake(db, json, record, sender, me, roster) end
     if record.schema == "udl.newcomer-rule" then return ns.receiveLeftRule(db, json, record, sender, roster) end
+    if ns.MERCY_SCHEMAS[record.schema] then return ns.receiveMercy(db, json, record, sender, roster, GetServerTime and GetServerTime() or time(), ns.timestamp(time()):sub(1, 10)) end
     if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, time()) end
     if record.schema == "udl.gather" then return ns.receiveGather(db, record, sender, roster, time()) end
     if record.schema == "udl.good-stranger" then return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, roster[me] and roster[me].rank)) end

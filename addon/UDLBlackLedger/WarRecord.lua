@@ -167,6 +167,7 @@ function ns.noteWarEvent(db, record, sender, now)
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
     g.enemies[name] = e
     if ns.kosSpell and ns.kosSpell(db, record.enemy) then ns.kosSettle(db) end
+    if ns.mercyEvent then pcall(ns.mercyEvent, db, record, sender, now) end
     if ns.kosEvent then pcall(ns.kosEvent, db, record, sender, now) end
     -- Zone pressure counts each guild kill and death once (WarRoom.lua).
     if ns.notePressure and (record.kind == "death" or record.kind == "kill") then pcall(ns.notePressure, db, record.zone, record.kind, now) end

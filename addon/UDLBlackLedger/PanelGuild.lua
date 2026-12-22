@@ -1654,6 +1654,8 @@ function G.enemyTooltip(tt, unit)
     if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
     local name = G.enemyIn(unit)
     if not name then return end
+    local mercy = G.mercyGet(name)
+    if mercy then tt:AddLine(ns.mercyLine(mercy, G.serverNow()), .86, .79, .69, true) end
     for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today())) do
         local r, g, b = ns.hue("bad", 1, .25, .25)
         if i == 1 then tt:AddLine(line, r, g, b, true) else tt:AddLine(line, .85, .65, .45, true) end
@@ -3010,6 +3012,7 @@ function startCourier()
         if kind == "unfinished-ask" then pcall(G.onUnfinAsk, reason) end
         if kind == "fillin" then pcall(G.onFill, reason) end
         if kind == "rank-progress" then pcall(G.capDraw) end
+        if kind == "mercy" or kind == "mercy-end" then pcall(G.onMercy, kind, reason) end
         if kind == "queue-ask" then pcall(G.onCapAsk, reason) end
         if kind == "newcomer-take" then pcall(G.onLeftTake, reason) end
         if kind == "newcomer" or kind == "newcomer-rule" then pcall(G.leftDraw) end

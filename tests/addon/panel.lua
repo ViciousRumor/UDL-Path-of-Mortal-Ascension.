@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -13712,6 +13712,140 @@ do
     for _, want in ipairs({"Not enough information", "too early", "Invite or Whisper", "cleared for you", "Nothing more"}) do check(step("newcomer"):find(want, 1, true), "practice newcomer: " .. want) end
     env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.153.0: Debt of Mercy (Mercy.lua), rule by rule.
+    local ns = vigil.ns
+    local r = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}}
+    local NOW, DAY = 1766361600, ns.timestamp(1766361600):sub(1, 10)
+    local d = {}
+    local function give(from, enemy, why, at, now, by) local j = ns.buildMercy(by or from, enemy, why, "Mage", at); return ns.receiveMercy(d, j, ns.decode(j), from, r, now or NOW, DAY) end
+    local function stop(from, enemy, at, now, by) local j = ns.buildMercyEnd(by or from, enemy, at); return ns.receiveMercy(d, j, ns.decode(j), from, r, now or NOW, DAY) end
+    local function on(enemy, now) return ns.mercyOn(d, enemy, now or NOW, DAY) end
+    check(#ns.MERCY_REASONS == 3 and ns.MERCY_REASONS[1] == "Let me live" and ns.MERCY_REASONS[2] == "Helped me" and ns.MERCY_REASONS[3] == "Fair fight", "three reasons")
+    check(give("Bone", "Ashford", "Shared a campfire", NOW - 100) == "mercy" and on("ashford").by == "Bone", "any member may spare, with a reason of their own")
+    check(ns.mercyLine(on("Ashford"), NOW) == "Spared by Bone: Shared a campfire. 23 h left" and ns.mercyLeft(on("Ashford"), NOW + 86400 - 700) == "10 min left", "who, why and the time left")
+    check(not on("Ashford", NOW - 100 + 86400), "over after 1 day")
+    check(not give("Bone", "Coldwell", "", NOW) and not give("Bone", "Coldwell", "x", NOW, nil, "Morth") and not give("Nobody", "Coldwell", "x", NOW) and not give("Bone", "Coldwell", "x", NOW + 900) and not give("Bone", "Coldwell", "x", NOW - 86400), "a reason, one's own word, a member, and a date within the day")
+    -- Three at a time.
+    give("Bone", "Coldwell", "Fair fight", NOW - 90); give("Bone", "Dunmoor", "Fair fight", NOW - 80)
+    check(not give("Bone", "Eastman", "Fair fight", NOW - 70) and give("Vigil", "Eastman", "Fair fight", NOW - 70) == "mercy" and #ns.mercyList(d, NOW, DAY) == 4, "3 at a time for each member")
+    -- Who may take one back.
+    check(not ns.mercyMayEnd(on("Ashford"), "Vigil", "Squire") and ns.mercyMayEnd(on("Ashford"), "Bone", "Recruit") and ns.mercyMayEnd(on("Ashford"), "Morth", "Knight") and ns.mercyMayEnd(on("Ashford"), "Rumor", "Inner Council"), "the giver, Knights and Inner Council")
+    stop("Vigil", "Ashford", NOW - 60)
+    check(on("Ashford"), "another member's word ends nothing")
+    check(stop("Bone", "Ashford", NOW - 60) == "mercy-end" and not on("Ashford"), "the giver's does")
+    check(not give("Bone", "Ashford", "Shared a campfire", NOW - 100) and not on("Ashford"), "the old mark cannot come back")
+    check(give("Bone", "Ashford", "Again", NOW - 50) == "mercy" and stop("Morth", "Ashford", NOW - 40) == "mercy-end", "a new one can, and a Knight ends it")
+    check(stop("Rumor", "Coldwell", NOW - 40) == "mercy-end" and not on("Coldwell"), "so does Inner Council")
+    -- An end that arrives before its mark, as catch-up may bring them.
+    stop("Morth", "Fenwick", NOW - 20)
+    check(not give("Vigil", "Fenwick", "Helped me", NOW - 30) and give("Vigil", "Fenwick", "Helped me", NOW - 10) == "mercy", "an end that comes first still counts, by its date")
+    -- Kill on Sight, the Black List and an open bounty.
+    ns.guildWar(d).kos.Gray = {by = "Morth", note = "", at = NOW}
+    check(not give("Vigil", "Gray", "x", NOW) and ns.mercyBlocked(d, "gray", NOW, DAY) == "is on Kill on Sight", "nobody on Kill on Sight")
+    ns.guildWar(d).kos.Fenwick = {by = "Morth", note = "", at = NOW}
+    check(not on("Fenwick"), "and one added later is no longer spared")
+    ns.guildWar(d).kos.Fenwick = nil
+    local black = ns.onBlacklist
+    ns.onBlacklist = function(_, n) return n:lower() == "harrow" and {name = "Harrow"} or nil end
+    check(not give("Vigil", "Harrow", "x", NOW) and ns.mercyBlocked(d, "Harrow", NOW, DAY) == "is on the Black List", "nobody on the Black List")
+    ns.onBlacklist = black
+    d.bounties = {b1 = {status = "Open", target = "Irons", expiresOn = "2099-01-01", placedAt = "2025-01-01"}}
+    check(not give("Vigil", "Irons", "x", NOW) and ns.mercyBlocked(d, "Irons", NOW, DAY) == "has an open bounty", "nobody with an open bounty")
+    d.bounties = nil
+    -- A kill on a member ends it, only in the open world and with the killer known.
+    local function death(enemy, extra) local x = {kind = "death", enemy = enemy, guess = 0, stamp = NOW}; for k, v in pairs(extra or {}) do x[k] = v end; return ns.mercyEvent(d, x, "Morth", NOW) end
+    check(not death("Dunmoor", {bg = 1}) and not death("Dunmoor", {inst = 1}) and not death("Dunmoor", {duel = 1}) and not death("Dunmoor", {guess = 1}) and not death("Dunmoor", {kind = "kill"}) and not death("Dunmoor", {stamp = NOW - 500}) and on("Dunmoor"), "not a battleground, a duel, a guess, our own kill or one before the mark")
+    check(death("Dunmoor") and not on("Dunmoor") and not give("Bone", "Dunmoor", "Fair fight", NOW - 80), "a kill on a member ends it at once, for good")
+    -- What is sent to someone who comes online.
+    local mine = ns.myMercyRecords(d, "Bone", NOW)
+    local ends, marks = 0, 0
+    for i, j in ipairs(mine) do local x = ns.decode(j); check(x.by == "Bone", "only in one's own name"); if x.schema == "udl.mercy-end" then ends = ends + 1; check(marks == 0, "ends go first") else marks = marks + 1 end end
+    check(ends == 4 and marks == 0, "the giver sends every end of their marks, a Knight's too: " .. ends)
+    -- The nameplate: its own mark, not green, and the strike number stays.
+    local k = ns.MARK_KIND.spared
+    local c = ns.markConf({}, "spared")
+    check(k and k.icon == "raid5" and c.tint == "none" and c.size == 22 and c.place == "above" and c.on, "a mark of its own, the Moon, with no tint")
+    ns.kosBook(d)
+    check(ns.plateKinds(d, "Eastman", NOW, DAY, {})[1] == "spared" and ns.plateKinds(d, "Eastman", NOW, DAY, {spared = false})[1] ~= "spared", "shown while the switch is on")
+
+    -- In game, between Vigil, Morth and Rumor.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local kept, alerts, spoken, target = {}, {}, {}, nil
+    for _, x in ipairs({vigil, morth, rumor}) do
+        local G = x.ns.panel
+        kept[x] = {alert = G.alert, enemy = G.enemyIn, inside = x.env.game.inInstance, kind = x.env.game.kind, chat = x.env.SendChatMessage}
+        x.env.UDLBlackLedgerCharDB.mercy = nil
+        x.env.game.inInstance, x.env.game.kind = false, "none"
+        x.ns.setFeature(x.env.UDLBlackLedgerCharDB.ui, "mercy", true)
+        G.alert = function(key, text) alerts[#alerts+1] = x.name .. " " .. key .. ": " .. text end
+        G.enemyIn = function() if target then return target, "Mage", "Silver Oath" end end
+        x.env.SendChatMessage = function(t) spoken[#spoken+1] = t end
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    local vdb, mdb, rdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    check(not pcall(VP.mercyPress, ""), "a target is needed")
+    target = "Emberfall"
+    VP.mercyPress("")
+    check(VP.askNow and #VP.askNow.buttons == 3 and VP.askNow.line:find("Emberfall", 1, true) and not VP.mercyGet("Emberfall"), "three reasons to choose from, and nothing before the click")
+    VP.askNow.buttons[2][2](); network()
+    check(MP.mercyGet("Emberfall").why == "Helped me" and MP.mercyGet("Emberfall").by == "Vigil" and table.concat(alerts, "\n"):find("Morth mercy: Vigil spares Emberfall", 1, true), "the guild sees it")
+    check(not pcall(MP.mercyPress, "Let me live"), "not twice")
+    local tip = {}
+    local enemyUnit = morth.env.UnitIsEnemy
+    morth.env.UnitIsEnemy = function() return true end
+    MP.enemyTooltip({AddLine = function(_, l) tip[#tip+1] = l end}, "target")
+    morth.env.UnitIsEnemy = enemyUnit
+    check(tip[1] and tip[1]:find("^Spared by Vigil: Helped me%. 2[34] h left$"), "on the tooltip: " .. tostring(tip[1]))
+    MP.openView("worldpvp"); VP.openView("worldpvp")
+    local row
+    for _, l in ipairs(MP.mercyRows()) do if l:find("Emberfall", 1, true) then row = l end end
+    local fn, name = MP.mercyRowClick(row)
+    check(fn and name == "Take back" and VP.mercyRowClick(row), "a Knight and the giver have Take back")
+    check(not bone.ns.panel.mercyRowClick(row), "others do not")
+    fn(); network()
+    check(not VP.mercyGet("Emberfall") and not RP.mercyGet("Emberfall"), "taken back for all")
+    alerts = {}
+    VP.mercyTell(); MP.mercyTell(); network()
+    check(not VP.mercyGet("Emberfall") and not MP.mercyGet("Emberfall"), "and catch-up does not bring it back")
+    check(pcall(VP.mercyPress, "He waved first") and VP.mercyGet("Emberfall").why == "He waved first", "a typed reason, on a new mark"); network()
+    check(RP.mercyGet("Emberfall"), "heard by all")
+    -- A member attacks: nothing is lost, and nobody is told.
+    local souls, said = ns.souls(vdb).pot, #spoken
+    local at = VP.serverNow()
+    local ok = ns.noteWarEvent(vdb, {kind = "kill", enemy = "Emberfall", at = ns.timestamp(at), week = "2026-01"}, "Vigil", at)
+    check(ok and ns.souls(vdb).pot == souls and #spoken == said and VP.mercyGet("Emberfall"), "attacking them costs nothing and tells nobody")
+    -- They kill a member.
+    alerts = {}
+    clock = clock + 60
+    at = VP.serverNow()
+    ns.noteWarEvent(vdb, {kind = "death", enemy = "Emberfall", guess = 0, stamp = at, guild = "Silver Oath", at = ns.timestamp(at + 1), week = "2026-01", zone = "Arathi Highlands"}, "Morth", at)
+    check(not VP.mercyGet("Emberfall") and table.concat(alerts, "\n"):find("Vigil mercyover: Emberfall killed Morth. The mercy of Vigil is over", 1, true), "over at once, and said")
+    check(ns.kosFind(vdb, "Emberfall") and not pcall(VP.mercyPress, "x"), "Kill on Sight takes over")
+    target = "Fairchild"
+    vigil.env.game.inInstance, vigil.env.game.kind = true, "party"
+    check(not pcall(VP.mercyPress, "x"), "open world only")
+    vigil.env.game.inInstance, vigil.env.game.kind = false, "none"
+    ns.setFeature(vdb.ui, "mercy", false)
+    check(not pcall(VP.mercyPress, "x") and #VP.mercyRows() == 0 and not VP.mercyGet("Emberfall"), "the switch turns it off")
+    ns.setFeature(vdb.ui, "mercy", true)
+    for x, k2 in pairs(kept) do
+        local G = x.ns.panel
+        G.alert, G.enemyIn, x.env.game.inInstance, x.env.game.kind, x.env.SendChatMessage = k2.alert, k2.enemy, k2.inside, k2.kind, k2.chat
+        x.env.UDLBlackLedgerCharDB.mercy = nil
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    -- In practice, with one player.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    for i, want in ipairs({"you spare Emberlock", "spares Ashford", "is on Kill on Sight", "took Emberlock's mercy back", "The mercy ended at once"}) do
+        local good, why = RP.practiceSlash("spare")
+        check(good and tostring(why):find(want, 1, true), "practice step " .. i .. ": " .. tostring(why))
+        if i == 1 then check(RP.mercyGet("Emberlock") and RP.mkKindFor(RP.PRACTICE_UNIT) == "spared", "the mark is on the nameplate") end
+    end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
