@@ -1511,9 +1511,11 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Your dungeon group", "Leader calls", "Past the cap", "New members", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
-        local okList = #G2.settingLinks >= #want
-        for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
+        local want = {"Open all", "- Your records", "This character", "Characters", "Records", "Profiles", "Game check", "+ Features", "+ Look", "+ Alerts", "+ Trackers",
+            "+ Path and deeds", "+ PvP", "+ Dungeons", "+ Guild life"}
+        local okList, shown = true, 0
+        for i, l in ipairs(G2.settingLinks) do if l:IsShown() then shown = shown + 1; okList = okList and l.label.text == want[i] end end
+        okList = okList and shown == #want
         check(okList, "Settings lists its sections on the left")
     end
     G2.openTab("home")
@@ -11452,7 +11454,10 @@ do
         for _, parts in pairs(VP.settingParts) do for _, p in ipairs(parts) do if p.x.text == "Cards: off" then return true end end end
     end
     local host = VP.settingsContent
-    check(VP.lookNow().cards and #host.lookCards > 5 and host.lookCards[1].fill.shown, "each section sits on a card")
+    local carded = 0
+    for _, x in ipairs(VP.settingSections) do if x.host.lookCards and x.host.lookCards[1].fill.shown then carded = carded + 1 end end
+    host = VP.settingSections[1].host
+    check(VP.lookNow().cards and carded > 5 and host.lookCards[1].fill.shown, "each section sits on a card")
     ui.skinCards = false; VP.layout(); VP.refreshSettings()
     check(not VP.lookNow().cards and not host.lookCards[1].fill.shown and cardsWord(), "cards turn off in Settings, Look")
     ui.skinCards = nil; ui.skin = "Bone"; VP.layout(); VP.refreshSettings()
@@ -13924,6 +13929,61 @@ do
     end
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.155.0: Settings in groups that open and fold.
+    local VP, RP, ui = vigil.ns.panel, rumor.ns.panel, vigil.env.UDLBlackLedgerCharDB.ui
+    local keep = ui.settingsOpen
+    ui.settingsOpen = nil
+    -- Every section stands in exactly one group.
+    local count = {}
+    for _, g in ipairs(VP.SETTING_GROUPS) do
+        check(g.name ~= "" and #g.sections > 0, "a group has a name and sections")
+        for _, n in ipairs(g.sections) do count[n] = (count[n] or 0) + 1 end
+    end
+    local known = {}
+    for _, s in ipairs(VP.settingSections) do known[s.text] = true; check(count[s.text] == 1, s.text .. " stands in one group") end
+    for n in pairs(count) do check(known[n], n .. " is a section") end
+    -- Untouched: the first group is open, and the page is short.
+    VP.openTab("settings")
+    check(VP.lookFailed == nil, "Settings drew: " .. tostring(VP.lookFailed))
+    local by = {}
+    for _, s in ipairs(VP.settingSections) do by[s.text] = s end
+    check(by["This character"].host:IsShown() and not by.Trackers.host:IsShown() and not by["Nameplate marks"].host:IsShown(), "only the first group is open")
+    local short = VP.settingsContent:GetHeight()
+    check(#VP.settingHeads == #VP.SETTING_GROUPS and VP.settingHeads[7].label:GetText() == "+ PvP" and VP.settingHeads[7].caption:GetText():find("Nameplate marks", 1, true), "a folded group names what it holds")
+    -- A click opens it and pushes the next group down, a second folds it.
+    local after = VP.settingHeads[8].y
+    VP.settingHeads[7].scripts.OnClick(VP.settingHeads[7])
+    check(by["Nameplate marks"].host:IsShown() and VP.settingHeads[7].label:GetText() == "- PvP" and VP.settingHeads[8].y > after and VP.settingsContent:GetHeight() > short, "a click opens it")
+    -- Nothing overlaps: sections and heads follow each other.
+    local spots = {}
+    for _, h in ipairs(VP.settingHeads) do spots[#spots+1] = {h.y, h.y + 28} end
+    for _, s in ipairs(VP.settingSections) do if s.y and s.label:IsShown() then spots[#spots+1] = {s.y, s.y + s.rows * 30} end end
+    table.sort(spots, function(a, b) return a[1] < b[1] end)
+    for i = 2, #spots do check(spots[i][1] >= spots[i - 1][2], "nothing overlaps at " .. i) end
+    VP.settingHeads[7].scripts.OnClick(VP.settingHeads[7])
+    check(not by["Nameplate marks"].host:IsShown() and VP.settingsContent:GetHeight() == short, "and folds it")
+    -- The way in from elsewhere opens the group it needs.
+    VP.settingsGoto("Nameplate marks")
+    check(by["Nameplate marks"].host:IsShown() and by["Nameplate marks"].y > 0, "a link to a section opens its group")
+    -- The list on the left.
+    local function links() local out = {}; for _, b in ipairs(VP.settingLinks) do if b:IsShown() then out[#out+1] = b.label:GetText() end end return table.concat(out, "|") end
+    VP.layout()
+    check(links():find("- PvP|Nearby enemies card|Nameplate marks", 1, true) and links():find("+ Trackers", 1, true), "the list on the left opens and folds with them: " .. links())
+    VP.settingLinks[1].scripts.OnClick(VP.settingLinks[1])
+    check(VP.settingsAllOpen() and VP.settingLinks[1].label:GetText() == "Fold all" and by.Trackers.host:IsShown() and not by.Trackers.label:IsShown(), "Open all, and a group of one has no second heading")
+    VP.settingLinks[1].scripts.OnClick(VP.settingLinks[1])
+    check(not by["This character"].host:IsShown() and VP.settingLinks[1].label:GetText() == "Open all", "Fold all")
+    -- Practice shows only to those who may use it.
+    RP.settingsGoto("Practice")
+    local rp
+    for _, s in ipairs(RP.settingSections) do if s.text == "Practice" then rp = s end end
+    check(rp.host:IsShown() == (RP.canPractice() and true or false) and not by.Practice.host:IsShown(), "Practice is for those who may use it")
+    ui.settingsOpen = keep
+    rumor.env.UDLBlackLedgerCharDB.ui.settingsOpen = nil
+    VP.openTab("home"); RP.openTab("home")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

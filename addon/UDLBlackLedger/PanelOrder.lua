@@ -1576,9 +1576,10 @@ function G.buildSettings()
     end)
     -- Mains and alts: an alt names its main here; the main confirms it. Both sides must say so.
     local mainLabel, mainRow = G.settingRow("Main character")
-    G.mainBox = CreateFrame("EditBox", "UDLBlackLedgerMainName", G.settingsContent, "InputBoxTemplate")
+    local mainHost, mainTop = G.settingHost(mainRow)
+    G.mainBox = CreateFrame("EditBox", "UDLBlackLedgerMainName", mainHost, "InputBoxTemplate")
     G.mainBox:SetSize(120, 20)
-    G.mainBox:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 306, -8 - (mainRow - 1) * 30)
+    G.mainBox:SetPoint("TOPLEFT", mainHost, "TOPLEFT", 306, -8 - (mainRow - mainTop) * 30)
     G.mainBox:SetAutoFocus(false)
     G.settingButton(mainRow, 432, 88, "Set main", function() G.setMain(G.mainBox:GetText()) end)
     G.settingRefresh[#G.settingRefresh+1] = function() mainLabel:SetText(G.mainText()) end
@@ -1597,8 +1598,8 @@ function G.buildSettings()
     G.settingChoice("Release alts", "Release my alts", function() db.myAlts = {}; pcall(G.sendHello) end,
         function() return "Stop counting your confirmed alts as yours", nil end)
     -- Practice Ledger: Inner Council tests every rank alone. Hidden from everyone else.
-    local practiceHead, rPHead = G.settingRow("Practice", true)
-    table.remove(G.settingSections)   -- not a section in the jump list: most members never see it
+    local practiceHead = G.settingRow("Practice", true)
+    G.settingSections[#G.settingSections].only = function() return G.canPractice and G.canPractice() or false end   -- most members never see it
     local practiceLabel, rPractice = G.settingRow("")
     local practiceToggle = G.settingButton(rPractice, 470, 150, "Start practice", function()
         local _, why
@@ -1627,8 +1628,6 @@ function G.buildSettings()
     G.settingRefresh[#G.settingRefresh+1] = function()
         local can = G.canPractice and G.canPractice() or false
         for _, w in ipairs({practiceHead, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton, worldLabel, worldNear, worldKill, worldDie}) do w:SetShown(can) end
-        -- The rows are last, so members' Settings end where their own rows do.
-        G.settingsContent:SetHeight(20 + (can and G.settingRows or rPHead - 1) * 30)
         if not can then return end
         local P = G.practice
         practiceLabel:SetText(P and ("On: you are " .. ns.practiceLabel(P.as)) or "Play every rank alone. Nothing reaches the guild")
@@ -1636,6 +1635,5 @@ function G.buildSettings()
         asButton:SetShown(P ~= nil); asLabel:SetShown(P ~= nil)
         if P then asButton:SetText(ns.practiceLabel(ns.practiceNext(P.as.name))) end
     end
-    G.settingsContent:SetHeight(20 + G.settingRows * 30)
     G.skinAll(G.settingsContent)
 end

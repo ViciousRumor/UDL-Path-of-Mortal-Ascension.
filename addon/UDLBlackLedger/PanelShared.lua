@@ -1333,10 +1333,11 @@ end
 
 -- Settings, by section name.
 function G.settingsGoto(text)
+    local group = G.settingGroupOf(text)
+    if group then G.settingGroupSet(group.key, true) end
     G.openTab("settings")
-    for _, s in ipairs(G.settingSections or {}) do
-        if s.text == text and G.settingsScroll and G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll((s.row - 1) * 30) end
-    end
+    G.settingsPlace()
+    for _, s in ipairs(G.settingSections or {}) do if s.text == text then G.settingsScrollTo(s.y) end end
 end
 
 function G.findSearch(text)
@@ -3812,30 +3813,34 @@ function G.layout()
         end
     end
     for i = homeIndex + 1, #G.homeSide do G.homeSide[i]:Hide() end
-    -- Settings' list: its sections; choosing one scrolls there.
-    for i, section in ipairs(G.settingSections or {}) do
-        local b = G.settingLinks[i]
-        if not b then
-            b = G.listRow(G.settingsSide(), section.icon)
-            b.label:SetText(section.text)
-            b:SetScript("OnClick", function()
-                if G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll((section.row - 1) * 30) end
-            end)
-            G.settingLinks[i] = b
-            G.appliedText = nil
+    -- Settings' list: its groups, and the sections of an open group. Choosing one opens it or scrolls there.
+    if G.nav.view == "settings" then
+        G.settingsFitSafe()
+        local list = G.settingsSideItems()
+        for i, item in ipairs(list) do
+            local b = G.settingLinks[i]
+            if not b then
+                b = G.listRow(G.settingsSide(), item.group and item.group.icon)
+                b:SetScript("OnClick", function(self) self.item.run() end)
+                G.settingLinks[i] = b
+                G.appliedText = nil
+            end
+            b.item = item
+            b.label:SetText(item.text)
+            G.paintRow(b, item.open)
+            placeSide(b, i)
+            b:SetPoint("TOPLEFT", G.settingsSide(), "TOPLEFT", 0, -(i - 1) * (rowHeight + 2))
+            b:SetWidth(sideWidth - 20)
+            -- Names only: the list is narrow beside its scroll bar. A section stands a little in from its group.
+            b.icon:Hide()
+            b.label:ClearAllPoints()
+            b.label:SetPoint("LEFT", item.section and 20 or 8, 0)
+            b.label:SetPoint("RIGHT", -2, 0)
+            b:Show()
         end
-        G.paintRow(b, false)
-        placeSide(b, i)
-        b:SetPoint("TOPLEFT", G.settingsSide(), "TOPLEFT", 0, -(i - 1) * (rowHeight + 2))
-        b:SetWidth(sideWidth - 20)
-        -- Names only: the list is narrow beside its scroll bar.
-        b.icon:Hide()
-        b.label:ClearAllPoints()
-        b.label:SetPoint("LEFT", 8, 0)
-        b.label:SetPoint("RIGHT", -2, 0)
-        G.settingsSide():SetSize(sideWidth - 20, i * (rowHeight + 2))
+        for i = #list + 1, #G.settingLinks do G.settingLinks[i]:Hide() end
+        G.settingsSide():SetSize(sideWidth - 20, #list * (rowHeight + 2))
     end
-    if G.nav.view == "settings" then G.settingsFitSafe() end
     -- The right side.
     local left = sideOff and sideX or (sideX + sideWidth + 18)
     local open = G.nav.view
@@ -4020,15 +4025,23 @@ end
 
 function G.settingRow(text, heading)
     G.settingRows = G.settingRows + 1
-    local f = G.settingsContent:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
-    f:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 4, -10 - (G.settingRows - 1) * 30)
+    G.settingSections = G.settingSections or {}
+    if heading then
+        local host = CreateFrame("Frame", nil, G.settingsContent)
+        host:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 0, -(G.settingRows - 1) * 30)
+        host:SetSize(560, 30)
+        G.settingSections[#G.settingSections+1] = {text = text, row = G.settingRows, rows = 0, icon = G.SECTION_ICONS[text], host = host}
+    end
+    local host, first, section = G.settingHost(G.settingRows)
+    section.rows = section.rows + 1
+    local f = host:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
+    f:SetPoint("TOPLEFT", host, "TOPLEFT", 4, -10 - (G.settingRows - first) * 30)
     f:SetText(text)
     G.appliedText = nil
     if heading then
         detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 15, obj = "GameFontNormalLarge", color = {.86, .79, .69}}
         f:SetTextColor(.86, .79, .69)
-        G.settingSections = G.settingSections or {}
-        G.settingSections[#G.settingSections+1] = {text = text, row = G.settingRows, icon = G.SECTION_ICONS[text]}
+        section.label = f
     else
         -- One size, so two lines fit a row whatever the text size.
         detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 12, obj = "GameFontHighlight", body = true, color = {.92, .88, .82}}
@@ -4048,17 +4061,20 @@ function G.settingsFit()
     G.settingsContent:SetWidth(room)
     if not G.settingParts then
         G.settingParts = {}
-        for _, x in ipairs({G.settingsContent:GetChildren()}) do
-            local p, _, _, px, py = x:GetPoint(1)
-            if p == "TOPLEFT" and type(py) == "number" then
-                local row = math.floor(-py / 30) + 1
-                local list = G.settingParts[row] or {}
-                G.settingParts[row] = list
-                list[#list+1] = {x = x, px = px, py = py, w = x:GetWidth()}
+        for _, s in ipairs(G.settingSections or {}) do
+            for _, x in ipairs({s.host:GetChildren()}) do
+                local p, _, _, px, py = x:GetPoint(1)
+                if p == "TOPLEFT" and type(py) == "number" then
+                    local row = math.floor(-py / 30) + s.row
+                    local list = G.settingParts[row] or {}
+                    G.settingParts[row] = list
+                    list[#list+1] = {x = x, px = px, py = py, w = x:GetWidth()}
+                end
             end
         end
     end
     for row = 1, G.settingRows do
+        local host, top = G.settingHost(row)
         local parts, first, last = G.settingParts[row], room, 0
         local from = math.huge
         for _, p in ipairs(parts or {}) do
@@ -4073,13 +4089,13 @@ function G.settingsFit()
         for _, p in ipairs(parts or {}) do
             local px = squeeze and lead + (p.px - from) * squeeze or p.px + shift
             if squeeze or p.squeezed then p.squeezed = squeeze ~= nil; p.x:SetWidth(p.w * (squeeze or 1)) end
-            if p.at ~= px then p.at = px; p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", px, p.py) end
+            if p.at ~= px then p.at = px; p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", host, "TOPLEFT", px, p.py) end
             first = math.min(first, px)
         end
         if f and f.udlRoom ~= first then
             f.udlRoom = first
             f:ClearAllPoints()
-            f:SetPoint("LEFT", G.settingsContent, "TOPLEFT", 8, -18 - (row - 1) * 30)
+            f:SetPoint("LEFT", host, "TOPLEFT", 8, -18 - (row - top) * 30)
             f:SetWidth(math.max(60, first - 16))
             f:SetJustifyH("LEFT")
             if f.SetMaxLines then f:SetMaxLines(2) end
@@ -4087,31 +4103,30 @@ function G.settingsFit()
     end
     if G.settingFitKey == key then return end
     G.settingFitKey = key
-    local n = 0
-    if G.lookNow().cards then
-        for i, s in ipairs(G.settingSections or {}) do
-            local till = G.settingSections[i + 1] and G.settingSections[i + 1].row - 1 or G.settingRows
-            if till > s.row then
-                n = n + 1
-                local c = G.lookCard(G.settingsContent, n)
-                c.at:ClearAllPoints()
-                c.at:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 1, -2 - s.row * 30)
-                c.at:SetPoint("BOTTOMRIGHT", G.settingsContent, "TOPLEFT", room - 2, -4 - till * 30)
-            end
-        end
+    -- A card for each section, on its own frame, so it folds with it.
+    for _, s in ipairs(G.settingSections or {}) do
+        s.host:SetSize(room, s.rows * 30)
+        if s.rows > 1 and G.lookNow().cards then
+            local c = G.lookCard(s.host, 1)
+            c.at:ClearAllPoints()
+            c.at:SetPoint("TOPLEFT", s.host, "TOPLEFT", 1, -32)
+            c.at:SetPoint("BOTTOMRIGHT", s.host, "TOPLEFT", room - 2, -2 - s.rows * 30)
+        else G.lookCardsHide(s.host, 1) end
     end
-    G.lookCardsHide(G.settingsContent, n + 1)
 end
 
 function G.settingsFitSafe()
     local ok, why = pcall(G.settingsFit)
     if not ok then G.lookFailed = tostring(why) end
+    ok, why = pcall(G.settingsPlace)
+    if not ok then G.lookFailed = tostring(why) end
 end
 
 function G.settingButton(row, x, width, text, fn)
-    local b = CreateFrame("Button", nil, G.settingsContent, "UIPanelButtonTemplate")
+    local host, first = G.settingHost(row)
+    local b = CreateFrame("Button", nil, host, "UIPanelButtonTemplate")
     b:SetSize(width, 24)
-    b:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", x, -6 - (row - 1) * 30)
+    b:SetPoint("TOPLEFT", host, "TOPLEFT", x, -6 - (row - first) * 30)
     b:SetText(text)
     b:SetScript("OnClick", function() G.undoRun(text, fn, "setting"); G.saveShared(); G.layout(); G.refreshSettings() end)
     return b
@@ -5917,4 +5932,104 @@ function G.fitView(key)
             if w ~= f[3] or x.udlFitSet then place(x, f[1], w) end
         end
     end
+end
+
+-- Settings in groups (0.155.0, owner request of December 22, 2026). Each section stands in a frame of its own, so a group folds
+-- by hiding its sections, and what a section hides by itself stays hidden.
+function G.settingHost(row)
+    for i = #G.settingSections, 1, -1 do
+        local s = G.settingSections[i]
+        if s.row <= row then return s.host, s.row, s end
+    end
+end
+function G.settingGroupOpen(key)
+    local open = db and db.ui and db.ui.settingsOpen
+    if type(open) ~= "table" then return key == G.SETTING_GROUPS[1].key end   -- untouched: only the first is open
+    return open[key] == true
+end
+function G.settingGroupSet(key, on)
+    if type(db.ui.settingsOpen) ~= "table" then db.ui.settingsOpen = {[G.SETTING_GROUPS[1].key] = true} end
+    db.ui.settingsOpen[key] = on or nil
+end
+-- The sections of a group that this member sees, in order.
+function G.settingGroupList(group)
+    local out = {}
+    for _, name in ipairs(group.sections) do
+        for _, s in ipairs(G.settingSections or {}) do if s.text == name and not (s.only and not s.only()) then out[#out+1] = s end end
+    end
+    return out
+end
+function G.settingGroupOf(name)
+    for _, g in ipairs(G.SETTING_GROUPS) do for _, n in ipairs(g.sections) do if n == name then return g end end end
+    return nil
+end
+-- Put every group and section in its place, one under the other, with no gap for what is folded.
+function G.settingsPlace()
+    if not G.settingSections then return end
+    local y, room = 4, G.settingsContent:GetWidth()
+    for _, s in ipairs(G.settingSections) do s.y = nil end
+    for i, group in ipairs(G.SETTING_GROUPS) do
+        local h, list = G.settingHeads[i], G.settingGroupList(group)
+        if not h then
+            h = G.listRow(G.settingsContent, group.icon, true)
+            h.icon:ClearAllPoints(); h.icon:SetSize(18, 18); h.icon:SetPoint("LEFT", 8, 0)
+            h.label:ClearAllPoints(); h.label:SetPoint("LEFT", 34, 0)
+            h.caption:ClearAllPoints(); h.caption:SetPoint("LEFT", 230, 0); h.caption:SetPoint("RIGHT", -8, 0)
+            h:SetScript("OnClick", function() G.settingsToggle(group.key) end)
+            G.settingHeads[i] = h
+        end
+        local open, names = G.settingGroupOpen(group.key), {}
+        for _, s in ipairs(list) do names[#names+1] = s.text end
+        h.label:SetText((open and "- " or "+ ") .. group.name)
+        h.caption:SetText(#list > 1 and table.concat(names, ", ") or "")
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 1, -y)
+        h:SetSize(math.max(100, room - 4), 28)
+        G.paintRow(h, open)
+        h.y = y
+        y = y + 32
+        for _, s in ipairs(list) do
+            if open then
+                -- A group of one section needs no second heading.
+                local lone = #list == 1
+                s.label:SetShown(not lone)
+                s.host:ClearAllPoints()
+                s.host:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 0, -(y - (lone and 30 or 0)))
+                s.y = lone and h.y or y
+                y = y + (s.rows - (lone and 1 or 0)) * 30 + 8
+            end
+        end
+    end
+    for _, s in ipairs(G.settingSections) do s.host:SetShown(s.y ~= nil) end
+    G.settingsContent:SetHeight(y + 16)
+end
+function G.settingsScrollTo(y) if G.settingsScroll and G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll(math.max(0, y or 0)) end end
+function G.settingsToggle(key)
+    G.settingGroupSet(key, not G.settingGroupOpen(key))
+    G.layout()
+    return G.settingGroupOpen(key)
+end
+-- Every group open, or every one folded.
+function G.settingsAll()
+    local all = G.settingsAllOpen()
+    for _, g in ipairs(G.SETTING_GROUPS) do G.settingGroupSet(g.key, not all) end
+    G.settingsScrollTo(0)
+    G.layout()
+end
+function G.settingsAllOpen()
+    for _, g in ipairs(G.SETTING_GROUPS) do if not G.settingGroupOpen(g.key) then return false end end
+    return true
+end
+-- The list on the left: the groups, and the sections of those that are open.
+function G.settingsSideItems()
+    local out = {{text = G.settingsAllOpen() and "Fold all" or "Open all", run = function() G.settingsAll() end}}
+    for i, g in ipairs(G.SETTING_GROUPS) do
+        local open = G.settingGroupOpen(g.key)
+        out[#out+1] = {text = (open and "- " or "+ ") .. g.name, group = g, open = open, run = function()
+            if G.settingsToggle(g.key) then G.settingsScrollTo(G.settingHeads[i].y) end
+        end}
+        local list = open and G.settingGroupList(g) or {}
+        if #list > 1 then for _, s in ipairs(list) do out[#out+1] = {text = s.text, section = s, run = function() G.settingsScrollTo(s.y) end} end end
+    end
+    return out
 end

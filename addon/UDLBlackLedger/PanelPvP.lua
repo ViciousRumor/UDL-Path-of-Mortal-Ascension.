@@ -4122,9 +4122,10 @@ function G.buildSightSettings(ui)
     for _, k in ipairs(ns.MARK_KINDS) do
         local _, row = G.settingRow(k.name)
         local function conf() return ns.markConf(ui(), k.key) end
-        local holder = CreateFrame("Frame", nil, G.settingsContent)
+        local host, first = G.settingHost(row)
+        local holder = CreateFrame("Frame", nil, host)
         holder:SetSize(26, 26)
-        holder:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 112, -5 - (row - 1) * 30)
+        holder:SetPoint("TOPLEFT", host, "TOPLEFT", 112, -5 - (row - first) * 30)
         local tex, glow = G.mkMake(holder)
         tex:SetPoint("CENTER", holder, "CENTER", 0, 0)
         G.mkPreviews[k.key] = {tex = tex, glow = glow}
@@ -4148,9 +4149,10 @@ function G.buildSightSettings(ui)
         end
     end
     local _, rName = G.settingRow("Icon by name")
-    local box = CreateFrame("EditBox", "UDLBlackLedgerMarkName", G.settingsContent, "InputBoxTemplate")
+    local host, first = G.settingHost(rName)
+    local box = CreateFrame("EditBox", "UDLBlackLedgerMarkName", host, "InputBoxTemplate")
     box:SetSize(170, 22)
-    box:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 150, -7 - (rName - 1) * 30)
+    box:SetPoint("TOPLEFT", host, "TOPLEFT", 150, -7 - (rName - first) * 30)
     if box.SetAutoFocus then box:SetAutoFocus(false) end
     G.mkNameBox, G.mkNameKind = box, "kos"
     local bKind = G.settingButton(rName, 328, 130, "For Kill on Sight", function() G.mkNameKind = ns.cycleNext(ns.MARK_KINDS, G.mkNameKind, "key") end)
@@ -5560,11 +5562,12 @@ function G.leadSettings()
     G.leadBoxes = {}
     for i = 1, ns.CALL_OWN do
         local label, row = G.settingRow("Your call " .. i)
-        local box = CreateFrame("EditBox", "UDLBlackLedgerOwnCall" .. i, G.settingsContent, "InputBoxTemplate")
+        local host, first = G.settingHost(row)
+        local box = CreateFrame("EditBox", "UDLBlackLedgerOwnCall" .. i, host, "InputBoxTemplate")
         box:SetSize(150, 20)
         box:SetAutoFocus(false)
         box:SetMaxLetters(ns.CALL_LETTERS)
-        box:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 306, -8 - (row - 1) * 30)
+        box:SetPoint("TOPLEFT", host, "TOPLEFT", 306, -8 - (row - first) * 30)
         local function save() ns.callSetOwn(db.ui, i, box:GetText() or ""); G.saveShared(); G.leadDraw() end
         box:SetScript("OnEnterPressed", function(self) pcall(save); self:ClearFocus(); G.refreshSettings() end)
         box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); G.refreshSettings() end)

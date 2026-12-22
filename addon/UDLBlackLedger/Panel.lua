@@ -1332,7 +1332,7 @@ function G.findIndex()
     end
     if ns.pvpGuide and G.featureOn("guide") then items[#items+1] = {text = "PvP guide", label = "PvP guide: what to do in PvP", kind = "Guide", key = "pvp"} end
     if ns.pveGuide and G.featureOn("pveguide") then items[#items+1] = {text = "Dungeon guide", label = "Dungeon guide: what to do in dungeons and raids", kind = "Guide", key = "pve"} end
-    for _, s in ipairs(G.settingSections or {}) do items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end
+    for _, s in ipairs(G.settingSections or {}) do if not (s.only and not s.only()) then items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end end
     -- 0.105.0: a switch, a tracker or an alert is changed in the result. Oaths are found too.
     for _, it in ipairs(ns.searchToggles(db.ui, G.TRACKERS or {}, G.shapeTrackersShown())) do items[#items+1] = it end
     local rankNow = db.path and db.path.rank or ((db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or nil
@@ -6413,7 +6413,20 @@ G.settingsContent = CreateFrame("Frame", nil, G.settingsScroll)
 G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
 G.settingLabels, G.settingRefresh = {}, {}
-G.settingRows = 0
+G.settingRows, G.settingHeads = 0, {}
+-- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
+G.SETTING_GROUPS = {
+    {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check"}},
+    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches"}},
+    {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Icons", "Login splash", "Behavior"}},
+    {key = "alerts", name = "Alerts", icon = "INV_Misc_Horn_01", sections = {"Alert center", "Alerts", "Notices", "Myrkul speaks"}},
+    {key = "trackers", name = "Trackers", icon = "INV_Misc_PocketWatch_01", sections = {"Trackers"}},
+    {key = "path", name = "Path and deeds", icon = "INV_Scroll_03", sections = {"The Path", "Valor and reviews"}},
+    {key = "pvp", name = "PvP", icon = "Ability_DualWield", sections = {"Nearby enemies card", "Nameplate marks", "Enemy intelligence", "Souls of the Slain", "Past the cap", "War Room", "Wars",
+        "Claimed Grounds and seasons", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure"}},
+    {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "Leader calls"}},
+    {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
+}
 G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
