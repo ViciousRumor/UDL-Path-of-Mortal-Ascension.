@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.139.0
+- **The eight tests** (overhaul stage 7). First minute, Three clicks, One line, No dead ends, One way, Off switch, Undo and Quiet. /bl eight runs them on your own screens and says which pass and what fails.
+- The same tests now run on every version for a new member of each rank, with nothing set and with everything on. Each screen is reached by real clicks from Home.
+- **Flood limit.** At most 8 lines a minute reach chat from notices and alerts. The rest wait, one line says how many, and /bl more shows them. A login after a week away used to print one line for each thing that happened.
+- Calls for help, sightings and war horns never wait. Settings, Behavior has 4, 8, 15 or 30 lines a minute. New switch in Settings, Feature switches: Flood limit. /bl test flood.
+- **Fixed: screens that did not come back.** A screen hidden by a switch or by Start small stayed hidden until a reload after its switch was turned on, up to 14 of them. They now show at once.
+- My quests, Deed evidence, Judgments and Favor say where a Path comes from before you have one, with a button to Plan my Path. A Recruit is led to First Steps, on Readiness too.
+
 ## 0.138.0
 - **Undo** (overhaul stage 7). What you send or remove waits 10 seconds before it goes. The Undo button at the bottom right of the window counts down, and one click takes it back.
 - Undo puts your records back as they were and gives back what you had typed. Nothing reaches the guild. Anything that arrived in the meantime stays.

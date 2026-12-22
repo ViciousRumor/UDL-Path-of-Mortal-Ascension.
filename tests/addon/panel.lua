@@ -267,10 +267,11 @@ local function newClient(player)
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     -- The clients are members who already use the Black Ledger. A new install is tested on its own (0.112.0).
     -- The older checks walk the three-branch tree and the old Sacrifice button. The compact planner (0.113.0) and the
-    -- stated Sacrifice button (0.115.0) are switched on for their own checks at the end.
-    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false}}}
+    -- stated Sacrifice button (0.115.0) are switched on for their own checks at the end. The flood limit (0.139.0) is off,
+    -- since hundreds of lines arrive within a few test seconds. It has its own checks.
+    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -11223,6 +11224,98 @@ do
     for name, what in pairs(loose) do if not ns.UNDO_NOW[name] then names[#names+1] = name .. " (" .. what .. ")" end end
     table.sort(names)
     check(#names == 0, "these send without Undo: " .. table.concat(names, " | "))
+end
+
+-- 0.139.0 (overhaul stage 7): the eight tests in the game, and the flood limit. tests/addon/eight.lua runs them for every rank.
+do
+    local VP, vdb, vns, ve = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.env
+    VP.undoSettle()
+    check(vns.WHATS_NEW["0.139.0"] and vns.FEATURE_BY.flood and vns.wordFind("Flood limit") and vns.wordFind("The eight tests"), "the flood limit has a switch, a name and a line")
+    vns.setFeature(vdb.ui, "flood", true)
+    vdb.ui.floodLimit = nil
+    VP.flood = {}
+    local from = #ve.printed
+    ve.SlashCmdList.UDLBLACKLEDGER("eight")
+    local rows, said = 0, ve.printed[#ve.printed]
+    for i = from + 1, #ve.printed do
+        if ve.printed[i]:find("|r %d%. ") then rows = rows + 1 end
+        if ve.printed[i]:find("FAILED", 1, true) then print(ve.printed[i]) end
+    end
+    check(rows == 8 and said:find("8 of 8 passed on your %d+ screens as Vigil"), "/bl eight says each test on its own line, " .. tostring(said))
+    check(VP.undoPending == nil and VP.measuring == nil, "it leaves nothing behind")
+    -- It says what fails, and why.
+    local keepLine = vns.FEATURE_BY.souls.line
+    vns.FEATURE_BY.souls.line = ""
+    vns.setFeature(vdb.ui, "undo", false)
+    vns.setFeature(vdb.ui, "flood", false)
+    from = #ve.printed
+    check(vns.TEST_BY.eight.run():find("5 of 8", 1, true), "three planted faults are caught")
+    local text = table.concat(ve.printed, "\n", from + 1)
+    check(text:find("feature Souls of the Slain has no line", 1, true) and text:find("Undo is off in Settings", 1, true) and text:find("Flood limit is off in Settings", 1, true), "and named")
+    vns.FEATURE_BY.souls.line = keepLine
+    vns.setFeature(vdb.ui, "undo", true)
+    check(vns.TEST_BY.flood.run():find("Flood limit is off", 1, true), "/bl test flood says when it is off")
+    from = #ve.printed
+    for i = 1, 20 do VP.notice("guild", "Black Ledger: off " .. i) end
+    check(#ve.printed - from == 20, "with the switch off every line shows")
+    vns.setFeature(vdb.ui, "flood", true)
+    -- On: eight, then the rest wait, calls for help pass, and a held alert has no banner.
+    from = #ve.printed
+    for i = 1, 20 do VP.notice("guild", "Black Ledger: on " .. i) end
+    check(#ve.printed - from == 8 and #VP.flood.held == 12, "eight lines show and twelve wait")
+    VP.notice("sightings", "Black Ledger: seen")
+    check(ve.printed[#ve.printed]:find("seen", 1, true), "a sighting never waits")
+    local banners, keepBig = 0, VP.bigAlert
+    VP.bigAlert = function() banners = banners + 1 end
+    vdb.ui.alerts = vdb.ui.alerts or {}
+    check(VP.alert("deedjudged", "a deed was judged", {subject = "flood"}) == true and banners == 0 and #VP.flood.held == 13, "an alert over the limit waits too, with no banner")
+    check(VP.alert("deedjudged", "a sample", {force = true}) and banners == 1, "a test alert always shows")
+    VP.bigAlert = keepBig
+    check(vns.floodSay(VP.flood, ve.time() + 5) == nil, "nothing is said before the minute is over")
+    from = #ve.printed
+    ve.SlashCmdList.UDLBLACKLEDGER("more")
+    check(#ve.printed - from == 14 and ve.printed[from + 1]:find("on 9", 1, true) and ve.printed[#ve.printed]:find("That was all", 1, true), "/bl more reads them, oldest first")
+    ve.SlashCmdList.UDLBLACKLEDGER("more")
+    check(ve.printed[#ve.printed]:find("No lines are waiting", 1, true), "and then there are none")
+    vdb.ui.floodLimit = 4
+    check(vns.floodLimit(vdb.ui) == 4 and vns.floodLimit({floodLimit = 7}) == 8 and vns.floodLimit(nil) == 8, "the limit is 4, 8, 15 or 30, and 8 when unset")
+    VP.flood = {}
+    check(vns.TEST_BY.flood.run() == "4 of 20 shown, 16 wait. Type /bl more to read them", "/bl test flood shows it")
+    VP.flood, vdb.ui.floodLimit = {}, nil
+    vns.setFeature(vdb.ui, "flood", false)
+    -- A screen hidden by a switch comes back with the switch, without a reload.
+    local cards, refreshNow = vigil.ns.panelEnv.cards, vigil.ns.panelEnv.refresh
+    local keepSouls = vns.featureOn(vdb.ui, "souls")
+    vns.setFeature(vdb.ui, "souls", false); refreshNow()
+    check(not cards.souls:IsShown(), "a switch off hides its screen")
+    vns.setFeature(vdb.ui, "souls", true); refreshNow()
+    check(cards.souls:IsShown(), "and on again brings it back at once")
+    vns.setFeature(vdb.ui, "souls", keepSouls); refreshNow()
+    check(not cards.council:IsShown(), "a screen of another rank stays away")
+    -- Before a Path is approved, the Path screens say where one comes from.
+    local keepPath = vdb.path
+    vdb.path = nil
+    VP.openView("quests")
+    check(VP.emptyState.shown and VP.emptyState.text.text:find("Plan yours, and Inner Council seals it", 1, true) and VP.emptyState.button.text == "Plan my Path", "My quests leads to Plan my Path")
+    VP.emptyState.button.scripts.OnClick(VP.emptyState.button)
+    check(VP.nav.view == "plan", "and its button goes there")
+    vdb.path = keepPath
+    refreshNow()
+    -- Practice: the same eight as each rank, on their own screens.
+    local RP, re = rumor.ns.panel, rumor.env
+    rumor.ns.setFeature(re.UDLBlackLedgerCharDB.ui, "flood", true)
+    if not RP.practice then re.SlashCmdList.UDLBLACKLEDGER("practice") end
+    check(RP.practice ~= nil, "practice is on")
+    for _, who in ipairs({"recruit", "initiate", "squire", "knight", "officer", "arch lich"}) do
+        re.SlashCmdList.UDLBLACKLEDGER("practice " .. who)
+        from = #re.printed
+        re.SlashCmdList.UDLBLACKLEDGER("eight")
+        local last = re.printed[#re.printed]
+        if not last:find("8 of 8", 1, true) then for i = from + 1, #re.printed do print(re.printed[i]) end end
+        check(last:find("8 of 8 passed", 1, true), "practice, " .. who .. ": all eight pass")
+    end
+    re.SlashCmdList.UDLBLACKLEDGER("practice end")
+    rumor.ns.setFeature(re.UDLBlackLedgerCharDB.ui, "flood", false)
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

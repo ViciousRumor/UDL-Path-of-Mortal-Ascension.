@@ -836,12 +836,26 @@ end
 -- Foundations (Features.lua): feature switches, the alert center, profiles, Find a screen, Recently opened, the ?.
 function G.featureOn(key) return ns.featureOn(db and db.ui, key) end
 
+-- 0.139.0: a screen hidden by a switch is remembered, so it comes back in the next redraw once the switch is on.
+-- Before, most screens without a rank rule of their own came back only after a reload.
+function G.featureCardHide(c)
+    if not (cards[c] and cards[c]:IsShown()) then return end
+    cards[c]:SetShown(false)
+    G.featureHid = G.featureHid or {}
+    G.featureHid[c] = true
+end
+
+function G.featureCardsBack()
+    for c in pairs(G.featureHid or {}) do cards[c]:SetShown(true) end
+    G.featureHid = nil
+end
+
 -- A module switched off leaves the menus: its screens are hidden wherever they would show.
 function G.applyFeatureCards()
     local open = {}
     for _, f in ipairs(ns.FEATURES) do
         if not G.featureOn(f.key) then
-            for _, c in ipairs(f.cards or {}) do if cards[c] then cards[c]:SetShown(false) end end
+            for _, c in ipairs(f.cards or {}) do G.featureCardHide(c) end
         else
             for _, c in ipairs(f.cards or {}) do open[c] = true end
         end
@@ -850,7 +864,7 @@ function G.applyFeatureCards()
     if G.featureOn("starter") then
         for _, tab in ipairs(G.TABS) do
             for _, c in ipairs(tab.cards or {}) do
-                if cards[c] and not ns.starterShows(tab.key, c, open) then cards[c]:SetShown(false) end
+                if cards[c] and not ns.starterShows(tab.key, c, open) then G.featureCardHide(c) end
             end
         end
     end
@@ -5236,32 +5250,159 @@ function G.fitProblems(key)
     return found
 end
 
--- Opens every screen the member has at a size, measures it, and puts the window back as it was.
-function G.fitCheck(width, height)
+-- Opens every screen the member has, calls fn(key) on each, and puts the window back as it was.
+-- Opening a screen to measure it is not reading it: read marks, Recently opened and First steps are put back.
+function G.eachScreen(fn)
     local ui = db.ui
-    local keepW, keepH, keepView = ui.width, ui.height, G.nav and G.nav.view
-    -- Opening a screen to measure it is not reading it: read marks, Recently opened and First steps are put back.
+    local keep = G.nav and {tab = G.nav.tab, view = G.nav.view} or {tab = "home"}
     local function copy(t) if type(t) ~= "table" then return t end local c = {} for k, v in pairs(t) do c[k] = copy(v) end return c end
     local keepSeen, keepRecent, keepSteps, keepHistory = copy(ui.seen), copy(ui.recent), copy(db.firstSteps), copy(G.history)
+    local keepOpened = copy(ui.opened)
     G.measuring = true
-    ui.width, ui.height = width, height
-    pcall(G.layout)
-    local fit, bad, unmeasured = {}, {}, 0
     for _, key in ipairs(order) do
         if cards[key] and cards[key]:IsShown() and views[key] then
             pcall(showView, key)
-            local ok, found = pcall(G.fitProblems, key)
-            if not ok or found == nil then unmeasured = unmeasured + 1
-            elseif #found == 0 then fit[#fit+1] = key
-            else bad[#bad+1] = {key = key, title = G.titles[key] or key, why = table.concat(found, ", ", 1, math.min(2, #found))} end
+            fn(key)
         end
     end
-    ui.width, ui.height = keepW, keepH
     G.measuring = nil
+    return function()
+        G.nav, activeView = keep, keep.view
+        pcall(G.apply)
+        ui.seen, ui.recent, db.firstSteps, G.history, ui.opened = keepSeen, keepRecent, keepSteps, keepHistory or {}, keepOpened
+    end
+end
+
+-- Measures every screen at a window size.
+function G.fitCheck(width, height)
+    local ui = db.ui
+    local keepW, keepH = ui.width, ui.height
+    ui.width, ui.height = width, height
     pcall(G.layout)
-    if keepView then pcall(showView, keepView) end
-    ui.seen, ui.recent, db.firstSteps, G.history = keepSeen, keepRecent, keepSteps, keepHistory or {}
+    local fit, bad, unmeasured = {}, {}, 0
+    local back = G.eachScreen(function(key)
+        local ok, found = pcall(G.fitProblems, key)
+        if not ok or found == nil then unmeasured = unmeasured + 1
+        elseif #found == 0 then fit[#fit+1] = key
+        else bad[#bad+1] = {key = key, title = G.titles[key] or key, why = table.concat(found, ", ", 1, math.min(2, #found))} end
+    end)
+    ui.width, ui.height = keepW, keepH
+    pcall(G.layout)
+    back()
     return fit, bad, unmeasured
+end
+
+-- The flood limit (0.139.0): true when a line may show now. What may not waits in /bl more.
+function G.floodOK(text, urgent)
+    if not (db and db.ui and G.flood) or not G.featureOn("flood") then return true end
+    return ns.floodPass(G.flood, text, time(), ns.floodLimit(db.ui), urgent)
+end
+
+function G.floodTick()
+    local line = ns.floodSay(G.flood, time())
+    if line then print("|cffbb9a6eBlack Ledger:|r " .. line) end
+end
+
+function G.floodMore()
+    local lines, left = ns.floodTake(G.flood, 20)
+    if #lines == 0 then return "No lines are waiting" end
+    for _, line in ipairs(lines) do print(line) end
+    return left > 0 and (left .. " more. Type /bl more again") or "That was all of them"
+end
+
+-- The eight tests (0.139.0) on the member's own screens. Clicks from Home to a screen, or nil when only search leads there.
+function G.clicksTo(key)
+    local tab = G.tabOf[key]
+    local b = tab and G.tabButtons[tab]
+    if not (b and b:IsShown()) then return nil end
+    local host, group = ns.mergeHost(db.ui, key), 0
+    if host then
+        for _, k in ipairs(ns.mergeGroup(db.ui, key) or {}) do if cards[k] and cards[k]:IsShown() then group = group + 1 end end
+        -- A group of three or more shows as tabs. A pair is linked by the main button, which a deed in hand can change.
+        if group < 3 then return nil end
+        return 3
+    end
+    return 2
+end
+
+function G.searchFinds(key)
+    for _, it in ipairs(G.findSearch(G.titles[key] or key)) do if it.kind == "Screen" and it.key == key then return true end end
+    return false
+end
+
+-- What the open screen says: its longest line, and the line that only asks for something first, if there is one.
+function G.screenSays(key)
+    if G.emptyState and G.emptyState:IsShown() then return #tostring(G.emptyState.text:GetText() or ""), nil end
+    local longest, stuck = 0, nil
+    local function walk(w, depth)
+        for _, r in ipairs({w:GetRegions()}) do
+            if r.GetObjectType and r:GetObjectType() == "FontString" and r:IsShown() then
+                local text = tostring(r:GetText() or "")
+                longest = math.max(longest, #text)
+                if text:find("^Import .* first%.?$") then stuck = text end
+            end
+        end
+        if depth < 5 then for _, x in ipairs({w:GetChildren()}) do if x:IsShown() then walk(x, depth + 1) end end end
+    end
+    if views[key] then walk(views[key], 0) end
+    return longest, stuck
+end
+
+-- Returns {{name, passes, problems}} in the order of ns.EIGHT.
+function G.eightRun()
+    local bad = {}
+    for _, t in ipairs(ns.EIGHT) do bad[t.key] = {} end
+    local now = G.whatNow()
+    if not G.featureOn("whatnow") then bad.first[1] = "What to do now is off in Settings, Feature switches"
+    elseif not now or tostring(now.text or "") == "" then bad.first[1] = "Home says nothing to do"
+    elseif now.view and not (cards[now.view] and cards[now.view]:IsShown()) then bad.first[1] = "Home leads to a screen you do not have" end
+    local screens, titles, shown = {}, {}, {}
+    local back = G.eachScreen(function(key)
+        shown[#shown+1], titles[#titles+1] = key, G.titles[key]
+        screens[#screens+1] = {key = key, title = G.titles[key], caption = cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()}
+        local ok, longest, stuck = pcall(G.screenSays, key)
+        if not ok then bad.ends[#bad.ends+1] = tostring(G.titles[key]) .. " could not be read"
+        elseif stuck then bad.ends[#bad.ends+1] = ("%s only says: %s"):format(tostring(G.titles[key]), stuck)
+        elseif longest < 30 then bad.ends[#bad.ends+1] = tostring(G.titles[key]) .. " says too little" end
+    end)
+    back()
+    for _, key in ipairs(shown) do
+        local n = G.clicksTo(key)
+        if not (n and n <= 3) and not G.searchFinds(key) then bad.clicks[#bad.clicks+1] = tostring(G.titles[key]) .. " takes more than three clicks" end
+    end
+    local function add(to, list) for _, x in ipairs(list) do to[#to+1] = x end end
+    local function pick(list, a, b) local out = {} for _, x in ipairs(list) do out[#out+1] = b and {x[a], x[b]} or x[a] end return out end
+    add(bad.line, ns.shapeProblems(screens))
+    add(bad.line, ns.oneLineProblems("feature", pick(ns.FEATURES, "name", "line")))
+    add(bad.line, ns.oneLineProblems("name", pick(ns.WORDS, 1, 2)))
+    add(bad.line, ns.oneLineProblems("test", pick(ns.TESTS, "key", "about")))
+    add(bad.way, ns.oneWayProblems("screen", titles))
+    add(bad.way, ns.oneWayProblems("feature", pick(ns.FEATURES, "name")))
+    add(bad.way, ns.oneWayProblems("alert", pick(ns.ALERTS, "name")))
+    add(bad.way, ns.oneWayProblems("tracker", pick(G.TRACKERS, "title")))
+    add(bad.way, ns.oneWayProblems("name", pick(ns.WORDS, 1)))
+    add(bad.off, ns.offProblems(db.ui, G.TRACKERS, time(), tonumber(date("%H"))))
+    add(bad.undo, ns.undoProblems(G.featureOn("undo")))
+    add(bad.quiet, ns.quietProblems(G.featureOn("flood"), ns.floodLimit(db.ui), time()))
+    local out = {}
+    for _, t in ipairs(ns.EIGHT) do out[#out+1] = {name = t.name, passes = t.passes, problems = bad[t.key]} end
+    return out, #shown
+end
+
+function G.eightCmd()
+    if not (db and me) then return "Open the Black Ledger first" end
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return "The window could not open, so nothing was tested" end
+    local rows, count = G.eightRun()
+    local passed = 0
+    for i, r in ipairs(rows) do
+        local ok = #r.problems == 0
+        if ok then passed = passed + 1 end
+        local say = ok and r.passes or table.concat(r.problems, ". ", 1, math.min(3, #r.problems))
+        if #r.problems > 3 then say = say .. (". And %d more"):format(#r.problems - 3) end
+        print(("|cffbb9a6eBlack Ledger:|r %d. %s: %s. %s"):format(i, r.name, ns.hueText(ok and "good" or "bad", ok and "8fce6a" or "e0604a") .. (ok and "passed|r" or "FAILED|r"), safeText(say)))
+    end
+    return ("%d of 8 passed on your %d screens as %s"):format(passed, count, G.practice and G.practice.as and ns.practiceLabel(G.practice.as) or tostring(me))
 end
 
 -- 0.125.0: the tabs in the title bar, right to left from the fold button. Returns where the row starts, or nil.

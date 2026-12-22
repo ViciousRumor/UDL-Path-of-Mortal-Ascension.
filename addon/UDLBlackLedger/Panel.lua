@@ -1131,6 +1131,7 @@ function G.notice(kind, text)
     local ui = db and db.ui
     if ui and ui.notices[kind] == false then return end
     if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
+    if not G.floodOK(text, ns.URGENT_NOTICE[kind]) then return end
     print(text)
     if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
     -- 0.134.0: a sound of its own for this kind of notice, or none.
@@ -1143,6 +1144,7 @@ end
 
 function refresh()
     if not db then return end
+    G.featureCardsBack()
     refreshPlan()
     refreshExamine()
     refreshService()
@@ -1291,6 +1293,8 @@ function G.alert(key, text, opt)
     if opt.force then c = ns.alertConf(db.ui, key)
     else c, why = ns.alertGate(db.ui, key, time(), tonumber(date("%H")), G.alertLast, opt.subject) end
     if not c then return nil, why end
+    -- Over the flood limit: no banner, sound or line. It waits in /bl more.
+    if not (opt.force or opt.noChat) and not G.floodOK("|cffbb9a6eBlack Ledger:|r " .. text, ns.URGENT_ALERT[key]) then return true end
     local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
         or (c.quiet and ns.levelsOn(db.ui))
     if c.banner and not held then pcall(G.bigAlert, text, ns.alertColor(db.ui, key)) end
@@ -2697,6 +2701,21 @@ ns.addTest({key = "undo", about = "Undo: a sample note is added and its Undo but
     return "Undo shows at the bottom right of the window. Select it, or type /bl undo"
 end})
 
+-- The eight tests and the flood limit (0.139.0). Eight.lua does the counting, PanelShared.lua the screens.
+G.flood = {}
+ns.addTest({key = "eight", about = "The eight tests on your own screens, one line each. Opens every screen you have and puts yours back", run = function()
+    return G.eightCmd("")
+end})
+ns.addTest({key = "flood", about = "Flood limit: 20 sample lines in one minute. /bl more shows the ones that waited", run = function()
+    if not G.featureOn("flood") then return "Flood limit is off in Settings, Feature switches" end
+    local shown = 0
+    for i = 1, 20 do
+        local line = "|cffbb9a6eBlack Ledger:|r Sample line " .. i .. " of 20"
+        if G.floodOK(line) then shown = shown + 1; print(line) end
+    end
+    return ("%d of 20 shown, %d wait. Type /bl more to read them"):format(shown, 20 - shown)
+end})
+
 -- Warbands on the Battlegrounds screen (0.86.0).
 G.wbSel, G.wbRole, G.wbSize, G.wbBg = 1, 2, 2, 1
 G.oldRefreshBattlegrounds = G.refreshBattlegrounds
@@ -3659,7 +3678,7 @@ G.once(function()
         else G.kyDirty = true end
     end)
 end)
-ns.addTest({key = "keys", about = "Keys and attunements, the lockout board, a boss card, the Summon line, Ready check plus and the Repair warning with sample data", run = function()
+ns.addTest({key = "keys", about = "Sample keys, attunements, lockout board, boss card, Summon line, Ready check plus and Repair warning", run = function()
     local sdb = {}
     ns.keysSample(sdb, G.serverNow(), me)
     G.kySample = {db = sdb, place = "Deadmines", boss = "Mr. Smite", items = {brd = true}, durability = 18, free = 1, potions = 0, food = false,
@@ -3809,7 +3828,7 @@ G.once(function()
         else pcall(G.muPlate, a, true) end
     end)
 end)
-ns.addTest({key = "muster", about = "A rare call, a premade on Looking for group, the Blood Moon on the War Room, catch-up and the welcome with sample data", run = function()
+ns.addTest({key = "muster", about = "Sample rare call, premade on Looking for group, Blood Moon on the War Room, catch-up and welcome", run = function()
     local sdb, now = {ui = db.ui}, G.serverNow()
     sdb.premades = {["Morth-1"] = {id = "Morth-1", by = "Morth", bg = "Warsong Gulch", start = now + 1200, signed = {Morth = true, Bone = true, Hollow = true}}}
     sdb.bloodMoon = {by = "Rumor", at = now - 1500, kills = {Morth = 4, Bone = 2, Vigil = 1}, seen = {}}
@@ -5630,7 +5649,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6350,10 +6369,10 @@ ns.shape("bonedeck", {line = "Dungeon rule cards: pick up to three, run by them,
 ns.shape("firststeps", {line = "Your first week in the guild, one step at a time"})
 ns.shape("path", {line = "Your approved Path: what is done, what is next, and what the next rank needs"})
 ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council", section = "The Path"})
-ns.shape("readiness", {line = "What is left before your next rank"})
-ns.shape("quests", {line = "Every quest on your Path, with what to do and what proof it needs"})
+ns.shape("readiness", {line = "What is left before your next rank", empty = function(d) return G.noPathEmpty(d, "readiness") end})
+ns.shape("quests", {line = "Every quest on your Path, with what to do and what proof it needs", empty = function(d) return G.noPathEmpty(d) end})
 -- With Deed page on, the main button follows the deed's state (G.evidenceMain).
-ns.shape("evidence", {line = "Send proof of a deed to Inner Council, and read the answer",
+ns.shape("evidence", {line = "Send proof of a deed to Inner Council, and read the answer", empty = function(d) return G.noPathEmpty(d) end,
     main = {label = function()
             if G.featureOn("deedpage") and current() then return (G.evidenceMain()) end
             return "Judgments"
@@ -6367,8 +6386,10 @@ ns.shape("evidence", {line = "Send proof of a deed to Inner Council, and read th
             if run then return run() end
             showView("judgments")
         end}})
-ns.shape("judgments", {line = "What Inner Council said about the proof you sent", main = G.mergeBack("judgments")})
-ns.shape("favor", {line = "The Favor that Inner Council authorized, quest by quest"})
+ns.shape("judgments", {line = "What Inner Council said about the proof you sent", main = G.mergeBack("judgments"), empty = function(d) return G.noPathEmpty(d) end})
+ns.shape("favor", {line = "The Favor that Inner Council authorized, quest by quest", empty = function(d)
+    if next(d.credits or {}) == nil then return G.noPathEmpty(d) end
+end})
 ns.shape("epic", {line = "The Squire's Epic Quest, written with a Mentor and judged by Inner Council"})
 ns.shape("chronicle", {line = "Your week, filled in from the game log. Add one line and publish"})
 ns.shape("campaign", {line = "The Grand Campaign quests Inner Council gave you"})
