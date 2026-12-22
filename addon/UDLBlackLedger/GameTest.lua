@@ -14,6 +14,10 @@ ns.GAME_TESTS = {
         no = "Answers are shown after the run"},
     {key = "fight", name = "Group messages in a fight", how = "In a dungeon group, in combat, type /bl gametest group",
         no = "The addon waits until the fight is over"},
+    {key = "openfight", name = "Group messages in an open world fight", how = "In a group outside, type /bl gametest fight, then fight anything",
+        no = "Post each leader call in group chat instead"},
+    {key = "rankcap", name = "Rank points and the weekly cap", how = "At a level that earns rank points, type /bl gametest rank",
+        no = "Members tick I am capped by hand"},
     {key = "elite", name = "Elite and group quests", how = "Take an elite quest, then type /bl gametest elite",
         no = "Members mark a quest as elite by hand"},
     {key = "links", name = "Quest links in public chat", how = "Stand in a city until someone links a quest in a channel",
@@ -48,7 +52,7 @@ function ns.gameTestAnswer(db, key)
 end
 local LAST = {level = "Last level read: %d", names = "%d names read", after = "%d names read", group = "Heard after %d ms",
     fight = "Heard after %d ms", elite = "%d elite or group quests in your log", links = "Last quest number: %d",
-    raidid = "Last raid ID read: %d"}
+    openfight = "Heard after %d ms", rankcap = "The cap reads %d", raidid = "Last raid ID read: %d"}
 function ns.gameTestLine(db, t)
     local a = ns.gameTestAnswer(db, t.key)
     if a == nil then return ("%s: not tried. %s"):format(t.name, t.how) end

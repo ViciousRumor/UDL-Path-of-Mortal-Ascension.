@@ -3698,6 +3698,21 @@ ns.addTest({key = "bringme", about = "Bring me there: an ask, an answer and your
     C_Timer.After(20, function() G.bmSample = nil; G.bmDraw() end)
     return "The Same layer tracker shows samples for 20 seconds"
 end})
+ns.addTest({key = "leadercalls", about = "Leader calls: the buttons on their tracker, and Attack shown on your screen", run = function()
+    G.leadSample = true
+    G.leadShow("attack", "Attack")
+    G.playSound(ns.alertSound(db.ui, "leadercall") or "horn")
+    G.leadDraw()
+    C_Timer.After(20, function() G.leadSample = nil; G.leadDraw() end)
+    return "Attack shows large. The Leader calls tracker has its buttons for 20 seconds, and nothing is sent"
+end})
+for i = 1, 8 do
+    _G["BINDING_NAME_UDLBLACKLEDGER_LEAD" .. i] = "Leader call: " .. (ns.CALLS[i] and ns.CALLS[i].name or "your own " .. (i - #ns.CALLS))
+end
+function _G.UDLBlackLedger_LeadCall(n)
+    local ok, msg = pcall(G.leadCall, n)
+    if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end
+end
 ns.addTest({key = "bgjobs", about = "Battleground jobs: a warband with jobs on the Warband tracker and Battlegrounds", run = function()
     G.jobSample = {id = "WB-sample", leader = "Morth", name = "Night Fangs", bg = "Warsong Gulch", size = 10, at = time(), open = true, waiting = {}, record = {won = 0, lost = 0},
         members = {{name = "Morth", role = "Damage"}, {name = ns.shortName(me), role = "Damage"}, {name = "Bone", role = "Healer"}},
@@ -5882,7 +5897,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6351,7 +6366,7 @@ G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Mi
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -6360,7 +6375,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
 
 -- Settings shared by every character of this account, when the member chooses: look and behavior,
 -- not pins, hidden cards or card order, which follow each character's own screens.
-G.SHARED_KEYS = {"scale", "opacity", "textSize", "palette", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
+G.SHARED_KEYS = {"leadCalls", "scale", "opacity", "textSize", "palette", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
     "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
     "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards"}

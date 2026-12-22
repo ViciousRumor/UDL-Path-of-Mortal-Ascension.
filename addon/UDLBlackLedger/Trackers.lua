@@ -113,6 +113,11 @@ G.TRACKERS = {
         for i, l in ipairs(ns.bannerLines(b, G.serverNow(), ns.me, G.bfWhere(b and b.by or ""))) do out[#out+1] = {l, i == 1 and "gold" or nil} end
         return out
     end},
+    {key = "leadcalls", first = true, title = "Leader calls", view = "guildmap", default = true, lineAction = "Call", lineWide = 78,
+        lineTip = "Shows this on every member's screen",
+        onLine = function(what) local ok, msg = pcall(G.leadLine, what); if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end end,
+        only = function() return #G.leadRows() > 0 end,
+        lines = function() return G.leadRows() end},
     {key = "samelayer", names = true, title = "Same layer?", view = "guildmap", default = true,
         lineAction = "Invite", lineWide = 62, lineTip = "Bring me there: a group invite at a guild event",
         onLine = function(what) local ok, msg = pcall(G.bmLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
@@ -1511,12 +1516,15 @@ G.slash = {
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
             "/bl battle - guild battles on Wars. /bl battle copy, accept, off or rematch, for Inner Council",
+            "/bl call - your leader calls. A name or number calls it. own 1 to 4 and words, assistants, post",
             "/bl bringme - ask those at the guild event for an invite. here, stop, invite NAME, off or on",
             "/bl job NAME and a job - gives a warband member their job. No job takes it back",
             "/bl jobs - the warband's jobs. send, save NAME, use NAME, remove NAME or did NAME",
             "/bl stay - how long you can stay for this run: 30, 1 hour, 2 hours or no limit",
             "/bl unfinished - dungeons at your level you never finished. ask 1, hide 1, done 1, stop or private",
             "/bl fill - who can join your raid. /bl fill healer, ask, stop, yes or no",
+            "/bl gametest fight - how fast a group message arrives in your next open world fight",
+            "/bl gametest rank - can the addon read rank points and the weekly cap",
             "/bl gametest raidid - can the addon read the raid ID of your lockout",
             "/bl gather - elite quests online members need. /bl gather 1 asks them. /bl gather join, invite, pass or stop",
             "/bl likely - tells your battleground group about a likely premade",
@@ -1534,6 +1542,7 @@ G.slash = {
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice calls - five steps through Leader calls: leading, replacing, an assistant, a member, inside",
             "/bl practice bringme - five steps through Bring me there: asking, a full group, an invite, being asked",
             "/bl practice jobs - four steps through Battleground jobs: giving, ticking, being given one, being ticked",
             "/bl practice unfinished - four steps through Unfinished business: the list, a yes, being asked, ticking",
@@ -1673,6 +1682,7 @@ G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.battle = function(rest) return say(G.battleCmd, rest) end
+G.slash.call = function(rest) return say(G.leadCmd, rest) end
 G.slash.bringme = function(rest) return say(G.bmCmd, rest) end
 G.slash.job = function(rest) return say(G.jobCmd, rest) end
 G.slash.jobs = function(rest) return say(G.jobsCmd, rest) end

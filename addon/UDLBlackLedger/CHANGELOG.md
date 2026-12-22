@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.151.0
+- **Leader calls.** Your group's leader calls Attack, Fall back, Regroup or Hide from a small tracker. Every member with the Black Ledger sees it large, with an icon, words and a sound.
+- A new call replaces the old one, each fades after a few seconds, and there is one every 2 seconds at most.
+- Raid assistants may call too, if the leader allows it in Settings.
+- Up to 4 calls of your own, 20 letters each, with an icon. All eight have a key in the game's Keybindings, under The Black Ledger.
+- Open world only. Inside dungeons and battlegrounds the buttons say Outside only.
+- Settings, Leader calls: text size, place, time and color. The sound is in the Alert center.
+- Offer each call in group chat adds a Post button after a call, for members without the Black Ledger. Each line is its own click.
+- Two game tests: /bl gametest fight times a group message in your next open world fight, and /bl gametest rank looks for rank points and the weekly cap.
+- The budget for code in memory goes from 6500 to 6800 KB, for this version and the ones asked for with it. The speed limits stay as they were.
+- /bl call, /bl practice calls and /bl test leadercalls.
+
 ## 0.150.0
 - **Bring me there.** While a guild battle, drill, duel night or other open world event is on, the Calendar and the Same layer tracker have Bring me there.
 - It asks members already there for a group invite, which also puts you on their layer. The first click sends it, and the others see who answered.

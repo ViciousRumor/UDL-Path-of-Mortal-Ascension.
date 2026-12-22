@@ -288,7 +288,9 @@ function G.groupTest()
     local kind = G.instanceKind()
     assert(kind == "party" or kind == "raid", "Go inside a dungeon or raid first")
     assert(G.groupChannel(), "Join a group first")
-    local key = UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player")) and "fight" or "group"
+    return G.groupTestSend(UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player")) and "fight" or "group")
+end
+function G.groupTestSend(key)
     local t = {key = key, token = math.random(1, 999999), at = GetTime and GetTime() or time(), others = 0}
     G.groupTry = t
     local sent, why = G.groupSend(ns.groupTestText("T", t.token))
@@ -310,6 +312,8 @@ end
 
 function G.onGroupMessage(text, channel, sender)
     if G.practice or not (G.readable(text) and G.readable(sender)) then return end
+    local call = ns.callRead(text)
+    if call then return G.leadHeard(call, sender) end
     local kind, token = ns.groupTestRead(text)
     if not kind then
         local n = ns.likelyRead(text)
@@ -361,6 +365,8 @@ function G.gameTestCmd(rest)
     if word == "group" then return G.groupTest() end
     if word == "elite" then return G.eliteTest() end
     if word == "raidid" then return G.raidIdTest() end
+    if word == "fight" then return G.fightTest() end
+    if word == "rank" then return G.rankTest() end
     if not G.featureOn("gametests") then return "Game tests are off in Settings, Feature switches" end
     for _, l in ipairs(ns.gameTestLines(db)) do print("|cffbb9a6eBlack Ledger:|r " .. l .. ".") end
     return ("%d work, %d blocked, %d in all"):format(ns.gameTestCount(db))
@@ -5334,4 +5340,330 @@ function G.practiceBring()
     end
     G.bmDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.bringStep, #ns.PRACTICE_BRING, line) .. (P.bringStep < #ns.PRACTICE_BRING and " Next: /bl practice bringme" or ""))
+end
+
+-- Leader calls (0.151.0, Calls.lua). The Leader calls tracker has the buttons, and the call itself shows large on the screen. ---
+function G.leadOn() return db and me and G.featureOn("leadcalls") or false end
+function G.leadBook()
+    G.lead = G.lead or {shows = 0}
+    return G.lead               -- last: when the last call was given. allow: the leader's word on assistants, and whose word it is
+end
+function G.leadClosed() return (G.practice and G.practice.callInside) or G.instanceKind() ~= nil end
+-- "leader", "assistant" or nil. A name the game hides counts as neither.
+function G.leadRole(unit)
+    if G.leadSample then return "leader" end
+    if G.practice then return unit == "player" and (G.practice.callRole or nil) or nil end
+    if not G.groupChannel() then return nil end
+    if UnitIsGroupLeader and G.readableOr(UnitIsGroupLeader(unit)) then return "leader" end
+    if _G.UnitIsGroupAssistant and G.readableOr(_G.UnitIsGroupAssistant(unit)) then return "assistant" end
+    return nil
+end
+function G.leadUnit(name)
+    local raid = IsInRaid and IsInRaid()
+    for i = 1, raid and 40 or 4 do
+        local unit = (raid and "raid" or "party") .. i
+        local n = UnitName and UnitName(unit)
+        if G.readable(n) and n and ns.sameName(ns.shortName(n), ns.shortName(name)) then return unit end
+    end
+    return nil
+end
+function G.leadAllowed()
+    if G.practice then return true end
+    if G.leadRole("player") == "leader" then return ns.callConf(db.ui).allow == true end
+    local a = G.leadBook().allow
+    local unit = a and G.leadUnit(a.by)
+    return a ~= nil and a.on == true and unit ~= nil and G.leadRole(unit) == "leader"
+end
+function G.leadMay() return G.leadOn() and ns.callMay(G.leadRole("player"), G.leadAllowed()) end
+function G.leadDraw() if G.drawTracker then pcall(G.drawTracker, "leadcalls") end end
+
+-- The call on the screen: icon and words, never color alone. A new one takes its place, and each fades by itself.
+function G.leadShow(kind, text)
+    local c, b, f = ns.callConf(db.ui), G.leadBook(), G.leadFrame
+    if not f then
+        f = CreateFrame("Frame", "UDLBlackLedgerLeaderCall", UIParent)
+        f:SetFrameStrata("HIGH")
+        f:EnableMouse(false)
+        f.icon = f:CreateTexture(nil, "ARTWORK")
+        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        G.leadFrame = f
+    end
+    local size = ns.pickOf(ns.CALL_SIZES, c.size) or ns.CALL_SIZES[2]
+    local place = ns.pickOf(ns.CALL_PLACES, c.place) or ns.CALL_PLACES[2]
+    f:SetSize(900, size.px * 1.5)
+    f:ClearAllPoints()
+    f:SetPoint(place.point, UIParent, place.point, 0, place.y)
+    f.text:ClearAllPoints()
+    f.text:SetPoint("CENTER", f, "CENTER", size.px * .75, 0)
+    f.text:SetFont((G.fontFiles()) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size.px, "OUTLINE")
+    local key = c.color == "call" and (ns.CALL_BY[kind] and ns.CALL_BY[kind].color or "bone") or c.color
+    local rgb = (ns.pickOf(ns.ALERT_COLORS, key) or ns.ALERT_COLORS[2]).rgb or ns.ALERT_COLORS[2].rgb
+    f.text:SetTextColor(rgb[1], rgb[2], rgb[3])
+    f.text:SetText(safeText(text))
+    f.icon:SetSize(size.px * 1.25, size.px * 1.25)
+    f.icon:ClearAllPoints()
+    f.icon:SetPoint("RIGHT", f.text, "LEFT", -size.px * .3, 0)
+    f.icon:SetTexture(ns.callIcon(kind))
+    f:SetAlpha(1)
+    f:Show()
+    b.shows = b.shows + 1
+    local mine = b.shows
+    local function at(secs, fn) if C_Timer and C_Timer.After then C_Timer.After(secs, function() if b.shows == mine then fn() end end) end end
+    at(c.secs - .6, function() f:SetAlpha(.6) end)
+    at(c.secs - .3, function() f:SetAlpha(.3) end)
+    at(c.secs, function() f:Hide() end)
+end
+
+function G.leadCall(n)
+    assert(G.leadOn(), "Leader calls are off in Settings, Feature switches")
+    assert(not G.leadClosed(), "Leader calls work in the open world only. Group messages wait in here")
+    local call
+    for _, c in ipairs(ns.callList(db.ui)) do
+        if c.n == tonumber(n) or c.kind == n or c.text:lower():gsub("%s", "") == tostring(n):lower():gsub("%s", "") then call = call or c end
+    end
+    assert(call, "No such call. Type /bl call for the list")
+    assert(G.leadSample or G.practice or G.groupChannel(), "Join a group first")
+    local role = G.leadRole("player")
+    assert(role, "Only the group's leader gives calls")
+    assert(ns.callMay(role, G.leadAllowed()), "Your leader has not let assistants call")
+    local b, now, clock = G.leadBook(), G.serverNow(), GetTime and GetTime() or time()
+    assert(not b.clock or clock - b.clock >= ns.CALL_GAP, "One call every " .. ns.CALL_GAP .. " seconds")
+    if not (G.leadSample or G.practice) then
+        local sent, why = G.groupSend(ns.callText(call.kind, call.text, now))
+        assert(sent, "Not sent: " .. tostring(why))
+    end
+    b.clock, b.last, b.mine = clock, now, {text = call.text, at = now}
+    G.leadShow(call.kind, call.text)
+    G.alert("leadercall", call.text, {force = false})
+    G.leadDraw()
+    return "Called: " .. call.text
+end
+-- For members without the Black Ledger. Always a click of its own.
+function G.leadPost()
+    local b = G.leadBook()
+    local m = b.mine
+    assert(ns.callConf(db.ui).post, "Turn on Offer each call in group chat in Settings first")
+    assert(m and G.serverNow() - m.at <= ns.CALL_POST, "Give a call first")
+    b.mine = nil
+    if G.practice or G.leadSample then
+        print("|cffbb9a6ePractice group chat:|r " .. m.text .. "!")
+    else
+        local channel = assert(G.groupChannel(), "You are not in a group")
+        G.chatLine(m.text .. "!", channel)
+    end
+    G.leadDraw()
+    return "Posted in group chat"
+end
+-- A call or the leader's word on assistants, heard from the group.
+function G.leadHeard(rec, sender)
+    if not G.leadOn() or G.instanceKind() or ns.sameName(ns.shortName(sender), ns.shortName(me)) then return false end
+    if not G.inGuild(ns.shortName(sender)) then return false end
+    local unit, b = G.leadUnit(sender), G.leadBook()
+    local role = unit and G.leadRole(unit)
+    if rec.allow ~= nil then
+        if role ~= "leader" then return false end
+        b.allow = {by = ns.shortName(sender), on = rec.allow}
+        G.leadDraw()
+        return true
+    end
+    if not ns.callMay(role, G.leadAllowed()) then return false end
+    return G.leadTake(rec, sender)
+end
+function G.leadTake(rec, sender)
+    local b = G.leadBook()
+    if not ns.callTake(rec, b.last, G.serverNow()) then return false end
+    b.last, b.clock, b.from = rec.at, GetTime and GetTime() or time(), ns.shortName(sender)
+    G.leadShow(rec.kind, rec.text)
+    G.alert("leadercall", ns.shortName(sender) .. ": " .. rec.text)
+    return true
+end
+-- The leader's addon tells the raid when assistants may call, again when someone joins, and when it is taken back.
+function G.leadTick()
+    if not G.leadOn() or G.practice or G.leadClosed() or not (IsInRaid and IsInRaid()) or G.leadRole("player") ~= "leader" then return end
+    local b, on = G.leadBook(), ns.callConf(db.ui).allow == true
+    local key = (on and "on " or "off ") .. G.groupSize()
+    if b.told == key or (not on and not (b.told or ""):find("^on")) or time() - (b.toldAt or 0) < 5 then return end
+    if G.groupSend(ns.callAllowText(on)) then b.told, b.toldAt = key, time() end
+end
+function G.leadRows()
+    if not (G.leadSample or G.leadMay()) then return {} end
+    local out, b = {}, G.leadBook()
+    if G.leadClosed() then
+        out[1] = {"Messages wait in here", "red"}
+        for _, c in ipairs(ns.callList(db.ui)) do out[#out+1] = {c.text, nil, "closed:", "Outside only"} end
+        return out
+    end
+    for _, c in ipairs(ns.callList(db.ui)) do out[#out+1] = {c.text, nil, "call:" .. c.n, "Call"} end
+    if b.mine and ns.callConf(db.ui).post and G.serverNow() - b.mine.at <= ns.CALL_POST then
+        out[#out+1] = {"Say " .. b.mine.text .. " in chat", "gold", "post:", "Post"}
+    end
+    return out
+end
+function G.leadLine(what)
+    local kind, n = tostring(what):match("^(%a+):(.*)$")
+    if kind == "post" then return G.leadPost() end
+    if kind == "closed" then error("Leader calls work in the open world only. Group messages wait in here") end
+    return G.leadCall(tonumber(n))
+end
+-- /bl call and a call's name or number. own 1 to 4 and words, icon 1 to 4, assistants, post.
+function G.leadCmd(rest)
+    rest = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local word, more = rest:match("^(%S*)%s*(.*)$")
+    word = word:lower()
+    local c = ns.callConf(db.ui)
+    if word == "" then
+        for _, l in ipairs(ns.callList(db.ui)) do print(("|cffbb9a6eBlack Ledger:|r %d %s"):format(l.n, l.text)) end
+        return "Type /bl call and a name or number, or set a key in the game's Options, Keybindings, The Black Ledger"
+    end
+    if word == "own" then
+        local i, text = more:match("^(%d+)%s*(.*)$")
+        local o = ns.callSetOwn(db.ui, i, text)
+        G.saveShared(); G.leadDraw(); if G.refreshSettings then pcall(G.refreshSettings) end
+        return o and ("Your call %s is %s"):format(i, o.text) or ("Your call %s is empty"):format(i)
+    end
+    if word == "assistants" then c.allow = not c.allow or nil; G.saveShared(); G.leadDraw(); return c.allow and "Raid assistants may call" or "Only you call" end
+    if word == "post" then
+        if G.leadBook().mine and c.post then return G.leadPost() end
+        c.post = not c.post or nil
+        G.saveShared(); G.leadDraw()
+        return c.post and "After each call the tracker offers to post it in group chat" or "Calls are not offered for chat"
+    end
+    return G.leadCall(tonumber(word) or rest)
+end
+function G.leadSettings()
+    local function conf() return ns.callConf(db.ui) end
+    G.settingRow("Leader calls", true)
+    G.settingChoice("Call text size", "Large", function() conf().size = ns.nextPick(ns.CALL_SIZES, conf().size) end,
+        function() return "How large a call shows", ns.pickOf(ns.CALL_SIZES, conf().size).name end)
+    G.settingChoice("Call place", "Upper middle", function() conf().place = ns.nextPick(ns.CALL_PLACES, conf().place) end,
+        function() return "Where a call shows", ns.pickOf(ns.CALL_PLACES, conf().place).name end)
+    G.settingChoice("Call time", "4 seconds", function() conf().secs = ns.cycleNext(ns.CALL_SECS, conf().secs) end,
+        function() return "How long a call stays before it fades", conf().secs .. " seconds" end)
+    G.settingChoice("Call color", "Each its own", function()
+        local list = {{key = "call"}}
+        for i = 2, #ns.ALERT_COLORS do list[#list+1] = ns.ALERT_COLORS[i] end
+        conf().color = ns.nextPick(list, conf().color)
+    end, function() return "The words' color. The icon and words always show", conf().color == "call" and "Each its own" or ns.pickOf(ns.ALERT_COLORS, conf().color).name end)
+    G.settingChoice("Try a call", "Try a call", function() G.leadShow("attack", "Attack"); G.playSound(ns.alertSound(db.ui, "leadercall") or "horn") end,
+        function() return "Its sound is set in the Alert center, Leader calls", "Try a call" end)
+    G.settingChoice("Assistants may call", "No", function() conf().allow = not conf().allow or nil end,
+        function() return "While you lead a raid, assistants may call too", conf().allow and "Yes" or "No" end)
+    G.settingChoice("Offer each call in group chat", "No", function() conf().post = not conf().post or nil end,
+        function() return "A Post button after each call, for members without the addon", conf().post and "Yes" or "No" end)
+    -- Your own calls: a box each, and their icon.
+    G.leadBoxes = {}
+    for i = 1, ns.CALL_OWN do
+        local label, row = G.settingRow("Your call " .. i)
+        local box = CreateFrame("EditBox", "UDLBlackLedgerOwnCall" .. i, G.settingsContent, "InputBoxTemplate")
+        box:SetSize(150, 20)
+        box:SetAutoFocus(false)
+        box:SetMaxLetters(ns.CALL_LETTERS)
+        box:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 306, -8 - (row - 1) * 30)
+        local function save() ns.callSetOwn(db.ui, i, box:GetText() or ""); G.saveShared(); G.leadDraw() end
+        box:SetScript("OnEnterPressed", function(self) pcall(save); self:ClearFocus(); G.refreshSettings() end)
+        box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); G.refreshSettings() end)
+        box:SetScript("OnEditFocusLost", function() pcall(save) end)
+        G.leadBoxes[i] = box
+        local b = G.settingButton(row, 464, 94, "Skull", function()
+            local o = conf().own[tostring(i)]
+            assert(o, "Write the call and press Enter first")
+            o.icon = o.icon % 8 + 1
+        end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local o = conf().own[tostring(i)]
+            label:SetText("Your call " .. i .. (o and ". Set its key in the game's Keybindings" or ". Write it and press Enter"))
+            if not (box.HasFocus and box:HasFocus() == true) then box:SetText(o and o.text or "") end
+            b:SetText(o and ns.RAID_MARKS[o.icon] or "Icon")
+        end
+    end
+end
+
+function G.practiceCalls()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.leadOn() then return false, "Leader calls are off in Settings, Feature switches." end
+    if P.callWho ~= P.as.name then P.callWho, P.callStep = P.as.name, 0 end
+    P.callStep = (P.callStep or 0) % #ns.PRACTICE_CALLS + 1
+    local step, mate, b, line = ns.PRACTICE_CALLS[P.callStep], ns.practiceMate(P.as.name), G.leadBook(), nil
+    P.callInside = nil
+    b.clock, b.last = nil, nil
+    if step == "lead" then
+        P.callRole = "leader"
+        line = "you lead a practice group. Press Call beside Attack on the Leader calls tracker"
+    elseif step == "replace" then
+        G.leadCall(1); b.clock = nil; G.leadCall(2)
+        line = "Attack, then Fall back took its place. Each fades by itself"
+    elseif step == "assistant" then
+        P.callRole = "assistant"
+        line = "you are an assistant and your leader lets you call. Press Call beside Regroup"
+    elseif step == "member" then
+        P.callRole = nil
+        G.leadTake({at = G.serverNow(), kind = "hide", text = "Hide"}, mate)
+        line = mate .. " leads and called Hide. A member has no buttons"
+    else
+        P.callRole, P.callInside = "leader", true
+        line = "you lead inside a battleground. The buttons say Outside only"
+    end
+    G.leadDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.callStep, #ns.PRACTICE_CALLS, line) .. (P.callStep < #ns.PRACTICE_CALLS and " Next: /bl practice calls" or ""))
+end
+
+-- Game tests of 0.151.0. The fight test waits for your next open world fight, sends one line and times it.
+function G.fightTest()
+    assert(G.featureOn("gametests"), "Game tests are off in Settings, Feature switches")
+    assert(not G.practice, "This needs the real game. Type /bl practice end first")
+    assert(not G.instanceKind(), "Do this one in the open world")
+    assert(G.groupChannel(), "Join a group first")
+    G.fightArmed = time()
+    return "Ready. Fight anything within 10 minutes and the answer comes by itself"
+end
+function G.ftTick()
+    if not G.fightArmed then return end
+    if time() - G.fightArmed > 600 or G.practice then G.fightArmed = nil; return end
+    if G.instanceKind() or not G.groupChannel() or not (UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player"))) then return end
+    G.fightArmed = nil
+    G.groupTestSend("openfight")
+end
+-- Every currency number is looked at, a few hundred at a time.
+function G.rankInfo(id)
+    local get = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo
+    if not (get and id) then return nil end
+    local ok, info = pcall(get, id)
+    if ok and type(info) == "table" and G.readable(info.name) and type(info.name) == "string" then return info end
+    return nil
+end
+function G.rankFind()
+    local id = tonumber(db.rankCurrency)
+    if id and G.rankInfo(id) and ns.rankNamed(G.rankInfo(id).name) then return id end
+    for i = 1, ns.RANK_IDS do
+        local info = G.rankInfo(i)
+        if info and ns.rankNamed(info.name) then db.rankCurrency = i; return i end
+    end
+    return nil
+end
+function G.rankTest()
+    assert(G.featureOn("gametests"), "Game tests are off in Settings, Feature switches")
+    assert(not G.practice, "This needs the real game. Type /bl practice end first")
+    local function say(t) print("|cffbb9a6eBlack Ledger:|r " .. t .. ".") end
+    local id = G.rankFind()
+    local have, cap, kind
+    if id then
+        local info = G.rankInfo(id)
+        have, cap, kind = ns.rankFrom(info)
+        say(("%s, currency %d: %d of %s, %s"):format(info.name, id, have, cap and tostring(cap) or "no cap shown", kind == "week" and "each week" or kind == "season" and "season total" or "cap not readable"))
+    else say("No currency is named Rank Points") end
+    -- Anything else the game caps by the week, to compare with its own PvP window.
+    local n = 0
+    for i = 1, ns.RANK_IDS do
+        local info = G.rankInfo(i)
+        if info and i ~= id and (tonumber(info.maxWeeklyQuantity) or 0) > 0 and n < 5 then
+            n = n + 1
+            say(("Also capped each week: %s, currency %d, %d of %d"):format(info.name, i, tonumber(info.quantityEarnedThisWeek) or 0, info.maxWeeklyQuantity))
+        end
+    end
+    local h, m = UnitHonor and G.readableOr(UnitHonor("player")), UnitHonorMax and G.readableOr(UnitHonorMax("player"))
+    if tonumber(h) and tonumber(m) then say(("The honor bar: %d of %d"):format(h, m)) end
+    G.gameNote("rankcap", cap ~= nil, cap)
+    return cap and "Rank points and the cap were read. Compare them with the game's PvP window" or "The cap was not read. Copy these lines into Notes"
 end

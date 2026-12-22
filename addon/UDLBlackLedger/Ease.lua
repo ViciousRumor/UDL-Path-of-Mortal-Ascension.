@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.151.0"] = "Leader calls: Attack, Fall back, Regroup or Hide, large on every member's screen",
     ["0.150.0"] = "Bring me there at guild events, and a job for each warband member before the queue",
     ["0.149.0"] = "Time check beside Group pace, and Unfinished business: dungeons you never finished and who needs them too",
     ["0.148.0"] = "Raid fill-ins: who can take an empty place in your raid, by role and raid ID, with one Ask all",
@@ -314,6 +315,7 @@ ns.BUTTON_HELP = {
     ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
     ["Whole war"] = "Shows the war from its first day.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
     ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
+    ["Try a call"] = "Shows Attack on your own screen, as you set it.",
     ["Bring me there"] = "Asks members already at this event for a group invite.",
     ["I am there"] = "Says you are at this event, so members can ask you for an invite.",
     ["Fill-ins"] = "Lists online guildmates who can join this raid.",

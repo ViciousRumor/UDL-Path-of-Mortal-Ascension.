@@ -38,6 +38,7 @@ Don't know a word? Select it.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
 - Shield of the Fallen: kill an enemy within 2 minutes of them hurting a guildmate.
 - Warbands: guild battleground groups with role slots and a waiting list.
+- Leader calls: Attack, Fall back, Regroup or Hide from your group's leader, large on your screen. Open world only.
 - The Banner: a Knight or Inner Council member raises it. You get an arrow and a distance to them for 30 minutes.
 - Same layer?: a guildmate beside you but not in sight is likely on another layer. Ask for an invite to join theirs.
 - War Camp: a plan for a guild campfire. Tick the piece you bring.

@@ -5,7 +5,7 @@
 
 -- Limits. work: thousands of Lua instructions. garbage: KB thrown away. code: KB the addon's own code takes.
 local LIMITS = {
-    code = 6500,
+    code = 6800,       -- 6500 until 0.151.0: raised for the features the owner asked for on December 21 and 22, 2026
     redraw = {work = 450, garbage = 900},
     screen = {work = 1000},
     trackers = {work = 40, garbage = 40},     -- every two seconds

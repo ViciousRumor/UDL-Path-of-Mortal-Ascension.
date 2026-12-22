@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1511,7 +1511,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Your dungeon group", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Your dungeon group", "Leader calls", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -11946,7 +11946,7 @@ do
     local function line(key) return ns.gameTestLine(vdb, ns.GAME_TEST_BY[key]) end
     local saved = {kind = env.game.kind, inside = env.game.inInstance, target = env.game.target, dead = env.game.targetDead, secret = env.issecretvalue, level = env.UnitLevel,
         pvp = env.C_PvP, group = env.IsInGroup, raid = env.IsInRaid, after = env.C_Timer.After, combat = env.UnitAffectingCombat, quests = env.C_QuestLog, zone = env.game.zone, clock = clock}
-    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 8 not tried", 1, true),
+    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 10 not tried", 1, true),
         "before a try each game test says what to do")
     -- a. The level of an enemy far above you.
     local secret = {}
@@ -12854,7 +12854,7 @@ do
     vdb.gameTest, VP.gameRaidAt, vdb.fillin, VP.fillSeen, VP.fillPeak = nil, nil, nil, nil, nil
     check(VP.kyLocks()[1].id == 7 and ns.gameTestAnswer(vdb, "raidid") == true and vdb.gameTest.raidid.last == 7, "the raid ID is read with the lockout, and the game test counts it")
     VP.kyLocks(); check(vdb.gameTest.raidid.yes == 1, "at most once an hour")
-    check(VP.gameTestCmd("raidid") == "Raid ID of a lockout: works" and #ns.gameTestLines(vdb) == 8, "/bl gametest raidid says it works")
+    check(VP.gameTestCmd("raidid") == "Raid ID of a lockout: works" and #ns.gameTestLines(vdb) == 10, "/bl gametest raidid says it works")
     env.GetSavedInstanceInfo = function() return "Molten Core", nil, day, 1, true end
     vdb.gameTest = nil
     check(VP.gameTestCmd("raidid"):find("blocked. Raid fill-ins says Locked, ask which raid", 1, true) and #VP.kyLocks() == 1, "without a raid ID it says so, and the lockout still reads")
@@ -13328,6 +13328,186 @@ do
         check(n > 60, "every screen was opened")
         ui.features = keep
     end
+end
+
+do
+    -- 0.151.0: Leader calls (Calls.lua) and two game tests, rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    -- What travels, and what is refused.
+    local r = ns.callRead(ns.callText("attack", "Attack", 5000))
+    check(r.kind == "attack" and r.text == "Attack" and r.at == 5000, "a call is read back")
+    check(ns.callRead("C:5000:3:Kill the healer").text == "Kill the healer" and ns.callRead("C:5000:attack:Run away").text == "Attack", "own words need an own icon, the four keep their name")
+    check(not ns.callRead("C:5000:9:x") and not ns.callRead("C:5000:3:") and not ns.callRead("C:5000:3:" .. ("x"):rep(21)) and not ns.callRead("C:5000:bad:x") and not ns.callRead("T:55"), "nothing else is a call")
+    check(ns.callRead(ns.callAllowText(true)).allow == true and ns.callRead(ns.callAllowText(false)).allow == false, "the leader's word on assistants")
+    check(ns.callMay("leader") and not ns.callMay("assistant") and ns.callMay("assistant", true) and not ns.callMay(nil, true), "the leader, and assistants only while allowed")
+    check(ns.callTake({at = 100}, nil, 100) and not ns.callTake({at = 100}, 99, 100) and ns.callTake({at = 101}, 99, 101) and not ns.callTake({at = 80}, nil, 100), "one every 2 seconds, and none that was held")
+    for _, c in ipairs(ns.CALLS) do check(c.icon:find("Interface", 1, true) and c.name ~= "", c.key .. " has an icon and words") end
+    local u = {}
+    check(ns.callSetOwn(u, 1, "Kill the healer").icon == 1 and not pcall(ns.callSetOwn, u, 5, "x") and not pcall(ns.callSetOwn, u, 1, ("x"):rep(21)), "4 of your own, 20 letters at most")
+    ns.callSetOwn(u, 4, "Burn it: |now", 8)
+    check(u.leadCalls.own["4"].text == "Burn it now" and #ns.callList(u) == 6 and ns.callList(u)[6].n == 8 and ns.callList(u)[5].kind == "1", "each has its own number for a key")
+    ns.callSetOwn(u, 1, "")
+    check(#ns.callList(u) == 5 and ns.callList(u)[5].n == 8, "an empty one goes, and the others keep their key")
+
+    -- A raid of three. Morth leads and Bone is an assistant.
+    local trio, was, roles = {vigil, morth, bone}, {}, {Morth = "leader", Bone = "assistant"}
+    local alerts = {}
+    groupClients = trio
+    for _, c in ipairs(trio) do
+        local G, d, e = c.ns.panel, c.env.UDLBlackLedgerCharDB, c.env
+        was[c] = {alert = G.alert, conf = d.ui.leadCalls, group = e.IsInGroup, raid = e.IsInRaid, name = e.UnitName, lead = rawget(e, "UnitIsGroupLeader"), asst = rawget(e, "UnitIsGroupAssistant"),
+            inside = e.game.inInstance, kind = e.game.kind, size = G.groupSize, after = e.C_Timer.After, chat = e.SendChatMessage, server = rawget(e, "GetServerTime")}
+        e.GetServerTime = nil   -- an older test leaves two of the clocks ahead
+        d.ui.leadCalls, G.lead = nil, nil
+        c.ns.setFeature(d.ui, "leadcalls", true)
+        G.alert = function(key, text) alerts[#alerts+1] = c.name .. " " .. key .. ": " .. text end
+        G.groupSize = function() return 3 end
+        e.game.inInstance, e.game.kind = false, "none"
+        local names = {raid1 = "Morth", raid2 = "Bone", raid3 = "Vigil", player = c.name}
+        e.IsInGroup = function(cat) return cat == nil end
+        e.IsInRaid = function() return true end
+        e.UnitName = function(unit) return names[unit] end
+        e.UnitIsGroupLeader = function(unit) return roles[names[unit]] == "leader" end
+        e.UnitIsGroupAssistant = function(unit) return roles[names[unit]] == "assistant" end
+    end
+    local MP, BP = morth.ns.panel, bone.ns.panel
+    local mdb = morth.env.UDLBlackLedgerCharDB
+    check(#MP.leadRows() == 4 and MP.leadRows()[1][1] == "Attack" and MP.leadRows()[1][4] == "Call" and #BP.leadRows() == 0 and #VP.leadRows() == 0, "only the leader has the buttons")
+    check(not pcall(BP.leadCall, 1) and not pcall(VP.leadCall, 1), "and only the leader can call")
+    clock = clock + 10
+    check(MP.leadLine("call:1") == "Called: Attack", "the leader calls")
+    network()
+    local f = VP.leadFrame
+    check(f and f:IsShown() and f.text:GetText() == "Attack" and tostring(rawget(f.icon, "texturePath") or f.icon.texture) == ns.CALL_BY.attack.icon and BP.leadFrame:IsShown() and MP.leadFrame:IsShown(), "everyone sees it, with an icon and words")
+    check(table.concat(alerts, "\n"):find("Vigil leadercall: Morth: Attack", 1, true), "and hears it through the alert center")
+    check(not pcall(MP.leadCall, 2), "not twice within 2 seconds")
+    clock = clock + 2
+    MP.leadCall("fall back"); network()
+    check(f.text:GetText() == "Fall back" and f:IsShown(), "a new call replaces the old one")
+    -- Fading: only the newest call's own time hides it.
+    local waits = {}
+    env.C_Timer.After = function(s, fn) waits[#waits+1] = {s, fn} end
+    clock = clock + 2; MP.leadCall(3); network()
+    local first = waits; waits = {}
+    clock = clock + 2; MP.leadCall(4); network()
+    for _, w in ipairs(first) do w[2]() end
+    check(f:IsShown() and f.text:GetText() == "Hide" and (f:GetAlpha() or 1) == 1, "an old timer leaves the new call alone")
+    check(waits[#waits][1] == 4, "it stays 4 seconds at first")
+    for _, w in ipairs(waits) do w[2]() end
+    check(not f:IsShown(), "then it is gone")
+    env.C_Timer.After = was[vigil].after
+    -- Late, strange and unallowed calls are not shown.
+    check(not VP.leadHeard({kind = "attack", text = "Attack", at = clock - 60}, "Morth") and not VP.leadHeard({kind = "attack", text = "Attack", at = clock + 5}, "Stranger"), "no late call, and none from outside the guild")
+    clock = clock + 5
+    check(not VP.leadHeard({kind = "attack", text = "Attack", at = clock}, "Bone"), "an assistant is not heard until the leader allows it")
+    check(not VP.leadHeard({allow = true}, "Bone"), "and cannot allow themselves")
+    MP.leadCmd("assistants"); MP.leadTick(); network()
+    check(mdb.ui.leadCalls.allow and BP.leadMay() and #BP.leadRows() == 4 and not VP.leadMay(), "the leader allows assistants, and only they gain the buttons")
+    BP.leadCall("regroup"); network()
+    check(f.text:GetText() == "Regroup" and f:IsShown(), "an assistant's call shows")
+    clock = clock + 6
+    MP.leadCmd("assistants"); MP.leadTick(); network()
+    check(not BP.leadMay() and #BP.leadRows() == 0, "taken back, the buttons go")
+    roles.Morth, roles.Vigil = nil, "leader"
+    check(not MP.leadMay() and VP.leadMay() and not BP.leadMay(), "a new leader has the buttons, and the old word no longer counts")
+    roles.Morth, roles.Vigil = "leader", nil
+    -- Their own calls, with a key each.
+    check(MP.leadCmd("own 1 Kill the healer") == "Your call 1 is Kill the healer" and MP.leadRows()[5][1] == "Kill the healer", "a call of their own")
+    clock = clock + 3
+    morth.env.UDLBlackLedger_LeadCall(5); network()
+    check(f.text:GetText() == "Kill the healer" and tostring(rawget(f.icon, "texturePath") or f.icon.texture):find("RaidTargetingIcon_1", 1, true), "its key calls it")
+    check(env.BINDING_NAME_UDLBLACKLEDGER_LEAD1 == "Leader call: Attack" and env.BINDING_NAME_UDLBLACKLEDGER_LEAD8 == "Leader call: your own 4", "eight keys are listed")
+    local xml = io.open(root .. "Bindings.xml"):read("*a")
+    for i = 1, 8 do check(xml:find('UDLBLACKLEDGER_LEAD' .. i .. '"', 1, true) and xml:find("UDLBlackLedger_LeadCall(" .. i .. ")", 1, true), "key " .. i) end
+    -- In group chat only with its own click.
+    local said = {}
+    morth.env.SendChatMessage = function(t, k) said[#said+1] = k .. " " .. t end
+    check(not pcall(MP.leadPost) and #MP.leadRows() == 5, "the chat line is off at first")
+    MP.leadCmd("post")
+    check(MP.leadRows()[6][4] == "Post" and #said == 0, "turned on, it is offered and nothing is said yet")
+    MP.leadLine("post:")
+    check(#said == 1 and said[1] == "RAID Kill the healer!" and #MP.leadRows() == 5 and not pcall(MP.leadPost), "one click posts it once")
+    clock = clock + 3; MP.leadCall(1); clock = clock + ns.CALL_POST + 1
+    check(#MP.leadRows() == 5, "and the offer ends")
+    -- Inside, the buttons say so.
+    morth.env.game.inInstance, morth.env.game.kind = true, "pvp"
+    check(MP.leadRows()[1][1] == "Messages wait in here" and MP.leadRows()[2][4] == "Outside only" and not pcall(MP.leadCall, 1) and not pcall(MP.leadLine, "closed:"), "inside, each button says Outside only")
+    morth.env.game.inInstance, morth.env.game.kind = false, "none"
+    env.game.inInstance, env.game.kind = true, "party"
+    check(not VP.leadHeard({kind = "attack", text = "Attack", at = clock + 60}, "Morth"), "nothing shows inside")
+    env.game.inInstance, env.game.kind = false, "none"
+    -- Each member's own look.
+    local c = ns.callConf(vdb.ui)
+    c.size, c.place, c.secs, c.color = "huge", "low", 8, "gold"
+    local wait = 0
+    env.C_Timer.After = function(s) wait = math.max(wait, s) end
+    VP.leadShow("attack", "Attack")
+    check(select(2, f.text:GetFont()) == 56 and wait == 8 and select(5, f:GetPoint(1)) == -180, "size, place and time are each member's own")
+    env.C_Timer.After = was[vigil].after
+    VP.openView("settings")
+    check(#VP.leadBoxes == 4, "four boxes in Settings")
+    VP.leadBoxes[2]:SetText("Get the flag"); VP.leadBoxes[2]:GetScript("OnEnterPressed")(VP.leadBoxes[2])
+    check(vdb.ui.leadCalls.own["2"].text == "Get the flag", "Settings keeps an own call")
+    -- The switch.
+    ns.setFeature(vdb.ui, "leadcalls", false)
+    check(not VP.leadHeard({kind = "attack", text = "Attack", at = clock + 90}, "Morth"), "its own switch turns it off")
+    ns.setFeature(vdb.ui, "leadcalls", true)
+    check(ns.TEST_BY.leadercalls.run():find("nothing is sent", 1, true) and #VP.leadRows() >= 4, "/bl test leadercalls shows samples")
+    VP.leadSample = nil
+
+    -- The two game tests.
+    for _, k in ipairs({"gametests"}) do ns.setFeature(vdb.ui, k, true) end
+    local keep = {test = vdb.gameTest, combat = rawget(env, "UnitAffectingCombat"), cur = rawget(env, "C_CurrencyInfo"), id = vdb.rankCurrency}
+    vdb.gameTest, vdb.rankCurrency = nil, nil
+    local fighting = false
+    env.UnitAffectingCombat = function() return fighting end
+    env.game.inInstance, env.game.kind = true, "party"
+    check(not pcall(VP.fightTest), "the fight test is for the open world")
+    env.game.inInstance, env.game.kind = false, "none"
+    check(VP.gameTestCmd("fight"):find("Ready", 1, true), "it waits for a fight")
+    VP.ftTick(); network()
+    check(not (vdb.gameTest and vdb.gameTest.openfight), "and nothing is counted before it")
+    fighting = true; VP.ftTick(); network(); VP.groupTestDone(VP.groupTry)
+    check(vdb.gameTest.openfight.yes == 1, "in the fight it is timed")
+    fighting = false
+    local cur = {[1901] = {name = "Rank Points", quantity = 3100, maxQuantity = 4500, totalEarned = 3100, useTotalEarnedForMaxQty = true, maxWeeklyQuantity = 0, quantityEarnedThisWeek = 0}}
+    env.C_CurrencyInfo = {GetCurrencyInfo = function(i) return cur[i] end}
+    check(VP.gameTestCmd("rank"):find("were read", 1, true) and vdb.gameTest.rankcap.yes == 1 and vdb.gameTest.rankcap.last == 4500 and vdb.rankCurrency == 1901, "the cap is read as a season total")
+    local a, b, k = ns.rankFrom({name = "Rank Points", quantity = 9, maxWeeklyQuantity = 500, quantityEarnedThisWeek = 320})
+    check(a == 320 and b == 500 and k == "week" and select(2, ns.rankFrom({name = "Rank Points", quantity = 9})) == nil, "or as a week's own, or not at all")
+    cur, vdb.rankCurrency = {}, nil
+    check(VP.gameTestCmd("rank"):find("not read", 1, true) and vdb.gameTest.rankcap.no == 1, "blocked is counted too")
+    vdb.gameTest, vdb.rankCurrency, env.UnitAffectingCombat, env.C_CurrencyInfo = keep.test, keep.id, keep.combat, keep.cur
+
+    for _, c in ipairs(trio) do c.env.GetServerTime = was[c].server end
+    groupClients = {}
+    for _, cl in ipairs(trio) do
+        local G, d, e, w = cl.ns.panel, cl.env.UDLBlackLedgerCharDB, cl.env, was[cl]
+        G.alert, G.groupSize, d.ui.leadCalls, e.IsInGroup, e.IsInRaid, e.UnitName, e.UnitIsGroupLeader, e.UnitIsGroupAssistant = w.alert, w.size, w.conf, w.group, w.raid, w.name, w.lead, w.asst
+        e.game.inInstance, e.game.kind, e.C_Timer.After, e.SendChatMessage = w.inside, w.kind, w.after, w.chat
+        G.lead = nil
+        if G.leadFrame then G.leadFrame:Hide() end
+    end
+
+    -- Practice, one player.
+    local re, RP = rumor.env, rumor.ns.panel
+    re.SlashCmdList.UDLBLACKLEDGER("practice"); re.SlashCmdList.UDLBLACKLEDGER("practice duskhelm")
+    rumor.ns.setFeature(re.UDLBlackLedgerCharDB.ui, "leadcalls", true)
+    local function step(want) local ok, said = RP.practiceSlash("calls"); check(ok and tostring(said):find(want, 1, true), "practice calls: " .. want .. " / " .. tostring(said)) end
+    step("you lead a practice group")
+    check(RP.leadLine("call:1") == "Called: Attack" and RP.leadFrame:IsShown(), "call")
+    step("Fall back took its place")
+    check(RP.leadFrame.text:GetText() == "Fall back", "replaced")
+    step("your leader lets you call")
+    check(RP.leadLine("call:3") == "Called: Regroup", "assistant")
+    step("called Hide. A member has no buttons")
+    check(#RP.leadRows() == 0 and RP.leadFrame.text:GetText() == "Hide" and not pcall(RP.leadCall, 1), "member")
+    step("The buttons say Outside only")
+    check(RP.leadRows()[2][4] == "Outside only", "inside")
+    re.SlashCmdList.UDLBLACKLEDGER("practice reset"); re.SlashCmdList.UDLBLACKLEDGER("practice end")
+    RP.lead = nil
+    if RP.leadFrame then RP.leadFrame:Hide() end
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

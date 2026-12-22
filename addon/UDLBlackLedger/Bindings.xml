@@ -44,4 +44,28 @@
     <Binding name="UDLBLACKLEDGER_LAYOUT" category="ADDONS">
         UDLBlackLedger_Layout()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD1" category="ADDONS">
+        UDLBlackLedger_LeadCall(1)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD2" category="ADDONS">
+        UDLBlackLedger_LeadCall(2)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD3" category="ADDONS">
+        UDLBlackLedger_LeadCall(3)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD4" category="ADDONS">
+        UDLBlackLedger_LeadCall(4)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD5" category="ADDONS">
+        UDLBlackLedger_LeadCall(5)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD6" category="ADDONS">
+        UDLBlackLedger_LeadCall(6)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD7" category="ADDONS">
+        UDLBlackLedger_LeadCall(7)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD8" category="ADDONS">
+        UDLBlackLedger_LeadCall(8)
+    </Binding>
 </Bindings>
