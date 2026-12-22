@@ -259,6 +259,7 @@ function G.shapeBuild()
     e.text = e:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     e.text:SetPoint("CENTER", e, "CENTER", 0, 20)
     e.text:SetWidth(420)
+    detailTexts[#detailTexts+1] = e.text
     e.button = CreateFrame("Button", nil, e, "UIPanelButtonTemplate")
     e.button:SetSize(200, 26)
     e.button:SetPoint("TOP", e.text, "BOTTOM", 0, -12)
@@ -319,6 +320,7 @@ function G.shapeDraw(open)
         local bg = t.background or {.06, .05, .05}
         e.bg:SetVertexColor(bg[1], bg[2], bg[3], 1)
         e.text:SetText(text)
+        e.text:SetTextColor(.77, .70, .60)
         e.button.run = bRun
         e.button:SetText(bLabel or "")
         e.button:SetShown(bLabel ~= nil)

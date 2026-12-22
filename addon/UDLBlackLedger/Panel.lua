@@ -5832,7 +5832,6 @@ G.sideIcon:SetSize(26, 26)
 G.sideIcon:SetPoint("TOPLEFT", 4, -2)
 G.sideTitle = G.side:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 G.sideTitle:SetPoint("LEFT", G.sideIcon, "RIGHT", 8, 0)
-G.sideTitle:SetPoint("RIGHT", G.side, "RIGHT", -6, 0)
 G.sideTitle:SetJustifyH("LEFT")
 detailTexts.headings[#detailTexts.headings+1] = {fs = G.sideTitle, size = 14, obj = "GameFontNormalLarge", color = {.90, .82, .70}}
 G.sideLine = frame:CreateTexture(nil, "ARTWORK")
@@ -6145,7 +6144,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
 G.SHARED_KEYS = {"scale", "opacity", "textSize", "palette", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
     "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
-    "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons"}
+    "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards"}
 G.buildSettings()
 function G.bigAlert(text, color)
     text = tostring(text):gsub("^Black Ledger: ", "")

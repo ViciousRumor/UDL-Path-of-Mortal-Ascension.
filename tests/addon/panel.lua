@@ -11390,4 +11390,63 @@ do
     check(#VP.outsideLines(10) == 0, "and they go")
 end
 
+-- 0.141.0: the graphics pass, part one: every small button painted, Settings inside its page, section cards, switches.
+do
+    local VP, vdb, vns, ve = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, rumor.ns, rumor.env
+    local ui = vdb.ui
+    check(vns.WHATS_NEW["0.141.0"], "what is new has a line")
+    if not ve.UDLBlackLedgerFrame.shown then ve.SlashCmdList.UDLBLACKLEDGER() end
+    ve.geometry = true
+    local keep = {menu = ui.menu, width = ui.width, height = ui.height, skin = ui.skin}
+    ui.menu, ui.width, ui.height, ui.skin = "bar", 736, 484, nil
+    vns.setFeature(ui, "skins", true)
+    VP.lookFailed = nil
+    VP.openTab("settings")
+    VP.layout(); VP.refreshSettings()
+    check(VP.lookFailed == nil, "Settings drew without an error: " .. tostring(VP.lookFailed))
+    -- Every small square button is painted.
+    check(#VP.squares >= 3, "the small buttons are known: " .. #VP.squares)
+    for i, b in ipairs(VP.squares) do check(b.lookFill and b.lookFill.color, "small button " .. i .. " is painted") end
+    -- Settings: nothing past the page's right edge, and no label under a button.
+    local room, over, under = VP.settingsScroll:GetWidth(), {}, {}
+    for row, parts in pairs(VP.settingParts) do
+        local first = math.huge
+        for _, p in ipairs(parts) do
+            if p.at + p.x:GetWidth() > room then over[#over+1] = row end
+            if p.at < 0 then over[#over+1] = -row end
+            first = math.min(first, p.at)
+        end
+        local f = VP.settingLabels[row]
+        if f and f.text ~= "" and first < room and 8 + f:GetWidth() > first then under[#under+1] = row end
+    end
+    check(#over == 0, "every Settings button is inside the page: rows " .. table.concat(over, ", "))
+    check(#under == 0, "no Settings label runs under a button: rows " .. table.concat(under, ", "))
+    -- The section list scrolls inside the side menu.
+    check(VP.settingsSideList and rawget(VP.settingLinks[1], "parentFrame") == VP.settingsSideList, "the section list scrolls")
+    -- Switches.
+    local sw
+    for _, parts in pairs(VP.settingParts) do for _, p in ipairs(parts) do if p.x.text == "On" and p.x.udlSwitch then sw = p.x end end end
+    check(sw and sw.udlSwitch.on and sw.udlSwitch.dot.points[1][1] == "RIGHT" and sw.width == 76, "On is a slide switch, its knob at the right")
+    VP.switchPaint(sw, "Off")
+    check(sw.udlSwitch.dot.points[1][1] == "LEFT", "Off has its knob at the left")
+    VP.switchPaint(sw, "Next skin")
+    check(not sw.udlSwitch.on and sw.width == sw.udlSwitch.width, "any other word is a button again")
+    VP.switchPaint(sw, "On")
+    -- Cards.
+    local function cardsWord()
+        for _, parts in pairs(VP.settingParts) do for _, p in ipairs(parts) do if p.x.text == "Cards: off" then return true end end end
+    end
+    local host = VP.settingsContent
+    check(VP.lookNow().cards and #host.lookCards > 5 and host.lookCards[1].fill.shown, "each section sits on a card")
+    ui.skinCards = false; VP.layout(); VP.refreshSettings()
+    check(not VP.lookNow().cards and not host.lookCards[1].fill.shown and cardsWord(), "cards turn off in Settings, Look")
+    ui.skinCards = nil; ui.skin = "Bone"; VP.layout(); VP.refreshSettings()
+    check(not host.lookCards[1].fill.shown and not sw.udlSwitch.on and sw.width == sw.udlSwitch.width, "Bone keeps the old look: no cards, no slide switches")
+    ui.skin = nil; VP.layout(); VP.refreshSettings()
+    check(host.lookCards[1].fill.shown and sw.udlSwitch.on, "Rounded has both again")
+    for k in pairs({menu = 1, width = 1, height = 1, skin = 1}) do ui[k] = keep[k] end
+    ve.geometry = nil
+    VP.layout()
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

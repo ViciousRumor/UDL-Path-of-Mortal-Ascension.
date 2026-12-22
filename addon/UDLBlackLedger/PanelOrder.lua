@@ -1386,6 +1386,8 @@ function G.buildSettings()
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rc]:SetText(("Corner size: %d%%"):format(tonumber(ui().skinCorner) or 100)) end
     G.settingChoice("Shadow", "Shadow: on", function() ui().skinShadow = not G.lookNow().shadow; G.lookRedraw() end,
         function() return "Shadow under the window and trackers", "Shadow: " .. G.onOff(G.lookNow().shadow) end)
+    G.settingChoice("Section cards", "Cards: on", function() ui().skinCards = not G.lookNow().cards; G.lookRedraw() end,
+        function() return "Each section of a screen on its own card", "Cards: " .. G.onOff(G.lookNow().cards) end)
     G.settingChoice("Motion", "Motion: on", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", "Motion: " .. G.onOff(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,

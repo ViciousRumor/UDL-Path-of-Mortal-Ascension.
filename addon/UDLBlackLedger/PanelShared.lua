@@ -21,6 +21,15 @@ function editor(parent, name, top, bottom, bottomPoint, onChange)
     background:SetAllPoints(area)
     background:SetTexture("Interface\\Buttons\\WHITE8X8")
     background:SetVertexColor(.10, .08, .09, 1)
+    -- 0.141.0: a round edge around it, with a skin that has one.
+    local rim = area:CreateTexture(nil, "BACKGROUND", nil, -1)
+    rim:SetPoint("TOPLEFT", -1, 1)
+    rim:SetPoint("BOTTOMRIGHT", 1, -1)
+    rim:SetTexture("Interface\\Buttons\\WHITE8X8")
+    rim:SetVertexColor(.32, .23, .17, 1)
+    area.udlFill, area.udlEdge = background, rim
+    G.editorAreas = G.editorAreas or {}
+    G.editorAreas[#G.editorAreas+1] = area
     local box = CreateFrame("EditBox", name, area)
     box:SetSize(1, 1)
     box:SetMultiLine(true)
@@ -346,6 +355,18 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         content:SetWidth(width)
         local font, size, flags = text:GetFont()
         local segs = richParse(value, book)
+        -- 0.141.0: with a round skin each section is a card, its heading in gold and its count in a pill.
+        local cards = G.lookNow and G.lookNow().cards
+        local theme, n, open = cards and G.theme(), 0, nil
+        local function close(at)
+            if not open then return end
+            local c = G.lookCard(content, n)
+            c.at:ClearAllPoints()
+            c.at:SetPoint("TOPLEFT", content, "TOPLEFT", 1, -open)
+            c.at:SetPoint("BOTTOMRIGHT", content, "TOPRIGHT", -2, -at)
+            open = nil
+        end
+        local headFont = cards and G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or nil
         local y, used, folded, stripe, questFolded = 0, 0, false, false, false
         for _, seg in ipairs(segs) do
             if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
@@ -354,20 +375,23 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             if seg.kind == "skip" then
                 y = y + (folded and 0 or 2)
             elseif seg.kind == "gap" then
+                if open then y = y + 4; close(y) end
                 y = y + 8
                 stripe = false
             elseif seg.kind == "quest" or (seg.kind == "header" and not questFolded) or not folded then
                 used = used + 1
                 local r = row(used)
                 local k = seg.kind
+                if open and (k == "header" or k == "quest") then y = y + 4; close(y); y = y + 7 end
                 if k == "quest" and used > 1 then y = y + 10 end
+                if cards and k == "header" then n = n + 1; open = y; y = y + 2 end
                 r.fold = (k == "header" or k == "quest") and seg.text or false
                 r.rowKind = k
                 -- A screen may make a line clickable: it then opens what the line names.
                 r.go = (k ~= "header" and k ~= "quest" and linker and linker(seg.text, seg)) or false
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
-                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
+                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
                 local rightPad = (seg.right and 80) or (k == "header" and 40) or 6
@@ -379,14 +403,29 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     local sz = (size or 12) + ((k == "title" or k == "quest") and 2 or (k == "header") and 1 or 0)
                     r.text:SetFont(font, sz, flags)
                 end
+                if cards and k == "header" and headFont then
+                    r.text:SetFont(headFont, (size or 12) - 1, flags)
+                    G.paneHeads = G.paneHeads or {}
+                    G.paneHeads[r.text] = (size or 12) - 1
+                end
                 r.text:SetText((k == "header" or k == "quest") and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
                 local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
                     or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
                 r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and ">") or "")
+                local pill = cards and k == "header" and (seg.count or 0) > 0
+                r.count:ClearAllPoints()
+                r.count:SetPoint("TOPRIGHT", pill and -14 or -8, pill and -5 or -4)
+                if pill or r.count.lookPill then G.lookPill(r, r.count, pill) end
+                r.band:ClearAllPoints()
+                r.band:SetPoint("TOPLEFT", open and 4 or 0, 0)
+                r.band:SetPoint("BOTTOMRIGHT", open and -5 or 0, 0)
                 -- Bands: headings shaded, list items striped, the chosen item marked in gold.
                 if k == "quest" then r.band:SetVertexColor(.36, .24, .12, .75)
                 elseif k == "quote" then r.band:SetVertexColor(0, 0, 0, 0)
+                elseif k == "header" and cards then
+                    r.band:SetVertexColor(0, 0, 0, 0)
+                    r.text:SetTextColor(theme.accent[1], theme.accent[2], theme.accent[3])
                 elseif k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
                 elseif k == "note" then r.band:SetVertexColor(.42, .30, .14, .28)
                 elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
@@ -455,6 +494,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 y = y + h + (k == "header" and 2 or 0)
             end
         end
+        if open then y = y + 4; close(y) end
+        if content.lookCards then G.lookCardsHide(content, n + 1) end
         for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
         content:SetHeight(math.max(1, area:GetHeight(), y + 8))
         area:UpdateScrollChildRect()
@@ -1400,7 +1441,7 @@ end
 function G.lookNow()
     local ui = db and db.ui or {}
     local on = not G.featureOn or G.featureOn("skins")
-    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(on)
+    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(on)
     if G.lookKey ~= key or not G.lookCached then
         local from = ui
         if G.lookForce then from = setmetatable({skin = G.lookForce}, {__index = ui}) end
@@ -1426,6 +1467,66 @@ function G.lookItem(item)
     if art then item.lookFill:Fit(math.max(1, radius - 1)); item.lookEdge:Fit(radius) end
     ns.skinSwap(item.lookFill, art)
     ns.skinSwap(item.lookEdge, art, look.edge > 0 and 1 or 0)
+end
+
+-- 0.141.0: any flat fill and edge, drawn round. radius 0: the flat pair as it was.
+function G.lookBox(owner, fill, edge, radius, layer)
+    if radius > 0 and not owner.lookFill then
+        owner.lookFill = ns.skinMirror(fill, ns.skinBox(owner, fill, layer or "BORDER", 0, "Fill"))
+        owner.lookEdge = ns.skinMirror(edge, ns.skinBox(owner, edge, layer or "BORDER", 1, "EdgeSmall"))
+    end
+    if not owner.lookFill then return end
+    if radius > 0 then owner.lookFill:Fit(math.max(1, radius - 1)); owner.lookEdge:Fit(radius) end
+    ns.skinSwap(owner.lookFill, radius > 0)
+    ns.skinSwap(owner.lookEdge, radius > 0)
+end
+
+-- A pill behind a short text: a count or a rank. on: shown now. The text keeps its own place.
+function G.lookPill(owner, fs, on)
+    local p = fs.lookPill
+    on = on and G.lookNow().art
+    if not p then
+        if not on then return end
+        p = {at = owner:CreateTexture(nil, "BACKGROUND")}
+        p.at:SetPoint("TOPLEFT", fs, "TOPLEFT", -8, 2)
+        p.at:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 8, -2)
+        p.fill = ns.skinBox(owner, p.at, "BORDER", 2, "Fill")
+        p.edge = ns.skinBox(owner, p.at, "BORDER", 3, "EdgeSmall")
+        fs.lookPill = p
+    end
+    if on then
+        local t = G.theme()
+        p.fill:Fit(8); p.edge:Fit(8)
+        p.fill:SetColor(t.active[1] * .5, t.active[2] + .03, t.active[3] + .03, 1)
+        p.edge:SetColor(t.border[1] * 1.7, t.border[2] * 1.7, t.border[3] * 1.7, 1)
+    end
+    p.fill:SetShown(on); p.edge:SetShown(on)
+end
+
+-- A card behind a section: fill, thin border and a small shadow. host: the frame that holds the section's rows.
+function G.lookCard(host, i)
+    host.lookCards = host.lookCards or {}
+    local c = host.lookCards[i]
+    if not c then
+        c = {at = host:CreateTexture(nil, "BACKGROUND")}
+        c.drop = ns.skinBox(host, c.at, "BACKGROUND", -3, "Fill")
+        c.fill = ns.skinBox(host, c.at, "BACKGROUND", -2, "Fill")
+        c.edge = ns.skinBox(host, c.at, "BACKGROUND", -1, "Edge")
+        host.lookCards[i] = c
+    end
+    local t, look = G.theme(), G.lookNow()
+    c.drop:Fit(look.card, 1, 2); c.fill:Fit(look.card); c.edge:Fit(look.card)
+    c.drop:SetColor(0, 0, 0, .40)
+    c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, 1)
+    c.edge:SetColor(t.border[1], t.border[2], t.border[3], math.max(.35, look.edge))
+    c.drop:SetShown(look.shadow); c.fill:SetShown(true); c.edge:SetShown(look.edge > 0)
+    return c
+end
+function G.lookCardsHide(host, from)
+    for i = from, #(host.lookCards or {}) do
+        local c = host.lookCards[i]
+        c.drop:SetShown(false); c.fill:SetShown(false); c.edge:SetShown(false)
+    end
 end
 
 -- One icon set: a drawn icon stands in for the letter or game icon on a small button. old: what it replaces.
@@ -1545,14 +1646,9 @@ function G.lookApply()
     local m = G.mainButton
     if m then
         local radius = look.art and look.button or 0
-        if radius > 0 and not m.lookFill then
-            m.lookFill = ns.skinMirror(m.fill, ns.skinBox(m, m.fill, "BORDER", 0, "Fill"))
-            m.lookEdge = ns.skinMirror(m.edge, ns.skinBox(m, m, "BORDER", 1, "EdgeSmall"))
-        end
-        if m.lookFill then
-            if radius > 0 then m.lookFill:Fit(math.max(1, radius - 1)); m.lookEdge:Fit(radius) end
-            ns.skinSwap(m.lookFill, radius > 0); ns.skinSwap(m.lookEdge, radius > 0)
-        end
+        G.lookBox(m, m.fill, m.edge, radius)
+        for _, b in ipairs(G.groupTabs or {}) do G.lookBox(b, b.fill, b.edge, radius) end
+        for _, a in ipairs(G.editorAreas or {}) do G.lookBox(a, a.udlFill, a.udlEdge, radius, "BACKGROUND") end
         local a = db and G.featureOn("skins") and ns.skinAccent(db.ui) or {.79, .64, .30}
         m.edge:SetVertexColor(a[1], a[2], a[3], 1)
     end
@@ -3052,6 +3148,9 @@ function G.squareButton(parent, text, width)
     b.label:SetText(text)
     b.label:SetTextColor(.86, .79, .69)
     b.square = true
+    -- Painted with the window (0.141.0). Before, only the close button was, and the others stayed white.
+    G.squares = G.squares or {}
+    G.squares[#G.squares+1] = b
     return b
 end
 
@@ -3101,6 +3200,19 @@ function G.setMinimized(on)
     G.refreshMiniBar()
 end
 
+-- 0.141.0: Settings has more sections than the window is tall, so its list scrolls.
+function G.settingsSide()
+    if G.settingsSideList then return G.settingsSideList end
+    local area = CreateFrame("ScrollFrame", "UDLBlackLedgerSettingsSide", G.sideFrames.settings, "UIPanelScrollFrameTemplate")
+    area:SetPoint("TOPLEFT", G.sideFrames.settings, "TOPLEFT", 0, -38)
+    area:SetPoint("BOTTOMRIGHT", G.sideFrames.settings, "BOTTOMRIGHT", -20, 0)
+    local list = CreateFrame("Frame", nil, area)
+    list:SetSize(120, 100)
+    area:SetScrollChild(list)
+    G.settingsSideList = list
+    return list
+end
+
 -- A tab in the side menu: its name only, the open one on crimson in gold.
 function G.paintRail(b, active)
     local t = G.theme()
@@ -3141,6 +3253,93 @@ function G.skin(b)
     G.paintSkin(b)
 end
 
+-- The game's text box, redrawn round and one step lighter than the card it sits on (0.141.0).
+function G.skinInput(b)
+    if rawget(b, "udlSkinned") then return end
+    local parts = {}
+    for _, k in ipairs({"Left", "Middle", "Right"}) do
+        local part = rawget(b, k)
+        if type(part) == "table" and part.SetAlpha then parts[#parts+1] = part end
+    end
+    if #parts == 0 then return end
+    rawset(b, "udlSkinned", true)
+    b.udlParts = parts
+    b.udlAt = b:CreateTexture(nil, "BACKGROUND")
+    b.udlAt:SetPoint("TOPLEFT", -6, 1)
+    b.udlAt:SetPoint("BOTTOMRIGHT", 2, -1)
+    G.inputs = G.inputs or {}
+    G.inputs[#G.inputs+1] = b
+    G.paintInput(b)
+end
+
+function G.paintInput(b)
+    local look, t = G.lookNow(), G.theme()
+    local art = look.art and look.button > 0
+    if art and not b.udlField then
+        b.udlField = ns.skinBox(b, b.udlAt, "BACKGROUND", 0, "Fill")
+        b.udlRim = ns.skinBox(b, b.udlAt, "BACKGROUND", 1, "EdgeSmall")
+    end
+    if b.udlField then
+        if art then
+            b.udlField:Fit(math.min(look.button, 7)); b.udlRim:Fit(math.min(look.button, 7))
+            b.udlField:SetColor(t.card[1] * 1.55, t.card[2] * 1.6, t.card[3] * 1.5, 1)
+            b.udlRim:SetColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
+        end
+        b.udlField:SetShown(art); b.udlRim:SetShown(art)
+    end
+    for _, part in ipairs(b.udlParts) do part:SetAlpha(art and 0 or 1) end
+end
+
+-- 0.141.0: an On or Off button is a slide switch, with the word beside it. Any other word: the button as it was.
+function G.switchPaint(b, word)
+    local look = G.lookNow()
+    local on = look.art and look.button > 0 and (word == "On" or word == "Off")
+    if not on and not b.udlSwitch then return end
+    local s = b.udlSwitch
+    if not s then
+        s = {at = b:CreateTexture(nil, "BACKGROUND"), width = b:GetWidth()}
+        s.at:SetPoint("RIGHT", -2, 0)
+        s.at:SetSize(36, 18)
+        s.fill = ns.skinBox(b, s.at, "BORDER", 2, "Fill")
+        s.edge = ns.skinBox(b, s.at, "BORDER", 3, "EdgeSmall")
+        s.dot = b:CreateTexture(nil, "ARTWORK")
+        s.dot:SetTexture(ns.SKIN_ART .. "Dot")
+        s.dot:SetSize(12, 12)
+        s.fill:Fit(9); s.edge:Fit(9)
+        b.udlSwitch = s
+    end
+    s.on = on
+    s.fill:SetShown(on); s.edge:SetShown(on); s.dot:SetShown(on)
+    b:SetWidth(on and 76 or s.width)
+    local fs = b.GetFontString and b:GetFontString()
+    if type(fs) == "table" then
+        fs:ClearAllPoints()
+        if on then fs:SetPoint("RIGHT", b, "RIGHT", -44, 0) else fs:SetPoint("CENTER") end
+    end
+    if on then
+        local t, yes = G.theme(), word == "On"
+        s.dot:ClearAllPoints()
+        s.dot:SetPoint(yes and "RIGHT" or "LEFT", s.at, yes and "RIGHT" or "LEFT", yes and -3 or 3, 0)
+        if yes then
+            s.fill:SetColor(t.active[1] * 1.2, t.active[2], t.active[3], 1)
+            s.edge:SetColor(t.accent[1], t.accent[2], t.accent[3], 1)
+            s.dot:SetVertexColor(1, .92, .88, 1)
+        else
+            s.fill:SetColor(t.card[1] * 1.6, t.card[2] * 1.6, t.card[3] * 1.6, 1)
+            s.edge:SetColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
+            s.dot:SetVertexColor(.61, .55, .46, 1)
+        end
+    end
+    if b.udlBorder then G.paintSkin(b) end
+end
+
+-- Buttons made after the window was first drawn wear the skin too, once their screen opens.
+function G.skinLate(key)
+    if key == "settings" or key == "plan" or not views[key] or G.skinnedView == key then return end
+    G.skinnedView = key
+    G.skinAll(views[key])
+end
+
 function G.paintSkin(b)
     local t = G.theme()
     b.udlBorder:SetVertexColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
@@ -3154,9 +3353,13 @@ function G.paintSkin(b)
         local k = .7 + .6 * look.edge
         b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1)
     end
-    if b.udlBox then b.udlBox:SetShown(art) end
-    b.udlBorder:SetAlpha(art and 0 or (look.edge > 0 and 1 or 0))
-    b.udlFill:SetAlpha(art and 0 or 1)
+    local switch = b.udlSwitch and b.udlSwitch.on
+    if b.udlBox then b.udlBox:SetShown(art and not switch) end
+    b.udlBorder:SetAlpha((art or switch) and 0 or (look.edge > 0 and 1 or 0))
+    b.udlFill:SetAlpha((art or switch) and 0 or 1)
+    -- Light words on the dark face. The game's yellow stays with the Bone skin.
+    local font = look.name ~= "Bone" and GameFontHighlight or GameFontNormal
+    if font and b.SetNormalFontObject and b.udlFont ~= font then b.udlFont = font; b:SetNormalFontObject(font) end
 end
 
 -- Every game button inside the window, wherever it was made.
@@ -3164,7 +3367,8 @@ function G.skinAll(parent)
     if not parent.GetChildren then return end
     for _, child in ipairs({parent:GetChildren()}) do
         if type(child) == "table" then
-            if child.GetObjectType and child:GetObjectType() == "Button" then G.skin(child) end
+            local kind = child.GetObjectType and child:GetObjectType()
+            if kind == "Button" then G.skin(child) elseif kind == "EditBox" then G.skinInput(child) end
             G.skinAll(child)
         end
     end
@@ -3361,9 +3565,13 @@ function G.applyFonts()
             if font then t:SetFont(font, ui.textSize, flags) end
         end
     end
+    -- Section headings on screens that are not open now: drawn again when they open, in the new font until then.
+    for fs, px in pairs(G.paneHeads or {}) do
+        if guild then fs:SetFont(headFile, px, "") elseif GameFontNormal then fs:SetFontObject(GameFontNormal) end
+    end
     for _, h in ipairs(detailTexts.headings) do
         if guild then
-            h.fs:SetFont(headFile, h.size, "")
+            h.fs:SetFont(h.body and textFile or headFile, h.size, "")
         elseif _G[h.obj] then
             h.fs:SetFontObject(_G[h.obj])
         end
@@ -3413,7 +3621,9 @@ function G.layout()
     local ok, why = pcall(G.lookApply)
     if not ok and not G.lookFailed then G.lookFailed = true; print("Black Ledger: the skin did not draw. Pick Bone in Settings, Look. " .. tostring(why)) end
     G.paintWindow()
+    G.skinLate(G.nav.view)
     for _, b in ipairs(G.skinned or {}) do G.paintSkin(b) end
+    for _, b in ipairs(G.inputs or {}) do G.paintInput(b) end
     -- The banner picture keeps its shape: as the window widens, less of its height shows.
     local barH, up = G.titleBar()
     local frac = math.min(1, (1024 / 128) / ((width - 2) / barH))
@@ -3423,7 +3633,7 @@ function G.layout()
     local counts = G.badgeCounts()
     G.counts = counts
     local t = G.theme()
-    G.paint(G.close, false)
+    for _, b in ipairs(G.squares or {}) do G.paint(b, false) end
     -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
     local x, compact = 10, ui.compact
     -- 0.125.0: a third place for the tabs, in the title bar, as on the overhaul's 736 by 484 frame.
@@ -3529,6 +3739,7 @@ function G.layout()
     G.iconCheck()
     G.setIconOf(G.sideIcon, "tab", currentTab.key, currentTab.icon)
     G.sideTitle:SetText(currentTab.title)
+    G.sideTitle:SetWidth(math.max(40, sideWidth - 42))
     local rowHeight = compact and 22 or 28
     local function placeSide(item, index)
         item:ClearAllPoints()
@@ -3582,7 +3793,7 @@ function G.layout()
     for i, section in ipairs(G.settingSections or {}) do
         local b = G.settingLinks[i]
         if not b then
-            b = G.listRow(G.sideFrames.settings, section.icon)
+            b = G.listRow(G.settingsSide(), section.icon)
             b.label:SetText(section.text)
             b:SetScript("OnClick", function()
                 if G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll((section.row - 1) * 30) end
@@ -3592,7 +3803,16 @@ function G.layout()
         end
         G.paintRow(b, false)
         placeSide(b, i)
+        b:SetPoint("TOPLEFT", G.settingsSide(), "TOPLEFT", 0, -(i - 1) * (rowHeight + 2))
+        b:SetWidth(sideWidth - 20)
+        -- Names only: the list is narrow beside its scroll bar.
+        b.icon:Hide()
+        b.label:ClearAllPoints()
+        b.label:SetPoint("LEFT", 8, 0)
+        b.label:SetPoint("RIGHT", -2, 0)
+        G.settingsSide():SetSize(sideWidth - 20, i * (rowHeight + 2))
     end
+    if G.nav.view == "settings" then G.settingsFitSafe() end
     -- The right side.
     local left = sideOff and sideX or (sideX + sideWidth + 18)
     local open = G.nav.view
@@ -3780,15 +4000,89 @@ function G.settingRow(text, heading)
     local f = G.settingsContent:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
     f:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 4, -10 - (G.settingRows - 1) * 30)
     f:SetText(text)
+    G.appliedText = nil
     if heading then
+        detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 15, obj = "GameFontNormalLarge", color = {.86, .79, .69}}
         f:SetTextColor(.86, .79, .69)
         G.settingSections = G.settingSections or {}
         G.settingSections[#G.settingSections+1] = {text = text, row = G.settingRows, icon = G.SECTION_ICONS[text]}
     else
+        -- One size, so two lines fit a row whatever the text size.
+        detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 12, obj = "GameFontHighlight", body = true, color = {.92, .88, .82}}
         f:SetTextColor(.92, .88, .82)
     end
     G.settingLabels[G.settingRows] = f
     return f, G.settingRows
+end
+
+-- 0.141.0: Settings fits its page. Buttons past the right edge move left together, switches line up at the right, and
+-- a label wraps to two lines before its first button. Each section sits on its own card.
+function G.settingsFit()
+    local room = G.settingsScroll:GetWidth()
+    if type(room) ~= "number" or room < 200 then return end
+    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(db.ui.theme)
+    room = room - 6
+    G.settingsContent:SetWidth(room)
+    if not G.settingParts then
+        G.settingParts = {}
+        for _, x in ipairs({G.settingsContent:GetChildren()}) do
+            local p, _, _, px, py = x:GetPoint(1)
+            if p == "TOPLEFT" and type(py) == "number" then
+                local row = math.floor(-py / 30) + 1
+                local list = G.settingParts[row] or {}
+                G.settingParts[row] = list
+                list[#list+1] = {x = x, px = px, py = py, w = x:GetWidth()}
+            end
+        end
+    end
+    for row = 1, G.settingRows do
+        local parts, first, last = G.settingParts[row], room, 0
+        local from = math.huge
+        for _, p in ipairs(parts or {}) do
+            last, from = math.max(last, p.px + (p.x.udlSwitch and p.x:GetWidth() or p.w)), math.min(from, p.px)
+        end
+        local lone = parts and #parts == 1 and parts[1].x.udlSwitch and parts[1].x.udlSwitch.on
+        local shift = lone and (room - 8 - last) or math.min(0, room - 8 - last)
+        -- A row wider than the page, label and all, draws its buttons narrower.
+        local f = G.settingLabels[row]
+        local lead = f and (f:GetText() or "") ~= "" and 84 or 4
+        local squeeze = parts and #parts > 1 and from + shift < math.min(lead, from) and (room - 8 - lead) / (last - from) or nil
+        for _, p in ipairs(parts or {}) do
+            local px = squeeze and lead + (p.px - from) * squeeze or p.px + shift
+            if squeeze or p.squeezed then p.squeezed = squeeze ~= nil; p.x:SetWidth(p.w * (squeeze or 1)) end
+            if p.at ~= px then p.at = px; p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", px, p.py) end
+            first = math.min(first, px)
+        end
+        if f and f.udlRoom ~= first then
+            f.udlRoom = first
+            f:ClearAllPoints()
+            f:SetPoint("LEFT", G.settingsContent, "TOPLEFT", 8, -18 - (row - 1) * 30)
+            f:SetWidth(math.max(60, first - 16))
+            f:SetJustifyH("LEFT")
+            if f.SetMaxLines then f:SetMaxLines(2) end
+        end
+    end
+    if G.settingFitKey == key then return end
+    G.settingFitKey = key
+    local n = 0
+    if G.lookNow().cards then
+        for i, s in ipairs(G.settingSections or {}) do
+            local till = G.settingSections[i + 1] and G.settingSections[i + 1].row - 1 or G.settingRows
+            if till > s.row then
+                n = n + 1
+                local c = G.lookCard(G.settingsContent, n)
+                c.at:ClearAllPoints()
+                c.at:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 1, -2 - s.row * 30)
+                c.at:SetPoint("BOTTOMRIGHT", G.settingsContent, "TOPLEFT", room - 2, -4 - till * 30)
+            end
+        end
+    end
+    G.lookCardsHide(G.settingsContent, n + 1)
+end
+
+function G.settingsFitSafe()
+    local ok, why = pcall(G.settingsFit)
+    if not ok then G.lookFailed = tostring(why) end
 end
 
 function G.settingButton(row, x, width, text, fn)
@@ -3804,7 +4098,7 @@ end
 function G.settingChoice(text, buttonText, fn, show)
     local label, row = G.settingRow(text)
     local b = G.settingButton(row, 300, 220, buttonText, fn)
-    G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t) end end
+    G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t); G.switchPaint(b, t) end end
     return b
 end
 
@@ -3870,7 +4164,7 @@ function G.buildFoundationSettings(ui)
             end)
     end
     G.settingRow("Profiles", true)
-    local _, pr = G.settingRow("One-click setups")
+    local _, pr = G.settingRow("One click")
     for i, p in ipairs(ns.PROFILES) do
         G.settingButton(pr, 150 + (i - 1) * 104, 100, p.name, function() print("|cffbb9a6eBlack Ledger:|r " .. G.useProfile(p.key)) end)
     end
@@ -3881,7 +4175,7 @@ function G.buildFoundationSettings(ui)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local cur
         for _, p in ipairs(G.profileList()) do if p.key == ui().profile then cur = p.name end end
-        G.settingLabels[pc]:SetText("Your own profiles (" .. #G.customProfiles() .. "). In use: " .. (cur or "none"))
+        G.settingLabels[pc]:SetText("Your own: " .. #G.customProfiles() .. ". In use: " .. (cur or "none"))
     end
     -- 0.130.0: the whole setup as text, Reset to the start, and folded screens.
     local _, ps = G.settingRow("Your setup")
@@ -4127,6 +4421,7 @@ end
 function G.refreshSettings()
     if not (db and db.ui) then return end
     for _, f in ipairs(G.settingRefresh) do f() end
+    if G.nav and G.nav.view == "settings" then G.settingsFitSafe() end
 end
 
 function G.account()
@@ -4201,6 +4496,18 @@ function G.tourList()
     return keys
 end
 
+-- A strip above the window: round top corners, and its buttons in the window's look.
+function G.stripLook(bar, bg, r, g, b)
+    G.skinAll(bar)
+    local look = G.lookNow()
+    if not look.art then return end
+    local box = ns.skinBox(bar, bar, "BACKGROUND", 0, "Fill")
+    box:Fit(look.button, 0, 0, "blbr")
+    box:SetColor(r, g, b, .95)
+    box:SetShown(true)
+    bg:SetAlpha(0)
+end
+
 function G.tourBar()
     if G.ezBar then return G.ezBar end
     local bar = CreateFrame("Frame", nil, frame)
@@ -4222,6 +4529,7 @@ function G.tourBar()
     bar.text:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
     bar.text:SetJustifyH("LEFT")
     if bar.text.SetWordWrap then bar.text:SetWordWrap(false) end
+    G.stripLook(bar, bg, .10, .08, .07)
     G.ezBar = bar
     return bar
 end
@@ -4649,6 +4957,7 @@ function G.showPractice()
             local _, why = G.playAs(ns.practiceNext(G.practice.as.name).name)
             status:SetText(why)
         end)
+        G.stripLook(bar, bg, .35, .05, .05)
         G.practiceBar = bar
     end
     local P = G.practice
