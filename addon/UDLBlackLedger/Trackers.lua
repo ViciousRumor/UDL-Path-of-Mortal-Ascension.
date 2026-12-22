@@ -1502,6 +1502,8 @@ G.slash = {
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
             "/bl battle - guild battles on Wars. /bl battle copy, accept, off or rematch, for Inner Council",
+            "/bl stay - how long you can stay for this run: 30, 1 hour, 2 hours or no limit",
+            "/bl unfinished - dungeons at your level you never finished. ask 1, hide 1, done 1, stop or private",
             "/bl fill - who can join your raid. /bl fill healer, ask, stop, yes or no",
             "/bl gametest raidid - can the addon read the raid ID of your lockout",
             "/bl gather - elite quests online members need. /bl gather 1 asks them. /bl gather join, invite, pass or stop",
@@ -1520,6 +1522,7 @@ G.slash = {
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice unfinished - four steps through Unfinished business: the list, a yes, being asked, ticking",
             "/bl practice fill - four steps through a raid fill-in: someone leaves, a yes, being asked, a locked sign-up",
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
             "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
@@ -1656,6 +1659,8 @@ G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.battle = function(rest) return say(G.battleCmd, rest) end
+G.slash.stay = function(rest) return say(G.stayPick, rest) end
+G.slash.unfinished = function(rest) return say(G.unCmd, rest) end
 G.slash.fill = function(rest) return say(G.fillCmd, rest) end
 G.slash.gather = function(rest) return say(G.gatherCmd, rest) end
 G.slash.likely = function() return say(G.likelyTell) end

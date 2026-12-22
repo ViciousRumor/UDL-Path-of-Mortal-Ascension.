@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -3502,11 +3502,14 @@ do
     rumor.ns.hungerDay = vigil.ns.hungerDay
     local sv = ns.souls(vdb)
     sv.pot, sv.run = 0, 0
+    local dealt = ns.whispers(vdb).list
+    ns.whispers(vdb).list = {}          -- a Whisper that asks for this kill would pay as well
     env.game.target, env.game.targetDead = "Leafwhisper", true
     VP.lastHK = env.game.kills
     env.game.kills = env.game.kills + 1
     vigil.event("PLAYER_PVP_KILLS_CHANGED")
     network()
+    ns.whispers(vdb).list = dealt
     local last = sv.recent[1]
     check(last and last.enemy == "Leafwhisper" and last.race == "Night Elf" and last.class == "Druid" and last.rank == 8, "the soul names what the game showed")
     -- rank 8 (24) + first of its kind (20) + the Hunger (20) = 64, Epic: 8 souls.
@@ -12201,6 +12204,7 @@ do
         e.UnitIsDeadOrGhost = function() return dead end
         e.UnitAffectingCombat = function() return combat end
         for _, k in ipairs({"grouppace", "firstrun", "whatwrong", "souls"}) do ns.setFeature(cd.ui, k, true) end
+        ns.setFeature(cd.ui, "timecheck", false)
         cd.ui.groupAskOff = nil
         c.ns.panel.groupReset()
     end
@@ -12354,9 +12358,9 @@ do
     check(ok and said:find("Step 1 of 5", 1, true) and RP.groupFrame.shown, "practice step 1 asks for your pace")
     check(RP.pacePick("fast") and RP.groupRows({}, 10)[1][1] == "Pace: Slow", "and shows only the slowest")
     ok, said = RP.practiceSlash("run")
-    check(ok and RP.groupRows({}, 10)[2][1] == "First run bonus: 1 member", "practice step 2 has a first run")
+    check(ok and RP.groupRows({}, 10)[3][1] == "First run bonus: 1 member", "practice step 2 has a first run")
     ok, said = RP.practiceSlash("run"); RP.wipeVote(1)
-    check(ok and RP.groupRows({}, 10)[3][1] == "What went wrong: Pull too big", "practice step 3: your vote is the third")
+    check(ok and RP.groupRows({}, 10)[4][1] == "What went wrong: Pull too big", "practice step 3: your vote is the third")
     ok, said = RP.practiceSlash("run")
     check(ok and said:find("First run bonus: 10 Souls", 1, true), "practice step 4 pays the bonus: " .. tostring(said))
     ok, said = RP.practiceSlash("run")
@@ -12973,6 +12977,158 @@ do
     rdb = rumor.env.UDLBlackLedgerCharDB
     check(not (rdb.fillin and rdb.fillin.mine) and not (rdb.events and rdb.events["EV-practice-fill"]), "practice leaves no record")
     vdb.ui.features.starter, mdb.ui.features.starter = starter[1], starter[2]
+end
+
+do
+    -- 0.149.0: Time check (Group.lua) and Unfinished business (Unfinished.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local MP, menv = morth.ns.panel, morth.env
+    local vdb, mdb = env.UDLBlackLedgerCharDB, menv.UDLBlackLedgerCharDB
+    -- The usual time.
+    local function run(minutes, boss, place) return {place = place or "Deadmines", by = "Bone", minutes = minutes, bosses = {boss or "Edwin VanCleef"}, with = {"Bone"}, start = 1} end
+    local d = {guildRuns = {run(40), run(50)}}
+    check(ns.usualTime(d, "Deadmines") == nil and ns.stayLine(d, {[1] = 1, [2] = 2}, "Deadmines") == "Time: No usual time yet", "under 3 guild runs it says No usual time yet")
+    d.guildRuns[3] = run(5, "Sneed")
+    check(ns.usualTime(d, "Deadmines") == nil, "a run that never finished is no guide")
+    d.guildRuns[3] = run(90)
+    check(ns.usualTime(d, "The Deadmines") == 50, "the usual time is the middle one of the guild's runs")
+    check(ns.stayLine(d, {[1] = 2, [2] = 4}, "Deadmines") == "Time: This run fits", "an hour is enough for 50 minutes")
+    local line, over = ns.stayLine(d, {[1] = 1, [2] = 4, [3] = 3}, "Deadmines")
+    check(line == "Time: Too long for 1 member" and over == true, "too long for one, and nobody is named")
+    check(ns.stayLine(d, {[1] = 1, [2] = 1}, "Deadmines") == "Time: Too long for 2 members" and ns.stayLine(d, {[1] = 1}, "Deadmines") == "Time: waiting for the others" and ns.stayLine(d, {}, "Deadmines") == "Time: not picked", "one pick alone is not shown")
+    check(#ns.STAYS == 4 and ns.STAYS[1].name == "30 min" and ns.STAYS[4].minutes == nil and ns.groupRead(ns.stayText(77, 3)).kind == "stay" and ns.groupRead("H:1:9") == nil, "30 minutes, 1 hour, 2 hours or no limit")
+    check(not ns.stayText(77, 3):find("Vigil", 1, true), "a pick travels without a name")
+    -- One box asks both.
+    local keepParty, keepRuns, keepKind, keepIn = env.game.party, vdb.guildRuns, env.game.kind, env.game.inInstance
+    local wasMates, wasInGroup = VP.groupMates, env.IsInGroup
+    VP.groupMates = function() return {"Morth", "Bone"} end
+    env.IsInGroup = function() return true end
+    env.game.party = {"Morth", "Bone"}
+    for _, k in ipairs({"grouppace", "timecheck", "firstrun", "unfinished"}) do ns.setFeature(vdb.ui, k, true); morth.ns.setFeature(mdb.ui, k, true) end
+    vdb.ui.groupAskOff = nil
+    ns.setFeature(vdb.ui, "firstrun", false)
+    VP.groupReset()
+    local f = VP.paceMaybe("ready")
+    check(f and f.title:GetText() == "How fast, and how long can you stay?" and f.buttons[1]:GetText() == "Slow" and f.buttons[4]:GetText() == "30 min" and f.buttons[7]:GetText() == "No limit" and not f.buttons[8]:IsShown(), "one box asks for the pace and the time")
+    check(VP.paceMaybe("ready") == nil, "and it asks once")
+    f.buttons[4]:GetScript("OnClick")(f.buttons[4])
+    check(f:IsShown() and VP.gp.stay == 1, "it waits for the other answer")
+    f.buttons[2]:GetScript("OnClick")(f.buttons[2])
+    check(not f:IsShown() and VP.gp.mine == 2, "both answered, it closes")
+    vdb.guildRuns = d.guildRuns
+    local wasActive = ns.runs(vdb).active
+    ns.runs(vdb).active = nil
+    VP.groupHeard(ns.stayText(5, 4), "Morth")
+    local function rowOf(start) for _, r in ipairs(VP.groupRows({}, 12)) do if r[1]:find(start, 1, true) then return r end end end
+    check(rowOf("Time: ")[1] == "Time: checked at the dungeon", "with no dungeon chosen it is checked at the dungeon")
+    ns.runStart(vdb, clock, "Deadmines", "party", {"Morth"})
+    check(rowOf("Time: ")[1] == "Time: Too long for 1 member" and rowOf("Time: ")[2] == "red" and rowOf("Time: ")[3] == "pace", "the Current run tracker has the line")
+    check(VP.stayPick("1 hour"):find("You can stay: 1 hour", 1, true) and rowOf("Time: ")[1] == "Time: This run fits" and not pcall(VP.stayPick, "forever"), "a new pick replaces the old one, /bl stay too")
+    ns.setFeature(vdb.ui, "grouppace", false)
+    VP.groupAsk("pace", true)
+    check(VP.groupFrame.title:GetText() == "How long can you stay?" and VP.groupFrame.buttons[1]:GetText() == "30 min", "with Group pace off it asks for the time only")
+    ns.setFeature(vdb.ui, "timecheck", false); ns.setFeature(vdb.ui, "grouppace", true)
+    VP.groupFill()
+    check(VP.groupFrame.title:GetText() == "How fast shall we go?" and rowOf("Time: ") == nil and not pcall(VP.stayPick, 1), "its own switch turns it off")
+    ns.setFeature(vdb.ui, "timecheck", true); ns.setFeature(vdb.ui, "firstrun", true)
+    VP.groupFrame:Hide(); VP.groupReset()
+    ns.runs(vdb).active = wasActive
+    check(ns.TEST_BY.timecheck.run():find("samples", 1, true) and rowOf("Time: ")[1]:find("Too long", 1, true), "/bl test timecheck shows samples")
+    VP.groupSample = nil; VP.groupFrame:Hide()
+    VP.groupMates, env.IsInGroup, env.game.party, vdb.guildRuns = wasMates, wasInGroup, keepParty, keepRuns
+
+    -- Unfinished business. Every dungeon has a level range.
+    for place in pairs(ns.DUNGEON_BOSSES) do local r = ns.DUNGEON_LEVELS[place]; check(r and r[1] < r[2] and r[2] <= 60, "a level range for " .. place) end
+    local u = {runs = {list = {{place = "The Deadmines", start = 1, bosses = {"Rhahk'Zor", "Sneed", "Gilnid"}, minutes = 9}}}, guildRuns = {{place = "Wailing Caverns", by = "Bone", with = {"Bone", "Vigil"}, bosses = {"Kresh"}}, {place = "Ragefire Chasm", by = "Bone", with = {"Bone"}, bosses = {"Bazzalan"}}}}
+    check(ns.unfinSeed(u, "Vigil") == 4 and ns.unfinSeed(u, "Vigil") == 0, "your own runs and the guild runs you were in are counted, once")
+    local list = ns.unfinList(u, 18)
+    local names = {}
+    for _, s in ipairs(list) do names[#names+1] = s.place end
+    check(table.concat(names, ",") == "Ragefire Chasm,Ruins of Lordaeron,Deadmines,Wailing Caverns", "only dungeons in your level range: " .. table.concat(names, ","))
+    check(#ns.unfinList(u, 12) == 0 and ns.unfinLine(list[3]) == "Deadmines: never finished, 4 of 7 bosses left", "each says what is left")
+    ns.unfinDone(u, "Deadmines", "Edwin VanCleef")
+    check(ns.unfinState(u, "Deadmines").finished and ns.unfinList(u, 18)[4].place == "Deadmines" and ns.unfinLine(ns.unfinState(u, "Deadmines")) == "Deadmines: 3 bosses left", "a finished dungeon with bosses left comes last")
+    check(ns.unfinTick(u, "Deadmines", "Cookie") == true and ns.unfinTick(u, "Deadmines", "Cookie") == false and ns.unfinTick(u, "Deadmines", "Cookie") == true, "older ones are ticked by hand, and unticked")
+    ns.unfinTick(u, "Ragefire Chasm")
+    check(ns.unfinState(u, "Ragefire Chasm") == nil and #ns.unfinList(u, 18) == 3, "a whole dungeon too")
+    u.bossRules = nil
+    ns.unfinBook(u).hidden["Wailing Caverns"] = true
+    check(#ns.unfinList(u, 18) == 2 and #ns.unfinList(u, 18, true) == 3, "any entry can be hidden")
+    -- Shared, and who needs the same one.
+    local ros = {Bone = {}, Morth = {}}
+    local s = ns.unfinState(u, "Deadmines")
+    local rec = ns.buildUnfinished("Bone", {{place = "Deadmines", total = 7, no = {4, 7}}}, 5)
+    check(ns.receiveUnfinished(u, ns.decode(rec), "Bone", ros, 5) == "unfinished" and ns.receiveUnfinished(u, ns.decode(rec), "Morth", ros, 5) == nil, "a member shares only their own list")
+    check(ns.unfinMates(u, s, "Vigil")[1] == "Bone" and #ns.unfinMates(u, s, "Vigil", function() return false end) == 0, "Bone needs Captain Greenskin too, and only those online show")
+    ns.unfinTick(u, "Deadmines", "Captain Greenskin")
+    check(#ns.unfinMates(u, ns.unfinState(u, "Deadmines"), "Vigil") == 0, "no boss in common, nobody shown")
+    ns.receiveUnfinished(u, ns.decode(ns.buildUnfinished("Bone", {}, 6)), "Bone", ros, 6)
+    check(ns.unfinBook(u).members.Bone == nil, "an empty list takes a member off")
+    -- Asks.
+    local function got(who, kind, by, at) return ns.receiveUnfinAsk(u, ns.decode(ns.buildUnfinAsk(by or who, kind, "Deadmines", at or 1000)), who, ros, 1000) end
+    check(got("Stranger", "ask") == nil and got("Bone", "ask", "Morth") == nil and got("Bone", "ask", nil, 1) == nil and got("Bone", "yes") == nil, "only guildmates, for themselves, never late and never unasked")
+    check(got("Bone", "ask") == "unfinished-ask" and u.unfinished.asks.bone.place == "Deadmines" and got("Bone", "stop") == "unfinished-ask" and not u.unfinished.asks.bone, "an ask, and calling it off")
+
+    -- In the game: Vigil and Morth are level 60.
+    local alerts, vAlert, mAlert = {}, VP.alert, MP.alert
+    VP.alert = function(key, text) alerts[#alerts+1] = key .. ": " .. text end
+    MP.alert = VP.alert
+    local wasV, wasM = vdb.unfinished, mdb.unfinished
+    vdb.unfinished, mdb.unfinished = nil, nil
+    for _, x in ipairs({{vdb, ns}, {mdb, morth.ns}}) do for place in pairs(ns.DUNGEON_LEVELS) do if place ~= "Scholomance" and place ~= "Stratholme" then x[2].unfinTick(x[1], place) end end end
+    VP.unToldAt, MP.unToldAt = nil, nil
+    VP.unTell(true); MP.unTell(true); network()
+    check(vdb.unfinished.members.Morth and mdb.unfinished.members.Vigil.list.Scholomance, "the lists are shared")
+    local wasOnline = VP.unOnline
+    VP.unOnline = function(n) return n == "Morth" end
+    local text, place = VP.unHomeLine()
+    check(text == ("Unfinished business: %s"):format(ns.unfinLine(ns.unfinState(vdb, place))) .. ". Morth needs it too", "Home has the line: " .. tostring(text))
+    VP.openView("home"); VP.drawWhatDo(VP.unRow and VP.unRow.parent or env.UDLBlackLedgerFrame, 0)
+    check(VP.unRow and VP.unRow.text:GetText():find("Unfinished business", 1, true), "right under What should I do now")
+    VP.unOpenAt = "Scholomance"; VP.openView("runs")
+    check(anyText(vigil, "Unfinished business (select one)") and anyText(vigil, "Ask 1 online member to go to Scholomance") and anyText(vigil, "Hide Scholomance"), "Dungeons and raids has the list, the ask and Hide")
+    check(VP.unClick("ask:Scholomance"):find("Asked 1 member to go to Scholomance", 1, true) and not pcall(VP.unAsk, "Scholomance"), "one click asks them, once a minute")
+    network()
+    check(mdb.unfinished.asks.vigil and alerts[#alerts]:find("unfinask: Vigil goes to Scholomance", 1, true) and next(vdb.unfinished.mine.yes) == nil, "Morth is asked, and nothing is said for them")
+    check(MP.groupRows({}, 8)[1][3] == "unfin:yes:Vigil" and MP.groupLine("unfin:yes:Vigil") == true, "the Current run tracker has Come")
+    network()
+    check(vdb.unfinished.mine.yes.morth == "Morth" and VP.unRows({}, 8)[2][3] == "unfin:invite:Morth", "the yes comes back, with Invite")
+    local invited = {}
+    local wasC = env.C_PartyInfo
+    env.C_PartyInfo = {InviteUnit = function(n) invited[#invited+1] = n end}
+    check(#invited == 0 and VP.unClick("invite:Morth"):find("Invited", 1, true) and #invited == 1, "the invite goes only by a click")
+    env.C_PartyInfo = wasC
+    VP.unClick("stop:"); network()
+    check(not mdb.unfinished.asks.vigil and not vdb.unfinished.mine, "stopping clears it for those asked")
+    -- Private and hidden are not shared.
+    VP.unToldAt = nil; VP.unClick("private:"); network()
+    check(vdb.unfinished.private and mdb.unfinished.members.Vigil == nil, "a private list is taken off the other addons")
+    clock = clock + 200
+    VP.unClick("private:"); network(); VP.unClick("hide:Scholomance"); VP.unToldAt = nil; VP.unTell(true); network()
+    check(mdb.unfinished.members.Vigil and not mdb.unfinished.members.Vigil.list.Scholomance and mdb.unfinished.members.Vigil.list.Stratholme, "a hidden one is not shared")
+    ns.setFeature(vdb.ui, "unfinished", false)
+    check(VP.unHomeLine() == nil and #VP.unRows({}, 5) == 0 and not pcall(VP.unCmd, ""), "its own switch turns it off")
+    ns.setFeature(vdb.ui, "unfinished", true)
+    check(ns.TEST_BY.unfinished.run():find("samples", 1, true) and VP.unHomeLine():find("Morth and 1 more need it too", 1, true), "/bl test unfinished shows samples")
+    VP.unSample = nil
+    vdb.unfinished, mdb.unfinished = wasV, wasM
+    VP.alert, MP.alert, VP.unOnline = vAlert, mAlert, wasOnline
+    -- Practice, one player.
+    local re, RP = rumor.env, rumor.ns.panel
+    re.SlashCmdList.UDLBLACKLEDGER("practice"); re.SlashCmdList.UDLBLACKLEDGER("practice duskhelm")
+    local pdb = re.UDLBlackLedgerCharDB
+    for _, k in ipairs({"unfinished", "timecheck", "grouppace"}) do rumor.ns.setFeature(pdb.ui, k, true) end
+    check(select(2, RP.practiceSlash("unfinished")):find("never finished", 1, true) and RP.unCmd("ask 1"):find("Asked 1 member", 1, true), "practice step 1: ask who needs it too")
+    check(select(2, RP.practiceSlash("unfinished")):find("will come. Press Invite", 1, true) and RP.unClick("invite:Graveth"):find("In the real game", 1, true), "practice step 2: a yes")
+    check(select(2, RP.practiceSlash("unfinished")):find("asks you to come", 1, true) and RP.unCmd("yes"):find("Wait for the invite", 1, true), "practice step 3: you are asked")
+    check(select(2, RP.practiceSlash("unfinished")):find("tick a boss", 1, true) and RP.unCmd("done 1"):find("all bosses ticked", 1, true), "practice step 4: tick an old one")
+    check(select(2, RP.practiceSlash("run")):find("how long you can stay", 1, true), "practice run asks for the time too")
+    RP.stayPick(4)
+    local found
+    for _, r in ipairs(RP.groupRows({}, 12)) do if r[1] == "Time: Too long for 1 member" then found = true end end
+    check(found, "and shows Too long for 1 member")
+    re.SlashCmdList.UDLBLACKLEDGER("practice reset"); re.SlashCmdList.UDLBLACKLEDGER("practice end")
+    check(not (re.UDLBlackLedgerCharDB.unfinished and re.UDLBlackLedgerCharDB.unfinished.mine), "practice leaves no record")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

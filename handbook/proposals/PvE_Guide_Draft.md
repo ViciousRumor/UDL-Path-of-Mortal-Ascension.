@@ -80,6 +80,8 @@ Don't know a word? Select it.
 
 - Elite quest groups: the elite quests online members need, with Gather. One click asks them, and they may ignore it.
 - Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it.
+- Time check: say how long you can stay, in the same box. One line says if the run fits. Nobody is named.
+- Unfinished business: dungeons at your level you never finished, and who online needs them too.
 - Raid fill-ins: when someone leaves your raid, the leader sees who can join, by role and raid ID, with one Ask all.
 - First run bonus: tick First time here before the final boss. Everyone in the group with the addon earns 10 Souls.
 - What went wrong: after a wipe, vote for one cause. The top answer shows with 3 votes or more, never who voted.

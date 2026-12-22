@@ -3682,6 +3682,26 @@ function G.onDungeonBoss(name)
     if G.kyBoss and name == G.kyBoss then G.kyBoss = nil end
     return G.oldKyDungeonBoss(name)
 end
+G.oldUnRunRows = G.questRunRows
+function G.questRunRows(rows, go)
+    G.oldUnRunRows(rows, go)
+    pcall(G.unRunRows, rows, go)
+end
+ns.addTest({key = "timecheck", about = "Time check: the box with pace and time, and its line on the Current run tracker", run = function()
+    G.groupSample = {{"Pace: Steady", "gold", "pace", "Change"}, {"Time: Too long for 1 member", "red", "pace", "Change"}}
+    G.groupDraw()
+    G.groupAsk("pace", true)
+    C_Timer.After(20, function() G.groupSample = nil; if G.groupFrame then G.groupFrame:Hide() end; G.groupDraw() end)
+    return "The box and the Current run tracker show samples for 20 seconds"
+end})
+ns.addTest({key = "unfinished", about = "Unfinished business: the line on Home, an ask and an answer", run = function()
+    G.unSample = {home = "Unfinished business: Deadmines: never finished, 4 of 7 bosses left. Morth and 1 more need it too",
+        rows = {{"Morth goes to Deadmines", "gold", "unfin:yes:Morth", "Come"}, {"Bone will come", "gold", "unfin:invite:Bone", "Invite"}}}
+    G.unDraw()
+    G.alert("unfinask", "Sample: Morth goes to Deadmines. You need it too. Answer on Dungeons and raids", {force = true})
+    C_Timer.After(20, function() G.unSample = nil; G.unDraw() end)
+    return "Home, Dungeons and raids and the Current run tracker show samples for 20 seconds"
+end})
 G.oldFillRunRows = G.questRunRows
 function G.questRunRows(rows, go)
     pcall(G.fillRunRows, rows, go)
@@ -5834,7 +5854,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6357,6 +6377,36 @@ function G.drawWhatDo(parent, top)
     G.ezNowRow.open = pick.view
     G.ezNowRow.text:SetText("What should I do now: " .. safeText(pick.text))
     local newTop, used = G.oldEzWhatDo(parent, top - 19)
+    return newTop, (used or 0) + 19
+end
+
+-- Unfinished business (0.149.0): one line on Home, right under What should I do now.
+G.oldUnWhatDo = G.oldEzWhatDo
+function G.oldEzWhatDo(parent, top)
+    local text, place = G.unHomeLine()
+    if text and not G.unRow then
+        local r = CreateFrame("Button", nil, parent)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        r.text:SetPoint("LEFT", 4, 0)
+        r.text:SetPoint("RIGHT", -4, 0)
+        r.text:SetJustifyH("LEFT")
+        if r.text.SetWordWrap then r.text:SetWordWrap(false) end
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .10)
+        r:SetScript("OnClick", function(self) if cards.runs and cards.runs:IsShown() then G.unOpenAt = self.place; showView("runs") end end)
+        G.unRow = r
+    end
+    if G.unRow then G.unRow:SetShown(text ~= nil); if not text then G.unRow.text:SetText("") end end
+    if not text then return G.oldUnWhatDo(parent, top) end
+    G.unRow:ClearAllPoints()
+    G.unRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
+    G.unRow:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    G.unRow:SetHeight(17)
+    G.unRow.place = place
+    G.unRow.text:SetText(safeText(text))
+    local newTop, used = G.oldUnWhatDo(parent, top - 19)
     return newTop, (used or 0) + 19
 end
 
