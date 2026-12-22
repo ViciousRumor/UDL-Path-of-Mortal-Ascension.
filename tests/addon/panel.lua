@@ -19,6 +19,8 @@ local guild = {
     {name = "Bone-Forever", rank = "Recruit", index = 5, online = true},
     {name = "Ghoul-Forever", rank = "Recruit", index = 5, online = true},
 }
+local groupChannels = {PARTY = true, RAID = true, INSTANCE_CHAT = true}
+local groupClients = {}   -- the clients who share a group, set by the tests that need one
 local clients = {}
 local lowerKey, noop = {}, function() end
 -- Undo (0.138.0): any click that sends without going through G.undoRun is noted here and checked at the end.
@@ -256,8 +258,8 @@ local function newClient(player)
     env.C_ChatInfo = {
         RegisterAddonMessagePrefix = function() end,
         SendAddonMessage = function(prefix, text, channel, target)
-            check((channel == "WHISPER" or channel == "GUILD") and #text <= 255, "addon messages stay under 255 characters")
-            env.sent[#env.sent+1] = {prefix, text, channel == "GUILD" and "GUILD" or target}
+            check((channel == "WHISPER" or channel == "GUILD" or groupChannels[channel]) and #text <= 255, "addon messages stay under 255 characters")
+            env.sent[#env.sent+1] = {prefix, text, channel == "WHISPER" and target or channel}
         end,
     }
     -- The game's calendar: one holiday on the realm's today.
@@ -271,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -364,6 +366,9 @@ local function network()
                 if message[3] == "GUILD" then
                     -- The guild channel reaches every online guild member, the sender included.
                     for _, other in pairs(clients) do other.event("CHAT_MSG_ADDON", message[1], message[2], "GUILD", c.name .. "-Forever") end
+                elseif groupChannels[message[3]] then
+                    -- A group message reaches the group, the sender included.
+                    for _, other in ipairs(groupClients) do other.event("CHAT_MSG_ADDON", message[1], message[2], message[3], c.name .. "-Forever") end
                 else
                     local target = clients[(message[3]:gsub("%-.*$", ""))]
                     if target then target.event("CHAT_MSG_ADDON", message[1], message[2], "WHISPER", c.name .. "-Forever") end
@@ -1566,7 +1571,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 53 and checkLines[45]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-two things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 54 and checkLines[45]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
 check(checkLines[47]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[48]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
@@ -2647,6 +2652,9 @@ do
     local before = #vigil.env.alerts
     morth.ns.panel.callToArms()
     network()
+    -- 0.144.0: Right rescuer tells five at a time. The sixth hears it 10 seconds later.
+    clock = clock + 11
+    VP.wardenTick(clock)
     check(#vigil.env.alerts > before and vigil.env.alerts[#vigil.env.alerts]:find("CALL TO ARMS", 1, true), "a call to arms alerts the guild")
     check(VP.gm.members["Call: Morth"], "and marks the Guild Map")
     check(not pcall(morth.ns.panel.callToArms), "calls are limited to one a minute")
@@ -11920,6 +11928,225 @@ do
     check(rawget(c.ns.panelEnv.views.plan.prepare, "udlRed"), "Prepare for Ascension is one of them")
     P.treePlanning = nil
     db.path, db.planChoices, db.planPicks, db.ui.tileClick = was[1], was[2], was[3], was[4]
+end
+
+do
+    -- 0.144.0: the small in-game tests (GameTest.lua) and Right rescuer (Rescue.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    vdb.gameTest, VP.gameScoreAt = nil, nil
+    local function fire(e, a) VP.gameFrame.scripts.OnEvent(VP.gameFrame, e, a) end
+    local function line(key) return ns.gameTestLine(vdb, ns.GAME_TEST_BY[key]) end
+    local saved = {kind = env.game.kind, inside = env.game.inInstance, target = env.game.target, dead = env.game.targetDead, secret = env.issecretvalue, level = env.UnitLevel,
+        pvp = env.C_PvP, group = env.IsInGroup, raid = env.IsInRaid, after = env.C_Timer.After, combat = env.UnitAffectingCombat, quests = env.C_QuestLog, zone = env.game.zone, clock = clock}
+    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 7 not tried", 1, true),
+        "before a try each game test says what to do")
+    -- a. The level of an enemy far above you.
+    local secret = {}
+    env.issecretvalue = function(v) return v == secret end
+    local enemyLevel, mine = 40, 20
+    env.UnitLevel = function(u) if u == "target" then return enemyLevel end return mine end
+    env.game.kind, env.game.inInstance, env.game.target, env.game.targetDead = "none", false, "Skarlok", false
+    enemyLevel = 25; fire("PLAYER_TARGET_CHANGED")
+    check(ns.gameTestAnswer(vdb, "level") == nil, "an enemy near your level proves nothing")
+    enemyLevel = -1; fire("PLAYER_TARGET_CHANGED")
+    check(ns.gameTestAnswer(vdb, "level") == false and line("level"):find("blocked, 1 tries. Right rescuer asks the highest level guildmates first", 1, true), "a skull counts as blocked, with the fallback")
+    enemyLevel = secret; fire("PLAYER_TARGET_CHANGED")
+    check(vdb.gameTest.level.no == 2, "and so does a secret level")
+    enemyLevel = 40; fire("PLAYER_TARGET_CHANGED")
+    check(ns.gameTestAnswer(vdb, "level") == true and line("level"):find("works, 1 of 3 tries. Last level read: 40", 1, true), "a level read far above you counts as working")
+    -- b. Scoreboard names, during the match and after it.
+    local rows = {{name = secret}, {name = secret}, {name = secret}}
+    env.C_PvP = {GetScoreInfo = function(i) return rows[i] end}
+    fire("UPDATE_BATTLEFIELD_SCORE")
+    check(ns.gameTestAnswer(vdb, "names") == nil, "outside a battleground the scoreboard is left alone")
+    env.game.kind, env.game.inInstance = "pvp", true
+    fire("PVP_MATCH_ACTIVE"); fire("UPDATE_BATTLEFIELD_SCORE")
+    check(ns.gameTestAnswer(vdb, "names") == false, "secret names during the match count as blocked")
+    env.C_Timer.After = function(_, fn) fn() end
+    rows = {{name = "Skarlok", faction = 1}, {name = "Vigil", faction = 0}}
+    fire("PVP_MATCH_COMPLETE")
+    check(ns.gameTestAnswer(vdb, "after") == true and vdb.gameTest.after.last == 2 and vdb.gameTest.names.no == 1, "names on the final scoreboard are their own answer")
+    fire("UPDATE_BATTLEFIELD_SCORE")
+    check(vdb.gameTest.after.yes == 1, "the scoreboard is read at most every 20 seconds")
+    env.C_PvP = {GetScoreInfo = function() error("refused") end}
+    clock = clock + 30
+    fire("UPDATE_BATTLEFIELD_SCORE")
+    check(vdb.gameTest.after.yes == 1 and vdb.gameTest.after.no == 0, "a refusal raises no error")
+    fire("PLAYER_ENTERING_WORLD")
+    -- c. Group messages: the game hands the sender their own message back.
+    check(select(2, pcall(VP.gameTestCmd, "group")):find("dungeon or raid first", 1, true), "the group test needs a dungeon")
+    env.game.kind = "party"
+    env.IsInGroup = function(c) return c == nil end
+    env.IsInRaid = function() return false end
+    env.UnitAffectingCombat = function() return false end
+    local later
+    env.C_Timer.After = function(_, fn) later = fn end
+    env.sent = {}
+    check(VP.gameTestCmd("group"):find("Sent", 1, true) and env.sent[1][1] == ns.GROUP_PREFIX and env.sent[1][3] == "PARTY", "it goes to the party on a prefix of its own")
+    vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, env.sent[1][2], "PARTY", "Vigil-Forever")
+    vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, (env.sent[1][2]:gsub("^T", "R")), "PARTY", "Morth-Forever")
+    check(VP.groupTry.others == 1, "a guildmate's answer is counted")
+    later()
+    check(ns.gameTestAnswer(vdb, "group") == true and ns.gameTestAnswer(vdb, "fight") == nil, "heard between pulls counts as working")
+    env.UnitAffectingCombat = function() return true end
+    VP.gameTestCmd("group"); later()
+    check(ns.gameTestAnswer(vdb, "fight") == false and ns.gameTestAnswer(vdb, "group") == true, "in a fight it is a test of its own, blocked when nothing is heard")
+    env.sent = {}
+    vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, "T:77", "PARTY", "Morth-Forever")
+    check(#env.sent == 1 and env.sent[1][2] == "R:77", "a guildmate's test is answered")
+    env.sent = {}
+    vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, "junk", "PARTY", "Morth-Forever")
+    check(#env.sent == 0, "anything else is ignored")
+    -- d. Elite quests and quest links.
+    env.C_QuestLog = {GetNumQuestLogEntries = function() return 2 end, GetInfo = function(i) return {questID = 100 + i, title = "Quest " .. i} end,
+        GetQuestTagInfo = function(id) return id == 102 and {tagID = 1, tagName = "Elite"} or nil end, GetSuggestedGroupSize = function() return 0 end}
+    check(VP.gameTestCmd("elite"):find("works. 1 found in 2 quests", 1, true) and VP.questElite(102) == true and VP.questElite(101) == false, "an elite quest is told apart")
+    check(ns.questIsElite(nil, 5) and ns.questIsElite({isElite = true}, 0) and not ns.questIsElite({tagID = 81}, 0), "a suggested group of 2 or more is a group quest too")
+    env.C_QuestLog.GetQuestTagInfo = function() return nil end
+    check(VP.gameTestCmd("elite"):find("none marked", 1, true) and vdb.gameTest.elite.no == 0, "a log with no elite quest proves nothing")
+    fire("CHAT_MSG_CHANNEL", "LFM |cffffff00|Hquest:4866:60|h[Mother's Milk]|h|r need 2")
+    check(ns.gameTestAnswer(vdb, "links") == true and vdb.gameTest.links.last == 4866, "a quest link in a channel is read")
+    fire("CHAT_MSG_CHANNEL", "wts bag"); fire("CHAT_MSG_CHANNEL", secret)
+    check(vdb.gameTest.links.yes == 1 and vdb.gameTest.links.no == 1, "plain chat is ignored, a hidden line counts as blocked")
+    for _, r in pairs(vdb.gameTest) do for _, v in pairs(r) do check(type(v) == "number", "only counts are saved, never a name or chat") end end
+    -- The switch, practice and the sample.
+    local kept = vdb.gameTest.level.no
+    ns.setFeature(vdb.ui, "gametests", false)
+    enemyLevel = -1; fire("PLAYER_TARGET_CHANGED")
+    check(vdb.gameTest.level.no == kept and VP.gameCheckLine():find("off in Settings", 1, true) and VP.gameTestCmd(""):find("off", 1, true), "off, nothing is counted")
+    ns.setFeature(vdb.ui, "gametests", true)
+    check(ns.TEST_BY.gametests.run():find("samples", 1, true) and vdb.gameTest.level.no == kept, "/bl test gametests counts nothing")
+    check(VP.gameTestCmd(""):find("work", 1, true) and VP.gameTestCmd("reset") and vdb.gameTest == nil, "/bl gametest shows them, and reset counts again")
+
+    -- Right rescuer. The order: strong enough first, then nearest.
+    local people = {{name = "Far", level = 60, yards = 900}, {name = "Near", level = 60, yards = 100}, {name = "Low", level = 50, yards = 10},
+        {name = "Zone", level = 60, zone = true}, {name = "Away", level = 60}}
+    local function order(e) local out = {}; for _, p in ipairs(ns.rescueOrder(people, e)) do out[#out+1] = p.name end; return table.concat(out, ",") end
+    check(order(58) == "Near,Far,Zone,Away", "high enough to beat the enemy, nearest first, then the same zone")
+    check(order(50) == "Low,Near,Far,Zone,Away", "a lower enemy lets a nearer, lower guildmate go first")
+    check(order(nil) == "Near,Far,Zone,Away,Low" and order(-1) == order(nil), "a hidden level asks the highest levels first")
+    local crowd = {}
+    for i = 1, 22 do crowd[i] = {name = "M" .. i, level = 60, yards = i} end
+    crowd = ns.rescueOrder(crowd, 60)
+    check(ns.rescueWait(crowd, "M1") == 0 and ns.rescueWait(crowd, "M5") == 0 and ns.rescueWait(crowd, "M6") == 10 and ns.rescueWait(crowd, "M11") == 20, "five hear it every 10 seconds")
+    check(ns.rescueWait(crowd, "M22") == 30 and ns.rescueWait(crowd, "Nobody") == 30, "and after 30 seconds everyone does")
+    check(ns.rescueWait(crowd, "M1", "watch") == 0 and ns.rescueWait(crowd, "M22", "watch") == 0 and ns.rescueWait(crowd, "M1", "wait") == 10, "Wardens on watch still hear it first")
+    check(ns.rescueWait({}, "M1") == 0 and ns.rescueWait({}, "M1", "wait") == 30, "with nobody strong enough online, nobody is kept waiting but for the Wardens")
+    -- Over the guild. Vigil is too low for the enemy, Morth is not.
+    env.IsInGroup, env.IsInRaid = saved.group, saved.raid
+    env.C_Timer.After = saved.after
+    env.sent = {}
+    local others = {vigil, morth, bone}
+    local was = {}
+    for _, c in pairs(clients) do
+        local d = c.env.UDLBlackLedgerCharDB
+        was[c] = {level = c == vigil and saved.level or c.env.UnitLevel, kind = c.env.game.kind, inside = c.env.game.inInstance, zone = c.env.game.zone, bonds = d.bonds, calls = d.calls, last = c.ns.panel.lastCall, roster = c.env.GetGuildRosterInfo, target = c == vigil and saved.target or c.env.game.target}
+        d.bonds, d.calls, c.ns.panel.heldCalls = nil, nil, {}
+        c.env.game.kind, c.env.game.inInstance, c.env.game.zone = "none", false, "Duskwood"
+        d.hellos = d.hellos or {}
+        for _, o in pairs(clients) do d.hellos[o.name:lower()] = d.hellos[o.name:lower()] or {addon = "0.144.0", at = clock} end
+        ns.setFeature(d.ui, "rescuer", true)
+        local real = c.env.GetGuildRosterInfo
+        c.env.GetGuildRosterInfo = function(i)
+            local n, r, x, lvl, a, z, q, w, on = real(i)
+            return n, r, x, tostring(n):find("Vigil", 1, true) and 40 or 60, a, "Duskwood", q, w, on
+        end
+        c.env.UnitLevel = function(u) if u == "target" then return 58 end return c == vigil and 40 or 60 end
+        c.ns.panel.refreshRosterNow()
+    end
+    env.game.target = nil
+    local MP, HP = morth.ns.panel, hollow.ns.panel
+    hollow.env.game.target, hollow.env.game.targetDead = "Skarlok", false
+    HP.lastCall = nil
+    clock = clock + 100
+    HP.callToArms()
+    network()
+    check(vdb.calls.hollow.enemy == 58, "the call carries the enemy's level")
+    check(#VP.heldCalls == 1 and VP.heldCalls[1].wait == 30 and not vdb.calls.hollow.heard and #VP.rescueLines() == 0, "a member too low for the enemy waits 30 seconds")
+    check(#MP.heldCalls == 0 and morth.env.UDLBlackLedgerCharDB.calls.hollow.heard and MP.rescueLines()[1][3] == "Hollow" and MP.rescueLines()[1][1]:find("Hollow, enemy 58, ", 1, true), "one who can win hears it at once, with the enemy's level and how far")
+    check(HP.rescueLines()[1][1] == "Your call is out. No answer yet", "the caller sees that nobody has answered")
+    clock = clock + 31
+    VP.wardenTick(clock)
+    check(#VP.heldCalls == 0 and vdb.calls.hollow.heard, "with no answer in 30 seconds everyone hears it")
+    -- A new call, answered in time.
+    clock = clock + 100
+    for _, c in pairs(clients) do c.ns.panel.lastCall = nil end
+    HP.callToArms(); network()
+    check(#VP.heldCalls == 1, "a new call waits again")
+    MP.gm.members = MP.gm.members or {}
+    check(MP.imComing("hollow"):find("Hollow knows you are coming", 1, true), "I'm coming tells the caller")
+    hollow.env.alerts = {}
+    network()
+    local seen = HP.rescueLines()
+    check(#seen == 1 and seen[1][1]:find("Morth is coming, level 60, ", 1, true) and seen[1][1]:find("yards", 1, true), "the caller sees who, their level and how far")
+    check(not pcall(MP.imComing, "Hollow") and MP.rescueLines()[1][3] == nil and MP.rescueLines()[1][1]:find("You are coming", 1, true), "one answer for each member, and the button goes")
+    clock = clock + 31
+    VP.wardenTick(clock)
+    check(#VP.heldCalls == 0 and not vdb.calls.hollow.heard, "once someone is coming, the rest are left in peace")
+    check(not pcall(VP.imComing, "Hollow") and not pcall(HP.imComing, "Hollow"), "no answer to a call that did not reach you, or to your own")
+    -- Records: only the sender's own answer, only for the call it names, only from the guild.
+    local call = vdb.calls.hollow
+    local R = {Morth = {}, Bone = {}}
+    local function answer(by, sender, c) return ns.receiveCallAnswer({calls = {hollow = c or call}}, ns.decode(ns.buildCallAnswer(by, call, nil)), sender, R) end
+    check(answer("Bone", "Morth") == nil and answer("Stranger", "Stranger") == nil, "an answer for someone else, or from a stranger, is refused")
+    check(select(2, answer("Bone", "Bone", {by = "Hollow", at = "older"})) == nil and select(2, answer("Bone", "Bone")).by == "Bone", "an answer to an older call changes nothing")
+    -- A member who hides their place is still counted, without a distance.
+    check(ns.comingLine("Bone", 60, ns.rescueFar(nil, "Duskwood")) == "Bone is coming, level 60, in Duskwood" and ns.rescueFar(nil, "") == "distance not shared" and ns.rescueFar(218) == "220 yards", "distance falls back to the zone")
+    -- Hidden level: the caller's target is a skull.
+    hollow.env.UnitLevel = function(u) if u == "target" then return -1 end return 60 end
+    check(HP.callEnemyLevel() == nil, "a hidden level is sent as unknown")
+    clock = clock + 400
+    for _, c in pairs(clients) do c.ns.panel.lastCall = nil end
+    HP.callToArms(); network()
+    check(vdb.calls.hollow.enemy == nil and vdb.calls.hollow.enemy ~= 0, "and nobody is told a wrong level")
+    check(#VP.rescueCalls() + #VP.heldCalls >= 1, "the call still arrives")
+    -- The switch off: the old way, everyone at once.
+    ns.setFeature(vdb.ui, "rescuer", false)
+    clock = clock + 100
+    for _, c in pairs(clients) do c.ns.panel.lastCall = nil end
+    hollow.env.UnitLevel = function(u) if u == "target" then return 58 end return 60 end
+    VP.heldCalls = {}
+    HP.callToArms(); network()
+    check(#VP.heldCalls == 0 and vdb.calls.hollow.heard, "with the switch off you hear every call at once, as before")
+    ns.setFeature(vdb.ui, "rescuer", true)
+    -- World PvP lists it with a click, and the tracker has a button.
+    VP.drawTracker("rescue")
+    check(VP.trackerFrames.rescue and VP.trackerFrames.rescue.shown and VP.trackerFrames.rescue.lineButtons[1].shown and VP.trackerFrames.rescue.lineButtons[1].text == "I'm coming", "the tracker has an I'm coming button")
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openView("worldpvp")
+    check(anyText(vigil, "Calls to Arms now"), "World PvP lists the open call")
+    check(ns.TEST_BY.rescuer.run():find("samples for 20 seconds", 1, true), "/bl test rescuer shows samples")
+    VP.rescueSample = nil
+    for _, c in pairs(clients) do
+        local w, d = was[c], c.env.UDLBlackLedgerCharDB
+        c.env.UnitLevel, c.env.game.kind, c.env.game.inInstance, c.env.game.zone, d.bonds, d.calls, c.ns.panel.lastCall, c.env.GetGuildRosterInfo, c.env.game.target = w.level, w.kind, w.inside, w.zone, w.bonds, w.calls, w.last, w.roster, w.target
+        c.ns.panel.heldCalls = {}
+        c.ns.panel.refreshRosterNow()
+    end
+    -- Practice: one player runs both sides.
+    local RP, re = rumor.ns.panel, rumor.env
+    if not RP.practice then re.SlashCmdList.UDLBLACKLEDGER("practice") end
+    re.SlashCmdList.UDLBLACKLEDGER("practice officer")
+    local ok, said = RP.practiceSlash("call")
+    check(ok and said:find("called to arms", 1, true), "/bl practice call has your guildmate call")
+    RP.practiceTick(); RP.practiceTick()
+    check(RP.rescueLines()[1] and RP.rescueLines()[1][3], "the call reaches you with the button")
+    check(RP.imComing(""):find("knows you are coming", 1, true), "and you answer it")
+    RP.practiceTick(); RP.practiceTick()
+    local _, mateSees = RP.practiceAs(ns.practiceMate(RP.practice.as.name), RP.rescueLines)
+    check(mateSees and mateSees[1] and mateSees[1][1]:find("is coming, level 60", 1, true), "your guildmate sees who and what level")
+    RP.lastCall = nil
+    RP.callToArms()
+    RP.practiceTick(); RP.practiceTick()
+    clock = clock + 3
+    for _ = 1, 4 do RP.practiceTick() end
+    local came
+    for _, l in ipairs(RP.rescueLines()) do if l[1]:find("is coming", 1, true) then came = true end end
+    check(came, "and your own call is answered by your guildmate")
+    re.SlashCmdList.UDLBLACKLEDGER("practice end")
+    env.game.kind, env.game.inInstance, env.game.target, env.game.targetDead, env.game.zone = saved.kind, saved.inside, saved.target, saved.dead, saved.zone
+    env.issecretvalue, env.UnitLevel, env.C_PvP, env.UnitAffectingCombat, env.C_QuestLog = saved.secret, saved.level, saved.pvp, saved.combat, saved.quests
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

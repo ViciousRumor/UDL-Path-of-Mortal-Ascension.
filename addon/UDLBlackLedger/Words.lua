@@ -134,6 +134,7 @@ ns.WORDS = {
     {"Nemesis Breaker", "The prestige mark for ending a Warlord or the Bane", "War Season"},
     -- Bonds (0.89.0)
     {"Call to Arms", "One key asks guildmates for help where you are", "World PvP"},
+    {"Right rescuer", "A Call to Arms reaches guildmates who can win the fight first, nearest first", "World PvP"},
     {"Blood Pact", "Sworn pairs: two members who fight side by side", "My record"},
     {"Pact streak", "Kills by either partner with the other within 40 yards", "My record"},
     {"Vow of Vengeance", "60 seconds to kill the enemy who killed your pact partner", "My record"},
@@ -247,7 +248,7 @@ for _, w in ipairs(ns.WORDS) do ns.WORD_BY[w[1]:lower()] = w end
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
-    worldpvp = {"Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Wardens of the Veil", "Watch", "Save",
+    worldpvp = {"Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Holding, Contested, Slipping", "Presence", "Myrkul's Tithe"},

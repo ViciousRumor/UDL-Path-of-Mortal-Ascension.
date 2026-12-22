@@ -33,6 +33,7 @@ Don't know a word? Select it.
 
 ## Fighting together
 
+- Right rescuer: your call reaches the guildmates who can win the fight first, nearest first. Press I'm coming to answer one.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
 - Shield of the Fallen: kill an enemy within 2 minutes of them hurting a guildmate.
 - Warbands: guild battleground groups with role slots and a waiting list.

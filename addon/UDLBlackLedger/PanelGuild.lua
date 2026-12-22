@@ -2104,8 +2104,11 @@ function G.callToArms()
     G.lastCall = time()
     local pos = G.gm and G.gm.myPosition()
     local zone = GetRealZoneText and GetRealZoneText() or ""
-    local json = ns.buildCall(me, zone, pos)
+    if G.practiceShift then pos = G.practiceShift(pos) end
+    local json = ns.buildCall(me, zone, pos, nil, G.callEnemyLevel())
     ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    local mine = db.calls and db.calls[ns.shortName(me):lower()]
+    if mine then mine.got = time() end
     pcall(ns.bondCallHeard, db, me, zone, time(), pos)
     courier.broadcast(json)
     return "Call to arms sent to the guild" .. (zone ~= "" and (" from " .. safeText(zone)) or "") .. "."
@@ -2115,6 +2118,9 @@ function G.onCallNow(sender, onWatch)
     local c = db.calls and db.calls[tostring(sender):lower()]
     if not c then return end
     local text = "Black Ledger: " .. (onWatch and "WARDEN, " or "") .. "CALL TO ARMS! " .. tostring(c.by) .. " needs help" .. (c.zone ~= "" and (" in " .. tostring(c.zone)) or "") .. "."
+        .. (G.featureOn("rescuer") and (c.enemy and (" Enemy level " .. c.enemy .. ".") or "") or "")
+    c.heard = true
+    if G.drawTracker then pcall(G.drawTracker, "rescue") end
     G.vcCall = true
     G.notice("calls", text)
     G.vcCall = nil
@@ -2926,7 +2932,7 @@ function refreshRoster()
 end
 
 function startCourier()
-    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX) end
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX); C_ChatInfo.RegisterAddonMessagePrefix(ns.GROUP_PREFIX) end
     courier = ns.newCourier(db, {
         now = time,
         random = function(n) return math.random(n) end,
@@ -2972,6 +2978,7 @@ function startCourier()
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "call-answer" then pcall(G.onCallAnswer, reason) end
         if kind == "rare" then pcall(G.onRareHeard, reason) end
         if kind == "banner-raise" or kind == "banner-lower" then pcall(G.onBannerHeard, kind) end
         if kind == "layer-ask" then pcall(G.onLayerAsk, reason); return kind end

@@ -377,6 +377,15 @@ G.TRACKERS = {
         return out
     end},
     -- Guild fights: guildmates in your zone with enemies near them, with Join to ask for their group invite.
+    {key = "rescue", names = true, first = true, title = "Call to Arms", view = "worldpvp", default = true, lineAction = "I'm coming", lineWide = 66,
+        lineTip = "Tells them who is coming, your level and how far. A waypoint points you there",
+        onLine = function(name) local ok, msg = pcall(G.imComing, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        only = function() return G.featureOn("rescuer") and (G.rescueSample or #G.rescueLines() > 0) and true or false end,
+        lines = function()
+        local out = {}
+        for _, l in ipairs(G.rescueLines()) do if #out < LINES then out[#out+1] = l end end
+        return out
+    end},
     {key = "fights", names = true, title = "Guild fights", view = "souls", default = true, lineAction = "Join",
         lineTip = "Ask this guildmate for a group invite. Joining their group can move you to their layer",
         onLine = function(name) local ok, msg = pcall(G.ferryJoin, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
@@ -822,7 +831,7 @@ local function makeTracker(def)
         f.lineButtons = {}
         for i = 1, LINES do
             local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
-            b:SetSize(44, 14)
+            b:SetSize(def.lineWide or 44, 14)
             b:SetText(def.lineAction)
             b.tip = def.lineTip or "Capture Proof for this quest"
             b:SetScript("OnClick", function(self) if self.questId then pcall(def.onLine, self.questId) end end)
@@ -968,7 +977,7 @@ function G.drawTracker(key)
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - (i - 1) * lineHeight)
             local lb = f.lineButtons and f.lineButtons[i]
-            fs:SetWidth(width - 16 - ((lb and row[3]) and 48 or 0))
+            fs:SetWidth(width - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
             if lb then
                 lb.questId = row[3]
                 lb:SetShown(row[3] ~= nil)
@@ -1478,6 +1487,8 @@ G.slash = {
             "/bl more - lines the Flood limit held back. /bl eight - the eight tests on your own screens",
             "/bl palette and a name, next or off - colors for color blind eyes: red and green, blue and yellow, or light and dark",
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
+            "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
+            "/bl coming and a name - tell a guildmate who called to arms that you are coming",
             "/bl speed - the memory and time the Black Ledger uses, beside its goals. /bl speed reset counts again",
             "/bl icon and a name - choose that screen's or tracker's icon. /bl icon reset puts every icon back",
             "/bl look and a name - that tracker's size, color, lines and more",
@@ -1487,6 +1498,7 @@ G.slash = {
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
+            "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
         return "help"
@@ -1617,6 +1629,8 @@ G.slash.more = function() return say(G.floodMore) end
 G.slash.eight = function(rest) return say(G.eightCmd, rest) end
 G.slash.palette = function(rest) return say(G.paletteCmd, rest) end
 G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
+G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
+G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.speed = function(rest) return say(G.speedCmd, rest) end
 G.slash.icon = function(rest) return say(G.iconCmd, rest) end
 G.slash.look = function(rest) return say(G.lookCmd, rest) end

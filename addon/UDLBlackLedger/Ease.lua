@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.144.0"] = "Right rescuer: a Call to Arms reaches guildmates who can win the fight first. Press I'm coming",
     ["0.143.0"] = "Right-click a tile in Plan my Path to pick it. Mandatory tiles have a yellow outline",
     ["0.142.0"] = "Who kills a member joins Kill on Sight by itself, their guild takes a strike, and a bounty opens",
     ["0.141.0"] = "New look, part one: sections on cards, slide switches, round text boxes, and Settings fits its page",

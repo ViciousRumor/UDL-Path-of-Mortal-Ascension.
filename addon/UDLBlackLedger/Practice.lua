@@ -112,5 +112,6 @@ ns.PRACTICE_WAYS = {
     enemy = "/bl practice enemy puts a practice enemy near you",
     kill = "/bl practice kill kills the practice enemy near you",
     death = "/bl practice death lets the practice enemy kill you",
+    call = "/bl practice call lets your practice guildmate call to arms, so you can press I'm coming",
     mate = "The practice guildmate answers your Call to Arms, joins your warband, accepts your pact and avenges you",
 }
