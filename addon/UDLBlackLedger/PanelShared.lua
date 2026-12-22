@@ -5168,6 +5168,13 @@ function G.practiceMateDo(t)
         local e = (P.enemy and P.enemy.near and P.enemy) or ns.practiceEnemy("")
         local from, zone = t.from, t.d.zone
         G.practiceAs(mate, function() ns.bondCallHeard(db, from, zone, time() - 1, nil) end)
+        -- 0.144.0: first they say they are coming, as a guildmate would.
+        if G.featureOn("rescuer") then
+            G.practiceAs(mate, function()
+                local c = db.calls and db.calls[ns.shortName(from):lower()]
+                if c then c.got, c.heard = time(), true; G.imComing(from) end
+            end)
+        end
         ok, err = G.practiceMateKill(mate, e, t.d.zone)
         if P.enemy and P.enemy.name == e.name then P.enemy.near = false end
         if ok then G.practiceSay(mate .. " answered your Call to Arms and killed " .. e.name .. ".") end
@@ -5193,10 +5200,11 @@ function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
+        elseif word == "call" then ok, why = G.practiceCall()
         elseif word == "mate" then
             if not G.practice then ok, why = false, "Practice is off. Type /bl practice first."
             else
@@ -5465,6 +5473,7 @@ function G.check()
     for _, line in ipairs(G.killTestLines()) do lines[#lines+1] = line end
     lines[#lines+1] = "  " .. G.undoCheckLine()
     lines[#lines+1] = "  " .. G.outsideCheckLine()
+    lines[#lines+1] = "  " .. G.gameCheckLine()
     return lines
 end
 

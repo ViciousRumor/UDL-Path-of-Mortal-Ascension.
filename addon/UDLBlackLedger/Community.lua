@@ -168,10 +168,10 @@ end
 -- Call to arms ---------------------------------------------------------------------------------------
 -- A member under attack asks the guild for help: where they are, kept for five minutes.
 ns.CALL_LASTS = 300
-function ns.buildCall(by, zone, pos, clock)
+function ns.buildCall(by, zone, pos, clock, enemyLevel)
     return "{" .. table.concat({'"schema":"udl.call"', '"version":1', '"by":' .. ns.quote(by), '"zone":' .. ns.quote(zone or ""),
         '"mapID":' .. (pos and pos.mapID or 0), '"x":' .. (pos and pos.x or 0), '"y":' .. (pos and pos.y or 0),
-        '"at":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"enemyLevel":' .. math.max(0, math.floor(tonumber(enemyLevel) or 0)), '"at":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
 end
 
 -- Standings ------------------------------------------------------------------------------------------
@@ -340,8 +340,14 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
     elseif record.schema == "udl.call" then
         if not (ns.sameName(record.by, sender) and type(record.at) == "string") then return nil, "not the sender's own call" end
         db.calls = db.calls or {}
-        db.calls[key(sender)] = {by = record.by, zone = record.zone, mapID = record.mapID, x = record.x, y = record.y, at = record.at}
+        -- The game hands guild messages back to their sender: the same call again changes nothing.
+        local old = db.calls[key(sender)]
+        if type(old) == "table" and old.at == record.at then return "call", nil end
+        db.calls[key(sender)] = {by = record.by, zone = record.zone, mapID = record.mapID, x = record.x, y = record.y, at = record.at,
+            enemy = (tonumber(record.enemyLevel) or 0) > 0 and tonumber(record.enemyLevel) or nil}
         return "call", sender
+    elseif record.schema == "udl.call-answer" then
+        return ns.receiveCallAnswer(db, record, sender, roster)
     elseif record.schema == "udl.council-note" then
         if not (ns.sameName(record.author, sender) and council) then return nil, "only Inner Council writes member notes" end
         if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end

@@ -78,6 +78,7 @@ end
 function G.registerBountyEvents(f)
     G.can.combatLog = false
     for bountyEvent in pairs(G.bountyEvents) do pcall(f.RegisterEvent, f, bountyEvent) end
+    for _, e in ipairs(G.GAME_EVENTS) do pcall(G.gameFrame.RegisterEvent, G.gameFrame, e) end
     G.killTestOn = pcall(G.killFrame.RegisterEvent, G.killFrame, "PARTY_KILL")
 end
 
@@ -196,6 +197,173 @@ function G.killTestCmd(rest)
     local lines = G.killTestLines()
     for i, l in ipairs(lines) do lines[i] = l:gsub("^%s+", ""):gsub("%.$", "") end
     return table.concat(lines, ". ")
+end
+
+-- Small in-game tests (0.144.0, GameTest.lua). Nothing is counted in practice, or with the switch off.
+function G.gameNote(key, yes, n)
+    if not db or G.practice or not G.featureOn("gametests") then return end
+    ns.gameTestNote(db, key, yes, n)
+end
+
+function G.onGameTest(event, a)
+    if not db or G.practice or not G.featureOn("gametests") then return end
+    if event == "PLAYER_TARGET_CHANGED" then return G.gameTestLevel() end
+    if event == "UPDATE_BATTLEFIELD_SCORE" then return G.gameTestScores() end
+    if event == "PVP_MATCH_ACTIVE" then G.matchOver = nil; return end
+    if event == "PVP_MATCH_COMPLETE" then
+        G.matchOver = true
+        if C_Timer and C_Timer.After then C_Timer.After(2, function() pcall(G.gameTestScores) end) end
+        return
+    end
+    if event == "PLAYER_ENTERING_WORLD" then G.matchOver = nil; return end
+    -- Three good links are proof enough, and then chat is no longer looked at.
+    if event == "CHAT_MSG_CHANNEL" then
+        local r = db.gameTest and db.gameTest.links
+        if r and (r.yes or 0) >= 3 then return end
+        if not G.readable(a) then return G.gameNote("links", false) end
+        local id = ns.questLinkIn(a)
+        if id then G.gameNote("links", true, id) end
+    end
+end
+
+-- a. An enemy far above you: the level is a number, a skull (-1) or hidden. Only 10 or more above you counts.
+function G.gameTestLevel()
+    if not (UnitExists and UnitExists("target") and UnitIsPlayer("target") and UnitIsEnemy and UnitIsEnemy("player", "target")) then return end
+    local level, mine = G.intelLevel("target"), G.intelLevel("player") or 0
+    if not level or level <= 0 then return G.gameNote("level", false) end
+    if level >= mine + 10 then G.gameNote("level", true, level) end
+end
+
+-- The names on the scoreboard the game lets the addon read: how many rows, and a list of {name, faction}.
+function G.scoreRows()
+    local get = C_PvP and C_PvP.GetScoreInfo
+    if not get then return 0, {} end
+    local n, out = 0, {}
+    for i = 1, 100 do
+        local ok, info = pcall(get, i)
+        if not ok or type(info) ~= "table" then break end
+        n = n + 1
+        local okName, name = pcall(function() return info.name end)
+        if okName and G.readable(name) and type(name) == "string" and name ~= "" then
+            out[#out+1] = {name = name, faction = G.readableOr(info.faction)}
+        end
+    end
+    return n, out
+end
+
+-- b. During the match and after it, at most every 20 seconds.
+function G.gameTestScores()
+    if G.instanceKind() ~= "pvp" then return end
+    local key = G.matchOver and "after" or "names"
+    G.gameScoreAt = G.gameScoreAt or {}
+    if time() - (G.gameScoreAt[key] or 0) < 20 then return end
+    local rows, names = G.scoreRows()
+    if rows < 2 then return end
+    G.gameScoreAt[key] = time()
+    G.gameNote(key, #names > 1, #names)
+end
+
+-- c. A message to your own group. The game hands it back to the sender, so one member with the addon is enough.
+function G.groupChannel()
+    if not (IsInGroup and IsInGroup()) then return nil end
+    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+    return IsInRaid and IsInRaid() and "RAID" or "PARTY"
+end
+
+-- Sends to the group. Returns true, or false and why.
+function G.groupSend(text)
+    local channel = G.groupChannel()
+    if not channel then return false, "you are not in a group" end
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) or G.practice then return false, "the game cannot send it here" end
+    local ok, result = pcall(C_ChatInfo.SendAddonMessage, ns.GROUP_PREFIX, text, channel)
+    if not ok then return false, "the game refused it" end
+    local codes = Enum and Enum.SendAddonMessageResult
+    if codes and G.readable(result) and type(result) == "number" and result ~= codes.Success then return false, "the game refused it" end
+    return true
+end
+
+function G.groupTest()
+    assert(G.featureOn("gametests"), "Game tests are off in Settings, Feature switches")
+    assert(not G.practice, "This needs the real game. Type /bl practice end first")
+    local kind = G.instanceKind()
+    assert(kind == "party" or kind == "raid", "Go inside a dungeon or raid first")
+    assert(G.groupChannel(), "Join a group first")
+    local key = UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player")) and "fight" or "group"
+    local t = {key = key, token = math.random(1, 999999), at = GetTime and GetTime() or time(), others = 0}
+    G.groupTry = t
+    local sent, why = G.groupSend(ns.groupTestText("T", t.token))
+    if not sent then
+        G.gameNote(key, false)
+        return ns.GAME_TEST_BY[key].name .. ": blocked, " .. why
+    end
+    C_Timer.After(5, function() pcall(G.groupTestDone, t) end)
+    return "Sent. The answer comes in 5 seconds"
+end
+
+function G.groupTestDone(t)
+    if t.done then return end
+    t.done = true
+    G.gameNote(t.key, t.ms ~= nil, t.ms)
+    print("|cffbb9a6eBlack Ledger:|r " .. ns.GAME_TEST_BY[t.key].name .. ": " .. (t.ms and ("works, heard after %d ms. %d guildmate%s answered."):format(t.ms, t.others, t.others == 1 and "" or "s")
+        or "blocked, nothing was heard."))
+end
+
+function G.onGroupMessage(text, channel, sender)
+    if G.practice or not (G.readable(text) and G.readable(sender)) then return end
+    local kind, token = ns.groupTestRead(text)
+    if not kind then return end
+    local t = G.groupTry
+    if kind == "T" then
+        if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
+            if t and t.token == token and not t.ms then t.ms = math.floor(((GetTime and GetTime() or time()) - t.at) * 1000 + .5) end
+        elseif G.featureOn("gametests") then G.groupSend(ns.groupTestText("R", token)) end
+    elseif t and t.token == token and not t.done and not ns.sameName(ns.shortName(sender), ns.shortName(me)) then
+        t.others = t.others + 1
+    end
+end
+
+-- d. Which of your quests the game calls elite or meant for a group.
+function G.questElite(id)
+    local q = C_QuestLog
+    if not (q and id) then return nil end
+    local okTag, tag = pcall(q.GetQuestTagInfo or function() end, id)
+    local okSize, size = pcall(q.GetSuggestedGroupSize or function() end, id)
+    if not ((okTag and type(tag) == "table") or (okSize and G.readable(size) and tonumber(size))) then return nil end
+    return ns.questIsElite(okTag and tag or nil, okSize and G.readableOr(size) or nil)
+end
+
+function G.eliteTest()
+    assert(G.featureOn("gametests"), "Game tests are off in Settings, Feature switches")
+    assert(not G.practice, "This needs the real game. Type /bl practice end first")
+    local list = assert(G.questLog(), "The quest log cannot be read here")
+    assert(#list > 0, "Your quest log is empty. Take an elite quest first")
+    local n, read = 0, 0
+    for _, q in ipairs(list) do
+        local e = G.questElite(q.id)
+        if e ~= nil then read = read + 1 end
+        if e then n = n + 1 end
+    end
+    if n > 0 then G.gameNote("elite", true, n)
+    elseif read == 0 then G.gameNote("elite", false) end
+    if n == 0 and read > 0 then return ("Read %d quests, none marked elite or group. Take an elite quest and try again"):format(#list) end
+    return ("Elite and group quests: %s. %d found in %d quests"):format(n > 0 and "works" or "blocked", n, #list)
+end
+
+-- /bl gametest shows every test. group and elite run one now. reset counts again.
+function G.gameTestCmd(rest)
+    local word = tostring(rest or ""):lower():match("^%s*(%S*)")
+    if word == "reset" then db.gameTest, G.gameScoreAt = nil, nil; return "The game tests count again from now" end
+    if word == "group" then return G.groupTest() end
+    if word == "elite" then return G.eliteTest() end
+    if not G.featureOn("gametests") then return "Game tests are off in Settings, Feature switches" end
+    for _, l in ipairs(ns.gameTestLines(db)) do print("|cffbb9a6eBlack Ledger:|r " .. l .. ".") end
+    return ("%d work, %d blocked, %d in all"):format(ns.gameTestCount(db))
+end
+
+function G.gameCheckLine()
+    if not G.featureOn("gametests") then return "Game tests: off in Settings, Feature switches." end
+    local works, blocked, all = ns.gameTestCount(db)
+    return ("Game tests: %d work, %d blocked, %d not tried. Type /bl gametest."):format(works, blocked, all - works - blocked)
 end
 
 -- An enemy player in a unit slot, if the game shows the name: name, class, guild.
@@ -1103,15 +1271,27 @@ function G.refreshWorldPvp()
     local shown = G.drawPosters(wanted)
     -- One Most Wanted list at a time: the posters. Text only when there is nobody to show.
     local rows = {}
+    -- An open call comes first: someone needs you now.
+    local open = G.featureOn("rescuer") and G.rescueLines() or {}
+    G.rescueGo = {}
+    if #open > 0 then
+        rows[#rows+1] = "Calls to Arms now:"
+        for _, l in ipairs(open) do
+            local line = safeText(l[1])
+            rows[#rows+1] = "  " .. line
+            if l[3] then G.rescueGo[line] = l[3] end
+        end
+        rows[#rows+1] = ""
+    end
     if shown == 0 then
-        rows[1] = (all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"
+        rows[#rows+1] = (all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"
         for i, e in ipairs(wanted) do
             if i > G.wantedCount() then break end
             rows[#rows+1] = ("  %s. %s%s: killed %d of us, we killed %d"):format(G.ROMAN[i], safeText(e.name), e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.weKilled)
         end
-        if #wanted == 0 then rows[2] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
+        if #wanted == 0 then rows[#rows+1] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
     end
-    if #rows > 0 then rows[#rows+1] = "" end
+    if shown == 0 then rows[#rows+1] = "" end
     for _, l in ipairs(G.kosRows(now)) do rows[#rows+1] = l end
     rows[#rows+1] = ""
     local week = ns.warTotals(db, now - 7 * 86400)
@@ -1172,6 +1352,10 @@ function G.refreshWorldPvp()
     if G.featureOn("reviews") and #w.deaths > 0 then rows[#rows+1] = "  Ask for review of a death" end
     G.wpDetails(table.concat(rows, "\n"), function(text)
         if text == "Ask for review of a death" then return function() G.openView("reviews") end end
+        local caller = G.rescueGo and G.rescueGo[(tostring(text):gsub("^%s+", ""))]
+        if caller then
+            return function() status:SetText(safeText((tostring(select(2, pcall(G.imComing, caller))):gsub("^.-:%d+: ", "")))) end, "I'm coming", "Tells them you are on your way"
+        end
         return G.kosRowClick(text)
     end)
     local keeper = myRank() == "Knight" or myRank() == "Inner Council"
@@ -2549,22 +2733,177 @@ function G.wardenLines(compact)
 end
 
 function G.wardenRoute(sender, c)
-    if not (G.featureOn("wardens") and db.ui.wardenFirst ~= false) or ns.sameName(c.by, me) then return nil end
-    local how = ns.wardenFirst(db, c.by, me, time(), roster)
-    if how == "wait" then G.heldCalls[#G.heldCalls+1] = {sender = sender, by = c.by, at = time()} end
+    if ns.sameName(c.by, me) then return nil end
+    local how = G.featureOn("wardens") and db.ui.wardenFirst ~= false and ns.wardenFirst(db, c.by, me, time(), roster) or nil
+    local wait = how == "wait" and ns.WARDEN_FIRST or 0
+    -- 0.144.0: Right rescuer. Your own turn, from the enemy's level and where everyone is.
+    if G.featureOn("rescuer") then
+        wait = ns.rescueWait(ns.rescueOrder(G.rescuePeople(c), c.enemy), me, how)
+        if how ~= "watch" then how = wait > 0 and "wait" or nil end
+    end
+    if how == "wait" then
+        -- A newer call from the same member takes the place of the one that was waiting.
+        for i = #G.heldCalls, 1, -1 do if ns.sameName(G.heldCalls[i].by, c.by) then table.remove(G.heldCalls, i) end end
+        G.heldCalls[#G.heldCalls+1] = {sender = sender, by = c.by, at = time(), wait = wait}
+    end
     return how
+end
+
+-- Right rescuer (0.144.0, Rescue.lua). The level of the enemy you call about: your target, else the highest enemy near
+-- you. nil when the game hides it.
+function G.callEnemyLevel()
+    if not G.featureOn("rescuer") then return nil end
+    if G.enemyIn("target") then
+        local level = G.intelLevel("target")
+        return level and level > 0 and level or nil
+    end
+    local top
+    for _, e in pairs(G.nearby or {}) do
+        if type(e) == "table" and time() - (e.lastSeen or 0) <= 20 then
+            local level = tonumber(e.level)
+            if not level or level <= 0 then return nil end
+            top = math.max(top or 0, level)
+        end
+    end
+    return top
+end
+
+-- Yards between two spots {mapID, x, y}, also across maps of one continent. nil when the game cannot say.
+function G.spotYards(a, b)
+    if not (a and b and (a.mapID or 0) > 0 and (b.mapID or 0) > 0 and a.x and b.x and C_Map) then return nil end
+    if a.mapID == b.mapID and C_Map.GetMapWorldSize then
+        local ok, w, h = pcall(C_Map.GetMapWorldSize, a.mapID)
+        if ok and G.readable(w) and w > 0 then return ns.yardsApart(w, h, a.x, a.y, b.x, b.y) end
+    end
+    if not C_Map.GetWorldPosFromMapPos then return nil end
+    local function world(s)
+        local ok, continent, pos = pcall(C_Map.GetWorldPosFromMapPos, s.mapID, CreateVector2D and CreateVector2D(s.x, s.y) or {x = s.x, y = s.y})
+        if not (ok and G.readable(continent) and type(pos) == "table") then return nil end
+        local x, y = pos.x, pos.y
+        if pos.GetXY then x, y = pos:GetXY() end
+        return continent, x, y
+    end
+    local ca, ax, ay = world(a)
+    local cb, bx, by = world(b)
+    if not (ca and ca == cb and ax and bx) then return nil end
+    return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
+end
+
+-- Everyone who could answer: online, outside instances and known to run the Black Ledger. You always count.
+function G.rescuePeople(c)
+    local spots, out = {}, {}
+    for name, p in pairs(G.gm and G.gm.members or {}) do if p.mapID and p.class ~= "UDL_CALL" then spots[ns.shortName(name):lower()] = p end end
+    for name, m in pairs(roster or {}) do
+        local mine = ns.sameName(name, me)
+        if not ns.sameName(name, c.by) and (mine or (m.online and not ns.instanceZone(m.zone) and (m.practice or ns.addonStatus(db, name) ~= nil))) then
+            local spot = spots[ns.shortName(name):lower()]
+            if mine then spot = G.gm and G.gm.myPosition() or nil end
+            local zone = mine and G.zoneName() or m.zone
+            out[#out+1] = {name = name, level = mine and G.intelLevel("player") or m.level, yards = G.spotYards(c, spot),
+                zone = (c.zone or "") ~= "" and zone == c.zone}
+        end
+    end
+    return out
+end
+
+-- The calls still open, newest first: yours, and those that have reached you.
+function G.rescueCalls()
+    local out = {}
+    for _, c in pairs(db.calls or {}) do
+        if c.got and time() - c.got <= ns.CALL_LASTS and time() >= c.got and (c.heard or ns.sameName(c.by, me)) then out[#out+1] = c end
+    end
+    table.sort(out, function(a, b) return a.got > b.got end)
+    return out
+end
+
+-- One guildmate on the way, as the caller sees them: who, their level and how far. Follows them while they share their place.
+function G.comingText(a)
+    local level, zone
+    for name, m in pairs(roster or {}) do if ns.sameName(name, a.by) then level, zone = m.level, m.zone end end
+    local spot = a
+    for name, p in pairs(G.gm and G.gm.members or {}) do if p.mapID and ns.sameName(name, a.by) then spot = p end end
+    return ns.comingLine(a.by, level, ns.rescueFar(G.spotYards(spot, G.gm and G.gm.myPosition()), zone))
+end
+
+-- Tracker and World PvP lines: {text, color, caller}. The caller's name puts the I'm coming button on the line.
+function G.rescueLines()
+    if G.rescueSample then return G.rescueSample end
+    local out = {}
+    for _, c in ipairs(G.rescueCalls()) do
+        if ns.sameName(c.by, me) then
+            if not ns.callAnswered(c) then out[#out+1] = {"Your call is out. No answer yet"} end
+            for _, a in ipairs(c.coming or {}) do out[#out+1] = {G.comingText(a), "gold"} end
+        else
+            local far = ns.rescueFar(G.spotYards(c, G.gm and G.gm.myPosition()), c.zone)
+            local text = ns.shortName(c.by) .. (c.enemy and (", enemy " .. c.enemy) or "") .. ", " .. far
+            local n = c.coming and #c.coming or 0
+            if ns.callComing(c, me) then out[#out+1] = {"You are coming: " .. text, "gold"}
+            else out[#out+1] = {text .. (n > 0 and (". %d coming"):format(n) or ""), n == 0 and "red" or nil, c.by} end
+        end
+    end
+    return out
+end
+
+-- I'm coming: the caller is told who, their level and how far, and a waypoint points you there.
+function G.imComing(name)
+    assert(G.featureOn("rescuer"), "Right rescuer is off in Settings, Feature switches")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    name = tostring(name or ""):match("^%s*(.-)%s*$")
+    local pick
+    for _, c in ipairs(G.rescueCalls()) do
+        if not ns.sameName(c.by, me) and not pick and (name == "" or ns.sameName(c.by, name)) then pick = c end
+    end
+    assert(pick, name == "" and "No open Call to Arms has reached you" or ("No open Call to Arms from " .. name))
+    assert(not ns.callComing(pick, me), "You already told " .. ns.shortName(pick.by) .. " you are coming")
+    local pos = db.shareLocation ~= false and G.gm and G.gm.myPosition() or nil
+    local json = ns.buildCallAnswer(me, pick, pos)
+    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    -- A practice guildmate's answer moves no waypoint of yours.
+    if G.practice and G.practice.acting then return ns.shortName(pick.by) .. " knows you are coming" end
+    if (pick.mapID or 0) > 0 then pcall(G.waypointTo, {name = "Call: " .. ns.shortName(pick.by), mapID = pick.mapID, x = pick.x, y = pick.y}) end
+    G.rescueDraw()
+    return ns.shortName(pick.by) .. " knows you are coming"
+end
+
+function G.rescueDraw()
+    if G.drawTracker then pcall(G.drawTracker, "rescue") end
+    if G.nav and G.nav.view == "worldpvp" and frame:IsShown() then G.refreshSoon() end
+end
+
+function G.onCallAnswer(a)
+    if type(a) ~= "table" or not G.featureOn("rescuer") then return end
+    if ns.sameName(a.to, me) then G.alert("callcoming", G.comingText(a), {subject = a.by .. time()}) end
+    G.rescueDraw()
+end
+
+-- Practice: your practice guildmate calls to arms, 200 yards or so from you, so one player can press I'm coming.
+function G.practiceCall()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("rescuer") then return false, "Right rescuer is off in Settings, Feature switches." end
+    local mate = ns.practiceMate(P.as.name)
+    if not (P.enemy and P.enemy.near) then G.practiceEnemy("") end
+    G.practiceShift = function(pos) return pos and pos.mapID and {mapID = pos.mapID, x = math.min(.99, pos.x + .02), y = pos.y} or pos end
+    local ok, err = G.practiceAs(mate, G.callToArms)
+    G.practiceShift = nil
+    if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
+    return true, G.practiceSay(mate .. " called to arms. Press I'm coming on the Call to Arms tracker, or type /bl coming.")
 end
 
 function G.wardenTick(now)
     -- Calls held for the Wardens.
     for i = #G.heldCalls, 1, -1 do
         local h = G.heldCalls[i]
-        if now - h.at >= ns.WARDEN_FIRST then
+        if now - h.at >= (h.wait or ns.WARDEN_FIRST) then
             table.remove(G.heldCalls, i)
             local arrived = false
             for _, c in ipairs(ns.bonds(db).calls) do
                 if ns.sameName(c.by, h.by) and c.at >= h.at - 5 and next(c.arrived) then arrived = true end
             end
+            -- Someone is coming: the rest are left in peace.
+            if G.featureOn("rescuer") and ns.callAnswered(db.calls and db.calls[tostring(h.by):lower()]) then arrived = true end
             if not arrived then pcall(G.onCallNow, h.sender) end
         end
     end
@@ -2750,7 +3089,7 @@ function G.buildBondSettings(ui)
     G.settingChoice("Bond range", "40 yards", function() ui().bondZoneOnly = not ui().bondZoneOnly or nil end,
         function() return "How near a pact partner, a call or a bite must be. Same zone if positions are not shared", ui().bondZoneOnly and "Same zone" or "40 yards" end)
     G.settingChoice("Wardens first", "First: on", function() ui().wardenFirst = ui().wardenFirst == false end,
-        function() return "Calls to Arms reach Wardens on watch first, and you 30 seconds later if none arrives", "First: " .. G.onOff(ui().wardenFirst ~= false) end)
+        function() return "Wardens on watch hear a Call to Arms first. Everyone hears it after 30 seconds if none arrives", "First: " .. G.onOff(ui().wardenFirst ~= false) end)
     G.settingChoice("Lure bite", "Automatic", function() ui().lureKeyOnly = not ui().lureKeyOnly or nil end,
         function() return "How the Bait calls the Snares. Key only if combat with an enemy is not seen", ui().lureKeyOnly and "Key only" or "Automatic" end)
 end
@@ -3805,6 +4144,7 @@ end
 function G.onCall(sender)
     local c = db.calls and db.calls[tostring(sender):lower()]
     if not c then return end
+    c.got = time()
     pcall(ns.bondCallHeard, db, c.by, c.zone, time(), c.mapID and c.mapID > 0 and c or nil)
     local how = G.wardenRoute and G.wardenRoute(sender, c)
     if how == "wait" then return end

@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.144.0
+- **Right rescuer.** A Call to Arms carries the enemy's level. It reaches the guildmates who can win the fight first, nearest first, five every 10 seconds. After 30 seconds without an answer everyone hears it.
+- Wardens on watch still hear it at once. The others start 10 seconds later.
+- If the game hides the enemy's level, the highest level guildmates are asked first.
+- **I'm coming.** A button on the new Call to Arms tracker, a line on World PvP, or /bl coming. The caller sees who, their level and how far. Once someone is coming, those who have not heard the call yet are left in peace.
+- **Game tests.** /bl gametest shows what the game lets the addon read: the level of a far higher enemy, scoreboard names during and after a battleground, group messages inside a dungeon, elite quests, and quest links in public chat. Only counts are saved.
+- /bl practice call has your practice guildmate call to arms, so one player can try it all. /bl test rescuer and /bl test gametests show samples.
+- Right rescuer and Game tests each have a switch in Settings, Feature switches.
+
 ## 0.143.0
 - **Right-click picks.** In Plan my Path, a right-click on a tile puts that quest on your Path, and another takes it off. A click still opens the quest to read. The planning limits are the same.
 - Mandatory tiles have a yellow outline, so they stand apart from the Sworn Oaths. Settings, The Path has gold, blue, white or the old outline.

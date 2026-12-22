@@ -686,6 +686,10 @@ G.bountyEvents = {PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NA
 G.can = {combatLog = nil, enemyNames = nil}
 -- The kill event test (0.136.0): its own frame, so nothing that counts kills ever hears it.
 G.KILL_PLACES = {{key = "world", name = "open world"}, {key = "battleground", name = "battleground"}, {key = "instance", name = "dungeon or raid"}}
+-- Small in-game tests (0.144.0), on a frame of their own.
+G.GAME_EVENTS = {"PLAYER_TARGET_CHANGED", "UPDATE_BATTLEFIELD_SCORE", "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL"}
+G.gameFrame = CreateFrame("Frame")
+G.gameFrame:SetScript("OnEvent", function(_, event, a) pcall(G.onGameTest, event, a) end)
 G.killTestLast = {}
 G.killFrame = CreateFrame("Frame")
 G.killFrame:SetScript("OnEvent", function(_, event, attacker, victim) if event == "PARTY_KILL" then pcall(G.onKillTest, attacker, victim) end end)
@@ -3954,6 +3958,26 @@ ns.addTest({key = "killevent", about = "Kill event test: sample lines for a kill
     for i = 2, #lines do print(lines[i]) end
     return "Those lines are samples. /bl killtest shows the real count"
 end})
+ns.addTest({key = "gametests", about = "Game tests: sample answers, one that works, one blocked and one not tried. Nothing is counted", run = function()
+    local t = {}
+    ns.gameTestNote(t, "level", false)
+    ns.gameTestNote(t, "group", true, 84)
+    for _, k in ipairs({"level", "group", "links"}) do print(ns.gameTestLine(t, ns.GAME_TEST_BY[k])) end
+    return "Those lines are samples. /bl gametest shows the real answers"
+end})
+ns.addTest({key = "rescuer", about = "Right rescuer: who hears a sample call first, and the Call to Arms tracker with samples", run = function()
+    local people = {{name = "Vigil", level = 60, yards = 900}, {name = "Morth", level = 60, yards = 220}, {name = "Bone", level = 44, yards = 60}}
+    for _, l in ipairs({{58, "Enemy level 58"}, {nil, "Enemy level hidden"}}) do
+        local out = {}
+        for _, p in ipairs(ns.rescueOrder(people, l[1])) do out[#out+1] = ("%s, level %d, %s"):format(p.name, p.level, ns.rescueFar(p.far)) end
+        print("|cffbb9a6e" .. l[2] .. ":|r " .. table.concat(out, ". ") .. ".")
+    end
+    G.rescueSample = {{"Vigil, enemy 58, 340 yards", "red", "Vigil"}, {ns.comingLine("Morth", 60, ns.rescueFar(220)), "gold"}}
+    if G.drawTracker then pcall(G.drawTracker, "rescue") end
+    C_Timer.After(20, function() G.rescueSample = nil; if G.drawTracker then pcall(G.drawTracker, "rescue") end end)
+    G.alert("callcoming", "Sample: " .. ns.comingLine("Morth", 60, ns.rescueFar(220)), {force = true})
+    return "The Call to Arms tracker shows samples for 20 seconds"
+end})
 ns.addTest({key = "speed", about = "Speed check: every screen you can open is drawn once and timed, beside its goals", run = function()
     local was, n = G.nav, 0
     for _, key in ipairs(order) do
@@ -6168,7 +6192,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
-    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
+    {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
     {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"},
     {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}, {"whispers", "Whispers of Myrkul"}, {"games", "Bone Games"}, {"groupquests", "Group quests"}}
 
@@ -6816,6 +6840,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         if not G.guildOK() then return end
         -- While practicing, real records wait: their senders send again until this character confirms.
         if G.practice then return end
+        if loaded == ns.GROUP_PREFIX then pcall(G.onGroupMessage, text, channel, sender); return end
         -- Guild members' positions, on a prefix of their own.
         if loaded == ns.POS_PREFIX then
             if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end
