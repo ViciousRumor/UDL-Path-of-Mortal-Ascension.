@@ -125,6 +125,7 @@ ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions o
 ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens you never opened. One click brings one back", group = "Getting around"})
 ns.addFeature({key = "guildsetup", name = "Guild setup", line = "Inner Council publishes a setup. New members are offered it first in First-time setup", group = "Getting around"})
 ns.addFeature({key = "alertlook", name = "Alert choices", line = "Each alert's own sound and banner color, and where the banner sits. Off: every alert keeps its first look", group = "Getting around"})
+ns.addFeature({key = "trackerlook", name = "Tracker choices", line = "Each tracker's own color, how many lines it shows, and which. Off: every tracker shows all its lines", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies. Settings, Your setup restores one in a click", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})

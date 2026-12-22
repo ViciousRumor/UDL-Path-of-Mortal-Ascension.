@@ -3897,6 +3897,10 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "trackerlook", about = "Tracker choices: the World PvP tracker's own choices open, with the tracker showing beside them", run = function()
+    G.showTrackerOptions("pvp")
+    return "The World PvP tracker's choices are open. Select a line to hide it, then Undo and Close"
+end})
 ns.addTest({key = "alertlook", about = "Alert choices: the War horn alert's own choices open, and a sample of it goes out as you set it", run = function()
     G.showAlertOptions("warhorn")
     G.tryAlert("warhorn")
