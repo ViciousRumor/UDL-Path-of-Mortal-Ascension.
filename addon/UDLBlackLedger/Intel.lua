@@ -84,7 +84,7 @@ function ns.intelNearby(state, db, now, myLevel)
         local together = 0
         for _, o in ipairs(list) do if o ~= e and math.abs((o.lastSeen or 0) - (e.lastSeen or 0)) <= ns.INTEL_TOGETHER then together = together + 1 end end
         local ge, me = g.enemies[e.name], w.enemies[e.name]
-        e.kos = g.kos[e.name] ~= nil
+        e.kos = ns.kosFind(db, e.name) ~= nil
         e.together = together
         e.score = ns.threatScore(e, {myLevel = myLevel, kos = e.kos, together = together,
             killedUs = ge and ge.killedUs or 0, killedMe = me and me.killedMe or 0,

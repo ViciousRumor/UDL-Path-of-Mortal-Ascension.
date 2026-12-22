@@ -4162,8 +4162,8 @@ G.MK_GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
 function G.muPlate(unit, gone)
     local get = C_NamePlate and C_NamePlate.GetNamePlateForUnit
     local ok, plate = pcall(get or error, unit)
-    local kind, class
-    if not gone then kind, class = G.mkKindFor(unit) end
+    local kind, class, strikes
+    if not gone then kind, class, strikes = G.mkKindFor(unit) end
     if not ok or not plate or (plate.IsForbidden and plate:IsForbidden()) then
         if kind then G.can.plateMarks = "blocked" end
         return
@@ -4172,6 +4172,7 @@ function G.muPlate(unit, gone)
     if not kind then
         if tex then tex:Hide() end
         if plate.udlGlow then plate.udlGlow:Hide() end
+        if plate.udlCount then plate.udlCount:Hide() end
         return
     end
     local okTex = pcall(function()
@@ -4179,19 +4180,20 @@ function G.muPlate(unit, gone)
             tex, plate.udlGlow = G.mkMake(plate)
             plate.udlMark = tex
         end
-        local c = G.mkPaint(tex, plate.udlGlow, kind, class)
+        local c = G.mkPaint(tex, plate.udlGlow, kind, class, nil, strikes)
         tex:ClearAllPoints()
         if c.place == "left" then tex:SetPoint("RIGHT", plate, "LEFT", -2, 0)
         elseif c.place == "right" then tex:SetPoint("LEFT", plate, "RIGHT", 2, 0)
         else tex:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
         tex:Show()
+        G.mkCount(plate, tex, strikes)
     end)
     G.can.plateMarks = okTex and "attached" or "blocked"
     return okTex and kind or nil
 end
 function G.muTargetMark()
-    local kind, class
-    if G.mkSample or G.can.plateMarks == "blocked" or (db and db.ui and db.ui.markOnTarget) then kind, class = G.mkKindFor("target") end
+    local kind, class, strikes
+    if G.mkSample or G.can.plateMarks == "blocked" or (db and db.ui and db.ui.markOnTarget) then kind, class, strikes = G.mkKindFor("target") end
     if not kind then if G.muTargetIcon then G.muTargetIcon:Hide() end return nil end
     if not G.muTargetIcon then
         local f = CreateFrame("Frame", "UDLBlackLedgerTargetMark", UIParent)
@@ -4201,7 +4203,8 @@ function G.muTargetMark()
         f.tex:SetPoint("CENTER", f, "CENTER", 0, 0)
         G.muTargetIcon = f
     end
-    G.mkPaint(G.muTargetIcon.tex, G.muTargetIcon.glow, kind, class)
+    G.mkPaint(G.muTargetIcon.tex, G.muTargetIcon.glow, kind, class, nil, strikes)
+    G.mkCount(G.muTargetIcon, G.muTargetIcon.tex, strikes)
     G.muTargetIcon:Show()
     return kind
 end
@@ -4409,16 +4412,38 @@ ns.addTest({key = "outside", about = "Two sample outside bounties on the Bountie
     G.outsideNear({name = "Samplefoe", sample = true})
     return "Bounties lists Samplefoe and Samplemage as Outside for a minute. The claimed sample is left out"
 end})
-ns.addTest({key = "marks", about = "Each nameplate mark beside your target frame in turn", run = function()
-    local now = time()
-    G.mkSample, G.mkSampleUntil = "kos", now + 12
+-- 0.142.0: automatic Kill on Sight, guild strikes and the automatic bounty (Strikes.lua).
+ns.kosHook = function(info) return G.onKosDeath(info) end
+G.kosOldReceived = G.warReceived
+function G.warReceived(kind, reason)
+    if G.kosOldReceived then G.kosOldReceived(kind, reason) end
+    pcall(G.kosHeard, kind, reason)
+end
+G.duelFrame = CreateFrame("Frame")
+for _, ev in ipairs({"DUEL_REQUESTED", "DUEL_TO_THE_DEATH_REQUESTED", "DUEL_INBOUNDS", "DUEL_OUTOFBOUNDS", "DUEL_FINISHED"}) do
+    pcall(G.duelFrame.RegisterEvent, G.duelFrame, ev)
+end
+G.duelFrame:SetScript("OnEvent", function(_, event, who) pcall(G.onDuelEvent, event, who) end)
+ns.addTest({key = "kos", about = "A sample kill on a member: the alert, and a guild mark with 1, 2 and 3 beside your target frame", run = function()
+    local line = "Samplefoe killed " .. tostring(me) .. " in Hillsbrad Foothills: Kill on Sight, strike 1 for <Sample Guild>, a bounty of " .. ns.BOUNTY_SOULS .. " Souls"
+    G.alert("autokos", "Sample: " .. line, {force = true})
+    G.mkSample, G.mkSampleN, G.mkSampleUntil = "strikes", 1, time() + 9
     G.muTargetMark()
     if C_Timer and C_Timer.After then
-        for i, k in ipairs({"bounty", "blacklist", "wanted", "hunted", "crownthief"}) do
+        for i = 2, 3 do C_Timer.After((i - 1) * 3, function() if G.mkSample == "strikes" then G.mkSampleN = i; pcall(G.muTargetMark) end end) end
+    end
+    return "An alert shows a sample kill. The guild mark counts 1, 2, 3 beside the target frame. /bl practice kos walks the whole path"
+end})
+ns.addTest({key = "marks", about = "Each nameplate mark beside your target frame in turn", run = function()
+    local now = time()
+    G.mkSample, G.mkSampleUntil = "kos", now + 14
+    G.muTargetMark()
+    if C_Timer and C_Timer.After then
+        for i, k in ipairs({"bounty", "blacklist", "wanted", "hunted", "crownthief", "strikes"}) do
             C_Timer.After(i * 2, function() if G.mkSample then G.mkSample = k; pcall(G.muTargetMark) end end)
         end
     end
-    return "Your six nameplate marks show beside the target frame, one every 2 seconds, as you set them"
+    return "Your seven nameplate marks show beside the target frame, one every 2 seconds, as you set them"
 end})
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -5440,13 +5465,21 @@ end)
 views.bounties.paid = action(views.bounties, 376, 110, "Mark paid", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local b = G.boardRows()[G.bounty]
-    assert(b and b.claim and ns.sameName(b.placer, me), "Only the placer marks a claimed bounty paid")
+    assert(b and b.claim and (ns.sameName(b.placer, me) or (b.auto and ns.myPledge(b, me))), "Only a member who pledged marks it paid")
     local json = ns.buildBountyPaid(b, b.claim, me)
     ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
     return "Marked paid. Mail the gold to " .. safeText(b.claims[b.claim].hunter) .. " if you have not already."
 end)
+-- 0.142.0: a pledge on an automatic bounty, where Withdraw and Remove stand on a placed one.
+G.pledgeBox = CreateFrame("EditBox", "UDLBlackLedgerPledge", views.bounties, "InputBoxTemplate")
+G.pledgeBox:SetSize(64, 20)
+G.pledgeBox:SetPoint("BOTTOMLEFT", views.bounties, "BOTTOMLEFT", 182, 9)
+G.pledgeBox:SetAutoFocus(false)
+G.pledgeBox:SetMaxLetters(6)
+G.pledgeBox:SetScript("OnEscapePressed", G.pledgeBox.ClearFocus)
+G.pledgeButton = action(views.bounties, 252, 120, "Pledge gold", function() return G.pledge(G.pledgeBox:GetText()) end)
 views.bounties.rule = action(views.bounties, 490, 170, "Placing: Knights and up", function() return G.setBountyRule(not ns.bountyRule(db).open) end)
 views.placebounty.days = action(views.placebounty, 0, 130, "Lasts", function() G.days = G.days % #ns.BOUNTY_DAYS + 1; refresh() end)
 action(views.placebounty, 134, 140, "Place bounty", function()
@@ -6668,6 +6701,7 @@ afterReceive = function(kind, reason)
             G.lastSyncReply = time()
             for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
+            pcall(G.kosTell)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end

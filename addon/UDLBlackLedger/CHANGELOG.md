@@ -1,5 +1,21 @@
 # The Black Ledger: changes
 
+## 0.142.0
+- **Automatic Kill on Sight.** An enemy who kills a member in the open world joins the list at once, for the whole guild, with who they killed, where and when.
+- Only a killer the game's own death recap names counts. Battlegrounds, arenas, dungeons, duels, best guesses and records from older versions never do. One death counts once, however many members send it.
+- Automatic names leave after 14 days with no kill on a member. Inner Council can set 7, 14, 30 days or Only by hand, and who adds names by hand: every member, Knights and up, or Automatic only. Names added by hand stay.
+- **Three strikes for the guild.** Each counted kill is a strike against the killer's guild: 1 green, 2 yellow, 3 red. Strikes never fade. The number always stands beside the mark on nameplates, and on tooltips.
+- An enemy's own Kill on Sight mark leads. A guild not known at the death gets its strike when that enemy is next seen. Any one Inner Council member can take a guild's strikes off with a reason.
+- **An automatic bounty.** A counted kill opens one bounty on the killer that pays the hunter 15 Souls, 5 more for each further kill, 30 at most, once a day for each enemy. More kills update it.
+- Any member can pledge gold on it, and several can. The hunter sacrifices the kill as with any bounty, and each member who pledged mails and marks their own share. The addon never moves gold.
+- **Armory** beside each name opens the page's link in a copy box.
+- **Fixed: names that came back.** Adding and removing are now dated, so the newest action wins and a member who was away cannot bring an old name back.
+- **Fixed: capitals.** skarlok now finds Skarlok, and the list shows the game's spelling.
+- A member can take off a name they added. Knights and Inner Council take off any.
+- **Fixed:** in a small window the WANTED posters covered the lists under them. They shrink, or become lines.
+- New switches: Automatic names, Guild strikes, Automatic bounties. New in Settings, Enemy intelligence: strike colors and the Armory region.
+- /bl practice kos walks through all of it alone, in six steps. /bl test kos shows samples.
+
 ## 0.141.0
 - **The new look, part one.** With a round skin, each section of a screen sits on its own card with a thin border and a soft shadow, its heading in gold and its count in a pill.
 - Text boxes, screen tabs and the practice and tour strips are round like the rest of the window. Button words are light in place of the game's yellow.

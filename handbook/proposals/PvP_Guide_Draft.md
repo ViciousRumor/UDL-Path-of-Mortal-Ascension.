@@ -57,9 +57,11 @@ Don't know a word? Select it.
 ## The guild's enemies
 
 - Most Wanted: the enemies who killed guild members most.
-- Kill on Sight: enemies any member names. You get an alert when one is near.
+- Kill on Sight: an enemy who kills a member in the open world joins by themselves. Any member can name one too. You get an alert when one is near.
+- Guild strikes: each such kill is a strike against the enemy's guild. Their members carry a 1, 2 or 3 on nameplates.
+- Automatic bounty: such a kill also opens a bounty that pays Souls. Members can pledge gold on it, and mail it themselves.
 - An enemy's tooltip says if they are Kill on Sight or wanted, and how many of us they killed. A skull or a coin marks their nameplate.
-- Catch-up: at login you get the Kill on Sight names and gank marks made while you were away.
+- Catch-up: at login you get the Kill on Sight names, removals, strikes and gank marks made while you were away.
 - Hierarchy of the Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.

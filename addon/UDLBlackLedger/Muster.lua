@@ -16,7 +16,7 @@ ns.PREMADE_KEEP = 1800          -- and stays listed this long after its start
 ns.PREMADE_SIZE = 40
 ns.CATCHUP_KOS = 40             -- names in one catch-up
 ns.CATCHUP_MARKS = 30           -- gank marks in one catch-up
-ns.CATCHUP_AWAY = 1800          -- offline at least this long to ask
+ns.CATCHUP_AWAY = 120           -- offline at least this long to ask
 ns.BLOODMOON_SECONDS = 3600
 ns.BLOODMOON_SOULS = 1          -- bonus Souls for each of your kills under the Blood Moon
 ns.BLOODMOON_SOULS_MAX = 10
@@ -145,6 +145,7 @@ function ns.buildCatchAsk(me, since)
     return '{"schema":"udl.catchup-ask","version":1,"by":' .. ns.quote(me) .. ',"since":' .. math.floor(tonumber(since) or 0) .. "}"
 end
 function ns.buildCatchup(db, me, to, since, now)
+    ns.kosSettle(db)
     local kos, marks = {}, {}
     local list = {}
     for name, k in pairs(ns.guildWar(db).kos) do list[#list+1] = {name = name, k = k} end
@@ -160,24 +161,28 @@ function ns.buildCatchup(db, me, to, since, now)
         end
     end
     return '{"schema":"udl.catchup","version":1,"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to) .. ',"kos":' .. ns.quote(table.concat(kos, ";"))
-        .. ',"marks":' .. ns.quote(table.concat(marks, ";")) .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
+        .. ',"facts":' .. ns.quote(ns.kosPack(ns.kosFacts(db, me, since))) .. ',"marks":' .. ns.quote(table.concat(marks, ";")) .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
--- asked: the members this character asked, so nobody can push a list unasked. Names are added, never removed.
+-- asked: the members this character asked, so nobody can push a list unasked. What comes is dated, so the newest action wins.
 function ns.receiveCatchup(db, record, sender, me, roster, now, asked)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) or not ns.sameName(record.to, me) then return nil, "not for this character" end
     if not (asked and asked[short(sender)]) then return nil, "not asked for" end
     asked[short(sender)] = nil
     local added, marked = 0, 0
-    if not (db.ui and db.ui.kosSync == false) then
+    if not (db.ui and db.ui.kosSync == false) and type(record.facts) == "string" then
+        added = ns.kosTake(db, ns.kosUnpack(record.facts), sender, me, roster, nil, false)
+    elseif not (db.ui and db.ui.kosSync == false) then
+        -- An older version sends names alone. One taken off since stays off.
         local g = ns.guildWar(db)
         for part in tostring(record.kos or ""):gmatch("[^;]+") do
             local name, by, note, at = part:match("^(.-)~(.-)~(.-)~(%d+)$")
-            if name and name ~= "" and note ~= "" and not g.kos[name] and added < ns.CATCHUP_KOS then
+            if name and name ~= "" and note ~= "" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS then
                 g.kos[name] = {by = by, note = note:sub(1, 100), at = tonumber(at)}
                 added = added + 1
             end
         end
+        ns.kosSettle(db)
     end
     for part in tostring(record.marks or ""):gmatch("[^;]+") do
         local by, kind, enemy, map, x, y, zone, at = part:match("^(.-)~(%a+)~(.-)~(%d+)~(%d+)~(%d+)~(.-)~(%d+)$")
@@ -264,7 +269,8 @@ function ns.enemyTipLines(db, name, now, today)
     local n = short(name)
     local out = {}
     local reason = ns.wantedReason(db, name, now)
-    if g.kos[n] then out[#out+1] = "Kill on Sight" .. (g.kos[n].note ~= "" and (": " .. g.kos[n].note) or "")
+    local k = ns.kosFind(db, name)
+    if k then out[#out+1] = "Kill on Sight" .. (k.note ~= "" and (": " .. k.note) or "")
     elseif reason then out[#out+1] = "WANTED: " .. reason end
     local e = g.enemies[n]
     local parts = {}
@@ -272,6 +278,9 @@ function ns.enemyTipLines(db, name, now, today)
     if e and (e.weKilled or 0) > 0 then parts[#parts+1] = ("we killed them %d time%s"):format(e.weKilled, e.weKilled == 1 and "" or "s") end
     if #parts > 0 then out[#out+1] = (table.concat(parts, ", "):gsub("^w", "W")) end
     if ns.openBountiesOn and #ns.openBountiesOn(db, name, today) > 0 then out[#out+1] = "A guild bounty is on their head" end
+    -- 0.142.0: their guild's strikes, always with the number.
+    local tip = ns.strikeTip and (not ns.featureOn or not db.ui or ns.featureOn(db.ui, "strikes")) and ns.strikeTip(db, name)
+    if tip then out[#out+1] = tip end
     return out
 end
 -- Which mark an enemy's nameplate carries: "skull" for Kill on Sight and wanted, "coin" for a bounty.

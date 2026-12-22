@@ -345,6 +345,13 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; render(last, true)
             elseif type(self.go) == "function" then self.go() end
         end)
+        r:SetScript("OnEnter", function(self)
+            if not (self.goTip and GameTooltip) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
+            GameTooltip:AddLine(self.goTip, .95, .90, .82, true)
+            GameTooltip:Show()
+        end)
+        r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         rows[i] = r
         return r
     end
@@ -388,7 +395,10 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.fold = (k == "header" or k == "quest") and seg.text or false
                 r.rowKind = k
                 -- A screen may make a line clickable: it then opens what the line names.
-                r.go = (k ~= "header" and k ~= "quest" and linker and linker(seg.text, seg)) or false
+                -- 0.142.0: it may also name the click and explain it under the pointer.
+                r.go, r.goText, r.goTip = false, nil, nil
+                if k ~= "header" and k ~= "quest" and linker then r.go, r.goText, r.goTip = linker(seg.text, seg) end
+                r.go = r.go or false
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
                 local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
@@ -412,7 +422,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
                     or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
-                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and ">") or "")
+                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and (r.goText or ">")) or "")
                 local pill = cards and k == "header" and (seg.count or 0) > 0
                 r.count:ClearAllPoints()
                 r.count:SetPoint("TOPRIGHT", pill and -14 or -8, pill and -5 or -4)
@@ -2112,7 +2122,7 @@ function G.tipTooltip(tt, unit)
     if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
     local name, class = G.enemyIn(unit)
     if not class then return end
-    if db.ui.tipLine == "kos" and not (name and ns.guildWar(db).kos[ns.shortName(name)]) then return end
+    if db.ui.tipLine == "kos" and not (name and ns.kosFind(db, name)) then return end
     local t = ns.topTip(db, class)
     if t then tt:AddLine("Tip: " .. safeText(t.text), .75, .9, .75, true) end
 end
@@ -2253,6 +2263,7 @@ end
 
 -- The game's duel line: practice records, tournament results the organizer confirms, and the client check.
 function G.onSystemLine(text)
+    pcall(G.duelCountdown, text)
     if not G.featureOn("duels") then return end
     local winner, loser = ns.duelResult(text, _G.DUEL_WINNER_KNOCKOUT, _G.DUEL_WINNER_RETREAT)
     if not winner then return end
@@ -2280,7 +2291,7 @@ function G.riteOnKill(victim)
     local grouped = false
     for _, n in ipairs(G.groupGuildmates()) do if ns.sameName(n, b.knight) then grouped = true end end
     if grouped then G.claimRite("blood") end
-    if ns.guildWar(db).kos[ns.shortName(victim)] then G.claimRite("answer") end
+    if ns.kosFind(db, victim) then G.claimRite("answer") end
 end
 
 -- Once a minute: The Watch, escorts arriving, the weekly Chronicle, drill reminders, the queue reminder.
@@ -2945,7 +2956,7 @@ end
 -- 0.101.0 (Marks.lua): the nameplate icon picker, the full enemy card and the login splash. --------------------
 -- Nameplate marks: each of the six kinds has its own icon, size, place, tint and glow.
 function G.mkFlags()
-    return {crownthief = G.featureOn("crown"), blacklist = G.featureOn("blacklist"), hunted = G.featureOn("hunted")}
+    return {crownthief = G.featureOn("crown"), blacklist = G.featureOn("blacklist"), hunted = G.featureOn("hunted"), strikes = G.featureOn("strikes")}
 end
 
 function G.memberName()
@@ -5070,6 +5081,7 @@ function G.practiceKill()
     e.dead = true
     local ok, err = pcall(G.onHonorKillGained, 1)
     pcall(G.onHuntKill)
+    pcall(G.bountyDead, e.name, time())
     e.near, e.targeted = false, false
     if G.nearby then G.nearby[e.name:lower()] = nil; G.nearby[e.name] = nil end
     if G.drawTrackers then pcall(G.drawTrackers) end
@@ -5088,8 +5100,12 @@ function G.practiceDeath()
     e.targeted, e.targetingMe = true, true
     pcall(G.onBountyEvent, "PLAYER_TARGET_CHANGED")
     G.lastEnemy = {name = e.name, class = e.class, guild = e.guild ~= "" and e.guild or nil, level = e.level, at = time()}
-    -- No death recap in practice: the addon falls back to the enemy you were fighting, as it does in the game.
-    rawset(ns.panelEnv, "C_DeathRecap", false)
+    -- 0.142.0: a pretend death recap names the enemy, so the death counts toward Kill on Sight as a real one does.
+    local health = 1000
+    rawset(ns.panelEnv, "C_DeathRecap", {HasRecapEvents = function() return true end, GetRecapMaxHealth = function() return health end,
+        GetRecapEvents = function() return {{timestamp = G.serverNow(), event = "SWING_DAMAGE", sourceGUID = "Player-0-" .. e.name,
+            sourceName = e.name, sourceFlags = 0x548, currentHP = 0, amount = health, overkill = 1}} end})
+    G.lastRecapStamp = nil
     local ok, err = pcall(G.onDied)
     rawset(ns.panelEnv, "C_DeathRecap", nil)
     e.targeted = false
@@ -5168,9 +5184,10 @@ function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
+        elseif word == "kos" then ok, why = G.practiceKos()
         elseif word == "mate" then
             if not G.practice then ok, why = false, "Practice is off. Type /bl practice first."
             else
@@ -5501,6 +5518,7 @@ function G.checkLines()
     pcall(G.gtCheckLines, out)
     pcall(G.vcCheckLines, out)
     pcall(G.mkCheckLines, out)
+    out[#out+1] = G.kosCheckLine()
     return out
 end
 

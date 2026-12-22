@@ -308,7 +308,7 @@ G.TRACKERS = {
         lines = function(db)
         local k = ns.huntPending(db, time())
         if not (k and k.bounty) then return {} end
-        return {{"Sacrifice " .. k.name .. " to claim the bounty", "gold"}, {("%d gold, placed by %s"):format(k.gold or 0, tostring(k.placer))},
+        return {{"Sacrifice " .. k.name .. " to claim the bounty", "gold"}, {k.pays or ("%d gold, placed by %s"):format(k.gold or 0, tostring(k.placer))},
             {("%d seconds left"):format(math.max(0, ns.HUNT_WINDOW - (time() - k.at)))}}
     end},
     -- Enemy intelligence: the enemy players the game shows near you, most dangerous first.
@@ -1487,6 +1487,7 @@ G.slash = {
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
+            "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
         return "help"
     end,

@@ -1693,7 +1693,7 @@ function G.muTick()
     if (G.muTickAt or 0) > now - 10 then return end
     G.muTickAt = now
     G.muStart = G.muStart or now
-    if roster[me] and not G.muAsked and now - G.muStart >= 30 then G.muAsked = true; pcall(G.catchAsk) end
+    if roster[me] and not G.muAsked and now - G.muStart >= 30 then G.muAsked = true; pcall(G.catchAsk); pcall(G.kosTell) end
     if G.muAsked then db.catchSeen = G.serverNow() end
     pcall(G.welcomeAlert)
     local snow = G.serverNow()

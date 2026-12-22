@@ -6,6 +6,7 @@ setfenv(1, ns.panelEnv)
 function G.boardRows() return (ns.bountyBoard(db, G.today())) end
 
 function G.refreshBounties()
+    ns.kosSettle(db)
     local today = G.today()
     local rows, rankOf = ns.bountyBoard(db, today)
     G.bounty = math.max(1, math.min(G.bounty, #rows))
@@ -17,6 +18,7 @@ function G.refreshBounties()
     for i, b in ipairs(rows) do
         local state
         local c = b.claim and b.claims and b.claims[b.claim]
+        if b.auto then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.autoBountyLine(b); state = false else
         if b.status == "Withdrawn" then state = "withdrawn"
         elseif b.status == "Removed" then state = "removed by " .. safeText(b.closedBy or "Inner Council")
         elseif c then
@@ -27,6 +29,7 @@ function G.refreshBounties()
         elseif b.expiresOn < today then state = "expired"
         else state = "open until " .. b.expiresOn end
         lines[#lines+1] = (i == G.bounty and "> " or "  ") .. safeText(b.target) .. " - " .. b.gold .. "g - placed by " .. safeText(b.placer) .. " - " .. state
+        end
     end
     if selected then
         lines[#lines+1] = "\n" .. safeText(selected.target) .. ": " .. (selected.reason ~= "" and safeText(selected.reason) or "no reason given")
@@ -48,10 +51,15 @@ function G.refreshBounties()
         lines[#lines+1] = "\nHunters:"
         for _, h in ipairs(hunters) do lines[#lines+1] = ("  %s - %d claimed - %dg paid"):format(safeText(h.name), h.claims, h.gold) end
     end
+    if selected and selected.auto then for _, l in ipairs(G.autoBountyMore(selected)) do lines[#lines+1] = l end end
     local open = selected and selected.status == "Open" and not selected.claim
+    local auto = selected and selected.auto or false
+    G.pledgeBox:SetShown(open and auto or false); G.pledgeButton:SetShown(open and auto or false)
+    if auto and open then G.pledgeButton:SetText(ns.myPledge(selected, me) and "Change pledge" or "Pledge gold") end
     views.bounties.withdraw:SetShown(open and ns.sameName(selected.placer, me) or false)
-    views.bounties.remove:SetShown(open and (roster[me] and roster[me].rank) == "Inner Council" or false)
-    views.bounties.paid:SetShown(selected and selected.claim and not selected.paid and ns.sameName(selected.placer, me) or false)
+    views.bounties.remove:SetShown(open and not auto and (roster[me] and roster[me].rank) == "Inner Council" or false)
+    local mine = auto and selected.claim and ns.myPledge(selected, me)
+    views.bounties.paid:SetShown(selected and selected.claim and not selected.paid and (ns.sameName(selected.placer, me) or (mine and not mine.paid)) or false)
     G.placeHelp:SetText((rule.open and "Inner Council has opened bounties to every member: any member" or "Knights and Inner Council")
         .. " may put a bounty on an enemy player and pledge gold. The addon records the killing blow. You mail the gold yourself.")
     local council = (roster[me] and roster[me].rank) == "Inner Council"
@@ -79,7 +87,9 @@ function G.honorKills() local hk = GetPVPLifetimeStats and GetPVPLifetimeStats()
 function G.bountySlain(b, name, source, now)
     local k = ns.bountyKill(db, b, name, G.groupGuildmates(), source, now, GetRealZoneText and GetRealZoneText() or "")
     if not k then return end
-    G.notice("bounties", ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold."):format(name, tostring(b.placer), b.gold))
+    if b.auto then k.pays = G.autoPays(b) end
+    G.notice("bounties", b.auto and ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim the bounty: %s."):format(name, G.autoPays(b))
+        or ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold."):format(name, tostring(b.placer), b.gold))
     if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty", ns.lookColor(db.ui, "runs")) end
     if G.drawTracker then pcall(G.drawTracker, "bountykill") end
 end
@@ -94,6 +104,11 @@ function G.honorClaim()
     if G.can.combatLog then return end
     local name = UnitExists and UnitExists("target") and UnitName("target")
     if not (G.readable(name) and UnitIsPlayer("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
+    G.bountyDead(name, now)
+end
+
+-- An enemy with open bounties died to you: each waits for the one sacrifice.
+function G.bountyDead(name, now)
     for _, b in ipairs(ns.openBountiesOn(db, name, G.today())) do
         if not ns.sameName(b.placer, me) then G.bountySlain(b, name, "honorable kill", now) end
     end
@@ -198,6 +213,7 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     -- 0.87.0: battleground events are marked, so the Hierarchy can leave them out.
     local ikind = G.instanceKind()
     if ikind == "pvp" or ikind == "arena" then extra = extra or {}; extra.bg = 1 end
+    if ikind and ikind ~= "pvp" and ikind ~= "arena" then extra = extra or {}; extra.inst = 1 end
     local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
     if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
@@ -249,7 +265,10 @@ function G.recordDeath(death, recap)
     if death.fight then ns.fightKiller(death.fight, name, tags) end
     if name and not inBg then pcall(G.markGank, "killed", name) end
     if name then
-        G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel, shards = G.phylShardsNow()})
+        G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel, shards = G.phylShardsNow(),
+            -- 0.142.0: only a killer the recap names, with the killing blow, in the open world and no duel, counts.
+            guess = how == "recap" and recap.killer.blow and 0 or 1, stamp = G.serverNow() - (time() - death.at), duel = G.inDuel(name, death.at) and 1 or nil,
+            sur = recap and recap.killer and recap.killer.sur or ns.surnameOf(db, name)})
         -- 0.88.0: a death in the open world starts the Wraith Walk.
         local ikind = G.instanceKind()
         if not inBg and ikind ~= "party" and ikind ~= "raid" and ikind ~= "arena" then pcall(G.wraithBegin, name) end
@@ -690,6 +709,28 @@ function G.onGearLoot(text, tries)
     return e
 end
 
+-- An offered bounty kill claims its bounty. An automatic one pays Souls, once a day for each enemy.
+function G.claimBounty(bounty, entry)
+    local at = bounty.auto and G.serverNow() - (time() - entry.at) or entry.at
+    local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = at, witnesses = entry.with, source = entry.source})
+    local kind, id = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    if not bounty.auto then
+        G.notice("bounties", "Black Ledger: bounty claimed! " .. entry.name .. " offered to Myrkul. " .. tostring(bounty.placer) .. " pledged " .. bounty.gold .. " gold.")
+        return
+    end
+    if kind ~= "bounty-claim" or bounty.claim ~= id then
+        G.notice("bounties", "Black Ledger: another hunter claimed " .. entry.name .. " first.")
+        return
+    end
+    local souls = bounty.paysSouls and G.soulsOn() and bounty.souls or 0
+    if souls > 0 then G.addSouls(souls) end
+    local list, gold = ns.bountyPledges(bounty, true)
+    G.notice("bounties", ("Black Ledger: bounty claimed! %s offered to Myrkul. %s.%s"):format(entry.name,
+        souls > 0 and (souls .. " Souls to your pot") or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
+        #list > 0 and (" %d gold pledged by %d member%s, mailed by each."):format(gold, #list, #list == 1 and "" or "s") or ""))
+end
+
 function G.huntSacrifice()
     local ok, k = ns.canHuntSacrifice(db, time())
     if not ok then G.notice("records", "Black Ledger: " .. k); return end
@@ -699,10 +740,15 @@ function G.huntSacrifice()
     -- A bounty kill: offered, so now it claims the bounty.
     local bounty = entry and entry.bounty and db.bounties and db.bounties[entry.bounty]
     if bounty and courier then
-        local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = entry.at, witnesses = entry.with, source = entry.source})
-        ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
-        courier.broadcast(json)
-        G.notice("bounties", "Black Ledger: bounty claimed! " .. entry.name .. " offered to Myrkul. " .. tostring(bounty.placer) .. " pledged " .. bounty.gold .. " gold.")
+        G.claimBounty(bounty, entry)
+        -- 0.142.0: one sacrifice answers every bounty on the same enemy.
+        local more = ns.huntPending(db, time())
+        while more and more.bounty and ns.sameName(more.name, entry.name) do
+            local other = ns.recordHuntSacrifice(db, time(), line)
+            local b = other and db.bounties[other.bounty]
+            if b then G.claimBounty(b, other) end
+            more = ns.huntPending(db, time())
+        end
         if G.drawTracker then pcall(G.drawTracker, "bountykill") end
         return
     end
@@ -741,6 +787,7 @@ function G.onBountyEvent(event, unitArg)
         G.lastEnemy = {name = ns.shortName(name), class = class, guild = guild, level = G.intelLevel(unit), at = time()}
     end
     ns.warSeen(db, time(), name, class, G.zoneName(), guild)
+    pcall(G.kosSaw, unit, name, class, guild)
     local reason = ns.wantedReason(db, name, time())
     G.warSeen = G.warSeen or {}
     local wkey = ns.shortName(name):lower()
@@ -987,8 +1034,17 @@ function G.drawPosters(wanted)
     local gap = small and 8 or 12
     local posterW = math.floor((width - 30 - (cols - 1) * gap) / cols)
     local n = math.min(count, #wanted)
+    -- 0.142.0: the lists below need room. Large posters shrink first, and in a small window the names are lines instead.
+    local tall = (tonumber(frame:GetHeight()) or 0) - 172   -- the window without its title, header and footer
+    local function room() return tall < 200 and 999 or tall - 108 - math.ceil(n / cols) * (posterH + gap) end
+    local least = small and 40 or 130   -- a member who chose Top 5 or 10 asked for posters, so they give way last
+    if n > 0 and room() < least and not small then
+        small, cols, posterH, gap = true, 5, 168, 8
+        posterW = math.floor((width - 30 - (cols - 1) * gap) / cols)
+    end
+    if n > 0 and room() < least then n = 0 end
     for i = 1, 10 do
-        local e = i <= count and wanted[i] or nil
+        local e = i <= n and wanted[i] or nil
         local p = G.posters[i]
         if e then
             if not p then p = G.makePoster(i); G.posters[i] = p end
@@ -1041,6 +1097,7 @@ function G.refreshWorldPvp()
     local now = time()
     local w = ns.warRecord(db)
     local all = db.ui.wantedAllTime
+    ns.kosSettle(db)
     local wanted = ns.mostWanted(db, now, all, 10)
     G.wpHeading:SetText("World PvP")
     local shown = G.drawPosters(wanted)
@@ -1048,20 +1105,14 @@ function G.refreshWorldPvp()
     local rows = {}
     if shown == 0 then
         rows[1] = (all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"
-        rows[2] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here."
+        for i, e in ipairs(wanted) do
+            if i > G.wantedCount() then break end
+            rows[#rows+1] = ("  %s. %s%s: killed %d of us, we killed %d"):format(G.ROMAN[i], safeText(e.name), e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.weKilled)
+        end
+        if #wanted == 0 then rows[2] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
     end
     if #rows > 0 then rows[#rows+1] = "" end
-    rows[#rows+1] = "Kill on sight (any member adds with a reason, Knights and Inner Council remove):"
-    local kos, n = ns.guildWar(db).kos, 0
-    local names = {}
-    for name in pairs(kos) do names[#names+1] = name end
-    table.sort(names)
-    for _, name in ipairs(names) do
-        n = n + 1
-        local k = kos[name]
-        rows[#rows+1] = "  " .. safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. "  (added by " .. safeText(k.by) .. ")"
-    end
-    if n == 0 then rows[#rows+1] = "  Nobody on the list." end
+    for _, l in ipairs(G.kosRows(now)) do rows[#rows+1] = l end
     rows[#rows+1] = ""
     local week = ns.warTotals(db, now - 7 * 86400)
     local life = ns.warTotals(db, 0)
@@ -1119,14 +1170,19 @@ function G.refreshWorldPvp()
     for _, t in ipairs(ns.FIGHT_TAGS) do rows[#rows+1] = t.name .. ": " .. t.means .. "." end
     rows[#rows+1] = "Private note: type Name: your note (or just the note, with the enemy targeted), then select Private note. An empty note removes it."
     if G.featureOn("reviews") and #w.deaths > 0 then rows[#rows+1] = "  Ask for review of a death" end
-    G.wpDetails(table.concat(rows, "\n"), function(text) if text == "Ask for review of a death" then return function() G.openView("reviews") end end end)
+    G.wpDetails(table.concat(rows, "\n"), function(text)
+        if text == "Ask for review of a death" then return function() G.openView("reviews") end end
+        return G.kosRowClick(text)
+    end)
     local keeper = myRank() == "Knight" or myRank() == "Inner Council"
-    G.kosAdd:SetShown(true); G.kosRemove:SetShown(keeper); G.kosName:SetShown(true)
+    G.kosAdd:SetShown((ns.kosHandOK(db, myRank()))); G.kosRemove:SetShown(keeper or G.kosMine()); G.kosName:SetShown(true)
     if G.wpBounty then G.wpBounty:SetShown(ns.canPlaceBounty(db, myRank())) end
     G.wpAllTime:SetText(all and "Show: this week" or "Show: all told")
 end
 
 function G.setKos(add)
+    -- 0.142.0: Take off list also takes a guild's strikes off: <Guild>: reason.
+    if not add and tostring(G.kosName:GetText()):find("^%s*<") then return G.clearStrikes(G.kosName:GetText()) end
     local name, reason = G.kosFromText(G.kosName:GetText(), add)
     G.kosName:SetText("")
     return G.sendKos(add, name, reason)
@@ -1165,11 +1221,13 @@ end
 function G.sendKos(add, name, reason)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings. Turn it on to change the guild's list.")
-    local json = ns.buildKos(me, name, add, reason or "", time())
+    local json = ns.buildKos(me, name, add, reason or "", ns.kosStamp(db, name, G.serverNow()))
     local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster)
-    assert(kind == "kos", why or "Not saved")
+    assert(kind == "kos", tostring(why or "Not saved"):gsub("^%l", string.upper))
     courier.broadcast(json)
     refresh()
+    name = why
+    if not add and ns.kosFind(db, name) then return name .. " stays on the list: their kills put them there. Knights and Inner Council take that off." end
     return add and (name .. " is on the guild's Kill on Sight list.") or (name .. " is off the Kill on Sight list.")
 end
 
@@ -3174,19 +3232,25 @@ function G.pfCmd(word, rest)
 end
 
 function G.mkKindFor(unit)
-    if G.mkSample and unit == "target" then return G.mkSample, "ROGUE" end
+    if G.mkSample and unit == "target" then return G.mkSample, "ROGUE", G.mkSample == "strikes" and (G.mkSampleN or 2) or 0 end
     if not (db and db.ui and G.featureOn("platemarks")) then return nil end
     if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return nil end
     local name = UnitName(unit)
     if not G.readable(name) then return nil end
-    local kind = ns.plateKind(db, db.ui, name, time(), G.today(), G.mkFlags())
+    -- 0.142.0: the guild as the game shows it now, for its strikes.
+    local okG, guild = pcall(GetGuildInfo or error, unit)
+    guild = okG and G.readable(guild) and type(guild) == "string" and guild or nil
+    local kind = ns.plateKind(db, db.ui, name, time(), G.today(), G.mkFlags(), guild)
     if not kind then return nil end
+    local n = 0
+    if G.featureOn("strikes") and ns.markConf(db.ui, "strikes").on then n = select(2, ns.strikeTip(db, name, guild)) or 0 end
     local ok, _, class = pcall(UnitClass or error, unit)
-    return kind, ok and G.readable(class) and class or nil
+    return kind, ok and G.readable(class) and class or nil, n
 end
 
 -- Paint one mark: its icon, size, tint and glow. cap keeps the Settings preview inside its row.
-function G.mkPaint(tex, glow, kind, class, cap)
+-- n: the strikes of the enemy's guild, which color the guild mark.
+function G.mkPaint(tex, glow, kind, class, cap, n)
     local c = ns.markConf(db.ui, kind)
     local path, coords = ns.markTexture(c, class, CLASS_ICON_TCOORDS)
     tex:SetTexture(path)
@@ -3196,6 +3260,7 @@ function G.mkPaint(tex, glow, kind, class, cap)
     local size = cap and math.min(cap, c.size) or c.size
     tex:SetSize(size, size)
     local rgb = ns.markTint(c)
+    if kind == "strikes" and not rgb then rgb = ns.strikeLook(db.ui, n or 1) end
     tex:SetVertexColor(rgb and rgb[1] or 1, rgb and rgb[2] or 1, rgb and rgb[3] or 1, 1)
     if glow then
         glow:SetShown(c.glow and true or false)
@@ -3204,6 +3269,22 @@ function G.mkPaint(tex, glow, kind, class, cap)
         glow:SetVertexColor(g[1], g[2], g[3], 1)
     end
     return c
+end
+
+-- The number of strikes beside a mark, always shown with the color.
+function G.mkCount(parent, tex, n)
+    local t = parent.udlCount
+    if not n or n < 1 then if t then t:Hide() end return end
+    if not t then
+        t = parent:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+        parent.udlCount = t
+    end
+    t:ClearAllPoints()
+    t:SetPoint("LEFT", tex, "RIGHT", 1, 0)
+    local rgb = ns.strikeLook(db.ui, n)
+    t:SetTextColor(rgb[1], rgb[2], rgb[3])
+    t:SetText(tostring(n))
+    t:Show()
 end
 
 function G.mkMake(parent)
@@ -3241,7 +3322,7 @@ function G.mkResolve(text)
 end
 
 function G.mkTyped(kind, text)
-    local c = assert(ns.markConf(db.ui, kind), "No such mark. Try kos, wanted, bounty, blacklist, hunted or crownthief")
+    local c = assert(ns.markConf(db.ui, kind), "No such mark. Try kos, wanted, bounty, blacklist, hunted, crownthief or strikes")
     local tex, clean = G.mkResolve(text)
     assert(tex, "The game knows no spell or item by that name. An item must have been seen this session")
     c.icon, c.tex, c.label = "typed", tex, clean
@@ -3569,6 +3650,8 @@ function G.mkTick()
     if G.mkSampleUntil and now >= G.mkSampleUntil then G.mkSample, G.mkSampleUntil = nil, nil; pcall(G.muTargetMark) end
     if (G.mkTickAt or 0) > now - 3 then return end
     G.mkTickAt = now
+    -- 0.142.0: names whose days are over leave by themselves.
+    if (G.kosTickAt or 0) <= now - 60 then G.kosTickAt = now; pcall(ns.kosSettle, db) end
     if G.featureOn("platemarks") then pcall(G.mkRepaint) end
 end
 
@@ -3697,7 +3780,7 @@ function G.buildSightSettings(ui)
             bTint:SetText(ns.splashPick(ns.MARK_TINTS, c.tint).name)
             bGlow:SetText(c.glow and "Glow" or "No glow")
             -- The live preview: the mark as it will sit on a nameplate, shown on a Rogue for Their own class.
-            pcall(G.mkPaint, tex, glow, k.key, "ROGUE", 26)
+            pcall(G.mkPaint, tex, glow, k.key, "ROGUE", 26, 2)
             if tex.SetAlpha then tex:SetAlpha(c.on and 1 or .25) end
         end
     end
@@ -3749,4 +3832,352 @@ function G.setBountyRule(open)
     refresh()
     return open and "Recruits, Initiates and Squires may now place bounties. The guild is told."
         or "Only Knights and Inner Council may place bounties now. The guild is told."
+end
+
+-- 0.142.0: automatic Kill on Sight, guild strikes and the automatic bounty (Strikes.lua) ------------------------------
+
+-- A duel with this enemy under way, or one that ended as you fell. A request alone is no duel.
+function G.inDuel(name, at)
+    local d = G.duel
+    if not d then return false end
+    local mine = not d.who or ns.kosLow(d.who) == ns.kosLow(name)
+    if not mine then return false end
+    if d.ended then return math.abs(d.ended - at) <= 5 end
+    return d.started ~= nil and at - d.started <= 900
+end
+function G.onDuelEvent(event, who)
+    if event == "DUEL_FINISHED" then
+        G.duel = {who = G.duel and not G.duel.ended and G.duel.who or nil, at = time(), ended = time()}
+    elseif event == "DUEL_REQUESTED" or event == "DUEL_TO_THE_DEATH_REQUESTED" then
+        G.duel = {who = G.readable(who) and who or nil, at = time()}
+    elseif not G.duel or G.duel.ended then
+        G.duel = {at = time(), started = time()}
+    else
+        G.duel.started = G.duel.started or time()
+    end
+end
+-- The countdown line in chat says a duel starts, also when you asked for it.
+function G.duelCountdown(text)
+    local form = _G.DUEL_COUNTDOWN
+    if not (G.readable(text) and type(text) == "string" and type(form) == "string") then return end
+    local want = form:gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0"):gsub("%%d", "%%d+")
+    if text:find("^" .. want) then G.onDuelEvent("countdown") end
+end
+
+-- An enemy player's surname, for the Armory link. WoW: Forever gives it where other games give the realm.
+function G.enemySurname(unit)
+    for _, fn in ipairs({UnitFullName or false, UnitName}) do
+        if fn then
+            local ok, _, sur = pcall(fn, unit)
+            if ok and G.readable(sur) and type(sur) == "string" and sur ~= "" then return sur end
+        end
+    end
+end
+-- An enemy is seen: their spelling, surname and guild settle what waited for them.
+function G.kosSaw(unit, name, class, guild)
+    local e = ns.warRecord(db).enemies[ns.shortName(name)]
+    local sur = G.enemySurname(unit)
+    if e and sur then e.sur = sur; G.can.surnames = (G.can.surnames or 0) + 1 end
+    if ns.kosSpell(db, name) then ns.kosSettle(db) end
+    if not ns.guildWaits(db, name) then return end
+    if guild and guild ~= "" then
+        G.shareWar("seen", name, class, G.zoneName(), guild)
+        return
+    end
+    -- No guild shown. The game may still be loading it, so only a second look ten seconds later settles it.
+    if not GetGuildInfo then return end
+    local ok, raw = pcall(GetGuildInfo, unit)
+    if not ok or raw ~= nil then return end
+    G.guildless = G.guildless or {}
+    local key = ns.kosLow(name)
+    local was = G.guildless[key]
+    if not was then G.guildless[key] = time()
+    elseif time() - was >= 10 then
+        G.guildless[key] = nil
+        G.shareWar("seen", name, class, G.zoneName(), nil, nil, {noguild = 1})
+    end
+end
+
+-- A strike count in its color: "2 strikes".
+function G.strikeText(n)
+    local rgb = ns.strikeLook(db.ui, n)
+    return ("|cff%02x%02x%02x%s|r"):format(math.floor(rgb[1] * 255 + .5), math.floor(rgb[2] * 255 + .5), math.floor(rgb[3] * 255 + .5), ns.strikeWord(n))
+end
+
+-- What a counted death did, told once: the name, the strike and the bounty in one line.
+function G.onKosDeath(info)
+    if info.db ~= db or (G.practice and G.practice.acting) then return end
+    if info.late then
+        if info.strikes > 0 and G.featureOn("strikes") then
+            G.notice("sightings", ("Black Ledger: %s is in <%s>. That guild now has %s."):format(info.name, info.guild, ns.strikeWord(info.strikes)))
+        end
+        return
+    end
+    local parts = {}
+    if info.listed and G.featureOn("autokos") then parts[#parts+1] = info.fresh and "Kill on Sight" or "still Kill on Sight" end
+    if info.strikes > 0 and G.featureOn("strikes") then parts[#parts+1] = ("strike %d for <%s>"):format(info.strikes, info.guild) end
+    if info.bounty and G.featureOn("autobounty") then parts[#parts+1] = ("a bounty of %d Souls"):format(info.bounty.souls) end
+    if #parts == 0 then return end
+    local text = ("%s killed %s in %s: %s"):format(info.name, info.victim, info.zone ~= "" and info.zone or "the open world", table.concat(parts, ", "))
+    if G.featureOn("autokos") then G.alert("autokos", text, {subject = info.name .. info.victim .. time()}) else G.notice("sightings", "Black Ledger: " .. text .. ".") end
+    pcall(G.mkRepaint)
+end
+
+-- World PvP: the names and the guilds, each a line. A click on a name opens its Armory link.
+function G.kosRows(now)
+    ns.kosSettle(db)
+    local rows, rule, clock = {}, ns.kosRule(db), G.serverNow()
+    local kos, names = ns.guildWar(db).kos, {}
+    G.kosLinks = {}
+    for name in pairs(kos) do names[#names+1] = name end
+    table.sort(names)
+    rows[#rows+1] = "Kill on sight:"
+    for _, name in ipairs(names) do
+        local k = kos[name]
+        local left = k.auto and ns.kosLeft(db, k.at, clock)
+        local days = left and math.max(1, math.ceil(left / 86400))
+        rows[#rows+1] = "  " .. safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. (k.auto
+            and (", %s. Automatic%s"):format(date("%d %b %H:%M", k.at), days and (", %d day%s left"):format(days, days == 1 and "" or "s") or "")
+            or "  (added by " .. safeText(k.by) .. ")")
+        G.kosLinks[name:lower()] = name
+    end
+    if #names == 0 then rows[#rows+1] = "  Nobody on the list." end
+    if G.featureOn("strikes") then
+        local board = ns.strikeBoard(db)
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Guild strikes:"
+        for i, s in ipairs(board) do
+            if i > 8 then break end
+            rows[#rows+1] = ("  <%s> %s. Last: %s killed %s, %s"):format(safeText(s.name), G.strikeText(s.n), safeText(s.last.e), safeText(s.last.v), date("%d %b", s.last.at))
+            G.kosLinks["<" .. s.name:lower() .. ">"] = "<" .. s.name .. ">"
+        end
+        if #board == 0 then rows[#rows+1] = "  No guild has a strike." end
+        for _, c in ipairs(G.clearedLately(clock)) do rows[#rows+1] = c end
+    end
+    rows[#rows+1] = ""
+    return rows
+end
+-- Guilds taken off in the last 30 days: who, when and why.
+function G.clearedLately(now)
+    local list, out = {}, {}
+    for _, c in pairs(ns.kosBook(db).clears) do if c.at > now - 30 * 86400 then list[#list+1] = c end end
+    table.sort(list, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.name < b.name end)
+    for i, c in ipairs(list) do
+        if i > 3 then break end
+        out[#out+1] = ("  <%s> taken off by %s, %s: %s"):format(safeText(c.name), safeText(c.by), date("%d %b", c.at), safeText(c.note))
+    end
+    return out
+end
+-- A click on a name opens its Armory link and types the name below. A click on a guild types it for its removal.
+function G.kosRowClick(text)
+    local plain = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    local guild = plain:match("^%s*(<.->)")
+    local key = guild and guild:lower() or (plain:match("^%s*([^:%s]+)") or ""):lower()
+    local name = G.kosLinks and G.kosLinks[key]
+    if not name or plain:find("taken off by", 1, true) then return nil end
+    if guild then
+        if myRank() ~= "Inner Council" then return nil end
+        return function() G.kosName:SetText(name .. ": "); status:SetText("Type the reason, then select Take off list.") end, "Take off", "Types this guild below. Add a reason, then Take off list"
+    end
+    return function() G.kosName:SetText(name); G.openArmory(name) end, "Armory", "The Armory link. Works for level 10 and up"
+end
+-- Whether you added a name that is still on the list.
+function G.kosMine()
+    for _, k in pairs(ns.guildWar(db).kos) do if not k.auto and ns.sameName(k.by, me) then return true end end
+    return false
+end
+
+-- Inner Council takes a guild's strikes off, with a reason.
+function G.clearStrikes(text)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council takes a guild's strikes off")
+    local guild, reason = tostring(text or ""):match("^%s*<(.-)>%s*:?%s*(.-)%s*$")
+    assert(guild and guild ~= "", "Type <Guild name>: reason")
+    assert(reason ~= "", "Add a reason: <" .. guild .. ">: reason")
+    assert(ns.strikes(db, guild) > 0, "<" .. guild .. "> has no strikes")
+    local json = ns.buildStrikeClear(me, guild, reason, ns.clearStamp(db, guild, G.serverNow()))
+    local kind, why = ns.receiveKos(db, json, ns.decode(json), me, me, roster)
+    assert(kind == "strike-clear", why or "Not saved")
+    courier.broadcast(json)
+    G.kosName:SetText("")
+    pcall(G.mkRepaint)
+    refresh()
+    return "<" .. guild .. "> is back to 0 strikes. The guild is told."
+end
+
+-- The Armory link in the copy box.
+function G.openArmory(name)
+    local eu = db.ui.armoryRegion == "eu" or (db.ui.armoryRegion ~= "us" and GetCurrentRegion and G.readableOr(select(2, pcall(GetCurrentRegion))) == 3)
+    local url = ns.armoryUrl(name, ns.surnameOf(db, name), eu)
+    if not url then
+        local line = "The Armory needs the surname of " .. name .. ". Target them once and it is kept"
+        status:SetText(safeText(line))
+        return nil, line
+    end
+    G.exportParts = {url}
+    G.showExport(1, {title = function() return "Armory: " .. name end, help = function() return "Press Ctrl+C, then paste it in your web browser. Works for level 10 and up." end})
+    return url
+end
+
+function G.kosRuleTry(days, hand)
+    local ok, why = pcall(G.setKosRule, days, hand)
+    status:SetText(ok and "The guild is told." or safeText((tostring(why):gsub("^.-:%d+: ", ""))))
+end
+
+-- Settings: your own colors and Armory region, and the guild's rule, which Inner Council sets.
+function G.kosSettings(ui)
+    G.settingChoice("Names stay", "14 days", function()
+        local at = 1
+        for i, d in ipairs(ns.KOS_DAYS) do if d == ns.kosRule(db).days then at = i end end
+        G.kosRuleTry(ns.KOS_DAYS[at % #ns.KOS_DAYS + 1])
+    end, function() return "Guild rule: automatic names leave after this long with no kill", G.kosDaysText(ns.kosRule(db).days) end)
+    G.settingChoice("Who adds names", "Every member", function()
+        local at = 1
+        for i, h in ipairs(ns.KOS_HANDS) do if h.key == ns.kosRule(db).hand then at = i end end
+        G.kosRuleTry(nil, ns.KOS_HANDS[at % #ns.KOS_HANDS + 1].key)
+    end, function()
+        local rule = ns.kosRule(db)
+        local text
+        for _, h in ipairs(ns.KOS_HANDS) do if h.key == rule.hand then text = h.name end end
+        return "Guild rule: who adds names by hand" .. (rule.by and (", set by " .. rule.by) or ""), text
+    end)
+    for i, look in ipairs(ns.STRIKE_LOOKS) do
+        G.settingChoice(ns.strikeWord(i), look.name, function()
+            ui().strikeColors = type(ui().strikeColors) == "table" and ui().strikeColors or {}
+            ui().strikeColors[i] = ns.cycleNext(ns.STRIKE_COLORS, ui().strikeColors[i] or look.key, "key")
+            pcall(G.mkRepaint)
+        end, function() return "Color for " .. ns.strikeWord(i) .. (i == 3 and " or more" or ""), (select(2, ns.strikeLook(ui(), i))) end)
+    end
+    G.settingChoice("Armory region", "Automatic", function()
+        ui().armoryRegion = ui().armoryRegion == nil and "us" or ui().armoryRegion == "us" and "eu" or nil
+    end, function() return "Armory links open", ui().armoryRegion == "us" and "Americas" or ui().armoryRegion == "eu" and "Europe" or "Automatic" end)
+end
+
+-- The rule for everyone, set by any one of Inner Council.
+function G.setKosRule(days, hand)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council sets this for the guild")
+    local rule = ns.kosRule(db)
+    local json = ns.buildKosRule(me, days or rule.days, hand or rule.hand, math.max(G.serverNow(), rule.at + 1))
+    local kind, why = ns.receiveKos(db, json, ns.decode(json), me, me, roster)
+    assert(kind == "kos-rule", why or "Not saved")
+    courier.broadcast(json)
+    refresh()
+end
+function G.kosDaysText(days) return days == 0 and "Only by hand" or (days .. " days") end
+
+-- The automatic bounty on the Bounties screen.
+function G.autoPays(b)
+    local _, gold = ns.bountyPledges(b, b.claim ~= nil)
+    return (b.souls or 0) .. " Souls" .. (gold > 0 and (" and %d gold"):format(gold) or "")
+end
+function G.autoBountyLine(b)
+    local c = b.claim and b.claims and b.claims[b.claim]
+    if c then
+        local list = ns.bountyPledges(b, true)
+        local due = 0
+        for _, p in ipairs(list) do if not p.paid then due = due + 1 end end
+        return ("%s: claimed by %s%s"):format(safeText(b.target), safeText(c.hunter), #list == 0 and "" or due == 0 and ", all shares paid" or (", %d share%s not yet paid"):format(due, due == 1 and "" or "s"))
+    end
+    return ("%s: %s. %s"):format(safeText(b.target), G.autoPays(b), safeText(b.reason))
+end
+function G.autoBountyMore(b)
+    local out = {"Automatic: opened by a kill on a member. Closes when claimed, or when the name is taken off by hand."}
+    for _, p in ipairs(ns.bountyPledges(b, b.claim ~= nil)) do
+        out[#out+1] = ("  %s pledged %d gold%s"):format(safeText(p.by), p.gold, b.claim and (p.paid and ", paid" or ", not yet paid") or "")
+    end
+    if b.claim and ns.myPledge(b, me) and not ns.myPledge(b, me).paid and not ns.sameName(b.claims[b.claim].hunter, me) then
+        out[#out+1] = ("  Mail %s your %d gold, then select Mark paid."):format(safeText(b.claims[b.claim].hunter), ns.myPledge(b, me).gold)
+    end
+    return out
+end
+function G.pledge(gold, b)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    b = b or G.boardRows()[G.bounty]
+    assert(b and b.auto and b.status == "Open" and not b.claim, "Choose an open automatic bounty first")
+    gold = tonumber(gold)
+    assert(gold and gold == math.floor(gold) and gold >= 0 and gold <= ns.BOUNTY_MAX_GOLD, "Pledge a whole number of gold. 0 takes your pledge back")
+    local old = b.pledges[ns.kosLow(me)]
+    local json = ns.buildPledge(me, b.id, gold, math.max(G.serverNow(), old and old.at + 1 or 0))
+    local kind, why = ns.receiveKos(db, json, ns.decode(json), me, me, roster)
+    assert(kind == "bounty-pledge", why or "Not saved")
+    courier.broadcast(json)
+    refresh()
+    local _, all = ns.bountyPledges(b)
+    return gold == 0 and "Your pledge is taken back." or ("You pledged %d gold on %s. %d gold in all. Mail it to the hunter after the claim."):format(gold, safeText(b.target), all)
+end
+
+-- What arrives about names, guilds and pledges.
+function G.kosHeard(kind, reason)
+    if kind == "strike-clear" and type(reason) == "table" and reason.new and not ns.sameName(reason.by, me) then
+        G.notice("sightings", ("Black Ledger: %s took the strikes off <%s>. %s."):format(reason.by, tostring(reason.guild):gsub("[<>]", ""), tostring(reason.note)))
+        pcall(G.mkRepaint)
+    elseif kind == "bounty-claim" then
+        for _, b in pairs(db.bounties or {}) do
+            local c = b.auto and b.claim == reason and b.claims[reason]
+            local p = c and ns.myPledge(b, me)
+            if p and not p.paid and not ns.sameName(c.hunter, me) then
+                G.alert("pledgedue", ("%s claimed %s. Mail them your %d gold, then select Mark paid on Bounties"):format(c.hunter, b.target, p.gold), {subject = b.id})
+            end
+        end
+        pcall(G.mkRepaint)
+    end
+end
+
+-- Your own names, removals, deaths and pledges of the last week, once at login: members who were away get them from you.
+function G.kosTell()
+    if not (db and courier and roster[me] and G.guildOK() and db.ui.kosSync ~= false) then return nil end
+    local json = ns.buildKosMine(db, me)
+    if json then courier.broadcast(json) end
+    return json
+end
+
+function G.kosCheckLine()
+    local n = G.can.surnames or 0
+    return n > 0 and "  Armory links: the game gives enemy surnames, so links can be made."
+        or "  Armory links: no enemy surname read yet. Target an enemy player and check again."
+end
+
+-- Practice: one step each time, in order. The practice Knight or Officer pledges too, and an Officer takes the guild off.
+function G.practiceKos()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    -- Each practice character walks from the start.
+    if P.kosWho ~= P.as.name then P.kosWho, P.kosStep = P.as.name, 0 end
+    local step = (P.kosStep or 0) % #ns.PRACTICE_KOS + 1
+    P.kosStep = step
+    local deed = ns.PRACTICE_KOS[step]
+    local ok, err = true, nil
+    local mate = ns.practiceMate(P.as.name)
+    local line
+    if deed == "death" then
+        local off = P.mateOff
+        P.mateOff = true
+        ok, err = G.practiceEnemy(step == 2 and "stillwater" or "dawnbrand")
+        if ok then ok, err = G.practiceDeath() end
+        P.mateOff = off
+        line = ("Step %d of 6: %s against <Silver Oath>. See World PvP and Bounties"):format(step, ns.strikeWord((ns.strikes(db, "Silver Oath"))))
+    elseif deed == "pledge" then
+        local b = ns.kosOpenBounty(db, "Dawnbrand")
+        if not b then return false, G.practiceSay("no bounty on Dawnbrand is open. Turn Automatic bounties on and start again.") end
+        ok, err = pcall(G.pledge, 10, b)
+        if ok then
+            ok, err = G.practiceAs(mate, function() return G.pledge(5, assert(ns.kosOpenBounty(db, "Dawnbrand"), "The bounty has not reached them yet. Type /bl practice kos again")) end)
+        end
+        line = ("Step 4 of 6: you pledged 10 gold and %s pledged 5"):format(mate)
+    elseif deed == "claim" then
+        local before = ns.souls(db).pot
+        ok, err = G.practiceEnemy("dawnbrand")
+        if ok then ok, err = G.practiceKill() end
+        if ok then ok, err = pcall(G.huntSacrifice) end
+        line = ("Step 5 of 6: you killed and sacrificed Dawnbrand. The claim closed the bounty. Your pot went from %d to %d"):format(before, ns.souls(db).pot)
+    else
+        local act = function() return G.clearStrikes("<Silver Oath>: practice peace") end
+        if myRank() == "Inner Council" then ok, err = pcall(act) else ok, err = G.practiceAs("Graveth", act) end
+        line = "Step 6 of 6: an Officer took <Silver Oath> off. It is back to 0 strikes"
+    end
+    if frame:IsShown() then refresh() end
+    if ok == false then P.kosStep = step - 1; return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
+    return true, G.practiceSay(line .. (step < #ns.PRACTICE_KOS and ". Next: /bl practice kos" or "."))
 end

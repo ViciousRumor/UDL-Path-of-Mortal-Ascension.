@@ -107,10 +107,13 @@ function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, ex
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
     local more = ""
     -- 0.88.0: shards (a shattered Phylactery's souls) and wraith (1 for a Wraith sighting).
-    for _, k in ipairs({"pack", "level", "mine", "bg", "shards", "wraith", "pact", "vow"}) do
+    for _, k in ipairs({"pack", "level", "mine", "bg", "shards", "wraith", "pact", "vow", "guess", "inst", "duel", "noguild", "battle"}) do
         local v = type(extra) == "table" and tonumber(extra[k])
         if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, k == "shards" and 99999 or 999))) end
     end
+    -- 0.142.0 (Strikes.lua): when a death counts toward Kill on Sight, its server time and the killer's surname.
+    if type(extra) == "table" and tonumber(extra.stamp) then more = more .. ',"stamp":' .. ("%d"):format(extra.stamp) end
+    if type(extra) == "table" and type(extra.sur) == "string" and extra.sur ~= "" then more = more .. ',"sur":' .. ns.quote(extra.sur:sub(1, 30)) end
     return '{"schema":"udl.war-event","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
         .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "") .. more
         .. ',"enemy":' .. ns.quote(enemyName) .. ',"class":' .. ns.quote(class or "") .. ',"guild":' .. ns.quote(guild or "")
@@ -119,7 +122,7 @@ end
 function ns.buildKos(me, enemyName, add, note, now)
     return '{"schema":"udl.kos","version":1,"by":' .. ns.quote(me) .. ',"enemy":' .. ns.quote(enemyName)
         .. ',"add":' .. (add and "true" or "false") .. ',"note":' .. ns.quote(tostring(note or ""):sub(1, 100))
-        .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+        .. ',"t":' .. ("%d"):format(tonumber(now) or 0) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 
 local function guildWar(db)
@@ -140,6 +143,8 @@ function ns.noteWarEvent(db, record, sender, now)
     local key = tostring(sender):lower() .. "|" .. tostring(record.kind) .. "|" .. name:lower() .. "|" .. tostring(record.at)
     if g.seen[key] then return "war-event", name end
     g.seen[key] = now
+    -- 0.142.0: one death is counted once, even when it is sent again with another time on it.
+    if ns.deathCounts and ns.deathCounts(record) and ns.deathKnown(db, sender, tonumber(record.stamp)) then return "war-event", name end
     local e = g.enemies[name] or {killedUs = 0, weKilled = 0, week = {}, victims = {}}
     if record.class and record.class ~= "" then e.class = record.class end
     if record.guild and record.guild ~= "" then e.guild = record.guild end
@@ -161,6 +166,8 @@ function ns.noteWarEvent(db, record, sender, now)
     end
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
     g.enemies[name] = e
+    if ns.kosSpell and ns.kosSpell(db, record.enemy) then ns.kosSettle(db) end
+    if ns.kosEvent then pcall(ns.kosEvent, db, record, sender, now) end
     -- Zone pressure counts each guild kill and death once (WarRoom.lua).
     if ns.notePressure and (record.kind == "death" or record.kind == "kill") then pcall(ns.notePressure, db, record.zone, record.kind, now) end
     -- Wars and the Black List (Wars.lua) count it too, and tell the screen what to announce.
@@ -214,22 +221,13 @@ function ns.receiveWar(db, json, record, sender, me, roster, now)
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         return ns.noteWarEvent(db, record, sender, now)
     elseif record.schema == "udl.kos" then
-        -- Owner decision, December 17, 2026: any member adds a name with a reason; Knights and Inner Council remove.
+        -- Any member adds a name with a reason, unless Inner Council's rule says otherwise.
         -- A member who turned Kill on Sight sync off keeps their own list as it is.
         if db.ui and db.ui.kosSync == false and not ns.sameName(sender, me) then return nil, "Kill on Sight sync is off" end
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
-        local g = guildWar(db)
-        local name = short(record.enemy)
-        if record.add then
-            local note = tostring(record.note or ""):gsub("^%s+", ""):gsub("%s+$", "")
-            if note == "" then return nil, "a name goes on the list with a reason" end
-            g.kos[name] = {by = short(sender), note = note:sub(1, 100), at = now}
-        else
-            if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "Knights and Inner Council take names off the list" end
-            g.kos[name] = nil
-        end
-        return "kos", name
+        -- 0.142.0: dated, so the newest action wins, and a member takes off a name they added (Strikes.lua).
+        return ns.kosHand(db, record, sender, member.rank, now)
     end
     return nil, "unknown"
 end
@@ -277,7 +275,8 @@ end
 function ns.wantedReason(db, name, now)
     local g = guildWar(db)
     local n = short(name)
-    if g.kos[n] then return "kill on sight" .. (g.kos[n].note ~= "" and (": " .. g.kos[n].note) or "") end
+    local k = ns.kosFind(db, name)
+    if k then return "kill on sight" .. (k.note ~= "" and (": " .. k.note) or "") end
     for i, w in ipairs(ns.mostWanted(db, now, false, 5)) do
         if w.name == n then return ("Most Wanted #%d: killed %d guild member%s this week"):format(i, w.killedUs, w.killedUs == 1 and "" or "s") end
     end

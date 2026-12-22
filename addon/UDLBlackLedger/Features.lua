@@ -746,6 +746,9 @@ ns.addFeature({key = "premades", name = "Guild premade board", line = "Sign up f
 ns.addFeature({key = "welcome", name = "Welcome for new members", line = "A Recruit's tour, Mentor and first three Oaths on First Steps", group = "Getting around"})
 ns.addFeature({key = "enemytooltip", name = "Enemy tooltip line", line = "Kill on Sight, wanted, and kills on us, on an enemy's tooltip", group = "PvP"})
 ns.addFeature({key = "platemarks", name = "Nameplate marks", line = "A skull over Kill on Sight and wanted enemies, a coin over bounties", group = "PvP"})
+ns.addFeature({key = "autokos", name = "Automatic names", line = "An enemy who kills a member in the open world joins Kill on Sight at once", group = "PvP"})
+ns.addFeature({key = "strikes", name = "Guild strikes", line = "Each kill on a member is a strike against the enemy's guild, shown as 1, 2 or 3", group = "PvP"})
+ns.addFeature({key = "autobounty", name = "Automatic bounties", line = "A kill on a member opens a bounty that pays Souls. Members can pledge gold", group = "PvP"})
 ns.addFeature({key = "petkills", name = "Pet and Mind Control kills", line = "Credits a kill through your pet's target when the game shows it", group = "PvP"})
 ns.addFeature({key = "catchup", name = "Catch-up on login", line = "Kill on Sight names and gank marks made while you were offline", group = "PvP"})
 ns.addFeature({key = "bloodmoon", name = "Blood Moon", line = "A 1 hour guild PvP event an Officer starts", group = "PvP", trackers = {"bloodmoon"}})
@@ -824,6 +827,8 @@ ns.addFeature({key = "streamer", name = "Streamer mode", line = "Hides member na
 -- 0.101.0: the login splash, the full enemy card and the nameplate icon picker (Marks.lua).
 ns.addFeature({key = "splash", name = "Login splash", line = "A short window at login: you, what waits, your next step and guild news", group = "General"})
 ns.addFeature({key = "enemycard", name = "Nearby enemies: full card", line = "Race, guild, history, stealth, range and likely spec on each nearby enemy", group = "PvP"})
+ns.addAlert({key = "autokos", name = "Member killed: name, strike, bounty", feature = "autokos", group = "PvP", sound = "revenant", cooldown = 10})
+ns.addAlert({key = "pledgedue", name = "Your pledge is due", feature = "autobounty", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "bountynear", name = "Bounty enemy near", group = "PvP", sound = "legendary", cooldown = 300, banner = false})
 ns.addAlert({key = "rankready", name = "Member ready for the next rank", feature = "rankready", group = "General", sound = "rush", cooldown = 0})
 ns.addAlert({key = "deedjudged", name = "Deed judged", feature = "deedpage", group = "General", sound = "rush", cooldown = 0})
