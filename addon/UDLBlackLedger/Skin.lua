@@ -37,6 +37,13 @@ ns.PALETTES = {
     {key = "blueyellow", name = "Blue and yellow", line = "Teal, pink and red", good = {.25, .85, .80}, warn = {1, .75, .82}, bad = {1, .32, .30}},
     {key = "mono", name = "Light and dark", line = "Gray, light gray and white", good = {.62, .62, .62}, warn = {.80, .80, .80}, bad = {1, 1, 1}},
 }
+-- The outline of the Mandatory tiles in Plan my Path (0.143.0). As before: the color of the tile's state.
+ns.MANDATORY_EDGES = {{key = "yellow", name = "Yellow", rgb = {1, .85, .20}}, {key = "gold", name = "Gold", rgb = {.847, .773, .655}},
+    {key = "blue", name = "Blue", rgb = {.40, .65, 1}}, {key = "white", name = "White", rgb = {.95, .95, .95}}, {key = "state", name = "As the Oaths"}}
+function ns.mandatoryEdge(ui)
+    for _, e in ipairs(ns.MANDATORY_EDGES) do if ui and e.key == ui.mandatoryEdge then return e end end
+    return ns.MANDATORY_EDGES[1]
+end
 ns.PALETTE_BY = {}
 for _, p in ipairs(ns.PALETTES) do ns.PALETTE_BY[p.key] = p end
 -- Sets the palette in use. Returns true when it changed.
@@ -96,6 +103,8 @@ function ns.skinOf(ui, on)
     s.motion = ui.skinMotion ~= false
     -- 0.141.0: each section of a screen on its own card.
     s.cards = s.art and ui.skinCards ~= false
+    -- 0.143.0: the buttons under a screen in the emblem's red.
+    s.red = name ~= "Bone" and ui.skinRed ~= false
     -- Bone keeps its letters. Every other skin draws the small buttons from the icon set.
     s.icons = name ~= "Bone" and ui.skinIcons ~= false
     return s

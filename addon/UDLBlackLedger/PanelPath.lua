@@ -496,7 +496,8 @@ function G.treeNode(i)
     n.favorBg:SetVertexColor(.05, .04, .04, .92)
     n.favorBg:SetPoint("TOPLEFT", n.favor, "TOPLEFT", -2, 1)
     n.favorBg:SetPoint("BOTTOMRIGHT", n.favor, "BOTTOMRIGHT", 2, -1)
-    n:SetScript("OnClick", function(self) G.tileClick(self) end)
+    if n.RegisterForClicks then n:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+    n:SetScript("OnClick", function(self, button) G.tileClick(self, button) end)
     n:SetScript("OnEnter", function(self) pcall(G.treeTooltip, self) end)
     n:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     G.treeNodes[i] = n
@@ -804,20 +805,28 @@ end
 function G.tilePaint(n, key)
     local U, st = ns.UDL, G.TILE_STATES[key]
     n.stateName = st.say
-    n.edge:SetVertexColor(U[st.edge][1], U[st.edge][2], U[st.edge][3], 1)
+    local edge = n.mandatory and ns.mandatoryEdge(db.ui).rgb or U[st.edge]
+    n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
     n.bg:SetVertexColor(U[st.ground][1], U[st.ground][2], U[st.ground][3], 1)
     n.name:SetTextColor(U[st.text][1], U[st.text][2], U[st.text][3])
     G.tileIcon(n.state, st.icon, key == "path" and U.text or key == "verified" and U.gold or U.muted)
 end
 
 -- A tile opens its quest on a card. With Tile click set to pick at once, or on the full tree, it picks as before.
-function G.tileClick(n)
+-- A right-click picks at once while planning, and takes it off again (0.143.0). The planning limits still hold.
+function G.tileClick(n, button)
+    if button == "RightButton" and not G.treeProgress() then return G.treeClick(n) end
     if n.tile and not n.finalTile and db.ui.tileClick ~= "pick" then
         G.planPageMode, G.planPageQuest, G.planPageLocked = "quest", n.questId, n.rowLocked or false
         refresh()
         return
     end
     return G.treeClick(n)
+end
+
+-- How a tile is picked, for its tooltip.
+function G.tileHow(verb)
+    return (db.ui.tileClick == "pick" and "Click to %s it." or "Right-click to %s it, click to read it."):format(verb)
 end
 
 function G.planPageClose()
@@ -1261,6 +1270,7 @@ function G.drawPlanTiles()
         n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", pad + col * (tileW + gap), -(y + row * (tileH + gap)))
         n:SetSize(tileW, tileH)
         n.name:SetText(safeText(q.name) .. (db.ui.tileFavor and ("  " .. (q.category == "Mandatory" and ns.questFavor(id, true) or q.favor)) or ""))
+        n.mandatory = q.category == "Mandatory" and not flags.final
         G.tilePaint(n, key)
         n.hint, n.lit = hint, flags.lit and true or false
         n.rowLocked, n.workLocked, n.finalTile = flags.rowLocked or false, flags.workLocked or false, flags.final or nil
@@ -1305,11 +1315,11 @@ function G.drawPlanTiles()
                 local lit = planChoices()[id] and true or false
                 local locked = not rowOpen and not lit
                 tile(id, lit and "path" or locked and "locked" or "open",
-                    lit and "On your Path. Click to remove it." or rowOpen and "Not on your Path. Click to add it." or "Not on your Path. Its row is still locked.",
+                    lit and "On your Path. " .. G.tileHow("remove") or rowOpen and "Not on your Path. " .. G.tileHow("add") or "Not on your Path. Its row is still locked.",
                     {index = i, lit = lit, rowLocked = locked})
             else
                 local lit = G.planPicks()[id] and true or false
-                tile(id, lit and "path" or "open", lit and "Picked. Click to remove it." or "Not picked. Click to pick it.", {index = i, lit = lit})
+                tile(id, lit and "path" or "open", lit and "Picked. " .. G.tileHow("remove") or "Not picked. " .. G.tileHow("pick"), {index = i, lit = lit})
             end
         end
         y = y + math.ceil(#ids / cols) * (tileH + gap) + 4
@@ -1723,9 +1733,14 @@ function refreshPlan()
     cells[#cells+1] = {"Oath Favor", ("%d / %d"):format(pickedFavor + oathsFavor, target.oathFavor),
         planRank == "Squire" and ("%d with the Epic Quest"):format(target.total) or "Mandatory and Oaths", pickedFavor + oathsFavor >= target.oathFavor}
     local cellH = G.drawPlanCells(cells)
+    -- 0.143.0: in a small window the tiles need the room. The next step at the bottom says what is missing, each branch's
+    -- tab names its kinds of deed, and a tile's tooltip explains its own.
+    local tiles = G.featureOn("pathtiles")
+    local tall = (tonumber(frame:GetHeight()) or 0) - 172
+    local tight = tiles and tall < 400
     -- Below the cells, only what still needs doing.
     local extra = {}
-    if picked > 0 then
+    if picked > 0 and not tight then
         local set = {}
         for _, id in ipairs(ns.pickable(planRank)) do if G.planPicks()[id] then set[id] = true end end
         local ok, why = ns.picksValid(planRank, set)
@@ -1753,8 +1768,10 @@ function refreshPlan()
         y = y + 26
     end
     local legendExtra = G.placeKindLegend(y)
+    G.kindLegendHead:SetShown(not tight)
+    for _, b in ipairs(G.kindLegend) do b:SetShown(not tight) end
+    if tight then legendExtra = -18 end
     -- The compact planner keeps 38 for its branch tabs and 18 under the tiles for the next step.
-    local tiles = G.featureOn("pathtiles")
     G.planTreeTop = y + 20 + legendExtra + (tiles and 42 or 0)
     electiveArea:ClearAllPoints()
     electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -G.planTreeTop)

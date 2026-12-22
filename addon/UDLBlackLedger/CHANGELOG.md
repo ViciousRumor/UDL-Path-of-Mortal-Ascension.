@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.143.0
+- **Right-click picks.** In Plan my Path, a right-click on a tile puts that quest on your Path, and another takes it off. A click still opens the quest to read. The planning limits are the same.
+- Mandatory tiles have a yellow outline, so they stand apart from the Sworn Oaths. Settings, The Path has gold, blue, white or the old outline.
+- In a small window the kinds of deed step aside in Plan my Path, so more tiles show. Each branch's tab still names its kinds.
+- The buttons under each screen, and the main button at the top, are the red of the guild's emblem. Settings, Look has Red buttons on or off. The Bone skin keeps the old look.
+
 ## 0.142.0
 - **Automatic Kill on Sight.** An enemy who kills a member in the open world joins the list at once, for the whole guild, with who they killed, where and when.
 - Only a killer the game's own death recap names counts. Battlegrounds, arenas, dungeons, duels, best guesses and records from older versions never do. One death counts once, however many members send it.

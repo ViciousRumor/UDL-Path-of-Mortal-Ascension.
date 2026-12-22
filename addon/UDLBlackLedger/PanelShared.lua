@@ -2107,6 +2107,7 @@ function action(parent, x, width, name, callback, raise)
     end)
     -- Hover help (0.96.0): one line on what the button does.
     item.helpName, item.helpParent = name, parent
+    item.udlRed = true
     item:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
     item:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     return item
@@ -3365,7 +3366,15 @@ function G.paintSkin(b)
         b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1)
     end
     local switch = b.udlSwitch and b.udlSwitch.on
-    if b.udlBox then b.udlBox:SetShown(art and not switch) end
+    -- The buttons under a screen: the emblem's red with a bronze edge.
+    local red = look.red and rawget(b, "udlRed") and not switch
+    if red then
+        local U, k = ns.UDL, .8 + .7 * look.edge
+        b.udlFill:SetVertexColor(U.crimson[1], U.crimson[2], U.crimson[3], 1)
+        b.udlBorder:SetVertexColor(math.min(1, U.border[1] * k), math.min(1, U.border[2] * k), math.min(1, U.border[3] * k), 1)
+    end
+    if (red and art) or b.lookFill then G.lookBox(b, b.udlFill, b.udlBorder, red and art and look.button or 0) end
+    if b.udlBox then b.udlBox:SetShown(art and not switch and not red) end
     b.udlBorder:SetAlpha((art or switch) and 0 or (look.edge > 0 and 1 or 0))
     b.udlFill:SetAlpha((art or switch) and 0 or 1)
     -- Light words on the dark face. The game's yellow stays with the Bone skin.

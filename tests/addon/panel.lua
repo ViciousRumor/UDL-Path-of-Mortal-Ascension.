@@ -11852,4 +11852,74 @@ do
     clock = start
     network()
 end
+do
+    -- 0.143.0: a right-click picks a tile, the Mandatory outline and the red buttons.
+    local c = ghoul
+    local P, db = c.ns.panel, c.env.UDLBlackLedgerCharDB
+    if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
+    local was = {db.path, db.planChoices, db.planPicks, db.ui.tileClick}
+    db.path, db.planChoices, db.planPicks, db.ui.tileClick = nil, {}, {}, nil
+    c.ns.setFeature(db.ui, "pathtiles", true)
+    P.treePlanning = true
+    P.openView("plan")
+    local function tileOf(mandatory, state)
+        for _, n in ipairs(P.treeNodes) do
+            if n.shown and n.tile and (n.mandatory and true or false) == mandatory and not n.finalTile and n.stateName == state then return n end
+        end
+    end
+    local m = tileOf(true, "Open")
+    check(m and tostring(m.hint):find("Right-click to pick it", 1, true), "a tile says a right-click picks it")
+    local id = m.questId
+    m.scripts.OnClick(m, "RightButton")
+    check(P.planPicks()[id] and not (P.planPage and P.planPage.shown), "a Recruit's right-click picks a Mandatory quest and opens no card")
+    local function by(q) for _, n in ipairs(P.treeNodes) do if n.shown and n.questId == q then return n end end end
+    check(by(id).stateName == "On your Path", "the tile shows it at once")
+    by(id).scripts.OnClick(by(id), "RightButton")
+    check(not P.planPicks()[id] and by(id).stateName == "Open", "a second right-click takes it off")
+    local o = tileOf(false, "Open")
+    local oid = o.questId
+    o.scripts.OnClick(o, "RightButton")
+    check(db.planChoices[oid], "a right-click adds a Sworn Oath in an open row")
+    by(oid).scripts.OnClick(by(oid), "RightButton")
+    check(not db.planChoices[oid], "and takes it off")
+    local l = tileOf(false, "Locked")
+    if l then
+        l.scripts.OnClick(l, "RightButton")
+        check(not db.planChoices[l.questId], "a right-click does not open a locked row")
+    end
+    local last
+    for _, n in ipairs(P.treeNodes) do if n.shown and n.finalTile then last = n end end
+    if last then last.scripts.OnClick(last, "RightButton"); check(not db.planChoices[last.questId] and not P.planPicks()[last.questId], "the final step is never picked") end
+    -- The limit of picks holds.
+    local rank = c.ns.panelEnv.planRank or "Initiate"
+    local n = 0
+    for _, q in ipairs(c.ns.pickable(rank)) do if n < c.ns.PICK_RULES[rank].picks and q ~= id then P.planPicks()[q] = true; n = n + 1 end end
+    P.treeClick({questId = id})
+    check(not P.planPicks()[id], "the limit of picks holds")
+    db.planPicks = {}
+    c.ns.panelEnv.refresh()
+    m = tileOf(true, "Open")
+    m.scripts.OnClick(m, "LeftButton")
+    check(P.planPage.shown and not P.planPicks()[m.questId], "a click still opens the quest to read")
+    P.planPageClose()
+    -- The outline.
+    local yellow = c.ns.mandatoryEdge({})
+    check(yellow.key == "yellow" and c.ns.mandatoryEdge({mandatoryEdge = "state"}).rgb == nil and c.ns.mandatoryEdge({mandatoryEdge = "nonsense"}) == yellow,
+        "the Mandatory outline is yellow until a member picks another")
+    -- A small window gives the kinds of deed's room to the tiles.
+    local f = c.env.UDLBlackLedgerFrame
+    local wide, high = f:GetWidth(), f:GetHeight()
+    local topWas = P.planTreeTop
+    check(P.kindLegendHead.shown, "a tall window shows the kinds of deed")
+    f:SetSize(736, 484); c.ns.panelEnv.refreshPlan()
+    check(not P.kindLegendHead.shown and P.planTreeTop < topWas, "a small one gives their room to the tiles")
+    f:SetSize(wide, high); c.ns.panelEnv.refreshPlan()
+    check(P.kindLegendHead.shown and P.planTreeTop == topWas, "and they come back")
+    -- The red buttons.
+    check(c.ns.skinOf({}).red and not c.ns.skinOf({skinRed = false}).red and not c.ns.skinOf({skin = "Bone"}).red, "red buttons are on, can be off, and Bone keeps the old look")
+    check(rawget(c.ns.panelEnv.views.plan.prepare, "udlRed"), "Prepare for Ascension is one of them")
+    P.treePlanning = nil
+    db.path, db.planChoices, db.planPicks, db.ui.tileClick = was[1], was[2], was[3], was[4]
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
