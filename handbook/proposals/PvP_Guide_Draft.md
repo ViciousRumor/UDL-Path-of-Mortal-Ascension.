@@ -90,6 +90,7 @@ Don't know a word? Select it.
 - War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score.
 - Claimed Grounds: 3 zones a week. UDL holds a ground by out-killing the enemy there.
 - Be on a ground flagged and active and you count as present. A ground held last week pays 25% more Souls.
+- Guild battle: an agreed fight with an Alliance guild. Sign up on the Calendar. The score is our count.
 - War Season: four game weeks with one guild goal. It ends with a ceremony and titles.
 
 ## Two kinds of reward

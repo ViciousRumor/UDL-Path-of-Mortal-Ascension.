@@ -753,7 +753,7 @@ function G.onDied()
     pcall(G.riteDied)
     pcall(G.soulDeath)
     local death = {at = time(), guess = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil, fight = G.fight,
-        myLevel = UnitLevel and UnitLevel("player"), zone = G.zoneName()}
+        myLevel = UnitLevel and UnitLevel("player"), zone = G.zoneName(), spot = {G.myMapSpot()}}
     G.lastEnemy = nil
     if death.fight then ns.fightDied(death.fight, death.guess and death.guess.name) end
     local function read()
@@ -2414,6 +2414,43 @@ G.warCouncilButtons = {
     end),
 }
 G.warGoalButton = G.warCouncilButtons[12]
+-- Guild battles (0.147.0): one form in the place of the war form, and what can be done with the battle marked >.
+G.battleForm = {radius = 200, minutes = 60, team = 10}
+G.battleModeButton = action(views.wars, 0, 120, "Guild battles", function() G.battleMode = not G.battleMode or nil; refresh() end, 30)
+G.battleGuildBox = G.bottomField(views.wars, "UDLBlackLedgerBattleGuild", 40, 98, 140, "Guild")
+G.battleRulesBox = G.bottomField(views.wars, "UDLBlackLedgerBattleRules", 232, 98, 364, "Rules")
+G.battleRulesBox.label:SetPoint("BOTTOMLEFT", views.wars, "BOTTOMLEFT", 192, 102)
+G.battlePlaceBox = G.bottomField(views.wars, "UDLBlackLedgerBattlePlace", 40, 72, 200, "Zone")
+G.battleWhenBox = G.bottomField(views.wars, "UDLBlackLedgerBattleWhen", 296, 72, 140, "Start")
+G.battleWhenBox.label:SetPoint("BOTTOMLEFT", views.wars, "BOTTOMLEFT", 254, 76)
+G.battleHint = views.wars:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.battleHint:SetPoint("BOTTOMLEFT", views.wars, "BOTTOMLEFT", 446, 76)
+G.battleHint:SetText("Realm time")
+G.battleAreaButton = action(views.wars, 124, 100, "Area", function() G.battleForm.radius = ns.cycleNext(ns.BATTLE_AREAS, G.battleForm.radius); refresh() end, 30)
+G.battleLengthButton = action(views.wars, 228, 70, "Length", function() G.battleForm.minutes = ns.cycleNext(ns.BATTLE_LENGTHS, G.battleForm.minutes); refresh() end, 30)
+G.battleTeamButton = action(views.wars, 302, 80, "Team", function() G.battleForm.team = ns.cycleNext(ns.BATTLE_TEAMS, G.battleForm.team); refresh() end, 30)
+G.battleSpotButton = action(views.wars, 386, 76, "My spot", function() local msg = G.battleSpot(); refresh(); return msg end, 30)
+G.battleWriteButton = action(views.wars, 466, 130, "Write challenge", function() return G.battleWrite() end, 30)
+G.battleNextButton = action(views.wars, 228, 50, "Next battle", function() local _, n = G.battleSelected(); G.battleSel = (G.battleSel or 1) % math.max(1, n) + 1; refresh() end)
+G.battleNextButton:SetWidth(84)
+G.battleAcceptButton = action(views.wars, 316, 84, "Accepted", function() return G.battleAccept() end)
+G.battleCopyButton = action(views.wars, 404, 110, "Copy challenge", function() return G.battleCopy() end)
+G.battleOffButton = action(views.wars, 518, 78, "Call off", function() return G.battleOff() end)
+G.battleRematchButton = action(views.wars, 316, 84, "Rematch", function() return G.battleRematch() end)
+G.battleWidgets = {G.battleGuildBox, G.battleGuildBox.label, G.battleRulesBox, G.battleRulesBox.label, G.battlePlaceBox, G.battlePlaceBox.label, G.battleWhenBox, G.battleWhenBox.label,
+    G.battleHint, G.battleAreaButton, G.battleLengthButton, G.battleTeamButton, G.battleSpotButton, G.battleWriteButton, G.battleNextButton, G.battleAcceptButton, G.battleCopyButton,
+    G.battleOffButton, G.battleRematchButton}
+ns.addTest({key = "guildbattle", about = "Guild battles: one being fought and one won, on Wars and the War tracker", run = function()
+    local now = G.serverNow()
+    local function sample(guild, start, status) return {id = "sample", by = "Grave", guild = guild, zone = "Hillsbrad Foothills", map = 0, x = 0, y = 0, radius = 0, when = "2026-12-28 20:00",
+        start = start, minutes = 60, team = 10, rules = "No outside help", status = status, at = now, res = "12:9:6", tally = {}} end
+    G.battleSample = {sample("Silver Oath", now - 600, "Accepted"), sample("Dawnguard", now - 90000, "Accepted")}
+    G.openView("wars")
+    G.battleDraw()
+    G.alert("battleover", "Sample: " .. ns.battleResult(G.battleSample[2]), {force = true})
+    C_Timer.After(20, function() G.battleSample = nil; G.battleDraw() end)
+    return "Wars and the War tracker show samples for 20 seconds"
+end})
 -- Posting the list in General is its own switch, off by default (other players can report chat posts).
 G.blPostButton = action(views.wars, 490, 110, "Post in General", function()
     assert(db.ui.blacklistGeneral == true, "Turn on Black List in General in Settings, Wars")
@@ -5776,7 +5813,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6782,6 +6819,7 @@ afterReceive = function(kind, reason)
             for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
             pcall(G.kosTell)
+            pcall(G.battleCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end

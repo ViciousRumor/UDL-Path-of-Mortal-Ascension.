@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -12579,6 +12579,195 @@ do
     check(ok and RP.gatherClick("say:Krag"):find("In the real game", 1, true), "practice step 4: a stranger from chat")
     ok, what = RP.practiceSlash("gather")
     check(ok and RP.gatherClick("pass:Krag"):find("passed to the recruiters", 1, true), "practice step 5: the name goes to recruiters")
+    re.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    re.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.147.0: Guild battles (Battle.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local RP, GP, MP = rumor.ns.panel, grave.ns.panel, morth.ns.panel
+    local vdb, rdb, mdb, gdb = env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, grave.env.UDLBlackLedgerCharDB
+    local function terms(t)
+        local b = {by = "Rumor", guild = "Silver Oath", zone = "Hillsbrad Foothills", map = 1424, x = .5, y = .5, radius = 200, when = "2030-01-02 20:00", start = 5000, minutes = 60, team = 10, rules = "No outside help", now = 1000}
+        for k, v in pairs(t or {}) do b[k] = v end
+        return b
+    end
+    local function rosterOf() return {Rumor = {rank = "Inner Council"}, Grave = {rank = "Inner Council"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}} end
+    -- The terms.
+    local b = ns.newBattle(terms())
+    check(b.status == "Challenge" and b.radius == 200, "a battle has a guild, place, area, start, length, team size and rules")
+    for _, bad in ipairs({{guild = ""}, {zone = " "}, {when = "tomorrow"}, {start = 900}, {minutes = 7}, {team = 3}, {radius = 1}, {rules = ("x"):rep(201)}}) do
+        check(not pcall(ns.newBattle, terms(bad)), "bad terms are refused: " .. tostring(next(bad)))
+    end
+    check(not pcall(ns.newBattle, {by = "Rumor", guild = "A", zone = "B", radius = 200, when = "2030-01-02 20:00", start = 5000, minutes = 60, team = 10, now = 1}), "an area needs a spot")
+    local text = ns.battleChallenge(b)
+    check(text:find("<Undead Lords> challenges <Silver Oath>", 1, true) and text:find("Hillsbrad Foothills, 50.0, 50.0, within 200 yards", 1, true) and text:find("2030-01-02 20:00 realm time", 1, true) and text:find("60 minutes", 1, true)
+        and text:find("10 a side", 1, true) and text:find("Rules: No outside help", 1, true) and text:find("scout", 1, true) and text:find("same layer", 1, true) and text:find("No addon is needed", 1, true), "the challenge says it all, with the scout reminder")
+    -- Who may write and accept.
+    local d = {}
+    local function rec(x, who) return ns.decode(ns.buildBattle(x, who)) end
+    check(ns.receiveBattle(d, rec(b, "Morth"), "Morth", rosterOf(), 1000) == nil and ns.receiveBattle(d, rec(b, "Rumor"), "Grave", rosterOf(), 1000) == nil, "only Inner Council, speaking for themselves")
+    check(ns.receiveBattle(d, rec(b, "Rumor"), "Rumor", rosterOf(), 1000) == "battle" and math.abs(d.guildBattles[b.id].x - .5) < .001, "a challenge reaches the guild")
+    local yes = ns.copyTable(b); yes.status, yes.accepter, yes.at, yes.guild = "Accepted", "Grave", 1100, "Other Guild"
+    check(ns.receiveBattle(d, rec(yes, "Grave"), "Grave", rosterOf(), 1100) == "battle" and d.guildBattles[b.id].status == "Accepted" and d.guildBattles[b.id].guild == "Silver Oath", "any one of them accepts it, and the terms stay")
+    check(ns.receiveBattle(d, rec(b, "Rumor"), "Rumor", rosterOf(), 1200) == "battle-known" and d.guildBattles[b.id].status == "Accepted", "an old copy does not undo it")
+    -- Inside the place and the time only.
+    local acc = d.guildBattles[b.id]
+    local function size() return 2000, 2000 end
+    local x, inside = ns.battleAt(d, "Hillsbrad Foothills", {1424, .55, .5}, 5100, size)
+    check(x == acc and inside == true, "100 yards away is inside")
+    check(select(2, ns.battleAt(d, "Hillsbrad Foothills", {1424, .7, .5}, 5100, size)) == false, "400 yards away is not")
+    check(ns.battleAt(d, "Hillsbrad Foothills", {1424, .5, .5}, 4900, size) == nil and ns.battleAt(d, "Hillsbrad Foothills", {1424, .5, .5}, 8700, size) == nil and ns.battleAt(d, "Ashenvale", {1424, .5, .5}, 5100, size) == nil, "nor before, after or elsewhere")
+    x, inside = ns.battleAt(d, "Hillsbrad Foothills", {}, 5100, size)
+    check(x == acc and inside == nil, "a spot the game hides is neither in nor out")
+    check(ns.battleFact(acc, "Morth", "kill", "Dawn", "Silver Oath", 5100, true) and not ns.battleFact(acc, "Morth", "kill", "Dawn", "Another", 5101, true) and not ns.battleFact(acc, "Morth", "kill", "Dawn", "", 5102, true)
+        and not ns.battleFact(acc, "Morth", "death", "Dawn", "Silver Oath", 5103, false) and not ns.battleFact(acc, "Morth", "kill", "Dawn", "Silver Oath", 9999, true), "only that guild counts, and a guess never does")
+    ns.battleFact(acc, "Vigil", "kill", "dawn", "Silver Oath", 5110, true); ns.battleFact(acc, "Vigil", "kill", "Dawn", "Silver Oath", 5300, true); ns.battleFact(acc, "Vigil", "death", "Dawn", "Silver Oath", 5310, true)
+    local us, them, n = ns.battleScore(acc)
+    check(us == 2 and them == 1 and n == 2, "one enemy killed by two members at once is one kill")
+    -- Tallies: each member's own, the newest one stands, nothing counts twice.
+    local e = {guildBattles = {[b.id] = ns.copyTable(yes)}}; e.guildBattles[b.id].tally = {}
+    local tally = ns.decode(ns.buildTally(acc, "Vigil"))
+    check(ns.receiveTally(e, tally, "Morth", rosterOf(), 5400) == nil, "nobody reports for another")
+    check(ns.receiveTally(e, tally, "Vigil", rosterOf(), 5400) == "battle-tally" and ns.receiveTally(e, tally, "Vigil", rosterOf(), 5401) == "tally-known" and ns.battleScore(e.guildBattles[b.id]) == 2, "the same report twice counts once")
+    e.guildBattles[b.id].status = "Challenge"
+    check(ns.receiveTally(e, tally, "Vigil", rosterOf(), 5400) == nil, "no score before it is accepted")
+    -- Late reports before the final score.
+    check(ns.battleState(acc, 4000) == "Accepted" and ns.battleState(acc, 5100) == "Now" and ns.battleState(acc, 8610) == "Late" and ns.battleState(acc, 8800) == "Late" and ns.battleWaiting(acc) == 2, "after the end it waits for the members who were there")
+    ns.battleDone(acc, "Vigil", 8650); ns.battleDone(acc, "Morth", 8650)
+    check(ns.battleState(acc, 8650) == "Late" and ns.battleState(acc, 8800) == "Final", "all reported, the score is final")
+    acc.tally.vigil.done = nil
+    check(ns.battleState(acc, 8800) == "Late" and ns.battleState(acc, 9600) == "Final", "it waits 15 minutes at most")
+    check(ns.battleResult(acc) == "Victory over <Silver Oath> at Hillsbrad Foothills: we 2, they 1. This is our count" and ns.battleLines(acc, 9600)[2]:find("This is our count", 1, true), "the result says it is our count")
+    check(ns.battleChronicle(d, 8000, 9000, 9600)[1]:find("Victory over <Silver Oath>", 1, true) and #ns.battleChronicle(d, 8000, 8500, 9600) == 0, "the War Chronicle has the battles of its week")
+    acc.res = "9:4:6"
+    check(ns.battleScore(acc) == 9, "a member who was away takes the count that rests on more reports")
+    -- A death in an accepted battle adds nothing to the lists.
+    check(ns.deathCounts({kind = "death", guess = 0, stamp = 1}) and not ns.deathCounts({kind = "death", guess = 0, stamp = 1, battle = 1}), "a battle death is no strike, no Kill on Sight and no bounty")
+
+    -- In the clients: written by Rumor, accepted by Grave, fought by Vigil and Morth.
+    local all, keep = {vigil, morth, rumor, grave}, {}
+    for _, c in ipairs(all) do
+        local cd, g = c.env.UDLBlackLedgerCharDB, c.env.game
+        keep[c] = {battles = cd.guildBattles, zone = g.zone, map = g.map, pos = g.pos, kind = g.kind, inside = g.inInstance, now = c.env.C_DateAndTime, gw = ns.copyTable(cd.guildWar or {}), server = c.env.GetServerTime}
+        cd.guildBattles = nil
+        ns.setFeature(cd.ui, "guildbattles", true); ns.setFeature(cd.ui, "wars", true)
+        g.zone, g.map, g.pos, g.kind, g.inInstance = "Hillsbrad Foothills", 1424, {x = .5, y = .5}, "none", false
+        c.ns.panel.battleMode, c.ns.panel.battleSel, c.ns.panel.battleTickAt, c.ns.panel.battleSendAt = nil, nil, nil, nil
+    end
+    RP.openView("wars")
+    check(RP.battleModeButton.shown and not RP.battleWriteButton.shown and RP.warGoalButton.shown, "Inner Council has a Guild battles button on Wars")
+    RP.battleModeButton.scripts.OnClick(RP.battleModeButton)
+    check(RP.battleWriteButton.shown and not RP.warGoalButton.shown and RP.battleWhenBox.shown, "it swaps the war form for the battle form")
+    RP.battleSpot()
+    check(RP.battlePlaceBox:GetText() == "Hillsbrad Foothills" and RP.battleForm.spot[1] == 1424, "My spot fills the place")
+    local when = RP.realmNow()
+    when = ns.shiftDay(when, 1)
+    RP.battleGuildBox:SetText("Silver Oath"); RP.battleWhenBox:SetText(when); RP.battleRulesBox:SetText("No outside help")
+    check(not pcall(MP.battleWrite), "a Knight cannot write one")
+    RP.battleWrite(); network()
+    local id = RP.battleSelected().id
+    check(RP.exportParts[1]:find("challenges <Silver Oath>", 1, true) and RP.exportPop.shown, "the challenge opens in a copy box")
+    RP.exportPop:Hide()
+    check(vdb.guildBattles[id].status == "Challenge" and not (vdb.events or {})["EV-" .. id], "the guild knows, and nothing is on the Calendar yet")
+    check(math.abs(rdb.guildBattles[id].start - RP.serverNow() - 86400) <= 60, "the start is a day from now")
+    check(not pcall(MP.battleAccept, mdb.guildBattles[id]), "a Knight cannot accept it")
+    GP.battleAccept(gdb.guildBattles[id]); network()
+    check(vdb.guildBattles[id].status == "Accepted" and vdb.events["EV-" .. id].title == "Guild battle: <Silver Oath>" and vdb.events["EV-" .. id].size == 10 and vdb.events["EV-" .. id].notes:find("scout", 1, true), "another Inner Council member accepts it, and it is on the Calendar for sign-ups")
+    local json = ns.buildSignup(vdb.events["EV-" .. id], "Vigil", "Damage", "Coming", "", clock)
+    check(ns.receiveCalendar(vdb, json, ns.decode(json), "Vigil", "Vigil", rosterOf()) == "signup", "members sign up")
+    -- Fifteen minutes before.
+    local heard = {}
+    local vAlert = VP.alert
+    VP.alert = function(key, t, opt) heard[#heard+1] = key .. ": " .. t; return vAlert(key, t, opt) end
+    for _, c in ipairs(all) do c.env.UDLBlackLedgerCharDB.guildBattles[id].start = clock + 600 end
+    clock = clock + 6; VP.battleTick(); clock = clock + 6; VP.battleTick()
+    check(#heard == 1 and heard[1]:find("Send a scout first to check the layer", 1, true), "one reminder to send a scout first: " .. tostring(heard[1]))
+    check(VP.battleTrack()[1]:find("Send a scout first", 1, true) and VP.TRACKER_BY.war.only(vdb), "the War tracker counts down")
+    -- The fight.
+    for _, c in ipairs(all) do c.env.UDLBlackLedgerCharDB.guildBattles[id].start = clock - 60 end
+    clock = clock + 6; VP.battleTick(); MP.battleTick(); network()
+    check(vdb.guildBattles[id].tally.vigil and rdb.guildBattles[id].tally.morth, "those who are there are known")
+    local function deaths(cd) local n2 = 0; for _ in ipairs(ns.kosBook(cd).deaths or {}) do n2 = n2 + 1 end return n2 end
+    local before = deaths(vdb)
+    VP.shareWar("kill", "Dawnbrand", "PALADIN", "Hillsbrad Foothills", "Silver Oath", nil, {})
+    MP.shareWar("kill", "Dawnbrand", "PALADIN", "Hillsbrad Foothills", "Silver Oath", nil, {})
+    VP.shareWar("kill", "Emberlock", "MAGE", "Hillsbrad Foothills", "", nil, {})
+    VP.shareWar("death", "Stillwater", "ROGUE", "Hillsbrad Foothills", "Silver Oath", {}, {guess = 0, stamp = clock, spot = {1424, .5, .5}, zone = "Hillsbrad Foothills"})
+    VP.shareWar("death", "Stillwater", "ROGUE", "Hillsbrad Foothills", "Silver Oath", {}, {guess = 1, stamp = clock, spot = {1424, .5, .5}, zone = "Hillsbrad Foothills"})
+    env.game.pos = {x = .9, y = .9}
+    VP.shareWar("kill", "Brightwick", "MAGE", "Hillsbrad Foothills", "Silver Oath", nil, {})
+    env.game.pos = {x = .5, y = .5}
+    check(#vdb.guildBattles[id].tally.vigil.list == 2, "a kill with no guild shown, a guess and a kill outside the area do not count: " .. #vdb.guildBattles[id].tally.vigil.list)
+    check(deaths(vdb) == before, "and the deaths add no Kill on Sight name, strike or bounty here")
+    network()
+    check(deaths(rdb) == deaths(rdb) and not ns.guildWar(rdb).kos["stillwater"] and not ns.guildWar(vdb).kos["stillwater"], "nor in any other addon")
+    clock = clock + 11; VP.battleTick(); MP.battleTick(); network()
+    us, them = ns.battleScore(rdb.guildBattles[id])
+    check(us == 1 and them == 1, "the guild sees one score: " .. us .. " to " .. them)
+    -- The end: Morth's report is late.
+    for _, c in ipairs(all) do c.env.UDLBlackLedgerCharDB.guildBattles[id].start = clock - 3600 - 130 end
+    MP.battleTickAt = clock + 9999
+    clock = clock + 26; VP.battleTick(); RP.battleTick(); network()
+    check(vdb.guildBattles[id].tally.vigil.done and ns.battleState(rdb.guildBattles[id], clock) == "Late", "it waits for Morth's report")
+    mdb.guildBattles[id].tally.morth.list[2] = {k = "k", e = "Hearthguard", t = 900}
+    MP.battleTickAt = nil
+    clock = clock + 6; MP.battleTick(); network()
+    clock = clock + 6; VP.battleTick(); RP.battleTick(); GP.battleTick()
+    check(ns.battleState(vdb.guildBattles[id], clock) == "Final" and heard[#heard] == "battleover: Victory over <Silver Oath> at Hillsbrad Foothills: we 2, they 1. This is our count", "then the final score: " .. tostring(heard[#heard]))
+    check(tostring(rdb.guildBattles[id].res):find("^2:1:%d+$") ~= nil, "Inner Council keeps it to pass on")
+    local nHeard = #heard
+    clock = clock + 6; VP.battleTick()
+    check(#heard == nHeard, "said once")
+    check(VP.chronicleNow():find("Guild battles\nVictory over <Silver Oath>", 1, true), "the War Chronicle has the result")
+    -- Someone who was away hears it from Inner Council.
+    local bdb = bone.env.UDLBlackLedgerCharDB
+    local bKeep = bdb.guildBattles
+    bdb.guildBattles = nil
+    ns.setFeature(bdb.ui, "guildbattles", true)
+    clock = clock + 100
+    RP.battleCatchUp(); network()
+    check(bdb.guildBattles[id] and select(1, ns.battleScore(bdb.guildBattles[id])) == 2, "a member who was away gets the battle and the count")
+    bdb.guildBattles = bKeep
+    -- Rematch.
+    RP.openView("wars"); RP.battleMode = true; RP.refresh()
+    check(RP.battleRematchButton.shown and not RP.battleAcceptButton.shown and not RP.battleOffButton.shown, "over, only Rematch is left")
+    check(RP.battleRematch():find("Rematch", 1, true) and RP.battleGuildBox:GetText() == "Silver Oath" and RP.battleWhenBox:GetText() > RP.realmNow() and RP.battleForm.radius == 200, "Rematch fills the form with the same terms, a week later")
+    -- Called off: the event goes too.
+    clock = clock + 5
+    RP.battleWrite(); RP.exportPop:Hide(); network()
+    local id2 = RP.battleSelected().id
+    check(id2 ~= id, "a rematch is a new battle")
+    RP.battleAccept(); network(); clock = clock + 2
+    GP.battleOff(gdb.guildBattles[id2]); network()
+    check(vdb.guildBattles[id2].status == "Off" and vdb.events["EV-" .. id2].cancelled, "called off, its event is cancelled")
+    ns.setFeature(vdb.ui, "guildbattles", false)
+    check(VP.battleTrack() == nil and VP.battleHere() == nil and not pcall(VP.battleCmd, ""), "off, nothing shows or counts")
+    ns.setFeature(vdb.ui, "guildbattles", true)
+    VP.alert = vAlert
+    check(ns.TEST_BY.guildbattle.run():find("20 seconds", 1, true) and VP.battleTrack()[1]:find("our count", 1, true), "/bl test guildbattle shows samples")
+    VP.battleSample = nil
+    for _, c in ipairs(all) do
+        local k, cd, g = keep[c], c.env.UDLBlackLedgerCharDB, c.env.game
+        cd.guildBattles, cd.guildWar = k.battles, k.gw
+        for _, i in ipairs({id, id2}) do if cd.events then cd.events["EV-" .. i] = nil end if cd.signups then cd.signups["EV-" .. i] = nil end end
+        g.zone, g.map, g.pos, g.kind, g.inInstance = k.zone, k.map, k.pos, k.kind, k.inside
+    end
+    RP.battleMode = nil
+    RP.refresh()
+    -- Practice, one player.
+    local re = rumor.env
+    if not RP.practice then re.SlashCmdList.UDLBLACKLEDGER("practice") end
+    re.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    local ok, said = RP.practiceSlash("battle")
+    check(ok and said:find("Step 1 of 5", 1, true) and RP.exportParts[1]:find("challenges <Silver Oath>", 1, true), "practice step 1: the challenge: " .. tostring(said))
+    RP.exportPop:Hide()
+    local pdb = re.UDLBlackLedgerCharDB
+    for _, want in ipairs({"It is on the Calendar", "adds no strike", "waits for", "This is our count"}) do
+        ok, said = RP.practiceSlash("battle")
+        check(ok and said:find(want, 1, true), "practice: " .. want .. ": " .. tostring(said))
+    end
     re.SlashCmdList.UDLBLACKLEDGER("practice reset")
     re.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
