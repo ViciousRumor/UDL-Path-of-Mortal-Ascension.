@@ -730,7 +730,7 @@ function G.onHonorKillGained(gain)
     if db.ui.killAnnounce ~= false then
         local step = ns.streakName(streak)
         pcall(G.bigAlert, (victim and ("Killing blow: " .. victim) or "Honorable kill") .. (#tags > 0 and (". " .. ns.tagText(tags) .. "!") or "") .. (streak >= 2 and ("  (" .. streak .. " in a row" .. (named and step and (": " .. step) or "") .. ")") or "")
-            .. (#soulLines > 0 and (". " .. table.concat(soulLines, ". ")) or ""))
+            .. (#soulLines > 0 and (". " .. table.concat(soulLines, ". ")) or ""), ns.lookColor(db.ui, "kills"))
     end
 end
 -- Death recap (Recap.lua): the game may need a moment to fill it, so it is read again a few times.
@@ -931,7 +931,7 @@ function G.finishRun()
     local record = ns.beatsGuildRecord(db, recap)
     local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
     G.notice("records", "Black Ledger: run complete. " .. ns.runText(recap) .. "." .. extra)
-    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra)) end
+    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra), ns.lookColor(db.ui, "runs")) end
     if courier and G.guildOK() then
         local json = ns.buildRun(me, recap, time())
         ns.receiveRun(db, ns.decode(json), me, roster, time())
@@ -945,7 +945,7 @@ function G.onDungeonBoss(name)
     local p = ns.dungeonProgress(db)
     if not p then return end
     if name == p.final and not p.sacrificed and db.ui.runAlerts ~= false then
-        pcall(G.bigAlert, "Sacrifice " .. p.final .. " to Myrkul")
+        pcall(G.bigAlert, "Sacrifice " .. p.final .. " to Myrkul", ns.lookColor(db.ui, "runs"))
     end
     if G.drawTracker then pcall(G.drawTracker, "dungeon") end
 end
@@ -1125,7 +1125,10 @@ function G.notice(kind, text)
     if ui and ui.notices[kind] == false then return end
     if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
     print(text)
-    if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text) end
+    if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
+    -- 0.134.0: a sound of its own for this kind of notice, or none.
+    local own = ns.lookOf(ui, kind).snd
+    if own then if own ~= "none" then G.playSound(own) end return end
     if ui and ui.sounds and kind ~= "records" and PlaySound and not (kind == "calls" and G.vcCall and G.vcSay and G.vcSay("calltoarms")) then
         pcall(PlaySound, kind == "sightings" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
     end
@@ -3897,6 +3900,10 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "iconlook", about = "Icon choices: the picker opens on the War Room screen. Select an icon, then Undo or Reset", run = function()
+    G.pickIcon("screen", "warroom")
+    return "The icon picker is open on the War Room. Its icon in the menu follows each choice"
+end})
 ns.addTest({key = "trackerlook", about = "Tracker choices: the World PvP tracker's own choices open, with the tracker showing beside them", run = function()
     G.showTrackerOptions("pvp")
     return "The World PvP tracker's choices are open. Select a line to hide it, then Undo and Close"
@@ -5774,6 +5781,18 @@ G.header:Hide()
 G.headerIcon = G.header:CreateTexture(nil, "ARTWORK")
 G.headerIcon:SetSize(34, 34)
 G.headerIcon:SetPoint("TOPLEFT", 0, 0)
+-- 0.134.0: select a screen's icon to choose another.
+G.headerIconButton = CreateFrame("Button", nil, G.header)
+G.headerIconButton:SetSize(34, 34)
+G.headerIconButton:SetPoint("TOPLEFT", 0, 0)
+G.headerIconButton:SetScript("OnClick", function(self) if G.nav.view and G.featureOn("iconlook") then G.pickIcon("screen", G.nav.view, self) end end)
+G.headerIconButton:SetScript("OnEnter", function(self)
+    if not (GameTooltip and G.featureOn("iconlook")) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("Choose this screen's icon")
+    GameTooltip:Show()
+end)
+G.headerIconButton:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 G.headerTitle = G.header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 G.headerTitle:SetTextColor(.93, .87, .78)
 detailTexts.headings[#detailTexts.headings+1] = {fs = G.headerTitle, size = 16, obj = "GameFontNormalLarge", color = {.93, .87, .78}}
@@ -6024,7 +6043,7 @@ G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
 G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows = 0
-G.SECTION_ICONS = {["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
+G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},

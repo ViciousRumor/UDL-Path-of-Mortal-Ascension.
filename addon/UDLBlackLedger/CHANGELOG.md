@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.134.0
+- **Icon choices** (overhaul stage 6, its last part). Your own icon for each menu tab, screen and tracker. Select the icon beside a screen's title, or open Settings, Icons.
+- **The picker** has a sheet of 60 icons, an icon by spell or item name, Undo, Reset, and two small buttons that step to the next tab, screen or tracker. The menu follows each choice at once.
+- **An icon on a tracker** sits beside its title. There is none until you choose one.
+- **Older banners have a color**: killing blows, run and battleground recaps, wanted, revenge, calls to arms, Hunger and Defend. The button is beside each in Settings, Alerts.
+- **Notices have a sound and a color**, one row for each kind, with Try it and Reset. Reset every alert covers them too.
+- /bl icon and a name opens the picker. /bl icon reset puts every icon back.
+- New switch in Settings, Feature switches: Icon choices. /bl test iconlook.
+
 ## 0.133.0
 - **Tracker choices** (overhaul stage 6). The o button, a gear row or Choices in Settings, Trackers opens one window with everything for that tracker: level, opacity, size, text size, width, lines at most, color, lock and when it hides.
 - **Pick its lines.** The right side lists the lines the tracker has. Select one to hide it. A line stays hidden as its numbers change.

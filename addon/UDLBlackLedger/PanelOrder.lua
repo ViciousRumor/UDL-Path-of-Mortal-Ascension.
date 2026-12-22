@@ -1230,24 +1230,27 @@ function G.buildSettings()
     G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers() end, function() return "Put every tracker back in its first place and size", nil end)
 
     G.settingRow("Alerts", true)
-    G.settingChoice("Kill announcements", "Kills: on", function() ui().killAnnounce = ui().killAnnounce == false end,
+    G.settingBanner("kills", "Kill announcements", "Kills: on", function() ui().killAnnounce = ui().killAnnounce == false end,
         function() return "On-screen killing blows and kill streaks", "Kills: " .. G.onOff(ui().killAnnounce ~= false) end)
     G.settingChoice("Auto proof", "Auto proof: on", function() ui().autoProof = ui().autoProof == false end,
         function() return "Screenshot with a proof stamp when the Black Ledger sees a deed done", "Auto proof: " .. G.onOff(ui().autoProof ~= false) end)
-    G.settingChoice("Run recaps", "Runs: on", function() ui().runAlerts = ui().runAlerts == false end,
+    G.settingBanner("runs", "Run recaps", "Runs: on", function() ui().runAlerts = ui().runAlerts == false end,
         function() return "On-screen recap when a dungeon or raid run ends", "Runs: " .. G.onOff(ui().runAlerts ~= false) end)
-    G.settingChoice("Battleground recaps", "Matches: on", function() ui().bgAlerts = ui().bgAlerts == false end,
+    G.settingBanner("matches", "Battleground recaps", "Matches: on", function() ui().bgAlerts = ui().bgAlerts == false end,
         function() return "On-screen recap when a battleground ends", "Matches: " .. G.onOff(ui().bgAlerts ~= false) end)
-    G.settingChoice("Wanted alerts", "Wanted: on", function() ui().wantedAlerts = ui().wantedAlerts == false end,
+    G.settingBanner("wanted", "Wanted alerts", "Wanted: on", function() ui().wantedAlerts = ui().wantedAlerts == false end,
         function() return "On-screen warning when a wanted enemy is near", "Wanted: " .. G.onOff(ui().wantedAlerts ~= false) end)
-    G.settingChoice("Revenge alerts", "Revenge: on", function() ui().revengeAlerts = ui().revengeAlerts == false end,
+    G.settingBanner("revenge", "Revenge alerts", "Revenge: on", function() ui().revengeAlerts = ui().revengeAlerts == false end,
         function() return "Warning when an enemy who killed you in the last hour is near", "Revenge: " .. G.onOff(ui().revengeAlerts ~= false) end)
     G.settingChoice("Welcome back", "Welcome back: off", function() ui().welcomeBack = ui().welcomeBack ~= true end,
         function() return "Tells you when a guildmate returns after a week or more away (off unless turned on)", "Welcome back: " .. G.onOff(ui().welcomeBack == true) end)
     G.settingChoice("Last session", "Session: on", function() ui().sessionSummary = ui().sessionSummary == false end,
         function() return "At login, a line on what you did last time", "Session: " .. G.onOff(ui().sessionSummary ~= false) end)
-    G.settingChoice("Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
+    G.settingBanner("calls", "Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
         function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
+
+    G.settingBanner("hunger", "Hunger banner", nil, nil, function() return "The color when Myrkul's Hunger begins" end)
+    G.settingBanner("defend", "Defend banner", nil, nil, function() return "The color when a keep or outpost of ours is attacked" end)
 
     G.buildAlertCenter(ui)
     G.buildSightSettings(ui)
@@ -1484,19 +1487,40 @@ function G.buildSettings()
         function() return "No notices in dungeons, raids, battlegrounds", "Quiet in instances: " .. G.onOff(ui().quietInInstances) end)
     G.settingChoice("Big alerts", "Big alerts: off", function() ui().bigAlerts = not ui().bigAlerts end,
         function() return "Flash important notices mid-screen", "Big alerts: " .. G.onOff(ui().bigAlerts) end)
-    G.settingRow("Chat notices (turn each kind on or off):")
+    G.settingRow("Each kind of notice: on or off, its sound, and its color as a big alert.")
     G.noticeButtons = {}
-    local first = G.settingRows + 1
-    G.settingRows = G.settingRows + 3
-    for i, kind in ipairs(G.NOTICE_KINDS) do
-        local col, row = (i - 1) % 3, first + math.floor((i - 1) / 3)
-        G.noticeButtons[kind] = G.settingButton(row, 4 + col * 172, 168, G.NOTICE_NAMES[kind] .. ": on", function()
+    for _, kind in ipairs(G.NOTICE_KINDS) do
+        local _, row = G.settingRow("")
+        G.noticeButtons[kind] = G.settingButton(row, 4, 168, G.NOTICE_NAMES[kind] .. ": on", function()
             ui().notices[kind] = ui().notices[kind] == false
         end)
+        -- Records are chat lines only, so they have no sound or color.
+        if kind ~= "records" then
+            local bSnd = G.settingButton(row, 176, 130, "Its own sound", function() local s = ns.lookSoundNext(ui(), kind); if s then G.playSound(s) end end)
+            local bCol = G.settingButton(row, 308, 130, "The game's own", function() ns.lookColorNext(ui(), kind) end)
+            local bTry = G.settingButton(row, 440, 60, "Try it", function() G.tryNotice(kind) end)
+            local bReset = G.settingButton(row, 502, 60, "Reset", function() if ui().looks then ui().looks[kind] = nil end end)
+            G.settingRefresh[#G.settingRefresh+1] = function()
+                local look, on = ns.lookOf(ui(), kind), ns.featureOn(ui(), "alertlook")
+                local snd = ns.pickOf(ns.ALERT_SOUNDS, look.snd)
+                bSnd:SetText(look.snd == "none" and "No sound" or snd and snd.name or "Its own sound")
+                bCol:SetText((ns.pickOf(ns.ALERT_COLORS, look.color) or ns.ALERT_COLORS[1]).name)
+                bSnd:SetShown(on); bCol:SetShown(on); bTry:SetShown(ui().notices[kind] ~= false); bReset:SetShown(next(look) ~= nil)
+            end
+        end
     end
     G.settingRefresh[#G.settingRefresh+1] = function()
         for kind, nb in pairs(G.noticeButtons) do nb:SetText(G.NOTICE_NAMES[kind] .. (ui().notices[kind] == false and ": off" or ": on")) end
     end
+
+    G.settingRow("Icons", true)
+    for _, g in ipairs(ns.ICON_GROUPS) do
+        local b
+        b = G.settingChoice(g.many, "Choose icons", function() G.pickIcon(g.key, nil, b) end,
+            function() return g.key == "tracker" and "Trackers: an icon beside the title" or g.key == "tab" and "Menu tabs: Home, My Path and the rest" or "Screens: or select the icon beside a screen's title", nil end)
+    end
+    G.settingChoice("Icons you changed", "Reset every icon", function() G.resetIcons() end,
+        function() local n = ns.iconsChanged(ui()); return n == 0 and "Every icon is the first one" or (n .. (n == 1 and " icon" or " icons") .. " changed by you"), nil end)
 
     G.settingRow("Guild Map", true)
     G.settingChoice("Share my place", "Sharing: on", function() G.shareAnswer(db.shareLocation == false) end,

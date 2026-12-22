@@ -1675,6 +1675,184 @@ function G.setIcon(texture, name)
     if texture.GetTexture and not texture:GetTexture() then texture:SetTexture(G.ICON .. "INV_Misc_QuestionMark") end
 end
 
+-- 0.134.0: the member's own icon for a tab, screen or tracker, or the first one. False when there is none at all.
+function G.paintIcon(texture, c)
+    local _, class
+    if UnitClass then _, class = UnitClass("player") end
+    local path, coords = ns.markTexture(c, class, CLASS_ICON_TCOORDS)
+    texture:SetTexture(path)
+    if texture.SetTexCoord then
+        if coords then texture:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+        elseif c.icon:find("^raid") then texture:SetTexCoord(0, 1, 0, 1)
+        else texture:SetTexCoord(.08, .92, .08, .92) end
+    end
+end
+function G.setIconOf(texture, group, key, first)
+    local c = ns.iconChoice(db and db.ui, group, key)
+    if c then G.paintIcon(texture, c) return true end
+    if not first then return false end
+    G.setIcon(texture, first)
+    return true
+end
+-- The menu's icons are drawn once, so they are painted again only when a choice changed.
+function G.iconRepaint()
+    for _, tab in ipairs(G.TABS) do
+        if G.tabButtons[tab.key] and G.tabButtons[tab.key].icon then G.setIconOf(G.tabButtons[tab.key].icon, "tab", tab.key, tab.icon) end
+        if G.overview[tab.key] and G.overview[tab.key].icon then G.setIconOf(G.overview[tab.key].icon, "tab", tab.key, tab.icon) end
+    end
+    for key, item in pairs(cards) do
+        if item.icon then G.setIconOf(item.icon, "screen", key, G.ICONS[key] or "INV_Misc_QuestionMark") end
+        if G.rows[key] and G.rows[key].icon then G.setIconOf(G.rows[key].icon, "screen", key, G.ICONS[key] or "INV_Misc_QuestionMark") end
+    end
+end
+function G.iconCheck()
+    local now = ns.featureOn(db.ui, "iconlook") and db.ui.icons or nil
+    if G.iconSeen ~= now then G.iconSeen = now; G.iconRepaint() end
+end
+
+-- The icon picker: a sheet of icons for one tab, screen or tracker, with an icon by name. The menu is the live
+-- preview. The two small buttons step to the next one of its group. Undo is the icon it had when it opened.
+function G.iconTargets(group)
+    local out = {}
+    if group == "tab" then for _, t in ipairs(G.TABS) do out[#out+1] = {key = t.key, name = t.title, first = t.icon} end
+    elseif group == "tracker" then for _, t in ipairs(G.TRACKERS) do out[#out+1] = {key = t.key, name = t.title} end
+    else for _, key in ipairs(order) do
+        if cards[key] and cards[key].icon then out[#out+1] = {key = key, name = G.titles[key] or key, first = G.ICONS[key]} end
+    end end
+    return out
+end
+function G.iconUse(c)
+    local p = G.iconPicker
+    ns.setIconChoice(db.ui, p.group, p.key, c)
+    G.iconSeen = false
+    G.saveShared()
+    G.layout()
+    if p.group == "tracker" then G.drawTracker(p.key) end
+    G.pickIconDraw()
+    if G.refreshSettings then G.refreshSettings() end
+end
+function G.resetIcons()
+    db.ui.icons = nil
+    G.iconSeen = false
+    G.layout()
+    G.drawTrackers()
+    if G.iconPicker and G.iconPicker:IsShown() then G.pickIconDraw() end
+    print("|cffbb9a6eBlack Ledger:|r Every icon is the first one again.")
+end
+function G.iconStep(by)
+    local p, list = G.iconPicker, G.iconTargets(G.iconPicker.group)
+    for i, t in ipairs(list) do
+        if t.key == p.key then return G.pickIcon(p.group, list[(i - 1 + by) % #list + 1].key) end
+    end
+end
+function G.pickIconDraw()
+    local p = G.iconPicker
+    local t
+    for _, one in ipairs(G.iconTargets(p.group)) do if one.key == p.key then t = one end end
+    if not t then p:Hide() return end
+    local c = ns.iconChoice(db.ui, p.group, p.key)
+    p.title:SetText(t.name .. (p.group == "tracker" and " tracker" or p.group == "tab" and " tab" or ""))
+    p.now:SetText(c and ns.iconPlain(c) or t.first and "Its first icon" or "No icon")
+    p.preview:SetShown(G.setIconOf(p.preview, p.group, p.key, t.first))
+    p.reset:SetShown(c ~= nil)
+    if G.lookPanel then pcall(G.lookPanel, p, p.bg) end
+end
+function G.pickIcon(group, key, anchor)
+    if not G.featureOn("iconlook") then return "Icon choices is off in Settings, Feature switches" end
+    local p = G.iconPicker
+    if not p then
+        p = CreateFrame("Frame", "UDLBlackLedgerIconPicker", UIParent)
+        p:SetFrameStrata("DIALOG")
+        p:SetClampedToScreen(true)
+        p:EnableMouse(true)
+        p.bg = p:CreateTexture(nil, "BACKGROUND")
+        p.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        p.bg:SetAllPoints(p)
+        p.bg:SetVertexColor(.06, .05, .05, .96)
+        p.preview = p:CreateTexture(nil, "ARTWORK")
+        p.preview:SetSize(30, 30)
+        p.preview:SetPoint("TOPLEFT", 10, -8)
+        p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        p.title:SetPoint("TOPLEFT", 48, -8)
+        p.now = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        p.now:SetPoint("TOPLEFT", 48, -25)
+        p.back = G.menuButton(p, "<", 26, function() G.iconStep(-1) end)
+        p.back:SetPoint("TOPRIGHT", p, "TOPRIGHT", -38, -10)
+        p.next = G.menuButton(p, ">", 26, function() G.iconStep(1) end)
+        p.next:SetPoint("TOPRIGHT", p, "TOPRIGHT", -10, -10)
+        p.cells = {}
+        for i, icon in ipairs(ns.iconSheet()) do
+            local b = CreateFrame("Button", nil, p)
+            b:SetSize(26, 26)
+            b:SetPoint("TOPLEFT", 10 + ((i - 1) % 12) * 28, -46 - math.floor((i - 1) / 12) * 28)
+            b.icon = b:CreateTexture(nil, "ARTWORK")
+            b.icon:SetAllPoints(b)
+            b.choice = {icon = icon}
+            G.paintIcon(b.icon, b.choice)
+            b:SetScript("OnClick", function(self) G.iconUse(self.choice) end)
+            b:SetScript("OnEnter", function(self)
+                if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(ns.iconPlain(self.choice)); GameTooltip:Show() end
+            end)
+            b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+            p.cells[i] = b
+        end
+        local y = -46 - math.ceil(#p.cells / 12) * 28 - 4
+        p.box = CreateFrame("EditBox", "UDLBlackLedgerIconName", p, "InputBoxTemplate")
+        p.box:SetSize(196, 20)
+        p.box:SetPoint("TOPLEFT", 16, y)
+        if p.box.SetAutoFocus then p.box:SetAutoFocus(false) end
+        p.use = G.menuButton(p, "Use spell or item", 126, function()
+            local tex, name = G.mkResolve(p.box:GetText())
+            if not tex then p.now:SetText("The game knows no spell or item by that name") return end
+            p.box:SetText("")
+            if p.box.ClearFocus then p.box:ClearFocus() end
+            G.iconUse({icon = "typed", tex = tex, label = name})
+        end)
+        p.use:SetPoint("TOPLEFT", 218, y)
+        y = y - 26
+        p.reset = G.menuButton(p, "Reset", 80, function() G.iconUse(nil) end)
+        p.reset:SetPoint("TOPLEFT", 10, y)
+        p.undo = G.menuButton(p, "Undo", 80, function() G.iconUse(p.before) end)
+        p.undo:SetPoint("TOPLEFT", 94, y)
+        p.close = G.menuButton(p, "Close", 80, function() p:Hide() end)
+        p.close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -10, y)
+        p:SetSize(354, 30 - y)
+        p:Hide()
+        G.iconPicker = p
+    end
+    local list = G.iconTargets(group)
+    key = key or (list[1] and list[1].key)
+    if anchor and p:IsShown() and p.group == group and p.key == key then p:Hide() return end
+    p.group, p.key = group, key
+    local c = ns.iconChoice(db.ui, group, key)
+    p.before = c and {icon = c.icon, tex = c.tex, label = c.label} or nil
+    if anchor then
+        p:ClearAllPoints()
+        p:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+    elseif not p:IsShown() then
+        p:ClearAllPoints()
+        p:SetPoint("CENTER")
+    end
+    p:Show()
+    G.pickIconDraw()
+    return p
+end
+-- /bl icon and a name: a screen first, then a tab, then a tracker.
+function G.iconCmd(rest)
+    local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if want == "reset" then G.resetIcons() return "Your own icons are gone" end
+    if want == "" then return "Type /bl icon and a screen's or tracker's name, like /bl icon war room" end
+    for _, group in ipairs({"screen", "tab", "tracker"}) do
+        for _, t in ipairs(G.iconTargets(group)) do
+            if t.key == want or t.name:lower():find(want, 1, true) then
+                local p = G.pickIcon(group, t.key)
+                return type(p) == "string" and p or (t.name .. ": choose an icon")
+            end
+        end
+    end
+    return "No screen or tracker is called that"
+end
+
 function G.styledButton(parent)
     local item = CreateFrame("Button", nil, parent)
     item.border = solidTexture(item, "BACKGROUND")
@@ -3196,7 +3374,8 @@ function G.layout()
     local currentTab
     for _, tab in ipairs(G.TABS) do if tab.key == G.nav.tab then currentTab = tab end end
     currentTab = currentTab or G.TABS[1]
-    G.setIcon(G.sideIcon, currentTab.icon)
+    G.iconCheck()
+    G.setIconOf(G.sideIcon, "tab", currentTab.key, currentTab.icon)
     G.sideTitle:SetText(currentTab.title)
     local rowHeight = compact and 22 or 28
     local function placeSide(item, index)
@@ -3238,7 +3417,7 @@ function G.layout()
                 G.appliedText = nil
             end
             b.tabKey = tab.key
-            G.setIcon(b.icon, tab.icon)
+            G.setIconOf(b.icon, "tab", tab.key, tab.icon)
             b.label:SetText(tab.title)
             b.badge:SetText(G.tabButtons[tab.key].badge:GetText())
             G.paintRow(b, false)
@@ -3337,7 +3516,7 @@ function G.layout()
             G.appliedText = nil
         end
         b.key = key
-        G.setIcon(b.icon, G.ICONS[key])
+        G.setIconOf(b.icon, "screen", key, G.ICONS[key])
         b.label:SetText(G.titles[key])
         local n = counts[key] or 0
         b.caption:SetText(n > 0 and (n .. " waiting for you") or (key == "roster" and "Everyone in the guild, by rank" or "Pinned"))
@@ -3369,7 +3548,7 @@ function G.layout()
         G.header:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top)
         G.header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -12, top)
         G.header:SetHeight(58)
-        G.setIcon(G.headerIcon, G.ICONS[open])
+        G.setIconOf(G.headerIcon, "screen", open, G.ICONS[open])
         G.headerTitle:SetText(ns.mergeTitle(ui, open, G.titles))
         G.headerCaption:SetText(open == "settings" and G.TABS[#G.TABS].caption or ns.shapeLine(open, cards[open] and cards[open].caption:GetText()))
         local tools = open ~= "settings" and ui.screenTools and true or false
@@ -3475,6 +3654,24 @@ function G.settingChoice(text, buttonText, fn, show)
     local b = G.settingButton(row, 300, 220, buttonText, fn)
     G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t) end end
     return b
+end
+
+-- A row for an older on-screen banner: its on or off button, and the banner's color.
+function G.settingBanner(kind, text, buttonText, fn, show)
+    local label, row = G.settingRow(text)
+    local b = buttonText and G.settingButton(row, 300, 128, buttonText, fn)
+    local bColor = G.settingButton(row, 430, 128, "The game's own", function() ns.lookColorNext(db.ui, kind) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local l, t = show()
+        label:SetText(l)
+        if b and t then b:SetText(t) end
+        bColor:SetText((ns.pickOf(ns.ALERT_COLORS, ns.lookOf(db.ui, kind).color) or ns.ALERT_COLORS[1]).name)
+        bColor:SetShown(ns.featureOn(db.ui, "alertlook"))
+    end
+    return b
+end
+function G.tryNotice(kind)
+    G.notice(kind, "|cffbb9a6eBlack Ledger:|r Sample: " .. G.NOTICE_NAMES[kind])
 end
 
 function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end

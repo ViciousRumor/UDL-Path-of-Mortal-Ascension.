@@ -78,7 +78,7 @@ function G.bountySlain(b, name, source, now)
     local k = ns.bountyKill(db, b, name, G.groupGuildmates(), source, now, GetRealZoneText and GetRealZoneText() or "")
     if not k then return end
     G.notice("bounties", ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold."):format(name, tostring(b.placer), b.gold))
-    if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty") end
+    if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty", ns.lookColor(db.ui, "runs")) end
     if G.drawTracker then pcall(G.drawTracker, "bountykill") end
 end
 
@@ -402,7 +402,7 @@ function G.soulTick()
         G.hungerSeen = h.id
         if db.ui.hungerAlerts ~= false then
             G.soulSound("hunger")
-            pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60))
+            pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60), ns.lookColor(db.ui, "hunger"))
         end
     end
     if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "fights"); pcall(G.drawTracker, "ferry") end
@@ -480,7 +480,7 @@ function G.onScore()
     local band = ns.warbandOf(db, me)
     if band then pcall(ns.warbandRecap, band, recap, G.groupGuildmates()) end
     G.notice("records", "Black Ledger: " .. ns.recapText(recap))
-    if db.ui.bgAlerts ~= false then pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills") end
+    if db.ui.bgAlerts ~= false then pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills", ns.lookColor(db.ui, "matches")) end
     -- Proof Capture: the scoreboard is on screen, for the Path's quest that names this battleground.
     local zone = G.zoneName()
     G.autoProof(G.pathQuest(function(q) return q.activity == "PvP" and zone ~= "" and q.name:find(zone, 1, true) ~= nil end), "battleground")
@@ -554,7 +554,7 @@ function G.onHuntKill()
                 local k = ns.huntKill(db, {name = ns.shortName(name), raceToken = raceToken, raceName = raceName, classToken = classToken,
                     className = className, zone = G.zoneName()}, G.groupRanks(), time())
                 if k then
-                    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("Sacrifice %s (%s %s) to Myrkul"):format(k.name, k.race, k.class)) end
+                    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("Sacrifice %s (%s %s) to Myrkul"):format(k.name, k.race, k.class), ns.lookColor(db.ui, "runs")) end
                     if G.drawTracker then pcall(G.drawTracker, "hunt") end
                 end
                 return k
@@ -571,7 +571,7 @@ function G.leaderCheck()
     if not (G.readable(name) and ns.isLeader(name)) then return end
     local k = ns.leaderKill(db, name, G.groupRanks(), time(), G.zoneName())
     if k then
-        if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul") end
+        if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul", ns.lookColor(db.ui, "runs")) end
         if G.drawTracker then pcall(G.drawTracker, "leaders") end
     end
     return k
@@ -670,7 +670,7 @@ function G.onBountyEvent(event, unitArg)
         local text = ("Black Ledger: WANTED %s%s is here in %s (%s).%s"):format(name, class and (" (" .. class .. ")") or "", G.zoneName(), reason,
             revenge and (" " .. revenge) or "")
         G.notice("sightings", text .. noteText)
-        if db.ui.notices.sightings ~= false and db.ui.wantedAlerts ~= false then pcall(G.bigAlert, text) end
+        if db.ui.notices.sightings ~= false and db.ui.wantedAlerts ~= false then pcall(G.bigAlert, text, ns.lookColor(db.ui, "wanted")) end
         G.shareWar("seen", name, class, G.zoneName(), guild)
     end
     if G.featureOn("hunted") then pcall(G.huntedSighted, name, class, guild, reason ~= nil) end
@@ -681,7 +681,7 @@ function G.onBountyEvent(event, unitArg)
             G.mineSeen[wkey] = time()
             local text = "Black Ledger: " .. revenge
             G.notice("sightings", text .. noteText)
-            if db.ui.notices.sightings ~= false then pcall(G.bigAlert, text) end
+            if db.ui.notices.sightings ~= false then pcall(G.bigAlert, text, ns.lookColor(db.ui, "revenge")) end
         elseif note then
             G.mineSeen[wkey] = time()
             G.notice("sightings", "Black Ledger: " .. name .. "." .. noteText)
@@ -798,7 +798,7 @@ function G.warfrontEvent(e)
         local _, alert = ns.noteWarfront(ns.warfrontAlerts, ns.decode(json), time())
         if alert then
             G.soulSound("revenant")
-            pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack."):format(s.name, ns.warfrontKindName(s.kind)))
+            pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack."):format(s.name, ns.warfrontKindName(s.kind)), ns.lookColor(db.ui, "defend"))
             if courier and G.guildOK() then courier.broadcast(json) end
         end
     elseif e.kind == "lost" then
@@ -810,7 +810,7 @@ end
 function G.onWarfrontHeard(alert)
     if type(alert) ~= "table" or ns.sameName(alert.by or "", me) or db.ui.warfrontAlerts == false then return end
     G.soulSound("revenant")
-    pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack. Go from the Defend window."):format(alert.name, ns.warfrontKindName(alert.kind)))
+    pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack. Go from the Defend window."):format(alert.name, ns.warfrontKindName(alert.kind)), ns.lookColor(db.ui, "defend"))
     if G.drawTracker then pcall(G.drawTracker, "defend") end
 end
 
