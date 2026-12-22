@@ -122,19 +122,27 @@ function ns.skinBoxMethods:Fit(size, out, drop, square)
 end
 
 function ns.skinBoxMethods:SetColor(r, g, b, a)
-    self.color = {r or 1, g or 1, b or 1, a == nil and 1 or a}
+    r, g, b, a = r or 1, g or 1, b or 1, a == nil and 1 or a
+    local c = self.color
+    -- The same color again is nothing to paint (0.135.0): a redraw sets every row's color, changed or not.
+    if c and c[1] == r and c[2] == g and c[3] == b and c[4] == a and self.painted == self.alpha then return end
+    if not c then c = {}; self.color = c end
+    c[1], c[2], c[3], c[4] = r, g, b, a
     self:Paint()
 end
 
 function ns.skinBoxMethods:Paint()
     local c = self.color
     if not c then return end
+    self.painted = self.alpha
     for i = 1, 9 do self.parts[i]:SetVertexColor(c[1], c[2], c[3], c[4] * self.alpha) end
 end
 
 function ns.skinBoxMethods:SetShown(shown)
     self.shown = shown and true or false
     local show = self.shown and not self.flatHidden
+    if self.drawn == show then return end
+    self.drawn = show
     for i = 1, 9 do self.parts[i]:SetShown(show) end
 end
 

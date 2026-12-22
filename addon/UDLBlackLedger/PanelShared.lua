@@ -1082,7 +1082,7 @@ function G.foldAnswer(yes)
     if yes then ns.foldAway(db.ui, list, time()) else db.ui.foldAskedAt = time() end
     if G.foldFrame then G.foldFrame:Hide() end
     G.foldList = nil
-    if frame:IsShown() then refresh(); G.apply() end
+    if frame:IsShown() then G.apply() end
     return yes and (#list .. " screens folded away. Settings, Folded screens brings them back") or "Nothing folded. Asked again in a month"
 end
 
@@ -4442,7 +4442,7 @@ function G.playAs(who)
     G.nav = {tab = "home"}
     activeView = nil
     pcall(G.showPractice)
-    if frame:IsShown() then refresh(); G.layout() end
+    if frame:IsShown() then refresh() end
     return true, ("Practice: you are %s. Nothing here reaches the guild."):format(ns.practiceLabel(c))
 end
 
@@ -4457,7 +4457,7 @@ function G.endPractice()
     activeView = nil
     pcall(G.showPractice)
     pcall(refreshRoster)
-    if frame:IsShown() then refresh(); G.layout() end
+    if frame:IsShown() then refresh() end
     return true, "Practice is over. You are yourself again, and your records come in as usual."
 end
 
@@ -4872,6 +4872,64 @@ function G.hookTooltip()
     end
 end
 
+-- Speed check (0.135.0, overhaul stage 7): how long the addon's own work takes, read from the game's clock.
+-- Each kind keeps its count, its total and its worst, since login. Off, the work runs with nothing added.
+function G.timed(kind, fn, what)
+    local clock = G.speedClock
+    if not clock or not (db and G.featureOn("speedcheck")) then return pcall(fn) end
+    local from = clock()
+    local ok, err = pcall(fn)
+    local took = clock() - from
+    local s = G.speed[kind]
+    if not s then s = {n = 0, total = 0, worst = 0}; G.speed[kind] = s end
+    s.n, s.total = s.n + 1, s.total + took
+    if took > s.worst then s.worst, s.what = took, what end
+    return ok, err
+end
+
+-- The numbers beside their goals. since: seconds they were gathered over.
+function G.speedNow()
+    local out = {screen = G.speed.screen, timers = 0, worst = 0}
+    for _, kind in ipairs({"scans", "trackers", "map", "heartbeat"}) do
+        local s = G.speed[kind]
+        if s then
+            out.timers = out.timers + s.total
+            if s.worst > out.worst then out.worst, out.worstName = s.worst, kind end
+        end
+    end
+    out.timers = out.timers / math.max(1, time() - (G.speedFrom or time()))
+    if UpdateAddOnMemoryUsage and GetAddOnMemoryUsage then
+        pcall(UpdateAddOnMemoryUsage)
+        local ok, kb = pcall(GetAddOnMemoryUsage, addonName)
+        if ok and G.readable(kb) and type(kb) == "number" and kb > 0 then out.memory = kb / 1024 end
+    end
+    return out
+end
+
+function G.speedLines()
+    if not G.featureOn("speedcheck") then return {"Speed check is off in Settings, Feature switches"} end
+    local n, goal = G.speedNow(), ns.SPEED_GOALS
+    local function grade(v, most) return v <= most and "within its goal of " .. most or "over its goal of " .. most end
+    local lines = {}
+    lines[1] = n.memory and ("Memory: %.1f MB, %s MB"):format(n.memory, grade(n.memory, goal.memory)) or "Memory: the game does not report it here"
+    if not G.speedClock then lines[2] = "Timing: the game does not report it here" return lines end
+    local s = n.screen
+    lines[2] = s and ("Screens: %.1f ms on average, slowest %.1f ms%s, %s ms"):format(s.total / s.n, s.worst,
+        s.what and " (" .. (G.titles[s.what] or s.what) .. ")" or "", grade(s.worst, goal.screen)) or "Screens: none drawn yet. Open a few and look again"
+    lines[3] = ("Timers: %.2f ms each second, %s ms%s"):format(n.timers, grade(n.timers, goal.timers),
+        n.worstName and (". Slowest once: %.1f ms (%s)"):format(n.worst, n.worstName) or "")
+    return lines
+end
+
+-- /bl speed, and /bl speed reset to count again from now.
+function G.speedCmd(rest)
+    if tostring(rest or ""):lower():find("reset", 1, true) then
+        G.speed, G.speedFrom = {}, time()
+        return "Speed check counts again from now"
+    end
+    return table.concat(G.speedLines(), ". ")
+end
+
 -- /blackledger check: what this game client lets the Black Ledger do, in plain words.
 function G.check()
     local lines = {"Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"}
@@ -4914,6 +4972,7 @@ function G.check()
     lines[#lines+1] = (getfenv and getfenv(G.check) == ns.panelEnv) and ("  Panel files: " .. #ns.PANEL_FILES .. " loaded, sharing one environment.")
         or "  Panel files: the shared environment is not in use. Tell Inner Council."
     for _, line in ipairs(lines) do print(line) end
+    lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
     return lines
 end
 

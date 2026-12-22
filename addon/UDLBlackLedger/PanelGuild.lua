@@ -2921,7 +2921,7 @@ function refreshRoster()
     ns.applySeats(db or {}, roster, duplicates)
     G.duplicates = duplicates
     if courier then courier.pump() end
-    if frame:IsShown() then refresh(); G.layout() end
+    G.refreshSoon()
 end
 
 function startCourier()
@@ -3018,7 +3018,7 @@ function startCourier()
         elseif kind == "witness-answer" then G.notice("records", "Black Ledger: witness answer received from " .. sender .. ".")
         elseif kind == "admission" and reason == me:lower() then G.notice("records", "Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")
         elseif kind == "promotion" and reason == me:lower() then G.notice("records", "Black Ledger: Inner Council promoted you to " .. tostring(db.udlRank) .. ". Plan your new Path with /blackledger.") end
-        if frame:IsShown() then refresh() end
+        G.refreshSoon()
         return kind, reason
     end)
     C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else courier.flush(1) end end)
@@ -3027,9 +3027,9 @@ function startCourier()
     G.gm = ns.newGuildMap(G.mapApi())
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
-    C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick); pcall(G.gtTick); pcall(G.vcTick); pcall(G.mkTick) end)
-    C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
+    C_Timer.NewTicker(2, function() G.timed("map", G.mapTick) end)
+    C_Timer.NewTicker(1, function() G.timed("scans", G.scanTick) end)
+    C_Timer.NewTicker(0.1, function() G.timed("heartbeat", G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
@@ -3039,8 +3039,24 @@ function startCourier()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
         courier.pump()
-        if frame:IsShown() then refresh() end
+        G.refreshSoon()
     end)
+end
+
+-- Everything that looks around once a second. One failing part never stops the next.
+function G.scanTick()
+    for _, name in ipairs(G.SCANS) do pcall(G[name]) end
+    if G.refreshDue then G.refreshSoon(true) end
+end
+
+-- 0.135.0: records come in bursts, and each one used to redraw the whole window. The first redraws at once, and the
+-- rest of that second share one redraw at the next tick.
+function G.refreshSoon(tick)
+    if not frame:IsShown() then G.refreshDue = nil return end
+    local now = GetTime and GetTime() or time()
+    if not tick and G.refreshedAt and now - G.refreshedAt < 1 then G.refreshDue = true return end
+    G.refreshDue, G.refreshedAt = nil, now
+    refresh()
 end
 
 -- The last session, kept at logout and shown once at the next login (sessions under five minutes are not kept).
