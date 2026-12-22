@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.154.0
+- **Favor and Souls by member.** Open a member's line on the Roster to see their Favor and Souls. Select Follow to keep them on the new Favor and Souls tracker, 9 members at most.
+- Inner Council and Mentors see everyone: Favor, Souls on the Roster puts both in columns you can sort, and Show everyone on the tracker lists the guild, most Favor first.
+- Each member's own Black Ledger tells its own totals. It only shows them, and awards nothing.
+- Settings, Roster: My Favor and Souls can be Private. Then only Inner Council and Mentors see them.
+- /bl totals, /bl practice totals and /bl test totals.
+
 ## 0.153.0
 - **Debt of Mercy.** Target an enemy player and select Spare on World PvP, beside Kill on Sight. Choose Let me live, Helped me or Fair fight, or type a reason. It has a key in the game's Keybindings too.
 - The guild sees it for 1 day. The enemy's tooltip shows who asked, why and the time left.

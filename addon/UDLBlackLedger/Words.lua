@@ -207,6 +207,7 @@ ns.WORDS = {
     -- 0.97.0
     {"Same layer?", "A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it", "Guild Map"},
     {"The Banner", "A Knight or Inner Council member raises it. Every member gets an arrow and a distance to them for 30 minutes", "Guild Map"},
+    {"Favor and Souls", "What a member has gathered so far. Their own Black Ledger tells the guild, and awards nothing", "Guild roster"},
     {"Debt of Mercy", "An enemy player a member spares for 1 day. Honoring it is each member's choice", "World PvP"},
     {"Past the cap", "You reached the weekly rank cap. It shows who still needs rank points and pays for helping them", "Looking for group"},
     {"Nobody left out", "New members in their first two weeks who have not played with a guildmate yet", "Guild roster"},
