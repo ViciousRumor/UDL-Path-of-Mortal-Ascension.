@@ -29,6 +29,7 @@ ns.WORDS = {
     {"Fold away unused screens", "Once a month, asks to hide screens you never opened. Settings, Folded screens brings them back", "Settings"},
     {"Your setup", "Switches, trackers and hidden screens, saved by name, copied as text, or reset to the start", "Settings"},
     {"Guild setup", "The setup Inner Council publishes. First-time setup offers it to new members before the two questions", "Settings"},
+    {"Kill event test", "A count of what one game event says about killing blows. Nothing is awarded from it", "Settings, Feature switches"},
     {"Speed check", "The memory and time the Black Ledger uses, beside its goals. /bl speed shows it", "Settings, Feature switches"},
     {"Icon choices", "Your own icon for each menu tab, screen and tracker, from a sheet or by a spell or item's name", "Settings, Icons"},
     {"Tracker choices", "Each tracker's size, color, lines and more, seen live as you change them, with Undo and Reset", "Settings, Trackers"},

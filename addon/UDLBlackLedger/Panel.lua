@@ -684,6 +684,11 @@ G.bountyEvents = {PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NA
     PLAYER_PVP_KILLS_CHANGED = true, PLAYER_DEAD = true, UPDATE_BATTLEFIELD_SCORE = true, UNIT_HEALTH = true}
 -- What this client lets the addon read, for /blackledger check and for choosing how bounties are claimed.
 G.can = {combatLog = nil, enemyNames = nil}
+-- The kill event test (0.136.0): its own frame, so nothing that counts kills ever hears it.
+G.KILL_PLACES = {{key = "world", name = "open world"}, {key = "battleground", name = "battleground"}, {key = "instance", name = "dungeon or raid"}}
+G.killTestLast = {}
+G.killFrame = CreateFrame("Frame")
+G.killFrame:SetScript("OnEvent", function(_, event, attacker, victim) if event == "PARTY_KILL" then pcall(G.onKillTest, attacker, victim) end end)
 function G.onHonorKillGained(gain)
     local name, class, guild = G.enemyIn((G.killUnit or "target"))
     local victim = name and UnitIsDeadOrGhost and UnitIsDeadOrGhost((G.killUnit or "target")) and name or nil
@@ -3900,6 +3905,14 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "killevent", about = "Kill event test: sample lines for a kill the game names and one it hides. Nothing is counted", run = function()
+    local t = {}
+    G.killTestNote(t, "world", {attacker = true, victim = true, player = true, mine = true, victimName = "Skarlok"})
+    G.killTestNote(t, "battleground", {attacker = false, victim = false})
+    local lines = G.killTestLines(t, {world = {victim = "Skarlok", attacker = me}, battleground = {victim = "no name", attacker = "no name"}})
+    for i = 2, #lines do print(lines[i]) end
+    return "Those lines are samples. /bl killtest shows the real count"
+end})
 ns.addTest({key = "speed", about = "Speed check: every screen you can open is drawn once and timed, beside its goals", run = function()
     local was, n = G.nav, 0
     for _, key in ipairs(order) do

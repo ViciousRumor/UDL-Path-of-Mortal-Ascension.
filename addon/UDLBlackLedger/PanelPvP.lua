@@ -69,6 +69,7 @@ end
 function G.registerBountyEvents(f)
     G.can.combatLog = false
     for bountyEvent in pairs(G.bountyEvents) do pcall(f.RegisterEvent, f, bountyEvent) end
+    G.killTestOn = pcall(G.killFrame.RegisterEvent, G.killFrame, "PARTY_KILL")
 end
 
 function G.honorKills() local hk = GetPVPLifetimeStats and GetPVPLifetimeStats(); return G.readable(hk) and hk or nil end
@@ -95,6 +96,90 @@ function G.honorClaim()
     for _, b in ipairs(ns.openBountiesOn(db, name, G.today())) do
         if not ns.sameName(b.placer, me) then G.bountySlain(b, name, "honorable kill", now) end
     end
+end
+
+-- Kill event test (0.136.0, New ideas row 32). PARTY_KILL may say who landed a killing blow. This only counts what the
+-- game lets the addon read. No kill, Souls, bounty or record comes from it, and it has a frame of its own.
+-- It is a unit event, not the combat log.
+function G.killTestPlace()
+    local kind = G.instanceKind()
+    return kind == nil and "world" or (kind == "pvp" or kind == "arena") and "battleground" or "instance"
+end
+
+-- What the game gives for one event: attacker and victim are the ids in the event, which can be secret.
+function G.killTestRead(attacker, victim)
+    local r = {attacker = G.readable(attacker), victim = G.readable(victim)}
+    if r.victim and type(victim) == "string" then r.player = victim:find("^Player%-") ~= nil end
+    if r.attacker and UnitGUID then
+        local ok, mine = pcall(UnitGUID, "player")
+        r.mine = ok and G.readable(mine) and mine == attacker or false
+    end
+    -- A secret id may still be handed to these. The name that comes back is tried the same way.
+    local function nameOf(id)
+        if GetPlayerInfoByGUID then
+            local ok, _, _, _, _, _, name = pcall(GetPlayerInfoByGUID, id)
+            if ok and G.readable(name) and type(name) == "string" and name ~= "" then return name end
+        end
+        if UnitNameFromGUID then
+            local ok, name = pcall(UnitNameFromGUID, id)
+            if ok and G.readable(name) and type(name) == "string" and name ~= "" then return name end
+        end
+        return nil
+    end
+    r.victimName, r.attackerName = nameOf(victim), nameOf(attacker)
+    return r
+end
+
+function G.killTestNote(t, place, r)
+    local p = t[place]
+    if type(p) ~= "table" then p = {fired = 0, attacker = 0, victim = 0, name = 0, players = 0, mine = 0}; t[place] = p end
+    p.fired = p.fired + 1
+    if r.attacker then p.attacker = p.attacker + 1 end
+    if r.victim then p.victim = p.victim + 1 end
+    if r.victimName then p.name = p.name + 1 end
+    if r.player then p.players = p.players + 1 end
+    if r.mine then p.mine = p.mine + 1 end
+    return p
+end
+
+function G.onKillTest(attacker, victim)
+    if not db or G.practice or not G.featureOn("killevent") then return end
+    local r = G.killTestRead(attacker, victim)
+    db.killTest = type(db.killTest) == "table" and db.killTest or {}
+    local place = G.killTestPlace()
+    G.killTestNote(db.killTest, place, r)
+    -- The names of the last one are kept until you log out, and are never saved.
+    G.killTestLast[place] = {victim = r.victimName or "no name", attacker = r.attackerName or "no name"}
+end
+
+function G.killTestLines(t, last)
+    if not G.featureOn("killevent") then return {"  Kill event test: off in Settings, Feature switches."} end
+    t, last = t or db.killTest or {}, last or G.killTestLast
+    local out = {"  Kill event (PARTY_KILL): " .. (G.killTestOn and "the game accepts it" or "the game refuses it") .. ". A test only: no kill, Souls or bounty comes from it."}
+    if not G.killTestOn then return out end
+    for _, p in ipairs(G.KILL_PLACES) do
+        local s = t[p.key]
+        if type(s) == "table" then
+            local l = last[p.key]
+            local function word(n, none) return n == s.fired and "readable" or n == 0 and none or ("readable %d of %d"):format(n, s.fired) end
+            out[#out+1] = ("  Kill event, %s: fired %d. Attacker %s, victim %s, victim's name %s. Known players %d, your blows %d.%s"):format(
+                p.name, s.fired, word(s.attacker, "secret"), word(s.victim, "secret"), word(s.name, "not readable"), s.players, s.mine, l and (" Last: " .. ns.streamText(l.victim .. " by " .. l.attacker) .. ".") or "")
+        elseif p.key ~= "instance" then
+            out[#out+1] = ("  Kill event, %s: not fired yet. Kill an enemy player there and check again."):format(p.name)
+        end
+    end
+    return out
+end
+
+-- /bl killtest shows these lines alone. /bl killtest reset counts again.
+function G.killTestCmd(rest)
+    if tostring(rest or ""):lower():find("reset", 1, true) then
+        db.killTest, G.killTestLast = nil, {}
+        return "The kill event test counts again from now"
+    end
+    local lines = G.killTestLines()
+    for i, l in ipairs(lines) do lines[i] = l:gsub("^%s+", ""):gsub("%.$", "") end
+    return table.concat(lines, ". ")
 end
 
 -- An enemy player in a unit slot, if the game shows the name: name, class, guild.

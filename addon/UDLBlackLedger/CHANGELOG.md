@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.136.0
+- **Kill event test.** The game event PARTY_KILL may say who landed a killing blow. /blackledger check now says whether it fires here, whether the attacker and the victim are readable or secret, and whether the victim's name can be read.
+- The open world, battlegrounds and dungeons are counted apart. /bl killtest shows these lines alone, and /bl killtest reset counts again.
+- A test only. No kill, Souls, bounty, record or message comes from it. Only counts are saved, never a name.
+- New switch in Settings, Feature switches: Kill event test. /bl test killevent.
+
 ## 0.135.0
 - **Speed and memory** (overhaul stage 7, polish and prove). A redraw of the window takes less than a third of the work it did, and the trackers less than half.
 - Quest lists are made once and kept. They were read out of the whole catalog again for every row of the Path.
