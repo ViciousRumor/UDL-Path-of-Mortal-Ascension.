@@ -123,6 +123,7 @@ def main():
     write("Edge.tga", 64, ring(64, 16, 1.5))
     write("EdgeSmall.tga", 32, ring(32, 8, 1.0))
     write("Button.tga", 32, button(32, 8, 1.0, 0.55))
+    write("Dot.tga", 32, fill(32, 16))
     write("Shadow.tga", 128, shadow(128, 32, 16, 32))
     write("Icons.tga", 128, icons(128, 32))
     print("Skin art written to " + OUT)

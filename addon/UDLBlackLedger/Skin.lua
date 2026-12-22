@@ -94,6 +94,8 @@ function ns.skinOf(ui, on)
     if ui.skinShadow == nil then s.shadow = base.shadow else s.shadow = ui.skinShadow and true or false end
     if not s.art then s.shadow = false end
     s.motion = ui.skinMotion ~= false
+    -- 0.141.0: each section of a screen on its own card.
+    s.cards = s.art and ui.skinCards ~= false
     -- Bone keeps its letters. Every other skin draws the small buttons from the icon set.
     s.icons = name ~= "Bone" and ui.skinIcons ~= false
     return s

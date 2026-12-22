@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.141.0
+- **The new look, part one.** With a round skin, each section of a screen sits on its own card with a thin border and a soft shadow, its heading in gold and its count in a pill.
+- Text boxes, screen tabs and the practice and tour strips are round like the rest of the window. Button words are light in place of the game's yellow.
+- Settings uses the guild's fonts. On and Off are slide switches.
+- **Fixed: Settings ran past its page.** At the first window size, buttons on the right were cut off and the section list ran below the window. Rows now fit the page and the list scrolls.
+- **Fixed: white buttons.** The minimize button and the gear were never painted, so they showed as white boxes.
+- **Fixed:** the tab's name at the top left could sit over the menu under it.
+- New in Settings, Look: Cards on or off. The Bone skin keeps the old look, with none of this.
+
 ## 0.140.0
 - **Outside bounties.** When the Bounty Hunter addon is installed, its open bounties show on the Bounties screen, marked Outside, with the gold, the placer and the time left. Most gold is first, ten at most.
 - Claimed, paid, canceled, expired and test bounties are left out.
