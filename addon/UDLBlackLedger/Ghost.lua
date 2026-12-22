@@ -288,7 +288,8 @@ function ns.replayAt(rec, t)
             if t - e.t <= ns.REPLAY_FLASH then
                 local x, y = ns.replaySpot(rec.tracks and rec.tracks[e.by], e.t)
                 if x then
-                    marks[#marks+1] = {mapID = rec.mapID, x = x, y = y, color = e.kind == "kill" and {0.2, 1, 0.3} or {0.9, 0.1, 0.1}, label = ns.replayEventText(e)}
+                    marks[#marks+1] = {mapID = rec.mapID, x = x, y = y, color = e.kind == "kill" and ns.hueRgb("good", {0.2, 1, 0.3}) or ns.hueRgb("bad", {0.9, 0.1, 0.1}),
+                        tag = e.kind == "kill" and "Kill" or "Death", tagAlways = true, label = ns.replayEventText(e)}
                 end
             end
         end

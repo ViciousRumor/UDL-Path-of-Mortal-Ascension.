@@ -276,7 +276,7 @@ function G.evidenceSendLine(questId)
         parts[#parts+1] = n > 0 and ("At send: %d game log line%s go with it."):format(n, n == 1 and "" or "s") or "At send: no game log lines yet."
     end
     if G.featureOn("nocapture") and not G.hasCapture(questId) then
-        parts[#parts+1] = "|cffe07060No proof captured. You may still send.|r"
+        parts[#parts+1] = ns.hueText("bad", "e07060") .. "No proof captured. You may still send.|r"
     end
     return #parts > 0 and table.concat(parts, " ") or "Petition to copy"
 end
@@ -1473,7 +1473,7 @@ function G.drawPlanTreeFull()
             rDone, rTotal, rooted = math.min(mandatoryN, need), need, mandatoryN >= need
             gl:SetText(("|cffe0b85aMarrow:|r %d picked (at least %d)"):format(mandatoryN, need))
         else
-            gl:SetText(rooted and "|cff8fe09aMarrow verified.|r Its Oaths' evidence may begin."
+            gl:SetText(rooted and ns.hueText("good", "8fe09a") .. "Marrow verified.|r Its Oaths' evidence may begin."
                 or ("|cffe0b85aMarrow:|r %d of %d verified"):format(rDone, rTotal))
         end
         gl:SetTextColor(.74, .69, .63)
@@ -1514,7 +1514,7 @@ function G.drawPlanTreeFull()
                 local need = tier - ns.treeBelow(rank, pi, tier, counted)
                 caption("row" .. pi .. "-" .. tier, x0, y,
                     (ns.treeCapstone(rank, pi, tier) and "CAPSTONE, " or "") .. tier .. " FAVOR  "
-                        .. (rowOpen and "|cff8fe09aopen|r" or ("|cff8a7f74earn " .. need .. " more below|r")),
+                        .. (rowOpen and ns.hueText("good", "8fe09a") .. "open|r" or ("|cff8a7f74earn " .. need .. " more below|r")),
                     rowOpen and {.79, .54, .48} or {.43, .40, .37}, "Sworn Oaths")
                 y = y + 15
             end
@@ -1551,7 +1551,7 @@ function G.drawPlanTreeFull()
                 n.workLocked = n.treeOath and progress and lit and not verifiedSet[id] and not (ns.treeEvidenceOpen(id, verifiedSet)) or false
                 n.locked = n.rowLocked or n.workLocked
                 n.icon:SetAlpha(n.rowLocked and .3 or lit and 1 or .55)
-                n.favor:SetTextColor(lit and .55 or .6, lit and .85 or .6, lit and .6 or .6) -- green: this Favor counts toward Oath Favor
+                if lit then n.favor:SetTextColor(ns.hue("good", .55, .85, .6)) else n.favor:SetTextColor(.6, .6, .6) end -- green: this Favor counts toward Oath Favor
                 n.check:SetShown(progress and verifiedSet[id] and true or false)
                 n.lock:SetShown(n.locked)
                 n.hint, n.lit = hint, lit and true or false
@@ -1683,8 +1683,9 @@ function G.drawCells(store, parent, cells)
         c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -26); c.label:SetWidth(colW - 10)
         c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -1); c.value:SetWidth(colW - 10)
         c.sub:ClearAllPoints(); c.sub:SetPoint("TOPLEFT", c.value, "BOTTOMLEFT", 0, -1); c.sub:SetWidth(colW - 10)
-        c.label:SetText(spec[1]); c.value:SetText(spec[2]); c.sub:SetText(spec[3])
-        local color = spec[4] == "epic" and G.CELL_EPIC or spec[4] and G.CELL_GREEN or G.CELL_GOLD
+        -- Met says so in words too (0.137.0): the color alone was the only sign.
+        c.label:SetText(spec[1] .. (spec[4] == true and ", met" or "")); c.value:SetText(spec[2]); c.sub:SetText(spec[3])
+        local color = spec[4] == "epic" and G.CELL_EPIC or spec[4] and ns.hueRgb("good", G.CELL_GREEN) or G.CELL_GOLD
         c.value:SetTextColor(color[1], color[2], color[3])
         for _, f in ipairs({c.label, c.value, c.sub}) do f:Show() end
         local h = 0

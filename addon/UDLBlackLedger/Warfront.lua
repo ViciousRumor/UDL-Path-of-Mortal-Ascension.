@@ -151,11 +151,11 @@ end
 function ns.warfrontMarks(sites, guild)
     local out = {}
     for _, s in ipairs(sites) do
-        local color = {0.6, 0.6, 0.6}
-        if sameGuild(s.holder, guild) then color = {1, 0.82, 0.2}
-        elseif s.faction == "Alliance" then color = {0.25, 0.5, 1}
-        elseif s.faction == "Horde" then color = {0.9, 0.2, 0.15} end
-        out[#out+1] = {mapID = s.mapID, x = s.x, y = s.y, color = color, label = ns.warfrontLine(s, guild)}
+        local color, tag = {0.6, 0.6, 0.6}, nil
+        if sameGuild(s.holder, guild) then color, tag = {1, 0.82, 0.2}, "Ours"
+        elseif s.faction == "Alliance" then color, tag = {0.25, 0.5, 1}, "Alliance"
+        elseif s.faction == "Horde" then color, tag = {0.9, 0.2, 0.15}, "Horde" end
+        out[#out+1] = {mapID = s.mapID, x = s.x, y = s.y, color = color, tag = tag, label = ns.warfrontLine(s, guild)}
     end
     return out
 end

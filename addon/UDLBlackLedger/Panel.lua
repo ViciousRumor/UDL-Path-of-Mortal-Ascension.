@@ -573,7 +573,7 @@ function G.refreshCalendar()
         for _, e in ipairs(byDay[cell.date] or {}) do
             local mine = db.signups and db.signups[e.id] and db.signups[e.id][myId]
             if not e.cancelled and not mine and not ns.sameName(e.organizer, me) then unanswered = unanswered + 1 end
-            items[#items+1] = {text = e.startsAt:sub(12, 16) .. " " .. (e.cancelled and "(cancelled) " or "") .. e.title,
+            items[#items+1] = {text = e.startsAt:sub(12, 16) .. " " .. (ns.paletteNow and (tostring(e.kind):sub(1, 1) .. " ") or "") .. (e.cancelled and "(cancelled) " or "") .. e.title,
                 color = e.cancelled and {.5, .5, .5} or G.KIND_COLORS[e.kind] or G.KIND_COLORS.Other}
         end
         for k, l in ipairs(c.lines) do
@@ -602,7 +602,7 @@ function G.refreshCalendar()
     -- The chosen day: its name large, the date beside it, then the realm time.
     local acc = G.theme().accent
     local segs = {{text = ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. "  |cffe8dfd0" .. ns.MONTH_NAMES[m] .. " " .. dd .. ", " .. y .. "|r"
-        .. (d == today and "  |cff8fe09aTODAY|r" or ""), color = {acc[1] * 1.2, acc[2] * 1.2, acc[3] * 1.2}, size = 4},
+        .. (d == today and "  " .. ns.hueText("good", "8fe09a") .. "TODAY|r" or ""), color = {acc[1] * 1.2, acc[2] * 1.2, acc[3] * 1.2}, size = 4},
         {text = "Realm time " .. now:sub(12, 16), color = {.66, .61, .54}}}
     segs[#segs+1] = {text = "In the game today", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
     local blizzard = G.blizzardOn(y, m, dd)
@@ -1079,15 +1079,17 @@ function G.treeTooltipLines(n)
     if q.category == "Elective" then
         local b = ns.branchOf(q.activity)
         lines[#lines+1] = {("%s, %d Favor row%s"):format(ns.TREE_BRANCHES[b].name, q.favor, ns.treeCapstone(q.rank, b, q.favor) and " (capstone)" or ""), .79, .54, .48}
+        local red = ns.hueRgb("bad", {1, .55, .45})
         if n.rowLocked then
             local need = q.favor - ns.treeBelow(q.rank, b, q.favor, planChoices())
-            lines[#lines+1] = {("Locked: add %d more Favor of Oaths below it in this branch to open this row."):format(need), 1, .55, .45, true}
+            lines[#lines+1] = {("Locked: add %d more Favor of Oaths below it in this branch to open this row."):format(need), red[1], red[2], red[3], true}
         elseif n.workLocked then
             local _, why = G.gateFor(n.questId)
-            lines[#lines+1] = {why or "", 1, .55, .45, true}
+            lines[#lines+1] = {why or "", red[1], red[2], red[3], true}
         end
     end
-    lines[#lines+1] = {n.hint or "", .5, 1, .5, true}
+    local green = ns.hueRgb("good", {.5, 1, .5})
+    lines[#lines+1] = {n.hint or "", green[1], green[2], green[3], true}
     return lines
 end
 -- An invisible button over a row label, so pointing at "Mandatory" or "Sworn Oaths" explains it.
@@ -1645,6 +1647,7 @@ G.newsHeading = label(views.news, 0, "GameFontNormalLarge")
 G.newsDetails = scrollText(views.news, "UDLBlackLedgerNewsScroll", -26, 48)
 G.NEWS_COLORS = {joined = {.45, .85, .45}, left = {.85, .45, .40}, promoted = {1, .82, 0}, demoted = {.85, .55, .35},
     level60 = {.65, .55, 1}, knighting = {1, .82, 0}, promotion = {1, .82, 0}, admission = {.45, .85, .45}}
+G.NEWS_ROLES = {joined = "good", admission = "good", left = "bad", demoted = "warn"}
 action(views.news, 0, 80, "< News", function() G.newsIndex = G.newsIndex - 1; refresh() end)
 action(views.news, 84, 80, "News >", function() G.newsIndex = G.newsIndex + 1; refresh() end)
 views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
@@ -3905,6 +3908,14 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "palette", about = "Color blind palette: good, careful and danger in each palette, in chat. Yours stays as it is", run = function()
+    for _, p in ipairs(ns.PALETTES) do
+        ns.paletteSet(p.key)
+        print("|cffbb9a6e" .. p.name .. ":|r " .. ns.paletteSample())
+    end
+    G.paletteSync()
+    return "Pick the one whose three words you tell apart. Settings, Look sets it, or /bl palette and its name"
+end})
 ns.addTest({key = "killevent", about = "Kill event test: sample lines for a kill the game names and one it hides. Nothing is counted", run = function()
     local t = {}
     G.killTestNote(t, "world", {attacker = true, victim = true, player = true, mine = true, victimName = "Skarlok"})
@@ -5610,6 +5621,7 @@ G.speed = {}
 G.speedClock = _G.debugprofilestop
 G.SCANS = {"intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
+    G.paletteSync()
     G.baseRefresh()
     if db then pcall(G.checkGates) end
     if G.drawTrackers then pcall(G.drawTrackers) end
@@ -6086,7 +6098,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
 
 -- Settings shared by every character of this account, when the member chooses: look and behavior,
 -- not pins, hidden cards or card order, which follow each character's own screens.
-G.SHARED_KEYS = {"scale", "opacity", "textSize", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
+G.SHARED_KEYS = {"scale", "opacity", "textSize", "palette", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
     "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
     "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons"}

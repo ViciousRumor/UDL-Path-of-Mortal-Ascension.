@@ -31,7 +31,7 @@ G.TRACKERS = {
         for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
         local out = {{("%d of 3 done - streak %d"):format(done, st.streak), "gold"}}
         for _, t in ipairs(st.tasks) do
-            out[#out+1] = {(t.done and "|cff7fd17f[done]|r " or "[    ] ") .. t.text .. (t.goal and (" (" .. t.progress .. "/" .. t.goal .. ")") or "")}
+            out[#out+1] = {(t.done and ns.hueText("good", "7fd17f") .. "[done]|r " or "[    ] ") .. t.text .. (t.goal and (" (" .. t.progress .. "/" .. t.goal .. ")") or "")}
         end
         return out
     end},
@@ -181,9 +181,9 @@ G.TRACKERS = {
             -- A wing dungeon: each wing's last boss, offered or not, across runs.
             if p.final then out[#out+1] = {"Sacrifice " .. p.final .. " to Myrkul", "gold"} end
             for _, w in ipairs(p.wings) do
-                out[#out+1] = {(w.offered and "|cff7fd17f[done]|r " or "[    ] ") .. w.name .. ": " .. w.final}
+                out[#out+1] = {(w.offered and ns.hueText("good", "7fd17f") .. "[done]|r " or "[    ] ") .. w.name .. ": " .. w.final}
             end
-        elseif p.sacrificed then out[#out+1] = {"|cff7fd17f[done]|r " .. p.final .. " offered to Myrkul"}
+        elseif p.sacrificed then out[#out+1] = {ns.hueText("good", "7fd17f") .. "[done]|r " .. p.final .. " offered to Myrkul"}
         elseif p.finalDown then out[#out+1] = {"Sacrifice " .. p.final .. " to Myrkul", "gold"} end
         for _, name in ipairs(p.missing) do
             if #out >= LINES - 1 then break end
@@ -213,7 +213,7 @@ G.TRACKERS = {
             local p = ns.huntProgress(db, r.race, rank)
             local _, step, need, have = ns.huntTollNext(db, r.race)
             local toll = step and (", kills %d / %d"):format(math.min(have, need or 0), need or 0) or ""
-            out[#out+1] = {("%s %s %d / %d%s"):format(p.complete and "|cff7fd17f[done]|r" or "[    ]", r.race, p.done, p.total, toll)}
+            out[#out+1] = {("%s %s %d / %d%s"):format(p.complete and ns.hueText("good", "7fd17f") .. "[done]|r" or "[    ]", r.race, p.done, p.total, toll)}
         end
         return out
     end},
@@ -234,7 +234,7 @@ G.TRACKERS = {
         else out[#out+1] = {"Target the fallen leader to offer it"} end
         for _, l in ipairs(ns.leaderProgress(db, db.path and db.path.storedAt or 0)) do
             if #out >= LINES then break end
-            out[#out+1] = {(l.done and "|cff7fd17f[done]|r " or "[    ] ") .. l.name}
+            out[#out+1] = {(l.done and ns.hueText("good", "7fd17f") .. "[done]|r " or "[    ] ") .. l.name}
         end
         return out
     end},
@@ -268,8 +268,8 @@ G.TRACKERS = {
         local summary = db.path and ns.favorSummary(db)
         if not summary then return {{"Your Path is not approved yet."}} end
         local rank = {fix = 1, open = 2, sent = 3, locked = 4, verified = 5, done = 6}
-        local tags = {fix = "|cffe06060[fix]|r ", open = "|cffe0b85a[open]|r ", sent = "[sent] ",
-            locked = "|cff8a7f70[locked]|r ", verified = "|cff7fd17f[sealed]|r ", done = "|cff7fd17f[done]|r "}
+        local tags = {fix = ns.hueText("bad", "e06060") .. "[fix]|r ", open = ns.hueText("warn", "e0b85a") .. "[open]|r ", sent = "[sent] ",
+            locked = "|cff8a7f70[locked]|r ", verified = ns.hueText("good", "7fd17f") .. "[sealed]|r ", done = ns.hueText("good", "7fd17f") .. "[done]|r "}
         local items, verified = {}, 0
         for _, id in ipairs(db.path.quests or {}) do
             local q = ns.catalog[id]
@@ -978,9 +978,11 @@ function G.drawTracker(key)
                     lb:SetHeight(math.max(12, lineHeight - 2))
                 end
             end
-            fs:SetText(ns.streamText and ns.streamText(row[1]) or row[1])
+            -- With a color blind palette, a danger line says so with a mark as well.
+            local words = ns.paletteNow and row[2] == "red" and ("! " .. row[1]) or row[1]
+            fs:SetText(ns.streamText and ns.streamText(words) or words)
             if row[2] == "gold" then fs:SetTextColor(.94, .84, .56)
-            elseif row[2] == "red" then fs:SetTextColor(1, .45, .40)
+            elseif row[2] == "red" then fs:SetTextColor(ns.hue("bad", 1, .45, .40))
             else fs:SetTextColor(.90, .86, .79) end
             fs:Show()
         else
@@ -1169,6 +1171,7 @@ end
 function G.drawTrackers()
     local ui = G.trackerUi()
     if not ui then return end
+    if G.paletteSync then G.paletteSync() end
     G.trackerPass = ui
     for _, def in ipairs(G.TRACKERS) do pcall(G.drawTracker, def.key) end
     G.trackerPass = nil
@@ -1471,6 +1474,7 @@ G.slash = {
             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
             "/bl splash - the login splash. /bl splash lines, /bl splash and a line - its lines. /bl card and a piece - the enemy card. /bl mark kos icon skull, size, place, tint, glow, off, reset",
             "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
+            "/bl palette and a name, next or off - colors for color blind eyes: red and green, blue and yellow, or light and dark",
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl speed - the memory and time the Black Ledger uses, beside its goals. /bl speed reset counts again",
             "/bl icon and a name - choose that screen's or tracker's icon. /bl icon reset puts every icon back",
@@ -1605,6 +1609,7 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.palette = function(rest) return say(G.paletteCmd, rest) end
 G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.speed = function(rest) return say(G.speedCmd, rest) end
 G.slash.icon = function(rest) return say(G.iconCmd, rest) end

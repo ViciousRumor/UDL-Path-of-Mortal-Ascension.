@@ -1608,6 +1608,44 @@ function G.lookPick(word)
     return ns.skinLine(db.ui, true)
 end
 
+-- Color blind palette (0.137.0): the member's own, while its switch is on.
+function G.paletteSync()
+    local ui = db and db.ui
+    if not ns.paletteSet(ui and G.featureOn("palettes") and ui.palette or "standard") then return end
+    -- The two counts painted once, when they were made.
+    G.miniBar.count:SetTextColor(ns.hue("bad", 1, .35, .3))
+    if G.minimapButton and G.minimapButton.badge then G.minimapButton.badge:SetTextColor(ns.hue("bad", 1, .35, .30)) end
+end
+
+function G.paletteUse(key)
+    db.ui.palette = key ~= "standard" and key or nil
+    G.paletteSync()
+    G.lookRedraw()
+end
+
+function G.paletteNext()
+    local at = 1
+    for i, p in ipairs(ns.PALETTES) do if p.key == (db.ui.palette or "standard") then at = i end end
+    G.paletteUse(ns.PALETTES[at % #ns.PALETTES + 1].key)
+end
+
+-- /bl palette, and a name, next or off.
+function G.paletteCmd(rest)
+    if not G.featureOn("palettes") then return "Color blind palette is off in Settings, Feature switches" end
+    local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if want == "next" then G.paletteNext()
+    elseif want == "off" then G.paletteUse("standard")
+    elseif want ~= "" then
+        local found
+        for _, p in ipairs(ns.PALETTES) do if not found and (p.key == want or p.name:lower():find(want, 1, true)) then found = p.key end end
+        if not found then return "No such palette. Standard, Red and green, Blue and yellow, or Light and dark" end
+        G.paletteUse(found)
+    end
+    if frame:IsShown() then refresh() end
+    local p = ns.PALETTE_BY[db.ui.palette or "standard"] or ns.PALETTES[1]
+    return "Color blind palette: " .. p.name .. ". " .. ns.paletteSample()
+end
+
 function G.lookRedraw()
     if frame:IsShown() then pcall(G.layout) end
     if G.drawTrackers then pcall(G.drawTrackers) end
