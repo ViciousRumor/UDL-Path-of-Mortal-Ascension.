@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -12357,6 +12357,228 @@ do
     check(ok and said:find("First run bonus: 10 Souls", 1, true), "practice step 4 pays the bonus: " .. tostring(said))
     ok, said = RP.practiceSlash("run")
     check(ok and said:find("What went wrong: Pull too big", 1, true) and RP.practice.party == nil, "practice step 5 tells the answer")
+    re.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    re.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.146.0: Premade check and Elite quest groups, rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local MP, BP = morth.ns.panel, bone.ns.panel
+    local vdb, mdb, bdb = env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, bone.env.UDLBlackLedgerCharDB
+    -- The rule: five of one earlier match together again.
+    local d = {}
+    local function meet(names, at, zone) ns.likelyStart(d, zone or "Warsong Gulch", at); for _, n in ipairs(names) do ns.likelySaw(d, n, at) end end
+    meet({"A1", "B1", "C1", "D1", "E1", "F1"}, 1000)
+    check(ns.likelyCount(d) == 0, "the first match knows nobody")
+    ns.likelyStart(d, "Warsong Gulch", 1200)
+    check(ns.likelyCount(d) == 0 and #d.likely.matches == 0, "after a reload the same match goes on")
+    d.likely.now.over = true
+    meet({"a1-Realm", "B1", "C1"}, 1300)
+    check(ns.likelyCount(d) == 3 and #d.likely.matches == 1, "a new match counts who is back")
+    ns.likelySaw(d, "D1", 1301); ns.likelySaw(d, "E1", 1301); ns.likelySaw(d, "Z9", 1301)
+    check(ns.likelyCount(d) == 5 and #select(2, ns.likelyCount(d)) == 5, "five of them together")
+    meet({"A1", "Z9", "Q1"}, 9000)
+    check(ns.likelyCount(d) == 2, "names from different matches are not added up")
+    ns.likelyClose(d, 1000 + 40 * 86400)
+    check(#d.likely.matches == 0, "names leave after 30 days")
+    check(ns.likelyMin({}) == 5 and ns.likelyMin({likelyMin = 8}) == 8 and ns.likelyMin({likelyMin = 7}) == 5, "the 5 is a setting")
+    check(ns.likelyRead(ns.likelyText(7)) == 7 and ns.likelyRead("M:2") == nil and ns.likelyRead("M:99") == nil and ns.likelyRead("M:x") == nil, "only the number goes to the group")
+    -- In a battleground: scoreboard names, then names the game shows on nameplates alone.
+    local kept = {}
+    for _, c in ipairs({vigil, morth}) do
+        local e, cd = c.env, c.env.UDLBlackLedgerCharDB
+        kept[c] = {kind = e.game.kind, inside = e.game.inInstance, party = e.game.party, pvp = e.C_PvP, likely = cd.likely, group = e.IsInGroup, raid = e.IsInRaid, side = e.UnitFactionGroup, zone = e.game.zone, chat = e.SendChatMessage, winner = e.GetBattlefieldWinner, cat = e.LE_PARTY_CATEGORY_INSTANCE}
+        cd.likely = nil
+        ns.setFeature(cd.ui, "likely", true)
+        e.game.party = {c == vigil and "Morth" or "Vigil"}
+        e.IsInGroup = function() return true end
+        e.IsInRaid = function() return false end
+        e.UnitFactionGroup = function() return "Horde" end
+        e.GetBattlefieldWinner = nil
+        c.ns.panel.likelyNow, c.ns.panel.matchOver, c.ns.panel.recapDone, c.ns.panel.likelyAt = nil, nil, nil, nil
+    end
+    groupClients = {vigil, morth}
+    local heard = {}
+    local vAlert = VP.alert
+    VP.alert = function(key, text, opt) heard[#heard+1] = key .. ": " .. text; return vAlert(key, text, opt) end
+    local rows = {}
+    for i = 1, 6 do rows[i] = {name = "Foe" .. i, faction = 1} end
+    rows[7] = {name = "Friend", faction = 0}
+    env.C_PvP = {GetScoreInfo = function(i) return rows[i] end}
+    local function into(c) c.env.game.kind, c.env.game.inInstance, c.env.game.zone = "pvp", true, "Warsong Gulch" end
+    local function out(c) c.env.game.kind, c.env.game.inInstance = "none", false end
+    local function tick(G) clock = clock + 6; G.likelyTick() end
+    into(vigil); tick(VP)
+    check(vdb.likely.now.names.foe6 and not vdb.likely.now.names.friend and VP.likelyNow == nil, "the scoreboard's enemies are remembered, not your own side")
+    VP.matchOver = true; tick(VP); check(vdb.likely.now.over, "the match ends")
+    out(vigil); tick(VP); VP.matchOver = nil
+    check(#vdb.likely.matches == 1 and vdb.likely.now == nil, "and is kept once you leave")
+    env.C_PvP = {GetScoreInfo = function() return nil end}
+    into(vigil); into(morth); tick(VP); tick(MP)
+    for i = 1, 4 do VP.likelySee("Foe" .. i) end
+    tick(VP)
+    check(VP.likelyNow == nil, "four are not enough")
+    local kos = ns.encodeKos and ns.encodeKos(vdb) or tostring(#(ns.guildWar(vdb).kos or {}))
+    VP.likelySee("Foe5"); tick(VP)
+    check(VP.likelyNow and VP.likelyNow.n == 5 and heard[#heard] == "likely: Likely premade: 5 seen together before", "without the scoreboard, names on nameplates and targets do it: " .. tostring(heard[#heard]))
+    network()
+    check(MP.likelyNow and MP.likelyNow.n == 5, "a guildmate in the group hears the number")
+    local n = #heard
+    VP.likelySee("Foe6"); tick(VP); tick(VP)
+    check(#heard == n and VP.likelyNow.n == 6, "one alert a match, and the number grows quietly")
+    check(kos == tostring(#(ns.guildWar(vdb).kos or {})) and not ns.guildWar(vdb).kos["foe1"], "nobody is added to Kill on Sight from a guess")
+    -- The tracker line and its one click.
+    local def = VP.TRACKER_BY.warband
+    check(def.only(vdb) and def.lines(vdb)[1][1] == "Likely premade: 6 seen together before" and def.lines(vdb)[1][4] == "Tell", "the Warband tracker shows it")
+    local said = {}
+    env.SendChatMessage = function(text, where) said[#said+1] = where .. ": " .. text end
+    check(#said == 0, "nothing was written in chat by itself")
+    VP.likelyTell()
+    check(#said == 1 and said[1]:find("Likely premade: 6 seen together before. It is a guess.", 1, true) and not pcall(VP.likelyTell), "one click tells the group, once")
+    out(vigil); out(morth); tick(VP); tick(MP)
+    check(VP.likelyNow == nil and MP.likelyNow == nil, "outside, it is gone")
+    ns.setFeature(vdb.ui, "likely", false)
+    into(vigil); vdb.likely = nil; tick(VP); VP.likelySee("Foe1")
+    check(vdb.likely == nil and not pcall(VP.likelyTell), "off, nothing is remembered")
+    ns.setFeature(vdb.ui, "likely", true)
+    for _, c in ipairs({vigil, morth}) do
+        local k, e = kept[c], c.env
+        e.game.kind, e.game.inInstance, e.game.party, e.C_PvP, e.IsInGroup, e.IsInRaid, e.UnitFactionGroup, e.game.zone, e.SendChatMessage, e.GetBattlefieldWinner = k.kind, k.inside, k.party, k.pvp, k.group, k.raid, k.side, k.zone, k.chat, k.winner
+        e.UDLBlackLedgerCharDB.likely = k.likely
+    end
+    groupClients = {}
+    check(VP.TRACKER_BY.warband and ns.TEST_BY.likely.run():find("20 seconds", 1, true) and VP.likelyNow.sample, "/bl test likely shows a sample")
+    VP.likelyNow = nil
+
+    -- Elite quest groups. The log tells which quests are elite, and an older version still reads it.
+    local list = {{id = 176, title = "Hogger's Head", have = 0, need = 1, elite = true, size = 5}, {id = 12, title = "Wolves", have = 1, need = 8, elite = false}}
+    local rec = ns.decode(ns.buildQuestLog("Morth", list, clock))
+    local td = {}
+    ns.receiveQuestLog(td, rec, "Morth", {Morth = {}}, clock)
+    check(rec.e == "176:5" and rec.q:find("^176:Hogger's Head:0:1:0;12:Wolves:1:8:0$") and td.questBook.logs.Morth.list[176].elite and td.questBook.logs.Morth.list[176].size == 5 and td.questBook.logs.Morth.list[12].elite == false, "a quest log says which quests are elite, in a new field")
+    check(ns.decode(ns.buildQuestLog("Morth", {{id = 1, title = "x"}}, clock)).e == nil and ns.decode(ns.buildQuestLog("Morth", {{id = 1, title = "x", elite = false}}, clock)).e == "-", "a client that cannot tell says nothing")
+    local function log(name, qs) td.questBook.logs[name] = {at = clock, list = qs} end
+    log("Morth", {[1] = {title = "Elite A", elite = true}, [2] = {title = "Elite B", elite = true, size = 3}})
+    log("Bone", {[2] = {title = "Elite B", elite = true}, [3] = {title = "Plain", elite = false}, [1] = {title = "Elite A", elite = true, done = true}})
+    log("Ghoul", {[2] = {title = "Elite B"}})
+    local on = {Morth = true, Bone = true, Ghoul = true}
+    local needs = ns.eliteNeeds(td, "Vigil", {{id = 1, title = "Elite A", elite = true}}, clock, function(x) return on[x] end)
+    check(#needs == 2 and needs[1].id == 2 and needs[1].count == 3 and needs[1].size == 3 and needs[2].count == 2 and needs[2].mine and #needs[2].names == 1, "the quest most online members need is first, and done or plain ones are left out")
+    on.Bone, on.Ghoul = false, false
+    needs = ns.eliteNeeds(td, "Vigil", {}, clock, function(x) return on[x] end)
+    check(needs[1].count == 1, "only members who are online count")
+    td.questBook.logs = {}
+    log("Morth", {[3] = {title = "P"}}); log("Bone", {[3] = {title = "P"}})
+    check(#ns.eliteNeeds(td, "Vigil", {}, clock) == 0 and #ns.eliteNeeds(td, "Vigil", {{id = 3, title = "P"}}, clock) == 1, "if the game never says which are elite, quests three members need stand in")
+    check(ns.wantsQuest("LFM |cffffff00|Hquest:176:11|h[Wanted: Hogger]|h|r", 176, "zz") and not ns.wantsQuest("LFM |Hquest:9:11|h[Hogger's Head]|h", 176, "Hogger's Head") and ns.wantsQuest("anyone for HOGGER'S HEAD?", 176, "Hogger's Head") and not ns.wantsQuest("selling linen", 176, "Hogger's Head"), "a chat line is matched by the quest's link or its full name")
+
+    -- Three members, one quest.
+    local trio, was = {vigil, morth, bone}, {}
+    local function qlog(done) return {GetNumQuestLogEntries = function() return 1 end, GetInfo = function() return {questID = 176, title = "Hogger's Head"} end,
+        GetQuestObjectives = function() return {{numFulfilled = 0, numRequired = 1}} end, IsComplete = function() return done or false end, IsPushableQuest = function() return true end,
+        GetQuestTagInfo = function() return {tagID = 1, tagName = "Elite"} end, GetSuggestedGroupSize = function() return 5 end} end
+    for _, c in ipairs(trio) do
+        local e, cd = c.env, c.env.UDLBlackLedgerCharDB
+        was[c] = {quest = e.C_QuestLog, book = cd.questBook, gather = cd.gather, good = cd.goodStrangers, exists = e.UnitExists, party = e.game.party, chat = e.SendChatMessage, party2 = e.C_PartyInfo, inv = e.InviteUnit, name = e.UnitName}
+        cd.questBook, cd.gather, cd.goodStrangers = nil, nil, nil
+        ns.setFeature(cd.ui, "elitequests", true)
+        e.C_QuestLog = qlog()
+        e.game.party = {}
+        e.UnitExists = function(u) local i = tostring(u):match("^party(%d)$"); if i then return e.game.party[tonumber(i)] ~= nil end return was[c].exists(u) end
+        c.chat, c.invites = {}, {}
+        e.SendChatMessage = function(text, kind, _, to) c.chat[#c.chat+1] = {text, kind, to} end
+        e.C_PartyInfo = {InviteUnit = function(name) c.invites[#c.invites+1] = name end}
+    end
+    check(VP.questLog()[1].elite == true and VP.questLog()[1].size == 5, "the quest log reads elite and group size")
+    MP.questTell(true); BP.questTell(true); network()
+    needs = VP.gatherNeeds()
+    check(#needs == 1 and needs[1].count == 3 and ns.eliteLine(needs[1]) == "Hogger's Head: 3 members need it, you too", "members' logs give the list: " .. tostring(needs[1] and ns.eliteLine(needs[1])))
+    check(VP.gatherRows({}, 10)[1][4] == "Gather", "the tracker has a Gather button")
+    heard = {}
+    MP.alert = MP.alert
+    check(VP.gather(176) == "Asked 2 members to join you for Hogger's Head", "Gather asks those members")
+    check(not pcall(VP.gather, 176), "not twice in a minute")
+    network()
+    check(mdb.gather.asks.vigil and bdb.gather.asks.vigil and MP.gatherRows({}, 10)[1][1] == "Vigil gathers: Hogger's Head" and MP.gatherRows({}, 10)[1][4] == "Join", "they see it, with Join")
+    check(#vigil.invites == 0 and #vigil.chat == 0 and #morth.chat == 0, "nobody is invited and nothing is said in chat by itself")
+    MP.gatherClick("join:Vigil"); network()
+    check(vdb.gather.mine.yes.morth and not vdb.gather.mine.yes.bone and heard[#heard]:find("Morth will join you", 1, true), "Morth accepts, Bone ignores it")
+    local r = VP.gatherRows({}, 10)
+    check(r[1][1] == "Gathering Hogger's Head: 1 of 5" and r[2][1] == "Morth will join" and r[2][3] == "invite:Morth", "the one who asked sees who will join")
+    VP.gatherClick("invite:Morth")
+    check(vigil.invites[1] == "Morth" and VP.gatherRows({}, 10)[2][3] == nil, "one click invites")
+    -- Nobody can answer for another, and an old ask is not shown.
+    check(ns.receiveGather(vdb, {by = "Bone", kind = "yes", id = 176, at = clock}, "Morth", {Morth = {}}, clock) == nil and ns.receiveGather(vdb, {by = "Morth", kind = "ask", id = 1, at = clock - 5000}, "Morth", {Morth = {}}, clock) == nil, "a member answers only for themselves, and old asks are dropped")
+    -- Short of players: public chat.
+    env.game.party = {"Morth"}
+    check(VP.onQuestChat("LF group |Hquest:176:11|h[Hogger's Head]|h", "Krag-Realm") == "Krag" and VP.onQuestChat("LFG Hogger's Head", "Bone") == nil and VP.onQuestChat("selling linen", "Zug") == nil, "a stranger asking for the quest is shown, a guildmate or another line is not")
+    check(#vigil.chat == 0 and #vigil.invites == 1, "and is not contacted by itself")
+    local function row(what) for _, x in ipairs(VP.gatherRows({}, 12)) do if x[3] == what then return x end end end
+    check(row("say:Krag")[4] == "Whisper" and row("invite:Krag")[4] == "Invite", "with Whisper and Invite")
+    VP.gatherClick("say:Krag")
+    check(vigil.chat[1][2] == "WHISPER" and vigil.chat[1][3] == "Krag" and vigil.chat[1][1]:find("Hogger's Head", 1, true) and row("say:Krag") == nil, "one click whispers, once")
+    VP.gatherClick("invite:Krag")
+    check(vigil.invites[2] == "Krag", "one click invites")
+    -- A full group no longer looks.
+    env.game.party = {"Morth", "Bone", "Ghoul", "Grave"}
+    check(VP.onQuestChat("LFG Hogger's Head", "Zug") == nil, "a full group does not look for more")
+    -- The screen lists the same.
+    env.game.party = {"Morth", "Krag"}
+    local lines, go = {}, {}
+    VP.gatherRunRows(lines, go)
+    check(table.concat(lines, "\n"):find("Elite and group quests members need", 1, true) and next(go) ~= nil, "Dungeons and raids lists them")
+    -- After the group: pass the stranger on, by a click, to recruiters only.
+    VP.gatherAt = nil; clock = clock + 6; VP.gatherTick()
+    check(vdb.gather.met.krag and not vdb.gather.met.morth and row("pass:Krag") == nil, "a stranger in the group is remembered while you play")
+    env.game.party = {}
+    clock = clock + 6; VP.gatherTick()
+    check(row("pass:Krag")[4] == "Pass on" and mdb.goodStrangers == nil, "after the group you may pass the name on")
+    network()
+    check(mdb.goodStrangers == nil, "nothing was sent without the click")
+    VP.gatherClick("pass:Krag"); network()
+    check(mdb.goodStrangers and mdb.goodStrangers[1].name == "Krag" and mdb.goodStrangers[1].by[1] == "Vigil" and bdb.goodStrangers == nil and row("pass:Krag") == nil, "recruiters hear it, others do not")
+    check(#vigil.chat == 1, "the stranger is not contacted")
+    MP.openView("recruitment")
+    check(MP.goodLine and MP.goodLine.shown ~= false and MP.goodLine.text:find("Krag", 1, true), "a recruiter sees the name on Recruitment")
+    check(ns.receiveGoodStranger(mdb, {by = "Bone", name = "Krag", class = "Warrior", level = 11, title = "x", at = clock}, "Bone", {Bone = {}}, clock, true) and #mdb.goodStrangers == 1 and #mdb.goodStrangers[1].by == 2, "two members who pass on the same name make one entry")
+    check(ns.receiveGoodStranger(mdb, {by = "Bone", name = "Vigil", at = clock}, "Bone", {Bone = {}, Vigil = {}}, clock, true) == nil, "a guildmate is not a stranger")
+    -- Stop, and the switch.
+    VP.gatherStop(); network()
+    check(vdb.gather.mine == nil and bdb.gather.asks.vigil == nil, "calling it off clears the ask for the others")
+    env.game.kind, env.game.inInstance = "party", true
+    check(select(2, pcall(VP.gather, 176)):find("Go outside first", 1, true), "inside an instance it says why it cannot ask")
+    env.game.kind, env.game.inInstance = "none", false
+    ns.setFeature(vdb.ui, "elitequests", false)
+    check(#VP.gatherRows({}, 10) == 0 and not pcall(VP.gather, 176) and VP.onQuestChat("LFG Hogger's Head", "Zug") == nil, "off, nothing is listed, asked or read")
+    ns.setFeature(vdb.ui, "elitequests", true)
+    for _, c in ipairs(trio) do
+        local w, e, cd = was[c], c.env, c.env.UDLBlackLedgerCharDB
+        e.C_QuestLog, e.UnitExists, e.game.party, e.SendChatMessage, e.C_PartyInfo = w.quest, w.exists, w.party, w.chat, w.party2
+        cd.questBook, cd.gather, cd.goodStrangers = w.book, w.gather, w.good
+    end
+    VP.alert = vAlert
+    check(ns.TEST_BY.elitequests.run():find("20 seconds", 1, true) and VP.gatherRows({}, 10)[1][4] == "Join", "/bl test elitequests shows samples")
+    VP.gatherSample = nil
+
+    -- Practice, one player.
+    local RP, re = rumor.ns.panel, rumor.env
+    for _, k in ipairs({"likely", "elitequests"}) do ns.setFeature(re.UDLBlackLedgerCharDB.ui, k, true) end
+    if not RP.practice then re.SlashCmdList.UDLBLACKLEDGER("practice") end
+    re.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    local ok, what = RP.practiceSlash("premade")
+    check(ok and what:find("6 enemies", 1, true) and RP.likelyNow.n == 6 and RP.likelyTell():find("would read", 1, true), "practice: a premade comes back: " .. tostring(what))
+    RP.likelyNow = nil
+    ok, what = RP.practiceSlash("gather")
+    check(ok and what:find("Step 1 of 5", 1, true) and RP.gatherClick(RP.gatherRows({}, 9)[1][3]):find("Wait for the invite", 1, true), "practice step 1: you are asked, and join: " .. tostring(what))
+    ok, what = RP.practiceSlash("gather")
+    check(ok and #RP.gatherNeeds() == 1 and RP.gather(176):find("Asked 1 member", 1, true), "practice step 2: you gather")
+    ok, what = RP.practiceSlash("gather")
+    check(ok and RP.gatherRows({}, 9)[2][4] == "Invite" and RP.gatherClick(RP.gatherRows({}, 9)[2][3]):find("In the real game", 1, true), "practice step 3: a yes, and Invite")
+    ok, what = RP.practiceSlash("gather")
+    check(ok and RP.gatherClick("say:Krag"):find("In the real game", 1, true), "practice step 4: a stranger from chat")
+    ok, what = RP.practiceSlash("gather")
+    check(ok and RP.gatherClick("pass:Krag"):find("passed to the recruiters", 1, true), "practice step 5: the name goes to recruiters")
     re.SlashCmdList.UDLBLACKLEDGER("practice reset")
     re.SlashCmdList.UDLBLACKLEDGER("practice end")
 end

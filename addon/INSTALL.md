@@ -1,4 +1,4 @@
-# The Black Ledger 0.145.0
+# The Black Ledger 0.146.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.

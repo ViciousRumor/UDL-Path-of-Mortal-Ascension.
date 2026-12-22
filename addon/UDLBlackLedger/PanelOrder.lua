@@ -1267,6 +1267,7 @@ function G.buildSettings()
     G.buildMyrkulSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
+    G.likelySettings()
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
         function() return "Nearby enemies, threat and alerts", "Intel: " .. G.onOff(ui().intelOff ~= true) end)
     G.settingChoice("Alert sounds", "Sounds: on", function() ui().intelSound = ui().intelSound == false end,

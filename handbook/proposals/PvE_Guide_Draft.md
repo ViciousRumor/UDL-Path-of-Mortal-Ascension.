@@ -78,6 +78,7 @@ Don't know a word? Select it.
 
 ## Before the pull
 
+- Elite quest groups: the elite quests online members need, with Gather. One click asks them, and they may ignore it.
 - Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it.
 - First run bonus: tick First time here before the final boss. Everyone in the group with the addon earns 10 Souls.
 - What went wrong: after a wipe, vote for one cause. The top answer shows with 3 votes or more, never who voted.

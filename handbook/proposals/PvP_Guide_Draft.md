@@ -33,6 +33,7 @@ Don't know a word? Select it.
 
 ## Fighting together
 
+- Premade check: says when 5 or more enemies from one earlier battleground are back together. It is a guess.
 - Right rescuer: your call reaches the guildmates who can win the fight first, nearest first. Press I'm coming to answer one.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
 - Shield of the Fallen: kill an enemy within 2 minutes of them hurting a guildmate.

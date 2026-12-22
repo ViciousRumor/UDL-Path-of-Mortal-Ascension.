@@ -23,12 +23,16 @@ end
 local function clean(title) return (tostring(title or ""):gsub("[:;|]", " "):sub(1, 40)) end
 -- list: {{id, title, have, need, done}}. One record: "id:title:have:need:done;...".
 function ns.buildQuestLog(me, list, now)
-    local parts = {}
+    local parts, elite, read = {}, {}, false
     for i, q in ipairs(list) do
         if i > ns.QUESTLOG_MAX then break end
+        if q.elite ~= nil then read = true end
+        if q.elite then elite[#elite+1] = ("%d:%d"):format(q.id, math.floor(tonumber(q.size) or 0)) end
         parts[#parts+1] = ("%d:%s:%d:%d:%d"):format(q.id, clean(q.title), q.have or 0, q.need or 0, q.done and 1 or 0)
     end
     return '{"schema":"udl.questlog","version":1,"by":' .. ns.quote(me) .. ',"q":' .. ns.quote(table.concat(parts, ";"))
+        -- 0.146.0: elite and group quests as id:size. "-" when none is, left out when the game does not say.
+        .. (read and ',"e":' .. ns.quote(#elite > 0 and table.concat(elite, ",") or "-") or "")
         .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
 function ns.receiveQuestLog(db, record, sender, roster, now)
@@ -40,6 +44,13 @@ function ns.receiveQuestLog(db, record, sender, roster, now)
         if id and n < ns.QUESTLOG_MAX then
             n = n + 1
             list[tonumber(id)] = {title = title, have = tonumber(have), need = tonumber(need), done = done == "1"}
+        end
+    end
+    if type(record.e) == "string" then
+        for _, q in pairs(list) do q.elite = false end
+        for id, size in record.e:gmatch("(%d+):(%d+)") do
+            local q = list[tonumber(id)]
+            if q then q.elite, q.size = true, math.min(40, tonumber(size)) end
         end
     end
     ns.questBook(db).logs[short(sender)] = {at = now, list = list}
