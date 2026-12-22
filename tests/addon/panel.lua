@@ -1525,7 +1525,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 47, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 50, "the check names the game interface and twenty nine things")
 check(checkLines[46]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[47]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
@@ -10935,6 +10935,64 @@ do
         io.stderr:write(c.name, " redraw with every record: ", work, " thousand\n")
         check(work < 1500, c.name .. "'s redraw stays within the budget with every record: " .. work)
     end
+end
+
+do
+    -- 0.136.0 (New ideas row 32): the kill event test counts what PARTY_KILL lets the addon read, and changes nothing else.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    vdb.killTest, VP.killTestLast = nil, {}
+    check(VP.killTestOn and rawget(VP.killFrame, "events").PARTY_KILL, "PARTY_KILL is registered on a frame of its own")
+    check(not VP.bountyEvents.PARTY_KILL and not (rawget(env.UDLBlackLedgerFrame, "events") or {}).PARTY_KILL, "nothing that counts kills hears it")
+    local function fire(a, v) VP.killFrame.scripts.OnEvent(VP.killFrame, "PARTY_KILL", a, v) end
+    local function all() return table.concat(VP.killTestLines(), "\n") end
+    local savedGame = {env.game.kind, env.game.inInstance, env.issecretvalue}
+    env.game.kind, env.game.inInstance = "none", false
+    check(all():find("open world: not fired yet", 1, true) and all():find("battleground: not fired yet", 1, true) and not all():find("dungeon or raid", 1, true), "before a kill it says what to do")
+    local secret = {}
+    env.issecretvalue = function(v) return v == secret end
+    env.UnitGUID = function() return "Player-1-AAA" end
+    env.GetPlayerInfoByGUID = function(id)
+        if id == secret then return secret, secret, secret, secret, secret, secret, secret end
+        if id == "Player-1-BBB" then return "Mage", "MAGE", "Gnome", "Gnome", 2, "Skulltaker", "" end
+        if id == "Player-1-AAA" then return "Rogue", "ROGUE", "Undead", "Scourge", 2, "Vigil", "" end
+    end
+    -- Souls, kills, bounties and the streak before and after.
+    local function state() return ns.copyTable({souls = vdb.souls, kills = vdb.kills, pvp = vdb.pvp, bounties = vdb.bounties, recentHK = vdb.recentHK, war = vdb.warRecord}) end
+    local function same(a, b)
+        if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+        for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+        for k in pairs(b) do if a[k] == nil then return false end end
+        return true
+    end
+    local before, sent = state(), #env.sent
+    fire("Player-1-AAA", "Player-1-BBB")
+    check(all():find("open world: fired 1. Attacker readable, victim readable, victim's name readable. Known players 1, your blows 1. Last: Skulltaker by Vigil.", 1, true), "a readable kill is counted with its names")
+    env.game.kind, env.game.inInstance = "pvp", true
+    fire(secret, secret)
+    check(all():find("battleground: fired 1. Attacker secret, victim secret, victim's name not readable. Known players 0, your blows 0. Last: no name by no name.", 1, true), "a secret kill is counted as unreadable, with no error")
+    env.game.kind = "party"
+    env.UnitNameFromGUID = function() return "Baron" end
+    fire("Player-1-AAA", "Creature-0-1")
+    check(all():find("dungeon or raid: fired 1", 1, true) and vdb.killTest.instance.players == 0 and vdb.killTest.instance.name == 1, "a creature is not a player, and its name has a second way to be read")
+    env.GetPlayerInfoByGUID, env.UnitNameFromGUID = function() error("refused") end, nil
+    fire("Player-1-AAA", "Player-1-BBB")
+    check(vdb.killTest.instance.fired == 2 and vdb.killTest.instance.name == 1, "a call the game refuses leaves the name unread")
+    check(all():find("victim readable, victim's name readable 1 of 2", 1, true), "and a mixed result gives the count")
+    check(same(before, state()) and #env.sent == sent, "no kill, Souls, bounty or message comes from it")
+    for _, p in pairs(vdb.killTest) do for _, v in pairs(p) do check(type(v) == "number", "only counts are saved, never a name") end end
+    check(VP.killTestCmd(""):find("open world: fired 1", 1, true) and VP.killTestCmd("reset") and vdb.killTest == nil, "/bl killtest shows it alone, and reset counts again")
+    ns.setFeature(vdb.ui, "killevent", false)
+    fire("Player-1-AAA", "Player-1-BBB")
+    check(vdb.killTest == nil and all():find("off in Settings", 1, true), "off, nothing is counted")
+    ns.setFeature(vdb.ui, "killevent", true)
+    local on = VP.killTestOn
+    VP.killTestOn = false
+    check(#VP.killTestLines() == 1 and all():find("the game refuses it", 1, true), "a client without the event says so")
+    VP.killTestOn = on
+    check(ns.TEST_BY.killevent.run():find("samples", 1, true) and vdb.killTest == nil, "/bl test killevent counts nothing")
+    env.game.kind, env.game.inInstance, env.issecretvalue = savedGame[1], savedGame[2], savedGame[3]
+    env.UnitGUID, env.GetPlayerInfoByGUID, env.UnitNameFromGUID = nil, nil, nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

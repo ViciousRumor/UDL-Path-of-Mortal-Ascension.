@@ -4973,6 +4973,7 @@ function G.check()
         or "  Panel files: the shared environment is not in use. Tell Inner Council."
     for _, line in ipairs(lines) do print(line) end
     lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
+    for _, line in ipairs(G.killTestLines()) do lines[#lines+1] = line end
     return lines
 end
 

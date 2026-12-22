@@ -129,6 +129,7 @@ ns.addFeature({key = "trackerlook", name = "Tracker choices", line = "Each track
 -- The goals the speed check measures against. Memory in MB, the slowest screen in ms, the four busiest timers together in ms a second.
 ns.SPEED_GOALS = {memory = 40, screen = 50, timers = 5}
 ns.addFeature({key = "speedcheck", name = "Speed check", line = "Times the Black Ledger's own work and reads its memory. /bl speed shows both beside their goals", group = "Getting around"})
+ns.addFeature({key = "killevent", name = "Kill event test", line = "Counts what a game event says about killing blows. A test only: no kill, Souls or bounty comes from it", group = "PvP"})
 ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each menu tab, screen and tracker. Off: the first icons, and none on trackers", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies. Settings, Your setup restores one in a click", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})

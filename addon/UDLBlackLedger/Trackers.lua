@@ -1471,6 +1471,7 @@ G.slash = {
             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
             "/bl splash - the login splash. /bl splash lines, /bl splash and a line - its lines. /bl card and a piece - the enemy card. /bl mark kos icon skull, size, place, tint, glow, off, reset",
             "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
+            "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl speed - the memory and time the Black Ledger uses, beside its goals. /bl speed reset counts again",
             "/bl icon and a name - choose that screen's or tracker's icon. /bl icon reset puts every icon back",
             "/bl look and a name - that tracker's size, color, lines and more",
@@ -1604,6 +1605,7 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.speed = function(rest) return say(G.speedCmd, rest) end
 G.slash.icon = function(rest) return say(G.iconCmd, rest) end
 G.slash.look = function(rest) return say(G.lookCmd, rest) end
