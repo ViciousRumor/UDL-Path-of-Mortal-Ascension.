@@ -2527,6 +2527,17 @@ function G.refreshRecruit(rank)
     UDLBlackLedgerRecruitReference:SetShown(council)
     local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 4)
     G.recruitContent:SetWidth(width)
+    -- 0.157.0: the Interested tab takes the place of the ads.
+    if G.recruitTabs() then
+        for i = 0, #G.recruitCards do G.recruitCards[i]:Hide() end
+        for _, w in pairs({G.adCard, G.rr, G.goodLine}) do w:Hide() end
+        G.recruitRefLabel:Hide()
+        UDLBlackLedgerRecruitReference:Hide()
+        G.recruitContent:SetHeight(math.max(1, G.talkShow(rank, width)))
+        G.recruitArea:UpdateScrollChildRect()
+        return
+    end
+    if G.talkPane then G.talkPane:Hide() end
     local y = G.adCardDraw(rank, width)
     y = y + G.refreshRecruitRights(rank, width, y)
     for i = 0, #G.recruitCards do
@@ -3014,6 +3025,8 @@ function startCourier()
         if kind == "totals" then pcall(G.tallyDraw) end
         if kind == "ad-post" or kind == "ad-setup" then pcall(G.onAdRecord, kind) end
         if kind == "sermon" then pcall(G.onSermon, kind, reason) elseif kind == "sermon-over" then pcall(G.sermonOver, reason); pcall(G.sermonDraw) end
+        if kind == "interested" then pcall(G.onInterested, reason) end
+        if kind == "past-member" or kind == "recruit-reply" then pcall(G.talkDraw) end
         if kind == "queue-ask" then pcall(G.onCapAsk, reason) end
         if kind == "newcomer-take" then pcall(G.onLeftTake, reason) end
         if kind == "newcomer" or kind == "newcomer-rule" then pcall(G.leftDraw) end
@@ -3785,4 +3798,504 @@ function G.sermonCmd(rest)
     local word = tostring(rest or ""):lower():match("^%s*(%S*)")
     if word == "skip" or word == "stop" then return G.sermonLine(word) end
     return G.sermonSay()
+end
+
+-- Recruiting, step 2: Talk (0.157.0, Talk.lua). The Interested tab beside the ads, for recruiters only. ---------------------------
+function G.talkOn() return db and me and G.featureOn("recruittalk") and ns.isRecruiter(db, me, roster[me] or {rank = myRank()}) or false end
+-- The recruiters on line, without you.
+function G.recruiters(council)
+    local to, n = {}, 0
+    for name, m in pairs(roster) do
+        if m.online and not ns.sameName(ns.shortName(name), me) and (council and m.rank == "Inner Council" or not council and ns.isRecruiter(db, name, m)) then to[ns.shortName(name)] = true; n = n + 1 end
+    end
+    return to, n
+end
+-- One change to one player: kept here and told to the other recruiters.
+function G.talkPut(e, change, from)
+    local new = {}
+    for k, v in pairs(e) do new[k] = v end
+    for k, v in pairs(change) do new[k] = v end
+    new.by, new.changed = ns.shortName(me), math.max(G.serverNow(), (e.changed or 0) + 1)
+    local json = ns.buildInterested(new)
+    local kind, why = ns.receiveInterested(db, ns.decode(json), me, me, roster, new.changed)
+    assert(kind, why)
+    local to, n = G.recruiters()
+    if n > 0 and courier then courier.post(json, to, "Interested") end
+    if new.friends ~= "" and not from then
+        -- Friends keep the same recruiter and the same first event.
+        for _, o in pairs(ns.talkBook(db).people) do
+            if o.friends == new.friends and o.name ~= new.name and o.status ~= "Do not contact" and (o.recruiter ~= new.recruiter or o.event ~= new.event) then
+                G.talkPut(o, {recruiter = new.recruiter, claimed = new.claimed, event = new.event}, true)
+            end
+        end
+    end
+    return why.e
+end
+function G.talkGet(name) return ns.talkBook(db).people[ns.shortName(tostring(name or "")):lower()] end
+function G.talkAdd(name, how, class, level)
+    assert(G.talkOn(), "Only recruiters keep the Interested list")
+    name = ns.shortName(ns.adTrim(name))
+    assert(name ~= "" and not name:find("%s"), "Write the player's name first")
+    assert(not G.inGuild(name), name .. " is already in the guild")
+    local old = G.talkGet(name)
+    assert(not old, old and name .. " is already on the list: " .. old.status or "")
+    if not class and UnitExists and UnitExists("target") and UnitIsPlayer("target") and G.readable(UnitName("target")) and ns.sameName(ns.shortName(UnitName("target") or ""), name) then
+        local _, file = UnitClass("target")
+        class, level = G.readableOr(file), G.readableOr(UnitLevel("target"))
+    end
+    class = tostring(class or ""):lower():gsub("^%l", string.upper)
+    local now = G.serverNow()
+    ns.talkBook(db).asked[name:lower()] = now
+    G.talkPick = name
+    return G.talkPut({name = name, class = class, level = math.max(0, tonumber(level) or 0), status = "New", added = now, from = how or "by hand"}, {})
+end
+-- The player who answers your ad. Asked once for each name, and only you see it.
+function G.onStrangerWhisper(sender, guid)
+    if G.practice or not G.talkOn() or G.instanceKind() or not G.readable(sender) or not sender then return end
+    local class
+    if GetPlayerInfoByGUID and G.readable(guid) and guid then
+        local ok, _, file = pcall(GetPlayerInfoByGUID, guid)
+        class = ok and G.readableOr(file) or nil
+    end
+    G.talkHeard(ns.shortName(tostring(sender)), class)
+end
+function G.talkHeard(name, class)
+    local now, ads, k = G.serverNow(), ns.adBook(db), name:lower()
+    if name == "" or ns.sameName(name, me) or G.inGuild(name) or G.talkGet(name) or ns.talkBook(db).asked[k] then return end
+    local ad = ads.last and now - ads.last <= ns.TALK_ASK
+    local kind = type(ads.kind) == "table" and ads.kind[k] and now - ads.kind[k] <= ns.TALK_ASK
+    if not (ad or kind) then return end
+    G.talkWait = {name = name, class = class, at = time(), how = kind and "a friendly line" or "an ad"}
+    G.talkTry()
+end
+function G.talkTry()
+    local w = G.talkWait
+    if not w then return end
+    if time() - w.at > 120 or ns.talkBook(db).asked[w.name:lower()] then G.talkWait = nil return end
+    if G.inCombat then return end
+    local box = G.askOne({key = "interested", title = "Add " .. w.name .. " to Interested?", line = "They whispered you after " .. w.how,
+        buttons = {{"Add", function() G.askDone("interested"); G.talkAdd(w.name, w.how, w.class); return w.name .. " is on Interested" end},
+            {"No", function() G.askDone("interested"); return "Not added" end}}})
+    if box then ns.talkBook(db).asked[w.name:lower()] = G.serverNow(); G.talkWait = nil end
+end
+function G.onInterested(r)
+    if type(r) ~= "table" or not G.talkOn() then return end
+    if r.first and r.e.status == "New" then G.alert("interested", ("%s is on Interested, from %s"):format(r.e.name, ns.shortName(r.from)), {subject = r.e.name}) end
+    G.talkDraw()
+end
+function G.talkDraw() if frame:IsShown() and G.nav and G.nav.view == "recruitment" and G.recruitTab == "interested" then pcall(refresh) end end
+function G.talkTick()
+    if not (db and me) then return end
+    pcall(G.talkTry)
+    if (G.talkAt or 0) > time() - 60 then return end
+    G.talkAt = time()
+    if not G.talkOn() then return end
+    ns.talkTrim(db, G.serverNow())
+    for _, e in ipairs(ns.talkJoin(db, roster, G.serverNow())) do
+        if e.recruiter ~= "" and ns.sameName(e.recruiter, me) then G.alert("interested", e.name .. " joined the guild", {subject = e.name .. "joined"}) end
+        G.talkDraw()
+    end
+    if myRank() == "Inner Council" then pcall(G.pastBack) end
+end
+-- Someone came on line: a recruiter is told what they missed, by name and to them alone.
+function G.talkTell(who)
+    if G.practice or not courier or not G.featureOn("recruittalk") then return end
+    local m = roster[who]
+    if not m then for n, r in pairs(roster) do if ns.sameName(ns.shortName(n), ns.shortName(who)) then m = r end end end
+    local function tell(list, council, build)
+        local online = {ns.shortName(me)}
+        for n in pairs((G.recruiters(council))) do if not ns.sameName(n, who) then online[#online+1] = n end end
+        for _, e in ipairs(ns.tellsFor(list, me, online)) do courier.post(build(e), {[ns.shortName(who)] = true}, "Interested") end
+    end
+    if m and G.talkOn() and ns.isRecruiter(db, who, m) then tell(ns.talkList(db), false, ns.buildInterested) end
+    if m and m.rank == "Inner Council" and myRank() == "Inner Council" then
+        local all = {}
+        for _, e in pairs(ns.talkBook(db).past) do all[#all+1] = e end
+        tell(all, true, ns.buildPast)
+    end
+end
+
+-- What the buttons do. "What = value" for the one player you selected.
+function G.talkMine(e)
+    local holder = ns.talkHolder(e, G.serverNow())
+    return holder and ns.sameName(holder, me) or false, holder
+end
+function G.talkHold(e)
+    local mine, holder = G.talkMine(e)
+    assert(mine or myRank() == "Inner Council", holder and holder .. " talks with " .. e.name or "Select I've got this first")
+end
+function G.talkSend(e, text)
+    assert(e.status ~= "Do not contact", e.name .. " asked for no contact")
+    assert(G.talkMine(e), "Select I've got this first")
+    if G.practice then G.practiceSay("you whisper " .. e.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, e.name) end
+    if e.status == "New" then G.talkPut(e, {status = "Talking"}) end
+    return "Sent to " .. e.name
+end
+function G.talkDo(what, value)
+    local e = assert(G.talkGet(G.talkPick), "Select a player first")
+    local _, holder = G.talkMine(e)
+    if what == "take" then
+        if holder and ns.sameName(holder, me) then G.talkPut(e, {recruiter = "", claimed = 0}); return e.name .. " is free for any recruiter" end
+        assert(not holder, tostring(holder) .. " already has " .. e.name)
+        G.talkPut(e, {recruiter = ns.shortName(me), claimed = G.serverNow()})
+        return "You have " .. e.name .. " now"
+    elseif what == "link" then
+        G.talkHold(e)
+        if e.friends ~= "" then G.talkPut(e, {friends = ""}); return e.name .. " stands alone again" end
+        G.talkLink = e.name
+        return "Now select the friend of " .. e.name
+    end
+    if what == "ask" then return G.talkSend(e, value.text) end
+    if what == "reply" then return G.talkSend(e, assert(ns.replyText(db, value), "Guild nights are off")) end
+    G.talkHold(e)
+    if what == "status" then G.talkPut(e, {status = value}); return e.name .. ": " .. value end
+    if what == "enjoy" then G.talkPut(e, {enjoy = ns.tick(e.enjoy, value, ns.TALK_ENJOYS)})
+    elseif what == "nights" then G.talkPut(e, {nights = ns.tick(e.nights, value, {0, 1, 2, 3, 4, 5, 6})})
+    elseif what == "bottom" then G.talkPut(e, {bottom = e.bottom == value and "" or value})
+    elseif what == "event" then
+        local ev = assert(ns.talkEvent(db, e, G.realmNow()), "No Calendar event fits yet")
+        G.talkPut(e, {event = e.event == ev.id and "" or ev.id})
+        return e.event == ev.id and "First event cleared" or "First event: " .. ns.eventTitle(ev)
+    end
+    return "Saved"
+end
+function G.talkSelect(name)
+    local from = G.talkLink and G.talkGet(G.talkLink)
+    G.talkLink = nil
+    if from and not ns.sameName(from.name, name) then
+        local e = assert(G.talkGet(name), "That player is no longer listed")
+        assert(e.status ~= "Do not contact", e.name .. " asked for no contact")
+        local group = from.friends ~= "" and from.friends or e.friends ~= "" and e.friends or from.name:lower() .. "-" .. G.serverNow()
+        G.talkPut(from, {friends = group}, true)
+        G.talkPut(e, {friends = group, recruiter = from.recruiter, claimed = from.claimed, event = from.event}, true)
+        G.talkPick = from.name
+        return from.name .. " and " .. e.name .. " come together"
+    end
+    G.talkPick = G.talkPick and ns.sameName(G.talkPick, name) and "" or name
+end
+function G.talkFriends(e)
+    local out = {}
+    if e.friends ~= "" then for _, o in ipairs(ns.talkList(db)) do if o.friends == e.friends and o.name ~= e.name then out[#out+1] = o.name end end end
+    return out
+end
+
+-- The tab. ------------------------------------------------------------------------------------------------------------------------
+function G.recruitTabs()
+    if not G.recruitTabButtons then
+        G.recruitTabButtons = {}
+        for i, t in ipairs({{"ads", "Ads"}, {"interested", "Interested"}}) do
+            local b = G.recruitButton(views.recruitment, t[2], i == 1 and 60 or 120, function() G.recruitTab = t[1]; G.recruitArea:SetVerticalScroll(0) end)
+            b:SetPoint("TOPLEFT", i == 1 and 0 or 64, 0)
+            b.key, b.name = t[1], t[2]
+            G.recruitTabButtons[i] = b
+        end
+    end
+    local on = G.talkOn()
+    if not on then G.recruitTab = "ads" end
+    G.recruitTab = G.recruitTab or "ads"
+    local new = 0
+    if on then for _, e in pairs(ns.talkBook(db).people) do if e.status == "New" then new = new + 1 end end end
+    for _, b in ipairs(G.recruitTabButtons) do
+        b:SetShown(on)
+        b:SetText(b.name .. (b.key == "interested" and new > 0 and " " .. new or ""))
+        if b.key == G.recruitTab then pcall(b.LockHighlight, b) else pcall(b.UnlockHighlight, b) end
+    end
+    G.recruitHeading:ClearAllPoints()
+    G.recruitHeading:SetPoint("TOPLEFT", views.recruitment, "TOPLEFT", on and 194 or 0, on and -3 or 0)
+    if on then G.recruitHeading:SetText(G.recruitTab == "ads" and #G.lines() .. " messages" or #ns.talkList(db) .. " players") end
+    return G.recruitTab == "interested"
+end
+function G.talkBox(name, width, letters, parent)
+    local b = CreateFrame("EditBox", name, parent or G.talkPane, "InputBoxTemplate")
+    b:SetSize(width, 20)
+    b:SetAutoFocus(false)
+    b:SetMaxLetters(letters)
+    b:SetScript("OnEscapePressed", b.ClearFocus)
+    b:SetScript("OnEnterPressed", b.ClearFocus)
+    return b
+end
+function G.talkBuild()
+    if G.talkPane then return end
+    local p = CreateFrame("Frame", nil, G.recruitContent)
+    p:SetPoint("TOPLEFT", 0, 0)
+    G.talkPane = p
+    p.name = G.talkBox("UDLBlackLedgerInterestedName", 130, 24)
+    p.name:SetPoint("TOPLEFT", 8, -2)
+    p.add = G.recruitButton(p, "Add player", 90, function()
+        local name = ns.adTrim(p.name:GetText())
+        if name == "" and UnitIsPlayer and UnitIsPlayer("target") then name = G.readableOr(UnitName("target")) or "" end
+        local e = G.talkAdd(name, "by hand")
+        p.name:SetText("")
+        return e.name .. " is on Interested"
+    end)
+    p.add:SetPoint("TOPLEFT", 146, -1)
+    p.note = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.note:SetPoint("LEFT", p.add, "RIGHT", 8, 0)
+    p.note:SetText("Empty adds your target")
+    p.rows = {}
+    -- The card under the player you selected.
+    local d = G.styledButton(p)
+    d:EnableMouse(false)
+    p.card = d
+    d.buttons = {}
+    local x, y = 8, -6
+    local function put(text, width, what, value)
+        local b = G.recruitButton(d, text, width, function() return G.talkDo(what, value) end)
+        b:SetPoint("TOPLEFT", x, y)
+        b.what, b.value, b.words = what, value, text
+        x = x + width + 4
+        d.buttons[#d.buttons+1] = b
+        return b
+    end
+    local function row() x, y = 8, y - 25 end
+    d.take = put("I've got this", 110, "take")
+    d.link = put("Link friend", 90, "link")
+    for _, s in ipairs({"Talking", "Guest", "Not now"}) do put(s, 70, "status", s) end
+    row()
+    for _, q in ipairs(ns.TALK_ASKS) do put(q.name, 142, "ask", q) end
+    row()
+    for _, e in ipairs(ns.TALK_ENJOYS) do put(e, 76, "enjoy", e) end
+    put("Bottom: yes", 86, "bottom", "yes"); put("no", 34, "bottom", "no")
+    row()
+    for i, n in ipairs(ns.DAY_NAMES) do put(n:sub(1, 3), 46, "nights", tostring(i - 1)) end
+    put("Do not contact", 114, "status", "Do not contact")
+    row()
+    d.replyY = y
+    for _, r in ipairs(ns.TALK_REPLIES) do put(r.name, r.key == "discord" and 70 or r.key == "ranks" and 118 or 92, "reply", r) end
+    row()
+    d.event = put("First event", 90, "event")
+    d.eventLine = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    d.eventLine:SetPoint("TOPLEFT", 106, y - 5)
+    d.eventLine:SetWordWrap(false)
+    d.eventLine:SetJustifyH("LEFT")
+    row()
+    d.info = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    d.info:SetPoint("TOPLEFT", 8, y - 5)
+    d.invite = G.talkBox("UDLBlackLedgerInviteCopy", 190, 60, d)
+    d.invite:SetPoint("TOPRIGHT", d, "TOPRIGHT", -8, y)
+    -- Always the whole line, ready to copy.
+    d.invite:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    d.invite:SetScript("OnTextChanged", function(self, typed) if typed and d.inviteText and self:GetText() ~= d.inviteText then self:SetText(d.inviteText); self:HighlightText() end end)
+    d.high = -y + 26
+    -- Folded: ready replies and past members, for Inner Council.
+    p.folds = {}
+    for i, f in ipairs({{"replies", "Ready replies"}, {"past", "Past members"}}) do
+        local b = G.recruitButton(p, f[2], 150, function() G.talkFold = G.talkFold ~= f[1] and f[1] or nil end)
+        b.key, b.words = f[1], f[2]
+        p.folds[i] = b
+    end
+    p.replies = {}
+    for i, r in ipairs(ns.TALK_REPLIES) do
+        local l = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        l:SetText(r.name)
+        local b = G.talkBox("UDLBlackLedgerReply" .. i, 300, ns.TALK_REPLY_MAX)
+        local s = G.recruitButton(p, "Save reply", 84, function() return G.replySave(r.key, b:GetText()) end)
+        p.replies[i] = {label = l, box = b, save = s, reply = r}
+    end
+    p.pastBox = G.talkBox("UDLBlackLedgerPastNames", 300, 4000)
+    p.pastBox:SetMultiLine(true)
+    p.pastBox:SetFontObject(ChatFontNormal)
+    p.pastAdd = G.recruitButton(p, "Add past members", 140, function() return G.pastAdd(p.pastBox:GetText()) end)
+    p.pastNote = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.pastNote:SetText("One on each line: Name, old rank, era or game")
+    p.pastRows = {}
+end
+function G.talkRow(list, i, click)
+    local b = list[i]
+    if not b then
+        b = CreateFrame("Button", nil, G.talkPane)
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text:SetPoint("LEFT", 10, 0)
+        b.text:SetPoint("RIGHT", -8, 0)
+        b.text:SetJustifyH("LEFT")
+        b.text:SetWordWrap(false)
+        list[i] = b
+        b:SetScript("OnClick", function(self)
+            local ok, msg = pcall(click, self.name)
+            status:SetText(safeText(msg and (tostring(msg):gsub("^.-:%d+: ", "")) or ""))
+            refresh()
+        end)
+    end
+    return b
+end
+function G.talkShow(rank, width)
+    G.talkBuild()
+    local p, now, council = G.talkPane, G.serverNow(), rank == "Inner Council"
+    p:SetWidth(width)
+    local y, list, open = 28, ns.talkList(db), nil
+    for i, e in ipairs(list) do
+        local b = G.talkRow(p.rows, i, G.talkSelect)
+        b.name = e.name
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 0, -y)
+        b:SetSize(width, 18)
+        b.text:SetText(safeText("\226\128\162 " .. ns.talkLine(e, now)))
+        b:Show()
+        y = y + 18
+        if ns.sameName(e.name, G.talkPick or "") and G.talkPick ~= "" then
+            open = e
+            p.card:ClearAllPoints()
+            p.card:SetPoint("TOPLEFT", 0, -y)
+            p.card:SetSize(width, p.card.high)
+            y = y + p.card.high + 6
+        end
+    end
+    for i = #list + 1, #p.rows do p.rows[i]:Hide() end
+    p.card:SetShown(open ~= nil)
+    if #list == 0 then y = y + 2 end
+    if open then G.talkCard(p.card, open, council) end
+    for i, b in ipairs(p.folds) do
+        b:SetShown(council)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", (i - 1) * 154, -y - 6)
+        b:SetText(b.words .. (G.talkFold == b.key and " -" or " +"))
+    end
+    if council then y = y + 34 end
+    y = G.talkReplies(p, council and G.talkFold == "replies", y, width)
+    y = G.pastShow(p, council and G.talkFold == "past", y, width)
+    p:SetHeight(y)
+    return y
+end
+function G.talkCard(d, e, council)
+    G.paint(d, false)
+    d.eventLine:SetWidth(d:GetWidth() - 114)
+    local mine, holder = G.talkMine(e)
+    for _, b in ipairs(d.buttons) do
+        local on = b.what == "status" and e.status == b.value or b.what == "enjoy" and ns.ticked(e.enjoy, b.value) or b.what == "nights" and ns.ticked(e.nights, b.value)
+            or b.what == "bottom" and e.bottom == b.value
+        b:SetText(on and "[" .. b.words .. "]" or b.words)
+        b:SetEnabled(b.what == "take" and (mine or not holder) or b.what ~= "take" and (mine or council and b.what ~= "ask" and b.what ~= "reply"))
+        if b.what == "reply" and b.value.key == "nights" then b:SetShown(ns.replyText(db, b.value) ~= nil) end
+    end
+    -- The replies close up when Our nights is hidden.
+    local x = 8
+    for _, b in ipairs(d.buttons) do
+        if b.what == "reply" and b:IsShown() then b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, d.replyY); x = x + b:GetWidth() + 4 end
+    end
+    d.take:SetText(mine and "Let go" or holder and holder .. " has it" or "I've got this")
+    d.link:SetText(e.friends ~= "" and "Unlink" or "Link friend")
+    local ev, set = ns.talkEvent(db, e, G.realmNow()), (db.events or {})[e.event]
+    d.event:SetEnabled(ev ~= nil and (mine or council))
+    d.eventLine:SetText(safeText(set and "First event: " .. ns.eventTitle(set) .. ", " .. G.adWhen(set) or ev and "Fits: " .. ns.eventTitle(ev) .. ", " .. G.adWhen(ev)
+        or (e.enjoy == "" and e.nights == "" and "Tick their answers and an event is suggested" or "No Calendar event fits yet")))
+    local friends = G.talkFriends(e)
+    d.info:SetText(safeText(#friends > 0 and "With " .. table.concat(friends, " and ") or "Copy to invite them:"))
+    d.inviteText = "/ginvite " .. e.name
+    if d.invite:GetText() ~= d.inviteText then d.invite:SetText(d.inviteText) end
+    d.invite:SetShown(e.status ~= "Joined" and e.status ~= "Do not contact")
+end
+function G.adWhen(e)
+    local y, m, d, t = e.startsAt:match("^(%d+)-(%d+)-(%d+) (%d+:%d+)")
+    return y and ns.DAY_NAMES[ns.weekday(tonumber(y), tonumber(m), tonumber(d)) + 1] .. ", " .. ns.clock12(t) or e.startsAt
+end
+function G.talkReplies(p, on, y, width)
+    for _, r in ipairs(p.replies) do
+        for _, w in pairs({r.label, r.box, r.save}) do w:SetShown(on) end
+        if on then
+            r.label:ClearAllPoints(); r.label:SetPoint("TOPLEFT", 8, -y - 5)
+            r.box:SetWidth(width - 220)
+            r.box:ClearAllPoints(); r.box:SetPoint("TOPLEFT", 114, -y)
+            r.save:ClearAllPoints(); r.save:SetPoint("TOPLEFT", width - 96, -y)
+            local own = ns.talkBook(db).replies[r.reply.key]
+            local text = own and own.text ~= "" and own.text or r.reply.text
+            if not r.box:HasFocus() and r.shown ~= text then r.box:SetText(text); r.shown = text end
+            y = y + 25
+        end
+    end
+    return y
+end
+function G.replySave(key, text)
+    assert(myRank() == "Inner Council", "Only Inner Council edits the ready replies")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local old = ns.talkBook(db).replies[key]
+    local json = ns.buildReply(me, key, text, math.max(G.serverNow(), old and old.at + 1 or 0))
+    local kind, why = ns.receiveReply(db, json, ns.decode(json), me, roster, G.serverNow())
+    assert(kind, why)
+    courier.broadcast(json)
+    return "Reply saved for every recruiter"
+end
+function G.replyTell()
+    if G.practice or not courier or myRank() ~= "Inner Council" then return end
+    for _, r in pairs(ns.talkBook(db).replies) do if ns.sameName(r.by, me) and r.json then courier.broadcast(r.json) end end
+end
+
+-- Past members, Inner Council only. ------------------------------------------------------------------------------------------------
+function G.pastPut(e, change)
+    assert(myRank() == "Inner Council", "Only Inner Council keeps past members")
+    local new = {by = ns.shortName(me), at = math.max(G.serverNow(), (e.at or 0) + 1)}
+    for _, k in ipairs({"name", "rank", "era", "status"}) do new[k] = change[k] or e[k] end
+    local json = ns.buildPast(new)
+    local kind, why = ns.receivePast(db, ns.decode(json), me, me, roster, new.at)
+    assert(kind, why)
+    local to, n = G.recruiters(true)
+    if n > 0 and courier then courier.post(json, to, "Past member") end
+end
+function G.pastAdd(text)
+    local past, n = ns.talkBook(db).past, 0
+    for _, e in ipairs(ns.readPast(text)) do
+        local old = past[e.name:lower()]
+        assert(old or #ns.pastList(db) < ns.PAST_MAX, "The list holds " .. ns.PAST_MAX .. " names")
+        e.status, e.at = old and old.status ~= "Off" and old.status or "Not contacted", old and old.at or 0
+        G.pastPut(e, {})
+        n = n + 1
+    end
+    G.talkPane.pastBox:SetText("")
+    return n .. (n == 1 and " past member kept" or " past members kept")
+end
+function G.pastClick(name)
+    local e = assert(ns.talkBook(db).past[tostring(name):lower()], "No longer listed")
+    if IsShiftKeyDown and IsShiftKeyDown() then G.pastPut(e, {status = "Off"}); return e.name .. " was taken off" end
+    local to = ns.cycleNext(ns.PAST_STATUS, e.status)
+    G.pastPut(e, {status = to})
+    return e.name .. ": " .. to
+end
+function G.pastShow(p, on, y, width)
+    local list = on and ns.pastList(db) or {}
+    p.pastBox:SetShown(on); p.pastAdd:SetShown(on); p.pastNote:SetShown(on)
+    if on then
+        p.pastNote:ClearAllPoints(); p.pastNote:SetPoint("TOPLEFT", 8, -y - 4)
+        p.pastBox:SetSize(width - 160, 44)
+        p.pastBox:ClearAllPoints(); p.pastBox:SetPoint("TOPLEFT", 8, -y - 18)
+        p.pastAdd:ClearAllPoints(); p.pastAdd:SetPoint("TOPLEFT", width - 146, -y - 18)
+        y = y + 68
+    end
+    for i, e in ipairs(list) do
+        local b = G.talkRow(p.pastRows, i, G.pastClick)
+        b.name = e.name
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 0, -y)
+        b:SetSize(width, 18)
+        b.text:SetText(safeText("\226\128\162 " .. table.concat({e.name, e.rank ~= "" and e.rank or "no rank noted", e.era ~= "" and e.era or "no era noted"}, ", ") .. ". " .. e.status))
+        b:Show()
+        y = y + 18
+    end
+    for i = #list + 1, #p.pastRows do p.pastRows[i]:Hide() end
+    if on and #list > 0 then y = y + 4 end
+    return y
+end
+-- A past member is in the roster again: one offer to welcome them in guild chat. It gives no rank and no Favor.
+function G.pastBack()
+    if not G.talkOn() then return end
+    for name in pairs(roster) do
+        local e = ns.talkBook(db).past[ns.shortName(name):lower()]
+        if e and e.status ~= "Back" and e.status ~= "Off" and not (db.pastAsked or {})[e.name:lower()] and not G.inCombat then
+            local box = G.askOne({key = "pastback", title = e.name .. " is back", line = ns.pastWelcome(e),
+                buttons = {{"Send to guild chat", function()
+                    G.askDone("pastback")
+                    if G.practice then G.practiceSay("in guild chat: " .. ns.pastWelcome(e)) else SendChatMessage(ns.pastWelcome(e), "GUILD") end
+                    G.pastPut(e, {status = "Back"})
+                    return "Welcome sent"
+                end}, {"Not now", function() G.askDone("pastback"); G.pastPut(e, {status = "Back"}); return e.name .. " is marked Back" end}}})
+            if box then db.pastAsked = db.pastAsked or {}; db.pastAsked[e.name:lower()] = true end
+            return
+        end
+    end
+end
+function G.talkCmd(rest)
+    rest = ns.adTrim(rest)
+    if rest ~= "" then return G.talkAdd(rest:match("^%S+"), "by hand").name .. " is on Interested" end
+    assert(G.talkOn(), "Only recruiters keep the Interested list")
+    G.recruitTab = "interested"
+    G.openView("recruitment")
+    return #ns.talkList(db) .. " on Interested"
 end

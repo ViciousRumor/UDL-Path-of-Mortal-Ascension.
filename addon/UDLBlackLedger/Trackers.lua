@@ -1553,6 +1553,7 @@ G.slash = {
             "/bl gametest guild - can the addon read that a group member has no guild",
             "/bl seat - offers your group's open seat in LFG. /bl seat Stratholme names the place first",
             "/bl sermon - says your line. The leader may type skip or stop",
+            "/bl interested - for recruiters: who wants to know more. /bl interested Krag adds a player",
             "/bl helped - offers one friendly line to the player in your target, after a kill",
             "/bl gametest raidid - can the addon read the raid ID of your lockout",
             "/bl gather - elite quests online members need. /bl gather 1 asks them. /bl gather join, invite, pass or stop",
@@ -1572,6 +1573,7 @@ G.slash = {
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
             "/bl practice meet - six steps through meeting new players: waits, guild nights, Tonight's ad, a seat, a Sermon, a friendly line",
+            "/bl practice talk - seven steps through the Interested tab: a whisper, I've got this, questions, replies, friends, joining, past members",
             "/bl practice totals - three steps through Favor and Souls: following, everyone, private",
             "/bl practice spare - five steps through Debt of Mercy: yours, a guildmate's, refused, taken back, broken",
             "/bl practice capped - four steps through Past the cap: the tick, a yes, a match, being asked",
@@ -1719,6 +1721,7 @@ G.slash.battle = function(rest) return say(G.battleCmd, rest) end
 G.slash.seat = function(rest) return say(G.seatCmd, rest) end
 G.slash.sermon = function(rest) return say(G.sermonCmd, rest) end
 G.slash.helped = function() return say(G.helpedClick) end
+G.slash.interested = function(rest) return say(G.talkCmd, rest) end
 G.slash.totals = function(rest) return say(G.tallyCmd, rest) end
 G.slash.spare = function(rest) return say(G.mercyCmd, rest) end
 G.slash.capped = function(rest) return say(G.capCmd, rest) end

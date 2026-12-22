@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -14256,6 +14256,185 @@ do
         if i == 6 then check(RP.askNow and RP.askNow.key == "helped", "the box offers the line"); RP.askNow.buttons[1][2]() end
     end
     check(#rumor.env.chat == sent, "practice says nothing in real chat")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.157.0: recruiting, step 2: Talk (Talk.lua), rule by rule.
+    local ns = vigil.ns
+    local DAY, now = 86400, 10000000
+    local r = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight", online = true}, Rumor = {rank = "Inner Council", online = true}, Hollow = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local d = {}
+    local function put(db, who, e, at)
+        local x = {by = who, name = "Krag", class = "Warrior", level = 32, status = "New", recruiter = "", added = now, changed = now}
+        for k, v in pairs(e or {}) do x[k] = v end
+        return ns.receiveInterested(db, ns.decode(ns.buildInterested(x)), who, "Rumor", r, at or x.changed)
+    end
+    check(put(d, "Morth") == "interested" and ns.talkLine(d.talk.people.krag, now + 7200) == "Krag, 32 Warrior. New, waiting 2 h. Nobody has them yet", "a new player, and how long they waited: " .. ns.talkLine(d.talk.people.krag, now + 7200))
+    check(not put(d, "Bone", {name = "Dura"}) and not ns.receiveInterested({}, ns.decode(ns.buildInterested({by = "Morth", name = "Dura", status = "New", changed = now})), "Morth", "Vigil", r, now), "only recruiters send it, and only recruiters keep it")
+    check(not put(d, "Morth", {name = "Dura", changed = now + 5000}, now) and not put(d, "Morth", {name = "Two Words", changed = now}) , "not from the future, not a sentence")
+    -- I've got this: one recruiter, the first of two, free after 3 days without a change.
+    local a, b = {}, {}
+    local one, two = {recruiter = "Morth", claimed = now + 5, changed = now + 5}, {recruiter = "Rumor", claimed = now + 6, changed = now + 6}
+    put(a, "Morth", one); put(a, "Rumor", two); put(b, "Rumor", two); put(b, "Morth", one)
+    check(a.talk.people.krag.recruiter == "Morth" and b.talk.people.krag.recruiter == "Morth", "two at once: the first has them on every addon")
+    local e = a.talk.people.krag
+    check(ns.talkHolder(e, now + 3 * DAY) == "Morth" and ns.talkHolder(e, now + 5 + 3 * DAY) == nil, "free after 3 days with no change")
+    check(put(a, "Rumor", {recruiter = "Rumor", claimed = now + 4 * DAY, changed = now + 4 * DAY}) and a.talk.people.krag.recruiter == "Rumor", "then another may take them")
+    check(put(a, "Rumor", {recruiter = "", claimed = 0, changed = now + 4 * DAY + 9}) and ns.talkHolder(a.talk.people.krag, now + 4 * DAY + 9) == nil, "or they are let go")
+    -- 60 days, and Do not contact stays.
+    put(a, "Morth", {name = "Dura", status = "Do not contact"}); put(a, "Morth", {name = "Zog", status = "Not now"})
+    ns.talkTrim(a, now + 61 * DAY)
+    check(not a.talk.people.zog and a.talk.people.dura, "names leave after 60 days, Do not contact stays")
+    check(not put(a, "Morth", {name = "Zog", status = "Not now"}, now + 61 * DAY) and put({}, "Morth", {name = "Dura", status = "Do not contact"}, now + 61 * DAY), "and an old name does not come back")
+    -- The roster marks Joined.
+    put(d, "Morth", {recruiter = "Morth", claimed = now + 1, changed = now + 1})
+    local joined = ns.talkJoin(d, {Krag = {rank = "Recruit"}}, now + 50)
+    check(#joined == 1 and d.talk.people.krag.status == "Joined" and ns.talkHolder(d.talk.people.krag, now + 30 * DAY) == "Morth", "Joined by the roster, and their recruiter is kept")
+    -- Answers and the event that fits. No number anywhere.
+    check(ns.tick("PvP", "Raids", ns.TALK_ENJOYS) == "PvP,Raids" and ns.tick("PvP,Raids", "PvP", ns.TALK_ENJOYS) == "Raids" and not ns.ticked("Raids", "Raid"), "ticks")
+    local cd = {}
+    for i, x in ipairs({{"Raid", "Molten Core", "2026-12-23 20:00"}, {"Dungeon", "Stratholme", "2026-12-24 20:00"}, {"Dungeon", "Scholomance", "2026-12-25 20:00"}}) do
+        local j = ns.buildEvent({organizer = "Morth", kind = x[1], place = x[2], startsAt = x[3], size = 5, clock = i})
+        ns.receiveCalendar(cd, j, ns.decode(j), "Morth", "Rumor", r)
+    end
+    local function fit(enjoy, nights) local ev = ns.talkEvent(cd, {enjoy = enjoy, nights = nights}, "2026-12-22 12:00"); return ev and ev.place end
+    check(fit("Dungeons", "") == "Stratholme" and fit("Dungeons", "5") == "Scholomance" and fit("", "3") == "Molten Core" and fit("PvP", "") == nil and fit("", "") == nil and fit("Raids,Dungeons", "4") == "Stratholme", "the next event that fits")
+    -- Ready replies.
+    local rep = ns.TALK_REPLIES
+    check(#rep == 5 and rep[1].name == "Our nights" and rep[2].name == "What we do" and rep[3].name == "How ranks work" and rep[4].name == "Discord" and rep[5].name == "Ride with us", "the five replies")
+    check(ns.replyText(cd, rep[1]) == nil and ns.replyText(cd, rep[2]) == rep[2].text, "Our nights is hidden while Guild nights are off, and nothing else is")
+    local j = ns.buildAdSetup("Rumor", "nights", {on = true, text = "Tuesday, 8 PM ET"}, now); ns.receiveAds(cd, j, ns.decode(j), "Rumor", "Rumor", r, now)
+    check(ns.replyText(cd, rep[1]) == "We ride together on these nights. Guild nights: Tuesday, 8 PM ET.", "on, it carries them")
+    local function reply(who, key, text, at) local x = ns.buildReply(who, key, text, at); return ns.receiveReply(cd, x, ns.decode(x), who, r, now) end
+    check(reply("Rumor", "what", "We hunt.", now) and ns.replyText(cd, rep[2]) == "We hunt." and not reply("Hollow", "what", "Late", now - 1) and not reply("Morth", "what", "Mine", now + 1) and not reply("Rumor", "other", "x", now + 1)
+        and not reply("Rumor", "ride", ("x"):rep(201), now + 1), "Inner Council edits them, the newest stands")
+    check(reply("Hollow", "what", "", now + 2) and ns.replyText(cd, rep[2]) == rep[2].text, "emptied, the first words come back")
+    for _, list in ipairs({ns.TALK_REPLIES, ns.TALK_ASKS}) do for _, x in ipairs(list) do
+        check(#x.text <= 200, "short: " .. x.name)
+        for _, w in ipairs({"work", "family", "real life", "job"}) do check(not x.text:lower():find("%f[%a]" .. w .. "%f[%A]"), "no " .. w .. " in " .. x.name) end
+    end end
+    check(#rep[1].text + #" Guild nights: ." + ns.NIGHTS_MAX <= 255 and ns.TALK_REPLY_MAX + #" Guild nights: ." + ns.NIGHTS_MAX <= 257, "replies fit one whisper")
+    -- Past members: Inner Council's addons only.
+    local function past(who, me, at, status) return ns.receivePast(cd, ns.decode(ns.buildPast({by = who, name = "Wulfgar", rank = "Knight", era = "Ultima Online", status = status or "Not contacted", at = at})), who, me, r, now) end
+    check(past("Hollow", "Rumor", now) == "past-member" and not past("Hollow", "Morth", now + 1) and not past("Morth", "Rumor", now + 1) and not past("Hollow", "Rumor", now), "only between Inner Council")
+    check(ns.pastWelcome(cd.talk.past.wulfgar) == "Welcome back, Wulfgar, Knight in Ultima Online. Undead Lords remembers its own." and not ns.pastWelcome(cd.talk.past.wulfgar):find("Favor"), "the welcome names their history and promises nothing")
+    local names = ns.readPast("Morwen, Officer, the first years, 1996\n\n  Old Tom  \n")
+    check(#names == 2 and names[1].rank == "Officer" and names[1].era == "the first years, 1996" and names[2].name == "Old Tom" and not pcall(ns.readPast, " \n"), "names are read, one on each line")
+    past("Hollow", "Rumor", now + 9, "Off"); check(#ns.pastList(cd) == 0 and cd.talk.past.wulfgar, "taken off, and it stays off")
+    -- Who tells a recruiter that came on line.
+    check(#ns.tellsFor({{by = "Rumor"}, {by = "Gone"}, {by = "Morth"}}, "Morth", {"Rumor", "Morth"}) == 2 and #ns.tellsFor({{by = "Rumor"}, {by = "Gone"}, {by = "Morth"}}, "Rumor", {"Rumor", "Morth"}) == 1, "each change is told once")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local mdb, rdb, vdb = morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        kept[c] = {inside = c.env.game.inInstance, kind = c.env.game.kind, clock = c.env.GetServerTime, chat = c.env.chat, send = c.env.SendChatMessage, events = c.env.UDLBlackLedgerCharDB.events, ask = c.env.UDLBlackLedgerCharDB.ui.groupAskOff}
+        -- Older tests leave their own SendChatMessage behind.
+        c.env.SendChatMessage = function(text, kind, _, channel) c.env.chat[#c.env.chat+1] = {text = text, kind = kind, channel = channel} end
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = nil, {}, false, "none"
+        c.env.UDLBlackLedgerCharDB.ads, c.env.UDLBlackLedgerCharDB.talk, c.env.UDLBlackLedgerCharDB.events, c.env.UDLBlackLedgerCharDB.ui.groupAskOff = nil, nil, {}, nil
+        c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruittalk", true)
+        c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruitmeet", true)
+        c.ns.panel.lastPost = {}
+        if c.ns.panel.groupFrame then c.ns.panel.groupFrame:Hide() end
+        c.ns.panel.askNow, c.ns.panel.inCombat = nil, nil
+    end
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    -- A whisper: only after your ad, only from outside, only once, and never its words.
+    MP.onStrangerWhisper("Krag", nil)
+    check(not MP.askNow and not MP.talkWait, "no ad, no question")
+    MP.postRecruit(8, "Yell")
+    MP.onStrangerWhisper("Rumor", nil); check(not MP.askNow, "not for a guildmate")
+    morth.env.game.inInstance, morth.env.game.kind = true, "party"; MP.onStrangerWhisper("Krag", nil); check(not MP.askNow, "not inside")
+    morth.env.game.inInstance, morth.env.game.kind = false, "none"
+    MP.inCombat = true; MP.onStrangerWhisper("Krag", nil); check(not MP.askNow and MP.talkWait, "it waits for your fight")
+    MP.inCombat = nil; MP.talkTry()
+    check(MP.askNow and MP.askNow.key == "interested" and MP.askNow.title == "Add Krag to Interested?", "asked once")
+    MP.askNow.buttons[2][2](); MP.onStrangerWhisper("Krag", nil)
+    check(not MP.askNow and not MP.talkGet("Krag"), "No means no, and no second question")
+    mdb.ads.last = clock - 901; MP.onStrangerWhisper("Dura", nil); check(not MP.askNow, "15 minutes only")
+    mdb.ads.kind = {dura = clock - 60}; MP.onStrangerWhisper("Dura", nil)
+    check(MP.askNow and MP.askNow.line:find("a friendly line", 1, true), "or an answer to a friendly line")
+    MP.askNow.buttons[1][2](); network()
+    check(MP.talkGet("Dura") and RP.talkGet("Dura") and not VP.talkGet("Dura"), "recruiters have the name, a Squire does not")
+    VP.onStrangerWhisper("Zog", nil); check(not VP.askNow and not VP.talkOn(), "a member who may not recruit sees none of it")
+    for k in pairs(MP.talkGet("Dura")) do check(not ({text = 1, words = 1, whisper = 1})[k], "no whisper is kept") end
+    -- The tab, with real buttons.
+    MP.recruitTab = "interested"; MP.openView("recruitment"); MP.talkPick = "Dura"; morth.ns.panelEnv.refresh()
+    local card = MP.talkPane.card
+    local function press(P, what, value) for _, b in ipairs(P.talkPane.card.buttons) do if b.what == what and (value == nil or b.value == value or type(value) == "table" and b.value.name == value.name) then b.scripts.OnClick(b) return b end end end
+    check(MP.talkPane.shown and card.shown and not MP.recruitCards[1].shown and not MP.adCard.shown, "the Interested tab takes the place of the ads")
+    local n = #morth.env.chat
+    check(not pcall(MP.talkDo, "ask", ns.TALK_ASKS[1]) and #morth.env.chat == n, "nobody writes to a player they have not taken")
+    press(MP, "take"); network()
+    check(ns.sameName(RP.talkGet("Dura").recruiter, "Morth") and not select(1, RP.talkMine(RP.talkGet("Dura"))), "I've got this gives them to one recruiter")
+    RP.talkPick = "Dura"; check(not pcall(RP.talkDo, "take"), "and nobody else takes them")
+    press(MP, "ask", ns.TALK_ASKS[2]); network()
+    check(morth.env.chat[#morth.env.chat].kind == "WHISPER" and morth.env.chat[#morth.env.chat].text == "Which nights do you play?" and RP.talkGet("Dura").status == "Talking", "a click sends the question, and New becomes Talking")
+    press(MP, "nights", "2"); press(MP, "enjoy", "Raids"); press(MP, "bottom", "yes"); network()
+    check(RP.talkGet("Dura").nights == "2" and RP.talkGet("Dura").enjoy == "Raids" and RP.talkGet("Dura").bottom == "yes", "the answers reach the recruiters")
+    check(not press(MP, "reply", ns.TALK_REPLIES[1]).shown, "Our nights is not there while Guild nights are off")
+    RP.nightsSet(true, "Tuesday, 8 PM ET"); network(); morth.ns.panelEnv.refresh()
+    check(press(MP, "reply", ns.TALK_REPLIES[1]).shown and morth.env.chat[#morth.env.chat].text:find("Guild nights: Tuesday, 8 PM ET", 1, true), "and is while they are on")
+    RP.replySave("ride", "Ride with us tonight."); network()
+    press(MP, "reply", ns.TALK_REPLIES[5]); check(morth.env.chat[#morth.env.chat].text == "Ride with us tonight.", "Inner Council's words are sent")
+    check(not pcall(MP.replySave, "ride", "Mine"), "a Knight does not edit them")
+    check(card.invite:GetText() == "/ginvite Dura", "the invite line is ready to copy")
+    -- Friends: the same recruiter and the same first event.
+    MP.talkAdd("Krag", "by hand", "WARRIOR", 30); network()
+    MP.talkPick = "Dura"; MP.talkDo("link"); MP.talkSelect("Krag"); network()
+    check(RP.talkGet("Krag").friends == RP.talkGet("Dura").friends and ns.sameName(RP.talkGet("Krag").recruiter, "Morth") and MP.talkFriends(MP.talkGet("Krag"))[1] == "Dura", "friends share a recruiter")
+    local json = ns.buildEvent({organizer = "Morth", kind = "Raid", place = "Molten Core", startsAt = ns.shiftDay(MP.realmNow(), 1), size = 40, id = "EV-talk"})
+    ns.receiveCalendar(mdb, json, ns.decode(json), "Morth", "Morth", r)
+    MP.talkPick = "Dura"
+    if MP.talkGet("Dura").nights ~= "" then MP.talkDo("nights", "2") end
+    morth.ns.panelEnv.refresh(); check(card.eventLine.text:find("^Fits: Molten Core"), "an event is suggested")
+    MP.talkDo("event"); network()
+    check(RP.talkGet("Krag").event == "EV-talk" and RP.talkGet("Dura").event == "EV-talk", "and the same first event")
+    -- Do not contact.
+    MP.talkPick = "Krag"; MP.talkDo("status", "Do not contact")
+    n = #morth.env.chat
+    check(not pcall(MP.talkDo, "ask", ns.TALK_ASKS[1]) and #morth.env.chat == n, "Do not contact means no whisper")
+    -- A recruiter who comes on line is told, and a member who is not one is not.
+    rdb.talk.people = {}; MP.talkTell("Rumor"); network(); check(RP.talkGet("Dura") and RP.talkGet("Krag"), "a recruiter catches up")
+    MP.talkTell("Vigil"); network(); check(not VP.talkGet("Dura"), "a Squire is not told")
+    -- Past members stay with Inner Council.
+    RP.recruitTab = "interested"; RP.talkFold = "past"; RP.openView("recruitment"); rumor.ns.panelEnv.refresh()
+    check(RP.talkPane.folds[2].shown and RP.talkPane.pastBox.shown and not MP.talkPane.folds[2].shown, "the past members section is Inner Council's")
+    RP.pastAdd("Bonewright, Knight, Ultima Online"); network()
+    check(#ns.pastList(rdb) == 1 and #ns.pastList(mdb) == 0 and #ns.pastList(vdb) == 0, "and so are the names")
+    check(not pcall(MP.pastAdd, "Tom"), "a Knight adds none")
+    check(RP.pastClick("Bonewright"):find("Contacted$"), "the status moves on")
+    local roster = rumor.ns.panelEnv.roster
+    roster.Bonewright = {name = "Bonewright", rank = "Recruit", online = true}
+    n = #rumor.env.chat; RP.pastBack()
+    check(RP.askNow and RP.askNow.key == "pastback" and #rumor.env.chat == n, "a return is offered a welcome, not sent")
+    RP.askNow.buttons[1][2]()
+    check(rumor.env.chat[#rumor.env.chat].kind == "GUILD" and rumor.env.chat[#rumor.env.chat].text:find("Knight in Ultima Online", 1, true) and ns.pastList(rdb)[1].status == "Back", "a click welcomes them")
+    RP.pastBack(); check(not RP.askNow, "once"); roster.Bonewright = nil
+    -- The switch.
+    morth.ns.setFeature(mdb.ui, "recruittalk", false); morth.ns.panelEnv.refresh()
+    check(not MP.talkPane.shown and MP.recruitCards[1].shown and not MP.recruitTabButtons[2].shown, "off: the ads alone")
+    morth.ns.setFeature(mdb.ui, "recruittalk", true)
+    for c, k in pairs(kept) do
+        local db = c.env.UDLBlackLedgerCharDB
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = k.clock, k.chat, k.inside, k.kind
+        c.env.SendChatMessage = k.send
+        db.ads, db.talk, db.events, db.ui.groupAskOff, db.pastAsked, c.ns.panel.lastPost, c.ns.panel.recruitTab, c.ns.panel.talkPick, c.ns.panel.talkFold = nil, nil, k.events, k.ask, nil, {}, "ads", nil, nil
+    end
+    -- Practice: all seven steps with one player.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    local sent = #rumor.env.chat
+    for i, want in ipairs({"add them to Interested", "has waited 2 h", "is suggested", "How ranks work is sent", "one first event", "marked them Joined", "names their history"}) do
+        local ok, why = RP.practiceSlash("talk")
+        check(ok and tostring(why):find(want, 1, true), "practice talk " .. i .. ": " .. tostring(why))
+        if i == 1 or i == 7 then check(RP.askNow, "the box shows " .. i); RP.askNow.buttons[1][2]() end
+    end
+    check(#rumor.env.chat == sent and not rdb.talk, "practice sends nothing and keeps nothing")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end

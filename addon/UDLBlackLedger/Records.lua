@@ -433,6 +433,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
         return ns.receiveAds(db, json, record, sender, me, roster, GetServerTime and GetServerTime() or time())
     end
     if record.schema == "udl.sermon" or record.schema == "udl.sermon-cue" then return ns.receiveSermon(db, record, sender, me, roster, time()) end
+    if record.schema == "udl.interested" then return ns.receiveInterested(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.past-member" then return ns.receivePast(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.recruit-reply" then return ns.receiveReply(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.totals" then
         return ns.receiveTotals(db, record, sender, me, roster, GetServerTime and GetServerTime() or time(), ns.tallyHook == nil or ns.tallyHook(db) == true)
     end

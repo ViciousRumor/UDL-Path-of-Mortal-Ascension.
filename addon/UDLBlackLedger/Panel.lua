@@ -696,6 +696,10 @@ G.KILL_PLACES = {{key = "world", name = "open world"}, {key = "battleground", na
 G.GAME_EVENTS = {"PLAYER_TARGET_CHANGED", "UPDATE_BATTLEFIELD_SCORE", "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL", "CHAT_MSG_WHISPER"}
 G.gameFrame = CreateFrame("Frame")
 G.gameFrame:SetScript("OnEvent", function(_, event, a, b) pcall(G.onGameTest, event, a, b) end)
+-- Recruiting (0.157.0): who whispered a recruiter. The words are not passed on, read or kept.
+G.talkFrame = CreateFrame("Frame")
+G.talkFrame:SetScript("OnEvent", function(_, _, _, sender, ...) pcall(G.onStrangerWhisper, sender, (select(10, ...))) end)
+pcall(G.talkFrame.RegisterEvent, G.talkFrame, "CHAT_MSG_WHISPER")
 -- Recruiting (0.156.0): friendly strangers near you who fight or have died, as far as the game shows them.
 G.strangerFrame = CreateFrame("Frame")
 G.strangerFrame:SetScript("OnEvent", function(_, event, unit)
@@ -3734,6 +3738,12 @@ ns.addTest({key = "meet", about = "Recruiting ads: the waits here, the guild nig
     G.alert("sermon", "Sample: your line is next in A practice Sermon. Select Say it on the Sermon tracker", {force = true})
     return "Nothing was posted. /bl practice meet walks through each part"
 end})
+ns.addTest({key = "talk", about = "Recruiting talk: the players on Interested and the ready replies, in chat. Nothing is sent", run = function()
+    for _, e in ipairs(ns.talkList(db)) do print("|cffbb9a6eBlack Ledger:|r " .. ns.talkLine(e, G.serverNow()) .. ".") end
+    for _, r in ipairs(ns.TALK_REPLIES) do print("|cffbb9a6eBlack Ledger:|r " .. r.name .. ": " .. (ns.replyText(db, r) or "hidden while Guild nights are off")) end
+    G.alert("interested", "Sample: Krag is on Interested, from an ad", {force = true})
+    return "Nothing was sent. /bl practice talk walks through each part"
+end})
 ns.addTest({key = "totals", about = "Favor and Souls: your own line and two samples, in chat", run = function()
     local rows = {{name = "Morth", favor = 240, target = 500, pot = 35, banked = 420}, {name = "Bone", pot = 12, banked = 0}}
     print("|cffbb9a6eBlack Ledger:|r You: " .. ns.tallyLine(ns.tallyMine(db, me)))
@@ -5976,7 +5986,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -7023,6 +7033,8 @@ afterReceive = function(kind, reason)
             end
         end
     elseif kind == "calendar-sync" and courier and reason and not ns.sameName(reason, me) then
+        -- Recruiters and Inner Council tell this one member what the others may not see.
+        pcall(G.talkTell, reason)
         -- Someone came online: re-send only what this character made, at most once a minute.
         if time() - G.lastSyncReply >= 60 then
             G.lastSyncReply = time()
@@ -7034,6 +7046,7 @@ afterReceive = function(kind, reason)
             pcall(G.mercyTell)
             pcall(G.tallyTell, true)
             pcall(G.adTell)
+            pcall(G.replyTell)
             pcall(G.leftCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end
