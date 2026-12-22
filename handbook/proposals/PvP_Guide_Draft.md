@@ -38,6 +38,7 @@ Don't know a word? Select it.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
 - Shield of the Fallen: kill an enemy within 2 minutes of them hurting a guildmate.
 - Warbands: guild battleground groups with role slots and a waiting list.
+- Debt of Mercy: spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses.
 - Past the cap: at the weekly rank cap, see who still needs rank points, and earn bonus Souls for a battleground beside them.
 - Leader calls: Attack, Fall back, Regroup or Hide from your group's leader, large on your screen. Open world only.
 - The Banner: a Knight or Inner Council member raises it. You get an arrow and a distance to them for 30 minutes.

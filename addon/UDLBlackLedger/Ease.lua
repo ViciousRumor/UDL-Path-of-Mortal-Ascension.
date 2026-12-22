@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.153.0"] = "Debt of Mercy: target an enemy player and select Spare. The guild sees it for 1 day",
     ["0.152.0"] = "Past the cap: help guildmates who still need rank points. Nobody left out: new members get company",
     ["0.151.0"] = "Leader calls: Attack, Fall back, Regroup or Hide, large on every member's screen",
     ["0.150.0"] = "Bring me there at guild events, and a job for each warband member before the queue",
@@ -316,6 +317,7 @@ ns.BUTTON_HELP = {
     ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
     ["Whole war"] = "Shows the war from its first day.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
     ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
+    ["Spare"] = "Marks your target as spared for 1 day. A reason typed in the box is used, or choose one.",
     ["Try a call"] = "Shows Attack on your own screen, as you set it.",
     ["Bring me there"] = "Asks members already at this event for a group invite.",
     ["I am there"] = "Says you are at this event, so members can ask you for an invite.",

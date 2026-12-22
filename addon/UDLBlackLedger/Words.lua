@@ -207,6 +207,7 @@ ns.WORDS = {
     -- 0.97.0
     {"Same layer?", "A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it", "Guild Map"},
     {"The Banner", "A Knight or Inner Council member raises it. Every member gets an arrow and a distance to them for 30 minutes", "Guild Map"},
+    {"Debt of Mercy", "An enemy player a member spares for 1 day. Honoring it is each member's choice", "World PvP"},
     {"Past the cap", "You reached the weekly rank cap. It shows who still needs rank points and pays for helping them", "Looking for group"},
     {"Nobody left out", "New members in their first two weeks who have not played with a guildmate yet", "Guild roster"},
     {"Leader calls", "Attack, Fall back, Regroup or Hide from your group's leader, large on every member's screen", "Guild Map"},
@@ -263,7 +264,7 @@ for _, w in ipairs(ns.WORDS) do ns.WORD_BY[w[1]:lower()] = w end
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
-    worldpvp = {"Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
+    worldpvp = {"Debt of Mercy", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Guild battle", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Holding, Contested, Slipping", "Presence", "Myrkul's Tithe"},

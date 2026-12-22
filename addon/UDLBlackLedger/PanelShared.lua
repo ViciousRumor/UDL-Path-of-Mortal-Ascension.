@@ -2957,7 +2957,7 @@ end
 -- 0.101.0 (Marks.lua): the nameplate icon picker, the full enemy card and the login splash. --------------------
 -- Nameplate marks: each of the six kinds has its own icon, size, place, tint and glow.
 function G.mkFlags()
-    return {crownthief = G.featureOn("crown"), blacklist = G.featureOn("blacklist"), hunted = G.featureOn("hunted"), strikes = G.featureOn("strikes")}
+    return {spared = G.featureOn("mercy"), crownthief = G.featureOn("crown"), blacklist = G.featureOn("blacklist"), hunted = G.featureOn("hunted"), strikes = G.featureOn("strikes")}
 end
 
 function G.memberName()
@@ -5200,7 +5200,7 @@ function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
@@ -5216,6 +5216,7 @@ function G.practiceSlash(rest)
         elseif word == "calls" then ok, why = G.practiceCalls()
         elseif word == "capped" then ok, why = G.practiceCap()
         elseif word == "newcomer" then ok, why = G.practiceLeft()
+        elseif word == "spare" then ok, why = G.practiceMercy()
         elseif word == "mate" then
             if not G.practice then ok, why = false, "Practice is off. Type /bl practice first."
             else

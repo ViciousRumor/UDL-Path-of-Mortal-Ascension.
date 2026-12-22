@@ -1520,6 +1520,7 @@ G.slash = {
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
             "/bl battle - guild battles on Wars. /bl battle copy, accept, off or rematch, for Inner Council",
+            "/bl spare - spare your target for 1 day. Add a reason, or list, or back and a name",
             "/bl capped - past the weekly rank cap: who still needs rank points. tick, share, or ask and a name",
             "/bl call - your leader calls. A name or number calls it. own 1 to 4 and words, assistants, post",
             "/bl bringme - ask those at the guild event for an invite. here, stop, invite NAME, off or on",
@@ -1547,6 +1548,7 @@ G.slash = {
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice spare - five steps through Debt of Mercy: yours, a guildmate's, refused, taken back, broken",
             "/bl practice capped - four steps through Past the cap: the tick, a yes, a match, being asked",
             "/bl practice newcomer - five steps through Nobody left out, as a Knight or an Officer",
             "/bl practice calls - five steps through Leader calls: leading, replacing, an assistant, a member, inside",
@@ -1689,6 +1691,7 @@ G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.battle = function(rest) return say(G.battleCmd, rest) end
+G.slash.spare = function(rest) return say(G.mercyCmd, rest) end
 G.slash.capped = function(rest) return say(G.capCmd, rest) end
 G.slash.call = function(rest) return say(G.leadCmd, rest) end
 G.slash.bringme = function(rest) return say(G.bmCmd, rest) end
