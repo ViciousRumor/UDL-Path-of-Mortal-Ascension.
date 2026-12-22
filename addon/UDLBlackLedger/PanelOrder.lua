@@ -1486,6 +1486,8 @@ function G.buildSettings()
         function() return "Undo: how long you can take back what you send or remove", ns.undoSeconds(ui()) .. " seconds" end)
     G.settingChoice("Undo and chat", "Chat lines: go at once", function() ui().undoChat = not ui().undoChat or nil end,
         function() return "Undo for guild, party and raid lines", "Chat lines: " .. (ui().undoChat and "wait" or "go at once") end)
+    G.settingChoice("Flood limit", "8 lines a minute", function() ui().floodLimit = G.cycle(ns.FLOOD_LIMITS, ns.floodLimit(ui())) end,
+        function() return "Flood limit: the rest wait in /bl more", ns.floodLimit(ui()) .. " lines a minute" end)
     G.settingRow("Notices", true)
     G.soundButton = G.settingChoice("Sounds", "Sounds: on", function() ui().sounds = not ui().sounds end,
         function() return "Sounds with notices", "Sounds: " .. G.onOff(ui().sounds) end)

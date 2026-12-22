@@ -31,6 +31,8 @@ ns.WORDS = {
     {"Guild setup", "The setup Inner Council publishes. First-time setup offers it to new members before the two questions", "Settings"},
     {"Kill event test", "A count of what one game event says about killing blows. Nothing is awarded from it", "Settings, Feature switches"},
     {"Undo", "Take back what you just sent or removed, while the button counts down", "Bottom right of the window"},
+    {"Flood limit", "Only so many lines a minute reach chat. The rest wait in /bl more, and calls for help never wait", "Settings, Behavior"},
+    {"The eight tests", "Checks of the addon itself: easy to find, plain, quiet, and nothing lost by mistake. /bl eight runs them", "/bl eight"},
     {"Color blind palette", "Good, careful and danger in colors you can tell apart, with a mark on danger lines", "Settings, Look"},
     {"Speed check", "The memory and time the Black Ledger uses, beside its goals. /bl speed shows it", "Settings, Feature switches"},
     {"Icon choices", "Your own icon for each menu tab, screen and tracker, from a sheet or by a spell or item's name", "Settings, Icons"},

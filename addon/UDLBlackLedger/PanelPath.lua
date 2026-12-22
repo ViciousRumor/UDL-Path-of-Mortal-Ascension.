@@ -1765,6 +1765,25 @@ function refreshPlan()
     G.drawPlanTree()
 end
 
+-- 0.139.0: before a Path is approved these screens have nothing to show, so they say where one comes from.
+-- Readiness has gates to show an Initiate or a Squire without one.
+function G.noPathEmpty(d, screen)
+    if d.path then return nil end
+    local rank = d.udlRank or myRank()
+    if rank == "Initiate" or rank == "Squire" then
+        if screen == "readiness" then return nil end
+        if cards.plan and cards.plan:IsShown() then
+            return "No approved Path yet. Plan yours, and Inner Council seals it", "Plan my Path", function() showView("plan") end
+        end
+        return "No approved Path yet. It shows here once Inner Council seals it"
+    end
+    if rank ~= "Recruit" then return nil end
+    if cards.firststeps and cards.firststeps:IsShown() then
+        return "Your Path begins when you are an Initiate. First Steps leads there", "First Steps", function() showView("firststeps") end
+    end
+    return "Your Path begins when you are an Initiate"
+end
+
 function refreshFavor()
     local summary = ns.favorSummary(db)
     if not summary then
