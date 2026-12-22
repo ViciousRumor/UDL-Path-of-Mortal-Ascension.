@@ -207,6 +207,7 @@ ns.WORDS = {
     -- 0.97.0
     {"Same layer?", "A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it", "Guild Map"},
     {"The Banner", "A Knight or Inner Council member raises it. Every member gets an arrow and a distance to them for 30 minutes", "Guild Map"},
+    {"Leader calls", "Attack, Fall back, Regroup or Hide from your group's leader, large on every member's screen", "Guild Map"},
     {"War Camp", "A plan for a guild campfire: who brings which profession piece. No reward", "War Room"},
     {"Proof that confirms itself", "A match line under a game log entry that guildmates' addons also recorded. Never verification", "Deeds"},
     {"Oaths that find you", "One Oath a day suggested from what you did this week. You still swear it yourself", "Plan my Path"},
