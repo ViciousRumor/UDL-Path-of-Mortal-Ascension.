@@ -423,6 +423,11 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.warband-jobs" or record.schema == "udl.warband-did" then return ns.receiveJobs(db, record, sender, me, roster) end
     if record.schema == "udl.unfinished" then return ns.receiveUnfinished(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.unfinished-ask" then return ns.receiveUnfinAsk(db, record, sender, roster, time()) end
+    if record.schema == "udl.rank-progress" then return ns.receiveCap(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.queue-ask" then return ns.receiveCapAsk(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.newcomer" then return ns.receiveNewcomer(db, record, sender, me, roster) end
+    if record.schema == "udl.newcomer-take" then return ns.receiveLeftTake(db, json, record, sender, me, roster) end
+    if record.schema == "udl.newcomer-rule" then return ns.receiveLeftRule(db, json, record, sender, roster) end
     if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, time()) end
     if record.schema == "udl.gather" then return ns.receiveGather(db, record, sender, roster, time()) end
     if record.schema == "udl.good-stranger" then return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, roster[me] and roster[me].rank)) end

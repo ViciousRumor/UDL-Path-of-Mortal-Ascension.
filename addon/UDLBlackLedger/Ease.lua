@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.152.0"] = "Past the cap: help guildmates who still need rank points. Nobody left out: new members get company",
     ["0.151.0"] = "Leader calls: Attack, Fall back, Regroup or Hide, large on every member's screen",
     ["0.150.0"] = "Bring me there at guild events, and a job for each warband member before the queue",
     ["0.149.0"] = "Time check beside Group pace, and Unfinished business: dungeons you never finished and who needs them too",

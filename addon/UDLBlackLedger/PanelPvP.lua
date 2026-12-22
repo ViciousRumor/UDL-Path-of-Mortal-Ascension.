@@ -206,6 +206,7 @@ function G.gameNote(key, yes, n)
 end
 
 function G.onGameTest(event, a)
+    if event == "PVP_MATCH_COMPLETE" and db and not G.practice and G.instanceKind() == "pvp" then pcall(G.capMatch) end
     if not db or G.practice or not G.featureOn("gametests") then return end
     if event == "PLAYER_TARGET_CHANGED" then return G.gameTestLevel() end
     if event == "UPDATE_BATTLEFIELD_SCORE" then return G.gameTestScores() end
@@ -764,6 +765,7 @@ function G.onScore()
     local recap = ns.battlegroundRecap(rows, me, G.zoneName(), won, time())
     if not recap then return end
     ns.addRecap(db, recap)
+    pcall(G.capMatch)
     local band = ns.warbandOf(db, me)
     if band then
         pcall(ns.warbandRecap, band, recap, G.groupGuildmates())

@@ -70,13 +70,17 @@ G.TRACKERS = {
         if #out == 0 then out[1] = {"Nobody this week."} end
         return out
     end},
-    {key = "lfg", names = true, title = "Looking for group", view = "lfg", lines = function(db, now)
+    {key = "lfg", names = true, title = "Looking for group", view = "lfg", lineAction = "Ask", lineWide = 78,
+        lineTip = "Past the cap: asks them, or answers. Nothing is sent before your click",
+        onLine = function(what) local ok, msg = pcall(G.capLineClick, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        lines = function(db, now)
         local _, _, me = G.state()
         local out = {}
         for i, e in ipairs(ns.lfgList(db, now, me)) do
             if i > 6 then break end
             out[#out+1] = {e.name .. " - " .. e.kind .. (e.note ~= "" and (" - " .. e.note) or "")}
         end
+        for _, r in ipairs(G.capRows(LINES - #out)) do out[#out+1] = r end
         if #out == 0 then out[1] = {"Nobody is looking right now."} end
         return out
     end},
@@ -1516,6 +1520,7 @@ G.slash = {
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
             "/bl battle - guild battles on Wars. /bl battle copy, accept, off or rematch, for Inner Council",
+            "/bl capped - past the weekly rank cap: who still needs rank points. tick, share, or ask and a name",
             "/bl call - your leader calls. A name or number calls it. own 1 to 4 and words, assistants, post",
             "/bl bringme - ask those at the guild event for an invite. here, stop, invite NAME, off or on",
             "/bl job NAME and a job - gives a warband member their job. No job takes it back",
@@ -1542,6 +1547,8 @@ G.slash = {
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice capped - four steps through Past the cap: the tick, a yes, a match, being asked",
+            "/bl practice newcomer - five steps through Nobody left out, as a Knight or an Officer",
             "/bl practice calls - five steps through Leader calls: leading, replacing, an assistant, a member, inside",
             "/bl practice bringme - five steps through Bring me there: asking, a full group, an invite, being asked",
             "/bl practice jobs - four steps through Battleground jobs: giving, ticking, being given one, being ticked",
@@ -1682,6 +1689,7 @@ G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.battle = function(rest) return say(G.battleCmd, rest) end
+G.slash.capped = function(rest) return say(G.capCmd, rest) end
 G.slash.call = function(rest) return say(G.leadCmd, rest) end
 G.slash.bringme = function(rest) return say(G.bmCmd, rest) end
 G.slash.job = function(rest) return say(G.jobCmd, rest) end

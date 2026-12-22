@@ -53,6 +53,7 @@ function G.drawRoster(rows, viewerRank)
         used = used + 1
         local head = G.rosterRow(used)
         head.group, head.member = g, false
+        G.leftRowButtons(head)
         for key, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
         head.detail:Hide()
         local hc = head.cells.name
@@ -125,6 +126,7 @@ function G.drawRoster(rows, viewerRank)
                 else
                     row.detail:Hide()
                 end
+                G.leftRowButtons(row, G.rosterOpen[r.name] and r.name)
                 shade = not shade
                 row.band:SetVertexColor(1, 1, 1, shade and .035 or 0)
                 place(row, h)
@@ -134,6 +136,7 @@ function G.drawRoster(rows, viewerRank)
     used = used + 1
     local foot = G.rosterRow(used)
     foot.group, foot.member = false, false
+    G.leftRowButtons(foot)
     for _, fs in pairs(foot.cells) do fs:Hide() end
     foot.detail:Show()
     fontFor(foot.detail)
@@ -3006,6 +3009,10 @@ function startCourier()
         if kind == "unfinished" then pcall(G.unDraw) end
         if kind == "unfinished-ask" then pcall(G.onUnfinAsk, reason) end
         if kind == "fillin" then pcall(G.onFill, reason) end
+        if kind == "rank-progress" then pcall(G.capDraw) end
+        if kind == "queue-ask" then pcall(G.onCapAsk, reason) end
+        if kind == "newcomer-take" then pcall(G.onLeftTake, reason) end
+        if kind == "newcomer" or kind == "newcomer-rule" then pcall(G.leftDraw) end
         if kind == "signup" then pcall(G.onFillSign, reason, sender) end
         if kind == "battle" or kind == "battle-tally" then pcall(G.onBattle, kind, reason) end
         if kind == "gather" then pcall(G.onGather, reason) end
