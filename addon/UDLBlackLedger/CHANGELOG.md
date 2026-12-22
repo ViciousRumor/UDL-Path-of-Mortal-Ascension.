@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.147.0
+- **Guild battles.** On Wars, Inner Council presses Guild battles and sets the Alliance guild, zone, area, start, length, team size and rules. My spot fills in the place where you stand.
+- Write challenge opens a copy box with the text to post. The other guild needs no addon.
+- When they agree, any one Inner Council member presses Accepted. It goes on the Calendar for sign-ups. Call off cancels both.
+- Fifteen minutes before the start, everyone is reminded to send a scout first to check the layer. The challenge asks both sides to do it.
+- Each member's addon counts its own kills and deaths against that guild, inside the area and the time only. Guesses, enemies with no guild shown, and spots the game hides do not count.
+- One enemy killed by several members at once is one kill.
+- After the end it waits for late reports, 15 minutes at most, before the final score. The result says it is our count.
+- The War tracker shows the score. The War Chronicle has the result. Rematch fills the form with the same terms a week later.
+- A death in an accepted battle never adds a Kill on Sight name, a guild strike or an automatic bounty.
+- /bl battle, /bl practice battle and /bl test guildbattle. It has its own switch and three alerts.
+
 ## 0.146.0
 - **Premade check.** Your addon remembers which enemies stood together in a battleground, for 30 days. When 5 or more of one earlier match are back, it says Likely premade with the number. Guildmates in your group hear the number too.
 - The 5 is a setting under Enemy intelligence, from 3 to 10. It is a guess, so nobody is ever added to Kill on Sight from it, and the names are never sent.

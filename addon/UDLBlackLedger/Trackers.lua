@@ -451,9 +451,10 @@ G.TRACKERS = {
             local ok, msg = pcall(G.tagKill, enemy, guild)
             print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
         end,
-        only = function(db) return #(G.warSample and G.warSample.wars or ns.activeWars(db)) > 0 end,
+        only = function(db) return #(G.warSample and G.warSample.wars or ns.activeWars(db)) > 0 or G.battleTrack() ~= nil end,
         lines = function(db)
         local out = {}
+        out[1] = G.battleTrack()
         for _, w in ipairs(G.warSample and G.warSample.wars or ns.activeWars(db)) do
             out[#out+1] = {("<%s> we %d, they %d"):format(w.guild, w.us.total, w.them.total), "gold"}
             if w.goal == "kills" then out[#out+1] = {ns.goalBar(w) .. " " .. ns.warGoalText(w)} end
@@ -1500,6 +1501,7 @@ G.slash = {
             "/bl palette and a name, next or off - colors for color blind eyes: red and green, blue and yellow, or light and dark",
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
+            "/bl battle - guild battles on Wars. /bl battle copy, accept, off or rematch, for Inner Council",
             "/bl gather - elite quests online members need. /bl gather 1 asks them. /bl gather join, invite, pass or stop",
             "/bl likely - tells your battleground group about a likely premade",
             "/bl pace slow, steady or fast - your pace for the group. /bl first here or role - the First run bonus. /bl wipe 1 to 5 - what went wrong",
@@ -1514,6 +1516,7 @@ G.slash = {
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
+            "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
             "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
@@ -1649,6 +1652,7 @@ G.slash.palette = function(rest) return say(G.paletteCmd, rest) end
 G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
+G.slash.battle = function(rest) return say(G.battleCmd, rest) end
 G.slash.gather = function(rest) return say(G.gatherCmd, rest) end
 G.slash.likely = function() return say(G.likelyTell) end
 G.slash.pace = function(rest) if tostring(rest or ""):match("%S") then return say(G.pacePick, rest) end return say(function() G.groupAsk("pace", true); return "Pick your pace" end) end

@@ -516,7 +516,11 @@ function G.chronicleNow()
     local sent = type(db.warChronicle) == "table" and db.warChronicle[tostring(week)] or {}
     local voice = G.wcVoice or sent.voice or "proclamation"
     local facts = ns.chronicleFacts(db, week, now, db.chronicleOptOut)
-    return ns.chronicleText(facts, voice, sent.headline), facts, voice
+    local text = ns.chronicleText(facts, voice, sent.headline)
+    -- 0.147.0: the guild battles that ended this week.
+    local fought = G.battleOn() and ns.battleChronicle(db, week, week + 7 * 86400, G.serverNow()) or {}
+    if #fought > 0 then text = text .. "\n\nGuild battles\n" .. table.concat(fought, "\n") end
+    return text, facts, voice
 end
 
 -- The Roster Book (Roster.lua): Inner Council's guild history, shared only among the Council.

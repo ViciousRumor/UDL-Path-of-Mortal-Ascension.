@@ -90,6 +90,7 @@ ns.WORDS = {
     {"Matchup notes", "Guild stats and tips against each enemy class", "Enemy intelligence"},
     {"Death Review", "Ask your Mentor or a Knight how to avoid a death", "Order"},
     -- Wars and ground
+    {"Guild battle", "An agreed fight with an Alliance guild at a set place and time. The score is our count", "Wars"},
     {"War", "Inner Council names an Alliance guild as UDL's enemy, with a goal", "Wars"},
     {"Black List", "Up to 10 enemy players a season that Inner Council names as UDL's top targets", "Wars"},
     {"Claimed Ground", "One of 3 zones a week UDL tries to hold by out-killing the enemy there", "Claimed Grounds"},
@@ -255,7 +256,7 @@ ns.SCREEN_WORDS = {
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
-    wars = {"War", "Black List", "Seals"},
+    wars = {"War", "Guild battle", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Holding, Contested, Slipping", "Presence", "Myrkul's Tithe"},
     season = {"War Season", "Prestige mark", "Bronze, Silver, Gold", "Ceremony", "Crownbearer", "Restless Dead", "Spider of the Dead"},
     souls = {"Pot", "Bank", "Bloodrush", "Revenant", "Crown of Bones", "Crown glory", "Phylactery", "Grave Ledger", "Wraith Walk", "The last word"},

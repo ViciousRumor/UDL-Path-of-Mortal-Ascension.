@@ -2998,6 +2998,7 @@ function startCourier()
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "battle" or kind == "battle-tally" then pcall(G.onBattle, kind, reason) end
         if kind == "gather" then pcall(G.onGather, reason) end
         if kind == "good-stranger" then pcall(G.onGoodStranger, reason) end
         if kind == "call-answer" then pcall(G.onCallAnswer, reason) end
@@ -3063,6 +3064,7 @@ function startCourier()
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
+    C_Timer.After(40, function() pcall(G.battleCatchUp) end)
     C_Timer.After(60, function() pcall(G.shareWeek, true) end)
     C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)
     C_Timer.NewTicker(30, function()

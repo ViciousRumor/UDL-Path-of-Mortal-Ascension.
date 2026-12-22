@@ -103,7 +103,7 @@ ns.UNDO_NOW = {
     ["Ask the guild"] = "asks",
 }
 ns.UNDO_NOW_SLASH = {rally = "live", wraith = "live", lure = "live", ready = "live", layer = "live", rare = "live", now = "live", sacrifice = "live",
-    rite = "random", whispers = "random", practice = "test", test = "test", killtest = "test", gametest = "test", coming = "live", pace = "live", gather = "live", likely = "live", first = "live", wipe = "live", eight = "test", speed = "test", layout = "own undo", undo = "undo"}
+    rite = "random", whispers = "random", practice = "test", test = "test", killtest = "test", gametest = "test", coming = "live", pace = "live", gather = "live", battle = "live", likely = "live", first = "live", wipe = "live", eight = "test", speed = "test", layout = "own undo", undo = "undo"}
 -- In Settings only these can be undone: the rest is a choice the same button changes back.
 function ns.undoSetting(name)
     name = tostring(name or "")

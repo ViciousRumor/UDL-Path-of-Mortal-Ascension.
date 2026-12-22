@@ -387,6 +387,8 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     local ikind = G.instanceKind()
     if ikind == "pvp" or ikind == "arena" then extra = extra or {}; extra.bg = 1 end
     if ikind and ikind ~= "pvp" and ikind ~= "arena" then extra = extra or {}; extra.inst = 1 end
+    -- 0.147.0: a kill or death in an accepted guild battle.
+    if not ikind then extra = extra or {}; pcall(G.battleNote, kind, name, guild, extra) end
     local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
     if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
@@ -441,7 +443,7 @@ function G.recordDeath(death, recap)
         G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel, shards = G.phylShardsNow(),
             -- 0.142.0: only a killer the recap names, with the killing blow, in the open world and no duel, counts.
             guess = how == "recap" and recap.killer.blow and 0 or 1, stamp = G.serverNow() - (time() - death.at), duel = G.inDuel(name, death.at) and 1 or nil,
-            sur = recap and recap.killer and recap.killer.sur or ns.surnameOf(db, name)})
+            sur = recap and recap.killer and recap.killer.sur or ns.surnameOf(db, name), spot = death.spot, zone = zone})
         -- 0.88.0: a death in the open world starts the Wraith Walk.
         local ikind = G.instanceKind()
         if not inBg and ikind ~= "party" and ikind ~= "raid" and ikind ~= "arena" then pcall(G.wraithBegin, name) end
@@ -1605,6 +1607,7 @@ function G.refreshWars()
     rows[#rows+1] = ("Active wars, %d of %d:"):format(#wars, ns.WAR_MAX)
     if #wars == 0 then rows[#rows+1] = "  UDL is at war with no guild." end
     for _, w in ipairs(wars) do rows[#rows+1] = ""; G.warScoreLines(rows, w) end
+    G.battleRows(rows)
     rows[#rows+1] = ""
     rows[#rows+1] = "War history:"
     if #history == 0 then rows[#rows+1] = "  No wars yet." end
@@ -1620,7 +1623,7 @@ function G.refreshWars()
     if G.warGoalButton then G.warGoalButton:SetText("Goal: " .. ns.WAR_GOALS[G.warGoal or "kills"]) end
     if G.warMineButton then G.warMineButton:SetText(G.warView.mine and "Show: mine" or "Show: everyone") end
     if G.warWeekButton then G.warWeekButton:SetText(G.warView.week and "This week" or "Whole war") end
-    if G.blPostButton then G.blPostButton:SetShown(council and db.ui.blacklistGeneral == true) end
+    G.battleShow(council)
 end
 
 function G.proposeWar(json, what)
@@ -4620,4 +4623,304 @@ end
 function G.likelySettings()
     G.settingChoice("Premade check", "5 players", function() db.ui.likelyMin = ns.cycleNext(ns.LIKELY_CHOICES, ns.likelyMin(db.ui)) end,
         function() return "How many known together make a likely premade. Raise it for large battlegrounds", ns.likelyMin(db.ui) .. " players" end)
+end
+
+-- Guild battles (0.147.0, Battle.lua). -------------------------------------------------------------------------------------
+function G.battleOn() return G.featureOn("guildbattles") end
+function G.battleDraw()
+    if G.drawTracker then pcall(G.drawTracker, "war") end
+    if G.nav and (G.nav.view == "wars" or G.nav.view == "calendar") and frame:IsShown() then pcall(refresh) end
+end
+function G.battleSelected()
+    local list = ns.battleList(db)
+    if #list == 0 then return nil, 0 end
+    G.battleSel = math.max(1, math.min(G.battleSel or 1, #list))
+    return list[G.battleSel], #list
+end
+function G.battleTell(b)
+    if courier and (G.guildOK() or G.practice) then courier.broadcast(ns.buildBattle(b, me)) end
+end
+-- The start as server seconds, from realm date and time.
+function G.battleStart(when) return G.serverNow() + (ns.whenToMinutes(when) - ns.whenToMinutes(G.realmNow())) * 60 end
+
+-- My spot: the zone and the point you stand on.
+function G.battleSpot()
+    local map, x, y = G.myMapSpot()
+    G.battleForm.spot = map and {map, x, y} or nil
+    G.battlePlaceBox:SetText(G.zoneName())
+    if not map then G.battleForm.radius = 0; return "The game does not say where you stand. The whole zone is used" end
+    if G.battleForm.radius == 0 then G.battleForm.radius = 200 end
+    return ("%s, %.1f, %.1f"):format(G.zoneName(), x * 100, y * 100)
+end
+function G.battleWrite()
+    assert(G.battleOn(), "Guild battles is off in Settings, Feature switches")
+    assert(myRank() == "Inner Council", "Inner Council writes a challenge")
+    local f, spot = G.battleForm, G.battleForm.spot or {}
+    local when = tostring(G.battleWhenBox:GetText()):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(ns.validWhen(when), "Write the start as YYYY-MM-DD HH:MM, realm time")
+    local b = ns.newBattle({by = me, guild = G.battleGuildBox:GetText(), zone = G.battlePlaceBox:GetText(), map = spot[1], x = spot[2], y = spot[3], radius = f.radius,
+        when = when, start = G.battleStart(when), minutes = f.minutes, team = f.team, rules = G.battleRulesBox:GetText(), now = G.serverNow()})
+    b.tally = {}
+    ns.battles(db)[b.id] = b
+    for i, x in ipairs(ns.battleList(db)) do if x == b then G.battleSel = i end end
+    G.battleTell(b)
+    G.battleDraw()
+    G.battleCopy(b)
+    return "Challenge written. Copy it, post it, and mark it accepted when they answer"
+end
+function G.battleCopy(b)
+    b = assert(b or G.battleSelected(), "No guild battle yet")
+    G.exportParts = {ns.battleChallenge(b)}
+    G.showExport(1)
+    return "Press Ctrl+C, then paste it into Discord"
+end
+-- Any one Inner Council member. It goes on the Calendar for sign-ups at once.
+function G.battleAccept(b)
+    b = assert(b or G.battleSelected(), "No guild battle yet")
+    assert(myRank() == "Inner Council", "Inner Council marks it accepted")
+    assert(b.status == "Challenge", "This battle is " .. ns.BATTLE_WORDS[b.status]:lower())
+    assert(G.serverNow() < b.start, "Its start has passed. Use Rematch")
+    b.status, b.accepter, b.at = "Accepted", ns.shortName(me), math.max(b.at + 1, G.serverNow())
+    G.battleTell(b)
+    local json = ns.buildEvent({id = "EV-" .. b.id, organizer = me, kind = "Other", place = b.zone, title = "Guild battle: <" .. b.guild .. ">", startsAt = b.when, size = b.team,
+        notes = ("%s, %d minutes. %sSend a scout first to check the layer."):format(ns.battlePlace(b), b.minutes, b.rules ~= "" and ("Rules: " .. b.rules .. ". ") or "")})
+    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    G.announced[ns.decode(json).id] = true
+    if courier then courier.broadcast(json) end
+    G.battleDraw()
+    return "Accepted. Members sign up on the Calendar"
+end
+function G.battleOff(b)
+    b = assert(b or G.battleSelected(), "No guild battle yet")
+    assert(myRank() == "Inner Council", "Inner Council calls it off")
+    assert(b.status ~= "Off" and G.serverNow() < b.start, "Only a battle to come can be called off")
+    b.status, b.at = "Off", math.max(b.at + 1, G.serverNow())
+    G.battleTell(b)
+    local e = db.events and db.events["EV-" .. b.id]
+    if e and not e.cancelled then
+        local json = ns.cancelEvent(e.json, me)
+        ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+        if courier then courier.broadcast(json) end
+    end
+    G.battleDraw()
+    return "Called off"
+end
+-- The same terms a week later, ready to change and write.
+function G.battleRematch(b)
+    b = assert(b or G.battleSelected(), "No guild battle yet")
+    assert(myRank() == "Inner Council", "Inner Council writes a challenge")
+    G.battleMode = true
+    G.battleForm = {radius = b.radius, minutes = b.minutes, team = b.team, spot = b.radius > 0 and {b.map, b.x, b.y} or nil}
+    local when = b.when
+    repeat when = ns.shiftDay(when, 7) until when > G.realmNow()
+    G.battleGuildBox:SetText(b.guild); G.battlePlaceBox:SetText(b.zone); G.battleWhenBox:SetText(when); G.battleRulesBox:SetText(b.rules)
+    if G.nav and G.nav.view ~= "wars" then G.openView("wars") else refresh() end
+    return "Rematch: the same terms on " .. when .. ". Change what you like, then Write challenge"
+end
+
+-- Scoring ----------------------------------------------------------------------------------------------------------
+function G.battleSize(map) if C_Map and C_Map.GetMapWorldSize then return C_Map.GetMapWorldSize(map) end end
+-- The battle you stand in now. at and spot: when and where, for a death read a moment later.
+function G.battleHere(at, spot, zone)
+    if not (db and G.battleOn()) or G.instanceKind() then return nil end
+    return ns.battleAt(db, zone or G.zoneName(), spot or {G.myMapSpot()}, at or G.serverNow(), G.battleSize)
+end
+-- From G.shareWar, before a kill or death is sent. A death in the place and time of an accepted battle carries battle = 1,
+-- which ns.deathCounts refuses: no Kill on Sight name, no strike and no automatic bounty come of it.
+function G.battleNote(kind, enemy, guild, extra)
+    if kind ~= "kill" and kind ~= "death" then return nil end
+    local at = kind == "death" and extra.stamp or G.serverNow()
+    local b, inside = G.battleHere(at, kind == "death" and extra.spot or nil, kind == "death" and extra.zone or nil)
+    if not b then return nil end
+    if kind == "death" and inside ~= false then extra.battle = 1 end
+    if ns.battleFact(b, me, kind, enemy, guild, at, inside == true and (kind == "kill" or extra.guess == 0)) then
+        G.battleSendAt = G.battleSendAt or time() + 10
+        G.battleDraw()
+    end
+    return b
+end
+function G.battleSend(b)
+    if not (courier and (G.guildOK() or G.practice)) or not (b.tally and b.tally[ns.shortName(me):lower()]) then return end
+    courier.broadcast(ns.buildTally(b, me))
+end
+-- Presence, the scout reminder, tallies and the final score. Every 5 seconds.
+function G.battleTick()
+    if not (db and me) or not G.battleOn() or (G.battleTickAt or 0) > time() - 5 then return end
+    G.battleTickAt = time()
+    local now = G.serverNow()
+    ns.battleTrim(db, now)
+    local here, inside = G.battleHere()
+    if here and inside and not (here.tally and here.tally[ns.shortName(me):lower()]) then ns.battleMine(here, me, now); G.battleSend(here); G.battleDraw() end
+    if here and G.battleSendAt and time() >= G.battleSendAt then G.battleSendAt = nil; G.battleSend(here) end
+    for _, b in ipairs(ns.battleList(db)) do
+        if b.status == "Accepted" then
+            local mine = b.tally and b.tally[ns.shortName(me):lower()]
+            if now >= b.start - ns.BATTLE_SCOUT and now < b.start and not b.scouted then
+                b.scouted = true
+                G.alert("battlesoon", ("Guild battle with <%s> in %d minutes. Send a scout first to check the layer"):format(b.guild, math.ceil((b.start - now) / 60)), {subject = b.id})
+            end
+            -- Each addon waits its own few seconds, so the guild channel is not flooded at the end.
+            if mine and not mine.done and now > ns.battleEnds(b) + (#ns.shortName(me) * 3) % 20 and not G.instanceKind() then
+                ns.battleDone(b, me, now)
+                G.battleSendAt = nil
+                G.battleSend(b)
+                G.battleDraw()
+            end
+            if not b.told and ns.battleState(b, now) == "Final" then G.battleFinal(b) end
+        end
+    end
+end
+function G.battleFinal(b)
+    local us, them, reports = ns.battleScore(b)
+    b.told = us .. ":" .. them
+    if reports == 0 then return end
+    -- Inner Council's addons keep the count to pass on to members who were away.
+    if myRank() == "Inner Council" then b.res = ("%d:%d:%d"):format(us, them, reports) end
+    G.alert("battleover", ns.battleResult(b), {subject = b.id})
+    G.battleDraw()
+end
+-- A battle or a tally arrived. A late one after the final score corrects it, and says so once more.
+function G.onBattle(kind, id)
+    local b = ns.battles(db)[id]
+    if not b or not G.battleOn() then return end
+    if kind == "battle" and not ns.sameName(b.by, me) and b.start > G.serverNow() then
+        if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, b.when))
+        elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, b.when), {subject = b.id})
+        else G.notice("guild", ("Black Ledger: the guild battle with <%s> is called off."):format(b.guild)) end
+    elseif kind == "battle-tally" and b.told and ns.battleState(b, G.serverNow()) == "Final" then
+        local us, them, reports = ns.battleScore(b)
+        if b.told ~= us .. ":" .. them then
+            b.told = us .. ":" .. them
+            if myRank() == "Inner Council" then b.res = ("%d:%d:%d"):format(us, them, reports) end
+            G.notice("guild", "Black Ledger: a late report came in. " .. ns.battleResult(b) .. ".")
+        end
+    end
+    G.battleDraw()
+end
+-- Someone came online: Inner Council passes on the battles, and everyone their own tally, for two weeks.
+function G.battleCatchUp()
+    if not G.battleOn() then return end
+    local now, council = G.serverNow(), myRank() == "Inner Council"
+    for _, b in ipairs(ns.battleList(db)) do
+        if now < ns.battleEnds(b) + 14 * 86400 then
+            if council then G.battleTell(b) end
+            if b.status == "Accepted" and now >= b.start then G.battleSend(b) end
+        end
+    end
+end
+
+-- The Wars screen: the battles, newest first, and one form that takes the place of the war form.
+function G.battleRows(rows)
+    if not G.battleOn() then return end
+    local list = G.battleSample or ns.battleList(db)
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Guild battles:"
+    if #list == 0 then rows[#rows+1] = "  None yet. Inner Council sets the guild, the place and the time." end
+    local sel = G.battleMode and not G.battleSample and G.battleSelected() or nil
+    for i, b in ipairs(list) do
+        if i > 6 then break end
+        for k, l in ipairs(ns.battleLines(b, G.serverNow())) do rows[#rows+1] = (k == 1 and (b == sel and "> " or "  ") or "    ") .. safeText(l) end
+    end
+end
+function G.battleShow(council)
+    local mode = council and G.battleOn() and G.battleMode or false
+    for _, w in ipairs(G.warCouncilButtons or {}) do w:SetShown(council and not mode) end
+    for _, w in ipairs(G.battleWidgets) do w:SetShown(mode) end
+    if G.blPostButton then G.blPostButton:SetShown(council and not mode and db.ui.blacklistGeneral == true) end
+    G.battleModeButton:SetShown(council and G.battleOn())
+    G.battleModeButton:SetText(mode and "Back to wars" or "Guild battles")
+    if not mode then return end
+    local f = G.battleForm
+    -- An empty start shows how to write one: tomorrow evening.
+    if G.battleWhenBox:GetText() == "" then G.battleWhenBox:SetText(ns.shiftDay(G.realmNow(), 1):sub(1, 10) .. " 20:00") end
+    G.battleAreaButton:SetText(ns.battleArea(f.radius))
+    G.battleLengthButton:SetText(f.minutes .. " min")
+    G.battleTeamButton:SetText(f.team .. " a side")
+    local b, n = G.battleSelected()
+    local now = G.serverNow()
+    G.battleNextButton:SetShown(n > 1)
+    G.battleAcceptButton:SetShown(b ~= nil and b.status == "Challenge" and now < b.start)
+    G.battleCopyButton:SetShown(b ~= nil and b.status == "Challenge" and now < b.start)
+    G.battleOffButton:SetShown(b ~= nil and b.status ~= "Off" and now < b.start)
+    G.battleRematchButton:SetShown(b ~= nil and (b.status == "Off" or now >= b.start))
+end
+-- The War tracker's first line while a battle is near, being fought or just over.
+function G.battleTrack()
+    if not (db and G.battleOn()) then return nil end
+    if G.battleSample then return {"<Silver Oath>: our count, we 12, they 9", "gold"} end
+    local now = G.serverNow()
+    for _, b in ipairs(ns.battleList(db)) do
+        local s = ns.battleState(b, now)
+        if s == "Now" or s == "Late" or (s == "Final" and now < ns.battleEnds(b) + 1800) then
+            local us, them = ns.battleScore(b)
+            return {("<%s>: %s, we %d, they %d"):format(b.guild, s == "Late" and "late reports" or "our count", us, them), "gold"}
+        elseif s == "Accepted" and b.start - now <= 3600 then
+            return {("<%s>: battle in %d min. Send a scout first"):format(b.guild, math.ceil((b.start - now) / 60)), "gold"}
+        end
+    end
+end
+-- /bl battle opens the screen. /bl battle copy, accept, off and rematch do what they say.
+function G.battleCmd(rest)
+    assert(G.battleOn(), "Guild battles is off in Settings, Feature switches")
+    local word = tostring(rest or ""):lower():match("^%s*(%S*)")
+    local fn = ({copy = G.battleCopy, accept = G.battleAccept, off = G.battleOff, rematch = G.battleRematch})[word]
+    if fn then return fn() end
+    G.battleMode = myRank() == "Inner Council" or nil
+    G.openView("wars")
+    return "Guild battles are listed on Wars"
+end
+
+-- Practice: write a challenge, accept it, fight, hear a late report, and read the result.
+function G.practiceBattle()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.battleOn() then return false, "Guild battles is off in Settings, Feature switches." end
+    if P.battleWho ~= P.as.name then P.battleWho, P.battleStep = P.as.name, 0 end
+    P.battleStep = (P.battleStep or 0) % #ns.PRACTICE_BATTLE + 1
+    local step, mate, now = ns.PRACTICE_BATTLE[P.battleStep], ns.practiceMate(P.as.name), G.serverNow()
+    local b = P.battle and ns.battles(db)[P.battle]
+    if step ~= "challenge" and not b then P.battleStep, step = 1, "challenge" end
+    local line
+    local foe = ns.PRACTICE_ENEMIES[1]
+    if step == "challenge" then
+        db.guildBattles = {}
+        local start = now + 1200
+        local when = ns.shiftDay(G.realmNow(), 0)
+        local mins = ns.whenToMinutes(when) + 20
+        when = when:sub(1, 10) .. (" %02d:%02d"):format(math.floor(mins % 1440 / 60), mins % 60)
+        if mins % 1440 < 20 then when = ns.shiftDay(when, 1) end
+        b = ns.newBattle({by = mate, guild = foe.guild, zone = "Hillsbrad Foothills", radius = 0, when = when, start = start, minutes = 30, team = 10, rules = "No outside help", now = now})
+        b.tally = {}
+        ns.battles(db)[b.id], P.battle = b, b.id
+        G.exportParts = {ns.battleChallenge(b)}
+        G.showExport(1)
+        line = "Inner Council wrote a challenge to <" .. foe.guild .. ">. The copy box holds the text for Discord"
+    elseif step == "accept" then
+        b.status, b.accepter, b.at = "Accepted", mate, b.at + 1
+        local json = ns.buildEvent({id = "EV-" .. b.id, organizer = mate, kind = "Other", place = b.zone, title = "Guild battle: <" .. b.guild .. ">", startsAt = b.when, size = b.team, notes = "Send a scout first to check the layer."})
+        ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
+        line = "they accepted. It is on the Calendar for sign-ups, and a scout goes first to check the layer"
+    elseif step == "fight" then
+        b.start, b.status = now - 60, "Accepted"
+        ns.battleFact(b, me, "kill", foe.name, foe.guild, now - 40, true)
+        ns.battleFact(b, me, "death", foe.name, foe.guild, now - 20, true)
+        ns.battleFact(b, me, "kill", "Emberlock", "", now - 10, true)
+        ns.battleMine(b, mate, now)
+        local death = {kind = "death", guess = 0, stamp = now, battle = 1}
+        line = "one kill and one death count. A kill of an enemy without that guild does not" .. (not ns.deathCounts(death) and ", and the death adds no strike" or "")
+    elseif step == "late" then
+        b.start = now - b.minutes * 60 - 200
+        ns.battleDone(b, me, now)
+        line = "the time is up, and the score waits for " .. mate .. "'s report"
+    else
+        b.start = now - b.minutes * 60 - 200
+        b.status = "Accepted"
+        ns.battleMine(b, mate, now).list = {{k = "k", e = "Stillwater", t = 300}}
+        ns.battleDone(b, mate, now)
+        line = ns.battleResult(b) .. ". The War Chronicle has it, and Inner Council has Rematch"
+    end
+    G.battleDraw()
+    if G.nav and G.nav.view ~= "wars" and cards.wars and cards.wars:IsShown() then pcall(G.openView, "wars") end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.battleStep, #ns.PRACTICE_BATTLE, line) .. (P.battleStep < #ns.PRACTICE_BATTLE and " Next: /bl practice battle" or ""))
 end
