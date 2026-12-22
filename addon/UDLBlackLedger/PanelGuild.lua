@@ -353,6 +353,7 @@ function G.eventDetails(e)
     if e.notes and e.notes ~= "" then lines[#lines+1] = "    " .. safeText(e.notes) end
     lines[#lines+1] = ("    Coming %d of %d - Tank %d - Healer %d - Damage %d%s"):format(r.confirmed, e.size,
         r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" - %d waiting"):format(r.waiting) or "")
+    for _, g in ipairs(r.guests or {}) do lines[#lines+1] = "      Guest: " .. safeText(g.name) .. " (" .. g.role .. ") - asked by " .. safeText(g.by) end
     for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
         for _, sgn in ipairs(group[2]) do
             lines[#lines+1] = "      " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
@@ -2480,7 +2481,7 @@ end
 
 -- Good strangers passed on after an elite quest group (0.146.0), the newest three. Returns the height used.
 function G.goodStrangers(width, y, may)
-    local list = may and G.featureOn("elitequests") and db.goodStrangers or {}
+    local list = may and (G.featureOn("elitequests") or G.playOn()) and db.goodStrangers or {}
     if not G.goodLine then
         G.goodLine = G.recruitContent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         G.goodLine:SetJustifyH("LEFT")
@@ -3033,6 +3034,9 @@ function startCourier()
         if kind == "signup" then pcall(G.onFillSign, reason, sender) end
         if kind == "battle" or kind == "battle-tally" then pcall(G.onBattle, kind, reason) end
         if kind == "gather" then pcall(G.onGather, reason) end
+        if kind == "company" then pcall(G.onCompany, reason) end
+        if kind == "avoid" then pcall(G.talkDraw); if G.companyBox and G.companyBox:IsShown() then pcall(G.companyDraw) end end
+        if kind == "guest" and frame:IsShown() and G.nav.view == "calendar" then pcall(refresh) end
         if kind == "good-stranger" then pcall(G.onGoodStranger, reason) end
         if kind == "call-answer" then pcall(G.onCallAnswer, reason) end
         if kind == "rare" then pcall(G.onRareHeard, reason) end
@@ -4129,7 +4133,8 @@ function G.talkShow(rank, width)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", 0, -y)
         b:SetSize(width, 18)
-        b.text:SetText(safeText("\226\128\162 " .. ns.talkLine(e, now)))
+        local avoid = G.playOn() and ns.avoidLine(db, e.name, now)
+        b.text:SetText(safeText("\226\128\162 " .. ns.talkLine(e, now) .. (avoid and ". " .. avoid or "")))
         b:Show()
         y = y + 18
         if ns.sameName(e.name, G.talkPick or "") and G.talkPick ~= "" then
@@ -4179,6 +4184,7 @@ function G.talkCard(d, e, council)
     d.eventLine:SetText(safeText(set and "First event: " .. ns.eventTitle(set) .. ", " .. G.adWhen(set) or ev and "Fits: " .. ns.eventTitle(ev) .. ", " .. G.adWhen(ev)
         or (e.enjoy == "" and e.nights == "" and "Tick their answers and an event is suggested" or "No Calendar event fits yet")))
     local friends = G.talkFriends(e)
+    if e.from:find(" and ", 1, true) and #friends == 0 then friends = {e.from:gsub(" and ", ", ") .. ": good company"} end
     d.info:SetText(safeText(#friends > 0 and "With " .. table.concat(friends, " and ") or "Copy to invite them:"))
     d.inviteText = "/ginvite " .. e.name
     if d.invite:GetText() ~= d.inviteText then d.invite:SetText(d.inviteText) end

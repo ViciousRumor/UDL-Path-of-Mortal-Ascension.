@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.158.0"] = "Recruiting: guests on Calendar events, and Good company or Avoid after a run",
     ["0.157.0"] = "Recruiting: the Interested tab. Who wants to know more, who has them, questions and ready replies",
     ["0.156.0"] = "Recruiting: one shared wait for each channel, guild nights, Tonight's ad, open seats and the Sermon",
     ["0.155.0"] = "Settings stands in nine groups that open and fold. Open all shows everything",
@@ -321,6 +322,7 @@ ns.BUTTON_HELP = {
     ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
     ["Whole war"] = "Shows the war from its first day.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
     ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
+    ["Add guest"] = "Gives a player outside the guild a seat in the role you picked. Again takes it back.",
     ["Sermon"] = "Its organizer picks a scene, gives 2 to 5 members a part and starts it.",
     ["Favor, Souls"] = "Inner Council and Mentors: shows each member's Favor and Souls in place of where they are.",
     ["Spare"] = "Marks your target as spared for 1 day. A reason typed in the box is used, or choose one.",

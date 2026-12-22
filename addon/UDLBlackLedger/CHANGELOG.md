@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.158.0
+- **Guests.** Recruiters give a player outside the guild a seat on a Calendar event, with a name and a role. Guests need no addon, count toward open roles and are never listed as members.
+- **Your guest's start.** You are reminded 10 minutes before. Afterward one question: Ask to join, Invite again, Not now.
+- **After a run or battleground.** A box lists who was in your group and not in the guild, with two buttons: Good company and Avoid. Skipping is fine.
+- **Good company.** Two members marking the same guildless player puts them on Interested, with both names. Elite quest groups use the same mark.
+- **Avoid.** Private unless you share it with a reason. One member shows as 1 report, two or more as a guild warning. A quiet line tells you alone when that player joins your group, whispers you or is on Interested.
+- **Fair ends.** Shared names leave after 90 days. A reporter can take a report back. Knights and Inner Council can remove a name. Never for guildmates or enemy players.
+
 ## 0.157.0
 - **Recruitment has two tabs.** Ads, and Interested. Both are for those who may recruit.
 - **Interested.** Someone outside the guild who whispers you within 15 minutes of your ad, or answers your friendly line, brings one question: add them? Recruiters share the name, class, level, status, recruiter, date and answers. A whisper's words are never read, kept or shared.
