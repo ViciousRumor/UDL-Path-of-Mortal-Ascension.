@@ -44,7 +44,9 @@ G.TRACKERS = {
         return {{("%d / %d %s"):format(g.total, g.target, g.name), "gold"}, {("[%s%s] %d%%"):format(string.rep("|", math.floor(pct / 5)),
             string.rep(".", 20 - math.floor(pct / 5)), pct)}, {"Your part: " .. mine}}
     end},
-    {key = "pvp", title = "World PvP", view = "worldpvp", lines = function(db, now)
+    {key = "pvp", title = "World PvP", view = "worldpvp", lineAction = "Send", lineWide = 52, lineTip = "Offers one friendly line to the player in your target. Nothing is sent before your click",
+        onLine = function() local ok, msg = pcall(G.helpedClick); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        lines = function(db, now)
         local w = ns.warRecord(db)
         local today = ns.warTotals(db, now - 86400)
         local week = ns.warTotals(db, now - 7 * 86400)
@@ -58,6 +60,7 @@ G.TRACKERS = {
             if mins then out[#out+1] = {("Revenge: %s (%d min ago)"):format(last.killer, mins), "red"}
             else out[#out+1] = {"Last slain by " .. last.killer .. (last.zone and (" in " .. last.zone) or "")} end
         end
+        for _, r in ipairs(G.helpedRows()) do out[#out+1] = r end
         return out
     end},
     {key = "wanted", names = true, title = "Most Wanted", view = "worldpvp", lines = function(db, now)
@@ -71,7 +74,7 @@ G.TRACKERS = {
         return out
     end},
     {key = "lfg", names = true, title = "Looking for group", view = "lfg", lineAction = "Ask", lineWide = 78,
-        lineTip = "Past the cap: asks them, or answers. Nothing is sent before your click",
+        lineTip = "Asks them, answers, or posts your open seat. Nothing is sent before your click",
         onLine = function(what) local ok, msg = pcall(G.capLineClick, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
         lines = function(db, now)
         local _, _, me = G.state()
@@ -80,12 +83,13 @@ G.TRACKERS = {
             if i > 6 then break end
             out[#out+1] = {e.name .. " - " .. e.kind .. (e.note ~= "" and (" - " .. e.note) or "")}
         end
+        G.seatFill(out, LINES)
         for _, r in ipairs(G.capRows(LINES - #out)) do out[#out+1] = r end
         if #out == 0 then out[1] = {"Nobody is looking right now."} end
         return out
     end},
     {key = "run", title = "Current run", view = "runs", lineAction = "Pick", lineWide = 52,
-        lineTip = "Opens the question. Nobody sees who picked or voted what",
+        lineTip = "Opens the question, or posts your open seat in LFG. Votes are never named",
         onLine = function(what) pcall(G.groupLine, what) end,
         -- 0.94.0: the boss card in front of you, who needs a summon, and Ask a warlock.
         action = function() return G.summonAction and G.summonAction() or nil end,
@@ -122,6 +126,13 @@ G.TRACKERS = {
         onLine = function(what) local ok, msg = pcall(G.leadLine, what); if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end end,
         only = function() return #G.leadRows() > 0 end,
         lines = function() return G.leadRows() end},
+    {key = "sermon", first = true, names = true, title = "Sermon", view = "calendar", default = true, lineAction = "Skip", lineWide = 52,
+        lineTip = "For the leader: skips this line, or ends the Sermon for all",
+        onLine = function(what) local ok, msg = pcall(G.sermonLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        action = function() return G.sermonTurn() end,
+        onAction = function() local ok, msg = pcall(G.sermonSay); if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end end,
+        only = function() return #G.sermonRows(LINES) > 0 end,
+        lines = function() return G.sermonRows(LINES) end},
     {key = "tally", names = true, title = "Favor and Souls", view = "roster", default = true, lineAction = "Drop", lineWide = 52,
         lineTip = "Takes this member off the tracker",
         onLine = function(what) pcall(G.tallyFollow, what) end,
@@ -1539,6 +1550,10 @@ G.slash = {
             "/bl fill - who can join your raid. /bl fill healer, ask, stop, yes or no",
             "/bl gametest fight - how fast a group message arrives in your next open world fight",
             "/bl gametest rank - can the addon read rank points and the weekly cap",
+            "/bl gametest guild - can the addon read that a group member has no guild",
+            "/bl seat - offers your group's open seat in LFG. /bl seat Stratholme names the place first",
+            "/bl sermon - says your line. The leader may type skip or stop",
+            "/bl helped - offers one friendly line to the player in your target, after a kill",
             "/bl gametest raidid - can the addon read the raid ID of your lockout",
             "/bl gather - elite quests online members need. /bl gather 1 asks them. /bl gather join, invite, pass or stop",
             "/bl likely - tells your battleground group about a likely premade",
@@ -1556,6 +1571,7 @@ G.slash = {
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice meet - six steps through meeting new players: waits, guild nights, Tonight's ad, a seat, a Sermon, a friendly line",
             "/bl practice totals - three steps through Favor and Souls: following, everyone, private",
             "/bl practice spare - five steps through Debt of Mercy: yours, a guildmate's, refused, taken back, broken",
             "/bl practice capped - four steps through Past the cap: the tick, a yes, a match, being asked",
@@ -1700,6 +1716,9 @@ G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.battle = function(rest) return say(G.battleCmd, rest) end
+G.slash.seat = function(rest) return say(G.seatCmd, rest) end
+G.slash.sermon = function(rest) return say(G.sermonCmd, rest) end
+G.slash.helped = function() return say(G.helpedClick) end
 G.slash.totals = function(rest) return say(G.tallyCmd, rest) end
 G.slash.spare = function(rest) return say(G.mercyCmd, rest) end
 G.slash.capped = function(rest) return say(G.capCmd, rest) end

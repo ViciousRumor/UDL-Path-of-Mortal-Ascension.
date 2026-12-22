@@ -139,6 +139,7 @@ ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Cal
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its button: grey with a reason, lit when ready, then your screenshot", group = "PvE"})
 ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time, with named tiles. Off, the three branches side by side", group = "Getting around"})
+ns.addFeature({key = "recruitmeet", name = "Meet new players", line = "Tonight's ad, guild nights, open seats, the Sermon and a friendly line to strangers you help", group = "Guild", trackers = {"sermon"}})
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council chooses which Knights and Squires recruit. Off, Knights and Inner Council do", group = "Guild"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together are one. Off, each stands alone", group = "Getting around"})
 ns.addFeature({key = "winsize", name = "Window sizes", line = "A Standard or Compact window in Settings, Window, and a test of which screens fit. Off, 810 by 590 at least", group = "Getting around"})
@@ -602,7 +603,7 @@ ns.HELP = {
     roster = {"Every member, rank and Path progress.", "Select a heading to sort.", "Select a member for more."},
     activities = {"Give Recruits activities and review them.", "Activities earn no Favor.", "Recruits report back here."},
     myactivities = {"Activities your Knights gave you.", "Report back when done.", "They earn no Favor."},
-    recruitment = {"Recruiting lines for Yell, General and Trade.", "Copy one and post it.", "Keep it to the guild's tone."},
+    recruitment = {"Recruiting ads for each channel.", "Select a channel to post one.", "Everyone waits 15 minutes for that channel and zone."},
     decree = {"Write a decree for the Board of Unfinished Deaths.", "Name the enemy and the deed.", "It goes to the guild."},
     memberrecord = {"An Initiate or Squire's Black Ledger record.", "Paths, judgments and Favor.", "For Knights and Inner Council."},
     evaluation = {"Score a Squire or Initiate as their Mentor.", "Scores advise Inner Council.", "They never award Favor."},
@@ -846,6 +847,7 @@ ns.addAlert({key = "capped", name = "You reached the weekly rank cap", feature =
 ns.addAlert({key = "queueask", name = "A capped guildmate asks you to queue", feature = "pastcap", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "queueyes", name = "A guildmate will queue with you", feature = "pastcap", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "capbonus", name = "Bonus Souls for helping a guildmate", feature = "pastcap", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "sermon", name = "Your line is next in a Sermon", feature = "recruitmeet", group = "Guild life", sound = "heartbeat", cooldown = 0})
 ns.addAlert({key = "leftout", name = "A new member has not played with a guildmate", feature = "leftout", group = "Guild life", sound = "horn", cooldown = 0})
 ns.addAlert({key = "leadercall", name = "Leader calls", feature = "leadcalls", group = "Guild life", sound = "horn", cooldown = 0, banner = false})
 ns.addAlert({key = "bringask", name = "A member asks to be brought to the event", feature = "bringme", group = "Guild life", sound = "rush", cooldown = 0})

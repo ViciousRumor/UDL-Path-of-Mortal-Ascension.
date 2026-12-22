@@ -205,9 +205,10 @@ function G.gameNote(key, yes, n)
     ns.gameTestNote(db, key, yes, n)
 end
 
-function G.onGameTest(event, a)
+function G.onGameTest(event, a, b)
     if event == "PVP_MATCH_COMPLETE" and db and not G.practice and G.instanceKind() == "pvp" then pcall(G.capMatch) end
     if not db or G.practice or not G.featureOn("gametests") then return end
+    if event == "CHAT_MSG_WHISPER" then return G.whisperTest(b) end
     if event == "PLAYER_TARGET_CHANGED" then return G.gameTestLevel() end
     if event == "UPDATE_BATTLEFIELD_SCORE" then return G.gameTestScores() end
     if event == "PVP_MATCH_ACTIVE" then G.matchOver = nil; return end
@@ -368,6 +369,7 @@ function G.gameTestCmd(rest)
     if word == "raidid" then return G.raidIdTest() end
     if word == "fight" then return G.fightTest() end
     if word == "rank" then return G.rankTest() end
+    if word == "guild" then return G.noGuildTest() end
     if not G.featureOn("gametests") then return "Game tests are off in Settings, Feature switches" end
     for _, l in ipairs(ns.gameTestLines(db)) do print("|cffbb9a6eBlack Ledger:|r " .. l .. ".") end
     return ("%d work, %d blocked, %d in all"):format(ns.gameTestCount(db))
@@ -1313,6 +1315,7 @@ function G.refreshWorldPvp()
     if shown == 0 then rows[#rows+1] = "" end
     for _, l in ipairs(G.kosRows(now)) do rows[#rows+1] = l end
     for _, l in ipairs(G.mercyRows()) do rows[#rows+1] = l end
+    for _, l in ipairs(G.killRows()) do rows[#rows+1] = l end
     rows[#rows+1] = ""
     local week = ns.warTotals(db, now - 7 * 86400)
     local life = ns.warTotals(db, 0)
@@ -1377,6 +1380,8 @@ function G.refreshWorldPvp()
             return function() status:SetText(safeText((tostring(select(2, pcall(G.imComing, caller))):gsub("^.-:%d+: ", "")))) end, "I'm coming", "Tells them you are on your way"
         end
         local fn, name, tip = G.mercyRowClick(text)
+        if fn then return fn, name, tip end
+        fn, name, tip = G.killRowClick(text)
         if fn then return fn, name, tip end
         return G.kosRowClick(text)
     end)
@@ -5820,4 +5825,206 @@ function G.practiceMercy()
     G.mercyDraw()
     if not ok then return false, G.practiceSay("that step failed: " .. tostring(err)) end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.mercyStep, #ns.PRACTICE_MERCY, line) .. (P.mercyStep < #ns.PRACTICE_MERCY and " Next: /bl practice spare" or ""))
+end
+
+-- A friendly line to a stranger you helped (0.156.0, Ads.lua). Open world only, and never without a click. -----------------------
+-- A friendly player outside the guild in one of the slots the game shows: their name, whether they fight, and whether the game hid it.
+function G.strangerIn(unit)
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsFriend and UnitIsFriend("player", unit)) then return nil end
+    local name = UnitName(unit)
+    if not G.readable(name) or not name or ns.sameName(name, me) or G.inGuild(name) then return nil end
+    local ours, theirs = UnitFactionGroup and UnitFactionGroup("player"), UnitFactionGroup and UnitFactionGroup(unit)
+    if G.readable(ours) and G.readable(theirs) and ours ~= theirs then return nil end
+    local fights = UnitAffectingCombat and UnitAffectingCombat(unit)
+    local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
+    local hidden = not (G.readable(fights) or fights == nil) or not (G.readable(dead) or dead == nil)
+    return ns.shortName(name), G.readableOr(fights) == true or G.readableOr(dead) == true, hidden
+end
+function G.strangerSee(unit)
+    if not db or not me or type(unit) ~= "string" or not (unit == "target" or unit == "mouseover" or unit:find("^nameplate%d")) or G.instanceKind() then return end
+    local name, hurt, hidden = G.strangerIn(unit)
+    if not name then return end
+    if (hurt or hidden) and time() - (G.strangerNoted or 0) >= 20 then
+        G.strangerNoted = time()
+        G.gameNote("stranger", hurt == true)
+    end
+    if hurt and G.meetOn() then
+        G.strangers = G.strangers or {}
+        G.strangers[name:lower()] = {name = name, at = time()}
+    end
+end
+-- You killed an enemy player in the open world. Was a stranger of your side in a fight beside you?
+function G.helpedKill(victim)
+    if not G.meetOn() or G.instanceKind() then return end
+    G.kills = G.kills or {}
+    table.insert(G.kills, 1, {name = ns.shortName(victim), zone = G.zoneName(), at = time()})
+    if #G.kills > 3 then G.kills[4] = nil end
+    local s = ns.helpedWho(db, G.strangers or {}, time())
+    if s then G.helpedWait = {name = s.name, at = time()}; G.helpedTry() end
+end
+function G.helpLine() local t = ns.adTrim(db.ui.helpLine); return t ~= "" and t or ns.HELP_LINE end
+-- The box waits until your own fight is over, two minutes at most.
+function G.helpedTry()
+    local w = G.helpedWait
+    if not w then return end
+    if time() - w.at > 120 or ns.helpedBefore(db, w.name) then G.helpedWait = nil return end
+    if G.inCombat then return end
+    if G.helpedAsk(w.name) then G.helpedWait = nil end
+end
+function G.helpedAsk(name)
+    local box = G.askOne({key = "helped", title = "You helped " .. name, line = "Whisper: " .. G.helpLine(),
+        buttons = {{"Send", function() return G.helpedSend(name) end}, {"Not now", function() G.askDone("helped"); return "Nothing was sent" end}}})
+    -- Once for each stranger, whatever the answer.
+    if box then ns.helpedNote(db, name, G.serverNow()) end
+    return box
+end
+function G.helpedSend(name)
+    if G.practice then G.practiceSay("you whisper " .. name .. ": " .. G.helpLine()) else SendChatMessage(G.helpLine(), "WHISPER", nil, name) end
+    ns.helpedNote(db, name, G.serverNow())
+    local b = ns.adBook(db)
+    b.kind = type(b.kind) == "table" and b.kind or {}
+    for k, at in pairs(b.kind) do if at < G.serverNow() - 3600 then b.kind[k] = nil end end
+    b.kind[ns.shortName(name):lower()] = G.serverNow()
+    G.askDone("helped")
+    return "Sent to " .. name
+end
+-- The kill line: for ten minutes, one click offers the line to the friendly stranger in your target.
+function G.killNow()
+    local k = G.meetOn() and G.kills and G.kills[1]
+    return k and time() - k.at <= 600 and k or nil
+end
+function G.helpedClick()
+    assert(G.killNow(), "No enemy player was killed in the last 10 minutes")
+    local name = G.practice and G.practice.stranger or G.strangerIn("target")
+    assert(name, "Target the player you helped, then select it again")
+    assert(not ns.helpedBefore(db, name), "You already offered " .. name .. " a line")
+    assert(G.helpedAsk(name), "Another question is open, or you are still in combat")
+    return "Select Send to whisper " .. name
+end
+function G.helpedRows()
+    local k = G.killNow()
+    return k and {{"Killed " .. k.name .. ". Helped someone?", "gold", "helped", "Send"}} or {}
+end
+function G.killRows()
+    if not G.meetOn() or not G.kills or #G.kills == 0 then return {} end
+    local out = {"Your last open world kills:"}
+    for _, k in ipairs(G.kills) do out[#out+1] = ("  Killed %s in %s, %d min ago"):format(safeText(k.name), safeText(k.zone), math.floor((time() - k.at) / 60)) end
+    out[#out+1] = ""
+    return out
+end
+function G.killRowClick(text)
+    if not G.meetOn() or not tostring(text or ""):find("^%s*Killed .+ in .+ min ago") then return nil end
+    return function() status:SetText(safeText((tostring(select(2, pcall(G.helpedClick))):gsub("^.-:%d+: ", "")))) end,
+        "Send a friendly line", "To the friendly player in your target, once for each"
+end
+
+-- Game tests for recruiting (0.156.0). /bl gametest guild reads the guild of each group member. The other two run by themselves.
+function G.noGuildTest()
+    assert(G.featureOn("gametests"), "Game tests are off in Settings, Feature switches")
+    assert(not G.practice, "This needs the real game. Type /bl practice end first")
+    assert(G.groupSize() > 1, "Join a group with a player who has no guild first")
+    local none, hidden, read = {}, 0, 0
+    for i = 1, math.min(40, G.groupSize()) do
+        local unit = (IsInRaid and IsInRaid() and "raid" or "party") .. i
+        if UnitExists(unit) and not ns.sameName(G.readableOr(UnitName(unit)) or me, me) and (not UnitIsVisible or G.readableOr(UnitIsVisible(unit)) ~= false) then
+            local ok, guild = pcall(GetGuildInfo, unit)
+            if not ok or not (guild == nil or G.readable(guild)) then hidden = hidden + 1
+            elseif guild == nil or guild == "" then none[#none+1] = ns.shortName(UnitName(unit)); print("|cffbb9a6eBlack Ledger:|r " .. none[#none] .. ": no guild.")
+            else read = read + 1; print("|cffbb9a6eBlack Ledger:|r " .. ns.shortName(UnitName(unit)) .. ": <" .. safeText(guild) .. ">.") end
+        end
+    end
+    if #none > 0 then G.gameNote("noguild", true, #none) elseif hidden > 0 then G.gameNote("noguild", false) end
+    if #none + hidden + read == 0 then return "Nobody in your group is near enough to read" end
+    if #none == 0 then return hidden > 0 and "Blocked: the game hides the guild of " .. hidden or "Everyone near you has a guild. Try with a player who has none" end
+    return "Works if the names above are right. Tell Inner Council if one is wrong"
+end
+function G.whisperTest(sender)
+    if G.instanceKind() then return end
+    local r = db.gameTest and db.gameTest.whisper
+    if r and (r.yes or 0) >= 3 then return end
+    G.gameNote("whisper", G.readable(sender) and tostring(sender) ~= "")
+end
+
+-- Once a second, from G.SCANS: the waits on the screen, the friendly line that waits for your fight, and the practice readers.
+function G.adTick()
+    if not (db and me) then return end
+    pcall(G.helpedTry)
+    local s, now = db.sermon, time()
+    if s and now - (s.at or 0) > 3600 then db.sermon = nil; G.sermonDraw(); s = nil end
+    if s and G.practice and s.lead and now - s.at >= 2 then
+        local l = s.lead[s.done + 1]
+        if l and not ns.sameName(l.who, me) then
+            G.practiceSay(l.who .. (l.emote and " emotes: " or " says: ") .. l.text)
+            local kind = ns.receiveSermon(db, ns.decode(ns.buildSermonCue(l.who, s.id, s.done + 1)), l.who, me, roster, now)
+            G.onSermon(kind, s)
+        end
+    end
+    if (G.adAt or 0) > now - 15 then return end
+    G.adAt = now
+    pcall(G.adDraw)
+end
+function G.meetSettings()
+    G.settingRow("Recruiting", true)
+    local label, row = G.settingRow("Your line to a stranger you helped. Empty puts the first one back")
+    local host, first = G.settingHost(row)
+    local box = CreateFrame("EditBox", "UDLBlackLedgerHelpLine", host, "InputBoxTemplate")
+    box:SetSize(380, 20)
+    G.settingRow("")
+    box:SetPoint("TOPLEFT", host, "TOPLEFT", 12, -8 - (row + 1 - first) * 30)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(120)
+    local function keep() local t = ns.adTrim(box:GetText()); db.ui.helpLine = t ~= "" and t ~= ns.HELP_LINE and t or nil; G.saveShared(); box:SetText(G.helpLine()) end
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box:SetScript("OnEnterPressed", function() keep(); box:ClearFocus() end)
+    box:SetScript("OnEditFocusLost", keep)
+    G.settingRefresh[#G.settingRefresh+1] = function() if not box:HasFocus() then box:SetText(G.helpLine()) end end
+end
+function G.practiceMeet()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.meetOn() then return false, "Meet new players is off in Settings, Feature switches." end
+    if not G.mayAd() then return false, "Play as a Knight or an Officer: /bl practice knight." end
+    if P.meetWho ~= P.as.name then P.meetWho, P.meetStep = P.as.name, 0 end
+    P.meetStep = (P.meetStep or 0) % #ns.PRACTICE_MEET + 1
+    local step, mate, b, line = ns.PRACTICE_MEET[P.meetStep], ns.practiceMate(P.as.name), ns.adBook(db), nil
+    local ok, err = true, nil
+    if step == "wait" then
+        db.ads = nil; b = ns.adBook(db)
+        local json = ns.buildAdPost(mate, "Trade", G.zoneName(), G.serverNow() - 60)
+        ns.receiveAds(db, json, ns.decode(json), mate, me, roster, G.serverNow())
+        ok, err = pcall(G.postRecruit, 8, "General")
+        G.openView("recruitment")
+        line = mate .. " posted to Trade a minute ago, and you to General. Both show when they are ready again"
+    elseif step == "nights" then
+        local json = ns.buildAdSetup("Graveth", "nights", {on = true, text = "Tuesday and Thursday, 8 PM ET"}, math.max(G.serverNow(), (b.nights.at or 0) + 1))
+        ns.receiveAds(db, json, ns.decode(json), "Graveth", me, roster, G.serverNow() + 1)
+        G.openView("recruitment")
+        line = "Graveth turned Guild nights on. Messages 8 and 9 now carry them, before Whisper me"
+    elseif step == "tonight" then
+        local json = ns.buildEvent({organizer = mate, kind = "Dungeon", place = "Stratholme: Main Gate", startsAt = ns.shiftDay(G.realmNow(), 1), size = 5, id = "EV-practice-meet"})
+        ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
+        G.openView("recruitment")
+        line = "a dungeon is on the Calendar. Tonight's ad is ready at the top. Change its words before you post it"
+    elseif step == "seat" then
+        P.seat = {place = "Stratholme", role = "Healer", open = 1}
+        b.posts = {}
+        G.openView("lfg")
+        line = "your group needs a healer. Select Offer the seat in LFG on this screen, or Offer on the tracker"
+    elseif step == "sermon" then
+        P.seat = nil
+        ok, err = pcall(G.sermonStart, "A practice Sermon", ns.PRACTICE_SCENE, {P.as.name, mate})
+        line = "you have part 1. Select Say it on the Sermon tracker. " .. mate .. " answers"
+    else
+        P.stranger = "Krag"
+        b.helped.krag = nil
+        ok, err = G.practiceEnemy("dawnbrand")
+        G.strangers = {krag = {name = "Krag", at = time()}}
+        G.helpedKill("Dawnbrand")
+        line = "you killed Dawnbrand beside Krag, a stranger. The box offers one friendly line"
+    end
+    if frame:IsShown() then refresh() end
+    if G.drawTrackers then pcall(G.drawTrackers) end
+    if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.meetStep, #ns.PRACTICE_MEET, line) .. (P.meetStep < #ns.PRACTICE_MEET and " Next: /bl practice meet" or ""))
 end

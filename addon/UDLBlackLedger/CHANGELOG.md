@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.156.0
+- **One wait for every recruiter.** After a post to General, Trade, LFG or Yell, everyone waits 15 minutes for that channel and zone. The button shows the minutes. Inner Council sets 10 to 60.
+- **Messages 8 and 9.** Ride with us and Earn your rank, in the owner's wording.
+- **Guild nights.** A switch and a text box for Inner Council at the top of the ads. On, messages 8 and 9 carry the nights before Whisper me. Off, no ad mentions them.
+- **Tonight's ad.** Built from the next Calendar event: the event, day, time with time zone and open roles. Edit it, then post. With no event it is hidden.
+- **Offer the seat in LFG.** For the leader of a short UDL dungeon or battleground group, on Looking for group and two trackers.
+- **Sermon.** A Calendar event kind. The organizer picks a scene and gives 2 to 5 members a part. Each sees only their next line and Say it.
+- **A friendly line.** After you kill an enemy beside a stranger of our side, one click whispers them. Once for each stranger. The kill line on World PvP does the same by hand.
+- **Three game tests.** A group member without a guild, who whispered you, and a friendly stranger in a fight.
+- **Code size limit.** Raised from 6,800 to 7,100 KB for the four recruiting versions. The speed limits did not change.
+
 ## 0.155.0
 - **Settings in groups.** Nine groups open and fold with a click: Your records, Features, Look, Alerts, Trackers, Path and deeds, PvP, Dungeons, Guild life.
 - A folded group names the sections it holds. Only the first is open until you choose, and your choice is kept.

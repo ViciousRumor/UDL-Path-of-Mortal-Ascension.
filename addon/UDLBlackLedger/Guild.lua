@@ -181,7 +181,7 @@ end
 
 -- Recruitment messages ---------------------------------------------------------------------------
 -- Starting lines in the guild's voice; Inner Council may replace them. Each fits one chat message.
--- Ten messages. The first seven are the wording the owner approved (December 15, 2026). The last three stay
+-- Ten messages. The first seven are the wording the owner approved (December 15, 2026). The last stays
 -- blank until a member writes their own or Inner Council seals the guild's wording.
 ns.RECRUITMENT = {
     {channel = "General", topic = "The Call of Myrkul", text = "<Undead Lords> is recruiting. A guild of PvP and dark roleplay since 1994, now on WoW Forever. We serve Myrkul, keep a strict hierarchy and earn every rank. Whisper me to begin as a Recruit."},
@@ -191,8 +191,9 @@ ns.RECRUITMENT = {
     {channel = "General", topic = "Dungeons and raids", text = "<Undead Lords> runs dungeons and raids as a guild, with roles, plans and leaders who teach. Bring your class, we bring the group. PvP and roleplay too. Whisper me to join."},
     {channel = "General", topic = "New players", text = "New to WoW Forever? <Undead Lords> welcomes players who want to learn. A Knight guides you from your first week, and guildmates help you level and gear. Whisper me to start as a Recruit."},
     {channel = "Trade", topic = "Bounty hunters", text = "<Undead Lords> keeps a Most Wanted list and hunts it. If you like tracking enemies across the world and collecting on bounties, we want you. PvP, roleplay and the dead behind you. Whisper me."},
-    {channel = "General", topic = "Message 8", text = ""},
-    {channel = "General", topic = "Message 9", text = ""},
+    -- 0.156.0: the owner's wording of December 22, 2026. The guild nights go in by themselves, before Whisper me (Ads.lua).
+    {channel = "General", topic = "Ride with us", text = "Horde RP PVP, US. <Undead Lords> fights as a guild: world PvP, battlegrounds, dungeons and raids. New to roleplay is fine. Whisper me and ride with us once before you join."},
+    {channel = "General", topic = "Earn your rank", text = "<Undead Lords>, Horde RP PVP, US. PvP first, with dark roleplay, dungeons and raids. Serving Myrkul since 1994. Everyone starts as a Recruit and earns rank by deeds. Whisper me with any question."},
     {channel = "General", topic = "Message 10", text = ""},
 }
 -- Where a recruitment message can be posted: General, Trade, Looking for Group, a yell, your party or your raid.

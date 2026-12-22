@@ -429,6 +429,10 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.newcomer-take" then return ns.receiveLeftTake(db, json, record, sender, me, roster) end
     if record.schema == "udl.newcomer-rule" then return ns.receiveLeftRule(db, json, record, sender, roster) end
     if ns.MERCY_SCHEMAS[record.schema] then return ns.receiveMercy(db, json, record, sender, roster, GetServerTime and GetServerTime() or time(), ns.timestamp(time()):sub(1, 10)) end
+    if record.schema == "udl.ad-post" or record.schema == "udl.ad-setup" then
+        return ns.receiveAds(db, json, record, sender, me, roster, GetServerTime and GetServerTime() or time())
+    end
+    if record.schema == "udl.sermon" or record.schema == "udl.sermon-cue" then return ns.receiveSermon(db, record, sender, me, roster, time()) end
     if record.schema == "udl.totals" then
         return ns.receiveTotals(db, record, sender, me, roster, GetServerTime and GetServerTime() or time(), ns.tallyHook == nil or ns.tallyHook(db) == true)
     end

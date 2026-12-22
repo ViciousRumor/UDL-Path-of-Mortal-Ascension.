@@ -162,7 +162,21 @@ function G.drawRoster(rows, viewerRank)
     G.rosterKeepScroll, G.rosterLastFilter = nil, G.filter
 end
 
-function G.lines() return db.recruitLines or ns.RECRUITMENT end
+function G.lines()
+    local out = G.sealedLines()
+    -- Guild wording sealed before 0.156.0 holds blank messages 8 and 9: the new ones show in their place.
+    if out ~= ns.RECRUITMENT then
+        for _, i in ipairs({8, 9}) do
+            if out[i] and out[i].text == "" then
+                local copy = {}
+                for k, l in ipairs(out) do copy[k] = (k == 8 or k == 9) and l.text == "" and ns.RECRUITMENT[k] or l end
+                return copy
+            end
+        end
+    end
+    return out
+end
+function G.sealedLines() return db.recruitLines or ns.RECRUITMENT end
 
 -- The details under the grid are rows: event rows open and close their details when clicked.
 function G.calDetails(segments, keepScroll)
@@ -2157,6 +2171,7 @@ end
 
 function G.fillPlaceMenu()
     local kinds = {"Dungeon", "Raid", "Battleground"}
+    if G.meetOn() then kinds[4] = "Sermon" end
     local chosen = UDLBlackLedgerEventPlace:GetText()
     local y, used = 0, 0
     local function item(text, isHeader, onClick, name)
@@ -2188,7 +2203,7 @@ function G.fillPlaceMenu()
         y = y + 18
     end
     for _, k in ipairs(kinds) do
-        item(k == "Dungeon" and "Dungeons" or k == "Raid" and "Raids" or "Battlegrounds", true)
+        item(k .. "s", true)
         for _, p in ipairs(ns.EVENT_PLACES[k] or {}) do
             if p.group then item("  " .. p.group, true)
             else item("    " .. p.name .. (p.size and (" (" .. p.size .. ")") or ""), false, function() G.choosePlace(k, p) end, p.name) end
@@ -2275,46 +2290,14 @@ end
 -- Inner Council may also propose a message's wording for the whole guild.
 function G.recruitText(i)
     local own = db.myRecruit and db.myRecruit[i]
-    local line = G.lines()[i]
+    local line = G.adLine(i)
     return own or (line and line.text) or "", own ~= nil
 end
 
 function G.recruitTitle(i)
     local own = db.myRecruitTitle and db.myRecruitTitle[i]
-    local line = G.lines()[i]
+    local line = G.adLine(i)
     return own or (line and line.topic) or ("Message " .. i)
-end
-
-function G.postRecruit(i, key)
-    local spec
-    for _, c in ipairs(ns.RECRUIT_CHANNELS) do if c.key == key then spec = c end end
-    local text = (G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " ")
-    assert(#text >= 10, "Write the message first")
-    assert(#text <= 255, "A message must be 255 characters or fewer")
-    assert(not G.practice, "Practice is on. End practice to post for real")
-    if G.featureOn("recruitrights") then
-        local may, why = ns.mayRecruit(db, me, myRank())
-        assert(may, why)
-    end
-    local last = G.lastPost[key]
-    assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. spec.label .. " again")
-    if key == "Party" then
-        local inGroup = (IsInGroup and IsInGroup()) or ((GetNumPartyMembers and GetNumPartyMembers() or 0) > 0) or (IsInRaid and IsInRaid())
-        assert(inGroup, "You are not in a party")
-        G.chatLine(text, "PARTY")
-    elseif key == "Raid" then
-        local inRaid = (IsInRaid and IsInRaid()) or ((GetNumRaidMembers and GetNumRaidMembers() or 0) > 0)
-        assert(inRaid, "You are not in a raid")
-        G.chatLine(text, "RAID")
-    elseif spec.chat then
-        G.chatLine(text, spec.chat)
-    else
-        local id = ns.findChannel(spec.channel, GetChannelName)
-        assert(id, "You are not in the " .. spec.label .. " channel here")
-        SendChatMessage(text, "CHANNEL", nil, id)
-    end
-    G.lastPost[key] = time()
-    return "Posted to " .. spec.label .. "."
 end
 
 function G.proposeRecruit(i)
@@ -2349,14 +2332,15 @@ function G.buildRecruit()
     G.recruitContent = CreateFrame("Frame", nil, G.recruitArea)
     G.recruitContent:SetSize(1, 1)
     G.recruitArea:SetScrollChild(G.recruitContent)
-    for i = 1, 12 do
+    -- 0 is Tonight's ad (0.156.0).
+    for i = 0, 12 do
         local c = G.styledButton(G.recruitContent)
         c:EnableMouse(false)
         -- The title is a box too: a member's own title stays on their character, like their wording.
         c.num = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         c.num:SetPoint("TOPLEFT", 8, -6)
         c.num:SetTextColor(.90, .80, .62)
-        c.num:SetText(i .. ".")
+        c.num:SetText(i > 0 and i .. "." or "")
         c.title = CreateFrame("EditBox", "UDLBlackLedgerRecruitTitle" .. i, c, "InputBoxTemplate")
         c.title:SetSize(240, 18)
         c.title:SetPoint("TOPLEFT", 30, -4)
@@ -2367,7 +2351,7 @@ function G.buildRecruit()
         c.title:SetScript("OnTextChanged", function(self, userInput)
             if not userInput then return end
             local text = self:GetText()
-            local line = G.lines()[i]
+            local line = G.adLine(i)
             db.myRecruitTitle = db.myRecruitTitle or {}
             if line and text == line.topic then db.myRecruitTitle[i] = nil else db.myRecruitTitle[i] = text end
         end)
@@ -2391,11 +2375,11 @@ function G.buildRecruit()
         c.box:SetScript("OnTextChanged", function(self, userInput)
             if not userInput then return end
             local text = self:GetText()
-            local line = G.lines()[i]
+            local line = G.adLine(i)
             db.myRecruit = db.myRecruit or {}
             if line and text == line.text then db.myRecruit[i] = nil else db.myRecruit[i] = text end
-            c.count:SetText(#text .. " / 255")
-            c.tag:SetText(db.myRecruit[i] and "your wording" or (text == "" and "blank: write your message" or "guild wording"))
+            c.count:SetText(#(G.adText(i)) .. " / 255")
+            c.tag:SetText(db.myRecruit[i] and "your wording" or i == 0 and "from the Calendar" or (text == "" and "blank: write your message" or "guild wording"))
         end)
         c.count = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         c.count:SetPoint("TOPRIGHT", c.boxBg, "BOTTOMRIGHT", 0, -4)
@@ -2411,13 +2395,18 @@ function G.buildRecruit()
         c.reset = G.recruitButton(c, "Guild wording", 110, function()
             if db.myRecruit then db.myRecruit[i] = nil end
             if db.myRecruitTitle then db.myRecruitTitle[i] = nil end
-            c.box:SetText((G.lines()[i] or {}).text or "")
-            c.title:SetText((G.lines()[i] or {}).topic or ("Message " .. i))
-            return "Back to the guild's wording."
+            c.box:SetText((G.adLine(i) or {}).text or "")
+            c.title:SetText((G.adLine(i) or {}).topic or ("Message " .. i))
+            return i == 0 and "Built again from the Calendar." or "Back to the guild's wording."
         end)
         c.reset:SetPoint("LEFT", c.post[ns.RECRUIT_CHANNELS[#ns.RECRUIT_CHANNELS].key], "RIGHT", 12, 0)
         c.propose = G.recruitButton(c, "Propose for the guild", 160, function() return G.proposeRecruit(i) end)
         c.propose:SetPoint("LEFT", c.reset, "RIGHT", 4, 0)
+        if i == 0 then
+            c.title:SetPoint("TOPLEFT", 10, -4)
+            c.title:EnableMouse(false)
+            c.reset:SetText("Build again")
+        end
         G.recruitCards[i] = c
     end
 end
@@ -2507,7 +2496,7 @@ function G.goodStrangers(width, y, may)
     return math.max(14, tonumber(G.goodLine:GetStringHeight()) or 14) + 8
 end
 
-function G.refreshRecruitRights(rank, width)
+function G.refreshRecruitRights(rank, width, top)
     G.buildRecruitRights()
     local c = G.rr
     local on = G.featureOn("recruitrights")
@@ -2515,7 +2504,7 @@ function G.refreshRecruitRights(rank, width)
     c:SetShown(on)
     if not on then return 0 end
     c:ClearAllPoints()
-    c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, 0)
+    c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, -top)
     G.paint(c, false)
     local may, why = ns.mayRecruit(db, me, rank)
     c.line:SetText(council and safeText(ns.recruitRightsLine(db)) or ((may and "You may recruit. " or "You may not recruit. ") .. why))
@@ -2525,7 +2514,7 @@ function G.refreshRecruitRights(rank, width)
     c.knights:SetText(ns.recruitRights(db).knights == false and "Knights: none recruit" or "Knights: all recruit")
     local h = council and 68 or 40
     c:SetSize(width, h)
-    return h + 6 + G.goodStrangers(width, h + 6, may)
+    return h + 6 + G.goodStrangers(width, top + h + 6, may)
 end
 
 function G.refreshRecruit(rank)
@@ -2538,9 +2527,12 @@ function G.refreshRecruit(rank)
     UDLBlackLedgerRecruitReference:SetShown(council)
     local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 4)
     G.recruitContent:SetWidth(width)
-    local y = G.refreshRecruitRights(rank, width)
-    for i, c in ipairs(G.recruitCards) do
+    local y = G.adCardDraw(rank, width)
+    y = y + G.refreshRecruitRights(rank, width, y)
+    for i = 0, #G.recruitCards do
+        local c = G.recruitCards[i]
         local line = lines[i]
+        if i == 0 then line = G.tonight() end
         c:SetShown(line ~= nil)
         if line then
             c:ClearAllPoints()
@@ -2550,18 +2542,19 @@ function G.refreshRecruit(rank)
             if not c.title:HasFocus() and c.title:GetText() ~= title then c.title:SetText(title) end
             local text, own = G.recruitText(i)
             if not c.box:HasFocus() and c.box:GetText() ~= text then c.box:SetText(text) end
-            c.count:SetText(#text .. " / 255")
-            c.tag:SetText(own and "your wording" or (text == "" and "blank: write your message" or "guild wording"))
+            local full, nights = G.adText(i)
+            c.count:SetText(#full .. " / 255" .. (nights and " with guild nights" or ""))
+            c.tag:SetText(own and "your wording" or i == 0 and "from the Calendar" or (text == "" and "blank: write your message" or "guild wording"))
             if own then c.tag:SetTextColor(1, .82, 0) else c.tag:SetTextColor(.62, .56, .5) end
             local ownTitle = db.myRecruitTitle and db.myRecruitTitle[i] ~= nil
             c.reset:SetShown(own or ownTitle)
-            c.propose:SetShown(council)
+            c.propose:SetShown(council and i > 0)
             -- Guild wording and Propose follow the last channel button. When the row would run past the
             -- card (or into the character count), they take a second row under the channel buttons.
             local extras = {}
             if c.reset:IsShown() then extras[#extras+1] = c.reset end
             if c.propose:IsShown() then extras[#extras+1] = c.propose end
-            local rowWidth = #ns.RECRUIT_CHANNELS * 76 + 70
+            local rowWidth = #ns.RECRUIT_CHANNELS * 76 + (nights and 170 or 70)
             for _, b in ipairs(extras) do rowWidth = rowWidth + (tonumber(b:GetWidth()) or 0) + 8 end
             local wrap = #extras > 0 and rowWidth > width - 16
             local last = c.post[ns.RECRUIT_CHANNELS[#ns.RECRUIT_CHANNELS].key]
@@ -2581,6 +2574,7 @@ function G.refreshRecruit(rank)
     end
     G.recruitContent:SetHeight(math.max(1, y))
     G.recruitArea:UpdateScrollChildRect()
+    G.adDraw()
 end
 
 function G.whatDoLines()
@@ -3018,6 +3012,8 @@ function startCourier()
         if kind == "rank-progress" then pcall(G.capDraw) end
         if kind == "mercy" or kind == "mercy-end" then pcall(G.onMercy, kind, reason) end
         if kind == "totals" then pcall(G.tallyDraw) end
+        if kind == "ad-post" or kind == "ad-setup" then pcall(G.onAdRecord, kind) end
+        if kind == "sermon" then pcall(G.onSermon, kind, reason) elseif kind == "sermon-over" then pcall(G.sermonOver, reason); pcall(G.sermonDraw) end
         if kind == "queue-ask" then pcall(G.onCapAsk, reason) end
         if kind == "newcomer-take" then pcall(G.onLeftTake, reason) end
         if kind == "newcomer" or kind == "newcomer-rule" then pcall(G.leftDraw) end
@@ -3363,4 +3359,430 @@ function G.practiceTally()
     end
     G.tallyDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.tallyStep, #ns.PRACTICE_TALLY, line) .. (P.tallyStep < #ns.PRACTICE_TALLY and " Next: /bl practice totals" or ""))
+end
+
+-- Recruiting, step 1: Meet (0.156.0, Ads.lua). The wait, the guild nights, Tonight's ad and open seats. ------------------------
+function G.meetOn() return db and me and G.featureOn("recruitmeet") or false end
+function G.mayAd() return not G.featureOn("recruitrights") or (ns.mayRecruit(db, me, myRank())) end
+-- Message 0 is Tonight's ad. It is there only while the Calendar holds an event to come.
+function G.tonight()
+    local e = G.meetOn() and ns.nextEvent(db, G.realmNow())
+    if not e then return nil end
+    -- Words changed for one event are not kept for the next.
+    local b = ns.adBook(db)
+    if b.tonight ~= e.id then b.tonight = e.id; if db.myRecruit then db.myRecruit[0] = nil end end
+    return {topic = "Tonight's ad", text = ns.tonightAd(db, e, G.realmNow(), G.serverNow()), event = e}
+end
+function G.adLine(i) if i == 0 then return G.tonight() end return G.lines()[i] end
+function G.adSpec(key) for _, c in ipairs(ns.RECRUIT_CHANNELS) do if c.key == key then return c end end end
+function G.adReady(key)
+    if not ns.AD_SHARED[key] then
+        local last = G.lastPost[key]
+        return (not last or time() - last >= ns.RECRUITMENT_COOLDOWN) and 0 or 1
+    end
+    return ns.adLeft(db, key, G.zoneName(), G.serverNow())
+end
+-- The one way out for an ad. Every caller is a button the member pressed.
+function G.adPost(text, key)
+    local spec = assert(G.adSpec(key), "No such channel")
+    if ns.AD_SHARED[key] then
+        local left, by = G.adReady(key)
+        assert(left == 0, ("%s: Ready in %d min. %s posted last"):format(spec.label, left, tostring(by)))
+    else assert(G.adReady(key) == 0, "Wait a minute before posting to " .. spec.label .. " again") end
+    local practice = G.practice
+    if practice then G.practiceSay("to " .. spec.label .. ": " .. text)
+    elseif key == "Party" then
+        local inGroup = (IsInGroup and IsInGroup()) or ((GetNumPartyMembers and GetNumPartyMembers() or 0) > 0) or (IsInRaid and IsInRaid())
+        assert(inGroup, "You are not in a party")
+        G.chatLine(text, "PARTY")
+    elseif key == "Raid" then
+        local inRaid = (IsInRaid and IsInRaid()) or ((GetNumRaidMembers and GetNumRaidMembers() or 0) > 0)
+        assert(inRaid, "You are not in a raid")
+        G.chatLine(text, "RAID")
+    elseif spec.chat then G.chatLine(text, spec.chat)
+    else
+        local id = ns.findChannel(spec.channel, GetChannelName)
+        assert(id, "You are not in the " .. spec.label .. " channel here")
+        SendChatMessage(text, "CHANNEL", nil, id)
+    end
+    G.lastPost[key] = time()
+    if ns.AD_SHARED[key] then
+        db.ads.last = G.serverNow()
+        local json = ns.buildAdPost(me, key, G.zoneName(), G.serverNow())
+        ns.receiveAds(db, json, ns.decode(json), me, me, roster, G.serverNow())
+        if courier and G.guildOK() then courier.broadcast(json) end
+        G.adDraw()
+    end
+    return "Posted to " .. spec.label .. "."
+end
+function G.adText(i)
+    local text = (G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " ")
+    return ns.withNights(db, i, text)
+end
+function G.postRecruit(i, key)
+    local text = G.adText(i)
+    assert(#text >= 10, "Write the message first")
+    assert(#text <= 255, "A message must be 255 characters or fewer")
+    if G.featureOn("recruitrights") then
+        local may, why = ns.mayRecruit(db, me, myRank())
+        assert(may, why)
+    end
+    return G.adPost(text, key)
+end
+-- Inner Council: the wait and the guild nights. Any one of them may change these, and the newest change stands.
+function G.adSetup(what, v)
+    assert(myRank() == "Inner Council", "Only Inner Council changes this")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    if what == "nights" then v.text = ns.checkNights(v.on, v.text) end
+    local old = ns.adBook(db)[what]
+    -- A change is always dated after the one it replaces, whatever the clocks say.
+    local at = math.max(G.serverNow(), old and (old.at or 0) + 1 or 0)
+    local json = ns.buildAdSetup(me, what, v, at)
+    local kind, why = ns.receiveAds(db, json, ns.decode(json), me, me, roster, G.serverNow())
+    assert(kind, why)
+    courier.broadcast(json)
+end
+function G.adWaitNext()
+    local now, to = ns.adWait(db), ns.AD_WAITS[1]
+    for i, m in ipairs(ns.AD_WAITS) do if m <= now then to = ns.AD_WAITS[i % #ns.AD_WAITS + 1] end end
+    G.adSetup("wait", {minutes = to})
+    return "Every recruiter now waits " .. to .. " minutes for each channel and zone"
+end
+function G.nightsSet(on, text)
+    G.adSetup("nights", {on = on, text = text})
+    local n = ns.adBook(db).nights
+    return n.on and "Guild nights are on: " .. n.text or "Guild nights are off. The text is kept"
+end
+function G.adStatus()
+    local out = {}
+    for _, c in ipairs(ns.RECRUIT_CHANNELS) do
+        if ns.AD_SHARED[c.key] then
+            local left = G.adReady(c.key)
+            if left > 0 then out[#out+1] = ("%s: Ready in %d min"):format(c.label, left) end
+        end
+    end
+    return #out == 0 and "Every channel is ready here" or table.concat(out, ". ")
+end
+function G.adCardMake()
+    if G.adCard then return end
+    local c = G.styledButton(G.recruitContent)
+    c:EnableMouse(false)
+    c.head = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    c.head:SetPoint("TOPLEFT", 8, -6)
+    c.head:SetTextColor(ns.UDL.gold[1], ns.UDL.gold[2], ns.UDL.gold[3])
+    c.line = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    c.line:SetPoint("TOPLEFT", 8, -22)
+    c.line:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    c.line:SetJustifyH("LEFT")
+    c.switch = G.recruitButton(c, "Guild nights: off", 130, function() return G.nightsSet(not ns.adBook(db).nights.on, c.text:GetText()) end)
+    c.switch:SetPoint("TOPLEFT", 8, -40)
+    c.text = CreateFrame("EditBox", "UDLBlackLedgerGuildNights", c, "InputBoxTemplate")
+    c.text:SetSize(170, 20)
+    c.text:SetPoint("LEFT", c.switch, "RIGHT", 14, 0)
+    c.text:SetAutoFocus(false)
+    c.text:SetMaxLetters(ns.NIGHTS_MAX)
+    c.text:SetScript("OnEscapePressed", c.text.ClearFocus)
+    c.text:SetScript("OnEnterPressed", c.text.ClearFocus)
+    c.save = G.recruitButton(c, "Save text", 74, function() return G.nightsSet(ns.adBook(db).nights.on, c.text:GetText()) end)
+    c.save:SetPoint("LEFT", c.text, "RIGHT", 6, 0)
+    c.wait = G.recruitButton(c, "Wait: 15 min", 96, function() return G.adWaitNext() end)
+    c.wait:SetPoint("LEFT", c.save, "RIGHT", 4, 0)
+    G.adCard = c
+end
+-- What moves by itself on the Ads tab: the waits. Drawn without drawing the whole screen again.
+function G.adDraw()
+    if not (G.recruitCards and G.adCard and views.recruitment:IsShown()) then return end
+    G.adCard.line:SetText(safeText(G.adStatus()))
+    for _, ch in ipairs(ns.RECRUIT_CHANNELS) do
+        local left = ns.AD_SHARED[ch.key] and G.adReady(ch.key) or 0
+        for i = 0, #G.recruitCards do
+            local b = G.recruitCards[i].post[ch.key]
+            b:SetText(left > 0 and left .. " min" or ch.label)
+        end
+    end
+end
+function G.adCardDraw(rank, width)
+    G.adCardMake()
+    local c, council, b = G.adCard, rank == "Inner Council", ns.adBook(db)
+    c:SetShown(G.meetOn())
+    if not G.meetOn() then return 0 end
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, 0)
+    G.paint(c, false)
+    local nights = ns.nightsOn(db)
+    c.head:SetText(("GUILD NIGHTS: %s   WAIT: %d MIN"):format(nights and safeText(nights) or "OFF", ns.adWait(db)))
+    for _, w in ipairs({c.switch, c.text, c.save, c.wait}) do w:SetShown(council) end
+    c.switch:SetText("Guild nights: " .. (b.nights.on and "on" or "off"))
+    c.wait:SetText(("Wait: %d min"):format(ns.adWait(db)))
+    if not c.text:HasFocus() and c.shown ~= b.nights.at then c.text:SetText(b.nights.text); c.shown = b.nights.at end
+    local h = council and 68 or 40
+    c:SetSize(width, h)
+    return h + 6
+end
+function G.onAdRecord(kind) G.adDraw(); if kind == "ad-setup" and G.nav and G.nav.view == "recruitment" and frame:IsShown() then pcall(refresh) end end
+function G.adTell()
+    if not courier or G.practice then return end
+    for _, json in ipairs(ns.myAdRecords(db, me, myRank() == "Inner Council", G.serverNow())) do courier.broadcast(json) end
+end
+
+-- Open seats: your dungeon or battleground group is short, and the guild is at least half of it.
+function G.seatUnits()
+    local out = {}
+    for i = 0, G.groupSize() - 1 do
+        local unit = i == 0 and "player" or "party" .. i
+        local role = UnitGroupRolesAssigned and G.readableOr(UnitGroupRolesAssigned(unit))
+        out[i + 1] = {role = ({TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage"})[role or ""]}
+    end
+    return out
+end
+-- The dungeon or battleground on the Calendar within an hour of now.
+function G.seatEvent()
+    local now = ns.whenToMinutes(G.realmNow())
+    for _, e in pairs(db.events or {}) do
+        if (e.kind == "Dungeon" or e.kind == "Battleground") and not e.cancelled and math.abs(ns.whenToMinutes(e.startsAt) - now) <= 60 then return e end
+    end
+end
+function G.seatNow()
+    if not G.meetOn() then return nil end
+    if G.practice then return G.practice.seat end
+    local w = ns.warbandOf(db, me)
+    if w and w.open and ns.sameName(w.leader, me) then
+        local list = {}
+        for i, m in ipairs(w.members) do list[i] = {role = ns.SEAT_ROLES[m.role] or m.role} end
+        local role, open = ns.seatWanted("Battleground", w.size, list)
+        if role then return {place = w.bg == "Any" and "a battleground" or w.bg, role = role, open = open} end
+    end
+    local kind, size = G.instanceKind(), G.groupSize()
+    if kind and kind ~= "party" or size < 2 or IsInRaid and IsInRaid() or not G.fillLeads() or not ns.udlGroup(size, #G.groupGuildmates() + 1) then return nil end
+    local place, what, most = G.seatPlace, "Dungeon", 5
+    if kind == "party" then
+        local name = GetInstanceInfo and GetInstanceInfo()
+        place = G.readableOr(name) or G.zoneName()
+    else
+        local e = G.seatEvent()
+        if e then place, what, most = e.place, e.kind, e.size end
+    end
+    if not place or place == "" then return nil end
+    local role, open = ns.seatWanted(what, most, G.seatUnits())
+    return role and {place = place, role = role, open = open} or nil
+end
+function G.seatRows()
+    local ok, s = pcall(G.seatNow)
+    if not ok or not s then return {} end
+    local left = G.adReady("LFG")
+    return {{("Offer the seat in LFG: %s, %s"):format(s.role == "Any role" and "any role" or s.role:lower(), s.place)
+        .. (left > 0 and (". Ready in %d min"):format(left) or ""), "gold", left == 0 and "seat:lfg" or nil, "Offer"}}
+end
+function G.seatFill(out, max) for _, r in ipairs(G.seatRows()) do if #out < max then out[#out+1] = r end end end
+function G.seatOffer()
+    assert(G.meetOn(), "Meet new players is off in Settings, Feature switches")
+    local s = assert(G.seatNow(), "Your dungeon or battleground group is not short, or you do not lead it")
+    return G.adPost(ns.seatAd(s.place, s.role), "LFG")
+end
+-- /bl seat Stratholme names the place while you are still outside. /bl seat alone offers it.
+function G.seatCmd(rest)
+    rest = ns.adTrim(rest)
+    if rest == "" then return G.seatOffer() end
+    G.seatPlace = rest:sub(1, 80)
+    if G.drawTrackers then pcall(G.drawTrackers) end
+    return "Your group is for " .. G.seatPlace .. ". Offer the seat in LFG shows while it is short"
+end
+-- Looking for group: a line under the others.
+function G.seatScreen()
+    local r = G.seatRows()[1]
+    if not r then return end
+    local used = 0
+    for i, b in ipairs(G.lfgRows) do if b:IsShown() then used = i end end
+    if used == 1 and #ns.lfgList(db, time(), me) == 0 and G.lfgRows[1].text:GetText():find("^Nobody is looking") then used = 0 end
+    local b = G.lfgRows[math.min(used + 1, #G.lfgRows)]
+    b.text:SetText(safeText(r[1]))
+    b.name = nil
+    b:SetScript("OnClick", r[3] and function()
+        status:SetText(safeText((tostring(select(2, pcall(G.seatOffer))):gsub("^.-:%d+: ", ""))))
+        refresh()
+    end or nil)
+    b:Show()
+end
+
+-- The Sermon: a scene read aloud by 2 to 5 members, each with their own lines. ----------------------------------------------------
+function G.sermonOn() return db and me and G.featureOn("recruitmeet") and db.sermon or nil end
+function G.sermonDraw()
+    if G.drawTracker then pcall(G.drawTracker, "sermon") end
+    if G.sermonBox and G.sermonBox:IsShown() then pcall(G.sermonShow) end
+end
+function G.sermonRows(max)
+    local s = G.sermonOn()
+    if not s then return {} end
+    local out = {{("%s, line %d of %d"):format(s.title, math.min(s.done + 1, s.total), s.total), "gold"}}
+    local function add(...) if #out < max then out[#out+1] = {...} end end
+    local l, turn = ns.sermonNext(s)
+    if l then
+        add(turn and (l.emote and "Your emote, now:" or "Your line, now:") or "Your next line:", turn and "red" or nil)
+        for _, w in ipairs(ns.wrapWords(l.text, 42)) do add("  " .. w) end
+    elseif #s.mine > 0 then add("You have no more lines") end
+    if s.lead then
+        local next = s.lead[s.done + 1]
+        if next then add("Next: " .. next.who, nil, "skip", "Skip") end
+        add("You lead this", nil, "stop", "Stop")
+    end
+    return out
+end
+function G.sermonTurn() local s = G.sermonOn(); if s and select(2, ns.sermonNext(s)) then return "Say it" end end
+-- A line is done: every reader's Black Ledger moves on to the next.
+function G.sermonCue(n, stop)
+    local s = assert(db.sermon, "No Sermon is on")
+    local json = ns.buildSermonCue(me, s.id, n, stop)
+    local kind = ns.receiveSermon(db, ns.decode(json), me, me, roster, time())
+    if courier then courier.broadcast(json) end
+    if kind == "sermon-over" then G.sermonOver(s) end
+    G.sermonDraw()
+end
+function G.sermonOver(s) if s and s.lead then G.notice("events", "Black Ledger: the Sermon " .. s.title .. " is over.") end end
+function G.sermonSay()
+    local s = assert(G.sermonOn(), "No Sermon is on")
+    local l, turn = ns.sermonNext(s)
+    assert(l, "You have no more lines")
+    assert(turn, "It is not your turn yet")
+    if G.practice then G.practiceSay((l.emote and "you emote: " or "you say: ") .. l.text)
+    else SendChatMessage(l.text, l.emote and "EMOTE" or "SAY") end
+    G.sermonCue(l.n)
+    return "Said. The next speaker is told"
+end
+function G.sermonLine(what)
+    local s = assert(G.sermonOn(), "No Sermon is on")
+    assert(s.lead, "Only the leader does this")
+    if what == "skip" then G.sermonCue(s.done + 1); return "Line skipped" end
+    G.sermonCue(0, true)
+    return "The Sermon is stopped"
+end
+function G.onSermon(kind, s)
+    if kind == "sermon" and type(s) == "table" and G.sermonOn() and select(2, ns.sermonNext(s)) and s.told ~= s.done then
+        s.told = s.done
+        G.alert("sermon", "Your line is next in " .. s.title .. ". Select Say it on the Sermon tracker", {subject = s.id .. s.done})
+    end
+    G.sermonDraw()
+end
+-- names: who has part 1, 2 and so on.
+function G.sermonStart(title, text, names)
+    assert(G.meetOn(), "Meet new players is off in Settings, Feature switches")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local lines, parts = ns.readScene(text)
+    local cast, seen = {}, {}
+    for i = 1, parts do
+        local want, found = ns.adTrim(names[i]), nil
+        assert(want ~= "", "Choose who has part " .. i)
+        for n, m in pairs(roster) do if ns.sameName(ns.shortName(n), want) then found = {ns.shortName(n), m.online} end end
+        assert(found, want .. " is not in the guild")
+        assert(found[2] or ns.sameName(found[1], me), found[1] .. " is offline")
+        assert(not seen[found[1]:lower()], found[1] .. " has two parts")
+        seen[found[1]:lower()], cast[i] = true, found[1]
+    end
+    local s = {id = ns.shortName(me) .. "-" .. G.serverNow(), title = ns.adTrim(title):sub(1, 40), lines = {}, cast = cast}
+    if s.title == "" then s.title = "The Sermon" end
+    for i, l in ipairs(lines) do s.lines[i] = {who = cast[l.part], text = l.text, emote = l.emote} end
+    local mine = {}
+    for i, l in ipairs(s.lines) do if ns.sameName(l.who, me) then mine[#mine+1] = {n = i, emote = l.emote, text = l.text} end end
+    db.sermon = {id = s.id, by = ns.shortName(me), title = s.title, total = #s.lines, done = 0, cast = cast, mine = mine, at = time(), lead = s.lines}
+    for _, name in ipairs(cast) do if not ns.sameName(name, me) then courier.post(ns.buildSermonPart(me, s, name), {[name] = true}, "Sermon part") end end
+    G.onSermon("sermon", db.sermon)
+    return ("%s begins. %s has the first line"):format(s.title, s.lines[1].who)
+end
+-- The leader's box, opened from the event on the Calendar.
+function G.boxButton(p, text, width, fn)
+    return G.menuButton(p, text, width, function()
+        local ok, msg = pcall(G.undoRun, text, fn)
+        if msg then status:SetText(safeText((tostring(msg):gsub("^.-:%d+: ", "")))) end
+        refresh()
+    end)
+end
+function G.sermonMake()
+    local p = CreateFrame("Frame", "UDLBlackLedgerSermonBox", frame)
+    p:SetFrameStrata("DIALOG")
+    p:SetSize(540, 330)
+    p:SetPoint("CENTER", frame, "CENTER", 0, 0)
+    p:EnableMouse(true)
+    p.bg = p:CreateTexture(nil, "BACKGROUND")
+    p.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    p.bg:SetAllPoints(p)
+    p.bg:SetVertexColor(.06, .05, .05, .98)
+    p.back = G.boxButton(p, "<", 26, function() G.sermonScene(-1) end)
+    p.back:SetPoint("TOPLEFT", 10, -10)
+    p.title = field(p, 46, -11, 220, 40, "UDLBlackLedgerSceneTitle")
+    p.next = G.boxButton(p, ">", 26, function() G.sermonScene(1) end)
+    p.next:SetPoint("TOPLEFT", 274, -10)
+    p.save = G.boxButton(p, "Save scene", 90, function() return G.sermonSave() end)
+    p.save:SetPoint("TOPLEFT", 306, -10)
+    p.help = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.help:SetPoint("TOPLEFT", 10, -40)
+    p.help:SetText("One line for each speech. 1: is said by part 1. 2*: is an emote of part 2.")
+    p.text = editor(p, "UDLBlackLedgerSceneText", -56, 84)
+    p.who = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.who:SetPoint("BOTTOMLEFT", 10, 64)
+    p.who:SetText("Who has part 1 to 5:")
+    p.names = {}
+    for i = 1, 5 do
+        local b = CreateFrame("EditBox", "UDLBlackLedgerScenePart" .. i, p, "InputBoxTemplate")
+        b:SetSize(74, 20)
+        b:SetPoint("BOTTOMLEFT", 14 + (i - 1) * 104, 40)
+        b:SetAutoFocus(false)
+        b:SetMaxLetters(40)
+        b:SetScript("OnEscapePressed", b.ClearFocus)
+        G.attachMemberPicker(b, "anyone")
+        p.names[i] = b
+    end
+    p.start = G.boxButton(p, "Start Sermon", 110, function()
+        local names = {}
+        for i, b in ipairs(p.names) do names[i] = b:GetText() end
+        G.sermonSave()
+        return G.sermonStart(p.title:GetText(), p.text:GetText(), names)
+    end)
+    p.start:SetPoint("BOTTOMLEFT", 10, 10)
+    p.skip = G.boxButton(p, "Skip line", 90, function() return G.sermonLine("skip") end)
+    p.skip:SetPoint("BOTTOMLEFT", 124, 10)
+    p.stop = G.boxButton(p, "Stop Sermon", 110, function() return G.sermonLine("stop") end)
+    p.stop:SetPoint("BOTTOMLEFT", 218, 10)
+    p.close = G.boxButton(p, "Close", 90, function() p:Hide() end)
+    p.close:SetPoint("BOTTOMRIGHT", -10, 10)
+    if G.lookPanel then pcall(G.lookPanel, p, p.bg) end
+    p:Hide()
+    G.sermonBox = p
+    return p
+end
+function G.sermonScene(step)
+    G.sceneAt = ((G.sceneAt or 1) - 1 + step) % ns.SCENES + 1
+    local s = ns.scene(db, G.sceneAt)
+    G.sermonBox.title:SetText(s.title)
+    G.sermonBox.text:SetText(s.text)
+end
+function G.sermonSave()
+    local p = G.sermonBox
+    local text = tostring(p.text:GetText() or "")
+    if text:gsub("%s", "") ~= "" then ns.readScene(text) end
+    ns.scene(db, G.sceneAt)
+    db.scenes[G.sceneAt] = {title = ns.adTrim(p.title:GetText()):sub(1, 40), text = text:sub(1, 9000)}
+    return "Scene " .. G.sceneAt .. " of " .. ns.SCENES .. " saved"
+end
+function G.sermonShow()
+    local p, s = G.sermonBox, G.sermonOn()
+    p.skip:SetShown(s and s.lead and true or false)
+    p.stop:SetShown(s and s.lead and true or false)
+end
+function G.sermonMay(e) return e and e.kind == "Sermon" and not e.cancelled and G.meetOn() and (ns.sameName(e.organizer, me) or myRank() == "Inner Council") or false end
+function G.sermonOpen(e)
+    assert(G.sermonMay(e), "Only its organizer or Inner Council leads this Sermon")
+    local p = G.sermonBox or G.sermonMake()
+    if p.event ~= e.id then
+        p.event = e.id
+        local coming = ns.eventRoster(db, e).coming
+        for i, b in ipairs(p.names) do b:SetText(coming[i] and ns.shortName(coming[i].character) or "") end
+    end
+    G.sermonScene(0)
+    G.sermonShow()
+    p:Show()
+    return "Choose a scene and who has each part, then Start"
+end
+function G.sermonCmd(rest)
+    local word = tostring(rest or ""):lower():match("^%s*(%S*)")
+    if word == "skip" or word == "stop" then return G.sermonLine(word) end
+    return G.sermonSay()
 end
