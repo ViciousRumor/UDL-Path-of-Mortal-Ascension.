@@ -83,6 +83,8 @@ Don't know a word? Select it.
 - Time check: say how long you can stay, in the same box. One line says if the run fits. Nobody is named.
 - Unfinished business: dungeons at your level you never finished, and who online needs them too.
 - Raid fill-ins: when someone leaves your raid, the leader sees who can join, by role and raid ID, with one Ask all.
+- When a guild group is short, its leader can offer the open seat in LFG with one click.
+- After a run, mark strangers Good company or Avoid. Nobody you mark is told.
 - First run bonus: tick First time here before the final boss. Everyone in the group with the addon earns 10 Souls.
 - What went wrong: after a wipe, vote for one cause. The top answer shows with 3 votes or more, never who voted.
 - A ready check shows only your problems: low durability, full bags, no healing potion, no food buff.

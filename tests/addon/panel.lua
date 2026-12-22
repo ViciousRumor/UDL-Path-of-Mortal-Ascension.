@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -14592,6 +14592,120 @@ do
         if i == 5 then check(RP.talkGet("Krag") and RP.talkGet("Krag").from:find(" and ", 1, true), "Krag is on Interested") end
     end
     check(#rumor.env.chat == sent and not rdb.avoid, "practice sends nothing and keeps nothing")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.159.0: recruiting, step 4: Stay (Stay.lua), rule by rule.
+    local ns = vigil.ns
+    local function score(with, friends) return ns.weekScore(ns.weekNames(with), ns.weekNames(friends)) end
+    check(score("", "") == 0 and score("Morth", "") == 1 and score("Morth,Rumor,Vigil", "") == 3 and score("A,B,C,D", "") == 3, "three different guildmates")
+    check(score("Dura", "Dura") == 1 and score("Dura,Zog,Krag", "Dura,Zog,Krag") == 2 and select(2, score("Dura,Zog,Krag", "Dura,Zog,Krag")) == true and score("Dura,Zog,Morth", "Dura,Zog") == 3, "friends count, but one must be new to them")
+    local m = {}
+    check(ns.weekMet(m, "Morth") and not ns.weekMet(m, "morth") and #m.with == 1, "the same guildmate counts once")
+    local r = {Bone = {rank = "Recruit", level = 30, online = true}, Vigil = {rank = "Squire", level = 34, online = true}, Morth = {rank = "Knight", level = 60, online = true}, Rumor = {rank = "Inner Council", level = 31, online = true},
+        Hollow = {rank = "Inner Council", level = 30}, Zed = {rank = "Initiate", level = 28, online = true}}
+    local d = {}
+    check(ns.weekMine(d, "2026-12-22") == nil, "not without a first day")
+    ns.leftBook(d).mine = {from = "2026-12-20", last = "2026-12-22", days = 3, with = {"Morth"}}
+    check(ns.weekMine(d, "2026-12-22").score == 1 and ns.weekMine(d, "2026-12-22").day == 3 and ns.weekMine(d, "2027-01-10") == nil, "the goal while they are new")
+    d.left.mine.with = {"Morth", "Rumor", "Vigil"}
+    check(ns.weekMine(d, "2026-12-26").done and ns.weekMine(d, "2026-12-27") == nil, "done, and gone after the week")
+    -- Who may tell a new member about their recruiter and friends.
+    local function tell(who, name, me, friends, at) return ns.receiveRecruited(d, ns.decode(ns.buildRecruited(who, name, friends or {}, at or 5)), who, me, r) end
+    check(tell("Morth", "Bone", "Bone", {"Zed"}) == "recruited" and d.left.recruited.by == "Morth" and d.left.recruited.friends[1] == "Zed", "their recruiter tells them")
+    check(not tell("Zed", "Bone", "Bone") and not tell("Morth", "Vigil", "Vigil") and not tell("Morth", "Bone", "Zed") and not tell("Morth", "Bone", "Bone", {}, 1), "nobody else, and only the new member hears")
+    -- Happy to help: by their own choice, on line, near their level.
+    local function help(who, on, at) return ns.receiveHelper(d, ns.decode(ns.buildHelper(who, on, at or 1)), who, r) end
+    local week = {with = {}}
+    check(#ns.weekHelpers(d, week, "Bone", r) == 0, "nobody is named without their choice")
+    help("Vigil", true); help("Morth", true); help("Rumor", true); help("Hollow", true); help("Bone", true)
+    local h = ns.weekHelpers(d, week, "Bone", r)
+    check(#h == 2 and h[1].name == "Rumor" and h[2].name == "Vigil", "on line and near their level, the nearest first")
+    check(#ns.weekHelpers(d, {with = {"Rumor"}}, "Bone", r) == 1, "not those they already played with")
+    help("Vigil", false, 2); check(#ns.weekHelpers(d, week, "Bone", r) == 1 and not help("Vigil", true, 1), "a member turns it off again")
+    -- What the others read.
+    local function hear(db, me, mm, mentor) return ns.receiveNewcomer(db, ns.decode(ns.buildNewcomer("Bone", mm, mentor, 100)), "Bone", me, r) end
+    local k, v = {}, {}
+    check(hear(k, "Morth", {days = 3, grouped = "2026-12-22", score = 2}) == "newcomer", "a Knight hears the count")
+    local state, age, mm = ns.leftState(k, "Bone", "2026-12-20", "2026-12-22")
+    check(ns.leftText(state, age, nil, mm.score) == "New, day 3. Played with 2 of 3 guildmates" and ns.leftText(state, age, nil, 3):find("First week done", 1, true), "the progress in words")
+    check(ns.leftText(ns.leftState({}, "Bone", "2026-12-20", "2026-12-22"), 2) == "New, day 3. Not enough information", "without their Black Ledger there is not enough information")
+    check(not hear(v, "Vigil", {days = 3}), "a Squire hears nothing")
+    v.talk = {people = {bone = {name = "Bone", recruiter = "Vigil"}}}
+    check(hear(v, "Vigil", {days = 3}) == "newcomer" and ns.leftFor({mentor = "Morth"}, "Vigil", "Squire", true) and not ns.leftFor({mentor = "Morth"}, "Vigil", "Squire"), "unless they brought them: the recruiter is one of those reminded")
+
+    -- In game: Bone is new, Rumor brought them, Vigil is happy to help.
+    local BP, RP, VP, MP = bone.ns.panel, rumor.ns.panel, vigil.ns.panel, morth.ns.panel
+    local bdb, rdb, vdb, mdb = bone.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local kept = {}
+    for _, c in ipairs({bone, rumor, vigil, morth}) do
+        local x = c.env.UDLBlackLedgerCharDB
+        kept[c] = {clock = c.env.GetServerTime, left = x.left, joined = x.joinedOn, inside = c.env.game.inInstance, kind = c.env.game.kind, mates = c.ns.panel.groupGuildmates}
+        c.env.GetServerTime, x.left, x.talk, c.env.game.inInstance, c.env.game.kind, c.ns.panel.leftSent, c.ns.panel.leftAt = nil, nil, nil, false, "none", nil, nil
+        for _, f in ipairs({"leftout", "recruittalk"}) do c.ns.setFeature(x.ui, f, true) end
+    end
+    local today = BP.today()
+    for _, x in ipairs({rdb, mdb}) do x.joinedOn = {bone = {name = "Bone", day = today}} end
+    local e = {by = "Rumor", name = "Bone", status = "New", recruiter = "Rumor", claimed = clock, added = clock, changed = clock}
+    ns.receiveInterested(rdb, ns.decode(ns.buildInterested(e)), "Rumor", "Rumor", {Rumor = {rank = "Inner Council"}}, clock)
+    ns.receiveInterested(rdb, ns.decode(ns.buildInterested({by = "Rumor", name = "Ghoul", status = "New", recruiter = "Rumor", claimed = clock, added = clock, changed = clock})), "Rumor", "Rumor", {Rumor = {rank = "Inner Council"}}, clock)
+    rdb.talk.people.bone.friends, rdb.talk.people.ghoul.friends = "x-1", "x-1"
+    BP.groupGuildmates = function() return {} end
+    BP.leftTick(); network()
+    check(BP.week() and BP.week().score == 0 and BP.weekRows(10)[1][1] == "Play with 3 different guildmates: 0 of 3", "the new member sees one goal")
+    ns.talkJoin(rdb, rumor.ns.panelEnv.roster, clock); RP.stayTold = nil; RP.stayTell(); network()
+    check(rdb.talk.people.bone.status == "Joined" and bdb.left.recruited and bdb.left.recruited.by == "Rumor" and bdb.left.recruited.friends[1] == "Ghoul", "they learn who brought them and which friends came")
+    check(not VP.helpNewOn(), "Happy to help is off until chosen")
+    VP.helpNewSet(true); network()
+    check(VP.helpNewOn() and #BP.weekRows(10) == 2 and BP.weekRows(10)[2][1]:find("^Vigil, level 60, is happy to help") and BP.weekRows(10)[2][4] == "Whisper", "a helper is named with a button")
+    local sent = #bone.env.chat; BP.weekWhisper("Vigil"); check(#bone.env.chat == sent, "which sends nothing by itself")
+    BP.groupGuildmates = function() return {"Ghoul"} end
+    local function tick(s) clock = clock + s; BP.leftAt = nil; BP.leftTick(); network() end
+    tick(1); check(BP.week().score == 0, "a moment together is not playing together")
+    tick(310); check(BP.week().score == 1, "five minutes are")
+    BP.groupGuildmates = function() return {"Morth", "Vigil"} end
+    tick(1); tick(310)
+    check(BP.week().done and #BP.weekRows(10) == 2, "one friend and two others: done")
+    check(RP.leftNoteText("Bone"):find("First week done", 1, true) and MP.leftNoteText("Bone"):find("First week done", 1, true) and not VP.leftNoteText("Bone") and not BP.leftNoteText("Bone"), "their recruiter, Knights and Inner Council see it, others do not")
+    local lines = {}; BP.weekSteps(lines)
+    check(table.concat(lines, "\n"):find("Your recruiter: Rumor", 1, true) and table.concat(lines, "\n"):find("Played with: Ghoul, Morth, Vigil", 1, true), "First Steps shows it")
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    RP.recruitTab = "interested"; RP.openView("recruitment"); rumor.ns.panelEnv.refresh()
+    local seen; for _, b in ipairs(RP.talkPane.rows) do if b.shown and b.text.text:find("^\226\128\162 Bone") and b.text.text:find("First week done", 1, true) then seen = true end end
+    check(seen, "and Interested shows it to the recruiter")
+    -- One reminder: Nobody left out goes to the recruiter as well, and there is no second one.
+    rdb.left = nil; rdb.joinedOn = {bone = {name = "Bone", day = ns.shiftDay(today, -8)}}
+    ns.leftBook(rdb).members.bone = {name = "Bone", days = 4, mentor = "Morth", at = clock}
+    check(RP.leftWaits("Bone") == true, "after 7 days alone the recruiter is reminded beside the Mentor")
+    rdb.talk.people.bone.recruiter = ""; check(not RP.leftWaits("Bone"), "another member of Inner Council is not, while there is a Mentor")
+    bone.ns.setFeature(bdb.ui, "leftout", false); check(not BP.week() and #BP.weekRows(10) == 0, "one switch for all of it"); bone.ns.setFeature(bdb.ui, "leftout", true)
+    for c, k2 in pairs(kept) do
+        local x = c.env.UDLBlackLedgerCharDB
+        c.env.GetServerTime, x.left, x.joinedOn, x.talk, c.env.game.inInstance, c.env.game.kind, c.ns.panel.groupGuildmates, c.ns.panel.recruitTab = k2.clock, k2.left, k2.joined, nil, k2.inside, k2.kind, k2.mates, "ads"
+    end
+    -- Practice: the new member's side, the watcher's side, and the whole way from the ad to the first week, with one player.
+    local count = #rumor.env.chat
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    for who, wants in pairs({bonewick = {"your goal is on First Steps", "1 of 3", "The goal is done"}, graveth = {"Not enough information", "Played with 1 of 3", "First week done"}}) do
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("practice " .. who)
+        for i, want in ipairs(wants) do
+            local ok, why = RP.practiceSlash("stay")
+            check(ok and tostring(why):find(want, 1, true), "practice stay " .. who .. " " .. i .. ": " .. tostring(why))
+        end
+    end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    for i, want in ipairs({"your ad is in General", "Select Add", "the first question is sent", "healer's seat", "Ask to join", "marked them Joined", "1 of 3 guildmates", "The first week is done"}) do
+        local ok, why = RP.practiceSlash("journey")
+        check(ok and tostring(why):find(want, 1, true), "practice journey " .. i .. ": " .. tostring(why))
+        if i == 2 or i == 5 then check(RP.askNow, "the box shows " .. i); RP.askNow.buttons[1][2]() end
+        if i == 6 then check(RP.talkGet("Krag").status == "Joined", "Krag joined") end
+        if i == 8 then
+            local found; for _, b in ipairs(RP.talkPane.rows) do if b.shown and b.text.text:find("Krag", 1, true) and b.text.text:find("First week done", 1, true) then found = true end end
+            check(found, "the whole way ends on Interested")
+        end
+    end
+    check(#rumor.env.chat == count and not rdb.talk, "practice sends nothing and keeps nothing")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end

@@ -3756,6 +3756,14 @@ ns.addTest({key = "play", about = "Recruiting play: the box after a run, with sa
     G.companyShow({place = "Sample", list = {}})
     return "Nothing was sent. /bl practice play walks through each part"
 end})
+ns.addTest({key = "stay", about = "The first week: your own goal while you are new, and who is happy to help", run = function()
+    local w = G.week()
+    print("|cffbb9a6eBlack Ledger:|r " .. (w and G.weekGoal(w) or "You are not in your first week") .. ".")
+    local sample = {with = {}}
+    for _, h in ipairs(ns.weekHelpers(db, w or sample, me, roster)) do print("|cffbb9a6eBlack Ledger:|r " .. h.name .. ", level " .. h.level .. ", is happy to help.") end
+    G.alert("firstweek", "Sample: your first week's goal is done: you played with 3 guildmates", {force = true})
+    return "Nothing was sent. /bl practice stay walks through each part"
+end})
 ns.addTest({key = "totals", about = "Favor and Souls: your own line and two samples, in chat", run = function()
     local rows = {{name = "Morth", favor = 240, target = 500, pot = 35, banked = 420}, {name = "Bone", pot = 12, banked = 0}}
     print("|cffbb9a6eBlack Ledger:|r You: " .. ns.tallyLine(ns.tallyMine(db, me)))
@@ -6488,7 +6496,7 @@ G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Mi
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"sermon", "Sermon"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"sermon", "Sermon"}, {"firstweek", "First week"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -7055,6 +7063,7 @@ afterReceive = function(kind, reason)
     elseif kind == "calendar-sync" and courier and reason and not ns.sameName(reason, me) then
         -- Recruiters and Inner Council tell this one member what the others may not see.
         pcall(G.talkTell, reason)
+        pcall(G.stayCatchUp, reason)
         -- Someone came online: re-send only what this character made, at most once a minute.
         if time() - G.lastSyncReply >= 60 then
             G.lastSyncReply = time()

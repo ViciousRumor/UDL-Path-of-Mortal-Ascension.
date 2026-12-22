@@ -438,6 +438,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.recruit-reply" then return ns.receiveReply(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.guest" then return ns.receiveGuest(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.avoid" or record.schema == "udl.avoid-remove" then return ns.receiveAvoid(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.recruited" then return ns.receiveRecruited(db, record, sender, me, roster) end
+    if record.schema == "udl.helper" then return ns.receiveHelper(db, record, sender, roster) end
     if record.schema == "udl.totals" then
         return ns.receiveTotals(db, record, sender, me, roster, GetServerTime and GetServerTime() or time(), ns.tallyHook == nil or ns.tallyHook(db) == true)
     end
