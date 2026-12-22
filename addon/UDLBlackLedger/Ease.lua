@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.149.0"] = "Time check beside Group pace, and Unfinished business: dungeons you never finished and who needs them too",
     ["0.148.0"] = "Raid fill-ins: who can take an empty place in your raid, by role and raid ID, with one Ask all",
     ["0.147.0"] = "Guild battles: challenge an Alliance guild, sign up on the Calendar, and read our count on Wars",
     ["0.146.0"] = "A battleground alert for likely premades, and elite quest groups gathered with one click",

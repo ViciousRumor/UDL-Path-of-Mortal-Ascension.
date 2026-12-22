@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.149.0
+- **Time check.** The Group pace box now also asks how long you can stay: 30 min, 1 hour, 2 hours or No limit. It is still one box.
+- The shortest pick is compared with the guild's usual time for the dungeon. The Current run tracker says This run fits, or Too long for 1 member. It never says who.
+- The usual time is the middle one of the guild's finished runs. With fewer than 3 it says No usual time yet.
+- **Unfinished business.** One line on Home, under What should I do now, names a dungeon in your level range you never finished, and who online needs it too.
+- Dungeons and raids has the whole list. Select one to see its bosses, tick those you did before, hide it, or ask the online members who need it.
+- They press I will come or Ignore. You send the invite.
+- Your list can be kept private. Hidden dungeons are never shared.
+- /bl stay, /bl unfinished, /bl practice unfinished, /bl test timecheck and /bl test unfinished. /bl practice run asks for the time too.
+
 ## 0.148.0
 - **Raid fill-ins.** When someone leaves your raid, you see which online guildmates can take the place: the class can do the role, the level is right, and they are not locked or share your raid ID.
 - One Ask all asks everyone who surely can come. They press Accept or Ignore. You still send the invite.

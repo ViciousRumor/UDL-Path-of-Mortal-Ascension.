@@ -1183,7 +1183,7 @@ end
 
 -- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
 
-function G.groupOn() return G.featureOn("grouppace") or G.featureOn("firstrun") or G.featureOn("whatwrong") end
+function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") end
 
 -- How many are in the group, you included, and which guildmates in it run the Black Ledger.
 function G.groupSize()
@@ -1200,7 +1200,7 @@ end
 -- What this group has said. Memory only, and gone with the group.
 function G.groupBook()
     if not G.gp then
-        G.gp = {token = math.random(100000, 999999), picks = {}, wipes = {}, first = {}, out = {}, size = 0}
+        G.gp = {token = math.random(100000, 999999), picks = {}, stays = {}, wipes = {}, first = {}, out = {}, size = 0}
     end
     return G.gp
 end
@@ -1235,6 +1235,7 @@ function G.groupHeard(text, sender)
         if r.kind == "first" then return r.kind end
     end
     if r.kind == "pace" and G.featureOn("grouppace") then ns.groupAnswer(b.picks, r.token, r.value, size)
+    elseif r.kind == "stay" and G.featureOn("timecheck") then ns.groupAnswer(b.stays, r.token, r.value, size)
     elseif r.kind == "vote" and G.featureOn("whatwrong") then
         local w = b.wipes[#b.wipes]
         if not w or time() - w.at > ns.WIPE_WINDOW then w = {at = time(), votes = {}}; b.wipes[#b.wipes+1] = w end
@@ -1393,13 +1394,13 @@ function G.groupFrameMake()
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -5)
     f.line:SetWidth(300)
     f.buttons = {}
-    for i = 1, 8 do
+    for i = 1, 10 do
         local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         b:SetHeight(20)
         b:SetScript("OnClick", function(self)
             local ok, msg = pcall(self.act)
             print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
-            if ok and self.closes then f:Hide() else G.groupFill() end
+            if ok and (self.closes == true or self.closes and self.closes()) then f:Hide() elseif f:IsShown() then G.groupFill() end
         end)
         f.buttons[i] = b
     end
@@ -1439,13 +1440,18 @@ function G.groupFill()
         for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 3), (i - 1) % 3 + 1, 3, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
         rows = 2
     else
-        local pace = G.featureOn("grouppace")
-        f.title:SetText(pace and "How fast shall we go?" or "Is this new to you?")
-        f.line:SetText(pace and "Only the slowest pick shows. Nobody sees who picked it" or "Only you can tick this")
+        local pace, stay = G.featureOn("grouppace"), G.featureOn("timecheck")
+        f.title:SetText(pace and stay and "How fast, and how long can you stay?" or pace and "How fast shall we go?" or stay and "How long can you stay?" or "Is this new to you?")
+        f.line:SetText(pace and stay and "Only the slowest and the shortest pick are used, never who picked" or pace and "Only the slowest pick shows. Nobody sees who picked it"
+            or stay and "Only the shortest pick is used. Nobody sees who picked it" or "Only you can tick this")
         local ticks = G.featureOn("firstrun") and ns.runs(db).active ~= nil and ns.DUNGEON_BOSSES[ns.placeKey(ns.runs(db).active.place)] ~= nil and not b.done
         if pace then
             rows = 1
-            for i, p in ipairs(ns.PACES) do put(1, i, 3, p, function() return G.pacePick(i) end, not ticks, b.mine == i) end
+            for i, p in ipairs(ns.PACES) do put(1, i, 3, p, function() return G.pacePick(i) end, not ticks and G.groupAnswered, b.mine == i) end
+        end
+        if stay then
+            rows = rows + 1
+            for i, s in ipairs(ns.STAYS) do put(rows, i, 4, s.name, function() return G.stayPick(i) end, not ticks and G.groupAnswered, b.stay == i) end
         end
         if ticks then
             local kind = b.myFirst and b.myFirst.kind
@@ -1476,7 +1482,7 @@ end
 
 -- Ask once for each group: when a party is full, at a ready check, or on the way into a dungeon.
 function G.paceMaybe(why)
-    if not (db and db.ui and me) or not (G.featureOn("grouppace") or G.featureOn("firstrun")) then return nil end
+    if not (db and db.ui and me) or not (G.featureOn("grouppace") or G.featureOn("firstrun") or G.featureOn("timecheck")) then return nil end
     if not (G.practice and G.practice.party) and ((IsInRaid and IsInRaid()) or #G.groupMates() == 0) then return nil end
     local kind = G.instanceKind()
     if kind and kind ~= "party" then return nil end
@@ -1485,8 +1491,8 @@ function G.paceMaybe(why)
     -- Outside, only the pace is asked. The ticks need the dungeon, so the box may come once more at the door.
     local key = (kind or why == "practice") and "door" or "form"
     if b.asked == "door" or b.asked == key then return nil end
-    if key == "door" and b.mine and not G.featureOn("firstrun") then return nil end
-    if key == "form" and not G.featureOn("grouppace") then return nil end
+    if key == "door" and not G.featureOn("firstrun") and G.groupAnswered() then return nil end
+    if key == "form" and not (G.featureOn("grouppace") or G.featureOn("timecheck")) then return nil end
     b.asked = key
     return G.groupAsk("pace")
 end
@@ -1513,11 +1519,15 @@ function G.groupTick()
     local b = G.groupBook()
     -- Someone joined or left: every pick is told again, so a member who left no longer counts.
     if b.size ~= n then
-        if b.size > 0 then b.picks = {[b.token] = b.mine} end
-        b.size, b.again = n, b.mine and now + 3 or nil
+        if b.size > 0 then b.picks, b.stays = {[b.token] = b.mine}, {[b.token] = b.stay} end
+        b.size, b.again = n, (b.mine or b.stay) and now + 3 or nil
         if n == 5 then pcall(G.paceMaybe, "full") end
     end
-    if b.again and now >= b.again then b.again = nil; G.groupSay("pace", ns.paceText(b.token, b.mine)) end
+    if b.again and now >= b.again then
+        b.again = nil
+        if b.mine then G.groupSay("pace", ns.paceText(b.token, b.mine)) end
+        if b.stay then G.groupSay("stay", ns.stayText(b.token, b.stay)) end
+    end
     if G.instanceKind() == "party" and ns.runs(db).active then pcall(G.paceMaybe, "door") end
     local kind = G.instanceKind()
     if G.featureOn("whatwrong") and (kind == "party" or kind == "raid") then
@@ -1532,12 +1542,17 @@ end
 -- The Current run tracker's lines: {text, color, what its button does, the button}.
 function G.groupRows(out, max)
     pcall(G.fillRows, out, max)
+    pcall(G.unRows, out, max)
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
     if not b then return out end
     local function add(r) if #out < max then out[#out+1] = r end end
     if G.featureOn("grouppace") and (b.asked or b.mine or next(b.picks)) then add({ns.paceLine(b.picks), ns.paceSlowest(b.picks) and "gold" or nil, "pace", b.mine and "Change" or "Pick"}) end
+    if G.featureOn("timecheck") and (b.asked or b.stay or next(b.stays)) then
+        local line, over = ns.stayLine(db, b.stays, G.stayPlace())
+        add({line, over and "red" or nil, "pace", b.stay and "Change" or "Pick"})
+    end
     if G.featureOn("firstrun") and a then
         local n = b.myFirst and 1 or 0
         for _ in pairs(b.first) do n = n + 1 end
@@ -1549,8 +1564,9 @@ function G.groupRows(out, max)
     return out
 end
 function G.groupLine(what)
-    if tostring(what):find("^fill:") then
-        local ok, msg = pcall(G.fillClick, what:sub(6))
+    local head, rest = tostring(what):match("^(%a+):(.*)$")
+    if head == "fill" or head == "unfin" then
+        local ok, msg = pcall(head == "fill" and G.fillClick or G.unClick, rest)
         print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
         return ok
     end
@@ -1574,7 +1590,11 @@ function G.practiceRun()
         ns.runStart(db, time() - 600, "Deadmines", "party", P.party)
         G.paceMaybe("practice")
         G.groupHeard(ns.paceText(1, 2), mate); G.groupHeard(ns.paceText(2, 1), other)
-        line = "you are in the Deadmines with " .. mate .. " and " .. other .. ". Pick your pace, and see only the slowest"
+        -- Three finished guild runs of 45 minutes, and one guildmate with half an hour.
+        db.guildRuns = {}
+        for i = 1, ns.USUAL_RUNS do db.guildRuns[i] = {place = "Deadmines", by = mate, minutes = 45, deaths = 0, bosses = {"Edwin VanCleef"}, with = {mate}, start = time() - i * 86400, seen = time()} end
+        G.groupHeard(ns.stayText(1, 1), mate); G.groupHeard(ns.stayText(2, 4), other)
+        line = "you are in the Deadmines with " .. mate .. " and " .. other .. ". Pick your pace and how long you can stay. The guild needs 45 minutes here, one of you has 30"
     elseif step == "first" then
         G.groupHeard(ns.firstText({kind = "here", role = "Healer", place = "Deadmines"}), other)
         G.groupAsk("pace", true)
@@ -2262,4 +2282,284 @@ function G.askDone(key)
     if not (G.askNow and G.askNow.key == key) then return end
     G.askNow = nil
     if G.groupFrame and G.groupFrame.kind == "ask" then G.groupFrame:Hide() end
+end
+
+-- Time check (0.149.0, Group.lua), in the same box as Group pace. ----------------------------------------------------------
+function G.stayPick(i)
+    assert(G.featureOn("timecheck"), "Time check is off in Settings, Feature switches")
+    if type(i) == "string" then
+        local want = i:lower():match("^%s*(.-)%s*$")
+        i = ({["30"] = 1, ["30 min"] = 1, ["1"] = 2, ["1 hour"] = 2, ["60"] = 2, ["2"] = 3, ["2 hours"] = 3, ["120"] = 3, none = 4, ["no limit"] = 4})[want]
+    end
+    assert(ns.STAYS[i], "Type 30, 1 hour, 2 hours or no limit")
+    assert(G.groupSize() > 1, "Join a group first")
+    local b = G.groupBook()
+    b.stay = i
+    ns.groupAnswer(b.stays, b.token, i, math.max(G.groupSize(), 2))
+    G.groupSay("stay", ns.stayText(b.token, i))
+    G.groupDraw()
+    return "You can stay: " .. ns.STAYS[i].name .. ". Nobody sees who picked it"
+end
+-- The dungeon the group is in, or a guild dungeon event within two hours that you signed up for.
+function G.stayPlace()
+    local a = ns.runs(db).active
+    if a then return a.kind == "party" and a.place or nil end
+    local now = ns.whenToMinutes(G.realmNow())
+    for id, e in pairs(db.events or {}) do
+        local s = db.signups and db.signups[id] and db.signups[id][tostring(me):lower()]
+        if e.kind == "Dungeon" and not e.cancelled and s and s.status == "Coming" and math.abs(ns.whenToMinutes(e.startsAt) - now) <= 120 then return e.place end
+    end
+    return nil
+end
+-- True when every question this box asks is answered, so it can close.
+function G.groupAnswered()
+    local b = G.gp
+    return b ~= nil and (not G.featureOn("grouppace") or b.mine ~= nil) and (not G.featureOn("timecheck") or b.stay ~= nil)
+end
+
+-- Unfinished business (0.149.0, Unfinished.lua). ----------------------------------------------------------------------------
+function G.unOn() return db and db.ui and me and G.featureOn("unfinished") or false end
+function G.unLevel() return G.unSampleLevel or tonumber(G.readableOr(UnitLevel and UnitLevel("player"))) or 1 end
+function G.unDraw()
+    if G.drawTracker then pcall(G.drawTracker, "run") end
+    if G.nav and (G.nav.view == "runs" or not G.nav.view) and frame:IsShown() then pcall(refresh) end
+end
+function G.unOnline(name) return G.gatherOnline(name) end
+function G.unList(all) return ns.unfinList(db, G.unLevel(), all) end
+-- Tell the guild your list when it changed. Private, or hidden entries, are never sent.
+function G.unTell(force)
+    if not G.unOn() or G.unSample or G.practice or not (courier and roster[me]) then return end
+    local b, now = ns.unfinBook(db), time()
+    local list = b.private and {} or G.unList()
+    local json = ns.buildUnfinished(me, list, G.serverNow())
+    local key = json:gsub('"at":%d+', "")
+    if not force and key == b.toldKey and now - (G.unToldAt or 0) < 12 * 3600 then return end
+    if not force and #list == 0 and b.toldKey == nil then return end
+    if now - (G.unToldAt or 0) < (force and 5 or 120) then return end
+    if not G.guildOK() or G.holdGuild() then return end
+    G.unToldAt, b.toldKey = now, key
+    courier.broadcast(json)
+end
+function G.unAsk(place)
+    assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
+    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    local s
+    for _, x in ipairs(G.unList(true)) do if x.place == place then s = x end end
+    assert(s, "That dungeon is not on your list")
+    local b, now, group = ns.unfinBook(db), time(), G.gatherGroup()
+    assert(not (b.mine and b.mine.place == place and now - b.mine.at < ns.UNFIN_GAP), "You asked a moment ago")
+    if b.mine and b.mine.place ~= place then G.unStop() end
+    local to, asked, n = {}, {}, 0
+    for _, name in ipairs(ns.unfinMates(db, s, me, G.unOnline)) do
+        if not group[name:lower()] then to[name] = true; asked[name:lower()] = name; n = n + 1 end
+    end
+    assert(n > 0, "Nobody else online needs it now")
+    b.mine = {place = place, asked = asked, yes = {}, invited = {}, at = now}
+    courier.post(ns.buildUnfinAsk(me, "ask", place, now), to, "Unfinished business ask")
+    G.unDraw()
+    return ("Asked %d member%s to go to %s"):format(n, n == 1 and "" or "s", place)
+end
+function G.unStop()
+    local b = ns.unfinBook(db)
+    local m = assert(b.mine, "You asked nobody")
+    b.mine = nil
+    local to = {}
+    for _, name in pairs(m.asked) do to[name] = true end
+    courier.post(ns.buildUnfinAsk(me, "stop", m.place, time()), to, "Unfinished business ask")
+    G.unDraw()
+    return "You stopped asking for " .. m.place
+end
+function G.unYes(by)
+    local a = assert(ns.unfinBook(db).asks[tostring(by or ""):lower()], "That ask is over")
+    assert(not a.joined, "You said yes already. Wait for the invite")
+    a.joined = true
+    G.askDone("unfin")
+    courier.post(ns.buildUnfinAsk(me, "yes", a.place, time()), {[a.by] = true}, "Unfinished business answer")
+    G.unDraw()
+    return a.by .. " knows you will come. Wait for the invite"
+end
+function G.unNo(by)
+    local b, k = ns.unfinBook(db), tostring(by or ""):lower()
+    assert(b.asks[k], "That ask is over")
+    b.asks[k] = nil
+    G.askDone("unfin")
+    G.unDraw()
+    return "Ignored. Nobody is told"
+end
+function G.unInvite(name)
+    local m = ns.unfinBook(db).mine
+    local msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
+    if m then m.invited[name:lower()] = true end
+    G.unDraw()
+    return msg
+end
+function G.unTick(what)
+    local place, boss = tostring(what):match("^(.-)|(.*)$")
+    local on = ns.unfinTick(db, place or what, boss)
+    G.unDirty = true
+    G.unDraw()
+    if not boss then return what .. ": all bosses ticked" end
+    return boss .. (on and ": ticked, you did it before" or ": back on your list")
+end
+function G.unHide(place)
+    local b = ns.unfinBook(db)
+    b.hidden[place] = not b.hidden[place] or nil
+    G.unDirty = true
+    G.unDraw()
+    return place .. (b.hidden[place] and " is hidden, and no longer shared" or " is back on your list")
+end
+function G.unPrivate()
+    local b = ns.unfinBook(db)
+    b.private = not b.private or nil
+    pcall(G.unTell, true)
+    G.unDraw()
+    return b.private and "Your list is private. Guildmates no longer see what you need" or "Guildmates can see which dungeons you still need"
+end
+function G.unOpenPlace(place) G.unOpenAt = G.unOpenAt ~= place and place or nil; G.unDraw(); return place end
+function G.unShowHidden() G.unAll = not G.unAll or nil; G.unDraw(); return G.unAll and "Hidden entries are shown" or "Hidden entries are off the list" end
+function G.unClick(what)
+    local kind, rest = tostring(what):match("^(%a+):?(.*)$")
+    local fn = ({ask = G.unAsk, stop = G.unStop, yes = G.unYes, no = G.unNo, invite = G.unInvite, tick = G.unTick, hide = G.unHide, private = G.unPrivate,
+        open = G.unOpenPlace, all = G.unShowHidden})[kind or ""]
+    assert(fn, "Nothing to do here")
+    return fn(rest)
+end
+function G.onUnfinAsk(a)
+    if type(a) ~= "table" or not G.unOn() then return end
+    if a.kind == "ask" then
+        local line = ("%s goes to %s. You need it too"):format(a.by, a.place)
+        G.alert("unfinask", line .. ". Answer on Dungeons and raids", {subject = a.by .. a.place})
+        G.askOne({key = "unfin", title = "Unfinished business", line = line, buttons = {{"I will come", function() return G.unYes(a.by) end}, {"Ignore", function() return G.unNo(a.by) end}}})
+    elseif a.kind == "stop" then G.askDone("unfin")
+    elseif a.kind == "yes" then G.alert("unfinyes", ("%s will come to %s. Invite them"):format(a.by, a.place), {subject = a.by}) end
+    G.unDraw()
+end
+function G.unTickNow()
+    if not G.unOn() or (G.unTickAt or 0) > time() - 10 then return end
+    G.unTickAt = time()
+    ns.unfinTrim(db, time(), G.serverNow())
+    if G.practice then return end
+    if ns.unfinSeed(db, me) > 0 then G.unDraw() end
+    pcall(G.unTell)
+end
+
+-- Home, under What should I do now.
+function G.unHomeLine()
+    if not G.unOn() then return nil end
+    if G.unSample then return G.unSample.home, "Deadmines" end
+    local pick, mates = ns.unfinPick(db, G.unList(), me, G.unOnline)
+    if not pick then return nil end
+    return ns.unfinHome(pick, mates), pick.place
+end
+-- Asks and answers, for the Current run tracker and the Dungeons and raids screen.
+function G.unRows(out, max)
+    if not G.unOn() then return out end
+    if G.unSample then for _, r in ipairs(G.unSample.rows) do if #out < max then out[#out+1] = r end end return out end
+    local function add(text, color, what, button) if #out < max then out[#out+1] = {text, color, what and "unfin:" .. what, button} end end
+    local b, group = ns.unfinBook(db), G.gatherGroup()
+    for _, a in pairs(b.asks) do
+        if not group[a.by:lower()] then
+            if a.joined then add(("You told %s you will come"):format(a.by), "gold")
+            else add(("%s goes to %s"):format(a.by, a.place), "gold", "yes:" .. a.by, "Come"); add("  Not now?", nil, "no:" .. a.by, "Ignore") end
+        end
+    end
+    local m = b.mine
+    if m then
+        local n = 0
+        for _ in pairs(m.asked) do n = n + 1 end
+        add(("%s: %d asked"):format(m.place, n), "gold", "stop:", "Stop")
+        for k, name in pairs(m.yes) do if not group[k] then add(name .. " will come", "gold", not m.invited[k] and "invite:" .. name or nil, "Invite") end end
+    end
+    return out
+end
+function G.unRunRows(rows, go)
+    if not G.unOn() then return end
+    local function put(line, what)
+        line = safeText(line)
+        rows[#rows+1] = "\226\128\162 " .. line
+        go[line] = function() status:SetText(safeText(G.unClick(what))); refresh() end
+    end
+    local open = G.unRows({}, 8)
+    if #open > 0 then
+        rows[#rows+1] = "Who comes along (select a line):"
+        for _, r in ipairs(open) do
+            local what = r[3] and tostring(r[3]):gsub("^unfin:", "")
+            if what then put(r[4] .. ": " .. r[1]:gsub("^%s+", ""), what) else rows[#rows+1] = "  " .. safeText(r[1]) end
+        end
+        rows[#rows+1] = ""
+    end
+    local b, all = ns.unfinBook(db), G.unList(true)
+    if #all == 0 then return end
+    local hidden = 0
+    rows[#rows+1] = "Unfinished business (select one):"
+    for _, s in ipairs(all) do
+        if s.hidden then hidden = hidden + 1 end
+        if not s.hidden or G.unAll then
+            local mates = ns.unfinMates(db, s, me, G.unOnline)
+            put(ns.unfinLine(s) .. (#mates > 0 and (". Online: " .. table.concat(mates, ", ")) or "") .. (s.hidden and ". Hidden" or ""), "open:" .. s.place)
+            if G.unOpenAt == s.place then
+                if #mates > 0 then put(("Ask %d online member%s to go to %s"):format(#mates, #mates == 1 and "" or "s", s.place), "ask:" .. s.place) end
+                put("I finished all of " .. s.place, "tick:" .. s.place)
+                put((s.hidden and "Show " or "Hide ") .. s.place, "hide:" .. s.place)
+                rows[#rows+1] = "      Select a boss you did before:"
+                for _, boss in ipairs(ns.DUNGEON_BOSSES[s.place].bosses) do
+                    put(((b.done[s.place] or {})[boss] and "[x] " or "[  ] ") .. boss, "tick:" .. s.place .. "|" .. boss)
+                end
+            end
+        end
+    end
+    put(b.private and "Your list is private: share it" or "Guildmates see what you need: keep it private", "private:")
+    if hidden > 0 then put(G.unAll and "Leave hidden ones out" or ("Show %d hidden"):format(hidden), "all:") end
+    rows[#rows+1] = ""
+end
+-- /bl unfinished lists them. ask 1, hide 1, done 1 and private do what they say.
+function G.unCmd(rest)
+    assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
+    local word, arg = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "private" or word == "stop" then return G.unClick(word) end
+    if word == "yes" or word == "no" then
+        for _, a in pairs(ns.unfinBook(db).asks) do if arg == "" then arg = a.by end end
+        return G.unClick(word .. ":" .. arg)
+    end
+    local list = G.unList()
+    if word == "ask" or word == "hide" or word == "done" then
+        local s = assert(list[tonumber(arg) or 1], "There is no number " .. arg)
+        return G.unClick((word == "done" and "tick" or word) .. ":" .. s.place)
+    end
+    if #list == 0 then return "Nothing left unfinished at your level" end
+    for i, s in ipairs(list) do if i <= 8 then print("|cffbb9a6eBlack Ledger:|r " .. i .. ". " .. ns.unfinLine(s) .. ".") end end
+    return "Type /bl unfinished ask and a number to ask who needs it too"
+end
+-- Practice: a guildmate needs the same dungeon, says yes, asks you, and you tick an old one.
+function G.practiceUnfin()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("unfinished") then return false, "Unfinished business is off in Settings, Feature switches." end
+    if P.unWho ~= P.as.name then P.unWho, P.unStep = P.as.name, 0 end
+    P.unStep = (P.unStep or 0) % #ns.PRACTICE_UNFIN + 1
+    local step, mate, now = ns.PRACTICE_UNFIN[P.unStep], ns.practiceMate(P.as.name), time()
+    local b, line = ns.unfinBook(db), nil
+    if P.unStep == 1 then db.unfinished = nil; b = ns.unfinBook(db) end
+    local s = G.unList()[1]
+    if not s then return false, "No dungeon is made for your level. Practice this at level 13 or higher." end
+    if step == "list" then
+        ns.receiveUnfinished(db, ns.decode(ns.buildUnfinished(mate, {s}, G.serverNow())), mate, roster, G.serverNow())
+        G.unOpenAt = s.place
+        line = ("you and %s never finished %s. Press Ask on Dungeons and raids, or type /bl unfinished ask 1"):format(mate, s.place)
+    elseif step == "answer" then
+        if not b.mine then b.mine = {place = s.place, asked = {}, yes = {}, invited = {}, at = now} end
+        b.mine.asked[mate:lower()] = mate
+        G.onUnfinAsk(select(2, ns.receiveUnfinAsk(db, ns.decode(ns.buildUnfinAsk(mate, "yes", b.mine.place, now)), mate, roster, now)))
+        line = mate .. " will come. Press Invite"
+    elseif step == "asked" then
+        b.mine = nil
+        G.onUnfinAsk(select(2, ns.receiveUnfinAsk(db, ns.decode(ns.buildUnfinAsk(mate, "ask", s.place, now)), mate, roster, now)))
+        line = mate .. " asks you to come. Press I will come or Ignore"
+    else
+        G.unOpenAt = s.place
+        line = ("tick a boss of %s you did before, hide it, or keep your list private"):format(s.place)
+    end
+    G.unDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.unStep, #ns.PRACTICE_UNFIN, line) .. (P.unStep < #ns.PRACTICE_UNFIN and " Next: /bl practice unfinished" or ""))
 end

@@ -193,6 +193,8 @@ ns.WORDS = {
     {"Lockout board", "Who is saved to which raid or dungeon this week", "Dungeons and raids"},
     {"Boss briefing", "A short tactics card shown when you reach a boss", "Dungeons and raids"},
     {"Summon line", "Group members who are not at the dungeon yet", "Dungeons and raids"},
+    {"Time check", "How long each member can stay, against the guild's usual time. The line never names who", "Dungeons and raids"},
+    {"Unfinished business", "Dungeons and bosses in your level range that you never finished", "Dungeons and raids"},
     {"Raid fill-ins", "Online guildmates who can take an empty place in your raid, by role, level and raid ID", "Dungeons and raids"},
     {"Raid ID", "The number of the raid you are locked to. Only members with the same number can finish it together", "Dungeons and raids"},
     {"Group pace", "Slow, Steady or Fast for a dungeon group. Only the slowest pick shows", "Dungeons and raids"},
@@ -277,7 +279,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Myrkul's Draft", "Draft Champion"},
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
-    runs = {"Group quests", "Share all", "Guild quest matches", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "First run bonus", "What went wrong", "Repair warning", "Ghost run"},
+    runs = {"Group quests", "Share all", "Guild quest matches", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Repair warning", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

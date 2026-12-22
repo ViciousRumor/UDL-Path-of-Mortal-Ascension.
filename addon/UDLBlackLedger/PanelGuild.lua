@@ -3001,6 +3001,8 @@ function startCourier()
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "unfinished" then pcall(G.unDraw) end
+        if kind == "unfinished-ask" then pcall(G.onUnfinAsk, reason) end
         if kind == "fillin" then pcall(G.onFill, reason) end
         if kind == "signup" then pcall(G.onFillSign, reason, sender) end
         if kind == "battle" or kind == "battle-tally" then pcall(G.onBattle, kind, reason) end

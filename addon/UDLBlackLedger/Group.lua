@@ -31,6 +31,49 @@ function ns.groupAnswer(list, token, value, size)
     return true
 end
 
+-- Time check (0.149.0): how long each member can stay, asked in the same box as the pace. Only the shortest pick is used,
+-- and the line never names who picked it.   H:number:stay
+ns.STAYS = {{name = "30 min", minutes = 30}, {name = "1 hour", minutes = 60}, {name = "2 hours", minutes = 120}, {name = "No limit"}}
+ns.USUAL_RUNS = 3          -- finished guild runs needed before there is a usual time
+-- The guild's usual time for a dungeon: the middle one of its finished runs, or nil and how many there are.
+function ns.usualTime(db, place)
+    place = ns.placeKey(place)
+    local times, known = {}, ns.DUNGEON_BOSSES[place] ~= nil
+    for _, g in ipairs(db.guildRuns or {}) do
+        if ns.placeKey(g.place) == place then
+            local over = not known and #(g.bosses or {}) > 0
+            for _, b in ipairs(g.bosses or {}) do if ns.isFinalBoss(place, b) then over = true end end
+            if over and (tonumber(g.minutes) or 0) > 0 then times[#times+1] = g.minutes end
+        end
+    end
+    if #times < ns.USUAL_RUNS then return nil, #times end
+    table.sort(times)
+    return times[math.ceil(#times / 2)], #times
+end
+-- picks: {[number] = index}. How many members cannot stay that long.
+function ns.stayShort(picks, minutes)
+    local n = 0
+    for _, i in pairs(picks or {}) do
+        local s = ns.STAYS[i]
+        if s and s.minutes and s.minutes < minutes then n = n + 1 end
+    end
+    return n
+end
+-- Returns the line, and true when the run is too long. place is nil until the group is at a dungeon.
+function ns.stayLine(db, picks, place)
+    local n = 0
+    for _ in pairs(picks or {}) do n = n + 1 end
+    if n == 0 then return "Time: not picked" end
+    if n < ns.PACE_SHOW then return "Time: waiting for the others" end
+    if not place then return "Time: checked at the dungeon" end
+    local usual = ns.usualTime(db, place)
+    if not usual then return "Time: No usual time yet" end
+    local over = ns.stayShort(picks, usual)
+    if over == 0 then return "Time: This run fits" end
+    return ("Time: Too long for %d member%s"):format(over, over == 1 and "" or "s"), true
+end
+function ns.stayText(token, stay) return ("H:%d:%d"):format(token, stay) end
+
 ns.WIPE_CAUSES = {"Pull too big", "Low mana", "Extra enemies", "Missed interrupt", "Other"}
 ns.WIPE_VOTES = 3          -- votes needed before the answer shows
 ns.WIPE_WINDOW = 600       -- a vote counts for the last wipe within this many seconds
@@ -110,9 +153,10 @@ function ns.firstText(tick)
 end
 function ns.groupRead(text)
     text = tostring(text)
-    local kind, token, value = text:match("^([PV]):(%d+):(%d)$")
+    local kind, token, value = text:match("^([PVH]):(%d+):(%d)$")
     token, value = tonumber(token), tonumber(value)
     if kind == "P" and ns.PACES[value] then return {kind = "pace", token = token, value = value} end
+    if kind == "H" and ns.STAYS[value] then return {kind = "stay", token = token, value = value} end
     if kind == "V" and ns.WIPE_CAUSES[value] then return {kind = "vote", token = token, value = value} end
     local what, role, place = text:match("^N:([hrx]):([THD]):(.+)$")
     if what then return {kind = "first", tick = {kind = what == "h" and "here" or what == "r" and "role" or "none", role = ROLE_OF[role], place = place}} end
