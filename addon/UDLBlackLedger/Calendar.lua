@@ -4,7 +4,7 @@
 -- a member coming online asks the guild, and each online member re-sends only what they made.
 local _, ns = ...
 
-ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Duel night", "Drill", "Other"}
+ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Duel night", "Drill", "Sermon", "Other"}
 ns.EVENT_SIZES = {5, 10, 15, 20, 40}
 ns.SIGNUP_ROLES = {"Tank", "Healer", "Damage"}
 ns.SIGNUP_STATUS = {"Coming", "Tentative", "Declined"}
@@ -252,4 +252,6 @@ ns.EVENT_PLACES = {
     Raid = {{name = "Barrow Deeps", size = 10}, {name = "Hyjal Summit", size = 20}, {name = "Onyxia's Lair", size = 40}},
     Battleground = {{name = "Warsong Gulch", size = 10}, {name = "Arathi Basin", size = 15}, {name = "Alterac Valley", size = 40},
         {name = "Darkspear Islands"}},
+    Sermon = {{name = "Undercity", size = 40}, {name = "Orgrimmar", size = 40}, {name = "Thunder Bluff", size = 40}, {name = "Brill", size = 40}, {name = "The Sepulcher", size = 40},
+        {name = "Tarren Mill", size = 40}, {name = "The Crossroads", size = 40}, {name = "Booty Bay", size = 40}, {name = "The Bulwark", size = 40}},
 }

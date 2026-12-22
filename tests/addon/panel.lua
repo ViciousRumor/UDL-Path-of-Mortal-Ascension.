@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1125,9 +1125,9 @@ check(#morth.ns.RECRUITMENT == 10 and RC[10].shown and RC[10].post.LFG, "ten mes
 -- The owner approved seven starting messages (December 15, 2026). The last three start blank.
 check(RC[1].box.text:find("^<Undead Lords> is recruiting") and RC[1].tag.text == "guild wording" and RC[1].title.text == "The Call of Myrkul",
     "the first messages start with the approved wording")
-check(RC[8].box.text == "" and RC[8].tag.text:find("^blank"), "the last three start blank")
-for i = 1, 7 do check(#morth.ns.RECRUITMENT[i].text <= 255 and morth.ns.checkLines({morth.ns.RECRUITMENT[i]}), "message " .. i .. " fits one chat message") end
-RC[8].post.Yell.scripts.OnClick(RC[8].post.Yell)
+check(RC[10].box.text == "" and RC[10].tag.text:find("^blank"), "the last starts blank")
+for i = 1, 9 do check(#morth.ns.RECRUITMENT[i].text <= 255 and morth.ns.checkLines({morth.ns.RECRUITMENT[i]}), "message " .. i .. " fits one chat message") end
+RC[10].post.Yell.scripts.OnClick(RC[10].post.Yell)
 check(#morth.env.chat == 0 and anyText(morth, "Write the message first"), "a blank message is not posted")
 for i = 1, 6 do
     RC[i].box:SetText("<Undead Lords> recruits! Message " .. i .. ". Whisper me for an invitation.")
@@ -1135,7 +1135,7 @@ end
 RC[1].post.Yell.scripts.OnClick(RC[1].post.Yell)
 check(#morth.env.chat == 1 and morth.env.chat[1].kind == "YELL" and morth.env.chat[1].text:find("Undead Lords", 1, true), "the line is yelled")
 RC[2].post.Yell.scripts.OnClick(RC[2].post.Yell)
-check(#morth.env.chat == 1, "a second post within a minute is held back")
+check(#morth.env.chat == 1, "a second post within the wait is held back")
 RC[3].post.General.scripts.OnClick(RC[3].post.General)
 check(#morth.env.chat == 2 and morth.env.chat[2].kind == "CHANNEL" and morth.env.chat[2].channel == 1, "the line goes to the General channel")
 RC[5].post.Trade.scripts.OnClick(RC[5].post.Trade)
@@ -1161,6 +1161,7 @@ RC[4].box:SetText("Roleplayers wanted for the Undead Lords covenant. Whisper me.
 RC[4].box.scripts.OnTextChanged(RC[4].box, true)
 check(morth.env.UDLBlackLedgerCharDB.myRecruit[4]:find("Roleplayers wanted", 1, true) and RC[4].tag.text == "your wording", "a member edits their own copy")
 morth.ns.panel.lastPost.General = nil
+morth.env.UDLBlackLedgerCharDB.ads = nil
 RC[4].post.General.scripts.OnClick(RC[4].post.General)
 check(morth.env.chat[3] and morth.env.chat[3].text:find("Roleplayers wanted", 1, true), "and posts their own wording")
 RC[4].reset.scripts.OnClick(RC[4].reset)
@@ -11951,7 +11952,7 @@ do
     local function line(key) return ns.gameTestLine(vdb, ns.GAME_TEST_BY[key]) end
     local saved = {kind = env.game.kind, inside = env.game.inInstance, target = env.game.target, dead = env.game.targetDead, secret = env.issecretvalue, level = env.UnitLevel,
         pvp = env.C_PvP, group = env.IsInGroup, raid = env.IsInRaid, after = env.C_Timer.After, combat = env.UnitAffectingCombat, quests = env.C_QuestLog, zone = env.game.zone, clock = clock}
-    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 10 not tried", 1, true),
+    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 13 not tried", 1, true),
         "before a try each game test says what to do")
     -- a. The level of an enemy far above you.
     local secret = {}
@@ -12859,7 +12860,7 @@ do
     vdb.gameTest, VP.gameRaidAt, vdb.fillin, VP.fillSeen, VP.fillPeak = nil, nil, nil, nil, nil
     check(VP.kyLocks()[1].id == 7 and ns.gameTestAnswer(vdb, "raidid") == true and vdb.gameTest.raidid.last == 7, "the raid ID is read with the lockout, and the game test counts it")
     VP.kyLocks(); check(vdb.gameTest.raidid.yes == 1, "at most once an hour")
-    check(VP.gameTestCmd("raidid") == "Raid ID of a lockout: works" and #ns.gameTestLines(vdb) == 10, "/bl gametest raidid says it works")
+    check(VP.gameTestCmd("raidid") == "Raid ID of a lockout: works" and #ns.gameTestLines(vdb) == 13, "/bl gametest raidid says it works")
     env.GetSavedInstanceInfo = function() return "Molten Core", nil, day, 1, true end
     vdb.gameTest = nil
     check(VP.gameTestCmd("raidid"):find("blocked. Raid fill-ins says Locked, ask which raid", 1, true) and #VP.kyLocks() == 1, "without a raid ID it says so, and the lockout still reads")
@@ -13984,6 +13985,279 @@ do
     ui.settingsOpen = keep
     rumor.env.UDLBlackLedgerCharDB.ui.settingsOpen = nil
     VP.openTab("home"); RP.openTab("home")
+end
+do
+    -- 0.156.0: recruiting, step 1: Meet (Ads.lua), rule by rule.
+    local ns = vigil.ns
+    local r = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Hollow = {rank = "Inner Council"}}
+    local d, now = {}, 1000000
+    local function hear(json, from, at) return ns.receiveAds(d, json, ns.decode(json), from, "Vigil", r, at or now) end
+    -- The wait: 15 minutes for one channel in one zone, 10 to 60 as Inner Council sets it.
+    check(hear(ns.buildAdPost("Morth", "Trade", "Orgrimmar", now), "Morth") == "ad-post" and ns.adLeft(d, "Trade", "Orgrimmar", now) == 15, "a post holds the channel for 15 minutes")
+    check(ns.adLeft(d, "Trade", "Orgrimmar", now + 60) == 14 and select(2, ns.adLeft(d, "Trade", "Orgrimmar", now + 60)) == "Morth", "Ready in 14 min, and who posted")
+    check(ns.adLeft(d, "Trade", "Undercity", now) == 0 and ns.adLeft(d, "General", "Orgrimmar", now) == 0 and ns.adLeft(d, "Trade", "Orgrimmar", now + 900) == 0, "another zone, another channel and later are free")
+    check(not hear(ns.buildAdPost("Bone", "LFG", "Orgrimmar", now), "Morth") and not hear(ns.buildAdPost("Krag", "LFG", "Orgrimmar", now), "Krag") and not hear(ns.buildAdPost("Morth", "Party", "Orgrimmar", now), "Morth")
+        and not hear(ns.buildAdPost("Morth", "LFG", "Orgrimmar", now + 900), "Morth") and not hear(ns.buildAdPost("Morth", "Trade", "Orgrimmar", now - 5), "Morth"), "not for others, strangers, Party, the future or an older post")
+    check(hear(ns.buildAdSetup("Rumor", "wait", {minutes = 30}, now), "Rumor") == "ad-setup" and ns.adWait(d) == 30 and ns.adLeft(d, "Trade", "Orgrimmar", now) == 30, "Inner Council sets the wait")
+    check(not hear(ns.buildAdSetup("Rumor", "wait", {minutes = 5}, now + 1), "Rumor") and not hear(ns.buildAdSetup("Rumor", "wait", {minutes = 90}, now + 1), "Rumor") and not hear(ns.buildAdSetup("Morth", "wait", {minutes = 10}, now + 1), "Morth"),
+        "10 to 60, and only Inner Council")
+    -- Guild nights: off by default, one member changes it, the newest change stands.
+    local M8, M9 = ns.RECRUITMENT[8].text, ns.RECRUITMENT[9].text
+    check(not ns.nightsOn(d) and ns.withNights(d, 8, M8) == M8 and not M8:find("nights", 1, true) and not M9:find("nights", 1, true), "off: the ads say nothing of nights")
+    check(not pcall(ns.checkNights, true, "  ") and not pcall(ns.checkNights, true, ("x"):rep(41)) and pcall(ns.checkNights, false, ""), "never on while empty, 40 letters at most")
+    check(not hear(ns.buildAdSetup("Rumor", "nights", {on = true, text = " "}, now), "Rumor") and not hear(ns.buildAdSetup("Morth", "nights", {on = true, text = "Tuesday"}, now), "Morth"), "an empty one or a Knight's is refused")
+    check(hear(ns.buildAdSetup("Rumor", "nights", {on = true, text = ("N"):rep(40)}, now), "Rumor") and hear(ns.buildAdSetup("Hollow", "nights", {on = true, text = "Tuesday and Thursday, 8 PM ET"}, now + 5), "Hollow"), "two of Inner Council change it")
+    check(not hear(ns.buildAdSetup("Rumor", "nights", {on = false, text = "Monday"}, now + 2), "Rumor") and ns.nightsOn(d) == "Tuesday and Thursday, 8 PM ET", "the newest change stands, whatever arrives last")
+    check(ns.withNights(d, 8, M8):find("New to roleplay is fine. Guild nights: Tuesday and Thursday, 8 PM ET. Whisper me and ride", 1, true) and ns.withNights(d, 9, M9):find("by deeds. Guild nights: Tuesday and Thursday, 8 PM ET. Whisper me with", 1, true),
+        "on: the line stands before Whisper me in 8 and 9")
+    check(ns.withNights(d, 1, ns.RECRUITMENT[1].text) == ns.RECRUITMENT[1].text and ns.withNights(d, 8, "") == "" and ns.withNights(d, 8, ("x"):rep(230)) == ("x"):rep(230), "not in 1 to 7, not in a blank one, and never past 255")
+    check(hear(ns.buildAdSetup("Rumor", "nights", {on = false, text = "Tuesday and Thursday, 8 PM ET"}, now + 9), "Rumor") and not ns.nightsOn(d) and d.ads.nights.text ~= "", "off keeps the text")
+    -- Two changes in the same second end the same on every addon.
+    local a, b = {}, {}
+    local x, y = ns.buildAdSetup("Rumor", "nights", {on = true, text = "One"}, now), ns.buildAdSetup("Hollow", "nights", {on = true, text = "Two"}, now)
+    ns.receiveAds(a, x, ns.decode(x), "Rumor", "V", r, now); ns.receiveAds(a, y, ns.decode(y), "Hollow", "V", r, now)
+    ns.receiveAds(b, y, ns.decode(y), "Hollow", "V", r, now); ns.receiveAds(b, x, ns.decode(x), "Rumor", "V", r, now)
+    check(ns.nightsOn(a) == ns.nightsOn(b), "two changes at once end the same everywhere")
+    local full = {ads = {nights = {on = true, text = ("N"):rep(40), at = 1}}}
+    for _, i in ipairs({8, 9}) do
+        local t = ns.withNights(full, i, ns.RECRUITMENT[i].text)
+        check(#t <= 255 and t:find("Guild nights: ", 1, true), "message " .. i .. " fits with the longest nights: " .. #t)
+    end
+    check(ns.RECRUITMENT[8].topic == "Ride with us" and ns.RECRUITMENT[9].topic == "Earn your rank" and ns.RECRUITMENT[10].text == "" and M8:find("^Horde RP PVP, US%.") and M9:find("Serving Myrkul since 1994", 1, true), "the owner's wording")
+    local texts = {ns.HELP_LINE, ns.PRACTICE_SCENE, ns.seatAd("Stratholme", "Healer")}
+    for _, l in ipairs(ns.RECRUITMENT) do texts[#texts+1] = l.text end
+    for _, t in ipairs(texts) do for _, w in ipairs({"work", "family", "real life", "job"}) do check(not t:lower():find("%f[%a]" .. w .. "%f[%A]"), "no " .. w .. " in an ad or a line") end end
+
+    -- Tonight's ad.
+    local cd = {}
+    check(ns.nextEvent(cd, "2026-12-22 19:00") == nil, "no event, no ad")
+    local ej = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Stratholme: Main Gate", startsAt = "2026-12-24 20:00", size = 5, clock = 1})
+    ns.receiveCalendar(cd, ej, ns.decode(ej), "Morth", "Vigil", r)
+    local e = ns.nextEvent(cd, "2026-12-22 19:00")
+    local su = ns.buildSignup({id = e.id}, "Morth", "Tank", "Coming", "", 1)
+    ns.receiveCalendar(cd, su, ns.decode(su), "Morth", "Vigil", r)
+    -- 19:00 in New York in winter is midnight in UTC.
+    local utc = ns.whenToMinutes("2026-12-23 00:00") * 60
+    local ad = ns.tonightAd(cd, e, "2026-12-22 19:00", utc)
+    check(ad == "Horde RP PVP. <Undead Lords>: Stratholme: Main Gate. Thursday, 8:00 PM ET. Open: 1 healer, 3 damage. Whisper me to ride with us.", "the ad: " .. ad)
+    check(ns.zoneWord("2026-07-01 20:00", ns.whenToMinutes("2026-07-02 00:00") * 60) == "ET" and ns.zoneWord("2026-07-01 20:00", ns.whenToMinutes("2026-07-02 03:00") * 60) == "PT"
+        and ns.zoneWord("2026-01-05 20:00", ns.whenToMinutes("2026-01-05 19:00") * 60) == "realm time" and ns.zoneWord("2026-03-08 12:00", ns.whenToMinutes("2026-03-08 17:00") * 60) == "CT", "the time zone in summer, in winter and elsewhere")
+    e.title = ("Long "):rep(19); check(#ns.tonightAd(cd, e, "2026-12-01 19:00", utc) <= 255 and ns.tonightAd(cd, e, "2026-12-01 19:00", utc):find("Thursday, December 24, 8:00 PM", 1, true), "always within 255, with the date when far off")
+    e.cancelled = true; check(ns.nextEvent(cd, "2026-12-22 19:00") == nil, "a cancelled event has no ad")
+    -- Open seats.
+    check(ns.seatWanted("Dungeon", 5, {{role = "Tank"}, {role = "Damage"}, {role = "Damage"}, {role = "Damage"}}) == "Healer" and ns.seatWanted("Dungeon", 5, {{role = "Healer"}, {role = "Damage"}}) == "Tank"
+        and ns.seatWanted("Dungeon", 5, {{}, {role = "Tank"}}) == "Any role" and ns.seatWanted("Dungeon", 5, {{}, {}, {}, {}, {}}) == nil and ns.seatWanted("Battleground", 10, {{role = "Healer"}, {role = "Healer"}}) == "Damage", "the role a short group needs")
+    check(ns.udlGroup(4, 2) and not ns.udlGroup(5, 2) and not ns.udlGroup(1, 1), "a UDL group: two of its own, and half of it")
+    check(ns.seatAd("Stratholme", "Healer") == "LF healer for Stratholme with <Undead Lords>, Horde RP PVP. Whisper me.", "the place, the role and the guild")
+    -- The Sermon.
+    for _, bad in ipairs({"", "1: Alone.", "1: A.\n1: B.", "1: A.\n3: B.", "Kneel\n2: B.", "6: A.\n1: B.", "1: " .. ("x"):rep(201) .. "\n2: B."}) do check(not pcall(ns.readScene, bad), "refused scene: " .. bad:sub(1, 12)) end
+    local lines, parts = ns.readScene("1: Kneel.\n\n2*: kneels.\n1: Rise.")
+    check(#lines == 3 and parts == 2 and lines[2].emote and lines[2].text == "kneels." and not lines[3].emote, "a scene is read")
+    for i = 1, 3 do check(ns.scene({}, i).text == "" and ns.scene({}, i).title == "Scene " .. i, "starter scene " .. i .. " is blank") end
+    -- A stranger you helped.
+    local near = {krag = {name = "Krag", at = now - 5}, dura = {name = "Dura", at = now - 20}, old = {name = "Old", at = now - 90}}
+    check(ns.helpedWho(d, near, now).name == "Krag" and not near.old, "the newest fight within a minute")
+    ns.helpedNote(d, "Krag", now)
+    check(ns.helpedBefore(d, "Krag") and ns.helpedWho(d, near, now).name == "Dura", "once for each stranger")
+    check(#ns.HELP_LINE <= 120 and not ns.HELP_LINE:find("Undead", 1, true), "a friendly line, and no sales pitch")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local mdb, rdb, vdb = morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        kept[c] = {inside = c.env.game.inInstance, kind = c.env.game.kind, clock = c.env.GetServerTime, chat = c.env.chat, zone = c.env.game.zone, send = c.env.SendChatMessage, events = c.env.UDLBlackLedgerCharDB.events}
+        c.env.game.zone = "Orgrimmar"
+        -- Older tests leave their own SendChatMessage behind.
+        c.env.SendChatMessage = function(text, kind, _, channel) c.env.chat[#c.env.chat+1] = {text = text, kind = kind, channel = channel} end
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = nil, {}, false, "none"
+        c.env.UDLBlackLedgerCharDB.ads, c.env.UDLBlackLedgerCharDB.sermon, c.env.UDLBlackLedgerCharDB.events, c.env.UDLBlackLedgerCharDB.myRecruit = nil, nil, {}, nil
+        c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruitmeet", true)
+        c.ns.panel.lastPost = {}
+    end
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    MP.openView("recruitment"); RP.openView("recruitment"); morth.ns.panelEnv.refresh()
+    check(not MP.recruitCards[0].shown and MP.tonight() == nil, "with no event there is no Tonight's ad")
+    check(MP.adCard.shown and not MP.adCard.switch.shown and RP.adCard.switch.shown and RP.adCard.text.shown, "only Inner Council has the switch and the box")
+    MP.postRecruit(8, "Yell"); network()
+    check(morth.env.chat[1].text == M8 and morth.env.chat[1].kind == "YELL", "off: message 8 as it is written")
+    local ok, why = pcall(RP.postRecruit, 9, "Yell")
+    check(not ok and tostring(why):find("Ready in 15 min", 1, true) and #rumor.env.chat == 0, "every recruiter waits for that channel: " .. tostring(why) .. " " .. MP.zoneName() .. " " .. RP.zoneName() .. " " .. tostring(next(ns.adBook(rdb).posts)))
+    clock = clock + 61
+    check(RP.adReady("Yell") == 14 and MP.adStatus():find("Yell: Ready in 14 min", 1, true), "Ready in 14 min")
+    RP.adDraw(); check(RP.recruitCards[1].post.Yell.text == "14 min" and RP.recruitCards[1].post.General.text == "General", "the button shows the minutes")
+    rumor.env.game.zone = "Undercity"
+    check(RP.adReady("Yell") == 0, "another zone is free")
+    rumor.env.game.zone = "Orgrimmar"
+    check(not pcall(MP.nightsSet, true, "Tuesday") and not pcall(MP.adWaitNext), "a Knight changes neither")
+    check(not pcall(RP.nightsSet, true, " "), "nights cannot be on while empty")
+    RP.nightsSet(true, "Tuesday, 8 PM ET"); network()
+    check(ns.nightsOn(mdb) == "Tuesday, 8 PM ET" and MP.adText(8):find("Guild nights: Tuesday, 8 PM ET. Whisper me", 1, true), "every recruiter's addon follows")
+    clock = clock + 900
+    MP.postRecruit(8, "Yell"); network()
+    check(morth.env.chat[2].text:find("Guild nights: Tuesday", 1, true), "and posts it")
+    RP.nightsSet(false, "Tuesday, 8 PM ET"); network()
+    check(not ns.nightsOn(mdb) and mdb.ads.nights.text == "Tuesday, 8 PM ET" and MP.adText(8) == M8, "off again: the text is kept, the ad is plain")
+    RP.adWaitNext(); network()
+    check(ns.adWait(mdb) == 20 and #ns.myAdRecords(rdb, "Rumor", true, clock) == 2 and #ns.myAdRecords(mdb, "Morth", false, clock) == 1, "20 minutes for all, and told again to those who log in")
+    -- Blank 8 and 9 sealed earlier show the new wording; a member's own words stay.
+    mdb.recruitLines, kept.lines = {}, mdb.recruitLines
+    for i, l in ipairs(ns.RECRUITMENT) do mdb.recruitLines[i] = {channel = l.channel, topic = (i == 8 or i == 9) and "Message " .. i or l.topic, text = (i == 8 or i == 9) and "" or "Sealed line " .. i .. " for the guild"} end
+    check(MP.lines()[8].text == M8 and MP.lines()[9].topic == "Earn your rank" and MP.lines()[1].text:find("^Sealed line 1"), "sealed blanks show the new messages, and the sealed ones stay")
+    mdb.recruitLines = kept.lines
+    -- Tonight's ad on the screen, edited by the recruiter, and gone with its event.
+    local json = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Scholomance", startsAt = ns.shiftDay(MP.realmNow(), 1), size = 5, id = "EV-ad-1"})
+    ns.receiveCalendar(mdb, json, ns.decode(json), "Morth", "Morth", morth.ns.panelEnv.roster or r)
+    morth.ns.panelEnv.refresh()
+    check(MP.recruitCards[0].shown and MP.recruitCards[0].box:GetText():find("Scholomance", 1, true) and not MP.recruitCards[0].propose.shown, "Tonight's ad stands first")
+    MP.recruitCards[0].box:SetText("Scholomance tomorrow, bring your bones. Whisper me."); MP.recruitCards[0].box.scripts.OnTextChanged(MP.recruitCards[0].box, true)
+    clock = clock + 1200
+    MP.postRecruit(0, "Yell"); network()
+    check(morth.env.chat[3].text == "Scholomance tomorrow, bring your bones. Whisper me.", "the recruiter's words are posted")
+    mdb.events = {}; morth.ns.panelEnv.refresh()
+    check(not MP.recruitCards[0].shown, "and it hides with the event")
+    json = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Maraudon", startsAt = ns.shiftDay(MP.realmNow(), 1), size = 5, id = "EV-ad-2"})
+    ns.receiveCalendar(mdb, json, ns.decode(json), "Morth", "Morth", r)
+    morth.ns.panelEnv.refresh()
+    check(MP.recruitText(0):find("Maraudon", 1, true), "words written for one event are not kept for the next")
+    mdb.events = {}
+    -- Open seats: any group leader, in LFG, and on the shared wait.
+    local venv = vigil.env
+    local keepV = {venv.UnitGroupRolesAssigned, venv.IsInGroup, venv.UnitIsGroupLeader, VP.groupGuildmates, venv.game.party, venv.GetInstanceInfo, venv.GetChannelName}
+    venv.game.party, venv.game.inInstance, venv.game.kind = {"Morth", "Krag"}, true, "party"
+    venv.GetInstanceInfo = function() return "Stratholme" end
+    venv.IsInGroup, venv.UnitIsGroupLeader = function() return true end, function() return true end
+    venv.UnitGroupRolesAssigned = function(u) return ({player = "TANK", party1 = "DAMAGER", party2 = "DAMAGER"})[u] end
+    VP.groupGuildmates = function() return {"Morth"} end
+    venv.GetChannelName = function(i) if i == 1 then return 4, "LookingForGroup" end return 0 end
+    local s = VP.seatNow()
+    check(s and s.place == "Stratholme" and s.role == "Healer" and s.open == 2 and VP.seatRows()[1][1]:find("^Offer the seat in LFG: healer, Stratholme") and VP.seatRows()[1][3] == "seat:lfg", "a short group offers its seat")
+    check(VP.capLineClick("seat:lfg") and venv.chat[1].text == "LF healer for Stratholme with <Undead Lords>, Horde RP PVP. Whisper me." and venv.chat[1].channel == 4, "a Squire who leads may use it")
+    check(not VP.seatRows()[1][3] and not pcall(VP.seatOffer) and #venv.chat == 1, "and it obeys the wait")
+    venv.UnitIsGroupLeader = function() return false end
+    check(not VP.seatNow(), "only the leader")
+    venv.UnitIsGroupLeader = function() return true end
+    VP.groupGuildmates = function() return {} end
+    check(not VP.seatNow(), "not for a group of strangers")
+    venv.UnitGroupRolesAssigned, venv.IsInGroup, venv.UnitIsGroupLeader, VP.groupGuildmates, venv.game.party, venv.GetInstanceInfo, venv.GetChannelName = unpack(keepV, 1, 7)
+    venv.game.inInstance, venv.game.kind = false, "none"
+    -- The Sermon: Rumor leads, Morth and Vigil speak.
+    check(not pcall(RP.sermonStart, "Test", "1: A.\n2: B.", {"Morth", "Morth"}) and not pcall(RP.sermonStart, "Test", "1: A.\n2: B.", {"Morth"}) and not pcall(RP.sermonStart, "Test", "1: A.\n2: B.", {"Morth", "Stranger"}), "each part needs a different guild member")
+    RP.sermonStart("The Tithe", "1: Kneel, all of you.\n2*: kneels.\n1: Rise.\n2: We rise.", {"Morth", "Vigil"}); network()
+    check(#mdb.sermon.mine == 2 and #vdb.sermon.mine == 2 and not mdb.sermon.lead and not vdb.sermon.mine[1].text:find("Kneel", 1, true), "each member holds only their own lines")
+    local mr, vr = MP.sermonRows(10), VP.sermonRows(10)
+    check(mr[2][1] == "Your line, now:" and mr[3][1]:find("Kneel, all of you", 1, true) and #mr == 3 and MP.sermonTurn() == "Say it" and vr[2][1] == "Your next line:" and not VP.sermonTurn(), "only your next line, and Say it on your turn")
+    check(not pcall(VP.sermonSay), "nobody speaks out of turn")
+    local before = #morth.env.chat
+    MP.sermonSay(); network()
+    check(#morth.env.chat == before + 1 and morth.env.chat[#morth.env.chat].kind == "SAY" and VP.sermonTurn() == "Say it", "a click says the line and cues the next")
+    VP.sermonSay(); network()
+    check(venv.chat[#venv.chat].kind == "EMOTE" and venv.chat[#venv.chat].text == "kneels.", "an emote is an emote")
+    check(not pcall(MP.sermonLine, "skip"), "only the leader skips")
+    RP.sermonLine("skip"); network()
+    check(VP.sermonTurn() == "Say it" and mdb.sermon.done == 3 and #MP.sermonRows(10) == 2, "the leader skips a line")
+    check(not ns.receiveSermon(vdb, ns.decode(ns.buildSermonCue("Bone", vdb.sermon.id, 4)), "Bone", "Vigil", r, clock) and not ns.receiveSermon(vdb, ns.decode(ns.buildSermonCue("Morth", vdb.sermon.id, 0, true)), "Morth", "Vigil", r, clock), "nobody outside the cast moves it, and only the leader stops it")
+    RP.sermonLine("stop"); network()
+    check(not mdb.sermon and not vdb.sermon and not rdb.sermon and #VP.sermonRows(10) == 0, "and stops it for all")
+    -- Its event, its box and its scenes.
+    json = ns.buildEvent({organizer = "Rumor", kind = "Sermon", place = "Undercity", startsAt = ns.shiftDay(RP.realmNow(), 1), size = 40, id = "EV-sermon"})
+    ns.receiveCalendar(rdb, json, ns.decode(json), "Rumor", "Rumor", r)
+    RP.event, RP.calLastEvent = 1, nil
+    RP.openView("calendar"); rumor.ns.panelEnv.refresh()
+    check(rumor.ns.panelEnv.views.calendar.sermon.shown and RP.sermonOpen(rdb.events["EV-sermon"]) and RP.sermonBox:IsShown(), "Sermon opens the leader's box")
+    RP.sermonBox.title:SetText("The Tithe"); RP.sermonBox.text:SetText("1: Kneel.\n2: We kneel.")
+    check(RP.sermonSave():find("saved", 1, true) and rdb.scenes[1].title == "The Tithe", "a scene is saved")
+    RP.sermonScene(1); RP.sermonScene(-1)
+    check(RP.sermonBox.text:GetText() == "1: Kneel.\n2: We kneel.", "and comes back")
+    RP.sermonBox.text:SetText("no parts here"); check(not pcall(RP.sermonSave), "a scene that cannot be read is not saved")
+    RP.sermonBox:Hide(); rdb.scenes = nil
+    check(not MP.sermonMay(rdb.events["EV-sermon"]), "another member does not lead it")
+    -- A stranger you helped: seen in a fight, an enemy dies, one click whispers.
+    local menv = morth.env
+    local keepM = {menv.UnitExists, menv.UnitIsPlayer, menv.UnitIsFriend, menv.UnitName, menv.UnitAffectingCombat, menv.UnitFactionGroup, MP.groupFrame and MP.groupFrame:IsShown(), menv.issecretvalue, mdb.gameTest, mdb.ui.groupAskOff}
+    mdb.gameTest, mdb.ui.groupAskOff = nil, nil
+    if MP.groupFrame then MP.groupFrame:Hide() end
+    morth.ns.setFeature(mdb.ui, "gametests", true)
+    local real = menv.UnitName
+    menv.UnitExists, menv.UnitIsPlayer, menv.UnitIsFriend = function(u) return u == "nameplate3" end, function() return true end, function() return true end
+    menv.UnitName = function(u) if u == "nameplate3" then return "Krag" end return real(u) end
+    menv.UnitFactionGroup = function() return "Horde" end
+    menv.UnitAffectingCombat = function() return true end
+    MP.strangers, MP.kills, MP.strangerNoted, MP.inCombat, MP.helpedWait = {}, nil, nil, true, nil
+    MP.strangerSee("nameplate3")
+    check(MP.strangers.krag and ns.gameTestAnswer(mdb, "stranger") == true, "a friendly stranger in a fight is seen, and the game test counts it")
+    before = #menv.chat
+    MP.helpedKill("Dawnbrand")
+    check(MP.helpedWait and not (MP.askNow and MP.askNow.key == "helped"), "the question waits for your own fight")
+    MP.inCombat = nil; MP.helpedTry()
+    check(MP.askNow and MP.askNow.key == "helped" and #menv.chat == before, "then it asks, and nothing is sent yet")
+    MP.askNow.buttons[1][2]()
+    check(menv.chat[#menv.chat].kind == "WHISPER" and menv.chat[#menv.chat].text == ns.HELP_LINE and mdb.ads.kind.krag, "a click whispers one friendly line")
+    MP.strangers = {krag = {name = "Krag", at = clock}}; MP.helpedKill("Stillwater")
+    check(not MP.askNow and not MP.helpedWait, "never twice for one stranger")
+    check(MP.helpedRows()[1][4] == "Send" and MP.killRows()[2]:find("Killed Stillwater in ", 1, true) and MP.killRowClick(MP.killRows()[2]), "the kill line has the button when the game shows nothing")
+    check(not pcall(MP.helpedClick), "and it needs a friendly player in your target")
+    menv.game.inInstance, menv.game.kind = true, "pvp"; MP.kills = nil; MP.helpedKill("Emberlock")
+    check(not MP.kills, "open world only"); menv.game.inInstance, menv.game.kind = false, "none"
+    menv.issecretvalue = function(v) return v == "hidden" end
+    menv.UnitAffectingCombat = function() return "hidden" end
+    MP.strangerNoted, mdb.gameTest, MP.strangers = nil, nil, {}
+    MP.strangerSee("nameplate3")
+    check(ns.gameTestAnswer(mdb, "stranger") == false and not MP.strangers.krag, "a hidden fight counts as blocked")
+    -- The other two game tests: who whispered, and a group member with no guild.
+    MP.onGameTest("CHAT_MSG_WHISPER", "secret words", "Krag")
+    check(ns.gameTestAnswer(mdb, "whisper") == true and not ns.sameName(tostring(mdb.gameTest.whisper.last), "Krag"), "who whispered can be read, and no name is kept")
+    mdb.gameTest = nil; MP.onGameTest("CHAT_MSG_WHISPER", "x", "hidden"); check(ns.gameTestAnswer(mdb, "whisper") == false, "hidden: blocked")
+    menv.game.inInstance, menv.game.kind = true, "party"; mdb.gameTest = nil; MP.onGameTest("CHAT_MSG_WHISPER", "x", "Krag"); check(ns.gameTestAnswer(mdb, "whisper") == nil, "inside, it is not tested")
+    menv.game.inInstance, menv.game.kind = false, "none"
+    local keepG = {menv.GetGuildInfo, menv.game.party, MP.groupSize}
+    menv.UnitExists = function(u) return u == "party1" or u == "party2" end
+    menv.UnitName = function(u) return ({party1 = "Krag", party2 = "Bone"})[u] or real(u) end
+    menv.GetGuildInfo = function(u) if u == "party2" or u == "player" then return "Undead Lords" end end
+    MP.groupSize = function() return 3 end
+    check(MP.gameTestCmd("guild"):find("^Works") and mdb.gameTest.noguild.last == 1, "a member with no guild reads as none")
+    menv.GetGuildInfo = function(u) if u == "player" then return "Undead Lords" end return "hidden" end
+    mdb.gameTest = nil; check(MP.gameTestCmd("guild"):find("^Blocked") and ns.gameTestAnswer(mdb, "noguild") == false, "a hidden guild is blocked")
+    menv.GetGuildInfo, menv.game.party, MP.groupSize = keepG[1], keepG[2], keepG[3]
+    menv.UnitExists, menv.UnitIsPlayer, menv.UnitIsFriend, menv.UnitName, menv.UnitAffectingCombat, menv.UnitFactionGroup = keepM[1], keepM[2], keepM[3], keepM[4], keepM[5], keepM[6]
+    menv.issecretvalue, mdb.gameTest, mdb.ui.groupAskOff = keepM[8], keepM[9], keepM[10]
+    MP.strangers, MP.kills, MP.strangerNoted = {}, nil, nil
+    -- The switch: the tools go, and the shared wait stays.
+    ns.setFeature(mdb.ui, "recruitmeet", false)
+    morth.ns.setFeature(mdb.ui, "recruitmeet", false)
+    mdb.events = {["EV-ad-2"] = ns.decode(json)}
+    MP.openView("recruitment"); morth.ns.panelEnv.refresh()
+    check(not MP.adCard.shown and not MP.recruitCards[0].shown and not MP.seatNow() and #MP.helpedRows() == 0, "the switch hides the tools")
+    MP.lastPost, clock = {}, clock + 3700
+    MP.postRecruit(1, "Yell"); check(not pcall(MP.postRecruit, 2, "Yell"), "and the guild's wait still holds")
+    morth.ns.setFeature(mdb.ui, "recruitmeet", true)
+    for c, k in pairs(kept) do
+        if type(c) == "table" then
+            c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = k.clock, k.chat, k.inside, k.kind
+            c.env.SendChatMessage, c.env.game.zone = k.send, k.zone
+            c.env.UDLBlackLedgerCharDB.ads, c.env.UDLBlackLedgerCharDB.events, c.ns.panel.lastPost = nil, k.events, {}
+        end
+    end
+    -- Practice: all six steps with one player, and nothing leaves the practice.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    local sent = #rumor.env.chat
+    for i, want in ipairs({"when they are ready again", "Messages 8 and 9", "Tonight's ad is ready", "needs a healer", "Say it", "one friendly line"}) do
+        local ok, why = RP.practiceSlash("meet")
+        check(ok and tostring(why):find(want, 1, true), "practice meet " .. i .. ": " .. tostring(why))
+        if i == 4 then check(pcall(RP.seatOffer), "the practice seat is offered") end
+        if i == 5 then
+            RP.sermonSay(); clock = clock + 3; RP.adTick()
+            check(RP.sermonTurn() == "Say it", "the practice reader answers, and it is your turn")
+            RP.sermonSay(); clock = clock + 3; RP.adTick()
+            check(not RP.sermonTurn(), "and the scene ends")
+        end
+        if i == 6 then check(RP.askNow and RP.askNow.key == "helped", "the box offers the line"); RP.askNow.buttons[1][2]() end
+    end
+    check(#rumor.env.chat == sent, "practice says nothing in real chat")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

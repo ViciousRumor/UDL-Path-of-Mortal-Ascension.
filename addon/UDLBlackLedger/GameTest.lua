@@ -24,6 +24,12 @@ ns.GAME_TESTS = {
         no = "Only guildmates are shown"},
     {key = "raidid", name = "Raid ID of a lockout", how = "Kill a raid boss, then type /bl gametest raidid",
         no = "Raid fill-ins says Locked, ask which raid"},
+    {key = "noguild", name = "Group member without a guild", how = "Group with a player who has no guild, then type /bl gametest guild",
+        no = "The after-run list asks you who is not in the guild"},
+    {key = "whisper", name = "Who whispered you", how = "Outside a dungeon, have anyone whisper you",
+        no = "Add an interested player by hand"},
+    {key = "stranger", name = "Friendly stranger in a fight or dead", how = "Turn on friendly nameplates, then stand near a friendly player in a fight",
+        no = "Use the kill line on World PvP to send a friendly line"},
 }
 ns.GAME_TEST_BY = {}
 for _, t in ipairs(ns.GAME_TESTS) do ns.GAME_TEST_BY[t.key] = t end
@@ -52,7 +58,7 @@ function ns.gameTestAnswer(db, key)
 end
 local LAST = {level = "Last level read: %d", names = "%d names read", after = "%d names read", group = "Heard after %d ms",
     fight = "Heard after %d ms", elite = "%d elite or group quests in your log", links = "Last quest number: %d",
-    openfight = "Heard after %d ms", rankcap = "The cap reads %d", raidid = "Last raid ID read: %d"}
+    openfight = "Heard after %d ms", rankcap = "The cap reads %d", raidid = "Last raid ID read: %d", noguild = "%d without a guild"}
 function ns.gameTestLine(db, t)
     local a = ns.gameTestAnswer(db, t.key)
     if a == nil then return ("%s: not tried. %s"):format(t.name, t.how) end

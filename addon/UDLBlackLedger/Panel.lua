@@ -504,7 +504,7 @@ field(views.postevent, 90, -120, 300, 100, "UDLBlackLedgerEventTitle")
 label(views.postevent, -150):SetText("Notes (optional)")
 editor(views.postevent, "UDLBlackLedgerEventNotes", -170, 60)
 -- The month grid, like the game's own calendar: built the first time the Calendar opens.
-G.KIND_COLORS = {Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Other = {.8, .8, .8}}
+G.KIND_COLORS = {Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Sermon = {.78, .58, .92}, Other = {.8, .8, .8}}
 function G.refreshCalendar()
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
@@ -653,7 +653,8 @@ function G.refreshCalendar()
     cv.bring:SetShown(on and not ns.sameName(selected.organizer, me) and not G.bmThere(selected))
     cv.here:SetShown(on)
     if on then cv.here:SetText(G.bmThere(selected) and "You are there" or "I am there") end
-    G.centerRow(cv, {cv.invite, cv.fill, cv.bring, cv.here}, 64)
+    cv.sermon:SetShown(G.sermonMay(selected))
+    G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, cv.bring, cv.here}, 64)
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
@@ -692,9 +693,15 @@ G.can = {combatLog = nil, enemyNames = nil}
 -- The kill event test (0.136.0): its own frame, so nothing that counts kills ever hears it.
 G.KILL_PLACES = {{key = "world", name = "open world"}, {key = "battleground", name = "battleground"}, {key = "instance", name = "dungeon or raid"}}
 -- Small in-game tests (0.144.0), on a frame of their own.
-G.GAME_EVENTS = {"PLAYER_TARGET_CHANGED", "UPDATE_BATTLEFIELD_SCORE", "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL"}
+G.GAME_EVENTS = {"PLAYER_TARGET_CHANGED", "UPDATE_BATTLEFIELD_SCORE", "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL", "CHAT_MSG_WHISPER"}
 G.gameFrame = CreateFrame("Frame")
-G.gameFrame:SetScript("OnEvent", function(_, event, a) pcall(G.onGameTest, event, a) end)
+G.gameFrame:SetScript("OnEvent", function(_, event, a, b) pcall(G.onGameTest, event, a, b) end)
+-- Recruiting (0.156.0): friendly strangers near you who fight or have died, as far as the game shows them.
+G.strangerFrame = CreateFrame("Frame")
+G.strangerFrame:SetScript("OnEvent", function(_, event, unit)
+    pcall(G.strangerSee, event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unit)
+end)
+for _, ev in ipairs({"PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_FLAGS"}) do pcall(G.strangerFrame.RegisterEvent, G.strangerFrame, ev) end
 -- Elite quest groups (0.146.0): public chat, looked at only while you gather and are short of players.
 G.gatherFrame = CreateFrame("Frame")
 G.gatherFrame:SetScript("OnEvent", function(_, _, text, sender) pcall(G.onQuestChat, text, sender) end)
@@ -3709,6 +3716,24 @@ ns.addTest({key = "bringme", about = "Bring me there: an ask, an answer and your
     C_Timer.After(20, function() G.bmSample = nil; G.bmDraw() end)
     return "The Same layer tracker shows samples for 20 seconds"
 end})
+-- A friendly line to a stranger you helped (0.156.0): the kill counts first, then the question.
+G.oldMeetKill = G.onHonorKillGained
+function G.onHonorKillGained(gain)
+    local name, at = G.lastVictim, G.lastVictimAt
+    G.oldMeetKill(gain)
+    if G.lastVictim and (G.lastVictim ~= name or G.lastVictimAt ~= at) then pcall(G.helpedKill, G.lastVictim) end
+end
+-- The game may have moved this call: the one listed for Forever is used when the old name is gone.
+if not _G.SendChatMessage and C_ChatInfo and C_ChatInfo.SendChatMessage then rawset(ns.panelEnv, "SendChatMessage", C_ChatInfo.SendChatMessage) end
+ns.addTest({key = "meet", about = "Recruiting ads: the waits here, the guild nights and Tonight's ad, in chat. Nothing is posted", run = function()
+    local t = G.tonight()
+    print("|cffbb9a6eBlack Ledger:|r " .. G.adStatus() .. ".")
+    print("|cffbb9a6eBlack Ledger:|r Guild nights: " .. (ns.nightsOn(db) or "off") .. ".")
+    print("|cffbb9a6eBlack Ledger:|r " .. (t and t.text or "No event on the Calendar, so there is no Tonight's ad."))
+    print("|cffbb9a6eBlack Ledger:|r Sample: " .. ns.seatAd("Stratholme", "Healer"))
+    G.alert("sermon", "Sample: your line is next in A practice Sermon. Select Say it on the Sermon tracker", {force = true})
+    return "Nothing was posted. /bl practice meet walks through each part"
+end})
 ns.addTest({key = "totals", about = "Favor and Souls: your own line and two samples, in chat", run = function()
     local rows = {{name = "Morth", favor = 240, target = 500, pot = 35, banked = 420}, {name = "Bone", pot = 12, banked = 0}}
     print("|cffbb9a6eBlack Ledger:|r You: " .. ns.tallyLine(ns.tallyMine(db, me)))
@@ -3957,6 +3982,7 @@ G.oldCapLfg = G.refreshLfg
 function G.refreshLfg()
     G.oldCapLfg()
     G.capScreen()
+    G.seatScreen()
 end
 G.muPost = action(views.lfg, 536, 120, "Post premade", function()
     local msg = G.premadePost(G.lfgNote:GetText())
@@ -5672,6 +5698,7 @@ views.calendar.fill = action(views.calendar, 174, 100, "Fill-ins", function()
     G.openView("runs")
     return msg
 end, 64)
+views.calendar.sermon = action(views.calendar, 174, 100, "Sermon", function() return G.sermonOpen(G.selectedEvent()) end, 64)
 -- Bring me there (0.150.0): while the event is on.
 views.calendar.bring = action(views.calendar, 278, 120, "Bring me there", function() return G.bmAsk(G.selectedEvent()) end, 64)
 views.calendar.here = action(views.calendar, 402, 110, "I am there", function() return G.bmHere(G.selectedEvent()) end, 64)
@@ -5949,7 +5976,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6425,13 +6452,13 @@ G.SETTING_GROUPS = {
     {key = "pvp", name = "PvP", icon = "Ability_DualWield", sections = {"Nearby enemies card", "Nameplate marks", "Enemy intelligence", "Souls of the Slain", "Past the cap", "War Room", "Wars",
         "Claimed Grounds and seasons", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure"}},
     {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "Leader calls"}},
-    {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
+    {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
 }
 G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"sermon", "Sermon"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -7006,6 +7033,7 @@ afterReceive = function(kind, reason)
             pcall(G.capTell, true)
             pcall(G.mercyTell)
             pcall(G.tallyTell, true)
+            pcall(G.adTell)
             pcall(G.leftCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end

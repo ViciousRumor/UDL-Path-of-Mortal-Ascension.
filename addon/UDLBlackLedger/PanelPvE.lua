@@ -1541,6 +1541,7 @@ end
 
 -- The Current run tracker's lines: {text, color, what its button does, the button}.
 function G.groupRows(out, max)
+    pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
@@ -1565,8 +1566,8 @@ function G.groupRows(out, max)
 end
 function G.groupLine(what)
     local head, rest = tostring(what):match("^(%a+):(.*)$")
-    if head == "fill" or head == "unfin" then
-        local ok, msg = pcall(head == "fill" and G.fillClick or G.unClick, rest)
+    if head == "fill" or head == "unfin" or head == "seat" then
+        local ok, msg = pcall(head == "fill" and G.fillClick or head == "seat" and G.seatOffer or G.unClick, rest)
         print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
         return ok
     end
@@ -2729,7 +2730,7 @@ function G.capRows(max)
 end
 function G.capLineClick(what)
     local kind, name = tostring(what):match("^(%a+):(.*)$")
-    local fn = ({capask = G.capAsk, capyes = G.capYes, capinvite = G.capInvite, caphand = G.capHand})[kind or ""]
+    local fn = ({capask = G.capAsk, capyes = G.capYes, capinvite = G.capInvite, caphand = G.capHand, seat = G.seatOffer})[kind or ""]
     assert(fn, "Nothing to do here")
     return fn(name)
 end
