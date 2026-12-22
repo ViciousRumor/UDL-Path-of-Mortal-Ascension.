@@ -3709,6 +3709,12 @@ ns.addTest({key = "bringme", about = "Bring me there: an ask, an answer and your
     C_Timer.After(20, function() G.bmSample = nil; G.bmDraw() end)
     return "The Same layer tracker shows samples for 20 seconds"
 end})
+ns.addTest({key = "totals", about = "Favor and Souls: your own line and two samples, in chat", run = function()
+    local rows = {{name = "Morth", favor = 240, target = 500, pot = 35, banked = 420}, {name = "Bone", pot = 12, banked = 0}}
+    print("|cffbb9a6eBlack Ledger:|r You: " .. ns.tallyLine(ns.tallyMine(db, me)))
+    for _, t in ipairs(rows) do print("|cffbb9a6eBlack Ledger:|r Sample: " .. t.name .. ": " .. ns.tallyLine(t)) end
+    return "Open a member's line on the Roster and select Follow to track them"
+end})
 ns.addTest({key = "spared", about = "Debt of Mercy: the Spared mark beside your target frame, and the tooltip line in chat", run = function()
     G.mkSample = "spared"
     G.muTargetMark()
@@ -3843,10 +3849,17 @@ G.oldKyRosterDetail = ns.rosterDetail
 function ns.rosterDetail(row)
     local more = G.oldKyRosterDetail(row)
     if db and G.featureOn("attuneroster") then for _, l in ipairs(ns.keysAbout(db, row.name)) do more[#more+1] = l end end
+    local totals = db and G.tallyText(row.name)
+    if totals then table.insert(more, 1, totals) end
     local new = db and G.leftNoteText(row.name)
     if new then table.insert(more, 1, new) end
     return more
 end
+G.tallyButton = action(views.roster, 552, 110, "Favor, Souls", function()
+    db.ui.rosterTally = not db.ui.rosterTally or nil
+    refresh()
+end)
+ns.tallyHook = function(d) return d ~= db or G.tallySeesAll() end
 views.roster.keys = action(views.roster, 338, 210, "Keys: everyone", function()
     G.kyFilter = ((G.kyFilter or 0) + 1) % (#ns.ATTUNEMENTS + 1)
     refresh()
@@ -5936,7 +5949,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6405,7 +6418,7 @@ G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Mi
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -6979,6 +6992,7 @@ afterReceive = function(kind, reason)
             pcall(G.battleCatchUp)
             pcall(G.capTell, true)
             pcall(G.mercyTell)
+            pcall(G.tallyTell, true)
             pcall(G.leftCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end

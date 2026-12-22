@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -13843,6 +13843,84 @@ do
         local good, why = RP.practiceSlash("spare")
         check(good and tostring(why):find(want, 1, true), "practice step " .. i .. ": " .. tostring(why))
         if i == 1 then check(RP.mercyGet("Emberlock") and RP.mkKindFor(RP.PRACTICE_UNIT) == "spared", "the mark is on the nameplate") end
+    end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.154.0: Favor and Souls by member (Tally.lua), rule by rule.
+    local ns = vigil.ns
+    local r = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}}
+    local d = {}
+    local function hear(from, t, private, at, all, by) return ns.receiveTotals(d, ns.decode(ns.buildTotals(by or from, t, private, at)), from, "Vigil", r, 1000, all) end
+    check(hear("Bone", {pot = 12, banked = 0}, false, 900) == "totals" and ns.tallyLine(ns.tallyOf(d, "Bone", "Vigil")) == "No Favor, 12 Souls", "a Recruit has Souls and no Favor")
+    check(hear("Morth", {favor = 240, target = 500, pot = 35, banked = 420}, false, 900) and ns.tallyLine(ns.tallyOf(d, "Morth", "Vigil")) == "240 of 500 Favor, 455 Souls, 420 banked", "Favor against its target, and Souls carried and banked")
+    check(not hear("Morth", {pot = 1, banked = 0}, false, 800) and not hear("Morth", {pot = 1, banked = 0}, false, 950, false, "Bone") and not hear("Nobody", {pot = 1, banked = 0}, false, 950) and not hear("Vigil", {pot = 1, banked = 0}, false, 950) and not hear("Morth", {pot = 1, banked = 0}, false, 2000), "nothing old, for another, from outside, your own or dated ahead")
+    check(hear("Morth", {favor = 250, target = 500, pot = 0, banked = 0}, true, 950, false) == "totals" and select(2, ns.tallyOf(d, "Morth", "Vigil")) == "private" and not d.tally.members.morth.pot, "private totals are not kept by others")
+    check(hear("Morth", {favor = 250, target = 500, pot = 0, banked = 0}, true, 960, true) and ns.tallyOf(d, "Morth", "Vigil", true).favor == 250 and not ns.tallyOf(d, "Morth", "Vigil", false), "Inner Council and Mentors see them")
+    check(select(2, ns.tallyOf(d, "Rumor", "Vigil")) == "not shared", "nothing heard is said so")
+    check(ns.tallySeesAll("Inner Council") and ns.tallySeesAll("Knight", true) and not ns.tallySeesAll("Knight", false) and not ns.tallySeesAll("Squire"), "everyone: Inner Council, and a Mentor")
+    for i = 1, 9 do check(ns.tallyFollow(d, "Member" .. i), "follow " .. i) end
+    check(not pcall(ns.tallyFollow, d, "Member10") and ns.tallyFollow(d, "member3") == false and ns.tallyFollow(d, "Member10") and ns.tallyFollows(d, "Member10"), "9 at most, and one can be dropped")
+    local all = ns.tallyAll(d, "Vigil", r)
+    check(#all == 4 and all[1].name == "Morth" and all[2].name == "Bone" and all[3].name == "Vigil" and all[4].name == "Rumor" and all[4].why == "not shared", "everyone, most Favor first")
+    -- Showing totals changes none.
+    local before = ns.souls(d).pot + ns.souls(d).banked
+    check(before == 0 and not d.credits, "it awards nothing")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local kept = {}
+    for _, x in ipairs({vigil, morth, rumor}) do
+        kept[x] = {inside = x.env.game.inInstance, kind = x.env.game.kind, view = x.env.UDLBlackLedgerCharDB.ui.rosterTally}
+        x.env.UDLBlackLedgerCharDB.tally = nil
+        x.env.game.inInstance, x.env.game.kind = false, "none"
+        x.ns.setFeature(x.env.UDLBlackLedgerCharDB.ui, "tally", true)
+        x.ns.panel.tallyToldAt = nil
+    end
+    local vdb, rdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    VP.tallyTell(true); MP.tallyTell(true); network()
+    local mine = ns.tallyMine(vdb, "Vigil")
+    check(RP.tallyFor("Vigil").pot == mine.pot and RP.tallyFor("Vigil").favor == mine.favor, "Vigil's own totals reach the guild")
+    check(#VP.tallyRows(10) == 0, "no tracker before you follow someone")
+    VP.tallyFollow("Morth")
+    local rows = VP.tallyRows(10)
+    check(#rows == 2 and rows[1][1]:find("^Vigil: ") and rows[2][1]:find("^Morth: ") and rows[2][4] == "Drop", "you first, then those you follow")
+    check(not pcall(VP.tallyFollow, "Vigil") and not pcall(VP.tallyFollow, "Stranger") and not pcall(VP.tallyMode), "guild members only, and everyone is not for all")
+    MP.tallyShare(); network()
+    check(VP.tallyRows(10)[2][1] == "Morth: private" and RP.tallyFor("Morth").private, "private: hidden from Vigil, open to Inner Council")
+    MP.tallyShare(); network()
+    -- Inner Council: the tracker and the Roster show everyone.
+    check(RP.tallyMode():find("everyone", 1, true) and #RP.tallyRows(10) >= 3, "everyone on the tracker")
+    rdb.ui.rosterTally = true
+    RP.openView("roster"); rumor.ns.panelEnv.refresh()
+    check(RP.tallyButton:IsShown() and RP.rosterHeads[5].text:GetText():find("^Favor") and RP.rosterHeads[6].text:GetText():find("^Souls"), "the Roster shows Favor and Souls for everyone")
+    local seen
+    for _, row in ipairs(RP.rosterRows) do if row.member and row.member:find("^Vigil") then seen = row.cells.ledger:GetText() end end
+    check(seen == tostring(mine.pot + mine.banked), "Vigil's Souls in their column: " .. tostring(seen))
+    rdb.ui.rosterTally = kept[rumor].view
+    VP.openView("roster"); vigil.ns.panelEnv.refresh()
+    check(not VP.tallyButton:IsShown(), "a Squire has no such button")
+    VP.rosterOpen.Morth = true; vigil.ns.panelEnv.refresh()
+    local follow
+    for _, row in ipairs(VP.rosterRows) do if row.member == "Morth" and row.tallyB and row.tallyB:IsShown() then follow = row.tallyB:GetText() end end
+    check(follow == "Unfollow", "Follow on a member's open line: " .. tostring(follow))
+    VP.rosterOpen.Morth = nil
+    -- A Mentor sees everyone.
+    local wasLeft = vdb.left
+    vdb.left = {members = {bone = {name = "Bone", days = 1, mentor = "Vigil", at = 1}}, taken = {}, told = {}}
+    check(VP.tallySeesAll(), "a Mentor sees everyone")
+    vdb.left = wasLeft
+    ns.setFeature(vdb.ui, "tally", false)
+    check(#VP.tallyRows(10) == 0 and not VP.tallyText("Morth") and not pcall(VP.tallyFollow, "Morth"), "the switch turns it off")
+    ns.setFeature(vdb.ui, "tally", true)
+    for x, k in pairs(kept) do x.env.UDLBlackLedgerCharDB.tally = nil; x.env.game.inInstance, x.env.game.kind = k.inside, k.kind end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    for i, want in ipairs({"you follow Ashgrave", "show everyone", "Mournel made it private"}) do
+        local ok, why = RP.practiceSlash("totals")
+        check(ok and tostring(why):find(want, 1, true), "practice totals " .. i .. ": " .. tostring(why))
     end
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")

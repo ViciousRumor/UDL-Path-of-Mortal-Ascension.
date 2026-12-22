@@ -122,6 +122,13 @@ G.TRACKERS = {
         onLine = function(what) local ok, msg = pcall(G.leadLine, what); if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end end,
         only = function() return #G.leadRows() > 0 end,
         lines = function() return G.leadRows() end},
+    {key = "tally", names = true, title = "Favor and Souls", view = "roster", default = true, lineAction = "Drop", lineWide = 52,
+        lineTip = "Takes this member off the tracker",
+        onLine = function(what) pcall(G.tallyFollow, what) end,
+        action = function() return G.tallySeesAll() and (ns.tallyBook(G.state()).everyone and "Show those I follow" or "Show everyone") or nil end,
+        onAction = function() pcall(G.tallyMode) end,
+        only = function() return #G.tallyRows(LINES) > 0 end,
+        lines = function() return G.tallyRows(LINES) end},
     {key = "samelayer", names = true, title = "Same layer?", view = "guildmap", default = true,
         lineAction = "Invite", lineWide = 62, lineTip = "Bring me there: a group invite at a guild event",
         onLine = function(what) local ok, msg = pcall(G.bmLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
@@ -1520,6 +1527,7 @@ G.slash = {
             "/bl killtest - what the game's kill event lets the addon read. A test only. /bl killtest reset counts again",
             "/bl gametest - what the game lets the addon read, and how to try each. /bl gametest group, elite or reset",
             "/bl battle - guild battles on Wars. /bl battle copy, accept, off or rematch, for Inner Council",
+            "/bl totals - your Favor and Souls. A name follows that member. all, or share",
             "/bl spare - spare your target for 1 day. Add a reason, or list, or back and a name",
             "/bl capped - past the weekly rank cap: who still needs rank points. tick, share, or ask and a name",
             "/bl call - your leader calls. A name or number calls it. own 1 to 4 and words, assistants, post",
@@ -1548,6 +1556,7 @@ G.slash = {
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
+            "/bl practice totals - three steps through Favor and Souls: following, everyone, private",
             "/bl practice spare - five steps through Debt of Mercy: yours, a guildmate's, refused, taken back, broken",
             "/bl practice capped - four steps through Past the cap: the tick, a yes, a match, being asked",
             "/bl practice newcomer - five steps through Nobody left out, as a Knight or an Officer",
@@ -1691,6 +1700,7 @@ G.slash.killtest = function(rest) return say(G.killTestCmd, rest) end
 G.slash.gametest = function(rest) return say(G.gameTestCmd, rest) end
 G.slash.coming = function(rest) return say(G.imComing, rest) end
 G.slash.battle = function(rest) return say(G.battleCmd, rest) end
+G.slash.totals = function(rest) return say(G.tallyCmd, rest) end
 G.slash.spare = function(rest) return say(G.mercyCmd, rest) end
 G.slash.capped = function(rest) return say(G.capCmd, rest) end
 G.slash.call = function(rest) return say(G.leadCmd, rest) end

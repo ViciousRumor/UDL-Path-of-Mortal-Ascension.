@@ -557,6 +557,7 @@ end
 
 -- What each column sorts by.
 function G.rosterSortValue(r, key)
+    if (key == "status" or key == "ledger") and G.tallyColumns() then return G.tallySort(r.name, key) end
     if key == "name" then return tostring(r.display or r.name):lower()
     elseif key == "level" then return tonumber(r.level) or 0
     elseif key == "class" then return tostring(r.class or ""):lower()
@@ -740,6 +741,8 @@ function G.refresh()
     local rank = myRank()
     local filter = ns.ROSTER_FILTERS[G.filter]
     views.roster.filter:SetText("Show: " .. filter)
+    G.tallyButton:SetShown(G.tallyOn() and G.tallySeesAll())
+    G.tallyButton:SetText(G.tallyColumns() and "Where they are" or "Favor, Souls")
     views.roster.group:SetText(db.ui.rosterFlat == true and "One list" or "Grouped by rank")
     local rows = ns.rosterRows(db, roster, rank, filter, me)
     if G.kyRosterFilter then rows = G.kyRosterFilter(rows) end
@@ -5200,7 +5203,7 @@ function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
@@ -5217,6 +5220,7 @@ function G.practiceSlash(rest)
         elseif word == "capped" then ok, why = G.practiceCap()
         elseif word == "newcomer" then ok, why = G.practiceLeft()
         elseif word == "spare" then ok, why = G.practiceMercy()
+        elseif word == "totals" then ok, why = G.practiceTally()
         elseif word == "mate" then
             if not G.practice then ok, why = false, "Practice is off. Type /bl practice first."
             else

@@ -15,7 +15,7 @@ function G.drawRoster(rows, viewerRank)
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 3 + math.floor(at.x * width), -30)
         h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
-        h.text:SetText(col[3] .. (col[1] == sortKey and (sort.desc and " v" or " ^") or ""))
+        h.text:SetText((G.tallyColumns() and ({status = "Favor", ledger = "Souls"})[col[1]] or col[3]) .. (col[1] == sortKey and (sort.desc and " v" or " ^") or ""))
         if col[1] == sortKey then h.text:SetTextColor(1, .82, 0) else h.text:SetTextColor(.73, .64, .57) end
     end
     local font, size, flags = G.rosterFont:GetFont()
@@ -54,6 +54,7 @@ function G.drawRoster(rows, viewerRank)
         local head = G.rosterRow(used)
         head.group, head.member = g, false
         G.leftRowButtons(head)
+        G.tallyRowButton(head)
         for key, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
         head.detail:Hide()
         local hc = head.cells.name
@@ -111,6 +112,7 @@ function G.drawRoster(rows, viewerRank)
                     c.ledger:SetText("none")
                     c.ledger:SetTextColor(.45, .42, .40)
                 end
+                if G.tallyColumns() then G.tallyCells(c, r.name) end
                 local more = ns.rosterDetail(r)
                 local h = 20
                 if G.rosterOpen[r.name] then
@@ -127,6 +129,7 @@ function G.drawRoster(rows, viewerRank)
                     row.detail:Hide()
                 end
                 G.leftRowButtons(row, G.rosterOpen[r.name] and r.name)
+                G.tallyRowButton(row, G.rosterOpen[r.name] and r.name)
                 shade = not shade
                 row.band:SetVertexColor(1, 1, 1, shade and .035 or 0)
                 place(row, h)
@@ -137,6 +140,7 @@ function G.drawRoster(rows, viewerRank)
     local foot = G.rosterRow(used)
     foot.group, foot.member = false, false
     G.leftRowButtons(foot)
+    G.tallyRowButton(foot)
     for _, fs in pairs(foot.cells) do fs:Hide() end
     foot.detail:Show()
     fontFor(foot.detail)
@@ -3013,6 +3017,7 @@ function startCourier()
         if kind == "fillin" then pcall(G.onFill, reason) end
         if kind == "rank-progress" then pcall(G.capDraw) end
         if kind == "mercy" or kind == "mercy-end" then pcall(G.onMercy, kind, reason) end
+        if kind == "totals" then pcall(G.tallyDraw) end
         if kind == "queue-ask" then pcall(G.onCapAsk, reason) end
         if kind == "newcomer-take" then pcall(G.onLeftTake, reason) end
         if kind == "newcomer" or kind == "newcomer-rule" then pcall(G.leftDraw) end
@@ -3199,4 +3204,163 @@ function G.tooltipLines(tt, unit)
     local st = ns.addonStatus(db, name, G.myVersion)
     if st then tt:AddLine("Black Ledger " .. st, .62, .55, .48) end
     pcall(G.rosterTooltip, tt, name)
+end
+
+-- Favor and Souls by member (0.154.0, Tally.lua). On the Roster and its own tracker. --------------------------------------------
+function G.tallyOn() return db and me and G.featureOn("tally") or false end
+-- Inner Council, and a member who mentors someone now.
+function G.tallySeesAll()
+    if ns.tallySeesAll(myRank()) then return true end
+    if #entries("asMentor") > 0 then return true end
+    for _, m in pairs(ns.leftBook(db).members) do if m.mentor and ns.sameName(m.mentor, me) then return true end end
+    return false
+end
+function G.tallyDraw()
+    G.tallyKept = nil
+    if G.drawTracker then pcall(G.drawTracker, "tally") end
+    if G.nav and G.nav.view == "roster" and frame:IsShown() then G.rosterKeepScroll = true; pcall(refresh) end
+end
+-- Your own totals go out when they moved, at most every five minutes, and when someone comes online.
+function G.tallyTell(force)
+    if not G.tallyOn() or G.practice or not courier or not roster[me] or G.instanceKind() or not G.guildOK() then return end
+    local b, t = ns.tallyBook(db), ns.tallyMine(db, me)
+    local key = table.concat({tostring(t.favor), tostring(t.target), t.pot, t.banked, tostring(b.private)}, " ")
+    if not force and (key == b.said or time() - (G.tallyToldAt or 0) < ns.TALLY_GAP) then return end
+    b.said, G.tallyToldAt = key, time()
+    courier.broadcast(ns.buildTotals(me, t, b.private, G.serverNow()))
+end
+function G.tallyTick()
+    if (G.tallyAt or 0) > time() - 20 then return end
+    G.tallyAt = time()
+    pcall(G.tallyTell)
+end
+function G.tallyShare()
+    local b = ns.tallyBook(db)
+    b.private = not b.private or nil
+    pcall(G.tallyTell, true)
+    G.tallyDraw()
+    return b.private and "Only Inner Council and Mentors see your Favor and Souls" or "Every member can see your Favor and Souls"
+end
+function G.tallyFor(name)
+    if not G.tallyOn() then return nil end
+    return ns.tallyOf(db, name, me, G.tallySeesAll())
+end
+function G.tallyText(name)
+    local t, why = G.tallyFor(name)
+    if t then return ns.tallyLine(t) end
+    return why and "Favor and Souls: " .. why or nil
+end
+function G.tallyFollow(name)
+    assert(G.tallyOn(), "Favor and Souls is off in Settings, Feature switches")
+    local found
+    for n in pairs(roster) do if ns.sameName(ns.shortName(n), tostring(name)) then found = ns.shortName(n) end end
+    assert(found, tostring(name) .. " is not in the guild")
+    assert(not ns.sameName(found, me), "Your own line is always first")
+    local on = ns.tallyFollow(db, found)
+    G.tallyDraw()
+    return on and found .. " is on your Favor and Souls tracker" or found .. " is off your tracker"
+end
+-- The tracker: you, then those you follow. Inner Council and Mentors may switch it to everyone.
+function G.tallyRows(max)
+    if not G.tallyOn() then return {} end
+    local b, all = ns.tallyBook(db), G.tallySeesAll()
+    local mode = all and b.everyone
+    if #b.track == 0 and not mode then return {} end
+    local out = {{ns.shortName(me) .. ": " .. ns.tallyLine(ns.tallyMine(db, me)), "gold"}}
+    local list = {}
+    -- Everyone is sorted at most every ten seconds: the tracker is drawn every two.
+    local kept = G.tallyKept
+    if mode and not (kept and kept.db == db and kept.at > time() - 10) then kept = {db = db, at = time(), list = ns.tallyAll(db, me, roster)}; G.tallyKept = kept end
+    if mode then for _, x in ipairs(kept.list) do if x.t and not ns.sameName(x.name, me) then list[#list+1] = x end end
+    else for _, n in ipairs(b.track) do local t, why = ns.tallyOf(db, n, me, all); list[#list+1] = {name = n, t = t, why = why} end end
+    for i, x in ipairs(list) do
+        if #out == max - 1 and i < #list then out[#out+1] = {(#list - i + 1) .. " more on the Roster"}; break end
+        out[#out+1] = {x.name .. ": " .. (x.t and ns.tallyLine(x.t) or x.why), nil, not mode and x.name or nil, not mode and "Drop" or nil}
+    end
+    return out
+end
+function G.tallyMode()
+    assert(G.tallySeesAll(), "Only Inner Council and Mentors see everyone")
+    local b = ns.tallyBook(db)
+    b.everyone = not b.everyone or nil
+    G.tallyDraw()
+    return b.everyone and "The tracker shows everyone, most Favor first" or "The tracker shows the members you follow"
+end
+-- The Roster's Favor and Souls columns, in place of Where and Black Ledger.
+function G.tallyColumns() return G.tallyOn() and db.ui.rosterTally == true and G.tallySeesAll() or false end
+function G.tallyCells(cells, name)
+    local t, why = G.tallyFor(name)
+    cells.status:SetText(t and ns.tallyFavor(t) or why == "private" and "Private" or "Not shared")
+    cells.ledger:SetText(t and tostring(t.pot + t.banked) or "")
+    if t then cells.status:SetTextColor(.85, .77, .65); cells.ledger:SetTextColor(.85, .77, .65) else cells.status:SetTextColor(.55, .52, .48) end
+end
+function G.tallySort(name, key)
+    local t = G.tallyFor(name)
+    if key == "status" then return t and t.favor or -1 end
+    return t and t.pot + t.banked or -1
+end
+-- Follow, on a member's open line. It stands left of Invite and Whisper when those show.
+function G.tallyRowButton(row, name)
+    if not (name and G.tallyOn() and not ns.sameName(ns.shortName(name), ns.shortName(me))) then if row.tallyB then row.tallyB:Hide() end return end
+    if not row.tallyB then
+        local b = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        b:SetSize(72, 18)
+        b:SetScript("OnClick", function(self)
+            local ok, msg = pcall(G.tallyFollow, self.member)
+            status:SetText(safeText((tostring(msg):gsub("^.-:%d+: ", ""))))
+        end)
+        row.tallyB = b
+    end
+    local b = row.tallyB
+    b.member = name
+    b:ClearAllPoints()
+    b:SetPoint("TOPRIGHT", row, "TOPRIGHT", row.leftA and row.leftA:IsShown() and -156 or -4, -21)
+    b:SetText(ns.tallyFollows(db, name) and "Unfollow" or "Follow")
+    b:Show()
+end
+function G.tallySettings()
+    G.settingChoice("My Favor and Souls", "Everyone", function() G.tallyShare() end,
+        function() return "Who sees your totals. Inner Council and Mentors always do", ns.tallyBook(db).private and "Private" or "Everyone" end)
+end
+function G.tallyCmd(rest)
+    assert(G.tallyOn(), "Favor and Souls is off in Settings, Feature switches")
+    local word = tostring(rest or ""):match("^%s*(.-)%s*$")
+    if word:lower() == "share" then return G.tallyShare() end
+    if word:lower() == "all" then return G.tallyMode() end
+    if word ~= "" then
+        local msg = G.tallyFollow(word)
+        return msg .. ". " .. tostring(G.tallyText(word) or "")
+    end
+    return "You: " .. ns.tallyLine(ns.tallyMine(db, me)) .. ". /bl totals and a name follows them"
+end
+function G.practiceTally()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.tallyOn() then return false, "Favor and Souls is off in Settings, Feature switches." end
+    if P.tallyWho ~= P.as.name then P.tallyWho, P.tallyStep = P.as.name, 0 end
+    P.tallyStep = (P.tallyStep or 0) % #ns.PRACTICE_TALLY + 1
+    local step, b, now, line = ns.PRACTICE_TALLY[P.tallyStep], ns.tallyBook(db), G.serverNow(), nil
+    local function hear(name, favor, target, pot, banked, private)
+        local json = ns.buildTotals(name, {favor = favor, target = target, pot = pot, banked = banked}, private, now)
+        ns.receiveTotals(db, ns.decode(json), name, me, roster, now, G.tallySeesAll())
+    end
+    if step == "follow" then
+        b.track, b.everyone = {}, nil
+        hear("Ashgrave", 120, 350, 40, 260); hear("Mournel", 300, 500, 15, 900); hear("Bonewick", nil, nil, 12, 0)
+        local who = ns.sameName(P.as.name, "Ashgrave") and "Mournel" or "Ashgrave"
+        b.track[1] = who
+        line = "you follow " .. who .. ". " .. tostring(G.tallyText(who))
+    elseif step == "all" then
+        if G.tallySeesAll() then
+            b.everyone, db.ui.rosterTally = true, true
+            line = "the tracker and the Roster show everyone, as Inner Council and Mentors see it"
+        else line = "only Inner Council and Mentors see everyone. Play as an Officer to try it: /bl practice graveth" end
+    else
+        b.everyone, db.ui.rosterTally = nil, nil
+        hear("Mournel", 300, 500, 15, 900, true)
+        line = "Mournel made it private. You read: " .. tostring(G.tallyText("Mournel"))
+    end
+    G.tallyDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.tallyStep, #ns.PRACTICE_TALLY, line) .. (P.tallyStep < #ns.PRACTICE_TALLY and " Next: /bl practice totals" or ""))
 end

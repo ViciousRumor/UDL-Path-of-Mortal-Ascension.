@@ -755,6 +755,7 @@ ns.addFeature({key = "bloodmoon", name = "Blood Moon", line = "A 1 hour guild Pv
 ns.addFeature({key = "calls", name = "Answered calls", line = "Counts your kills that answer a guildmate's Call to Arms", group = "PvP"})
 ns.addFeature({key = "guildbattles", name = "Guild battles", line = "Agreed fights with an Alliance guild: challenge, sign-ups and our own count", group = "PvP"})
 ns.addFeature({key = "likely", name = "Premade check", line = "Remembers enemies seen together in battlegrounds and says when they are back", group = "PvP"})
+ns.addFeature({key = "tally", name = "Favor and Souls", line = "Each member's Favor and Souls on the Roster, and a tracker for the members you follow", group = "Guild life", trackers = {"tally"}})
 ns.addFeature({key = "mercy", name = "Debt of Mercy", line = "Spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses", group = "PvP"})
 ns.addFeature({key = "pastcap", name = "Past the cap", line = "Capped for the week: who still needs rank points, and bonus Souls for a battleground beside them", group = "PvP", trackers = {"lfg"}})
 ns.addFeature({key = "leftout", name = "Nobody left out", line = "Mentors, Knights and Inner Council hear once when a new member has not played with a guildmate", group = "Guild life"})

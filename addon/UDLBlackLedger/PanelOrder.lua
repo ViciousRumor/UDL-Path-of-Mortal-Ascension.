@@ -1305,6 +1305,7 @@ function G.buildSettings()
     G.settingChoice("Guild shouts", "Shouts: on", function() ui().soulShouts = ui().soulShouts == false end,
         function() return "Send and show the guild's great kills, Revenants and close calls", "Shouts: " .. G.onOff(ui().soulShouts ~= false) end)
     G.settingRow("Roster", true)
+    G.tallySettings()
     G.settingChoice("Alt tags in chat", "Tags: on", function() ui().chatTags = ui().chatTags == false end,
         function() return "Show (alt of Name) before an alt's words in guild, group and whispers", "Tags: " .. G.onOff(ui().chatTags ~= false) end)
     G.settingChoice("Birthday greetings", "Greetings: on", function() ui().birthdayGreet = ui().birthdayGreet == false end,
