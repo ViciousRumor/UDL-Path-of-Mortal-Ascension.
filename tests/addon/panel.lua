@@ -363,7 +363,8 @@ check(vigil.env.UDLBlackLedgerFrame.shown, "the Black Ledger window opens")
 local council = nil
 for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "" then end end
 
--- Choosing too little Favor is refused with a clear message.
+-- Choosing too little Favor is refused with a clear message. The tree is drawn once its screen is open (0.135.0).
+vigil.ns.panel.openView("plan")
 vigil.click("Send to Inner Council")
 local refused = false
 for _, w in ipairs(vigil.env.frames) do
@@ -1524,8 +1525,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 46, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 47, "the check names the game interface and twenty nine things")
 check(checkLines[46]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[47]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -7805,7 +7807,7 @@ do
     local hq = {name = "The Culling of the Humans", rank = "Squire", category = "Elective", activity = "PvP", favor = 25,
         objectives = {"Kill two Humans of each class."}, evidence = "Game log.", pool = true}
     check(vigil.ns.huntLive(), "the hunt is on: its Oaths are approved")
-    for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = hq end
+    for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = hq; c.ns.questsChanged() end
     local function trackerHas(c, text)
         for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text == text then return true end end
     end
@@ -7903,14 +7905,14 @@ do
     leave(morth)
     morth.ns.panel.drawTracker("marking")
     check(not mt.shown, "Marking duty hides after the battleground")
-    for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = nil; c.env.UnitClass = playerClass end
+    for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = nil; c.env.UnitClass = playerClass; c.ns.questsChanged() end
 end
 do
     -- Chained Oaths (December 17, 2026): a step is planned only with the one before it, and its evidence opens once
     -- that one is verified. The chained battleground kill Oaths count kills of a race since the Path was approved.
     local ns, vdb = vigil.ns, vigil.env.UDLBlackLedgerCharDB
-    ns.catalog["T-1"] = {name = "The Tithe of the Gnomes I", rank = "Squire", category = "Elective", activity = "PvP", favor = 10, objectives = {"x"}, evidence = "", pool = true}
-    ns.catalog["T-2"] = {name = "The Tithe of the Gnomes II", rank = "Squire", category = "Elective", activity = "PvP", favor = 15, objectives = {"x"}, evidence = "", pool = true, after = "T-1"}
+    ns.catalog["T-1"] = {name = "The Tithe of the Gnomes I", rank = "Squire", category = "Elective", activity = "PvP", favor = 10, objectives = {"x"}, evidence = "", pool = true}; ns.questsChanged()
+    ns.catalog["T-2"] = {name = "The Tithe of the Gnomes II", rank = "Squire", category = "Elective", activity = "PvP", favor = 15, objectives = {"x"}, evidence = "", pool = true, after = "T-1"}; ns.questsChanged()
     local ok, why = ns.treeCanAdd("Squire", "T-2", {})
     check(not ok and why == "Add The Tithe of the Gnomes I first. This Oath follows it.", "a chained step cannot be planned without the step before it")
     check(not (ns.treeValid("Squire", {["T-2"] = true})), "a Path holding a step without the one before it does not hold together")
@@ -7928,7 +7930,7 @@ do
     id, s, n = ns.huntTollNext(vdb, "Gnome")
     check(id == "T-2" and n == 125, "then the next step")
     vdb.judgments["T-1"], vdb.path = nil, savedPath
-    ns.catalog["T-1"], ns.catalog["T-2"] = nil, nil
+    ns.catalog["T-1"], ns.catalog["T-2"] = nil, nil; ns.questsChanged()
 end
 do
     -- Alliance leaders (proposed December 17, 2026): a dead leader in the target waits for the sacrifice.
@@ -7936,7 +7938,7 @@ do
     check(vigil.ns.leaderLive(), "leader kills are on: their Oaths are approved")
     local lq = {name = "The Head of Tyrande Whisperwind", rank = "Squire", category = "Elective", activity = "Terror", favor = 25,
         objectives = {"x"}, evidence = "", pool = true}
-    vigil.ns.catalog["UDL-SE-9998"] = lq
+    vigil.ns.catalog["UDL-SE-9998"] = lq; vigil.ns.questsChanged()
     vigil.env.game.zone, vigil.env.game.party = "Darnassus", {"Morth", "Bone"}
     vigil.ns.panel.drawTracker("leaders")
     local lt = vigil.ns.panel.trackerFrames.leaders
@@ -7965,7 +7967,7 @@ do
     vigil.env.game.target, vigil.env.game.targetDead, vigil.env.game.zone, vigil.env.game.party = nil, false, "Orgrimmar", {}
     vigil.ns.panel.drawTracker("leaders")
     check(not lt.shown, "the leaders tracker hides outside the capitals")
-    vigil.ns.catalog["UDL-SE-9998"] = nil
+    vigil.ns.catalog["UDL-SE-9998"] = nil; vigil.ns.questsChanged()
 end
 do
     -- Gear Oaths (proposed December 17, 2026): the Black Ledger records each set piece as it is looted or received.
@@ -8001,20 +8003,20 @@ do
     local _, _, n4, s4 = vigil.ns.questGear({name = "The Splinters of Myrkul IV", rank = "Initiate"})
     check(n4 == 4 and s4 == "Tier 0.5", "Initiates climb to Tier 0.5 too")
     local savedPath = vdb.path
-    vigil.ns.catalog["G-1"] = {name = "The Bones of Myrkul I", rank = "Squire", category = "Elective", activity = "PvE", favor = 10, objectives = {"x"}, evidence = "", pool = true}
-    vigil.ns.catalog["G-2"] = {name = "The Bones of Myrkul II", rank = "Squire", category = "Elective", activity = "PvE", favor = 15, objectives = {"x"}, evidence = "", pool = true, after = "G-1"}
+    vigil.ns.catalog["G-1"] = {name = "The Bones of Myrkul I", rank = "Squire", category = "Elective", activity = "PvE", favor = 10, objectives = {"x"}, evidence = "", pool = true}; vigil.ns.questsChanged()
+    vigil.ns.catalog["G-2"] = {name = "The Bones of Myrkul II", rank = "Squire", category = "Elective", activity = "PvE", favor = 15, objectives = {"x"}, evidence = "", pool = true, after = "G-1"}; vigil.ns.questsChanged()
     vdb.path = {quests = {"G-2", "G-1"}, storedAt = 0, rank = "Squire"}
     local gid, gneed, gset = vigil.ns.gearNext(vdb, "ladder")
     check(gid == "G-1" and gneed == 4 and gset == "Dungeon Set 1", "the next gear step is the lowest one not yet verified")
-    vdb.path, vigil.ns.catalog["G-1"], vigil.ns.catalog["G-2"] = savedPath, nil, nil
-    vigil.ns.catalog["UDL-SE-9997"] = gq
+    vdb.path, vigil.ns.catalog["G-1"], vigil.ns.catalog["G-2"] = savedPath, nil, nil; vigil.ns.questsChanged()
+    vigil.ns.catalog["UDL-SE-9997"] = gq; vigil.ns.questsChanged()
     local lines = vigil.ns.logLines(vdb, "UDL-SE-9997", 0)
     local found = false
     for _, l in ipairs(lines) do if l:find("Vestments of the Barrow: 3 pieces obtained since the Path was approved", 1, true) then found = true end end
     local each = false
     for _, l in ipairs(lines) do if l:find("Looted Hyjal Mantle (Vestments of the Barrow) in Hyjal Summit with UDL: Morth, Bone", 1, true) then each = true end end
     check(found and each, "the gear Oath's evidence lists each piece obtained, with time and place")
-    vigil.ns.catalog["UDL-SE-9997"] = nil
+    vigil.ns.catalog["UDL-SE-9997"] = nil; vigil.ns.questsChanged()
     vigil.env.GetItemInfo, vigil.env.GetItemSetInfo = nil, nil
 end
 do
@@ -8356,7 +8358,7 @@ end
     local sq = store.Mournel
     -- Plan the Squire's Path: Oaths, 15 Mandatory picks, the Knight Duskhelm as Mentor.
     if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
-    G.openTab("mypath")
+    G.openTab("mypath"); G.openView("plan")
     sq.planPicks = sq.planPicks or {}
     local favor, picks, perBranch, legacy = 0, 0, {0, 0, 0}, 0
     for _, w in ipairs(env.frames) do
@@ -10848,6 +10850,91 @@ do
     VP.iconSeen = false
     vigil.ns.panelEnv.refresh()
     VP.layout(); VP.drawTrackers()
+end
+
+do
+    -- 0.135.0 (overhaul stage 7): the speed budget. tests/addon/budget.lua holds the limits for a fresh member. Here the
+    -- clients carry every record this test made.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    -- The kept quest lists answer as the catalog does.
+    local n = 0
+    for _, q in pairs(ns.catalog) do if q.rank == "Squire" and q.category == "Elective" and not q.retired then n = n + 1 end end
+    local list = ns.questsFor("Squire", "Elective")
+    check(#list == n and list == ns.questsFor("Squire", "Elective"), "a quest list is made once and holds every quest")
+    local byBranch = 0
+    for b = 1, 3 do for _, f in ipairs(ns.treeRows("Squire", b)) do for _, id in ipairs(list) do
+        if ns.branchOf(ns.catalog[id].activity) == b and ns.catalog[id].favor == f then byBranch = byBranch + 1 end end end end
+    check(byBranch == n, "every Oath sits on a row of its branch")
+    ns.catalog["B-1"] = {name = "Budget", rank = "Squire", category = "Elective", activity = "PvP", favor = 10, objectives = {"x"}, evidence = ""}
+    ns.questsChanged()
+    check(#ns.questsFor("Squire", "Elective") == n + 1, "a changed catalog is read again")
+    ns.catalog["B-1"] = nil
+    ns.questsChanged()
+    check(#ns.questsFor("Squire", "Elective") == n, "and once more when it is gone")
+    -- The kept Hunger times change with the day.
+    local day = clock - clock % 86400
+    local a, b = ns.hungerDay(day)[1], ns.hungerDay(day + 86400)[1]
+    check(ns.hungerNow(a.start).id == a.id and ns.hungerNow(b.start).id == b.id and ns.hungerNow(a.start).id == a.id, "the Hunger of each day is its own")
+    -- A skin box repaints only for a new color or a new opacity.
+    local painted = 0
+    local owner = env.CreateFrame("Frame")
+    local box = ns.skinBox(owner, owner, "BACKGROUND", 0, "x")
+    for i = 1, 9 do box.parts[i].SetVertexColor = function() painted = painted + 1 end end
+    box:SetColor(1, .5, .2, 1); box:SetColor(1, .5, .2, 1)
+    check(painted == 9, "the same color again paints nothing")
+    box.alpha = .5; box:SetColor(1, .5, .2, 1)
+    check(painted == 18, "a new opacity does paint")
+    box:SetColor(0, .5, .2, 1)
+    check(painted == 27, "and so does a new color")
+    -- A burst of records shares one redraw.
+    local frame, draws, old = env.UDLBlackLedgerFrame, 0, VP.redraw
+    frame:Show()
+    VP.redraw = function() draws = draws + 1 return old() end
+    VP.refreshedAt, VP.refreshDue = nil, nil
+    for _ = 1, 20 do VP.refreshSoon() end
+    check(draws == 1 and VP.refreshDue, "the first of twenty records redraws, the rest wait")
+    VP.scanTick()
+    check(draws == 2 and not VP.refreshDue, "and share one redraw at the next tick")
+    VP.scanTick()
+    check(draws == 2, "with nothing new, nothing is drawn")
+    frame:Hide(); VP.refreshedAt = nil; VP.refreshSoon()
+    check(draws == 2 and not VP.refreshDue, "a closed window is never drawn")
+    frame:Show(); VP.redraw = old
+    -- The Path's tree waits until its screen is open.
+    local trees, oldTree = 0, VP.drawPlanTree
+    VP.drawPlanTree = function() trees = trees + 1 return oldTree() end
+    VP.openView("souls")
+    check(trees == 0, "Plan my Path is not drawn behind another screen")
+    VP.openView("plan")
+    check(trees > 0, "opening it draws it")
+    VP.drawPlanTree = oldTree
+    -- The speed check, its goals and its fallback.
+    check(VP.speedCmd(""):find("Timing: the game does not report it here", 1, true), "without the game's clock it says so")
+    local t = 0
+    VP.speedClock = function() t = t + 4 return t end
+    env.UpdateAddOnMemoryUsage, env.GetAddOnMemoryUsage = function() end, function() return 51200 end
+    VP.speedCmd("reset")
+    local said = ns.TEST_BY.speed.run()
+    check(said:find("screens drawn", 1, true) and said:find("slowest 4.0 ms", 1, true) and said:find("within its goal of 50", 1, true), "/bl test speed draws and times every screen")
+    check(said:find("Memory: 50.0 MB, over its goal of 40 MB", 1, true), "and memory over its goal is said")
+    VP.timed("scans", VP.scanTick)
+    check(VP.speedLines()[3]:find("(scans)", 1, true), "the slowest timer is named")
+    ns.setFeature(env.UDLBlackLedgerCharDB.ui, "speedcheck", false)
+    VP.speedCmd("reset"); VP.timed("scans", VP.scanTick)
+    check(not VP.speed.scans and VP.speedCmd(""):find("is off", 1, true), "off, nothing is timed")
+    ns.setFeature(env.UDLBlackLedgerCharDB.ui, "speedcheck", true)
+    VP.speedClock, env.UpdateAddOnMemoryUsage, env.GetAddOnMemoryUsage = nil, nil, nil
+    -- The work of a redraw with all these records, in thousands of Lua instructions.
+    for _, c in ipairs({vigil, rumor}) do
+        local r, work = c.ns.panelEnv.refresh, 0
+        c.ns.panel.nav = {tab = "home"}
+        r()
+        debug.sethook(function() work = work + 1 end, "", 1000)
+        r()
+        debug.sethook()
+        io.stderr:write(c.name, " redraw with every record: ", work, " thousand\n")
+        check(work < 1500, c.name .. "'s redraw stays within the budget with every record: " .. work)
+    end
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

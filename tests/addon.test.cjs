@@ -95,3 +95,8 @@ test('The addon handbook matches the Sovereign Archive section for section',()=>
  const ids=[...lua.matchAll(/\{id="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(ids,sections.map(s=>s.id));
 });
+
+test('The addon stays within its speed and memory budget',()=>{
+ const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/budget.lua'],{cwd:root,encoding:'utf8'});
+ assert.match(log,/Within budget\./);
+});

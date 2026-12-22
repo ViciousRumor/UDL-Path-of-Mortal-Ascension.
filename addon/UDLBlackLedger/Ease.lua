@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.135.0"] = "The Black Ledger is lighter: redraws take less than half the work. /bl speed shows its memory and time",
     ["0.134.0"] = "Choose your own icon for each tab, screen and tracker, and a color or sound for every older banner and notice",
     ["0.133.0"] = "Each tracker has its own color and lines. Hide the lines you do not need, and see each change as you make it",
     ["0.132.0"] = "Each alert has its own sound and banner color, a Try it and a Reset, and the banner can sit where you want it",

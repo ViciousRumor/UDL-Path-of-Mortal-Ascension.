@@ -60,8 +60,16 @@ end
 -- Mandatory: the handbook's fixed Mandatory quests, which Paths drafted before the Mandatory pool hold.
 -- The pool's quests and the last step come from ns.pickable and ns.finalStep (Tree.lua).
 -- Other kinds: what is offered. Quests the owner retired are not.
+-- 0.135.0 (speed budget): each list is made once and kept. The lists are shared, so callers only read them.
+ns.questLists = {}
+function ns.questsChanged() ns.questLists = {} end   -- after the catalog itself changes (the tests do)
+
 function ns.questsFor(rank, category)
-    local ids = {}
+    local key = tostring(rank) .. ":" .. tostring(category)
+    local ids = ns.questLists[key]
+    if ids then return ids end
+    ids = {}
+    ns.questLists[key] = ids
     for id, quest in pairs(ns.catalog) do
         if quest.rank == rank and quest.category == category then
             if category == "Mandatory" then

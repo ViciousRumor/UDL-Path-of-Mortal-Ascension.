@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.135.0
+- **Speed and memory** (overhaul stage 7, polish and prove). A redraw of the window takes less than a third of the work it did, and the trackers less than half.
+- Quest lists are made once and kept. They were read out of the whole catalog again for every row of the Path.
+- Plan my Path is drawn only while it is open. A skin piece repaints only when its color changes. Myrkul's Hunger works out its day once.
+- **Bursts share a redraw.** When many records arrive together, the first redraws at once and the rest of that second share one.
+- **/bl speed** shows the memory and time the Black Ledger uses, beside its goals. /bl speed reset counts again. /blackledger check has the same line.
+- A test holds every version to a budget for memory, redraws, trackers and timers.
+- New switch in Settings, Feature switches: Speed check. /bl test speed.
+
 ## 0.134.0
 - **Icon choices** (overhaul stage 6, its last part). Your own icon for each menu tab, screen and tracker. Select the icon beside a screen's title, or open Settings, Icons.
 - **The picker** has a sheet of 60 icons, an icon by spell or item name, Undo, Reset, and two small buttons that step to the next tab, screen or tracker. The menu follows each choice at once.

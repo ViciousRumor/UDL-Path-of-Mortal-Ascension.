@@ -3900,6 +3900,15 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "speed", about = "Speed check: every screen you can open is drawn once and timed, beside its goals", run = function()
+    local was, n = G.nav, 0
+    for _, key in ipairs(order) do
+        if cards[key] and cards[key]:IsShown() then G.nav = {tab = G.tabOf[key] or "home", view = key}; refresh(); n = n + 1 end
+    end
+    G.nav = was
+    refresh()
+    return n .. " screens drawn. " .. G.speedCmd("")
+end})
 ns.addTest({key = "iconlook", about = "Icon choices: the picker opens on the War Room screen. Select an icon, then Undo or Reset", run = function()
     G.pickIcon("screen", "warroom")
     return "The icon picker is open on the War Room. Its icon in the menu follows each choice"
@@ -5584,7 +5593,10 @@ for _, view in ipairs({"orderexams", "ordermentor"}) do
 end
 
 G.baseRefresh = refresh
-refresh = function()
+G.speed = {}
+G.speedClock = _G.debugprofilestop
+G.SCANS = {"intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+function G.redraw()
     G.baseRefresh()
     if db then pcall(G.checkGates) end
     if G.drawTrackers then pcall(G.drawTrackers) end
@@ -5614,6 +5626,11 @@ refresh = function()
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
     end
     if G.nav and db and db.ui then G.layout() end
+end
+refresh = function()
+    G.speedFrom = G.speedFrom or time()
+    local ok, err = G.timed("screen", G.redraw, G.nav and (G.nav.view or G.nav.tab))
+    if not ok then error(err, 0) end
 end
 
 -- The tab bar, the screen header with Back and Pin, the settings screen and the resize grip.

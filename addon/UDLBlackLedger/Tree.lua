@@ -25,8 +25,13 @@ function ns.branchOf(activity)
     return 3
 end
 
+-- Lists made once and kept, beside the ones in ns.questsFor (0.135.0). Callers only read them.
 local function oaths(rank, branch)
-    local list = {}
+    local key = "oaths:" .. tostring(rank) .. ":" .. tostring(branch)
+    local list = ns.questLists[key]
+    if list then return list end
+    list = {}
+    ns.questLists[key] = list
     for _, id in ipairs(ns.questsFor(rank, "Elective")) do
         if ns.branchOf(ns.catalog[id].activity) == branch then list[#list+1] = id end
     end
@@ -35,7 +40,10 @@ end
 
 -- The Favor values of a branch's Oath rows, lowest first.
 function ns.treeRows(rank, branch)
+    local key = "rows:" .. tostring(rank) .. ":" .. tostring(branch)
+    if ns.questLists[key] then return ns.questLists[key] end
     local seen, rows = {}, {}
+    ns.questLists[key] = rows
     for _, id in ipairs(oaths(rank, branch)) do
         local f = ns.catalog[id].favor
         if not seen[f] then seen[f] = true; rows[#rows+1] = f end
@@ -147,7 +155,11 @@ ns.PICK_RULES = {Initiate = {picks = 15, favor = 10, perBranch = 4, legacy = 3},
 
 -- The quests a member may pick from. Quests the owner retired are no longer offered.
 function ns.pickable(rank)
-    local ids = {}
+    local key = "pick:" .. tostring(rank)
+    local ids = ns.questLists[key]
+    if ids then return ids end
+    ids = {}
+    ns.questLists[key] = ids
     for id, q in pairs(ns.catalog) do
         if q.rank == rank and q.category == "Mandatory" and not q.retired and not q.finalStep then ids[#ids+1] = id end
     end

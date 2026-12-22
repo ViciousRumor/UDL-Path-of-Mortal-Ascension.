@@ -1759,6 +1759,8 @@ function refreshPlan()
     electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -G.planTreeTop)
     electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
     G.planTreeWidth = nil
+    -- 0.135.0: the tree is a third of the work of a redraw, so it is drawn only while its screen is open. Opening it redraws.
+    if G.nav and G.nav.view ~= "plan" then return end
     G.drawPlanTree()
 end
 

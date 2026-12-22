@@ -301,7 +301,10 @@ function ns.hungerDay(dayStart)
 end
 function ns.hungerNow(now)
     now = math.floor(tonumber(now) or 0)
-    for _, h in ipairs(ns.hungerDay(now - now % 86400)) do
+    -- The day's times are worked out once (0.135.0): the Souls tracker asks each second.
+    local day, kept = now - now % 86400, ns.hungerKept
+    if not kept or kept.day ~= day then kept = {day = day, list = ns.hungerDay(day)}; ns.hungerKept = kept end
+    for _, h in ipairs(kept.list) do
         if now >= h.start and now < h.ends then return h end
     end
     return nil
