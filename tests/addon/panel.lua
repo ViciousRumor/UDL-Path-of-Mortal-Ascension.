@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -9965,8 +9965,12 @@ do
     VP.gearToggle()
     check(VP.gearPanel.shown and VP.gearPanel.all.label.text == "More in Settings: Bone Deck", "its gear links to its settings")
     VP.gearClose()
+    check(ns.shapeEmpty("runs", {runs = {list = {}}}) == nil, "keys, lockouts and quests show without a run")
+    local wasRows = VP.questRunRows
+    VP.questRunRows = function() end
     local text = ns.shapeEmpty("runs", {runs = {list = {}}})
-    check(text and text:find("No run is recorded yet", 1, true), "with no run, the screen says what to do")
+    VP.questRunRows = wasRows
+    check(text and text:find("No run is recorded yet", 1, true), "with no run and nothing else, the screen says what to do")
     check(#VP.shapeProblems() == 0, "every screen still has a title and one line")
     -- Merged switches.
     check(ns.FEATURE_BY.partmerge and ns.wordFind("Merged parts") ~= nil, "merged parts have a switch and a name")
@@ -11939,7 +11943,7 @@ do
     local function line(key) return ns.gameTestLine(vdb, ns.GAME_TEST_BY[key]) end
     local saved = {kind = env.game.kind, inside = env.game.inInstance, target = env.game.target, dead = env.game.targetDead, secret = env.issecretvalue, level = env.UnitLevel,
         pvp = env.C_PvP, group = env.IsInGroup, raid = env.IsInRaid, after = env.C_Timer.After, combat = env.UnitAffectingCombat, quests = env.C_QuestLog, zone = env.game.zone, clock = clock}
-    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 7 not tried", 1, true),
+    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 8 not tried", 1, true),
         "before a try each game test says what to do")
     -- a. The level of an enemy far above you.
     local secret = {}
@@ -12770,6 +12774,205 @@ do
     end
     re.SlashCmdList.UDLBLACKLEDGER("practice reset")
     re.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.148.0: Raid fill-ins (Fillin.lua) and the raid ID test, rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local MP, menv = morth.ns.panel, morth.env
+    local vdb, mdb = env.UDLBlackLedgerCharDB, menv.UDLBlackLedgerCharDB
+    local day = 86400
+    local alerts, vAlert, mAlert = {}, VP.alert, MP.alert
+    VP.alert = function(key, text) alerts[#alerts+1] = key .. ": " .. text end
+    MP.alert = VP.alert
+    local function heard(want) local n = 0; for _, l in ipairs(alerts) do if l:sub(1, #want) == want then n = n + 1 end end return n end
+    -- The raid ID travels in its own field, and older records still read.
+    local rec = ns.buildKeys("Bone", {}, {{place = "Molten Core", reset = clock + day, id = 4821}, {place = "Onyxia's Lair", reset = clock + day}}, clock)
+    check(rec:find('"locks":"Molten Core~%d+;Onyxia\'s Lair~%d+"') and rec:find('"ids":"Molten Core~4821"', 1, true), "the lockouts read as before, and raid IDs are beside them")
+    local b, ros = {}, {Bone = {rank = "Knight", online = true, level = 60, classFile = "PRIEST", class = "Priest"}}
+    check(ns.receiveKeys(b, ns.decode(rec), "Bone", ros, clock) == "keys" and b.keyBook.members.Bone.locks[1].id == 4821 and b.keyBook.members.Bone.locks[2].id == nil, "a raid ID that was not read is left out")
+    local old = '{"schema":"udl.keys","version":1,"by":"Bone","done":"","near":"","locks":"Molten Core~' .. (clock + day) .. '","at":1}'
+    check(ns.receiveKeys(b, ns.decode(old), "Bone", ros, clock) == "keys" and b.keyBook.members.Bone.locks[1].place == "Molten Core" and not b.keyBook.members.Bone.locks[1].id, "a record from an older version still reads")
+    check(ns.buildKeys("Bone", {}, {{place = "Molten Core", reset = clock + day}}, clock):find("ids", 1, true) == nil, "no field when there is no raid ID")
+    b.keyBook.members.Bone.locks[1].id = 1
+    b.keyBook.members.Hollow = {at = clock, done = {}, near = {}, locks = {{place = "Molten Core", reset = clock + day, id = 2}}}
+    local board = ns.lockBoard(b, "Vigil", {{place = "Molten Core", reset = clock + day, id = 2}}, clock)
+    check(#board == 2 and board[1].id == 1 and table.concat(board[2].names, ",") == "Hollow,Vigil", "the Lockout board keeps raid IDs apart")
+    -- Locked or not.
+    local function L(id) return {place = "Molten Core", reset = clock + day, id = id} end
+    check(ns.lockWith(nil, L(1)) == "free" and ns.lockWith(L(1), L(1)) == "same" and ns.lockWith(L(2), L(1)) == "other" and ns.lockWith(L(2), nil) == "other", "not locked, the same raid ID, another one")
+    check(ns.lockWith(L(nil), L(1)) == "ask" and ns.lockWith(L(2), L(nil)) == "ask" and ns.FILL_STATES.ask == "Locked, ask which raid", "with a raid ID missing it says Locked, ask which raid")
+    check(ns.lockFor({L(1)}, "the molten core", clock).id == 1 and ns.lockFor({L(1)}, "Molten Core", clock + 2 * day) == nil and ns.lockFor({L(1)}, "Onyxia's Lair", clock) == nil, "only that raid, and only until it resets")
+    -- Who can fill in.
+    local function mem(class, level, online) return {rank = "Squire", class = class, classFile = class:upper(), level = level, online = online ~= false} end
+    local guild = {Vigil = mem("Warrior", 60), Same = mem("Priest", 60), Free = mem("Druid", 59), Other = mem("Priest", 60), Hidden = mem("Shaman", 60), Low = mem("Priest", 40),
+        Rogue = mem("Rogue", 60), Off = mem("Priest", 60, false), Here = mem("Priest", 60), New = mem("Paladin", 60)}
+    local kb = {keyBook = {members = {}}}
+    for n, id in pairs({Same = 7, Other = 8, Here = 7}) do kb.keyBook.members[n] = {at = clock - 1200, locks = {L(id)}} end
+    kb.keyBook.members.Free = {at = clock - 7200, locks = {}}
+    kb.keyBook.members.Hidden = {at = clock, locks = {L(nil)}}
+    local opts = {place = "Molten Core", lock = L(7), needs = {"Healer"}, level = 58, group = {here = true}, me = "Vigil", now = clock, can = function() return true end}
+    local list = ns.fillList(kb, guild, opts)
+    local names = {}
+    for _, r in ipairs(list) do names[#names+1] = r.name .. ":" .. r.state end
+    check(table.concat(names, " ") == "Same:same Free:free Hidden:ask New:unknown", "right role, right level, online, not in the raid, and not locked elsewhere: " .. table.concat(names, " "))
+    check(ns.fillAskable(list[1]) and ns.fillAskable(list[2]) and not ns.fillAskable(list[3]) and not ns.fillAskable(list[4]), "one click asks only those who surely can come")
+    check(ns.fillLine(list[1]) == "Same, Priest: same raid ID, record 20 min old" and ns.fillLine(list[2]) == "Free, Druid: not locked, record 2 hours old" and ns.fillLine(list[3]):find("Locked, ask which raid", 1, true),
+        "each line shows how old the record is")
+    opts.needs = {"Tank"}; list = ns.fillList(kb, guild, opts)
+    check(#list == 2 and list[1].name == "Free" and list[2].name == "New", "a tank needs a class that can tank")
+    opts.needs = {"Any"}; check(#ns.fillList(kb, guild, opts) == 5, "with no role known, any class will do")
+    check(ns.fillWhisper("Molten Core", "Healer", "ask") == "Hi! Molten Core needs a Healer. Can you fill in? Which raid ID are you locked to?", "the whisper asks for the raid ID when it is not known")
+    -- Records.
+    local d, r2 = {}, {Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}
+    local function got(who, kind, by, at) return ns.receiveFill(d, ns.decode(ns.buildFill(by or who, kind, "Molten Core", "Healer", 7, at or 1000)), who, r2, 1000) end
+    check(got("Stranger", "ask") == nil and got("Bone", "ask", "Morth") == nil and got("Morth", "ask", nil, 10) == nil, "only guildmates, only for themselves, never an old ask")
+    check(got("Morth", "ask") == "fillin" and d.fillin.asks.morth.id == 7 and d.fillin.asks.morth.role == "Healer", "an ask carries the raid, the role and the raid ID")
+    check(got("Bone", "yes") == nil, "nobody can say yes unasked")
+    d.fillin.mine = {place = "Molten Core", gone = {}, at = 1000, asked = {bone = "Bone"}, yes = {}, invited = {}}
+    check(got("Bone", "yes") == "fillin" and got("Bone", "yes") == nil and d.fillin.mine.yes.bone == "Bone", "a yes counts once")
+    check(got("Morth", "stop") == "fillin" and not d.fillin.asks.morth, "calling it off clears the ask")
+    ns.fillTrim(d, 1000 + ns.FILL_KEEP + 1); check(d.fillin.mine == nil, "a search ends after 15 minutes")
+
+    -- In the game. Vigil leads a raid, a healer leaves.
+    local keep = {}
+    for _, k in ipairs({"IsInRaid", "IsInGroup", "UnitName", "UnitIsGroupLeader", "UnitGroupRolesAssigned", "GetNumGroupMembers", "GetNumSavedInstances", "GetSavedInstanceInfo", "GetInstanceInfo", "SendChatMessage", "C_PartyInfo", "InviteUnit"}) do keep[k] = env[k] end
+    local starter = {vdb.ui.features.starter, mdb.ui.features.starter}
+    ns.setFeature(vdb.ui, "fillins", true); morth.ns.setFeature(mdb.ui, "fillins", true)
+    local raid = {{"Vigil", "TANK"}, {"Krag", "HEALER"}, {"Pug", "DAMAGER"}, {"Mug", "DAMAGER"}}
+    env.IsInRaid, env.IsInGroup, env.UnitIsGroupLeader = function() return true end, function() return true end, function() return true end
+    env.GetNumGroupMembers = function() return #raid end
+    env.UnitName = function(u) local i = tonumber(tostring(u):match("^raid(%d+)$")); if i then return raid[i] and raid[i][1] end; return keep.UnitName(u) end
+    env.UnitGroupRolesAssigned = function(u) local i = tonumber(tostring(u):match("^raid(%d+)$")); return i and raid[i] and raid[i][2] or "NONE" end
+    env.GetNumSavedInstances, env.GetSavedInstanceInfo = function() return 1 end, function() return "Molten Core", 7, day, 1, true end
+    env.GetInstanceInfo = function() return "Molten Core", "raid" end
+    env.game.inInstance, env.game.kind = true, "raid"
+    vdb.gameTest, VP.gameRaidAt, vdb.fillin, VP.fillSeen, VP.fillPeak = nil, nil, nil, nil, nil
+    check(VP.kyLocks()[1].id == 7 and ns.gameTestAnswer(vdb, "raidid") == true and vdb.gameTest.raidid.last == 7, "the raid ID is read with the lockout, and the game test counts it")
+    VP.kyLocks(); check(vdb.gameTest.raidid.yes == 1, "at most once an hour")
+    check(VP.gameTestCmd("raidid") == "Raid ID of a lockout: works" and #ns.gameTestLines(vdb) == 8, "/bl gametest raidid says it works")
+    env.GetSavedInstanceInfo = function() return "Molten Core", nil, day, 1, true end
+    vdb.gameTest = nil
+    check(VP.gameTestCmd("raidid"):find("blocked. Raid fill-ins says Locked, ask which raid", 1, true) and #VP.kyLocks() == 1, "without a raid ID it says so, and the lockout still reads")
+    env.GetNumSavedInstances = function() return 0 end
+    check(not pcall(VP.gameTestCmd, "raidid"), "with no lockout there is nothing to test")
+    env.GetNumSavedInstances, env.GetSavedInstanceInfo, vdb.gameTest = function() return 1 end, function() return "Molten Core", 7, day, 1, true end, nil
+    -- Morth is a warlock, Bone a rogue. Records from before the raid.
+    local vros
+    for n, m in pairs(VP.rosterForTest and VP.rosterForTest() or {}) do vros = vros or {}; vros[n] = m end
+    vdb.keyBook = vdb.keyBook or {}
+    ns.keyBook(vdb).members = {Morth = {at = VP.serverNow() - 3600, done = {}, near = {}, locks = {{place = "Molten Core", reset = VP.serverNow() + day, id = 7}}},
+        Bone = {at = VP.serverNow() - 60, done = {}, near = {}, locks = {{place = "Molten Core", reset = VP.serverNow() + day, id = 9}}}}
+    local vStatus = ns.addonStatus
+    ns.addonStatus = function(db, n, mine) if n == "Morth" then return "current", 0 end return vStatus(db, n, mine) end
+    VP.fillAt = nil; VP.fillTick()
+    check(vdb.fillin.mine == nil and vdb.fillin.asks and VP.fillPlace() == "Molten Core", "nobody left yet")
+    raid[1], raid[2], raid[3], raid[4] = raid[1], raid[2], raid[4], nil
+    VP.fillAt = nil; VP.fillTick()
+    local m = vdb.fillin.mine
+    check(m and m.gone[1].name == "Pug" and m.gone[1].role == "Damage" and m.place == "Molten Core", "a damage dealer left the raid")
+    local who, wn = VP.fillWho(), {}
+    for _, r in ipairs(who) do wn[r.name] = r.state end
+    check(wn.Morth == "same" and not wn.Bone and not wn.Vigil, "Morth shares the raid ID. Bone is locked elsewhere")
+    check(heard("fillneeded: Pug left. ") == 1, "the leader hears it once")
+    check(VP.groupFrame and VP.groupFrame:IsShown() and VP.groupFrame.kind == "ask" and VP.groupFrame.buttons[1]:GetText():find("Ask %d+ of them"), "one box offers to ask them all")
+    local rows = VP.groupRows({}, 8)
+    check(rows[1][1]:find("Fill-in, Damage: ", 1, true) and rows[1][3] == "fill:ask", "the Current run tracker has the line with Ask all")
+    local said = {}
+    env.SendChatMessage = function(text, kind, _, to) said[#said+1] = {text, kind, to} end
+    local withWhisper
+    for _, r in ipairs(VP.fillRows({}, 20)) do if r[1]:find("Morth, ", 1, true) then withWhisper = r end end
+    check(withWhisper[3] == "fill:say:Morth" and withWhisper[1]:find("record 60 min old", 1, true), "inside a raid each line has Whisper, and the age of the record")
+    check(VP.fillClick("say:Morth"):find("Whispered Morth", 1, true) and said[1][2] == "WHISPER" and said[1][1]:find("Molten Core needs a Damage", 1, true) and #said == 1, "a whisper goes only by a click")
+    mdb.fillin = nil
+    check(VP.fillClick("ask"):find("^Asked %d+ member") and not pcall(VP.fillAsk), "one click asks them all, at most once a minute")
+    network()
+    check(mdb.fillin and mdb.fillin.asks.vigil and mdb.fillin.asks.vigil.id == 7 and heard("fillask: Vigil needs a Damage for Molten Core") == 1, "Morth is asked")
+    local mrows = MP.fillRows({}, 8)
+    check(mrows[1][3] == "fill:yes:Vigil" and mrows[2][3] == "fill:no:Vigil", "they can accept or ignore it")
+    check(vdb.fillin.mine.yes.morth == nil, "nothing is accepted without a click")
+    MP.fillClick("yes:Vigil"); network()
+    check(vdb.fillin.mine.yes.morth == "Morth" and not pcall(MP.fillAccept, "Vigil"), "the leader hears the yes")
+    local invited = {}
+    env.C_PartyInfo = {InviteUnit = function(n) invited[#invited+1] = n end}
+    check(#invited == 0 and VP.fillClick("invite:Morth"):find("Invited Morth", 1, true) and invited[1] == "Morth", "the leader sends the invite by a click")
+    -- He joins: the search ends.
+    raid[4] = {"Morth", "DAMAGER"}
+    VP.fillAt = nil; VP.fillTick()
+    check(vdb.fillin.mine == nil, "the place is taken, so the search ends")
+    network(); check(mdb.fillin.asks.vigil == nil, "and the ask is gone for those asked")
+    -- Breaking up is not a search, and a hidden name is not a departure.
+    for i = 4, 2, -1 do raid[i] = nil end
+    VP.fillAt = nil; VP.fillTick()
+    check(vdb.fillin.mine == nil, "a raid that breaks up looks for nobody")
+    -- Ignoring tells nobody. A member who does not lead cannot ask.
+    ns.receiveFill(vdb, ns.decode(ns.buildFill("Morth", "ask", "Molten Core", "Healer", 9, clock)), "Morth", {Morth = {}}, clock)
+    check(VP.fillRows({}, 3)[2][1]:find("You are locked to another raid ID", 1, true) and VP.fillClick("no:Morth") == "Ignored. Nobody is told" and not next(vdb.fillin.asks), "you see at once when your raid ID does not fit")
+    env.UnitIsGroupLeader = function() return false end
+    check(not pcall(VP.fillOpen, "Molten Core") and not pcall(VP.fillInvite, "Morth"), "only the leader looks and invites")
+    env.UnitIsGroupLeader = function() return true end
+    check(VP.fillOpen("Molten Core", "Healer"):find("Molten Core", 1, true) and vdb.fillin.mine.gone[1].role == "Healer" and VP.fillRole() == "Looking for: Damage", "the leader can look by hand and change the role")
+    env.game.inInstance, env.game.kind = false, "none"
+    VP.openView("runs")
+    local wasRuns = vdb.runs
+    vdb.runs = nil; VP.refresh()
+    check(VP.nav.view == "runs" and ns.SHAPES and ns.SHAPES.runs.empty(vdb) == nil, "with no run recorded the lines still show")
+    vdb.runs = wasRuns; VP.refresh()
+    check(anyText(vigil, "Raid fill-ins (select a line)") and anyText(vigil, "Stop looking"), "Dungeons and raids has the lines")
+    VP.fillStop()
+    -- Sign-ups: the member and the leader are warned.
+    local when = "2031-05-05 20:00"
+    local start = clock + 10 * day
+    check(ns.signLock("Molten Core", {L(3)}, {locks = {L(3)}}, clock) == "same" and ns.signLock("Molten Core", {L(3)}, {locks = {L(4)}}, clock) == "other" and ns.signLock("Molten Core", {L(3)}, {locks = {}}, clock) == "other"
+        and ns.signLock("Molten Core", {L(3)}, nil, clock) == "ask" and ns.signLock("Molten Core", {L(3)}, {locks = {L(4)}}, start) == "free", "a lock that resets before the start does not matter")
+    local soon = VP.realmNow()
+    local json = morth.ns.buildEvent({organizer = "Morth", kind = "Raid", place = "Molten Core", startsAt = ns.shiftDay(soon, 0), size = 40, id = "EV-fill-test"})
+    ns.receiveCalendar(vdb, json, ns.decode(json), "Morth", "Vigil", {Morth = {}}); morth.ns.receiveCalendar(mdb, json, ns.decode(json), "Morth", "Morth", {Morth = {}})
+    local e, me2 = vdb.events["EV-fill-test"], mdb.events["EV-fill-test"]
+    ns.keyBook(vdb).members.Morth.locks[1].id = 8
+    check(VP.fillSignText(e, "Vigil") == "locked to another raid ID" and VP.eventDetails(e):find("Molten Core", 1, true), "your own warning")
+    menv.GetNumSavedInstances, menv.GetSavedInstanceInfo = function() return 1 end, function() return "Molten Core", 8, day, 1, true end
+    morth.ns.keyBook(mdb).members.Vigil = {at = MP.serverNow(), done = {}, near = {}, locks = {{place = "Molten Core", reset = MP.serverNow() + day, id = 7}}}
+    local sj = ns.buildSignup(e, "Vigil", "Tank", "Coming", "")
+    morth.ns.receiveCalendar(mdb, sj, ns.decode(sj), "Vigil", "Morth", {Vigil = {}})
+    check(MP.onFillSign("EV-fill-test", "Vigil") == "locked to another raid ID" and MP.eventDetails(me2):find("Coming: Vigil (Tank) - locked to another raid ID", 1, true), "the leader is warned, and sees it on the event")
+    morth.ns.keyBook(mdb).members.Vigil.locks[1].id = 8
+    check(MP.onFillSign("EV-fill-test", "Vigil") == nil, "the same raid ID needs no warning")
+    menv.GetNumSavedInstances, menv.GetSavedInstanceInfo = nil, nil
+    local pick
+    for i, x in ipairs(VP.events()) do if x.id == "EV-fill-test" then pick = i end end
+    VP.event, VP.role = pick or 1, 1
+    check(VP.signUp("Coming"):find("Warning: you are locked to another raid ID", 1, true), "the warning comes at sign-up")
+    vdb.events["EV-fill-test"], mdb.events["EV-fill-test"], vdb.signups["EV-fill-test"], mdb.signups["EV-fill-test"] = nil, nil, nil, nil
+    -- Its own switch, the sample and the check line.
+    ns.setFeature(vdb.ui, "fillins", false)
+    check(not pcall(VP.fillOpen, "Molten Core") and #VP.fillRows({}, 8) == 0 and VP.fillSignState(e, "Vigil") == "free", "its own switch turns it all off")
+    ns.setFeature(vdb.ui, "fillins", true)
+    check(ns.TEST_BY.fillins.run():find("samples", 1, true) and VP.groupRows({}, 8)[1][1]:find("Fill-in, Healer", 1, true), "/bl test fillins shows samples")
+    VP.fillSample = nil; VP.askDone("fill")
+    check(not VP.groupFrame:IsShown(), "the box closes")
+    for k in pairs(keep) do env[k] = keep[k] end
+    VP.fillSeen, VP.fillPeak, VP.fillLast, vdb.fillin, mdb.fillin, vdb.gameTest = nil, nil, nil, nil, nil, nil
+    VP.alert, MP.alert, ns.addonStatus = vAlert, mAlert, vStatus
+    -- Practice: one player, four steps, nothing reaches the guild.
+    local RP, rdb = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB
+    rumor.ns.setFeature(rdb.ui, "fillins", true)
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice duskhelm")
+    local pdb = rumor.env.UDLBlackLedgerCharDB
+    rumor.ns.setFeature(pdb.ui, "fillins", true)
+    check(select(2, RP.practiceSlash("fill")):find("Step 1 of 4: Krag left your raid", 1, true) and #RP.fillWho() > 0 and RP.fillClick("ask"):find("^Asked"), "practice step 1: a raider leaves, ask them all")
+    check(select(2, RP.practiceSlash("fill")):find("said yes", 1, true) and RP.fillClick("invite:Graveth"):find("In the real game", 1, true), "practice step 2: a yes, and Invite")
+    check(select(2, RP.practiceSlash("fill")):find("asks you to fill in", 1, true) and RP.fillClick("yes:Graveth"):find("Wait for the invite", 1, true), "practice step 3: you are asked")
+    check(select(2, RP.practiceSlash("fill")):find("read the warning", 1, true), "practice step 4: a sign-up")
+    for i, x in ipairs(RP.events()) do if x.id == "EV-practice-fill" then RP.event = i end end
+    RP.role = 1
+    check(RP.signUp("Coming"):find("locked to another raid ID", 1, true), "with its warning")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+    rdb = rumor.env.UDLBlackLedgerCharDB
+    check(not (rdb.fillin and rdb.fillin.mine) and not (rdb.events and rdb.events["EV-practice-fill"]), "practice leaves no record")
+    vdb.ui.features.starter, mdb.ui.features.starter = starter[1], starter[2]
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

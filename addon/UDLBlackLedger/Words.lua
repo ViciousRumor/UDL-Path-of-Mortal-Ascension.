@@ -193,6 +193,8 @@ ns.WORDS = {
     {"Lockout board", "Who is saved to which raid or dungeon this week", "Dungeons and raids"},
     {"Boss briefing", "A short tactics card shown when you reach a boss", "Dungeons and raids"},
     {"Summon line", "Group members who are not at the dungeon yet", "Dungeons and raids"},
+    {"Raid fill-ins", "Online guildmates who can take an empty place in your raid, by role, level and raid ID", "Dungeons and raids"},
+    {"Raid ID", "The number of the raid you are locked to. Only members with the same number can finish it together", "Dungeons and raids"},
     {"Group pace", "Slow, Steady or Fast for a dungeon group. Only the slowest pick shows", "Dungeons and raids"},
     {"First run bonus", "Souls for the whole group when a member finishes a dungeon or a role for the first time", "Dungeons and raids"},
     {"What went wrong", "One vote after a wipe. The top answer shows with 3 votes or more", "Dungeons and raids"},
@@ -275,7 +277,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Myrkul's Draft", "Draft Champion"},
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
-    runs = {"Group quests", "Share all", "Guild quest matches", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "First run bonus", "What went wrong", "Repair warning", "Ghost run"},
+    runs = {"Group quests", "Share all", "Guild quest matches", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "First run bonus", "What went wrong", "Repair warning", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

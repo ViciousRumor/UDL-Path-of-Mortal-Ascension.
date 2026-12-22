@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.148.0
+- **Raid fill-ins.** When someone leaves your raid, you see which online guildmates can take the place: the class can do the role, the level is right, and they are not locked or share your raid ID.
+- One Ask all asks everyone who surely can come. They press Accept or Ignore. You still send the invite.
+- Lockout records now carry the raid ID, in a field of its own, so older versions still read them. The Lockout board keeps raid IDs apart.
+- Each line shows how old the record is. Inside a raid every line has Whisper, because messages can wait there.
+- If the raid ID cannot be read, it says Locked, ask which raid.
+- Signing up for a raid while locked to another raid ID warns you, and the organizer.
+- The Calendar has Fill-ins on your own raid events, for a raid that starts short.
+- A raid that is breaking up looks for nobody.
+- /bl gametest raidid checks if the addon can read a raid ID. /bl fill, /bl practice fill and /bl test fillins.
+- Dungeons and raids now shows quests, keys and lockouts before your first run. They were hidden behind the empty message.
+
 ## 0.147.0
 - **Guild battles.** On Wars, Inner Council presses Guild battles and sets the Alliance guild, zone, area, start, length, team size and rules. My spot fills in the place where you stand.
 - Write challenge opens a copy box with the text to post. The other guild needs no addon.

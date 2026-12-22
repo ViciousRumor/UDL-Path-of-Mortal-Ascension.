@@ -18,6 +18,8 @@ ns.GAME_TESTS = {
         no = "Members mark a quest as elite by hand"},
     {key = "links", name = "Quest links in public chat", how = "Stand in a city until someone links a quest in a channel",
         no = "Only guildmates are shown"},
+    {key = "raidid", name = "Raid ID of a lockout", how = "Kill a raid boss, then type /bl gametest raidid",
+        no = "Raid fill-ins says Locked, ask which raid"},
 }
 ns.GAME_TEST_BY = {}
 for _, t in ipairs(ns.GAME_TESTS) do ns.GAME_TEST_BY[t.key] = t end
@@ -45,7 +47,8 @@ function ns.gameTestAnswer(db, key)
     return nil
 end
 local LAST = {level = "Last level read: %d", names = "%d names read", after = "%d names read", group = "Heard after %d ms",
-    fight = "Heard after %d ms", elite = "%d elite or group quests in your log", links = "Last quest number: %d"}
+    fight = "Heard after %d ms", elite = "%d elite or group quests in your log", links = "Last quest number: %d",
+    raidid = "Last raid ID read: %d"}
 function ns.gameTestLine(db, t)
     local a = ns.gameTestAnswer(db, t.key)
     if a == nil then return ("%s: not tried. %s"):format(t.name, t.how) end

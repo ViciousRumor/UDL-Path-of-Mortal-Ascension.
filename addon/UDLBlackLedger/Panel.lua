@@ -637,6 +637,7 @@ function G.refreshCalendar()
     G.calShownDay = d
     views.calendar.attend:SetShown(G.canTakeAttendance(selected) and true or false)
     views.calendar.invite:SetShown(selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council") or false)
+    views.calendar.fill:SetShown(selected and not selected.cancelled and selected.kind == "Raid" and ns.sameName(selected.organizer, me) and G.fillOn() or false)
     if not G.role then
         G.role = 3
         for i, r in ipairs(ns.SIGNUP_ROLES) do if r == db.ui.defaultRole then G.role = i end end
@@ -648,7 +649,7 @@ function G.refreshCalendar()
     local cv = views.calendar
     G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, 0)
     G.centerRow(cv, {cv.newEvent, cv.ask, cv.attend, cv.cancel}, 32)
-    G.centerRow(cv, {cv.invite}, 64)
+    G.centerRow(cv, {cv.invite, cv.fill}, 64)
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
@@ -3681,6 +3682,20 @@ function G.onDungeonBoss(name)
     if G.kyBoss and name == G.kyBoss then G.kyBoss = nil end
     return G.oldKyDungeonBoss(name)
 end
+G.oldFillRunRows = G.questRunRows
+function G.questRunRows(rows, go)
+    pcall(G.fillRunRows, rows, go)
+    return G.oldFillRunRows(rows, go)
+end
+ns.addTest({key = "fillins", about = "Raid fill-ins: who can come, on the Current run tracker and Dungeons and raids, and the ask box", run = function()
+    G.fillSample = {{"Fill-in, Healer: 3 can come", "gold", "fill:ask", "Ask all"}, {"Bone will come", "gold", "fill:invite:Bone", "Invite"},
+        {"Morth, Priest: same raid ID, record 20 min old"}, {"Hollow, Shaman: Locked, ask which raid, record 2 hours old", nil, "fill:say:Hollow", "Whisper"}}
+    G.fillDraw()
+    G.alert("fillneeded", "Sample: Krag left. 3 online can fill in. See Dungeons and raids", {force = true})
+    G.askOne({key = "fill", title = "Raid fill-in", line = "Sample: Morth needs a Healer for Molten Core", buttons = {{"Accept", function() return "This is a sample" end}, {"Ignore", function() return "This is a sample" end}}})
+    C_Timer.After(20, function() G.fillSample = nil; G.askDone("fill"); G.fillDraw() end)
+    return "The Current run tracker and Dungeons and raids show samples for 20 seconds"
+end})
 G.oldGatherRunRows = G.questRunRows
 function G.questRunRows(rows, go)
     pcall(G.gatherRunRows, rows, go)
@@ -5539,6 +5554,12 @@ views.calendar.attend = action(views.calendar, 288, 140, "Take attendance", func
     return G.takeAttendance(e)
 end, 32)
 views.calendar.invite = action(views.calendar, 0, 170, "Invite those coming", function() return G.inviteComing() end, 64)
+views.calendar.fill = action(views.calendar, 174, 100, "Fill-ins", function()
+    local e = G.selectedEvent()
+    local msg = G.fillOpen(assert(e, "Choose a raid").place)
+    G.openView("runs")
+    return msg
+end, 64)
 views.calendar.newEvent = action(views.calendar, 432, 110, "New event", function() G.newEvent() end, 32)
 views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -5813,7 +5834,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6525,6 +6546,10 @@ ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and 
     empty = function(d)
         local r = ns.runs(d)
         if not r.active and #r.list == 0 and not (d.sacrifices and #d.sacrifices > 0) then
+            -- Quests, fill-ins, keys and lockouts show without a run (0.148.0).
+            local rows = {}
+            pcall(G.questRunRows, rows, {})
+            if #rows > 0 then return nil end
             return "No run is recorded yet. Enter a dungeon and the Black Ledger times it and counts its bosses"
         end
     end})
