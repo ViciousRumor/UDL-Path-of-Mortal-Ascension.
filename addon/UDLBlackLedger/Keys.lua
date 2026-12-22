@@ -94,10 +94,11 @@ function ns.attuneTurnedIn(db, title)
     return false
 end
 
--- The record. states: {[walkthrough key] = attuneState}. locks: {{place, reset (server time)}}.
+-- The record. states: {[walkthrough key] = attuneState}. locks: {{place, reset (server time), id (the raid ID, if known)}}.
+-- The raid IDs travel in a field of their own (0.148.0), so older versions still read the lockouts.
 local function clean(text) return (tostring(text or ""):gsub("[~;|,:]", " "):sub(1, 40)) end
 function ns.buildKeys(me, states, locks, now)
-    local done, near, saved = {}, {}, {}
+    local done, near, saved, ids = {}, {}, {}, {}
     for _, w in ipairs(ns.ATTUNEMENTS or {}) do
         local s = states[w.key]
         if s and s.done then done[#done+1] = w.key
@@ -106,9 +107,11 @@ function ns.buildKeys(me, states, locks, now)
     for i, l in ipairs(locks or {}) do
         if i > 12 then break end
         saved[#saved+1] = clean(l.place) .. "~" .. math.floor(tonumber(l.reset) or 0)
+        if tonumber(l.id) then ids[#ids+1] = clean(l.place) .. "~" .. ("%.0f"):format(tonumber(l.id)) end
     end
     return '{"schema":"udl.keys","version":1,"by":' .. ns.quote(me) .. ',"done":' .. ns.quote(table.concat(done, ","))
         .. ',"near":' .. ns.quote(table.concat(near, ",")) .. ',"locks":' .. ns.quote(table.concat(saved, ";"))
+        .. (#ids > 0 and ',"ids":' .. ns.quote(table.concat(ids, ";")) or "")
         .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
 function ns.receiveKeys(db, record, sender, roster, now)
@@ -123,6 +126,10 @@ function ns.receiveKeys(db, record, sender, roster, now)
     for part in tostring(record.locks or ""):gmatch("[^;]+") do
         local place, reset = part:match("^(.-)~(%d+)$")
         if place and place ~= "" and #m.locks < 12 then m.locks[#m.locks+1] = {place = place, reset = tonumber(reset)} end
+    end
+    for part in (type(record.ids) == "string" and record.ids or ""):gmatch("[^;]+") do
+        local place, id = part:match("^(.-)~(%d+)$")
+        for _, l in ipairs(m.locks) do if l.place == place and tonumber(id) > 0 then l.id = tonumber(id) end end
     end
     ns.keyBook(db).members[short(sender)] = m
     return "keys", short(sender)
@@ -168,21 +175,25 @@ function ns.keysAbout(db, name)
     if #near > 0 then out[#out+1] = "Working on: " .. table.concat(near, ", ") .. "." end
     return out
 end
--- The lockout board: {{place, names, reset}} for locks not yet reset, by place.
+-- The lockout board: {{place, names, reset, id}} for locks not yet reset, by place and raid ID.
 function ns.lockBoard(db, me, mine, now, gone)
     local by, order = {}, {}
     local function add(name, l)
         if (l.reset or 0) <= now then return end
-        if not by[l.place] then by[l.place] = {place = l.place, names = {}, reset = l.reset}; order[#order+1] = by[l.place] end
-        table.insert(by[l.place].names, name)
-        by[l.place].reset = math.max(by[l.place].reset, l.reset)
+        local key = l.place .. "~" .. tostring(l.id or "")
+        if not by[key] then by[key] = {place = l.place, names = {}, reset = l.reset, id = l.id}; order[#order+1] = by[key] end
+        table.insert(by[key].names, name)
+        by[key].reset = math.max(by[key].reset, l.reset)
     end
     for name, m in pairs(ns.keyBook(db).members) do
         if not ns.sameName(name, me) and not (gone and gone(name)) then for _, l in ipairs(m.locks) do add(name, l) end end
     end
     for _, l in ipairs(mine or {}) do add(short(me), l) end
     for _, p in ipairs(order) do table.sort(p.names) end
-    table.sort(order, function(a, b) return a.place < b.place end)
+    table.sort(order, function(a, b)
+        if a.place ~= b.place then return a.place < b.place end
+        return (a.id or 0) < (b.id or 0)
+    end)
     return order
 end
 function ns.spanDays(seconds)

@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.148.0"] = "Raid fill-ins: who can take an empty place in your raid, by role and raid ID, with one Ask all",
     ["0.147.0"] = "Guild battles: challenge an Alliance guild, sign up on the Calendar, and read our count on Wars",
     ["0.146.0"] = "A battleground alert for likely premades, and elite quest groups gathered with one click",
     ["0.145.0"] = "Dungeon groups: pick a pace, tick a first run for bonus Souls, and vote on what went wrong after a wipe",
@@ -311,6 +312,7 @@ ns.BUTTON_HELP = {
     ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
     ["Whole war"] = "Shows the war from its first day.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
     ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
+    ["Fill-ins"] = "Lists online guildmates who can join this raid.",
     ["Guild battles"] = "Shows the form for a guild battle, or the war form again.", ["Area"] = "Chooses how far from the spot the battle counts.",
     ["Length"] = "Chooses how long the battle lasts.", ["Team"] = "Chooses how many fight on each side.",
     ["My spot"] = "Uses the zone and the point where you stand.", ["Write challenge"] = "Saves the battle and opens the challenge to copy.",

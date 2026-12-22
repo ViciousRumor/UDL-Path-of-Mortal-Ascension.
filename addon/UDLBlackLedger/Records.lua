@@ -419,6 +419,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.battle" then return ns.receiveBattle(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.battle-tally" then return ns.receiveTally(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, time()) end
     if record.schema == "udl.gather" then return ns.receiveGather(db, record, sender, roster, time()) end
     if record.schema == "udl.good-stranger" then return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, roster[me] and roster[me].rank)) end
     if record.schema == "udl.keys" then return ns.receiveKeys(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end

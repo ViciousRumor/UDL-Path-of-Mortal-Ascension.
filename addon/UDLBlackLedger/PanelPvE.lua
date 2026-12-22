@@ -575,10 +575,15 @@ function G.kyLocks()
     if not ok then return nil end
     local out, now = {}, G.serverNow()
     for i = 1, tonumber(n) or 0 do
-        local okInfo, name, _, reset, _, locked = pcall(GetSavedInstanceInfo, i)
+        local okInfo, name, id, reset, _, locked = pcall(GetSavedInstanceInfo, i)
         if okInfo and type(name) == "string" and locked and (tonumber(reset) or 0) > 0 then
             -- Rounded to the hour, so the record only changes when a lock does.
-            out[#out+1] = {place = name, reset = math.floor((now + reset) / 3600 + 0.5) * 3600}
+            id = G.readable(id) and tonumber(id) or nil
+            id = id and id > 0 and id or nil
+            if id then G.can.raidIds = true end
+            -- 0.148.0: the raid ID, and the small in-game test for it, noted once an hour at most.
+            if G.gameRaidAt == nil or time() - G.gameRaidAt > 3600 then G.gameRaidAt = time(); G.gameNote("raidid", id ~= nil, id) end
+            out[#out+1] = {place = name, reset = math.floor((now + reset) / 3600 + 0.5) * 3600, id = id}
         end
     end
     G.can.savedInstances = true
@@ -596,7 +601,9 @@ function G.kyTell(force)
     if not (db and me and courier and roster[me]) or G.kySample then return end
     if not (G.featureOn("attuneroster") or G.featureOn("keyholders") or G.featureOn("lockouts")) then return end
     local now = time()
-    local json = ns.buildKeys(me, G.kyStates(), G.featureOn("lockouts") and G.kyLocks() or {}, G.serverNow())
+    local locks = {}
+    for i, l in ipairs(G.featureOn("lockouts") and G.kyLocks() or {}) do locks[i] = {place = l.place, reset = l.reset, id = G.featureOn("fillins") and l.id or nil} end
+    local json = ns.buildKeys(me, G.kyStates(), locks, G.serverNow())
     local key = json:gsub('"at":%d+', "")
     local book = ns.keyBook(db)
     if not force and key == book.toldKey and now - (G.kyToldAt or 0) < 6 * 3600 then return end
@@ -891,7 +898,7 @@ function G.kyRunRows(rows, go)
         if #board > 0 then
             rows[#rows+1] = "Saved this week (lockout board):"
             for _, p in ipairs(board) do
-                rows[#rows+1] = ("  %s: %s. Resets in %s"):format(safeText(p.place), safeText(table.concat(p.names, ", ")), ns.spanDays(p.reset - now))
+                rows[#rows+1] = ("  %s: %s. Resets in %s%s"):format(safeText(p.place), safeText(table.concat(p.names, ", ")), ns.spanDays(p.reset - now), p.id and ". Raid ID " .. p.id or "")
             end
             rows[#rows+1] = ""
         end
@@ -915,7 +922,8 @@ end
 
 function G.kyCheckLines(out)
     local locks = G.kyLocks()
-    out[#out+1] = locks and ("  Saved instances: readable, %d lock%s. The Lockout board uses it."):format(#locks, #locks == 1 and "" or "s")
+    out[#out+1] = locks and ("  Saved instances: readable, %d lock%s. Raid IDs: %s. The Lockout board uses it."):format(#locks, #locks == 1 and "" or "s",
+        G.can.raidIds and "readable" or #locks > 0 and "not readable, so Raid fill-ins says Locked, ask which raid" or "not seen yet")
         or "  Saved instances: not readable here. The Lockout board shows only what guildmates tell."
     local d = G.kyDurability()
     out[#out+1] = d and ("  Durability: readable, lowest piece %d%%. The Repair warning and Ready check plus use it."):format(d)
@@ -1196,7 +1204,7 @@ function G.groupBook()
     end
     return G.gp
 end
-function G.groupReset() G.gp = nil; if G.groupFrame then G.groupFrame:Hide() end end
+function G.groupReset() G.gp = nil; if G.groupFrame and G.groupFrame.kind ~= "ask" then G.groupFrame:Hide() end end
 
 -- Say something to the group. It is tried again until the game hands it back, and once you are outside if it is held in here.
 function G.groupSay(kind, text)
@@ -1411,14 +1419,20 @@ function G.groupFill()
         local b, w = f.buttons[n], math.floor((330 - 20 - (cols - 1) * 4) / cols)
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), -44 - (row - 1) * 24)
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 or -44) - (row - 1) * 24)
         b:SetText(on and ("> " .. text) or text)
         b.act, b.closes = act, closes
         b:Show()
     end
     local rows = 0
-    local b = G.groupBook()
-    if f.kind == "wipe" then
+    local b = f.kind ~= "ask" and G.groupBook() or nil
+    if f.kind == "ask" then
+        local q = G.askNow
+        f.title:SetText(q.title)
+        f.line:SetText(safeText(q.line))
+        for i, x in ipairs(q.buttons) do put(1, i, #q.buttons, x[1], x[2], true) end
+        rows = 1.4
+    elseif f.kind == "wipe" then
         f.title:SetText("What went wrong?")
         f.line:SetText(("Only the top answer shows, with %d votes or more"):format(ns.WIPE_VOTES))
         local w = b.wipes[#b.wipes]
@@ -1449,7 +1463,7 @@ end
 function G.groupAsk(kind, force)
     if not force and (db.ui.groupAskOff or G.inCombat) then return nil end
     local f = G.groupFrameMake()
-    -- A vote takes the place of an open pace box.
+    -- A vote takes the place of an open pace box, and any question of the group the place of an ask.
     if f:IsShown() and f.kind ~= kind and kind == "pace" and not force then return f end
     f.kind, f.at = kind, time()
     f:ClearAllPoints()
@@ -1517,6 +1531,7 @@ end
 
 -- The Current run tracker's lines: {text, color, what its button does, the button}.
 function G.groupRows(out, max)
+    pcall(G.fillRows, out, max)
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1533,7 +1548,14 @@ function G.groupRows(out, max)
     if G.featureOn("whatwrong") and w and time() - w.at <= ns.WIPE_WINDOW then add({ns.wipeLine(w.votes), "red", "wipe", w.mine and "Change" or "Vote"}) end
     return out
 end
-function G.groupLine(what) return G.groupAsk(what == "wipe" and "wipe" or "pace", true) end
+function G.groupLine(what)
+    if tostring(what):find("^fill:") then
+        local ok, msg = pcall(G.fillClick, what:sub(6))
+        print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
+        return ok
+    end
+    return G.groupAsk(what == "wipe" and "wipe" or "pace", true)
+end
 
 -- Practice: one dungeon run, a step at a time, with two practice guildmates.
 function G.practiceRun()
@@ -1587,6 +1609,8 @@ function G.groupSettings()
         db.ui.groupRole = ({Tank = "Healer", Healer = "Damage", Damage = "Tank"})[db.ui.groupRole or "Damage"]
     end,
         function() return "Used for First time in this role when the game gives you none", db.ui.groupRole or "Damage" end)
+    G.settingChoice("Raid fill-ins from level", "58", function() db.ui.fillLevel = ns.cycleNext(ns.FILL_LEVELS, db.ui.fillLevel or 58) end,
+        function() return "The least level of a guildmate you are shown", tostring(db.ui.fillLevel or 58) end)
 end
 
 -- Elite quest groups (0.146.0, Gather.lua). --------------------------------------------------------------------------------
@@ -1857,4 +1881,385 @@ function G.practiceGather()
     end
     G.gatherDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.gatherStep, #ns.PRACTICE_GATHER, line) .. (P.gatherStep < #ns.PRACTICE_GATHER and " Next: /bl practice gather" or ""))
+end
+
+-- Raid fill-ins (0.148.0, Fillin.lua). ------------------------------------------------------------------------------------
+function G.fillOn() return db and db.ui and me and G.featureOn("fillins") or false end
+function G.fillDraw()
+    if G.drawTracker then pcall(G.drawTracker, "run") end
+    if G.nav and (G.nav.view == "runs" or G.nav.view == "calendar") and frame:IsShown() then pcall(refresh) end
+end
+function G.fillLocks() return G.practice and G.practice.fillLocks or G.kyLocks() or {} end
+-- Everyone in your raid: {[low name] = {name, role}}, or nil when the game hides a name or you are in no raid.
+function G.fillRaid()
+    if G.practice then return G.practice.fillRaid end
+    if not (IsInRaid and G.readableOr(IsInRaid())) then return nil end
+    local out, n = {}, G.groupSize()
+    for i = 1, n do
+        local unit = "raid" .. i
+        local name = UnitName(unit)
+        if not G.readable(name) or not name then return nil end
+        local role = UnitGroupRolesAssigned and G.readableOr(UnitGroupRolesAssigned(unit))
+        out[ns.shortName(name):lower()] = {name = ns.shortName(name), role = ({TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage"})[role or ""]}
+    end
+    return out, n
+end
+function G.fillLeads()
+    if G.practice then return true end
+    if not UnitIsGroupLeader then return false end
+    local lead = UnitIsGroupLeader("player")
+    return not G.readable(lead) or lead == true
+end
+-- The raid event of today at most 6 hours around now, for the place and the roles members signed up as.
+function G.fillEvent(place)
+    local now = ns.whenToMinutes(G.realmNow())
+    for _, e in pairs(db.events or {}) do
+        if e.kind == "Raid" and not e.cancelled and math.abs(ns.whenToMinutes(e.startsAt) - now) <= 360 and (not place or ns.samePlace(e.place, place)) then return e end
+    end
+    return nil
+end
+function G.fillPlace()
+    if G.practice and G.practice.fillPlace then return G.practice.fillPlace end
+    if G.instanceKind() == "raid" then
+        local name = GetInstanceInfo and GetInstanceInfo()
+        if G.readable(name) and type(name) == "string" and name ~= "" then G.fillLast = name end
+    end
+    if G.fillLast then return G.fillLast end
+    local e = G.fillEvent()
+    return e and e.place or nil
+end
+function G.fillRoleOf(m, place)
+    if m.role then return m.role end
+    local e = G.fillEvent(place)
+    local s = e and db.signups and db.signups[e.id] and db.signups[e.id][m.name:lower()]
+    return s and s.role or "Any"
+end
+-- Who can take the open places now, the surest first.
+function G.fillWho()
+    local m = ns.fillBook(db).mine
+    if not m then return {} end
+    local group = {}
+    for k in pairs(G.fillRaid() or {}) do group[k] = true end
+    for _, n in ipairs(G.practice and {} or (G.groupNames())) do group[ns.shortName(n):lower()] = true end
+    return ns.fillList(db, roster, {place = m.place, lock = ns.lockFor(G.fillLocks(), m.place, G.serverNow()), needs = ns.fillNeeds(m), level = db.ui.fillLevel or 58,
+        group = group, me = me, now = G.serverNow(), can = function(n) return G.practice ~= nil or ns.addonStatus(db, n) ~= nil end})
+end
+-- Look for a member: from the Calendar, the Dungeons and raids screen or /bl fill healer.
+function G.fillOpen(place, role)
+    assert(G.fillOn(), "Raid fill-ins is off in Settings, Feature switches")
+    assert(G.fillLeads(), "Only the raid leader looks for fill-ins, because the leader invites")
+    place = assert(place or G.fillPlace(), "Go into the raid first, or choose a raid on the Calendar")
+    ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = time(), asked = {}, yes = {}, invited = {}}
+    G.fillDraw()
+    local n = #G.fillWho()
+    return n == 0 and "Nobody online can fill in for " .. place or ("%d online can fill in for %s. See Dungeons and raids"):format(n, place)
+end
+function G.fillRole()
+    local m = assert(ns.fillBook(db).mine, "You are not looking for a fill-in")
+    local role = ns.cycleNext(ns.FILL_ROLES, ns.fillNeeds(m)[1])
+    m.gone = {{role = role}}
+    G.fillDraw()
+    return "Looking for: " .. role
+end
+function G.fillAsk()
+    assert(not G.fillSample, "This is a sample")
+    assert(G.fillLeads(), "Only the raid leader asks, because the leader invites")
+    local m, now = assert(ns.fillBook(db).mine, "You are not looking for a fill-in"), time()
+    assert(now - (m.askedAt or 0) >= ns.FILL_GAP, "You asked a moment ago")
+    assert(G.practice or G.chatLocked() ~= true, "Messages wait during this fight. Whisper them, or ask again after it")
+    local lock, n = ns.lockFor(G.fillLocks(), m.place, G.serverNow()), 0
+    for _, r in ipairs(G.fillWho()) do
+        if ns.fillAskable(r) and not m.yes[r.name:lower()] then
+            m.asked[r.name:lower()] = r.name
+            courier.post(ns.buildFill(me, "ask", m.place, r.role, lock and lock.id, now), {[r.name] = true}, "Raid fill-in ask")
+            n = n + 1
+        end
+    end
+    assert(n > 0, "Nobody can be asked with one click. Whisper those listed")
+    m.askedAt, m.at = now, now
+    G.fillDraw()
+    return ("Asked %d member%s to fill in%s"):format(n, n == 1 and "" or "s", G.instanceKind() and ". Messages can wait in here, so Whisper is offered too" or "")
+end
+function G.fillWhisperTo(name)
+    local m = assert(ns.fillBook(db).mine, "You are not looking for a fill-in")
+    for _, r in ipairs(G.fillWho()) do
+        if ns.sameName(r.name, name) then
+            if not G.practice then SendChatMessage(ns.fillWhisper(m.place, r.role, r.state), "WHISPER", nil, roster[r.name] and roster[r.name].full or r.name) end
+            m.asked[r.name:lower()] = r.name
+            m.told = m.told or {}; m.told[r.name:lower()] = true
+            G.fillDraw()
+            return (G.practice and "In the real game this whispers " or "Whispered ") .. r.name
+        end
+    end
+    error("That member is no longer listed")
+end
+function G.fillInvite(name)
+    assert(G.fillLeads(), "Only the raid leader invites")
+    local m = ns.fillBook(db).mine
+    local msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
+    if m then m.invited[name:lower()] = true end
+    G.fillDraw()
+    return msg
+end
+function G.fillStop()
+    local g = ns.fillBook(db)
+    local m = assert(g.mine, "You are not looking for a fill-in")
+    g.mine = nil
+    local to = {}
+    for _, name in pairs(m.asked) do to[name] = true end
+    if next(to) then courier.post(ns.buildFill(me, "stop", m.place, nil, nil, time()), to, "Raid fill-in ask") end
+    G.fillDraw()
+    return "You stopped looking for a fill-in"
+end
+function G.fillAccept(by)
+    local a = assert(ns.fillBook(db).asks[tostring(by or ""):lower()], "That ask is over")
+    assert(not a.joined, "You said yes already. Wait for the invite")
+    a.joined = true
+    G.askDone("fill")
+    courier.post(ns.buildFill(me, "yes", a.place, a.role, a.id, time()), {[a.by] = true}, "Raid fill-in answer")
+    G.fillDraw()
+    return a.by .. " knows you will come. Wait for the invite"
+end
+function G.fillIgnore(by)
+    local g, k = ns.fillBook(db), tostring(by or ""):lower()
+    assert(g.asks[k], "That ask is over")
+    g.asks[k] = nil
+    G.askDone("fill")
+    G.fillDraw()
+    return "Ignored. Nobody is told"
+end
+function G.fillClick(what)
+    local kind, rest = tostring(what):match("^(%a+):?(.*)$")
+    local fn = ({ask = G.fillAsk, role = G.fillRole, stop = G.fillStop, say = G.fillWhisperTo, invite = G.fillInvite, yes = G.fillAccept, no = G.fillIgnore})[kind or ""]
+    assert(fn, "Nothing to do here")
+    return fn(rest)
+end
+
+-- The lock warning on an ask: the leader's raid ID against yours.
+function G.fillAskNote(a)
+    local mine = ns.lockFor(G.fillLocks(), a.place, G.serverNow())
+    local s = mine and (not (mine.id and a.id) and "ask" or mine.id ~= a.id and "other") or nil
+    return s == "other" and "You are locked to another raid ID" or s == "ask" and "You are locked. Ask which raid it is" or nil
+end
+-- An ask, a yes or a stop arrived.
+function G.onFill(a)
+    if type(a) ~= "table" or not G.fillOn() then return end
+    if a.kind == "ask" then
+        local line = ("%s needs %s for %s"):format(a.by, a.role == "Any" and "one more" or "a " .. a.role, a.place)
+        G.alert("fillask", line .. ". Accept or ignore it on Dungeons and raids", {subject = a.by .. a.place})
+        local note = G.fillAskNote(ns.fillBook(db).asks[a.by:lower()] or a)
+        G.askOne({key = "fill", title = "Raid fill-in", line = note and (line .. ". " .. note) or line,
+            buttons = {{"Accept", function() return G.fillAccept(a.by) end}, {"Ignore", function() return G.fillIgnore(a.by) end}}})
+    elseif a.kind == "stop" then G.askDone("fill")
+    elseif a.kind == "yes" then G.alert("fillyes", ("%s will fill in for %s. Invite them"):format(a.by, a.place), {subject = a.by}) end
+    G.fillDraw()
+end
+-- Someone left the raid: tell the leader who could come.
+function G.fillLeft(gone, place)
+    local g = ns.fillBook(db)
+    local m = g.mine
+    if not (m and ns.samePlace(m.place, place)) then m = {place = place, gone = {}, at = time(), asked = {}, yes = {}, invited = {}}; g.mine = m end
+    if m.gone[1] and not m.gone[1].name then m.gone = {} end
+    for _, x in ipairs(gone) do m.gone[#m.gone+1] = {name = x.name, role = G.fillRoleOf(x, place)} end
+    m.at = time()
+    local n, sure = 0, 0
+    for _, r in ipairs(G.fillWho()) do n = n + 1; if ns.fillAskable(r) then sure = sure + 1 end end
+    local who = gone[#gone].name
+    if n > 0 then
+        local line = ("%s left. %d online can fill in"):format(who, n)
+        G.alert("fillneeded", line .. ". See Dungeons and raids", {subject = who})
+        if sure > 0 then G.askOne({key = "fill", title = "Raid fill-in", line = line, buttons = {{("Ask %d of them"):format(sure), G.fillAsk}, {"Show them", function() G.openView("runs"); return "They are listed on Dungeons and raids" end}}}) end
+    end
+    G.fillDraw()
+    return n
+end
+function G.fillTick()
+    if not G.fillOn() or (G.fillAt or 0) > time() - 3 then return end
+    G.fillAt = time()
+    ns.fillTrim(db, time())
+    if G.practice then return end
+    G.fillPlace()
+    local now, n = G.fillRaid()
+    if not now then
+        if not (IsInRaid and G.readableOr(IsInRaid())) then G.fillSeen, G.fillPeak = nil, nil; if not (IsInGroup and IsInGroup()) then G.fillLast = nil end end
+        return
+    end
+    G.fillPeak = math.max(G.fillPeak or 0, n)
+    local gone = G.fillSeen and ns.fillGone(G.fillSeen, now) or {}
+    local m = ns.fillBook(db).mine
+    -- A place is taken again: by the one who left, or by a member who said yes.
+    if m then
+        for k, x in pairs(now) do
+            if G.fillSeen and not G.fillSeen[k] and #m.gone > 0 then
+                local at = 1
+                for i, y in ipairs(m.gone) do if y.name and y.name:lower() == k then at = i end end
+                table.remove(m.gone, at)
+                if #m.gone == 0 then G.fillStop(); m = nil; break end
+            end
+        end
+    end
+    G.fillSeen = now
+    if #gone > 0 and n >= G.fillPeak * ns.FILL_BREAK and G.fillLeads() then
+        local place = G.fillPlace()
+        if place then G.fillLeft(gone, place) end
+    end
+end
+
+-- Lines for the Current run tracker and the Dungeons and raids screen: {text, color, what its button does, the button}.
+function G.fillRows(out, max)
+    if G.fillSample then for _, r in ipairs(G.fillSample) do if #out < max then out[#out+1] = r end end return out end
+    if not G.fillOn() then return out end
+    local function add(text, color, what, button) if #out < max then out[#out+1] = {text, color, what and "fill:" .. what, button} end end
+    local g = ns.fillBook(db)
+    for _, a in pairs(g.asks) do
+        local note = G.fillAskNote(a)
+        if a.joined then add(("You told %s you will come"):format(a.by), "gold")
+        else
+            add(("%s needs %s: %s"):format(a.by, a.role == "Any" and "one more" or "a " .. a.role, a.place), "gold", "yes:" .. a.by, "Accept")
+            add("  " .. (note or "Not now?"), note and "red" or nil, "no:" .. a.by, "Ignore")
+        end
+    end
+    local m = g.mine
+    if not m then return out end
+    local list, sure = G.fillWho(), 0
+    for _, r in ipairs(list) do if ns.fillAskable(r) then sure = sure + 1 end end
+    add(("Fill-in, %s: %d can come"):format(table.concat(ns.fillNeeds(m), " or "), #list), "gold", sure > 0 and "ask" or nil, "Ask all")
+    for k, name in pairs(m.yes) do add(name .. " will come", "gold", not m.invited[k] and "invite:" .. name or nil, "Invite") end
+    for _, r in ipairs(list) do
+        local k = r.name:lower()
+        if not m.yes[k] then
+            local byHand = not ns.fillAskable(r) or G.instanceKind() ~= nil or (m.askedAt and time() - m.askedAt > 60)
+            add((m.asked[k] and "Asked: " or "") .. ns.fillLine(r), nil, byHand and not (m.told and m.told[k]) and "say:" .. r.name or nil, "Whisper")
+        end
+    end
+    return out
+end
+function G.fillRunRows(rows, go)
+    local list = G.fillRows({}, 14)
+    if #list == 0 then return end
+    local function put(line, what)
+        line = safeText(line)
+        rows[#rows+1] = "\226\128\162 " .. line
+        go[line] = function() status:SetText(safeText(G.fillClick(what))); refresh() end
+    end
+    rows[#rows+1] = "Raid fill-ins (select a line):"
+    for _, r in ipairs(list) do
+        local what = r[3] and tostring(r[3]):gsub("^fill:", "")
+        if what then put(r[4] .. ": " .. r[1]:gsub("^%s+", ""), what) else rows[#rows+1] = "  " .. safeText(r[1]) end
+    end
+    if ns.fillBook(db).mine and not G.fillSample then put("Role needed: change it", "role"); put("Stop looking", "stop") end
+    rows[#rows+1] = ""
+end
+
+-- Sign-ups: your own warning, and the organizer's when a member's lockout does not fit.
+function G.fillStart(e) return G.serverNow() + (ns.whenToMinutes(e.startsAt) - ns.whenToMinutes(G.realmNow())) * 60 end
+function G.fillSignState(e, name)
+    if not G.fillOn() or e.kind ~= "Raid" or ns.sameName(e.organizer, name) then return "free" end
+    local books = ns.keyBook(db).members
+    local mine = ns.sameName(name, me)
+    local theirs = mine and G.fillLocks() or (books[ns.shortName(name)] or {}).locks
+    local org = ns.sameName(e.organizer, me) and {locks = G.fillLocks()} or books[ns.shortName(e.organizer)]
+    return ns.signLock(e.place, theirs, org, G.fillStart(e))
+end
+function G.fillSignText(e, name)
+    local s = G.fillSignState(e, name)
+    if s ~= "other" and s ~= "ask" then return nil end
+    return ns.FILL_STATES[s]
+end
+function G.fillSignNote(e, name)
+    if not (ns.sameName(name, me) or ns.sameName(e.organizer, me)) then return nil end
+    return G.fillSignText(e, name)
+end
+function G.onFillSign(id, sender)
+    local e = db.events and db.events[id]
+    if not e or not ns.sameName(e.organizer, me) then return end
+    local s = db.signups and db.signups[id] and db.signups[id][ns.shortName(sender):lower()] or db.signups and db.signups[id] and db.signups[id][tostring(sender):lower()]
+    if not s or s.status == "Declined" then return end
+    local text = G.fillSignText(e, ns.shortName(sender))
+    if text then G.alert("fillsign", ("%s signed up for %s: %s"):format(ns.shortName(sender), e.title, text), {subject = id .. sender}) end
+    return text
+end
+
+-- /bl fill lists them. /bl fill healer looks for one. ask, stop, yes and no do what they say.
+function G.fillCmd(rest)
+    assert(G.fillOn(), "Raid fill-ins is off in Settings, Feature switches")
+    local word, arg = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "ask" or word == "stop" or word == "role" then return G.fillClick(word) end
+    if word == "yes" or word == "no" then
+        for _, a in pairs(ns.fillBook(db).asks) do if arg == "" then arg = a.by end end
+        return G.fillClick(word .. ":" .. arg)
+    end
+    for _, r in ipairs(ns.FILL_ROLES) do if r:lower() == word then return G.fillOpen(nil, r) end end
+    if not ns.fillBook(db).mine then return G.fillOpen() end
+    local list = G.fillWho()
+    for i, r in ipairs(list) do if i <= 8 then print("|cffbb9a6eBlack Ledger:|r " .. ns.fillLine(r) .. ".") end end
+    return #list == 0 and "Nobody online can fill in" or "Type /bl fill ask to ask them all"
+end
+
+-- The game test: a raid ID read from the game's own list, not only the raid's name.
+function G.raidIdTest()
+    assert(not G.practice, "This needs the real game. Type /bl practice end first")
+    if RequestRaidInfo then pcall(RequestRaidInfo) end
+    G.gameRaidAt = nil
+    local locks = assert(G.kyLocks(), "The game does not list lockouts here")
+    assert(#locks > 0, "You have no lockout. Kill a raid boss, then type it again")
+    for _, l in ipairs(locks) do print(("|cffbb9a6eBlack Ledger:|r %s: %s."):format(l.place, l.id and "raid ID " .. l.id or "no raid ID")) end
+    return ns.GAME_TEST_BY.raidid.name .. (ns.gameTestAnswer(db, "raidid") and ": works" or ": blocked. Raid fill-ins says Locked, ask which raid")
+end
+
+-- Practice: a raider leaves, a guildmate says yes, you are asked, and you sign up while locked elsewhere.
+function G.practiceFill()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("fillins") then return false, "Raid fill-ins is off in Settings, Feature switches." end
+    if P.fillWho ~= P.as.name then P.fillWho, P.fillStep = P.as.name, 0 end
+    P.fillStep = (P.fillStep or 0) % #ns.PRACTICE_FILL + 1
+    local step, mate, now = ns.PRACTICE_FILL[P.fillStep], ns.practiceMate(P.as.name), time()
+    local place, reset, line = "Molten Core", G.serverNow() + 3 * 86400, nil
+    local function record(name, id) ns.keyBook(db).members[name] = {at = G.serverNow() - 1200, done = {}, near = {}, locks = id and {{place = place, reset = reset, id = id}} or {}} end
+    if step == "left" then
+        db.fillin = nil
+        P.fillPlace, P.fillLocks, P.fillRaid = place, {{place = place, reset = reset, id = 4821}}, {[me:lower()] = {name = me}}
+        local i = 0
+        for name in pairs(roster) do
+            if not ns.sameName(name, me) then i = i + 1; record(ns.shortName(name), ns.sameName(name, mate) and 4821 or i % 2 == 0 and 9999 or nil) end
+        end
+        G.fillLeft({{name = "Krag"}}, place)
+        line = "Krag left your raid. Press Ask all on Dungeons and raids, or type /bl fill ask"
+    elseif step == "yes" then
+        if not ns.fillBook(db).mine then G.fillLeft({{name = "Krag"}}, place) end
+        ns.fillBook(db).mine.asked[mate:lower()] = mate
+        G.onFill(select(2, ns.receiveFill(db, ns.decode(ns.buildFill(mate, "yes", place, "Any", 4821, now)), mate, roster, now)))
+        line = mate .. " said yes. Press Invite"
+    elseif step == "asked" then
+        ns.fillBook(db).mine, P.fillLocks = nil, {}
+        G.onFill(select(2, ns.receiveFill(db, ns.decode(ns.buildFill(mate, "ask", place, "Any", 4821, now)), mate, roster, now)))
+        line = mate .. " asks you to fill in. Press Accept or Ignore"
+    else
+        P.fillLocks = {{place = place, reset = reset, id = 1234}}
+        record(mate, 4821)
+        local json = ns.buildEvent({organizer = mate, kind = "Raid", place = place, startsAt = ns.shiftDay(G.realmNow(), 1), size = 40, id = "EV-practice-fill"})
+        ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
+        line = "you are locked to raid ID 1234, and " .. mate .. " to 4821. Sign up for Molten Core on the Calendar and read the warning"
+    end
+    G.fillDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.fillStep, #ns.PRACTICE_FILL, line) .. (P.fillStep < #ns.PRACTICE_FILL and " Next: /bl practice fill" or ""))
+end
+
+-- The one ask box shows any question with its buttons, so there are never two boxes. Your pace or a vote is never pushed aside.
+function G.askOne(q)
+    local f = G.groupFrame
+    if f and f:IsShown() and f.kind ~= "ask" then return nil end
+    G.askNow = q
+    local shown = G.groupAsk("ask")
+    -- The box leaves by itself. What was asked stays on its tracker and screen.
+    if shown then C_Timer.After(90, function() if G.askNow == q then G.askDone(q.key) end end) end
+    return shown
+end
+-- The question was answered somewhere else, or is over: close its box.
+function G.askDone(key)
+    if not (G.askNow and G.askNow.key == key) then return end
+    G.askNow = nil
+    if G.groupFrame and G.groupFrame.kind == "ask" then G.groupFrame:Hide() end
 end

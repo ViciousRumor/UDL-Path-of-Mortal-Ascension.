@@ -360,6 +360,7 @@ function G.gameTestCmd(rest)
     if word == "reset" then db.gameTest, G.gameScoreAt = nil, nil; return "The game tests count again from now" end
     if word == "group" then return G.groupTest() end
     if word == "elite" then return G.eliteTest() end
+    if word == "raidid" then return G.raidIdTest() end
     if not G.featureOn("gametests") then return "Game tests are off in Settings, Feature switches" end
     for _, l in ipairs(ns.gameTestLines(db)) do print("|cffbb9a6eBlack Ledger:|r " .. l .. ".") end
     return ("%d work, %d blocked, %d in all"):format(ns.gameTestCount(db))

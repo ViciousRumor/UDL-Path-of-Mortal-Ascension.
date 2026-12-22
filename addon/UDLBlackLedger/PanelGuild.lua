@@ -335,7 +335,7 @@ function G.eventDetails(e)
     for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
         for _, sgn in ipairs(group[2]) do
             lines[#lines+1] = "      " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
-                .. (sgn.waiting and " - waiting" or "") .. (sgn.note and sgn.note ~= "" and (" - " .. safeText(sgn.note)) or "")
+                .. (sgn.waiting and " - waiting" or "") .. (group[1] ~= "Declined" and G.fillSignNote(e, sgn.character) and (" - " .. G.fillSignNote(e, sgn.character)) or "") .. (sgn.note and sgn.note ~= "" and (" - " .. safeText(sgn.note)) or "")
         end
     end
     local standby = {}
@@ -363,7 +363,10 @@ function G.signUp(status)
     ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
-    return status .. " for " .. safeText(e.title) .. "."
+    -- 0.148.0: the organizer's addon needs your newest lockouts, and you hear at once when they do not fit.
+    local warn = status ~= "Declined" and G.fillSignText(e, me)
+    if warn then pcall(G.kyTell, true) end
+    return status .. " for " .. safeText(e.title) .. "." .. (warn and " Warning: you are " .. warn:gsub("^Locked", "locked") .. "." or "")
 end
 
 function G.makeHelp(key)
@@ -2998,6 +3001,8 @@ function startCourier()
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "fillin" then pcall(G.onFill, reason) end
+        if kind == "signup" then pcall(G.onFillSign, reason, sender) end
         if kind == "battle" or kind == "battle-tally" then pcall(G.onBattle, kind, reason) end
         if kind == "gather" then pcall(G.onGather, reason) end
         if kind == "good-stranger" then pcall(G.onGoodStranger, reason) end
