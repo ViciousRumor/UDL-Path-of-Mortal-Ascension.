@@ -1,0 +1,117 @@
+local _, ns = ...
+
+-- Undo (0.138.0, overhaul stage 7). What one action changed in saved data, put back exactly.
+-- Before the action every table's own keys are noted. After it only the tables that changed are kept, so
+-- nothing is held but the change itself. Undo leaves alone whatever arrived in the meantime.
+-- Not a panel file: it knows nothing of screens. The screens' side is G.undoRun in PanelShared.lua.
+
+-- Notes every table under root. Saved data can hold one table in two places, so each is noted once.
+-- skip: tables to leave out, {[table] = true}.
+function ns.journalStart(root, skip)
+    local seen, stack, n = {}, {root}, 1
+    while n > 0 do
+        local t = stack[n]; stack[n] = nil; n = n - 1
+        if not seen[t] then
+            local copy = {}
+            seen[t] = copy
+            for k, v in next, t do
+                copy[k] = v
+                if type(v) == "table" and not seen[v] and not (skip and skip[v]) then n = n + 1; stack[n] = v end
+            end
+        end
+    end
+    return seen
+end
+
+-- The tables that differ now: {t = table, before = its keys then, after = its keys now}.
+function ns.journalEnd(seen)
+    local out = {}
+    for t, before in next, seen do
+        local changed = false
+        for k, v in next, before do if t[k] ~= v then changed = true; break end end
+        if not changed then for k in next, t do if before[k] == nil then changed = true; break end end end
+        if changed then
+            local after = {}
+            for k, v in next, t do after[k] = v end
+            out[#out+1] = {t = t, before = before, after = after}
+        end
+    end
+    return out
+end
+
+local function isList(t)
+    local n = 0
+    for _ in next, t do n = n + 1 end
+    return n == #t
+end
+
+local function count(list)
+    local c = {}
+    for _, v in ipairs(list) do c[v] = (c[v] or 0) + 1 end
+    return c
+end
+
+-- A list that grew since: take out what the action added and put back what it removed, each at its old place.
+local function mendList(c)
+    local had, has = count(c.before), count(c.after)
+    for i = #c.t, 1, -1 do
+        local v = c.t[i]
+        if (has[v] or 0) > (had[v] or 0) then has[v] = has[v] - 1; table.remove(c.t, i) end
+    end
+    had, has = count(c.before), count(c.after)
+    for i, v in ipairs(c.before) do
+        if (had[v] or 0) > (has[v] or 0) then had[v] = had[v] - 1; table.insert(c.t, math.min(i, #c.t + 1), v) end
+    end
+end
+
+function ns.journalUndo(changes)
+    for _, c in ipairs(changes) do
+        local t, same = c.t, true
+        for k, v in next, c.after do if t[k] ~= v then same = false; break end end
+        if same then for k in next, t do if c.after[k] == nil then same = false; break end end end
+        if same then
+            for k in next, c.after do if c.before[k] == nil then t[k] = nil end end
+            for k, v in next, c.before do t[k] = v end
+        elseif isList(t) and isList(c.before) and isList(c.after) and #t > 0 then
+            mendList(c)
+        else
+            -- Only the keys this action changed, and only while they still hold what it wrote.
+            for k, v in next, c.after do if c.before[k] ~= v and t[k] == v then t[k] = c.before[k] end end
+            for k, v in next, c.before do if c.after[k] == nil and t[k] == nil then t[k] = v end end
+        end
+    end
+end
+
+-- How many entries an action took away for good: keys gone from a table that is still in use.
+function ns.journalRemoved(changes)
+    local n = 0
+    for _, c in ipairs(changes) do
+        if isList(c.before) and isList(c.after) then n = n + math.max(0, #c.before - #c.after)
+        else for k in next, c.before do if c.after[k] == nil then n = n + 1 end end end
+    end
+    return n
+end
+
+-- Which actions go at once, and why. Everything else that sends or removes something can be undone.
+-- Buttons by name; slash words by word.
+ns.UNDO_NOW = {
+    -- Live calls: ten seconds late is too late.
+    ["Call to arms"] = "live", ["Ready check"] = "live", ["Invite all"] = "live", ["Arrived"] = "live", ["Take"] = "live",
+    -- Random draws: Undo would let a member draw again until it suits.
+    ["Draw 3"] = "random", ["Refuse this whisper"] = "random",
+    -- Only asks other addons for news.
+    ["Ask the guild"] = "asks",
+}
+ns.UNDO_NOW_SLASH = {rally = "live", wraith = "live", lure = "live", ready = "live", layer = "live", rare = "live", now = "live", sacrifice = "live",
+    rite = "random", whispers = "random", practice = "test", test = "test", killtest = "test", speed = "test", layout = "own undo", undo = "undo"}
+-- In Settings only these can be undone: the rest is a choice the same button changes back.
+function ns.undoSetting(name)
+    name = tostring(name or "")
+    return name:find("^Reset") ~= nil or name:find("^Clear") ~= nil or name:find("^Undo restore") ~= nil
+end
+ns.UNDO_TIMES = {5, 10, 20, 30}
+function ns.undoSeconds(ui)
+    local n = tonumber(ui and ui.undoTime)
+    for _, t in ipairs(ns.UNDO_TIMES) do if t == n then return t end end
+    return 10
+end

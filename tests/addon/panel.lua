@@ -21,6 +21,8 @@ local guild = {
 }
 local clients = {}
 local lowerKey, noop = {}, function() end
+-- Undo (0.138.0): any click that sends without going through G.undoRun is noted here and checked at the end.
+local loose, clicking = {}, nil
 
 local function newClient(player)
     local env = {frames = {}, tickers = {}, sent = {}, printed = {}}
@@ -268,13 +270,39 @@ local function newClient(player)
     -- stated Sacrifice button (0.115.0) are switched on for their own checks at the end.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
     end
     local c = {env = env, ns = ns, name = player}
     local frame = env.UDLBlackLedgerFrame
+    local newCourier = ns.newCourier
+    ns.newCourier = function(...)
+        local co = newCourier(...)
+        for _, way in ipairs({"post", "broadcast"}) do
+            local send = co[way]
+            co[way] = function(json, ...)
+                -- Opening a notice tells the guild it was read: nothing to take back.
+                if clicking and not co.holding and not json:find('"schema":"udl.notice-read"', 1, true) then
+                    loose[clicking] = json:match('"schema":"([^"]*)"') or "?"
+                end
+                return send(json, ...)
+            end
+        end
+        return co
+    end
+    for _, w in ipairs(env.frames) do
+        local on = rawget(w.scripts, "OnClick")
+        if w.kind == "Button" and on then
+            w.scripts.OnClick = function(self, ...)
+                local was = clicking
+                clicking = was or rawget(self, "helpName") or self.text or "?"
+                on(self, ...)
+                clicking = was
+            end
+        end
+    end
     function c.event(event, ...) frame.scripts.OnEvent(frame, event, ...) end
     function c.button(text)
         -- A button on screen first, when two share a name.
@@ -325,6 +353,8 @@ local function network()
     for _ = 1, 3000 do
         local moved = false
         for _, c in pairs(clients) do
+            -- The undo time (0.138.0) is taken as over.
+            c.ns.panel.undoSettle()
             for _, tick in ipairs(c.env.tickers) do tick() end
             local outgoing = c.env.sent
             c.env.sent = {}
@@ -536,6 +566,16 @@ vigil.env.SlashCmdList.UDLBLACKLEDGER()
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
 vigil.click("Prepare evidence")
 vigil.env.UDLBlackLedgerEvidenceInput:SetText("Tithe of Souls: honor log BL-VIGIL-EV-1")
+do
+    -- Undo (0.138.0): sent by mistake, taken back. Inner Council never hears of it and the draft is still there.
+    local first = db.path.quests[1]
+    vigil.click("Send evidence")
+    check(db.sentPetitions and db.sentPetitions[first] and vigil.ns.panel.undoBtn.shown, "evidence sent can be undone")
+    vigil.click(vigil.ns.panel.undoBtn.text)
+    network()
+    check(not (db.sentPetitions and db.sentPetitions[first]) and not next(rumor.env.UDLBlackLedgerCharDB.petitions or {}), "undone, Inner Council never receives it")
+    check(vigil.env.UDLBlackLedgerEvidenceInput:GetText() == "Tithe of Souls: honor log BL-VIGIL-EV-1", "the draft is still in the box")
+end
 vigil.click("Send evidence")
 network()
 local questId = db.path.quests[1]
@@ -1525,7 +1565,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 50, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 51, "the check names the game interface and fifty things")
 check(checkLines[46]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[47]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
@@ -4265,19 +4305,14 @@ do
     network()
     w = vns.warbandOf(vdb, "Vigil")
     check(#w.members == 2 and w.members[2].role == "Healer" and vns.warbandCheck(w)[1] == "2 of 10, 1 healer", "a member takes a role slot, and the check counts healers")
-    local pending
-    local saved = morth.env.C_Timer.After
-    morth.env.C_Timer.After = function(_, fn) pending = fn end
     morth.click("Leave")
-    morth.click("Undo")
-    pending()
+    check(MP.undoBtn.shown and MP.undoBtn.text == "Undo (10)", "leaving a warband can be undone")
+    MP.undoBtn.scripts.OnClick(MP.undoBtn)
     network()
-    check(#vns.warbandOf(vdb, "Vigil").members == 2, "Undo keeps you in the warband")
+    check(#vns.warbandOf(vdb, "Vigil").members == 2 and not MP.undoBtn.shown, "Undo keeps you in the warband")
     morth.click("Leave")
-    pending()
     network()
-    morth.env.C_Timer.After = saved
-    check(#vns.warbandOf(vdb, "Vigil").members == 1, "without Undo, leaving goes through after 10 seconds")
+    check(#vns.warbandOf(vdb, "Vigil").members == 1, "without Undo, leaving goes through")
     -- The Blooding: a Knight leads a Recruit; rites are claimed and signed.
     MP.openView("blooding")
     MP.blRecruits:SetText("Bone")
@@ -8337,6 +8372,7 @@ end
     end
     local function ptick(n)
         for _ = 1, n or 20 do
+            G.undoSettle()
             for _, tick in ipairs(env.tickers) do tick() end
             realQuiet("while ticking")
         end
@@ -11076,6 +11112,117 @@ do
     check(ns.paletteNow == nil and vdb.ui.palette == "blueyellow" and VP.paletteCmd("next"):find("is off", 1, true), "off, the colors are the standard ones")
     ns.setFeature(vdb.ui, "palettes", true)
     vdb.ui.palette = nil; VP.paletteSync()
+end
+
+do
+    -- 0.138.0 (overhaul stage 7): Undo. The journal alone first: exact, and it leaves alone what came since.
+    local ns, RP, env = rumor.ns, rumor.ns.panel, rumor.env
+    local rdb = env.UDLBlackLedgerCharDB
+    local one, two, three, four = {n = 1}, {n = 2}, {n = 3}, {n = 4}
+    local root = {list = {one, two, three}, map = {a = 1, b = 2}, keep = {5}}
+    local seen = ns.journalStart(root)
+    table.remove(root.list, 2); table.insert(root.list, 1, four); root.map.a = nil; root.map.b = 7; root.map.c = 3; two.n = 9
+    local ch = ns.journalEnd(seen)
+    check(#ch == 3 and ns.journalRemoved(ch) == 1, "only the tables that changed are kept, and one key was removed")
+    local five = {n = 5}
+    root.list[#root.list+1] = five; root.map.d = 4; root.map.c = 8
+    ns.journalUndo(ch)
+    check(#root.list == 4 and root.list[1] == one and root.list[2] == two and root.list[3] == three and root.list[4] == five and two.n == 2,
+        "a list gets back what was removed, loses what was added, and keeps what arrived since")
+    check(root.map.a == 1 and root.map.b == 2 and root.map.c == 8 and root.map.d == 4, "a changed key goes back, one written again since does not")
+    -- Every record on file: how long the notes take.
+    local at, tables = os.clock(), 0
+    for _ in pairs(ns.journalStart(rdb)) do tables = tables + 1 end
+    local ms = (os.clock() - at) * 1000
+    print(("Undo notes for %d tables: %d ms"):format(tables, ms))
+
+    -- A notice posted, taken back: never sent, the record gone, the form filled in again.
+    network()
+    local function outbox() local n = 0; for _ in pairs(rdb.outbox) do n = n + 1 end; return n end
+    local function queued() return #rumor.ns.panelEnv.courier.queue end
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    RP.openView("polls")
+    local real = rumor.ns.panelEnv.courier
+    local before, q = outbox(), queued()
+    rdb.undoList = {one}
+    local ran = RP.undoRun("Sample send", function() table.remove(rdb.undoList); real.post('{"schema":"udl.sample"}', {Vigil = true}, "Sample"); real.broadcast('{"schema":"udl.sample"}'); return "Sent" end)
+    check(ran == "Sent" and outbox() == before + 1 and #rdb.undoList == 0 and RP.undoBtn.shown and RP.undoBtn.text == "Undo (10)", "the action happens at once and Undo shows")
+    real.pump(); real.flush(20)
+    check(#env.sent == 0 and queued() == q and #RP.undoPending.order == 2, "what it sends waits")
+    check(RP.undoNow():find("Undone: Sample send. Nothing was sent", 1, true) and outbox() == before and queued() == q and rdb.undoList[1] == one and not RP.undoBtn.shown, "Undo drops it unsent and puts the records back")
+    check(RP.undoNow() == "Nothing to undo", "once only")
+    -- Left alone, it goes when the time is over. The next action lets the one before go.
+    RP.undoRun("Sample send", function() real.post('{"schema":"udl.sample"}', {Vigil = true}, "Sample") end)
+    clock = clock + 9; RP.undoTick()
+    check(RP.undoBtn.text == "Undo (1)" and next(real.held), "the button counts down")
+    clock = clock + 1; RP.undoTick()
+    check(not RP.undoBtn.shown and not next(real.held) and queued() == q + 1, "after 10 seconds it goes")
+    RP.undoRun("First", function() real.broadcast('{"schema":"udl.sample"}') end)
+    RP.undoRun("Second", function() real.broadcast('{"schema":"udl.sample"}') end)
+    check(queued() == q + 2 and #RP.undoPending.order == 1 and RP.undoPending.name == "Second", "the next action lets the one before go")
+    RP.undoNow()
+    -- What waited goes in the order it was sent: a record may depend on the one before it.
+    RP.undoRun("Ordered", function()
+        for i = 1, 12 do
+            if i % 3 == 0 then real.broadcast('{"schema":"udl.sample","i":' .. i .. '}') else real.post('{"schema":"udl.sample","i":' .. i .. '}', {Vigil = true}, "Sample") end
+        end
+    end)
+    local from = queued()
+    RP.undoSettle()
+    local inOrder = queued() == from + 12
+    for i = 1, 12 do inOrder = inOrder and real.queue[from + i] and real.queue[from + i][2]:find('"i":' .. i .. '}', 1, true) ~= nil end
+    check(inOrder, "what waited goes in the order it was sent")
+    -- Nothing sent or removed: nothing offered. A live call goes at once, also from inside another button.
+    RP.undoRun("Looking", function() rdb.undoLooked = true end)
+    check(not RP.undoPending, "looking around offers no Undo")
+    rdb.undoLooked = nil
+    RP.undoRun("Call to arms", function() check(not real.holding, "a live call is not held") end)
+    RP.undoRun("Outer", function() RP.undoRun("Call to arms", function() real.broadcast('{"schema":"udl.sample"}') end) end)
+    check(not RP.undoPending and not next(real.held) and real.queue[queued()][2]:find("udl.sample", 1, true), "a live call inside another button goes at once")
+    -- An error: what had been sent goes, and the message is the same.
+    local ok, err = pcall(RP.undoRun, "Broken", function() error("Choose a bounty", 0) end)
+    check(not ok and err == "Choose a bounty" and not RP.undoPending and not RP.undoOn and not real.holding, "an error passes through and leaves nothing behind")
+    -- Guild chat waits. Say goes at once.
+    local chat, send = {}, env.SendChatMessage
+    env.SendChatMessage = function(t, k) chat[#chat+1] = k end
+    RP.undoRun("Say welcome", function() RP.chatLine("Welcome", "GUILD") end)
+    check(#chat == 1 and not RP.undoPending and RP.undoCheckLine():find("go at once", 1, true), "chat lines go at once until you choose otherwise")
+    chat = {}
+    rdb.ui.undoChat = true
+    RP.undoRun("Say welcome", function() RP.chatLine("Welcome", "GUILD"); RP.chatLine("Code", "SAY") end)
+    check(#chat == 1 and chat[1] == "SAY" and RP.undoPending, "a guild line waits")
+    RP.undoSettle()
+    check(#chat == 2 and chat[2] == "GUILD" and RP.undoCheckLine():find("1 chat line waited", 1, true), "and then goes")
+    rdb.ui.undoChat = nil
+    env.SendChatMessage = send
+    -- Settings: a Reset can be undone, a plain choice offers nothing.
+    rdb.ui.undoSample = 5
+    RP.undoRun("Next theme", function() rdb.ui.undoSample = 6 end, "setting")
+    check(not RP.undoPending, "a choice in Settings offers no Undo")
+    RP.undoRun("Reset all", function() rdb.ui.undoSample = nil end, "setting")
+    check(RP.undoPending and RP.undoNow() == "Undone: Reset all" and rdb.ui.undoSample == 6, "a Reset is taken back")
+    rdb.ui.undoSample = nil
+    -- The command, the time and the switch.
+    env.SlashCmdList.UDLBLACKLEDGER("undo")
+    check(env.printed[#env.printed]:find("Nothing to undo", 1, true), "/bl undo")
+    rdb.ui.undoTime = 30
+    RP.undoRun("Slow", function() real.broadcast('{"schema":"udl.sample"}') end)
+    check(RP.undoBtn.text == "Undo (30)", "the time is yours to choose")
+    RP.undoNow(); rdb.ui.undoTime = nil
+    check(ns.TEST_BY.undo.run():find("Undo shows", 1, true) and rdb.undoSample, "/bl test undo shows the button")
+    RP.undoNow()
+    check(rdb.undoSample == nil, "and Undo takes the sample back")
+    ns.setFeature(rdb.ui, "undo", false)
+    RP.undoRun("Off", function() check(not real.holding, "off, nothing is held") end)
+    check(not RP.undoPending, "off, everything goes at once")
+    ns.setFeature(rdb.ui, "undo", true)
+    rdb.undoList = nil
+    network()
+    -- Every click in this whole test: which sent without a chance to undo?
+    local names = {}
+    for name, what in pairs(loose) do if not ns.UNDO_NOW[name] then names[#names+1] = name .. " (" .. what .. ")" end end
+    table.sort(names)
+    check(#names == 0, "these send without Undo: " .. table.concat(names, " | "))
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -1979,7 +1979,7 @@ function action(parent, x, width, name, callback, raise)
     item:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 5 + (raise or 0))
     item:SetText(name)
     item:SetScript("OnClick", function()
-        local ok, message = pcall(callback)
+        local ok, message = pcall(G.undoRun, name, callback)
         if not ok then
             message = tostring(message):match(":%d+: (.*)$") or tostring(message)
         end
@@ -2009,20 +2009,120 @@ end
 
 function G.reviewer() return myRank() == "Knight" or myRank() == "Inner Council" end
 
-function G.undoable(what, fn)
-    if G.undoPending and not G.undoPending.cancelled then pcall(G.undoPending.fn) end
-    local p = {fn = fn}
-    G.undoPending = p
-    G.undoBtn:Show()
-    local function go()
-        if p.cancelled then return end
-        if G.undoPending == p then G.undoPending = nil; G.undoBtn:Hide() end
-        local ok, err = pcall(fn)
-        if not ok then status:SetText(tostring(err)) end
-        if refresh then pcall(refresh) end
+-- Undo (0.138.0). Every button and command runs through here. The action happens at once on this side, and what it
+-- sends waits for the undo time. Undo drops what waits and puts saved data back as it was. Undo.lua holds the
+-- exceptions. how: nil for a screen's button, "setting" for one in Settings, "slash" for a command.
+function G.undoRun(name, fn, how)
+    if (how == "slash" and ns.UNDO_NOW_SLASH or ns.UNDO_NOW)[name] then
+        -- One button can press another: a live call inside it still goes at once, and nothing is offered.
+        if G.undoOn then G.undoOn.now = true; G.undoOn.courier.holding = nil end
+        return fn()
     end
-    if C_Timer and C_Timer.After then C_Timer.After(10, go) else go() end
-    return what .. ". Undo within 10 seconds."
+    if G.undoOn or not (db and courier) or not G.featureOn("undo") then return fn() end
+    local setting = how == "setting"
+    local p = {name = name, db = db, courier = courier, sent = 0, order = {}, chat = {}, view = G.nav and G.nav.view, key = evidenceKey, setting = setting}
+    p.boxes = G.undoBoxes(p.view)
+    local root, skip = {db, evidenceDrafts}, {}
+    if setting then root[3] = G.account()
+    else for _, k in ipairs({"ui", "seen", "outbox"}) do if type(db[k]) == "table" then skip[db[k]] = true end end end
+    local seen = ns.journalStart(root, skip)
+    local keep = courier
+    G.undoOn, keep.holding = p, p
+    local r = {n = 0}
+    local function pack(...) r = {n = select("#", ...), ...} end
+    pack(pcall(fn))
+    G.undoOn, keep.holding = nil, nil
+    p.changes = ns.journalEnd(seen)
+    local offer = p.sent > 0 or #p.chat > 0
+    if setting then offer = offer or (ns.undoSetting(name) and #p.changes > 0)
+    else offer = offer or ns.journalRemoved(p.changes) > 0 end
+    -- It stopped with an error, or made a live call: what it had already sent goes, as it always did.
+    if not r[1] or p.now then
+        G.undoLetGo(p)
+        if not r[1] then error(r[2], 0) end
+        offer = false
+    end
+    if offer then
+        G.undoSettle()
+        p.till = time() + ns.undoSeconds(db.ui)
+        G.undoPending = p
+        G.undoShow()
+        if how == "slash" then print(("|cffbb9a6eBlack Ledger:|r /bl undo within %d seconds takes it back"):format(ns.undoSeconds(db.ui))) end
+    end
+    return unpack(r, 2, r.n)
+end
+
+-- What was typed on the open screen, so Undo gives back a form the action emptied.
+function G.undoBoxes(view)
+    local out = {}
+    local function walk(w, depth)
+        if not w.GetChildren then return end
+        for _, x in ipairs({w:GetChildren()}) do
+            if x.GetObjectType and x:GetObjectType() == "EditBox" then
+                local text = x:GetText()
+                if text and text ~= "" then out[#out+1] = {x, text} end
+            elseif depth < 5 then walk(x, depth + 1) end
+        end
+    end
+    if views[view] then pcall(walk, views[view], 0) end
+    return out
+end
+
+-- Chat lines go at once: the game lists SendChatMessage as restricted, and may drop a line that comes after your click.
+-- With Chat lines set to wait in Settings (ui.undoChat), guild, party and raid lines wait with the rest.
+function G.chatLine(text, kind)
+    if G.undoOn and not G.undoOn.now and db.ui.undoChat and (kind == "GUILD" or kind == "PARTY" or kind == "RAID") then
+        local list = G.undoOn.chat
+        list[#list+1] = {text, kind}
+    else SendChatMessage(text, kind) end
+end
+
+function G.undoLetGo(p)
+    p.courier.release(p)
+    for _, c in ipairs(p.chat) do pcall(SendChatMessage, c[1], c[2]); G.undoChatSent = (G.undoChatSent or 0) + 1 end
+end
+
+-- The line for /blackledger check.
+function G.undoCheckLine()
+    if not db.ui.undoChat then return "Undo and chat: chat lines go at once. Settings, Behavior can make them wait." end
+    return ("Undo and chat: %d chat line%s waited, then went. If one never showed in chat, set Chat lines back to go at once."):format(G.undoChatSent or 0, G.undoChatSent == 1 and "" or "s")
+end
+
+-- The undo time is over, or another action took its place: what waited goes.
+function G.undoSettle()
+    local p = G.undoPending
+    if not p then return end
+    G.undoPending = nil
+    G.undoShow()
+    G.undoLetGo(p)
+end
+
+function G.undoShow()
+    local p = G.undoPending
+    G.undoBtn:SetShown(p ~= nil)
+    if p then G.undoBtn:SetText(("Undo (%d)"):format(math.max(0, p.till - time()))) end
+end
+
+-- Once a second, from G.SCANS.
+function G.undoTick()
+    local p = G.undoPending
+    if not p then return end
+    if time() >= p.till or not G.featureOn("undo") then G.undoSettle() else G.undoShow() end
+end
+
+function G.undoNow()
+    local p = G.undoPending
+    if not p then return "Nothing to undo" end
+    G.undoPending = nil
+    G.undoShow()
+    p.courier.drop(p)
+    ns.journalUndo(p.changes)
+    if p.setting then G.saveShared(); pcall(G.layout); pcall(G.refreshSettings); G.lookRedraw() end
+    refresh()
+    if G.nav and G.nav.view == p.view and evidenceKey == p.key then
+        for _, b in ipairs(p.boxes) do if b[1]:GetText() == "" then b[1]:SetText(b[2]) end end
+    end
+    return ("Undone: %s"):format(p.name) .. ((p.sent > 0 or #p.chat > 0) and ". Nothing was sent" or "")
 end
 
 function G.openMatch(t)
@@ -3682,7 +3782,7 @@ function G.settingButton(row, x, width, text, fn)
     b:SetSize(width, 24)
     b:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", x, -6 - (row - 1) * 30)
     b:SetText(text)
-    b:SetScript("OnClick", function() fn(); G.saveShared(); G.layout(); G.refreshSettings() end)
+    b:SetScript("OnClick", function() G.undoRun(text, fn, "setting"); G.saveShared(); G.layout(); G.refreshSettings() end)
     return b
 end
 
@@ -4471,6 +4571,7 @@ function G.practiceTick()
 end
 
 function G.playAs(who)
+    G.undoSettle()
     local P = G.practice
     if not P then return false, "Practice is off." end
     local c = ns.practicePerson(who)
@@ -4485,6 +4586,7 @@ function G.playAs(who)
 end
 
 function G.endPractice()
+    G.undoSettle()
     local P = G.practice
     if not P then return false, "Practice is off." end
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
@@ -5012,6 +5114,7 @@ function G.check()
     for _, line in ipairs(lines) do print(line) end
     lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
     for _, line in ipairs(G.killTestLines()) do lines[#lines+1] = line end
+    lines[#lines+1] = "  " .. G.undoCheckLine()
     return lines
 end
 

@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.138.0"] = "Undo: what you send or remove waits 10 seconds, and one button takes it back. /bl undo does the same",
     ["0.137.0"] = "Color blind palettes: Settings, Look picks colors you can tell apart. Met targets and replay marks say so in words",
     ["0.136.0"] = "A test for the guild: /bl killtest counts whether the game names who landed a killing blow",
     ["0.135.0"] = "The Black Ledger is lighter: redraws take less than half the work. /bl speed shows its memory and time",

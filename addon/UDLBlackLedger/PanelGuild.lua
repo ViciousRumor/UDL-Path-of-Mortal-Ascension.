@@ -2281,13 +2281,13 @@ function G.postRecruit(i, key)
     if key == "Party" then
         local inGroup = (IsInGroup and IsInGroup()) or ((GetNumPartyMembers and GetNumPartyMembers() or 0) > 0) or (IsInRaid and IsInRaid())
         assert(inGroup, "You are not in a party")
-        SendChatMessage(text, "PARTY")
+        G.chatLine(text, "PARTY")
     elseif key == "Raid" then
         local inRaid = (IsInRaid and IsInRaid()) or ((GetNumRaidMembers and GetNumRaidMembers() or 0) > 0)
         assert(inRaid, "You are not in a raid")
-        SendChatMessage(text, "RAID")
+        G.chatLine(text, "RAID")
     elseif spec.chat then
-        SendChatMessage(text, spec.chat)
+        G.chatLine(text, spec.chat)
     else
         local id = ns.findChannel(spec.channel, GetChannelName)
         assert(id, "You are not in the " .. spec.label .. " channel here")
@@ -2315,7 +2315,7 @@ function G.recruitButton(parent, text, width, fn)
     b:SetSize(width, 22)
     b:SetText(text)
     b:SetScript("OnClick", function()
-        local ok, message = pcall(fn)
+        local ok, message = pcall(G.undoRun, text, fn)
         if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
         status:SetText(safeText(message or ""))
         refresh()

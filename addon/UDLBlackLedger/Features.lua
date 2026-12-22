@@ -130,6 +130,7 @@ ns.addFeature({key = "trackerlook", name = "Tracker choices", line = "Each track
 ns.SPEED_GOALS = {memory = 40, screen = 50, timers = 5}
 ns.addFeature({key = "speedcheck", name = "Speed check", line = "Times the Black Ledger's own work and reads its memory. /bl speed shows both beside their goals", group = "Getting around"})
 ns.addFeature({key = "killevent", name = "Kill event test", line = "Counts what a game event says about killing blows. A test only: no kill, Souls or bounty comes from it", group = "PvP"})
+ns.addFeature({key = "undo", name = "Undo", line = "Take back what you just sent or removed. It waits a few seconds before it goes. Off: everything goes at once", group = "Getting around"})
 ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Settings, Look picks one. Off: green, amber and red", group = "Getting around"})
 ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each menu tab, screen and tracker. Off: the first icons, and none on trackers", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies. Settings, Your setup restores one in a click", group = "Getting around"})
