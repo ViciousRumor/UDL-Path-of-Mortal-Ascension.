@@ -6,6 +6,13 @@
 - A real Vow of Vengeance waits while you practice, if it still has time left. It was lost.
 - Until everyone has this version, older addons still count a shared pact kill twice on their own screens.
 
+## 0.170.1
+- **Settings fits a small window.** Making the window smaller left buttons cut off at the right edge. Every row now moves and narrows with the window.
+- The list at the left of Settings shows its names in full, such as This character and Path and deeds.
+- **Practice follows the rank you play.** While you play a Recruit, Initiate, Squire or Knight, Settings, Search and Words show nothing of practice mode, as a real member of that rank sees it.
+- The red strip keeps Play as and End practice, and `/bl practice` still works, so there is always a way back.
+- Practice mode itself stays for Officers and the Arch Lich only.
+
 ## 0.170.0
 - **Fold away unused trackers.** The monthly question about screens you never open now covers trackers too. It asks first, and one question covers both.
 - A tracker is offered when it stood open on your screen for a month, on 8 days or more, with nothing new to say and no click or drag from you.

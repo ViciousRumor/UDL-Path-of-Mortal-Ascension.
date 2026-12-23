@@ -1359,7 +1359,7 @@ function G.findIndex()
     local rankNow = db.path and db.path.rank or ((db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or nil
     for _, it in ipairs(ns.searchOaths(rankNow)) do items[#items+1] = it end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
-    for _, w in ipairs(ns.WORDS or {}) do if not ns.aboutPractice(w[3]) or G.practiceShown() then items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end end
+    for _, w in ipairs(ns.WORDS or {}) do if not ns.aboutPractice(w[3]) or G.practiceSeen() then items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end end
     for _, o in ipairs(ns.OLD_NAMES) do items[#items+1] = {text = o[1], label = o[1] .. ": now under " .. o[2], kind = "Word", key = o[2], rank = 55} end
     return items
 end
