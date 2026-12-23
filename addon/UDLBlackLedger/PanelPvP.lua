@@ -1396,8 +1396,8 @@ function G.refreshWorldPvp()
         return G.kosRowClick(text)
     end)
     G.mercyButton:SetShown(G.mercyOnNow())
-    local keeper = myRank() == "Knight" or myRank() == "Inner Council"
-    G.kosAdd:SetShown((ns.kosHandOK(db, myRank()))); G.kosRemove:SetShown(keeper or G.kosMine()); G.kosName:SetShown(true)
+    G.kosAdd:SetShown((ns.kosHandOK(db, myRank()))); G.kosRemove:SetShown(myRank() == "Inner Council"); G.kosName:SetShown(true)
+    G.kosRow()
     if G.wpBounty then G.wpBounty:SetShown(ns.canPlaceBounty(db, myRank())) end
     G.wpAllTime:SetText(all and "Show: this week" or "Show: all told")
 end
@@ -1449,7 +1449,6 @@ function G.sendKos(add, name, reason)
     courier.broadcast(json)
     refresh()
     name = why
-    if not add and ns.kosFind(db, name) then return name .. " stays on the list: their kills put them there. Knights and Inner Council take that off." end
     return add and (name .. " is on the guild's Kill on Sight list.") or (name .. " is off the Kill on Sight list.")
 end
 
@@ -4351,24 +4350,51 @@ function G.onKosDeath(info)
     pcall(G.mkRepaint)
 end
 
+-- The buttons beside the name box stand side by side, whichever of them this rank has.
+function G.kosRow()
+    local row, x, which = {{G.kosAdd, 134}, {G.kosRemove, 134}, {G.noteButton, 114}, {G.mercyButton, 82}}, 162, ""
+    for i, b in ipairs(row) do if b[1]:IsShown() then which = which .. i end end
+    if G.kosRowWas == which then return end
+    G.kosRowWas = which
+    for _, b in ipairs(row) do
+        if b[1]:IsShown() then
+            b[1]:ClearAllPoints()
+            b[1]:SetPoint("BOTTOMLEFT", views.worldpvp, "BOTTOMLEFT", x, 41)
+            x = x + b[2]
+        end
+    end
+end
+
+-- The names a screen lists, newest first, and the line about the older ones.
+function G.kosNames()
+    local kos, names = ns.guildWar(db).kos, {}
+    for name in pairs(kos) do names[#names+1] = name end
+    table.sort(names, function(a, b)
+        local x, y = tonumber(kos[a].at) or 0, tonumber(kos[b].at) or 0
+        if x ~= y then return x > y end
+        return a < b
+    end)
+    local over = #names - ns.KOS_SHOWN
+    for i = #names, ns.KOS_SHOWN + 1, -1 do names[i] = nil end
+    return names, over > 0 and ("  %d older name%s on the list. Search finds them, and they still raise the alert"):format(over, over == 1 and " is" or "s are") or nil
+end
+
 -- World PvP: the names and the guilds, each a line. A click on a name opens its Armory link.
 function G.kosRows(now)
     ns.kosSettle(db)
-    local rows, rule, clock = {}, ns.kosRule(db), G.serverNow()
-    local kos, names = ns.guildWar(db).kos, {}
+    local rows, clock = {}, G.serverNow()
+    local kos = ns.guildWar(db).kos
+    local names, more = G.kosNames()
     G.kosLinks = {}
-    for name in pairs(kos) do names[#names+1] = name end
-    table.sort(names)
     rows[#rows+1] = "Kill on sight:"
     for _, name in ipairs(names) do
         local k = kos[name]
-        local left = k.auto and ns.kosLeft(db, k.at, clock)
-        local days = left and math.max(1, math.ceil(left / 86400))
         rows[#rows+1] = "  " .. safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. (k.auto
-            and (", %s. Automatic%s"):format(date("%d %b %H:%M", k.at), days and (", %d day%s left"):format(days, days == 1 and "" or "s") or "")
+            and (", %s. Automatic"):format(date("%d %b %H:%M", k.at))
             or "  (added by " .. safeText(k.by) .. ")")
         G.kosLinks[name:lower()] = name
     end
+    if more then rows[#rows+1] = more end
     if #names == 0 then rows[#rows+1] = "  Nobody on the list." end
     if G.featureOn("strikes") then
         local board = ns.strikeBoard(db)
@@ -4409,12 +4435,6 @@ function G.kosRowClick(text)
     end
     return function() G.kosName:SetText(name); G.openArmory(name) end, "Armory", "The Armory link. Works for level 10 and up"
 end
--- Whether you added a name that is still on the list.
-function G.kosMine()
-    for _, k in pairs(ns.guildWar(db).kos) do if not k.auto and ns.sameName(k.by, me) then return true end end
-    return false
-end
-
 -- Inner Council takes a guild's strikes off, with a reason.
 function G.clearStrikes(text)
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -4447,22 +4467,17 @@ function G.openArmory(name)
     return url
 end
 
-function G.kosRuleTry(days, hand)
-    local ok, why = pcall(G.setKosRule, days, hand)
+function G.kosRuleTry(hand)
+    local ok, why = pcall(G.setKosRule, hand)
     status:SetText(ok and "The guild is told." or safeText((tostring(why):gsub("^.-:%d+: ", ""))))
 end
 
 -- Settings: your own colors and Armory region, and the guild's rule, which Inner Council sets.
 function G.kosSettings(ui)
-    G.settingChoice("Names stay", "14 days", function()
-        local at = 1
-        for i, d in ipairs(ns.KOS_DAYS) do if d == ns.kosRule(db).days then at = i end end
-        G.kosRuleTry(ns.KOS_DAYS[at % #ns.KOS_DAYS + 1])
-    end, function() return "Guild rule: automatic names leave after this long with no kill", G.kosDaysText(ns.kosRule(db).days) end)
-    G.settingChoice("Who adds names", "Every member", function()
+    G.settingChoice("Who adds names", "Inner Council only", function()
         local at = 1
         for i, h in ipairs(ns.KOS_HANDS) do if h.key == ns.kosRule(db).hand then at = i end end
-        G.kosRuleTry(nil, ns.KOS_HANDS[at % #ns.KOS_HANDS + 1].key)
+        G.kosRuleTry(ns.KOS_HANDS[at % #ns.KOS_HANDS + 1].key)
     end, function()
         local rule = ns.kosRule(db)
         local text
@@ -4482,17 +4497,16 @@ function G.kosSettings(ui)
 end
 
 -- The rule for everyone, set by any one of Inner Council.
-function G.setKosRule(days, hand)
+function G.setKosRule(hand)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council sets this for the guild")
     local rule = ns.kosRule(db)
-    local json = ns.buildKosRule(me, days or rule.days, hand or rule.hand, math.max(G.serverNow(), rule.at + 1))
+    local json = ns.buildKosRule(me, hand, math.max(G.serverNow(), rule.at + 1))
     local kind, why = ns.receiveKos(db, json, ns.decode(json), me, me, roster)
     assert(kind == "kos-rule", why or "Not saved")
     courier.broadcast(json)
     refresh()
 end
-function G.kosDaysText(days) return days == 0 and "Only by hand" or (days .. " days") end
 
 -- The automatic bounty on the Bounties screen.
 function G.autoPays(b)

@@ -222,12 +222,12 @@ function ns.receiveWar(db, json, record, sender, me, roster, now)
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         return ns.noteWarEvent(db, record, sender, now)
     elseif record.schema == "udl.kos" then
-        -- Any member adds a name with a reason, unless Inner Council's rule says otherwise.
+        -- 0.172.0: Inner Council adds a name with a reason, Knights too by their rule. Only Inner Council takes one off.
         -- A member who turned Kill on Sight sync off keeps their own list as it is.
         if db.ui and db.ui.kosSync == false and not ns.sameName(sender, me) then return nil, "Kill on Sight sync is off" end
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
-        -- 0.142.0: dated, so the newest action wins, and a member takes off a name they added (Strikes.lua).
+        -- 0.142.0: dated, so the newest action wins (Strikes.lua).
         return ns.kosHand(db, record, sender, member.rank, now)
     end
     return nil, "unknown"

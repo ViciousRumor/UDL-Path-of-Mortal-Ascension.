@@ -291,7 +291,7 @@ ns.SPLASH_BAGS = 4              -- free slots: fewer is worth a line
 ns.SPLASH_TIPS = {
     {"Home shows What should I do now: your best next step in one line", nil},
     {"A Call to Arms from World PvP tells the whole guild where you fight", "worldpvp"},
-    {"Name a camper Kill on Sight and every member is warned when they are near", "intel"},
+    {"Kill on Sight warns every member when someone who killed one of us is near", "intel"},
     {"Bank your Souls at a town, a graveyard or the rally point before you risk them", "souls"},
     {"Lock a Bone Deck hand at the dungeon door for more Souls from the run", "bonedeck"},
     {"Keep all of today's Whispers to grow your streak", "whispers"},

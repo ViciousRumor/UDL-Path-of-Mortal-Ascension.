@@ -62,7 +62,7 @@ Don't know a word? Select it.
 ## The guild's enemies
 
 - Most Wanted: the enemies who killed guild members most.
-- Kill on Sight: an enemy who kills a member in the open world joins by themselves. Any member can name one too. You get an alert when one is near.
+- Kill on Sight: an enemy who kills a member in the open world joins by themselves, and stays until Inner Council takes them off. Inner Council can name one too. You get an alert when one is near.
 - Guild strikes: each such kill is a strike against the enemy's guild. Their members carry a 1, 2 or 3 on nameplates.
 - Automatic bounty: such a kill also opens a bounty that pays Souls. Members can pledge gold on it, and mail it themselves.
 - An enemy's tooltip says if they are Kill on Sight or wanted, and how many of us they killed. A skull or a coin marks their nameplate.

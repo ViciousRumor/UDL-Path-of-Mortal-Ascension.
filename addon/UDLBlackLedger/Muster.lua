@@ -177,7 +177,8 @@ function ns.receiveCatchup(db, record, sender, me, roster, now, asked)
         local g = ns.guildWar(db)
         for part in tostring(record.kos or ""):gmatch("[^;]+") do
             local name, by, note, at = part:match("^(.-)~(.-)~(.-)~(%d+)$")
-            if name and name ~= "" and note ~= "" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS then
+            local m = roster[short(by or "")]
+            if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS then
                 g.kos[name] = {by = by, note = note:sub(1, 100), at = tonumber(at)}
                 added = added + 1
             end
