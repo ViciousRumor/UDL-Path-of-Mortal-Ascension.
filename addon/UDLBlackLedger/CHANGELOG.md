@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.168.0
+- **Practice mode is quiet about the others.** An alert, its sound, its voice and its banner come once, only for the character you are playing. They came up to 7 times, once for each practice character the record reached.
+- Each practice character's copy now lands on their own practice record. Before, your practice Souls could be paid more than once for one kill.
+- The chat lines that say who received which record are off. Settings, Practice: Chat line for each practice record turns them on.
+- Nothing changes outside practice mode.
+
 ## 0.167.0
 - **Loot agreement.** In the same box as Group pace, the group leader picks one plain loot rule and everyone selects Agree.
 - Four rules: Need only what you will wear now, One Need each then Greed, Everyone rolls Greed, or Ask in party chat before you Need.

@@ -172,6 +172,7 @@ ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner C
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})
 ns.addFeature({key = "skins", name = "Skins", line = "Rounded, Flat, Glass and Minimal looks, an accent color and motion. Off, the Bone look", group = "Getting around"})
 ns.addFeature({key = "layout", name = "Layout mode", line = "Every tracker shows at once to drag into place, with one Done and one Undo", group = "Getting around"})
+ns.addFeature({key = "practicelines", name = "Practice record lines", line = "In practice: a chat line for every record a practice character receives", group = "Getting around", default = false, practice = true})
 ns.addFeature({key = "practiceworld", name = "Practice world", line = "In practice: enemies to see, kill and be killed by, and a guildmate that answers", group = "Getting around", practice = true})
 ns.addFeature({key = "levels", name = "Off, Quiet, Full", line = "Three levels for every tracker and alert. Off, each is only on or off", group = "Getting around"})
 ns.addFeature({key = "gear", name = "Screen settings", line = "The gear on every screen, with only that screen's switches, trackers and alerts", group = "Getting around"})

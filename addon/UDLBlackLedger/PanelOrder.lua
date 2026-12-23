@@ -1626,6 +1626,9 @@ function G.buildSettings()
     local modeButton = G.settingButton(rMode, 470, 150, "Off", function() status:SetText(G.practiceSwitch() and "Practice mode is on. Only Inner Council sees it" or "Practice mode is hidden"); G.layout() end)
     local ownLabel, rOwn = G.settingRow("Practice world: an enemy and a guildmate that act")
     local ownButton = G.settingButton(rOwn, 470, 150, "On", function() ns.setFeature(db.ui, "practiceworld", not ns.featureOn(db.ui, "practiceworld")); refresh() end)
+    -- 0.168.0: off as it comes. On, it shows who received which record.
+    local linesLabel, rLines = G.settingRow("Chat line for each practice record")
+    local linesButton = G.settingButton(rLines, 470, 150, "Off", function() ns.setFeature(db.ui, "practicelines", not ns.featureOn(db.ui, "practicelines")); refresh() end)
     local practiceLabel, rPractice = G.settingRow("")
     local practiceToggle = G.settingButton(rPractice, 470, 150, "Start practice", function()
         local _, why
@@ -1659,7 +1662,9 @@ function G.buildSettings()
         G.switchPaint(modeButton, can and "On" or "Off")
         ownButton:SetText(ns.featureOn(db.ui, "practiceworld") and "On" or "Off")
         G.switchPaint(ownButton, ns.featureOn(db.ui, "practiceworld") and "On" or "Off")
-        for _, w in ipairs({ownLabel, ownButton, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton, worldLabel, worldNear, worldKill, worldDie}) do w:SetShown(can) end
+        linesButton:SetText(ns.featureOn(db.ui, "practicelines") and "On" or "Off")
+        G.switchPaint(linesButton, ns.featureOn(db.ui, "practicelines") and "On" or "Off")
+        for _, w in ipairs({ownLabel, ownButton, linesLabel, linesButton, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton, worldLabel, worldNear, worldKill, worldDie}) do w:SetShown(can) end
         if not can then return end
         local P = G.practice
         practiceLabel:SetText(P and ("On: you are " .. ns.practiceLabel(P.as)) or "Play every rank alone. Nothing reaches the guild")
