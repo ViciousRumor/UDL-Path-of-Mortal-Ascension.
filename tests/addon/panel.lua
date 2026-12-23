@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 57 and checkLines[48]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[50]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[51]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 58 and checkLines[49]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[51]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[52]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 50, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 51, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[49] and lines[49]:find("Skin: Rounded", 1, true) and lines[49]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[50] and lines[50]:find("Skin: Rounded", 1, true) and lines[50]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -16209,6 +16209,113 @@ do
     check(RP.postTip.shown, "with them on there is")
     ns.setFeature(ui, "matchups", wasTips)
     RP.openView("worldpvp")
+end
+
+do
+    -- 0.173.0: Mailbox help (Pay.lua).
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb, G = env.UDLBlackLedgerCharDB, vigil.ns.panelEnv.G
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local function claimed(id, placer, enemy, gold, hunter, at, more)
+        local b = {id = id, placer = placer, target = enemy, gold = gold, reason = "", status = "Open", placedAt = "2026-12-01 10:00", updatedAt = "2026-12-01 10:00", placedOn = "2026-12-01", expiresOn = "2099-01-01",
+            claim = id .. "|c", claims = {[id .. "|c"] = {hunter = hunter, killedAt = at, zone = "Durotar", witnesses = {}}}}
+        for k, v in pairs(more or {}) do b[k] = v end
+        return b
+    end
+    -- What is owed.
+    local d = {bounties = {
+        a = claimed("a", "Vigil", "Foe", 50, "Morth", "2026-12-02 10:00"),
+        b = claimed("b", "Vigil", "Foeb", 20, "Morth", "2026-12-01 10:00", {revenge = 5, victim = "Rumor"}),
+        c = claimed("c", "Vigil", "Foec", 20, "Rumor", "2026-12-03 10:00", {revenge = 5, victim = "Rumor"}),
+        d = claimed("d", "Rumor", "Foed", 20, "Morth", "2026-12-03 10:00"),
+        e = claimed("e", "Vigil", "Foee", 20, "Morth", "2026-12-03 10:00", {paid = true}),
+        f = claimed("f", "Kill on Sight", "Foef", 9, "Morth", "2026-12-04 10:00", {auto = true, pledges = {vigil = {by = "Vigil", gold = 7, at = 1}, rumor = {by = "Rumor", gold = 2, at = 1}}}),
+        g = claimed("g", "Kill on Sight", "Foeg", 9, "Vigil", "2026-12-04 10:00", {auto = true, pledges = {vigil = {by = "Vigil", gold = 7, at = 1}}}),
+        h = claimed("h", "Kill on Sight", "Foeh", 9, "Morth", "2026-12-04 10:00", {auto = true, pledges = {vigil = {by = "Vigil", gold = 7, at = 1, paid = "2026"}}}),
+        i = claimed("i", "Vigil", "Foei", 20, "Morth", "2026-12-03 10:00", {status = "Withdrawn"}),
+        j = {id = "j", placer = "Vigil", target = "Foej", gold = 5, status = "Open", placedAt = "", expiresOn = "2099-01-01"},
+    }}
+    local owed = ns.payDebts(d, "Vigil")
+    local keys = {}
+    for i, x in ipairs(owed) do keys[i] = x.id .. x.gold end
+    check(table.concat(keys, " ") == "b20 a50 c25 f7", "placed bounties, the revenge bonus only for the chosen guildmate, and your own pledge: " .. table.concat(keys, " "))
+    check(#ns.payDebts(d, "Rumor") == 2 and #ns.payDebts(d, "Morth") == 0 and #ns.payDebts({}, "Vigil") == 0, "each member owes their own")
+    -- Whom to mail.
+    local ro = {["Morth Grave"] = {full = "Morth Grave"}, ["Bone Ash"] = {full = "Bone Ash"}, ["Bone Dust"] = {full = "Bone Dust"}, Rumor = {full = "Rumor-Forever"}}
+    check(ns.payTo(ro, "Morth") == "Morth Grave" and ns.payTo(ro, "Rumor") == "Rumor-Forever" and ns.payTo(ro, "Bone") == nil and ns.payTo(ro, "Bone Dust") == "Bone Dust" and ns.payTo(ro, "Gone") == "Gone", "the name as the roster has it, and none when two share it")
+    -- Which mail pays which debt.
+    local filled = {debt = owed[2], to = "Morth Grave"}
+    local function mail(to, gold, cod) return {to = to, copper = gold * 10000, cod = cod} end
+    check(ns.payMatch(filled, mail("morth grave", 50), owed) == owed[2], "the right name and gold")
+    for why, m in pairs({["another name"] = mail("Rumor", 50), ["the first name alone"] = mail("Morth", 50), ["less gold"] = mail("Morth Grave", 49), ["more gold"] = mail("Morth Grave", 51), ["the other debt's gold"] = mail("Morth Grave", 20),
+        ["a cash on delivery mail"] = mail("Morth Grave", 50, true), ["a silver too many"] = {to = "Morth Grave", copper = 500100}, ["no name"] = {copper = 500000}}) do check(ns.payMatch(filled, m, owed) == nil, "not paid by " .. why) end
+    check(ns.payMatch(nil, mail("Morth Grave", 50), owed) == nil and ns.payMatch(filled, mail("Morth Grave", 50), {owed[1]}) == nil and ns.payMatch(filled, mail("Morth Grave", 50), {{id = "a", claim = "other", gold = 50}}) == nil, "nor when nothing was filled in, it is paid already, or another hunter has the claim")
+    check(#ns.paySubject({enemy = ("x"):rep(80)}) == 60, "the subject fits")
+
+    -- At a mailbox, with two debts to one hunter.
+    local savedBounties, savedMoney = vdb.bounties, env.GetMoney
+    vdb.bounties = {a = claimed("a", "Vigil", "Foe", 50, "Morth", "2026-12-02 10:00"), b = claimed("b", "Vigil", "Foeb", 50, "Morth", "2026-12-03 10:00")}
+    local money, after, wait = 9000000, env.C_Timer.After, {}
+    env.C_Timer.After = function(_, fn) wait[#wait+1] = fn end
+    env.GetMoney = function() return money end
+    G.payEvent("MAIL_SHOW")
+    check(G.payCard and G.payCard:IsShown() and G.payCard.title:GetText() == "Bounties you owe: 100 gold" and G.payCard.rows[1].text:GetText() == "Morth: 50 gold for Foe" and G.payCard.rows[2].button:IsShown() and not G.payCard.rows[3].text:IsShown(), "the panel lists both")
+    local fill = G.payCard.rows[2].button
+    check(not pcall(G.payFill, G.payOwed()[2]), "without the game's page nothing is filled in")
+    local boxes = {}
+    for _, n in ipairs({"SendMailNameEditBox", "SendMailSubjectEditBox", "SendMailMoneyGold", "SendMailMoneySilver", "SendMailMoneyCopper"}) do boxes[n] = env.CreateFrame("EditBox", n) end
+    env.CreateFrame("Frame", "SendMailFrame"); env.CreateFrame("Button", "MailFrameTab2")
+    env.CreateFrame("CheckButton", "SendMailSendMoneyButton").checked = true
+    local send = env.CreateFrame("Button", "SendMailMailButton")
+    local pressed = 0
+    send:SetScript("OnClick", function() pressed = pressed + 1 end)
+    local function press() send.scripts.OnClick(send) end
+    fill.scripts.OnClick(fill)
+    check(boxes.SendMailNameEditBox:GetText() == "Morth-Forever" and boxes.SendMailSubjectEditBox:GetText() == "Bounty: Foeb" and boxes.SendMailMoneyGold:GetText() == "50" and pressed == 0 and G.can.mailGold == true, "filled in, and not sent")
+    check(G.payCard.line:GetText() == "Filled in. Check it, then press Send" and not vdb.bounties.b.paid, "nothing is marked yet")
+    press(); G.onMailbox("MAIL_FAILED")
+    check(not vdb.bounties.b.paid and G.payCard.line:GetText():find("not sent", 1, true), "a failed mail marks nothing")
+    G.onMailbox("MAIL_SEND_SUCCESS"); check(not vdb.bounties.b.paid and not vdb.bounties.a.paid, "and a later mail does not either")
+    fill.scripts.OnClick(fill); boxes.SendMailMoneyGold:SetText("49"); press(); money = money - 490000; G.onMailbox("MAIL_SEND_SUCCESS")
+    check(not vdb.bounties.b.paid and G.payCard.line:GetText() == "Not marked paid: the gold was changed", "an edited amount marks nothing")
+    fill.scripts.OnClick(fill); boxes.SendMailNameEditBox:SetText("Rumor-Forever"); press(); money = money - 500000; G.onMailbox("MAIL_SEND_SUCCESS")
+    check(not vdb.bounties.b.paid and G.payCard.line:GetText() == "Not marked paid: the name was changed", "nor does another name")
+    fill.scripts.OnClick(fill); press(); G.onMailbox("MAIL_CLOSED"); G.onMailbox("MAIL_SEND_SUCCESS")
+    check(not vdb.bounties.b.paid and not G.payCard:IsShown(), "a cancelled mail marks nothing, and the panel leaves with the mailbox")
+    G.onMailbox("MAIL_SHOW"); check(G.payCard:IsShown(), "back at the mailbox")
+    fill.scripts.OnClick(fill); press(); G.onMailbox("MAIL_SEND_SUCCESS")
+    for _ = 1, 6 do local now = wait; wait = {}; for _, fn in ipairs(now) do fn() end end
+    check(not vdb.bounties.b.paid and G.payCard.line:GetText():find("did not go down", 1, true), "gold that did not go down marks nothing")
+    fill.scripts.OnClick(fill); press(); money = money - 500030; G.onMailbox("MAIL_SEND_SUCCESS")
+    check(vdb.bounties.b.paid and not vdb.bounties.a.paid and G.payCard.title:GetText() == "Bounties you owe: 50 gold" and #ns.payDebts(vdb, "Vigil") == 1, "the right mail pays that debt and leaves the other one to the same hunter")
+    G.onMailbox("MAIL_SEND_SUCCESS"); check(not vdb.bounties.a.paid, "one mail pays once")
+    -- The game does not take the gold: the amount is named.
+    local gold = env.SendMailMoneyGold
+    env.SendMailMoneyGold = env.CreateFrame("EditBox"); env.SendMailMoneyGold.SetText = function() end
+    G.payFill(G.payOwed()[1])
+    check(G.paySay == "The game did not take the gold. Type 50 gold yourself" and G.payCheckLine():find("type it yourself", 1, true), "the fallback names the amount")
+    env.SendMailMoneyGold = gold; gold:SetText("50"); press(); money = money - 500030; G.onMailbox("MAIL_SEND_SUCCESS")
+    check(vdb.bounties.a.paid and not G.payCard:IsShown(), "typed by hand, it still counts, and an empty list leaves")
+    money = 100; vdb.bounties.a.paid = nil; G.payFill(G.payOwed()[1]); check(G.paySay:find("not have enough", 1, true), "too little gold is said")
+    ns.setFeature(vdb.ui, "mailpay", false); G.payDraw(); check(not G.payCard:IsShown() and not pcall(G.payFill, {hunter = "Morth"}), "off, it is gone"); ns.setFeature(vdb.ui, "mailpay", true)
+    G.onMailbox("MAIL_CLOSED")
+    slash(vigil, "test mailpay"); check(G.payCard:IsShown() and G.payCard.title:GetText() == "Bounties you owe: 60 gold", "the sample shows two")
+    G.payCard.rows[1].button.scripts.OnClick(G.payCard.rows[1].button)
+    check(G.payPretend and G.payPretend.gold == "50" and boxes.SendMailMoneyGold:GetText() ~= "10", "on a pretend page")
+    G.payReset(); check(not G.payCard:IsShown(), "then it leaves")
+    -- Practice, with nothing real touched.
+    local RG, was = rumor.ns.panelEnv.G, boxes.SendMailNameEditBox:GetText()
+    local rui = rumor.env.UDLBlackLedgerCharDB.ui
+    local wasMode = rui.practiceMode
+    rui.practiceMode = true
+    slash(rumor, "practice knight")
+    if RG.practice then
+        for i = 1, 4 do check(RG.practiceMail(), "practice mail, step " .. i) end
+        check(#rumor.ns.payDebts(rumor.ns.panelEnv.db, rumor.ns.panelEnv.me) == 0 and not RG.payCard:IsShown(), "the four steps end paid")
+        slash(rumor, "practice end"); rui.practiceMode = wasMode
+    else check(false, "practice starts") end
+    vdb.bounties, env.GetMoney, env.C_Timer.After = savedBounties, savedMoney, after
+    for _, n in ipairs({"SendMailNameEditBox", "SendMailSubjectEditBox", "SendMailMoneyGold", "SendMailMoneySilver", "SendMailMoneyCopper", "SendMailFrame", "MailFrameTab2", "SendMailSendMoneyButton", "SendMailMailButton"}) do env[n] = nil end
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

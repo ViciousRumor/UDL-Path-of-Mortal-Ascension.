@@ -1904,6 +1904,7 @@ G.slash = {
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
+            "/bl practice mail - four steps through Mailbox help: owed, filled in, a failed mail, paid",
             "/bl practice pvpcards - four steps through a hand of PvP cards",
             "/bl practice queue - four steps through Queue partner",
             "/bl practice blind - a road with a guildmate on it, and the rest without",

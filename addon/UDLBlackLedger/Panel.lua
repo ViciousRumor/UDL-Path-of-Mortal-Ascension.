@@ -720,6 +720,10 @@ for _, ev in ipairs({"PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLA
 G.gatherFrame = CreateFrame("Frame")
 G.gatherFrame:SetScript("OnEvent", function(_, _, text, sender) pcall(G.onQuestChat, text, sender) end)
 pcall(G.gatherFrame.RegisterEvent, G.gatherFrame, "CHAT_MSG_CHANNEL")
+-- Mailbox help (0.173.0): the game says when a mailbox opens and when a mail went out or failed. It never sends one.
+G.payFrame = CreateFrame("Frame")
+G.payFrame:SetScript("OnEvent", function(_, event, kind) pcall(G.onMailbox, event, kind) end)
+for _, ev in ipairs({"MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"}) do pcall(G.payFrame.RegisterEvent, G.payFrame, ev) end
 G.killTestLast = {}
 G.killFrame = CreateFrame("Frame")
 G.killFrame:SetScript("OnEvent", function(_, event, attacker, victim) if event == "PARTY_KILL" then pcall(G.onKillTest, attacker, victim) end end)
@@ -4255,6 +4259,13 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
 end})
+ns.addTest({key = "mailpay", about = "Mailbox help: two sample debts to one hunter. Fill in writes on a pretend page", run = function()
+    G.paySample = {{id = "a", claim = "a", hunter = "Morth", enemy = "Dawnbrand", gold = 50, kind = "placed"}, {id = "b", claim = "b", hunter = "Morth", enemy = "Stillwater", gold = 10, kind = "pledge"}}
+    G.alert("mailpaid", "Sample: your 50 gold to Morth for Dawnbrand is marked paid", {force = true})
+    G.payDraw()
+    C_Timer.After(20, function() G.payReset() end)
+    return "The panel shows for 20 seconds. Nothing is mailed or marked"
+end})
 ns.addTest({key = "runswith", about = "Runs with: the alert when an enemy who usually comes with others is near", run = function()
     G.alert("runswith", "Sample: Stillwater is near. Usually runs with Dawnbrand and Emberlock", {force = true})
     return "Names come only from enemies you saw together on 3 different days"
@@ -5923,9 +5934,8 @@ views.bounties.paid = action(views.bounties, 376, 110, "Mark paid", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local b = G.boardRows()[G.bounty]
     assert(b and b.claim and (ns.sameName(b.placer, me) or (b.auto and ns.myPledge(b, me))), "Only a member who pledged marks it paid")
-    local json = ns.buildBountyPaid(b, b.claim, me)
-    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
-    courier.broadcast(json)
+    G.bountyPaid(b)
+    pcall(G.payDraw)
     refresh()
     return "Marked paid. Mail the gold to " .. safeText(b.claims[b.claim].hunter) .. " if you have not already."
 end)
