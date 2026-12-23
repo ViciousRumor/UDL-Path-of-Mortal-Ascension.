@@ -140,6 +140,7 @@ function refreshReadiness()
 end
 
 function refreshRanks()
+    if G.pagesWait and not views.ranks:IsShown() then return end   -- 0.170.3
     local rows = rankRows()
     rankIndex = math.max(1, math.min(rankIndex, #rows))
     local row = rows[rankIndex]

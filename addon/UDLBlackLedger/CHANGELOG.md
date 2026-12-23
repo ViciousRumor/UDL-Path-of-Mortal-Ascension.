@@ -6,6 +6,14 @@
 - A real Vow of Vengeance waits while you practice, if it still has time left. It was lost.
 - Until everyone has this version, older addons still count a shared pact kill twice on their own screens.
 
+## 0.170.3
+- **The first opening after you log in is light.** It takes about a ninth of the work it did.
+- The window used to write the whole Guild Roster, build the Calendar and give every button of every screen its look, before you saw anything. Each screen now does its own part when you open it.
+- The Roster writes only the members in view, and the rest as you scroll. It opens in a third of the work in a guild of 400.
+- Settings opens in about a fifth of the work: folded groups wait until you open them.
+- Moving between screens takes about half the work.
+- Nothing looks or works differently.
+
 ## 0.170.2
 - **The Black Ledger is lighter.** Opening it takes about a seventh of the work, and a redraw less than a quarter.
 - Before, every redraw painted every button of every screen, about 1,700, open or not. Now a button is painted when you first see it, and again only when its look changes.

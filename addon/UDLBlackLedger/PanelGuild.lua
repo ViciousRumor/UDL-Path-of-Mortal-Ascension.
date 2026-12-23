@@ -3,6 +3,17 @@ setfenv(1, ns.panelEnv)
 
 -- The Black Ledger panel: the Guild tab (0.103.0). Function definitions only. See PanelStart.lua.
 
+-- The rows the list has been scrolled to, a little ahead.
+function G.rosterScrolled(at)
+    at = tonumber(at) or 0
+    local list, high = G.rosterWaiting or {}, tonumber(G.rosterArea:GetHeight()) or 0
+    local left = {}
+    for _, w in ipairs(list) do
+        if w.y + 20 >= at - 200 and w.y <= at + high + 200 then w.write(w.y) else left[#left+1] = w end
+    end
+    G.rosterWaiting = left
+end
+
 function G.drawRoster(rows, viewerRank)
     local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
     G.rosterContent:SetWidth(width)
@@ -29,6 +40,16 @@ function G.drawRoster(rows, viewerRank)
         table.insert(groups[g], r)
     end
     local y, used, shade = 0, 0, false
+    local tally = G.tallyColumns()
+    G.rosterTally = tally
+    local values, names = {}, {}
+    for _, r in ipairs(rows) do values[r], names[r] = G.rosterSortValue(r, sortKey), tostring(r.display or r.name):lower() end
+    G.rosterTally = nil
+    local waiting = {}
+    G.rosterWaiting = waiting
+    local at0 = G.pagesWait and G.rosterArea.GetVerticalScroll and tonumber((G.rosterArea:GetVerticalScroll())) or 0
+    if not G.rosterKeepScroll and G.rosterLastFilter ~= G.filter then at0 = 0 end
+    local high = tonumber(G.rosterArea:GetHeight()) or 0
     local function place(row, h)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.rosterContent, "TOPLEFT", 0, -y)
@@ -41,12 +62,12 @@ function G.drawRoster(rows, viewerRank)
     for _, g in ipairs(order) do
         local list = groups[g]
         table.sort(list, function(a, b)
-            local va, vb = G.rosterSortValue(a, sortKey), G.rosterSortValue(b, sortKey)
+            local va, vb = values[a], values[b]
             if va ~= vb then
                 if sort.desc then return va > vb end
                 return va < vb
             end
-            return tostring(a.display or a.name):lower() < tostring(b.display or b.name):lower()
+            return names[a] < names[b]
         end)
         local on = 0
         for _, r in ipairs(list) do if r.online then on = on + 1 end end
@@ -71,7 +92,11 @@ function G.drawRoster(rows, viewerRank)
         if not folded[g] then
             for _, r in ipairs(list) do
                 used = used + 1
-                local row = G.rosterRow(used)
+                shade = not shade
+                local i, light, top = used, shade, y
+                -- Writes the row, at its place or where the list has come to.
+                local function write(there)
+                local row = G.rosterRow(i)
                 row.group, row.member = false, r.name
                 local c = row.cells
                 for k, col in ipairs(G.ROSTER_COLUMNS) do
@@ -112,7 +137,7 @@ function G.drawRoster(rows, viewerRank)
                     c.ledger:SetText("none")
                     c.ledger:SetTextColor(.45, .42, .40)
                 end
-                if G.tallyColumns() then G.tallyCells(c, r.name) end
+                if tally then G.tallyCells(c, r.name) end
                 local more = ns.rosterDetail(r)
                 local h = 20
                 if G.rosterOpen[r.name] then
@@ -130,9 +155,18 @@ function G.drawRoster(rows, viewerRank)
                 end
                 G.leftRowButtons(row, G.rosterOpen[r.name] and r.name)
                 G.tallyRowButton(row, G.rosterOpen[r.name] and r.name)
-                shade = not shade
-                row.band:SetVertexColor(1, 1, 1, shade and .035 or 0)
-                place(row, h)
+                row.band:SetVertexColor(1, 1, 1, light and .035 or 0)
+                if not there then place(row, h) return end
+                y = there; place(row, h)
+                row:EnableMouse(true)
+                end
+                -- 0.170.3: in a big guild only the rows in view are written, and the rest as the list is scrolled to them.
+                if not G.pagesWait or G.rosterOpen[r.name] or (y + 20 >= at0 - 200 and y <= at0 + high + 200) then write()
+                else
+                    waiting[#waiting+1] = {y = top, i = used, write = write}
+                    if G.rosterRows[used] then G.rosterRows[used]:Hide() end
+                    y = y + 20
+                end
             end
         end
     end
@@ -154,8 +188,8 @@ function G.drawRoster(rows, viewerRank)
     foot.band:SetVertexColor(0, 0, 0, 0)
     place(foot, 24 + (tonumber(foot.detail:GetStringHeight()) or 14))
     foot:EnableMouse(false)
-    for i = 1, used - 1 do G.rosterRows[i]:EnableMouse(true) end
-    for i = used + 1, #G.rosterRows do G.rosterRows[i]:Hide() end
+    for i = 1, used - 1 do if G.rosterRows[i] then G.rosterRows[i]:EnableMouse(true) end end
+    for i, row in pairs(G.rosterRows) do if i > used then row:Hide() end end
     G.rosterContent:SetHeight(math.max(1, y + 8))
     G.rosterArea:UpdateScrollChildRect()
     if not G.rosterKeepScroll and G.rosterLastFilter ~= G.filter then G.rosterArea:SetVerticalScroll(0) end
@@ -3311,7 +3345,7 @@ function G.tallyMode()
     return b.everyone and "The tracker shows everyone, most Favor first" or "The tracker shows the members you follow"
 end
 -- The Roster's Favor and Souls columns, in place of Where and Black Ledger.
-function G.tallyColumns() return G.tallyOn() and db.ui.rosterTally == true and G.tallySeesAll() or false end
+function G.tallyColumns() if G.rosterTally ~= nil then return G.rosterTally end return G.tallyOn() and db.ui.rosterTally == true and G.tallySeesAll() or false end
 function G.tallyCells(cells, name)
     local t, why = G.tallyFor(name)
     cells.status:SetText(t and ns.tallyFavor(t) or why == "private" and "Private" or "Not shared")

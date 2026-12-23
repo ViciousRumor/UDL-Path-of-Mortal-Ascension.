@@ -390,6 +390,7 @@ G.rosterFont = label(G.rosterContent, 0)
 detailTexts[#detailTexts+1] = G.rosterFont
 G.rosterFont:Hide()
 G.rosterRows, G.rosterOpen = {}, {}
+G.rosterArea:HookScript("OnVerticalScroll", function(_, at) pcall(G.rosterScrolled, at) end)
 -- Columns: key, default share of the width, heading. Members drag a heading's right edge to resize it,
 -- select a heading to sort by it (again to reverse), and right-click a heading to reset the widths.
 G.ROSTER_COLUMNS = {{"name", .27, "Name"}, {"level", .06, "Level"}, {"class", .11, "Class"},
@@ -514,7 +515,7 @@ function G.refreshCalendar()
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     -- The grid is drawn only while the Calendar is on screen.
-    if G.calCells and not (views.calendar:IsShown() and frame:IsShown()) then return end
+    if (G.calCells or G.pagesWait) and not (views.calendar:IsShown() and frame:IsShown()) then return end
     G.buildCalendarGrid()
     local now = G.realmNow()
     local today = now:sub(1, 10)
@@ -6600,6 +6601,7 @@ function G.apply()
     local nav = G.nav
     for _, item in ipairs(order) do views[item]:SetShown(item == nav.view) end
     views.settings:SetShown(nav.view == "settings")
+    body:SetShown(nav.view ~= nil)   -- 0.170.3: what waits to be seen asks its frames
     if db then
         db.ui.tab, db.ui.view = nav.tab, nav.view
         if nav.view then G.markSeen(nav.view) end
