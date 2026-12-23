@@ -3075,22 +3075,22 @@ function G.companyMake()
         r.text:SetWidth(190)
         r.text:SetJustifyH("LEFT")
         r.text:SetWordWrap(false)
-        r.one = G.companyButton(f, "Good company", 100)
-        r.two = G.companyButton(f, "Avoid", 60)
+        r.one = G.companyButton(f, "Good company", 96)
+        r.two = G.companyButton(f, "Avoid", 96)
         f.rows[i] = r
     end
     f.why = {}
-    for i, reason in ipairs(ns.AVOID_REASONS) do f.why[i] = G.companyButton(f, reason, i == 1 and 124 or 104); f.why[i].act = function() f.reason:SetText(reason) end end
+    for i, reason in ipairs(ns.AVOID_REASONS) do f.why[i] = G.companyButton(f, reason, 114); f.why[i].act = function() f.reason:SetText(reason) end end
     f.reason = CreateFrame("EditBox", "UDLBlackLedgerAvoidReason", f, "InputBoxTemplate")
     f.reason:SetSize(346, 20)
     f.reason:SetAutoFocus(false)
     f.reason:SetMaxLetters(ns.AVOID_MAX)
     f.reason:SetScript("OnEscapePressed", f.reason.ClearFocus)
-    f.keep = G.companyButton(f, "Keep private", 110)
-    f.share = G.companyButton(f, "Share with the guild", 150)
-    f.more = G.companyButton(f, "More", 60)
-    f.other = G.companyButton(f, "Avoid list", 90)
-    f.close = G.companyButton(f, "Skip", 60)
+    f.keep = G.companyButton(f, "Keep private", 173)
+    f.share = G.companyButton(f, "Share with the guild", 173)
+    f.more = G.companyButton(f, "More", 114)
+    f.other = G.companyButton(f, "Avoid list", 114)
+    f.close = G.companyButton(f, "Skip", 114)
     f:Hide()
     G.companyBox = f
     return f
@@ -3123,8 +3123,8 @@ function G.companyDraw(open)
         r.text:SetShown(m ~= nil); r.one:SetShown(m ~= nil); r.two:SetShown(m ~= nil)
         if m then
             r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4)
-            r.one:ClearAllPoints(); r.one:SetPoint("TOPLEFT", f, "TOPLEFT", 206, y)
-            r.two:ClearAllPoints(); r.two:SetPoint("TOPLEFT", f, "TOPLEFT", 310, y)
+            r.one:ClearAllPoints(); r.one:SetPoint("TOPRIGHT", f, "TOPRIGHT", -110, y)
+            r.two:ClearAllPoints(); r.two:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, y)
             if c.mode == "run" then
                 r.text:SetText(safeText(m.name .. (m.said and ". " .. m.said or m.guild == "has" and ". Has a guild" or "")))
                 r.one:SetText("Good company"); r.two:SetText("Avoid")
@@ -3145,19 +3145,19 @@ function G.companyDraw(open)
         end
     end
     local why = c.avoid ~= nil
-    for i, b in ipairs(f.why) do b:SetShown(why); b:ClearAllPoints(); b:SetPoint("TOPLEFT", f, "TOPLEFT", ({10, 138, 246})[i], y - 20) end
+    for i, b in ipairs(f.why) do b:SetShown(why); b:ClearAllPoints(); b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (i - 1) * 118, y - 20) end
     for _, w in ipairs({f.reason, f.keep, f.share}) do w:SetShown(why); w:ClearAllPoints() end
     if why then
         f.line:SetText("Why avoid " .. safeText(c.avoid.name) .. "? Private unless you share it")
         f.reason:SetPoint("TOPLEFT", f, "TOPLEFT", 16, y - 44)
         f.keep:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 68)
-        f.share:SetPoint("TOPLEFT", f, "TOPLEFT", 124, y - 68)
+        f.share:SetPoint("TOPLEFT", f, "TOPLEFT", 187, y - 68)
         f.keep.act = function() return G.avoidKeep(c.avoid, f.reason:GetText()) end
         f.share.act = function() return G.avoidShare(c.avoid, f.reason:GetText()) end
         y = y - 94
     end
     f.more:SetShown(pages > 1); f.more:ClearAllPoints(); f.more:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4); f.more.act = function() c.page = c.page + 1 end
-    f.other:ClearAllPoints(); f.other:SetPoint("TOPRIGHT", f, "TOPRIGHT", -74, y - 4)
+    f.other:ClearAllPoints(); f.other:SetPoint("TOPRIGHT", f, "TOPRIGHT", -128, y - 4)
     f.other:SetText(c.mode == "run" and "Avoid list" or "Last group"); f.other:SetShown(c.mode == "run" or c.list ~= nil)
     f.other.act = function() c.mode = c.mode == "run" and "list" or "run"; c.page, c.avoid = 1, nil end
     f.close:SetText(c.mode == "run" and "Skip" or "Close")

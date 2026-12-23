@@ -260,6 +260,20 @@ function G.boxFill()
         list[#list+1] = {text = ("Page %d of %d"):format(f.page, pages), buttons = {{"Back", function() f.page = f.page - 1 end}, {"More", function() f.page = f.page + 1 end}}}
     end
     local y, W = 32, 390
+    -- 0.182.1: one width for the buttons beside the lines. Too wide for the box: one width for each place from the right.
+    local count, wide, places, quarter = 0, 52, {}, 1
+    for _, r in ipairs(list) do
+        local btns = r.input and (r.ok and {{r.ok}} or {}) or r.buttons or {}
+        if not r.text and not r.input then quarter = math.max(quarter, #btns)
+        else
+            count = math.max(count, #btns)
+            for j, d in ipairs(btns) do
+                local w, p = 18 + math.floor(#d[1] * 6.2) + (#d > 3 and 10 or 0), #btns - j + 1
+                wide, places[p] = math.max(wide, w), math.max(places[p] or 52, w)
+            end
+        end
+    end
+    local same = count * (wide + 4) <= 240
     if line then y = y + math.max(14, (tonumber(f.line:GetStringHeight()) or 12) + 4) end
     for i, r in ipairs(list) do
         local row = G.boxRow(i)
@@ -273,13 +287,15 @@ function G.boxFill()
             r.text = r.hint
         end
         local full = not r.text and #btns > 0
-        local each = full and math.floor((W - 20 - (#btns - 1) * 4) / #btns) or nil
+        -- A row of buttons alone: two stand over four, and three over four leave the last place free.
+        local cols = full and (quarter % #btns == 0 and #btns or quarter) or 1
+        local each = full and math.floor((W - 20 - (cols - 1) * 4) / cols) or nil
+        if full then right = 10 + #btns * (each + 4) - 4 end
         for j = #btns, 1, -1 do
             local d, b = btns[j], G.boxBtn(row, j)
-            local w = each or math.max(44, 16 + math.floor(#d[1] * 6.2))
+            local w = each or same and wide or places[#btns - j + 1]
             b:SetText(d[4] and "> " .. d[1] or d[1])
-            b:SetWidth(d[4] and not each and w + 12 or w)
-            w = b:GetWidth() or w
+            b:SetWidth(w)
             b.act, b.closes, b.tip = d[2], d[3], d[5]
             b:ClearAllPoints()
             b:SetPoint("TOPRIGHT", f, "TOPLEFT", right, -y)
@@ -339,6 +355,9 @@ function G.eventRows(e)
         local ok, rows = pcall(G[name], e)
         for _, r in ipairs(ok and rows or {}) do r.detail = true; r.text = "    " .. r.text; out[#out+1] = r end
     end
+    local wide = 72
+    for _, r in ipairs(out) do for _, d in ipairs(r.buttons or {}) do wide = math.max(wide, 14 + 6 * #d[1]) end end
+    for _, r in ipairs(out) do if r.buttons then r.buttons.wide = wide end end
     return out
 end
 function G.calButtons(row, list)
@@ -358,7 +377,7 @@ function G.calButtons(row, list)
             b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             row.btns[i] = b
         end
-        local w = 14 + 6 * #d[1]
+        local w = list.wide or 14 + 6 * #d[1]
         b.run, b.tip = d[2], d[3]
         b:SetText(d[1])
         b:SetSize(w, 15)

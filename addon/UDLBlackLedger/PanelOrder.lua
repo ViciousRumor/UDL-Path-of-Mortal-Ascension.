@@ -770,7 +770,7 @@ function G.refreshDecree()
             if w.boxHeight then
                 local wide = (w.picker and 30) or 0
                 local each = math.floor((width - labelW - (n - 1) * 8) / n) - wide
-                if r.build[2] == ui.sacredPick and w == ui.sacred then each = width - labelW - 60 end
+                if r.build[2] == ui.sacredPick and w == ui.sacred then each = width - labelW - 58 end
                 if w.multi then
                     w.bg:ClearAllPoints()
                     w.bg:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
@@ -783,7 +783,7 @@ function G.refreshDecree()
                 end
                 x = x + each + wide + 8
             else
-                x, y = G.formButton(w, G.decreeContent, x, y, labelW, width)
+                x, y = G.formButton(w, G.decreeContent, x, y, labelW, width, w ~= ui.sacredPick and n or nil)
             end
         end
         y = y + G.formRowTall(r.label, r.height)
@@ -968,7 +968,7 @@ function G.refreshForm(key)
                 w:SetWidth(width - labelW)
             elseif w.formKind == "box" then
                 local wide = type(w.picker) == "table" and 30 or 0
-                local boxW = (n == 1 and math.min(each, 360) or each) - wide
+                local boxW = each - wide
                 if w.multi == true then
                     w.bg:ClearAllPoints()
                     w.bg:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
@@ -981,7 +981,7 @@ function G.refreshForm(key)
                 end
                 x = x + each + 8
             else
-                x, y = G.formButton(w, f.content, x, y, labelW, width)
+                x, y = G.formButton(w, f.content, x, y, labelW, width, n)
             end
         end
         y = y + G.formRowTall(r.label, r.height)

@@ -99,6 +99,25 @@ AFTER = function(c, G, ns, pe, env)
             if o.b < B - 1 then say(kind .. " past the bottom edge", name(o.w) .. (" by %d"):format(B - o.b)) end
             if o.t > T + 1 then say(kind .. " past the top edge", name(o.w)) end
         end
+        -- 0.182.1: the buttons at the foot of a screen stand in the same equal columns.
+        local V = G.nav and pe.views[G.nav.view]
+        if V and G.footColumns then
+            local wide = V:GetRight() - V:GetLeft()
+            local least
+            for more = 0, 1 do
+                local _, col, gap = G.footColumns(wide, more)
+                local off = {}
+                for _, o in ipairs(press) do
+                    local p, rel, rp = o.w:GetPoint(1)
+                    if o.w.kind == "Button" and o.w.udlFit and p == "BOTTOMLEFT" and rel == V and rp == "BOTTOMLEFT" then
+                        local x, w = o.l - V:GetLeft(), o.r - o.l
+                        if math.abs((x + 2) % (col + gap) - 2) > 1.5 or math.abs((w + gap + 2) % (col + gap) - 2) > 1.5 then off[#off+1] = name(o.w) end
+                    end
+                end
+                if not least or #off < #least then least = off end
+            end
+            for _, n in ipairs(least) do say("not in its column", n) end
+        end
         for _, o in ipairs(press) do edge(o, "button") end
         for _, o in ipairs(words) do edge(o, "words") end
         for _, o in ipairs(boxes) do edge(o, "box") end

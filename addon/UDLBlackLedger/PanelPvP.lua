@@ -6386,7 +6386,7 @@ function G.spCards(f, lines, rgb)
     G.lookCardsHide(f, n + 1)
     if not f.go then
         f.go = G.menuButton(f, "Open the Ledger", 140, function() G.spHide(); if not frame:IsShown() then frame:Show() end; if refresh then pcall(refresh) end end)
-        f.shut = G.menuButton(f, "Close", 80, function() G.spHide() end)
+        f.shut = G.menuButton(f, "Close", 140, function() G.spHide() end)
         f.shut:SetPoint("LEFT", f.go, "RIGHT", 6, 0)
     end
     f.go:ClearAllPoints()
@@ -8060,7 +8060,7 @@ function G.campMake()
     local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 372, 0)
     f.closed = G.campHide
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30)
-    f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 80)
+    f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 100)
     f.call:SetText("Call to arms"); f.away:SetText("Dismiss")
     f.call:SetPoint("BOTTOMLEFT", 10, 10)
     f.away:SetPoint("BOTTOMRIGHT", -10, 10)
