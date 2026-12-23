@@ -6,6 +6,7 @@
 -- Limits. work: thousands of Lua instructions. garbage: KB thrown away. code: KB the addon's own code takes.
 local LIMITS = {
     code = 7600,       -- 6500 until 0.151.0, 6800 until 0.156.0, 7200 until 0.164.0, 7450 until 0.167.0: raised for the features the owner asked for on December 21 and 22, 2026
+    first = {work = 2000},                    -- the first opening after a login (0.170.3). 0.170.2 would not have passed
     redraw = {work = 450, garbage = 900},
     screen = {work = 1000},
     trackers = {work = 40, garbage = 40},     -- every two seconds
@@ -75,7 +76,8 @@ print("The Black Ledger's budget:")
 measure("Code in memory", math.floor(code), LIMITS.code, "KB")
 for _, c in ipairs({vigil, rumor}) do
     local P, refresh = c.ns.panel, c.ns.panelEnv.refresh
-    c.env.UDLBlackLedgerFrame:Show()
+    P.nav = {tab = "home"}
+    measure(c.name .. ", the first opening", work(P.openWindow), LIMITS.first.work, "thousand")
     -- The first draw makes the widgets. The budget is for every draw after it.
     local worst, slowest, cards = 0, "", c.ns.panelEnv.cards
     P.nav = {tab = "home"}

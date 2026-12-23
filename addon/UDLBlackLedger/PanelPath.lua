@@ -1727,6 +1727,7 @@ function refreshPlan()
     if rank == "Initiate" or rank == "Squire" then planRank = rank end
     if planRank == "Squire" and db.mentor and mentorInput:GetText() == "" then mentorInput:SetText(db.mentor) end
     planRank = planRank or "Initiate"
+    if G.pagesWait and not views.plan:IsShown() then return end   -- 0.170.3
     planHeading:SetText("Plan your Path - " .. planRank)
     local latest = db.myPlan
     local rule = ns.PICK_RULES[planRank]

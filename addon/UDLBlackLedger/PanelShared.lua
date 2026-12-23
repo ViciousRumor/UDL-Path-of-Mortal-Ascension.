@@ -771,7 +771,7 @@ function G.refresh()
     G.tallyButton:SetShown(G.tallyOn() and G.tallySeesAll())
     G.tallyButton:SetText(G.tallyColumns() and "Where they are" or "Favor, Souls")
     views.roster.group:SetText(db.ui.rosterFlat == true and "One list" or "Grouped by rank")
-    if views.roster:IsShown() or not G.rosterDrawn then G.refreshRosterRows(rank, filter) end
+    if views.roster:IsShown() or not (G.rosterDrawn or G.pagesWait) then G.refreshRosterRows(rank, filter) end
 
     local given = G.activityRows()
     G.activity = math.max(1, math.min(G.activity, #given))
@@ -1698,7 +1698,7 @@ function G.lookApply()
         local radius = look.art and look.button or 0
         G.lookBox(m, m.fill, m.edge, radius)
         for _, b in ipairs(G.groupTabs or {}) do G.lookBox(b, b.fill, b.edge, radius) end
-        for _, a in ipairs(G.editorAreas or {}) do G.lookBox(a, a.udlFill, a.udlEdge, radius, "BACKGROUND") end
+        for _, a in ipairs(G.editorAreas or {}) do if not G.pagesWait or a:IsVisible() ~= false then G.lookBox(a, a.udlFill, a.udlEdge, radius, "BACKGROUND") end end
         local a = db and G.featureOn("skins") and ns.skinAccent(db.ui) or {.79, .64, .30}
         m.edge:SetVertexColor(a[1], a[2], a[3], 1)
     end
@@ -2111,6 +2111,8 @@ end
 
 -- Size a row: icon at the left, the title beside it, the caption under the title.
 function G.fitRow(item, height)
+    if item.fitWas == height then return end   -- 0.170.3
+    item.fitWas = height
     local iconSize = math.min(height - 6, item.withCaption and 30 or 18)
     item.icon:ClearAllPoints()
     item.icon:SetPoint("LEFT", 8, 0)
@@ -3363,7 +3365,22 @@ function G.switchPaint(b, word)
     if not on and not b.udlSwitch then return end
     local s = b.udlSwitch
     if not s then
-        s = {at = b:CreateTexture(nil, "BACKGROUND"), width = b:GetWidth()}
+        s = {width = b:GetWidth()}
+        b.udlSwitch = s
+        b:HookScript("OnShow", function(self) if self.udlSwitch.waits then G.switchPaint(self, self.udlSwitch.word) end end)
+    end
+    s.on, s.word = on, word
+    b:SetWidth(on and 76 or s.width)
+    local fs = b.GetFontString and b:GetFontString()
+    if type(fs) == "table" then
+        fs:ClearAllPoints()
+        if on then fs:SetPoint("RIGHT", b, "RIGHT", -44, 0) else fs:SetPoint("CENTER") end
+    end
+    s.waits = G.pagesWait and b:IsVisible() == false or nil
+    if s.waits then return end
+    if not s.at then
+        if not on then return end
+        s.at = b:CreateTexture(nil, "BACKGROUND")
         s.at:SetPoint("RIGHT", -2, 0)
         s.at:SetSize(36, 18)
         s.fill = ns.skinBox(b, s.at, "BORDER", 2, "Fill")
@@ -3372,16 +3389,8 @@ function G.switchPaint(b, word)
         s.dot:SetTexture(ns.SKIN_ART .. "Dot")
         s.dot:SetSize(12, 12)
         s.fill:Fit(9); s.edge:Fit(9)
-        b.udlSwitch = s
     end
-    s.on = on
     s.fill:SetShown(on); s.edge:SetShown(on); s.dot:SetShown(on)
-    b:SetWidth(on and 76 or s.width)
-    local fs = b.GetFontString and b:GetFontString()
-    if type(fs) == "table" then
-        fs:ClearAllPoints()
-        if on then fs:SetPoint("RIGHT", b, "RIGHT", -44, 0) else fs:SetPoint("CENTER") end
-    end
     if on then
         local t, yes = G.theme(), word == "On"
         s.dot:ClearAllPoints()
@@ -3401,8 +3410,11 @@ end
 
 -- Buttons made after the window was first drawn wear the skin too, once their screen opens.
 function G.skinLate(key)
-    if key == "settings" or key == "plan" or not views[key] or G.skinnedView == key then return end
-    G.skinnedView = key
+    if not views[key] or G.skinnedView == key then return end
+    G.skinnedOnce = G.skinnedOnce or {}
+    if (key == "settings" or key == "plan") and G.skinnedOnce[key] then return end
+    G.skinnedView, G.skinnedOnce[key] = key, true
+    if key == "settings" and G.pagesWait then pcall(G.settingsPlace) end
     G.skinAll(views[key])
 end
 
@@ -3445,7 +3457,8 @@ end
 
 -- Every game button inside the window, wherever it was made.
 -- home: the screen they stand on, or nothing for the window's own.
-function G.skinAll(parent, home, screens)
+-- 0.170.3: with later set, the screens are passed over. G.skinLate does each when it opens.
+function G.skinAll(parent, home, screens, later)
     if not parent.GetChildren then return end
     if not screens then
         screens = {}
@@ -3453,10 +3466,10 @@ function G.skinAll(parent, home, screens)
     end
     home = home or (screens[parent] and parent) or nil
     for _, child in ipairs({parent:GetChildren()}) do
-        if type(child) == "table" then
+        if type(child) == "table" and not (later and screens[child]) then
             local kind = child.GetObjectType and child:GetObjectType()
             if kind == "Button" then G.skin(child, home) elseif kind == "EditBox" then G.skinInput(child) end
-            G.skinAll(child, home, screens)
+            G.skinAll(child, home, screens, later)
         end
     end
 end
@@ -3704,7 +3717,9 @@ function G.layout()
     end
     local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
     frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
-    if not G.skinDone then G.skinAll(frame); G.skinDone = true end
+    body:SetShown(G.nav.view ~= nil)
+    G.header:SetShown(G.nav.view ~= nil)
+    if not G.skinDone then G.skinAll(frame, nil, nil, G.pagesWait); G.skinDone = true end
     -- A skin that fails to draw must never take the window with it: the square look still stands.
     local ok, why = pcall(G.lookApply)
     if not ok and not G.lookFailed then G.lookFailed = true; print("Black Ledger: the skin did not draw. Pick Bone in Settings, Look. " .. tostring(why)) end
@@ -3841,6 +3856,8 @@ function G.layout()
     G.sideTitle:SetText(currentTab.title)
     G.sideTitle:SetWidth(math.max(40, sideWidth - 42))
     local rowHeight = compact and 22 or 28
+    -- 0.170.3: a tab that is not open, and Home while a screen is, wait until they are. Every way there lays the window out.
+    local function seen(key) return not G.pagesWait or key == currentTab.key end
     local function placeSide(item, index)
         item:ClearAllPoints()
         item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, -38 - (index - 1) * (rowHeight + 2))
@@ -3860,17 +3877,17 @@ function G.layout()
             if host and ui.hidden[key] then ui.hidden[key] = nil end
             G.offMenu(cards[key], host ~= nil)
             if cards[key]:IsShown() and not host then
-                if ui.hidden[key] then cards[key]:Hide() else index = index + 1; placeSide(cards[key], index) end
+                if ui.hidden[key] then cards[key]:Hide() elseif seen(tab.key) then index = index + 1; placeSide(cards[key], index) end
             end
             local n = ns.mergeCount(ui, key, counts)
             cards[key].badge:SetText(n > 0 and tostring(n) or "")
-            G.paintRow(cards[key], G.nav.view == key or ns.mergeHost(ui, G.nav.view) == key)
+            if seen(tab.key) then G.paintRow(cards[key], G.nav.view == key or ns.mergeHost(ui, G.nav.view) == key) end
         end
     end
     -- Home's list: every tab and how much waits there.
     local homeIndex = 0
     for _, tab in ipairs(G.TABS) do
-        if tab.cards and G.tabButtons[tab.key]:IsShown() then
+        if tab.cards and G.tabButtons[tab.key]:IsShown() and seen("home") then
             homeIndex = homeIndex + 1
             local b = G.homeSide[homeIndex]
             if not b then
@@ -3940,10 +3957,11 @@ function G.layout()
         f:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top)
         f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom)
         f:SetShown(not open and G.nav.tab == tab.key)
+        local on = not G.pagesWait or (not open and G.nav.tab == tab.key)
         local index, total, waiting = 0, 0, 0
         -- The Path tab opens with the journey: Tier 1 Recruit, Tier 2 Initiate, Tier 3 Squire, then Knighthood.
-        local journeyOffset = tab.key == "mypath" and G.drawJourney(f, rowsTop, contentWidth) or 0
-        for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
+        local journeyOffset = on and tab.key == "mypath" and G.drawJourney(f, rowsTop, contentWidth) or 0
+        for _, key in ipairs(on and tab.cards and G.tabCards(tab) or {}) do
             local row = G.rows[key]
             if cards[key]:IsShown() and not ui.hidden[key] then
                 index, total = index + 1, total + 1
@@ -3956,13 +3974,14 @@ function G.layout()
                 row:Hide()
             end
         end
-        if tab.cards then
+        if on and tab.cards then
             G.overview[tab.key].caption:SetText(tab.caption .. " - " .. total .. (total == 1 and " screen" or " screens") ..
                 (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
         end
     end
     -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
     -- anything waiting, then Guild News.
+    if not G.pagesWait or (not open and G.nav.tab == "home") then
     local homeTop = G.drawHomeTiles(G.tabFrames.home, rowsTop)
     local homeKeys, listed = {}, {}
     -- The Guild Roster is always on Home, for every member.
@@ -4010,6 +4029,7 @@ function G.layout()
     G.homeRoom = contentHeight - used - 8 - foot
     G.homeHint:SetShown(G.homeRoom >= 28)
     G.drawHomeNews(G.tabFrames.home, contentHeight)
+    end
     -- An open screen: its header, then the screen below.
     G.header:SetShown(open ~= nil)
     if open then
@@ -4205,18 +4225,24 @@ function G.settingsFit()
             if f.SetMaxLines then f:SetMaxLines(2) end
         end
     end
-    if G.settingFitKey == key then return end
+    local changed = G.settingFitKey ~= key
     G.settingFitKey = key
     -- A card for each section, on its own frame, so it folds with it.
     for _, s in ipairs(G.settingSections or {}) do
-        if s.only then s.only() end   -- a section may take fewer rows while its switch is off
-        s.host:SetSize(room, s.rows * 30)
-        if s.rows > 1 and G.lookNow().cards then
+        if changed then
+            if s.only then s.only() end   -- a section may take fewer rows while its switch is off
+            s.host:SetSize(room, s.rows * 30)
+            s.waits = true
+        end
+        -- 0.170.3: a folded group's cards are made when it opens.
+        if not s.waits or (G.pagesWait and not s.host:IsShown()) then
+        elseif s.rows > 1 and G.lookNow().cards then
+            s.waits = nil
             local c = G.lookCard(s.host, 1)
             c.at:ClearAllPoints()
             c.at:SetPoint("TOPLEFT", s.host, "TOPLEFT", 1, -32)
             c.at:SetPoint("BOTTOMRIGHT", s.host, "TOPLEFT", room - 2, -2 - (s.cardFrom or s.rows) * 30)
-        else G.lookCardsHide(s.host, 1) end
+        else s.waits = nil; G.lookCardsHide(s.host, 1) end
     end
 end
 
@@ -4567,6 +4593,8 @@ end
 
 function G.refreshSettings()
     if not (db and db.ui) then return end
+    -- 0.170.3: folded groups are put away first, so nothing in them is painted.
+    if G.pagesWait and G.nav and G.nav.view == "settings" then pcall(G.settingsPlace) end
     for _, f in ipairs(G.settingRefresh) do f() end
     if G.nav and G.nav.view == "settings" then G.settingsFitSafe() end
 end
