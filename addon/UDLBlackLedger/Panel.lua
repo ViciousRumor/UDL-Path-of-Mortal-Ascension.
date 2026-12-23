@@ -3216,6 +3216,8 @@ ns.addTest({key = "hunted", about = "The Hunted with a sample ladder, a rise ale
     return "The Hunted shown with a sample ladder"
 end})
 ns.crownHook = G.crownHook
+-- 0.169.0: Blood Pacts, Wardens' saves and Lure catches, from every war event the guild shares.
+ns.bondHook = G.bondHook
 -- The lines on Souls of the Slain: the Crown, the Phylactery, the rally point and the Grave Ledger.
 function G.relicSoulsLines()
     local out, now = {}, time()

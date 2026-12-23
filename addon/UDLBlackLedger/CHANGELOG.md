@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.169.0
+- **Blood Pacts work in a fight.** When your pact partner is killed, the Vow of Vengeance now opens: its alert, its 60 seconds and its 10 Souls. Before, it never did.
+- Pact streak steps, vows kept, Warden saves by a kill and Lure catches now show their alerts and pay their Souls. A save by a kill now counts for The Warden's Watch.
+- One dead enemy is one pact kill, also when both partners are credited. Before, it counted twice.
+- A Warden who came to two calls by the same member gets one save for one kill, not two.
+- In practice, a vow stays with the character who has it, and only the character you are playing is told.
+
 ## 0.168.0
 - **Practice mode is quiet about the others.** An alert, its sound, its voice and its banner come once, only for the character you are playing. They came up to 7 times, once for each practice character the record reached.
 - Each practice character's copy now lands on their own practice record. Before, your practice Souls could be paid more than once for one kill.
