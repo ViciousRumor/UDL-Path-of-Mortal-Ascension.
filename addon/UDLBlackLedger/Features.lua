@@ -741,7 +741,7 @@ ns.addFeature({key = "hoverhelp", name = "Hover help", line = "Every bottom-row 
 ns.addFeature({key = "weakauras", name = "WeakAuras events", line = "Every alert is also sent to WeakAuras, when it is installed", group = "Other addons"})
 ns.addFeature({key = "databar", name = "Display bar", line = "Pot, Favor and what is waiting on Titan Panel, ElvUI and other data bars", group = "Other addons"})
 ns.addFeature({key = "atlasloot", name = "AtlasLoot", line = "An Oath that names a boss lists its loot, when AtlasLoot is installed", group = "Other addons"})
-ns.addFeature({key = "outside", name = "Outside bounties", line = "Open bounties of the Bounty Hunter addon on the Bounties screen, when it is installed. Only shown", group = "Other addons"})
+ns.addFeature({key = "outside", name = "Outside bounties", line = "The Bounty Hunter addon's open bounties on the Bounties screen. Only shown", group = "Other addons"})
 ns.addFeature({key = "shopping", name = "Shopping list", line = "A list of raid supplies for Auctionator, or for chat", group = "Other addons"})
 ns.addFeature({key = "chatlinks", name = "Chat links", line = "Oaths, bounties and runs as links in chat", group = "Getting around"})
 ns.addFeature({key = "rarecalls", name = "Rare spawn calls", line = "A rare or world boss you see is told to guildmates in the zone", group = "Guild life"})
@@ -758,10 +758,10 @@ ns.addFeature({key = "bloodmoon", name = "Blood Moon", line = "A 1 hour guild Pv
 ns.addFeature({key = "calls", name = "Answered calls", line = "Counts your kills that answer a guildmate's Call to Arms", group = "PvP"})
 ns.addFeature({key = "guildbattles", name = "Guild battles", line = "Agreed fights with an Alliance guild: challenge, sign-ups and our own count", group = "PvP"})
 ns.addFeature({key = "likely", name = "Premade check", line = "Remembers enemies seen together in battlegrounds and says when they are back", group = "PvP"})
-ns.addFeature({key = "tally", name = "Favor and Souls", line = "Each member's Favor and Souls on the Roster, and a tracker for the members you follow", group = "Guild life", trackers = {"tally"}})
-ns.addFeature({key = "mercy", name = "Debt of Mercy", line = "Spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses", group = "PvP"})
-ns.addFeature({key = "pastcap", name = "Past the cap", line = "Capped for the week: who still needs rank points, and bonus Souls for a battleground beside them", group = "PvP", trackers = {"lfg"}})
-ns.addFeature({key = "leftout", name = "Nobody left out", line = "A goal for the first week, and one reminder to those who watch over a member who plays alone", group = "Guild life", trackers = {"firstweek"}})
+ns.addFeature({key = "tally", name = "Favor and Souls", line = "Each member's Favor and Souls on the Roster, and a tracker for those you follow", group = "Guild life", trackers = {"tally"}})
+ns.addFeature({key = "mercy", name = "Debt of Mercy", line = "Spare an enemy for 1 day. The guild sees who asked, and each member chooses", group = "PvP"})
+ns.addFeature({key = "pastcap", name = "Past the cap", line = "Capped for the week: who needs rank points, and bonus Souls beside them", group = "PvP", trackers = {"lfg"}})
+ns.addFeature({key = "leftout", name = "Nobody left out", line = "A goal for the first week, and one reminder about a member who plays alone", group = "Guild life", trackers = {"firstweek"}})
 ns.addFeature({key = "leadcalls", name = "Leader calls", line = "Your group's leader calls Attack, Fall back, Regroup or Hide, large on every screen", group = "Guild life", trackers = {"leadcalls"}})
 ns.addFeature({key = "bringme", name = "Bring me there", line = "At a guild event, asks members already there for an invite. The first click sends it", group = "Guild life", trackers = {"samelayer"}})
 ns.addFeature({key = "bgjobs", name = "Battleground jobs", line = "The warband's leader gives each member a job before the queue", group = "PvP", trackers = {"warband"}})
@@ -888,3 +888,22 @@ ns.addAlert({key = "bountynear", name = "Bounty enemy near", group = "PvP", soun
 ns.addAlert({key = "rankready", name = "Member ready for the next rank", feature = "rankready", group = "General", sound = "rush", cooldown = 0})
 ns.addAlert({key = "deedjudged", name = "Deed judged", feature = "deedpage", group = "General", sound = "rush", cooldown = 0})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})
+
+-- 0.161.0: what an alert does now, in one line for its row in the alert center.
+function ns.alertSummary(ui, key)
+    local c, level = ns.alertConf(ui, key), ns.alertLevel(ui, key)
+    if level == "Off" then return "Nothing shows" end
+    local parts = {}
+    if level ~= "Quiet" then
+        if c.sound then
+            local own, def = ns.pickOf(ns.ALERT_SOUNDS, c.snd), ns.ALERT_BY[key]
+            own = own or ns.pickOf(ns.ALERT_SOUNDS, def and def.sound)
+            parts[1] = own and ("Sound: " .. own.name) or "Its own sound"
+        end
+        if c.banner then parts[#parts+1] = "banner" end
+    end
+    if c.chat then parts[#parts+1] = "chat line" end
+    if c.speech and level ~= "Quiet" then parts[#parts+1] = "read aloud" end
+    if #parts == 0 then return "Nothing shows" end
+    return (table.concat(parts, ", "):gsub("^%l", string.upper))
+end

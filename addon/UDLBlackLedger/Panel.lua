@@ -6515,6 +6515,7 @@ G.settingsScroll:SetPoint("BOTTOMRIGHT", views.settings, "BOTTOMRIGHT", -26, 0)
 G.settingsContent = CreateFrame("Frame", nil, G.settingsScroll)
 G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
+G.settingsScroll:HookScript("OnVerticalScroll", function(_, at) G.settingsAt = tonumber(at) or 0; pcall(G.settingsRowCards) end)
 G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows, G.settingHeads = 0, {}
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.

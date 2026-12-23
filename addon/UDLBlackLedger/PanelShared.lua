@@ -4112,7 +4112,7 @@ function G.settingsFit()
             local c = G.lookCard(s.host, 1)
             c.at:ClearAllPoints()
             c.at:SetPoint("TOPLEFT", s.host, "TOPLEFT", 1, -32)
-            c.at:SetPoint("BOTTOMRIGHT", s.host, "TOPLEFT", room - 2, -2 - s.rows * 30)
+            c.at:SetPoint("BOTTOMRIGHT", s.host, "TOPLEFT", room - 2, -2 - (s.cardFrom or s.rows) * 30)
         else G.lookCardsHide(s.host, 1) end
     end
 end
@@ -4194,13 +4194,14 @@ end
 function G.buildFoundationSettings(ui)
     G.settingRow("Feature switches", true)
     G.settingRow("A module switched off leaves the menus, trackers and alerts. Duties still reach Waiting for you.")
+    G.settingCardsFrom()
     for _, f in ipairs(ns.FEATURES) do
         G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
             function()
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
                 local host = ns.switchHost(ui(), f.key)
-                if host then return f.name .. ": now part of " .. ns.FEATURE_BY[host].name, ns.featureOn(ui(), f.key) and "On" or "Off" end
-                return f.name .. ": " .. f.line, ns.featureOn(ui(), f.key) and "On" or "Off"
+                if host then return G.settingTwo(f.name, "now part of " .. ns.FEATURE_BY[host].name), ns.featureOn(ui(), f.key) and "On" or "Off" end
+                return G.settingTwo(f.name, f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
             end)
     end
     G.settingRow("Profiles", true)
@@ -4435,16 +4436,18 @@ function G.buildAlertCenter(ui)
         bSize:SetText((ns.pickOf(ns.BANNER_SIZES, ui().bannerSize) or ns.BANNER_SIZES[2]).name)
     end
     G.settingRow("Each alert: Off, Quiet or Full. Choices has its sound, banner, color and the rest.")
+    G.settingCardsFrom()
     for _, a in ipairs(ns.ALERTS) do
         local _, row = G.settingRow(a.name)
-        local bOn = G.settingButton(row, 300, 60, "Full", function() ns.setAlertLevel(ui(), a.key, ns.nextLevel(ns.alertLevel(ui(), a.key), not ns.levelsOn(ui()))) end)
+        local bOn = G.settingButton(row, 362, 60, "Full", function() ns.setAlertLevel(ui(), a.key, ns.nextLevel(ns.alertLevel(ui(), a.key), not ns.levelsOn(ui()))) end)
         local bLook
-        bLook = G.settingButton(row, 362, 80, "Choices", function() G.showAlertOptions(a.key, bLook) end)
-        G.settingButton(row, 444, 56, "Try it", function() G.tryAlert(a.key) end)
-        local bReset = G.settingButton(row, 502, 60, "Reset", function() ns.resetAlert(ui(), a.key) end)
+        bLook = G.settingButton(row, 424, 80, "Choices", function() G.showAlertOptions(a.key, bLook) end)
+        G.settingButton(row, 506, 56, "Try it", function() G.tryAlert(a.key) end)
+        local bReset = G.settingButton(row, 300, 60, "Reset", function() ns.resetAlert(ui(), a.key) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             bOn:SetText(ns.levelsOn(ui()) and ns.alertLevel(ui(), a.key) or (ns.alertConf(ui(), a.key).on and "On" or "Off"))
             bReset:SetShown(ns.alertChanged(ui(), a.key))
+            G.settingLabels[row]:SetText(G.lookNow().cards and G.settingTwo(a.name, ns.alertSummary(ui(), a.key)) or a.name)
         end
     end
     G.settingRow("Myrkul speaks", true)
@@ -6002,15 +6005,21 @@ function G.settingsPlace()
                 s.label:SetShown(not lone)
                 s.host:ClearAllPoints()
                 s.host:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 0, -(y - (lone and 30 or 0)))
-                s.y = lone and h.y or y
+                s.y, s.top = lone and h.y or y, y - (lone and 30 or 0)
                 y = y + (s.rows - (lone and 1 or 0)) * 30 + 8
             end
         end
     end
     for _, s in ipairs(G.settingSections) do s.host:SetShown(s.y ~= nil) end
     G.settingsContent:SetHeight(y + 16)
+    pcall(G.settingsRowCards)
 end
-function G.settingsScrollTo(y) if G.settingsScroll and G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll(math.max(0, y or 0)) end end
+function G.settingsScrollTo(y)
+    if not (G.settingsScroll and G.settingsScroll.SetVerticalScroll) then return end
+    G.settingsAt = math.max(0, y or 0)
+    G.settingsScroll:SetVerticalScroll(G.settingsAt)
+    pcall(G.settingsRowCards)
+end
 function G.settingsToggle(key)
     G.settingGroupSet(key, not G.settingGroupOpen(key))
     G.layout()
@@ -6054,4 +6063,38 @@ function G.face(fs, size, head)
         local file = fs:GetFont()
         if file then fs:SetFont(file, size, "") end
     end
+end
+
+-- 0.161.0: a settings row as the mockup's card: its name, and a quieter line of fact under it.
+function G.settingTwo(name, fact)
+    if not fact or fact == "" then return name end
+    if G.lookNow().cards then return name .. "\n|cffc4b398" .. fact .. "|r" end
+    return name .. ": " .. fact
+end
+-- The rows from here on in this section each get their own card.
+function G.settingCardsFrom()
+    local s = G.settingSections[#G.settingSections]
+    s.cardFrom = s.rows
+end
+-- Only the rows in view have a card drawn, and the same few cards follow the page as it moves.
+function G.settingsRowCards()
+    local host, n = G.settingsContent, 0
+    if not host then return end
+    if G.lookNow().cards then
+        local from = tonumber(G.settingsAt) or 0
+        local to, room = from + (tonumber((G.settingsScroll:GetHeight())) or 400), tonumber((host:GetWidth())) or 510
+        for _, s in ipairs(G.settingSections or {}) do
+            if s.cardFrom and s.y and s.top then
+                local first = math.max(s.cardFrom, math.floor((from - s.top - 32) / 30))
+                for k = first, math.min(s.rows - 1, math.ceil((to - s.top) / 30)) do
+                    n = n + 1
+                    local c = G.lookCard(host, n)
+                    c.at:ClearAllPoints()
+                    c.at:SetPoint("TOPLEFT", host, "TOPLEFT", 1, -(s.top + k * 30 + 4))
+                    c.at:SetSize(room - 2, 27)
+                end
+            end
+        end
+    end
+    G.lookCardsHide(host, n + 1)
 end
