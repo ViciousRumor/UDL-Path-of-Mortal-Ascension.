@@ -30,6 +30,16 @@ def build():
            'ns.BRIEFINGS = {']
     for dungeon, d in cards['dungeons'].items():
         out.append(f'    [{lua(dungeon)}] = {{blank={"true" if d.get("blank") else "false"},')
+        # raid: a raid. extra: a dungeon with cards alone. mark: what is not confirmed. unsure: bosses not confirmed.
+        # units: other names a boss goes by.
+        more = [f'{k}=true' for k in ('raid', 'extra') if d.get(k)] + ([f'mark={lua(d["mark"])}'] if d.get('mark') else [])
+        assert all(b in d['bosses'] for b in [*d.get('units', {}).values(), *d.get('unsure', [])]), dungeon
+        if d.get('unsure'):
+            more.append('unsure={' + ', '.join(f'[{lua(b)}]=true' for b in d['unsure']) + '}')
+        if d.get('units'):
+            more.append('units={' + ', '.join(f'[{lua(u)}]={lua(b)}' for u, b in d['units'].items()) + '}')
+        if more:
+            out.append('        ' + ', '.join(more) + ',')
         out.append('        order = {' + ', '.join(lua(b) for b in d['bosses']) + '},')
         out.append('        cards = {')
         for boss, lines in d['bosses'].items():

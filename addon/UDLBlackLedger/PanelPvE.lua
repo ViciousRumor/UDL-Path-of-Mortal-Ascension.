@@ -848,6 +848,7 @@ function G.kyRunRows(rows, go)
     local place = G.kyPlaceNow()
     if place and G.featureOn("briefings") then
         rows[#rows+1] = ("Boss briefings, %s (select a boss for its card):"):format(safeText(place))
+        G.bbMark(rows, place)
         local bosses = ns.briefingBosses(kdb, place)
         local any = false
         for _, boss in ipairs(bosses) do
@@ -860,6 +861,7 @@ function G.kyRunRows(rows, go)
             if open then
                 for _, l in ipairs(lines) do rows[#rows+1] = "      " .. safeText(l) end
                 for _, l in ipairs(G.rrCardLines(place, boss)) do rows[#rows+1] = "      " .. l end
+                for _, l in ipairs(G.bbCardRows(place, boss, go)) do rows[#rows+1] = l end
                 if by then rows[#rows+1] = "      Changed by " .. safeText(by) .. "." end
             end
         end

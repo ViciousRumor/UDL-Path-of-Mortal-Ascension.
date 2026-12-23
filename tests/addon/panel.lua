@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 64 and checkLines[55]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[57]:find("Panel files: 11 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[58]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 65 and checkLines[56]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[58]:find("Panel files: 12 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[59]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 57, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 58, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -5901,8 +5901,8 @@ do
     -- The data comes from handbook/proposals.
     local bosses, dungeons = 0, 0
     for name, d in pairs(vns.BRIEFINGS) do
-        dungeons = dungeons + 1
-        check(vns.DUNGEON_BOSSES[name] ~= nil, "a briefing dungeon is on the dungeon list: " .. name)
+        if not (d.raid or d.extra) then dungeons = dungeons + 1 end
+        check((vns.DUNGEON_BOSSES[name] ~= nil) == not (d.raid or d.extra), "a briefing dungeon is on the dungeon list, a raid is not: " .. name)
         for _, boss in ipairs(d.order) do bosses = bosses + 1; check(type(d.cards[boss]) == "table" and #d.cards[boss] <= vns.BRIEFING_LINES, "a card of at most 5 lines: " .. boss) end
     end
     check(dungeons == 26 and bosses > 190 and #vns.ATTUNEMENTS == 12, "26 dungeons of boss cards and 12 walkthroughs are loaded")
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[56] and lines[56]:find("Skin: Rounded", 1, true) and lines[56]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[57] and lines[57]:find("Skin: Rounded", 1, true) and lines[57]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -17582,6 +17582,136 @@ do
     rdb.runs = {list = {}, active = {place = "Molten Core", kind = "raid", start = rumor.env.time() - 900, bosses = {}, deaths = 0, loot = {}, with = {}}}
     RG.rrPullStart("Lucifron"); RG.rrPulling.at = rumor.env.time() - 200; RG.onRunEvent("ENCOUNTER_END", 1, "Lucifron", 9, 40, 0); check(rumor.ns.pullBook(rdb, "Molten Core")[1].secs >= 199 and not rumor.ns.pullBook(rdb, "Molten Core")[1].won, "a wipe of 200 seconds")
     rdb.runs, rdb.pve = kr, kp
+end
+do
+    -- 0.184.0: boss knowledge.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Bone = {rank = "Recruit", online = true}, Rumor = {rank = "Inner Council", online = true}}
+    local d = {ui = {}}
+    local function hear(who, schema, f)
+        f.schema, f.version, f.by, f.at, f.dungeon, f.boss = schema, 1, who, f.at or T0, f.dungeon or "Deadmines", f.boss or "Mr. Smite"
+        return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, T0 + 100)
+    end
+    -- Cards of raids, and what is not confirmed.
+    local B = ns.BRIEFINGS
+    check(B["Barrow Deeps"].raid and #B["Barrow Deeps"].order == 9 and B["Hyjal Summit"].raid and #B["Hyjal Summit"].order == 13 and B["Barrow Deeps"].mark and B["Hyjal Summit"].mark, "both raids have cards, marked")
+    check(ns.dungeonName("Barrow Deeps") == nil and ns.dungeonName("Hyjal Summit") == nil and ns.dungeonName("Upper Blackrock Spire") == nil and ns.briefingDungeon("The Barrow Deeps") == "Barrow Deeps", "a raid is no dungeon run")
+    check(ns.briefingMatch({}, "Barrow Deeps", "Darlissa") == "Ravus and Darlissa" and ns.briefingMatch({}, "The Shaper's Terrace", "Tor'Rel") == "Ravasaur Hunters" and ns.briefingMatch({}, "Barrow Deeps", "A bat") == nil, "a boss of two units")
+    check(table.concat(ns.eventBosses({events = {}}, {id = "x", place = "Hyjal Summit"}), ","):find("^Bandalar,Ancient of Decay"), "a raid's plan starts from its cards")
+    for place, x in pairs(B) do for b in pairs(x.unsure or {}) do check(x.cards[b] and #x.cards[b] > 0, "an unsure boss has a card: " .. place) end end
+    -- The notebook.
+    check(ns.bossKills(d, "Deadmines", "Mr. Smite") == 0 and ns.bossKillAdd(d, "The Deadmines", "mr smite", T0) == 1 and ns.bossKills(d, "Deadmines", "Mr. Smite") == 1, "your own kills")
+    check(hear("Vigil", "udl.boss-note", {text = "Adds first"}) == "pve" and hear("Morth", "udl.boss-note", {text = "Hammer|hurts", at = T0 + 1}) == "pve", "one line each")
+    check(hear("Vigil", "udl.boss-note", {text = ("x"):rep(111), at = T0 + 2}) == nil and hear("Vigil", "udl.boss-agree", {who = "Vigil", of = T0, on = true}) == nil, "not too long, and nobody agrees with themselves")
+    hear("Bone", "udl.boss-agree", {who = "Morth", of = T0 + 1, on = true}); hear("Vigil", "udl.boss-agree", {who = "Morth", of = T0 + 1, on = true}); hear("Rumor", "udl.boss-agree", {who = "Vigil", of = T0, on = true})
+    local notes = ns.bossNotes(d, "Deadmines", "Mr. Smite", "Vigil")
+    check(#notes == 2 and notes[1].by == "Morth" and notes[1].n == 2 and notes[1].agreed and notes[1].text == "Hammer hurts" and notes[2].mine and notes[2].n == 1, "the most agreed first")
+    hear("Bone", "udl.boss-agree", {who = "Morth", of = T0 + 1, at = T0 + 3}); hear("Vigil", "udl.boss-agree", {who = "Morth", of = T0 + 1, at = T0 + 3}); check(ns.bossNotes(d, "Deadmines", "Mr. Smite", "Vigil")[1].by == "Vigil", "taken back")
+    hear("Vigil", "udl.boss-note", {text = "Adds first, then him", at = T0 + 4}); check(ns.bossNotes(d, "Deadmines", "Mr. Smite")[1].n == 0, "a changed line starts again")
+    check(hear("Morth", "udl.boss-noteoff", {who = "Vigil", of = T0 + 4}) == nil and hear("Rumor", "udl.boss-noteoff", {who = "Vigil", of = T0 + 4}) == "pve" and #ns.bossNotes(d, "Deadmines", "Mr. Smite") == 1, "only Inner Council removes a line")
+    hear("Vigil", "udl.boss-note", {text = "A better one", at = T0 + 9}); check(#ns.bossNotes(d, "Deadmines", "Mr. Smite") == 2, "a new line may follow")
+    -- What kills us, without a name.
+    local cause, stamp = ns.recapCause({{event = "SPELL_DAMAGE", spellName = "Smite Slam", timestamp = 9, overkill = 5}, {event = "SWING_DAMAGE", timestamp = 8, overkill = -1}, {event = "SPELL_HEAL", spellName = "Heal", timestamp = 10}})
+    check(cause == "Smite Slam" and stamp == 9, "the killing hit: " .. tostring(cause))
+    check(ns.recapCause({{event = "SWING_DAMAGE", timestamp = 3}}) == "Melee hits" and ns.recapCause({{event = "ENVIRONMENTAL_DAMAGE", environmentalType = "FALLING", timestamp = 3}}) == "Falling" and ns.recapCause({}) == nil and ns.recapCause(nil) == nil, "melee, a fall, nothing")
+    check(ns.recapCause({{event = "SPELL_DAMAGE", spellName = "Hidden", timestamp = 3}}, function(v) return v ~= "Hidden" end) == nil, "a hidden name is no cause")
+    local x = ns.deathAdd(d, "Deadmines", "Mr. Smite", "Melee hits"); check(x.dirty and x.causes["Melee hits"] == 1, "your own count")
+    for i = 1, 12 do ns.deathAdd(d, "Deadmines", "Mr. Smite", "Cause " .. i) end; local n = 0; for _ in pairs(x.causes) do n = n + 1 end; check(n <= ns.DEATH_CAUSES + 1, "few causes kept: " .. n)
+    check(hear("Morth", "udl.boss-deaths", {causes = {Fire = 2, ["Melee hits"] = 3}}) == "pve" and hear("Bone", "udl.boss-deaths", {causes = {Fire = 4}}) == "pve" and hear("Bone", "udl.boss-deaths", {causes = {Fire = 5}, at = T0 + 1}) == "pve" and hear("Bone", "udl.boss-deaths", {causes = {Fire = -1}, at = T0 + 2}) == nil, "counts from two members")
+    check(ns.deathLine(d, "Deadmines", "Mr. Smite") == "Fire 7, Melee hits 3", "the guild's causes: " .. tostring(ns.deathLine(d, "Deadmines", "Mr. Smite")))
+    local saved = ns.toJson(d.pve.bossdeaths); check(not saved:lower():find("morth", 1, true) and not saved:lower():find("bone", 1, true), "no name is kept")
+    ns.wrongAdd(d, "Deadmines", "Mr. Smite", "Low mana"); ns.wrongAdd(d, "Deadmines", "Mr. Smite", "Low mana"); ns.wrongAdd(d, "Deadmines", "Mr. Smite", "Other"); local a, k = ns.wrongTop(d, "Deadmines", "Mr. Smite"); check(a == "Low mana" and k == 2, "what went wrong here")
+    -- The quiz: every confirmed card with a line gives three questions with one right answer each.
+    local quizzes = 0
+    for place, p in pairs(B) do
+        for _, b in ipairs(p.order) do
+            local q = ns.quizReady({}, place, b) and ns.bossQuiz({}, place, b)
+            check(not (p.mark or (p.unsure or {})[b]) or not q, "nothing unconfirmed is asked: " .. b)
+            check(ns.quizReady({}, place, b) == (q and true or false), "a ready quiz is whole: " .. b)
+            if q then
+                quizzes = quizzes + 1
+                for _, one in ipairs(q) do check(#one.options == 3 and one.options[1] ~= one.options[2] and one.options[2] ~= one.options[3] and one.options[1] ~= one.options[3] and one.options[one.right] ~= nil, "three different answers: " .. one.text) end
+                local rest = 0; for i, o in ipairs(q[1].options) do for _, l in ipairs(p.cards[b]) do if o == l then rest = rest + 1 end end end; check(rest == 1, "one answer is right: " .. b)
+                check(q[3].options[q[3].right] == place, "where you meet " .. b)
+                for i, o in ipairs(q[3].options) do check(i == q[3].right or not ns.briefingMatch({}, o, b), "one place is right: " .. b) end
+            end
+        end
+    end
+    check(quizzes > 150, "quizzes for most bosses: " .. quizzes)
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    for _, key in ipairs({"bossnotes", "whatkills", "bossquiz", "briefings", "whatwrong"}) do rns.setFeature(PE.db.ui, key, true) end
+    local said, keep, shown, keepRuns = {}, G.alert, "", G.runsDetails
+    G.alert = function(key, text) said[#said+1] = key .. ": " .. tostring(text); return true end
+    local go
+    G.runsDetails = function(text, find) shown, go = text, find; return keepRuns(text, find) end
+    PVE.step(G.practiceBossBook, "you killed Mr. Smite for the first time"); PVE.has(table.concat(said, "\n"), "bossnote: Mr. Smite is down"); PVE.has(PVE.box(rumor), "Your first kill"); PVE.fill(rumor, "BossNote", "Watch the hammer"); check(PVE.press(rumor, "Save") and not G.boxIs("bossnotes"), "saved and closed")
+    PVE.step(G.practiceBossBook, "two members wrote a line"); PVE.has(shown, "      Watch the hammer (2 agree)\n"); PVE.has(shown, "\226\128\162 Notebook: 3 lines"); PVE.has(shown, "\226\128\162 Quiz: three questions, 2 Souls"); PVE.has(shown, "\226\128\162 Boss cards of another place")
+    go("Notebook: 3 lines")(); PVE.has(PVE.box(rumor), "Watch the hammer, 2 agree, yours"); check(PVE.press(rumor, "Agree", "big heals"), "agree"); PVE.has(PVE.box(rumor), "big heals for the hammer, 1 agree"); check(PVE.press(rumor, "Remove", "adds first"), "Inner Council removes a line"); PVE.lacks(PVE.box(rumor), "adds first"); check(PVE.press(rumor, "Clear"), "your own line out"); PVE.lacks(PVE.box(rumor), "Watch the hammer"); PVE.fill(rumor, "BossNote", "Watch the hammer"); PVE.press(rumor, "Save"); PVE.has(PVE.box(rumor), "Watch the hammer, yours")
+    PVE.step(G.practiceBossBook, "what killed members here"); PVE.has(shown, "What kills us: Melee hits 5, Fire 2, Falling 1."); PVE.has(shown, "What went wrong: Pull too big, 1 wipe."); PVE.lacks(shown, "Bonewick")
+    PVE.step(G.practiceBossBook, "three questions"); local q = G.bbQuiz; check(q and #q.list == 3 and G.boxIs("bossquiz"), "the quiz is open")
+    PVE.has(PVE.box(rumor), "1 of 3. "); G.bbPick(q, q.list[1].right % 3 + 1); G.boxFill(); PVE.has(PVE.box(rumor), "Not this one"); check(q.right == 0, "a wrong answer"); PVE.press(rumor, "Next")
+    for _ = 2, 3 do G.bbPick(q, q.list[q.at].right); PVE.press(rumor, "Next") G.bbNext(q, "Deadmines", "Mr. Smite") end; G.boxFill(); PVE.has(PVE.box(rumor), "All three right pays Souls. Try again any time"); PVE.has(PVE.box(rumor), "2 of 3 right")
+    local function all() G.bbQuizBox("Deadmines", "Mr. Smite"); local z = G.bbQuiz; for _ = 1, 3 do G.boxFill(); G.bbPick(z, z.list[z.at].right); G.bbNext(z, "Deadmines", "Mr. Smite") end G.boxFill() end
+    local pot = rns.souls(PE.db).pot
+    all(); PVE.has(PVE.box(rumor), "All three right: 2 Souls. Once for each boss"); check(rns.souls(PE.db).pot == pot + 2, "2 Souls"); all(); PVE.has(PVE.box(rumor), "already paid"); check(rns.souls(PE.db).pot == pot + 2, "once"); check(PVE.press(rumor, "Close") and not G.boxIs("bossquiz"), "closed")
+    local long = {}; G.bbLong(long, {text = ("word "):rep(22), buttons = {{"Pick"}}}, 52); check(#long == 3 and long[1].buttons and not long[2].buttons and #long[1].text <= 52 and (long[1].text .. " " .. long[2].text .. " " .. long[3].text) == ("word "):rep(22):sub(1, -2), "a long line goes on under itself")
+    -- Any place, a raid with its mark, and no quiz on what is not confirmed.
+    slash("cards"); PVE.has(PVE.box(rumor), "[Barrow Deeps]\n[Hyjal Summit]"); check(PVE.press(rumor, "Barrow Deeps") and not G.boxIs("bossplaces"), "a raid picked"); PVE.has(shown, "Boss briefings, Barrow Deeps"); PVE.has(shown, "not checked in game. The order of the last bosses is not agreed")
+    slash("cards tangleclaw"); PVE.has(shown, "> Elder Tangleclaw"); PVE.has(shown, "Not confirmed in the game yet."); PVE.lacks(shown, "Quiz: "); check(not pcall(G.bbQuizBox, "Barrow Deeps", "Chillhowl"), "no quiz there")
+    slash("quiz smite"); check(G.boxIs("bossquiz"), "a quiz by name"); slash("notebook smite"); check(G.boxIs("bossnotes"), "a notebook by name"); G.boxHide()
+    -- Off means gone.
+    G.bbShow("Deadmines", "Mr. Smite")
+    for _, key in ipairs({"bossnotes", "whatkills", "bossquiz"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
+    for _, w in ipairs({"Notebook", "Quiz", "What kills us", "What went wrong", "Watch the hammer"}) do PVE.lacks(shown, w) end; PVE.has(shown, "Kill his two adds first.")
+    check(not pcall(G.bbNotesBox, "Deadmines", "Mr. Smite") and not pcall(G.bbQuizBox, "Deadmines", "Mr. Smite") and not G.practiceBossBook(), "no box and no practice"); said = {}; G.bbAsk = {place = "Deadmines", boss = "Cookie", at = 0}; G.bbTick(); check(#said == 0 and G.bbAsk == nil, "no alert")
+    check(#rns.bossNotes(PE.db, "Deadmines", "Mr. Smite") > 0, "the lines are kept")
+    for _, key in ipairs({"bossnotes", "whatkills", "bossquiz"}) do rns.setFeature(PE.db.ui, key, true) end
+    G.runsDetails = keepRuns
+    PVE.close(rumor)
+
+    -- The real path: a kill asks once, and a death at a boss is read after the fight.
+    local e = rumor.env
+    local rdb, clock = e.UDLBlackLedgerCharDB, e.time
+    local was, keepPve, pull = rns.runs(rdb).active, rdb.pve, G.rrPulling
+    rdb.pve, G.practice = nil, nil
+    for _, key in ipairs({"bossnotes", "whatkills", "bossquiz", "briefings"}) do rns.setFeature(rdb.ui, key, true) end
+    rns.runs(rdb).active = {place = "Barrow Deeps", kind = "raid", start = e.time() - 600, bosses = {}, deaths = 0, loot = {}, with = {}}
+    said = {}
+    G.onRunEvent("ENCOUNTER_END", 1, "Chillhowl", 1, 10, 1); check(G.bbAsk and G.bbAsk.boss == "Chillhowl" and rns.bossKills(rdb, "Barrow Deeps", "Chillhowl") == 1, "the first kill asks")
+    G.bbAsk.at = e.time() - 6; G.inCombat = true; G.bbTick(); check(G.bbAsk ~= nil, "not in combat"); G.inCombat = nil; G.bbTick(); check(G.bbAsk == nil and #said >= 1 and G.boxIs("bossnotes"), "then the alert and the box"); G.boxHide()
+    rns.runs(rdb).active.bosses = {}; G.onRunEvent("ENCOUNTER_END", 1, "Chillhowl", 1, 10, 1); check(G.bbAsk == nil and rns.bossKills(rdb, "Barrow Deeps", "Chillhowl") == 2, "the second kill does not")
+    G.rrPulling = {boss = "Elder Tangleclaw", at = e.time()}
+    rawset(PE, "C_DeathRecap", {GetRecapEvents = function() return {{event = "SPELL_DAMAGE", spellName = "Chain Lightning", timestamp = e.time(), overkill = 10}} end})
+    G.bbDied(); check(G.bbDeath and G.bbDeath.boss == "Elder Tangleclaw", "a death at a boss"); G.bbDeath.at = e.time() - 5; G.bbReadDeath(); check(G.bbDeath ~= nil, "not during the fight")
+    G.rrPulling = nil; G.bbReadDeath(); check(G.bbDeath == nil and rdb.pve.mydeaths[rns.bossKey("Barrow Deeps", "Elder Tangleclaw")].causes["Chain Lightning"] == 1, "read after it")
+    G.bbTellDeaths(true); check(rns.deathLine(rdb, "Barrow Deeps", "Elder Tangleclaw") == "Chain Lightning 1" and not rdb.pve.mydeaths[rns.bossKey("Barrow Deeps", "Elder Tangleclaw")].dirty, "told as counts")
+    -- Dead early in a long fight, then a wipe: the fight ends before the wipe is noticed.
+    rawset(PE, "C_DeathRecap", {GetRecapEvents = function() return {{event = "SWING_DAMAGE", timestamp = e.time() + 1, overkill = 10}} end})
+    G.rrPulling = {boss = "Elder Tangleclaw", at = e.time() - 400}; G.bbDied(); G.bbDeath.at = e.time() - 300; G.bbReadDeath(); check(G.bbDeath ~= nil, "kept while the fight goes on")
+    G.onRunEvent("ENCOUNTER_END", 2, "Elder Tangleclaw", 1, 10, 0); check(G.rrPulling == nil and select(2, G.bbFighting()) == "Elder Tangleclaw", "the lost fight is remembered")
+    G.bbReadDeath(); check(rdb.pve.mydeaths[rns.bossKey("Barrow Deeps", "Elder Tangleclaw")].causes["Melee hits"] == 1, "an early death is read too")
+    local gp = G.gp; G.gp = {wipes = {{at = e.time(), votes = {}}}}; G.bbWipe(); check(G.gp.wipes[1].boss and G.gp.wipes[1].boss[2] == "Elder Tangleclaw", "the wipe knows its boss")
+    local top = rns.wipeTop; rns.wipeTop = function() return "Low mana" end; G.bbWrong(G.gp); G.bbWrong(G.gp); rns.wipeTop = top; check(select(2, rns.wrongTop(rdb, "Barrow Deeps", "Elder Tangleclaw")) == 1, "counted once"); G.gp = gp
+    G.rrPulling = {boss = "Elder Tangleclaw", at = e.time()}; G.onRunEvent("ENCOUNTER_END", 2, "Elder Tangleclaw", 1, 10, 1); check(G.bbFighting() == nil, "a won fight is over"); G.bbAsk = nil
+    rns.setFeature(rdb.ui, "whatkills", false); G.rrPulling = {boss = "Elder Tangleclaw", at = e.time()}; G.bbDied(); check(G.bbDeath == nil, "off reads nothing"); rns.setFeature(rdb.ui, "whatkills", true)
+    -- The tracker, Search, and the upper half of Blackrock Spire under the name of the lower one.
+    local near = G.kyBoss; G.kyBoss = "Elder Tangleclaw"
+    ns.receivePve(rdb, "", {schema = "udl.boss-note", version = 1, by = "Morth", at = 5, dungeon = "Barrow Deeps", boss = "Elder Tangleclaw", text = "Spread for the chain"}, "Morth", "Rumor", {Morth = {rank = "Knight"}}, 10)
+    local out = {}; G.runExtra(out, 12); local at = 0; for i, l in ipairs(out) do if tostring(type(l) == "table" and l[1] or l):find("Spread for the chain", 1, true) then at = i end end; check(at > 2, "the note stands under the card on the tracker: " .. at)
+    out = {}; G.runExtra(out, 2); check(#out <= 2, "never more lines than there is room")
+    rns.setFeature(rdb.ui, "bossnotes", false); out = {}; G.runExtra(out, 12); for _, l in ipairs(out) do check(not tostring(type(l) == "table" and l[1] or l):find("Spread for", 1, true), "off leaves the tracker") end; rns.setFeature(rdb.ui, "bossnotes", true); G.kyBoss = near
+    local found = 0; for _, it in ipairs(rns.findExtra(rdb)) do if it.key == "Hyjal Summit" or it.key == "Hall of Thanes" then found = found + 1 end end; check(found == 2, "Search finds raids: " .. found)
+    rns.runs(rdb).active.place, rns.runs(rdb).active.bosses, G.bbNear, said = "Blackrock Spire", {}, nil, {}
+    G.kyReach("Gyth"); check(#said == 1 and said[1]:find("briefing: Warchief Rend Blackhand", 1, true), "the upper half: " .. tostring(said[1])); G.kyReach("Gyth"); check(#said == 1, "told once")
+    G.onRunEvent("ENCOUNTER_END", 3, "The Beast", 1, 10, 1); check(rns.bossKills(rdb, "Upper Blackrock Spire", "The Beast") == 1, "its kill counts there"); G.bbAsk, G.bbNear = nil, nil
+    rawset(PE, "C_DeathRecap", nil); check(G.bbCheckLine():find("Death recap: not here", 1, true), "the check says so")
+    G.rrPulling, rns.runs(rdb).active, rdb.pve, G.can.recapCause = pull, was, keepPve, nil
+    G.alert = keep
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

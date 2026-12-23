@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.184.0"] = "Boss knowledge: raid boss cards, a notebook in the guild's own words, what kills us, and a quiz for Souls",
     ["0.183.0"] = "Ready for the raid: flask calls, one job for each member on each boss, a resistance check and a warning for the last pull",
     ["0.182.1"] = "Buttons in line: every screen's buttons stand in the same columns, the same width",
     ["0.182.0"] = "Raid planning: a raid of the right size, a fair bench, shared lead, a second night, a raid buddy and what you missed",
