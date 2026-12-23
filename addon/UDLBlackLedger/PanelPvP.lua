@@ -600,6 +600,7 @@ end
 
 function G.bankSouls()
     assert(G.soulsOn(), "Souls are off in Settings.")
+    G.vwBank()
     local s = ns.souls(db)
     local legend = s.potLegend
     -- 0.88.0: a carried Phylactery banks only in a town, at a graveyard or at the rally point, with its bonus.
@@ -1086,6 +1087,10 @@ function G.mapTick()
     local banners = db.ui.groundBanners ~= false and G.featureOn("grounds") and ns.groundBanners(db, time()) or {}
     pcall(G.painter.marks, "grounds-world", WorldMapFrame, banners, size + 8)
     pcall(G.painter.marks, "grounds-zone", BattlefieldMapFrame, banners, size + 6)
+    -- 0.166.0: the roads into this week's grounds, gold while a member is near.
+    local okRoads, roads = pcall(G.rdMarks)
+    pcall(G.painter.marks, "roads-world", WorldMapFrame, okRoads and roads or {}, size)
+    pcall(G.painter.marks, "roads-zone", BattlefieldMapFrame, okRoads and roads or {}, size)
     local heat = db.ui.mapHeat == true and G.featureOn("pressure") and ns.groundHeat(db, time()) or {}
     pcall(G.painter.marks, "heat-world", WorldMapFrame, heat, size + 10)
     pcall(G.painter.marks, "heat-zone", BattlefieldMapFrame, heat, size + 8)
@@ -1754,12 +1759,19 @@ function G.refreshGrounds()
     rows[#rows+1] = ("Held at week's end: %d net kills and %d members."):format(ns.GROUND_HOLD.kills, ns.GROUND_HOLD.members)
     rows[#rows+1] = ""
     rows[#rows+1] = "This week:"
+    local go = {}
     for _, st in ipairs(list) do
         local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and ns.hueText("bad", "ff4030") or "|cffd8cfc0"
         rows[#rows+1] = "  " .. color .. ns.groundLine(st) .. "|r"
         local top = {}
         for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
         rows[#rows+1] = ("    %d kills, %d deaths%s"):format(st.kills, st.deaths, #top > 0 and (". Present: " .. table.concat(top, ", ")) or "")
+        local roads, pin = G.rdLine(st.zone)
+        if roads then
+            roads = pin and st.zone .. ": " .. roads or roads
+            rows[#rows+1] = (pin and "\226\128\162 " or "    ") .. safeText(roads)
+            go[safeText(roads)] = pin and function() status:SetText(safeText(pin())) end
+        end
     end
     local held = G.groundSample and G.groundSample.held or ns.heldLastWeek(db, time())
     rows[#rows+1] = ""
@@ -1776,7 +1788,7 @@ function G.refreshGrounds()
     rows[#rows+1] = ""
     rows[#rows+1] = "Minutes on a ground count outside instances, flagged for PvP, active in the last 5 minutes, up to 60 minutes a day."
     rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
-    G.grDetails(table.concat(rows, "\n"))
+    G.grDetails(table.concat(rows, "\n"), function(line) return go[line] end)
     local council = myRank() == "Inner Council"
     for _, w in ipairs(G.groundCouncil or {}) do w:SetShown(council) end
     if G.heatButton then G.heatButton:SetText("Map heat: " .. G.onOff(db.ui.mapHeat == true)) end
@@ -1848,6 +1860,7 @@ function G.buildGroundSettings(ui)
     G.settingRow("Claimed Grounds and seasons", true)
     G.settingChoice("Ground banners", "Banners: on", function() ui().groundBanners = ui().groundBanners == false end,
         function() return "UDL's banner on the maps for grounds held last week", "Banners: " .. G.onOff(ui().groundBanners ~= false) end)
+    G.rdSettings()
     G.settingChoice("Map heat", "Heat: off", function() ui().mapHeat = not ui().mapHeat end,
         function() return "A red tint on the maps where the fighting is", "Heat: " .. G.onOff(ui().mapHeat == true) end)
     G.settingChoice("Minutes on a ground", "Needs PvP flag", function() ui().groundsZoneOnly = not ui().groundsZoneOnly end,
@@ -2387,7 +2400,7 @@ end
 
 -- Logging off rested banks it. A new session starts without one unless a pot is still carried.
 function G.phylLogout()
-    if G.phylCarried() and IsResting and IsResting() and ns.souls(db).pot > 0 then pcall(G.bankSouls) end
+    if G.phylCarried() and IsResting and IsResting() and ns.souls(db).pot > 0 and not G.vwHolds() then pcall(G.bankSouls) end
 end
 
 function G.phylLogin()
@@ -6814,4 +6827,473 @@ function G.fieldCheckLine()
     parts[1] = G.can.corpseSpot and "your body's place is read" or C_DeathInfo and "your body's place not read yet, die in the open world and release" or "your body's place is not shared, so where you fell is used"
     parts[2] = G.riseSeen and "the game says when you are in reach" or "reach not seen yet, /bl rise here says it by hand"
     return "  Rise and strike together: " .. table.concat(parts, "; ") .. "."
+end
+
+-- PvP cards (0.166.0, Vows.lua). On the Bone Deck and the Souls tracker. ---------------------------------------------------
+function G.vwOn() return db and db.ui and G.soulsOn() and G.featureOn("pvpcards") or false end
+function G.vwHand() return G.vwOn() and (G.vwSample or ns.vowBook(db).hand) or nil end
+function G.vwDraw()
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+    if G.nav and G.nav.view == "bonedeck" and frame:IsShown() then pcall(refresh) end
+end
+function G.vwBroke(keys)
+    for _, k in ipairs(keys) do
+        local h = ns.vowBook(db).hand
+        G.alert("cardbroke", ("%s broke: %s. Nothing is lost"):format(ns.VOW_CARD_BY[k].name, h and h.broken[k] or "you banked early"))
+    end
+    if #keys > 0 then G.vwDraw() end
+end
+function G.vwTick()
+    if not G.vwOn() then return end
+    local b, now = ns.vowBook(db), G.serverNow()
+    if ns.vowOffer(db, now) == nil and G.vwOffered then G.vwOffered = nil; G.vwDraw() end
+    local h = b.hand
+    if not h then return end
+    local nightWas = ns.vowHas(ns.vowKept(h, h.seen or now), "night")
+    G.vwBroke(ns.vowTick(h, {group = G.groupSize() > 0, town = IsResting and IsResting() == true, inside = G.instanceKind() ~= nil}, now))
+    if not nightWas and ns.vowHas(ns.vowKept(h, now), "night") then G.alert("cardkept", "Long Night kept: one hour outside"); G.vwDraw() end
+    if now - h.at > ns.VOW_LASTS then G.vwEnd() end
+end
+-- Your kill, after its Souls. Returns a line for the kill's own announcement.
+function G.vwKill(level, gain)
+    local h = G.vwOn() and not G.vwSample and ns.vowBook(db).hand
+    if not h then return nil end
+    if level then G.can.levelSeen = true end
+    local how, broke = ns.vowKill(h, level, G.intelLevel("player"), gain)
+    G.vwDraw()
+    if broke then G.vwBroke({broke}) end
+    if how == "low" then return "PvP cards: too far below you to count" end
+    if how == "unknown" then return "PvP cards: the game hid their level, so it does not count" end
+    if h.kills == ns.VOW_POT and ns.vowHas(h.cards, "pot") and not h.broken.pot then return "Heavy Pot kept: you may bank" end
+    return ("PvP cards: kill %d"):format(h.kills)
+end
+-- Banking early is asked about once. The bank by itself in a town waits.
+function G.vwHolds() return G.vwOn() and ns.vowBankBreaks(ns.vowBook(db).hand) or false end
+function G.vwBank()
+    if not G.vwHolds() or ns.souls(db).pot <= 0 then return end
+    local now = time()
+    if now - (G.vwBankAt or 0) > 60 then
+        G.vwBankAt = now
+        error(("Banking now breaks Heavy Pot, %d of %d kills. Bank again to do it"):format(ns.vowBook(db).hand.kills, ns.VOW_POT), 0)
+    end
+    G.vwBankAt = nil
+    if ns.vowBreak(ns.vowBook(db).hand, "pot", "You banked early") then G.vwBroke({"pot"}) end
+end
+function G.vwTake(cards)
+    assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
+    if G.vwSample then return "Sample: nothing changes" end
+    cards = cards or ns.vowBook(db).draft
+    assert(not (ns.vowHas(cards, "alone") and G.groupSize() > 0), "Lone Grave is for hunting alone. Leave your group first")
+    assert(not (ns.vowHas(cards, "night") and G.instanceKind()), "Long Night starts outside")
+    local h = ns.vowStart(db, cards, G.serverNow())
+    G.askDone("pvpcards")
+    G.vwDraw()
+    return "You hold " .. ns.vowNames(h.cards) .. ". Good hunting"
+end
+function G.vwEnd()
+    assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
+    if G.vwSample then return "Sample: nothing changes" end
+    local r = ns.vowEnd(db, G.serverNow())
+    if r.souls > 0 then
+        local s = ns.souls(db)
+        s.pot = s.pot + r.souls
+        s.bestPot = math.max(s.bestPot, s.pot)
+        G.soulSound("legendary")
+    end
+    G.vwDraw()
+    return ns.vowRecordLine(r) .. (r.souls > 0 and " in your pot" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
+end
+function G.vwOffer()
+    assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
+    if G.vwSample then return "Sample: nothing is sent" end
+    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    local b, cards, to, n = ns.vowBook(db), {}, {}, 0
+    for _, k in ipairs(b.hand and b.hand.cards or b.draft) do if not ns.VOW_CARD_BY[k].solo then cards[#cards+1] = k end end
+    assert(#cards > 0, "Pick a card your group can keep")
+    for _, name in ipairs(G.groupGuildmates()) do to[name] = true; n = n + 1 end
+    assert(n > 0, "No guildmates in your group")
+    courier.post(ns.buildVows(me, cards, G.serverNow()), to, "PvP cards")
+    return ("Offered to %d guildmate%s. Each takes them or not"):format(n, n == 1 and "" or "s")
+end
+function G.onVows(o)
+    if type(o) ~= "table" or not G.vwOn() or ns.vowBook(db).hand then return end
+    local line = o.by .. " offers PvP cards: " .. ns.vowNames(o.cards)
+    G.vwOffered = true
+    G.alert("cardoffer", line .. ". Answer on the Bone Deck", {subject = o.by})
+    G.askOne({key = "pvpcards", title = "PvP cards", line = line, buttons = {{"Take them", function() return G.vwTake(o.cards) end},
+        {"Not now", function() ns.vowBook(db).offer = nil; G.askDone("pvpcards"); G.vwDraw(); return "Nobody is told" end}}})
+    G.vwDraw()
+end
+function G.vwSide() G.bd.pvp = not G.bd.pvp or nil; if G.bdScroll then pcall(G.bdScroll) end refresh() end
+-- The Bone Deck screen while it shows the PvP cards.
+function G.vwScreen()
+    local b, now, h = ns.vowBook(db), G.serverNow(), G.vwHand()
+    local rows, go = {}, {}
+    local function pick(text, fn) text = safeText(text); rows[#rows+1] = "\226\128\162 " .. text; go[text] = fn end
+    G.bdHeading:SetText("Bone Deck: PvP cards" .. (G.vwSample and " (sample)" or ""))
+    pick("Dungeon cards: select to go back to them", G.vwSide)
+    rows[#rows+1] = ""
+    if h then
+        rows[#rows+1] = ("You hold %d card%s, %d kill%s count:"):format(#h.cards, #h.cards == 1 and "" or "s", h.kills, h.kills == 1 and "" or "s")
+        for _, k in ipairs(h.cards) do
+            local c, text = ns.VOW_CARD_BY[k], nil
+            text = ("  %s (%s): %s"):format(c.name, c.plain, ns.vowState(h, k, now))
+            rows[#rows+1] = h.broken[k] and ns.hueText("bad", "ff4030") .. text .. "|r" or text
+        end
+        rows[#rows+1] = h.kills < ns.VOW_MIN and ("  Pays from %d kills"):format(ns.VOW_MIN) or ("  Ended now it pays %d Souls"):format(ns.vowPay(h, now))
+    else
+        local o = ns.vowOffer(db, now)
+        if o then pick(("%s offers %s. Select to take them"):format(o.by, ns.vowNames(o.cards)), function() status:SetText(safeText(G.vwTake(o.cards))) end) end
+        rows[#rows+1] = "Rules for the open world. Select a card to add it or take it out:"
+        for _, c in ipairs(ns.VOW_CARDS) do
+            local text = ("%s (%s): %s. +%d%% Souls"):format(c.name, c.plain, c.rule, c.bonus)
+            if ns.vowHas(b.draft, c.key) then rows[#rows+1] = "> " .. safeText(text); go[safeText(text)] = function() ns.vowToggle(db, c.key); refresh() end
+            else pick(text, function() ns.vowToggle(db, c.key); refresh() end) end
+        end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = ("Kills %d levels or more below you never count. A broken card pays nothing and costs nothing."):format(ns.VOW_FAR)
+    if #b.done > 0 then rows[#rows+1] = ""; rows[#rows+1] = "Your last hands:" end
+    for i, r in ipairs(b.done) do if i <= 5 then rows[#rows+1] = "  " .. safeText(ns.vowRecordLine(r)) end end
+    G.bdDetails(table.concat(rows, "\n"), function(line) return go[line] end)
+    G.bdMain:SetText(h and "End the hand" or "Take the cards"); G.bdMain:SetShown(h ~= nil or #b.draft > 0)
+    G.bdDraw:SetText("Offer"); G.bdDraw:SetShown(#G.groupGuildmates() > 0)
+    G.bdWeekly:Hide(); G.bdWeek:Hide(); G.bdReport:Hide()
+end
+-- For the Souls tracker.
+function G.vwRows()
+    local h, out = G.vwHand(), {}
+    if not h then return out end
+    local now, kept, broken = G.serverNow(), {}, {}
+    for _, k in ipairs(h.cards) do table.insert(h.broken[k] and broken or kept, ns.VOW_CARD_BY[k].name) end
+    if #kept > 0 then out[1] = {("Cards: %s, %d kill%s"):format(table.concat(kept, ", "), h.kills, h.kills == 1 and "" or "s"), "gold"} end
+    if #broken > 0 then out[#out+1] = {"Broken: " .. table.concat(broken, ", "), "red"} end
+    if ns.vowHas(h.cards, "night") and not h.broken.night and now - h.at < ns.VOW_NIGHT then out[#out+1] = {"Long Night: " .. ns.vowState(h, "night", now)} end
+    return out
+end
+function G.vwCmd(rest)
+    local word = tostring(rest or ""):lower():match("^%s*(.-)%s*$")
+    if word == "" then G.bd.pvp = true; G.openView("bonedeck"); return "PvP cards opened" end
+    if word == "take" then return G.vwTake() end
+    if word == "end" then return G.vwEnd() end
+    if word == "offer" then return G.vwOffer() end
+    if word == "yes" then return G.vwTake(assert(ns.vowOffer(db, G.serverNow()), "Nobody offers you cards").cards) end
+    for _, c in ipairs(ns.VOW_CARDS) do
+        if c.name:lower():find(word, 1, true) or c.plain:lower():find(word, 1, true) then
+            local d = ns.vowToggle(db, c.key)
+            G.vwDraw()
+            return c.name .. (ns.vowHas(d, c.key) and " is picked. take starts the hand" or " is taken out")
+        end
+    end
+    error("Try /bl pvpcards, then a card's name, take, offer, yes or end", 0)
+end
+function G.practiceVows()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.vwOn() then return false, "PvP cards is off in Settings, Feature switches." end
+    if P.huWho ~= P.as.name then P.huWho, P.huStep = P.as.name, 0 end
+    P.huStep = (P.huStep or 0) % #ns.PRACTICE_VOWS + 1
+    local step, b, now, line = ns.PRACTICE_VOWS[P.huStep], ns.vowBook(db), G.serverNow(), nil
+    local mine = G.intelLevel("player") or 60
+    if step == "take" or not b.hand then
+        b.hand = nil
+        ns.vowStart(db, {"pot", "above"}, now)
+        P.huStep = 1
+        line = "you hold Heavy Pot and Giant's Bane. The Souls tracker shows them"
+    elseif step == "kills" then
+        for _ = 1, ns.VOW_POT do ns.vowKill(b.hand, mine + 2, mine, 20) end
+        line = "5 kills above your level. Heavy Pot is kept, so you may bank"
+    elseif step == "broken" then
+        G.vwKill(mine, 20)
+        line = "a kill at your own level broke Giant's Bane. Heavy Pot still pays"
+    else line = G.vwEnd() end
+    G.vwDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.huStep, #ns.PRACTICE_VOWS, line) .. (P.huStep < #ns.PRACTICE_VOWS and " Next: /bl practice pvpcards" or ""))
+end
+
+-- Queue partner (0.166.0, Queue.lua). On Looking for group. ----------------------------------------------------------------
+function G.qpOn() return db and db.ui and me and G.featureOn("queuepartner") or false end
+function G.qpDb() return G.qpSample or db end
+function G.qpDraw()
+    if G.drawTracker then pcall(G.drawTracker, "lfg") end
+    if G.nav and G.nav.view == "lfg" and frame:IsShown() then pcall(refresh) end
+end
+function G.qpSend(kind, w)
+    if G.practice or G.qpSample or G.instanceKind() or not courier or not G.guildOK() then return end
+    courier.broadcast(ns.buildQueue(me, kind, w, G.serverNow()))
+end
+function G.qpSet(bg)
+    assert(G.qpOn(), "Queue partner is off in Settings, Feature switches")
+    if G.qpSample then return "Sample: nothing is sent" end
+    local b = ns.queueBook(db)
+    assert(not bg or G.groupSize() == 0, "This is for members waiting alone. You are in a group")
+    if bg == nil and b.mine and not b.private then G.qpOffAt = true end
+    b.mine = bg and {bg = bg, since = G.serverNow()} or nil
+    b.told = {}
+    -- A few clicks in a row send only the last answer.
+    G.qpSayAt = time() + 4
+    G.qpDraw()
+    return bg and ("You wait alone for %s%s"):format(bg, b.private and ". Your queue is hidden, so nobody is told" or ". Guildmates waiting for it too are told") or "You no longer wait"
+end
+function G.qpClick() return G.qpSet(ns.queueNext(ns.queueBook(db).mine and ns.queueBook(db).mine.bg, G.practice and 60 or G.intelLevel("player"))) end
+function G.qpTick()
+    if not G.qpOn() then return end
+    local b, now = ns.queueBook(db), G.serverNow()
+    ns.queueTrim(db, now)
+    -- In a group or a battleground the wait is over.
+    if b.mine and not G.practice and (G.groupSize() > 0 or G.instanceKind()) then
+        b.mine = nil
+        G.qpSend("off")
+        G.qpSayAt, G.qpOffAt = nil, nil
+        G.qpDraw()
+    end
+    if G.qpSayAt and time() >= G.qpSayAt then
+        G.qpSayAt = b.mine and time() + ns.QUEUE_AGAIN or nil
+        if b.mine and not b.private then G.qpSend("wait", b.mine) elseif G.qpOffAt then G.qpSend("off") end
+        G.qpOffAt = nil
+    end
+    G.qpMeet()
+end
+-- Each match is told once.
+function G.qpMeet()
+    local b, now = ns.queueBook(db), G.serverNow()
+    for _, w in ipairs(ns.queueMates(db, now)) do
+        local k = w.name:lower()
+        if not b.told[k] and G.gatherOnline(w.name) then
+            b.told[k] = now
+            G.alert("queuemate", ("%s also waits alone for %s, %s. Ask on Looking for group"):format(w.name, w.bg, ns.queueMinutes(w, now)), {subject = w.name})
+            G.qpDraw()
+        end
+    end
+end
+function G.qpAsk(name)
+    assert(G.qpOn(), "Queue partner is off in Settings, Feature switches")
+    if G.qpSample then return "Sample: nothing is sent" end
+    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    local b, now, found = ns.queueBook(db), G.serverNow(), nil
+    for _, w in ipairs(ns.queueMates(db, now)) do if ns.sameName(w.name, name) then found = w end end
+    assert(found, tostring(name) .. " no longer waits")
+    local k = found.name:lower()
+    assert(not (b.asked[k] and now - b.asked[k].at < ns.QUEUE_ASK_GAP), "You asked a moment ago")
+    b.asked[k] = {name = found.name, at = now}
+    courier.post(ns.buildQueue(me, "ask", b.mine, now), {[found.name] = true}, "Queue partner")
+    G.qpDraw()
+    return found.name .. " is asked to queue as two"
+end
+function G.qpYes(name)
+    if G.qpSample then return "Sample: nothing is sent" end
+    local b, k = ns.queueBook(db), tostring(name):lower()
+    local a = assert(b.asks[k], "That ask is over")
+    b.asks[k] = nil
+    G.askDone("queuemate")
+    courier.post(ns.buildQueue(me, "yes", nil, G.serverNow()), {[a.by] = true}, "Queue partner")
+    G.qpDraw()
+    return a.by .. " knows. Leave your queue and wait for the invite"
+end
+function G.qpNo(name)
+    ns.queueBook(db).asks[tostring(name):lower()] = nil
+    G.askDone("queuemate")
+    G.qpDraw()
+    return "Ignored. Nobody is told"
+end
+function G.qpInvite(name)
+    if G.qpSample then return "Sample: nobody is invited" end
+    ns.queueBook(db).asked[tostring(name):lower()] = nil
+    local msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
+    G.qpDraw()
+    return msg .. ". Queue again as two"
+end
+function G.onQueue(a)
+    if type(a) ~= "table" or not G.qpOn() then return end
+    if a.kind == "ask" then
+        local ask = ns.queueBook(db).asks[a.by:lower()]
+        local line = ("%s asks to queue as two for %s"):format(a.by, ask and ask.bg or "a battleground")
+        G.alert("queuemateask", line .. ". Answer on Looking for group", {subject = a.by})
+        G.askOne({key = "queuemate", title = "Queue partner", line = line, buttons = {{"Queue as two", function() return G.qpYes(a.by) end}, {"Not now", function() return G.qpNo(a.by) end}}})
+    elseif a.kind == "yes" then G.alert("queuemateyes", a.by .. " will queue as two. Invite them", {subject = a.by})
+    elseif a.kind == "wait" then G.qpMeet() end
+    G.qpDraw()
+end
+function G.qpRows(max)
+    if not G.qpOn() then return {} end
+    local out, d, now = {}, G.qpDb(), G.serverNow()
+    local b = ns.queueBook(d)
+    local function add(...) if #out < max then out[#out+1] = {...} end end
+    for _, a in pairs(b.asks) do add(("%s asks to queue as two for %s"):format(a.by, a.bg), "gold", "qpyes:" .. a.by, "Yes") end
+    local done = {}
+    for _, a in pairs(b.asked) do if a.yes then done[a.name:lower()] = true; add(a.name .. " will queue as two", "gold", "qpinvite:" .. a.name, "Invite") end end
+    for _, w in ipairs(ns.queueMates(d, now)) do
+        local k = w.name:lower()
+        if not done[k] and (G.qpSample or G.gatherOnline(w.name)) then
+            add(("%s waits alone for %s, %s%s"):format(w.name, w.bg, ns.queueMinutes(w, now), b.asked[k] and ", asked" or ""), nil, not b.asked[k] and "qpask:" .. w.name or nil, not b.asked[k] and "Ask" or nil)
+        end
+    end
+    return out
+end
+-- The last line on Looking for group: what you wait for.
+function G.qpOwnRow()
+    if not G.qpOn() or not (G.practice or G.qpSample or (G.intelLevel("player") or 0) >= ns.QUEUE_GROUNDS[1].level) then return nil end
+    local mine = ns.queueBook(G.qpDb()).mine
+    if not mine and G.groupSize() > 0 then return nil end
+    return {mine and ("You wait alone for %s. Select to change it"):format(mine.bg) or "Waiting alone for a battleground? Select to say which", nil, "qpset:"}
+end
+function G.qpSettings()
+    G.settingChoice("Queue partner", "Shared", function()
+        local b = ns.queueBook(db)
+        if not b.private and b.mine then G.qpSend("off") end
+        b.private = not b.private or nil
+        if b.mine then G.qpSayAt = time() end
+        G.qpDraw()
+    end, function() return "Members waiting alone for the same battleground hear of each other", ns.queueBook(db).private and "Hidden" or "Shared" end)
+end
+function G.qpCmd(rest)
+    local word = tostring(rest or ""):lower():match("^%s*(.-)%s*$")
+    if word == "" then
+        for _, r in ipairs(G.qpRows(20)) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
+        local own = G.qpOwnRow()
+        return own and own[1]:gsub("%. Select to change it", ""):gsub("Select to say which", "/bl queue and its name") or "Queue partner is off, or battlegrounds are not open to you yet"
+    end
+    if word == "off" then return G.qpSet(nil) end
+    if word == "hide" then
+        ns.queueBook(db).private = not ns.queueBook(db).private or nil
+        G.qpSend("off"); G.qpDraw()
+        return ns.queueBook(db).private and "Your queue is hidden, and you hear of nobody" or "Guildmates waiting for the same battleground are told"
+    end
+    return G.qpSet(assert(ns.queueGround(word), "Say warsong, arathi, alterac, hide or off"))
+end
+function G.practiceQueue()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.qpOn() then return false, "Queue partner is off in Settings, Feature switches." end
+    if P.qpWho ~= P.as.name then P.qpWho, P.qpStep = P.as.name, 0 end
+    P.qpStep = (P.qpStep or 0) % #ns.PRACTICE_QUEUE + 1
+    local step, mate, b, now, line = ns.PRACTICE_QUEUE[P.qpStep], ns.practiceMate(P.as.name), ns.queueBook(db), G.serverNow(), nil
+    local function hear(kind, w) G.onQueue(select(2, ns.receiveQueue(db, ns.decode(ns.buildQueue(mate, kind, w, now)), mate, me, roster, now))) end
+    if step == "wait" or not b.mine then
+        P.qpStep, b.private, b.waits, b.asks, b.asked = 1, nil, {}, {}, {}
+        G.qpSet("Warsong Gulch")
+        line = "you say you wait alone for Warsong Gulch, on Looking for group"
+    elseif step == "mate" then
+        hear("wait", {bg = "Warsong Gulch", since = now - 420})
+        line = mate .. " waits for it too. Select Ask"
+    elseif step == "yes" then
+        b.asked[mate:lower()] = b.asked[mate:lower()] or {name = mate, at = now}
+        hear("yes")
+        line = mate .. " will queue as two. Select Invite"
+    else
+        hear("ask", {bg = "Warsong Gulch", since = now - 420})
+        line = "now " .. mate .. " asks you. Select Queue as two or Not now"
+    end
+    G.qpDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.qpStep, #ns.PRACTICE_QUEUE, line) .. (P.qpStep < #ns.PRACTICE_QUEUE and " Next: /bl practice queue" or ""))
+end
+
+-- Blind spots (0.166.0, Roads.lua). On Claimed Grounds, its tracker and the maps. ------------------------------------------
+function G.rdOn() return db and db.ui and G.featureOn("grounds") and G.featureOn("blindspots") or false end
+-- Where members who share their place stand, and you.
+function G.rdSpots()
+    local out = {}
+    for name, p in pairs(G.gm and G.gm.members or {}) do
+        if p.mapID and p.x and p.y and not tostring(name):find(":", 1, true) then out[#out+1] = {mapID = p.mapID, x = p.x, y = p.y} end
+    end
+    local map, x, y = G.myMapSpot()
+    if map and db.shareLocation ~= false then out[#out+1] = {mapID = map, x = x, y = y} end
+    return out
+end
+function G.rdSee(zone, spots) return ns.roadsWatched(db, zone, spots or G.rdSpots(), G.spotYards) end
+function G.rdMarks()
+    if not G.rdOn() or db.ui.roadMarks == false or G.instanceKind() then return {} end
+    local out, spots = {}, G.rdSpots()
+    for _, zone in ipairs((ns.groundsFor(db, time()))) do
+        for _, r in ipairs((G.rdSee(zone, spots))) do
+            out[#out+1] = {mapID = r.mapID, x = r.x, y = r.y, color = r.watched and {.95, .8, .35} or {ns.hue("bad", .75, .12, .1)}, label = r.name .. (r.watched and ": watched" or ": nobody watches it")}
+        end
+    end
+    return out
+end
+-- One line for a ground, and what a click on it does: a pin on the first road nobody watches.
+function G.rdLine(zone)
+    if not G.rdOn() then return nil end
+    local list, blind = G.rdSee(zone)
+    local line = ns.roadsLine(list, blind)
+    return line and (line .. (#blind > 0 and ". Select for a pin" or "")), #blind > 0 and function() return G.rdPin(blind[1]) end or nil
+end
+function G.rdPin(r)
+    G.waypointTo({name = r.name, mapID = r.mapID, x = r.x, y = r.y})
+    return r.name .. " is on your map. Nobody watches it"
+end
+-- Tracker lines: the roads of the ground you are on that nobody watches.
+function G.rdRows(max)
+    local zone, out = G.zoneName(), {}
+    if not G.rdOn() or G.instanceKind() then return out end
+    local on = false
+    for _, z in ipairs((ns.groundsFor(db, time()))) do if z == zone then on = true end end
+    if not on then return out end
+    local _, blind = G.rdSee(zone)
+    for _, r in ipairs(blind) do if #out < max then out[#out+1] = {"Unwatched: " .. r.name, "red", "road:" .. r.n, "Pin"} end end
+    return out
+end
+function G.rdClick(what)
+    local n = tonumber(tostring(what):match("^road:(%d+)$"))
+    if not n then return nil end
+    return G.rdPin(assert(ns.roadsOf(db, G.zoneName())[n], "You left the ground"))
+end
+function G.rdTick()
+    if not G.rdOn() or (G.rdAt or 0) > time() - 5 then return end
+    G.rdAt = time()
+    local zone = not G.instanceKind() and G.zoneName() or nil
+    local rows = G.rdRows(5)
+    local key = ""
+    for _, r in ipairs(rows) do key = key .. r[3] end
+    if key ~= G.rdKey then G.rdKey = key; if G.drawTracker then pcall(G.drawTracker, "grounds") end end
+    if zone ~= G.rdZone then
+        G.rdZone = zone
+        if #rows > 0 then
+            local list, blind = G.rdSee(zone)
+            G.alert("blindspot", ("%s: %d of %d roads have nobody on them. The Grounds tracker has a pin"):format(zone, #blind, #list), {subject = zone})
+        end
+    end
+end
+function G.rdMove(name)
+    assert(G.rdOn(), "Blind spots is off in Settings, Feature switches")
+    assert(myRank() == "Inner Council", "Only Inner Council moves a road")
+    local map, x, y = G.myMapSpot()
+    local zone = G.zoneName()
+    local r = assert(ns.roadNamed(db, zone, name), "No such road here. Type /bl blind to see their names")
+    assert(map == r.mapID and x, "Stand on the road, outside, on " .. zone)
+    local json = ns.buildRoad(me, zone, r.n, x, y, G.serverNow())
+    local ok, why = ns.receiveRoad(db, ns.decode(json), me, roster, G.serverNow())
+    assert(ok, tostring(why))
+    if not G.practice and courier and G.guildOK() then courier.broadcast(json) end
+    return r.name .. " now stands where you are, for the whole guild"
+end
+function G.rdCmd(rest)
+    local word, name = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word:lower() == "here" then return G.rdMove(name) end
+    assert(G.rdOn(), "Blind spots is off in Settings, Feature switches")
+    if word ~= "" then return G.rdPin(assert(ns.roadNamed(db, G.zoneName(), rest:match("^%s*(.-)%s*$")), "No such road on this ground")) end
+    for _, zone in ipairs((ns.groundsFor(db, time()))) do
+        local list = G.rdSee(zone)
+        for _, r in ipairs(list) do print(("|cffbb9a6eBlack Ledger:|r %s, %s: %s"):format(zone, r.name, r.watched and "watched" or "nobody")) end
+    end
+    return "/bl blind and a road's name puts a pin on it"
+end
+function G.rdSettings()
+    G.settingChoice("Blind spots", "Marks: on", function() db.ui.roadMarks = db.ui.roadMarks == false; pcall(G.mapTick) end,
+        function() return "Roads into this week's grounds on the maps. Gold when a member is near", "Marks: " .. G.onOff(db.ui.roadMarks ~= false) end)
+end
+function G.practiceRoads()
+    if not G.practice then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.rdOn() then return false, "Blind spots is off in Settings, Feature switches." end
+    local zone = ns.groundsFor(db, time())[1]
+    local road = ns.roadsOf(db, zone)[1]
+    local list, blind = ns.roadsWatched(db, zone, {{mapID = road.mapID, x = road.x, y = road.y}}, function(a, b) return a.x == b.x and a.y == b.y and 0 or 9999 end)
+    return true, G.practiceSay(("Say a guildmate stands at %s. %s: %s."):format(road.name, zone, ns.roadsLine(list, blind)))
+end
+function G.moreCheckLine()
+    return "  PvP cards, Queue partner and Blind spots: " .. ((G.can.levelSeen or G.intelLevel("target")) and "enemy levels show" or "no enemy level seen yet, target one")
+        .. "; the game gives no answer about your queue, so you say it by hand; roads are drawn by hand, Inner Council moves them with /bl blind here."
 end

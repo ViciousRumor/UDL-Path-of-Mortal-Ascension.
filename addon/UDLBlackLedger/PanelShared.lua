@@ -5261,7 +5261,7 @@ function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "pvpcards" or word == "queue" or word == "blind" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
@@ -5275,6 +5275,9 @@ function G.practiceSlash(rest)
         elseif word == "bringme" then ok, why = G.practiceBring()
         elseif word == "jobs" then ok, why = G.practiceJobs()
         elseif word == "rise" then ok, why = G.practiceRise()
+        elseif word == "pvpcards" then ok, why = G.practiceVows()
+        elseif word == "queue" then ok, why = G.practiceQueue()
+        elseif word == "blind" then ok, why = G.practiceRoads()
         elseif word == "strike" then ok, why = G.practiceStrike()
         elseif word == "runswith" then ok, why = G.practiceCompany()
         elseif word == "calls" then ok, why = G.practiceCalls()
@@ -5619,6 +5622,7 @@ function G.checkLines()
     pcall(G.vcCheckLines, out)
     pcall(G.mkCheckLines, out)
     out[#out+1] = G.fieldCheckLine()
+    out[#out+1] = G.moreCheckLine()
     out[#out+1] = G.kosCheckLine()
     return out
 end

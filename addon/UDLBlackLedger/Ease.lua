@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.166.0"] = "PvP cards in the Bone Deck, Queue partner, and Blind spots on the Claimed Grounds",
     ["0.165.0"] = "Drag the window to any size: buttons, boxes and text move, narrow or take a second line",
     ["0.164.0"] = "Rise together, Strike together, and Runs with: who an enemy usually comes with",
     ["0.163.0"] = "Fewer names to learn: 28 merged or replaced by plain words. Search still finds the old ones",
@@ -375,6 +376,8 @@ ns.BUTTON_HELP = {
     ["Dungeon"] = "Moves to the next dungeon.", ["Boss"] = "Moves to the next boss.",
     ["Mark not needed"] = "Marks this boss as not needed for the sacrifice.",
     ["Save card"] = "Saves the boss card from the box. The Arch Lich and Officers.",
+    ["Take the cards"] = "Starts your hand of PvP cards. Your own kills count from now.",
+    ["End the hand"] = "Ends your hand and pays the cards you kept.", ["Offer"] = "Offers these cards to guildmates in your group.",
     ["Draw 3"] = "Draws three cards for this run.", ["Lock the hand"] = "Locks your hand for the run. It cannot change after.",
     ["Take the Weekly Rite"] = "Takes this week's rite for your group.", ["Week"] = "Chooses which week is shown.",
     ["Broken"] = "Marks the rite as broken.",

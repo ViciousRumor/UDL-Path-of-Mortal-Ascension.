@@ -79,6 +79,9 @@ Don't know a word? Select it.
 - An enemy who kills the holder steals it. Kill that Crown-thief to win it back.
 - Phylactery: carry your pot at risk for up to twice the Souls. Dying shatters it.
 - Bank a Phylactery in a town, at a graveyard or at the guild rally point.
+- PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. A broken card costs nothing.
+- Queue partner: say on Looking for group which battleground you wait alone for, and queue as two.
+- Blind spots: red marks on a Claimed Ground are roads nobody watches. Stand on one and it turns gold.
 - Rise together: with others dead near you, press Count on the Wraith Walk tracker and all resurrect at the same moment.
 - Strike together: a leader marks a spot, and the Banner tracker says when to leave so every group arrives at once.
 - Runs with: an enemy's card says who usually comes along, after 3 days seen together.
