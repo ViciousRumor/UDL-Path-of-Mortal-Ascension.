@@ -1167,6 +1167,7 @@ function G.setTrackerPart(host, part, shown)
 end
 
 function G.drawTracker(key)
+    if G.practice and G.practice.acting then return end   -- 0.168.0: a practice guildmate, not you
     local ui = G.trackerUi()
     if not ui then return end
     local def, s = G.TRACKER_BY[key], ui.trackers[key]
@@ -1487,6 +1488,7 @@ function G.layoutUndo()
 end
 
 function G.drawTrackers()
+    if G.practice and G.practice.acting then return end   -- 0.168.0: a practice guildmate, not you
     local ui = G.trackerUi()
     if not ui then return end
     if G.paletteSync then G.paletteSync() end

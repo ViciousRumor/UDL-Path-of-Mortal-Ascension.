@@ -1247,6 +1247,7 @@ end
 
 -- Our sounds, for the alert center (Soul sounds in Settings does not mute these).
 function G.playSound(name)
+    if G.practice and G.practice.acting then return end   -- 0.168.0: a practice guildmate, not you
     local ok, played = false, false
     if PlaySoundFile then ok, played = pcall(PlaySoundFile, G.SOUND_DIR .. name .. ".ogg", "SFX") end
     if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
@@ -2778,6 +2779,7 @@ function G.onLastWordHeard(kind, rec, sender)
 end
 
 function G.vcSay(line, force)
+    if G.practice and G.practice.acting then return false end   -- 0.168.0: a practice guildmate, not you
     if not (db and db.ui and line and ns.VOICE[line]) then return false end
     if not force then
         if not G.featureOn("myrkulvoice") then return false end
@@ -4981,7 +4983,7 @@ function G.playAs(who)
     local c = ns.practicePerson(who)
     if not c then return false, "No practice character called " .. tostring(who) .. "." end
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
-    P.as = c
+    P.as, ns.me = c, c.name
     G.nav = {tab = "home"}
     activeView = nil
     pcall(G.showPractice)
@@ -4994,6 +4996,7 @@ function G.endPractice()
     local P = G.practice
     if not P then return false, "Practice is off." end
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
+    ns.me = me
     G.practice = nil
     pcall(G.practiceUnshadow)
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
@@ -5191,11 +5194,13 @@ function G.practiceAs(name, fn)
     local P = G.practice
     if not (P and P.dbs[name]) then return false, "no such practice character" end
     local keep = {db, me, courier, G.lastVictim, G.lastVictimAt, G.fight, G.lastCall, G.lastEnemy, G.vow}
+    local wasMe, wasActing = ns.me, P.acting
     db, me, courier = P.dbs[name], name, P.couriers[name]
+    ns.me = name
     G.fight, G.lastCall, G.vow = nil, nil, nil
     P.acting = name
     local ok, a, b = pcall(fn)
-    P.acting = nil
+    P.acting, ns.me = wasActing, wasMe
     db, me, courier = keep[1], keep[2], keep[3]
     G.lastVictim, G.lastVictimAt, G.fight, G.lastCall, G.lastEnemy, G.vow = keep[4], keep[5], keep[6], keep[7], keep[8], keep[9]
     return ok, a, b

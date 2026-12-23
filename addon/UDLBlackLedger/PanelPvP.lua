@@ -508,6 +508,7 @@ end
 
 -- Speech, when the member turns it on, through the game's own text to speech.
 function G.speak(text)
+    if G.practice and G.practice.acting then return false end   -- 0.168.0: a practice guildmate, not you
     if not (C_VoiceChat and C_VoiceChat.SpeakText) then return false end
     local voices = C_VoiceChat.GetTtsVoices and C_VoiceChat.GetTtsVoices() or {}
     local voice = voices[1] and voices[1].voiceID or 0

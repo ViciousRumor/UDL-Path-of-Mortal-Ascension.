@@ -15453,4 +15453,66 @@ do
     rumor.env.UDLBlackLedgerPracticeDB, rdb.ui.practiceMode = store, was
 end
 
+do
+    -- 0.168.0: in practice an alert and its sound come once, only for the character being played.
+    local ns, env = rumor.ns, rumor.env
+    local G = ns.panelEnv.G
+    local realUi = env.UDLBlackLedgerCharDB.ui
+    local function slash(text) return env.SlashCmdList.UDLBLACKLEDGER(text) end
+    if not G.practiceShown() then G.practiceSwitch() end
+    if G.practice then slash("practice end") end
+    local saved = {features = {}, zone = env.game.zone, inside = env.game.inInstance, kind = env.game.kind, info = env.GetGuildInfo, inGuild = env.IsInGuild, sounds = realUi.sounds}
+    for _, k in ipairs({"crown", "phylactery", "souls", "practiceworld", "practicelines", "hunted", "flood"}) do saved.features[k] = realUi.features and realUi.features[k] end
+    for _, k in ipairs({"crown", "phylactery", "souls", "practiceworld", "hunted"}) do ns.setFeature(realUi, k, true) end
+    ns.setFeature(realUi, "flood", false)
+    check(ns.FEATURE_BY.practicelines.default == false, "the record lines are off as they come")
+    ns.setFeature(realUi, "practicelines", false)
+    env.game.zone, env.game.inInstance, env.game.kind = "Ashenvale", false, nil
+    env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    env.IsInGuild = function() return true end
+    -- Count what reaches the player: alerts through the alert center, and sounds.
+    local told, rang, oldAlert, oldBig, oldSound = {}, 0, G.oldPracticeAlert, G.oldPracticeBig, env.PlaySoundFile
+    G.oldPracticeAlert = function(key, text, opt) told[key] = (told[key] or 0) + 1; return oldAlert(key, text, opt) end
+    env.PlaySoundFile = function(...) rang = rang + 1; return true end
+    local function ticks(n) for _ = 1, n do G.practiceTick() end end
+    local function lines(from) local n = 0; for i = from + 1, #env.printed do if tostring(env.printed[i]):find(" received ", 1, true) then n = n + 1 end end return n end
+    check(slash("practice squire"), "practice starts")
+    G.practice.mateOff = true
+    local sq = G.state()
+    -- Nobody holds the Crown, on any practice record.
+    for _, d in pairs(G.practice.dbs) do local c = ns.crown(d); c.holder, c.thief, c.since, c.stolen = nil, nil, nil, nil; c.avenge = {} end
+    clock = clock + 4000
+    slash("practice enemy dawnbrand")
+    local printed = #env.printed
+    told, rang = {}, 0
+    slash("practice kill")
+    local first, firstRang = told.crownheld, rang
+    ticks(6)
+    check(first == 1 and told.crownheld == 1, "claiming the Crown is told once, not for each practice character: " .. tostring(first) .. ", " .. tostring(told.crownheld))
+    check(rang == firstRang, "and no more sounds come as the others receive it: " .. firstRang .. ", " .. rang)
+    check(lines(printed) == 0, "no line for each record received")
+    for name, d in pairs(G.practice.dbs) do check(ns.crown(d).holder == "Mournel", name .. " still learns who holds the Crown") end
+    check(G.state() == sq and G.practice.acting == nil and ns.me == "Mournel", "you are still the character you play")
+    -- A guildmate's deed that reaches you is told once too, and pays you once.
+    local avenge = {victim = "Mournel", shards = 40, at = clock}
+    for _, d in pairs(G.practice.dbs) do ns.crown(d).avenge["Emberlock"] = {victim = avenge.victim, shards = avenge.shards, at = avenge.at} end
+    local bank = ns.souls(sq).banked or 0
+    told = {}
+    G.practiceMateKill("Duskhelm", ns.practiceEnemy("emberlock"), "Ashenvale")
+    ticks(6)
+    check(told.phylavenged == 1 and ns.souls(sq).banked == bank + 20, "your avenged Phylactery is told once and paid once: " .. tostring(told.phylavenged) .. ", " .. tostring(ns.souls(sq).banked - bank))
+    -- The switch brings the lines back.
+    ns.setFeature(realUi, "practicelines", true)
+    clock = clock + 4000
+    slash("practice enemy stillwater")
+    printed = #env.printed
+    slash("practice kill"); ticks(6)
+    check(lines(printed) >= 6, "with the switch on, each record received has its line: " .. lines(printed))
+    slash("practice end")
+    check(ns.me == "Rumor" and G.practice == nil, "and you are yourself after practice")
+    G.oldPracticeAlert, env.PlaySoundFile = oldAlert, oldSound
+    for k, v in pairs({crown = 1, phylactery = 1, souls = 1, practiceworld = 1, practicelines = 1, hunted = 1, flood = 1}) do realUi.features[k] = saved.features[k] end
+    env.game.zone, env.game.inInstance, env.game.kind, env.GetGuildInfo, env.IsInGuild = saved.zone, saved.inside, saved.kind, saved.info, saved.inGuild
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
