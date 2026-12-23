@@ -26,7 +26,7 @@ ns.WORDS = {
     {"Code on the stamp", "The deed's evidence code printed on the proof stamp, so one screenshot shows both. Say code stays", "Settings"},
     {"Whole log at send", "Send evidence attaches every game log line for the deed by itself. No line can be left out or edited", "Settings"},
     {"No capture warning", "A red line on Deed evidence when no proof was captured for the deed. Sending is still allowed", "Settings"},
-    {"Fold away unused screens", "Once a month, asks to hide screens you never opened. Settings, Folded screens brings them back", "Settings"},
+    {"Fold away unused screens", "Once a month, asks to hide screens and trackers you do not use. Settings, Folded screens brings them back", "Settings"},
     {"Your setup", "Switches, trackers and hidden screens, saved by name, copied as text, or reset to the start", "Settings"},
     {"Guild setup", "The setup Inner Council publishes. First-time setup offers it to new members before the two questions", "Settings"},
     {"Kill event test", "A count of what one game event says about killing blows. Nothing is awarded from it", "Settings, Feature switches"},

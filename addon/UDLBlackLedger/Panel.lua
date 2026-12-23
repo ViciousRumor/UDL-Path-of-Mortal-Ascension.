@@ -4414,7 +4414,7 @@ ns.addTest({key = "backups", about = "Settings backups: how many are kept, and t
     return #list == 0 and "No settings backups yet. One is kept each day at login, ten at most"
         or ("%d settings backups. Newest %s. Settings, Your setup restores one"):format(#list, date("%d %b %H:%M", list[1].at))
 end})
-ns.addTest({key = "foldaway", about = "Fold away: the monthly question opens with a sample screen. Your screens stay", run = function()
+ns.addTest({key = "foldaway", about = "Fold away: the monthly question opens with a sample screen and tracker. Yours stay", run = function()
     G.foldOffer(true)
     return "The fold away question is open. Keep them closes it. Settings, Folded screens brings folded ones back"
 end})

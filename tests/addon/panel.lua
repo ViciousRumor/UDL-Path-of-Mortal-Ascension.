@@ -15748,4 +15748,57 @@ do
     env.game.zone, env.game.inInstance, env.game.kind, env.GetGuildInfo, env.IsInGuild = saved.zone, saved.inside, saved.kind, saved.info, saved.inGuild
 end
 
+do
+    -- 0.170.0: the monthly fold away question covers trackers with nothing new to say.
+    local ns, env = vigil.ns, vigil.env
+    local G, db = ns.panelEnv.G, env.UDLBlackLedgerCharDB
+    local day, t0 = 86400, 1000 * 86400
+    local ui = {trackers = {wanted = {shown = true}, lfg = {shown = true}, keys = {shown = true}, run = {shown = true}}}
+    for d = 0, 31 do
+        ns.noteTracker(ui, "wanted", "Nobody this week.", t0 + d * day)
+        ns.noteTracker(ui, "lfg", d == 20 and "Bone wants a group" or "Nobody", t0 + d * day)
+        ns.noteTracker(ui, "keys", "No keys", t0 + d * day)
+        if d == 0 or d == 31 then ns.noteTracker(ui, "run", "Not in a run.", t0 + d * day) end
+    end
+    ns.trackerUsed(ui, "keys", t0 + 25 * day)
+    local all = {"wanted", "lfg", "keys", "run"}
+    check(#ns.foldTrackers(ui, all, t0 + 29 * day) == 0, "no tracker is offered before a month")
+    local list = ns.foldTrackers(ui, all, t0 + 31 * day)
+    check(#list == 1 and list[1] == "wanted", "only the tracker with nothing new, no click and enough days is offered: " .. table.concat(list, ", "))
+    ns.foldAwayTrackers(ui, list, t0 + 31 * day)
+    check(not ui.trackers.wanted.shown and ui.foldedTrackers.wanted and #ns.foldTrackers(ui, {"lfg"}, t0 + 60 * day) == 0, "it folds away, and nothing is asked again within the month")
+    check(ns.unfold(ui) == 1 and ui.trackers.wanted.shown and next(ui.foldedTrackers) == nil, "one click brings it back")
+    -- On screen: the notes, a click, the question and Settings.
+    local s, u = db.ui, G.trackerUi().trackers
+    local keep = {use = s.trackerUse, folded = s.foldedTrackers, asked = s.foldAskedAt, since = s.openedSince, shown = u.lfg.shown, mini = u.lfg.minimized, off = s.trackersOff, fold = s.features.foldaway, lfg = s.features.lfg}
+    s.trackerUse, s.foldedTrackers, s.foldAskedAt, s.openedSince, s.trackersOff, u.lfg.minimized = nil, nil, nil, nil, nil, nil
+    ns.setFeature(s, "foldaway", true); s.features.lfg = true
+    G.setTracker("lfg", true)
+    G.trackerUseTick()
+    local note = s.trackerUse and s.trackerUse.lfg
+    check(note and note.days == 1, "an open tracker is noted")
+    check(not s.trackerUse.waiting and not s.trackerUse.proof and not s.trackerUse.banner, "duties and trackers that open by themselves are not")
+    note.used, note.days = env.time() - 40 * 86400, 12
+    check(G.foldTrackersNow()[1] == "lfg", "a month with nothing new makes it a candidate")
+    local f = G.trackerFrames.lfg
+    f.scripts.OnMouseUp(f, "LeftButton")
+    check(#G.foldTrackersNow() == 0, "a click on it counts as use")
+    note.used = env.time() - 40 * 86400
+    local ask = G.foldOffer()
+    check(ask and ask.shown and ask.title.text == "Fold away 1 tracker with nothing new this month?" and ask.line.text:find("Looking for group tracker", 1, true), "the question names it: " .. tostring(ask and ask.title.text))
+    ask.yes.scripts.OnClick(ask.yes)
+    check(not ask.shown and not G.trackerShown("lfg") and not f.shown and s.foldedTrackers.lfg, "Fold them away hides the tracker")
+    G.trackerUseTick()
+    check(s.foldedTrackers.lfg and not s.trackerUse.lfg, "a folded tracker stays listed and is not noted")
+    check(ns.unfold(s) == 1 and G.trackerShown("lfg"), "Bring them back shows it again")
+    G.setTracker("lfg", true); G.trackerUseTick()
+    s.trackerUse.lfg.used, s.trackerUse.lfg.days, s.foldAskedAt = env.time() - 40 * 86400, 12, nil
+    check(G.foldOffer() and G.foldAnswer(false):find("Asked again in a month", 1, true) and G.trackerShown("lfg") and not G.foldOffer(), "Keep them keeps it, and waits a month")
+    check(ns.TEST_BY.foldaway.run() and G.foldFrame.title.text == "Fold away 1 screen and 1 tracker you did not use this month?", "/bl test foldaway shows both")
+    G.foldFrame.no.scripts.OnClick(G.foldFrame.no)
+    G.setTracker("lfg", keep.shown)
+    s.trackerUse, s.foldedTrackers, s.foldAskedAt, s.openedSince, s.trackersOff, u.lfg.minimized = keep.use, keep.folded, keep.asked, keep.since, keep.off, keep.mini
+    s.features.foldaway, s.features.lfg = keep.fold, keep.lfg
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

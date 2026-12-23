@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.170.0
+- **Fold away unused trackers.** The monthly question about screens you never open now covers trackers too. It asks first, and one question covers both.
+- A tracker is offered when it stood open on your screen for a month, on 8 days or more, with nothing new to say and no click or drag from you.
+- Never offered: Waiting for you, the proof stamp, a minimized tracker, and one that shows only when it has something to say.
+- Settings, Folded screens brings folded screens and trackers back in one click. A tracker you turn on yourself starts a new month.
+- Practice mode counts nothing.
+- Switch: Fold away unused screens. `/bl test foldaway` shows the question with samples.
+
 ## 0.169.0
 - **Blood Pacts work in the field.** When your partner is killed you get the Vow of Vengeance alert and 60 seconds. Keep it for 10 Souls.
 - A pact streak of 5, 10 and so on is told to both partners.

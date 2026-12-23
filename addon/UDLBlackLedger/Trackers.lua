@@ -938,7 +938,7 @@ local function lineButton(f, def, i)
     local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
     b:SetSize(def.lineWide or 44, 14)
     b:SetText(def.lineAction)
-    b:SetScript("OnClick", function(self) if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
+    b:SetScript("OnClick", function(self) G.trackerUsed(def.key); if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
     b:SetScript("OnEnter", function(self)
         if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); GameTooltip:Show() end
     end)
@@ -987,7 +987,7 @@ local function makeTracker(def)
         b.text:SetPoint("CENTER")
         b.text:SetText(label)
         b.tip = tip
-        b:SetScript("OnClick", fn)
+        b:SetScript("OnClick", function(self) G.trackerUsed(def.key); fn(self) end)
         if b.RegisterForDrag then b:RegisterForDrag("LeftButton") end
         b:SetScript("OnDragStart", function() f:GetScript("OnDragStart")(f) end)
         b:SetScript("OnDragStop", function() f:GetScript("OnDragStop")(f) end)
@@ -1023,7 +1023,7 @@ local function makeTracker(def)
     if def.action then
         f.actionButton = CreateFrame("Button", "UDLBlackLedgerTrackerAction_" .. def.key, f, "UIPanelButtonTemplate")
         f.actionButton:SetHeight(22)
-        f.actionButton:SetScript("OnClick", function() pcall((f.liveDef or def).onAction) end)
+        f.actionButton:SetScript("OnClick", function() G.trackerUsed(def.key); pcall((f.liveDef or def).onAction) end)
         f.actionButton:Hide()
         if G.skin then pcall(G.skin, f.actionButton) end
     end
@@ -1044,9 +1044,11 @@ local function makeTracker(def)
         local point, _, rel, x, y = self:GetPoint(1)
         G.trackerUi().trackers[def.key].point = {point or "CENTER", rel or "CENTER", x or 0, y or 0}
         self.placedAt = ""
+        G.trackerUsed(def.key)
     end)
     -- Clicking the title opens the screen it follows.
     f:SetScript("OnMouseUp", function(self, button)
+        G.trackerUsed(def.key)
         if button == "RightButton" and (f.liveDef or def).view and G.openView then G.openView((f.liveDef or def).view) end
     end)
     f:Hide()
@@ -1054,6 +1056,42 @@ local function makeTracker(def)
 end
 
 G.trackerFrames = {}
+-- 0.170.0: what counts as using a tracker (Features.lua, ns.noteTracker). The proof stamp and Waiting for you carry
+-- duties, and a tracker that shows only when it has something to say is never in the way: none of these are offered.
+G.FOLD_NEVER = {proof = true, waiting = true}
+function G.trackerUsed(key)
+    if G.practice then return end
+    local ui = G.trackerUi()
+    if ui then ns.trackerUsed(ui, key, time()) end
+end
+function G.trackerUseTick()
+    local ui = G.trackerUi()
+    if not ui or G.practice or not G.featureOn("foldaway") then return end
+    local now = time()
+    for _, def in ipairs(G.TRACKERS) do
+        local key, s = def.key, ui.trackers[def.key]
+        if not s.shown then
+            if ui.trackerUse then ui.trackerUse[key] = nil end
+        else
+            if ui.foldedTrackers then ui.foldedTrackers[key] = nil end
+            local f = G.trackerFrames[key]
+            if f and f:IsShown() and f.allRows and not (def.only or G.FOLD_NEVER[key] or s.minimized or G.layoutOn or ns.trackerHost(ui, key)) then
+                local said = {}
+                for i, row in ipairs(f.allRows) do said[i] = tostring(row[1]) end
+                ns.noteTracker(ui, key, table.concat(said, "|"), now)
+            end
+        end
+    end
+end
+function G.foldTrackersNow()
+    local ui, shown = G.trackerUi(), {}
+    if not ui or G.practice or ui.trackersOff == true then return shown end
+    for _, def in ipairs(G.TRACKERS) do
+        local key = def.key
+        if ui.trackers[key].shown and not (def.only or G.FOLD_NEVER[key] or ui.trackers[key].minimized or G.trackerFeatureOff(key) or ns.trackerHost(ui, key)) then shown[#shown+1] = key end
+    end
+    return ns.foldTrackers(ui, shown, time())
+end
 -- 0.119.0: Dungeon bosses shows inside Current run while Merged parts is on. In a listed dungeon the run's own
 -- first line stays on top, then the boss list and the Sacrifice button.
 function G.mergedRunDef()
