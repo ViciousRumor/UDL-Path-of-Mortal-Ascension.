@@ -21,6 +21,13 @@ function ns.warLayout(ui)
     local seen, order = {}, {}
     for _, k in ipairs(l.order) do if ns.WAR_PANEL_BY[k] and not seen[k] then seen[k] = true; order[#order+1] = k end end
     for _, p in ipairs(ns.WAR_PANELS) do if not seen[p.key] then seen[p.key] = true; order[#order+1] = p.key end end
+    -- 0.160.0: once, the panels the mockup leads with come first. After that the order is the member's own.
+    if l.led ~= true then
+        l.led = true
+        for i, k in ipairs({"hunted", "crown", "bounties"}) do
+            for j, have in ipairs(order) do if have == k then table.remove(order, j); table.insert(order, math.min(i, #order + 1), k); break end end
+        end
+    end
     l.order = order
     return l
 end
@@ -46,7 +53,7 @@ end
 -- The War Room's text: a header per panel, its lines, and a line that opens its screen.
 function ns.warRoomText(ui, ctx)
     local l, rows = ns.warLayout(ui), {}
-    for _, p in ipairs(ns.warPanelsShown(ui)) do
+    for _, p in ipairs(ns.warPanelsShown(ui)) do if not p.cardOnly then
         local ok, lines = pcall(p.lines, ctx, l.compact)
         if not ok then lines = {"Could not read this panel."} end
         if #rows > 0 then rows[#rows+1] = "" end
@@ -57,7 +64,7 @@ function ns.warRoomText(ui, ctx)
             rows[#rows+1] = "  " .. line
         end
         if p.open and p.openText then rows[#rows+1] = "  " .. p.openText end
-    end
+    end end
     if #rows == 0 then rows[1] = "Every War Room panel is hidden. Show them in Settings, War Room." end
     return table.concat(rows, "\n")
 end
@@ -171,3 +178,27 @@ function ns.kdStats(db, now)
     return out
 end
 function ns.kdLine(b) return ("%s: %s (%d kills, %d deaths)"):format(b.name, ratio(b.k, b.d), b.k, b.d) end
+
+-- 0.160.0: the numbers on top of the War Room. Each can be turned off in Settings, War Room.
+ns.WAR_TILES = {
+    {key = "pot", name = "Souls carried", short = "Carried", feature = "souls", value = function(c) return ns.souls(c.db).pot end},
+    {key = "banked", name = "Souls banked", short = "Banked", feature = "souls", value = function(c) return ns.souls(c.db).banked end},
+    {key = "kills", name = "Kills today", short = "Kills", value = function(c)
+        local d = date("*t", c.now)
+        return ns.warTotals(c.db, c.now - d.hour * 3600 - d.min * 60 - d.sec).kills
+    end},
+    {key = "calls", name = "Calls answered", short = "Calls", value = function(c) return ns.bonds(c.db).answered.total end},
+}
+function ns.warTilesShown(ui)
+    local off, out = ns.warLayout(ui).tilesOff or {}, {}
+    for _, t in ipairs(ns.WAR_TILES) do
+        if not off[t.key] and (not t.feature or ns.featureOn(ui, t.feature)) and not (t.feature == "souls" and ui.soulsOff == true) then out[#out+1] = t end
+    end
+    return out
+end
+function ns.warTileFlip(ui, key)
+    local l = ns.warLayout(ui)
+    l.tilesOff = type(l.tilesOff) == "table" and l.tilesOff or {}
+    l.tilesOff[key] = not l.tilesOff[key] or nil
+    return not l.tilesOff[key]
+end

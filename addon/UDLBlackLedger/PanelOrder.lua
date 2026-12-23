@@ -1223,6 +1223,8 @@ function G.buildSettings()
     G.settingButton(tr4, 300, 90, "Narrower", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth - 20, 160, 420); G.drawTrackers() end)
     G.settingButton(tr4, 394, 90, "Wider", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth + 20, 160, 420); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr4]:SetText(("Tracker width: %d"):format(G.trackerUi().trackerWidth)) end
+    G.settingChoice("Tracker rows", "Cards", function() local u = G.trackerUi(); G.clearTrackerOpt("cards"); u.trackerCards = not u.trackerCards; G.drawTrackers() end,
+        function() return "Names in a tracker: each on its own card, or plain lines", G.trackerUi().trackerCards and "Cards" or "Lines" end)
     G.settingChoice("Lock trackers", "Lock trackers", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = not u.trackerLocked end,
         function() return "Trackers: " .. (G.trackerUi().trackerLocked and "locked in place" or "movable"), G.trackerUi().trackerLocked and "Unlock trackers" or "Lock trackers" end)
     G.settingChoice("Combat", "Trackers in combat: shown", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
@@ -1405,7 +1407,7 @@ function G.buildSettings()
     G.settingChoice("Section cards", "Cards: on", function() ui().skinCards = not G.lookNow().cards; G.lookRedraw() end,
         function() return "Each section of a screen on its own card", "Cards: " .. G.onOff(G.lookNow().cards) end)
     G.settingChoice("Red buttons", "Red buttons: on", function() ui().skinRed = not (ui().skinRed ~= false); G.lookRedraw() end,
-        function() return "The buttons under a screen in the emblem's red", "Red buttons: " .. G.onOff(ui().skinRed ~= false) end)
+        function() return "Every button in the emblem's red. Off: the theme's own color", "Red buttons: " .. G.onOff(ui().skinRed ~= false) end)
     G.settingChoice("Motion", "Motion: on", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", "Motion: " .. G.onOff(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,

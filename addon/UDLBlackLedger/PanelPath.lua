@@ -887,6 +887,7 @@ function G.planPageFrame()
         if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
         if type(message) == "string" then status:SetText(safeText(message)) end
     end)
+    pcall(G.skin, f.back); pcall(G.skin, f.main)
     f.step = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.step:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 14)
     f.step:SetJustifyH("LEFT")

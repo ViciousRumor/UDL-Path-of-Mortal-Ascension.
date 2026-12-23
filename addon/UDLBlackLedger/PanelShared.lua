@@ -1455,7 +1455,7 @@ end
 function G.lookNow()
     local ui = db and db.ui or {}
     local on = not G.featureOn or G.featureOn("skins")
-    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(on)
+    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(ui.skinRed) .. "|" .. tostring(on)
     if G.lookKey ~= key or not G.lookCached then
         local from = ui
         if G.lookForce then from = setmetatable({skin = G.lookForce}, {__index = ui}) end
@@ -1496,7 +1496,7 @@ function G.lookBox(owner, fill, edge, radius, layer)
 end
 
 -- A pill behind a short text: a count or a rank. on: shown now. The text keeps its own place.
-function G.lookPill(owner, fs, on)
+function G.lookPill(owner, fs, on, layer)
     local p = fs.lookPill
     on = on and G.lookNow().art
     if not p then
@@ -1504,8 +1504,8 @@ function G.lookPill(owner, fs, on)
         p = {at = owner:CreateTexture(nil, "BACKGROUND")}
         p.at:SetPoint("TOPLEFT", fs, "TOPLEFT", -8, 2)
         p.at:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 8, -2)
-        p.fill = ns.skinBox(owner, p.at, "BORDER", 2, "Fill")
-        p.edge = ns.skinBox(owner, p.at, "BORDER", 3, "EdgeSmall")
+        p.fill = ns.skinBox(owner, p.at, layer or "BORDER", 2, "Fill")
+        p.edge = ns.skinBox(owner, p.at, layer or "BORDER", 3, "EdgeSmall")
         fs.lookPill = p
     end
     if on then
@@ -2111,7 +2111,6 @@ function action(parent, x, width, name, callback, raise)
     end)
     -- Hover help (0.96.0): one line on what the button does.
     item.helpName, item.helpParent = name, parent
-    item.udlRed = true
     item:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
     item:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     return item
@@ -3358,27 +3357,29 @@ end
 
 function G.paintSkin(b)
     local t = G.theme()
-    b.udlBorder:SetVertexColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
-    b.udlFill:SetVertexColor(t.card[1] * 1.5, t.card[2] * 1.4, t.card[3] * 1.4, 1)
-    -- A round skin draws the button from one picture: a bright edge around a darker face.
-    local look = G.lookNow()
+    local look, U = G.lookNow(), ns.UDL
     local art = look.art and look.button > 0
+    local switch = b.udlSwitch and b.udlSwitch.on
+    -- 0.160.0: every button with words wears the emblem's red with a bronze edge, not only the ones under a screen.
+    local red = look.red
+    if red then
+        local k = .8 + .7 * look.edge
+        b.udlBorder:SetVertexColor(math.min(1, U.border[1] * k), math.min(1, U.border[2] * k), math.min(1, U.border[3] * k), 1)
+        b.udlFill:SetVertexColor(U.crimson[1], U.crimson[2], U.crimson[3], 1)
+    else
+        b.udlBorder:SetVertexColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
+        b.udlFill:SetVertexColor(t.card[1] * 1.5, t.card[2] * 1.4, t.card[3] * 1.4, 1)
+    end
+    -- A round skin draws the button from one picture: a bright edge around a darker face. The red one has its colors in it.
     if art then
         if not b.udlBox then b.udlBox = ns.skinBox(b, b, "BACKGROUND", 0, "Button") end
+        b.udlBox:Art(red and "ButtonRed" or "Button")
         b.udlBox:Fit(look.button)
         local k = .7 + .6 * look.edge
-        b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1)
+        if red then b.udlBox:SetColor(1, 1, 1, 1)
+        else b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1) end
     end
-    local switch = b.udlSwitch and b.udlSwitch.on
-    -- The buttons under a screen: the emblem's red with a bronze edge.
-    local red = look.red and rawget(b, "udlRed") and not switch
-    if red then
-        local U, k = ns.UDL, .8 + .7 * look.edge
-        b.udlFill:SetVertexColor(U.crimson[1], U.crimson[2], U.crimson[3], 1)
-        b.udlBorder:SetVertexColor(math.min(1, U.border[1] * k), math.min(1, U.border[2] * k), math.min(1, U.border[3] * k), 1)
-    end
-    if (red and art) or b.lookFill then G.lookBox(b, b.udlFill, b.udlBorder, red and art and look.button or 0) end
-    if b.udlBox then b.udlBox:SetShown(art and not switch and not red) end
+    if b.udlBox then b.udlBox:SetShown(art and not switch) end
     b.udlBorder:SetAlpha((art or switch) and 0 or (look.edge > 0 and 1 or 0))
     b.udlFill:SetAlpha((art or switch) and 0 or 1)
     -- Light words on the dark face. The game's yellow stays with the Bone skin.
@@ -3593,6 +3594,7 @@ function G.applyFonts()
     for fs, px in pairs(G.paneHeads or {}) do
         if guild then fs:SetFont(headFile, px, "") elseif GameFontNormal then fs:SetFontObject(GameFontNormal) end
     end
+    for fs, d in pairs(G.cardFaces or {}) do G.face(fs, d[1], d[2]) end
     for _, h in ipairs(detailTexts.headings) do
         if guild then
             h.fs:SetFont(h.body and textFile or headFile, h.size, "")
@@ -6037,4 +6039,19 @@ function G.settingsSideItems()
         if #list > 1 then for _, s in ipairs(list) do out[#out+1] = {text = s.text, section = s, run = function() G.settingsScrollTo(s.y) end} end end
     end
     return out
+end
+
+-- 0.160.0: one text of a card, in the member's font set. head: a heading's face. It follows a later change of the fonts
+-- on screens that are not open; the color is set after this, a game font brings its own.
+function G.face(fs, size, head)
+    local h, t = G.fontFiles()
+    G.cardFaces = G.cardFaces or {}
+    G.cardFaces[fs] = {size, head and true or false}
+    if h then fs:SetFont(head and h or t, size, "")
+    else
+        local plain = head and GameFontNormal or GameFontHighlight
+        if plain then fs:SetFontObject(plain) end
+        local file = fs:GetFont()
+        if file then fs:SetFont(file, size, "") end
+    end
 end
