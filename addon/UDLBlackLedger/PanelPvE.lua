@@ -898,6 +898,7 @@ function G.kyRunRows(rows, go)
         end
         rows[#rows+1] = ""
     end
+    G.rpLeftRows(rows, go)
     if G.featureOn("lockouts") then
         local board = ns.lockBoard(kdb, me, G.kyLocks() or {}, now, G.kyGone)
         if #board > 0 then
@@ -1560,7 +1561,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
-    if not G.groupSample then G.rlTrackRows(function(r) if #out < max then out[#out+1] = r end end) end
+    if not G.groupSample then for _, part in ipairs({"rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1584,6 +1585,7 @@ function G.groupRows(out, max)
 end
 function G.groupLine(what)
     if what == "raidup" then return G.pveDo(G.rlTrackClick) end
+    if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then
         local ok, msg = pcall(head == "fill" and G.fillClick or head == "seat" and G.seatOffer or G.unClick, rest)

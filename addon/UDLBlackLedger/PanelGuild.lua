@@ -249,7 +249,7 @@ function G.calDetails(segments, keepScroll)
         row.text:SetPoint("TOPRIGHT", (seg.buttons or row.btns) and -G.calButtons(row, seg.buttons) or 0, seg.band and -2 or 0)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
-        row:SetPoint("RIGHT", G.calContent, "RIGHT", 0, 0)
+        row:SetPoint("TOPRIGHT", G.calContent, "TOPRIGHT", 0, -y)
         row.text:SetText(seg.text)
         local c = seg.color or (seg.detail and {.80, .76, .70}) or {.92, .88, .82}
         row.text:SetTextColor(c[1], c[2], c[3])

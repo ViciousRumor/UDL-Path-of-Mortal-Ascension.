@@ -206,6 +206,12 @@ ns.WORDS = {
     {"DKP", "Raid points for coming and for bosses, spent on raid items. Not Favor, not gold", "Calendar"},
     {"Loot Council", "The Officers in the raid vote in private on who gets an item. You see the winner and why", "Calendar"},
     {"Raid loot book", "Who got what, when and why. A correction is a new line, and the old one stays", "Calendar"},
+    {"Right size tonight", "A raid of the right size and dungeon groups for the rest. The leader moves anyone, then confirms", "Calendar"},
+    {"Fair bench", "Who signed up and sat out is offered a place first next time. Choosing to sit out does not count", "Calendar"},
+    {"Shared lead", "The leader hands out invites, pulls, loot and notes. Each helper sees the buttons for their job", "Calendar"},
+    {"Finish the raid", "Bosses still standing, the time to the reset, and a second night for the same members", "Calendar"},
+    {"What you missed", "At login after a day away: bosses down, what was learned and the next raid. It shows once", "Calendar"},
+    {"Raid buddy", "A volunteer who helps you on your first raid. Either of you can say no", "Calendar"},
     {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
     {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},
@@ -280,7 +286,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
+    calendar = {"Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
@@ -303,7 +309,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer of Bones", "Myrkul's Draft", "Draft Champion"},
     saga = {"Saga Book", "Epithets"},
-    runs = {"Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
+    runs = {"Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "PvP cards", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

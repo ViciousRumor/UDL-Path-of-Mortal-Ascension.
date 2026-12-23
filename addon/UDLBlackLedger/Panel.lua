@@ -988,6 +988,7 @@ function G.finishRun()
         pcall(G.riteSay, "out", {id = hand.id})
     end
     if not recap then return end
+    pcall(G.rpRunOver, recap)
     if #recap.bosses > 0 then pcall(G.whisperEvent, "left") end
     local record = ns.beatsGuildRecord(db, recap)
     local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
@@ -6028,6 +6029,7 @@ action(views.postevent, 308, 120, "Post event", function()
     ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
     G.announced[ns.decode(json).id] = true
     courier.broadcast(json)
+    pcall(G.rpPosted, json)
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
     G.placePick:SetText(G.PLACE_PROMPT)
     -- The Calendar opens on the new event.
@@ -6298,7 +6300,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "rpAuto", "msTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()
@@ -6777,7 +6779,7 @@ G.settingRows, G.settingHeads = 0, {}
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
 G.SETTING_GROUPS = {
     {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check"}},
-    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Guild switches and amounts"}},
+    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Dungeons and groups", "Guild switches and amounts"}},
     {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Icons", "Login splash", "Behavior"}},
     {key = "alerts", name = "Alerts", icon = "INV_Misc_Horn_01", sections = {"Alert center", "Alerts", "Notices", "Myrkul speaks"}},
     {key = "trackers", name = "Trackers", icon = "INV_Misc_PocketWatch_01", sections = {"Trackers"}},

@@ -3167,6 +3167,7 @@ end
 -- New event opens the Calendar's own form on the chosen day; it returns to the Calendar when posted or cancelled.
 function G.newEvent(day)
     assert(myRank() ~= nil, "Guild members post events")
+    G.rpAgainOf = nil
     showView("postevent")
     if UDLBlackLedgerEventDate then UDLBlackLedgerEventDate:SetText(day or G.calDay or G.realmNow():sub(1, 10)) end
     if UDLBlackLedgerEventTime and UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end

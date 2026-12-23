@@ -392,7 +392,7 @@ function G.rlTonight() return ns.raidTonight(db, G.realmNow()) end
 -- Who may put an item up and write it down: Inner Council, or the raid's leader under a Soft Reserve.
 function G.rlLeads(event, r)
     r = r or ns.raidRule(db, event)
-    return r ~= nil and (G.pveIC() or ns.reserveRule(r.rule) and ns.sameName(r.org, me)) or false
+    return r ~= nil and (G.pveIC() or ns.reserveRule(r.rule) and (ns.sameName(r.org, me) or G.rpJob(event, "loot"))) or false
 end
 function G.rlPick(e, key)
     assert(G.rlOn(), G.pveOffLine("raidloot"))
@@ -966,4 +966,629 @@ function G.practiceRaidLoot()
     G.groupDraw()
     if frame:IsShown() then refresh() end
     return G.practiceTold("raidloot", n, #ns.PRACTICE_RAIDLOOT, line)
+end
+
+-- Raid planning (RaidPlan.lua, 0.182.0) -----------------------------------------------------------------------------------
+function G.rpOn() return db and db.ui and me and G.featureOn("raidplan") or false end
+function G.rpLeads(e) return e ~= nil and (ns.sameName(e.organizer, me) or G.pveIC()) end
+function G.rpJob(event, job) return G.rpOn() and ns.raidJob(db, event, me, job) or false end
+function G.rpBase(e, more)
+    more.event, more.title, more.place, more.starts, more.org, more.size = e.id or e.event, e.title, e.place, e.startsAt or e.starts, e.organizer or me, e.size
+    return more
+end
+-- Tonight's raid on the Calendar: from an hour before its start to ten hours after.
+function G.rpTonight()
+    local now, best = ns.whenToMinutes(G.realmNow()), nil
+    if G.practice and G.prNow and db.events and db.events[G.prNow] then return db.events[G.prNow] end
+    for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
+        local since = now - ns.whenToMinutes(e.startsAt)
+        if e.kind == "Raid" and not e.cancelled and since >= -ns.RAID_EARLY and since <= ns.RAID_LATE then best = e end
+    end
+    return best
+end
+function G.rpHeard() if G.drawTracker then pcall(G.drawTracker, "run") end end
+function G.rpNames(list) return safeText(table.concat(list, ", ")) end
+
+-- Right size tonight: the suggestion, one letter for each place, and nothing is sent before Confirm.
+function G.rpCols(s)
+    local out = {{"R", "raid", "The raid"}}
+    for i = 1, s.n do out[#out+1] = {tostring(i), i, "Dungeon group " .. i} end
+    out[#out+1] = {"-", "bench", "Sits out tonight"}
+    return out
+end
+function G.rpSuggest(e)
+    local list, s = ns.signList(db, e), {event = e.id, at = {}, list = {}, n = 0}
+    local plan = ns.raidPlan(db, e.id)
+    local cut = plan and not (G.rpSize and G.rpSize.fresh) and plan or ns.sizeRaid(list, e.size)
+    s.n = math.max(1, #cut.groups)
+    for _, m in ipairs(list) do s.list[#s.list+1] = m; s.at[m.name] = ns.planPlace(cut, m.name) or "bench" end
+    local rank = {raid = 0, bench = 9}
+    table.sort(s.list, function(a, b)
+        local x, y = rank[s.at[a.name]] or s.at[a.name], rank[s.at[b.name]] or s.at[b.name]
+        if x ~= y then return x < y end
+        if (a.owed > 0) ~= (b.owed > 0) then return a.owed > 0 end
+        if a.role ~= b.role then return a.role > b.role end
+        return a.name < b.name
+    end)
+    return s
+end
+function G.rpSizeBox(e)
+    assert(G.rpOn(), G.pveOffLine("raidplan"))
+    assert(G.rpLeads(e), "The raid's organizer or Inner Council plans it")
+    assert(G.realmNow() < e.startsAt, "The raid has started")
+    G.rpSize = nil
+    G.rpSize = G.rpSuggest(e)
+    assert(#G.rpSize.list > 0, "Nobody is coming yet")
+    return G.pveBox({key = "raidsize", title = "Right size: " .. e.title, line = ("%d coming for %d places. A letter moves a member. Nothing is sent before Confirm"):format(#G.rpSize.list, e.size), rows = function() return G.rpSizeRows(e) end})
+end
+function G.rpCount(s, where)
+    local c = {n = 0, Tank = 0, Healer = 0, Damage = 0}
+    for _, m in ipairs(s.list) do if s.at[m.name] == where then c.n = c.n + 1; c[m.role] = c[m.role] + 1 end end
+    return c
+end
+function G.rpSizeRows(e)
+    local s, out = G.rpSize, {}
+    if not s or s.event ~= e.id then return nil end
+    for _, col in ipairs(G.rpCols(s)) do
+        local c = G.rpCount(s, col[2])
+        if col[2] == "raid" then out[#out+1] = {stay = true, text = ("R, raid: %d of %d, %s, %s"):format(c.n, e.size, ns.plural(c.Tank, "tank"), ns.plural(c.Healer, "healer")), color = c.n > e.size and {.94, .60, .45} or {.94, .84, .56}}
+        elseif col[2] == "bench" then if c.n > 0 then out[#out+1] = {stay = true, text = "-, sitting out: " .. c.n, color = {.77, .70, .60}} end
+        elseif c.n > 0 or col[2] == 1 then
+            local short = c.Tank == 0 and "no tank" or c.Healer == 0 and "no healer" or c.n > 5 and "too many" or nil
+            out[#out+1] = {stay = true, text = ("%s, dungeon group: %d of 5%s"):format(col[1], c.n, c.n > 0 and short and ", " .. short or ""), color = c.n > 0 and short and {.94, .60, .45} or {.77, .70, .60}}
+        end
+    end
+    out[#out+1] = {stay = true, buttons = {{"Confirm", function() return G.rpConfirm(e) end, true, nil, "Tells everyone where they stand"},
+        {"Start over", function() G.rpSize = {fresh = true}; G.rpSize = G.rpSuggest(e) end, nil, nil, "The first suggestion again"},
+        {"One more group", function() s.n = math.min(ns.PLAN_GROUPS, s.n + 1) end, nil, nil, "Four dungeon groups at most"}}}
+    for _, m in ipairs(s.list) do
+        local b = {}
+        for _, col in ipairs(G.rpCols(s)) do b[#b+1] = {col[1], function() s.at[m.name] = col[2] end, nil, s.at[m.name] == col[2], col[3]} end
+        out[#out+1] = {text = safeText(m.name) .. ", " .. m.role .. (m.will and ", can sit out" or m.owed > 0 and ", sat out before" or ""), color = m.owed > 0 and {.56, .88, .60} or nil, buttons = b}
+    end
+    return out
+end
+function G.rpConfirm(e)
+    local s = assert(G.rpSize, "Open Right size again")
+    assert(G.rpLeads(e), "The raid's organizer or Inner Council plans it")
+    local raid, groups, bench, will = {}, {}, {}, {}
+    for _, m in ipairs(s.list) do
+        local at = s.at[m.name]
+        if at == "raid" then raid[#raid+1] = m.name
+        elseif at == "bench" then bench[#bench+1] = m.name
+        else groups[at] = groups[at] or {}; table.insert(groups[at], m.name) end
+        if m.will then will[#will+1] = m.name end
+    end
+    local list = {}
+    for i = 1, s.n do if groups[i] then assert(#groups[i] <= 5, ("Dungeon group %d has more than 5"):format(i)); list[#list+1] = groups[i] end end
+    assert(#raid <= e.size, ("The raid has more than %d"):format(e.size))
+    local old = ns.raidPlan(db, e.id)
+    G.pvePost("udl.raid-plan", G.rpBase(e, {raid = raid, groups = list, bench = bench, will = will, at = math.max(G.serverNow(), old and old.at + 1 or 0)}))
+    G.rpSize = nil
+    return "The plan is set: " .. ns.planLine(ns.raidPlan(db, e.id))
+end
+function G.rpPlaceLine(p, name)
+    local at = ns.planPlace(p, name)
+    if at == "raid" then return "the raid" elseif at == "bench" then return "sitting out. You are first in line next time" end
+    if not at then return nil end
+    local with = {}
+    for _, n in ipairs(p.groups[at]) do if not ns.sameName(n, name) then with[#with+1] = n end end
+    return "dungeon group " .. at .. (#with > 0 and " with " .. table.concat(with, ", ") or "")
+end
+function G.rpPlanHeard(info)
+    local p = ns.raidPlan(db, info.key)
+    if info.what ~= "new" or info.own or p.auto or not G.rpOn() or p.starts < G.realmNow() then return end
+    local line = G.rpPlaceLine(p, me)
+    if line then G.alert("raidplace", ("%s, %s. Your place: %s"):format(safeText(p.title), p.starts:sub(6), safeText(line)), {subject = info.key .. p.at}) end
+end
+function G.rpPlanBox(event)
+    return G.pveBox({key = "raidplan", title = "The plan", line = (ns.raidPlan(db, event) or {}).title, rows = function()
+        local p, out = ns.raidPlan(db, event), {}
+        if not p then return nil end
+        local function part(name, list) if #list > 0 then out[#out+1] = {text = name .. ", " .. #list .. ": " .. G.rpNames(list)} end end
+        part("Raid", p.raid)
+        for i, g in ipairs(p.groups) do part("Dungeon group " .. i, g) end
+        part("Sitting out", p.bench)
+        out[#out+1] = {text = "Set by " .. safeText(p.by), color = {.66, .61, .54}}
+        return out
+    end})
+end
+-- With no plan, who found no place is written down once the raid has run for half an hour, so next time is fair.
+function G.rpAuto()
+    if not (G.rpOn() and courier) or G.practice then return end
+    local now = ns.whenToMinutes(G.realmNow())
+    for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
+        local since = now - ns.whenToMinutes(e.startsAt)
+        if e.kind == "Raid" and not e.cancelled and ns.sameName(e.organizer, me) and since >= 30 and since <= 300 and not ns.raidPlan(db, e.id) then
+            local r, a = ns.eventRoster(db, e), db.attendance and db.attendance[e.id]
+            if #r.coming > e.size then
+                local raid, bench, will = {}, {}, {}
+                for _, s in ipairs(r.coming) do
+                    local there = a and a.present[s.character:lower()]
+                    if there or not a and not s.waiting then raid[#raid+1] = s.character elseif s.waiting then
+                        bench[#bench+1] = s.character
+                        if ns.willSit(db, e.id, s.character) then will[#will+1] = s.character end
+                    end
+                end
+                while #raid > 60 do table.remove(raid) end
+                if #bench > 0 then pcall(G.pvePost, "udl.raid-plan", G.rpBase(e, {raid = raid, bench = bench, will = will, auto = true})) end
+            end
+        end
+    end
+end
+function G.rpSit(e, out)
+    assert(G.rpOn(), G.pveOffLine("raidplan"))
+    local old = (ns.pvePart(db, "outs")[e.id] or {})[ns.lowName(me)]
+    G.pvePost("udl.raid-out", {event = e.id, out = out, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
+    return out and "The leader sees that you can sit out" or "The leader sees that you want a place"
+end
+
+-- Shared lead: a name for each of four jobs, and the buttons that go with a job.
+function G.rpJobsBox(e)
+    assert(G.rpOn() and G.rpLeads(e), "The raid's organizer or Inner Council hands out jobs")
+    G.rpGive = {event = e.id, list = {}}
+    for k, n in pairs(ns.raidJobs(db, e.id)) do G.rpGive.list[k] = n end
+    return G.pveBox({key = "raidjobs", title = "Jobs for " .. e.title, line = "Each helper sees the buttons for their job alone. Make those with Invites and Pulls raid assistants", rows = function()
+        local g, out = G.rpGive, {}
+        if not g or g.event ~= e.id then return nil end
+        out[1] = {stay = true, buttons = {{"Send jobs", function() return G.rpJobsSend(e) end, true, nil, "Tells the guild who has which job"}, {"Clear", function() g.list = {} end}}}
+        local list = ns.signList(db, e)
+        if #list == 0 then out[#out+1] = {text = "Nobody is coming yet"} end
+        for _, m in ipairs(list) do
+            local b = {}
+            for _, j in ipairs(ns.RAID_JOBS) do
+                local mine = g.list[j.key] ~= nil and ns.sameName(g.list[j.key], m.name)
+                b[#b+1] = {j.name, function() g.list[j.key] = not mine and m.name or nil end, nil, mine, j.name .. ": " .. j.line}
+            end
+            out[#out+1] = {text = safeText(m.name), buttons = b}
+        end
+        return out
+    end})
+end
+function G.rpJobsSend(e)
+    local g, old = assert(G.rpGive, "Open Jobs again"), ns.pvePart(db, "jobs")[e.id]
+    local list = {}
+    for k, n in pairs(g.list) do list[k] = n end
+    G.pvePost("udl.raid-jobs", G.rpBase(e, {jobs = list, at = math.max(G.serverNow(), old and old.at + 1 or 0)}))
+    G.rpGive = nil
+    return ns.jobsLine(db, e.id) or "No jobs are given"
+end
+function G.rpJobsHeard(info)
+    if info.what ~= "new" or info.own or not G.rpOn() then return end
+    local e = db.events and db.events[info.key]
+    local mine = {}
+    for _, j in ipairs(ns.RAID_JOBS) do if ns.raidJob(db, info.key, me, j.key) then mine[#mine+1] = j.name .. ", " .. j.line end end
+    if e and #mine > 0 and e.startsAt > ns.shiftDay(G.realmNow(), -1) then G.alert("raidjob", ("Your job at %s: %s"):format(safeText(e.title), table.concat(mine, ". ")), {subject = info.key .. info.record.at}) end
+end
+function G.rpNoteBox(e)
+    return G.pveBox({key = "raidnote", title = "What was learned", line = "One line. Those who missed the raid read it at login", rows = function()
+        local out = {{input = "Note", hint = "Note", ok = "Write", fn = function() return G.rpNote(e, G.boxText("Note")) end, closes = true}}
+        for _, x in ipairs(ns.raidNotes(db, e.id)) do out[#out+1] = {text = safeText(x.by .. ": " .. x.text)} end
+        return out
+    end})
+end
+function G.rpNote(e, text)
+    assert(G.rpOn(), G.pveOffLine("raidplan"))
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(text ~= "", "Write one line first")
+    assert(#text <= 110, "Keep it to 110 characters")
+    local old = (ns.pvePart(db, "notes")[e.id] or {})[ns.lowName(me)]
+    G.pvePost("udl.raid-note", G.rpBase(e, {text = text, at = math.max(G.serverNow(), old and old.at + 1 or 0)}))
+    return "Written down for those who missed it"
+end
+function G.rpJobButtons(e, job)
+    if job == "invites" then return {{"Fill-ins", function() local msg = G.fillOpen(e.place); G.openView("runs"); return msg end, "Guildmates who could take a free place"}, {"Invite", function() return G.inviteComing(e) end, "Invites those who have a place. You need to be a raid assistant"}}
+    elseif job == "pulls" then return {{"Ready check", function() assert(DoReadyCheck, "No ready check here"); DoReadyCheck(); return "Ready check" end, "You need to be a raid assistant"}}
+    elseif job == "loot" then return G.rlOn() and ns.raidRule(db, e.id) and {{"Loot book", function() G.rlBook("items") end, "Who got what, when and why"}, {"Item up", function() G.rlLeadBox(e.id) end, "Say an item dropped and see who should get it"}} or nil
+    elseif job == "notes" then return {{"Write a note", function() G.rpNoteBox(e) end, "One line on what was learned"}} end
+end
+
+-- Finish the raid: the night's bosses, and a second night for the same members.
+function G.rpBosses(place)
+    local dungeon = ns.briefingDungeon(place)
+    return dungeon and ns.briefingBosses(db, dungeon) or {}
+end
+function G.rpReset(place)
+    for _, l in ipairs(G.kyLocks() or {}) do if ns.samePlace(l.place, place) and (l.reset or 0) > G.serverNow() then return l.reset end end
+end
+function G.rpNightPost(e, down, left, who)
+    local old = ns.raidNight(db, e.id or e.event)
+    G.pvePost("udl.raid-night", G.rpBase(e, {down = down, left = left, who = who, reset = G.rpReset(e.place) or old and old.reset, at = math.max(G.serverNow(), old and old.at + 1 or 0)}))
+end
+-- The organizer's own run is over: what fell there joins what is known of the night.
+function G.rpRunOver(recap)
+    if not (G.rpOn() and recap and recap.kind == "raid") or G.practice then return end
+    for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
+        local since = ns.whenToMinutes(G.realmNow()) - ns.whenToMinutes(e.startsAt)
+        if e.kind == "Raid" and not e.cancelled and ns.sameName(e.organizer, me) and since >= -60 and since <= 600 and ns.samePlace(e.place, recap.place) then
+            local old, down, left, who = ns.raidNight(db, e.id), {}, {}, {ns.shortName(me)}
+            local function add(list, n) for _, x in ipairs(list) do if ns.sameName(x, n) or x == n then return end end list[#list+1] = n end
+            for _, n in ipairs(old and old.down or {}) do add(down, n) end
+            for _, b in ipairs(recap.bosses or {}) do add(down, b.name) end
+            for _, n in ipairs(old and old.who or {}) do add(who, n) end
+            for _, n in ipairs(recap.with or {}) do add(who, n) end
+            for _, b in ipairs(G.rpBosses(e.place)) do
+                local fell
+                for _, n in ipairs(down) do fell = fell or ns.samePlace(n, b) end
+                if not fell then left[#left+1] = b end
+            end
+            if #left == 0 and old then for _, b in ipairs(old.left) do local fell; for _, n in ipairs(down) do fell = fell or n == b end; if not fell then left[#left+1] = b end end end
+            if #down > 0 then pcall(G.rpNightPost, e, down, left, who) end
+            return
+        end
+    end
+end
+function G.rpWho(e)
+    local a, out = db.attendance and db.attendance[e.id], {}
+    if a then for _, n in pairs(a.names) do out[#out+1] = n end
+    else for _, s in ipairs(ns.eventRoster(db, e).coming) do if not s.waiting then out[#out+1] = s.character end end end
+    table.sort(out)
+    while #out > 60 do table.remove(out) end
+    return out
+end
+function G.rpNightBox(e)
+    assert(G.rpOn() and G.rpLeads(e), "The raid's organizer or Inner Council writes the night")
+    local old, known = ns.raidNight(db, e.id), G.rpBosses(e.place)
+    local s = {down = {}, list = {}}
+    for _, b in ipairs(known) do s.list[#s.list+1] = b end
+    for _, set in ipairs({old and old.down or {}, old and old.left or {}}) do
+        for _, b in ipairs(set) do local have; for _, x in ipairs(s.list) do have = have or x == b end; if not have then s.list[#s.list+1] = b end end
+    end
+    for _, b in ipairs(old and old.down or {}) do s.down[b] = true end
+    return G.pveBox({key = "raidnight", title = "Bosses at " .. e.title, line = #known > 0 and "Lit means it is down" or "The boss list of this raid is not confirmed. Type the names", rows = function()
+        local out = {{stay = true, buttons = {{"Write it down", function()
+            local down, left = {}, {}
+            for _, b in ipairs(s.list) do table.insert(s.down[b] and down or left, b) end
+            assert(#s.list > 0, "Name a boss first")
+            G.rpNightPost(e, down, left, old and #old.who > 0 and old.who or G.rpWho(e))
+            return #left == 0 and "Every boss is down" or "Left standing: " .. table.concat(left, ", ")
+        end, true, nil, "Those who missed the raid read it at login"}}}}
+        for _, b in ipairs(s.list) do out[#out+1] = {text = safeText(b), buttons = {{"Down", function() s.down[b] = true end, nil, s.down[b] == true}, {"Stands", function() s.down[b] = nil end, nil, not s.down[b]}}} end
+        out[#out+1] = {stay = true, input = "Boss", hint = "One more boss", ok = "Add", fn = function()
+            local n = G.boxText("Boss"):gsub("[|\n]", ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 50)
+            assert(n ~= "", "Type a boss")
+            for _, x in ipairs(s.list) do assert(x:lower() ~= n:lower(), "That boss is on the list") end
+            s.list[#s.list+1] = n
+            G.box.inputs.Boss:SetText("")
+        end}
+        return out
+    end})
+end
+function G.rpAgain(x)
+    assert(G.rpOn(), G.pveOffLine("raidplan"))
+    local now = G.realmNow()
+    local day = ns.shiftDay(x.starts > now and x.starts or now, 1):sub(1, 10)
+    G.newEvent(day)
+    G.rpAgainOf = x
+    UDLBlackLedgerEventPlace:SetText(x.place)
+    UDLBlackLedgerEventTitle:SetText((x.title:gsub(", second night$", "") .. ", second night"):sub(1, 100))
+    UDLBlackLedgerEventTime:SetText(x.starts:sub(12, 16))
+    for i, k in ipairs(ns.EVENT_KINDS) do if k == "Raid" then G.kind = i end end
+    for i, n in ipairs(ns.EVENT_SIZES) do if n == x.size then G.size = i end end
+    refresh()
+    return "Check the day and time, then select Post event. The same members are asked"
+end
+-- The Post event button: a second night carries whom to ask and what is left.
+function G.rpPosted(json)
+    local x, e = G.rpAgainOf, ns.decode(json)
+    G.rpAgainOf = nil
+    if x and G.rpOn() and e.kind == "Raid" and ns.samePlace(e.place, x.place) then
+        G.pvePost("udl.raid-again", {event = e.id, of = x.event, title = e.title, place = e.place, starts = e.startsAt, org = me, left = x.left, who = x.who})
+    end
+end
+function G.rpAgainHeard(info)
+    if info.what ~= "new" or info.own or not G.rpOn() then return end
+    local a, asked = ns.pvePart(db, "again")[info.key], false
+    for _, n in ipairs(a.who) do asked = asked or ns.sameName(n, me) end
+    local mine = db.signups and db.signups[info.key] and db.signups[info.key][ns.lowName(me)]
+    if not asked or mine or a.starts < G.realmNow() then return end
+    local line = ("%s, %s. Left: %s"):format(safeText(a.title), a.starts, G.rpNames(a.left))
+    G.alert("raidagain", line, {subject = info.key})
+    local function answer(word) return function() return G.signFor(info.key, word) end end
+    G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(a.starts, G.rpNames(a.left)), rows = function()
+        return {{text = "You were there the first night. Come again?"}, {buttons = {{"Coming", answer("Coming"), true}, {"Tentative", answer("Tentative"), true}, {"Not this time", answer("Declined"), true}}}}
+    end})
+end
+function G.signFor(event, word)
+    G.openView("calendar")
+    for i, e in ipairs(G.events()) do if e.id == event then G.event = i end end
+    local e = G.selectedEvent()
+    assert(e and e.id == event, "The event has not arrived yet. Look on the Calendar in a moment")
+    G.calPicked, G.calLastEvent = true, nil
+    return G.signUp(word)
+end
+-- Keys and attunements: the raids that can still be finished before their reset.
+function G.rpLeftRows(rows, go)
+    if not G.rpOn() then return end
+    local list = ns.nightsLeft(db, G.serverNow(), G.realmNow())
+    if #list == 0 then return end
+    rows[#rows+1] = "Raids to finish:"
+    for _, x in ipairs(list) do
+        local n = x.night
+        local leads = ns.sameName(n.by, me) or G.pveIC()
+        local line = safeText(n.title) .. ": " .. safeText(ns.nightLine(n, G.serverNow())) .. (x.planned and ". Second night " .. x.planned or leads and ". Select to plan a second night" or "")
+        rows[#rows+1] = (leads and not x.planned and "\226\128\162 " or "  ") .. line
+        if leads and not x.planned then go[line] = function() G.pveDo(G.rpAgain, n) end end
+    end
+    rows[#rows+1] = ""
+end
+
+-- What an open raid on the Calendar says about its plan.
+function G.rpEventRows(e)
+    local out = {}
+    if e.cancelled or e.kind ~= "Raid" or not G.rpOn() then return out end
+    local gold = {.94, .84, .56}
+    local started, leads, plan = G.realmNow() >= e.startsAt, G.rpLeads(e), ns.raidPlan(db, e.id)
+    local signs, again = ns.signList(db, e), ns.pvePart(db, "again")[e.id]
+    local mine
+    for _, s in ipairs(signs) do if ns.sameName(s.name, me) then mine = s end end
+    if again then out[#out+1] = {text = "Second night. Left standing: " .. G.rpNames(again.left), color = gold} end
+    local fit = ns.raidFit(#signs, e.size)
+    if plan and not plan.auto then
+        out[#out+1] = {text = "Plan: " .. ns.planLine(plan), color = gold, buttons = {{"See", function() G.rpPlanBox(e.id) end, "Who is where"}, leads and not started and {"Change it", function() G.rpSizeBox(e) end, "Move anyone, then confirm again"} or nil}}
+        local line = G.rpPlaceLine(plan, me)
+        if line then out[#out+1] = {text = "Your place: " .. safeText(line)} end
+    elseif leads and fit and not started then
+        out[#out+1] = {text = ("%d coming for %d places"):format(#signs, e.size), color = gold, buttons = {{"Right size", function() G.rpSizeBox(e) end, fit == "over" and "A raid of the right size, and dungeon groups for the rest" or "Too few for the raid: dungeon groups instead"}}}
+    end
+    if mine and not started and (fit == "over" or plan) and ns.planPlace(plan, me) ~= "raid" then
+        out[#out+1] = {text = mine.will and "You said you can sit out" or mine.owed > 0 and "You sat out before, so you are offered a place first" or "More are coming than there are places",
+            buttons = {{mine.will and "I want a place" or "I can sit out", function() return G.rpSit(e, not mine.will) end, mine.will and "Counts for a place first next time" or "The leader asks you last. It does not count as sitting out"}}}
+    end
+    if leads and not plan and fit == "over" then
+        local first = {}
+        for _, s in ipairs(signs) do if s.owed > 0 and not s.will then first[#first+1] = s.name end end
+        if #first > 0 then out[#out+1] = {text = "Sat out before, so first in line: " .. G.rpNames(first)} end
+    end
+    local over = ns.whenToMinutes(G.realmNow()) - ns.whenToMinutes(e.startsAt) > 600
+    if leads and not over then out[#out+1] = {text = safeText(ns.jobsLine(db, e.id) or "Lead alone, or hand out jobs"), buttons = {{"Jobs", function() G.rpJobsBox(e) end, "Invites, pulls, loot and notes"}}} end
+    if not over then
+        for _, j in ipairs(ns.RAID_JOBS) do
+            if ns.raidJob(db, e.id, me, j.key) then out[#out+1] = {text = "Your job: " .. j.name, color = {.56, .88, .60}, buttons = G.rpJobButtons(e, j.key)} end
+        end
+    end
+    for i, x in ipairs(ns.raidNotes(db, e.id)) do if i <= 2 then out[#out+1] = {text = "Learned: " .. safeText(x.text)} end end
+    local night = ns.raidNight(db, e.id)
+    if night or started and leads then
+        local b = {}
+        if leads then b[1] = {"Bosses", function() G.rpNightBox(e) end, "Which are down and which still stand"} end
+        if leads and night and #night.left > 0 then b[#b+1] = {"Second night", function() return G.rpAgain(night) end, "The same members are asked"} end
+        out[#out+1] = {text = night and (#night.left > 0 and safeText(ns.nightLine(night, G.serverNow())) or "Every boss is down") or "Which bosses are down?", buttons = b}
+    end
+    return out
+end
+-- The Current run tracker: the buttons of your job tonight.
+function G.rpTrackRows(add)
+    if not G.rpOn() then return end
+    local e = G.rpTonight()
+    if not e then return end
+    for _, j in ipairs(ns.RAID_JOBS) do
+        if ns.raidJob(db, e.id, me, j.key) then
+            for _, b in ipairs(G.rpJobButtons(e, j.key) or {}) do
+                if b[1] ~= "Loot book" and b[1] ~= "Item up" then add({"Your job: " .. j.name, "gold", "raidjob:" .. j.key .. ":" .. b[1], b[1]}) end
+            end
+        end
+    end
+end
+function G.rpTrackClick(what)
+    local job, name = what:match("^raidjob:(%a+):(.+)$")
+    local e = G.rpTonight()
+    for _, b in ipairs(e and G.rpJobButtons(e, job) or {}) do if b[1] == name then return b[2]() end end
+end
+
+-- What you missed: once after a day or more away, when the guild's records have come in. -----------------------------------
+function G.msOn() return db and db.ui and me and G.featureOn("missed") or false end
+function G.msTick()
+    if not G.msOn() or G.practice or G.msDone then return end
+    local now = time()
+    G.msStart = G.msStart or now
+    if now - G.msStart < 40 then return end
+    if now - G.msStart > 900 then G.msDone = true return end
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.spFrame and G.spFrame:IsShown() then return end
+    local since = tonumber(G.spAwaySince)
+    if not since or G.msStart - since < ns.MISSED_AWAY then G.msDone = true return end
+    local lines = ns.missedLines(db, me, since, G.realmNow())
+    if #lines == 0 then return end
+    G.msDone = true
+    G.msShow(lines)
+end
+function G.msShow(lines)
+    local out = {{text = "What you missed", kind = "title"}}
+    for i, l in ipairs(lines) do if i <= 3 then out[#out+1] = {text = safeText(l), view = G.spView("calendar"), kind = "missed"} end end
+    G.alert("missed", safeText(lines[1]), {subject = "missed" .. time()})
+    db.ui.missedLast = lines
+    return G.spShow(out)
+end
+function G.msCmd()
+    assert(G.msOn(), G.pveOffLine("missed"))
+    local lines = type(db.ui.missedLast) == "table" and db.ui.missedLast or {}
+    for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. safeText(l)) end
+    return #lines > 0 and "That is what you missed" or "Nothing missed since you last looked"
+end
+
+-- Raid buddy ---------------------------------------------------------------------------------------------------------------
+function G.rbOn() return db and db.ui and me and G.featureOn("learnrun") or false end
+function G.rbBring()
+    return G.pveBox({key = "raidbring", title = "What to bring to your first raid", rows = function()
+        local out = {}
+        for i, l in ipairs(ns.RAID_BRING) do out[i] = {text = i .. ". " .. l} end
+        return out
+    end})
+end
+function G.rbHelp(e, yes)
+    assert(G.rbOn(), G.pveOffLine("learnrun"))
+    local old = (ns.pvePart(db, "helpers")[e.id] or {})[ns.lowName(me)]
+    G.pvePost("udl.raid-help", {event = e.id, yes = yes, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
+    return yes and "A first raider may ask you. You can still say no" or "You are off the list of helpers"
+end
+function G.rbAsk(e)
+    assert(G.rbOn(), G.pveOffLine("learnrun"))
+    local who = assert(ns.buddyNext(db, e.id, me), "Nobody has offered to help at this raid yet")
+    local all = ns.pvePart(db, "buddy")
+    local old = type(all[e.id]) == "table" and all[e.id] or {}
+    all[e.id] = {who = who, state = "asked", no = old.no, at = G.serverNow()}
+    if not G.practice then G.pvePost("udl.buddy-ask", {event = e.id, title = e.title, starts = e.startsAt}, {[who] = true}) end
+    return "You asked " .. safeText(who)
+end
+function G.rbAskHeard(info)
+    local x = ns.pvePart(db, "pupils")[info.key]
+    if not (x and G.rbOn()) then return end
+    G.alert("raidbuddy", ("%s goes on a first raid, %s, and asks you to be their buddy"):format(safeText(x.who), safeText(x.title)), {subject = info.key .. x.at})
+    G.pveBox({key = "buddyask", title = x.who .. " asks for a raid buddy", line = x.title .. ", " .. x.starts, rows = function()
+        return {{text = "Their first raid. You answer their questions"}, {buttons = {{"Yes", function() return G.rbAnswer(x, true) end, true}, {"Not this time", function() return G.rbAnswer(x, false) end, true}}}}
+    end})
+end
+function G.rbAnswer(x, yes)
+    x.state = yes and "yes" or nil
+    if not yes then ns.pvePart(db, "pupils")[x.event .. "|" .. ns.lowName(x.who)] = nil end
+    if not G.practice then G.pvePost("udl.buddy-answer", {event = x.event, yes = yes}, {[x.who] = true}) end
+    return yes and "You are " .. safeText(x.who) .. "'s raid buddy" or "They are told, and may ask someone else"
+end
+function G.rbAnswerHeard(info)
+    if info.what ~= "answer" then return end
+    local mine = ns.pvePart(db, "buddy")[info.key]
+    G.alert("raidbuddy", mine.state == "yes" and safeText(mine.who) .. " is your raid buddy" or safeText(mine.who) .. " cannot help this time", {subject = info.key .. mine.who .. mine.state})
+end
+function G.rbDrop(e)
+    local all = ns.pvePart(db, "buddy")
+    local mine = all[e.id]
+    all[e.id] = nil
+    if mine and not G.practice then G.pvePost("udl.buddy-answer", {event = e.id, yes = false}, {[mine.who] = true}) end
+    return "You go without a buddy"
+end
+function G.rbEventRows(e)
+    local out = {}
+    if e.cancelled or e.kind ~= "Raid" or not G.rbOn() or G.realmNow() >= e.startsAt then return out end
+    local sign = db.signups and db.signups[e.id] and db.signups[e.id][ns.lowName(me)]
+    if not (sign and sign.status ~= "Declined") then return out end
+    local bring = {"What to bring", function() G.rbBring() end, "A short list"}
+    if not ns.raidedBefore(db, me) then
+        local mine, nextOne = ns.pvePart(db, "buddy")[e.id], ns.buddyNext(db, e.id, me)
+        mine = type(mine) == "table" and mine or nil
+        local done = {"I have raided", function() ns.pvePart(db, "buddy").raided = true; return "Noted. Your addon asks no more" end, "Your addon saw no raid of yours yet"}
+        if mine and mine.state == "yes" then out[1] = {text = "Your raid buddy: " .. safeText(mine.who), color = {.56, .88, .60}, buttons = {bring, {"No buddy", function() return G.rbDrop(e) end, "They are told"}}}
+        elseif mine and mine.state == "asked" then out[1] = {text = "You asked " .. safeText(mine.who) .. " to be your raid buddy", buttons = {bring, {"Take it back", function() return G.rbDrop(e) end}}}
+        else out[1] = {text = nextOne and "Your first raid? " .. safeText(nextOne) .. " can be your buddy" or "Your first raid? Nobody has offered to help yet",
+            buttons = {done, bring, nextOne and {"Ask them", function() return G.rbAsk(e) end, "They may say no"} or nil}} end
+        return out
+    end
+    local helps = (ns.pvePart(db, "helpers")[e.id] or {})[ns.lowName(me)]
+    helps = helps and helps.yes
+    local pupils = {}
+    for _, x in pairs(ns.pvePart(db, "pupils")) do if x.event == e.id and x.state == "yes" then pupils[#pupils+1] = x.who end end
+    out[1] = {text = #pupils > 0 and "You are the raid buddy of " .. G.rpNames(pupils) or helps and "You offered to help a first raider" or "Help a first raider at this raid?",
+        buttons = {{helps and "Not this time" or "I will help", function() return G.rbHelp(e, not helps) end, "A first raider may ask you. You can still say no"}}}
+    return out
+end
+
+-- Practice ------------------------------------------------------------------------------------------------------------------
+function G.practiceRaid(id, minutes, size, organizer)
+    local starts = ns.shiftWhen(G.realmNow(), minutes)
+    local json = ns.buildEvent({id = id, organizer = organizer, kind = "Raid", place = "Onyxia's Lair", title = "Practice raid", startsAt = starts, size = size, now = ns.shiftDay(G.realmNow(), -2)})
+    db.events, db.signups = db.events or {}, db.signups or {}
+    db.events[id], G.prNow = nil, nil
+    ns.receiveCalendar(db, json, ns.decode(json), organizer, me, roster)
+    return db.events[id]
+end
+function G.practiceSign(e, name, role, n)
+    local json = ns.buildSignup(e, name, role, "Coming", "", nil)
+    db.signups[e.id] = db.signups[e.id] or {}
+    db.signups[e.id][name:lower()] = {json = json, character = name, role = role, status = "Coming", signedAt = ("2026-01-01T00:%02d:00Z"):format(n)}
+end
+function G.practiceHear(who, schema, f)
+    f.schema, f.version, f.by, f.at = schema, 1, who, f.at or G.serverNow()
+    local kind, info = ns.receivePve(db, "", ns.decode(ns.toJson(f)), who, me, roster, G.serverNow())
+    if kind then G.pveHeard(info) end
+    return kind, info
+end
+function G.practiceShow(id)
+    G.openView("calendar")
+    for i, e in ipairs(G.events()) do if e.id == id then G.event = i end end
+    G.calPicked, G.calLastEvent = true, nil
+    refresh()
+end
+function G.practiceRaidPlan()
+    local P, step, n = G.practiceStep("raidplan", ns.PRACTICE_RAIDPLAN, G.rpOn(), "Raid planner")
+    if not P then return false, step end
+    local id, line = "EV-practice-plan", nil
+    local e = db.events and db.events[id]
+    if step ~= "signup" and not e then P.steps.raidplan.n = 0; return false, "The practice raid is gone. Type /bl practice raidplan to start again." end
+    if step == "signup" then
+        for _, k in ipairs({"plans", "outs", "jobs", "notes", "nights", "again"}) do ns.pvePart(db, k)[id] = nil end
+        e = G.practiceRaid(id, 45, 10, me)
+        db.signups[id] = {}
+        G.practiceSign(e, me, "Tank", 0)
+        for i, name in ipairs(ns.PRACTICE_CITY_NAMES) do if i <= 16 then G.practiceSign(e, name, (i == 3 or i == 9) and "Tank" or (i == 2 or i == 6 or i == 12) and "Healer" or "Damage", i) end end
+        local last = ns.PRACTICE_CITY_NAMES[16]
+        ns.pvePart(db, "plans")["EV-practice-old"] = {event = "EV-practice-old", title = "Practice raid", place = e.place, starts = ns.shiftDay(e.startsAt, -7), size = 10, raid = {}, groups = {}, bench = {last}, will = {}, by = me, at = G.serverNow() - 7 * 86400}
+        G.practiceShow(id)
+        line = "17 are coming for a raid of 10. " .. last .. " sat out last week. Open the raid on the Calendar and select Right size"
+    elseif step == "size" then
+        if not ns.raidPlan(db, id) then G.rpSizeBox(e); G.rpConfirm(e); G.boxHide("raidsize") end
+        line = "the plan is " .. ns.planLine(ns.raidPlan(db, id)) .. ". The one who sat out has a place"
+    elseif step == "jobs" then
+        G.rpJobsBox(e)
+        line = "the leader hands out four jobs. Pick names, then Send jobs"
+    elseif step == "job" then
+        G.boxHide("raidjobs")
+        G.practiceHear(me, "udl.raid-jobs", G.rpBase(e, {jobs = {pulls = me, notes = me, invites = ns.practiceMate(P.as.name)}, at = G.serverNow() + 1}))
+        line = "you have Pulls and Notes. Their buttons are on the event and on the Current run tracker"
+    elseif step == "night" then
+        e.startsAt = ns.shiftWhen(G.realmNow(), -120)
+        G.practiceHear(me, "udl.raid-night", G.rpBase(e, {down = {"First boss", "Second boss"}, left = {"Third boss"}, who = {me}, reset = G.serverNow() + 3 * 86400, at = G.serverNow() + 2}))
+        G.calLastEvent = nil
+        line = "two bosses are down and one stands. Select Second night on the event, or look under Keys and attunements"
+    else
+        local x = ns.raidNight(db, id)
+        local officer = ns.sameName(me, "Graveth") and "Sorrowin" or "Graveth"
+        local two = G.practiceRaid("EV-practice-two", 1440, 10, officer)
+        G.practiceHear(officer, "udl.raid-again", {event = two.id, of = id, title = two.title .. ", second night", place = two.place, starts = two.startsAt, org = officer, left = x and x.left or {"Third boss"}, who = {me}, at = G.serverNow() + 3})
+        line = "a second night is planned and you are asked. Pick an answer in the box"
+    end
+    if frame and frame:IsShown() then refresh() end
+    return G.practiceTold("raidplan", n, #ns.PRACTICE_RAIDPLAN, line)
+end
+function G.practiceMissed()
+    if not G.practice then return false, "Practice is off. Type /bl practice first." end
+    if not G.msOn() then return false, G.pveOffLine("missed") .. "." end
+    G.practiceHear("Graveth", "udl.raid-night", {event = "EV-practice-missed", title = "Practice raid", place = "Onyxia's Lair", starts = ns.shiftDay(G.realmNow(), -1), size = 10, org = "Graveth", down = {"First boss", "Second boss"}, left = {}, who = {}})
+    G.practiceHear("Graveth", "udl.raid-note", {event = "EV-practice-missed", title = "Practice raid", place = "Onyxia's Lair", starts = ns.shiftDay(G.realmNow(), -1), org = "Graveth", text = "Stand to the side when it breathes"})
+    if not (db.events and next(db.events)) then G.practiceRaid("EV-practice-plan", 1440, 10, "Graveth") end
+    G.msShow(ns.missedLines(db, me == "Graveth" and "Nobody" or me, G.serverNow() - 3 * 86400, G.realmNow()))
+    return true, G.practiceSay("What you missed: the window shows at login once, after a day or more away.")
+end
+function G.practiceBuddy()
+    local P, step, n = G.practiceStep("buddy", ns.PRACTICE_BUDDY, G.rbOn(), "Learning run")
+    if not P then return false, step end
+    local id, line, mate = "EV-practice-buddy", nil, ns.practiceMate(P.as.name)
+    local e = db.events and db.events[id]
+    if step ~= "first" and not e then P.steps.buddy.n = 0; return false, "The practice raid is gone. Type /bl practice buddy to start again." end
+    if step == "first" then
+        ns.pvePart(db, "helpers")[id], ns.pvePart(db, "buddy")[id], ns.pvePart(db, "buddy").raided = nil, nil, false
+        e = G.practiceRaid(id, 120, 10, mate)
+        db.signups[id] = {}
+        G.practiceSign(e, me, "Damage", 0)
+        G.practiceHear(mate, "udl.raid-help", {event = id, yes = true})
+        G.practiceShow(id)
+        line = mate .. " offers to help. Your first raid says so on the event. Select Ask them"
+    elseif step == "yes" then
+        ns.pvePart(db, "buddy")[id] = {who = mate, state = "asked", at = G.serverNow()}
+        G.practiceHear(mate, "udl.buddy-answer", {event = id, yes = true})
+        line = mate .. " says yes. What to bring is on the event too"
+    else
+        ns.pvePart(db, "buddy").raided = true
+        G.practiceHear("Bonewick" == me and "Ashgrave" or "Bonewick", "udl.buddy-ask", {event = id, title = e.title, starts = e.startsAt})
+        line = "now you have raided before, and a first raider asks you. Yes or Not this time"
+    end
+    if frame and frame:IsShown() then refresh() end
+    return G.practiceTold("buddy", n, #ns.PRACTICE_BUDDY, line)
+end
+function G.rpCmd(rest)
+    assert(G.rpOn(), G.pveOffLine("raidplan"))
+    local id = (G.rpTonight() or {}).id
+    if not id then for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do if e.kind == "Raid" and not e.cancelled and e.startsAt >= G.realmNow() then id = e.id break end end end
+    assert(id, "No raid is on the Calendar")
+    G.practiceShow(id)
+    local p = ns.raidPlan(db, id)
+    return safeText(db.events[id].title) .. ": " .. (p and ns.planLine(p) or "no plan yet")
 end

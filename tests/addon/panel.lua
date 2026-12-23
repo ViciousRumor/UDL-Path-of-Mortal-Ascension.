@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1242,7 +1242,7 @@ do
     for _, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then up = r end end
     up.scripts.OnClick(up)
     local under
-    for i, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then under = VPc.calRows[i + 1] end end
+    for i, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then for j = i + 1, i + 6 do local n = VPc.calRows[j]; if not under and n and n.text.text:find("Coming: Ghoul (Tank)", 1, true) then under = n end end end end
     check(under and under.text.text:find("Coming: Ghoul (Tank)", 1, true), "an upcoming event opens beneath its own line")
 end
 check(not pcall(function() local b = ghoul.button("Cancel event"); assert(b.shown) end), "a member who did not post it cannot cancel it")
@@ -17327,6 +17327,118 @@ do
     PVE.close(rumor)
     check(not next(rumor.env.UDLBlackLedgerCharDB.pve and rumor.env.UDLBlackLedgerCharDB.pve.books or {}), "nothing real changed")
     slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
+end
+do
+    -- 0.182.0: raid planning.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Bone = {rank = "Recruit", online = true}, Rumor = {rank = "Inner Council", online = true}, Grave = {rank = "Inner Council", online = true}}
+    local d = {ui = {}, events = {}, signups = {}}
+    local function hear(who, schema, f, to, now, me) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or now or T0; return ns.receivePve(to or d, "", ns.decode(ns.toJson(f)), who, me or "Vigil", crew, now or T0) end
+    local function list(t, h, dd, more) local out = {}; local function add(role, n) for i = 1, n do out[#out+1] = {name = role .. i, role = role, at = ("%02d"):format(#out)} end end add("Tank", t); add("Healer", h); add("Damage", dd); for k, m in pairs(more or {}) do for _, x in ipairs(out) do if x.name == k then for a, b in pairs(m) do x[a] = b end end end end return out end
+    local function roles(names) local c = {Tank = 0, Healer = 0, Damage = 0}; for _, n in ipairs(names) do local r = n:match("^%a+"); c[r] = c[r] + 1 end return c end
+    -- Right size.
+    local p = ns.sizeRaid(list(3, 4, 11), 10)
+    check(#p.raid == 10 and #p.groups == 1 and #p.groups[1] == 5 and #p.bench == 3, "18 for 10: a raid, a group, 3 left: " .. #p.raid .. " " .. #p.groups .. " " .. #p.bench)
+    check(roles(p.raid).Tank >= 2 and roles(p.raid).Healer >= 2 and roles(p.groups[1]).Tank == 1 and roles(p.groups[1]).Healer == 1, "a tank and a healer in each")
+    p = ns.sizeRaid(list(2, 2, 16), 10); check(#p.raid == 10 and #p.groups == 0 and #p.bench == 10, "no tank to spare, no dungeon group")
+    p = ns.sizeRaid(list(4, 4, 10), 40); check(#p.raid == 0 and #p.groups == 3 and #p.bench == 3, "too few for 40: dungeon groups")
+    p = ns.sizeRaid(list(2, 2, 6), 10); check(#p.raid == 10 and #p.bench == 0, "it fits")
+    p = ns.sizeRaid(list(2, 2, 8, {Damage8 = {owed = 2}, Damage1 = {will = true}}), 10)
+    check(table.concat(p.raid, ","):find("Damage8", 1, true) and table.concat(p.bench, ","):find("Damage1", 1, true) and #p.bench == 2, "who sat out before comes first, who is willing goes last: " .. table.concat(p.bench, ","))
+    check(ns.raidFit(11, 10) == "over" and ns.raidFit(5, 10) == "small" and ns.raidFit(6, 10) == nil and ns.raidFit(0, 10) == nil, "what fits")
+    -- The plan record, and who is owed a place.
+    local function plan(who, event, day, more, at) local f = {event = event, title = "Onyxia", place = "Onyxia's Lair", starts = day .. " 20:00", size = 10, org = "Morth", raid = {}, bench = {}, will = {}, at = at}; for k, v in pairs(more) do f[k] = v end; return hear(who, "udl.raid-plan", f) end
+    d.events["EV-1"] = {id = "EV-1", organizer = "Morth", kind = "Raid", title = "Onyxia", place = "Onyxia's Lair", startsAt = "2027-01-01 20:00", size = 10}
+    check(plan("Vigil", "EV-1", "2027-01-01", {raid = {"Vigil"}}) == nil and plan("Bone", "EV-9", "2027-01-01", {org = "Morth"}) == nil, "only its organizer or Inner Council")
+    check(plan("Morth", "EV-1", "2027-01-01", {raid = {"Morth"}, bench = {"Vigil", "Bone"}, will = {"Bone"}}) == "pve", "the organizer plans")
+    check(ns.benchOwed(d, "Vigil", "2027-01-08 20:00") == 2 and ns.benchOwed(d, "Bone", "2027-01-08 20:00") == 0 and ns.benchOwed(d, "Morth", "2027-01-08 20:00") == 0, "sat out counts, choosing to does not")
+    plan("Rumor", "EV-2", "2027-01-08", {raid = {"Bone"}, groups = {{"Vigil", "Morth"}}}); check(ns.benchOwed(d, "Vigil", "2027-01-15 20:00") == 3 and ns.benchOwed(d, "Vigil", "2027-01-08 20:00") == 2, "a dungeon group counts one")
+    plan("Rumor", "EV-3", "2027-01-15", {raid = {"Vigil"}}); check(ns.benchOwed(d, "Vigil", "2027-01-22 20:00") == 0, "a place in the raid settles it")
+    check(ns.planLine(ns.raidPlan(d, "EV-2")) == "raid of 1, 1 dungeon group" and ns.planPlace(ns.raidPlan(d, "EV-2"), "Vigil") == 1 and ns.planPlace(ns.raidPlan(d, "EV-1"), "vigil") == "bench", ns.planLine(ns.raidPlan(d, "EV-2")))
+    local _, info = plan("Morth", "EV-1", "2027-01-01", {raid = {"Vigil"}}, T0 - 5); check(info.what == "known", "an older plan does not win")
+    -- Places on the Calendar follow the plan.
+    local e = {id = "EV-3", organizer = "Morth", kind = "Raid", title = "x", place = "x", startsAt = "2027-01-15 20:00", size = 1}
+    d.signups["EV-3"] = {morth = {character = "Morth", role = "Tank", status = "Coming", signedAt = "1"}, vigil = {character = "Vigil", role = "Healer", status = "Coming", signedAt = "2"}}
+    local r = ns.eventRoster(d, e); check(r.confirmed == 1 and r.roles.Healer == 1 and r.coming[1].waiting == true and r.coming[2].waiting == false, "the plan decides, not who was first")
+    ns.setFeature(d.ui, "raidplan", false); r = ns.eventRoster(d, e); check(r.coming[1].waiting == false and r.coming[2].waiting == true, "off: as before"); ns.setFeature(d.ui, "raidplan", true)
+    -- Sitting out, jobs, notes.
+    hear("Vigil", "udl.raid-out", {event = "EV-3", out = true}); check(ns.willSit(d, "EV-3", "vigil") and ns.signList(d, e)[2].will == true, "willing"); hear("Vigil", "udl.raid-out", {event = "EV-3", out = false, at = T0 + 1}); check(not ns.willSit(d, "EV-3", "Vigil"), "and taken back")
+    local function jobs(who, l, at) return hear(who, "udl.raid-jobs", {event = "EV-3", title = "x", place = "x", starts = "2027-01-15 20:00", org = "Rumor", jobs = l, at = at}) end
+    check(jobs("Vigil", {pulls = "Vigil"}) == nil and jobs("Rumor", {pulls = "Vigil", loot = "Morth", cook = "Bone"}) == "pve" and ns.jobsLine(d, "EV-3") == "Pulls: Vigil, Loot: Morth", tostring(ns.jobsLine(d, "EV-3")))
+    local function note(who, text) return hear(who, "udl.raid-note", {event = "EV-3", title = "x", place = "Onyxia's Lair", starts = "2027-01-15 20:00", org = "Rumor", text = text}) end
+    check(note("Vigil", "Hi") == nil, "no notes without the job"); jobs("Rumor", {notes = "Vigil"}, T0 + 2); check(note("Vigil", "Stand to the side") == "pve" and ns.raidNotes(d, "EV-3")[1].by == "Vigil", "with it")
+    jobs("Rumor", {}, T0 + 3); check(ns.jobsLine(d, "EV-3") == nil, "all taken back")
+    -- The loot job writes a Soft Reserve.
+    hear("Rumor", "udl.raid-rule", {event = "EV-3", rule = "sr", n = 1, bonus = 0, when = "2027-01-15 10:00", starts = "2027-01-15 20:00", title = "x", place = "x", org = "Rumor"})
+    local function line(who) return hear(who, "udl.raid-line", {n = 1, b = 7, k = "item", item = "Ring", to = "Bone", why = "x", rule = "sr", event = "EV-3", day = "2027-01-15"}) end
+    check(line("Morth") == nil, "not without the job"); jobs("Rumor", {loot = "Morth"}, T0 + 4); check(line("Morth") == "pve", "with it")
+    -- The night, the reset, the second night.
+    local function night(event, day, down, left, who, at, reset) return hear("Rumor", "udl.raid-night", {event = event, title = "Onyxia", place = "Onyxia's Lair", starts = day .. " 20:00", size = 10, org = "Rumor", down = down, left = left, who = who, reset = reset, at = at}, nil, at or T0) end
+    night("EV-3", "2027-01-15", {"One", "Two"}, {"Three"}, {"Rumor"}, T0, T0 + 2 * 86400)
+    local left = ns.nightsLeft(d, T0 + 10, "2027-01-15 23:00"); check(#left == 1 and ns.nightLine(left[1].night, T0 + 3600) == "1 boss left: Three. Resets in 47 hours", ns.nightLine(left[1].night, T0 + 3600))
+    check(#ns.nightsLeft(d, T0 + 3 * 86400, "2027-01-18 23:00") == 0, "gone after the reset")
+    hear("Rumor", "udl.raid-again", {event = "EV-4", of = "EV-3", title = "Again", place = "Onyxia's Lair", starts = "2027-01-16 20:00", org = "Rumor", left = {"Three"}, who = {"Rumor"}})
+    check(ns.nightsLeft(d, T0 + 10, "2027-01-15 23:00")[1].planned == "2027-01-16 20:00", "its second night")
+    -- What you missed.
+    d.events["EV-5"] = {id = "EV-5", kind = "Raid", title = "Next one", startsAt = "2027-01-20 20:00", size = 10, organizer = "Rumor"}
+    local m = ns.missedLines(d, "Vigil", T0 - 86400 * 2, "2027-01-15 23:00")
+    check(#m == 3 and m[1] == "Bosses down: One, Two in Onyxia's Lair" and m[2] == "Learned: Stand to the side (Onyxia's Lair)" and m[3] == "Next raid: Next one, 2027-01-20 20:00", table.concat(m, " / "))
+    check(#ns.missedLines(d, "Rumor", T0 - 86400 * 2, "2027-01-15 23:00") == 0 and #ns.missedLines(d, "Vigil", T0 + 5, "2027-01-15 23:00") == 0, "nothing for who was there, or who was here since")
+    -- Raid buddy.
+    local b = {}
+    check(ns.raidedBefore(b, "Vigil") == false and ns.raidedBefore({runs = {list = {{kind = "raid"}}}}, "Vigil") == true and ns.raidedBefore(d, "Rumor") == true, "a first raid")
+    hear("Morth", "udl.raid-help", {event = "EV-5", yes = true}, b); hear("Bone", "udl.raid-help", {event = "EV-5", yes = true}, b)
+    check(ns.buddyNext(b, "EV-5", "Vigil") == "Bone" and ns.buddyNext(b, "EV-5", "Bone") == "Morth", "the first volunteer, never yourself")
+    ns.pvePart(b, "buddy")["EV-5"] = {who = "Bone", state = "asked"}
+    check(hear("Morth", "udl.buddy-answer", {event = "EV-5", yes = true}, b) == nil and hear("Bone", "udl.buddy-answer", {event = "EV-5", yes = false}, b) == "pve" and ns.buddyNext(b, "EV-5", "Vigil") == "Morth", "a no, and the next one may be asked")
+    hear("Vigil", "udl.buddy-ask", {event = "EV-5", title = "x", starts = "2027-01-20 20:00"}, b, nil, "Morth"); check(ns.pvePart(b, "pupils")["EV-5|vigil"] ~= nil, "asked"); hear("Vigil", "udl.buddy-answer", {event = "EV-5", yes = false}, b, nil, "Morth"); check(ns.pvePart(b, "pupils")["EV-5|vigil"] == nil, "and taken back")
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    local function pdb() return PE.db end
+    PVE.step(G.practiceRaidPlan, "17 are coming for a raid of 10")
+    PVE.has(PVE.cal(rumor), "17 coming for 10 places\n[Right size]"); PVE.has(PVE.cal(rumor), "Sat out before, so first in line: " .. rns.PRACTICE_CITY_NAMES[16], "the one who sat out") ; PVE.has(PVE.cal(rumor), "Lead alone, or hand out jobs\n[Jobs]"); PVE.has(PVE.cal(rumor), "[I can sit out]")
+    check(PVE.calPress(rumor, "I can sit out") and rns.willSit(pdb(), "EV-practice-plan", PE.me), "I can sit out"); PVE.has(PVE.cal(rumor), "[I want a place]"); PVE.calPress(rumor, "I want a place")
+    check(PVE.calPress(rumor, "Right size"), "Right size"); local box = PVE.box(rumor)
+    PVE.has(box, "R, raid: 10 of 10"); PVE.has(box, "1, dungeon group: 5 of 5"); PVE.has(box, "-, sitting out: 2"); PVE.has(box, "sat out before"); PVE.has(box, "Page 1 of")
+    local last = rns.PRACTICE_CITY_NAMES[16]; check(G.rpSize.at[last] == "raid", "the one who sat out has a place")
+    PVE.press(rumor, "One more group"); check(G.rpSize.n == 2, "a second group"); check(PVE.press(rumor, "2"), "moved"); PVE.has(PVE.box(rumor), "2, dungeon group: 1 of 5")
+    G.rpSize.at[PE.me] = "bench"; check(PVE.press(rumor, "Confirm") and not G.boxIs("raidsize"), "confirm")
+    PVE.has(PVE.cal(rumor), "Plan: raid of "); PVE.has(PVE.cal(rumor), "Your place: sitting out. You are first in line next time"); PVE.calPress(rumor, "See"); PVE.has(PVE.box(rumor), "Sitting out, ")
+    PVE.calPress(rumor, "Change it"); check(G.rpSize.at[PE.me] == "bench", "it opens as it was set"); PVE.press(rumor, "Start over"); check(G.rpCount(G.rpSize, "raid").n == 10, "the first suggestion again"); PVE.press(rumor, "Confirm")
+    PVE.step(G.practiceRaidPlan, "The one who sat out has a place"); PVE.step(G.practiceRaidPlan, "four jobs"); PVE.has(PVE.box(rumor), "[Invites]\n"); PVE.press(rumor, "Pulls"); PVE.press(rumor, "Send jobs"); check(rns.jobsLine(pdb(), "EV-practice-plan"):find("^Pulls: "), "sent")
+    PVE.step(G.practiceRaidPlan, "you have Pulls and Notes"); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Pulls\n[Ready check]"); PVE.has(PVE.cal(rumor), "Your job: Notes\n[Write a note]")
+    local rows = {}; G.rpTrackRows(function(x) rows[#rows+1] = x end); check(#rows == 2 and rows[1][4] == "Ready check" and rows[2][3] == "raidjob:notes:Write a note", "and on the Current run tracker: " .. #rows)
+    G.groupLine("raidjob:notes:Write a note"); PVE.fill(rumor, "Note", "Stay behind it"); PVE.press(rumor, "Write"); PVE.has(PVE.cal(rumor), "Learned: Stay behind it")
+    PVE.step(G.practiceRaidPlan, "two bosses are down"); PE.refresh(); PVE.has(PVE.cal(rumor), "1 boss left: Third boss. Resets in ")
+    check(PVE.calPress(rumor, "Bosses"), "Bosses"); PVE.fill(rumor, "Boss", "Fourth boss"); PVE.press(rumor, "Add"); PVE.press(rumor, "Down", "Third boss"); PVE.press(rumor, "Write it down"); check(#rns.raidNight(pdb(), "EV-practice-plan").down == 3 and rns.raidNight(pdb(), "EV-practice-plan").left[1] == "Fourth boss", "written by hand")
+    local krows, go = {}, {}; G.rpLeftRows(krows, go); PVE.has(table.concat(krows, "\n"), "Raids to finish:\n\226\128\162 Practice raid: 1 boss left: Fourth boss"); check(next(go), "a click plans it")
+    PE.refresh(); check(PVE.calPress(rumor, "Second night") and rumor.env.UDLBlackLedgerEventTitle:GetText() == "Practice raid, second night" and PE.views.postevent:IsShown(), "the form is filled in")
+    G.openView("calendar")
+    PVE.step(G.practiceRaidPlan, "you are asked"); PVE.has(PVE.box(rumor), "Come again?\n[Coming]\n[Tentative]\n[Not this time]"); PVE.press(rumor, "Coming"); check(pdb().signups["EV-practice-two"][rns.lowName(PE.me)].status == "Coming", "one click signs you up"); PVE.has(PVE.cal(rumor), "Second night. Left standing: Fourth boss")
+    -- Off means gone.
+    rns.setFeature(pdb().ui, "raidplan", false); PE.refresh(); for _, w in ipairs({"Second night", "[Jobs]", "Plan:", "[Bosses]"}) do PVE.lacks(PVE.cal(rumor), w) end
+    krows = {}; G.rpLeftRows(krows, {}); G.rpTrackRows(function() krows[1] = 1 end); check(#krows == 0 and not pcall(G.rpCmd, ""), "nor on Keys, the tracker or the command"); rns.setFeature(pdb().ui, "raidplan", true)
+    -- What you missed.
+    PVE.step(G.practiceMissed, "once, after a day or more away"); local sp = G.spFrame
+    check(sp:IsShown() and sp.title:GetText():find("What you missed", 1, true) and sp.rows[1].text:GetText():find("First boss, Second boss.* in Onyxia's Lair") and sp.rows[2].text:GetText():find("(Onyxia's Lair)", 1, true) and sp.rows[3]:IsShown() and not sp.rows[4]:IsShown(), "three lines at most"); G.spHide()
+    -- Raid buddy.
+    PVE.step(G.practiceBuddy, "offers to help"); PVE.has(PVE.cal(rumor), "Your first raid? "); PVE.calPress(rumor, "What to bring"); PVE.has(PVE.box(rumor), "1. Repaired gear"); check(PVE.calPress(rumor, "Ask them"), "asked"); PVE.has(PVE.cal(rumor), "You asked ")
+    PVE.step(G.practiceBuddy, "says yes"); PE.refresh(); PVE.has(PVE.cal(rumor), "Your raid buddy: "); PVE.calPress(rumor, "No buddy"); PVE.has(PVE.cal(rumor), "Your first raid? ")
+    PVE.step(G.practiceBuddy, "a first raider asks you"); PVE.press(rumor, "Yes"); PE.refresh(); PVE.has(PVE.cal(rumor), "You are the raid buddy of "); PVE.lacks(PVE.cal(rumor), "Your first raid?")
+    rns.setFeature(pdb().ui, "learnrun", false); PE.refresh(); PVE.lacks(PVE.cal(rumor), "raid buddy"); rns.setFeature(pdb().ui, "learnrun", true)
+    PVE.close(rumor)
+    -- Real: what you missed waits for a day away, and shows once.
+    local rdb = rumor.env.UDLBlackLedgerCharDB; local RG = rumor.ns.panelEnv.G
+    local keep, start, since, was = rdb.pve, RG.msStart, RG.spAwaySince, RG.msDone
+    rdb.pve = {nights = {x = {event = "x", title = "x", place = "Onyxia's Lair", down = {"One"}, left = {}, who = {}, at = rumor.env.time() - 100, starts = "2027-01-01 20:00"}}}
+    local shown, show = 0, RG.msShow; RG.msShow = function(l) shown = shown + #l end
+    RG.msDone, RG.msStart, RG.spAwaySince = nil, rumor.env.time() - 60, rumor.env.time() - 3600; RG.msTick(); check(shown == 0 and RG.msDone, "an hour away is nothing missed")
+    RG.msDone, RG.spAwaySince = nil, rumor.env.time() - 3 * 86400; RG.spHide(); RG.msTick(); local once = shown; RG.msTick(); check(once >= 1 and shown == once, "three days: once: " .. once)
+    RG.msShow, RG.msStart, RG.spAwaySince, RG.msDone, rdb.pve = show, start, since, was, keep
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

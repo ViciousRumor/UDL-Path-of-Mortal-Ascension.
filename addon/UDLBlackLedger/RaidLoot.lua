@@ -130,7 +130,7 @@ local function takeLine(db, r, ctx)
     if ctx.rank ~= "Inner Council" then
         -- The raid's own leader may write what a Soft Reserve gave out. Points and votes are Inner Council's.
         if not (r.k == "item" or r.k == "fix") or not tonumber(r.pts or 0) or (tonumber(r.pts) or 0) ~= 0 or r.k == "item" and not isRule(r.rule) then return nil, "only Inner Council writes this" end
-        if rule and not ns.sameName(rule.org, ctx.who) then return nil, "only the raid's leader or Inner Council writes this" end
+        if rule and not ns.sameName(rule.org, ctx.who) and not ns.raidJob(db, r.event, ctx.who, "loot") then return nil, "only the raid's leader or Inner Council writes this" end
         if r.k == "fix" and r.ob ~= bookKey(ctx.who, b) then return nil, "only your own lines" end
     end
     local who = {}

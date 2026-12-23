@@ -1918,6 +1918,9 @@ G.slash = {
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
             "/bl raidloot - the item that is up, or the loot book. /bl raidloot and an item puts it up. /bl raidloot points",
             "/bl practice raidloot - nine steps through a raid's loot: the rule, reserves, a roll, a vote, points, a correction",
+            "/bl raidplan - the next raid on the Calendar and its plan. /bl missed - what you missed, again",
+            "/bl practice raidplan - six steps: 17 for 10 places, the plan, jobs, a night and a second night",
+            "/bl practice missed, /bl practice buddy - what you missed at login, and a first raider's buddy in three steps",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2202,4 +2205,20 @@ ns.addTest({key = "raidloot", about = "Raid loot rules: an item up with two roll
     G.alert("raidgiven", "Sample: Morth should get Sample Blade: Reserved it, rolled 71 and 10 bonus", {force = true})
     C_Timer.After(20, function() if G.rl == up then G.rl = nil end; G.boxHide("raiditem") end)
     return "The item box shows a sample for 20 seconds"
+end})
+-- Raid planning (0.182.0).
+local function told(fn, rest, word) local ok, msg = G.pveDo(fn, rest) return ok and (msg ~= "" and msg or word) or nil end
+G.slash.raidplan = function(rest) return told(G.rpCmd, rest, "raidplan") end
+G.slash.missed = function(rest) return told(G.msCmd, rest, "missed") end
+ns.addTest({key = "missed", about = "What you missed: the window at login, with three sample lines", run = function()
+    G.msShow({"Bosses down: Onyxia in Onyxia's Lair", "Learned: Stand to the side when it breathes (Onyxia's Lair)", "Next raid: Barrow Deeps, 2027-01-08 20:00"})
+    db.ui.missedLast = nil
+    return "The window shows three sample lines"
+end})
+ns.addTest({key = "raidbuddy", about = "Raid buddy: a first raider asks you. Nothing is sent", run = function()
+    G.alert("raidbuddy", "Sample: Bone goes on a first raid and asks you to be their buddy", {force = true})
+    G.pveBox({key = "buddyask", title = "Bone asks for a raid buddy", line = "Sample raid", rows = function()
+        return {{text = "Their first raid. You answer their questions"}, {buttons = {{"Yes", function() return "This is a sample. Nobody is told" end, true}, {"Not this time", function() return "This is a sample. Nobody is told" end, true}}}}
+    end})
+    return "The box shows a sample. Nothing is sent"
 end})
