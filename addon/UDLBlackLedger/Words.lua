@@ -47,7 +47,7 @@ ns.WORDS = {
     {"Deed states", "Open, Proof taken, Sent, Revision asked, Rejected, Verified, Favor authorized, Closed", "Settings"},
     {"Deed page", "Deed evidence with Inner Council's answer below and one main button for the next step", "Settings"},
     {"Website route folded", "The petition and judgment boxes of the website route, folded under By hand", "Settings"},
-    {"Rows that fit", "A row of buttons too wide for the window packs and narrows until every button shows", "Settings"},
+    {"Rows that fit", "Buttons too wide for the window pack, narrow or take a second line, so every one shows", "Settings"},
     {"Slim title bar", "The window's top bar at 42 tall. Its emblem is Small, Medium or Large in Settings, Look", "Settings"},
     {"Compact Path review", "A received Path shown one branch at a time, with Ask for changes, Reject and Seal this Path", "Council"},
     {"Compact planner", "Plan my Path shows one branch at a time as tabs, with each quest on a named tile", "Plan my Path"},

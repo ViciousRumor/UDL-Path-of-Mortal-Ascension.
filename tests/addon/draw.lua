@@ -25,19 +25,29 @@ swap("            if small then return nil end\n            return noop", [[
 swap("function methods:SetVertexColor(r, g, b) rawset(self, \"color\", {r, g, b}) end", "function methods:SetVertexColor(r, g, b, a) rawset(self, \"color\", {r, g, b, a}) end")
 swap("function methods:CreateTexture() local t = widget(\"Texture\");", "function methods:CreateTexture(_, layer, _, sub) local t = widget(\"Texture\"); rawset(t, \"layer\", layer); rawset(t, \"sub\", sub); local tx = rawget(self, \"texs\") or {}; rawset(self, \"texs\", tx); tx[#tx+1] = t;")
 swap("function methods:CreateFontString()\n            local f = widget(\"FontString\");", "function methods:CreateFontString(_, layer, font)\n            local f = widget(\"FontString\"); rawset(f, \"layer\", layer); rawset(f, \"fontObject\", font);")
+-- fit.lua measures thousands of places at once, so it may keep each answer while nothing moves.
+swap("    rectOf = function(w)\n", "    local rect0\n    rectOf = function(w) if not RCACHE then return rect0(w) end local m = RCACHE[w]; if not m then m = {rect0(w)}; RCACHE[w] = m end return m[1], m[2], m[3], m[4] end\n    rect0 = function(w)\n")
 swap("local w = widget(kind, name); rawset(w, \"parentFrame\", parent)", "local w = widget(kind, name); rawset(w, \"parentFrame\", parent); rawset(w, \"template\", TEMPLATE)")
 swap("env.CreateFrame = function(kind, name, parent)", "env.CreateFrame = function(kind, name, parent, TEMPLATE)")
 -- The game's red button comes with three pieces, which the addon hides and redraws.
 swap("type(parent) == \"table\" then local kids", "TEMPLATE == \"UIPanelButtonTemplate\" or TEMPLATE == \"InputBoxTemplate\" then for _, k in ipairs({\"Left\", \"Middle\", \"Right\"}) do rawset(w, k, widget(\"Texture\")) end end\n        if type(parent) == \"table\" then local kids")
 swap("width = math.min(#tostring(w.text or \"\") * 6, 2000)", "width = TEXTWIDTH(w, w.text)")
-swap("local chars = #line:gsub(\"|c%x%x%x%x%x%x%x%x\", \"\"):gsub(\"|r\", \"\")", "local chars = TEXTWIDTH(w, line) / 6")
+swap("        local n = 0\n        for line in (text .. \"\\n\"):gmatch", "        if rawget(w, \"kSetWordWrap\") and rawget(w, \"kSetWordWrap\")[1] == false then width = nil end\n        local n = 0\n        for line in (text .. \"\\n\"):gmatch")
+swap("local chars = #line:gsub(\"|c%x%x%x%x%x%x%x%x\", \"\"):gsub(\"|r\", \"\")", "local chars = (TEXTWIDTH(w, line) - 1) / 6")
 swap("height = textLines(w, rawget(w, \"sizedW\") and w.width or nil) * 14", "height = textLines(w, width) * (FONTOF(w)[2] * 1.2)")
+swap("function methods:GetObjectType()", "function methods:GetParent() local p = rawget(self, \"parentFrame\"); if type(p) == \"table\" then return p end return self.parent end\n        function methods:GetObjectType()")
+swap("function methods:SetPoint(...)", "function methods:GetFontString() if self.kind ~= \"Button\" then return nil end local f = rawget(self, \"udlWords\") or widget(\"FontString\"); rawset(self, \"udlWords\", f); f.text = self.text; return f end\n        function methods:SetPoint(...)")
 swap("function methods:GetStringHeight() return 14 end", "function methods:GetStringHeight() local l, r = nil, nil; if rectOf then l, r = rectOf(self) end; return LINES(self, self.text, l and (r - l) or self.width) * FONTOF(self)[2] * 1.2 end")
 function LINES(w, text, width)
     local n = 0
+    local ww = rawget(w, "kSetWordWrap")
+    if ww and ww[1] == false then return select(2, tostring(text or ""):gsub("\n", "")) + 1 end
     for line in (tostring(text or "") .. "\n"):gmatch("(.-)\n") do n = n + math.max(1, math.ceil((TEXTWIDTH(w, line) - 2) / math.max(1, width or 1))) end
-    return n
+    local most = rawget(w, "kSetMaxLines")
+    return most and tonumber(most[1]) and tonumber(most[1]) > 0 and math.min(n, most[1]) or n
 end
+-- A width of 0 means as wide as its words.
+swap("function methods:SetWidth(v) self.width = v; rawset(self, \"sizedW\", true) end", "function methods:SetWidth(v) self.width = v; rawset(self, \"sizedW\", (v or 0) > 0 or nil) end")
 KEEP = {}
 for _, k in ipairs({"SetAlpha", "SetTexCoord", "SetJustifyH", "SetJustifyV", "SetDrawLayer", "SetFrameLevel", "SetFrameStrata", "SetTextColor", "SetColorTexture", "SetScale", "SetSpacing", "SetWordWrap", "SetMaxLines", "SetTextInsets", "Disable", "Enable", "SetEnabled", "SetGradient", "SetBlendMode", "SetNormalFontObject"}) do KEEP[k] = true end
 local OBJ = {GameFontHighlight = 12, GameFontNormal = 12, GameFontHighlightSmall = 10, GameFontNormalSmall = 10, GameFontNormalLarge = 16, GameFontNormalHuge = 20, GameFontDisable = 12, GameFontDisableSmall = 10, GameFontHighlightLarge = 16}
@@ -56,7 +66,7 @@ function TEXTWIDTH(w, text)
     for line in (text .. "\n"):gmatch("(.-)\n") do
         local n = 0
         for i = 1, #line do n = n + (t[line:byte(i)] or .5) end
-        most = math.max(most, n * f[2])
+        most = math.max(most, n * f[2] * (FITWIDE or 1))
     end
     return most + 1
 end

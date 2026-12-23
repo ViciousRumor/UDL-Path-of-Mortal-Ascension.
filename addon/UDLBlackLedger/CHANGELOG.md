@@ -1,5 +1,20 @@
 # The Black Ledger: changes
 
+## 0.165.0
+- **Drag the window to any size.** While you drag the corner, the open screen draws itself again to fit, and once more when you let go.
+- A row of buttons too wide for the window shares out what it has: each gives up a little, never less than its words need. A row that still does not fit takes a second line, and what stands above it moves up.
+- Text boxes and the words beside them move together with their buttons.
+- The tabs along the top drop their icons when the window is narrow. The list at the side is as wide as its longest name.
+- A screen's own tabs narrow, Back becomes a small button and Pin says one word, so all of them fit beside Options.
+- Plan my Path: narrow branch tabs drop "The Branch of", and the tiles go to 3 in a row before their names get squeezed.
+- The Path tab: the four rank boxes share the row, and the line under them has its own room.
+- Forms (Write a Decree, Member Record, Mentor Evaluation): labels, boxes and buttons follow the window, and the instructions never run into the first box.
+- Calendar, Home, Service Record, Readiness, Deeds and Settings each had something that ran together at some size. All fixed.
+- /bl test fit now opens every screen at three sizes and also names buttons that sit over each other.
+- Examinations: the three tick buttons no longer sit on the notes box. Knights saw this at every size.
+- Checked by a new test: every screen, each menu style, dragged through many sizes, for a Recruit, a Squire, a Knight and Inner Council.
+- No new switch. Rows that fit, under Getting around, still turns the row fitting off.
+
 ## 0.164.0
 - **Rise together.** Members who lie dead near each other in the open world see who is back at their body, who is still running and who has not released, on the Wraith Walk tracker.
 - Press Count and everyone there sees the same countdown, large on the screen. Each member clicks the game's own Resurrect at zero. The addon resurrects nobody.

@@ -116,16 +116,19 @@ end
 -- note move down with it, and the details above take all the rest (owner request, December 16, 2026:
 -- note boxes filled the screen). middle rows are {object, x, y, wide} in the screen's original layout.
 ns.docks = {height = 64, notes = {}, labels = {}, byView = {}}
-function ns.docks.note(view, detailsArea, detailsBottom, noteArea, noteTop, middle)
+function ns.docks.note(view, detailsArea, detailsBottom, noteArea, noteTop, middle, foot)
     noteArea:ClearAllPoints()
-    noteArea:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 3, 40)
-    noteArea:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
+    noteArea:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 3, foot or 40)
+    noteArea:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot or 40)
     noteArea:SetHeight(ns.docks.height)
     for _, row in ipairs(middle or {}) do
         local object, x, y, wide = row[1], row[2], row[3], row[4]
         object:ClearAllPoints()
         object:SetPoint("TOPLEFT", noteArea, "TOPLEFT", x - 3, y - noteTop)
-        if wide then object:SetPoint("TOPRIGHT", noteArea, "TOPRIGHT", 26, y - noteTop) end
+        if wide then
+            object:SetPoint("TOPRIGHT", noteArea, "TOPRIGHT", 26, y - noteTop)
+            if object.SetWordWrap then object:SetWordWrap(false) end   -- 0.165.0: one line, so it never runs over the box below
+        end
     end
     detailsArea:ClearAllPoints()
     detailsArea:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
@@ -362,7 +365,7 @@ do
     noteLabel:SetText("What you examined and found")
     editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
     ns.docks.note(views.examine, _G.UDLBlackLedgerExamScroll, -180, _G.UDLBlackLedgerExamNotesScroll, -242,
-        {{refLabel, 0, -196}, {refField, 150, -192}, {noteLabel, 0, -222, true}})
+        {{refLabel, 0, -196}, {refField, 150, -192}, {noteLabel, 0, -222, true}}, 72)   -- 0.165.0: above its two rows of buttons
 end
 serviceHeading = label(views.service, 0, "GameFontNormalLarge")
 serviceArea = scrollArea(views.service, "UDLBlackLedgerServiceScroll", -160, 8, "BOTTOMRIGHT")
@@ -540,7 +543,7 @@ function G.refreshCalendar()
     local gap = 2
     local cellW = math.floor((width - 6 * gap) / 7)
     local cellH = math.floor(G.clamp((height - 46 - 102 - 96) / 6, 26, 58))
-    G.calNext:ClearAllPoints(); G.calNext:SetPoint("TOPRIGHT", views.calendar, "TOPRIGHT", 0, 0)
+    G.calNext:ClearAllPoints(); G.calNext:SetPoint("TOPRIGHT", views.calendar, "TOPRIGHT", G.featureOn("help") and -20 or 0, 0)
     G.calPrev:ClearAllPoints(); G.calPrev:SetPoint("RIGHT", G.calNext, "LEFT", -4, 0)
     G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
     G.calCancelled:ClearAllPoints(); G.calCancelled:SetPoint("RIGHT", G.calToday, "LEFT", -8, 0)
@@ -558,7 +561,7 @@ function G.refreshCalendar()
         table.insert(byDay[day], e)
     end
     local t = G.theme()
-    local lineCount = math.max(0, math.floor((cellH - 14) / 11))
+    local lineCount = math.max(0, math.floor((cellH - 16) / 11))
     for i, cell in ipairs(ns.monthGrid(year, month)) do
         local c = G.calCells[i]
         local row, col = math.floor((i - 1) / 7), (i - 1) % 7
@@ -1648,6 +1651,7 @@ end)
 G.noticeHeading = label(views.guildnotices, 0, "GameFontNormalLarge")
 G.noticeDetails = scrollText(views.guildnotices, "UDLBlackLedgerNoticeScroll", -26, 48)
 G.postNoticeHelp = label(views.postnotice, 0)
+G.postNoticeHelp:SetPoint("TOPRIGHT", -22, 0)   -- beside the ?
 G.postNoticeInput = editor(views.postnotice, "UDLBlackLedgerNoticeInput", -48, 48)
 action(views.postnotice, 0, 130, "Post notice", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -6079,7 +6083,7 @@ for _, view in ipairs({"orderexams", "ordermentor"}) do
     v.heading = label(v, 0, "GameFontNormalLarge")
     v.details = scrollText(v, view == "orderexams" and "UDLBlackLedgerOrderExamScroll" or "UDLBlackLedgerOrderMentorScroll", -26, -200, "TOPRIGHT")
     v.noteLabel = label(v, -212)
-    v.noteLabel:SetText("Suggestion for the Knight (needed for a suggestion, optional with an approval)")
+    v.noteLabel:SetText("Suggestion for the Knight. Optional with an approval")
     v.note = editor(v, view == "orderexams" and "UDLBlackLedgerOrderExamNote" or "UDLBlackLedgerOrderMentorNote", -232, 48)
     ns.docks.note(v, _G[view == "orderexams" and "UDLBlackLedgerOrderExamScroll" or "UDLBlackLedgerOrderMentorScroll"], -200,
         _G[(view == "orderexams" and "UDLBlackLedgerOrderExamNote" or "UDLBlackLedgerOrderMentorNote") .. "Scroll"], -232, {{v.noteLabel, 0, -212, true}})
@@ -6514,8 +6518,12 @@ G.grip:SetScript("OnMouseUp", function()
     db.ui.height = math.max(floorH, math.min(1050, math.floor(frame:GetHeight() + 0.5)))
     G.saveShared()
     G.layout()
+    G.sizeTick(1, true)
 end)
-frame:SetScript("OnSizeChanged", function() if G.sizing then G.layout() end end)
+-- 0.165.0: while the corner is dragged the window is laid out at every step, and the open screen draws itself again
+-- a few times a second, and once more when the corner is let go.
+frame:SetScript("OnSizeChanged", function() if G.sizing then G.layout(); G.sizeDirty = true end end)
+G.grip:SetScript("OnUpdate", function(_, elapsed) if G.sizing then G.sizeTick(elapsed) end end)
 -- Buttons made while the window was closed get the ledger's look when it opens.
 frame:HookScript("OnShow", function() G.skinDone = false end)
 -- The guild's fonts, or the game's.
@@ -6981,12 +6989,17 @@ end})
 G.WINDOW_SIZES = {Standard = {860, 680}, Compact = {736, 484}}
 G.WINDOW_SIZE_NAMES = {"Standard", "Compact"}
 G.MENU_PLACES = {side = "down the left side", top = "tabs across the top", bar = "tabs in the title bar"}
-ns.addTest({key = "fit", about = "Window sizes: opens every screen you have at 736 by 484 and names each one that does not fit", run = function()
+ns.addTest({key = "fit", about = "Window sizes: opens every screen you have at three sizes and names each one that does not fit", run = function()
     if not G.featureOn("winsize") then return "Window sizes is off in Settings, Feature switches" end
-    local fit, bad, unmeasured = G.fitCheck(G.WINDOW_SIZES.Compact[1], G.WINDOW_SIZES.Compact[2])
-    if #fit == 0 and #bad == 0 then return "This test needs the game: it measures each screen as drawn" end
-    for _, b in ipairs(bad) do print("|cffbb9a6eBlack Ledger:|r " .. b.title .. ": " .. b.why) end
-    return ("%d of %d screens fit at 736 by 484.%s"):format(#fit, #fit + #bad, unmeasured > 0 and (" " .. unmeasured .. " could not be measured") or "")
+    local said, blind = {}, 0
+    for _, size in ipairs({{736, 484}, {860, 680}, {1100, 760}}) do
+        local fit, bad, unmeasured = G.fitCheck(size[1], size[2])
+        if #fit == 0 and #bad == 0 then return "This test needs the game: it measures each screen as drawn" end
+        for _, b in ipairs(bad) do print(("|cffbb9a6eBlack Ledger:|r %d by %d, %s: %s"):format(size[1], size[2], b.title, b.why)) end
+        said[#said+1] = ("%d of %d at %d by %d"):format(#fit, #fit + #bad, size[1], size[2])
+        blind = math.max(blind, unmeasured)
+    end
+    return "Screens that fit: " .. table.concat(said, ", ") .. "." .. (blind > 0 and (" " .. blind .. " could not be measured") or "")
 end})
 ns.addTest({key = "titlebar", about = "Title bar: the emblem at Small, Medium and Large for 2 seconds each, then yours returns", run = function()
     if not G.featureOn("titlebar") then return "Slim title bar is off in Settings, Feature switches" end

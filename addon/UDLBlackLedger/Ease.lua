@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.165.0"] = "Drag the window to any size: buttons, boxes and text move, narrow or take a second line",
     ["0.164.0"] = "Rise together, Strike together, and Runs with: who an enemy usually comes with",
     ["0.163.0"] = "Fewer names to learn: 28 merged or replaced by plain words. Search still finds the old ones",
     ["0.162.0"] = "Eight PvP trackers now show inside the one they belong with, and the profiles follow",

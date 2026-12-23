@@ -1163,11 +1163,20 @@ function G.drawPlanTiles()
         b.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
         b.fill:SetVertexColor(fill[1], fill[2], fill[3], 1)
         G.setIcon(b.icon, G.branchIcon(i))
+        -- 0.165.0: a narrow tab drops "The Branch of", so its name and its Favor never meet.
+        b.favor:SetText(G.branchFavor(rank, i, progress) .. " Favor")
         b.name:SetText(branch.name)
+        local nw, fw = tonumber((b.name:GetStringWidth())) or 0, tonumber((b.favor:GetStringWidth())) or 0
+        local slim = nw + fw + 46 > tabW
+        if slim then b.name:SetText((branch.name:gsub("^The Branch of ", ""))) end
+        b.favor:ClearAllPoints()
+        b.favor:SetPoint(slim and "TOPRIGHT" or "RIGHT", -8, slim and -5 or 0)
+        b.plain:SetWidth(math.max(40, tabW - 36))
+        b.plain:SetJustifyH("LEFT")
+        if b.plain.SetWordWrap then b.plain:SetWordWrap(false) end
         b.name:SetTextColor((on and U.gold or U.muted)[1], (on and U.gold or U.muted)[2], (on and U.gold or U.muted)[3])
         b.plain:SetText(branch.plain)
         b.plain:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
-        b.favor:SetText(G.branchFavor(rank, i, progress) .. " Favor")
         b.favor:SetTextColor(U.gold[1], U.gold[2], U.gold[3])
         b.picked = on
         b:Show()
@@ -1246,6 +1255,7 @@ function G.drawPlanTiles()
     local y, used = 26, 0
     local cols, gap, tileH = 4, 4, G.TILE_SIZES[db.ui.tileSize or "Medium"] or 34
     local tileW = math.floor((inner - gap * (cols - 1)) / cols)
+    if tileW < 112 then cols = 3; tileW = math.floor((inner - gap * 2) / 3) end   -- 0.165.0: names keep their room
     local short = ns.TREE_BRANCHES[pi].name:gsub("^The Branch of ", "")
     local function header(key, title, state, locked)
         text(key, pad, y, inner, "LEFT", title, U.gold)
@@ -1270,6 +1280,9 @@ function G.drawPlanTiles()
         n:ClearAllPoints()
         n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", pad + col * (tileW + gap), -(y + row * (tileH + gap)))
         n:SetSize(tileW, tileH)
+        n.name:ClearAllPoints()
+        n.name:SetPoint("LEFT", 18, 0)
+        n.name:SetPoint("RIGHT", tileW < 140 and -3 or -18, 0)
         n.name:SetText(safeText(q.name) .. (db.ui.tileFavor and ("  " .. (q.category == "Mandatory" and ns.questFavor(id, true) or q.favor)) or ""))
         n.mandatory = q.category == "Mandatory" and not flags.final
         G.tilePaint(n, key)
@@ -1612,13 +1625,12 @@ function G.fitPlanTree()
         if button then
             local x = button.planX or b[2]
             button:ClearAllPoints()
-            if G.planTreeFitted then
-                button:SetPoint("TOPLEFT", electiveArea, "BOTTOMLEFT", x - 3, -(foot - 42))
-            else
-                button:SetPoint("BOTTOMLEFT", views.plan, "BOTTOMLEFT", x, 5)
-            end
+            -- 0.165.0: always hung from the foot of the screen, so a long row can narrow or take a second line.
+            local up = G.planTreeFitted and (tonumber(views.plan:GetHeight()) or 0) - top - tallest - 4 - (foot - 42) - (button:GetHeight() or 28) or 5
+            button:SetPoint("BOTTOMLEFT", views.plan, "BOTTOMLEFT", x, math.max(5, up))
         end
     end
+    if G.nav and G.nav.view == "plan" then pcall(G.fitView, "plan") end
 end
 
 function G.drawPlanCells(cells) return G.drawCells(G.planCells, views.plan, cells) end

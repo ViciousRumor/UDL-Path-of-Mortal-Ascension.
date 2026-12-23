@@ -378,7 +378,9 @@ function refreshService()
         "", {band = {0, 0, 0, 0}, color = {.6, .56, .5}, h = 32})
     G.serviceRows[used].left:SetPoint("RIGHT", G.serviceRows[used], "RIGHT", -6, 0)
     if G.serviceRows[used].left.SetWordWrap then G.serviceRows[used].left:SetWordWrap(true) end
-    if G.serviceRows[used].left.SetMaxLines then G.serviceRows[used].left:SetMaxLines(2) end
+    if G.serviceRows[used].left.SetMaxLines then G.serviceRows[used].left:SetMaxLines(5) end
+    local foot = tonumber((G.serviceRows[used].left:GetStringHeight())) or 28
+    if foot + 4 > 32 then G.serviceRows[used]:SetHeight(foot + 4); y = y + foot - 28 end
     for i = used + 1, #G.serviceRows do G.serviceRows[i]:Hide() end
     G.serviceContent:SetHeight(math.max(1, y + 8))
     serviceArea:UpdateScrollChildRect()
@@ -743,7 +745,8 @@ function G.refreshDecree()
     end
     local width = math.max(300, (tonumber(G.decreeArea:GetWidth()) or 600) - 4)
     G.decreeContent:SetWidth(width)
-    local y, labelW = 4, 200
+    local y, labelW = 4, math.floor(math.min(200, width * .4))
+    G.formIntro(G.decreeIntro, G.decreeArea)
     for _, r in ipairs(G.decreeRows) do
         r.label:ClearAllPoints()
         r.label:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", 0, -y - 4)
@@ -769,11 +772,10 @@ function G.refreshDecree()
                 end
                 x = x + each + wide + 8
             else
-                w:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
-                x = x + (w:GetWidth() or 100) + 8
+                x, y = G.formButton(w, G.decreeContent, x, y, labelW, width)
             end
         end
-        y = y + r.height
+        y = y + G.formRowTall(r.label, r.height)
     end
     G.decreeContent:SetHeight(y + 8)
     G.decreeArea:UpdateScrollChildRect()
@@ -934,7 +936,8 @@ function G.refreshForm(key)
     G.formUpdateCalc(key)
     local width = math.max(300, (tonumber(f.area:GetWidth()) or 600) - 4)
     f.content:SetWidth(width)
-    local y, labelW = 4, 260
+    local y, labelW = 4, math.floor(math.min(260, width * .48))
+    G.formIntro(f.introText, f.area)
     for _, r in ipairs(f.rowList) do
         r.label:ClearAllPoints()
         if r.heading then
@@ -967,11 +970,10 @@ function G.refreshForm(key)
                 end
                 x = x + each + 8
             else
-                w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
-                x = x + (w:GetWidth() or 100) + 8
+                x, y = G.formButton(w, f.content, x, y, labelW, width)
             end
         end
-        y = y + r.height
+        y = y + G.formRowTall(r.label, r.height)
     end
     -- The member's saved entries, newest first. Select one to read and copy it.
     y = y + 10

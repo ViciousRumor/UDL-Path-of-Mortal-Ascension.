@@ -102,6 +102,14 @@ test('The eight tests pass for a new member of every rank',async()=>{
  for(const log of await Promise.all([['Bone','Ash','Vigil'],['Morth','Rumor'],['Grave']].map(run)))assert.match(log,/The eight tests passed, \d+ checks\./);
 });
 
+test('Every screen fits while the window is dragged from size to size',async()=>{
+ // 0.165.0 (owner request): no button past an edge or over another, and no words over a button. tests/addon/fit.lua without
+ // "quick" measures ten sizes instead of four.
+ const {execFile}=require('node:child_process');
+ const run=([who,menu])=>new Promise((ok,no)=>execFile('lua5.1',['tests/addon/fit.lua',who,menu,'all','quick'],{cwd:root,encoding:'utf8'},(e,out)=>e?no(new Error(out+e.message)):ok(out)));
+ for(const log of await Promise.all([['Rumor','side'],['Ghoul','bar'],['Vigil','top'],['Morth','bar']].map(run)))assert.match(log,/: 0 problems on \d+ screens/,log);
+});
+
 test('The addon stays within its speed and memory budget',()=>{
  const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/budget.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Within budget\./);
