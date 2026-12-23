@@ -3223,6 +3223,7 @@ function G.onZone()
         end)
     end
     G.wasInside = inside and true or false
+    pcall(G.dangerEnter)
 end
 
 function G.pendingAlts()

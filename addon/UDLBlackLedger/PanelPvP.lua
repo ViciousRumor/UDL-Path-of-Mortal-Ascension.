@@ -2027,6 +2027,7 @@ end
 function G.buildFightSettings(ui)
     G.settingRow("Fights", true)
     G.paySettings()
+    G.dangerSettings()
     G.settingChoice("Group invites", "All at once", function() ui().inviteOne = not ui().inviteOne end,
         function() return "If the game lets addons invite only one at a time, invite one per click", ui().inviteOne and "One at a time" or "All at once" end)
     G.settingChoice("Duel record", "Private", function() ui().duelPublic = not ui().duelPublic end,
@@ -7601,4 +7602,208 @@ function G.practiceMail()
     end
     if step == "sent" then P.mailbox = nil; G.payHide() end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.mailStep, #ns.PRACTICE_MAIL, line) .. (P.mailStep < #ns.PRACTICE_MAIL and " Next: /bl practice mail" or ""))
+end
+
+-- Zone warnings (0.174.0, Peril.lua). --------------------------------------------------------------------------------------
+function G.dangerOn() return db and db.ui and me and G.featureOn("zonedanger") or false end
+function G.dangers() return G.dangerSample or ns.perilZones(db, G.serverNow()) end
+function G.onTaxi()
+    local ok, v = pcall(function() return UnitOnTaxi and UnitOnTaxi("player") end)
+    return ok and G.readable(v) and v and true or false
+end
+-- One line as you enter a zone with ganks. On a flight it waits until you land, so the zones below stay quiet.
+function G.dangerEnter()
+    if not G.dangerOn() or G.instanceKind() then return nil end
+    if G.onTaxi() then
+        if not G.dangerWait and C_Timer and C_Timer.After then
+            G.dangerWait = true
+            C_Timer.After(5, function() G.dangerWait = nil; pcall(G.dangerEnter) end)
+        end
+        return nil
+    end
+    local zone, now = G.zoneName(), G.serverNow()
+    local key = tostring(zone):lower()
+    local z = G.dangers()[key]
+    local line = z and ns.perilLine(z, now)
+    if not line then return nil end
+    -- Kept with the character, so a reload does not repeat the line.
+    db.ui.dangerSaid = type(db.ui.dangerSaid) == "table" and db.ui.dangerSaid or {}
+    local said = db.ui.dangerSaid
+    for k, at in pairs(said) do if now - at >= ns.PERIL_REPEAT or at > now then said[k] = nil end end
+    if said[key] then return nil end
+    if not G.alert("zonedanger", line, {subject = key}) then return nil end
+    said[key] = now
+    return line
+end
+
+-- The flight map. The game has two: FlightMapFrame, whose points stand on its map, and the older TaxiFrame.
+-- A mark of our own lies over a point and never takes the mouse, so hovering and clicking stay the game's.
+function G.flightPoints()
+    local out, map = {}, _G.FlightMapFrame
+    local canvas = map and map:IsShown() and map.GetCanvas and map:GetCanvas()
+    if canvas then
+        G.can.flightMap = "FlightMapFrame"
+        for _, pin in ipairs({canvas:GetChildren()}) do
+            local node = type(pin) == "table" and pin.taxiNodeData
+            if type(node) == "table" and pin:IsShown() and G.readable(node.name) then out[#out+1] = {frame = pin, name = node.name} end
+        end
+        return out, map, canvas
+    end
+    map = _G.TaxiFrame
+    if not (map and map:IsShown()) then return out, nil end
+    G.can.flightMap = "TaxiFrame"
+    -- The older map has no names on its buttons. The list of flight points gives them by number.
+    local names = {}
+    local id = C_Map and C_Map.GetBestMapForUnit and G.readableOr(C_Map.GetBestMapForUnit("player"))
+    for _ = 1, 8 do
+        if not id then break end
+        local ok, nodes = pcall(function() return C_TaxiMap.GetAllTaxiNodes(id) end)
+        if ok and type(nodes) == "table" and #nodes > 0 then
+            for _, n in ipairs(nodes) do if G.readable(n.name) and G.readable(n.slotIndex) then names[n.slotIndex] = n.name end end
+            break
+        end
+        local info = C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+        id = info and info.parentMapID and info.parentMapID > 0 and info.parentMapID or nil
+    end
+    for i = 1, 200 do
+        local b = _G["TaxiButton" .. i]
+        if not b then break end
+        if b:IsShown() then out[#out+1] = {frame = b, name = names[i]} end
+    end
+    return out, map, _G.TaxiRouteMap or map
+end
+function G.flightTip(frame, name)
+    if not (G.flightOpen and G.dangerOn() and GameTooltip) then return end
+    if not name and frame.taxiNodeData then name = frame.taxiNodeData.name end
+    local first = _G.GameTooltipTextLeft1
+    if not name and first then name = first:GetText() end
+    if not G.readable(name) then return end
+    local z = G.dangers()[ns.flightZone(name)]
+    if not (z and z.count > 0) then return end
+    GameTooltip:AddLine(ns.perilCount(z), ns.hue("bad", 1, .35, .3))
+    GameTooltip:Show()
+end
+function G.flightDraw()
+    for _, m in ipairs(G.flightMarks or {}) do m:Hide() end
+    if G.flightCard then G.flightCard:Hide() end
+    if not (G.flightOpen and G.dangerOn()) then return 0 end
+    local zones = G.dangers()
+    local list = ns.perilList(zones)
+    local points, map, canvas = G.flightPoints()
+    if not map and not G.dangerSample then return 0 end
+    local way, used, named = db.ui.flightWay or "tint", 0, 0
+    G.flightMarks, G.flightHooked = G.flightMarks or {}, G.flightHooked or {}
+    for _, p in ipairs(points) do
+        if p.name then named = named + 1 end
+        if not G.flightHooked[p.frame] and p.frame.HookScript then
+            G.flightHooked[p.frame] = true
+            pcall(p.frame.HookScript, p.frame, "OnEnter", function(self) pcall(G.flightTip, self) end)
+        end
+        local z = p.name and zones[ns.flightZone(p.name)]
+        if z and z.count > 0 and way ~= "list" then
+            used = used + 1
+            local m = G.flightMarks[used]
+            if not m then
+                m = CreateFrame("Frame", nil, canvas)
+                m:EnableMouse(false)
+                m.texture = m:CreateTexture(nil, "OVERLAY")
+                m.texture:SetAllPoints(m)
+                m.texture:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+                G.flightMarks[used] = m
+            end
+            m:SetParent(canvas)
+            m:SetFrameLevel((p.frame:GetFrameLevel() or 1) + 5)
+            m:ClearAllPoints()
+            m:SetPoint("CENTER", p.frame, "CENTER", 0, 0)
+            local w = p.frame:GetWidth()
+            w = type(w) == "number" and w > 0 and w or 16
+            m:SetSize(w * 1.3, w * 1.3)
+            local r, g, b = ns.hue("bad", .95, .1, .08)
+            m.texture:SetVertexColor(r, g, b, .5)
+            m:Show()
+        end
+    end
+    if map then G.can.flightTint = named > 0 end
+    -- No point could be read, or the member wants the list: the zones stand beside the map.
+    if #list > 0 and (way ~= "tint" or named == 0) then G.flightList(list, map) end
+    return used
+end
+function G.flightList(list, map)
+    local f = G.flightCard
+    if not f then
+        f = G.cardMake("UDLBlackLedgerFlightList", "flightListAt", 250, ns.PERIL_ROWS)
+        for _, r in ipairs(f.rows) do r.button:Hide(); r.text:SetWidth(230) end
+        G.flightCard = f
+    end
+    local shown = math.min(#list, ns.PERIL_ROWS)
+    f.title:SetText("Ganks in the last hour")
+    for i, r in ipairs(f.rows) do
+        local z = i <= shown and list[i]
+        r.text:SetShown(z and true or false)
+        r.text:ClearAllPoints()
+        r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30 - (i - 1) * 16)
+        if z then r.text:SetText(safeText(("%s: %d%s"):format(z.zone, z.count, z.enemy and ", last " .. z.enemy or ""))) end
+    end
+    f.line:SetText(#list > shown and ("%d more zones"):format(#list - shown) or "")
+    f.line:ClearAllPoints()
+    f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30 - shown * 16)
+    f:SetHeight(38 + shown * 16 + (#list > shown and 16 or 0))
+    if map then G.cardPlace(f, "flightListAt", "TOPLEFT", map, "TOPRIGHT", 8, 0) else G.cardPlace(f, "flightListAt", "CENTER", UIParent, "CENTER", 0, 120) end
+    f:Show()
+end
+-- While the map is open the points are read again each second: the game moves and reuses them as you zoom.
+function G.flightTick()
+    if not G.flightOpen then return end
+    pcall(G.flightDraw)
+    if C_Timer and C_Timer.After then C_Timer.After(1, function() pcall(G.flightTick) end) end
+end
+function G.onFlightMap(event)
+    if event == "TAXIMAP_OPENED" then
+        if G.flightOpen then return end
+        G.flightOpen = true
+        if C_Timer and C_Timer.After then C_Timer.After(.1, function() pcall(G.flightTick) end) end
+    else G.flightOpen = nil end
+    pcall(G.flightDraw)
+end
+function G.dangerSettings()
+    G.settingChoice("Flight map", "Tint the points", function()
+        local now = db.ui.flightWay or "tint"
+        db.ui.flightWay = now == "tint" and "list" or now == "list" and "both" or "tint"
+        pcall(G.flightDraw)
+    end, function()
+        return "How the flight map shows zones with ganks in the last hour",
+            ({tint = "Tint the points", list = "List beside", both = "Both"})[db.ui.flightWay or "tint"] or "Tint the points"
+    end)
+end
+function G.dangerCheckLine()
+    return "  Zone warnings: " .. (not G.can.flightMap and "no flight map opened yet. Open one and check again."
+        or ("this game opens %s; %s."):format(G.can.flightMap, G.can.flightTint and "its points can be tinted" or "its points have no names, so the list stands beside it"))
+end
+-- Practice: a practice guildmate is ganked here, the zone line comes, then the list for a flight map.
+function G.practiceDanger()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.dangerOn() then return false, "Zone warnings is off in Settings, Feature switches." end
+    if P.dangerWho ~= P.as.name then P.dangerWho, P.dangerStep = P.as.name, 0 end
+    P.dangerStep = (P.dangerStep or 0) % #ns.PRACTICE_DANGER + 1
+    local now, mate, spot, line = G.serverNow(), ns.practiceMate(P.as.name), .5, nil
+    if ns.PRACTICE_DANGER[P.dangerStep] == "zone" then
+        local zone = G.zoneName() ~= "" and G.zoneName() or "Durotar"
+        for i, kind in ipairs({"killed", "attacked"}) do
+            local json = ns.buildGank(mate, kind, i == 1 and "Dawnbrand" or "Stillwater", 1, spot, spot, zone, now - i * 600)
+            ns.noteGank(db, ns.decode(json), mate, now)
+        end
+        local z = ns.perilZones(db, now)[zone:lower()]
+        line = ns.perilLine(z, now)
+        G.alert("zonedanger", line, {force = true})
+        line = "you enter " .. zone .. " and one line warns you"
+    else
+        local list = ns.perilList(ns.perilZones(db, now))
+        if #list == 0 then P.dangerStep = 0; return false, "No ganks yet. Type /bl practice danger to start again." end
+        G.flightList(list, nil)
+        if C_Timer and C_Timer.After then C_Timer.After(20, function() if not G.flightOpen and G.flightCard then G.flightCard:Hide() end end) end
+        line = "at a flight master those zones are tinted, or listed like this"
+    end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.dangerStep, #ns.PRACTICE_DANGER, line) .. (P.dangerStep == 1 and " Next: /bl practice danger" or ""))
 end

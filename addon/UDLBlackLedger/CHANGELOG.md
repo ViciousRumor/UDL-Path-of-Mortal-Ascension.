@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.174.0
+- **Zone warnings.** Enter an open world zone where members were ganked in the last hour, and one chat line says how many times and names the last enemy.
+- Nothing is said for a quiet zone, inside an instance, or twice for the same zone within 10 minutes. On a flight it waits until you land.
+- The flight map marks the points in those zones, and hovering one adds the number of ganks in the last hour. Hovering and taking a flight stay the game's own.
+- If the points cannot be marked, the zones are listed beside the map. A setting picks marks, list or both.
+- An attack and the kill that follows from the same enemy within 2 minutes count as one gank. A Wraith Walk sighting alone is said, but not counted as a gank.
+- It reads the gank marks the guild already shares. No new guild message.
+- /bl test zonedanger and /bl practice danger. Zone warnings is a switch in Settings.
+
 ## 0.173.0
 - **Mailbox help.** Open a mailbox while you owe a hunter gold, and a small panel lists each debt: hunter, gold and enemy.
 - It counts the bounties you placed and your pledges on automatic bounties. A revenge bonus is added only when the chosen guildmate made the kill.

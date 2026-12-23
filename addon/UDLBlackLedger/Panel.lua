@@ -724,6 +724,10 @@ pcall(G.gatherFrame.RegisterEvent, G.gatherFrame, "CHAT_MSG_CHANNEL")
 G.payFrame = CreateFrame("Frame")
 G.payFrame:SetScript("OnEvent", function(_, event, kind) pcall(G.onMailbox, event, kind) end)
 for _, ev in ipairs({"MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"}) do pcall(G.payFrame.RegisterEvent, G.payFrame, ev) end
+-- Zone warnings (0.174.0): the flight map says when it opens and closes.
+G.flightFrame = CreateFrame("Frame")
+G.flightFrame:SetScript("OnEvent", function(_, event) pcall(G.onFlightMap, event) end)
+for _, ev in ipairs({"TAXIMAP_OPENED", "TAXIMAP_CLOSED"}) do pcall(G.flightFrame.RegisterEvent, G.flightFrame, ev) end
 G.killTestLast = {}
 G.killFrame = CreateFrame("Frame")
 G.killFrame:SetScript("OnEvent", function(_, event, attacker, victim) if event == "PARTY_KILL" then pcall(G.onKillTest, attacker, victim) end end)
@@ -4258,6 +4262,14 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     if not G.rdOn() then return "Blind spots is off in Settings, Feature switches" end
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
+end})
+ns.addTest({key = "zonedanger", about = "Zone warnings: the line for a zone with ganks, and the list beside a flight map", run = function()
+    local now = G.serverNow()
+    G.dangerSample = {ashenvale = {zone = "Ashenvale", count = 3, enemy = "Dawnbrand", at = now - 240}, durotar = {zone = "Durotar", count = 1, enemy = "Stillwater", at = now - 1800}}
+    G.alert("zonedanger", "Sample: " .. ns.perilLine(G.dangerSample.ashenvale, now), {force = true})
+    G.flightList(ns.perilList(G.dangerSample), nil)
+    C_Timer.After(20, function() G.dangerSample = nil; if G.flightCard then G.flightCard:Hide() end end)
+    return "The list shows for 20 seconds. Open a flight map meanwhile to see Ashenvale and Durotar marked"
 end})
 ns.addTest({key = "mailpay", about = "Mailbox help: two sample debts to one hunter. Fill in writes on a pretend page", run = function()
     G.paySample = {{id = "a", claim = "a", hunter = "Morth", enemy = "Dawnbrand", gold = 50, kind = "placed"}, {id = "b", claim = "b", hunter = "Morth", enemy = "Stillwater", gold = 10, kind = "pledge"}}
