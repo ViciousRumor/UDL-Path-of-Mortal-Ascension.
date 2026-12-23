@@ -70,6 +70,7 @@ Don't know a word? Select it.
 - The Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.
+- Mailbox help: at a mailbox, a panel lists the bounties you owe. Fill in writes the mail, and you press Send.
 - Bounties from the Bounty Hunter addon show there too, marked Outside. They are only shown, and settled in that addon.
 - Myrkul's Omens: a forecast of how busy each zone will be, on Enemy intelligence (World PvP, then Enemies near you). A kill in a Bloodtide gives 2 more Souls.
 

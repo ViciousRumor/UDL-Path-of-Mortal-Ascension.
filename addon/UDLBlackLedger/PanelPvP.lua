@@ -2026,6 +2026,7 @@ end
 
 function G.buildFightSettings(ui)
     G.settingRow("Fights", true)
+    G.paySettings()
     G.settingChoice("Group invites", "All at once", function() ui().inviteOne = not ui().inviteOne end,
         function() return "If the game lets addons invite only one at a time, invite one per click", ui().inviteOne and "One at a time" or "All at once" end)
     G.settingChoice("Duel record", "Private", function() ui().duelPublic = not ui().duelPublic end,
@@ -7311,4 +7312,293 @@ end
 function G.moreCheckLine()
     return "  PvP cards, Queue partner and Blind spots: " .. ((G.can.levelSeen or G.intelLevel("target")) and "enemy levels show" or "no enemy level seen yet, target one")
         .. "; the game gives no answer about your queue, so you say it by hand; roads are drawn by hand, Inner Council moves them with /bl blind here."
+end
+
+-- A small card of our own on the screen (0.173.0): a title, lines with a button each, and a close button. Drag to move it.
+-- place: where db.ui keeps its spot. act(self) of a button returns a line for chat.
+function G.cardMake(name, place, width, rows)
+    local f = CreateFrame("Frame", name, UIParent)
+    f:SetSize(width, 60)
+    if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local l, t = self:GetLeft(), self:GetTop()
+        if db and db.ui and type(l) == "number" and type(t) == "number" then db.ui[place] = {l, t} end
+    end)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(.051, .047, .043, .96)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("TOPLEFT", 10, -9)
+    f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.line:SetWidth(width - 20)
+    f.line:SetJustifyH("LEFT")
+    f.rows = {}
+    for i = 1, rows do
+        local r = {text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")}
+        r.text:SetJustifyH("LEFT")
+        r.text:SetWordWrap(false)
+        r.text:SetWidth(width - 92)
+        r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -32 - (i - 1) * 22)
+        r.button = G.cardButton(f, 64)
+        r.button:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -28 - (i - 1) * 22)
+        f.rows[i] = r
+    end
+    f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+    f.close:SetScript("OnClick", function() f:Hide(); if f.closed then f.closed() end end)
+    f:Hide()
+    return f
+end
+function G.cardButton(f, width)
+    local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    b:SetSize(width, 20)
+    b:SetScript("OnClick", function(self)
+        local ok, msg = pcall(G.undoRun, self:GetText(), self.act)
+        if msg then print("|cffbb9a6eBlack Ledger:|r " .. (tostring(msg):gsub("^.-:%d+: ", "")):gsub("%.$", "") .. ".") end
+    end)
+    return b
+end
+-- Where the member dragged it, else where it belongs.
+function G.cardPlace(f, place, point, rel, relPoint, x, y)
+    f:ClearAllPoints()
+    local at = db.ui[place]
+    if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2])
+    elseif not pcall(f.SetPoint, f, point, rel, relPoint, x, y) then f:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
+    pcall(G.lookPanel, f, f.bg)
+end
+
+-- Mailbox help (0.173.0, Pay.lua). ------------------------------------------------------------------------------------------
+function G.payOn() return db and db.ui and me and G.featureOn("mailpay") or false end
+-- The game's own Send Mail page. In practice a pretend one, so a real mail is never touched.
+function G.payPage()
+    if G.practice or G.paySample then
+        G.payPretend = G.payPretend or {name = "", subject = "", gold = ""}
+        return nil, G.payPretend
+    end
+    local p = {name = _G.SendMailNameEditBox, subject = _G.SendMailSubjectEditBox, gold = _G.SendMailMoneyGold, silver = _G.SendMailMoneySilver,
+        copper = _G.SendMailMoneyCopper, money = _G.SendMailSendMoneyButton, tab = _G.MailFrameTab2, page = _G.SendMailFrame, send = _G.SendMailMailButton}
+    return p
+end
+function G.payRead()
+    local p, pretend = G.payPage()
+    if pretend then return {to = pretend.name, copper = (tonumber(pretend.gold) or 0) * 10000, cod = false} end
+    local function text(box)
+        if not box then return nil end
+        local ok, v = pcall(box.GetText, box)
+        return ok and G.readable(v) and v or nil
+    end
+    local cod = false
+    if p.money then local ok, on = pcall(p.money.GetChecked, p.money); cod = ok and G.readable(on) and not on or false end
+    return {to = tostring(text(p.name) or ""):match("^%s*(.-)%s*$"), cod = cod,
+        copper = (tonumber(text(p.gold)) or 0) * 10000 + (tonumber(text(p.silver)) or 0) * 100 + (tonumber(text(p.copper)) or 0)}
+end
+function G.payGold()
+    if G.practice or G.paySample or not GetMoney then return nil end
+    local ok, v = pcall(GetMoney)
+    return ok and G.readable(v) and tonumber(v) or nil
+end
+function G.payOwed() return G.paySample or ns.payDebts(db, me) end
+
+-- One click fills in the name, the subject and the gold. You read it, and you press Send.
+function G.payFill(d)
+    assert(G.payOn(), "Mailbox help is off in Settings, Feature switches")
+    local to = ns.payTo(roster, d.hunter)
+    local p, pretend = G.payPage()
+    G.paySent, G.payFilled = nil, nil
+    if pretend then pretend.name, pretend.subject, pretend.gold = to or "", ns.paySubject(d), tostring(d.gold)
+    else
+        assert(G.payAt and p.name and p.subject, "Open a mailbox first")
+        local function put(box, text) if box then pcall(box.SetText, box, text) end end
+        if p.page and p.tab and not p.page:IsShown() then pcall(p.tab.Click, p.tab) end
+        if p.money and not p.money:GetChecked() then pcall(p.money.Click, p.money) end
+        put(p.name, to or ""); put(p.subject, ns.paySubject(d))
+        put(p.gold, tostring(d.gold)); put(p.silver, ""); put(p.copper, "")
+        if p.send and G.payHooked ~= p.send and p.send.HookScript then
+            G.payHooked = p.send
+            pcall(p.send.HookScript, p.send, "OnClick", function() if not (G.practice or G.paySample) then pcall(G.payPress) end end)
+        end
+    end
+    local now = G.payRead()
+    local goldOK, nameOK = now.copper == d.gold * 10000 and not now.cod, to ~= nil and now.to:lower() == to:lower()
+    if not pretend then G.can.mailGold = goldOK end
+    if to then G.payFilled = {debt = d, to = to} end
+    local mine = G.payGold()
+    G.paySay = not to and ("Two members are called " .. d.hunter .. ". Write the full name yourself")
+        or not nameOK and ("Write the name yourself: " .. to)
+        or not goldOK and ("The game did not take the gold. Type " .. d.gold .. " gold yourself")
+        or mine and mine < d.gold * 10000 and "You do not have enough gold for this"
+        or "Filled in. Check it, then press Send"
+    G.payDraw()
+    return G.paySay
+end
+-- Send was pressed: what the page said at that moment. The game may still ask you, or refuse it.
+function G.payPress()
+    if not G.payFilled then G.paySent = nil return end
+    G.paySent = {mail = G.payRead(), filled = G.payFilled, gold = G.payGold()}
+end
+-- The game says the mail went out. Marked paid only when the name and the gold are the ones filled in, and your gold went down.
+function G.payDone()
+    local s = G.paySent
+    G.paySent = nil
+    if not (s and G.payOn()) then return nil end
+    G.can.mailSent = true
+    local function left()
+        local now = G.payGold()
+        return s.gold == nil or now == nil or now <= s.gold - s.filled.debt.gold * 10000
+    end
+    -- An edited mail is known at once. Only the right one waits for your gold to go down.
+    if not ns.payMatch(s.filled, s.mail, ns.payDebts(db, me)) then return G.payMark(s) end
+    local tries = 0
+    local function look()
+        tries = tries + 1
+        if left() then return G.payMark(s) end
+        if tries < 4 and C_Timer and C_Timer.After then C_Timer.After(tries, function() pcall(look) end)
+        else G.paySay = "Your gold did not go down, so nothing was marked. Use Mark paid on Bounties"; G.payDraw() end
+    end
+    return look()
+end
+function G.payMark(s)
+    local d, why = ns.payMatch(s.filled, s.mail, ns.payDebts(db, me))
+    if G.payFilled == s.filled then G.payFilled = nil end
+    if not d then
+        G.paySay = "Not marked paid: " .. why
+        G.payDraw()
+        return nil, why
+    end
+    G.bountyPaid(db.bounties[d.id])
+    G.paySay = nil
+    G.alert("mailpaid", ("Your %d gold to %s for %s is marked paid"):format(d.gold, d.hunter, d.enemy), {subject = d.id})
+    G.payDraw()
+    if frame:IsShown() then refresh() end
+    return d
+end
+-- The one record both ways of paying write: the Mark paid button, and a mail the game confirmed.
+function G.bountyPaid(b)
+    local json = ns.buildBountyPaid(b, b.claim, me)
+    local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    assert(kind == "bounty-paid", why or "Not saved")
+    courier.broadcast(json)
+end
+function G.payEvent(event)
+    if event == "MAIL_SEND_SUCCESS" then return G.payDone() end
+    if event == "MAIL_FAILED" then
+        if G.paySent then G.paySent = nil; G.paySay = "The mail was not sent. Nothing was marked"; G.payDraw() end
+        return
+    end
+    G.paySent, G.payFilled, G.paySay = nil, nil, nil
+    G.payAt = event == "MAIL_SHOW" or nil
+    if G.payAt then G.can.mailbox = true end
+    G.payDraw()
+end
+-- The game's mailbox speaks here. In practice only opening and closing are kept in mind.
+function G.onMailbox(event, kind)
+    if event:find("^PLAYER_INTERACTION") then
+        local mail = Enum and Enum.PlayerInteractionType and Enum.PlayerInteractionType.MailInfo
+        if not (mail and G.readable(kind) and kind == mail) then return end
+        event = event:find("SHOW$") and "MAIL_SHOW" or "MAIL_CLOSED"
+    end
+    if event == "MAIL_SHOW" and G.payAt then return end
+    if G.practice then
+        if event == "MAIL_SHOW" then G.payAt = true elseif event == "MAIL_CLOSED" then G.payAt = nil end
+        return
+    end
+    G.payEvent(event)
+    -- The game's window may open a moment after it says so.
+    if event == "MAIL_SHOW" and C_Timer and C_Timer.After then C_Timer.After(.2, function() if G.payAt and not G.practice then pcall(G.payDraw) end end) end
+end
+-- Another character plays now, or practice ended: nothing filled in for the last one counts.
+function G.payReset()
+    G.paySent, G.payFilled, G.paySay, G.payPretend, G.paySample = nil, nil, nil, nil, nil
+    if G.practice then G.practice.mailbox = nil end
+    G.payDraw()
+end
+function G.payHide()
+    if G.practice then G.practice.mailbox = nil else G.payAt = nil end
+    if G.payCard then G.payCard:Hide() end
+end
+function G.payDraw()
+    local show = G.paySample or G.payOn() and (G.practice and G.practice.mailbox or not G.practice and G.payAt)
+    local list = show and G.payOwed() or {}
+    if #list == 0 and not (show and G.paySay) then if G.payCard then G.payCard:Hide() end return nil end
+    local f = G.payCard
+    if not f then
+        f = G.cardMake("UDLBlackLedgerMailPay", "mailPayAt", 320, ns.PAY_ROWS)
+        f.closed = G.payHide
+        G.payCard = f
+    end
+    local sum = 0
+    for _, d in ipairs(list) do sum = sum + d.gold end
+    f.title:SetText(#list == 0 and "Bounties: nothing owed" or ("Bounties you owe: %d gold"):format(sum))
+    local shown = math.min(#list, ns.PAY_ROWS)
+    for i, r in ipairs(f.rows) do
+        local d = i <= shown and list[i] or nil
+        r.text:SetShown(d ~= nil); r.button:SetShown(d ~= nil)
+        if d then
+            r.text:SetText(safeText(ns.payLine(d)))
+            r.button:SetText("Fill in")
+            r.button.act = function() return G.payFill(d) end
+        end
+    end
+    local say = G.paySay or (#list > shown and ("%d more on Bounties"):format(#list - shown)) or "One mail for each. You press Send yourself"
+    f.line:ClearAllPoints()
+    f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -32 - shown * 22)
+    f.line:SetText(safeText(say))
+    f:SetHeight(52 + shown * 22)
+    local mail = _G.MailFrame
+    if mail and mail:IsShown() then G.cardPlace(f, "mailPayAt", "TOPLEFT", mail, "TOPRIGHT", 8, 0)
+    else G.cardPlace(f, "mailPayAt", "CENTER", UIParent, "CENTER", 0, 120) end
+    f:Show()
+    return f
+end
+function G.paySettings()
+    G.settingChoice("Mailbox help", "Beside the mail", function() db.ui.mailPayAt = nil; G.payDraw() end,
+        function() return "Bounties you owe, beside an open mailbox. Drag it where you like", db.ui.mailPayAt and "Put it back" or "Beside the mail" end)
+end
+function G.payCheckLine()
+    return "  Mailbox help: " .. (not G.can.mailbox and "no mailbox opened yet"
+        or not (_G.SendMailNameEditBox and _G.SendMailMoneyGold) and "the game's Send Mail page was not found, so mail by hand and use Mark paid"
+        or G.can.mailGold == false and "the game does not take the gold, so type it yourself"
+        or G.can.mailGold and "the name and the gold go in" or "the Send Mail page is there, nothing filled in yet")
+        .. (G.can.mailSent and "; a sent mail was confirmed." or "; no sent mail confirmed yet.")
+end
+-- Practice: your guildmate claims a bounty of yours, a mail fails, and the next one pays. The mail page is a pretend one.
+function G.practiceMail()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.payOn() then return false, "Mailbox help is off in Settings, Feature switches." end
+    if P.mailWho ~= P.as.name then P.mailWho, P.mailStep = P.as.name, 0 end
+    P.mailStep = (P.mailStep or 0) % #ns.PRACTICE_MAIL + 1
+    local step, mate, line = ns.PRACTICE_MAIL[P.mailStep], ns.practiceMate(P.as.name), nil
+    if step == "owe" then
+        if not ns.canPlaceBounty(db, myRank()) then P.mailStep = 0; return false, "Play as a Knight or an Officer: /bl practice knight." end
+        local json = ns.buildBounty({placer = me, target = "Dawnbrand", gold = 25, reason = "Practice", days = 7, today = G.today(), clock = G.serverNow() - 60})
+        local r = ns.decode(json)
+        ns.receiveBounty(db, json, r, me, me, roster)
+        courier.broadcast(json)
+        local claim = ns.buildBountyClaim({id = r.id}, mate, {target = "Dawnbrand", zone = G.zoneName(), at = G.serverNow(), source = "honorable kill"}, G.serverNow())
+        ns.receiveBounty(db, claim, ns.decode(claim), mate, me, roster)
+        P.mailbox, G.paySay = true, nil
+        G.payDraw()
+        line = mate .. " claimed your bounty on Dawnbrand. The panel stands by a pretend mailbox"
+    else
+        local d = ns.payDebts(db, me)[1]
+        if not d then P.mailStep = 0; return false, "Nothing is owed. Type /bl practice mail to start again." end
+        P.mailbox = true
+        if step == "fill" then G.payFill(d); line = "Fill in wrote the name, the subject and " .. d.gold .. " gold on a pretend page"
+        else
+            if not G.payFilled then G.payFill(d) end
+            G.payPress()
+            G.payEvent(step == "fail" and "MAIL_FAILED" or "MAIL_SEND_SUCCESS")
+            line = step == "fail" and "the mail failed, so nothing is marked and you still owe it" or "the mail went out, and the bounty is marked paid"
+        end
+    end
+    if step == "sent" then P.mailbox = nil; G.payHide() end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.mailStep, #ns.PRACTICE_MAIL, line) .. (P.mailStep < #ns.PRACTICE_MAIL and " Next: /bl practice mail" or ""))
 end

@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.173.0
+- **Mailbox help.** Open a mailbox while you owe a hunter gold, and a small panel lists each debt: hunter, gold and enemy.
+- It counts the bounties you placed and your pledges on automatic bounties. A revenge bonus is added only when the chosen guildmate made the kill.
+- Fill in writes the name, the subject and the gold on the game's Send Mail page. You press Send yourself. The addon never sends mail or moves gold.
+- When the game confirms the mail, and the name and the gold are the ones filled in, the debt is marked paid by itself.
+- A failed, cancelled or edited mail marks nothing. Mark paid on Bounties stays for payments made another way.
+- If the game does not take the gold, the panel names the amount to type.
+- Two debts to one hunter are two mails. If two members share a first name, you write the full name yourself.
+- /bl test mailpay and /bl practice mail. The place can be moved, and Mailbox help is a switch in Settings.
+
 ## 0.172.0
 - **A Kill on Sight name stays until Inner Council takes it off.** Automatic names used to leave after 14 days with no kill on a member.
 - **Only Inner Council takes a name off.** Knights cannot, and members no longer take off their own.
