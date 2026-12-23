@@ -1877,7 +1877,7 @@ end
 function G.iconTargets(group)
     local out = {}
     if group == "tab" then for _, t in ipairs(G.TABS) do out[#out+1] = {key = t.key, name = t.title, first = t.icon} end
-    elseif group == "tracker" then for _, t in ipairs(G.TRACKERS) do out[#out+1] = {key = t.key, name = t.title} end
+    elseif group == "tracker" then for _, t in ipairs(G.TRACKERS) do if not ns.trackerHost(db.ui, t.key) then out[#out+1] = {key = t.key, name = t.title} end end
     else for _, key in ipairs(order) do
         if cards[key] and cards[key].icon then out[#out+1] = {key = key, name = G.titles[key] or key, first = G.ICONS[key]} end
     end end

@@ -81,9 +81,13 @@ function ns.gearRows(key, ui, trackers, shown)
     for _, f in ipairs(parts.features) do
         rows[#rows+1] = {kind = "feature", key = f.key, name = f.name, on = ns.featureOn(ui, f.key), line = f.line}
     end
+    -- A merged tracker's row is the one it shows in, once.
+    local by, listed = {}, {}
+    for _, t in ipairs(trackers or {}) do by[t.key] = t end
     for _, t in ipairs(parts.trackers) do
-        rows[#rows+1] = {kind = "tracker", key = t.key, name = tostring(t.title) .. " tracker", on = shown and shown[t.key] and true or false,
-            level = ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key]), line = "Select for Off, Quiet or Full. Right-click for its own choices"}
+        t = by[ns.trackerHost(ui, t.key) or t.key] or t
+        if not listed[t.key] then listed[t.key] = true; rows[#rows+1] = {kind = "tracker", key = t.key, name = tostring(t.title) .. " tracker", on = shown and shown[t.key] and true or false,
+            level = ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key]), line = "Select for Off, Quiet or Full. Right-click for its own choices"} end
     end
     for _, a in ipairs(parts.alerts) do
         rows[#rows+1] = {kind = "alert", key = a.key, name = tostring(a.name) .. " alert", on = ns.alertConf(ui, a.key).on and true or false,

@@ -17,8 +17,10 @@ end
 -- 0.119.0: switches that Take stock merged. While Merged parts is on, a merged switch reads and sets its host.
 -- Add each tab's merges here as it is moved.
 ns.SWITCH_MERGES = {attuneroster = "attunements", keyholders = "attunements", lockouts = "attunements", repairwarn = "readycheck"}
--- Trackers that Take stock merged: the first shows inside the second.
-ns.TRACKER_MERGES = {dungeon = "run"}
+-- Trackers that Take stock merged: the first shows inside the second. 0.119.0 the PvE tab's, 0.162.0 the PvP tab's.
+ns.TRACKER_MERGES = {dungeon = "run", wanted = "pvp", leaders = "hunt", marking = "hunt", intelalert = "nearby", ferry = "fights",
+    phylactery = "souls", lastword = "souls", bloodmoon = "war"}
+ns.TRACKER_MERGE_ORDER = {"dungeon", "wanted", "leaders", "marking", "intelalert", "ferry", "phylactery", "lastword", "bloodmoon"}
 function ns.partsMerged(ui)
     local v = ui and type(ui.features) == "table" and ui.features.partmerge
     if v == nil then return true end
@@ -33,19 +35,38 @@ function ns.trackerHost(ui, key)
     return nil
 end
 -- The one-time move, by the Take stock rule: the kept switch is on if any of its parts was on, and the kept tracker
--- is shown if either was shown. The old keys stay in the saved file, untouched, so a rollback loses nothing.
+-- is shown if either was shown. It keeps its own place and look; one that was hidden takes its part's, where it has
+-- none. The old keys stay in the saved file, untouched, so a rollback loses nothing.
 function ns.mergeParts(ui)
-    if not ui or ui.partsMoved or not ns.partsMerged(ui) then return false end
-    ui.partsMoved = true
+    if not ui or ui.partsMoved == 2 or not ns.partsMerged(ui) then return false end
+    local first = not ui.partsMoved
+    ui.partsMoved = 2
     ui.features = type(ui.features) == "table" and ui.features or {}
-    for part, host in pairs(ns.SWITCH_MERGES) do
+    for part, host in pairs(first and ns.SWITCH_MERGES or {}) do
         if ui.features[part] == true and ui.features[host] == false then ui.features[host] = true end
     end
-    for part, host in pairs(ns.TRACKER_MERGES) do
-        local t = type(ui.trackers) == "table" and ui.trackers or {}
-        if t[part] and t[host] and t[part].shown and not t[host].shown then t[host].shown = true end
+    local t = type(ui.trackers) == "table" and ui.trackers or {}
+    for _, part in ipairs(ns.TRACKER_MERGE_ORDER) do
+        local from, to = t[part], t[ns.TRACKER_MERGES[part]]
+        if type(from) == "table" and type(to) == "table" and from.shown and not to.shown then
+            to.shown = true
+            if to.point == nil then to.point = ns.copyTable(from.point) end
+            if to.opts == nil then to.opts = ns.copyTable(from.opts) end
+        end
     end
     return true
+end
+-- A profile's trackers as shown now: a merged one stands for its host, and follows it.
+function ns.profileTrackers(ui, p)
+    local on = {}
+    for _, k in ipairs(p.trackers or {}) do on[k] = true end
+    if ns.partsMerged(ui) then
+        for part, host in pairs(ns.TRACKER_MERGES) do if on[part] then on[host] = true end end
+        for part, host in pairs(ns.TRACKER_MERGES) do on[part] = on[host] end
+    else
+        for _, k in ipairs(p.parts or {}) do on[k] = true end
+    end
+    return on
 end
 
 function ns.featureOn(ui, key)
@@ -354,9 +375,10 @@ end
 -- Profiles -------------------------------------------------------------------------------------------------------
 -- One-click setups: which trackers show, and whether PvP alerts stay quiet.
 ns.PROFILES = {
-    {key = "hunter", name = "Hunter", trackers = {"nearby", "intelalert", "war", "grounds", "wanted", "souls", "fights", "defend", "waiting"}},
+    -- 0.162.0: the kept trackers. parts: the merged ones, when Merged parts is off.
+    {key = "hunter", name = "Hunter", trackers = {"nearby", "war", "grounds", "pvp", "souls", "fights", "defend", "waiting"}, parts = {"intelalert", "wanted"}},
     {key = "battleground", name = "Battleground", trackers = {"warband", "hunt", "pvp", "souls", "waiting"}},
-    {key = "dungeon", name = "Dungeon and raid", trackers = {"run", "dungeon", "marking", "waiting"}, quietPvp = true},
+    {key = "dungeon", name = "Dungeon and raid", trackers = {"run", "hunt", "waiting"}, parts = {"dungeon", "marking"}, quietPvp = true},
     {key = "quiet", name = "Quiet", trackers = {"waiting"}, quietPvp = true},
 }
 ns.PROFILE_BY = {}
@@ -364,15 +386,14 @@ for _, p in ipairs(ns.PROFILES) do ns.PROFILE_BY[p.key] = p end
 -- A profile from the trackers shown now.
 function ns.profileFrom(ui, name)
     local list = {}
-    for key, s in pairs(type(ui.trackers) == "table" and ui.trackers or {}) do if type(s) == "table" and s.shown then list[#list+1] = key end end
+    for key, s in pairs(type(ui.trackers) == "table" and ui.trackers or {}) do if type(s) == "table" and s.shown and not ns.trackerHost(ui, key) then list[#list+1] = key end end
     table.sort(list)
     return {key = "custom:" .. name, name = name, trackers = list, quietPvp = ui.pvpQuiet == true, custom = true}
 end
 -- Apply a profile to the tracker settings. allKeys: every tracker key.
 function ns.applyProfile(ui, p, allKeys)
     ui.trackers = type(ui.trackers) == "table" and ui.trackers or {}
-    local on = {}
-    for _, k in ipairs(p.trackers or {}) do on[k] = true end
+    local on = ns.profileTrackers(ui, p)
     for _, k in ipairs(allKeys) do
         ui.trackers[k] = type(ui.trackers[k]) == "table" and ui.trackers[k] or {}
         ui.trackers[k].shown = on[k] == true
@@ -462,7 +483,7 @@ function ns.setupRecord(ui, name)
     local r = {name = name, features = {}, groups = {}, trackers = {}, hidden = {}, quietPvp = ui.pvpQuiet == true}
     for k, v in pairs(type(ui.features) == "table" and ui.features or {}) do if type(v) == "boolean" then r.features[k] = v end end
     for k, v in pairs(type(ui.setupGroups) == "table" and ui.setupGroups or {}) do if v then r.groups[#r.groups+1] = k end end
-    for k, s in pairs(type(ui.trackers) == "table" and ui.trackers or {}) do if type(s) == "table" and s.shown then r.trackers[#r.trackers+1] = k end end
+    for k, s in pairs(type(ui.trackers) == "table" and ui.trackers or {}) do if type(s) == "table" and s.shown and not ns.trackerHost(ui, k) then r.trackers[#r.trackers+1] = k end end
     for k, v in pairs(type(ui.hidden) == "table" and ui.hidden or {}) do if v then r.hidden[#r.hidden+1] = k end end
     table.sort(r.groups); table.sort(r.trackers); table.sort(r.hidden)
     return r

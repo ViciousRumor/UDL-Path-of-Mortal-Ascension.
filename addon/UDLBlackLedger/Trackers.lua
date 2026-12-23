@@ -8,6 +8,7 @@ local G = ns.panel
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local LINES = 10
+local MOST = 20    -- the most lines a tracker with others merged into it shows
 
 local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
 
@@ -679,10 +680,10 @@ G.TRACKERS = {
         lines = function(db)
         local s = ns.souls(db)
         local g, mult = ns.phylGrade(s.pot)
-        local out = {{("Grade %d, x%s: %d Souls carried"):format(g, tostring(mult), s.pot), g >= 5 and "gold" or nil}}
+        local out = {{("Phylactery grade %d, x%s: %d Souls"):format(g, tostring(mult), s.pot), g >= 5 and "gold" or nil}}
         local nextG = ns.PHYL_GRADES[g + 1]
         if nextG then out[#out+1] = {("Grade %d at %d Souls"):format(g + 1, nextG.at)} end
-        out[#out+1] = {"Bank in a town, at a graveyard or at the rally point"}
+        out[#out+1] = {"Bank in a town, graveyard or rally point"}
         out[#out+1] = {"Dying shatters it"}
         return out
     end},
@@ -727,6 +728,9 @@ G.TRACKERS = {
 }
 G.TRACKER_BY = {}
 for _, t in ipairs(G.TRACKERS) do G.TRACKER_BY[t.key] = t end
+-- Kept trackers that hold others. Current run has its own way (G.mergedRunDef).
+G.MERGE_HOSTS = {}
+for _, host in pairs(ns.TRACKER_MERGES) do if host ~= "run" then G.MERGE_HOSTS[host] = true end end
 
 function G.trackerUi()
     if G.trackerPass then return G.trackerPass end   -- one pass over every tracker reads the settings once (0.135.0)
@@ -767,6 +771,8 @@ end
 -- 0.133.0 (overhaul stage 6): which lines a tracker shows. A line is known by its heading ("Last 24 h"), so it stays
 -- hidden as its numbers change. Rows of a list (names, bosses, deeds) are one part. Returns its key and its name.
 function ns.trackerLineKind(def, row, index)
+    -- 0.162.0: a line of a tracker merged into this one is known by that tracker.
+    if row and row.part and row.part ~= def.key then return "part:" .. row.part, G.TRACKER_BY[row.part].title end
     local text = tostring(row and row[1] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("^%s+", "")
     if def.names or row[3] ~= nil or text:find("^%[") or text:find("^%d+%. ") then return "list", "The list" end
     if def.first and index == 1 then return "first", "The first line" end
@@ -784,6 +790,14 @@ function ns.trackerParts(def, rows, hidden)
     for i, row in ipairs(rows or {}) do
         local kind, name = ns.trackerLineKind(def, row, i)
         if not seen[kind] then seen[kind] = true; out[#out+1] = {kind = kind, name = name, hidden = hidden and hidden[kind] ~= nil or false} end
+    end
+    -- A merged tracker's parts can be hidden before they have something to say.
+    for _, part in ipairs(def.merged and ns.TRACKER_MERGE_ORDER or {}) do
+        local kind = "part:" .. part
+        if ns.TRACKER_MERGES[part] == def.key and not seen[kind] then
+            seen[kind] = true
+            out[#out+1] = {kind = kind, name = G.TRACKER_BY[part].title, hidden = hidden and hidden[kind] ~= nil or false}
+        end
     end
     local gone = {}
     for kind, name in pairs(hidden or {}) do if not seen[kind] then gone[#gone+1] = {kind = kind, name = tostring(name), hidden = true} end end
@@ -903,6 +917,28 @@ local function countPill(f, n, base)
     if f.titleInset ~= inset then f.titleInset = inset; f.title:SetPoint("TOPRIGHT", inset, -4) end
 end
 
+-- A line's text, and its button. A tracker starts with ten; one with others merged into it adds more as it needs them.
+local function lineText(f, i)
+    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetJustifyH("LEFT")
+    if fs.SetWordWrap then fs:SetWordWrap(false) end
+    f.lines[i] = fs
+    return fs
+end
+local function lineButton(f, def, i)
+    local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
+    b:SetSize(def.lineWide or 44, 14)
+    b:SetText(def.lineAction)
+    b:SetScript("OnClick", function(self) if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
+    b:SetScript("OnEnter", function(self)
+        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); GameTooltip:Show() end
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:Hide()
+    if G.skin then pcall(G.skin, b) end
+    f.lineButtons[i] = b
+end
+
 local function makeTracker(def)
     local f = CreateFrame("Frame", "UDLBlackLedgerTracker_" .. def.key, UIParent)
     f:SetSize(230, 60)
@@ -967,13 +1003,12 @@ local function makeTracker(def)
         if m and m:IsShown() and m.key == def.key then m:Hide() else G.showTrackerOptions(def.key, self) end
     end)
     -- Most Wanted: switch between the top 3, 5 and 10 from the tracker too.
-    if def.key == "wanted" then
+    if def.key == "wanted" or def.key == "pvp" then
         f.topButton = small("#", -62, "Show the top 3, 5 or 10", function()
             local n = G.wantedCount()
             G.setWantedCount(n == 3 and 5 or n == 5 and 10 or 3)
             G.drawTracker("wanted")
         end)
-        f.title:SetPoint("TOPRIGHT", -86, -4)
     end
     -- A tracker with an action (the sacrifice to Myrkul) has one button under its lines.
     if def.action then
@@ -986,28 +1021,10 @@ local function makeTracker(def)
     -- A tracker whose lines name quests (My Path) has a small button on each line (Capture Proof).
     if def.lineAction then
         f.lineButtons = {}
-        for i = 1, LINES do
-            local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
-            b:SetSize(def.lineWide or 44, 14)
-            b:SetText(def.lineAction)
-            b.tip = def.lineTip or "Capture Proof for this quest"
-            b:SetScript("OnClick", function(self) if self.questId then pcall(def.onLine, self.questId) end end)
-            b:SetScript("OnEnter", function(self)
-                if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip); GameTooltip:Show() end
-            end)
-            b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-            b:Hide()
-            if G.skin then pcall(G.skin, b) end
-            f.lineButtons[i] = b
-        end
+        for i = 1, LINES do lineButton(f, def, i) end
     end
     f.lines, f.cards = {}, {}
-    for i = 1, LINES do
-        local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        fs:SetJustifyH("LEFT")
-        if fs.SetWordWrap then fs:SetWordWrap(false) end
-        f.lines[i] = fs
-    end
+    for i = 1, LINES do lineText(f, i) end
     f:SetScript("OnDragStart", function(self)
         local ui = G.trackerUi()
         if G.layoutOn or not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving() end
@@ -1021,7 +1038,7 @@ local function makeTracker(def)
     end)
     -- Clicking the title opens the screen it follows.
     f:SetScript("OnMouseUp", function(self, button)
-        if button == "RightButton" and def.view and G.openView then G.openView(def.view) end
+        if button == "RightButton" and (f.liveDef or def).view and G.openView then G.openView((f.liveDef or def).view) end
     end)
     f:Hide()
     return f
@@ -1048,6 +1065,98 @@ function G.mergedRunDef()
     return G.runMerged
 end
 
+-- 0.162.0: the PvP tab's merged trackers. A kept tracker draws its own lines and those of the trackers merged into
+-- it, each while it has something to say. A row remembers its part (row.part), so its button does what it did and
+-- the member can hide one part. Alone, a part lends the tracker its title.
+G.PART_FIRST = {intelalert = true, ferry = true}   -- what asks for you now stands on top
+G.PART_HEADS = {wanted = function() return "Most Wanted, top " .. G.wantedCount() end, lastword = function() return "The last word" end}
+G.INSTANCE_OK = {run = true, dungeon = true, hunt = true, marking = true, leaders = true, proof = true, intelalert = true, bountykill = true, souls = true, mapmembers = true}
+function G.trackerPartHidden(ui, host, part)
+    local s = ui.trackers[host]
+    return s ~= nil and type(s.hide) == "table" and s.hide["part:" .. part] ~= nil
+end
+-- The parts with something to say now, in order. inInstance: hide what the member hides there.
+function G.liveParts(ui, host, db, inInstance)
+    local out, order = {}, {host}
+    for _, part in ipairs(ns.TRACKER_MERGE_ORDER) do
+        if ns.TRACKER_MERGES[part] == host then
+            if G.PART_FIRST[part] then table.insert(order, 1, part) else order[#order+1] = part end
+        end
+    end
+    for _, k in ipairs(order) do
+        local def = G.TRACKER_BY[k]
+        if def and not G.trackerFeatureOff(k) and not (inInstance and not G.INSTANCE_OK[k])
+            and not (k ~= host and G.trackerPartHidden(ui, host, k)) then
+            local ok, live = true, true
+            if def.only then ok, live = pcall(def.only, db) end
+            if ok and live then out[#out+1] = k end
+        end
+    end
+    return out
+end
+-- The tracker as one definition: its parts' lines, and the first button one of them offers.
+function G.mergedDef(host, parts, most)
+    G.mergedDefs = G.mergedDefs or {}
+    local base, d = G.TRACKER_BY[host], G.mergedDefs[host]
+    if not d then
+        d = {key = host, names = base.names, first = base.first, lineAction = base.lineAction, lineWide = base.lineWide, lineTip = base.lineTip, onLine = base.onLine, merged = true}
+        local acts = base.action ~= nil
+        for part, h in pairs(ns.TRACKER_MERGES) do if h == host and G.TRACKER_BY[part].action then acts = true end end
+        if acts then
+            d.action = function(db)
+                for _, k in ipairs(d.parts) do
+                    local p = G.TRACKER_BY[k]
+                    local ok, label = pcall(p.action or function() end, db)
+                    if ok and label then d.actor = p; return label end
+                end
+            end
+            d.onAction = function() if d.actor then d.actor.onAction() end end
+        end
+        d.lines = function(db, now)
+            local out = {}
+            for _, k in ipairs(d.parts) do
+                local p, n = G.TRACKER_BY[k], 0
+                local ok, rows = pcall(p.lines, db, now)
+                rows = ok and rows or {}
+                -- Nobody wanted: the part says nothing inside another tracker.
+                if k == "wanted" and not (rows[1] and rows[1].card) then rows = {} end
+                if #rows > 0 and #d.parts > 1 and G.PART_HEADS[k] then out[#out+1] = {G.PART_HEADS[k](), "gold", part = k, asCard = false} end
+                for i, row in ipairs(rows) do
+                    if row.under then
+                        if n < d.most then out[#out+1] = row; row.part = k end
+                    elseif n < d.most then
+                        n = n + 1
+                        row.part = k
+                        row.asCard = p.names and not (p.first and i == 1 and row[3] == nil) or false
+                        out[#out+1] = row
+                    end
+                end
+            end
+            return out
+        end
+        G.mergedDefs[host] = d
+    end
+    d.parts, d.most = parts, most or LINES
+    local alone = #parts == 1 and G.TRACKER_BY[parts[1]] or base
+    d.title, d.view = alone.title, alone.view
+    return d
+end
+-- Shown, for a tracker that stands alone and for one inside another.
+function G.trackerShown(key)
+    local ui = G.trackerUi()
+    local host = ns.trackerHost(ui, key)
+    if host then return ui.trackers[host].shown and not G.trackerPartHidden(ui, host, key) and true or false end
+    return ui.trackers[key] ~= nil and ui.trackers[key].shown and true or false
+end
+function G.setTrackerPart(host, part, shown)
+    local s = G.trackerUi().trackers[host]
+    s.hide = type(s.hide) == "table" and s.hide or {}
+    s.hide["part:" .. part] = not shown and G.TRACKER_BY[part].title or nil
+    if next(s.hide) == nil then s.hide = nil end
+    if shown then s.shown = true end
+    G.drawTracker(host)
+end
+
 function G.drawTracker(key)
     local ui = G.trackerUi()
     if not ui then return end
@@ -1055,24 +1164,29 @@ function G.drawTracker(key)
     local f = G.trackerFrames[key]
     if ns.trackerHost(ui, key) then
         if f then f:Hide() end
-        if key == "dungeon" and not G.drawingHost then G.drawingHost = true; pcall(G.drawTracker, "run"); G.drawingHost = nil end
+        -- One pass over every tracker draws the host in its own turn.
+        if not G.trackerPass then G.drawTracker(ns.trackerHost(ui, key)) end
         return
     end
     if key == "run" and ns.trackerHost(ui, "dungeon") then def = G.mergedRunDef() end
-    if f then f.liveDef = def end
     local quiet = s.quiet and ns.levelsOn(ui)
     local o = function(name)
         if quiet and (name == "hideCombat" or name == "hideInstance") then return true end
         return G.trackerOpt(ui, s, name)
     end
     local db = G.state()
-    -- A merged tracker is shown if either was shown: a profile that shows Dungeon bosses still shows the boss list.
-    local shown = s.shown or (def == G.runMerged and ui.trackers.dungeon and ui.trackers.dungeon.shown)
-    local hide = not shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill" and key ~= "souls" and key ~= "mapmembers")
-        or (def.only and not def.only(db))
+    local away = o("hideInstance") and IsInInstance and select(1, IsInInstance()) and true or false
+    local parts
+    if G.MERGE_HOSTS[key] and ns.partsMerged(ui) then
+        parts = s.shown and G.liveParts(ui, key, db, away) or {}
+        def = G.mergedDef(key, parts, o("lines"))
+    end
+    if f then f.liveDef = def end
+    local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
+        or (parts and #parts == 0)
+        or (not parts and (away and not G.INSTANCE_OK[key] or def.only and not def.only(db)))
         or (G.proofHiding and key ~= "proof")
-        or G.trackerFeatureOff(key)
+        or (not parts and G.trackerFeatureOff(key))
     -- While its choices are open a tracker shows, so each change is seen as it is made.
     local preview = G.trackerMenu and G.trackerMenu.key == key and G.trackerMenu:IsShown() and not G.proofHiding
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
@@ -1102,7 +1216,8 @@ function G.drawTracker(key)
     if tint then f.title:SetTextColor(tint[1], tint[2], tint[3])
     else f.title:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15) end
     f.minButton.text:SetText(mini and "+" or "-")
-    if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount()) end
+    if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount())
+    elseif f.titleText ~= def.title then f.titleText = def.title; f.title:SetText(def.title) end
     -- 0.134.0: an icon beside the title, when the member chose one.
     local own = not mini and ns.iconChoice(ui, "tracker", key)
     if own and not f.icon then
@@ -1130,14 +1245,19 @@ function G.drawTracker(key)
         for _, row in ipairs(rows) do if not row.under then kept[#kept+1] = row end end
         rows = kept
     end
+    -- Most Wanted has a button for its top 3, 5 or 10, alone or inside World PvP.
+    local top = key == "wanted"
+    for _, row in ipairs(key == "pvp" and parts and rows or {}) do if row.part == "wanted" then top = true end end
+    if f.topButton then f.topButton:SetShown(top) end
     local names = 0
     for _, row in ipairs(carded and rows or {}) do if row.card or (def.names and row[3] ~= nil) then names = names + 1 end end
-    countPill(f, (G.layoutOn or key == "wanted") and 0 or names, key == "wanted" and -86 or -66)
-    if look and not G.layoutOn then rows = ns.trackerRows(def, rows, s.hide, o("lines")) end
+    countPill(f, (G.layoutOn or key == "wanted" or key == "pvp") and 0 or names, top and -86 or -66)
+    if look and not G.layoutOn then rows = ns.trackerRows(def, rows, s.hide, parts and MOST or o("lines")) end
     local n, tall = 0, carded and 3 or 0
     local cardLook = carded and {width = width, text = o("text"), alpha = math.min(1, o("alpha") + .1), head = head, body = text}
-    for i, fs in ipairs(f.lines) do
-        local row = rows[i]
+    for i = 1, math.max(#f.lines, math.min(#rows, MOST)) do
+        local fs, row = f.lines[i] or lineText(f, i), rows[i]
+        if row and f.lineButtons and not f.lineButtons[i] then lineButton(f, G.TRACKER_BY[key], i) end
         if row then
             n = n + 1
             if text then fs:SetFont(text, o("text"), "")
@@ -1149,10 +1269,11 @@ function G.drawTracker(key)
             local lb = f.lineButtons and f.lineButtons[i]
             fs:SetWidth(width - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
             if lb then
-                lb.questId = row[3]
+                lb.questId, lb.part = row[3], row.part
                 lb:SetShown(row[3] ~= nil)
                 if row[3] then
-                    if row[4] then lb:SetText(row[4]) end
+                    local words = row[4] or (row.part and G.TRACKER_BY[row.part].lineAction)
+                    if words then lb:SetText(words) end
                     lb:ClearAllPoints()
                     lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - tall)
                     lb:SetHeight(math.max(12, lineHeight - 2))
@@ -1166,7 +1287,9 @@ function G.drawTracker(key)
             else fs:SetTextColor(.90, .86, .79) end
             fs:Show()
             -- A heading over a list stays text. So does a tracker that lists nothing.
-            local onCard = carded and (row.card or (def.names and not (def.first and i == 1 and row[3] == nil)))
+            local listed = row.asCard
+            if listed == nil then listed = def.names and not (def.first and i == 1 and row[3] == nil) end
+            local onCard = carded and (row.card or listed)
             if onCard then tall = tall + cardLay(f, i, row, -24 - tall, cardLook) + 3
             else cardHide(f.cards[i]); tall = tall + lineHeight end
         else
@@ -1176,7 +1299,7 @@ function G.drawTracker(key)
         end
     end
     -- Minimized, the tracker is only its buttons; the title and bar fold away.
-    local buttons = key == "wanted" and 4 or 3
+    local buttons = top and 4 or 3
     f.title:SetShown(not mini)
     f.minButton.tip = mini and ("Open " .. tostring(f.title:GetText() or def.title) .. " again") or "Minimize to its buttons, or open it again"
     local action = not mini and not sample and def.action and def.action(db)
@@ -1366,7 +1489,9 @@ end
 function G.setTracker(key, shown)
     local ui = G.trackerUi()
     if not (ui and ui.trackers[key]) then return end
-    ui.trackers[key].shown = shown
+    local host = ns.trackerHost(ui, key)
+    if host and host ~= "run" then return G.setTrackerPart(host, key, shown) end
+    ui.trackers[host or key].shown = shown
     G.drawTracker(key)
 end
 
@@ -1617,7 +1742,11 @@ function G.lookCmd(rest)
     local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if want == "" then return "Type /bl look and a tracker's name, like /bl look souls" end
     for _, t in ipairs(G.TRACKERS) do
-        if t.key == want or t.title:lower():find(want, 1, true) then G.showTrackerOptions(t.key); return t.title .. " tracker: its choices are open" end
+        if t.key == want or t.title:lower():find(want, 1, true) then
+            local host = ns.trackerHost(G.trackerUi(), t.key)
+            G.showTrackerOptions(host or t.key)
+            return t.title .. (host and (" is in the " .. G.TRACKER_BY[host].title) or "") .. " tracker: its choices are open"
+        end
     end
     return "No tracker is called that. Settings, Trackers lists them all"
 end
@@ -1732,7 +1861,7 @@ G.slash = {
         local ui = G.trackerUi(); if not ui then return end
         local s = ui.trackers[rest]
         if not s then print("|cffbb9a6eBlack Ledger:|r trackers are daily, goal, pvp, wanted, lfg, run and waiting."); return end
-        G.setTracker(rest, not s.shown)
+        G.setTracker(rest, not G.trackerShown(rest))
         return "tracker"
     end,
     lock = function()

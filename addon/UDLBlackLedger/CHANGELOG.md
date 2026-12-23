@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.162.0
+- **Fewer trackers on screen.** Eight PvP trackers now show inside the one they belong with: Most Wanted in World PvP, the enemy alert in Nearby enemies, Soul Ferry in Guild fights, the Phylactery and The last word in Souls, the Blood Moon in War, and Alliance leaders and Marking duty in Battleground hunt.
+- Nothing is lost. Each part shows only while it has something to say, with its own button. What you had shown stays shown, in the place of the tracker it moved into.
+- **Hide one part.** Settings, Trackers says where each part is and hides or shows it. So do the tracker's own choices.
+- **Profiles follow.** Hunter and Dungeon and raid now name the kept trackers. Profiles you saved before still show what they did.
+- Current run can be hidden in a dungeon again. It came back when Dungeon bosses was shown.
+- Settings, Feature switches, Merged parts turns this off: each tracker stands alone again.
+
 ## 0.161.0
 - **The login splash on cards.** It greets you by name, with your rank and Favor under it. Each line is a card with a gold heading, and two buttons open the Ledger or close it. Settings, Login splash has plain lines too.
 - **The alert center on cards.** Each alert has its own row and says what it does now: its sound, banner and chat line. Its buttons stand at the right edge, with Reset first when you changed it.

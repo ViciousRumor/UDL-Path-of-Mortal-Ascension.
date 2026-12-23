@@ -61,8 +61,8 @@ function ns.searchToggles(ui, trackers, shown)
     end
     for _, t in ipairs(trackers or {}) do
         local on = shown and shown[t.key] and true or false
-        items[#items+1] = {text = tostring(t.title) .. " tracker", kind = "Tracker", key = t.key, on = on, rank = 61, section = "Trackers",
-            label = tostring(t.title) .. " tracker: " .. ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key])}
+        if not ns.trackerHost(ui, t.key) then items[#items+1] = {text = tostring(t.title) .. " tracker", kind = "Tracker", key = t.key, on = on, rank = 61, section = "Trackers",
+            label = tostring(t.title) .. " tracker: " .. ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key])} end
     end
     for _, a in ipairs(ns.ALERTS or {}) do
         local on = ns.alertConf(ui, a.key).on and true or false

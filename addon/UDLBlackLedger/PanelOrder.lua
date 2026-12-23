@@ -1187,8 +1187,8 @@ function G.buildSettings()
     G.settingRow("Trackers", true)
     G.settingRow("Small windows outside the main one. Drag the title to move one. - minimizes it, x hides it, right-click opens its screen.")
     local _, tb = G.settingRow("Every tracker")
-    G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do G.setTracker(p[1], true) end end)
-    G.settingButton(tb, 236, 84, "Hide all", function() for _, p in ipairs(G.TRACKER_NAMES) do G.setTracker(p[1], false) end end)
+    G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], true) end end end)
+    G.settingButton(tb, 236, 84, "Hide all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], false) end end end)
     G.settingButton(tb, 322, 84, "Lock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = true; G.drawTrackers() end)
     G.settingButton(tb, 408, 84, "Unlock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = false; G.drawTrackers() end)
     G.settingButton(tb, 494, 84, "Reset all", function() G.resetTrackers() end)
@@ -1196,15 +1196,17 @@ function G.buildSettings()
         local def = {key = pair[1], title = pair[2]}
         -- 0.133.0: each tracker's own choices and Reset, beside its Show button.
         local label, row = G.settingRow(def.title)
-        local bShow = G.settingButton(row, 300, 110, "Show tracker", function() G.setTracker(def.key, not G.trackerUi().trackers[def.key].shown) end)
+        local bShow = G.settingButton(row, 300, 110, "Show tracker", function() G.setTracker(def.key, not G.trackerShown(def.key)) end)
         local bLook
-        bLook = G.settingButton(row, 412, 80, "Choices", function() G.showTrackerOptions(def.key, bLook) end)
+        bLook = G.settingButton(row, 412, 80, "Choices", function() G.showTrackerOptions(ns.trackerHost(ui(), def.key) or def.key, bLook) end)
         local bReset = G.settingButton(row, 494, 60, "Reset", function() G.resetTracker(def.key) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local s = G.trackerUi().trackers[def.key]
-            label:SetText(def.title .. " tracker: " .. (s.shown and "shown" or "hidden"))
-            bShow:SetText(s.shown and "Hide tracker" or "Show tracker")
-            bReset:SetShown(ns.trackerChanged(s))
+            local host, on = ns.trackerHost(ui(), def.key), G.trackerShown(def.key)
+            label:SetText(host and ("%s: %s in %s"):format(def.title, on and "shown" or "hidden", G.TRACKER_BY[host].title) or def.title .. " tracker: " .. (on and "shown" or "hidden"))
+            bShow:SetText((on and "Hide" or "Show") .. (host and " this part" or " tracker"))
+            bShow:SetShown(host ~= "run")
+            bReset:SetShown(not host and ns.trackerChanged(s))
         end
     end
     local _, tr1 = G.settingRow("Tracker scale")
