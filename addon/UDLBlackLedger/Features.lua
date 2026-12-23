@@ -143,7 +143,7 @@ ns.addFeature({key = "find", name = "Search", line = "One box for screens, setti
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers. Run setup on Home asks again", group = "Getting around"})
-ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens you never opened. One click brings one back", group = "Getting around"})
+ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens and trackers you do not use. One click brings them back", group = "Getting around"})
 ns.addFeature({key = "guildsetup", name = "Guild setup", line = "Inner Council publishes a setup. New members are offered it first in First-time setup", group = "Getting around"})
 ns.addFeature({key = "alertlook", name = "Alert choices", line = "Each alert's own sound and banner color, and where the banner sits. Off: every alert keeps its first look", group = "Getting around"})
 ns.addFeature({key = "trackerlook", name = "Tracker choices", line = "Each tracker's own color, how many lines it shows, and which. Off: every tracker shows all its lines", group = "Getting around"})
@@ -466,7 +466,44 @@ function ns.foldAway(ui, keys, now)
     ui.foldAskedAt = now
 end
 
--- Bring folded screens back: one, or all when key is nil.
+-- 0.170.0: trackers too. What a tracker says is noted once a minute while it stands open on the screen. One that sat
+-- there a month, on 8 days or more, and neither said anything new nor was used in that month, is offered.
+ns.FOLD_DAYS = 8
+function ns.saidSum(text)
+    local sum = #text
+    for i = 1, math.min(#text, 200) do sum = (sum * 31 + text:byte(i)) % 1000003 end
+    return sum
+end
+function ns.noteTracker(ui, key, said, now)
+    ui.trackerUse = type(ui.trackerUse) == "table" and ui.trackerUse or {}
+    local u, day, sum = ui.trackerUse[key], math.floor(now / 86400), ns.saidSum(said)
+    if type(u) ~= "table" then ui.trackerUse[key] = {since = now, used = now, day = day, days = 1, said = sum}; return end
+    if u.day ~= day then u.day, u.days = day, (u.days or 0) + 1 end
+    if u.said == nil then u.said = sum elseif u.said ~= sum then u.said, u.used = sum, now end
+end
+function ns.trackerUsed(ui, key, now)
+    local u = type(ui.trackerUse) == "table" and ui.trackerUse[key]
+    if type(u) == "table" then u.used, u.said = now, nil end
+end
+function ns.foldTrackers(ui, shownKeys, now)
+    if tonumber(ui.foldAskedAt) and now - ui.foldAskedAt < ns.FOLD_EVERY then return {} end
+    local out = {}
+    for _, key in ipairs(shownKeys) do
+        local u = type(ui.trackerUse) == "table" and ui.trackerUse[key]
+        if type(u) == "table" and (u.days or 0) >= ns.FOLD_DAYS and now - (u.used or now) >= ns.FOLD_EVERY then out[#out+1] = key end
+    end
+    return out
+end
+function ns.foldAwayTrackers(ui, keys, now)
+    ui.foldedTrackers = type(ui.foldedTrackers) == "table" and ui.foldedTrackers or {}
+    for _, key in ipairs(keys) do
+        if ui.trackers[key] then ui.trackers[key].shown = false; ui.foldedTrackers[key] = true end
+        if ui.trackerUse then ui.trackerUse[key] = nil end
+    end
+    ui.foldAskedAt = now
+end
+
+-- Bring folded screens back: one, or all when key is nil. All of them brings the folded trackers back as well.
 function ns.unfold(ui, key)
     local n = 0
     for k in pairs(type(ui.folded) == "table" and ui.folded or {}) do
@@ -474,6 +511,12 @@ function ns.unfold(ui, key)
             ui.folded[k] = nil
             if type(ui.hidden) == "table" then ui.hidden[k] = nil end
             n = n + 1
+        end
+    end
+    if key == nil then
+        for k in pairs(type(ui.foldedTrackers) == "table" and ui.foldedTrackers or {}) do
+            ui.foldedTrackers[k] = nil
+            if type(ui.trackers) == "table" and type(ui.trackers[k]) == "table" then ui.trackers[k].shown = true; n = n + 1 end
         end
     end
     return n
@@ -526,6 +569,7 @@ end
 function ns.resetSetup(ui, allKeys)
     ui.features = {starter = true}
     ui.setupGroups, ui.setup, ui.folded = nil, nil, nil
+    ui.foldedTrackers, ui.trackerUse = nil, nil
     ui.hidden, ui.order = {}, {}
     ns.applyProfile(ui, ns.PROFILE_BY.quiet, allKeys or {})
     ui.setupAsk = true

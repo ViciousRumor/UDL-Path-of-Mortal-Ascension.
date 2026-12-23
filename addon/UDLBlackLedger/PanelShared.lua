@@ -1100,12 +1100,20 @@ function G.foldCandidatesNow()
     return ns.foldCandidates(db.ui, shown, time(), G.foldKeep())
 end
 
+function G.foldCount(screens, trackers)
+    local out = {}
+    if screens > 0 or trackers == 0 then out[1] = screens .. (screens == 1 and " screen" or " screens") end
+    if trackers > 0 then out[#out+1] = trackers .. (trackers == 1 and " tracker" or " trackers") end
+    return table.concat(out, " and ")
+end
+
 function G.foldOffer(force)
     if not (db and db.ui and G.featureOn("foldaway")) then return nil end
     local list = G.foldCandidatesNow()
-    if force and #list == 0 then list = {"sample"} end
-    if #list == 0 then return nil end
-    G.foldList = list
+    local trackers = G.foldTrackersNow()
+    if force and #list == 0 and #trackers == 0 then list, trackers = {"sample"}, {"sample"} end
+    if #list == 0 and #trackers == 0 then return nil end
+    G.foldList, G.foldTrackerList = list, trackers
     local f = G.foldFrame
     if not f then
         f = CreateFrame("Frame", "UDLBlackLedgerFoldAsk", UIParent)
@@ -1135,9 +1143,12 @@ function G.foldOffer(force)
         G.foldFrame = f
     end
     local names = {}
-    for i, key in ipairs(list) do if i <= 3 then names[#names+1] = key == "sample" and "Sample screen" or (G.titles[key] or key) end end
-    f.title:SetText(("Fold away %d screen%s you never opened this month?"):format(#list, #list == 1 and "" or "s"))
-    f.line:SetText(table.concat(names, ", ") .. (#list > 3 and (" and " .. (#list - 3) .. " more") or "") .. ". Settings, Folded screens brings them back")
+    for _, key in ipairs(list) do if #names < 3 then names[#names+1] = key == "sample" and "Sample screen" or (G.titles[key] or key) end end
+    for _, key in ipairs(trackers) do if #names < 3 then names[#names+1] = key == "sample" and "Sample tracker" or (G.TRACKER_BY[key].title .. " tracker") end end
+    local all = #list + #trackers
+    f.title:SetText(("Fold away %s %s?"):format(G.foldCount(#list, #trackers),
+        #trackers == 0 and "you never opened this month" or #list == 0 and "with nothing new this month" or "you did not use this month"))
+    f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Folded screens brings them back")
     pcall(G.lookPanel, f, f.bg)
     pcall(G.skin, f.yes); pcall(G.skin, f.no)
     f:Show()
@@ -1147,11 +1158,17 @@ end
 function G.foldAnswer(yes)
     local list = {}
     for _, key in ipairs(G.foldList or {}) do if key ~= "sample" then list[#list+1] = key end end
-    if yes then ns.foldAway(db.ui, list, time()) else db.ui.foldAskedAt = time() end
+    local trackers = {}
+    for _, key in ipairs(G.foldTrackerList or {}) do if key ~= "sample" then trackers[#trackers+1] = key end end
+    if yes then
+        ns.foldAway(db.ui, list, time())
+        ns.foldAwayTrackers(db.ui, trackers, time())
+        G.drawTrackers()
+    else db.ui.foldAskedAt = time() end
     if G.foldFrame then G.foldFrame:Hide() end
-    G.foldList = nil
+    G.foldList, G.foldTrackerList = nil, nil
     if frame:IsShown() then G.apply() end
-    return yes and (#list .. " screens folded away. Settings, Folded screens brings them back") or "Nothing folded. Asked again in a month"
+    return yes and (G.foldCount(#list, #trackers) .. " folded away. Settings, Folded screens brings them back") or "Nothing folded. Asked again in a month"
 end
 
 -- Copy this setup as text, or paste one from an alt or a guildmate.
@@ -4285,12 +4302,13 @@ function G.buildFoundationSettings(ui)
     local _, pf = G.settingRow("Folded screens")
     G.settingButton(pf, 304, 120, "Bring them back", function()
         local n = ns.unfold(ui())
-        refresh(); G.apply()
-        print("|cffbb9a6eBlack Ledger:|r " .. n .. " folded screens are back on the menu.")
+        G.drawTrackers(); refresh(); G.apply()
+        print("|cffbb9a6eBlack Ledger:|r Folded screens and trackers brought back: " .. n .. ".")
     end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local names = {}
         for k in pairs(ui().folded or {}) do names[#names+1] = G.titles[k] or k end
+        for k in pairs(ui().foldedTrackers or {}) do names[#names+1] = G.TRACKER_BY[k] and (G.TRACKER_BY[k].title .. " tracker") or k end
         table.sort(names)
         G.settingLabels[pf]:SetText(#names == 0 and "Folded screens: none" or ("Folded screens: " .. table.concat(names, ", ")))
     end
@@ -4834,6 +4852,7 @@ function G.ezTick()
             pcall(G.settingsBackupTick)
         end
     end
+    if (G.trackerUseAt or 0) <= now - 60 then G.trackerUseAt = now; pcall(G.trackerUseTick) end
     pcall(G.drawDataBar)
     pcall(G.tourOffer)
     if (G.rankReadyAt or 0) < now - 60 then G.rankReadyAt = now; pcall(G.rankReadyTick) end
