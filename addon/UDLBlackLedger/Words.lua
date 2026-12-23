@@ -81,6 +81,7 @@ ns.WORDS = {
     {"Kill on Sight", "Enemies who killed a member, or whom Inner Council named. You are alerted when one is near", "World PvP"},
     {"Guild strikes", "Kills on members by one enemy guild: 1 green, 2 yellow, 3 red. They never fade", "World PvP"},
     {"Automatic bounty", "Opens when an enemy kills a member. Pays the hunter Souls, and any gold members pledge", "Bounties"},
+    {"Camping card", "One enemy killed you twice in 5 minutes: call the guild or pledge gold with one click", "World PvP"},
     {"Guild sightings", "Every enemy player a guildmate saw in the open world, for 30 minutes", "Enemy intelligence"},
     {"Track", "A map pin where one enemy was last seen. It moves with each new sighting. /bl track stop", "Enemy intelligence"},
     {"Zone warnings", "One line as you enter a zone with ganks in the last hour, and marks on the flight map", "Enemy intelligence"},
@@ -267,7 +268,7 @@ ns.OLD_NAMES = {
 ns.SCREEN_WORDS = {
     calendar = {"Sermon"},
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
-    worldpvp = {"Debt of Mercy", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
+    worldpvp = {"Debt of Mercy", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Guild battle", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Blind spots", "Holding, Contested, Slipping"},

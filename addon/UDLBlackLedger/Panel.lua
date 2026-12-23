@@ -2228,7 +2228,7 @@ function G.refreshIntel()
     end
     if G.featureOn("matchups") and G.matchupText then rows[#rows+1] = ""; rows[#rows+1] = G.matchupText() end
     G.intelDetails(table.concat(rows, "\n"), function(text)
-        if go[text] then return go[text], "Track", "Puts a map pin where they were seen. Select again to stop" end
+        if go[text] then return go[text], go[go[text]] or "Track", "Puts a map pin where they were seen. Select again to stop" end
         local id = G.tipLinks and G.tipLinks[text]
         return id and function() G.tipClick(id) end or nil
     end)
@@ -4270,6 +4270,12 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
 end})
+ns.addTest({key = "camping", about = "The camping card for a sample enemy, for 30 seconds. Its buttons send nothing", run = function()
+    G.alert("camping", "Sample: Dawnbrand killed you twice in 5 minutes. The card can call the guild", {force = true})
+    G.camp = {name = "Dawnbrand", till = time() + 30, sample = true}
+    G.campDraw()
+    return "The card shows for 30 seconds. Its buttons send nothing"
+end})
 ns.addTest({key = "sightings", about = "Guild sightings: three sample enemies on Enemy intelligence for 30 seconds", run = function()
     local now, real = G.serverNow(), db
     local kept = ns.sights(db)
@@ -6199,7 +6205,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()

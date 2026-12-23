@@ -457,6 +457,7 @@ function G.recordDeath(death, recap)
         -- 0.88.0: a death in the open world starts the Wraith Walk.
         local ikind = G.instanceKind()
         if not inBg and ikind ~= "party" and ikind ~= "raid" and ikind ~= "arena" then pcall(G.wraithBegin, name) end
+        pcall(G.campCheck, name, tags)
         local lvl = tonumber(level) and (tonumber(level) < 0 and " ??" or (" " .. level)) or ""
         local tagLine = ns.tagText(tags)
         G.notice("sightings", ("Black Ledger: slain by %s%s in %s.%s%s%s"):format(name, (class or lvl ~= "") and (" (" .. (class or "?") .. lvl .. ")") or "", zone,
@@ -2026,6 +2027,7 @@ end
 
 function G.buildFightSettings(ui)
     G.settingRow("Fights", true)
+    G.campSettings()
     G.paySettings()
     G.dangerSettings()
     G.settingChoice("Group invites", "All at once", function() ui().inviteOne = not ui().inviteOne end,
@@ -7372,6 +7374,7 @@ function G.cardPlace(f, place, point, rel, relPoint, x, y)
     if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2])
     elseif not pcall(f.SetPoint, f, point, rel, relPoint, x, y) then f:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
     pcall(G.lookPanel, f, f.bg)
+    f:Show()   -- what is hidden is not painted
     pcall(G.skinAll, f)   -- 0.175.0: its buttons and boxes look like the window's own
 end
 
@@ -7950,6 +7953,7 @@ function G.sightRows(rows, go)
                 rows[#rows+1] = "  \226\128\162 " .. line
                 local name = r.e.name
                 go[line] = function() G.trackSay(name) end
+                if G.isTracked(name) then go[go[line]] = "Stop" end
             end
         end
     end
@@ -8002,4 +8006,129 @@ function G.practiceSights()
     else line = G.trackStop() end
     if frame:IsShown() then refresh() end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.sightStep, #ns.PRACTICE_SIGHTS, line) .. (P.sightStep < #ns.PRACTICE_SIGHTS and " Next: /bl practice sights" or ""))
+end
+
+-- The camping card (0.176.0, Recap.lua). -----------------------------------------------------------------------------------
+-- The same enemy killed you twice in five minutes, in the open world. Nothing is sent until you press a button.
+function G.campOn() return db and db.ui and me and G.featureOn("camping") or false end
+function G.campCheck(name, tags)
+    if not (name and G.campOn()) or G.instanceKind() then return nil end
+    local camped = false
+    for _, t in ipairs(tags or {}) do if t == "camper" then camped = true end end
+    if not camped then return nil end
+    db.ui.campSaid = type(db.ui.campSaid) == "table" and db.ui.campSaid or {}
+    if not ns.campDue(db.ui.campSaid, name, time()) then return nil end
+    G.alert("camping", ("%s killed you twice in 5 minutes. The card can call the guild"):format(name), {subject = name:lower()})
+    return G.campShow(name)
+end
+function G.campShow(name)
+    G.camp = {name = ns.shortName(name), till = time() + ns.CAMP_SHOW}
+    return G.campDraw()
+end
+function G.campHide() G.camp = nil; if G.campCard then G.campCard:Hide() end return "Closed" end
+function G.campMake()
+    local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 372, 0)
+    f.closed = G.campHide
+    f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30)
+    f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 80)
+    f.call:SetText("Call to arms"); f.away:SetText("Dismiss")
+    f.call:SetPoint("BOTTOMLEFT", 10, 10)
+    f.away:SetPoint("BOTTOMRIGHT", -10, 10)
+    f.gold = CreateFrame("EditBox", "UDLBlackLedgerCampGold", f, "InputBoxTemplate")
+    f.gold:SetSize(38, 20)
+    f.gold:SetAutoFocus(false)
+    f.gold:SetNumeric(true)
+    f.gold:SetMaxLetters(5)
+    f.gold:SetPoint("LEFT", f.call, "RIGHT", 10, 0)
+    f.gold:SetScript("OnEscapePressed", f.gold.ClearFocus)
+    f.gold:SetText(tostring(db.ui.campGold or 5))
+    -- The Release Spirit window stands in the dialog layer near the top. This card is in a lower layer, below the middle.
+    f:SetHeight(82)
+    f.call.act = function()
+        if G.camp and G.camp.sample then return "Sample only. Nothing was sent" end
+        local msg = G.callToArms()
+        if G.camp then G.camp.say = "Call sent. Guildmates see where you are" end
+        G.campDraw()
+        return msg
+    end
+    f.bounty.act = function() return G.campBounty() end
+    f.away.act = G.campHide
+    return f
+end
+function G.campBounty()
+    local c = assert(G.camp, "The card is closed")
+    if c.sample then return "Sample only. Nothing was sent" end
+    local offer, b = ns.campOffer(db, c.name, myRank(), G.today())
+    if offer == "pledge" then
+        local gold = tonumber(G.campCard.gold:GetText())
+        assert(gold and gold > 0, "Write how much gold you pledge")
+        local msg = G.pledge(gold, b)
+        db.ui.campGold = gold
+        c.say = ("You pledged %d gold on %s"):format(gold, c.name)
+        G.campDraw()
+        return msg
+    end
+    assert(offer == "place", "A bounty on " .. c.name .. " is open already")
+    -- Opens the form with the name written in. You send it there.
+    G.openTab("guild")
+    G.openView("placebounty")
+    if UDLBlackLedgerBountyTarget then UDLBlackLedgerBountyTarget:SetText(c.name) end
+    G.campHide()
+    return "Write the gold and place the bounty on this screen"
+end
+function G.campDraw()
+    local c = G.camp
+    if not (c and (c.sample or G.campOn())) then if G.campCard then G.campCard:Hide() end return nil end
+    local f = G.campCard
+    if not f then f = G.campMake(); G.campCard = f end
+    local offer, b
+    if c.sample then offer = "pledge" else offer, b = ns.campOffer(db, c.name, myRank(), G.today()) end
+    f.title:SetText(safeText(c.name) .. " is camping you")
+    f.bounty:SetShown(offer ~= nil)
+    f.gold:SetShown(offer == "pledge")
+    f.bounty:ClearAllPoints()
+    if offer == "pledge" then f.bounty:SetText("Pledge gold"); f.bounty:SetPoint("LEFT", f.gold, "RIGHT", 6, 0)
+    elseif offer == "place" then f.bounty:SetText("Place bounty"); f.bounty:SetPoint("LEFT", f.call, "RIGHT", 6, 0) end
+    f.line:SetText(safeText(c.say or offer == "pledge" and "Killed you twice in 5 minutes. An automatic bounty is open"
+        or b and ("Killed you twice in 5 minutes. %s put %d gold on them"):format(b.placer, b.gold) or "Killed you twice in 5 minutes. Nothing is sent until you press"))
+    G.can.camp = true
+    local okDead, dead = pcall(function() return UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") end)
+    if okDead and G.readable(dead) and dead then G.can.campDead = true end
+    if not f:IsShown() then G.cardPlace(f, "campAt", "CENTER", UIParent, "CENTER", 0, -130) end
+    f:Show()
+    return f
+end
+-- Each second while the card shows: an automatic bounty may open a moment after the death.
+function G.campTick()
+    local c = G.camp
+    if not c then return end
+    if time() >= c.till or not c.sample and (G.instanceKind() or not G.campOn()) then G.campHide() return end
+    G.campDraw()
+end
+function G.campSettings()
+    G.settingChoice("Camping card", "Below the middle", function() db.ui.campAt = nil; if G.campCard then G.campCard:Hide() end; pcall(G.campDraw) end,
+        function() return "Shows when one enemy kills you twice in 5 minutes. Drag it where you like", db.ui.campAt and "Put it back" or "Below the middle" end)
+end
+function G.campCheckLine()
+    return "  Camping card: " .. ((G.can.campDead and "it showed while you were dead") or G.can.camp and "it showed" or "not shown yet. /bl test camping shows a sample, also while dead") .. "."
+end
+-- Practice: the same practice enemy kills you twice. The card's buttons then work, and reach only practice characters.
+function G.practiceCamp()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.campOn() then return false, "Camping card is off in Settings, Feature switches." end
+    if G.instanceKind() then return false, "The card is for the open world only." end
+    if P.campWho ~= P.as.name then P.campWho, P.campStep = P.as.name, 0 end
+    P.campStep = (P.campStep or 0) % #ns.PRACTICE_CAMP + 1
+    if P.campStep == 1 then db.ui.campSaid = nil; G.campHide() end
+    local off = P.mateOff
+    P.mateOff = true
+    local ok, why = G.practiceEnemy("dawnbrand")
+    if ok then ok, why = G.practiceDeath() end
+    P.mateOff = off
+    if ok == false then P.campStep = P.campStep - 1; return false, tostring(why) end
+    return true, G.practiceSay(("Step %d of %d: %s"):format(P.campStep, #ns.PRACTICE_CAMP,
+        P.campStep == 1 and "Dawnbrand killed you once. Next: /bl practice camp" or G.camp and "twice in 5 minutes, so the card is up. Its buttons reach only practice characters."
+            or "twice, and no card. It comes once every 10 minutes for one enemy."))
 end
