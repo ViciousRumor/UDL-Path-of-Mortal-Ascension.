@@ -344,7 +344,7 @@ function G.startPractice(who)
     if not G.canPractice() then return false, "Practice is for Inner Council." end
     G.undoSettle()
     local store = G.practiceStore()
-    local P = {real = {db = db, me = me, roster = roster, courier = courier}, roster = ns.practiceRoster(),
+    local P = {real = {db = db, me = me, roster = roster, courier = courier, vow = G.vow}, roster = ns.practiceRoster(),
         dbs = {}, couriers = {}, wire = {}}
     G.practice = P
     pcall(G.practiceShadow)

@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.171.0"] = "A kill you share with your pact partner counts once, and one kill is one Warden save",
     ["0.170.0"] = "Once a month the Black Ledger also offers to fold away trackers with nothing new to say",
     ["0.169.0"] = "Blood Pact vows, pact streaks, Warden saves and Lure catches now alert you and pay their Souls",
     ["0.168.0"] = "Practice mode shows and sounds each alert once, only for the character you are playing",

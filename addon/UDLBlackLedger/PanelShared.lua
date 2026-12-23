@@ -5016,7 +5016,8 @@ function G.endPractice()
     local P = G.practice
     if not P then return false, "Practice is off." end
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
-    ns.me, G.vow = me, nil
+    -- 0.171.0: your own vow waited while you practiced, if it still has time left.
+    ns.me, G.vow = me, P.real.vow and P.real.vow.till >= time() and P.real.vow or nil
     G.practice = nil
     pcall(G.practiceUnshadow)
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
