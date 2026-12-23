@@ -1884,6 +1884,7 @@ G.slash = {
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel - a Warband sign-up. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
+            "/bl track Name - a map pin where the guild last saw an enemy. /bl track stop",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
@@ -1904,6 +1905,7 @@ G.slash = {
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
+            "/bl practice sights - four steps through Guild sightings: a list, track one, it moves, stop",
             "/bl practice danger - a zone line after two ganks, then the list for a flight map",
             "/bl practice mail - four steps through Mailbox help: owed, filled in, a failed mail, paid",
             "/bl practice pvpcards - four steps through a hand of PvP cards",
@@ -2063,6 +2065,7 @@ G.slash.loot = function(rest) return say(G.ltCmd, rest) end
 G.slash.deep = function() return say(function() assert(G.lnOn(), "One person deep is for Inner Council"); G.openView("rosterbook"); return G.bookSet("deep") end) end
 G.slash.pvpcards = function(rest) return say(G.vwCmd, rest) end
 G.slash.queue = function(rest) return say(G.qpCmd, rest) end
+G.slash.track = function(rest) return say(G.trackCmd, rest) end
 G.slash.blind = function(rest) return say(G.rdCmd, rest) end
 G.slash.rise = function(rest) return say(G.riseCmd, rest) end
 G.slash.strike = function(rest) return say(G.skCmd, rest) end

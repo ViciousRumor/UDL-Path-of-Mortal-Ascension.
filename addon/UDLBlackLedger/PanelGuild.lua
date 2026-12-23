@@ -3058,6 +3058,7 @@ function startCourier()
         if kind == "bringme" then pcall(G.onBring, reason) end
         if kind == "rise" then pcall(G.onRise, reason) end
         if kind == "pvp-cards" then pcall(G.onVows, reason) end
+        if kind == "sights" then pcall(G.onSights, reason); return kind end
         if kind == "queue-wait" then pcall(G.onQueue, reason) end
         if kind == "strike" then pcall(G.onStrike, reason) end
         if kind == "warband-jobs" or kind == "warband-did" then pcall(G.onJobs, kind, reason) end

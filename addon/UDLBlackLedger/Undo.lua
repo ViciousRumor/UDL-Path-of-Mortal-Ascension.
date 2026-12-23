@@ -96,7 +96,7 @@ end
 -- Buttons by name; slash words by word.
 ns.UNDO_NOW = {
     -- Live calls: ten seconds late is too late.
-    ["Call to arms"] = "live", ["Offer"] = "live", ["Take the cards"] = "live", ["End the hand"] = "live", ["Strike"] = "live", ["End strike"] = "live", ["Ready check"] = "live", ["Invite all"] = "live", ["Arrived"] = "live", ["Take"] = "live", ["General"] = "live", ["Trade"] = "live", ["LFG"] = "live", ["Yell"] = "live",
+    ["Call to arms"] = "live", ["Track"] = "live", ["Stop tracking"] = "live", ["Offer"] = "live", ["Take the cards"] = "live", ["End the hand"] = "live", ["Strike"] = "live", ["End strike"] = "live", ["Ready check"] = "live", ["Invite all"] = "live", ["Arrived"] = "live", ["Take"] = "live", ["General"] = "live", ["Trade"] = "live", ["LFG"] = "live", ["Yell"] = "live",
     ["Start Sermon"] = "live", ["Skip line"] = "live", ["Stop Sermon"] = "live",
     ["What do you enjoy?"] = "live", ["Which nights?"] = "live", ["Start at the bottom?"] = "live", ["Our nights"] = "live", ["Add guest"] = "live", ["I've got this"] = "live", ["What we do"] = "live",
     ["How ranks work"] = "live", ["Discord"] = "live", ["Ride with us"] = "live",
@@ -105,7 +105,7 @@ ns.UNDO_NOW = {
     -- Only asks other addons for news.
     ["Ask the guild"] = "asks",
 }
-ns.UNDO_NOW_SLASH = {loot = "live", rally = "live", wraith = "live", lure = "live", ready = "live", layer = "live", rare = "live", now = "live", sacrifice = "live",
+ns.UNDO_NOW_SLASH = {track = "live", loot = "live", rally = "live", wraith = "live", lure = "live", ready = "live", layer = "live", rare = "live", now = "live", sacrifice = "live",
     rite = "random", whispers = "random", practice = "test", test = "test", killtest = "test", gametest = "test", coming = "live", pace = "live", gather = "live", fill = "live", unfinished = "live", stay = "live", bringme = "live", pvpcards = "live", queue = "live", blind = "live", rise = "live", strike = "live", runswith = "live", call = "live", capped = "live", spare = "live", totals = "live", seat = "live", sermon = "live", helped = "live", interested = "live", avoid = "live", job = "live", jobs = "live", battle = "live", likely = "live", first = "live", wipe = "live", eight = "test", speed = "test", layout = "own undo", undo = "undo"}
 -- In Settings only these can be undone: the rest is a choice the same button changes back.
 function ns.undoSetting(name)

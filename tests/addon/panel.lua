@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 59 and checkLines[50]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[52]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[53]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 60 and checkLines[51]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[53]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[54]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 52, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 53, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[51] and lines[51]:find("Skin: Rounded", 1, true) and lines[51]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[52] and lines[52]:find("Skin: Rounded", 1, true) and lines[52]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -16412,6 +16412,166 @@ do
     slash(rumor, "practice knight")
     check(RG.practiceDanger() and RG.practiceDanger() and RG.flightCard:IsShown(), "both practice steps")
     RG.flightCard:Hide(); slash(rumor, "practice end"); rui.practiceMode = was
+end
+
+do
+    -- 0.175.0: Guild sightings and Track (Sight.lua).
+    local ns, env = vigil.ns, vigil.env
+    local vdb, G = env.UDLBlackLedgerCharDB, vigil.ns.panelEnv.G
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local now = G.serverNow()
+    local ro = {Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
+    local spot = {zone = "Durotar", mapID = 1, x = .4, y = .3}
+    local function foe(name, more) local e = {name = name, level = 60, class = "MAGE", guild = "Silver Hand"}; for k, v in pairs(more or {}) do e[k] = v end return e end
+    local function report(d, who, list, at, over) local r = ns.decode(ns.buildSights(who, list, at)); for k, v in pairs(over or {}) do r[k] = v end return ns.receiveSights(d, r, who, ro, now) end
+    local function entry(name, more) local e = foe(name); e.zone, e.mapID, e.x, e.y, e.at = "Durotar", 1, .4, .3, now; for k, v in pairs(more or {}) do e[k] = v end return e end
+
+    -- A report comes in whole.
+    local d = {}
+    local k, news = report(d, "Morth", {entry("Foe"), entry("Foeb", {level = -1, class = "ROGUE", guild = false, zone = "Ashenvale", mapID = 63, at = now - 30})}, now)
+    local f, b = d.sights.foe, d.sights.foeb
+    check(k == "sights" and #news == 2 and f.level == 60 and f.class == "MAGE" and f.guild == "Silver Hand" and f.by == "Morth" and f.x == .4 and b.level == -1 and b.guild == nil and b.zone == "Ashenvale" and b.at == now - 30, "name, level, class, guild, zone, who and when")
+    check(ns.sightLine(f, nil, now) == "Foe, 60 Mage <Silver Hand>, by Morth, just now" and ns.sightLine(b, "bounty", now) == "Foeb, ?? Rogue, bounty, by Morth, just now", ns.sightLine(b, "bounty", now))
+    -- Duplicates.
+    k, news = report(d, "Rumor", {entry("foe", {at = now - 10})}, now)
+    check(k and #news == 0 and d.sights.foe.by == "Morth", "an older report of the same enemy changes nothing")
+    k, news = report(d, "Rumor", {entry("Foeb", {level = 0, class = false})}, now)
+    check(#news == 1 and d.sights.foeb.by == "Rumor" and d.sights.foeb.level == -1 and d.sights.foeb.class == "ROGUE", "a newer one takes its place and keeps what it did not see")
+    local n = 0; for _ in pairs(d.sights) do n = n + 1 end; check(n == 2, "one entry for each enemy")
+    -- Refused.
+    check(not report(d, "Stranger", {entry("X")}, now) and not report(d, "Morth", {entry("X")}, now, {by = "Rumor"}) and not report(d, "Morth", {entry("X")}, now - 1800) and not report(d, "Morth", {entry("X")}, now, {e = {}}), "strangers, other names, old and empty reports")
+    report(d, "Morth", {}, now, {e = {"X|60|1|0|0|1|500|500|0", "Y|60|1|0|1|1|5000|500|0", "bad", "|cffff0000Z|60|1|0|1|1|5|5|0"}, z = {"Durotar"}}); check(d.sights.x == nil and d.sights.y == nil and n == 2, "broken rows are left out")
+    -- 30 minutes.
+    d.sights = {a = entry("A", {at = now - 1799}), b = entry("B", {at = now - 1800})}
+    ns.sightsPrune(d, now); check(d.sights.a and not d.sights.b, "gone after 30 minutes, not before")
+    d.sights = {}; for i = 1, 230 do d.sights["n" .. i] = entry("N" .. i, {at = now - i}) end; ns.sightsPrune(d, now); check(d.sights.n200 and not d.sights.n201, "the newest 200 stay")
+    -- The order.
+    d.sights = {}
+    for _, e in ipairs({entry("Old", {at = now - 500}), entry("New"), entry("Wanted", {at = now - 900}), entry("Far", {zone = "Ashenvale"}), entry("Priced", {zone = "Ashenvale", at = now - 100})}) do d.sights[e.name:lower()] = e end
+    ns.guildWar(d).kos.Wanted = {by = "Rumor", note = "", at = now}
+    d.bounties = {p = {target = "Priced", status = "Open", expiresOn = "2099-01-01"}, q = {target = "New", status = "Open", expiresOn = "2000-01-01"}}
+    local z = ns.sightZones(d, now, "Durotar", ns.sightWanted(d, "2026-12-23"))
+    check(z[1].zone == "Durotar" and z[1].rows[1].e.name == "Wanted" and z[1].rows[2].e.name == "New" and z[1].rows[3].e.name == "Old" and z[2].rows[1].e.name == "Priced" and z[2].rows[1].want == "bounty", "my zone first, wanted enemies on top, then the newest")
+
+    -- What goes out.
+    d = {}
+    local st, first = {}, function() return 1 end
+    ns.sightMine(d, "Vigil", foe("Foe"), spot, now)
+    check(not ns.sightBatch(st, d, {}, now, first) and #ns.sightBatch(st, d, {}, now + 1, first) == 1, "a short wait, then it goes")
+    ns.sightTold({d.sights.foe}, now + 1, "Vigil"); check(not ns.sightReady(st, now + 45) and ns.sightReady(st, now + 46), "45 seconds between two messages")
+    ns.sightMine(d, "Vigil", foe("Foe"), {zone = "Durotar", mapID = 1, x = .6, y = .3}, now + 60); check(not ns.sightOwed(d.sights.foe, now + 60) and ns.sightOwed(d.sights.foe, now + 61), "not again within a minute")
+    check(not ns.sightOwed(d.sights.foe, now + 61, 6), "in a crowd a move is no news")
+    ns.sightMine(d, "Vigil", foe("Foe"), spot, now + 240); check(not ns.sightOwed(d.sights.foe, now + 240) and ns.sightOwed(d.sights.foe, now + 241), "standing still, after 4 minutes")
+    d = {}; ns.sightMine(d, "Vigil", foe("Foe"), spot, now); report(d, "Morth", {entry("Foe", {at = now - 5})}, now); check(d.sights.foe.by == "Vigil" and not ns.sightOwed(d.sights.foe, now + 30), "one a guildmate just reported is skipped")
+    d = {}; for i = 1, 14 do ns.sightMine(d, "Vigil", foe("E" .. i), spot, now) end
+    st = {next = now}; local list = ns.sightBatch(st, d, {e14 = "Kill on Sight"}, now, first); check(#list == 10 and list[1].name == "E14", "ten names at most, a wanted one first")
+    check(#ns.buildSights("Vigil", list, now) < 600, "ten names fit in three messages")
+
+    -- The low line of the courier never holds anything up.
+    local out, clockNow, answer = {}, 5000, nil
+    local c = ns.newCourier({}, {now = function() return clockNow end, random = function() return 1 end, roster = function() return {} end, send = function() end, sendGuild = function(_, t) if answer then return answer end out[#out+1] = t end}, function() end)
+    c.murmur(("s"):rep(450)); c.flush(1); c.broadcast("CALL"); c.flush(1); c.flush(1)
+    check(out[2]:find("CALL", 1, true) and out[1]:find("sss", 1, true) and out[3]:find("sss", 1, true) and c.murmuring(), "a call goes between the parts of a sighting")
+    clockNow = 5061; c.flush(1); check(#out == 3 and not c.murmuring(), "one that waited a minute is dropped")
+    c.murmur("late"); answer = "throttled"; c.flush(1); check(c.murmuring(), "throttled, it waits"); answer = "held"; c.flush(1); check(not c.murmuring(), "inside an instance it is dropped")
+    c.broadcast("KEEP"); c.flush(1); answer = nil; c.flush(1); check(out[4]:find("KEEP", 1, true), "and what is held stays held")
+
+    -- A busy night: 25 members and 60 enemies in 4 zones, moving about for one hour. Every member has their own list and courier.
+    local function night(members, enemies, zones, seconds, reach)
+        local bus, t0, clockNow, roster = {}, 1000000, 1000000, {}
+        local seed = 7
+        local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648; return math.floor(seed / 65536) % n + 1 end
+        for i = 1, members do roster["M" .. i] = {rank = "Squire", online = true} end
+        local list, foes, stat = {}, {}, {msgs = 0, batches = 0, peak = 0, late = 0, calls = 0, most = 0}
+        for i = 1, members do
+            local m = {name = "M" .. i, db = {bounties = {}}, st = {}, z = (i - 1) % zones + 1, x = rnd(1000) / 1000, y = rnd(1000) / 1000, sent = 0}
+            m.courier = ns.newCourier(m.db, {now = function() return clockNow end, random = rnd, roster = function() return roster end, send = function() end,
+                sendGuild = function(_, text) stat.msgs = stat.msgs + 1; m.sent = m.sent + 1; bus[#bus+1] = {m, text} end},
+                function(json) local r = ns.decode(json); if r.schema == "udl.call" then stat.late = math.max(stat.late, clockNow - r.at) else ns.receiveSights(m.db, r, r.by, roster, clockNow) end end)
+            list[i] = m
+        end
+        for i = 1, enemies do foes[i] = {name = "Enemyname" .. i, level = 55 + i % 6, class = ns.SIGHT_CLASSES[i % 9 + 1], guild = "Some Enemy Guild " .. i % 5, z = rnd(zones), x = rnd(1000) / 1000, y = rnd(1000) / 1000} end
+        local inMinute = 0
+        for s = 1, seconds do
+            clockNow = t0 + s
+            for _, o in ipairs({list, foes}) do for _, p in ipairs(o) do
+                p.x = math.max(0, math.min(1, p.x + (rnd(11) - 6) / 1500)); p.y = math.max(0, math.min(1, p.y + (rnd(11) - 6) / 1500))
+                if rnd(900) == 1 then p.z = rnd(zones) end
+            end end
+            for _, m in ipairs(list) do
+                for _, f in ipairs(foes) do
+                    if f.z == m.z and math.abs(f.x - m.x) + math.abs(f.y - m.y) < (reach or .08) then ns.sightMine(m.db, m.name, f, {zone = "Zone " .. m.z, mapID = m.z, x = m.x, y = m.y}, clockNow) end
+                end
+                if ns.sightReady(m.st, clockNow) and not m.courier.murmuring() then
+                    local due = ns.sightBatch(m.st, m.db, {}, clockNow, rnd)
+                    if due then stat.batches = stat.batches + 1; m.courier.murmur(ns.buildSights(m.name, due, clockNow)); ns.sightTold(due, clockNow, m.name) end
+                end
+                -- A Call to Arms from one member every two minutes, behind whatever they are sending.
+                if s % 120 == 0 and m == list[(s / 120) % members + 1] then stat.calls = stat.calls + 1; m.courier.broadcast('{"schema":"udl.call","at":' .. clockNow .. "}") end
+            end
+            local before = stat.msgs
+            for _, m in ipairs(list) do m.courier.flush(1) end
+            stat.most = math.max(stat.most, stat.msgs - before)
+            local heard = bus; bus = {}
+            for _, h in ipairs(heard) do for _, m in ipairs(list) do if m ~= h[1] then m.courier.onMessage(ns.PREFIX, h[2], h[1].name) end end end
+            if s % 60 == 0 then stat.peak = math.max(stat.peak, stat.msgs - inMinute); inMinute = stat.msgs end
+        end
+        stat.msgs = stat.msgs - stat.calls
+        for _, m in ipairs(list) do stat.top = math.max(stat.top or 0, m.sent) end
+        return stat, list
+    end
+    local busy = night(25, 60, 4, 900)
+    check(busy.msgs > 10 and busy.msgs < 25 * 15 and busy.late <= 1 and busy.calls == 7 and busy.peak <= 25, ("a busy quarter hour: %d messages, %d in the busiest minute, a call %ds late"):format(busy.msgs, busy.peak, busy.late))
+    local crowd = night(20, 40, 1, 600, 3)
+    check(crowd.msgs < 20 * 10 and crowd.late <= 1, ("20 members on 40 enemies for 10 minutes: %d messages"):format(crowd.msgs))
+
+    -- In the panel.
+    local saved = {sights = vdb.sights, map = env.C_Map, point = env.UiMapPoint, track = env.C_SuperTrack, zone = env.GetRealZoneText, inside = env.game.inInstance, kind = env.game.kind, nearby = G.nearby, after = env.C_Timer.After, tom = env.TomTom, bounties = vdb.bounties}
+    vdb.sights, G.sightClock, vdb.bounties = {}, nil, {}
+    env.C_Timer.After = function() end
+    env.game.inInstance, env.game.kind, env.TomTom = false, nil, nil
+    env.GetRealZoneText = function() return "Durotar" end
+    local pin, may = nil, true
+    env.UiMapPoint = {CreateFromCoordinates = function(m, x, y) return {uiMapID = m, position = {x = x, y = y}} end}
+    env.C_SuperTrack = {SetSuperTrackedUserWaypoint = function() end}
+    env.C_Map = {GetBestMapForUnit = function() return 1 end, GetPlayerMapPosition = function() return {x = .5, y = .5} end, GetMapInfo = function() return nil end,
+        CanSetUserWaypointOnMap = function() return may end, SetUserWaypoint = function(p) pin = p end, GetUserWaypoint = function() return pin end, ClearUserWaypoint = function() pin = nil end}
+    local function count(t) local c2 = 0; for _ in pairs(t) do c2 = c2 + 1 end return c2 end
+    local war, omen, marks, souls = count(ns.guildWar(vdb).enemies), vdb.pressure and count(vdb.pressure) or 0, #ns.intel(vdb).ganks, count(ns.souls(vdb))
+    G.nearby = {Foe = {name = "Foe", level = 60, class = "MAGE", guild = "Silver Hand", lastSeen = env.time(), source = "target"}, Gone = {name = "Gone", lastSeen = env.time() - 10, source = "target"}}
+    G.sightTick()
+    check(vdb.sights.foe and vdb.sights.foe.by == "Vigil" and vdb.sights.foe.x == .5 and not vdb.sights.gone, "an enemy in sight is on the list")
+    env.game.inInstance, env.game.kind = true, "pvp"; vdb.sights = {}; G.sightTick(); check(not next(vdb.sights), "not in an instance"); env.game.inInstance, env.game.kind = false, nil
+    G.onSights(select(2, ns.receiveSights(vdb, ns.decode(ns.buildSights("Morth", {entry("Foe"), entry("Foeb", {zone = "Ashenvale", mapID = 63})}, now)), "Morth", ro, now)))
+    check(count(ns.guildWar(vdb).enemies) == war and (vdb.pressure and count(vdb.pressure) or 0) == omen and #ns.intel(vdb).ganks == marks and count(ns.souls(vdb)) == souls, "nothing else is fed")
+    check(not pcall(G.trackStart, "Nobody") and G.trackStart("foe"):find("A pin marks the spot", 1, true) and pin.position.x == .4 and G.isTracked("Foe"), "Track sets a pin")
+    G.onSights(select(2, ns.receiveSights(vdb, ns.decode(ns.buildSights("Rumor", {entry("Foe", {x = .7, at = now + 20})}, now + 20)), "Rumor", ro, now + 20)))
+    check(math.abs(pin.position.x - .7) < .001, "it moves with a new sighting")
+    pin = {uiMapID = 1, position = {x = .1, y = .1}}
+    G.onSights(select(2, ns.receiveSights(vdb, ns.decode(ns.buildSights("Rumor", {entry("Foe", {x = .8, at = now + 60})}, now + 60)), "Rumor", ro, now + 60)))
+    check(pin.position.x == .1, "a pin you set yourself stays")
+    G.trackStop(); check(pin and not vdb.ui.tracked, "and Stop tracking leaves it too")
+    G.trackStart("Foeb"); check(pin.uiMapID == 63, "one enemy at a time"); G.trackStart("Foe"); check(pin.uiMapID == 1 and vdb.ui.tracked == "Foe", "the next one takes its place")
+    check(G.trackPress() == "Stopped tracking Foe" and pin == nil, "the button stops, and our pin goes")
+    may = false; check(G.trackStart("Foe"):find("Tracking Foe. Seen near here: Durotar, 80, 30, by Rumor", 1, true) and pin == nil and G.sightCheckLine():find("no map pin", 1, true), "no pins here: the spot is said"); G.trackStop(); may = true
+    slash(vigil, "track Foe"); check(vdb.ui.tracked == "Foe", "/bl track"); slash(vigil, "track stop"); check(not vdb.ui.tracked, "/bl track stop")
+    -- On the screen.
+    local rows, go = {}, {}
+    G.sightRows(rows, go)
+    local text = table.concat(rows, "\n")
+    check(text:find("Seen by the guild in the last 30 minutes:", 1, true) and text:find("Durotar (you are here), 1 seen", 1, true) and count(go) == 2 and G.trackButton:GetText() == "Track", "the list on Enemy intelligence")
+    for _, fn in pairs(go) do fn() break end; check(vdb.ui.tracked and pin, "a row tracks its enemy"); G.trackStop()
+    ns.setFeature(vdb.ui, "sightings", false); rows = {}; G.sightRows(rows, {}); check(#rows == 0 and not G.trackButton:IsShown() and not pcall(G.trackStart, "Foe"), "off, all of it is gone"); ns.setFeature(vdb.ui, "sightings", true)
+    vdb.sights = {}; G.sightRows(rows, {}); check(table.concat(rows, " "):find("No enemy player seen yet", 1, true), "an empty list says so")
+    vdb.sights, G.nearby, vdb.bounties, G.sightClock = saved.sights, saved.nearby, saved.bounties, nil
+    env.C_Map, env.UiMapPoint, env.C_SuperTrack, env.GetRealZoneText, env.game.inInstance, env.game.kind, env.C_Timer.After, env.TomTom = saved.map, saved.point, saved.track, saved.zone, saved.inside, saved.kind, saved.after, saved.tom
+    -- Practice.
+    local RG, rui = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB.ui
+    local was = rui.practiceMode
+    rui.practiceMode = true
+    slash(rumor, "practice knight")
+    for i = 1, 4 do check(RG.practiceSights(), "practice step " .. i) end
+    slash(rumor, "practice end"); rui.practiceMode = was
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

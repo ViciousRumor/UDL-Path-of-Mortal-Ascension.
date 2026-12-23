@@ -124,7 +124,7 @@ function ns.newCourier(db, env, onReceive)
         local i, sent = 1, 0
         while sent < count do
             local message = courier.queue[i]
-            if not message then return end
+            if not message then return courier.whisperLow(count - sent) end
             local result
             if message[1] == GUILD then
                 result = env.sendGuild and env.sendGuild(ns.PREFIX, message[2])
@@ -168,6 +168,30 @@ function ns.newCourier(db, env, onReceive)
             hold.order[#hold.order+1] = into
         end
         return id
+    end
+
+    -- Low messages (0.175.0): guild sightings. They leave only when nothing else waits, so they never delay a Call to
+    -- Arms, and one that waited a minute is dropped as old news. Inside instances they are dropped too.
+    local lowQueue = {}
+    function courier.murmur(json)
+        db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
+        local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
+        local parts = math.max(1, math.ceil(#json / CHUNK))
+        for part = 1, parts do
+            lowQueue[#lowQueue+1] = {("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK)), env.now()}
+        end
+        return id
+    end
+    function courier.murmuring() return #lowQueue > 0 end
+    function courier.whisperLow(count)
+        while count > 0 and lowQueue[1] do
+            if env.now() - lowQueue[1][2] > 60 then lowQueue = {} return end
+            local result = env.sendGuild and env.sendGuild(ns.PREFIX, lowQueue[1][1])
+            if result == "throttled" then return end
+            if result == "held" then lowQueue = {} return end
+            table.remove(lowQueue, 1)
+            count = count - 1
+        end
     end
 
     -- Undo (0.138.0): while courier.holding is set ({sent = 0, order = {}}), what is sent waits in it. Then it is

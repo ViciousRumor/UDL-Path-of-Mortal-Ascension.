@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.175.0"] = "Guild sightings: every enemy player the guild saw in the last 30 minutes, and Track for one of them",
     ["0.174.0"] = "Zone warnings: a line as you enter a zone with ganks, and marked points on the flight map",
     ["0.173.0"] = "Mailbox help: what you owe hunters beside an open mailbox, filled in with one click",
     ["0.172.0"] = "Kill on Sight names stay until Inner Council takes them off, and only Inner Council names by hand",
@@ -389,6 +390,8 @@ ns.BUTTON_HELP = {
     ["Save card"] = "Saves the boss card from the box. The Arch Lich and Officers.",
     ["Take the cards"] = "Starts your hand of PvP cards. Your own kills count from now.",
     ["End the hand"] = "Ends your hand and pays the cards you kept.", ["Offer"] = "Offers these cards to guildmates in your group.",
+    ["Track"] = "Your target, or the enemy on top of the list. A pin marks where they were seen.",
+    ["Stop tracking"] = "Takes the pin away.",
     ["Fill in"] = "Writes the name, the subject and the gold. You press Send yourself.",
     ["Draw 3"] = "Draws three cards for this run.", ["Lock the hand"] = "Locks your hand for the run. It cannot change after.",
     ["Take the Weekly Rite"] = "Takes this week's rite for your group.", ["Week"] = "Chooses which week is shown.",
