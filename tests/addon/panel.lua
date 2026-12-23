@@ -10014,6 +10014,7 @@ do
     local tu = VP.trackerUi()
     local runShown, dunShown = tu.trackers.run.shown, tu.trackers.dungeon.shown
     tu.trackers.run.shown, tu.trackers.dungeon.shown = false, true
+    ui.partsMoved = true; VP.trackerUi()
     VP.drawTracker("dungeon")
     local rf, df = VP.trackerFrames.run, VP.trackerFrames.dungeon
     check(rf and rf.shown and not (df and df.shown), "Dungeon bosses shows inside Current run, which shows if either was shown")
@@ -10023,7 +10024,7 @@ do
     check(hasRun and hasBoss and #lines <= 10, "it lists the run's time, then the bosses")
     check(rf.actionButton.shown and rf.actionButton.text == "Sacrifice to Myrkul" and rf.actionButton.off, "the Sacrifice button moves with it")
     ui.features.partmerge = false
-    tu.trackers.dungeon.shown = true
+    tu.trackers.run.shown, tu.trackers.dungeon.shown = false, true
     VP.drawTracker("dungeon"); VP.drawTracker("run")
     check(VP.trackerFrames.dungeon.shown and not rf.shown, "off, Dungeon bosses is its own tracker again")
     tu.trackers.run.shown, tu.trackers.dungeon.shown = runShown, dunShown
@@ -14856,6 +14857,133 @@ do
     check(next(VP.cardFaces) and left == 0, "the game's fonts reach every card: " .. left)
     ui.fonts = was; VP.applyFonts()
     check(tostring(rawget(VP.wrTiles[1].n, "fontPath")):find("Cinzel", 1, true), "and the guild's come back")
+end
+do
+    -- 0.162.0: eight PvP trackers inside the ones they belong with, and the profiles in the kept trackers.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local ui, now = vdb.ui, env.time()
+    local kept = {trackers = ui.trackers, merge = ui.features.partmerge, moved = ui.partsMoved, profile = ui.profile, quiet = ui.pvpQuiet, off = ui.trackersOff,
+        souls = vdb.souls, phyl = vdb.phylactery, nearby = VP.nearby, intel = VP.intelList, last = VP.intelLast, mu = VP.muSample, lw = VP.lastWordLines, war = vdb.war,
+        fight = VP.fightList, ferry = ns.ferryList, wanted = ns.mostWanted, combat = VP.inCombat, scroll = ui.skin, wars = VP.warSample}
+    ui.skin, ui.trackersOff, VP.inCombat = nil, nil, false
+    for _, k in ipairs({"skins", "souls", "phylactery", "lastword", "bloodmoon", "wars", "trackerlook"}) do ns.setFeature(ui, k, true) end
+    local on = {}
+    for _, p in ipairs(ns.TRACKER_MERGE_ORDER) do on[p] = true end
+    for p in pairs(ns.TRACKER_MERGES) do check(on[p] and VP.TRACKER_BY[p] and VP.TRACKER_BY[ns.TRACKER_MERGES[p]], "each merge has an order and both trackers: " .. p); on[p] = nil end
+    check(next(on) == nil, "and nothing else")
+    -- The move: once, and the kept tracker keeps its own.
+    local m = {features = {}, partsMoved = true, trackers = {souls = {shown = false}, phylactery = {shown = true, point = {"TOP", "TOP", 1, 2}, opts = {text = 15}},
+        lastword = {shown = true, point = {"LEFT", "LEFT", 3, 4}}, war = {shown = true}, bloodmoon = {shown = true, point = {"TOP", "TOP", 9, 9}}, hunt = {shown = false}, leaders = {shown = false}, marking = {shown = false},
+        nearby = {shown = false, point = {"TOP", "TOP", 5, 5}}, intelalert = {shown = true, point = {"TOP", "TOP", 6, 6}}}}
+    check(ns.mergeParts(m) and m.trackers.souls.shown and m.trackers.souls.point[3] == 1 and m.trackers.souls.opts.text == 15, "a hidden tracker is shown when its part was, in that part's place and look")
+    check(m.trackers.war.point == nil and not m.trackers.hunt.shown and m.trackers.nearby.shown and m.trackers.nearby.point[3] == 5, "one that was shown, or has a place, keeps its own")
+    check(m.trackers.phylactery.shown and m.trackers.phylactery.point[3] == 1 and not ns.mergeParts(m), "the old keys stay, and the move runs once")
+    m.trackers.souls.shown = false
+    check(not ns.mergeParts(m) and m.trackers.souls.shown == false, "a tracker hidden after it stays hidden")
+    -- Profiles.
+    local keys = {}
+    for _, t in ipairs(VP.TRACKERS) do keys[#keys+1] = t.key end
+    for _, p in ipairs(ns.PROFILES) do for _, k in ipairs(p.trackers) do check(VP.TRACKER_BY[k] and not ns.TRACKER_MERGES[k], p.name .. " names kept trackers: " .. k) end end
+    local pu = {features = {}, trackers = {}}
+    ns.applyProfile(pu, ns.PROFILE_BY.hunter, keys)
+    check(pu.trackers.pvp.shown and pu.trackers.nearby.shown and pu.trackers.souls.shown and pu.trackers.lastword.shown and not pu.trackers.hunt.shown, "Hunter shows the kept trackers, and their parts follow")
+    ns.applyProfile(pu, {key = "custom:Old", trackers = {"ferry", "marking"}}, keys)
+    check(pu.trackers.fights.shown and pu.trackers.hunt.shown and not pu.trackers.souls.shown, "a profile you saved before shows the trackers its old ones moved into")
+    check(table.concat(ns.profileFrom(pu, "New").trackers, ",") == "fights,hunt" and table.concat(ns.setupRecord(pu, "x").trackers, ",") == "fights,hunt", "one saved now names the kept ones")
+    pu.features.partmerge = false
+    ns.applyProfile(pu, ns.PROFILE_BY.dungeon, keys)
+    check(pu.trackers.dungeon.shown and pu.trackers.marking.shown and pu.trackers.run.shown and not pu.trackers.wanted.shown, "with Merged parts off a profile shows each tracker")
+    -- On screen. Every tracker shown.
+    ui.features.partmerge, ui.partsMoved, ui.trackers = true, nil, {}
+    VP.trackerUi()
+    for _, s in pairs(ui.trackers) do s.shown = true end
+    local function frameOf(k) return VP.trackerFrames[k] end
+    local function has(k, text) for _, fs in ipairs(frameOf(k).lines) do if fs.shown and tostring(fs.text):find(text, 1, true) then return fs end end end
+    local function up(k) return frameOf(k) and frameOf(k).shown and true or false end
+    -- Souls: the pot, the Phylactery and the last word.
+    vdb.souls, vdb.phylactery = nil, nil
+    ns.souls(vdb).pot = 14
+    ns.phylactery(vdb).on = true
+    VP.lastWordLines = function() return {{"Avenge me on Gankor: 20 Souls", "gold"}} end
+    VP.drawTrackers()
+    check(up("souls") and not up("phylactery") and not up("lastword"), "the Phylactery and The last word are in Souls")
+    check(has("souls", "Pot: 14") and has("souls", "x1: 14 Souls") and has("souls", "The last word") and has("souls", "Avenge me on Gankor"), "with every line they had")
+    check(frameOf("souls").actionButton.shown and frameOf("souls").actionButton.text == "Bank 14 souls" and frameOf("souls").title.text == "Souls", "and the Bank button")
+    ns.souls(vdb).pot = 0
+    ns.phylactery(vdb).on = false
+    VP.drawTracker("lastword")
+    check(up("souls") and frameOf("souls").title.text == "The last word" and not has("souls", "Pot") and not frameOf("souls").actionButton.shown, "a part alone lends its title, and drawing it draws its tracker")
+    VP.setTracker("lastword", false)
+    check(not up("souls") and ui.trackers.souls.shown and not VP.trackerShown("lastword") and VP.trackerShown("souls"), "one part can be hidden, the rest stay on")
+    local seen
+    for _, p in ipairs(VP.trackerPartsNow("souls")) do if p.kind == "part:lastword" then seen = p end end
+    check(seen and seen.hidden and seen.name == "The last word", "the tracker's choices list it as hidden")
+    VP.trackerPartFlip("souls", seen)
+    check(up("souls") and VP.trackerShown("lastword"), "and bring it back")
+    -- Guild fights: a request to join stands on top, and each button does its own work.
+    VP.fightList = function() return {{name = "Morth", enemies = 3}} end
+    ns.ferryList = function() return {{name = "Bone"}} end
+    local asked = {}
+    local fj, fi = VP.ferryJoin, VP.ferryInvite
+    VP.ferryJoin = function(n) asked[#asked+1] = "join " .. n; return "ok" end
+    VP.ferryInvite = function(n) asked[#asked+1] = "invite " .. n; return "ok" end
+    VP.drawTracker("ferry")
+    local lb = frameOf("fights").lineButtons
+    check(up("fights") and not up("ferry") and frameOf("fights").lines[1].text:find("Bone asks to join", 1, true) and lb[1].text == "Invite" and lb[2].text == "Join", "Soul Ferry is on top of Guild fights, with Invite and Join")
+    lb[1].scripts.OnClick(lb[1]); lb[2].scripts.OnClick(lb[2])
+    check(asked[1] == "invite Bone" and asked[2] == "join Morth", "each button does what it did")
+    VP.ferryJoin, VP.ferryInvite = fj, fi
+    -- Nearby enemies: the alert on top for its 8 seconds, in an instance too.
+    VP.nearby, VP.intelList = {}, {}
+    VP.intelLast = {text = "Rogue near you", at = now, kind = "stealth"}
+    VP.drawTracker("intelalert")
+    check(up("nearby") and not up("intelalert") and has("nearby", "Rogue near you") and frameOf("nearby").title.text == "Enemy alert", "the enemy alert shows in Nearby enemies")
+    VP.intelLast.at = now - 60
+    VP.drawTracker("nearby")
+    check(not up("nearby"), "and leaves with nothing near")
+    -- World PvP: Most Wanted under a heading, all ten when the member wants ten, with its own button.
+    ns.mostWanted = function(_, _, _, n) local out = {}; for i = 1, n do out[i] = {name = "Foe" .. i, class = "MAGE", killedUs = i, tags = {}} end return out end
+    ui.wantedCount = 10
+    VP.drawTracker("pvp")
+    check(up("pvp") and not up("wanted") and has("pvp", "Most Wanted, top 10") and has("pvp", "Foe10") and has("pvp", "Last 24 h"), "Most Wanted is in World PvP, all ten names")
+    check(frameOf("pvp").topButton.shown and not (frameOf("pvp").count and frameOf("pvp").count.shown), "with its top 3, 5 or 10 button")
+    ui.wantedCount = nil
+    VP.drawTracker("pvp")
+    check(has("pvp", "Foe3") and not has("pvp", "Foe4") and not frameOf("pvp").lines[14].shown, "fewer names take fewer lines")
+    ns.mostWanted = function() return {} end
+    VP.drawTracker("pvp")
+    check(not has("pvp", "Most Wanted") and not has("pvp", "Nobody this week") and not frameOf("pvp").topButton.shown, "with nobody wanted it says nothing")
+    -- War: the Blood Moon alone, then with a war.
+    VP.warSample = nil
+    VP.muSample = {ui = ui, bloodMoon = {by = "Rumor", at = VP.serverNow() - 1500, kills = {Morth = 4}, seen = {}}}
+    VP.drawTracker("bloodmoon")
+    check(up("war") and has("war", "The Blood Moon is up"), "the Blood Moon shows in War")
+    -- Lists: settings, search and the gear show the kept trackers.
+    local listed = {}
+    for _, it in ipairs(ns.searchToggles(ui, VP.TRACKERS, {})) do if it.kind == "Tracker" then listed[it.key] = true end end
+    check(listed.souls and listed.war and not listed.ferry and not listed.bloodmoon, "search lists the kept trackers")
+    local gear = {}
+    for _, r in ipairs(ns.gearRows("souls", ui, VP.TRACKERS, {})) do if r.kind == "tracker" then gear[r.key] = (gear[r.key] or 0) + 1 end end
+    check(gear.souls == 1 and gear.fights == 1 and not gear.phylactery and not gear.ferry, "a screen's gear lists each once")
+    VP.refreshSettings()
+    local row
+    for _, fs in pairs(VP.settingLabels) do if fs.text == "Soul Ferry: shown in Guild fights" then row = fs end end
+    check(row, "Settings says where a merged tracker is")
+    check(VP.lookCmd("ferry") == "Soul Ferry is in the Guild fights tracker: its choices are open" and VP.trackerMenu.key == "fights", "/bl look finds it")
+    VP.trackerMenu:Hide()
+    check(VP.runTest("pvptrackers") and up("nearby"), "/bl test pvptrackers names them and shows a sample")
+    -- Off, each stands alone again.
+    ui.features.partmerge = false
+    ns.souls(vdb).pot = 14; ns.phylactery(vdb).on = true
+    VP.drawTrackers()
+    check(up("souls") and up("phylactery") and up("lastword") and up("ferry") and not has("souls", "Avenge me") and frameOf("souls").title.text == "Souls", "Merged parts off: every tracker stands alone")
+    -- Put back.
+    ui.trackers, ui.features.partmerge, ui.partsMoved, ui.profile, ui.pvpQuiet, ui.trackersOff = kept.trackers, kept.merge, kept.moved, kept.profile, kept.quiet, kept.off
+    vdb.souls, vdb.phylactery, vdb.war, ui.skin = kept.souls, kept.phyl, kept.war, kept.scroll
+    VP.nearby, VP.intelList, VP.intelLast, VP.muSample, VP.lastWordLines, VP.fightList, VP.inCombat, VP.warSample = kept.nearby, kept.intel, kept.last, kept.mu, kept.lw, kept.fight, kept.combat, kept.wars
+    ns.ferryList, ns.mostWanted = kept.ferry, kept.wanted
+    VP.drawTrackers()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

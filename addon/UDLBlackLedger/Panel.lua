@@ -6913,6 +6913,18 @@ ns.addTest({key = "guildtab", about = "Guild tab: opens Calendar, Guild News and
     end
     return "Opening " .. table.concat(shown, ", ") .. ". New event, War Chronicle and Words and names are their main buttons"
 end})
+ns.addTest({key = "pvptrackers", about = "Merged PvP trackers: which holds which, and a sample enemy alert inside Nearby enemies for 8 seconds", run = function()
+    if not ns.partsMerged(db.ui) then return "Merged parts is off in Settings, Feature switches: each tracker stands alone" end
+    local by = {}
+    for _, part in ipairs(ns.TRACKER_MERGE_ORDER) do
+        local host = ns.TRACKER_MERGES[part]
+        by[host] = (by[host] and by[host] .. ", " or "") .. G.TRACKER_BY[part].title
+    end
+    for _, t in ipairs(G.TRACKERS) do if by[t.key] then print("|cffbb9a6eBlack Ledger:|r " .. t.title .. " holds " .. by[t.key]) end end
+    G.intelLast = {text = "Sample: Deadly enemy near you", at = time(), kind = "kos"}
+    G.drawTracker("nearby")
+    return "Each part shows while it has something to say, and can be hidden in the tracker's choices"
+end})
 ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says which trackers and switches are merged", run = function()
     if cards.runs and cards.runs:IsShown() then showView("runs") end
     local on = ns.partsMerged(db.ui)
