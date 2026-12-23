@@ -15969,4 +15969,66 @@ do
     frame.shown = keepShown
 end
 
+do
+    -- 0.170.3: the first opening draws only what is on screen, and the rest is right when it is opened.
+    local ns, env = rumor.ns, rumor.env
+    local G, frame, pe = ns.panelEnv.G, env.UDLBlackLedgerFrame, ns.panelEnv
+    local ui = env.UDLBlackLedgerCharDB.ui
+    local keep = {shown = frame.shown, wait = G.pagesWait, roster = pe.roster, filter = G.filter, high = G.rosterArea.height, folded = ui.rosterFolded, open = ui.settingsOpen}
+    frame.shown = true
+    G.pagesWait = true
+    -- A big guild: only the rows in view are written, the rest as the list is scrolled.
+    local many = {}
+    for i = 1, 200 do many["Crowd" .. ("%03d"):format(i)] = {name = "Crowd" .. i, rank = "Recruit", level = i % 60 + 1, class = "Mage", online = false, daysAway = 1} end
+    pe.roster = many
+    G.filter, ui.rosterFolded = 1, nil
+    G.rosterArea.height = 200
+    G.openView("roster")
+    local function written() local n, last = 0, nil for _, row in pairs(G.rosterRows) do if row.shown and type(row.member) == "string" and many[row.member] then n = n + 1 end end return n end
+    local first = written()
+    check(first > 5 and first < 40, "a big guild writes only the rows in view: " .. first)
+    check(#G.rosterWaiting > 150, "the rest wait")
+    check(G.rosterContent.height > 200 * 20, "and the list is as long as the guild")
+    G.rosterScrolled(3000)
+    local more = written()
+    check(more > first and more < 80, "scrolling writes the rows it comes to: " .. more)
+    G.rosterScrolled(3000)
+    check(written() == more, "once")
+    G.pagesWait = false
+    pe.refresh()
+    check(written() == 200, "with everything drawn, each member has a row: " .. written())
+    G.pagesWait = true
+    -- In order, whichever rows were written.
+    local names = {}
+    for i = 2, 200 do names[#names+1] = G.rosterRows[i].member end
+    local sorted = true
+    for i = 2, #names do if names[i] < names[i - 1] then sorted = false end end
+    check(sorted, "members keep their order")
+    pe.roster, G.filter, G.rosterArea.height, ui.rosterFolded = keep.roster, keep.filter, keep.high, keep.folded
+
+    -- A switch nobody sees keeps its size and gets its picture when it is seen.
+    local holder = env.CreateFrame("Frame", nil, frame)
+    holder.shown = false
+    local b = env.CreateFrame("Button", nil, holder)
+    b:SetWidth(120)
+    G.switchPaint(b, "On")
+    check(b:GetWidth() == 76 and b.udlSwitch.on and not b.udlSwitch.at, "a folded switch has its size and no picture yet")
+    holder.shown = true
+    b.scripts.OnShow(b)
+    check(b.udlSwitch.at and not b.udlSwitch.waits, "it is drawn when its group opens")
+    G.switchPaint(b, "Off")
+    check(b.udlSwitch.word == "Off" and b.udlSwitch.on, "and follows its word")
+    holder.shown = false
+
+    -- The overview of a tab that is not open waits, and is there when it is.
+    G.openView("roster")
+    G.openTab("home")
+    check(G.header.shown == false and pe.body.shown == false, "no screen: no header")
+    G.openView("roster")
+    check(G.header.shown and pe.body.shown, "a screen: its header and its frame")
+    G.pagesWait = keep.wait
+    G.openTab("home")
+    frame.shown = keep.shown
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

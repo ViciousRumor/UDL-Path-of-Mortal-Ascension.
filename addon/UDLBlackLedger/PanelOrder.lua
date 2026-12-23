@@ -296,7 +296,10 @@ function G.buildService()
 end
 
 function refreshService()
+    if G.pagesWait and not views.service:IsShown() then return end   -- 0.170.3
+    local new = not G.serviceContent
     G.buildService()
+    if new then G.appliedText = nil; G.applyFonts() end   -- made after the fonts were set
     local r = ns.serviceRecord(db, me)
     local given = ns.reviews and ns.reviews(db).given or 0
     local drills = 0
