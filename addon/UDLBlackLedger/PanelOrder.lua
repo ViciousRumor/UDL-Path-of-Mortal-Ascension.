@@ -591,7 +591,7 @@ end
 function G.refreshRosterBook()
     local book = ns.rosterBook(db)
     local exact, typed = G.bookTyped()
-    local rows = {}
+    local rows, go = {}, {}
     if exact then
         local m, b = roster[exact], book.members[ns.rosterKey(exact)] or {}
         G.bookHeading:SetText(safeText(exact))
@@ -622,8 +622,13 @@ function G.refreshRosterBook()
         local days = db.ui.inactiveDays or ns.INACTIVE_DEFAULT
         local inactive = ns.inactiveList(roster, days)
         rows[#rows+1] = ("Log entries: %d. Members in the book: %d. Away %d days or more: %d. Banned: %d."):format(#book.log, tracked, days, #inactive, #ns.banList(book))
+        if G.bookMode == "deep" and not G.lnOn() then G.bookMode = "log"; G.bookHeading:SetText("Roster Book: " .. G.BOOK_MODES.log) end
+        local deep, does = G.lnRows(G.bookMode == "deep")
+        for _, l in ipairs(deep) do rows[#rows+1] = l end
+        go = does
         rows[#rows+1] = ""
-        if G.bookMode == "log" then
+        if G.bookMode == "deep" then rows[#rows] = nil
+        elseif G.bookMode == "log" then
             local list = ns.bookFilter(book, typed ~= "" and typed or nil, nil, 80)
             if #list == 0 then rows[#rows+1] = typed ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes." end
             for _, e in ipairs(list) do rows[#rows+1] = safeText(ns.bookLine(e)) end
@@ -659,7 +664,7 @@ function G.refreshRosterBook()
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Shared only among Inner Council. The game gives no join dates, so the book starts from what Council addons saw."
-    G.bookDetails(table.concat(rows, "\n"))
+    G.bookDetails(table.concat(rows, "\n"), function(line) return go[line] end)
 end
 
 function G.buildDecree()
@@ -1610,7 +1615,17 @@ function G.buildSettings()
         function() return "Stop counting your confirmed alts as yours", nil end)
     -- Practice Ledger: Inner Council tests every rank alone. Hidden from everyone else.
     local practiceHead = G.settingRow("Practice", true)
-    G.settingSections[#G.settingSections].only = function() return G.canPractice and G.canPractice() or false end   -- most members never see it
+    local practiceSection = G.settingSections[#G.settingSections]
+    practiceSection.only = function()   -- most members never see it
+        practiceSection.all = practiceSection.all or practiceSection.rows
+        practiceSection.rows = G.practiceShown() and practiceSection.all or 2   -- off, only its switch takes room
+        return G.canPractice and G.canPractice() or false
+    end
+    -- 0.167.0: hidden behind this switch, which only Inner Council sees.
+    local modeLabel, rMode = G.settingRow("Practice mode: play every rank alone")
+    local modeButton = G.settingButton(rMode, 470, 150, "Off", function() status:SetText(G.practiceSwitch() and "Practice mode is on. Only Inner Council sees it" or "Practice mode is hidden"); G.layout() end)
+    local ownLabel, rOwn = G.settingRow("Practice world: an enemy and a guildmate that act")
+    local ownButton = G.settingButton(rOwn, 470, 150, "On", function() ns.setFeature(db.ui, "practiceworld", not ns.featureOn(db.ui, "practiceworld")); refresh() end)
     local practiceLabel, rPractice = G.settingRow("")
     local practiceToggle = G.settingButton(rPractice, 470, 150, "Start practice", function()
         local _, why
@@ -1638,7 +1653,13 @@ function G.buildSettings()
     local worldDie = G.settingButton(rWorld, 488, 110, "It kills you", world(function() return G.practiceDeath() end))
     G.settingRefresh[#G.settingRefresh+1] = function()
         local can = G.canPractice and G.canPractice() or false
-        for _, w in ipairs({practiceHead, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton, worldLabel, worldNear, worldKill, worldDie}) do w:SetShown(can) end
+        for _, w in ipairs({practiceHead, modeLabel, modeButton}) do w:SetShown(can) end
+        can = can and G.practiceShown()
+        modeButton:SetText(can and "On" or "Off")
+        G.switchPaint(modeButton, can and "On" or "Off")
+        ownButton:SetText(ns.featureOn(db.ui, "practiceworld") and "On" or "Off")
+        G.switchPaint(ownButton, ns.featureOn(db.ui, "practiceworld") and "On" or "Off")
+        for _, w in ipairs({ownLabel, ownButton, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton, worldLabel, worldNear, worldKill, worldDie}) do w:SetShown(can) end
         if not can then return end
         local P = G.practice
         practiceLabel:SetText(P and ("On: you are " .. ns.practiceLabel(P.as)) or "Play every rank alone. Nothing reaches the guild")

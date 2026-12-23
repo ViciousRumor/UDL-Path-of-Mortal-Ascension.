@@ -399,3 +399,92 @@ function G.seatText()
     end
     return table.concat(lines, "\n")
 end
+
+-- One person deep (0.167.0, Lean.lua). On the Roster Book, for Inner Council. ------------------------------------------------
+function G.lnOn() return db and me and G.featureOn("onedeep") and myRank() == "Inner Council" or false end
+function G.lnRaids(now)
+    for _, e in pairs(db.events or {}) do
+        if e.kind == "Raid" and not e.cancelled and e.organizer and ns.whenToMinutes(e.startsAt) <= ns.whenToMinutes(G.realmNow()) then ns.leanRaid(db, e.organizer, now) end
+    end
+    if G.instanceKind() == "raid" and IsInRaid and IsInRaid() and UnitIsGroupLeader then
+        for i = 1, 40 do
+            local lead, name = G.readableOr(UnitIsGroupLeader("raid" .. i)), G.readableOr(UnitName("raid" .. i))
+            if lead == true and name and roster[ns.shortName(name)] then ns.leanRaid(db, name, now) end
+        end
+    end
+end
+function G.lnList()
+    if G.lnSample then return G.lnSample, {"Priest"} end
+    local s = G.kyStates and G.kyStates() or {}
+    return ns.leanOn(db, roster, G.serverNow(), me, function(w) return s[w.key] end, G.kyGone)
+end
+function G.lnTick()
+    if not G.lnOn() or G.practice or (G.lnAt or 0) > time() - 300 then return end
+    G.lnAt = time()
+    local now = G.serverNow()
+    G.lnRaids(now)
+    local told = ns.leanBook(db).told
+    for _, x in ipairs((G.lnList())) do
+        if not told[x.key] then
+            -- Told once for each place, and one at a time.
+            told[x.key] = now
+            G.alert("onedeep", "One person deep: " .. x.line .. ". See the Roster Book")
+            return
+        end
+    end
+end
+-- The recruiting line waits on the Recruitment screen for you to read and post. Nothing is posted by itself.
+function G.lnAd(x)
+    assert(x and x.ad, "This one needs a promotion, not a recruit")
+    local b, lines = ns.leanBook(db), G.lines()
+    local i = assert(ns.leanSlot(lines, db.myRecruit, b.last), "Every message on Recruitment is in use. Clear one first")
+    db.myRecruit = db.myRecruit or {}
+    db.myRecruitTitle = db.myRecruitTitle or {}
+    db.myRecruit[i], db.myRecruitTitle[i], b.last = x.ad, "One person deep", x.ad
+    G.openView("recruitment")
+    return ("Message %d holds the line. Read it, then post it yourself"):format(i)
+end
+-- What the Roster Book shows: one line to open it, or the list. Returns the rows and what each does.
+function G.lnRows(open)
+    local rows, go = {}, {}
+    if not G.lnOn() then return rows, go end
+    local list, none = G.lnList()
+    if not open then
+        local text = #list == 0 and "One person deep: no place leans on one member" or ("One person deep: %d place%s lean%s on one member. Select to see"):format(#list, #list == 1 and "" or "s", #list == 1 and "s" or "")
+        rows[1] = "\226\128\162 " .. text
+        go[text] = function() G.bookSet("deep") end
+        return rows, go
+    end
+    local back = "Back to the guild log"
+    rows[1] = "\226\128\162 " .. back
+    go[back] = function() G.bookSet("log") end
+    rows[#rows+1] = #list == 0 and "No place leans on one member." or "A second member for each makes the guild safe. Select one for a recruiting line."
+    for _, x in ipairs(list) do
+        local text = safeText(x.line)
+        rows[#rows+1] = (x.ad and "\226\128\162 " or "    ") .. text
+        if x.ad then go[text] = function() local _, msg = pcall(G.lnAd, x); status:SetText((tostring(msg):gsub("^.-:%d+: ", ""))) end end
+    end
+    if #none > 0 then rows[#rows+1] = "No Knight yet to mentor: " .. table.concat(none, ", ") .. "." end
+    rows[#rows+1] = ("Members away %d days or more are not counted. Keys count for members with the Black Ledger."):format(ns.LEAN_AWAY)
+    return rows, go
+end
+-- Practice mode is hidden behind a switch (0.167.0, Decide 132). Only Inner Council ever hears of it. ------------------------
+function G.practiceShown()
+    if not (G.canPractice and G.canPractice()) then return false end
+    if G.practice then return true end
+    if db.ui.practiceMode ~= nil then return db.ui.practiceMode == true end
+    -- Whoever practiced before 0.167.0 keeps it.
+    local s = _G.UDLBlackLedgerPracticeDB
+    return type(s) == "table" and type(s.personas) == "table" and next(s.personas) ~= nil
+end
+function G.practiceSwitch()
+    local on = not G.practiceShown()
+    if not on and G.practice then G.endPractice() end
+    db.ui.practiceMode = on
+    return on
+end
+-- A line that speaks of practice mode, for members who do not have it.
+function G.practiceHush(text)
+    if text == nil or not ns.aboutPractice(text) or G.practiceShown() then return text end
+    return ns.hushPractice(text)
+end

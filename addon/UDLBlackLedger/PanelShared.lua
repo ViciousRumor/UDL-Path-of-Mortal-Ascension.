@@ -1420,14 +1420,14 @@ function G.runTest(word)
     word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if word == "" then
         local names = {}
-        for _, t in ipairs(ns.TESTS) do names[#names+1] = t.key end
+        for _, t in ipairs(ns.TESTS) do if t.key ~= "practice" or G.practiceShown() then names[#names+1] = t.key end end
         print("|cffbb9a6eBlack Ledger:|r /bl test followed by one of: " .. table.concat(names, ", ") .. ".")
         return names
     end
     local t = ns.TEST_BY[word]
     if not t then print("|cffbb9a6eBlack Ledger:|r no test called " .. word .. ". Type /bl test for the list."); return nil end
     local ok, msg = pcall(t.run, G)
-    print("|cffbb9a6eBlack Ledger:|r test " .. word .. ": " .. (ok and tostring(msg or "shown") or ("failed: " .. tostring(msg))))
+    print("|cffbb9a6eBlack Ledger:|r test " .. word .. ": " .. (ok and tostring(G.practiceHush(msg) or "shown") or ("failed: " .. tostring(msg))))
     return ok
 end
 
@@ -4080,7 +4080,7 @@ end
 function G.settingsFit()
     local room = G.settingsScroll:GetWidth()
     if type(room) ~= "number" or room < 200 then return end
-    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(db.ui.theme)
+    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(db.ui.theme) .. "|" .. tostring(G.practiceShown())
     room = room - 6
     G.settingsContent:SetWidth(room)
     if not G.settingParts then
@@ -4145,6 +4145,7 @@ function G.settingsFit()
     G.settingFitKey = key
     -- A card for each section, on its own frame, so it folds with it.
     for _, s in ipairs(G.settingSections or {}) do
+        if s.only then s.only() end   -- a section may take fewer rows while its switch is off
         s.host:SetSize(room, s.rows * 30)
         if s.rows > 1 and G.lookNow().cards then
             local c = G.lookCard(s.host, 1)
@@ -4234,13 +4235,13 @@ function G.buildFoundationSettings(ui)
     G.settingRow("A module switched off leaves the menus, trackers and alerts. Duties still reach Waiting for you.")
     G.settingCardsFrom()
     for _, f in ipairs(ns.FEATURES) do
-        G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
+        if not f.practice then G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
             function()
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
                 local host = ns.switchHost(ui(), f.key)
                 if host then return G.settingTwo(f.name, "now part of " .. ns.FEATURE_BY[host].name), ns.featureOn(ui(), f.key) and "On" or "Off" end
                 return G.settingTwo(f.name, f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
-            end)
+            end) end
     end
     G.settingRow("Profiles", true)
     local _, pr = G.settingRow("One click")
@@ -5259,9 +5260,14 @@ end
 -- /blackledger practice [character or rank | end | reset | enemy | kill | death | mate]
 function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
+    if not G.practiceShown() then
+        local why = "Practice mode is off. Settings, Practice turns it on. For Inner Council"
+        print("|cffbb9a6eBlack Ledger:|r " .. why .. ".")
+        return false, why
+    end
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "pvpcards" or word == "queue" or word == "blind" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "loot" or word == "pvpcards" or word == "queue" or word == "blind" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
@@ -5275,6 +5281,7 @@ function G.practiceSlash(rest)
         elseif word == "bringme" then ok, why = G.practiceBring()
         elseif word == "jobs" then ok, why = G.practiceJobs()
         elseif word == "rise" then ok, why = G.practiceRise()
+        elseif word == "loot" then ok, why = G.practiceLoot()
         elseif word == "pvpcards" then ok, why = G.practiceVows()
         elseif word == "queue" then ok, why = G.practiceQueue()
         elseif word == "blind" then ok, why = G.practiceRoads()
@@ -5623,6 +5630,7 @@ function G.checkLines()
     pcall(G.mkCheckLines, out)
     out[#out+1] = G.fieldCheckLine()
     out[#out+1] = G.moreCheckLine()
+    out[#out+1] = G.ltCheckLine()
     out[#out+1] = G.kosCheckLine()
     return out
 end

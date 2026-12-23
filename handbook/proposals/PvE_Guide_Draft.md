@@ -79,6 +79,7 @@ Don't know a word? Select it.
 ## Before the pull
 
 - Elite quest groups: the elite quests online members need, with Gather. One click asks them, and they may ignore it.
+- Loot agreement: the leader picks one loot rule and you select Agree. It stands beside each roll.
 - Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it.
 - Time check: say how long you can stay, in the same box. One line says if the run fits. Nobody is named.
 - Unfinished business: dungeons at your level you never finished, and who online needs them too.

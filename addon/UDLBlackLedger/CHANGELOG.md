@@ -1,5 +1,19 @@
 # The Black Ledger: changes
 
+## 0.167.0
+- **Loot agreement.** In the same box as Group pace, the group leader picks one plain loot rule and everyone selects Agree.
+- Four rules: Need only what you will wear now, One Need each then Greed, Everyone rolls Greed, or Ask in party chat before you Need.
+- The rule stands beside each loot roll. Drag it where you like. Settings, Your dungeon group puts it back.
+- The Current run tracker counts how many agree and never says who has not. One click by the leader says the rule in party chat for members without the Black Ledger.
+- The addon rolls nothing, hands out nothing and changes no loot setting of the game.
+- **One person deep.** The Roster Book shows Inner Council where the guild leans on one member: a key, leading raids, a Mentor for a class, or the seals.
+- It says what is needed and never a name. Select a line and a recruiting message waits on the Recruitment screen for you to read and post.
+- Inner Council is told once for each place. Members away 30 days or more are not counted.
+- **Practice mode is hidden.** It waits behind a switch in Settings, Practice, which only Inner Council sees. Whoever practiced before keeps it on.
+- Members no longer see it in the help list, the words, the test list or Search. To them /bl practice is no command.
+- The addon's own limit for its code in memory went from 7,450 to 7,600 KB, for the five new parts of 0.166.0 and this version.
+- /bl loot, /bl deep, /bl practice loot, and /bl test loot and onedeep.
+
 ## 0.166.0
 - **PvP cards.** The Bone Deck has a second side for the open world. Take on rules by choice, and each one kept raises the Souls of your kills.
 - Lone Grave: hunt alone. Heavy Pot: no bank until 5 kills. Giant's Bane: only enemies above your level. Long Night: stay out one hour.
