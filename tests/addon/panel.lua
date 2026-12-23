@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1574,9 +1574,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 56 and checkLines[47]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[49]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[50]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 57 and checkLines[48]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[50]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[51]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1594,7 +1594,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 49, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 50, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -8404,13 +8404,17 @@ end
     local realReceived = 0
     for _ in pairs(env.UDLBlackLedgerCharDB.received or {}) do realReceived = realReceived + 1 end
     -- An Officer may practice, as the Arch Lich may.
+    -- 0.167.0: hidden until Inner Council turns it on.
+    local offOk, offWhy = rumor.env.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    check(offOk == false and tostring(offWhy):find("Settings, Practice", 1, true) and not rumor.ns.panel.practice, "practice waits behind its switch")
+    check(rumor.ns.panel.practiceSwitch() == true and grave.ns.panel.practiceSwitch() == true, "Inner Council turns it on")
     local rok, rwhy = rumor.env.SlashCmdList.UDLBLACKLEDGER("practice squire")
     check(rok and rumor.ns.panel.practice and tostring(rwhy):find("Mournel", 1, true), "an Officer can start practice")
     check(rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end") and rumor.ns.panel.practice == nil, "an Officer can end practice")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     -- Only Inner Council may practice.
-    local vok, vwhy = vigil.env.SlashCmdList.UDLBLACKLEDGER("practice")
-    check(vok == false and tostring(vwhy):find("Inner Council", 1, true) and vigil.ns.panel.practice == nil, "practice is for Inner Council")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    check(vigil.ns.panel.practice == nil and not vigil.ns.panel.practiceShown(), "to a member practice is no command at all")
     local ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice squire")
     check(ok and why:find("Mournel, Squire", 1, true) and G.practice, "the Arch Lich starts practice as the Squire")
     check(G.practiceBar.shown and G.practiceBar.text.text:find("PRACTICE", 1, true), "a strip says practice is on")
@@ -9235,7 +9239,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[48] and lines[48]:find("Skin: Rounded", 1, true) and lines[48]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[49] and lines[49]:find("Skin: Rounded", 1, true) and lines[49]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -12367,6 +12371,7 @@ do
     -- Practice: the whole run with one player.
     local RP, re = rumor.ns.panel, rumor.env
     for _, k in ipairs({"grouppace", "firstrun", "whatwrong", "souls"}) do ns.setFeature(re.UDLBlackLedgerCharDB.ui, k, true) end
+    ns.setFeature(re.UDLBlackLedgerCharDB.ui, "lootrule", false)   -- its own checks are further down
     if not RP.practice then re.SlashCmdList.UDLBLACKLEDGER("practice") end
     re.SlashCmdList.UDLBLACKLEDGER("practice squire")
     local ok, said = RP.practiceSlash("run")
@@ -13022,7 +13027,7 @@ do
     env.game.party = {"Morth", "Bone"}
     for _, k in ipairs({"grouppace", "timecheck", "firstrun", "unfinished"}) do ns.setFeature(vdb.ui, k, true); morth.ns.setFeature(mdb.ui, k, true) end
     vdb.ui.groupAskOff = nil
-    ns.setFeature(vdb.ui, "firstrun", false)
+    ns.setFeature(vdb.ui, "firstrun", false); ns.setFeature(vdb.ui, "lootrule", false)
     VP.groupReset()
     local f = VP.paceMaybe("ready")
     check(f and f.title:GetText() == "How fast, and how long can you stay?" and f.buttons[1]:GetText() == "Slow" and f.buttons[4]:GetText() == "30 min" and f.buttons[7]:GetText() == "No limit" and not f.buttons[8]:IsShown(), "one box asks for the pace and the time")
@@ -15352,6 +15357,100 @@ do
     for _, k in ipairs({"pvpcards", "queue", "blindspots"}) do slash(vigil, "test " .. k) end
     G.vwSample, G.qpSample = nil, nil
     check(G.moreCheckLine():find("by hand", 1, true), "a line in the check")
+end
+
+do
+    -- 0.167.0: Loot agreement (Loot.lua), One person deep (Lean.lua) and practice behind its switch.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local G = ns.panelEnv.G
+    for _, c in ipairs({vigil, rumor}) do ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "lootrule", true) end
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    check(ns.lootRead("L:5:2").kind == "lootrule" and ns.lootRead("A:5:2").kind == "lootagree" and not ns.lootRead("L:5:9") and not ns.lootRead("P:5:2") and not ns.groupRead("L:5:2"), "loot messages are their own")
+    check(ns.lootFind("wear") == 1 and ns.lootFind("one need") == 2 and ns.lootFind("4") == 4 and not ns.lootFind("") and not ns.lootFind("mine"), "a rule by its word")
+    check(ns.lootSeconds(60000) == 60 and ns.lootSeconds(90) == 90 and ns.lootSeconds(nil) == 60 and ns.lootSeconds(3) == 10, "seconds or thousandths")
+    local b = {}
+    check(ns.lootPick(b, 1, 2) == "new" and ns.lootAgree(b, 2, 2, 3) and not ns.lootAgree(b, 3, 1, 3) and ns.lootCount(b) == 2, "agreeing counts for the rule in force")
+    check(ns.lootLine(b, 3) == "Loot: One Need each, then Greed. 2 of 3 agree" and ns.lootPick(b, 1, 2) == "same" and ns.lootCount(b) == 2, "told again, nothing is lost")
+    ns.lootAgree(b, 3, 2, 3); ns.lootAgree(b, 4, 2, 3)
+    check(ns.lootLine(b, 3) == "Loot: One Need each, then Greed. All agree" and ns.lootPick(b, 1, 3) == "new" and ns.lootCount(b) == 1, "never more than the group, and a new rule asks again")
+
+    -- In a group: Vigil leads, then follows.
+    local size, leads, from = G.groupSize, G.fillLeads, G.ltFromLeader
+    G.groupSize = function() return 3 end
+    G.fillLeads = function() return true end
+    G.ltFromLeader = function(n) return n == "Morth" end
+    local sent, say = {}, G.groupSay
+    G.groupSay = function(kind, text) sent[#sent+1] = text; return say(kind, text) end
+    G.groupReset()
+    G.groupAsk("pace", true)
+    local f = G.groupFrame
+    local names = {}
+    for _, x in ipairs(f.buttons) do if x:IsShown() then names[#names+1] = x:GetText() end end
+    check(table.concat(names, ","):find("Need to wear,One Need each,All Greed,Ask first", 1, true), "the leader's rules are in the pace box")
+    check(slash(vigil, "loot greed") and sent[1]:find("^L:%d+:3$") and G.gp.loot.mine and G.groupRows({}, 9)[1][1]:find("Loot: Everyone rolls Greed. 1 of 3 agree", 1, true) or G.groupRows({}, 9)[2][1]:find("Everyone rolls Greed", 1, true), "picked, sent and on the tracker")
+    G.ltHeard("A:77:3", "Rumor"); check(ns.lootCount(G.gp) == 2, "Rumor agrees")
+    G.groupReset(); G.fillLeads = function() return false end
+    check(not pcall(G.ltRule, 1) and not pcall(G.ltAgree), "a member picks no rule, and agrees to none before one is picked")
+    check(G.ltHeard("L:9:1", "Rumor") == nil and not (G.gp and G.gp.loot), "only the leader's rule is heard")
+    G.ltHeard("L:9:1", "Morth")
+    check(G.gp.loot.rule == 1 and f:IsShown() and f.kind == "loot" and f.buttons[1]:GetText() == "Agree: Need only what you will wear now" and G.ltWaits(), "a member is asked in the same box")
+    f.buttons[1].scripts.OnClick(f.buttons[1])
+    check(G.gp.loot.mine and ns.lootCount(G.gp) == 2 and sent[#sent]:find("^A:%d+:1$") and not G.ltWaits(), "one click agrees")
+    G.ltRoll("START_LOOT_ROLL", 5, 60000); G.ltRoll("START_LOOT_ROLL", 6, 60000)
+    check(G.ltBar:IsShown() and G.ltBar.text:GetText() == "Loot: Need only what you will wear now", "the rule stands beside a roll")
+    G.ltRoll("CANCEL_LOOT_ROLL", 5); check(G.ltBar:IsShown(), "still one roll"); G.ltRoll("CANCEL_LOOT_ROLL", 6); check(not G.ltBar:IsShown(), "gone with the last")
+    G.ltShow(20); ns.setFeature(vdb.ui, "lootrule", false); G.ltHide()
+    check(G.ltShow(20) == nil and G.ltHeard("L:9:2", "Morth") == nil and G.ltRow() == nil, "off, nothing shows"); ns.setFeature(vdb.ui, "lootrule", true)
+    f:Hide(); G.groupReset()
+    G.groupSize, G.fillLeads, G.ltFromLeader, G.groupSay = size, leads, from, say
+    slash(vigil, "test loot"); check(G.ltBar:IsShown(), "a sample"); G.ltHide()
+
+    -- One person deep.
+    local d = {keyBook = {members = {Morth = {at = 1, done = {dm = true}, near = {}}, Vigil = {at = 1, done = {strat = true, sm = true}, near = {dm = {2, 5}}}, Grim = {at = 1, done = {sm = true, brd = true}, near = {}}}}}
+    local ro = {Morth = {rank = "Knight", class = "Priest", online = true}, Vigil = {rank = "Squire", class = "Priest", daysAway = 3}, Bone = {rank = "Recruit", class = "Mage", daysAway = 1}, Grim = {rank = "Knight", class = "Mage", daysAway = 90},
+        Rumor = {rank = "Inner Council", rankName = "Officer", online = true, class = "Rogue"}, Hollow = {rank = "Inner Council", rankName = "Officer", daysAway = 2, class = "Rogue"}, Grave = {rank = "Inner Council", rankName = "Arch Lich", online = true, class = "Warlock"}}
+    ns.leanRaid(d, "Rumor", 1000)
+    local list, none = ns.leanOn(d, ro, 2000, "Rumor", nil, function(n) return ro[n] == nil end)
+    local by = {}
+    for _, x in ipairs(list) do by[x.key] = x; for name in pairs(ro) do check(not x.line:find(name, 1, true), "no name in " .. x.line) end
+        check(not x.ad or #x.ad <= 255 and x.ad:find("Whisper me", 1, true), "a line that fits chat") end
+    check(by["key:dm"].line == "Crescent Key: 1 member holds it, 1 on the way" and by["key:strat"] and by["key:sm"] and not by["key:brd"], "keys, without members long away")
+    check(by.raid and by["class:Priest"].line == "Priest Mentor: 1 Knight for 1 member" and none[1] == "Mage" and by.seals and not by.seals.ad, "raids, Mentors and seals")
+    ns.leanRaid(d, "Hollow", 1500); ro.Marrow = {rank = "Inner Council", rankName = "Officer", online = true}
+    list = ns.leanOn(d, ro, 2000, "Rumor"); by = {}
+    for _, x in ipairs(list) do by[x.key] = x end
+    check(not by.raid and not by.seals, "a second one, and it is no longer listed")
+    check(ns.leanSlot({{text = "a"}, {text = ""}}, nil) == 2 and ns.leanSlot({{text = "a"}, {text = ""}}, {[2] = "mine"}) == nil and ns.leanSlot({{text = "a"}, {text = ""}}, {[2] = "old"}, "old") == 2, "a member's own wording is never written over")
+    local RG, rdb = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB
+    RG.lnSample = {{key = "raid", line = "Raids: 1 member led in the last 60 days", ad = "A line. Whisper me."}}
+    RG.openView("rosterbook")
+    check(anyText(rumor, "One person deep: 1 place leans on one member. Select to see"), "a line on the Roster Book")
+    slash(rumor, "deep"); check(RG.bookMode == "deep" and anyText(rumor, "Raids: 1 member led in the last 60 days"), "and the list")
+    local own, title = rdb.myRecruit, rdb.myRecruitTitle
+    rdb.myRecruit, rdb.myRecruitTitle = nil, nil
+    check(RG.lnAd(RG.lnSample[1]):find("Read it, then post it yourself", 1, true) and rdb.myRecruit[10] == "A line. Whisper me." and RG.nav.view == "recruitment", "the recruiting line waits for you")
+    rdb.myRecruit, rdb.myRecruitTitle, RG.lnSample = own, title, nil
+    RG.bookSet("log"); RG.lnAt = 0; RG.lnTick()
+    check(not G.lnOn() and not pcall(function() assert(slash(vigil, "deep"), "no") end), "never for a member")
+
+    -- Practice mode.
+    check(ns.hushPractice("Nothing was sent. /bl practice talk walks through each part") == "Nothing was sent." and ns.hushPractice("In practice, an enemy") == nil and ns.aboutPractice("Practice duels with guildmates") == false, "only what speaks of practice mode goes")
+    local out, oldPrint = {}, env.print
+    env.print = function(...) out[#out+1] = tostring((...)) end
+    slash(vigil, "help"); slash(vigil, "test"); slash(vigil, "words")
+    env.print = oldPrint
+    check(#out > 40 and not table.concat(out, "\n"):find("/bl practice", 1, true) and not table.concat(out, "\n"):find(" practice,", 1, true), "a member reads nothing of it")
+    local seen = false
+    for _, it in ipairs(ns.searchToggles(vdb.ui, {}, {})) do if it.text == "Practice world" then seen = true end end
+    check(not seen, "nor finds its switch")
+    local was = rdb.ui.practiceMode
+    rdb.ui.practiceMode = nil
+    local store = rumor.env.UDLBlackLedgerPracticeDB
+    rumor.env.UDLBlackLedgerPracticeDB = nil; check(not RG.practiceShown(), "hidden by default, for Inner Council too")
+    rumor.env.UDLBlackLedgerPracticeDB = {personas = {Mournel = {}}}; check(RG.practiceShown(), "but whoever practiced before keeps it")
+    check(RG.practiceSwitch() == false and not RG.practiceShown() and slash(rumor, "practice") == false, "and may hide it")
+    rumor.env.UDLBlackLedgerPracticeDB, rdb.ui.practiceMode = store, was
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

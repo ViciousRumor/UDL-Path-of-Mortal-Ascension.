@@ -1359,7 +1359,7 @@ function G.findIndex()
     local rankNow = db.path and db.path.rank or ((db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or nil
     for _, it in ipairs(ns.searchOaths(rankNow)) do items[#items+1] = it end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
-    for _, w in ipairs(ns.WORDS or {}) do items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end
+    for _, w in ipairs(ns.WORDS or {}) do if not ns.aboutPractice(w[3]) or G.practiceShown() then items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end end
     for _, o in ipairs(ns.OLD_NAMES) do items[#items+1] = {text = o[1], label = o[1] .. ": now under " .. o[2], kind = "Word", key = o[2], rank = 55} end
     return items
 end
@@ -3972,6 +3972,10 @@ G.once(function()
     for _, ev in ipairs({"START_PLAYER_COUNTDOWN", "START_TIMER"}) do
         if pcall(f.RegisterEvent, f, ev) then G.kyCountdown = true end
     end
+    -- 0.167.0: the agreed loot rule stands beside each roll.
+    local roll = CreateFrame("Frame")
+    for _, ev in ipairs({"START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "LOOT_ROLLS_COMPLETE"}) do pcall(roll.RegisterEvent, roll, ev) end
+    roll:SetScript("OnEvent", function(_, event, id, rollTime) pcall(G.ltRoll, event, id, rollTime) end)
     f:SetScript("OnEvent", function(_, event, a, b, c)
         if event == "QUEST_TURNED_IN" then
             local title = G.kyTitles and G.kyTitles[a]
@@ -4212,6 +4216,20 @@ ns.addTest({key = "strike", about = "Strike together: a strike in 9 minutes on t
     G.skDraw()
     C_Timer.After(20, function() G.skSample = nil; G.skDraw() end)
     return "The Banner tracker shows it for 20 seconds, and nothing is sent"
+end})
+ns.addTest({key = "loot", about = "Loot agreement: the line that stands beside a loot roll", run = function()
+    G.alert("lootrule", "Sample: Loot rule: Need only what you will wear now. Select Agree", {force = true})
+    if not G.ltShow(20, 1) then return "Loot agreement is off in Settings, Feature switches" end
+    return "The rule stands on your screen for 20 seconds. Drag it where you like"
+end})
+ns.addTest({key = "onedeep", about = "One person deep: a sample list on the Roster Book, for Inner Council", run = function()
+    if not G.lnOn() then return "Shown to Inner Council only, on the Roster Book" end
+    G.lnSample = {{key = "key:dm", line = "Crescent Key: 1 member holds it, 2 on the way"}, {key = "raid", line = "Raids: 1 member led in the last 60 days"}, {key = "seals", line = "Seals: 2 Officers, and each approval needs both"}}
+    G.alert("onedeep", "Sample: One person deep: Crescent Key: 1 member holds it. See the Roster Book", {force = true})
+    G.openView("rosterbook")
+    G.bookSet("deep")
+    C_Timer.After(20, function() G.lnSample = nil; if G.nav and G.nav.view == "rosterbook" then pcall(refresh) end end)
+    return "The Roster Book shows it for 20 seconds"
 end})
 ns.addTest({key = "pvpcards", about = "PvP cards: a sample hand on the Souls tracker, one card broken", run = function()
     local now = G.serverNow()
@@ -4945,7 +4963,7 @@ G.bookName:SetScript("OnTextChanged", function() if G.nav and G.nav.view == "ros
 G.bookDetails = scrollText(views.rosterbook, "UDLBlackLedgerRosterBookScroll", -56, 72)
 G.bookReason = G.bottomField(views.rosterbook, "UDLBlackLedgerBanReason", 80, 38, 260, "Ban reason")
 G.bookMode = "log"
-G.BOOK_MODES = {log = "Guild log", inactive = "Inactive members", bans = "Ban list", birthdays = "Birthdays"}
+G.BOOK_MODES = {log = "Guild log", inactive = "Inactive members", bans = "Ban list", birthdays = "Birthdays", deep = "One person deep"}
 action(views.rosterbook, 0, 64, "Log", function() return G.bookSet("log") end)
 action(views.rosterbook, 68, 74, "Inactive", function() return G.bookSet("inactive") end)
 action(views.rosterbook, 146, 56, "Bans", function() return G.bookSet("bans") end)
@@ -6132,7 +6150,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -7464,6 +7482,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
+    if word == "practice" and not (G.canPractice and G.canPractice()) then word = "" end   -- to a member it is no command at all
     if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" then rest = rest:lower() end
     if word ~= "" and G.slash and G.slash[word] then return G.undoRun(word, function() return G.slash[word](rest) end, "slash") end
     if frame:IsShown() then frame:Hide(); return end

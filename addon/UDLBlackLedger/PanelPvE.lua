@@ -1188,7 +1188,7 @@ end
 
 -- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
 
-function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") end
+function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() end
 
 -- How many are in the group, you included, and which guildmates in it run the Black Ledger.
 function G.groupSize()
@@ -1232,6 +1232,8 @@ end
 
 -- What the group said. A pick or a vote keeps its number and forgets its sender at once.
 function G.groupHeard(text, sender)
+    local loot = G.ltHeard(text, sender)
+    if loot then return loot end
     local r = ns.groupRead(text)
     if not (r and db and me) then return nil end
     local b, size = G.groupBook(), math.max(G.groupSize(), 2)
@@ -1399,7 +1401,7 @@ function G.groupFrameMake()
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -5)
     f.line:SetWidth(300)
     f.buttons = {}
-    for i = 1, 10 do
+    for i = 1, 14 do
         local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         b:SetHeight(20)
         b:SetScript("OnClick", function(self)
@@ -1444,11 +1446,15 @@ function G.groupFill()
         local w = b.wipes[#b.wipes]
         for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 3), (i - 1) % 3 + 1, 3, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
         rows = 2
+    elseif f.kind == "loot" then
+        f.title:SetText("Loot rule")
+        f.line:SetText(G.ltLeads() and "Pick one rule. Everyone is asked to agree" or safeText(ns.lootLine(b, G.groupSize())))
+        rows = G.ltFill(put, 0)
     else
         local pace, stay = G.featureOn("grouppace"), G.featureOn("timecheck")
-        f.title:SetText(pace and stay and "How fast, and how long can you stay?" or pace and "How fast shall we go?" or stay and "How long can you stay?" or "Is this new to you?")
+        f.title:SetText(pace and stay and "How fast, and how long can you stay?" or pace and "How fast shall we go?" or stay and "How long can you stay?" or G.featureOn("firstrun") and "Is this new to you?" or "Which loot rule?")
         f.line:SetText(pace and stay and "Only the slowest and the shortest pick are used, never who picked" or pace and "Only the slowest pick shows. Nobody sees who picked it"
-            or stay and "Only the shortest pick is used. Nobody sees who picked it" or "Only you can tick this")
+            or stay and "Only the shortest pick is used. Nobody sees who picked it" or G.featureOn("firstrun") and "Only you can tick this" or "Everyone is asked to agree")
         local ticks = G.featureOn("firstrun") and ns.runs(db).active ~= nil and ns.DUNGEON_BOSSES[ns.placeKey(ns.runs(db).active.place)] ~= nil and not b.done
         if pace then
             rows = 1
@@ -1464,6 +1470,9 @@ function G.groupFill()
             put(rows + 1, 2, 2, "First time as " .. G.firstRole(), function() return G.firstTick("role") end, false, kind == "role")
             rows = rows + 1
         end
+        local before = rows
+        rows = G.ltFill(put, rows)
+        if rows > before and (pace or stay) then f.title:SetText("Pace, time and loot rule") end
     end
     for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
     f:SetHeight(50 + rows * 24)
@@ -1475,7 +1484,7 @@ function G.groupAsk(kind, force)
     if not force and (db.ui.groupAskOff or G.inCombat) then return nil end
     local f = G.groupFrameMake()
     -- A vote takes the place of an open pace box, and any question of the group the place of an ask.
-    if f:IsShown() and f.kind ~= kind and kind == "pace" and not force then return f end
+    if f:IsShown() and f.kind ~= kind and (kind == "pace" or kind == "loot" and f.kind == "wipe") and not force then return f end
     f.kind, f.at = kind, time()
     f:ClearAllPoints()
     local at = db.ui.groupAskAt
@@ -1487,7 +1496,7 @@ end
 
 -- Ask once for each group: when a party is full, at a ready check, or on the way into a dungeon.
 function G.paceMaybe(why)
-    if not (db and db.ui and me) or not (G.featureOn("grouppace") or G.featureOn("firstrun") or G.featureOn("timecheck")) then return nil end
+    if not (db and db.ui and me) or not (G.featureOn("grouppace") or G.featureOn("firstrun") or G.featureOn("timecheck") or G.ltWaits()) then return nil end
     if not (G.practice and G.practice.party) and ((IsInRaid and IsInRaid()) or #G.groupMates() == 0) then return nil end
     local kind = G.instanceKind()
     if kind and kind ~= "party" then return nil end
@@ -1497,7 +1506,7 @@ function G.paceMaybe(why)
     local key = (kind or why == "practice") and "door" or "form"
     if b.asked == "door" or b.asked == key then return nil end
     if key == "door" and not G.featureOn("firstrun") and G.groupAnswered() then return nil end
-    if key == "form" and not (G.featureOn("grouppace") or G.featureOn("timecheck")) then return nil end
+    if key == "form" and not (G.featureOn("grouppace") or G.featureOn("timecheck") or G.ltWaits()) then return nil end
     b.asked = key
     return G.groupAsk("pace")
 end
@@ -1525,11 +1534,13 @@ function G.groupTick()
     -- Someone joined or left: every pick is told again, so a member who left no longer counts.
     if b.size ~= n then
         if b.size > 0 then b.picks, b.stays = {[b.token] = b.mine}, {[b.token] = b.stay} end
-        b.size, b.again = n, (b.mine or b.stay) and now + 3 or nil
+        b.size, b.again = n, (b.mine or b.stay or b.loot and b.loot.mine) and now + 3 or nil
+        if b.loot then b.loot.agree = {[b.token] = b.loot.mine} end
         if n == 5 then pcall(G.paceMaybe, "full") end
     end
     if b.again and now >= b.again then
         b.again = nil
+        if b.loot and b.loot.mine then G.groupSay(G.ltLeads() and "lootrule" or "lootagree", ns.lootText(G.ltLeads() and "rule" or "agree", b.token, b.loot.rule)) end
         if b.mine then G.groupSay("pace", ns.paceText(b.token, b.mine)) end
         if b.stay then G.groupSay("stay", ns.stayText(b.token, b.stay)) end
     end
@@ -1553,8 +1564,9 @@ function G.groupRows(out, max)
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
     if not b then return out end
-    local function add(r) if #out < max then out[#out+1] = r end end
+    local function add(r) if r and #out < max then out[#out+1] = r end end
     if G.featureOn("grouppace") and (b.asked or b.mine or next(b.picks)) then add({ns.paceLine(b.picks), ns.paceSlowest(b.picks) and "gold" or nil, "pace", b.mine and "Change" or "Pick"}) end
+    add(G.ltRow())
     if G.featureOn("timecheck") and (b.asked or b.stay or next(b.stays)) then
         local line, over = ns.stayLine(db, b.stays, G.stayPlace())
         add({line, over and "red" or nil, "pace", b.stay and "Change" or "Pick"})
@@ -1576,7 +1588,7 @@ function G.groupLine(what)
         print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
         return ok
     end
-    return G.groupAsk(what == "wipe" and "wipe" or "pace", true)
+    return G.groupAsk((what == "wipe" or what == "loot") and what or "pace", true)
 end
 
 -- Practice: one dungeon run, a step at a time, with two practice guildmates.
@@ -1631,6 +1643,7 @@ function G.groupSettings()
     G.settingRow("Your dungeon group", true)
     G.settingChoice("Group questions", "In a box", function() db.ui.groupAskOff = not db.ui.groupAskOff or nil end,
         function() return "Pace, first time and what went wrong. Drag the box where you like", db.ui.groupAskOff and "On the tracker" or "In a box" end)
+    G.ltSettings()
     G.settingChoice("Your usual role", "Damage", function()
         db.ui.groupRole = ({Tank = "Healer", Healer = "Damage", Damage = "Tank"})[db.ui.groupRole or "Damage"]
     end,
@@ -2315,7 +2328,7 @@ end
 -- True when every question this box asks is answered, so it can close.
 function G.groupAnswered()
     local b = G.gp
-    return b ~= nil and (not G.featureOn("grouppace") or b.mine ~= nil) and (not G.featureOn("timecheck") or b.stay ~= nil)
+    return b ~= nil and (not G.featureOn("grouppace") or b.mine ~= nil) and (not G.featureOn("timecheck") or b.stay ~= nil) and not G.ltWaits()
 end
 
 -- Unfinished business (0.149.0, Unfinished.lua). ----------------------------------------------------------------------------
@@ -3594,4 +3607,201 @@ function G.practiceJourney()
     if frame:IsShown() then refresh() end
     if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.wayStep, #ns.PRACTICE_JOURNEY, line) .. (P.wayStep < #ns.PRACTICE_JOURNEY and " Next: /bl practice journey" or ""))
+end
+
+-- Loot agreement (0.167.0, Loot.lua). In the box of Group pace, on the Current run tracker and beside each loot roll. -------
+function G.ltOn() return db and db.ui and G.featureOn("lootrule") or false end
+function G.ltLeads() return G.fillLeads() and G.groupSize() > 1 end
+-- The leader still has a rule to pick, or you one to agree to.
+function G.ltWaits()
+    if not G.ltOn() then return false end
+    local b = G.gp
+    if b and b.loot then return not b.loot.mine end
+    return G.ltLeads()
+end
+function G.ltRule(i)
+    assert(G.ltOn(), "Loot agreement is off in Settings, Feature switches")
+    if type(i) == "string" then i = ns.lootFind(i) end
+    local r = assert(ns.LOOT_RULES[i], "Type wear, one, greed or ask")
+    assert(G.groupSize() > 1, "Join a group first")
+    assert(G.ltLeads(), "The group leader picks the loot rule")
+    local b = G.groupBook()
+    ns.lootPick(b, b.token, i)
+    b.loot.mine = true
+    G.groupSay("lootrule", ns.lootText("rule", b.token, i))
+    G.groupDraw()
+    return "Loot rule: " .. r.line .. ". The group is asked to agree"
+end
+function G.ltAgree()
+    assert(G.ltOn(), "Loot agreement is off in Settings, Feature switches")
+    local b = G.gp
+    assert(b and b.loot, "The leader has not picked a loot rule yet")
+    b.loot.mine = true
+    ns.lootAgree(b, b.token, b.loot.rule, math.max(G.groupSize(), 2))
+    G.groupSay("lootagree", ns.lootText("agree", b.token, b.loot.rule))
+    G.groupDraw()
+    return "You agree: " .. ns.LOOT_RULES[b.loot.rule].line
+end
+-- One click by the leader puts the rule in party chat, for members without the Black Ledger.
+function G.ltTell()
+    local b = G.gp
+    assert(b and b.loot, "Pick a loot rule first")
+    local text = "Loot rule: " .. ns.LOOT_RULES[b.loot.rule].line .. "."
+    if G.practice then return G.practiceSay("to the party: " .. text) end
+    assert(G.groupSize() > 1, "Join a group first")
+    G.chatLine(text, "PARTY")
+    return "Said in party chat"
+end
+-- The leader is the only one whose rule is heard.
+function G.ltFromLeader(name)
+    if G.practice then return true end
+    for i = 1, 40 do
+        for _, unit in ipairs({"party" .. i, "raid" .. i}) do
+            local n = (i < 5 or unit:find("raid", 1, true)) and G.readableOr(UnitName(unit))
+            if n and ns.sameName(ns.shortName(n), ns.shortName(name)) then
+                local lead = UnitIsGroupLeader and UnitIsGroupLeader(unit)
+                if not G.readable(lead) then return true end
+                if lead then return true end
+            end
+        end
+    end
+    return false
+end
+function G.ltHeard(text, sender)
+    local r = ns.lootRead(text)
+    if not (r and G.ltOn() and me) then return nil end
+    local b, size, own = G.groupBook(), math.max(G.groupSize(), 2), ns.sameName(ns.shortName(sender), ns.shortName(me))
+    if own then
+        for k, m in pairs(b.out) do if m.text == text then b.out[k] = nil end end
+        return r.kind
+    end
+    if r.kind == "lootagree" then ns.lootAgree(b, r.token, r.value, size)
+    elseif G.ltFromLeader(sender) then
+        if ns.lootPick(b, r.token, r.value) == "new" then
+            G.alert("lootrule", "Loot rule: " .. ns.LOOT_RULES[r.value].line .. ". Select Agree")
+            G.groupAsk("loot")
+        end
+    else return nil end
+    G.groupDraw()
+    return r.kind
+end
+-- The leader's four rules, or the Agree button. Returns the rows used.
+function G.ltFill(put, rows)
+    if not G.ltOn() then return rows end
+    local b = G.gp
+    if G.ltLeads() then
+        for i, r in ipairs(ns.LOOT_RULES) do put(rows + math.ceil(i / 2), (i - 1) % 2 + 1, 2, r.name, function() return G.ltRule(i) end, G.groupAnswered, b and b.loot and b.loot.rule == i) end
+        rows = rows + 2
+        if b and b.loot then put(rows + 1, 1, 1, "Say it in party chat", G.ltTell, G.groupAnswered); rows = rows + 1 end
+    elseif b and b.loot then
+        put(rows + 1, 1, 1, "Agree: " .. ns.LOOT_RULES[b.loot.rule].line, G.ltAgree, G.groupAnswered, b.loot.mine)
+        rows = rows + 1
+    end
+    return rows
+end
+function G.ltRow()
+    local b = G.gp
+    if not G.ltOn() then return nil end
+    if not (b and b.loot) then return G.ltLeads() and b and b.asked and {"Loot rule: not picked", nil, "loot", "Pick"} or nil end
+    return {ns.lootLine(b, G.groupSize()), b.loot.mine and "gold" or "red", "loot", b.loot.mine and (G.ltLeads() and "Change" or "See") or "Agree"}
+end
+-- Beside the roll. The addon draws its own line and leaves the game's roll window alone.
+function G.ltBarMake()
+    if G.ltBar then return G.ltBar end
+    local f = CreateFrame("Frame", "UDLBlackLedgerLootRule", UIParent)
+    f:SetSize(250, 26)
+    if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local l, t = self:GetLeft(), self:GetTop()
+        if db and db.ui and type(l) == "number" and type(t) == "number" then db.ui.lootLineAt = {l, t} end
+    end)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(.051, .047, .043, .96)
+    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.text:SetPoint("CENTER", 0, 0)
+    f:Hide()
+    G.ltBar = f
+    return f
+end
+function G.ltShow(seconds, rule)
+    local b = G.gp
+    rule = rule or b and b.loot and b.loot.rule
+    if not (G.ltOn() and ns.LOOT_RULES[rule]) then return nil end
+    local f = G.ltBarMake()
+    f.text:SetText("Loot: " .. ns.LOOT_RULES[rule].line)
+    f:SetWidth(math.max(180, (tonumber((f.text:GetStringWidth())) or 200) + 24))
+    f:ClearAllPoints()
+    local at, roll = db.ui.lootLineAt, _G.GroupLootFrame1
+    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2])
+    elseif not (roll and pcall(f.SetPoint, f, "RIGHT", roll, "LEFT", -6, 0)) then f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 330) end
+    pcall(G.lookPanel, f, f.bg)
+    f:Show()
+    G.ltUntil = time() + seconds
+    return f
+end
+function G.ltHide() G.ltUntil, G.ltRolls = nil, nil; if G.ltBar then G.ltBar:Hide() end end
+function G.ltRoll(event, id, rollTime)
+    if event == "START_LOOT_ROLL" then
+        G.can.lootRoll = true
+        if not G.readable(id) or id == nil then id = "roll" end
+        G.ltRolls = G.ltRolls or {}
+        G.ltRolls[id] = true
+        G.ltShow(ns.lootSeconds(G.readableOr(rollTime)))
+    elseif event == "CANCEL_LOOT_ROLL" and G.ltRolls and G.readable(id) and id ~= nil then
+        G.ltRolls[id] = nil
+        if next(G.ltRolls) == nil then G.ltHide() end
+    elseif event ~= "CANCEL_LOOT_ROLL" then G.ltHide() end
+end
+function G.ltTick() if G.ltUntil and time() >= G.ltUntil then G.ltHide() end end
+function G.ltSettings()
+    G.settingChoice("Loot rule at a roll", "Beside the roll", function() db.ui.lootLineAt = nil; if G.ltBar and G.ltBar:IsShown() then G.ltShow(20, G.gp and G.gp.loot and G.gp.loot.rule or 1) end end,
+        function() return "The agreed rule, beside each loot roll. Drag it where you like", db.ui.lootLineAt and "Put it back" or "Beside the roll" end)
+end
+function G.ltCheckLine()
+    return "  Loot agreement and One person deep: " .. (G.can.lootRoll and "a loot roll was seen, and the rule shows beside it" or "no loot roll seen yet, so join one in a dungeon")
+        .. (_G.GroupLootFrame1 and "; the game's roll window was found." or "; the game's roll window was not found, so the line stands low on the screen. Drag it.")
+end
+function G.ltCmd(rest)
+    rest = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if rest == "agree" then return G.ltAgree() end
+    if rest == "say" then return G.ltTell() end
+    if rest ~= "" then return G.ltRule(rest) end
+    assert(G.ltOn(), "Loot agreement is off in Settings, Feature switches")
+    if G.gp and G.gp.loot or G.ltLeads() then G.groupAsk("loot", true) end
+    return G.gp and G.gp.loot and ns.lootLine(G.gp, G.groupSize()) or "No loot rule yet. The group leader picks one"
+end
+-- Practice: a rule from the leader, everyone agrees, then a roll.
+function G.practiceLoot()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
+    if not G.ltOn() then return false, "Loot agreement is off in Settings, Feature switches." end
+    if P.lootWho ~= P.as.name then P.lootWho, P.lootStep = P.as.name, 0 end
+    P.lootStep = (P.lootStep or 0) % #ns.PRACTICE_LOOT + 1
+    local step, mate, line = ns.PRACTICE_LOOT[P.lootStep], ns.practiceMate(P.as.name), nil
+    local other = P.as.name == "Mournel" and "Ashgrave" or "Mournel"
+    if step == "rule" then
+        P.party = {mate, other}
+        G.groupReset()
+        G.ltHeard(ns.lootText("rule", 1, 1), mate)
+        line = "you are in a group with " .. mate .. " and " .. other .. ". " .. mate .. " picked a loot rule. Pick another yourself, or go on"
+    elseif step == "agree" then
+        local rule = G.groupBook().loot and G.groupBook().loot.rule or 1
+        if not G.groupBook().loot then ns.lootPick(G.groupBook(), 1, rule) end
+        G.ltHeard(ns.lootText("agree", 1, rule), mate); G.ltHeard(ns.lootText("agree", 2, rule), other)
+        line = "both agree, and the Current run tracker counts them"
+    else
+        G.ltShow(20)
+        line = "a piece drops. The rule stands on your screen for 20 seconds. Drag it where you like"
+        P.party = nil
+    end
+    G.groupDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.lootStep, #ns.PRACTICE_LOOT, line) .. (P.lootStep < #ns.PRACTICE_LOOT and " Next: /bl practice loot" or ""))
 end

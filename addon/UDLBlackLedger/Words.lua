@@ -187,6 +187,8 @@ ns.WORDS = {
     {"What went wrong", "One vote after a wipe. The top answer shows with 3 votes or more", "Dungeons and raids"},
     {"Ready check plus", "At a ready check, and as you enter or join: durability, bags, potions and food. Problems only", "Dungeons and raids"},
     -- 0.97.0
+    {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
+    {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},
     {"Lone Grave", "PvP card: hunt alone, in no group", "Bone Deck"},
     {"Heavy Pot", "PvP card: no bank until 5 kills", "Bone Deck"},

@@ -116,3 +116,18 @@ ns.PRACTICE_WAYS = {
     run = "/bl practice run walks you through a dungeon group: pace, first run, a wipe, the final boss",
     mate = "The practice guildmate answers your Call to Arms, joins your warband, accepts your pact and avenges you",
 }
+
+-- 0.167.0: practice mode is behind an Inner Council switch. What speaks of it is left out for everyone else.
+function ns.aboutPractice(text)
+    text = tostring(text)
+    return (text:find("/bl practice", 1, true) or text:find("/blackledger practice", 1, true) or text:find("In practice", 1, true)
+        or text:find("^Practice mode") or text:find("^Practice world")) and true or false
+end
+-- The part of a line that speaks of it goes. nil when nothing is left.
+function ns.hushPractice(text)
+    local out = {}
+    for part in (tostring(text) .. " "):gmatch("(.-[%.%?!])%s") do if not ns.aboutPractice(part) then out[#out+1] = part end end
+    local tail = tostring(text):match("[%.%?!]%s+([^%.%?!]+)$") or not tostring(text):find("[%.%?!]") and text
+    if tail and not ns.aboutPractice(tail) then out[#out+1] = tail end
+    return #out > 0 and table.concat(out, " ") or nil
+end

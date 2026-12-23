@@ -1814,6 +1814,8 @@ G.slash = {
             "/bl jobs - the warband's jobs. send, save NAME, use NAME, remove NAME or did NAME",
             "/bl rise - with others dead near you: one countdown. stop ends it, here says you are at your body",
             "/bl strike 10 - calls a strike in 10 minutes at your map pin. in, add 5 or off",
+            "/bl loot - the group's loot rule. Leader: wear, one, greed or ask, then say. Members: agree",
+            "/bl deep - Inner Council: where the guild leans on one member",
             "/bl pvpcards - the PvP cards. A card's name picks it, then take, offer, yes or end",
             "/bl queue warsong - you wait alone for it. arathi, alterac, off or hide",
             "/bl blind - which roads into this week's grounds nobody watches. A road's name pins it",
@@ -1861,6 +1863,7 @@ G.slash = {
             "/bl practice jobs - four steps through Battleground jobs: giving, ticking, being given one, being ticked",
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
+            "/bl practice loot - a loot rule, everyone agrees, then a roll",
             "/bl practice pvpcards - four steps through a hand of PvP cards",
             "/bl practice queue - four steps through Queue partner",
             "/bl practice blind - a road with a guildmate on it, and the rest without",
@@ -1870,7 +1873,7 @@ G.slash = {
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
             "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
             "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
-        }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
+        }) do if not ns.aboutPractice(line) or G.practiceShown() then print("|cffbb9a6eBlack Ledger:|r " .. line) end end
         return "help"
     end,
     trackers = function()
@@ -2014,6 +2017,8 @@ G.slash.call = function(rest) return say(G.leadCmd, rest) end
 G.slash.bringme = function(rest) return say(G.bmCmd, rest) end
 G.slash.job = function(rest) return say(G.jobCmd, rest) end
 G.slash.jobs = function(rest) return say(G.jobsCmd, rest) end
+G.slash.loot = function(rest) return say(G.ltCmd, rest) end
+G.slash.deep = function() return say(function() assert(G.lnOn(), "One person deep is for Inner Council"); G.openView("rosterbook"); return G.bookSet("deep") end) end
 G.slash.pvpcards = function(rest) return say(G.vwCmd, rest) end
 G.slash.queue = function(rest) return say(G.qpCmd, rest) end
 G.slash.blind = function(rest) return say(G.rdCmd, rest) end

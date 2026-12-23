@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.167.0"] = "Loot agreement before a dungeon, and One person deep on the Roster Book for Inner Council",
     ["0.166.0"] = "PvP cards in the Bone Deck, Queue partner, and Blind spots on the Claimed Grounds",
     ["0.165.0"] = "Drag the window to any size: buttons, boxes and text move, narrow or take a second line",
     ["0.164.0"] = "Rise together, Strike together, and Runs with: who an enemy usually comes with",
