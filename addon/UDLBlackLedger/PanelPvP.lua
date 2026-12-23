@@ -4010,9 +4010,9 @@ function G.spHide()
 end
 
 -- Draw and show it. Returns the lines shown.
-function G.spShow()
+function G.spShow(given)
     local c = ns.splashConf(db.ui)
-    local lines = ns.splashLines(db.ui, G.spInfo())
+    local lines = given or ns.splashLines(db.ui, G.spInfo())
     if #lines == 0 then return lines end
     local f = G.spMake()
     local size, place, color = ns.splashPick(ns.SPLASH_SIZES, c.size), ns.splashPick(ns.SPLASH_PLACES, c.place), ns.splashPick(ns.SPLASH_COLORS, c.color).rgb

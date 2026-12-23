@@ -2303,10 +2303,10 @@ function G.onGhostHeard(info)
 end
 
 -- Raid tools: invite those coming to an event, making a raid when the group outgrows a party.
-function G.inviteComing()
-    local e = G.selectedEvent()
+function G.inviteComing(e)
+    e = e or G.selectedEvent()
     assert(e and not e.cancelled, "Choose an event")
-    assert(ns.sameName(e.organizer, me) or myRank() == "Inner Council", "The organizer or Inner Council invites")
+    assert(ns.sameName(e.organizer, me) or myRank() == "Inner Council" or G.rpJob(e.id, "invites"), "The organizer, Inner Council or the one with the Invites job invites")
     local r = ns.eventRoster(db, e)
     local names = {}
     for _, sgn in ipairs(r.coming) do

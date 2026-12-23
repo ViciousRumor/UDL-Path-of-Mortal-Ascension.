@@ -81,6 +81,9 @@ Don't know a word? Select it.
 - Elite quest groups: the elite quests online members need, with Gather. One click asks them, and they may ignore it.
 - Raid loot rules: a raid on the Calendar names its loot rule before you sign up. The four are Soft Reserve, Soft Reserve with bonus, DKP and Loot Council.
 - Soft Reserve: open the raid on the Calendar, select Reserve and name an item. It closes when the raid starts.
+- Right size: on a raid with too many sign-ups, its leader selects Right size, moves anyone, then confirms. Sat out? You come first next time.
+- Raid jobs: the leader gives out invites, pulls, loot and notes. Your job's buttons are on the event and the Current run tracker.
+- First raid: sign up and the event offers a raid buddy and a list of what to bring.
 - Raid loot book: who got what, when and why. Type /bl raidloot.
 - Loot agreement: the leader picks one loot rule and you select Agree. It stands beside each roll.
 - Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it.

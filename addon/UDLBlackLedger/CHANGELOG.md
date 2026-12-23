@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.182.0
+- **Right size tonight.** When sign-ups do not fit the raid, its leader selects Right size on the event: a raid of the right size and dungeon groups for the rest, each with a tank and a healer. One letter moves anyone. Nothing is sent before Confirm.
+- **Fair bench.** Who signed up and sat out comes first next time. I can sit out is your own choice, and it does not count.
+- **Shared lead.** The leader hands out invites, pulls, loot and notes. Each helper sees the buttons for their job, on the event and on the Current run tracker.
+- **Finish the raid.** After a raid with bosses left, the event and Keys and attunements list them with the time to the reset. Second night fills in a new event, and the same members are asked.
+- **What you missed.** At login after a day or more away: bosses down, what was learned and the next raid. Three lines at most, once.
+- **Raid buddy.** On a first raid the event offers one volunteer to ask and a short list of what to bring. Either of you can say no.
+- To try it alone: /bl practice raidplan, /bl practice missed, /bl practice buddy.
+
 ## 0.181.0
 - **Raid loot rules.** Inner Council picks one rule for each raid on the Calendar: Soft Reserve, Soft Reserve with bonus, DKP or Loot Council. The rule shows on the event before anyone signs up.
 - The rule is locked at the start. Only Inner Council can still change it, and then everyone is told and the event says so.

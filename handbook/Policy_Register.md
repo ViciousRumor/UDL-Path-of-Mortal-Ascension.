@@ -93,6 +93,8 @@
 | Raid loot rules | Established by owner decision, December 23, 2026 | Inner Council picks one rule for each raid: Soft Reserve, Soft Reserve with bonus, DKP or Loot Council. It shows before sign-up and is locked at the start. Only Inner Council can change it after that, and the change is shown to all. Every award is written down, and a correction is a new line. The addon only says who should get an item. A person hands it out. |
 | Favor, DKP, Soft Reserve and Legacy Points stay separate systems | Established by owner decision, December 23, 2026 | None of them turns into another. Legacy Points stay out of the Path. |
 | Guild switches in the addon | Established by owner decision, December 23, 2026 | Inner Council may turn off, for the whole guild, the PvE features that run for everyone: Raid loot rules, Raid planner, Reputation drive, Zone of the week, Guild bingo and Guild contest. Off for the guild beats on for a member. |
+| Raid planning | Established by owner decision, December 23, 2026 | The addon suggests a raid of the right size and dungeon groups for the rest. The leader can move anyone and confirms. Members who signed up and sat out are offered a place first next time. Choosing to sit out does not count. |
+| What you missed | Established by owner decision, December 23, 2026 | A member who was away gets at most three lines at login, once. It never says why they were away. |
 
 ## Source precedence
 
