@@ -420,6 +420,7 @@ function G.riteHandLines(rdb, compact)
 end
 
 function G.refreshBoneDeck()
+    if G.bd.pvp and G.vwOn() then return G.vwScreen() end
     local rdb = G.riteDb()
     local r = ns.rites(rdb)
     local now = time()
@@ -427,6 +428,10 @@ function G.refreshBoneDeck()
     G.bdHeading:SetText(sample and "Bone Deck: sample" or "Bone Deck")
     local rows, go = {}, {}
     local hand = r.hand
+    if G.vwOn() then
+        local text = G.vwHand() and "PvP cards: you hold a hand. Select to see it" or "PvP cards: rules for the open world. Select to see them"
+        rows[#rows+1] = "\226\128\162 " .. text; go[text] = G.vwSide
+    end
     if not G.featureOn("bonedeck") then rows[#rows+1] = "The Bone Deck is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
     for i, l in ipairs(G.riteHandLines(rdb)) do rows[#rows+1] = (i == 1 and "" or "  ") .. safeText(l) end
     if hand then rows[#rows+1] = "" end
@@ -2723,16 +2728,20 @@ function G.capRows(max)
 end
 function G.capLineClick(what)
     local kind, name = tostring(what):match("^(%a+):(.*)$")
-    local fn = ({capask = G.capAsk, capyes = G.capYes, capinvite = G.capInvite, caphand = G.capHand, seat = G.seatOffer})[kind or ""]
+    local fn = ({capask = G.capAsk, capyes = G.capYes, capinvite = G.capInvite, caphand = G.capHand, seat = G.seatOffer,
+        qpask = G.qpAsk, qpyes = G.qpYes, qpinvite = G.qpInvite, qpset = G.qpClick})[kind or ""]
     assert(fn, "Nothing to do here")
     return fn(name)
 end
 -- Looking for group: under the premades and those who are ready.
 function G.capScreen()
-    if not G.capOn() then return end
-    local rows = G.capRows(6)
-    local capped, _, _, byHand = G.capMe()
+    local rows = G.capRows(5)
+    for _, r in ipairs(G.qpRows(4)) do rows[#rows+1] = r end
+    rows[#rows+1] = G.qpOwnRow()
+    local capped, byHand
+    if G.capOn() then capped, _, _, byHand = G.capMe() end
     if byHand and G.capPlays() then rows[#rows+1] = {capped and "You ticked I am capped. Select to take it back" or "Reached the weekly rank cap? Select to tick I am capped", nil, "caphand:"} end
+    while #rows > #G.lfgRows do table.remove(rows) end
     if #rows == 0 then return end
     local used = 0
     for i, b in ipairs(G.lfgRows) do if b:IsShown() then used = i end end

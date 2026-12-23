@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1574,9 +1574,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 55 and checkLines[46]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[48]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[49]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 56 and checkLines[47]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[49]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[50]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1594,7 +1594,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 48, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 49, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9235,7 +9235,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[47] and lines[47]:find("Skin: Rounded", 1, true) and lines[47]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[48] and lines[48]:find("Skin: Rounded", 1, true) and lines[48]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -15240,6 +15240,118 @@ do
     local def
     for _, t in ipairs(ns.TESTS or {}) do if t.key == "fit" then def = t end end
     if def then check(def.about:find("three sizes", 1, true) ~= nil, "/bl test fit opens every screen at three sizes") end
+end
+
+do
+    -- 0.166.0: PvP cards (Vows.lua), Queue partner (Queue.lua) and Blind spots (Roads.lua).
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local G, now = ns.panelEnv.G, ns.panelEnv.G.serverNow()
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local d = {}
+    check(not pcall(ns.vowStart, d, {}, 100), "an empty hand cannot start")
+    ns.vowToggle(d, "pot"); ns.vowToggle(d, "above"); ns.vowToggle(d, "night"); ns.vowToggle(d, "alone"); ns.vowToggle(d, "alone")
+    check(#d.vows.draft == 3 and not pcall(ns.vowToggle, d, "nope"), "cards go in and out")
+    local h = ns.vowStart(d, d.vows.draft, 100)
+    check(#h.cards == 3 and h.cards[1] == "pot" and not pcall(ns.vowStart, d, {"pot"}, 100), "one hand at a time")
+    check(ns.vowKill(h, nil, 30, 10) == "unknown" and ns.vowKill(h, 25, 30, 10) == "low" and h.kills == 0 and h.souls == 0, "hidden levels and kills far below you never count")
+    check(ns.vowKill(h, 32, 30, 10) == "counts" and ns.vowKill(h, -1, 30, 10) == "counts" and ns.vowPay(h, 200) == 0, "a skull counts, and two kills pay nothing")
+    check(ns.vowBankBreaks(h) and ns.vowState(h, "pot", 200) == "2 of 5 kills", "an early bank would break Heavy Pot")
+    local how, broke = ns.vowKill(h, 30, 30, 20)
+    check(how == "counts" and broke == "above" and h.broken.above and h.kills == 3 and ns.vowPay(h, 200) == 0, "a kill at your level breaks Giant's Bane, and the rest is not kept yet")
+    ns.vowKill(h, 31, 30, 30); ns.vowKill(h, 31, 30, 30)
+    check(not ns.vowBankBreaks(h) and ns.vowPay(h, 200) == 25, "Heavy Pot kept: a quarter of 100 Souls")
+    for t = 100, 3600, 100 do ns.vowTick(h, {}, t) end
+    check(#ns.vowTick(h, {}, 3700) == 0 and ns.vowPay(h, 3700) == 50, "and one hour outside")
+    check(#ns.vowTick(h, {town = true}, 3800) == 0, "after which a town breaks nothing")
+    local r = ns.vowEnd(d, 3800)
+    check(r.souls == 50 and #r.kept == 2 and not d.vows.hand and ns.vowRecordLine(r) == "Heavy Pot, Giant's Bane, Long Night: 2 of 3 kept, 5 kills, 50 Souls", "a finished hand")
+    h = ns.vowStart(d, {"alone", "night"}, 5000)
+    local out = ns.vowTick(h, {group = true, town = true}, 5010)
+    check(#out == 2 and #ns.vowTick(h, {group = true, town = true}, 5011) == 0, "a group and a town break them once")
+    d.vows.hand = nil; h = ns.vowStart(d, {"night"}, 5000); check(ns.vowTick(h, {}, 5400)[1] == "night", "and so does being away")
+    local ro = {Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
+    local function offer(by, cards, at, from) return ns.receiveVows(d, ns.decode(ns.buildVows(by, cards, at)), from or by, ro, 1000) end
+    check(offer("Morth", {"alone", "pot"}, 1000) == "pvp-cards" and #ns.vowOffer(d, 1000).cards == 1 and not offer("Morth", {"alone"}, 1000) and not offer("Morth", {"pot"}, 600) and not offer("Morth", {"pot"}, 1000, "Vigil")
+        and ns.vowOffer(d, 2000) == nil, "offers: nothing for one alone, nothing old, nothing for others")
+
+    -- On the screen, with your own kills.
+    vdb.vows = nil
+    local savedSize, savedRest = G.groupSize, env.IsResting
+    G.groupSize = function() return 0 end
+    env.IsResting = function() return false end
+    env.game.inInstance, env.game.kind = false, "none"
+    G.bd.pvp = nil; G.openView("bonedeck")
+    check(anyText(vigil, "PvP cards: rules for the open world. Select to see them"), "the Bone Deck leads to them")
+    slash(vigil, "pvpcards"); check(G.bd.pvp and anyText(vigil, "Heavy Pot (Late bank): No bank until 5 kills. +25% Souls"), "its other side")
+    slash(vigil, "pvpcards heavy"); slash(vigil, "pvpcards giant"); check(#vdb.vows.draft == 2 and G.bdMain:GetText() == "Take the cards" and G.bdMain:IsShown(), "picked by name")
+    G.bdMain.scripts.OnClick(G.bdMain)
+    check(vdb.vows.hand and G.bdMain:GetText() == "End the hand" and #G.vwRows() == 1, "taken, and on the Souls tracker")
+    local s = ns.souls(vdb)
+    s.pot = 40
+    local banked = s.banked
+    check(not pcall(G.bankSouls) and s.pot == 40 and not vdb.vows.hand.broken.pot, "banking early asks first")
+    check(G.vwKill(ns.panelEnv.G.intelLevel("player") and ns.panelEnv.G.intelLevel("player") + 3 or 63, 100):find("kill 1", 1, true), "a kill joins the hand")
+    check(pcall(G.bankSouls) and s.pot == 0 and s.banked == banked + 40 and vdb.vows.hand.broken.pot and #G.vwRows() == 2, "asked twice, it banks and the card breaks")
+    local mine = G.intelLevel("player") or 60
+    G.vwKill(-1, 100); G.vwKill(-1, 100)
+    check(G.vwEnd():find("1 of 2 kept, 3 kills, 150 Souls in your pot", 1, true) and s.pot == 150, "the kept card pays into the pot")
+    s.pot = 0
+    G.bd.pvp = nil
+
+    -- Queue partner.
+    check(ns.queueGround("wsg") == "Warsong Gulch" and ns.queueGround("ara") == "Arathi Basin" and not ns.queueGround("") and not ns.queueGround("molten"), "battlegrounds by name")
+    check(ns.queueNext(nil, 25) == "Warsong Gulch" and ns.queueNext("Arathi Basin", 25) == nil and ns.queueNext("Arathi Basin", 60) == "Alterac Valley" and ns.queueNext(nil, 9) == nil, "each click the next one your level opens")
+    d = {}
+    local function q(by, kind, w, at, from) return ns.receiveQueue(d, ns.decode(ns.buildQueue(by, kind, w, at or 1000)), from or by, "Vigil", ro, 1000) end
+    check(q("Morth", "wait", {bg = "Warsong Gulch", since = 580}) and q("Rumor", "wait", {bg = "Arathi Basin", since = 900}) and not q("Vigil", "wait", {bg = "Warsong Gulch", since = 1})
+        and not q("Morth", "wait", {bg = "Molten Core", since = 1}) and not q("Morth", "wait", {bg = "Warsong Gulch", since = 1}, 1000, "Rumor") and not q("Nobody", "wait", {bg = "Warsong Gulch", since = 1}), "each speaks for themselves")
+    check(#ns.queueMates(d, 1000) == 0, "you hear of nobody until you wait")
+    d.queue.mine = {bg = "Warsong Gulch", since = 990}
+    check(#ns.queueMates(d, 1000) == 1 and ns.queueMates(d, 1000)[1].name == "Morth" and ns.queueMinutes(ns.queueMates(d, 1000)[1], 1000) == "7 min", "the same battleground only")
+    d.queue.private = true; check(#ns.queueMates(d, 1000) == 0, "hidden, you hear of nobody"); d.queue.private = nil
+    check(not q("Morth", "yes") and #ns.queueMates(d, 3000) == 0, "no answer without an ask, and a wait runs out")
+    d.queue.asked.morth = {name = "Morth", at = 1000}; check(q("Morth", "yes") and d.queue.asked.morth.yes and q("Morth", "off") and not d.queue.waits.morth, "yes, and no longer waiting")
+    vdb.queue = nil
+    check(G.qpSet("Warsong Gulch"):find("told", 1, true) and G.qpSayAt, "you say it by hand")
+    local mdb = morth.env.UDLBlackLedgerCharDB
+    mdb.queue = nil
+    local MG = morth.ns.panelEnv.G
+    local msize = MG.groupSize; MG.groupSize = function() return 0 end
+    MG.qpSet("Warsong Gulch"); MG.qpSayAt = 0; MG.qpTick(); network(); network()
+    check(#ns.queueMates(vdb, G.serverNow()) == 1 and #G.qpRows(5) == 1 and G.qpRows(5)[1][1]:find("^Morth waits alone for Warsong Gulch"), "Morth waits too, and you hear of it")
+    G.openView("lfg"); check(anyText(vigil, "You wait alone for Warsong Gulch. Select to change it"), "your own line on Looking for group")
+    check(G.qpAsk("Morth"):find("asked", 1, true) and not pcall(G.qpAsk, "Morth"), "one ask"); network(); network()
+    check(mdb.queue.asks.vigil and MG.qpYes("Vigil"):find("knows", 1, true), "Morth says yes"); network(); network()
+    check(G.qpRows(5)[1][3] == "qpinvite:Morth", "then you invite with a click")
+    G.groupSize = function() return 2 end
+    G.qpTick(); check(not vdb.queue.mine and #ns.queueMates(vdb, G.serverNow()) == 0, "in a group the wait is over")
+    G.groupSize, MG.groupSize, env.IsResting = savedSize, msize, savedRest
+
+    -- Blind spots.
+    for _, zone in ipairs(ns.GROUND_ZONES) do
+        local n = #ns.roadsOf({}, zone)
+        check(n >= 3 and n <= 5, zone .. " has 3 to 5 roads")
+        for _, road in ipairs(ns.roadsOf({}, zone)) do check(road.x > 0 and road.x < 1 and road.y > 0 and road.y < 1 and ns.roadNamed({}, zone, road.name).n == road.n, road.name .. " stands on its map") end
+    end
+    local function yards(a, b) if a.mapID ~= b.mapID then return nil end return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) * 2000 end
+    local list, blind = ns.roadsWatched({}, "Arathi Highlands", {{mapID = 1417, x = .22, y = .32}, {mapID = 1424, x = .74, y = .33}}, yards)
+    check(#blind == 3 and list[1].watched and ns.roadsLine(list, blind) == "1 of 4 roads watched. Nobody at Thandol Span, Refuge Pointe, Hammerfall", "watched by who is near, on that map")
+    d = {}
+    local function road(by, n, x, at) return ns.receiveRoad(d, ns.decode(ns.buildRoad(by, "Arathi Highlands", n, x, .5, at or 1000)), by, ro, 1000) end
+    check(not road("Morth", 1, .3) and road("Rumor", 1, .3) == "road" and not road("Rumor", 1, .4, 900) and not road("Rumor", 9, .3) and ns.roadsOf(d, "Arathi Highlands")[1].x == .3, "only Inner Council moves a road, and the latest stands")
+    local zones = ns.groundsFor(vdb, env.time())
+    local oldZone, oldYards = G.zoneName, G.spotYards
+    G.spotYards = yards
+    G.zoneName = function() return zones[1] end
+    check(#G.rdRows(9) >= 1 and G.rdRows(9)[1][3]:find("^road:") and G.rdClick(G.rdRows(9)[1][3]) and G.rdClick(zones[1]) == nil, "the tracker pins one")
+    check(#G.rdMarks() >= 9, "marks for this week's three grounds"); vdb.ui.roadMarks = false; check(#G.rdMarks() == 0, "and a switch for the marks"); vdb.ui.roadMarks = nil
+    G.openView("grounds"); check(anyText(vigil, "roads watched. Nobody at"), "a line on Claimed Grounds")
+    ns.setFeature(vdb.ui, "blindspots", false); check(#G.rdRows(9) == 0 and #G.rdMarks() == 0 and G.rdLine(zones[1]) == nil, "off, it is gone"); ns.setFeature(vdb.ui, "blindspots", true)
+    G.zoneName, G.spotYards = oldZone, oldYards
+    for _, k in ipairs({"pvpcards", "queue", "blindspots"}) do slash(vigil, "test " .. k) end
+    G.vwSample, G.qpSample = nil, nil
+    check(G.moreCheckLine():find("by hand", 1, true), "a line in the check")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -3020,6 +3020,8 @@ function startCourier()
         if kind == "questlog" then pcall(G.questDraw) end
         if kind == "bringme" then pcall(G.onBring, reason) end
         if kind == "rise" then pcall(G.onRise, reason) end
+        if kind == "pvp-cards" then pcall(G.onVows, reason) end
+        if kind == "queue-wait" then pcall(G.onQueue, reason) end
         if kind == "strike" then pcall(G.onStrike, reason) end
         if kind == "warband-jobs" or kind == "warband-did" then pcall(G.onJobs, kind, reason) end
         if kind == "unfinished" then pcall(G.unDraw) end

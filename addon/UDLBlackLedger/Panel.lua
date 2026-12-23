@@ -3486,11 +3486,13 @@ G.bdHeading = label(views.bonedeck, 0, "GameFontNormalLarge")
 G.bdDetails = scrollText(views.bonedeck, "UDLBlackLedgerBoneDeckScroll", -26, 40)
 G.bd = {back = 0}
 G.bdDraw = action(views.bonedeck, 0, 96, "Draw 3", function()
+    if G.bd.pvp and G.vwOn() then return G.vwOffer() end
     local hand = ns.rites(db).hand
     if hand then return G.riteBoss() end
     return G.riteDrawCards()
 end)
 G.bdMain = action(views.bonedeck, 100, 130, "Lock the hand", function()
+    if G.bd.pvp and G.vwOn() then return (G.vwHand() and G.vwEnd or G.vwTake)() end
     local hand = ns.rites(db).hand
     if not hand then return G.riteLock() end
     if hand.mine then return G.riteClose() end
@@ -4211,6 +4213,27 @@ ns.addTest({key = "strike", about = "Strike together: a strike in 9 minutes on t
     C_Timer.After(20, function() G.skSample = nil; G.skDraw() end)
     return "The Banner tracker shows it for 20 seconds, and nothing is sent"
 end})
+ns.addTest({key = "pvpcards", about = "PvP cards: a sample hand on the Souls tracker, one card broken", run = function()
+    local now = G.serverNow()
+    G.vwSample = {cards = {"pot", "above", "night"}, broken = {above = "An enemy at or below your level"}, kills = 3, souls = 90, at = now - 1500, seen = now}
+    G.alert("cardbroke", "Sample: Giant's Bane broke. An enemy at or below your level. Nothing is lost", {force = true})
+    G.vwDraw()
+    C_Timer.After(20, function() G.vwSample = nil; G.vwDraw() end)
+    return "The Souls tracker shows it for 20 seconds. Your own cards are untouched"
+end})
+ns.addTest({key = "queue", about = "Queue partner: a sample member waiting alone for Warsong Gulch", run = function()
+    local now = G.serverNow()
+    G.qpSample = {queue = {mine = {bg = "Warsong Gulch", since = now - 200}, waits = {morth = {name = "Morth", bg = "Warsong Gulch", since = now - 420, at = now}}}}
+    G.alert("queuemate", "Sample: Morth also waits alone for Warsong Gulch, 7 min. Ask on Looking for group", {force = true})
+    G.qpDraw()
+    C_Timer.After(20, function() G.qpSample = nil; G.qpDraw() end)
+    return "Looking for group and its tracker show it for 20 seconds, and nothing is sent"
+end})
+ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week's grounds have nobody on them", run = function()
+    if not G.rdOn() then return "Blind spots is off in Settings, Feature switches" end
+    for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
+    return "Gold marks on the map are watched, red ones are not"
+end})
 ns.addTest({key = "runswith", about = "Runs with: the alert when an enemy who usually comes with others is near", run = function()
     G.alert("runswith", "Sample: Stillwater is near. Usually runs with Dawnbrand and Emberlock", {force = true})
     return "Names come only from enemies you saw together on 3 different days"
@@ -4543,6 +4566,15 @@ ns.addTest({key = "voice", about = "Myrkul speaks a sample line, and a sample of
     return spoke and "Myrkul spoke: The war horn sounds. To war. /bl streamer turns Streamer mode on or off"
         or "The game did not play the voice file, so alerts keep their old sounds. /bl streamer turns Streamer mode on or off"
 end})
+-- 0.166.0: a hand of PvP cards hears of each kill and what it paid.
+G.vwOldKill = G.soulKill
+function G.soulKill(victim)
+    local level = victim and G.intelLevel("target") or nil
+    local tier, gain, lines = G.vwOldKill(victim)
+    local ok, line = pcall(G.vwKill, level, gain)
+    if ok and line and type(lines) == "table" then lines[#lines+1] = line end
+    return tier, gain, lines
+end
 G.muMarkFor = G.mkKindFor
 G.MK_GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
 function G.muPlate(unit, gone)
@@ -6100,7 +6132,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()

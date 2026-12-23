@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.166.0
+- **PvP cards.** The Bone Deck has a second side for the open world. Take on rules by choice, and each one kept raises the Souls of your kills.
+- Lone Grave: hunt alone. Heavy Pot: no bank until 5 kills. Giant's Bane: only enemies above your level. Long Night: stay out one hour.
+- The addon checks only what it can see itself. A broken card pays nothing and costs nothing. Kills 5 levels or more below you never count, and a hand pays from 3 kills.
+- Banking early asks once before it breaks Heavy Pot. In a group you can offer your cards, and each member takes them or not.
+- **Queue partner.** Waiting alone for a battleground? Say which on Looking for group. If another member waits alone for the same one, you both hear of it.
+- One click asks, one click answers, one click invites. Nobody is invited without a click. Settings hides your queue, and then you hear of nobody either.
+- The game gives addons no answer about your queue here, so you say it by hand. Joining a group or a battleground ends the wait.
+- **Blind spots.** Three to five roads into each Claimed Ground. The mark on the map is gold while a member who shares their place is near, and red when nobody is.
+- The Claimed Grounds screen and the Grounds tracker name the roads nobody watches, with a pin. It never says who was there or who left.
+- The roads are drawn by hand. Inner Council moves one for the whole guild by standing on it: /bl blind here and its name.
+- /bl pvpcards, /bl queue, /bl blind, the same three words after /bl practice, and /bl test pvpcards, queue and blindspots.
+
 ## 0.165.0
 - **Drag the window to any size.** While you drag the corner, the open screen draws itself again to fit, and once more when you let go.
 - A row of buttons too wide for the window shares out what it has: each gives up a little, never less than its words need. A row that still does not fit takes a second line, and what stands above it moves up.

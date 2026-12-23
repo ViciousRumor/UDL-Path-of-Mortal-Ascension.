@@ -419,6 +419,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.battle" then return ns.receiveBattle(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.battle-tally" then return ns.receiveTally(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.pvp-cards" then return ns.receiveVows(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.queue-wait" then return ns.receiveQueue(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.road" then return ns.receiveRoad(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.rise" then return ns.receiveRise(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.strike" then return ns.receiveStrike(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.bringme" then return ns.receiveBring(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end

@@ -87,6 +87,7 @@ G.TRACKERS = {
         end
         G.seatFill(out, LINES)
         for _, r in ipairs(G.capRows(LINES - #out)) do out[#out+1] = r end
+        for _, r in ipairs(G.qpRows(LINES - #out)) do out[#out+1] = r end
         if #out == 0 then out[1] = {"Nobody is looking right now."} end
         return out
     end},
@@ -400,7 +401,7 @@ G.TRACKERS = {
         only = function(db)
             if not G.soulsOn() then return false end
             local s, now = ns.souls(db), time()
-            return s.pot > 0 or ns.rushLeft(s, now) > 0 or ns.hungerNow(G.serverNow()) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
+            return G.vwHand() ~= nil or s.pot > 0 or ns.rushLeft(s, now) > 0 or ns.hungerNow(G.serverNow()) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
         end,
         action = function(db) local s = ns.souls(db); return s.pot > 0 and ("Bank " .. s.pot .. " souls") or nil end,
         onAction = function() G.bankSouls() end,
@@ -414,6 +415,7 @@ G.TRACKERS = {
                 or {("Myrkul hungers: %s, %d:%02d"):format(ns.hungerText(h), math.floor(left / 60), left % 60), "red"}
         end
         out[#out+1] = {("Pot: %d souls, run of %d"):format(s.pot, s.run), "gold"}
+        for _, l in ipairs(G.vwRows()) do out[#out+1] = l end
         local left = ns.rushLeft(s, now)
         if left > 0 then
             local name = ns.rushName(s.rush.n)
@@ -512,8 +514,8 @@ G.TRACKERS = {
     end},
     -- Grounds (0.84.0): this week's grounds and their status, with Call to arms on one that is slipping.
     {key = "grounds", names = true, title = "Grounds", view = "grounds", default = true, lineAction = "Call",
-        lineTip = "Call the guild to arms from where you stand",
-        onLine = function() local ok, msg = pcall(G.callToArms); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        lineTip = "Calls the guild to arms from where you stand, or pins a road nobody watches",
+        onLine = function(what) local ok, msg = pcall(G.rdClick(what) and tostring or G.callToArms, "Pinned on your map"); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
         -- Shown on a ground, or while one is slipping.
         only = function(db)
             if G.groundSample then return true end
@@ -526,6 +528,7 @@ G.TRACKERS = {
         for _, st in ipairs(list) do
             out[#out+1] = {ns.groundLine(st), st.status == "Holding" and "gold" or st.status == "Slipping" and "red" or nil, st.status == "Slipping" and st.zone or nil}
         end
+        for _, r in ipairs(G.rdRows(LINES - #out)) do out[#out+1] = r end
         return out
     end},
     -- Warband (0.86.0): slots, roles and who is in.
@@ -1811,6 +1814,10 @@ G.slash = {
             "/bl jobs - the warband's jobs. send, save NAME, use NAME, remove NAME or did NAME",
             "/bl rise - with others dead near you: one countdown. stop ends it, here says you are at your body",
             "/bl strike 10 - calls a strike in 10 minutes at your map pin. in, add 5 or off",
+            "/bl pvpcards - the PvP cards. A card's name picks it, then take, offer, yes or end",
+            "/bl queue warsong - you wait alone for it. arathi, alterac, off or hide",
+            "/bl blind - which roads into this week's grounds nobody watches. A road's name pins it",
+            "/bl blind here and a road's name - Inner Council: moves that road to where you stand",
             "/bl runswith and a name - who that enemy was seen with on 3 days or more. clear forgets all",
             "/bl stay - how long you can stay for this run: 30, 1 hour, 2 hours or no limit",
             "/bl unfinished - dungeons at your level you never finished. ask 1, hide 1, done 1, stop or private",
@@ -1854,6 +1861,9 @@ G.slash = {
             "/bl practice jobs - four steps through Battleground jobs: giving, ticking, being given one, being ticked",
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
+            "/bl practice pvpcards - four steps through a hand of PvP cards",
+            "/bl practice queue - four steps through Queue partner",
+            "/bl practice blind - a road with a guildmate on it, and the rest without",
             "/bl practice runswith - an enemy who was seen with another on 3 days",
             "/bl practice unfinished - four steps through Unfinished business: the list, a yes, being asked, ticking",
             "/bl practice fill - four steps through a raid fill-in: someone leaves, a yes, being asked, a locked sign-up",
@@ -2004,6 +2014,9 @@ G.slash.call = function(rest) return say(G.leadCmd, rest) end
 G.slash.bringme = function(rest) return say(G.bmCmd, rest) end
 G.slash.job = function(rest) return say(G.jobCmd, rest) end
 G.slash.jobs = function(rest) return say(G.jobsCmd, rest) end
+G.slash.pvpcards = function(rest) return say(G.vwCmd, rest) end
+G.slash.queue = function(rest) return say(G.qpCmd, rest) end
+G.slash.blind = function(rest) return say(G.rdCmd, rest) end
 G.slash.rise = function(rest) return say(G.riseCmd, rest) end
 G.slash.strike = function(rest) return say(G.skCmd, rest) end
 G.slash.runswith = function(rest) return say(G.coCmd, rest) end
