@@ -35,8 +35,30 @@ function ns.payDebts(db, me)
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.id < b.id end)
     return out
 end
-function ns.payLine(d) return ("%s: %d gold for %s"):format(d.hunter, d.gold, d.enemy) end
-function ns.paySubject(d) return ("Bounty: " .. d.enemy):sub(1, 60) end
+-- One mail for each hunter (0.177.0): debts to the same hunter become one, with the single ones kept in parts.
+function ns.payTogether(debts)
+    local out, by = {}, {}
+    for _, d in ipairs(debts) do
+        local key = d.hunter:lower()
+        local one = by[key]
+        if not one then
+            one = {id = d.id, claim = d.claim, hunter = d.hunter, enemy = d.enemy, at = d.at, gold = 0, kind = d.kind, parts = {}}
+            by[key], out[#out+1] = one, one
+        end
+        one.parts[#one.parts+1] = d
+        one.gold = one.gold + d.gold
+    end
+    for i, one in ipairs(out) do if #one.parts == 1 then out[i] = one.parts[1] end end
+    return out
+end
+function ns.payFor(d) return d.parts and ("%d bounties"):format(#d.parts) or d.enemy end
+function ns.payLine(d) return ("%s: %d gold for %s"):format(d.hunter, d.gold, ns.payFor(d)) end
+function ns.paySubject(d)
+    if not d.parts then return ("Bounty: " .. d.enemy):sub(1, 60) end
+    local names = {}
+    for _, p in ipairs(d.parts) do names[#names+1] = p.enemy end
+    return ("Bounties: " .. table.concat(names, ", ")):sub(1, 60)
+end
 -- Did this mail pay that debt? filled: {debt, to}. mail: {to, copper, cod}, read as Send was pressed. debts: what is owed now.
 -- The gold and the name must be the ones filled in. A mail for a debt since paid, or claimed by someone else, pays nothing.
 function ns.payMatch(filled, mail, debts)
@@ -44,9 +66,51 @@ function ns.payMatch(filled, mail, debts)
     if mail.cod then return nil, "it asked for gold instead of sending it" end
     if not (filled.to and tostring(mail.to or ""):lower() == filled.to:lower()) then return nil, "the name was changed" end
     if mail.copper ~= filled.debt.gold * 10000 then return nil, "the gold was changed" end
-    for _, d in ipairs(debts) do
-        if d.id == filled.debt.id and d.claim == filled.debt.claim and d.gold == filled.debt.gold then return d end
+    local function owed(want)
+        for _, d in ipairs(debts) do
+            if d.id == want.id and d.claim == want.claim and d.gold == want.gold then return d end
+        end
     end
-    return nil, "that bounty is not owed any more"
+    if not filled.debt.parts then
+        local d = owed(filled.debt)
+        if d then return d end
+        return nil, "that bounty is not owed any more"
+    end
+    -- One mail for several: all of them are still owed, or none is marked.
+    for _, p in ipairs(filled.debt.parts) do if not owed(p) then return nil, "one of those bounties is not owed any more" end end
+    return filled.debt
 end
 ns.PRACTICE_MAIL = {"owe", "fill", "fail", "sent"}
+
+-- Late gold (0.177.0): a debt this many days after the claim is late. The payer hears of it once a day, at login.
+ns.LATE_DAYS = {1, 2, 3, 5, 7}
+function ns.lateDays(ui) local n = ui and tonumber(ui.lateDays) or 3; for _, d in ipairs(ns.LATE_DAYS) do if d == n then return n end end return 3 end
+local function daysSince(killedAt, now)
+    local at = ns.stampTime(killedAt)
+    return at and math.floor((now - at) / 86400) or 0
+end
+-- What I owe that is late, and how many days the oldest has waited.
+function ns.lateDebts(debts, now, days)
+    local out, oldest = {}, 0
+    for _, d in ipairs(debts) do
+        local n = daysSince(d.at, now)
+        if n >= days then out[#out+1] = d; oldest = math.max(oldest, n) end
+    end
+    return out, oldest
+end
+-- Days a claimed bounty has waited for gold, or nil when it is paid or not late yet.
+function ns.bountyLate(b, now, days)
+    local c = b.claim and b.claims and b.claims[b.claim]
+    if not c or b.paid or not b.auto and b.status ~= "Open" then return nil end
+    if b.auto and #ns.bountyPledges(b, true) == 0 then return nil end
+    local n = daysSince(c.killedAt, now)
+    return n >= days and n or nil
+end
+function ns.lateLine(late, oldest)
+    local sum = 0
+    for _, d in ipairs(late) do sum = sum + d.gold end
+    local ago = oldest == 1 and "1 day" or oldest .. " days"
+    if #late == 1 then return ("You owe %s %d gold for %s, claimed %s ago. Bounties lists it"):format(late[1].hunter, sum, late[1].enemy, ago) end
+    return ("You owe %d gold for %d bounties, the oldest claimed %s ago. Bounties lists them"):format(sum, #late, ago)
+end
+ns.PRACTICE_LATE = {"owe", "wait"}

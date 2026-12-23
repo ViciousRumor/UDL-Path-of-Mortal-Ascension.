@@ -202,12 +202,13 @@ function ns.battlePlace(b)
     if b.radius == 0 then return b.zone .. ", the whole zone" end
     return ("%s, %.1f, %.1f, within %d yards"):format(b.zone, b.x * 100, b.y * 100, b.radius)
 end
-function ns.battleTerms(b) return ("%s, %d minutes, %d a side"):format(b.when, b.minutes, b.team) end
+-- own: the start in your own time, where it differs (0.177.0).
+function ns.battleTerms(b, own) return ("%s%s, %d minutes, %d a side"):format(b.when, own or "", b.minutes, b.team) end
 function ns.battleResult(b)
     local us, them = ns.battleScore(b)
     return ("%s <%s> at %s: we %d, they %d. This is our count"):format(us > them and "Victory over" or us < them and "Defeat by" or "A draw with", b.guild, b.zone, us, them)
 end
-function ns.battleLines(b, now)
+function ns.battleLines(b, now, own)
     local s = ns.battleState(b, now)
     local out = {("<%s>, %s"):format(b.guild, s == "Final" and b.when or ns.battlePlace(b))}
     if s == "Now" then
@@ -217,7 +218,7 @@ function ns.battleLines(b, now)
         local us, them = ns.battleScore(b)
         out[2] = ("Counting late reports, %d to come. So far we %d, they %d"):format(ns.battleWaiting(b), us, them)
     elseif s == "Final" then out[2] = ns.battleResult(b)
-    else out[2] = ns.battleTerms(b) .. ". " .. ns.BATTLE_WORDS[s] .. (s == "Accepted" and ", sign up on the Calendar" or "") end
+    else out[2] = ns.battleTerms(b, own) .. ". " .. ns.BATTLE_WORDS[s] .. (s == "Accepted" and ", sign up on the Calendar" or "") end
     if b.rules ~= "" and (s == "Challenge" or s == "Accepted" or s == "Now") then out[#out+1] = "Rules: " .. b.rules end
     return out
 end

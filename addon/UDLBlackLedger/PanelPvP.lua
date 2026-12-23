@@ -18,14 +18,14 @@ function G.refreshBounties()
     for i, b in ipairs(rows) do
         local state
         local c = b.claim and b.claims and b.claims[b.claim]
-        if b.auto then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.autoBountyLine(b); state = false else
+        if b.auto then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.autoBountyLine(b) .. G.lateText(b); state = false else
         if b.status == "Withdrawn" then state = "withdrawn"
         elseif b.status == "Removed" then state = "removed by " .. safeText(b.closedBy or "Inner Council")
         elseif c then
             local ok, named = ns.claimWitnessed(c)
             state = "claimed by " .. safeText(c.hunter) .. (c.source == "honorable kill" and " (honorable kill)" or "")
                 .. (named > 0 and (" (%d of %d witnesses)"):format(ok, named) or " (no witnesses)")
-                .. (b.paid and " - paid" or " - not yet paid")
+                .. (b.paid and " - paid" or " - not yet paid" .. G.lateText(b))
         elseif b.expiresOn < today then state = "expired"
         else state = "open until " .. b.expiresOn end
         lines[#lines+1] = (i == G.bounty and "> " or "  ") .. safeText(b.target) .. " - " .. b.gold .. "g - placed by " .. safeText(b.placer) .. " - " .. state
@@ -2029,6 +2029,7 @@ function G.buildFightSettings(ui)
     G.settingRow("Fights", true)
     G.campSettings()
     G.paySettings()
+    G.lateSettings()
     G.dangerSettings()
     G.settingChoice("Group invites", "All at once", function() ui().inviteOne = not ui().inviteOne end,
         function() return "If the game lets addons invite only one at a time, invite one per click", ui().inviteOne and "One at a time" or "All at once" end)
@@ -4390,12 +4391,14 @@ function G.kosRows(now)
     local kos = ns.guildWar(db).kos
     local names, more = G.kosNames()
     G.kosLinks = {}
+    G.seenSweep()
     rows[#rows+1] = "Kill on sight:"
+    if G.seenSample then rows[#rows+1] = "  Dawnbrand: a sample. Seen in Durotar 3 hours ago by Morth" end
     for _, name in ipairs(names) do
         local k = kos[name]
         rows[#rows+1] = "  " .. safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. (k.auto
             and (", %s. Automatic"):format(date("%d %b %H:%M", k.at))
-            or "  (added by " .. safeText(k.by) .. ")")
+            or "  (added by " .. safeText(k.by) .. ")") .. G.seenText(name)
         G.kosLinks[name:lower()] = name
     end
     if more then rows[#rows+1] = more end
@@ -4882,8 +4885,8 @@ function G.onBattle(kind, id)
     local b = ns.battles(db)[id]
     if not b or not G.battleOn() then return end
     if kind == "battle" and not ns.sameName(b.by, me) and b.start > G.serverNow() then
-        if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, b.when))
-        elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, b.when), {subject = b.id})
+        if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, b.when .. G.ownText(b.when)))
+        elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, b.when .. G.ownText(b.when)), {subject = b.id})
         else G.notice("guild", ("Black Ledger: the guild battle with <%s> is called off."):format(b.guild)) end
     elseif kind == "battle-tally" and b.told and ns.battleState(b, G.serverNow()) == "Final" then
         local us, them, reports = ns.battleScore(b)
@@ -4917,7 +4920,7 @@ function G.battleRows(rows)
     local sel = G.battleMode and not G.battleSample and G.battleSelected() or nil
     for i, b in ipairs(list) do
         if i > 6 then break end
-        for k, l in ipairs(ns.battleLines(b, G.serverNow())) do rows[#rows+1] = (k == 1 and (b == sel and "> " or "  ") or "    ") .. safeText(l) end
+        for k, l in ipairs(ns.battleLines(b, G.serverNow(), G.ownText(b.when))) do rows[#rows+1] = (k == 1 and (b == sel and "> " or "  ") or "    ") .. safeText(l) end
     end
 end
 function G.battleShow(council)
@@ -7408,7 +7411,10 @@ function G.payGold()
     local ok, v = pcall(GetMoney)
     return ok and G.readable(v) and tonumber(v) or nil
 end
-function G.payOwed() return G.paySample or ns.payDebts(db, me) end
+function G.payOwed()
+    local list = G.paySample or ns.payDebts(db, me)
+    return db.ui.payTogether and ns.payTogether(list) or list
+end
 
 -- One click fills in the name, the subject and the gold. You read it, and you press Send.
 function G.payFill(d)
@@ -7476,9 +7482,9 @@ function G.payMark(s)
         G.payDraw()
         return nil, why
     end
-    G.bountyPaid(db.bounties[d.id])
+    for _, p in ipairs(d.parts or {d}) do G.bountyPaid(db.bounties[p.id]) end
     G.paySay = nil
-    G.alert("mailpaid", ("Your %d gold to %s for %s is marked paid"):format(d.gold, d.hunter, d.enemy), {subject = d.id})
+    G.alert("mailpaid", ("Your %d gold to %s for %s is marked paid"):format(d.gold, d.hunter, ns.payFor(d)), {subject = d.id})
     G.payDraw()
     if frame:IsShown() then refresh() end
     return d
@@ -7550,7 +7556,7 @@ function G.payDraw()
             r.button.act = function() return G.payFill(d) end
         end
     end
-    local say = G.paySay or (#list > shown and ("%d more on Bounties"):format(#list - shown)) or "One mail for each. You press Send yourself"
+    local say = G.paySay or (#list > shown and ("%d more on Bounties"):format(#list - shown)) or (db.ui.payTogether and "One mail for each hunter. You press Send yourself" or "One mail for each. You press Send yourself")
     f.line:ClearAllPoints()
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -32 - shown * 22)
     f.line:SetText(safeText(say))
@@ -7564,6 +7570,9 @@ end
 function G.paySettings()
     G.settingChoice("Mailbox help", "Beside the mail", function() db.ui.mailPayAt = nil; G.payDraw() end,
         function() return "Bounties you owe, beside an open mailbox. Drag it where you like", db.ui.mailPayAt and "Put it back" or "Beside the mail" end)
+    -- What was filled in before the change counts for nothing: Fill in again.
+    G.settingChoice("Debts to one hunter", "One mail each", function() db.ui.payTogether = not db.ui.payTogether and true or nil; G.payFilled, G.paySay = nil, nil; G.payDraw() end,
+        function() return "Two bounties owed to the same hunter: a mail for each, or one mail for all", db.ui.payTogether and "One mail" or "One mail each" end)
 end
 function G.payCheckLine()
     return "  Mailbox help: " .. (not G.can.mailbox and "no mailbox opened yet"
@@ -7695,7 +7704,7 @@ function G.flightDraw()
     local list = ns.perilList(zones)
     local points, map, canvas = G.flightPoints()
     if not map and not G.dangerSample then return 0 end
-    local way, used, named = db.ui.flightWay or "tint", 0, 0
+    local way, used, named = db.ui.flightWay or "both", 0, 0
     G.flightMarks, G.flightHooked = G.flightMarks or {}, G.flightHooked or {}
     for _, p in ipairs(points) do
         if p.name then named = named + 1 end
@@ -7770,13 +7779,13 @@ function G.onFlightMap(event)
     pcall(G.flightDraw)
 end
 function G.dangerSettings()
-    G.settingChoice("Flight map", "Tint the points", function()
-        local now = db.ui.flightWay or "tint"
-        db.ui.flightWay = now == "tint" and "list" or now == "list" and "both" or "tint"
+    G.settingChoice("Flight map", "Both", function()
+        local now = db.ui.flightWay or "both"
+        db.ui.flightWay = now == "both" and "tint" or now == "tint" and "list" or nil
         pcall(G.flightDraw)
     end, function()
         return "How the flight map shows zones with ganks in the last hour",
-            ({tint = "Tint the points", list = "List beside", both = "Both"})[db.ui.flightWay or "tint"] or "Tint the points"
+            ({tint = "Tint the points", list = "List beside", both = "Both"})[db.ui.flightWay or "both"] or "Both"
     end)
 end
 function G.dangerCheckLine()
@@ -7839,6 +7848,7 @@ function G.sightTick()
 end
 -- A guildmate's list came in.
 function G.onSights(news)
+    pcall(G.seenSweep)
     for _, e in ipairs(type(news) == "table" and news or {}) do if G.isTracked(e.name) then G.trackMove(e, true) end end
 end
 
@@ -8131,4 +8141,127 @@ function G.practiceCamp()
     return true, G.practiceSay(("Step %d of %d: %s"):format(P.campStep, #ns.PRACTICE_CAMP,
         P.campStep == 1 and "Dawnbrand killed you once. Next: /bl practice camp" or G.camp and "twice in 5 minutes, so the card is up. Its buttons reach only practice characters."
             or "twice, and no card. It comes once every 10 minutes for one enemy."))
+end
+
+-- Practice in steps (0.177.0): the checks every walk shares. Returns the practice, the step's word and its number, or nil and why.
+function G.practiceStep(key, steps, on, name)
+    local P = G.practice
+    if not P then return nil, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return nil, "Practice world is off in Settings, Feature switches." end
+    if not on then return nil, name .. " is off in Settings, Feature switches." end
+    P.steps = P.steps or {}
+    local s = P.steps[key]
+    if not s or s.who ~= P.as.name then s = {who = P.as.name, n = 0}; P.steps[key] = s end
+    s.n = s.n % #steps + 1
+    return P, steps[s.n], s.n
+end
+function G.practiceTold(word, n, of, line)
+    return true, G.practiceSay(("Step %d of %d: %s.%s"):format(n, of, line, n < of and " Next: /bl practice " .. word or ""))
+end
+
+-- Your own time beside realm time (0.177.0, Calendar.lua). -----------------------------------------------------------------
+function G.ownShift()
+    if not (db and db.ui and G.featureOn("owntime")) then return nil end
+    if G.ownPretend then return G.ownPretend end
+    return ns.ownShift(G.realmNow(), date("%Y-%m-%d %H:%M"))
+end
+function G.ownText(when)
+    local t = ns.ownTime(when, G.ownShift())
+    return t and " (" .. t .. ")" or ""
+end
+function G.ownCheckLine()
+    local now = G.realmNow()
+    local own = ns.ownTime(now, ns.ownShift(now, date("%Y-%m-%d %H:%M")))
+    return "  Your own time: realm " .. now:sub(12, 16) .. (own and ", " .. own .. "." or ", the same as yours, so one time shows.")
+end
+-- Practice: a practice event tomorrow, with your clock three hours behind the realm's.
+function G.practiceTime()
+    local P, step, n = G.practiceStep("time", {"event"}, G.featureOn("owntime"), "Your own time")
+    if not P then return false, step end
+    local mate = ns.practiceMate(P.as.name)
+    G.ownPretend = -180
+    local when = ns.shiftDay(G.realmNow(), 1):sub(1, 10) .. " 20:00"
+    local json = ns.buildEvent({organizer = mate, kind = "Dungeon", place = "Stratholme: Main Gate", startsAt = when, size = 5, id = "EV-practice-time"})
+    if not (db.events and db.events["EV-practice-time"]) then ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster) end
+    G.openView("calendar")
+    return G.practiceTold("time", n, 1, "your clock is three hours behind the realm. The Calendar says 20:00" .. G.ownText(when))
+end
+
+-- Last seen for a week (0.177.0, Sight.lua). -------------------------------------------------------------------------------
+function G.seenOn() return db and db.ui and G.featureOn("lastseen") and G.featureOn("sightings") or false end
+function G.seenSweep() if G.seenOn() then ns.seenSweep(db, G.serverNow()) end end
+-- Each minute, before a sighting leaves after its 30 minutes.
+function G.seenTick()
+    if (G.seenAt or 0) > time() - 60 then return end
+    G.seenAt = time()
+    G.seenSweep()
+end
+function G.seenText(name)
+    local line = G.seenOn() and ns.seenLine(db, name, G.serverNow())
+    return line and ". " .. safeText(line) or ""
+end
+function G.practiceLastSeen()
+    local P, step, n = G.practiceStep("seen", ns.PRACTICE_SEEN, G.seenOn(), "Last seen or Guild sightings")
+    if not P then return false, step end
+    if G.instanceKind() then P.steps.seen.n = 0; return false, "Last seen is for the open world only." end
+    if not G.featureOn("autokos") then P.steps.seen.n = 0; return false, "Automatic names is off in Settings, Feature switches." end
+    if step == "death" then
+        local ok, why = G.practiceEnemy("dawnbrand")
+        if ok then ok, why = G.practiceDeath() end
+        if ok == false then P.steps.seen.n = 0; return false, tostring(why) end
+        return G.practiceTold("seen", n, 2, "Dawnbrand killed you, so the name is on Kill on Sight")
+    end
+    local mate, now = ns.practiceMate(P.as.name), G.serverNow()
+    local e = {name = "Dawnbrand", level = 60, class = "PALADIN", guild = "Silver Hand", zone = "Durotar", mapID = 1, x = .42, y = .31, at = now}
+    local _, news = ns.receiveSights(db, ns.decode(ns.buildSights(mate, {e}, now)), mate, roster, now)
+    G.onSights(news)
+    G.openView("worldpvp")
+    return G.practiceTold("seen", n, 2, mate .. " saw Dawnbrand in Durotar. The line under Kill on sight keeps it for 7 days")
+end
+
+-- Late gold (0.177.0, Pay.lua). --------------------------------------------------------------------------------------------
+-- The payer: one quiet line a day, at login. Practice never uses it up.
+function G.lateRemind()
+    if not (db and db.ui and me and G.featureOn("lategold")) or G.practice then return nil end
+    if db.ui.lateSaid == G.today() then return nil end
+    local late, oldest = ns.lateDebts(ns.payDebts(db, me), G.serverNow(), ns.lateDays(db.ui))
+    if #late == 0 then return nil end
+    local line = ns.lateLine(late, oldest)
+    if G.alert("lategold", line) then db.ui.lateSaid = G.today() end
+    return line
+end
+-- On Bounties, for the hunter and Inner Council alone.
+function G.lateText(b)
+    if not (G.featureOn("lategold") and b.claim) then return "" end
+    if not (ns.sameName(b.claims[b.claim].hunter, me) or myRank() == "Inner Council") then return "" end
+    local n = ns.bountyLate(b, G.serverNow(), ns.lateDays(db.ui))
+    return n and (", " .. ns.hueText("warn", "ffd24d") .. (n == 1 and "1 day late" or n .. " days late") .. "|r") or ""
+end
+function G.lateSettings()
+    G.settingChoice("Late gold", "3 days", function() db.ui.lateDays = ns.cycleNext(ns.LATE_DAYS, ns.lateDays(db.ui)) end, function()
+        local n = ns.lateDays(db.ui)
+        return "When unpaid bounty gold counts as late, after the claim", n == 1 and "1 day" or n .. " days"
+    end)
+end
+-- Practice: you owe a hunter for four days, then a member owes you.
+function G.practiceLate()
+    local P, step, n = G.practiceStep("late", ns.PRACTICE_LATE, G.featureOn("lategold"), "Late gold reminder")
+    if not P then return false, step end
+    local mate, now, day = ns.practiceMate(P.as.name), G.serverNow(), 86400
+    local placer, hunter = me, mate
+    if step == "wait" then placer, hunter = mate, me end
+    if not ns.canPlaceBounty(db, roster[placer] and roster[placer].rank) then P.steps.late.n = 0; return false, "Play as a Knight or an Officer: /bl practice knight." end
+    local target = step == "owe" and "Dawnbrand" or "Stillwater"
+    local json = ns.buildBounty({placer = placer, target = target, gold = 25, reason = "Practice", days = 30, today = ns.shiftDay(G.today(), -5), clock = now - 5 * day})
+    local r = ns.decode(json)
+    ns.receiveBounty(db, json, r, placer, me, roster)
+    local claim = ns.buildBountyClaim({id = r.id}, hunter, {target = target, zone = "Durotar", at = now - 4 * day, source = "honorable kill"}, now - 4 * day)
+    ns.receiveBounty(db, claim, ns.decode(claim), hunter, me, roster)
+    if step == "owe" then
+        local late, oldest = ns.lateDebts(ns.payDebts(db, me), now, ns.lateDays(db.ui))
+        G.alert("lategold", ns.lateLine(late, oldest), {force = true})
+        return G.practiceTold("late", n, 2, "you owe " .. mate .. " for four days, and one line a day says so at login")
+    end
+    G.openView("bounties")
+    return G.practiceTold("late", n, 2, mate .. " owes you for four days. Only you and Inner Council see it is late")
 end

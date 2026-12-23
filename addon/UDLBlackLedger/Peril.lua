@@ -3,7 +3,6 @@ local _, ns = ...
 -- Zone warnings (0.174.0): where the guild was ganked in the last hour, from the gank marks already kept.
 ns.PERIL_WINDOW = 3600                  -- a gank counts for an hour
 ns.PERIL_REPEAT = 600                   -- the zone line comes at most this often for one zone
-ns.PERIL_MERGE = 120                    -- attacked, then killed, by the same enemy: one gank, not two
 ns.PERIL_ROWS = 6                       -- zones the list beside the flight map shows
 
 local function low(s) return (tostring(s or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -11,7 +10,7 @@ local function low(s) return (tostring(s or ""):lower():gsub("^%s+", ""):gsub("%
 -- Zones with a mark in the last hour: {[zone, lowercase] = {zone, count, enemy, at, seen}}.
 -- count: ganks. seen: true when only a Wraith Walk sighting puts the zone here, and nobody was ganked.
 function ns.perilZones(db, now)
-    local out, last = {}, {}
+    local out = {}
     local marks = ns.gankMarks(db, now, ns.PERIL_WINDOW)
     table.sort(marks, function(a, b) if a.at ~= b.at then return a.at < b.at end return low(a.by) .. a.kind < low(b.by) .. b.kind end)
     for _, g in ipairs(marks) do
@@ -19,11 +18,7 @@ function ns.perilZones(db, now)
         if key ~= "" and g.at <= now + 300 then
             local z = out[key] or {zone = g.zone, count = 0}
             out[key] = z
-            if g.kind ~= "wraith" then
-                local who = key .. "|" .. low(g.by) .. "|" .. low(g.enemy)
-                if not (last[who] and g.at - last[who] <= ns.PERIL_MERGE) then z.count = z.count + 1 end
-                last[who] = g.at
-            end
+            if g.kind ~= "wraith" then z.count = z.count + 1 end   -- every attack and every kill (the owner, 0.177.0)
             if g.enemy then z.enemy = g.enemy end
             z.at = g.at
         end
