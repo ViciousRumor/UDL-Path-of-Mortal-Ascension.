@@ -15531,10 +15531,13 @@ do
         c.ns.setFeature(d.ui, "pacts", true); c.ns.setFeature(d.ui, "wardens", true)
         told[c.name], paid[c.name], G.vow = {}, {}, nil
         G.alert = function(key, ...) told[c.name][key] = (told[c.name][key] or 0) + 1; return was.alert(key, ...) end
-        G.addSouls = function(n) table.insert(paid[c.name], n); return was.souls(n) end
+        -- Souls paid by the bonds alone: a kill can pay for other things too.
+        local hook, inside = c.ns.bondHook, false
+        if hook then c.ns.bondHook = function(...) inside = true; local ok, err = pcall(hook, ...); inside = false; assert(ok, err) end end
+        G.addSouls = function(n) if inside then table.insert(paid[c.name], n) end return was.souls(n) end
         G.memberNear = function() return true end
         undo[#undo+1] = function()
-            G.alert, G.addSouls, G.memberNear, G.vow = was.alert, was.souls, was.near, was.vow
+            G.alert, G.addSouls, G.memberNear, G.vow, c.ns.bondHook = was.alert, was.souls, was.near, was.vow, hook
             d.ui.features.pacts, d.ui.features.wardens = was.pacts, was.wardens
             d.bonds = keepBonds[c]
         end
