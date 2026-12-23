@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.182.1
+- **Even buttons, in every window.** The foot of each screen is cut into equal columns, the same on every screen. A button takes one column, or two when its words need it. A line that is too long goes on below, in the same columns.
+- Cards, forms, pop-ups, Settings, the event lines on the Calendar and the buttons under the title follow the same rule.
+- Recruitment: the channel buttons fill the card. The questions, answers, days and replies under a player stand in the same places. Bottom: yes and Bottom: no are two clear buttons.
+- The event form, Place Bounty, Campaigns, the Decree and the Member Record: every line ends at the same edge.
+- The dungeon guide button shows once on Dungeons and raids, not twice.
+- A row that wraps no longer touches the row above it.
+- /bl test missed works again.
+- What a button does has not changed. Rows that fit in Settings still turns the packing off.
+
 ## 0.182.0
 - **Right size tonight.** When sign-ups do not fit the raid, its leader selects Right size on the event: a raid of the right size and dungeon groups for the rest, each with a tank and a healer. One letter moves anyone. Nothing is sent before Confirm.
 - **Fair bench.** Who signed up and sat out comes first next time. I can sit out is your own choice, and it does not count.

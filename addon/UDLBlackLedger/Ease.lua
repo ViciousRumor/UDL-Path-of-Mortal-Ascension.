@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.182.1"] = "Buttons in line: every screen's buttons stand in the same columns, the same width",
     ["0.182.0"] = "Raid planning: a raid of the right size, a fair bench, shared lead, a second night, a raid buddy and what you missed",
     ["0.181.0"] = "Raid loot rules: one rule for each raid, shown before you sign up, and a loot book. PvE switches fold under headings",
     ["0.180.0"] = "City raid: 10 in one raid kill 10 enemies in an Alliance capital. Portrait frames: marks unlock a frame for you",

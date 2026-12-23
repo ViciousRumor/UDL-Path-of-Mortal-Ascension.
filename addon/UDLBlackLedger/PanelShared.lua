@@ -2000,23 +2000,23 @@ function G.pickIcon(group, key, anchor)
         end
         local y = -46 - math.ceil(#p.cells / 12) * 28 - 4
         p.box = CreateFrame("EditBox", "UDLBlackLedgerIconName", p, "InputBoxTemplate")
-        p.box:SetSize(196, 20)
+        p.box:SetSize(214, 20)
         p.box:SetPoint("TOPLEFT", 16, y)
         if p.box.SetAutoFocus then p.box:SetAutoFocus(false) end
-        p.use = G.menuButton(p, "Use spell or item", 126, function()
+        p.use = G.menuButton(p, "Use spell or item", 108, function()
             local tex, name = G.mkResolve(p.box:GetText())
             if not tex then p.now:SetText("The game knows no spell or item by that name") return end
             p.box:SetText("")
             if p.box.ClearFocus then p.box:ClearFocus() end
             G.iconUse({icon = "typed", tex = tex, label = name})
         end)
-        p.use:SetPoint("TOPLEFT", 218, y)
+        p.use:SetPoint("TOPLEFT", 236, y)
         y = y - 26
-        p.reset = G.menuButton(p, "Reset", 80, function() G.iconUse(nil) end)
+        p.reset = G.menuButton(p, "Reset", 109, function() G.iconUse(nil) end)
         p.reset:SetPoint("TOPLEFT", 10, y)
-        p.undo = G.menuButton(p, "Undo", 80, function() G.iconUse(p.before) end)
-        p.undo:SetPoint("TOPLEFT", 94, y)
-        p.close = G.menuButton(p, "Close", 80, function() p:Hide() end)
+        p.undo = G.menuButton(p, "Undo", 109, function() G.iconUse(p.before) end)
+        p.undo:SetPoint("TOPLEFT", 123, y)
+        p.close = G.menuButton(p, "Close", 108, function() p:Hide() end)
         p.close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -10, y)
         p:SetSize(354, 30 - y)
         p:Hide()
@@ -4054,7 +4054,7 @@ function G.layout()
         G.hideCard:SetShown(tools)
         G.moveLeft:SetShown(tools)
         G.moveRight:SetShown(tools)
-        G.pin:SetText(G.isPinned(open) and "Unpin from Home" or "Pin to Home")
+        G.pin:SetText(G.isPinned(open) and "Unpin" or "Pin to Home")
     end
     -- 0.104.0: the one screen shape. The gear, the main button and the empty state follow the open screen.
     pcall(G.shapeDraw, open)
@@ -4215,11 +4215,26 @@ function G.settingsFit()
             if spare < 0 and lead > 60 then local give = math.min(lead - 60, math.ceil(-spare)); lead, spare = lead - give, spare + give end
         end
         local cursor = lead
+        -- 0.182.1: buttons alone on a row fill the same room at the right edge, all of one width.
+        local evenAt, evenW
+        if parts and #parts > 0 and not lone then
+            local most, plain = 0, true
+            for _, p in ipairs(parts) do
+                if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false else most = math.max(most, G.wordsWidth(p.x) + 12) end
+            end
+            local n = #parts
+            local span = math.max(n <= 3 and 220 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
+            if plain and span <= room - 8 - lead then
+                table.sort(parts, function(a, b) return a.px < b.px end)
+                evenAt, evenW = room - 8 - span, math.floor((span - (n - 1) * 4) / n)
+            end
+        end
         for i, p in ipairs(parts or {}) do
             local px, w = p.px + shift, p.w
-            if squeeze and spare >= 0 then px, w = cursor, math.floor(needs[i] + spare * p.w / total); cursor = px + w + 4
+            if evenAt then px, w = evenAt + (i - 1) * (evenW + 4), evenW
+            elseif squeeze and spare >= 0 then px, w = cursor, math.floor(needs[i] + spare * p.w / total); cursor = px + w + 4
             elseif squeeze then px, w = lead + (p.px - from) * squeeze, p.w * squeeze end
-            if squeeze or p.squeezed then p.squeezed = squeeze ~= nil; p.x:SetWidth(w) end
+            if evenAt or squeeze or p.squeezed then p.squeezed = evenAt ~= nil or squeeze ~= nil; p.x:SetWidth(w) end
             if p.at ~= px then p.at = px; p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", host, "TOPLEFT", px, p.py) end
             first = math.min(first, px)
         end
@@ -4501,7 +4516,7 @@ function G.showAlertOptions(key, anchor)
             local fs = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             fs:SetPoint("TOPLEFT", 10, y - 4)
             fs:SetText(r[1])
-            local b = G.menuButton(m, "", 136, function() G.alertMenuRows()[i][3](ns.alertConf(db.ui, m.key), m.key); changed() end)
+            local b = G.menuButton(m, "", 150, function() G.alertMenuRows()[i][3](ns.alertConf(db.ui, m.key), m.key); changed() end)
             b:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, y)
             m.rows[i] = b
             y = y - 24
@@ -4509,11 +4524,11 @@ function G.showAlertOptions(key, anchor)
         m.preview = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         m.preview:SetPoint("TOP", m, "TOP", 0, y - 4)
         y = y - 26
-        m.try = G.menuButton(m, "Try it", 100, function() G.tryAlert(m.key) end)
+        m.try = G.menuButton(m, "Try it", 110, function() G.tryAlert(m.key) end)
         m.try:SetPoint("TOPLEFT", 10, y)
-        m.reset = G.menuButton(m, "Reset", 100, function() ns.resetAlert(db.ui, m.key); changed() end)
-        m.reset:SetPoint("TOPLEFT", 114, y)
-        m.close = G.menuButton(m, "Close", 80, function() m:Hide() end)
+        m.reset = G.menuButton(m, "Reset", 110, function() ns.resetAlert(db.ui, m.key); changed() end)
+        m.reset:SetPoint("TOPLEFT", 125, y)
+        m.close = G.menuButton(m, "Close", 110, function() m:Hide() end)
         m.close:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, y)
         m:SetSize(360, 30 - y)
         m:Hide()
@@ -4706,7 +4721,7 @@ function G.tourBar()
     bg:SetAllPoints()
     bg:SetColorTexture(.10, .08, .07, .95)
     bar.skip = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
-    bar.skip:SetSize(84, 20)
+    bar.skip:SetSize(100, 20)
     bar.skip:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
     bar.skip:SetText("Skip tour")
     bar.skip:SetScript("OnClick", function() status:SetText(G.tourEnd(false)) end)
@@ -5145,7 +5160,7 @@ function G.showPractice()
         bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)   -- clear of the emblem at the window's corner
         bar.stop = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
-        bar.stop:SetSize(90, 20)
+        bar.stop:SetSize(120, 20)
         bar.stop:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
         bar.stop:SetText("End practice")
         bar.stop:SetScript("OnClick", function() local _, why = G.endPractice(); status:SetText(why) end)
@@ -6150,7 +6165,24 @@ function G.fitView(key)
     end
     table.sort(rows, function(a, b) return a.y < b.y end)
     local LINE, wrapped = 31, {}
-    local function liftOf(y) local n = 0; for _, w in ipairs(wrapped) do if y > w + 8 then n = n + LINE end end return n end
+    -- 0.182.1: the foot of the screen stands on the grid. Tall boxes keep their place.
+    if on then
+        local foot = {}
+        for i = #rows, 1, -1 do
+            local tall = rows[i].corner ~= "BOTTOMLEFT"
+            local first, press
+            for _, x in ipairs(rows[i]) do if not x.udlLabel then first = math.min(first or 999, x.udlFit[1]); press = press or x:GetObjectType() == "Button" end end
+            -- A form's own column of boxes, such as the Member Record's, is no foot row.
+            if first and first > 200 and not press then tall = true end
+            for _, x in ipairs(rows[i]) do if not x.udlLabel and x:GetObjectType() == "EditBox" and (tonumber(x:GetHeight()) or 20) > 30 then tall = true end end
+            if not tall then
+                table.sort(rows[i], function(a, b) return a.udlFit[1] < b.udlFit[1] end)
+                table.insert(foot, 1, table.remove(rows, i))
+            end
+        end
+        G.footGrid(foot, W, LINE, place, hung, wrapped)
+    end
+    local function liftOf(y) local n = 0; for _, w in ipairs(wrapped) do if y > w.y + 8 then n = n + w.n end end return n end
     for _, row in ipairs(rows) do
         table.sort(row, function(a, b) return a.udlFit[1] < b.udlFit[1] end)
         local right, foot = 0, row.corner == "BOTTOMLEFT"
@@ -6184,7 +6216,7 @@ function G.fitView(key)
             if cut then
                 fitLine(cut[1], {}, start, lift + LINE)
                 fitLine(cut[2], {}, start, lift)
-                wrapped[#wrapped+1] = row.y
+                wrapped[#wrapped+1] = {y = row.y, n = LINE}
             else fitLine(row, floors, start, lift) end
         end
     end
@@ -6291,9 +6323,13 @@ function G.formIntro(text, area)
 end
 
 -- A form's button at x: on the next line when it does not fit beside the one before, and never wider than the form.
-function G.formButton(b, content, x, y, labelW, width)
+function G.formButton(b, content, x, y, labelW, width, n)
     b.udlWide = b.udlWide or b:GetWidth() or 100
     local w = math.min(b.udlWide, width - labelW)
+    if n then
+        local each = math.floor((width - labelW - (n - 1) * 8) / n)
+        w = each >= G.wordsWidth(b) + 12 and each or width - labelW
+    end
     if x > labelW and x + w > width then x, y = labelW, y + 26 end
     b:SetWidth(w)
     b:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
@@ -6488,6 +6524,7 @@ function G.rowSecond(r, s, pad)
         if G.skin then pcall(G.skin, b) end
     end
     local w = 14 + 6 * #s.text
+    w = w <= 64 and 64 or w <= 92 and 92 or math.max(120, w)
     b.run, b.tip = s.run, s.tip
     b:SetText(s.text)
     b:SetSize(w, 15)
@@ -6495,4 +6532,183 @@ function G.rowSecond(r, s, pad)
     b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + 2), -2)
     b:Show()
     return w + 6
+end
+
+-- 0.182.1: the foot of every screen stands on one grid. The screen's width is cut into equal columns of about 120, the
+-- same on every screen. A button is one column wide, or two when its words need it. A label and its box fill whole
+-- columns. What is hidden leaves no hole. A row that is too long goes on more lines, in the same columns.
+function G.footColumns(W, more)
+    local gap = 4
+    local n = math.max(3, math.floor((W + gap) / (118 + gap))) + (more or 0)
+    return n, math.floor((W - gap * (n - 1)) / n), gap
+end
+function G.wordsWidth(x)
+    local fs = x.udlLabel and x or x.GetFontString and x:GetFontString()
+    local w = fs and fs.GetStringWidth and fs:GetStringWidth()
+    if type(w) ~= "number" or w <= 0 then w = #tostring(x:GetText() or "") * 6 end
+    return w
+end
+-- One row's pieces as units: {pieces, span, box = the box, label, lead = its label's width, tail = what hangs on the box}.
+function G.footUnits(row, N, col, gap, hung)
+    local units, label = {}, nil
+    local function spanOf(w) return math.max(1, math.min(N, math.ceil((w + gap) / (col + gap) - .02))) end
+    local function loose() if label then units[#units+1] = {label = label, span = spanOf(G.wordsWidth(label))}; label = nil end end
+    for _, x in ipairs(row) do
+        if x.udlLabel then loose(); label = x
+        elseif x:GetObjectType() == "EditBox" then
+            local lead, tail = label and G.wordsWidth(label) + 14 or 6, hung(x)
+            units[#units+1] = {box = x, label = label, lead = lead, tail = tail, span = spanOf(lead + x.udlFit[3] + tail), least = spanOf(lead + 44 + tail)}
+            label = nil
+        else
+            loose()
+            -- A button whose words change keeps the room of its longest, so its neighbours stand still.
+            x.udlWide = math.max(x.udlWide or 0, G.wordsWidth(x) + 14)
+            units[#units+1] = {button = x, span = spanOf(x.udlWide)}
+        end
+    end
+    loose()
+    return units
+end
+-- Units on lines of N columns: as few lines as they need, about as many on each.
+function G.footLines(units, N)
+    local total = 0
+    for _, u in ipairs(units) do total = total + u.span end
+    -- Boxes give up columns before a second line is made.
+    while total > N do
+        local most
+        for _, u in ipairs(units) do if u.box and u.span > u.least and (not most or u.span > most.span) then most = u end end
+        if not most then break end
+        most.span, total = most.span - 1, total - 1
+    end
+    if total <= N then return {units} end
+    -- "< Event" stays beside "Event >", unless that takes one more line.
+    local function lay(room, together)
+        local lines, used = {{}}, 0
+        for _, u in ipairs(units) do
+            if used > 0 and used + u.span > room then
+                local last = lines[#lines]
+                local pair = together and #last > 1 and last[#last].button and u.button and tostring(last[#last].button:GetText()):find("^<") and table.remove(last)
+                lines[#lines+1] = pair and {pair} or {}; used = pair and pair.span or 0
+            end
+            table.insert(lines[#lines], u); used = used + u.span
+        end
+        return lines
+    end
+    for count = math.ceil(total / N), #units do
+        for together = 1, 2 do
+            for room = math.ceil(total / count), N do
+                local lines = lay(room, together == 1)
+                if #lines <= count then return lines end
+            end
+        end
+    end
+    return {units}
+end
+-- The rows as blocks {y, units, lines, rows}, and how many lines they take.
+function G.footBlocks(rows, N, col, gap, LINE, hung)
+    local blocks, count = {}, 0
+    for _, row in ipairs(rows) do
+        local units = G.footUnits(row, N, col, gap, hung)
+        local plain = true
+        for _, u in ipairs(units) do if not u.button then plain = false end end
+        blocks[#blocks+1] = {y = row.y, units = units, plain = plain, lines = G.footLines(units, N), rows = 1}
+    end
+    -- Rows of nothing but buttons share their lines when one of them is too long, so four rows never come of two.
+    local i = 1
+    while blocks[i + 1] do
+        local a, b = blocks[i], blocks[i + 1]
+        if a.plain and b.plain and b.y - a.y <= LINE + 8 and #a.lines + #b.lines > a.rows + b.rows then
+            local all = {}
+            for _, u in ipairs(b.units) do all[#all+1] = u end
+            for _, u in ipairs(a.units) do all[#all+1] = u end
+            local lines = G.footLines(all, N)
+            if #lines < #a.lines + #b.lines then
+                a.units, a.lines, a.rows, a.top = all, lines, a.rows + b.rows, b.y
+                table.remove(blocks, i + 1)
+            else i = i + 1 end
+        else i = i + 1 end
+    end
+    for _, b in ipairs(blocks) do count = count + #b.lines end
+    return blocks, count
+end
+-- rows: the foot's rows, the lowest first. place(x, px, w, lift) hangs a piece. wrapped gets each height that needs more
+-- room above it. LINE is what a line more takes.
+function G.footGrid(rows, W, LINE, place, hung, wrapped)
+    local N, col, gap = G.footColumns(W)
+    local blocks, count = G.footBlocks(rows, N, col, gap, LINE, hung)
+    -- One narrower column more, when that saves a line.
+    local n2, col2 = G.footColumns(W, 1)
+    if count > #rows and col2 >= 98 then
+        local blocks2, count2 = G.footBlocks(rows, n2, col2, gap, LINE, hung)
+        if count2 < count then N, col, blocks = n2, col2, blocks2 end
+    end
+    -- Boxes that start in the same column start at the same place.
+    local lead = {}
+    for _, b in ipairs(blocks) do
+        for _, line in ipairs(b.lines) do
+            local c = 0
+            for _, u in ipairs(line) do u.col = c; if u.box and u.label then lead[c] = math.max(lead[c] or 0, u.lead) end; c = c + u.span end
+        end
+    end
+    -- Rows that belong together stand the same distance apart: 3 above a line of buttons, 6 above a line of boxes.
+    local cursor, before, shift
+    for _, b in ipairs(blocks) do
+        local top, tall = b.top or b.y, b.plain and 31 or 26
+        for _, u in ipairs(b.units) do if u.button and not b.plain then tall = 29 end end
+        local near = before and b.y - before <= 45
+        local base = not cursor and b.y or near and cursor or math.max(b.y + math.max(0, shift), cursor)
+        for n, line in ipairs(b.lines) do
+            local y = base + (#b.lines - n) * tall
+            for _, u in ipairs(line) do
+                local x0, w = u.col * (col + gap), u.span * col + (u.span - 1) * gap
+                -- A label in the middle of a row keeps a little away from the box before it.
+                local nudge = u.label and u.col > 0 and 5 or 0
+                local inside = tall == 29 and 2 or 0
+                if u.button then
+                    -- Beside a text box a button is a bit lower, so it keeps clear of the row above.
+                    u.button:SetHeight(b.plain and 28 or 24)
+                    place(u.button, x0, w, y - u.button.udlFit[2])
+                else
+                    local from = u.box and (u.label and lead[u.col] + u.tail + 44 <= w and lead[u.col] or u.lead) + nudge or 0
+                    if u.label then place(u.label, x0 + nudge, 0, y + inside + 4 - u.label.udlFit[2]) end
+                    if u.box then place(u.box, x0 + from, w - from - u.tail, y + inside - u.box.udlFit[2]) end
+                end
+            end
+        end
+        local now = base + (#b.lines - 1) * tall - top
+        wrapped[#wrapped+1] = {y = top, n = math.max(0, now) - math.max(0, shift or 0)}
+        shift, before, cursor = now, top, base + #b.lines * tall
+    end
+end
+
+-- 0.182.1: buttons on a card stand in equal places. list: buttons, or {fill = a text box that takes what is left}. A button
+-- takes two or more places when its words need them, and a line that is full goes on below. Returns the height used.
+function G.cardLine(card, list, x, y, width, places)
+    local N, gap = places or 6, 4
+    local col = math.floor((width - gap * (N - 1)) / N)
+    local units, used, room = {}, 0, nil
+    for _, b in ipairs(list) do
+        local u
+        if b.fill then u = {box = b.fill, span = 2, least = 2}; room = u
+        else
+            b.udlWide = math.max(b.udlWide or 0, G.wordsWidth(b) + 10)
+            u = {button = b, span = math.max(1, math.min(N, math.ceil((b.udlWide + gap) / (col + gap) - .02)))}
+        end
+        units[#units+1] = u
+        used = used + u.span
+    end
+    if room and used < N then room.span = room.span + N - used end
+    local lines = G.footLines(units, N)
+    for n, line in ipairs(lines) do
+        local at = 0
+        for _, u in ipairs(line) do
+            local w, item = u.span * col + (u.span - 1) * gap, u.button or u.box
+            local inset = u.box and 6 or 0
+            item:ClearAllPoints()
+            item:SetPoint("TOPLEFT", card, "TOPLEFT", x + at * (col + gap) + inset, y - (n - 1) * 25 - (u.box and 1 or 0))
+            item:SetWidth(w - inset)
+            at = at + u.span
+        end
+    end
+    return #lines * 25, col
 end

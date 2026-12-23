@@ -1485,7 +1485,7 @@ function G.layoutBarBuild()
         return b
     end
     bar.done = button("Done", "Done", 70, -8, function() G.layoutDone() end)
-    bar.undo = button("Undo", "Undo", 60, -82, function() G.layoutUndo() end)
+    bar.undo = button("Undo", "Undo", 70, -82, function() G.layoutUndo() end)
     bar:Hide()
     G.layoutBar = bar
     return bar
@@ -1716,7 +1716,7 @@ local function trackerMenuMake()
     m.icon = menuButton(m, "Icon", 320, function(self) G.pickIcon("tracker", m.key, self) end)
     m.icon:SetPoint("TOPLEFT", 10, y)
     y = y - 32
-    m.all = menuButton(m, "Use on all trackers", 140, function()
+    m.all = menuButton(m, "Use on all trackers", 158, function()
         local ui = G.trackerUi()
         local mine = saved()
         for k, other in pairs(ui.trackers) do
@@ -1729,17 +1729,17 @@ local function trackerMenuMake()
         G.showTrackerOptions(m.key)
     end)
     m.all:SetPoint("TOPLEFT", 10, y)
-    m.reset = menuButton(m, "Reset", 54, function() G.resetTracker(m.key); G.showTrackerOptions(m.key) end)
-    m.reset:SetPoint("TOPLEFT", 154, y)
-    m.undo = menuButton(m, "Undo", 54, function()
+    m.reset = menuButton(m, "Reset", 50, function() G.resetTracker(m.key); G.showTrackerOptions(m.key) end)
+    m.reset:SetPoint("TOPLEFT", 172, y)
+    m.undo = menuButton(m, "Undo", 50, function()
         ns.restoreLooks(G.trackerUi().trackers, m.before)
         for _, f in pairs(G.trackerFrames) do f.placedAt = "" end
         G.drawTrackers()
         G.showTrackerOptions(m.key)
     end)
-    m.undo:SetPoint("TOPLEFT", 212, y)
-    m.close = menuButton(m, "Close", 60, function() m:Hide() end)
-    m.close:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, y)
+    m.undo:SetPoint("TOPLEFT", 226, y)
+    m.close = menuButton(m, "Close", 50, function() m:Hide() end)
+    m.close:SetPoint("TOPLEFT", 280, y)
     m.height = 30 - y
     -- The lines, on the right.
     m.partsTitle = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -2212,7 +2212,7 @@ G.slash.raidplan = function(rest) return told(G.rpCmd, rest, "raidplan") end
 G.slash.missed = function(rest) return told(G.msCmd, rest, "missed") end
 ns.addTest({key = "missed", about = "What you missed: the window at login, with three sample lines", run = function()
     G.msShow({"Bosses down: Onyxia in Onyxia's Lair", "Learned: Stand to the side when it breathes (Onyxia's Lair)", "Next raid: Barrow Deeps, 2027-01-08 20:00"})
-    db.ui.missedLast = nil
+    ns.panelEnv.db.ui.missedLast = nil
     return "The window shows three sample lines"
 end})
 ns.addTest({key = "raidbuddy", about = "Raid buddy: a first raider asks you. Nothing is sent", run = function()

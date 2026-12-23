@@ -299,14 +299,14 @@ function G.buildCalendarGrid()
     G.calPrev:SetScript("OnClick", function() G.shiftMonth(-1) end)
     G.calNext = G.squareButton(views.calendar, ">", 26)
     G.calNext:SetScript("OnClick", function() G.shiftMonth(1) end)
-    G.calCancelled = G.squareButton(views.calendar, "Show cancelled", 120)
+    G.calCancelled = G.squareButton(views.calendar, "Show cancelled", 94)
     G.calCancelled:SetScript("OnClick", function()
         db.ui.showCancelled = not (db.ui.showCancelled == true)
         refresh()
     end)
-    G.calFold = G.squareButton(views.calendar, "Month", 60)
+    G.calFold = G.squareButton(views.calendar, "Month", 94)
     G.calFold:SetScript("OnClick", function() db.ui.calMonth = not db.ui.calMonth or nil; refresh() end)
-    G.calToday = G.squareButton(views.calendar, "Today", 60)
+    G.calToday = G.squareButton(views.calendar, "Today", 94)
     G.calToday:SetScript("OnClick", function()
         local today = G.realmNow():sub(1, 10)
         G.calMonth = {tonumber(today:sub(1, 4)), tonumber(today:sub(6, 7))}
@@ -2437,7 +2437,7 @@ function G.buildRecruit()
             c.tag:SetText(db.myRecruit[i] and "your wording" or i == 0 and "from the Calendar" or (text == "" and "blank: write your message" or "guild wording"))
         end)
         c.count = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        c.count:SetPoint("TOPRIGHT", c.boxBg, "BOTTOMRIGHT", 0, -4)
+        c.count:SetPoint("TOPRIGHT", c.tag, "TOPLEFT", -12, 0)
         c.count:SetTextColor(.62, .56, .5)
         c.post = {}
         local x = 8
@@ -2567,7 +2567,7 @@ function G.refreshRecruitRights(rank, width, top)
     c.name:SetShown(council)
     c.member:SetShown(council)
     c.knights:SetText(ns.recruitRights(db).knights == false and "Knights: none recruit" or "Knights: all recruit")
-    local h = council and 68 or 40
+    local h = council and 43 + G.cardLine(c, {c.knights, {fill = c.name}, c.member}, 8, -40, width - 16) or 40
     c:SetSize(width, h)
     return h + 6 + G.goodStrangers(width, top + h + 6, may)
 end
@@ -2616,25 +2616,18 @@ function G.refreshRecruit(rank)
             local ownTitle = db.myRecruitTitle and db.myRecruitTitle[i] ~= nil
             c.reset:SetShown(own or ownTitle)
             c.propose:SetShown(council and i > 0)
-            -- Guild wording and Propose follow the last channel button. When the row would run past the
-            -- card (or into the character count), they take a second row under the channel buttons.
-            local extras = {}
+            -- The channels fill the card's width. Guild wording and Propose stand in the same places, below them,
+            -- or beside them on a wide window.
+            local posts, extras = {}, {}
+            for k, ch in ipairs(ns.RECRUIT_CHANNELS) do posts[k] = c.post[ch.key] end
             if c.reset:IsShown() then extras[#extras+1] = c.reset end
             if c.propose:IsShown() then extras[#extras+1] = c.propose end
-            local rowWidth = #ns.RECRUIT_CHANNELS * 76 + (nights and 170 or 70)
-            for _, b in ipairs(extras) do rowWidth = rowWidth + (tonumber(b:GetWidth()) or 0) + 8 end
-            local wrap = #extras > 0 and rowWidth > width - 16
-            local last = c.post[ns.RECRUIT_CHANNELS[#ns.RECRUIT_CHANNELS].key]
-            local prev
-            for k, b in ipairs(extras) do
-                b:ClearAllPoints()
-                if k > 1 then b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-                elseif wrap then b:SetPoint("TOPLEFT", c.post[ns.RECRUIT_CHANNELS[1].key], "BOTTOMLEFT", 0, -4)
-                else b:SetPoint("LEFT", last, "RIGHT", 12, 0) end
-                prev = b
-            end
-            c.wrapped = wrap
-            local h = wrap and 132 or 106
+            local wide = width >= 900
+            if wide then for _, b in ipairs(extras) do posts[#posts+1] = b end end
+            local used = G.cardLine(c, posts, 8, -72, width - 16, wide and 10 or #ns.RECRUIT_CHANNELS)
+            c.wrapped = not wide and #extras > 0
+            if c.wrapped then used = used + G.cardLine(c, extras, 8, -72 - used, width - 16, #ns.RECRUIT_CHANNELS) end
+            local h = 81 + used
             c:SetSize(width, h)
             y = y + h + 6
         end
@@ -3602,7 +3595,7 @@ function G.adCardDraw(rank, width)
     c.switch:SetText("Guild nights: " .. (b.nights.on and "on" or "off"))
     c.wait:SetText(("Wait: %d min"):format(ns.adWait(db)))
     if not c.text:HasFocus() and c.shown ~= b.nights.at then c.text:SetText(b.nights.text); c.shown = b.nights.at end
-    local h = council and 68 or 40
+    local h = council and 43 + G.cardLine(c, {c.switch, {fill = c.text}, c.save, c.wait}, 8, -40, width - 16) or 40
     c:SetSize(width, h)
     return h + 6
 end
@@ -3794,11 +3787,11 @@ function G.sermonMake()
     p.bg:SetVertexColor(.06, .05, .05, .98)
     p.back = G.boxButton(p, "<", 26, function() G.sermonScene(-1) end)
     p.back:SetPoint("TOPLEFT", 10, -10)
-    p.title = field(p, 46, -11, 220, 40, "UDLBlackLedgerSceneTitle")
+    p.title = field(p, 46, -11, 321, 40, "UDLBlackLedgerSceneTitle")
     p.next = G.boxButton(p, ">", 26, function() G.sermonScene(1) end)
-    p.next:SetPoint("TOPLEFT", 274, -10)
-    p.save = G.boxButton(p, "Save scene", 90, function() return G.sermonSave() end)
-    p.save:SetPoint("TOPLEFT", 306, -10)
+    p.next:SetPoint("TOPLEFT", 373, -10)
+    p.save = G.boxButton(p, "Save scene", 127, function() return G.sermonSave() end)
+    p.save:SetPoint("TOPRIGHT", -10, -10)
     p.help = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     p.help:SetPoint("TOPLEFT", 10, -40)
     p.help:SetText("One line for each speech. 1: is said by part 1. 2*: is an emote of part 2.")
@@ -3817,20 +3810,21 @@ function G.sermonMake()
         G.attachMemberPicker(b, "anyone")
         p.names[i] = b
     end
-    p.start = G.boxButton(p, "Start Sermon", 110, function()
+    p.start = G.boxButton(p, "Start Sermon", 127, function()
         local names = {}
         for i, b in ipairs(p.names) do names[i] = b:GetText() end
         G.sermonSave()
         return G.sermonStart(p.title:GetText(), p.text:GetText(), names)
     end)
     p.start:SetPoint("BOTTOMLEFT", 10, 10)
-    p.skip = G.boxButton(p, "Skip line", 90, function() return G.sermonLine("skip") end)
-    p.skip:SetPoint("BOTTOMLEFT", 124, 10)
-    p.stop = G.boxButton(p, "Stop Sermon", 110, function() return G.sermonLine("stop") end)
-    p.stop:SetPoint("BOTTOMLEFT", 218, 10)
-    p.close = G.boxButton(p, "Close", 90, function() p:Hide() end)
+    p.skip = G.boxButton(p, "Skip line", 127, function() return G.sermonLine("skip") end)
+    p.skip:SetPoint("BOTTOMLEFT", 141, 10)
+    p.stop = G.boxButton(p, "Stop Sermon", 127, function() return G.sermonLine("stop") end)
+    p.stop:SetPoint("BOTTOMLEFT", 272, 10)
+    p.close = G.boxButton(p, "Close", 127, function() p:Hide() end)
     p.close:SetPoint("BOTTOMRIGHT", -10, 10)
     if G.lookPanel then pcall(G.lookPanel, p, p.bg) end
+    pcall(G.skinAll, p)
     p:Hide()
     G.sermonBox = p
     return p
@@ -4059,8 +4053,8 @@ function G.recruitTabs()
     if not G.recruitTabButtons then
         G.recruitTabButtons = {}
         for i, t in ipairs({{"ads", "Ads"}, {"interested", "Interested"}}) do
-            local b = G.recruitButton(views.recruitment, t[2], i == 1 and 60 or 120, function() G.recruitTab = t[1]; G.recruitArea:SetVerticalScroll(0) end)
-            b:SetPoint("TOPLEFT", i == 1 and 0 or 64, 0)
+            local b = G.recruitButton(views.recruitment, t[2], 94, function() G.recruitTab = t[1]; G.recruitArea:SetVerticalScroll(0) end)
+            b:SetPoint("TOPLEFT", (i - 1) * 98, 0)
             b.key, b.name = t[1], t[2]
             G.recruitTabButtons[i] = b
         end
@@ -4076,8 +4070,8 @@ function G.recruitTabs()
         if b.key == G.recruitTab then pcall(b.LockHighlight, b) else pcall(b.UnlockHighlight, b) end
     end
     G.recruitHeading:ClearAllPoints()
-    G.recruitHeading:SetPoint("TOPLEFT", views.recruitment, "TOPLEFT", on and 194 or 0, on and -3 or 0)
-    if on then G.recruitHeading:SetText(G.recruitTab == "ads" and #G.lines() .. " messages" or #ns.talkList(db) .. " players") end
+    G.recruitHeading:SetPoint("TOPLEFT", views.recruitment, "TOPLEFT", on and 206 or 0, on and -3 or 0)
+    if on then G.recruitHeading:SetText(G.recruitTab == "ads" and #G.lines() .. " messages" or ns.plural(#ns.talkList(db), "player")) end
     return G.recruitTab == "interested"
 end
 function G.talkBox(name, width, letters, parent)
@@ -4130,7 +4124,7 @@ function G.talkBuild()
     for _, q in ipairs(ns.TALK_ASKS) do put(q.name, 142, "ask", q) end
     row()
     for _, e in ipairs(ns.TALK_ENJOYS) do put(e, 76, "enjoy", e) end
-    put("Bottom: yes", 86, "bottom", "yes"); put("no", 34, "bottom", "no")
+    put("Bottom: yes", 86, "bottom", "yes"); put("Bottom: no", 86, "bottom", "no")
     row()
     for i, n in ipairs(ns.DAY_NAMES) do put(n:sub(1, 3), 46, "nights", tostring(i - 1)) end
     put("Do not contact", 114, "status", "Do not contact")
@@ -4174,6 +4168,7 @@ function G.talkBuild()
     p.pastNote = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     p.pastNote:SetText("One on each line: Name, old rank, era or game")
     p.pastRows = {}
+    pcall(G.skinAll, p, views.recruitment)
 end
 function G.talkRow(list, i, click)
     local b = list[i]
@@ -4213,21 +4208,22 @@ function G.talkShow(rank, width)
             open = e
             p.card:ClearAllPoints()
             p.card:SetPoint("TOPLEFT", 0, -y)
-            p.card:SetSize(width, p.card.high)
+            p.card:SetWidth(width)
+            G.talkCard(p.card, open, council)
             y = y + p.card.high + 6
         end
     end
     for i = #list + 1, #p.rows do p.rows[i]:Hide() end
     p.card:SetShown(open ~= nil)
     if #list == 0 then y = y + 2 end
-    if open then G.talkCard(p.card, open, council) end
     for i, b in ipairs(p.folds) do
         b:SetShown(council)
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", (i - 1) * 154, -y - 6)
         b:SetText(b.words .. (G.talkFold == b.key and " -" or " +"))
     end
-    if council then y = y + 34 end
+    G.cardLine(p, {{fill = p.name}, p.add}, 8, -1, width - 16)
+    p.name:SetWidth(2 * math.floor((width - 36) / 6) - 2)
+    p.add:ClearAllPoints(); p.add:SetPoint("LEFT", p.name, "RIGHT", 4, 0)
+    if council then y = y + 9 + G.cardLine(p, p.folds, 8, -y - 6, width - 16) end
     y = G.talkReplies(p, council and G.talkFold == "replies", y, width)
     y = G.pastShow(p, council and G.talkFold == "past", y, width)
     p:SetHeight(y)
@@ -4235,7 +4231,6 @@ function G.talkShow(rank, width)
 end
 function G.talkCard(d, e, council)
     G.paint(d, false)
-    d.eventLine:SetWidth(d:GetWidth() - 114)
     local mine, holder = G.talkMine(e)
     for _, b in ipairs(d.buttons) do
         local on = b.what == "status" and e.status == b.value or b.what == "enjoy" and ns.ticked(e.enjoy, b.value) or b.what == "nights" and ns.ticked(e.nights, b.value)
@@ -4243,11 +4238,6 @@ function G.talkCard(d, e, council)
         b:SetText(on and "[" .. b.words .. "]" or b.words)
         b:SetEnabled(b.what == "take" and (mine or not holder) or b.what ~= "take" and (mine or council and b.what ~= "ask" and b.what ~= "reply"))
         if b.what == "reply" and b.value.key == "nights" then b:SetShown(ns.replyText(db, b.value) ~= nil) end
-    end
-    -- The replies close up when Our nights is hidden.
-    local x = 8
-    for _, b in ipairs(d.buttons) do
-        if b.what == "reply" and b:IsShown() then b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, d.replyY); x = x + b:GetWidth() + 4 end
     end
     d.take:SetText(mine and "Let go" or holder and holder .. " has it" or "I've got this")
     d.link:SetText(e.friends ~= "" and "Unlink" or "Link friend")
@@ -4261,6 +4251,33 @@ function G.talkCard(d, e, council)
     d.inviteText = "/ginvite " .. e.name
     if d.invite:GetText() ~= d.inviteText then d.invite:SetText(d.inviteText) end
     d.invite:SetShown(e.status ~= "Joined" and e.status ~= "Do not contact")
+    G.talkPlace(d)
+end
+-- Six equal places across, twelve for the days. What is hidden leaves no hole.
+function G.talkPlace(d)
+    local lines, width, y = {{}, {}, {}, {}, {}, {d.event}}, d:GetWidth() - 16, -6
+    for _, b in ipairs(d.buttons) do
+        local n = (b.what == "take" or b.what == "link" or b.what == "status" and b.value ~= "Do not contact") and 1 or b.what == "ask" and 2
+            or (b.what == "enjoy" or b.what == "bottom") and 3 or (b.what == "nights" or b.what == "status") and 4 or b.what == "reply" and 5
+        if n and b:IsShown() then table.insert(lines[n], b) end
+    end
+    local col = math.floor((width - 20) / 6)
+    for n, list in ipairs(lines) do
+        if n == 4 then
+            local half, no = math.floor((width - 44) / 12), table.remove(list)
+            for i, b in ipairs(list) do b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8 + (i - 1) * (half + 4), y); b:SetWidth(half) end
+            no:ClearAllPoints(); no:SetPoint("TOPRIGHT", -8, y); no:SetWidth(4 * half + 12)
+            y = y - 25
+        else y = y - (G.cardLine(d, list, 8, y, width)) end
+    end
+    d.eventLine:ClearAllPoints()
+    d.eventLine:SetPoint("TOPLEFT", d.event, "TOPRIGHT", 8, -5)
+    d.eventLine:SetWidth(width - d.event:GetWidth() - 8)
+    d.info:ClearAllPoints(); d.info:SetPoint("TOPLEFT", 8, y - 5)
+    d.invite:ClearAllPoints(); d.invite:SetPoint("TOPRIGHT", -8, y)
+    d.invite:SetWidth(2 * col + 4)
+    d.high = 26 - y
+    d:SetHeight(d.high)
 end
 function G.adWhen(e)
     local y, m, d, t = e.startsAt:match("^(%d+)-(%d+)-(%d+) (%d+:%d+)")
@@ -4273,7 +4290,7 @@ function G.talkReplies(p, on, y, width)
             r.label:ClearAllPoints(); r.label:SetPoint("TOPLEFT", 8, -y - 5)
             r.box:SetWidth(width - 220)
             r.box:ClearAllPoints(); r.box:SetPoint("TOPLEFT", 114, -y)
-            r.save:ClearAllPoints(); r.save:SetPoint("TOPLEFT", width - 96, -y)
+            r.save:ClearAllPoints(); r.save:SetPoint("TOPRIGHT", -8, -y); r.save:SetWidth(90)
             local own = ns.talkBook(db).replies[r.reply.key]
             local text = own and own.text ~= "" and own.text or r.reply.text
             if not r.box:HasFocus() and r.shown ~= text then r.box:SetText(text); r.shown = text end
@@ -4334,7 +4351,7 @@ function G.pastShow(p, on, y, width)
         p.pastNote:ClearAllPoints(); p.pastNote:SetPoint("TOPLEFT", 8, -y - 4)
         p.pastBox:SetSize(width - 160, 44)
         p.pastBox:ClearAllPoints(); p.pastBox:SetPoint("TOPLEFT", 8, -y - 18)
-        p.pastAdd:ClearAllPoints(); p.pastAdd:SetPoint("TOPLEFT", width - 146, -y - 18)
+        p.pastAdd:ClearAllPoints(); p.pastAdd:SetPoint("TOPRIGHT", -8, -y - 18)
         y = y + 68
     end
     for i, e in ipairs(list) do

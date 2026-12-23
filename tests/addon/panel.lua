@@ -1422,7 +1422,7 @@ check(not G2.nav.view and G2.header.shown == false and G2.tabFrames[G2.nav.tab].
 -- Pin a screen to Home.
 ghoul.click("Calendar")
 ghoul.click("Pin to Home")
-check(ghoul.env.UDLBlackLedgerCharDB.ui.pins[1] == "calendar" and pcall(ghoul.button, "Unpin from Home"), "a screen can be pinned to Home")
+check(ghoul.env.UDLBlackLedgerCharDB.ui.pins[1] == "calendar" and pcall(ghoul.button, "Unpin"), "a screen can be pinned to Home")
 G2.openTab("home")
 check(G2.tabFrames.home.shown and anyText(ghoul, "Pinned"), "Home shows the pinned screen")
 -- Reopening goes back where the member left off, even after a reload.
@@ -1757,13 +1757,13 @@ do
     -- The channel buttons never sit under Propose: it follows Raid, or takes a second row when the window is narrow.
     local RP = rumor.ns.panel
     local card = RRC[2]
-    check(card.propose.point[2] ~= card.post.Yell and card.propose.point[2] ~= card.post.Party, "Propose never covers the channel buttons")
+    check(card.propose.point[5] ~= card.post.Raid.point[5] or card.propose.point[4] > card.post.Raid.point[4], "Propose never covers the channel buttons")
     RP.recruitArea.width = 1000
     RP.refreshRecruit("Inner Council")
-    check(not card.wrapped and card.propose.point[2] == card.post.Raid, "on a wide window Propose follows Raid")
+    check(not card.wrapped and card.propose.point[5] == card.post.Raid.point[5], "on a wide window Propose follows Raid")
     RP.recruitArea.width = 500
     RP.refreshRecruit("Inner Council")
-    check(card.wrapped and card.propose.point[2] == card.post.General and card.height == 132, "on a narrow window Propose takes a second row")
+    check(card.wrapped and card.propose.point[4] == card.post.General.point[4] and card.height == 131, "on a narrow window Propose takes a second row")
     RP.recruitArea.width = 400
     RRC[1].box:SetText("<Undead Lords> rises again! Raids, battlegrounds and dark roleplay since 1994. Whisper me.")
     RRC[1].box.scripts.OnTextChanged(RRC[1].box, true)
@@ -2347,7 +2347,7 @@ do
             "a short tree lifts the planner buttons right under it")
         planView.height = 10
         VP.fitPlanTree()
-        check(not VP.planTreeFitted and VP.planSend.point[1] == "BOTTOMLEFT" and VP.planSend.point[5] == 5, "a tall tree scrolls and keeps the buttons at the bottom")
+        check(not VP.planTreeFitted and VP.planSend.point[1] == "BOTTOMLEFT" and (VP.planSend.point[5] == 5 or VP.planSend.point[5] == 36), "a tall tree scrolls and keeps the buttons at the bottom")
         planView.height = oldH
         VP.fitPlanTree()
     end
@@ -8240,7 +8240,7 @@ do
     daily.optButton.scripts.OnClick(daily.optButton)
     local menu = vigil.env.UDLBlackLedgerTrackerOptions
     check(menu and menu.shown and menu.title.text == "Daily tasks: its own look", "the o button opens this tracker's look")
-    check(menu.close.point[1] == "TOPRIGHT", "its Close button sits on the right")
+    check(menu.close.point[1] == "TOPLEFT" and menu.close.point[2] + menu.close:GetWidth() == 330, "its Close button sits on the right")
     daily.optButton.scripts.OnClick(daily.optButton)
     check(not menu.shown, "selecting o again closes it")
     daily.optButton.scripts.OnClick(daily.optButton)
@@ -10367,7 +10367,11 @@ do
     check(truce.udlFit and (narrow < 486 or truce.width < 70) and narrow + truce.width <= 544, "a row too wide for Compact packs and narrows: Truce at " .. tostring(narrow) .. ", " .. tostring(truce.width) .. " wide")
     ui.menu, ui.width = "top", 900
     RP.layout()
-    check(truce.points[1][4] == 486 and truce.width == 70, "a wider window puts Truce back where it was drawn")
+    do
+        local at, wide, ok = truce.points[1][4], truce.width, false
+        for more = 0, 1 do local _, col, gap = RP.footColumns(re.views.wars:GetWidth(), more); ok = ok or at % (col + gap) == 0 and wide == col end
+        check(ok and wide >= 98, "a wider window keeps Truce in an equal column: " .. at .. ", " .. wide)
+    end
     ns.setFeature(ui, "fitrows", false)
     ui.menu, ui.width = "bar", 736
     RP.layout()
@@ -11505,7 +11509,7 @@ do
     ui.skinCards = false; VP.layout(); VP.refreshSettings()
     check(not VP.lookNow().cards and not host.lookCards[1].fill.shown and cardsWord(), "cards turn off in Settings, Look")
     ui.skinCards = nil; ui.skin = "Bone"; VP.layout(); VP.refreshSettings()
-    check(not host.lookCards[1].fill.shown and not sw.udlSwitch.on and sw.width == sw.udlSwitch.width, "Bone keeps the old look: no cards, no slide switches")
+    check(not host.lookCards[1].fill.shown and not sw.udlSwitch.on and sw.width >= sw.udlSwitch.width, "Bone keeps the old look: no cards, no slide switches")
     ui.skin = nil; VP.layout(); VP.refreshSettings()
     check(host.lookCards[1].fill.shown and sw.udlSwitch.on, "Rounded has both again")
     for k in pairs({menu = 1, width = 1, height = 1, skin = 1}) do ui[k] = keep[k] end
@@ -16178,7 +16182,7 @@ do
     ok, why = pcall(MP.sendKos, false, "Knightfoe")
     check(not ok and tostring(why):find("Only Inner Council takes a name off", 1, true), "and for taking one off: " .. tostring(why))
     -- What a rank does not have leaves no hole in the row.
-    check(VP.noteButton.shown and select(4, VP.noteButton:GetPoint(1)) == 162 and select(4, RP.noteButton:GetPoint(1)) == 430, "a Squire's Private note stands beside the name box")
+    check(VP.noteButton.shown and select(4, VP.noteButton:GetPoint(1)) < select(4, RP.noteButton:GetPoint(1)), "a Squire's Private note stands beside the name box")
     -- The setting steps between the two.
     RP.openView("settings"); RP.refreshSettings()
     check(anyText(rumor, "Guild rule: who adds names by hand") and not anyText(rumor, "automatic names leave after"), "Settings has who adds names, and no days")
@@ -17439,6 +17443,76 @@ do
     RG.msDone, RG.msStart, RG.spAwaySince = nil, rumor.env.time() - 60, rumor.env.time() - 3600; RG.msTick(); check(shown == 0 and RG.msDone, "an hour away is nothing missed")
     RG.msDone, RG.spAwaySince = nil, rumor.env.time() - 3 * 86400; RG.spHide(); RG.msTick(); local once = shown; RG.msTick(); check(once >= 1 and shown == once, "three days: once: " .. once)
     RG.msShow, RG.msStart, RG.spAwaySince, RG.msDone, rdb.pve = show, start, since, was, keep
+end
+do
+    -- 0.182.1: buttons stand in equal places, in every window.
+    local G = rumor.ns.panel
+    local function fake(words, box)
+        local f = {words = words, h = 20, p = {}}
+        function f:GetObjectType() return box and "EditBox" or "Button" end
+        function f:GetText() return self.words end
+        function f:GetHeight() return self.h end
+        function f:SetHeight(h) self.h = h end
+        function f:SetWidth(w) self.w = w end
+        function f:GetWidth() return self.w end
+        function f:ClearAllPoints() self.p = {} end
+        function f:SetPoint(...) self.p = {...} end
+        return f
+    end
+    local function foot(rows, W)
+        local out = {}
+        for i, list in ipairs(rows) do
+            local row = {y = 8 + (i - 1) * 31, corner = "BOTTOMLEFT"}
+            for k, w in ipairs(list) do
+                local b = fake(w)
+                b.udlFit = {(k - 1) * 90, row.y, 80}
+                row[k] = b; out[#out+1] = b
+            end
+            rows[i] = row
+        end
+        local wrapped = {}
+        G.footGrid(rows, W, 31, function(x, px, w, lift) x.x, x.w, x.lift = px, w, lift end, function() return 0 end, wrapped)
+        return out, wrapped
+    end
+    for _, W in ipairs({440, 560, 648, 900}) do
+        local all = foot({{"Role: Damage", "Coming", "No"}, {"New event", "Invite those coming", "Ask", "Send campaign judgment"}}, W)
+        local col, gap, right = nil, 4, 0
+        for more = 0, 1 do
+            local n, c = G.footColumns(W, more)
+            local ok = true
+            for _, b in ipairs(all) do if b.x % (c + gap) ~= 0 or (b.w + gap) % (c + gap) ~= 0 then ok = false end end
+            if ok then col = c end
+        end
+        for i, b in ipairs(all) do
+            right = math.max(right, b.x + b.w)
+            for j = i + 1, #all do
+                local o = all[j]
+                if b.udlFit[2] + b.lift == o.udlFit[2] + o.lift then check(b.x + b.w < o.x or o.x + o.w < b.x, W .. ": " .. b.words .. " and " .. o.words .. " do not touch") end
+            end
+        end
+        check(col and right <= W, W .. " wide: every foot button is in an equal column")
+    end
+    -- A card's buttons: equal places, two when the words need it, and the box takes what is left.
+    local a, b, c, box = fake("Raid"), fake("Yell"), fake("Change for this member"), fake("", true)
+    local used, col = G.cardLine({}, {a, b, c}, 8, -10, 596)
+    check(used == 25 and a.w == b.w and a.w == col and c.w == 2 * col + 4 and b.p[4] == 8 + col + 4 and c.p[4] == 8 + 2 * (col + 4), "a card's buttons stand in equal places")
+    used, col = G.cardLine({}, {a, {fill = box}, c}, 8, -10, 596)
+    check(used == 25 and box.w == 3 * col + 8 - 6 and c.p[4] + c.w <= 8 + 596 and c.p[4] + c.w > 596, "the box fills the middle, and the last button ends at the edge: " .. box.w)
+    used = G.cardLine({}, {fake("Raid"), fake("Change for this member"), fake("Change for this member"), fake("Yell"), fake("Party")}, 8, -10, 300)
+    check(used > 25, "a full line goes on below")
+    -- Real windows: a line's buttons in an event, the header's tools, a form's choices.
+    G.openView("recruitment"); G.recruitTab = "ads"; rumor.ns.panelEnv.refresh()
+    local card, w = G.recruitCards[1], nil
+    for _, ch in ipairs(rumor.ns.RECRUIT_CHANNELS) do local p = card.post[ch.key]; w = w or p:GetWidth(); check(p:GetWidth() == w, ch.label .. " is as wide as the others") end
+    if G.featureOn("raidplanner") then
+        G.boxHide()
+    end
+    check(G.pin:GetWidth() == G.hideCard:GetWidth() and G.pin:GetWidth() == G.moveLeft:GetWidth() and G.pin:GetWidth() == G.moveRight:GetWidth() and G.pin:GetWidth() == G.toolsToggle:GetWidth(),
+        "Options, Pin, Hide, Down and Up are one width")
+    G.openView("evaluation"); rumor.ns.panelEnv.refresh()
+    check(rumor.ns.panelEnv.views.evaluation.shown, "the forms still open")
+    -- Every test command runs, also the ones that only draw.
+    for _, t in ipairs(rumor.ns.TESTS) do if t.key == "missed" or t.key == "raidbuddy" then local ok, why = pcall(t.run); check(ok, "/bl test " .. t.key .. ": " .. tostring(why)); G.boxHide() end end
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

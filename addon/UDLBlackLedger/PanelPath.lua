@@ -1367,6 +1367,9 @@ function G.drawPlanTiles()
         end
         views.plan.prepare:SetShown(picking)
         G.planSend:SetShown(not picking)
+        -- The next step stands above whichever of the two shows.
+        G.planNext:ClearAllPoints()
+        G.planNext:SetPoint("BOTTOMLEFT", picking and views.plan.prepare or G.planSend, "TOPLEFT", 2, 4)
     end
     G.planFooter(rank, picking)
     G.planPageDraw()
