@@ -477,6 +477,15 @@ function G.practiceShown()
     local s = _G.UDLBlackLedgerPracticeDB
     return type(s) == "table" and type(s.personas) == "table" and next(s.personas) ~= nil
 end
+-- 0.170.1: on screen it follows the rank being played, as a real member of that rank sees it. The red strip and
+-- /bl practice stay, so there is always a way back.
+function G.practiceMine()
+    if not (G.canPractice and G.canPractice()) then return false end
+    return not G.practice or G.practice.as.rank == "Inner Council"
+end
+function G.practiceSeen()
+    return G.practiceMine() and G.practiceShown()
+end
 function G.practiceSwitch()
     local on = not G.practiceShown()
     if not on and G.practice then G.endPractice() end

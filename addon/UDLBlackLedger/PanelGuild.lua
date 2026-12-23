@@ -943,7 +943,7 @@ function G.refreshWords()
     -- Grouped by where each name lives.
     local groups, order = {}, {}
     for _, w in ipairs(ns.WORDS) do
-        if not ns.aboutPractice(w[3]) or G.practiceShown() then
+        if not ns.aboutPractice(w[3]) or G.practiceSeen() then
             if not groups[w[3]] then groups[w[3]] = {}; order[#order+1] = w[3] end
             table.insert(groups[w[3]], w)
         end

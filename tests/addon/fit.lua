@@ -162,7 +162,9 @@ AFTER = function(c, G, ns, pe, env)
         if not ONLY then
             for _, tab in ipairs(G.TABS) do if tab.key ~= "settings" and G.tabButtons[tab.key].shown then drag(menu, "tab " .. tab.key, function() G.openTab(tab.key) end) end end
         end
-        for _, key in ipairs(keys) do if not ONLY or ONLY == key then drag(menu, key, function() G.openView(key) end) end end
+        -- Settings is measured with every group open, so each of its rows is looked at.
+        for _, key in ipairs(keys) do if not ONLY or ONLY == key then drag(menu, key, function() if key == "settings" then for _, g in ipairs(G.SETTING_GROUPS) do G.settingGroupSet(g.key, true) end end G.openView(key) end) end end
+        if G.lookFailed then where, bad = menu, {}; say("the look did not draw", tostring(G.lookFailed)) end
     end
     for _, p in ipairs(problems) do io.write(p, "\n") end
     io.write(("%s: %d problem%s on %d screens\n"):format(WHO, count, count == 1 and "" or "s", #keys))
