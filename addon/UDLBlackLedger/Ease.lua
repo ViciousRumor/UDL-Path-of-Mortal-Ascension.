@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.180.0"] = "City raid: 10 in one raid kill 10 enemies in an Alliance capital. Portrait frames: marks unlock a frame for you",
     ["0.179.0"] = "Go to that layer: Layer beside a fresh sighting asks for an invite. Guild hunt: a Calendar event that counts kills",
     ["0.178.0"] = "Guild bounty: gold on a whole enemy guild. Quick bounty: one key puts a bounty on your target",
     ["0.177.0"] = "Your own time on events, Last seen for Kill on Sight names, and a quiet reminder of late bounty gold",

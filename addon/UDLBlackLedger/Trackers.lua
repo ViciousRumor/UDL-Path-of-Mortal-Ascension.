@@ -278,6 +278,7 @@ G.TRACKERS = {
     -- leader waiting for the sacrifice and which leaders have fallen.
     {key = "leaders", title = "Alliance leaders", view = "runs", default = true,
         only = function(db)
+            if G.citySample or G.cityOn() and G.cityNow() then return true end
             if not ns.leaderLive() then return false end
             local k = ns.huntPending(db, time())
             return ns.leaderCity(G.zoneName()) or (k and k.leader ~= nil) or false
@@ -285,7 +286,10 @@ G.TRACKERS = {
         action = function(db) local k = ns.huntPending(db, time()); return k and k.leader and "Sacrifice to Myrkul" or nil end,
         onAction = function() G.sacrifice() end,
         lines = function(db)
-        local out = G.groupRuleLines()
+        -- 0.180.0: a city raid's progress first (CityRaid.lua).
+        local out = G.cityLines()
+        if not ns.leaderLive() then return out end
+        for _, l in ipairs(G.groupRuleLines()) do out[#out+1] = l end
         local k = ns.huntPending(db, time())
         if k and k.leader then out[#out+1] = {"Sacrifice " .. k.leader, "gold"}
         else out[#out+1] = {"Target the fallen leader to offer it"} end
@@ -1912,6 +1916,8 @@ G.slash = {
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
+            "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
+            "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
             "/bl practice guildhunt - five steps through a Guild hunt: posted, a kill, the same kill, more, the result",
             "/bl practice guildbounty - five steps through a guild bounty: place, add gold, kill, again, and what you owe",

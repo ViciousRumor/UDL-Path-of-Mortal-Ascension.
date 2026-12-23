@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.180.0
+- **City raid.** 10 or more guildmates in one raid group kill 10 enemy players in an Alliance capital within 2 hours. It pays 25 Souls and the prestige mark City Raider to those in the raid, once a week.
+- An enemy player counts once in the two hours. The Alliance leaders tracker shows the kills, the time left and how many guildmates are in your raid.
+- **Portrait frames.** Prestige marks unlock a frame around your picture on the roster record. Pick it in Settings, My frame. None is a choice.
+- There are 13: one for each family of marks, and Bronze, Silver and Gold for the tiers. War Season lists the ones you hold and how to unlock the rest.
+- Select a member on the Roster to see their picture. The game shows a face for you, your target and your group, and the class for everyone else.
+- To try them alone: /bl practice cityraid and /bl practice frames. /bl test portraitframes shows every frame.
+
 ## 0.179.0
 - **Go to that layer.** On Enemy intelligence, a sighting under 15 minutes old has a Layer button. It asks the member who saw the enemy for a group invite. They click Invite, you accept in the game's own box.
 - It is a try: joining a group may not always move you. The button hides in combat, inside instances, when the member is offline, and on your own sightings.
