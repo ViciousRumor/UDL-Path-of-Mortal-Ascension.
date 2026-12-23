@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -17006,6 +17006,104 @@ do
     step(RG.practiceGuildHunt, "The War Chronicle has the result"); local text = RG.chronicleNow(); check(text:find("Guild hunts\nGuild hunt ", 1, true) and text:find("3 kills", 1, true), "the War Chronicle says it")
     slash(rumor, "practice end")
     check(not next(rdb.guildHunts or {}) and not (rdb.events and rdb.events["EV-practice-hunt"]), "nothing real changed")
+    rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
+    rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
+end
+do
+    -- 0.180.0: City raid and Portrait frames.
+    local ns = vigil.ns
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local T0 = 1800000000
+    local d, heard = {}, {}
+    local keep = ns.cityHook
+    ns.cityHook = function(_, what, zone, who) heard[#heard+1] = what .. ":" .. zone .. ":" .. who end
+    local function kill(who, enemy, at, city, zone, more)
+        local extra = {city = city}; for k, v in pairs(more or {}) do extra[k] = v end
+        local json = ns.buildWarEvent(who, "kill", enemy, "MAGE", zone or "Stormwind City", T0 + at, "Silver Hand", nil, extra)
+        ns.noteWarEvent(d, ns.decode(json), who, T0 + at)
+        return json
+    end
+    local function n(at, zone) return (ns.cityCount(d, zone or "Stormwind City", T0 + at)) end
+    check(kill("Vigil", "One", 0, 10):find('"city":10', 1, true) and not ns.buildWarEvent("Vigil", "kill", "One", "MAGE", "Durotar", T0, "", nil, {}):find("city", 1, true), "one number more, only for a city raid")
+    check(n(0) == 1, "a kill in a capital counts")
+    kill("Morth", "One", 5, 10); check(n(5) == 1, "an enemy player counts once")
+    kill("Vigil", "Two", 10); kill("Vigil", "Three", 11, 9); kill("Vigil", "Four", 12, 12, "Elwynn Forest"); kill("Vigil", "Five", 13, 12, "Orgrimmar")
+    check(n(20) == 1, "not without a raid, not with 9, not outside an Alliance capital: " .. n(20))
+    kill("Vigil", "Six", 14, 12, "Ironforge"); check(n(20) == 1 and n(20, "Ironforge") == 1, "each capital counts by itself")
+    for i = 1, 8 do kill("Morth", "Foe" .. i, 100 + i, 10) end
+    local count, ends = ns.cityCount(d, "Stormwind City", T0 + 200); check(count == 9 and ends == T0 + 7200, "9 of 10, and the first runs out after 2 hours")
+    check(n(7200) == 8, "older than 2 hours counts no more")
+    heard = {}
+    kill("Vigil", "Ten", 300, 10); check(heard[#heard] == "done:Stormwind City:Vigil" and n(301) == 0, "the tenth: done, and those ten are spent")
+    kill("Vigil", "Eleven", 310, 10); check(heard[#heard] == "counted:Stormwind City:Vigil" and n(311) == 1, "the next raid starts from one")
+    kill("Vigil", "Ten", 320, 10); check(n(321) == 1, "and the same enemies do not count for it within the 2 hours")
+    ns.cityHook = keep
+    check(not ns.cityPaid(d, T0), "not paid yet"); d.cityRaid.paidAt = T0; check(ns.cityPaid(d, T0 + 60) and not ns.cityPaid(d, T0 + 7 * 86400), "once a week")
+    check(#ns.PRACTICE_CITY_NAMES == 20 and ns.MARK_BY.cityraider.kind == "each", "names for practice, and the mark")
+    -- Frames: every mark opens one.
+    local opens = {}
+    for _, f in ipairs(ns.FRAMES) do for _, k in ipairs(f.marks or {}) do check(ns.MARK_BY[k] and not opens[k], "one frame for a mark: " .. k); opens[k] = true end; check(type(f.how) == "string" and #f.rgb == 3, f.key) end
+    for _, m in ipairs(ns.MARKS) do check(opens[m.key], "a frame for " .. m.name) end
+    local f = {ui = {}}
+    check(#ns.framesHeld(f) == 0 and ns.nextFrame(f) == nil, "none without a mark")
+    f.ui.markFrame = "siege"; check(ns.myFrame(f) == nil, "a frame needs its mark"); f.ui.markFrame = "Gold"; check(ns.myFrame(f) == nil, "a choice from before is None")
+    ns.earnMark(f, "cityraider", T0); f.ui.markFrame = nil
+    check(#ns.framesHeld(f) == 1 and ns.nextFrame(f).key == "siege", "City Raider opens Siege")
+    f.ui.markFrame = "siege"; check(ns.myFrame(f).key == "siege" and ns.nextFrame(f) == nil, "and None comes after the last")
+    ns.marks(f).counts.shield = 4; check(#ns.framesHeld(f) == 1, "a tier not reached opens nothing")
+    ns.marks(f).counts.shield = 25; local held = {}; for _, x in ipairs(ns.framesHeld(f)) do held[#held+1] = x.key end
+    check(table.concat(held, " ") == "bronze silver siege guardian", "a Silver tier opens Bronze, Silver and its own: " .. table.concat(held, " "))
+    -- Told with the title.
+    local t, crew = {}, {Morth = {rank = "Knight"}}
+    local function tell(json, who) return ns.receiveTitle(t, ns.decode(json), who or "Morth", crew) end
+    check(tell(ns.buildTitle("Morth", "City Raider", "siege")) == "title" and t.titles.Morth == "City Raider" and t.frames.Morth == "siege", "the guild hears the title and the frame")
+    tell(ns.buildTitle("Morth", "City Raider")); check(t.frames.Morth == "siege", "an older addon says nothing about frames")
+    tell(ns.buildTitle("Morth", "", "nonsense")); check(t.frames.Morth == nil and t.titles.Morth == nil, "an unknown frame is none")
+    check(tell(ns.buildTitle("Morth", "", "siege"), "Vigil") == nil, "a member sets only their own")
+
+    -- On screen, in practice.
+    local RG, rdb, rns = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB, rumor.ns
+    local rui, PE = rdb.ui, rumor.ns.panelEnv
+    local gi, ig = rumor.env.GetGuildInfo, rumor.env.IsInGuild
+    local was, inside, kind = rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind
+    slash(rumor, "test cityraid"); check(RG.TRACKER_BY.leaders.only(PE.db) and RG.TRACKER_BY.leaders.lines(PE.db)[1][1] == "City raid: 7 of 10 enemies, 1 h 20 min left", "a sample on the tracker"); RG.citySample = nil
+    slash(rumor, "test portraitframes"); check(RG.frameStripBox:IsShown() and #RG.frameStripBox.pics == #rns.FRAMES, "every frame side by side"); RG.frameStripBox:Hide()
+    -- The real gate: a raid of ten in a capital.
+    local extra, mates, zone = {}, RG.cityMates, RG.zoneName
+    RG.zoneName = function() return "Ironforge" end
+    RG.cityMates = function() return 9 end; RG.cityNote("Ironforge", extra); check(extra.city == nil, "9 guildmates are not enough")
+    check(RG.TRACKER_BY.leaders.only(PE.db) and RG.cityLines()[2][1] == "Guildmates in your raid: 9 of 10" and RG.cityLines()[2][2] == "red", "the tracker says who is missing: " .. RG.cityLines()[2][1])
+    RG.cityMates = function() return 14 end; RG.cityNote("Ironforge", extra); check(extra.city == 14, "10 or more are"); extra.city = nil
+    RG.cityNote("Durotar", extra); check(extra.city == nil, "only in an Alliance capital")
+    PE.db.ui.features = PE.db.ui.features or {}
+    PE.db.ui.features.cityraid = false; RG.cityNote("Ironforge", extra); check(extra.city == nil and #RG.cityLines() == 0, "switched off"); PE.db.ui.features.cityraid = nil
+    RG.cityMates, RG.zoneName = mates, zone
+    check(RG.cityMates() == 0 or type(RG.cityMates()) == "number", "alone there is no raid")
+    rumor.env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    rumor.env.IsInGuild = function() return true end
+    rumor.env.game.inInstance, rumor.env.game.kind = false, nil
+    rui.practiceMode = true
+    slash(rumor, "practice reset"); slash(rumor, "practice knight")
+    local function step(fn, words) local fine, text = fn(); check(fine and tostring(text):find(words, 1, true), "practice: " .. words .. ": " .. tostring(text)) end
+    step(RG.practiceCity, "in a raid with 9 guildmates"); check(RG.TRACKER_BY.leaders.only(PE.db) and RG.cityLines()[1][1] == "City raid: 0 of 10 enemies", RG.cityLines()[1][1])
+    step(RG.practiceCity, "1 of 10 enemies"); step(RG.practiceCity, "it stays at 1"); check(RG.cityLines()[1][1]:find("City raid: 1 of 10 enemies, 2 h", 1, true), RG.cityLines()[1][1])
+    step(RG.practiceCity, "9 of 10"); step(RG.practiceCity, "25 Souls and the mark City Raider")
+    check(rns.marks(PE.db).counts.cityraider == 1 and RG.cityLines()[1][1] == "City raid: done this week", "paid, with the mark")
+    step(RG.practiceCity, "pay 0 Souls"); check(rns.marks(PE.db).counts.cityraider == 1, "once a week")
+    check(not (RG.practiceStep == nil) and #RG.TRACKER_BY.leaders.lines(PE.db) <= 10, "the tracker keeps to ten lines")
+    -- Frames on the roster record.
+    step(RG.practiceFrames, "unlocks the Siege frame")
+    local function rec(name) for _, r in pairs(RG.rosterRows) do if r.member == name and r:IsShown() then return r end end end
+    local mine = rec(PE.me); check(mine and mine.pic and mine.pic:IsShown() and mine.pic.key == nil, "the picture, and no frame yet")
+    step(RG.practiceFrames, "you picked Siege"); check(rec(PE.me).pic.key == "siege" and rec(PE.me).pic.glow:IsShown() and select(2, RG.frameText()) == "Siege", "my frame on my record")
+    check(PE.db.frames[PE.me] == "siege", "and the guild heard it")
+    step(RG.practiceFrames, "wears the Crown frame"); local gr = rec("Graveth"); check(gr and gr.pic.key == "crown", "a guildmate's frame")
+    check(table.concat(RG.frameRows(), "\n"):find("Portrait frame: Siege. Unlocked: Siege\n  Frames still locked: Bronze (any Bronze mark)", 1, true), "War Season lists them")
+    step(RG.practiceFrames, "None is a choice"); check(rec(PE.me).pic.key == nil and PE.db.frames[PE.me] == nil, "none again")
+    PE.db.ui.features = PE.db.ui.features or {}; PE.db.ui.features.portraitframes = false; PE.refresh(); check(not rec(PE.me).pic:IsShown() and not pcall(RG.framePick), "switched off: no picture"); PE.db.ui.features.portraitframes = nil
+    RG.rosterOpen = {}; PE.refresh(); check(not (rec(PE.me).pic and rec(PE.me).pic:IsShown()), "a closed record has no picture")
+    slash(rumor, "practice end")
+    check(not (rdb.cityRaid and rdb.cityRaid.paidAt) and (rns.marks(rdb).counts.cityraider or 0) == 0, "nothing real changed")
     rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
     rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
 end

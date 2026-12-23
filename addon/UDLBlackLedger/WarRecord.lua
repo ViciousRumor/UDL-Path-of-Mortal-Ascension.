@@ -115,6 +115,8 @@ function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, ex
     if type(extra) == "table" and tonumber(extra.stamp) then more = more .. ',"stamp":' .. ("%d"):format(extra.stamp) end
     -- 0.179.0 (GuildHunt.lua): the server time of a kill that counts for a hunt its killer signed up for.
     if type(extra) == "table" and tonumber(extra.hunt) then more = more .. ',"hunt":' .. ("%d"):format(extra.hunt) end
+    -- 0.180.0 (CityRaid.lua): a kill in an Alliance capital from a raid of ten guildmates or more carries how many they were.
+    if type(extra) == "table" and tonumber(extra.city) then more = more .. ',"city":' .. ("%d"):format(extra.city) end
     if type(extra) == "table" and type(extra.sur) == "string" and extra.sur ~= "" then more = more .. ',"sur":' .. ns.quote(extra.sur:sub(1, 30)) end
     return '{"schema":"udl.war-event","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
         .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "") .. more

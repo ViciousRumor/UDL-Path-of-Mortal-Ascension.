@@ -76,6 +76,7 @@ function G.drawRoster(rows, viewerRank)
         head.group, head.member = g, false
         G.leftRowButtons(head)
         G.tallyRowButton(head)
+        G.frameRow(head)
         for key, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
         head.detail:Hide()
         local hc = head.cells.name
@@ -144,17 +145,19 @@ function G.drawRoster(rows, viewerRank)
                     if #more == 0 then more = {"Nothing more on record."} end
                     fontFor(row.detail)
                     row.detail:ClearAllPoints()
-                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18, -20)
-                    row.detail:SetWidth(width - 24)
+                    local pic = G.frameRow(row, r)
+                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18 + pic, -20)
+                    row.detail:SetWidth(width - 24 - pic)
                     row.detail:SetText(safeText(table.concat(more, "\n")))
                     row.detail:SetTextColor(.80, .76, .70)
                     row.detail:Show()
-                    h = 24 + (tonumber(row.detail:GetStringHeight()) or 14)
+                    h = math.max(pic > 0 and 72 or 0, 24 + (tonumber(row.detail:GetStringHeight()) or 14))
                 else
                     row.detail:Hide()
                 end
                 G.leftRowButtons(row, G.rosterOpen[r.name] and r.name)
                 G.tallyRowButton(row, G.rosterOpen[r.name] and r.name)
+                if not G.rosterOpen[r.name] then G.frameRow(row) end
                 row.band:SetVertexColor(1, 1, 1, light and .035 or 0)
                 if not there then place(row, h) return end
                 y = there; place(row, h)
@@ -175,6 +178,7 @@ function G.drawRoster(rows, viewerRank)
     foot.group, foot.member = false, false
     G.leftRowButtons(foot)
     G.tallyRowButton(foot)
+    G.frameRow(foot)
     for _, fs in pairs(foot.cells) do fs:Hide() end
     foot.detail:Show()
     fontFor(foot.detail)
@@ -3153,6 +3157,7 @@ function startCourier()
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
     C_Timer.After(40, function() pcall(G.battleCatchUp) end)
     C_Timer.After(60, function() pcall(G.shareWeek, true) end)
+    C_Timer.After(75, function() pcall(G.titleDaily) end)
     C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster

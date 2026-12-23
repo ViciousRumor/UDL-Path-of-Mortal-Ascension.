@@ -54,6 +54,8 @@ Don't know a word? Select it.
 - The last word: stake 5 to 50 banked Souls on your killer. The guildmate who kills them in the open world takes the stake.
 - Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
 - Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
+- Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count.
+- City raid: 10 guildmates in one raid kill 10 enemies in an Alliance capital within 2 hours, for 25 Souls and a mark. Weekly.
 - Duel Grounds: practice duels with guildmates, and tournaments a Knight runs.
 - The Blooding: a Knight leads Recruits through their first world PvP.
 - Escort duty: bring a lower-level guildmate somewhere safely.
@@ -70,8 +72,12 @@ Don't know a word? Select it.
 - The Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.
+- Guild bounty: gold on a whole enemy guild, split over 10 kills. Any open world kill of its members takes a share.
+- Quick bounty: a key puts a bounty on your target, with the gold you chose in Settings. /bl undo takes it back for 10 seconds.
 - Camping card: one enemy kills you twice in 5 minutes, and a card offers a Call to arms or a pledge.
 - Guild sightings: Enemy intelligence lists every enemy the guild saw in 30 minutes. Select one to track it with a map pin.
+- Go to that layer: Layer beside a fresh sighting asks who saw the enemy for an invite. A group may not always move you.
+- Last seen: World PvP says where, when and by whom each Kill on Sight name was seen, for 7 days.
 - Zone warnings: entering a zone with ganks in the last hour says so once, and the flight map marks those points.
 - Mailbox help: at a mailbox, a panel lists the bounties you owe. Fill in writes the mail, and you press Send.
 - Bounties from the Bounty Hunter addon show there too, marked Outside. They are only shown, and settled in that addon.
@@ -112,6 +118,7 @@ Don't know a word? Select it.
 
 - Favor moves you toward your next rank. It comes only from quests and Oaths that Inner Council verifies.
 - Souls and prestige marks are glory. They never count as Favor.
+- Portrait frame: prestige marks unlock a frame around your picture on the Roster. Pick it in Settings, My frame.
 - No evidence. No verification. No Favor.
 
 ## War Oaths

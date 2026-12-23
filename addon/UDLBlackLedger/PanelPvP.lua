@@ -405,7 +405,7 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     -- 0.147.0: a kill or death in an accepted guild battle.
     if not ikind then extra = extra or {}; pcall(G.battleNote, kind, name, guild, extra) end
     -- 0.179.0: a kill that counts for a Guild hunt.
-    if not ikind and kind == "kill" then pcall(G.huntNote, zone, extra) end
+    if not ikind and kind == "kill" then pcall(G.huntNote, zone, extra); pcall(G.cityNote, zone, extra) end
     local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
     if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
@@ -1877,11 +1877,8 @@ function G.buildGroundSettings(ui)
         function() return "If the game hides your PvP flag, count your minutes from the zone alone", ui().groundsZoneOnly and "Zone alone" or "Needs PvP flag" end)
     G.settingChoice("My title", "None", function() G.nextTitle() end,
         function() return "Shown in guild tooltips. Pick from the marks you hold", ui().markTitle or "None" end)
-    G.settingChoice("My frame", "None", function()
-        local i = 1
-        for k, f in ipairs(ns.FRAMES) do if f == (ui().markFrame or "None") then i = k end end
-        ui().markFrame = ns.FRAMES[i % #ns.FRAMES + 1]
-    end, function() return "The frame around your record on War Season", ui().markFrame or "None" end)
+    G.settingChoice("My frame", "None", function() status:SetText(safeText((tostring(select(2, pcall(G.framePick))):gsub("^.-:%d+: ", "")))) end,
+        function() return G.frameText() end)
 end
 
 -- Pick the next of your titles, and tell the guild.
@@ -1892,9 +1889,7 @@ function G.nextTitle()
     for k, t in ipairs(titles) do if t == (db.ui.markTitle or "None") then i = k end end
     local pick = titles[i % #titles + 1]
     db.ui.markTitle = pick ~= "None" and pick or nil
-    local json = ns.buildTitle(me, db.ui.markTitle or "")
-    ns.receiveTitle(db, ns.decode(json), me, roster)
-    if courier and G.guildOK() then courier.broadcast(json) end
+    G.titleSend()
     return "Title: " .. pick
 end
 
@@ -1913,11 +1908,11 @@ function G.refreshSeason()
     rows[#rows+1] = ("  Wars won %d, truces %d, stalemates %d"):format(r.won, r.truces, r.lost)
     rows[#rows+1] = ("  Grounds held %d, Black List slain %d, guild kills %d"):format(r.grounds, r.blacklist, r.kills)
     rows[#rows+1] = ""
-    local frame = db.ui.markFrame and db.ui.markFrame ~= "None" and (" (" .. db.ui.markFrame .. " frame)") or ""
-    rows[#rows+1] = "Your record, seen only by you" .. frame .. ":"
+    rows[#rows+1] = "Your record, seen only by you:"
     local t = ns.warTotals(db, cur.start)
     rows[#rows+1] = ("  %d kills, %d souls banked"):format(t.kills, ns.bankedSince(ns.souls(db), cur.start))
     rows[#rows+1] = "  Title: " .. (db.ui.markTitle or "none")
+    for _, l in ipairs(G.frameRows()) do rows[#rows+1] = l end
     local lines = ns.markLines(db, cur.n)
     if #lines == 0 then rows[#rows+1] = "  No marks yet." end
     for _, l in ipairs(lines) do rows[#rows+1] = "  " .. l end
@@ -8942,4 +8937,238 @@ function G.practiceGuildHunt()
     G.huntDraw()
     if frame:IsShown() then refresh() end
     return G.practiceTold("guildhunt", n, #ns.PRACTICE_HUNT, line)
+end
+
+-- City raid (0.180.0, CityRaid.lua): progress on the Alliance leaders tracker, and the pay at the tenth kill. ----------------------
+function G.cityOn() return db and db.ui and me and G.featureOn("cityraid") or false end
+-- The Alliance capital you stand in, or nil. The same check as for the leaders.
+function G.cityNow()
+    if G.practice and G.practice.city then return G.practice.city end
+    local zone = G.zoneName()
+    return ns.leaderCity(zone) and zone or nil
+end
+-- Guildmates in your raid group, you among them. 0 in a party or alone.
+function G.cityMates()
+    if G.practice and G.practice.city then return ns.CITY_MATES end
+    if not (IsInRaid and IsInRaid()) then return 0 end
+    return #G.groupGuildmates() + 1
+end
+function G.cityWith(name)
+    if ns.sameName(name, me) or G.practice and G.practice.city then return true end
+    for _, n in ipairs(G.groupGuildmates()) do if ns.sameName(n, name) then return true end end
+    return false
+end
+-- From G.shareWar, before a kill in the open world is sent: one number more, in a capital and a raid of ten.
+function G.cityNote(zone, extra)
+    if not (G.cityOn() and ns.leaderCity(zone)) then return end
+    local n = G.cityMates()
+    if n >= ns.CITY_MATES then extra.city = n end
+end
+function G.cityHeard(d, what, zone, sender, now)
+    if d ~= db or not G.cityOn() or (G.practice and G.practice.acting) then return end
+    -- Those in the raid at the last kill are paid, once a week.
+    if what == "done" and G.cityMates() >= ns.CITY_MATES and G.cityWith(sender) and not ns.cityPaid(db, now) then
+        ns.cityBook(db).paidAt = now
+        G.addSouls(ns.CITY_SOULS)
+        G.alert("cityraid", ("City raid done: %d enemies killed in %s. %d Souls"):format(ns.CITY_KILLS, zone, ns.CITY_SOULS), {subject = zone .. now})
+        G.markEarned(ns.earnMark(db, "cityraider", now))
+    end
+    if G.drawTracker then pcall(G.drawTracker, "leaders") end
+end
+function G.cityLines()
+    if G.citySample then return G.citySample end
+    local zone = G.cityOn() and G.cityNow()
+    if not zone then return {} end
+    local now, mates = time(), G.cityMates()
+    if ns.cityPaid(db, now) then return {{"City raid: done this week"}} end
+    local n, ends = ns.cityCount(db, zone, now)
+    return {{("City raid: %d of %d enemies%s"):format(n, ns.CITY_KILLS, ends and ", " .. ns.huntLeft(ends, now) or ""), "gold"},
+        {("Guildmates in your raid: %d of %d"):format(math.min(mates, ns.CITY_MATES), ns.CITY_MATES), mates < ns.CITY_MATES and "red" or nil}}
+end
+function G.practiceCity()
+    local P, step, n = G.practiceStep("cityraid", ns.PRACTICE_CITY, G.cityOn(), "City raid")
+    if not P then return false, step end
+    local mate, now, city, line = ns.practiceMate(P.as.name), time(), "Stormwind City", nil
+    if step ~= "raid" and not P.city then P.steps.cityraid.n = 0; return false, "Type /bl practice cityraid again to start from the raid." end
+    P.cityNames = P.cityNames or 0
+    local function kill(who, enemy)
+        if not enemy then P.cityNames = P.cityNames % #ns.PRACTICE_CITY_NAMES + 1; enemy = ns.PRACTICE_CITY_NAMES[P.cityNames] end
+        ns.noteWarEvent(db, ns.decode(ns.buildWarEvent(who, "kill", enemy, "PALADIN", city, now, "Silver Oath", nil, {city = ns.CITY_MATES})), who, now)
+    end
+    if step == "raid" then
+        P.city, P.cityNames = city, 0
+        db.cityRaid = nil
+        line = "you stand in Stormwind City in a raid with 9 guildmates. The Alliance leaders tracker counts"
+    elseif step == "kill" then
+        kill(me)
+        line = "you killed Dawnbrand. 1 of 10 enemies, and 2 hours to finish"
+    elseif step == "same" then
+        kill(mate, "Dawnbrand")
+        line = mate .. " killed Dawnbrand again. An enemy player counts once, so it stays at 1"
+    elseif step == "more" then
+        for i = 1, 8 do kill(i % 2 == 0 and mate or "Bonewick") end
+        line = "the raid killed 8 more. 9 of 10"
+    elseif step == "done" then
+        local before = ns.souls(db).pot
+        kill(mate)
+        line = ("the tenth. %d Souls and the mark City Raider for everyone in the raid"):format(ns.souls(db).pot - before)
+    else
+        local before = ns.souls(db).pot
+        for _ = 1, 10 do kill(mate) end
+        line = ("ten more this week pay %d Souls. It pays once a week"):format(ns.souls(db).pot - before)
+        P.city = nil
+    end
+    if G.drawTracker then pcall(G.drawTracker, "leaders") end
+    if frame:IsShown() then refresh() end
+    return G.practiceTold("cityraid", n, #ns.PRACTICE_CITY, line)
+end
+
+-- Portrait frames (0.180.0, CityRaid.lua): the member's picture on the roster record, with the frame they picked. ------------------
+function G.framesOn() return db and db.ui and G.featureOn("portraitframes") or false end
+-- The frame around a member's picture: your own pick, or what theirs told the guild.
+function G.frameOf(name)
+    if G.frameSample then return ns.FRAME_BY[G.frameSample] end
+    if ns.sameName(name, me) then return ns.myFrame(db) end
+    return type(db.frames) == "table" and ns.FRAME_BY[db.frames[ns.shortName(name)]] or nil
+end
+-- The game draws a face only for you, your target and your group. Everyone else shows their class.
+function G.frameUnit(name)
+    if G.practice then return nil end
+    if ns.sameName(name, me) then return "player" end
+    local raid = IsInRaid and IsInRaid()
+    local units = {"target"}
+    for i = 1, GetNumGroupMembers and GetNumGroupMembers() or 0 do units[#units+1] = (raid and "raid" or "party") .. i end
+    for _, u in ipairs(units) do
+        local n = UnitExists and UnitExists(u) and UnitIsPlayer and UnitIsPlayer(u) and UnitName(u) or nil
+        if n and G.readable(n) and ns.sameName(n, name) then return u end
+    end
+end
+function G.framePic(parent, size)
+    local p = CreateFrame("Frame", nil, parent)
+    p:SetSize(size, size)
+    p.back = p:CreateTexture(nil, "BACKGROUND")
+    p.back:SetAllPoints(p)
+    p.back:SetTexture("Interface\\Buttons\\WHITE8X8")
+    p.back:SetVertexColor(.05, .04, .04, 1)
+    p.face = p:CreateTexture(nil, "ARTWORK")
+    p.face:SetPoint("TOPLEFT", p, "TOPLEFT", 3, -3)
+    p.face:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -3, 3)
+    p.edge = p:CreateTexture(nil, "OVERLAY")
+    p.edge:SetAllPoints(p)
+    p.glow = p:CreateTexture(nil, "OVERLAY")
+    p.glow:SetTexture(G.MK_GLOW)
+    p.glow:SetBlendMode("ADD")
+    p.glow:SetPoint("CENTER", p, "CENTER", 0, 0)
+    p.glow:SetSize(size * 1.75, size * 1.75)
+    return p
+end
+function G.framePaint(p, f, name, class)
+    local unit = name and G.frameUnit(name)
+    p.face:SetTexCoord(0, 1, 0, 1)
+    if not (unit and SetPortraitTexture and pcall(SetPortraitTexture, p.face, unit)) then
+        local path, coords = ns.markTexture({icon = "own"}, class, CLASS_ICON_TCOORDS)
+        p.face:SetTexture(path)
+        if coords then p.face:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) end
+    end
+    p.key = f and f.key or nil
+    p.edge:SetShown(f ~= nil)
+    p.glow:SetShown(f ~= nil and f.glow == true)
+    if not f then return end
+    local atlas = f.atlas or "loottoast-itemborder-white"
+    if C_Texture and C_Texture.GetAtlasInfo and p.edge.SetAtlas and C_Texture.GetAtlasInfo(atlas) then p.edge:SetAtlas(atlas)
+    else p.edge:SetTexture("Interface\\Common\\WhiteIconFrame"); atlas = nil end
+    if atlas and f.atlas then p.edge:SetVertexColor(1, 1, 1) else p.edge:SetVertexColor(f.rgb[1], f.rgb[2], f.rgb[3]) end
+    p.glow:SetVertexColor(f.rgb[1], f.rgb[2], f.rgb[3])
+end
+-- The picture on an open roster record. Returns how far the words move to the right.
+function G.frameRow(row, r)
+    if not (r and G.framesOn()) then
+        if row.pic then row.pic:Hide() end
+        return 0
+    end
+    if not row.pic then row.pic = G.framePic(row, 44); row.pic:SetPoint("TOPLEFT", row, "TOPLEFT", 18, -22) end
+    G.framePaint(row.pic, G.frameOf(r.name), r.name, r.classFile or r.class)
+    row.pic:Show()
+    return 54
+end
+function G.framePick()
+    assert(G.framesOn(), "Portrait frames is off in Settings, Feature switches")
+    local f = ns.nextFrame(db)
+    db.ui.markFrame = f and f.key or nil
+    G.titleSend()
+    return f and "Frame: " .. f.name or #ns.framesHeld(db) == 0 and "Earn a prestige mark to unlock a frame" or "Frame: None"
+end
+function G.frameText()
+    return ("Around your picture on the roster record. Marks unlocked %d of %d"):format(#ns.framesHeld(db), #ns.FRAMES), (ns.myFrame(db) or {name = "None"}).name
+end
+-- Your title and your frame, told to the guild together: when you pick one, and on the first login of a day.
+function G.titleSend()
+    local f = ns.myFrame(db)
+    local json = ns.buildTitle(me, db.ui.markTitle or "", f and f.key or "")
+    ns.receiveTitle(db, ns.decode(json), me, roster)
+    if courier and (G.practice or G.guildOK()) then db.titleSent = G.today(); courier.broadcast(json) end
+end
+function G.titleDaily()
+    if not (db and db.ui) or db.titleSent == G.today() or not (db.ui.markTitle or ns.myFrame(db)) then return end
+    G.titleSend()
+end
+-- For War Season: the frames you hold, and the next ones to unlock.
+function G.frameRows()
+    if not G.framesOn() then return {} end
+    local held, has, locked = {}, {}, {}
+    for _, f in ipairs(ns.framesHeld(db)) do held[#held+1] = f.name; has[f.key] = true end
+    for _, f in ipairs(ns.FRAMES) do if not has[f.key] then locked[#locked+1] = f.name .. " (" .. f.how .. ")" end end
+    local out = {"  Portrait frame: " .. (ns.myFrame(db) or {name = "none"}).name .. (#held > 0 and ". Unlocked: " .. table.concat(held, ", ") or "")}
+    if #locked > 0 then out[2] = "  Frames still locked: " .. table.concat(locked, ", ") end
+    return out
+end
+-- Every frame side by side for a while, for /bl test portraitframes.
+function G.frameStrip()
+    local w = G.frameStripBox
+    if not w then
+        w = CreateFrame("Frame", nil, UIParent)
+        w:SetFrameStrata("DIALOG")
+        w:SetSize(7 * 74 + 20, 180)
+        w:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
+        local back = w:CreateTexture(nil, "BACKGROUND")
+        back:SetAllPoints(w)
+        back:SetTexture("Interface\\Buttons\\WHITE8X8")
+        back:SetVertexColor(.05, .04, .04, .92)
+        w.pics = {}
+        for i, f in ipairs(ns.FRAMES) do
+            local p = G.framePic(w, 44)
+            p:SetPoint("TOPLEFT", w, "TOPLEFT", 25 + (i - 1) % 7 * 74, -14 - math.floor((i - 1) / 7) * 82)
+            p.name = w:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            p.name:SetPoint("TOP", p, "BOTTOM", 0, -6)
+            p.name:SetText(f.name)
+            w.pics[i] = p
+        end
+        G.frameStripBox = w
+    end
+    for i, f in ipairs(ns.FRAMES) do G.framePaint(w.pics[i], f, me, roster[me] and (roster[me].classFile or roster[me].class)) end
+    w:Show()
+    C_Timer.After(20, function() w:Hide() end)
+    return w
+end
+function G.practiceFrames()
+    local P, step, n = G.practiceStep("frames", ns.PRACTICE_FRAMES, G.framesOn(), "Portrait frames")
+    if not P then return false, step end
+    local mate, line = ns.practiceMate(P.as.name), nil
+    if step == "earn" then
+        ns.marks(db).counts.cityraider, db.ui.markFrame = nil, nil
+        ns.earnMark(db, "cityraider", time())
+        line = "you hold City Raider, which unlocks the Siege frame. Your roster record has your picture, with no frame yet"
+    elseif step == "pick" then
+        for _ = 1, #ns.FRAMES do if (ns.myFrame(db) or {}).key == "siege" then break end G.framePick() end
+        line = "you picked Siege in Settings, My frame. The guild sees it on your roster record"
+    elseif step == "mate" then
+        ns.receiveTitle(db, ns.decode(ns.buildTitle(mate, "Crownbearer", "crown")), mate, roster)
+        line = mate .. " wears the Crown frame. Select a name on the Roster to see its record"
+    else
+        for _ = 1, #ns.FRAMES do if not ns.myFrame(db) then break end G.framePick() end
+        line = "None is a choice too"
+    end
+    G.rosterOpen[me], G.rosterOpen[mate] = true, true
+    G.openView("roster")
+    return G.practiceTold("frames", n, #ns.PRACTICE_FRAMES, line)
 end

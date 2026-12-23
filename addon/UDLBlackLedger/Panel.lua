@@ -4279,6 +4279,17 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
 end})
+ns.addTest({key = "cityraid", about = "City raid: progress on the Alliance leaders tracker, and the tenth kill", run = function()
+    G.citySample = {{"City raid: 7 of 10 enemies, 1 h 20 min left", "gold"}, {"Guildmates in your raid: 10 of 10"}}
+    if G.drawTracker then G.drawTracker("leaders") end
+    G.alert("cityraid", "Sample: City raid done: 10 enemies killed in Stormwind City. 25 Souls", {force = true})
+    C_Timer.After(20, function() G.citySample = nil; if G.drawTracker then G.drawTracker("leaders") end end)
+    return "The Alliance leaders tracker shows a sample for 20 seconds"
+end})
+ns.addTest({key = "portraitframes", about = "Portrait frames: every frame side by side for 20 seconds", run = function()
+    G.frameStrip()
+    return "Every frame shows for 20 seconds. Pick yours in Settings, My frame"
+end})
 ns.addTest({key = "golayer", about = "Go to that layer: an ask and an answer on the Same layer tracker", run = function()
     G.bmSample = {{"Morth asks to come to your layer", "gold", "invite:Morth", "Invite"}, {"Asked Vigil for an invite to their layer", nil, "stop:", "Stop"}}
     G.bmDraw()
@@ -6279,6 +6290,7 @@ G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that
 G.speedClock = _G.debugprofilestop
 G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
+function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()

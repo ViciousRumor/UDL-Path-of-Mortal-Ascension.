@@ -1,5 +1,5 @@
 -- The Black Ledger: War Seasons, prestige marks and the season ceremony (0.84.0).
--- A season is four game weeks (ns.season in Wars.lua). Marks are earned titles and poster frames. Glory only:
+-- A season is four game weeks (ns.season in Wars.lua). Marks are earned titles and portrait frames. Glory only:
 -- marks never count as Favor.
 local _, ns = ...
 
@@ -31,12 +31,12 @@ ns.MARKS = {
     {key = "devoted", name = "Myrkul's Devoted", how = "Keep a whisper every day for 30 days", kind = "once"},
     {key = "seer", name = "Seer of Bones", how = "Answer 10 prophecies of the Oracle rightly", kind = "once"},
     {key = "draftchampion", name = "Draft Champion", how = "Win a week of Myrkul's Draft", kind = "each"},
+    {key = "cityraider", name = "City Raider", how = "Raid an Alliance capital: 10 guildmates, 10 enemies, 2 hours", kind = "each"},
     {key = "veteran", name = "Season Veteran", how = "Fight in all 4 weeks of a season", kind = "season"},
 }
 ns.MARK_BY = {}
 for _, m in ipairs(ns.MARKS) do ns.MARK_BY[m.key] = m end
-ns.FRAMES = {"None", "Bronze", "Silver", "Gold", "Black"}
-ns.FRAME_COLORS = {None = {.66, .54, .31}, Bronze = {.62, .40, .20}, Silver = {.75, .75, .78}, Gold = {1, .82, .2}, Black = {0, 0, 0}}
+-- 0.180.0: the frames these marks unlock are in CityRaid.lua.
 
 -- Marks ------------------------------------------------------------------------------------------------------------
 function ns.marks(db)
@@ -122,8 +122,10 @@ function ns.noteFought(db, now)
 end
 
 -- Titles: the one a member picks, shared with the guild for tooltips.
-function ns.buildTitle(me, title)
-    return '{"schema":"udl.title","version":1,"by":' .. ns.quote(me) .. ',"title":' .. ns.quote(title or "") .. "}"
+-- frame (0.180.0): the key of the portrait frame they picked, "" for none.
+function ns.buildTitle(me, title, frame)
+    return '{"schema":"udl.title","version":1,"by":' .. ns.quote(me) .. ',"title":' .. ns.quote(title or "")
+        .. (frame and ',"frame":' .. ns.quote(frame) or "") .. "}"
 end
 -- A title must read as a mark, with an optional tier and season name. Nothing else can be shown.
 function ns.validTitle(title)
@@ -141,6 +143,10 @@ function ns.receiveTitle(db, record, sender, roster)
     if not ns.validTitle(t) then return nil, "not a mark" end
     db.titles = type(db.titles) == "table" and db.titles or {}
     db.titles[ns.shortName(sender)] = t ~= "" and t or nil
+    if type(record.frame) == "string" then
+        db.frames = type(db.frames) == "table" and db.frames or {}
+        db.frames[ns.shortName(sender)] = ns.FRAME_BY[record.frame] and record.frame or nil
+    end
     return "title", ns.shortName(sender)
 end
 
