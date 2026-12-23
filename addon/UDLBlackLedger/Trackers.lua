@@ -1921,6 +1921,9 @@ G.slash = {
             "/bl raidplan - the next raid on the Calendar and its plan. /bl missed - what you missed, again",
             "/bl practice raidplan - six steps: 17 for 10 places, the plan, jobs, a night and a second night",
             "/bl practice missed, /bl practice buddy - what you missed at login, and a first raider's buddy in three steps",
+            "/bl bossplan - the next raid's Boss plan: flasks, resistances and jobs",
+            "/bl practice bossplan - four steps: planning bosses, being told, a ready check, who is short",
+            "/bl practice lastpull - three steps: setting the end, one more pull fits, the end",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2221,4 +2224,14 @@ ns.addTest({key = "raidbuddy", about = "Raid buddy: a first raider asks you. Not
         return {{text = "Their first raid. You answer their questions"}, {buttons = {{"Yes", function() return "This is a sample. Nobody is told" end, true}, {"Not this time", function() return "This is a sample. Nobody is told" end, true}}}}
     end})
     return "The box shows a sample. Nothing is sent"
+end})
+-- Ready for the raid (0.183.0).
+G.slash.bossplan = function(rest) local ok, msg = G.pveDo(G.rrCmd, rest) return ok and msg or nil end
+ns.addTest({key = "bossjob", about = "Boss jobs: your job on the next boss, as it shows in a raid", run = function()
+    G.alert("bossjob", "Sample: Onyxia next. Your job: Interrupt", {force = true})
+    return "A sample job shows large. Nothing is sent"
+end})
+ns.addTest({key = "lastpull", about = "Last pull: the warning that one more pull fits", run = function()
+    G.alert("lastpull", "Sample: One more pull fits. The raid ends at 23:00, and here a pull takes about 4 minutes", {force = true})
+    return "A sample warning shows. Nothing is sent"
 end})

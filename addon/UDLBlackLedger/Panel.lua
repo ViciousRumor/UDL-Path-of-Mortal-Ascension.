@@ -4036,7 +4036,7 @@ G.once(function()
         elseif event == "PLAYER_TARGET_CHANGED" then pcall(G.kyUnit, "target")
         elseif event == "UPDATE_MOUSEOVER_UNIT" then pcall(G.kyUnit, "mouseover")
         elseif event == "NAME_PLATE_UNIT_ADDED" then pcall(G.kyUnit, a)
-        elseif event == "ENCOUNTER_START" then pcall(G.kyReach, b)
+        elseif event == "ENCOUNTER_START" then pcall(G.kyReach, b); pcall(G.rrReach, b); pcall(G.rrPullStart, b)
         else G.kyDirty = true end
     end)
 end)
@@ -6300,7 +6300,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "rpAuto", "msTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()

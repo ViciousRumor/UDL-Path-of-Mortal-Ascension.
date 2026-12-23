@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.183.0
+- **Boss plan.** A raid's leader opens it from the event: every boss with Flask, Resist and Jobs beside it.
+- **Flask calls.** At a ready check you read whether the next boss needs a flask. On the rest it says: save your flask, and for which boss.
+- **Boss jobs.** One job for each member on each boss. Yours shows large when that boss is next, and stands on the event, the boss card and the Current run tracker.
+- **Resist check.** The leader sets how much resistance a boss needs. You see yours beside it. After a ready check the leader sees who is short.
+- **Last pull.** A raid can have an end time. You are warned once when one more pull fits, measured by your own pulls there, and told once at the end.
+- To try it alone: /bl practice bossplan, /bl practice lastpull.
+
 ## 0.182.1
 - **Even buttons, in every window.** The foot of each screen is cut into equal columns, the same on every screen. A button takes one column, or two when its words need it. A line that is too long goes on below, in the same columns.
 - Cards, forms, pop-ups, Settings, the event lines on the Calendar and the buttons under the title follow the same rule.

@@ -4,6 +4,7 @@ setfenv(1, ns.panelEnv)
 -- The Black Ledger panel: the PvE tab (0.103.0). Function definitions only. See PanelStart.lua.
 
 function G.onRunEvent(event, a, b, c, d, e)
+    if event == "ENCOUNTER_END" then pcall(G.rrPullEnd, b, e) end
     if not db or not ns.runs(db).active then return end
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
         G.can.bossEvents = (G.can.bossEvents or 0) + 1
@@ -689,7 +690,7 @@ end
 function G.kyUnit(unit)
     if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
     local ok, name = pcall(UnitName, unit)
-    if ok then return G.kyReach(name) end
+    if ok then pcall(G.rrReach, name); return G.kyReach(name) end
 end
 
 -- Summon line: who in the group is not here, and the warlocks who are.
@@ -798,10 +799,12 @@ function G.kyFood()
 end
 
 function G.readyCheck(force, why)
-    if not (db and db.ui) or not (force or G.featureOn("readycheck")) then return nil end
+    if not (db and db.ui) then return nil end
+    if not (force or G.featureOn("readycheck")) then G.rrAlone() return nil end
     local free, potions = G.kyBags()
     local problems = ns.readyProblems({durability = G.kyDurability(), free = free, potions = potions, food = G.kyFood()},
         {potions = db.ui.readyPotions ~= false, food = db.ui.readyFood ~= false})
+    if not force or G.practice then local ok, more = pcall(G.rrLines); for _, l in ipairs(ok and more or {}) do problems[#problems+1] = l[2] end end
     if #problems == 0 and not force then return problems end
     G.alert("readycheck", #problems == 0 and "Ready check: no problems" or ((why or "Ready check") .. ": " .. table.concat(problems, ". ")),
         {force = force, subject = "ready" .. math.floor(time() / 20)})
@@ -856,6 +859,7 @@ function G.kyRunRows(rows, go)
             go[line] = function() G.kyCard = (not open) and boss or nil; G.kyCardSet = nil; refresh() end
             if open then
                 for _, l in ipairs(lines) do rows[#rows+1] = "      " .. safeText(l) end
+                for _, l in ipairs(G.rrCardLines(place, boss)) do rows[#rows+1] = "      " .. l end
                 if by then rows[#rows+1] = "      Changed by " .. safeText(by) .. "." end
             end
         end
@@ -1189,7 +1193,7 @@ end
 
 -- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
 
-function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() end
+function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() or G.featureOn("resist") end
 
 -- How many are in the group, you included, and which guildmates in it run the Black Ledger.
 function G.groupSize()
@@ -1233,7 +1237,7 @@ end
 
 -- What the group said. A pick or a vote keeps its number and forgets its sender at once.
 function G.groupHeard(text, sender)
-    local loot = G.rlGroupHeard(text, sender) or G.ltHeard(text, sender)
+    local loot = G.rlGroupHeard(text, sender) or G.rrGroupHeard(text, sender) or G.ltHeard(text, sender)
     if loot then return loot end
     local r = ns.groupRead(text)
     if not (r and db and me) then return nil end
@@ -1561,7 +1565,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
-    if not G.groupSample then for _, part in ipairs({"rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
+    if not G.groupSample then for _, part in ipairs({"rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1585,6 +1589,7 @@ function G.groupRows(out, max)
 end
 function G.groupLine(what)
     if what == "raidup" then return G.pveDo(G.rlTrackClick) end
+    if what == "rrstep" or what == "rrshort" then return G.pveDo(G.rrTrackClick, what) end
     if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then

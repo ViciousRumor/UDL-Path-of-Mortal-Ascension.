@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -17513,6 +17513,75 @@ do
     check(rumor.ns.panelEnv.views.evaluation.shown, "the forms still open")
     -- Every test command runs, also the ones that only draw.
     for _, t in ipairs(rumor.ns.TESTS) do if t.key == "missed" or t.key == "raidbuddy" then local ok, why = pcall(t.run); check(ok, "/bl test " .. t.key .. ": " .. tostring(why)); G.boxHide() end end
+end
+do
+    -- 0.183.0: ready for the raid.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Bone = {rank = "Recruit", online = true}, Rumor = {rank = "Inner Council", online = true}}
+    local d = {ui = {}, events = {["EV-1"] = {id = "EV-1", organizer = "Morth", kind = "Raid", title = "Onyxia", place = "Nowhere Keep", startsAt = "2027-01-01 20:00", size = 10}}, signups = {}}
+    local function hear(who, schema, f) f.schema, f.version, f.by, f.at, f.event, f.starts, f.org = schema, 1, who, f.at or T0, "EV-1", "2027-01-01 20:00", "Morth"; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, T0) end
+    local three = {"One", "Two", "Three"}
+    check(hear("Vigil", "udl.boss-flask", {bosses = three, yes = {"Two"}}) == nil and hear("Morth", "udl.boss-flask", {bosses = three, yes = {"Three"}}) == "pve", "the organizer marks flasks, not a member")
+    check(ns.flaskFor(d, "EV-1", "three") == true and ns.flaskFor(d, "EV-1", "One") == false and ns.flaskFor(d, "EV-2", "One") == nil and ns.flaskNext(d, "EV-1", "One") == "Three", "flask or save it")
+    check(hear("Morth", "udl.boss-resist", {needs = {{boss = "Two", school = "Holy", need = 5}}}) == nil and hear("Rumor", "udl.boss-resist", {needs = {{boss = "Two", school = "Fire", need = 150}}}) == "pve" and ns.resistFor(d, "EV-1", "two").need == 150, "a resistance")
+    check(hear("Morth", "udl.boss-jobs", {boss = "Two", jobs = "Vigil~Interrupt;Bone~Main tank", n = 2}) == "pve" and ns.bossJob(d, "EV-1", "Two", "vigil") == "Interrupt" and ns.bossJob(d, "EV-1", "One", "Vigil") == nil, "jobs for a boss")
+    check(hear("Morth", "udl.raid-end", {ends = "2027-01-01 19:00"}) == nil and hear("Morth", "udl.raid-end", {ends = "2027-01-01 23:00"}) == "pve" and ns.raidEnds(d, "EV-1") == "2027-01-01 23:00", "an end after the start")
+    hear("Morth", "udl.raid-end", {ends = "", at = T0 + 1}); check(ns.raidEnds(d, "EV-1") == nil, "and none again")
+    check(table.concat(ns.eventBosses(d, d.events["EV-1"]), ",") == "One,Two,Three", "the bosses in order")
+    check(ns.nextBoss(three, {{name = "one"}}) == "Two" and ns.nextBoss(three, {}, "Three") == "Three" and ns.nextBoss(three, {"Three"}, "Three") == "One" and ns.nextBoss(three, three) == nil, "the next one")
+    -- Pulls.
+    local p = {}
+    local pull, rest, own = ns.usualPull(p, "Nowhere"); check(pull == 300 and rest == 180 and own == false, "a guess first")
+    check(ns.pullAdd(p, "Nowhere", "One", T0, T0 + 5) == nil, "a reset is no pull")
+    for i, secs in ipairs({200, 260, 240}) do ns.pullAdd(p, "Nowhere", "One", T0 + i * 500, T0 + i * 500 + secs, false) end
+    pull, rest, own = ns.usualPull(p, "nowhere"); check(pull == 240 and rest == 240 and own == true, "its own usual pull: " .. pull .. " " .. rest)
+    check(ns.lastPull(30, 240, 240) == nil and ns.lastPull(12, 240, 240) == "last" and ns.lastPull(4, 240, 240) == "last" and ns.lastPull(3, 240, 240) == nil and ns.lastPull(0, 240, 240) == "over", "one more, too late, over")
+    check(ns.shortTime(45) == "45 seconds" and ns.shortTime(240) == "4 minutes", "in words")
+    -- Resistances over the group.
+    local text = ns.resistText({Fire = 120, Frost = 35}); check(text == "R:2=120,4=35" and ns.resistRead(text).Fire == 120 and ns.resistRead(text).Frost == 35 and ns.resistRead("R:9=1") == nil and ns.resistRead("P:1:2") == nil, text)
+    ns.resistKeep(d, "EV-1", "Bone", {Fire = 40}, T0); ns.resistKeep(d, "EV-1", "Vigil", {Fire = 160}, T0); ns.resistKeep(d, "EV-1", "Morth", {Fire = 90}, T0)
+    local short = ns.resistShort(ns.resistTold(d, "EV-1"), {boss = "Two", school = "Fire", need = 150}); check(#short == 2 and short[1].name == "Bone" and short[2].n == 90, "who is short, the least first")
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    local said, keep = {}, G.alert
+    G.alert = function(key, text2) said[#said+1] = key .. ": " .. tostring(text2); return true end
+    local function heard(w, why) check(table.concat(said, "\n"):find(w, 1, true), (why or w) .. ": " .. table.concat(said, " / ")) end
+    PVE.step(G.practiceBossPlan, "a raid of three bosses"); PVE.has(PVE.box(rumor), "First boss\n[Flask]\n[Resist]\n[Jobs]")
+    check(PVE.press(rumor, "Flask", "Third boss"), "a flask for the third"); PVE.press(rumor, "Resist", "Second boss"); PVE.has(PVE.box(rumor), "No confirmed number for this boss"); PVE.press(rumor, "Nature"); PVE.fill(rumor, "Need", "120"); PVE.press(rumor, "Set"); PVE.has(PVE.box(rumor), "Second boss, Nature 120")
+    PVE.press(rumor, "Jobs", "First boss"); PVE.press(rumor, "Interrupt"); PVE.press(rumor, "Give", PE.me); PVE.has(PVE.box(rumor), ": Interrupt"); PVE.fill(rumor, "Job", "Stand in the middle"); PVE.press(rumor, "Use"); PVE.press(rumor, "Give", "Bonewick"); PVE.has(PVE.box(rumor), "Bonewick, Tank: Stand in the middle"); PVE.press(rumor, "Send jobs")
+    PVE.has(PVE.box(rumor), "First boss, 2 jobs"); PVE.press(rumor, "Jobs", "Second boss"); PVE.press(rumor, "Same as before"); PVE.has(PVE.box(rumor), "Bonewick, Tank: Stand in the middle"); PVE.press(rumor, "Take", "Bonewick"); PVE.press(rumor, "Send jobs")
+    PVE.fill(rumor, "Boss", "Fourth boss"); PVE.press(rumor, "Add"); PVE.has(PVE.box(rumor), "Fourth boss"); PVE.press(rumor, "Send")
+    PVE.has(PVE.cal(rumor), "Boss plan: 1 flask, 1 resistance, jobs on 2 bosses\n[Boss plan]"); PVE.has(PVE.cal(rumor), "Your boss jobs: Interrupt on First boss, Interrupt on Second boss"); PVE.has(PVE.cal(rumor), "Flask for Third boss. Save it on the rest"); PVE.has(PVE.cal(rumor), "Nature 120 for Second boss: you have 20"); PVE.has(PVE.cal(rumor), "No end time is set\n[Set end]")
+    PVE.step(G.practiceBossPlan, "sent the boss plan"); PE.refresh(); PVE.has(PVE.cal(rumor), "Your boss jobs: Interrupt on First boss, Remove curses on Second boss, Kill the adds on Third boss"); PVE.has(PVE.cal(rumor), "Fire 150 for Second boss: you have 90\n[Tell the leader]"); check(PVE.calPress(rumor, "Tell the leader"), "told")
+    said = {}; PVE.step(G.practiceBossPlan, "the first boss is down"); heard("bossjob: Second boss next. Your job: Remove curses"); heard("readycheck: "); heard("Second boss needs no flask. Save your flask for Third boss"); heard("Fire resistance 90 of 150 for Second boss")
+    local n = #said; G.rrTick(); check(#said == n, "it shows once")
+    local rows = {}; local function track() rows = {}; G.rrTrackRows(function(x) rows[#rows+1] = x end); return rows end
+    track(); check(rows[1][1] == "Second boss next: Remove curses" and rows[2][1] == "Save your flask for Third boss" and rows[3][1] == "Fire resistance 90 of 150" and #rows == 4, "the tracker: " .. #rows)
+    rns.setFeature(PE.db.ui, "readycheck", false); said = {}; G.readyCheck(false); heard("flaskcall: Second boss needs no flask"); heard("resistshort: Fire resistance 90 of 150"); rns.setFeature(PE.db.ui, "readycheck", true)
+    G.groupLine("rrstep"); heard("bossjob: Third boss next. Your job: Kill the adds"); said = {}; G.readyCheck(false); heard("Flask now for Third boss"); G.rrSeen = nil
+    said = {}; PVE.step(G.practiceBossPlan, "who is short on Fire"); heard("resistshort: Short on Fire for Second boss, 150 needed: Bonewick 40, Mournel 80"); track(); check(rows[4] and rows[4][1]:find("short on Fire", 1, true) and rows[4][4] == "See", "the leader line")
+    -- Last pull.
+    said = {}; PVE.step(G.practiceLastPull, "pick when the raid ends"); check(PVE.press(rumor, "2.5 hours") and not G.boxIs("raidend"), "picked"); PVE.has(PVE.cal(rumor), "[Change end]"); PVE.calPress(rumor, "Change end"); PVE.fill(rumor, "End", "23:30"); PVE.press(rumor, "Set"); PVE.has(PVE.cal(rumor), " 23:30\n[Change end]")
+    PVE.step(G.practiceLastPull, "12 minutes are left"); heard("lastpull: One more pull fits. The raid ends at "); n = #said; G.lpTick(); check(#said == n, "once")
+    local found; track(); for _, x in ipairs(rows) do found = found or x[1]:find("12 minutes left", 1, true) end; check(found, "the time left on the tracker")
+    PVE.step(G.practiceLastPull, "the end time has come"); heard("the raid's end time")
+    -- Off means gone.
+    PVE.step(G.practiceBossPlan, "a raid of three bosses"); PVE.press(rumor, "Flask", "First boss"); PVE.press(rumor, "Send"); G.boxHide()
+    for _, k in ipairs({"flaskcalls", "bossjobs", "resist", "lastpull"}) do rns.setFeature(PE.db.ui, k, false) end; PE.refresh()
+    for _, w in ipairs({"Boss plan", "Flask for", "boss jobs", "resistance", "end time"}) do PVE.lacks(PVE.cal(rumor), w) end
+    said = {}; track(); G.rrTick(); check(#rows == 0 and #said == 0 and #G.rrLines() == 0 and not pcall(G.rrPlanBox, PE.db.events["EV-practice-boss"]), "nothing left on the tracker, the check or the box")
+    for _, k in ipairs({"flaskcalls", "bossjobs", "resist", "lastpull"}) do rns.setFeature(PE.db.ui, k, true) end
+    G.alert = keep
+    PVE.close(rumor)
+    -- A real pull is measured for this addon alone.
+    local rdb = rumor.env.UDLBlackLedgerCharDB; local RG = rumor.ns.panelEnv.G; local kr, kp = rdb.runs, rdb.pve; rdb.pve = {}
+    rdb.runs = {list = {}, active = {place = "Molten Core", kind = "raid", start = rumor.env.time() - 900, bosses = {}, deaths = 0, loot = {}, with = {}}}
+    RG.rrPullStart("Lucifron"); RG.rrPulling.at = rumor.env.time() - 200; RG.onRunEvent("ENCOUNTER_END", 1, "Lucifron", 9, 40, 0); check(rumor.ns.pullBook(rdb, "Molten Core")[1].secs >= 199 and not rumor.ns.pullBook(rdb, "Molten Core")[1].won, "a wipe of 200 seconds")
+    rdb.runs, rdb.pve = kr, kp
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
