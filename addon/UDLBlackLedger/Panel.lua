@@ -807,6 +807,7 @@ function G.intelSee(unit, source)
     if UnitIsUnit and G.readableOr(select(2, pcall(UnitIsUnit, unit .. "target", "player"))) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
     pcall(G.likelySee, name)
+    pcall(G.coSaw, name, fresh)
     if fresh then G.can.enemiesSeen = (G.can.enemiesSeen or 0) + 1; if guild and guild ~= "" then G.can.enemyGuilds = (G.can.enemyGuilds or 0) + 1 end end
     if fresh and e.level then G.can.enemyLevels = (G.can.enemyLevels or 0) + 1 end
     if fresh and G.featureOn("blacklist") then pcall(G.blacklistSeen, name) end
@@ -4169,7 +4170,47 @@ function G.refreshGuildMap()
     G.bfButton:SetShown(G.featureOn("banner") and (mine or ns.bannerRank(roster, me)) and true or false)
     G.bfButton:SetText(mine and "Lower the Banner" or "Raise the Banner")
 end
-G.bfButton = action(views.guildmap, 552, 140, "Raise the Banner", function() return G.bannerToggle() end)
+G.bfButton = action(views.guildmap, 436, 126, "Raise the Banner", function() return G.bannerToggle() end)
+-- 0.164.0: Strike together, Rise together and Runs with (Strike.lua, Rise.lua, Company.lua).
+G.oldSkGuildMap = G.refreshGuildMap
+function G.refreshGuildMap()
+    G.oldSkGuildMap()
+    local s = ns.strikeNow(db, G.serverNow())
+    G.skButton:SetShown(G.skOn() and (s and G.skLeads(s) or not s and ns.bannerRank(roster, me)) and true or false)
+    G.skButton:SetText(s and "End strike" or "Strike")
+end
+G.skButton = action(views.guildmap, 566, 110, "Strike", function() return G.skToggle() end)
+G.once(function()
+    local f = CreateFrame("Frame")
+    for _, ev in ipairs({"CORPSE_IN_RANGE", "CORPSE_OUT_OF_RANGE", "PLAYER_UNGHOST"}) do pcall(f.RegisterEvent, f, ev) end
+    f:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_UNGHOST" then pcall(G.riseTick) return end
+        G.riseReach, G.riseSeen = event == "CORPSE_IN_RANGE", true
+        pcall(G.riseTick)
+    end)
+end)
+ns.addTest({key = "rise", about = "Rise together: three who fell in one place, and the large countdown", run = function()
+    local t = G.serverNow()
+    G.riseSample = {{"Rise together: 2 of 3 back", "gold", "count", "Count"}, {"Morth, back"}, {ns.shortName(me) .. ", back"}, {"Bone, still running", "red"}}
+    G.alert("riseready", "Sample: All 3 are back at their bodies. Count down on the Wraith Walk tracker", {force = true})
+    G.riseDraw()
+    for i = 5, 0, -1 do C_Timer.After(6 - i, function() G.leadShow(i > 0 and "wait" or "attack", i > 0 and ("Rise in " .. i) or "RISE") end) end
+    C_Timer.After(20, function() G.riseSample = nil; G.riseDraw() end)
+    return "The Wraith Walk tracker shows it for 20 seconds, and nothing is sent"
+end})
+ns.addTest({key = "strike", about = "Strike together: a strike in 9 minutes on the Banner tracker, with two groups on the way", run = function()
+    local t = G.serverNow()
+    G.skSample = {secs = 200, yards = 1220, strike = {id = "sample", by = ns.shortName(me), mapID = 1424, x = .6, y = .2, place = "Tarren Mill", land = t + 540, at = t,
+        joins = {morth = {name = "Morth", n = 5, secs = 420, at = t}, bone = {name = "Bone", n = 1, secs = 660, at = t}}}}
+    G.alert("strike", "Sample: Morth calls a strike at Tarren Mill. Leave in 6 min. 3 min on the way", {force = true})
+    G.skDraw()
+    C_Timer.After(20, function() G.skSample = nil; G.skDraw() end)
+    return "The Banner tracker shows it for 20 seconds, and nothing is sent"
+end})
+ns.addTest({key = "runswith", about = "Runs with: the alert when an enemy who usually comes with others is near", run = function()
+    G.alert("runswith", "Sample: Stillwater is near. Usually runs with Dawnbrand and Emberlock", {force = true})
+    return "Names come only from enemies you saw together on 3 different days"
+end})
 
 -- Same layer?: a guildmate beside you on the map but never in sight is likely on another layer.
 G.lySeen, G.lyNear, G.lyAsks, G.lyTold = {}, {}, {}, {}
@@ -4237,6 +4278,8 @@ function ns.enemyTipLines(d, name, now, today)
     local out = G.oldPfTip(d, name, now, today)
     local rec = db and me and G.featureOn("lastword") and ns.lastWordOn(db, name, G.serverNow(), me)
     if rec then out[#out+1] = ("Last word: %d Souls to avenge %s"):format(rec.stake, rec.by) end
+    local with = d == db and G.coOf(name) or {}
+    if #with > 0 then out[#out+1] = "Usually runs with " .. ns.companyNames(with, 3) end
     return out
 end
 G.oldPfRelics = G.relicSoulsLines
@@ -5710,14 +5753,14 @@ action(views.examine, 308, 160, "Send examination", function()
 end)
 
 -- Guild map actions
-action(views.guildmap, 408, 140, "Call to Arms", function() return G.callToArms() end)
-views.guildmap.share = action(views.guildmap, 0, 200, "Share my location", function()
+action(views.guildmap, 328, 104, "Call to Arms", function() return G.callToArms() end)
+views.guildmap.share = action(views.guildmap, 0, 170, "Share my location", function()
     db.shareLocation = db.shareLocation == false
     G.mapTick()
     refresh()
     return db.shareLocation and "Your location is shared with the guild." or "Your location is no longer shared. Your dot leaves everyone's maps."
 end)
-views.guildmap.show = action(views.guildmap, 204, 200, "Show guild on maps", function()
+views.guildmap.show = action(views.guildmap, 174, 150, "Show guild on maps", function()
     db.showGuildMap = db.showGuildMap == false
     G.mapTick()
     refresh()
@@ -6053,7 +6096,7 @@ end
 G.baseRefresh = refresh
 G.speed = {}
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()

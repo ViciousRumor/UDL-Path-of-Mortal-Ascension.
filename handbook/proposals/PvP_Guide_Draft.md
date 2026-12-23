@@ -79,6 +79,9 @@ Don't know a word? Select it.
 - An enemy who kills the holder steals it. Kill that Crown-thief to win it back.
 - Phylactery: carry your pot at risk for up to twice the Souls. Dying shatters it.
 - Bank a Phylactery in a town, at a graveyard or at the guild rally point.
+- Rise together: with others dead near you, press Count on the Wraith Walk tracker and all resurrect at the same moment.
+- Strike together: a leader marks a spot, and the Banner tracker says when to leave so every group arrives at once.
+- Runs with: an enemy's card says who usually comes along, after 3 days seen together.
 - Wraith Walk: while you are a ghost, the enemies you see are reported to the guild.
 
 ## Bonds

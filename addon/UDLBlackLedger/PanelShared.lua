@@ -1238,10 +1238,11 @@ end
 function G.trackerFeatureOff(key)
     if not G.trackerFeature then
         G.trackerFeature = {}
-        for _, f in ipairs(ns.FEATURES) do for _, t in ipairs(f.trackers or {}) do G.trackerFeature[t] = f.key end end
+        for _, f in ipairs(ns.FEATURES) do for _, t in ipairs(f.trackers or {}) do G.trackerFeature[t] = G.trackerFeature[t] or {}; table.insert(G.trackerFeature[t], f.key) end end
     end
-    local f = G.trackerFeature[key]
-    return f ~= nil and not G.featureOn(f)
+    local list = G.trackerFeature[key]
+    for _, f in ipairs(list or {}) do if G.featureOn(f) then return false end end
+    return list ~= nil
 end
 
 -- Our sounds, for the alert center (Soul sounds in Settings does not mute these).
@@ -5223,7 +5224,7 @@ function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
         if word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
@@ -5236,6 +5237,9 @@ function G.practiceSlash(rest)
         elseif word == "unfinished" then ok, why = G.practiceUnfin()
         elseif word == "bringme" then ok, why = G.practiceBring()
         elseif word == "jobs" then ok, why = G.practiceJobs()
+        elseif word == "rise" then ok, why = G.practiceRise()
+        elseif word == "strike" then ok, why = G.practiceStrike()
+        elseif word == "runswith" then ok, why = G.practiceCompany()
         elseif word == "calls" then ok, why = G.practiceCalls()
         elseif word == "capped" then ok, why = G.practiceCap()
         elseif word == "newcomer" then ok, why = G.practiceLeft()
@@ -5577,6 +5581,7 @@ function G.checkLines()
     pcall(G.gtCheckLines, out)
     pcall(G.vcCheckLines, out)
     pcall(G.mkCheckLines, out)
+    out[#out+1] = G.fieldCheckLine()
     out[#out+1] = G.kosCheckLine()
     return out
 end
@@ -5859,7 +5864,7 @@ function G.fitView(key)
         local fs = x.GetFontString and x:GetFontString()
         local tw = fs and fs.GetStringWidth and fs:GetStringWidth()
         if type(tw) ~= "number" or tw <= 0 then tw = #tostring(x:GetText() or "") * 6 end
-        return math.max(40, math.floor(tw + 18))
+        return math.max(40, math.floor(tw + 10))
     end
     -- What else is on the screen, so a piece moves left only up to its label or a neighbour, and 4 past it.
     local VL = view.GetLeft and view:GetLeft()

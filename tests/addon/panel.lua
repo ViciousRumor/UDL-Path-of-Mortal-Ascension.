@@ -273,7 +273,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1574,9 +1574,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 54 and checkLines[45]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[47]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[48]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 55 and checkLines[46]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[48]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[49]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1594,7 +1594,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 47, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 48, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -4383,7 +4383,7 @@ do
         seen[w[1]] = true
     end
     for key, list in pairs(vns.SCREEN_WORDS) do for _, t in ipairs(list) do check(vns.WORD_BY[t:lower()], key .. " lists a name that is explained: " .. t) end end
-    check(#vns.wordsFor("souls") == 9 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
+    check(#vns.wordsFor("souls") == 10 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
     local hits = VP.findSearch("blooding")
     local word
     for _, h in ipairs(hits) do if h.kind == "Word" then word = h end end
@@ -9231,7 +9231,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[46] and lines[46]:find("Skin: Rounded", 1, true) and lines[46]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[47] and lines[47]:find("Skin: Rounded", 1, true) and lines[47]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -15029,6 +15029,200 @@ do
     VP.openView("saga")
     check(ns.buttonHelp("saga", VP.sgMode.helpName, VP.sgMode:GetText()) == "Chooses a guild night, your week or a search.", "the Saga Book's Show button has its own line")
     VP.wordFocus = nil
+end
+
+do
+    -- 0.164.0: Rise together (Rise.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb, mdb = env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local d = {}
+    local r = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Rumor = {rank = "Inner Council"}}
+    local function yards(a, b) if a.mapID ~= b.mapID then return nil end return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) * 2000 end
+    local spot = {mapID = 1424, x = .5, y = .5, zone = "Hillsbrad Foothills"}
+    local function hear(from, kind, more, at, by)
+        local s = {}
+        for k, v in pairs(spot) do s[k] = v end
+        for k, v in pairs(more or {}) do s[k] = v end
+        return ns.receiveRise(d, ns.decode(ns.buildRise(by or from, kind, s, at or 1000)), from, r, 1000)
+    end
+    check(hear("Vigil", "dead") == "rise" and hear("Morth", "run", {x = .52}) and hear("Bone", "back", {x = .9}), "each tells where they are")
+    check(not hear("Morth", "back", nil, 800) and not hear("Morth", "back", nil, 1000, "Bone") and not hear("Nobody", "back") and not hear("Rumor", "up") and not hear("Bone", "sing"), "nothing old, for others, from outside or unknown")
+    local list = ns.riseNear(d, spot, 1000, yards)
+    check(#list == 2 and list[1].name == "Morth" and list[2].name == "Vigil", "only those who fell near you, the running before the unreleased")
+    check(not hear("Rumor", "count", {ends = 1010}), "the living start no countdown")
+    check(hear("Vigil", "back", {wait = 20}) and hear("Morth", "back", {x = .52}) and ns.riseBack(ns.riseNear(d, spot, 1000, yards)) == 2, "both are back")
+    check(ns.riseEnds(ns.riseNear(d, spot, 1000, yards), 1000, 10) == 1022 and ns.riseEnds({}, 1000, 10) == 1010, "the countdown waits for whom the game still holds")
+    check(hear("Vigil", "count", {ends = 1010}) and not hear("Morth", "count", {ends = 1012}) and not hear("Morth", "stop") and not hear("Vigil", "count", {ends = 900}) and hear("Vigil", "stop") and not ns.riseBook(d).count, "one countdown, and only its owner stops it")
+    check(#ns.riseNear(d, spot, 1000 + ns.RISE_KEEP + 1, yards) == 0, "a silent member leaves the list")
+    check(ns.riseLine({name = "Bone", state = "run", ready = 0}, 5) == "Bone, still running" and ns.riseLine({name = "Bone", state = "back", ready = 15}, 5) == "Bone, back, can rise in 10 s", "one line for each")
+    check(ns.riseTold({"Bone"}, 9, "") == "Bone will rise in 9 s" and ns.riseTold({"Bone", "Morth", "Vigil"}, 9, "Ashenvale") == "Bone and 2 others rise in 9 s in Ashenvale", "what the living hear")
+
+    -- Between members: Vigil and Morth fall side by side, Rumor lives in the same zone.
+    local kept, alerts, big = {}, {}, {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local e, G = c.env, c.ns.panel
+        kept[c] = {dead = e.UnitIsDeadOrGhost, ghost = e.UnitIsGhost, inside = e.game.inInstance, kind = e.game.kind, zone = e.game.zone, map = e.game.map, pos = e.game.pos, alert = G.alert, show = G.leadShow, lead = G.intelLevel}
+        e.game.inInstance, e.game.kind, e.game.zone, e.game.map, e.game.pos = false, "none", "Hillsbrad Foothills", 1424, {x = .5, y = .5}
+        G.alert = function(key, text) alerts[#alerts+1] = c.name .. " " .. key .. ": " .. text end
+        G.leadShow = function(_, text) big[#big+1] = c.name .. " " .. text end
+        G.rise = nil
+        ns.setFeature(e.UDLBlackLedgerCharDB.ui, "risetogether", true)
+    end
+    local function said(list, text) return table.concat(list, "\n"):find(text, 1, true) ~= nil end
+    local MP, RP = morth.ns.panel, rumor.ns.panel
+    local state = {}
+    for _, c in ipairs({vigil, morth}) do
+        c.env.UnitIsDeadOrGhost = function(u) if u == "player" then return state[c] ~= nil end return kept[c].dead(u) end
+        c.env.UnitIsGhost = function(u) return u == "player" and state[c] == "ghost" end
+    end
+    VP.riseTick(); network()
+    check(VP.rise == nil and #VP.riseRows() == 0, "the living see nothing")
+    state[vigil], state[morth] = "dead", "dead"
+    morth.env.game.pos = {x = .51, y = .5}
+    VP.riseTick(); MP.riseTick(); network()
+    local rows = VP.riseRows()
+    check(rows[1][1] == "Rise together: 0 of 2 back" and not rows[1][3] and rows[2][1]:find("not released", 1, true), "both lie there")
+    check(not pcall(VP.riseStart), "no countdown before you are back")
+    state[vigil], state[morth] = "ghost", "ghost"
+    env.game.pos, morth.env.game.pos = {x = .9, y = .9}, {x = .9, y = .9}
+    VP.riseTick(); MP.riseTick(); network()
+    check(VP.riseRows()[2][1]:find("still running", 1, true), "both run")
+    -- Without the game's word, the distance to the body says it. With it, the game wins.
+    env.game.pos = {x = .5, y = .505}
+    VP.riseTick()
+    check(VP.rise.state == "back", "near enough to the body counts as back")
+    VP.riseReach = false; VP.riseTick(); check(VP.rise.state == "run", "the game's own word wins")
+    VP.riseReach = true; VP.riseTick(); network()
+    MP.riseHere(); network()
+    check(MP.rise.state == "back" and said(alerts, "Morth riseready: All 2 are back"), "by hand too, and the last one hears that all are back")
+    VP.riseTick()
+    check(VP.riseRows()[1][3] == "count", "the Count button")
+    check(VP.riseStart():find("^Rise in 1%d s"), "started"); network()
+    check(MP.riseCount() and MP.riseCount().ends == VP.riseCount().ends and not pcall(MP.riseStart), "one countdown for both, to the same second")
+    check(said(alerts, "Rumor riseliving: ") and said(alerts, "Hillsbrad Foothills") and not said(alerts, "Morth riseliving"), "the living nearby hear it, the dead see it")
+    MP.riseTick()
+    check(said(big, "Morth Rise in "), "large on the screen")
+    local ends = VP.riseCount().ends
+    ns.riseBook(vdb).count.ends = VP.serverNow()
+    VP.riseTick()
+    check(said(big, "Vigil RISE") and VP.riseRows()[1][1] == "Rise now. Click Resurrect", "zero")
+    -- The addon never resurrects anyone.
+    for _, f in ipairs({"PanelPvP.lua", "Rise.lua", "Panel.lua"}) do
+        local h = io.open("addon/UDLBlackLedger/" .. f); local text = h:read("*a"); h:close()
+        check(not text:find("RetrieveCorpse", 1, true), f .. " never clicks Resurrect")
+    end
+    state[vigil] = nil; VP.riseTick(); network()
+    check(VP.rise == nil and #MP.riseRows() == 0, "alive again, the list is over")
+    -- A dungeon has none of it.
+    state[vigil], env.game.inInstance, env.game.kind = "dead", true, "party"
+    VP.riseTick(); check(VP.rise == nil, "open world only")
+    state[vigil], state[morth], env.game.inInstance, env.game.kind = nil, nil, false, "none"
+    MP.riseTick(); network()
+
+    -- Strike together.
+    d = {}
+    local function sk(kind, from, s, at, now, by) local j = ns.buildStrike(kind, by or from, s, at or 1000); return ns.receiveStrike(d, j, ns.decode(j), from, r, now or 1000) end
+    local S = {id = "Morth-1", mapID = 1424, x = .6, y = .2, place = "Tarren Mill", land = 1600}
+    check(not sk("mark", "Vigil", S) and not sk("mark", "Bone", S) and not sk("mark", "Morth", {id = "a", mapID = 1, x = .1, y = .1, place = "x", land = 9999}) and sk("mark", "Morth", S) == "strike", "a Knight calls it, within the hour")
+    check(sk("mark", "Morth", S) == "strike-known" and not sk("mark", "Rumor", {id = "Rumor-1", mapID = 1424, x = .1, y = .1, place = "x", land = 1500}), "one strike at a time")
+    check(not sk("move", "Vigil", {id = "Morth-1", land = 2000}) and sk("move", "Rumor", {id = "Morth-1", land = 1900}, 1001) and d.strike.land == 1900 and not sk("move", "Morth", {id = "Morth-1", land = 1500}, 900), "its leader or Inner Council moves it")
+    check(sk("join", "Vigil", {id = "Morth-1", secs = 300, n = 3}) and sk("join", "Bone", {id = "Morth-1", secs = 1200, n = 1}) and d.strike.joins.vigil.n == 3 and not sk("join", "Vigil", {id = "other", secs = 1}), "members join it")
+    local joins, less = ns.strikeJoins(d.strike, 1000)
+    check(joins[1].name == "Bone" and joins[1].late == 300 and less == 5 and ns.strikeJoinLine(joins[1]) == "Bone, 20 min away, late by 5 min" and ns.strikeJoinLine(joins[2]) == "Vigil and 2 more, 5 min away", "the leader sees the slowest first")
+    check(sk("leave", "Bone", {id = "Morth-1"}) and not sk("leave", "Bone", {id = "Morth-1"}) and not sk("off", "Vigil", {id = "Morth-1"}) and sk("off", "Morth", {id = "Morth-1"}) and not ns.strikeNow(d, 1000), "and calls it off")
+    local w = {land = 1000}
+    check(ns.strikeWhen(w, 300, 100) == "Leave in 10 min. 5 min on the way" and ns.strikeWhen(w, 300, 705) == "Leave now. 5 min on the way" and select(2, ns.strikeWhen(w, 300, 800)) == "red" and ns.strikeWhen(w, 5, 900) == "You are there. Strike in 2 min"
+        and ns.strikeWhen(w, nil, 100):find("not known", 1, true) and ns.strikeWhen(w, 300, 1000) == "Strike now", "when to leave, in one line")
+    check(ns.strikeSpeed("epic", 10) == 14 and ns.strikeSpeed("level", 41) == 11.2 and ns.strikeSpeed(nil, 20) == 7 and ns.strikeSecs(700, 7) == 115 and ns.strikeSecs(nil, 7) == nil, "speed by choice or level, and roads are longer")
+    -- Between members.
+    vdb.strike, mdb.strike = nil, nil
+    for _, c in ipairs({vigil, morth, rumor}) do c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "strike", true); c.env.UDLBlackLedgerCharDB.strike = nil end
+    alerts = {}
+    env.game.pos, morth.env.game.pos = {x = .5, y = .5}, {x = .6, y = .5}
+    check(not pcall(VP.skMark, 10), "a Squire calls none")
+    check(MP.skMark(12):find("in 12 min", 1, true)); network()
+    check(vdb.strike and vdb.strike.by == "Morth" and said(alerts, "Vigil strike: Morth calls a strike at Hillsbrad Foothills. Leave in "), "every member hears where and when to leave")
+    rows = VP.skRows(9)
+    check(rows[1][1] == "Strike at Hillsbrad Foothills, by Morth" and rows[2][4] == "I'm in" and rows[3][1] == "200 yards in a straight line. An estimate", "on the tracker")
+    check(VP.skLine("skin"):find("You are in", 1, true)); network()
+    check(mdb.strike.joins.vigil and MP.skRows(9)[4][4] == "+5 min", "the leader sees who is in")
+    local land = mdb.strike.land
+    check(MP.skLine("skadd"):find("Strike in", 1, true)); network()
+    check(vdb.strike.land == land + 300 and said(alerts, "Vigil strike: The strike at Hillsbrad Foothills is now in"), "5 more minutes for everyone")
+    vdb.ui.strikePace, vdb.strike.land = "foot", VP.serverNow() + 30
+    VP.skTick()
+    check(said(alerts, "Vigil strikeleave: Leave now for") and said(big, "Vigil Leave now"), "told once when it is time")
+    local n = #alerts; VP.skTick(); check(#alerts == n, "and only once")
+    check(#VP.skMarks() == 1 and VP.trackerFeatureOff("banner") == false, "a mark on the maps")
+    VP.openView("guildmap"); MP.openView("guildmap"); 
+    check(not VP.skButton:IsShown() and MP.skButton:IsShown() and MP.skButton:GetText() == "End strike", "the button is for its leader")
+    check(MP.skToggle():find("called off", 1, true)); network()
+    check(not VP.skNow() and #VP.skRows(9) == 0, "called off for all")
+    -- A tracker stays while one of its features is on.
+    ns.setFeature(vdb.ui, "banner", false)
+    check(not VP.trackerFeatureOff("banner"), "Strike together keeps the Banner tracker")
+    ns.setFeature(vdb.ui, "strike", false)
+    check(VP.trackerFeatureOff("banner") and VP.skNow() == nil, "both off, and it leaves")
+    ns.setFeature(vdb.ui, "banner", true); ns.setFeature(vdb.ui, "strike", true)
+
+    -- Runs with.
+    d = {}
+    local day = 86400
+    local function saw(name, others, t) local near = {}; for i, o in ipairs(others) do near[i] = {name = o, lastSeen = t} end; near.me = {name = name, lastSeen = t}; return ns.companySaw(d, name, near, t) end
+    check(saw("Kelra", {"Joon"}, day) == 1 and saw("Kelra", {"Joon"}, day + 500) == 0 and saw("Joon", {"Kelra"}, 2 * day) == 1 and #ns.companyOf(d, "Kelra", 2 * day) == 0, "once a day, and not before 3 days")
+    check(saw("Kelra", {"Joon", "Vex"}, 3 * day) == 2 and ns.companyOf(d, "Kelra", 3 * day)[1].name == "Joon" and ns.companyOf(d, "Joon", 3 * day)[1].name == "Kelra", "3 days, and both know it")
+    check(saw("Solo", {}, 3 * day) == 0 and saw("Kelra", {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"}, 4 * day) == 0, "alone or in a crowd says nothing")
+    check(#ns.companyOf(d, "Kelra", 70 * day) == 0, "forgotten after 60 days")
+    ns.companyTrim(d, 70 * day); check(next(d.company) == nil, "and cleared")
+    check(ns.companyNames({{name = "A"}, {name = "B"}}, 2) == "A and B" and ns.companyNames({{name = "A"}, {name = "B"}, {name = "C"}}, 2) == "A, B and 1 more", "names in one line")
+    ns.setFeature(vdb.ui, "runswith", true)
+    vdb.company = nil
+    local now, near = env.time(), VP.nearby
+    for i = 3, 1, -1 do ns.companySaw(vdb, "Stabsworth", {{name = "Stabsworth", lastSeen = now - i * day}, {name = "Healina", lastSeen = now - i * day}}, now - i * day) end
+    VP.nearby = {Stabsworth = {name = "Stabsworth", lastSeen = now}}
+    alerts = {}
+    VP.coSaw("Stabsworth", true)
+    check(said(alerts, "Vigil runswith: Stabsworth is near. Usually runs with Healina"), "an alert says who comes along")
+    alerts = {}
+    VP.nearby.Healina = {name = "Healina", lastSeen = now}
+    VP.coSaw("Stabsworth", true)
+    check(#alerts == 0, "not when they are in sight already")
+    local _, second = VP.ecCard({name = "Stabsworth", class = "ROGUE", level = 60})
+    check(second and second:find("runs with Healina", 1, true), "on their card")
+    ns.cardPieceFlip(vdb.ui, "company")
+    _, second = VP.ecCard({name = "Stabsworth", class = "ROGUE", level = 60})
+    check(not (second or ""):find("runs with", 1, true), "and the member can hide it there"); ns.cardPieceFlip(vdb.ui, "company")
+    check(table.concat(ns.enemyTipLines(vdb, "Stabsworth", now, VP.today()), "\n"):find("Usually runs with Healina", 1, true), "and in the tooltip")
+    env.game.inInstance, env.game.kind = true, "pvp"
+    local before = vdb.company.stabsworth.with.healina.n
+    VP.coSaw("Stabsworth", true); check(vdb.company.stabsworth.with.healina.n == before, "a battleground says nothing about friends")
+    env.game.inInstance, env.game.kind = false, "none"
+    check(VP.coCmd("Stabsworth"):find("Healina", 1, true) and VP.coCmd("clear"):find("forgotten", 1, true) and not vdb.company, "/bl runswith")
+    VP.nearby = near
+    -- The test commands and the check line.
+    for _, k in ipairs({"rise", "strike", "runswith"}) do slash(vigil, "test " .. k) end
+    check(#VP.riseRows() == 4 and VP.skRows(9)[1][1]:find("Tarren Mill", 1, true) and VP.skLine("skin"):find("Sample", 1, true), "samples show, and send nothing")
+    VP.riseSample, VP.skSample = nil, nil
+    check(VP.fieldCheckLine():find("Rise and strike together", 1, true), "a line in the check")
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local e, G, k = c.env, c.ns.panel, kept[c]
+        e.UnitIsDeadOrGhost, e.UnitIsGhost, e.game.inInstance, e.game.kind, e.game.zone, e.game.map, e.game.pos, G.alert, G.leadShow = k.dead, k.ghost, k.inside, k.kind, k.zone, k.map, k.pos, k.alert, k.show
+        G.rise, G.riseReach, G.riseHand, G.riseShown = nil, nil, nil, nil
+        e.UDLBlackLedgerCharDB.strike, e.UDLBlackLedgerCharDB.company = nil, nil
+    end
+
+    -- In practice, alone, as an Officer.
+    local GP, renv = rumor.ns.panel, rumor.env
+    slash(rumor, "practice"); slash(rumor, "practice duskhelm")
+    check(GP.practice and GP.practice.as.name == "Duskhelm", "practice as a Knight")
+    for i = 1, 4 do local ok, why = GP.practiceSlash("rise"); check(ok, "rise step " .. i .. ": " .. tostring(why)) end
+    check(GP.riseCount(), "the countdown runs in practice")
+    GP.practice.riseDead = nil; GP.riseTick()
+    for i = 1, 5 do local ok, why = GP.practiceSlash("strike"); check(ok, "strike step " .. i .. ": " .. tostring(why)) end
+    local ok, why = GP.practiceSlash("runswith"); check(ok and tostring(why):find("Dawnbrand", 1, true), "runs with: " .. tostring(why))
+    slash(rumor, "practice end")
+    check(not GP.practice and not renv.UDLBlackLedgerCharDB.strike and not renv.UDLBlackLedgerCharDB.company, "nothing of it reaches the real records")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -22,7 +22,7 @@ ns.FLOOD_KEEP = 100
 -- These never wait: someone needs you now. They still count toward the minute.
 ns.URGENT_NOTICE = {calls = true, sightings = true}
 ns.URGENT_ALERT = {}
-for _, key in ipairs({"warhorn", "warband", "blacklistseen", "huntednear", "crownstolen", "crownthief", "wardenask", "wardenarrive", "callcoming", "likely", "gatherask", "fillask", "unfinask", "bringask", "leadercall", "queueask", "queueyes", "bgjob", "fillneeded", "gatheryes",
+for _, key in ipairs({"warhorn", "warband", "blacklistseen", "huntednear", "crownstolen", "crownthief", "wardenask", "wardenarrive", "callcoming", "likely", "gatherask", "fillask", "unfinask", "bringask", "riseready", "riseliving", "strike", "strikeleave", "leadercall", "queueask", "queueyes", "bgjob", "fillneeded", "gatheryes",
     "lureopen", "lurebite", "readycheck", "escort", "bountynear", "duelask", "tourney", "wraithword", "test"}) do ns.URGENT_ALERT[key] = true end
 function ns.floodLimit(ui)
     local n = tonumber(ui and ui.floodLimit)

@@ -209,7 +209,7 @@ end
 
 -- The full enemy card --------------------------------------------------------------------------------------------
 ns.CARD_PIECES = {{key = "race", name = "Race"}, {key = "guild", name = "Guild"}, {key = "history", name = "History"},
-    {key = "stealth", name = "Stealth"}, {key = "target", name = "On you"}, {key = "range", name = "Range"}, {key = "spec", name = "Spec"}}
+    {key = "stealth", name = "Stealth"}, {key = "target", name = "On you"}, {key = "range", name = "Range"}, {key = "spec", name = "Spec"}, {key = "company", name = "Runs with"}}
 ns.STEALTH_CLASSES = {ROGUE = true, DRUID = true}
 function ns.cardPieceOn(ui, key)
     return not (ui and type(ui.cardPieces) == "table" and ui.cardPieces[key] == false)
@@ -254,6 +254,7 @@ function ns.enemyCard(e, hist, ui, now)
     local parts = {}
     if ns.cardPieceOn(ui, "guild") and e.guild and e.guild ~= "" then parts[#parts+1] = "<" .. e.guild .. ">" end
     if ns.cardPieceOn(ui, "spec") and e.spec then parts[#parts+1] = "likely " .. e.spec end
+    if ns.cardPieceOn(ui, "company") and e.company then parts[#parts+1] = "runs with " .. e.company end
     if ns.cardPieceOn(ui, "stealth") and ns.STEALTH_CLASSES[tostring(e.class or ""):upper()] then parts[#parts+1] = "can stealth" end
     if ns.cardPieceOn(ui, "range") and e.range and now - (e.rangeAt or 0) <= 10 then parts[#parts+1] = e.range end
     if ns.cardPieceOn(ui, "target") and e.targetingMe and now - e.targetingMe <= 5 then parts[#parts+1] = "targeting you" end

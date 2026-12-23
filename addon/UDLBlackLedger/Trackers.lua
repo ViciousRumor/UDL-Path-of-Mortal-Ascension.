@@ -113,13 +113,16 @@ G.TRACKERS = {
         return {{"Not in a run."}, last and {"Last: " .. ns.runText(last)} or nil}
     end},
     -- 0.97.0: the Banner, Same layer? and the War Camp. Each shows only while it has something to say.
-    {key = "banner", title = "The Banner", view = "guildmap", default = true,
-        only = function(db) return G.featureOn("banner") and not G.instanceKind() and ns.bannerNow(G.bfDb(), G.serverNow()) ~= nil end,
+    {key = "banner", title = "The Banner", view = "guildmap", default = true, lineAction = "Pin", lineWide = 62,
+        lineTip = "Strike together: a pin on your map, joining or leaving, or 5 more minutes",
+        onLine = function(what) local ok, msg = pcall(G.skLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        only = function(db) return not G.instanceKind() and (G.featureOn("banner") and ns.bannerNow(G.bfDb(), G.serverNow()) ~= nil or G.skNow() ~= nil) end,
         action = function(db) local b = ns.bannerNow(G.bfDb(), G.serverNow()); return b and not ns.sameName(b.by, ns.me) and select(4, G.bfWhere(b.by)) and "Waypoint" or nil end,
         onAction = function() local b = ns.bannerNow(G.bfDb(), G.serverNow()); if b then G.waypointTo((select(4, G.bfWhere(b.by)))) end end,
         lines = function(db)
-        local b = ns.bannerNow(G.bfDb(), G.serverNow())
-        local out = {}
+        local b = G.featureOn("banner") and ns.bannerNow(G.bfDb(), G.serverNow())
+        local out = G.skRows(LINES)
+        if not b then return out end
         for i, l in ipairs(ns.bannerLines(b, G.serverNow(), ns.me, G.bfWhere(b and b.by or ""))) do out[#out+1] = {l, i == 1 and "gold" or nil} end
         return out
     end},
@@ -689,11 +692,14 @@ G.TRACKERS = {
     end},
     -- Wraith Walk (0.88.0): while you walk as a ghost.
     {key = "wraith", names = true, title = "Wraith Walk", view = "souls", default = true,
-        only = function(db) return G.wraithWalk ~= nil or (G.wraithSampleAt or 0) > time() - 60 end,
+        lineAction = "Count", lineWide = 52, lineTip = "Rise together: everyone here gets the same countdown and clicks Resurrect at zero",
+        onLine = function(what) local ok, msg = pcall(what == "stop" and G.riseStop or G.riseStart); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        only = function(db) return G.wraithWalk ~= nil or (G.wraithSampleAt or 0) > time() - 60 or #G.riseRows() > 0 end,
         lines = function(db)
-        local walk = G.wraithWalk or G.wraithSample
-        if not walk then return {} end
-        local out = {{("Walking %d min. Killed by %s"):format(math.floor((time() - walk.start) / 60), walk.killer or "?"), "gold"}}
+        local walk, rise = G.wraithWalk or G.wraithSample, G.riseRows()
+        if not walk then return rise end
+        local out = {unpack(rise)}
+        out[#out+1] = {("Walking %d min. Killed by %s"):format(math.floor((time() - walk.start) / 60), walk.killer or "?"), "gold"}
         local names = {}
         for name, s in pairs(walk.seen) do names[#names+1] = {name = name, s = s} end
         table.sort(names, function(a, b) return a.s.at > b.s.at end)
@@ -1803,6 +1809,9 @@ G.slash = {
             "/bl bringme - ask those at the guild event for an invite. here, stop, invite NAME, off or on",
             "/bl job NAME and a job - gives a warband member their job. No job takes it back",
             "/bl jobs - the warband's jobs. send, save NAME, use NAME, remove NAME or did NAME",
+            "/bl rise - with others dead near you: one countdown. stop ends it, here says you are at your body",
+            "/bl strike 10 - calls a strike in 10 minutes at your map pin. in, add 5 or off",
+            "/bl runswith and a name - who that enemy was seen with on 3 days or more. clear forgets all",
             "/bl stay - how long you can stay for this run: 30, 1 hour, 2 hours or no limit",
             "/bl unfinished - dungeons at your level you never finished. ask 1, hide 1, done 1, stop or private",
             "/bl fill - who can join your raid. /bl fill healer, ask, stop, yes or no",
@@ -1843,6 +1852,9 @@ G.slash = {
             "/bl practice calls - five steps through Leader calls: leading, replacing, an assistant, a member, inside",
             "/bl practice bringme - five steps through Bring me there: asking, a full group, an invite, being asked",
             "/bl practice jobs - four steps through Battleground jobs: giving, ticking, being given one, being ticked",
+            "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
+            "/bl practice strike - five steps through Strike together",
+            "/bl practice runswith - an enemy who was seen with another on 3 days",
             "/bl practice unfinished - four steps through Unfinished business: the list, a yes, being asked, ticking",
             "/bl practice fill - four steps through a raid fill-in: someone leaves, a yes, being asked, a locked sign-up",
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
@@ -1992,6 +2004,9 @@ G.slash.call = function(rest) return say(G.leadCmd, rest) end
 G.slash.bringme = function(rest) return say(G.bmCmd, rest) end
 G.slash.job = function(rest) return say(G.jobCmd, rest) end
 G.slash.jobs = function(rest) return say(G.jobsCmd, rest) end
+G.slash.rise = function(rest) return say(G.riseCmd, rest) end
+G.slash.strike = function(rest) return say(G.skCmd, rest) end
+G.slash.runswith = function(rest) return say(G.coCmd, rest) end
 G.slash.stay = function(rest) return say(G.stayPick, rest) end
 G.slash.unfinished = function(rest) return say(G.unCmd, rest) end
 G.slash.fill = function(rest) return say(G.fillCmd, rest) end
