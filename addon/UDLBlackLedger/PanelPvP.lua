@@ -7372,6 +7372,7 @@ function G.cardPlace(f, place, point, rel, relPoint, x, y)
     if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2])
     elseif not pcall(f.SetPoint, f, point, rel, relPoint, x, y) then f:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
     pcall(G.lookPanel, f, f.bg)
+    pcall(G.skinAll, f)   -- 0.175.0: its buttons and boxes look like the window's own
 end
 
 -- Mailbox help (0.173.0, Pay.lua). ------------------------------------------------------------------------------------------
@@ -7806,4 +7807,199 @@ function G.practiceDanger()
         line = "at a flight master those zones are tinted, or listed like this"
     end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.dangerStep, #ns.PRACTICE_DANGER, line) .. (P.dangerStep == 1 and " Next: /bl practice danger" or ""))
+end
+
+-- Guild sightings and Track (0.175.0, Sight.lua). --------------------------------------------------------------------------
+function G.sightsOn() return db and db.ui and me and G.featureOn("sightings") or false end
+-- Each second, with the enemies the scan just read. Open world only. In practice the real world is not reported.
+function G.sightTick()
+    if not G.sightsOn() or G.practice or G.sightSample or G.instanceKind() then return end
+    local now, t, spot = G.serverNow(), time(), nil
+    for _, enemy in pairs(G.nearby) do
+        if t - (enemy.lastSeen or 0) <= 1 and enemy.source ~= "practice" and not ns.practiceEnemy(enemy.name) then
+            if not spot then
+                local map, x, y = G.myMapSpot()
+                if not map then return end
+                spot = {zone = G.zoneName(), mapID = map, x = x, y = y}
+            end
+            local e = ns.sightMine(db, me, enemy, spot, now)
+            if e and G.isTracked(e.name) then G.trackMove(e) end
+        end
+    end
+    if not (courier and courier.murmur and db.ui.sightsMute ~= true and G.guildOK()) then return end
+    G.sightClock = G.sightClock or {}
+    if not ns.sightReady(G.sightClock, now) or courier.murmuring() then return end
+    local list = ns.sightBatch(G.sightClock, db, next(ns.sights(db)) and ns.sightWanted(db, G.today()) or {}, now, math.random)
+    if not list then return end
+    courier.murmur(ns.buildSights(me, list, now))
+    ns.sightTold(list, now, me)
+end
+-- A guildmate's list came in.
+function G.onSights(news)
+    for _, e in ipairs(type(news) == "table" and news or {}) do if G.isTracked(e.name) then G.trackMove(e, true) end end
+end
+
+-- Track: one enemy at a time, a map pin where a guildmate stood when they saw them. The pin is only ever ours to move.
+function G.isTracked(name)
+    local t = db and db.ui and db.ui.tracked
+    return t and t:lower() == ns.shortName(tostring(name or "")):lower() or false
+end
+function G.trackPinMine()
+    local p = G.trackPin
+    if not (p and C_Map and C_Map.GetUserWaypoint) then return p ~= nil end
+    local ok, at = pcall(C_Map.GetUserWaypoint)
+    if not (ok and type(at) == "table" and at.position) then return false end
+    local x, y = at.position.x, at.position.y
+    return at.uiMapID == p.mapID and G.readable(x) and x and y and math.abs(x - p.x) < .002 and math.abs(y - p.y) < .002 or false
+end
+function G.trackUnpin()
+    if G.trackArrow and TomTom and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, G.trackArrow) end
+    if G.trackPin and G.trackPinMine() and C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
+    G.trackArrow, G.trackPin = nil, nil
+end
+-- Sets the pin. first: you just chose this enemy, so it may take the place of a pin you set yourself. Later moves never do.
+function G.trackPlace(e, first)
+    if G.practice then return "practice" end
+    local title = e.name .. ", seen near here"
+    if TomTom and TomTom.AddWaypoint then
+        G.trackUnpin()
+        local ok, uid = pcall(TomTom.AddWaypoint, TomTom, e.mapID, e.x, e.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
+        if ok then G.trackArrow = uid; G.can.track = "TomTom"; return "tomtom" end
+    end
+    if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
+        local okAsk, can = pcall(function() return not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(e.mapID) end)
+        if okAsk and can then
+            if not first and G.trackPin and not G.trackPinMine() then return "yours" end
+            if pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(e.mapID, e.x, e.y)) then
+                if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
+                G.trackPin = {mapID = e.mapID, x = e.x, y = e.y}
+                G.can.track = "map"
+                return "map"
+            end
+        end
+    end
+    G.can.track = "none"
+    return nil
+end
+function G.trackSpot(e) return ("%s, %d, %d"):format(e.zone, math.floor(e.x * 100 + .5), math.floor(e.y * 100 + .5)) end
+function G.trackMove(e, heard)
+    local t = db.ui
+    if t.trackedAt and e.at <= t.trackedAt then return end
+    -- An enemy before your own eyes moves the pin now and then, and says nothing.
+    if not heard and t.trackedAt and e.at - t.trackedAt < 15 then return end
+    t.trackedAt = e.at
+    local how = G.trackPlace(e)
+    if heard then
+        G.alert("tracked", ("%s seen near here: %s, by %s%s"):format(e.name, G.trackSpot(e), e.by, how == "yours" and ". Your own map pin stays" or ""), {subject = e.name:lower()})
+    end
+    if frame:IsShown() and activeView == "intel" then refresh() end
+end
+function G.trackStart(name)
+    assert(G.sightsOn(), "Guild sightings is off in Settings, Feature switches")
+    local e = ns.sightsPrune(db, G.serverNow())[ns.shortName(tostring(name or "")):lower()]
+    assert(e, "Nobody has seen " .. (tostring(name or "") ~= "" and tostring(name) or "that enemy") .. " in the last 30 minutes")
+    G.trackUnpin()
+    db.ui.tracked, db.ui.trackedAt = e.name, e.at
+    local how = G.trackPlace(e, true)
+    if frame:IsShown() then refresh() end
+    return ("Tracking %s. %s near here: %s, by %s"):format(e.name, how and how ~= "practice" and "A pin marks the spot. Seen" or "Seen", G.trackSpot(e), e.by)
+end
+function G.trackStop()
+    local name = db.ui.tracked
+    if not name then return "You are not tracking anyone" end
+    if not G.practice then G.trackUnpin() end
+    db.ui.tracked, db.ui.trackedAt = nil, nil
+    if frame:IsShown() then refresh() end
+    return "Stopped tracking " .. name
+end
+-- The Track button: stops, or starts on the enemy in your target, or on the one the list shows first.
+function G.trackPress()
+    if db.ui.tracked then return G.trackStop() end
+    local name = G.enemyIn("target")
+    if name then return G.trackStart(name) end
+    for _, z in ipairs(ns.sightZones(db, G.serverNow(), G.zoneName(), ns.sightWanted(db, G.today()))) do return G.trackStart(z.rows[1].e.name) end
+    error("Nobody has been seen in the last 30 minutes")
+end
+function G.trackCmd(rest)
+    rest = tostring(rest or ""):match("^%s*(.-)%s*$")
+    if rest:lower() == "stop" then return G.trackStop() end
+    if rest == "" then return G.trackPress() end
+    return G.trackStart(rest)
+end
+
+-- The rows on Enemy intelligence. go: line text to a click that tracks that enemy.
+function G.sightRows(rows, go)
+    if G.trackButton then
+        G.trackButton:SetShown(G.sightsOn())
+        G.trackButton:SetText(db.ui.tracked and "Stop tracking" or "Track")
+    end
+    if not G.sightsOn() then return end
+    local now = G.serverNow()
+    local zones = ns.sightZones(db, now, G.zoneName(), ns.sightWanted(db, G.today()))
+    if db.ui.tracked then rows[#rows+1] = "Tracking " .. safeText(db.ui.tracked) .. ". The pin is where a guildmate stood: seen near here."; rows[#rows+1] = "" end
+    rows[#rows+1] = "Seen by the guild in the last 30 minutes:"
+    if #zones == 0 then rows[#rows+1] = "  No enemy player seen yet." end
+    local shown, all = 0, 0
+    for _, z in ipairs(zones) do
+        all = all + #z.rows
+        if shown < ns.SIGHT_ROWS then rows[#rows+1] = ("  %s%s, %d seen"):format(safeText(z.zone), z.here and " (you are here)" or "", #z.rows) end
+        for _, r in ipairs(z.rows) do
+            if shown < ns.SIGHT_ROWS then
+                shown = shown + 1
+                local line = safeText(ns.sightLine(r.e, r.want, now))
+                rows[#rows+1] = "  \226\128\162 " .. line
+                local name = r.e.name
+                go[line] = function() G.trackSay(name) end
+            end
+        end
+    end
+    if all > shown then rows[#rows+1] = ("  %d more not shown."):format(all - shown) end
+    rows[#rows+1] = ""
+end
+function G.trackSay(name)
+    local ok, msg = pcall(G.isTracked(name) and G.trackStop or G.trackStart, name)
+    msg = tostring(msg):gsub("^.-:%d+: ", "")
+    print("|cffbb9a6eBlack Ledger:|r " .. msg .. ".")
+    return ok
+end
+function G.sightSettings()
+    G.settingChoice("Share enemies you see", "Yes", function() db.ui.sightsMute = not db.ui.sightsMute and true or nil end,
+        function() return "Tells the guild which enemy players you see in the open world, a few names at a time", db.ui.sightsMute and "No" or "Yes" end)
+end
+function G.sightCheckLine()
+    local n = 0
+    for _ in pairs(db and ns.sights(db) or {}) do n = n + 1 end
+    return ("  Guild sightings: %d on the list; "):format(n) .. (G.can.track == "none" and "the game takes no map pin here, so Track says the zone and the spot."
+        or G.can.track and "Track sets a pin (" .. (G.can.track == "map" and "the game's map" or "TomTom") .. ")." or "no pin set yet, press Track on Enemy intelligence.")
+end
+-- Practice: a practice guildmate reports three enemies, you track one, it moves, you stop. No real pin and no guild message.
+function G.practiceSights()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.sightsOn() then return false, "Guild sightings is off in Settings, Feature switches." end
+    if P.sightWho ~= P.as.name then P.sightWho, P.sightStep = P.as.name, 0 end
+    P.sightStep = (P.sightStep or 0) % #ns.PRACTICE_SIGHTS + 1
+    local step, now, mate, line = ns.PRACTICE_SIGHTS[P.sightStep], G.serverNow(), ns.practiceMate(P.as.name), nil
+    local zone = G.zoneName() ~= "" and G.zoneName() or "Durotar"
+    local function report(list)
+        for _, e in ipairs(list) do e.zone, e.mapID, e.at = zone, 1, e.at or now end
+        local _, news = ns.receiveSights(db, ns.decode(ns.buildSights(mate, list, now)), mate, roster, now)
+        G.onSights(news)
+    end
+    if step == "list" then
+        G.trackStop()
+        db.sights = {}
+        report({{name = "Dawnbrand", level = 60, class = "PALADIN", guild = "Silver Hand", x = .42, y = .31, at = now - 90}, {name = "Stillwater", level = 58, class = "MAGE", x = .40, y = .33, at = now - 70}, {name = "Brightmane", level = 60, class = "WARRIOR", x = .44, y = .30, at = now - 60}})
+        line = mate .. " saw three enemies in " .. zone .. ". They are on Enemy intelligence"
+    elseif step == "track" then
+        if not next(ns.sightsPrune(db, now)) then P.sightStep = 0; return false, "Nobody on the list. Type /bl practice sights to start again." end
+        G.trackStart("Dawnbrand")
+        line = "you track Dawnbrand. In the real game a map pin marks the spot"
+    elseif step == "move" then
+        report({{name = "Dawnbrand", level = 60, class = "PALADIN", guild = "Silver Hand", x = .55, y = .40}})
+        line = "Dawnbrand was seen again, so the pin moves and one quiet line says so"
+    else line = G.trackStop() end
+    if frame:IsShown() then refresh() end
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.sightStep, #ns.PRACTICE_SIGHTS, line) .. (P.sightStep < #ns.PRACTICE_SIGHTS and " Next: /bl practice sights" or ""))
 end

@@ -2198,6 +2198,8 @@ function G.refreshIntel()
         if second then rows[#rows+1] = "  " .. safeText(second) end
     end
     rows[#rows+1] = ""
+    local go = {}
+    G.sightRows(rows, go)
     rows[#rows+1] = "Kill on Sight (Inner Council changes it on World PvP):"
     local kos = ns.guildWar(db).kos
     local names, more = G.kosNames()
@@ -2225,7 +2227,11 @@ function G.refreshIntel()
         rows[#rows+1] = "  " .. safeText(ns.aarText(r))
     end
     if G.featureOn("matchups") and G.matchupText then rows[#rows+1] = ""; rows[#rows+1] = G.matchupText() end
-    G.intelDetails(table.concat(rows, "\n"), function(text) local id = G.tipLinks and G.tipLinks[text]; return id and function() G.tipClick(id) end or nil end)
+    G.intelDetails(table.concat(rows, "\n"), function(text)
+        if go[text] then return go[text], "Track", "Puts a map pin where they were seen. Select again to stop" end
+        local id = G.tipLinks and G.tipLinks[text]
+        return id and function() G.tipClick(id) end or nil
+    end)
     G.intelWindowButton:SetText("Map: " .. win.label)
 end
 G.intelWindowButton = action(views.intel, 0, 130, "Map: 24 hours", function()
@@ -2781,6 +2787,7 @@ G.postTip = action(views.intel, 484, 80, "Post tip", function()
     return "Tip posted for " .. ns.ENEMY_CLASSES[G.mClass] .. "s."
 end, 34)
 G.pinButton = action(views.intel, 268, 90, "Pin mode", function() G.pinMode = not G.pinMode; refresh() end)
+G.trackButton = action(views.intel, 484, 110, "Track", function() return G.trackPress() end)
 G.oldRefreshIntel = G.refreshIntel
 function G.refreshIntel()
     if G.oldRefreshIntel then G.oldRefreshIntel() end
@@ -4262,6 +4269,22 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     if not G.rdOn() then return "Blind spots is off in Settings, Feature switches" end
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
+end})
+ns.addTest({key = "sightings", about = "Guild sightings: three sample enemies on Enemy intelligence for 30 seconds", run = function()
+    local now, real = G.serverNow(), db
+    local kept = ns.sights(db)
+    real.sights = {dawnbrand = {name = "Dawnbrand", level = 60, class = "PALADIN", guild = "Silver Hand", zone = "Durotar", mapID = 1, x = .42, y = .31, by = "Morth", at = now - 60},
+        stillwater = {name = "Stillwater", level = 58, class = "MAGE", zone = "Durotar", mapID = 1, x = .40, y = .33, by = "Rumor", at = now - 200},
+        brightmane = {name = "Brightmane", level = -1, class = "WARRIOR", guild = "Silver Hand", zone = "Ashenvale", mapID = 63, x = .6, y = .5, by = "Morth", at = now - 900}}
+    G.alert("tracked", "Sample: Dawnbrand seen near here: Durotar, 42, 31, by Morth", {force = true})
+    G.openView("intel")
+    G.sightSample = true
+    C_Timer.After(30, function()
+        G.sightSample = nil
+        real.sights = kept
+        if frame:IsShown() then refresh() end
+    end)
+    return "Three sample enemies for 30 seconds. Select one to track it. Nothing is sent"
 end})
 ns.addTest({key = "zonedanger", about = "Zone warnings: the line for a zone with ganks, and the list beside a flight map", run = function()
     local now = G.serverNow()
@@ -6176,7 +6199,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()

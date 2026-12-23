@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.175.0
+- **Guild sightings.** Enemy intelligence lists every enemy player guildmates saw in the open world: name, level, class, guild, who saw them and how long ago.
+- Grouped by zone with your zone first. Kill on Sight names and open bounties are on top. An entry leaves after 30 minutes.
+- **Track.** Select an enemy in the list, press Track, or type /bl track Name. A map pin marks where a guildmate stood when they saw them, seen near here.
+- The pin moves with each new sighting, with one quiet chat line. One enemy at a time, and Stop tracking takes the pin away. A pin you set yourself afterwards is left alone.
+- Sightings are a record of their own. They do not feed Myrkul's Omens, The Hunted, Souls, gank marks or War Oaths.
+- Names travel up to 10 at a time, at most every 45 seconds for each member. An enemy the guild reported in the last minute is skipped.
+- Sightings wait behind every other guild message and are dropped after a minute, so a Call to Arms never waits for them.
+- In a simulated busy hour, 25 members and 60 enemies in 4 zones took 208 guild messages in all, about 4 a minute.
+- The small mailbox and flight cards have the guild's red buttons.
+- The addon's own limit for code goes from 7600 to 7700 KB, for these four features.
+- A setting stops sharing what you see. /bl test sightings and /bl practice sights. Guild sightings is a switch in Settings.
+
 ## 0.174.0
 - **Zone warnings.** Enter an open world zone where members were ganked in the last hour, and one chat line says how many times and names the last enemy.
 - Nothing is said for a quiet zone, inside an instance, or twice for the same zone within 10 minutes. On a flight it waits until you land.
