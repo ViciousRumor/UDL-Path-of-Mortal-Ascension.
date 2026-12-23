@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.178.0
+- **Guild bounty.** Gold on a whole enemy guild, split over 10 kills in whole gold, the rest on the last kill. At least 10 gold. Place Bounty, On: a whole guild.
+- Any open world kill of its members, sacrificed as a bounty kill is, takes one share. One death pays one hunter, the same enemy counts once an hour, and grey kills never count.
+- Members add gold, split over the kills still open. Inner Council can limit it to one zone. It shows on Bounties and beside the guild on World PvP.
+- An enemy with their own bounty pays both. Mailbox help lists each share you owe. The addon never moves gold.
+- **Quick bounty.** A key for your target: one press puts up a bounty with the gold set in Settings, 5 unless you change it. Set the key in the game's Key Bindings, or type /bl quickbounty.
+- If an automatic bounty is open on them, the key pledges instead. It refuses guildmates, friendly players and spared enemies, and says why. /bl undo takes it back within 10 seconds.
+- To try them alone: /bl practice guildbounty and /bl practice quickbounty.
+- The new key needs a full restart of the game, not only a reload.
+
 ## 0.177.0
 - **Your own time.** Calendar events, their alerts and guild battles show your clock beside realm time. When both are the same, one time shows.
 - **Last seen for a week.** Each Kill on Sight name shows where, when and by whom it was last seen, for 7 days. It fills from Guild sightings and sends nothing.

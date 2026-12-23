@@ -68,6 +68,9 @@
     <Binding name="UDLBLACKLEDGER_LEAD8" category="ADDONS">
         UDLBlackLedger_LeadCall(8)
     </Binding>
+    <Binding name="UDLBLACKLEDGER_QUICKBOUNTY" category="ADDONS">
+        UDLBlackLedger_QuickBounty()
+    </Binding>
     <Binding name="UDLBLACKLEDGER_SPARE" category="ADDONS">
         UDLBlackLedger_Spare()
     </Binding>

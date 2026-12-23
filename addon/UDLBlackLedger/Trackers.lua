@@ -1884,6 +1884,7 @@ G.slash = {
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel - a Warband sign-up. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
+            "/bl quickbounty - a bounty on your target, as the key does. /bl undo takes it back",
             "/bl track Name - a map pin where the guild last saw an enemy. /bl track stop",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
@@ -1905,6 +1906,8 @@ G.slash = {
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
+            "/bl practice guildbounty - five steps through a guild bounty: place, add gold, kill, again, and what you owe",
+            "/bl practice quickbounty - four steps with the quick bounty key: place, undo, a spared enemy, a pledge",
             "/bl practice time - a practice event with your clock three hours behind the realm",
             "/bl practice seen - an enemy joins Kill on Sight, and a guildmate sees them",
             "/bl practice late - bounty gold four days late, first yours, then a member's",
@@ -2069,6 +2072,7 @@ G.slash.loot = function(rest) return say(G.ltCmd, rest) end
 G.slash.deep = function() return say(function() assert(G.lnOn(), "One person deep is for Inner Council"); G.openView("rosterbook"); return G.bookSet("deep") end) end
 G.slash.pvpcards = function(rest) return say(G.vwCmd, rest) end
 G.slash.queue = function(rest) return say(G.qpCmd, rest) end
+G.slash.quickbounty = function() _G.UDLBlackLedger_QuickBounty(); return "quickbounty" end
 G.slash.track = function(rest) return say(G.trackCmd, rest) end
 G.slash.blind = function(rest) return say(G.rdCmd, rest) end
 G.slash.rise = function(rest) return say(G.riseCmd, rest) end

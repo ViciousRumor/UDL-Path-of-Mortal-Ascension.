@@ -3058,6 +3058,7 @@ function startCourier()
         if kind == "bringme" then pcall(G.onBring, reason) end
         if kind == "rise" then pcall(G.onRise, reason) end
         if kind == "pvp-cards" then pcall(G.onVows, reason) end
+        if kind == "guild-bounty" then pcall(G.gbHeard, reason); if frame:IsShown() then refresh() end return kind end
         if kind == "sights" then pcall(G.onSights, reason); return kind end
         if kind == "queue-wait" then pcall(G.onQueue, reason) end
         if kind == "strike" then pcall(G.onStrike, reason) end

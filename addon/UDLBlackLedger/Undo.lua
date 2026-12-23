@@ -105,7 +105,7 @@ ns.UNDO_NOW = {
     -- Only asks other addons for news.
     ["Ask the guild"] = "asks",
 }
-ns.UNDO_NOW_SLASH = {track = "live", loot = "live", rally = "live", wraith = "live", lure = "live", ready = "live", layer = "live", rare = "live", now = "live", sacrifice = "live",
+ns.UNDO_NOW_SLASH = {quickbounty = "undo", track = "live", loot = "live", rally = "live", wraith = "live", lure = "live", ready = "live", layer = "live", rare = "live", now = "live", sacrifice = "live",
     rite = "random", whispers = "random", practice = "test", test = "test", killtest = "test", gametest = "test", coming = "live", pace = "live", gather = "live", fill = "live", unfinished = "live", stay = "live", bringme = "live", pvpcards = "live", queue = "live", blind = "live", rise = "live", strike = "live", runswith = "live", call = "live", capped = "live", spare = "live", totals = "live", seat = "live", sermon = "live", helped = "live", interested = "live", avoid = "live", job = "live", jobs = "live", battle = "live", likely = "live", first = "live", wipe = "live", eight = "test", speed = "test", layout = "own undo", undo = "undo"}
 -- In Settings only these can be undone: the rest is a choice the same button changes back.
 function ns.undoSetting(name)

@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 62 and checkLines[53]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[55]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[56]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 63 and checkLines[54]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[56]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[57]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 55, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 56, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[54] and lines[54]:find("Skin: Rounded", 1, true) and lines[54]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[55] and lines[55]:find("Skin: Rounded", 1, true) and lines[55]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -16746,6 +16746,139 @@ do
     for _, one in ipairs(RG.boardRows()) do if RG.lateText(one):find("4 days late", 1, true) then any = true end end
     check(any, "Bounties says 4 days late")
     slash(rumor, "practice end"); check(RG.ownPretend == nil, "it all leaves with practice")
+    rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
+    rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
+end
+
+do
+    -- 0.178.0: Guild bounty and Quick bounty.
+    local ns, env = vigil.ns, vigil.env
+    local vdb, G = env.UDLBlackLedgerCharDB, vigil.ns.panelEnv.G
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Ghoul = {rank = "Recruit"}, Bone = {rank = "Recruit"}}
+    local d = {}
+    local function take(json, from, now) return ns.receiveGuildBounty(d, json, ns.decode(json), from, "Vigil", crew, now or T0 + 86400 * 20) end
+    local function post(p) local q = {placer = "Morth", guild = "Silver Hand", gold = 25, shares = 10, reason = "", days = 7, at = T0, id = "GB-1"}; for k, v in pairs(p or {}) do q[k] = v end return ns.buildGuildBounty(q) end
+    -- Placing.
+    check(not pcall(post, {gold = 9}) and not pcall(post, {gold = 10.5}) and not pcall(post, {guild = "Undead Lords"}) and not pcall(post, {guild = ""}) and not pcall(post, {gold = 19, shares = 20}) and pcall(post, {gold = 10}), "10 gold at least, whole gold, an enemy guild")
+    check(take(post({placer = "Vigil"}), "Vigil") == nil and take(post({placer = "Morth"}), "Rumor") == nil, "a Squire may not, and nobody for another")
+    d.bountyRule = {open = true, at = 1, openedAt = ns.timestamp(1)}
+    check(take(post({placer = "Vigil", id = "GB-9"}), "Vigil") == "guild-bounty", "the same rank rule: opened to all"); d.guildBounties, d.bountyRule = nil, nil
+    check(take(post(), "Morth") == "guild-bounty" and take(post(), "Morth") == "guild-bounty-known", "placed once")
+    local b = d.guildBounties["GB-1"]
+    -- The split.
+    local parts = ns.gbParts(b)
+    check(parts[1].gold == 2 and parts[9].gold == 2 and parts[10].gold == 7, "25 gold: nine shares of 2 and a last one of 7")
+    local sum = 0; for _, p in ipairs(parts) do sum = sum + p.gold end; check(sum == 25, "all of it")
+    -- Claims.
+    local function claim(who, enemy, at, more) local m = more or {} return ns.buildGbClaim("GB-1", who, enemy, m.guild or "Silver Hand", m.zone or "Durotar", T0 + at) end
+    check(take(claim("Morth", "Foe", 60), "Morth") == nil and take(claim("Vigil", "Foe", 60, {guild = "Other"}), "Vigil") == nil and take(claim("Vigil", "Foe", 60), "Bone") == nil, "not the placer, not another guild, not for someone else")
+    take(claim("Vigil", "Foe", 65), "Vigil"); take(claim("Bone", "Foe", 60), "Bone")
+    local taken = ns.gbTaken(b); check(#taken == 1 and taken[1].by == "Bone", "one death pays one hunter: the first, whoever arrives first")
+    take(claim("Vigil", "foe", 60 + 3599), "Vigil"); check(#ns.gbTaken(b) == 1, "the same enemy within the hour")
+    take(claim("Vigil", "Foe", 60 + 3600), "Vigil"); check(#ns.gbTaken(b) == 2 and ns.gbTaken(b)[2].by == "Vigil", "and again after it")
+    check(ns.gbWould(b, "Vigil", "Foe", "Durotar", T0 + 3700) == nil and ns.gbWould(b, "Vigil", "New", "Durotar", T0 + 3700) == 2 and ns.gbWould(b, "Morth", "New", "Durotar", T0 + 3700) == nil, "what a kill would pay now")
+    take(claim("Vigil", "Early", -5), "Vigil"); take(claim("Vigil", "Lately", 8 * 86400), "Vigil"); check(#ns.gbTaken(b) == 2, "before it went up, or after it ended")
+    -- Added gold: over the shares still open.
+    check(take(ns.buildGbAdd("GB-1", "Rumor", 20, T0 + 4000), "Rumor") == "guild-bounty" and take(ns.buildGbAdd("GB-1", "Rumor", 2.5, T0 + 4001):gsub('"gold":2', '"gold":2.5'), "Rumor") == nil, "whole gold is added")
+    parts = ns.gbParts(b); check(parts[1].gold == 2 and parts[2].gold == 2 and parts[3].gold == 4 and parts[10].gold == 7 + 6, "20 gold over 8 open: 2 each and 6 on the last: " .. parts[10].gold)
+    -- A zone.
+    check(take(ns.buildGbZone("GB-1", "Morth", "Ashenvale", T0 + 5000), "Morth") == nil and take(ns.buildGbZone("GB-1", "Rumor", "Ashenvale", T0 + 5000), "Rumor") == "guild-bounty", "Inner Council alone limits the zone")
+    take(claim("Bone", "Third", 5100), "Bone"); check(#ns.gbTaken(b) == 2, "a kill elsewhere does not count")
+    take(claim("Bone", "Third", 5200, {zone = "Ashenvale"}), "Bone"); check(#ns.gbTaken(b) == 3, "a kill there does")
+    take(ns.buildGbZone("GB-1", "Rumor", "", T0 + 6000), "Rumor"); check(#ns.gbTaken(b) == 3 and ns.gbZone(b, T0 + 6001) == "", "lifted, what was elsewhere then still does not count")
+    -- Debts.
+    d.bounties = {}
+    local owes = ns.payDebts(d, "Morth"); check(#owes == 3 and owes[1].hunter == "Bone" and owes[1].gold == 2 and owes[1].kind == "share" and owes[3].gold == 2, "the placer owes each share")
+    owes = ns.payDebts(d, "Rumor"); check(#owes == 1 and owes[1].gold == 2 and owes[1].enemy == "Third", "who added gold owes their part from then on")
+    local line = ns.payTogether(ns.payDebts(d, "Morth")); check(#line == 2 and line[1].gold == 4 and #line[1].parts == 2, "one mail for all shares to one hunter")
+    -- Paid, and a late word of an earlier kill never moves a paid share.
+    local first = ns.gbTaken(b)[2]
+    check(take(ns.buildGbPaid("GB-1", "Morth", first.id, T0 + 7000), "Morth") == "guild-bounty" and #ns.payDebts(d, "Morth") == 2, "one share is paid")
+    take(claim("Bone", "Foe", 3600 + 30), "Bone"); check(ns.gbTaken(b)[2] == first and #ns.gbTaken(b) == 3, "a paid share stays with its hunter")
+    local fake = {}; ns.buildGbPaid("GB-1", "Morth", "nobody", T0 + 7001)
+    -- Ten kills and it is done.
+    for i = 1, 9 do take(claim("Ghoul", "Foeman" .. string.char(64 + i), 7100 + i), "Ghoul") end
+    check(#ns.gbTaken(b) == 10 and not ns.gbOpen(b, T0 + 8000) and #ns.gbOn(d, "Silver Hand", T0 + 8000) == 0 and ns.gbParts(b)[10].gold == 13, "ten kills take it all")
+    local rows = ns.gbBoard(d, T0 + 8000); check(rows[1].rank == 2 and ns.gbShort(b) == "10 of 10 kills", "gold is still owed")
+    check(#ns.gbBoard(d, b.ends + 30 * 86400 + 1) == 0, "it leaves the board 30 days after its end")
+    -- Any order gives the same.
+    local one, two = {}, {}
+    local all = {{post({id = "GB-2"}), "Morth"}, {(claim("Vigil", "Foe", 65):gsub("GB%-1", "GB-2")), "Vigil"}, {(claim("Bone", "Foe", 60):gsub("GB%-1", "GB-2")), "Bone"},
+        {ns.buildGbPaid("GB-2", "Morth", "foe|bone|" .. (T0 + 60), T0 + 90), "Morth"}, {ns.buildGbAdd("GB-2", "Rumor", 9, T0 + 70), "Rumor"}, {ns.buildGbClose("GB-2", "Rumor", T0 + 80), "Rumor"}}
+    for i = 1, #all do ns.receiveGuildBounty(one, all[i][1], ns.decode(all[i][1]), all[i][2], "Vigil", crew, T0 + 100) end
+    for i = #all, 1, -1 do ns.receiveGuildBounty(two, all[i][1], ns.decode(all[i][1]), all[i][2], "Vigil", crew, T0 + 100) end
+    local x, y = one.guildBounties["GB-2"], two.guildBounties["GB-2"]
+    check(y and #ns.gbTaken(x) == 1 and #ns.gbTaken(y) == 1 and ns.gbTaken(y)[1].by == "Bone" and next(ns.gbTaken(y)[1].paid) == "morth" and x.status == "Removed" and y.status == "Removed" and ns.gbParts(x)[10].gold == ns.gbParts(y)[10].gold, "the same whatever comes first")
+    check(ns.receiveGuildBounty(one, all[5][1], ns.decode((all[5][1]:gsub(tostring(T0 + 70), tostring(T0 + 85)))), "Rumor", "Vigil", crew, T0 + 100) == nil, "no gold is added after it closed")
+    check(#ns.myGuildBountyRecords(one, "Morth") == 2 and #ns.myGuildBountyRecords(one, "Rumor") == 2 and #ns.myGuildBountyRecords(one, "Bone") == 1, "each sends again only their own")
+    check(#ns.myGuildBountyRecords(one, "Morth", T0 + 80 + 3 * 86400) == 2, "gold is owed: it is still told")
+    one.guildBounties["GB-2"].adds = {}
+    check(#ns.myGuildBountyRecords(one, "Morth", T0 + 80 + 3 * 86400) == 2 and #ns.myGuildBountyRecords(one, "Morth", T0 + 91 + 3 * 86400) == 0, "over and paid: nothing is sent again after three days")
+    local long = post({reason = "They camp the road to the Crossroads", gold = 100})
+    check(#long <= 480 and #claim("Vigil", "Stillwater", 1) <= 480 and #ns.buildGbPaid("GB-morth-1800000000", "Morth", "stillwater|vigil|1800000001", T0) <= 240, "a record is one or two messages: " .. #long .. ", " .. #claim("Vigil", "Stillwater", 1))
+    check(ns.gbShares({}) == 10 and ns.gbShares({gbShares = 5}) == 5 and ns.gbShares({gbShares = 7}) == 10, "10 kills unless set")
+
+    -- Quick bounty: what one press does.
+    local q = {bounties = {}}
+    local function pick(t, rank) return ns.quickPick(q, t, "Vigil", rank or "Knight", "2027-01-15") end
+    local how, why = pick({name = "Bone", player = true, guildmate = true}); check(not how and why == "Bone is a guildmate", why)
+    how, why = pick({name = "Pal", player = true}); check(not how and why == "Pal is friendly", why)
+    how, why = pick({name = "Foe", player = true, enemy = true, spared = "Morth"}); check(not how and why == "Foe is spared by Morth", why)
+    how, why = pick({name = "Foe", player = true, enemy = true, inside = true}); check(not how and why:find("open world"), why)
+    check(not pick({}) and not pick({hidden = true}) and not pick({name = "Boar", enemy = true}) and not pick({name = "Foe", player = true, enemy = true}, "Squire"), "no target, a hidden name, a creature, the wrong rank")
+    check(pick({name = "Foe", player = true, enemy = true}) == "place", "an enemy: a bounty goes up")
+    check(ns.quickGold({}) == 5 and ns.quickGold({quickGold = 37}) == 37 and ns.quickGold({quickGold = 0}) == 5 and ns.quickGold({quickGold = 2.5}) == 5, "5 gold unless set, or typed")
+
+    -- On screen.
+    local RG, rdb = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB
+    local rui, rns = rdb.ui, rumor.ns
+    local views = rumor.ns.panelEnv.views
+    local gi, ig = rumor.env.GetGuildInfo, rumor.env.IsInGuild
+    local was, inside, kind = rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind
+    for _, k in ipairs({"guildbounty", "quickbounty"}) do slash(rumor, "test " .. k) end
+    RG.placeGuild = nil
+    rumor.env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    rumor.env.IsInGuild = function() return true end
+    rumor.env.game.inInstance, rumor.env.game.kind = false, nil
+    rui.practiceMode = true
+    slash(rumor, "practice reset"); slash(rumor, "practice officer")
+    local pdb = function() return rumor.ns.panelEnv.db end
+    local real = rdb.guildBounties and #rdb.guildBounties or 0
+    -- The form.
+    RG.gbForm("<Silver Oath>")
+    check(RG.placeWho:GetText() == "Enemy guild" and not RG.revengeGold:IsShown() and rumor.env.UDLBlackLedgerBountyTarget:GetText() == "Silver Oath", "the form asks for a guild")
+    rumor.env.UDLBlackLedgerBountyGold:SetText("9")
+    check(not pcall(RG.gbPlace, "Silver Oath", "9", "", 7), "9 gold is refused")
+    RG.placeZone = "Durotar"
+    local ok, said = pcall(RG.gbPlace, "Silver Oath", "30", "", 7); check(ok and said:find("only in Durotar", 1, true), "an Officer sets a zone as they place it: " .. tostring(said))
+    check(not pcall(RG.gbPlace, "silver oath", "30", "", 7), "one open bounty for each guild")
+    local mine = rns.gbOn(pdb(), "Silver Oath", RG.serverNow())[1]
+    for i, row in ipairs(RG.boardRows()) do if row == mine then RG.bounty = i end end
+    RG.openView("bounties")
+    check(views.bounties.gbClose:GetText() == "Withdraw" and views.bounties.gbZone:GetText() == "Any zone" and RG.pledgeButton:GetText() == "Add gold" and not views.bounties.rule:IsShown(), "its buttons on Bounties")
+    check(table.concat(RG.kosRows(RG.serverNow()), "\n"):find("<Silver Oath> no strikes. Guild bounty: 0 of 10 kills, the next pays 3 gold", 1, true), "beside the guild on World PvP")
+    RG.gbLimit(mine); check(rns.gbZone(mine, RG.serverNow() + 5) == "", "the zone is lifted")
+    RG.gbClose(mine); check(mine.status == "Withdrawn" and views.bounties.rule:IsShown(), "withdrawn")
+    -- The walk as a Knight.
+    slash(rumor, "practice reset"); slash(rumor, "practice knight")
+    local function step(f, words) local fine, text = f(); check(fine and tostring(text):find(words, 1, true), "practice: " .. words .. ": " .. tostring(text)); for _ = 1, 4 do clock = clock + 1; for _, tick in ipairs(rumor.env.tickers) do tick() end end end
+    step(RG.practiceGb, "put 25 gold on <Silver Oath>"); step(RG.practiceGb, "added 10 gold")
+    step(RG.practiceGb, "1 of 10 kills"); step(RG.practiceGb, "takes no share"); step(RG.practiceGb, "owe them your part")
+    local gb = rns.gbBook(pdb()); local _, held = next(gb)
+    check(held and #rns.gbTaken(held) == 2, "two shares are taken")
+    local debts = rns.payDebts(pdb(), rumor.ns.panelEnv.me)
+    local share; for _, one in ipairs(debts) do if one.kind == "share" then share = one end end
+    check(share and share.enemy == "Stillwater" and share.gold == 1, "Mailbox help lists my part")
+    RG.gbPaid(share); check(RG.gbOwe(held) == nil, "and Mark paid settles it")
+    step(RG.practiceQuick, "Bounty on Emberlock: 5 gold"); check(#rns.openBountiesOn(pdb(), "Emberlock", RG.today()) == 1, "one press, one bounty")
+    local again, words = RG.quickPress; rumor.ns.panelEnv.G.practice.enemy.targeted = true
+    ok, words = again(); check(not ok and words:find("open already"), "a second press places nothing: " .. tostring(words))
+    step(RG.practiceQuick, "Nothing was sent"); check(#rns.openBountiesOn(pdb(), "Emberlock", RG.today()) == 0, "/bl undo takes it back")
+    step(RG.practiceQuick, "is spared by"); step(RG.practiceQuick, "the key pledged")
+    slash(rumor, "practice end")
+    check((rdb.guildBounties and #rdb.guildBounties or 0) == real and not next(rdb.guildBounties or {}), "nothing real changed")
     rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
     rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
 end
