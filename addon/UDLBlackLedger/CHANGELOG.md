@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.184.0
+- **Raid boss cards.** Barrow Deeps and Hyjal Summit have a card for each boss. Hall of Thanes, Upper Blackrock Spire and The Stockade joined the dungeons. What is not confirmed says so.
+- **Any place.** Dungeons and raids opens the cards of any raid or dungeon from one list, and Search finds them too.
+- **Boss notebook.** After your first kill of a boss you may add one line. Others agree with it. The three most agreed lines stand on the card and on the Current run tracker. Inner Council can remove a line.
+- **What kills us.** After a fight your addon reads your own death recap. The card shows the top causes for that boss. Never a name.
+- **Boss quiz.** Three questions from our boss cards. A wrong answer shows the right one. All three right pays Souls, once for each boss.
+- To try it alone: /bl practice bossbook.
+
 ## 0.183.0
 - **Boss plan.** A raid's leader opens it from the event: every boss with Flask, Resist and Jobs beside it.
 - **Flask calls.** At a ready check you read whether the next boss needs a flask. On the rest it says: save your flask, and for which boss.

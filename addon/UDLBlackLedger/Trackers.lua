@@ -1924,6 +1924,9 @@ G.slash = {
             "/bl bossplan - the next raid's Boss plan: flasks, resistances and jobs",
             "/bl practice bossplan - four steps: planning bosses, being told, a ready check, who is short",
             "/bl practice lastpull - three steps: setting the end, one more pull fits, the end",
+            "/bl cards - boss cards of any raid or dungeon. /bl cards and a boss opens its card",
+            "/bl quiz - three questions about the open boss. /bl notebook - what members wrote about it",
+            "/bl practice bossbook - four steps: a first kill, agreeing, what kills us, the quiz",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2234,4 +2237,39 @@ end})
 ns.addTest({key = "lastpull", about = "Last pull: the warning that one more pull fits", run = function()
     G.alert("lastpull", "Sample: One more pull fits. The raid ends at 23:00, and here a pull takes about 4 minutes", {force = true})
     return "A sample warning shows. Nothing is sent"
+end})
+-- Boss knowledge (0.184.0).
+G.bbOldDungeonBoss = G.onDungeonBoss
+function G.onDungeonBoss(name) pcall(G.bbKill, name); return G.bbOldDungeonBoss(name) end
+G.bbOldDied = G.onDied
+function G.onDied() pcall(G.bbDied); return G.bbOldDied() end
+G.bbOldReach = G.kyReach
+function G.kyReach(name) pcall(G.bbReach, name); return G.bbOldReach(name) end
+G.bbOldPullEnd = G.rrPullEnd
+function G.rrPullEnd(boss, won) pcall(G.bbPullEnd, boss, won); return G.bbOldPullEnd(boss, won) end
+G.bbOldWipe = G.wipeNow
+function G.wipeNow() local r = G.bbOldWipe(); pcall(G.bbWipe); return r end
+G.bbOldReport = G.wipeReport
+function G.wipeReport(b) pcall(G.bbWrong, b); return G.bbOldReport(b) end
+G.bbOldExtra = G.runExtra
+function G.runExtra(out, max) pcall(G.bbExtra, out, max) end
+G.bbOldKyRows = G.kyRunRows
+function G.kyRunRows(rows, go) pcall(G.bbRunRows, rows, go); return G.bbOldKyRows(rows, go) end
+-- Search finds every place with boss cards, raids too.
+G.bbOldFind = ns.findExtra
+function ns.findExtra(d)
+    local items = G.bbOldFind(d)
+    if G.featureOn("briefings") then for name in pairs(ns.BRIEFINGS) do if not ns.DUNGEON_BOSSES[name] then items[#items+1] = {text = name, label = name .. ": bosses and briefings", kind = "Dungeon", key = name} end end end
+    return items
+end
+for _, word in ipairs({"cards", "quiz", "notebook"}) do
+    G.slash[word] = function(rest) local ok, msg = G.pveDo(G.bbCmd, word, rest) return ok and msg or nil end
+end
+ns.addTest({key = "bossnote", about = "Boss notebook: the alert after your first kill of a boss", run = function()
+    G.alert("bossnote", "Sample: Mr. Smite is down. Add one line to the notebook", {force = true})
+    return "A sample alert shows. Nothing is written"
+end})
+ns.addTest({key = "bossquiz", about = "Boss quiz: three questions about Mr. Smite", run = function()
+    G.bbQuizBox("Deadmines", "Mr. Smite")
+    return "The quiz is open. It pays as always, once for this boss"
 end})

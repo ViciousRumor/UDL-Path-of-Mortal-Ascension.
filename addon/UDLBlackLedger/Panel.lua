@@ -6300,7 +6300,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()
@@ -6779,7 +6779,7 @@ G.settingRows, G.settingHeads = 0, {}
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
 G.SETTING_GROUPS = {
     {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check"}},
-    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Dungeons and groups", "Guild switches and amounts"}},
+    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Bosses", "Dungeons and groups", "Guild switches and amounts"}},
     {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Icons", "Login splash", "Behavior"}},
     {key = "alerts", name = "Alerts", icon = "INV_Misc_Horn_01", sections = {"Alert center", "Alerts", "Notices", "Myrkul speaks"}},
     {key = "trackers", name = "Trackers", icon = "INV_Misc_PocketWatch_01", sections = {"Trackers"}},

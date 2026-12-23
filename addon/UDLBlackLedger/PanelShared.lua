@@ -5777,6 +5777,7 @@ function G.checkLines()
     out[#out+1] = G.gbCheckLine()
     out[#out+1] = G.ltCheckLine()
     out[#out+1] = G.rlCheckLine()
+    out[#out+1] = G.bbCheckLine()
     out[#out+1] = G.kosCheckLine()
     return out
 end

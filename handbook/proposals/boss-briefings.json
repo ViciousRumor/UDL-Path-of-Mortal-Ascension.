@@ -1,7 +1,7 @@
 {
  "schema": "udl.boss-briefings",
- "version": 2,
- "about": "Short tactics cards for dungeon bosses, at the owner's request (Convenience tab, row 17, December 18, 2026). Classic dungeons: written by Claude from Classic knowledge. Dungeons made by WoW: Forever: written by Claude in its own words from the public guide named as each dungeon's source, read December 19, 2026. None is checked in game. Officers can change or add a card in game. A boss under unknown has no card yet.",
+ "version": 3,
+ "about": "Short tactics cards for dungeon bosses, at the owner's request (Convenience tab, row 17, December 18, 2026). Classic dungeons: written by Claude from Classic knowledge. Dungeons made by WoW: Forever: written by Claude in its own words from the public guide named as each dungeon's source, read December 19, 2026. None is checked in game. Officers can change or add a card in game. Raids and the dungeons that were missing (December 23, 2026): written in our own words from public guides and log summaries. mark says what is not confirmed for a place, unsure names single bosses, and units are other names a boss goes by. A place with raid or extra has cards only: it is not on the sacrifice list. A boss under unknown has no card yet.",
  "dungeons": {
   "Ragefire Chasm": {
    "bosses": {
@@ -35,8 +35,13 @@
      "Frost Nova, and a chill on melee who hit him.",
      "Stun him as Life Drain starts."
     ],
-    "The Butcher": [],
-    "Lordaeron Captain": [],
+    "The Butcher": [
+     "Guides call him The Baron, an abomination at King's Alley.",
+     "Knockout knocks back and stuns. Tank with your back to a wall."
+    ],
+    "Lordaeron Captain": [
+     "Rare, on the west side. No special abilities."
+    ],
     "Viktor the Vile": [
      "Starts at the chimney in the house southwest of Lordamere Overlook.",
      "Five add waves with little rest, then him. Watch your mana.",
@@ -52,9 +57,12 @@
     ]
    },
    "source": "https://www.method.gg/wow-forever/dungeons/ruins-of-lordaeron",
-   "unknown": [
-    "The Butcher",
-    "Lordaeron Captain"
+   "unknown": [],
+   "units": {
+    "The Baron": "The Butcher"
+   },
+   "unsure": [
+    "The Butcher"
    ]
   },
   "Deadmines": {
@@ -295,7 +303,11 @@
      "Debilitate drains the group's mana. Drain Vitality hurts the tank.",
      "A healing check. Burn it."
     ],
-    "Mana Elemental": [],
+    "Mana Elemental": [
+     "Guides call it Arcanic Enigma.",
+     "Kill the two Mana Phantoms first.",
+     "Turns members into sheep and silences everyone near it."
+    ],
     "Unstable Sentinel": [
      "Malfunction hits everyone near it hard.",
      "Spread out. Melee other than the tank step away when it casts."
@@ -319,8 +331,13 @@
    },
    "source": "https://www.warcrafttavern.com/forever/guides/city-of-dalaran/",
    "unknown": [
-    "Mana Elemental",
     "Mana Wraith"
+   ],
+   "units": {
+    "Arcanic Enigma": "Mana Elemental"
+   },
+   "unsure": [
+    "Mana Elemental"
    ]
   },
   "Scarlet Monastery": {
@@ -969,7 +986,10 @@
      "Appears as you near the far west of the Path of the Shaper. Clear a space first.",
      "Terrifying Roar fears the group. Mighty Blow knocks back."
     ],
-    "Ravasaur Hunters": [],
+    "Ravasaur Hunters": [
+     "Two raptors: Tor'Rel with fire and Izha'Rel with frost.",
+     "Kill Tor'Rel first."
+    ],
     "Thunderhoof": [
      "Keep the tank above half health for Lightning Bolt and Shock.",
      "Ranged and healer stay out of Chain Lightning's reach.",
@@ -1010,8 +1030,220 @@
    },
    "source": "https://www.method.gg/wow-forever/dungeons/shapers-terrace",
    "unknown": [
-    "Ravasaur Hunters",
     "King Op"
+   ],
+   "units": {
+    "Tor'Rel": "Ravasaur Hunters",
+    "Izha'Rel": "Ravasaur Hunters"
+   },
+   "unsure": [
+    "Ravasaur Hunters"
+   ]
+  },
+  "Barrow Deeps": {
+   "raid": true,
+   "mark": "From guides, not checked in game. The order of the last bosses is not agreed.",
+   "source": "https://www.warcrafttavern.com/forever/guides/barrow-deeps/",
+   "units": {
+    "Ravus": "Ravus and Darlissa",
+    "Darlissa": "Ravus and Darlissa"
+   },
+   "bosses": {
+    "Chillhowl": [
+     "Stalagmite Upheaval does the most damage and was the only killer in the logs.",
+     "Blizzard is close behind. Bitter Cold is the debuff to watch."
+    ],
+    "Elder Tangleclaw": [
+     "More than half the damage is melee hits.",
+     "Chain Lightning is next."
+    ],
+    "Khalith the Dreadspinner": [
+     "Ruinous Blight is most of the damage and the debuff seen most.",
+     "Fixates on members."
+    ],
+    "Well of Sorrow": [
+     "Power Overwhelming, a debuff, is half the damage.",
+     "Merciless Flood is next."
+    ],
+    "Amethrax": [
+     "Geode Pulse is half the damage.",
+     "Crystal Breaker is next."
+    ],
+    "Ravus and Darlissa": [
+     "Two at once.",
+     "Passion Nova does the most damage, then Ravish."
+    ],
+    "Del'lynar Songwood": [
+     "Arcane Orb is most of the damage.",
+     "Runic Tempest was the only killer in the logs.",
+     "Arcane Vulnerability is the debuff to watch."
+    ],
+    "Sonya Darkhallow": [
+     "Deepening Shadows does the most damage, then Shadow Sphere and Fan of Knives."
+    ],
+    "Umbrinoth": [
+     "Hidden, and missing from one guide.",
+     "The fight is said to start when Sonya is resurrected."
+    ]
+   },
+   "unknown": []
+  },
+  "Hyjal Summit": {
+   "raid": true,
+   "mark": "From guides, not checked in game. After Bandalar the three wings open in any order.",
+   "source": "https://www.warcrafttavern.com/forever/guides/hyjal-summit/",
+   "units": {
+    "Vaelorian": "Time-Lost Battalion",
+    "Basaltus": "Time-Lost Battalion",
+    "Astraea": "Time-Lost Battalion"
+   },
+   "bosses": {
+    "Bandalar": [
+     "First boss. The three wings open behind him.",
+     "Thorns Aura does the most damage. Heaven's Wrath is what kills members."
+    ],
+    "Ancient of Decay": [
+     "Verdant Labyrinth, first.",
+     "Mycosis is almost half the damage and what kills members.",
+     "Spore Explosion is next."
+    ],
+    "Time-Lost Battalion": [
+     "Verdant Labyrinth, second.",
+     "Vaelorian, Basaltus and Astraea take turns.",
+     "Phasic Rend and Chaotic Attack do the most damage."
+    ],
+    "Sylvestris Dusksong": [
+     "Verdant Labyrinth, last.",
+     "Storm Leap, Ricochet and Shoot do the most damage."
+    ],
+    "Old Gloomlurker": [
+     "Undergrove, first.",
+     "Gruesome Wail and Writhing Agony do most of the damage.",
+     "Only melee hits killed members in the logs."
+    ],
+    "Gharalis the Abyssal": [
+     "Undergrove, second.",
+     "Boiling Scream is more than half the damage. Reeking Miasma is next."
+    ],
+    "Kathris the Haunted": [
+     "Undergrove, last.",
+     "Haunt does the most damage, then Fractured Soul and Shadow Vent."
+    ],
+    "Anara Chillwind": [
+     "Southern Peaks, first.",
+     "Singularity kills the most members.",
+     "Starfall and Lunar Cascade do damage too."
+    ],
+    "Elder Minderel": [
+     "Southern Peaks, second.",
+     "Healing Ala'ro begins the fight.",
+     "Moonfire does the most damage and was the only killer in the logs."
+    ],
+    "Tracker Stillwind": [
+     "Southern Peaks, last.",
+     "Freezing Trap kills the most members.",
+     "Serrated Barb and Biting Chill do damage too."
+    ],
+    "Council of Thorns": [
+     "The Rootspire, first. It opens once all three wings are done.",
+     "Melee hits do the most damage, then Hurricane."
+    ],
+    "Nythus the Dreambound": [
+     "The Rootspire, second.",
+     "Rootbound Agony is half the damage.",
+     "Crushing Brambles kills the most members."
+    ],
+    "The Wild King": [
+     "The Rootspire, last boss.",
+     "Dreamfall is most of the damage.",
+     "Dire Laceration kills the most members."
+    ]
+   },
+   "unknown": []
+  },
+  "Hall of Thanes": {
+   "extra": true,
+   "mark": "From guides, not checked in game.",
+   "source": "https://www.warcrafttavern.com/forever/guides/hall-of-thanes/",
+   "units": {
+    "Infurnus": "Magmatus"
+   },
+   "bosses": {
+    "Faldrim Anvilmar": [
+     "Dispel Anvilmar's Curse. It slows attacks and casts.",
+     "Interrupt Mind Blast."
+    ],
+    "Magmatus": [
+     "Kill the Dark Iron Summoner first.",
+     "Ranged stay out of his fire pulse."
+    ],
+    "Plunder": [
+     "Knocks back. Tank with your back to a wall, away from other packs."
+    ],
+    "Durgen Dirgehammer": [
+     "Clear the room first. He fears everyone near him.",
+     "Two Lesser Stone Golems come with him. Guides differ on who dies first."
+    ]
+   },
+   "unknown": []
+  },
+  "Upper Blackrock Spire": {
+   "extra": true,
+   "mark": "For 10 members. From one guide, not checked in game.",
+   "source": "https://wow.gg/guides/upper-blackrock-spire",
+   "units": {
+    "Gyth": "Warchief Rend Blackhand"
+   },
+   "bosses": {
+    "Pyroguard Emberseer": [
+     "Kill all Blackhand Incarcerators first."
+    ],
+    "Solakar Flamewreath": [
+     "Kill the adds that open eggs first.",
+     "Casters stay out of his melee stun."
+    ],
+    "Goraluk Anvilcrack": [
+     "You may leave him out.",
+     "Backhand stuns. Tank him against a wall."
+    ],
+    "Jed Runewatcher": [
+     "Rare. Pull him away from other packs."
+    ],
+    "Warchief Rend Blackhand": [
+     "Gyth comes first. Turn his breath away from the group.",
+     "A second tank takes Rend. Melee leave Whirlwind."
+    ],
+    "The Beast": [
+     "Clear the packs near him first. He fears.",
+     "Knocks back. Tank with your back to a wall."
+    ],
+    "General Drakkisath": [
+     "Two guards, each with a tank of its own.",
+     "Turn Cleave and Flame Breath away from the group."
+    ],
+    "Lord Valthalak": [
+     "Only there when a member summons him for the Tier 0.5 quests."
+    ]
+   },
+   "unknown": []
+  },
+  "The Stockade": {
+   "extra": true,
+   "mark": "The wings go in any order. Its quests are for the Alliance.",
+   "source": "https://www.warcrafttavern.com/forever/guides/the-stockade/",
+   "bosses": {
+    "Targorr the Dread": [],
+    "Kam Deepfury": [],
+    "Hamhock": [],
+    "Bazil Thredd": [],
+    "Dextren Ward": []
+   },
+   "unknown": [
+    "Targorr the Dread",
+    "Kam Deepfury",
+    "Hamhock",
+    "Bazil Thredd",
+    "Dextren Ward"
    ]
   }
  }

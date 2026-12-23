@@ -217,6 +217,9 @@ ns.WORDS = {
     {"Boss plan", "The leader's list of bosses with flasks, resistances and jobs. It opens from a raid on the Calendar", "Calendar"},
     {"Resist check", "How much resistance a boss needs, what you have, and for the leader who is short", "Dungeons and raids"},
     {"Last pull", "The raid's end time, one warning when one more pull fits, and one line at the end", "Calendar"},
+    {"Boss notebook", "One line from each member who killed a boss. The three most agreed lines stand on its card", "Dungeons and raids"},
+    {"What kills us", "What killed members on a boss, read from their own death recaps. Counts only, no names", "Dungeons and raids"},
+    {"Boss quiz", "Three questions made from our boss cards. All three right pays Souls, once for each boss", "Dungeons and raids"},
     {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
     {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},
@@ -314,7 +317,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer of Bones", "Myrkul's Draft", "Draft Champion"},
     saga = {"Saga Book", "Epithets"},
-    runs = {"Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
+    runs = {"Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "PvP cards", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

@@ -6,9 +6,9 @@ const lua=fs.readFileSync('addon/UDLBlackLedger/Sacrifice.lua','utf8');
 const block=lua.slice(lua.indexOf('ns.DUNGEON_BOSSES'),lua.indexOf('ns.DUNGEON_ALIASES'));
 const dungeons=[...block.matchAll(/\["([^"]+)"\] = \{bosses = \{([^}]*)\}/g)].map(m=>[m[1],[...m[2].matchAll(/"([^"]+)"/g)].map(b=>b[1])]);
 
-test('Every dungeon boss the Black Ledger tracks has a briefing entry, and no others',()=>{
+test('Every dungeon boss the Black Ledger tracks has a briefing entry, and only raids and extra places stand beside them',()=>{
  assert.ok(dungeons.length>20);
- assert.deepEqual(Object.keys(data.dungeons).sort(),dungeons.map(d=>d[0]).sort());
+ assert.deepEqual(Object.keys(data.dungeons).filter(n=>!data.dungeons[n].raid&&!data.dungeons[n].extra).sort(),dungeons.map(d=>d[0]).sort());
  for(const [name,bosses] of dungeons)assert.deepEqual(Object.keys(data.dungeons[name].bosses).sort(),[...bosses].sort(),name);
 });
 

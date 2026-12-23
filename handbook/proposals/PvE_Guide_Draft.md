@@ -83,6 +83,9 @@ Don't know a word? Select it.
 - Soft Reserve: open the raid on the Calendar, select Reserve and name an item. It closes when the raid starts.
 - Boss plan: a raid's leader marks flasks, resistances and jobs for each boss. A ready check tells you what the next boss needs.
 - Last pull: a raid can have an end time. You are warned once when one more pull fits.
+- Boss notebook: after your first kill of a boss, add one line. The three most agreed lines stand on its card.
+- What kills us: the card shows what killed members on that boss. Counts only, no names.
+- Boss quiz: three questions from the boss cards. All three right pays Souls, once for each boss.
 - Right size: on a raid with too many sign-ups, its leader selects Right size, moves anyone, then confirms. Sat out? You come first next time.
 - Raid jobs: the leader gives out invites, pulls, loot and notes. Your job's buttons are on the event and the Current run tracker.
 - First raid: sign up and the event offers a raid buddy and a list of what to bring.
