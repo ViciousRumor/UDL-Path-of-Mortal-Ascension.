@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 60 and checkLines[51]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[53]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[54]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 61 and checkLines[52]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[54]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[55]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 53, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 54, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[52] and lines[52]:find("Skin: Rounded", 1, true) and lines[52]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[53] and lines[53]:find("Skin: Rounded", 1, true) and lines[53]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -16572,6 +16572,64 @@ do
     slash(rumor, "practice knight")
     for i = 1, 4 do check(RG.practiceSights(), "practice step " .. i) end
     slash(rumor, "practice end"); rui.practiceMode = was
+end
+
+do
+    -- 0.176.0: the camping card (Recap.lua).
+    local ns, env = vigil.ns, vigil.env
+    local vdb, G = env.UDLBlackLedgerCharDB, vigil.ns.panelEnv.G
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local function tag(gap) return table.concat(ns.deathTags({{at = 1000, killer = "Foe"}}, {killer = "Foe", at = 1000 + gap}), " ") end
+    check(tag(299) == "camper" and tag(300) == "camper" and tag(301) == "", "twice in 299 and 300 seconds is camping, in 301 it is not")
+    local said = {}
+    check(ns.campDue(said, "Foe", 1000) and not ns.campDue(said, "foe", 1599) and ns.campDue(said, "Foeb", 1599) and ns.campDue(said, "Foe", 1600) and not ns.campDue(said, "", 1), "once for one enemy in 10 minutes")
+
+    local saved = {bounties = vdb.bounties, inside = env.game.inInstance, kind = env.game.kind, said = vdb.ui.campSaid, open = ns.kosOpenBounty, courier = vigil.ns.panelEnv.courier.broadcast, pledge = G.pledge, call = G.lastCall, share = G.shareWar, war = vdb.warRecord}
+    env.game.inInstance, env.game.kind = false, nil
+    vdb.bounties, vdb.ui.campSaid = {}, nil
+    local sentNow = 0
+    vigil.ns.panelEnv.courier.broadcast = function() sentNow = sentNow + 1 end
+    -- What the card offers.
+    local auto = {id = "auto", target = "Foe", auto = true, status = "Open", pledges = {}}
+    ns.kosOpenBounty = function(_, name) return name == "Foe" and auto or nil end
+    local none = {bounties = {}}   -- the bounty rule as it is before Inner Council opens it
+    check(ns.campOffer(none, "Foe", "Squire", "2026-12-23") == "pledge" and ns.campOffer(none, "Foeb", "Squire", "2026-12-23") == nil and ns.campOffer(none, "Foeb", "Knight", "2026-12-23") == "place", "a pledge on an open bounty, and placing one by rank")
+    vdb.bounties = {p = {id = "p", target = "Foeb", placer = "Morth", gold = 20, status = "Open", expiresOn = "2099-01-01"}}
+    local offer, b = ns.campOffer(vdb, "Foeb", "Knight", "2026-12-23"); check(offer == nil and b.id == "p", "no second bounty where one is open")
+    -- When it comes.
+    G.campHide(); check(not G.campCheck("Foe", {"ganker"}) and not G.camp, "one death brings nothing")
+    env.game.inInstance, env.game.kind = true, "pvp"; check(not G.campCheck("Foe", {"camper"}), "nor a battleground"); env.game.inInstance, env.game.kind = false, nil
+    local dead = env.UnitIsDeadOrGhost
+    env.UnitIsDeadOrGhost = function() return true end
+    local f = G.campCheck("Foe", {"ganker", "camper"})
+    check(f and f:IsShown() and f.title:GetText() == "Foe is camping you" and f.gold:IsShown() and f.bounty:GetText() == "Pledge gold" and sentNow == 0 and G.campCheckLine():find("while you were dead", 1, true), "the card, while dead, with nothing sent")
+    env.UnitIsDeadOrGhost = dead
+    G.campHide(); check(not G.campCheck("Foe", {"camper"}) and not f:IsShown(), "not again within 10 minutes")
+    G.campShow("Foe")
+    local paid
+    G.pledge = function(gold, on) paid = gold .. on.id; return "Pledged" end
+    f.gold:SetText(""); f.bounty.scripts.OnClick(f.bounty); check(not paid, "no amount, no pledge")
+    f.gold:SetText("25"); f.bounty.scripts.OnClick(f.bounty); check(paid == "25auto" and f.line:GetText() == "You pledged 25 gold on Foe" and vdb.ui.campGold == 25, "a pledge of 25")
+    G.lastCall = nil; f.call.scripts.OnClick(f.call); check(sentNow == 1 and f.line:GetText():find("Call sent", 1, true), "Call to arms goes at once: " .. sentNow)
+    f.call.scripts.OnClick(f.call); check(sentNow == 1, "not twice in a minute")
+    f.away.scripts.OnClick(f.away); check(not f:IsShown() and not G.camp, "Dismiss closes it")
+    G.campShow("Foeb"); check(not f.bounty:IsShown() and not f.gold:IsShown() and f.line:GetText():find("Morth put 20 gold", 1, true), "a bounty is open: only the call")
+    vdb.bounties = {}; G.campDraw(); check(f.bounty:IsShown() == ns.canPlaceBounty(vdb, "Squire"), "a Squire places none unless Inner Council opened it")
+    G.campHide(); G.campShow("Foe"); G.camp.till = env.time(); G.campTick(); check(not f:IsShown(), "it leaves by itself")
+    G.campShow("Foe"); env.game.inInstance, env.game.kind = true, "party"; G.campTick(); check(not f:IsShown(), "and inside an instance"); env.game.inInstance, env.game.kind = false, nil
+    ns.setFeature(vdb.ui, "camping", false); vdb.ui.campSaid = nil; check(not G.campCheck("Foe", {"camper"}), "off, it stays away"); ns.setFeature(vdb.ui, "camping", true)
+    slash(vigil, "test camping"); check(f:IsShown() and G.camp.sample, "the sample"); f.call.scripts.OnClick(f.call); f.bounty.scripts.OnClick(f.bounty); check(sentNow == 1 and paid == "25auto", "sends nothing"); G.campHide()
+    G.pledge, ns.kosOpenBounty, vigil.ns.panelEnv.courier.broadcast, G.lastCall = saved.pledge, saved.open, saved.courier, saved.call
+    vdb.bounties, vdb.ui.campSaid, vdb.ui.campGold, env.game.inInstance, env.game.kind = saved.bounties, saved.said, nil, saved.inside, saved.kind
+    -- Practice: two deaths to one enemy, the real path.
+    local RG, rui = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB.ui
+    local was, inside, kind = rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind
+    rumor.env.game.inInstance, rumor.env.game.kind = false, nil
+    rui.practiceMode = true
+    slash(rumor, "practice knight")
+    check(RG.practiceCamp() and not RG.camp, "killed once: no card"); check(RG.practiceCamp() and RG.camp and RG.camp.name == "Dawnbrand" and RG.campCard:IsShown(), "killed twice: the card")
+    slash(rumor, "practice end"); check(not RG.camp and not RG.campCard:IsShown(), "it leaves with practice")
+    rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

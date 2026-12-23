@@ -70,6 +70,7 @@ Don't know a word? Select it.
 - The Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.
+- Camping card: one enemy kills you twice in 5 minutes, and a card offers a Call to arms or a pledge.
 - Guild sightings: Enemy intelligence lists every enemy the guild saw in 30 minutes. Select one to track it with a map pin.
 - Zone warnings: entering a zone with ganks in the last hour says so once, and the flight map marks those points.
 - Mailbox help: at a mailbox, a panel lists the bounties you owe. Fill in writes the mail, and you press Send.

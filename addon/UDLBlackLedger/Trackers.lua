@@ -1905,6 +1905,7 @@ G.slash = {
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
+            "/bl practice camp - one enemy kills you twice, and the camping card comes up",
             "/bl practice sights - four steps through Guild sightings: a list, track one, it moves, stop",
             "/bl practice danger - a zone line after two ganks, then the list for a flight map",
             "/bl practice mail - four steps through Mailbox help: owed, filled in, a failed mail, paid",

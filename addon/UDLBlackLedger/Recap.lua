@@ -182,3 +182,25 @@ function ns.tagText(tags)
     end
     return table.concat(parts, ", ")
 end
+
+-- The camping card (0.176.0): when the camper tag comes, once for one enemy every 10 minutes.
+ns.CAMP_REPEAT = 600
+ns.CAMP_SHOW = 120                      -- the card leaves by itself after this long
+function ns.campDue(said, name, now)
+    local key = ns.shortName(tostring(name or "")):lower()
+    for k, at in pairs(said) do if now - at >= ns.CAMP_REPEAT or at > now then said[k] = nil end end
+    if key == "" or said[key] then return false end
+    said[key] = now
+    return true
+end
+-- What the card may offer besides the call: "pledge" on an open automatic bounty, "place" when no bounty is open and your
+-- rank may place one, or nil and the bounty that stands in the way.
+function ns.campOffer(db, name, rank, today)
+    local auto = ns.kosOpenBounty(db, name)
+    if auto then return "pledge", auto end
+    for _, b in pairs(db.bounties or {}) do
+        if b.status == "Open" and not b.claim and not b.auto and ns.sameName(b.target, name) and (not b.expiresOn or b.expiresOn >= today) then return nil, b end
+    end
+    if ns.canPlaceBounty(db, rank) then return "place" end
+end
+ns.PRACTICE_CAMP = {"once", "again"}

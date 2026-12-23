@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.176.0
+- **Camping card.** When the same enemy kills you twice within 5 minutes in the open world, a small card comes up: Call to arms, Pledge gold and Dismiss.
+- Pledge gold shows when an automatic bounty on that enemy is open, with a box for the amount.
+- Place bounty shows instead when no bounty is open and your rank may place one. It opens the form with the name written in.
+- Nothing is sent until you press a button. The card comes once every 10 minutes for one enemy, and leaves by itself after 2 minutes.
+- It stands below the middle of the screen, under the Release Spirit window's layer, and works while you are dead or a ghost. Drag it where you like.
+- /bl test camping and /bl practice camp. Camping card is a switch in Settings.
+
 ## 0.175.0
 - **Guild sightings.** Enemy intelligence lists every enemy player guildmates saw in the open world: name, level, class, guild, who saw them and how long ago.
 - Grouped by zone with your zone first. Kill on Sight names and open bounties are on top. An entry leaves after 30 minutes.
