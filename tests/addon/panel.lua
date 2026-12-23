@@ -2322,11 +2322,11 @@ do
         local oldH = planView.height
         planView.height = 5000
         VP.fitPlanTree()
-        check(VP.planTreeFitted and VP.planSend.point[2] == vigil.env.UDLBlackLedgerElectiveScroll and VP.planSend.point[1] == "TOPLEFT",
+        check(VP.planTreeFitted and VP.planSend.point[2] == vigil.ns.panelEnv.views.plan and VP.planSend.point[1] == "BOTTOMLEFT" and VP.planSend.point[5] > 5,
             "a short tree lifts the planner buttons right under it")
         planView.height = 10
         VP.fitPlanTree()
-        check(not VP.planTreeFitted and VP.planSend.point[1] == "BOTTOMLEFT", "a tall tree scrolls and keeps the buttons at the bottom")
+        check(not VP.planTreeFitted and VP.planSend.point[1] == "BOTTOMLEFT" and VP.planSend.point[5] == 5, "a tall tree scrolls and keeps the buttons at the bottom")
         planView.height = oldH
         VP.fitPlanTree()
     end
@@ -3157,6 +3157,9 @@ do
     check(vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 5 and wt.title.text == "Most Wanted - top 5", "the Most Wanted tracker switches between them too")
     VP2.setTracker("wanted", false)
     -- Home follows the same choice.
+    local tallUi = vigil.ns.panelEnv.db.ui
+    local wasTall = tallUi.height
+    tallUi.height = 1000; VP2.layout()   -- 0.165.0: Home draws only the rows that have room
     VP2.openTab("home")
     local homeHead, fifth
     for _, r in ipairs(VP2.homeNewsRows) do
@@ -3164,6 +3167,7 @@ do
         if r.shown and tostring(r.text.text):find("^V%. ") then fifth = r end
     end
     check(homeHead and fifth and fifth.openKey == "worldpvp", "Home's Most Wanted follows Top 5")
+    tallUi.height = wasTall; VP2.layout()
     vigil.env.UDLBlackLedgerCharDB.ui.wantedCount = 3
     -- Rivals, private notes and revenge, on Morth's own record.
     MP.openTab("pvp"); morth.click("World PvP")
@@ -9478,7 +9482,7 @@ do
     for _, n in ipairs(VP.treeNodes) do if n.shown then xs[n.point[4]] = true end end
     local columns = 0
     for _ in pairs(xs) do columns = columns + 1 end
-    check(columns == 4, "tiles sit on a shared grid of four columns")
+    check(columns == 4 or (columns == 3 and VP.treeNodes[1].width >= 112), "tiles sit on a shared grid of four columns, or three in a narrow window")
     local rows = ns.treeRows("Squire", 1)
     local first, other, second
     for _, id in ipairs(ns.questsFor("Squire", "Elective")) do
@@ -13959,7 +13963,7 @@ do
     for _, s in ipairs(VP.settingSections) do by[s.text] = s end
     check(by["This character"].host:IsShown() and not by.Trackers.host:IsShown() and not by["Nameplate marks"].host:IsShown(), "only the first group is open")
     local short = VP.settingsContent:GetHeight()
-    check(#VP.settingHeads == #VP.SETTING_GROUPS and VP.settingHeads[7].label:GetText() == "+ PvP" and VP.settingHeads[7].caption:GetText():find("Nameplate marks", 1, true), "a folded group names what it holds")
+    check(#VP.settingHeads == #VP.SETTING_GROUPS and VP.settingHeads[7].label:GetText() == "+ PvP" and (VP.settingHeads[7].caption:GetText():find("Nameplate marks", 1, true) or VP.settingHeads[7].caption:GetText():find(" more$")), "a folded group names what it holds")
     -- A click opens it and pushes the next group down, a second folds it.
     local after = VP.settingHeads[8].y
     VP.settingHeads[7].scripts.OnClick(VP.settingHeads[7])
@@ -15223,6 +15227,19 @@ do
     local ok, why = GP.practiceSlash("runswith"); check(ok and tostring(why):find("Dawnbrand", 1, true), "runs with: " .. tostring(why))
     slash(rumor, "practice end")
     check(not GP.practice and not renv.UDLBlackLedgerCharDB.strike and not renv.UDLBlackLedgerCharDB.company, "nothing of it reaches the real records")
+end
+
+do
+    -- 0.165.0: the window dragged to size. tests/addon/fit.lua measures every screen; here are the rules it leans on.
+    local ns, VP = vigil.ns, vigil.ns.panel
+    local G, P = ns.panelEnv.G, ns.panelEnv
+    check(type(G.sizeTick) == "function" and pcall(G.sizeTick, 1, true), "the open screen draws again when the corner is let go")
+    local tab = G.tabFrames.mypath
+    check(G.drawJourney(tab, -48, 400) >= 64 and G.journey.chips[1].width == 86, "four rank boxes share a narrow row")
+    check(G.drawJourney(tab, -48, 1200) == 64 and G.journey.chips[1].width == 124, "a wide window keeps them as drawn")
+    local def
+    for _, t in ipairs(ns.TESTS or {}) do if t.key == "fit" then def = t end end
+    if def then check(def.about:find("three sizes", 1, true) ~= nil, "/bl test fit opens every screen at three sizes") end
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

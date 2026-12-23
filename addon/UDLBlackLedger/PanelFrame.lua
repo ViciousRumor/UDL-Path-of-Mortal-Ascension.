@@ -273,6 +273,38 @@ function G.shapeBuild()
     G.emptyState = e
 end
 
+-- 0.165.0: the header's one row of buttons always fits. When it is too long the tabs narrow to their words, then Back
+-- becomes an arrow, then Pin gets shorter, and last the tabs give way while the screen's options are open.
+function G.headerFit()
+    local W = G.header:GetWidth()
+    local function wordsOf(b) local w = b.label and b.label.GetStringWidth and b.label:GetStringWidth(); return type(w) == "number" and w > 0 and w or #tostring(b.label and b.label:GetText() or "") * 7 end
+    G.back:SetWidth(80); G.back:SetText("< Back")
+    G.pin:SetWidth(124)
+    if type(W) ~= "number" or W < 200 then return end
+    local left = {}
+    for _, b in ipairs(G.groupTabs) do if b:IsShown() then left[#left+1] = b end end
+    if G.mainButton:IsShown() then left[#left+1] = G.mainButton end
+    local tools = G.pin:IsShown()
+    local function right() return (G.toolsToggle:IsShown() and 116 or 28) + (tools and G.pin:GetWidth() + 56 + 56 + 44 + 14 or 0) end
+    local function used() local x = G.back:GetWidth() + 6; for _, b in ipairs(left) do x = x + b:GetWidth() + 4 end return x end
+    local function over() return used() + right() - W end
+    if over() > 0 then for _, b in ipairs(left) do b:SetWidth(math.min(b:GetWidth(), math.ceil(wordsOf(b)) + 12)) end end
+    if over() > 0 and #left > 0 then G.back:SetWidth(28); G.back:SetText("<") end
+    if over() > 0 and tools then G.pin:SetWidth(54); G.pin:SetText(G.pin:GetText() == "Pin to Home" and "Pin" or "Unpin") end
+    if over() > 0 and tools then
+        for _, b in ipairs(left) do b:Hide() end
+        left = {}
+        G.back:SetWidth(80); G.back:SetText("< Back")
+        if over() > 0 then G.back:SetWidth(28); G.back:SetText("<") end
+    end
+    local x = G.back:GetWidth() + 6
+    for _, b in ipairs(left) do
+        b:ClearAllPoints()
+        b:SetPoint("BOTTOMLEFT", G.header, "BOTTOMLEFT", x, 0)
+        x = x + b:GetWidth() + 4
+    end
+end
+
 -- Drawn with the header, each time the window is laid out. open: the open screen, or nil.
 function G.shapeDraw(open)
     if not G.gear then return end
@@ -312,6 +344,7 @@ function G.shapeDraw(open)
         m:SetWidth(math.max(90, (m.label.GetStringWidth and m.label:GetStringWidth() or #label * 7) + 24))
     end
     m:SetShown(label ~= nil)
+    pcall(G.headerFit)
     local text, bLabel, bRun
     if on then text, bLabel, bRun = G.shapeEmptyNow(open) end
     local e = G.emptyState

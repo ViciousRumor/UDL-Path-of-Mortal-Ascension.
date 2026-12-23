@@ -1,0 +1,175 @@
+-- Opens every screen of one member, then drags the window's corner through many sizes, small and large in turn, and names
+-- what does not fit: a button or box past an edge, two that overlap, words over a button, words over words, and a label
+-- wider than its button. Letters are as wide as in the real fonts (widths.lua). Run from the repository root:
+-- lua5.1 tests/addon/fit.lua Rumor [bar, side, top or all] [screen or all] [quick or WxH]
+-- FITWIDE=1.1 draws every letter that much wider, as another font would. It prints a line for each problem and the count.
+local WHO, MENU, ONLY, SIZE = arg[1] or "Rumor", arg[2], arg[3], arg[4]
+if MENU == "" or MENU == "all" then MENU = nil end
+if ONLY == "" or ONLY == "all" then ONLY = nil end
+local SIZES = {{736, 484}, {1500, 1050}, {760, 640}, {1100, 760}, {736, 1050}, {860, 680}, {1500, 484}, {810, 590}, {960, 560}, {736, 485}}
+if SIZE == "quick" then SIZES = {{736, 484}, {1100, 760}, {810, 590}, {736, 1050}}
+elseif SIZE and SIZE ~= "" then local w, h = SIZE:match("(%d+)x(%d+)"); SIZES = {{tonumber(w), tonumber(h)}} end
+local PRESS = {Button = true, EditBox = true, CheckButton = true, Slider = true}
+PCALLSAID = {}
+local problems, count = {}, 0
+local function said(w) return type(w.text) == "string" and w.text or "" end
+
+AFTER = function(c, G, ns, pe, env)
+    local function pcall(...) local r = {_G.pcall(...)}; if not r[1] and not PCALLSAID[r[2]] then PCALLSAID[r[2]] = true; count = count + 1; problems[#problems+1] = 'error: ' .. tostring(r[2]) end return unpack(r) end
+    local ui, frame = pe.db.ui, env.UDLBlackLedgerFrame
+    local bad, where
+    local function name(w)
+        local t = said(w)
+        if t == "" then for _, x in ipairs(rawget(w, "regs") or {}) do if x.shown and said(x) ~= "" then t = said(x); break end end end
+        if t == "" and w.udlName then t = w.udlName end
+        return (t ~= "" and ('"' .. t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\n.*", ""):sub(1, 34) .. '"') or w.kind:lower())
+    end
+    local function say(kind, text) local k = where .. kind .. text; if not bad[k] then bad[k] = true; count = count + 1; problems[#problems+1] = where .. " " .. kind .. ": " .. text end end
+    local function measure(area)
+        RCACHE = {}
+        local press, words, boxes = {}, {}, {}
+        local L, R, B, T = frame:GetLeft(), frame:GetRight(), frame:GetBottom(), frame:GetTop()
+        local function cut(l, r, b, t, clip)
+            if not clip then return l, r, b, t end
+            return l, r, math.max(b, clip[3]), math.min(t, clip[4])
+        end
+        local function visit(f, line, clip, seen)
+            if not f.shown then return end
+            -- Behind the empty state, which covers the whole screen, nothing shows.
+            if G.emptyState.shown and f == pe.views[G.nav.view] then return end
+            local a = rawget(f, "kSetAlpha")
+            if a and tonumber(a[1]) == 0 then return end
+            local l, r, b, t = f:GetLeft(), f:GetRight(), f:GetBottom(), f:GetTop()
+            local up = {}
+            for k in pairs(line) do up[k] = true end
+            up[f] = true
+            if l and PRESS[f.kind] then
+                local cl, cr, cb, ct = cut(l, r, b, t, clip)
+                if ct - cb > 3 and cr - cl > 1 then
+                    press[#press+1] = {w = f, seen = f.kind ~= "Button" or said(f) ~= "" or rawget(f, "texs") ~= nil or rawget(f, "regs") ~= nil, l = cl, r = cr, b = cb, t = ct, up = up, clip = clip, full = t - b}
+                    if f.kind == "Button" and said(f) ~= "" then
+                        local need = TEXTWIDTH(f, f.text)
+                        if need > r - l - 2 and TEXTWIDTH({fontObject = "GameFontNormal"}, f.text) > r - l - 2 then say("label wider than its button", name(f) .. (" %d in %d"):format(need, r - l)) end
+                    end
+                end
+            end
+            -- Any other box with words in it, such as the rank boxes on the Path tab.
+            if l and not PRESS[f.kind] and not clip and f ~= frame then
+                local inside
+                for _, x in ipairs(rawget(f, "regs") or {}) do if x.shown and said(x) ~= "" then inside = said(x) end end
+                if inside then boxes[#boxes+1] = {w = {text = inside, kind = "box"}, l = l, r = r, b = b, t = t} end
+            end
+            for _, x in ipairs(rawget(f, "regs") or {}) do
+                local alpha = rawget(x, "kSetAlpha")
+                local text = said(x)
+                if x.shown and text ~= "" and text ~= " " and not (alpha and tonumber(alpha[1]) == 0) then
+                    local xl, xr, xb, xt = x:GetLeft(), x:GetRight(), x:GetBottom(), x:GetTop()
+                    if xl and xr > xl then
+                        -- Where the letters stand, not the box around them.
+                        local size = FONTOF(x)[2] * 1.2
+                        local ww = rawget(x, "kSetWordWrap")
+                        local wide = TEXTWIDTH(x, text)
+                        local lines = ww and ww[1] == false and 1 or LINES(x, text, xr - xl)
+                        local h, v = rawget(x, "kSetJustifyH"), rawget(x, "kSetJustifyV")
+                        h, v = h and h[1] or "CENTER", v and v[1] or "MIDDLE"
+                        local bw, bh = math.min(wide, xr - xl), math.min(lines * size, math.max(size, xt - xb))
+                        if h == "LEFT" then xr = xl + bw elseif h == "RIGHT" then xl = xr - bw else local m = (xl + xr) / 2; xl, xr = m - bw / 2, m + bw / 2 end
+                        if v == "TOP" then xb = xt - bh elseif v == "BOTTOM" then xt = xb + bh else local m = (xb + xt) / 2; xb, xt = m - bh / 2, m + bh / 2 end
+                        xl, xr, xb, xt = cut(xl, xr, xb, xt, clip)
+                        if PRESS[f.kind] and r and xr > r + 2 and xt - xb > 3 then say("words past their button", name(x) .. (" by %d"):format(xr - r)) end
+                        if xt - xb > 3 then words[#words+1] = {w = x, l = xl, r = xr, b = xb, t = xt, up = up, clip = clip, own = f} end
+                    end
+                end
+            end
+            for _, k in ipairs(rawget(f, "kids") or {}) do
+                local inside = clip
+                if rawget(k, "scrollIn") and l then
+                    inside = {l, r, b, t}
+                    if clip then inside = {l, r, math.max(b, clip[3]), math.min(t, clip[4])} end
+                end
+                visit(k, up, inside)
+            end
+        end
+        visit(frame, {}, nil)
+        local function edge(o, kind)
+            local l, r = L, R
+            if o.clip then l, r = math.max(l, o.clip[1]), math.min(r, o.clip[2]) end
+            if o.r > r + 1.5 then say(kind .. " past the right edge", name(o.w) .. (" by %d"):format(o.r - r)) end
+            if o.l < l - 1.5 then say(kind .. " past the left edge", name(o.w) .. (" by %d"):format(l - o.l)) end
+            if o.b < B - 1 then say(kind .. " past the bottom edge", name(o.w) .. (" by %d"):format(B - o.b)) end
+            if o.t > T + 1 then say(kind .. " past the top edge", name(o.w)) end
+        end
+        for _, o in ipairs(press) do edge(o, "button") end
+        for _, o in ipairs(words) do edge(o, "words") end
+        for _, o in ipairs(boxes) do edge(o, "box") end
+        local function hit(a, b, dx, dy) return a.l < b.r - dx and a.r > b.l + dx and a.b < b.t - dy and a.t > b.b + dy end
+        for i, a in ipairs(press) do
+            for j = i + 1, #press do
+                local b = press[j]
+                if not a.up[b.w] and not b.up[a.w] and hit(a, b, 1.5, 2) then say("buttons overlap", name(a.w) .. " and " .. name(b.w)) end
+            end
+            for _, o in ipairs(words) do
+                if a.seen and not o.up[a.w] and hit(a, o, 1.5, 3.5) then say("words over a button", name(o.w) .. " over " .. name(a.w)) end
+            end
+        end
+        for i, a in ipairs(words) do
+            for j = i + 1, #words do
+                local b = words[j]
+                if a.w ~= b.w and hit(a, b, 2, 4) then say("words over words", name(a.w) .. " and " .. name(b.w)) end
+            end
+        end
+        RCACHE = nil
+    end
+    -- The game tells a frame when its size changed. The stand-in game does not, so it is done here.
+    local sizes, watched = {}, nil
+    local function settle()
+        for _ = 1, 4 do
+            local moved = false
+            for _, f in ipairs(env.frames) do
+                local fn = type(rawget(f, "scripts")) == "table" and f.scripts.OnSizeChanged
+                if fn and f ~= frame and f ~= env.UIParent and f:GetLeft() then
+                    local w, h = f:GetRight() - f:GetLeft(), f:GetTop() - f:GetBottom()
+                    local k = math.floor(w * 4) .. " " .. math.floor(h * 4)
+                    if sizes[f] ~= k then sizes[f] = k; moved = true; pcall(fn, f, w, h) end
+                end
+            end
+            if not moved then return end
+        end
+    end
+    env.geometry = true
+    local keys = {}
+    for _, key in ipairs(pe.order) do if pe.cards[key] and pe.cards[key]:IsShown() and pe.views[key] then keys[#keys+1] = key end end
+    keys[#keys+1] = "settings"
+    local function drag(menu, name, open)
+        G.sizing = nil
+        ui.menu, ui.width, ui.height = menu, 860, 680
+        pcall(open); pcall(G.layout); settle()
+        G.sizing = true
+        for i, s in ipairs(SIZES) do
+            -- The last size is measured with the screen's options open too.
+            ui.screenTools = i == #SIZES or nil
+            frame:SetSize(s[1], s[2])
+            pcall(frame.scripts.OnSizeChanged, frame, s[1], s[2]); settle()
+            if G.sizeTick then pcall(G.sizeTick, 1) end
+            settle()
+            where = ("%s %dx%d %s"):format(menu, s[1], s[2], name)
+            bad = {}
+            measure()
+        end
+        G.sizing, ui.screenTools = nil, nil
+    end
+    for _, menu in ipairs(MENU and {MENU} or {"bar", "side", "top"}) do
+        if not ONLY then
+            for _, tab in ipairs(G.TABS) do if tab.key ~= "settings" and G.tabButtons[tab.key].shown then drag(menu, "tab " .. tab.key, function() G.openTab(tab.key) end) end end
+        end
+        for _, key in ipairs(keys) do if not ONLY or ONLY == key then drag(menu, key, function() G.openView(key) end) end end
+    end
+    for _, p in ipairs(problems) do io.write(p, "\n") end
+    io.write(("%s: %d problem%s on %d screens\n"):format(WHO, count, count == 1 and "" or "s", #keys))
+    os.exit(0)
+end
+local extra = ""
+FITWIDE = tonumber(os.getenv("FITWIDE") or "") or 1
+local rich = os.getenv("FITDATA") or "tests/addon/fitdata.lua"
+if rich then extra = assert(io.open(rich)):read("*a") end
+assert(loadfile("tests/addon/draw.lua"))(WHO, nil, "", "tests/addon/widths.lua", extra)

@@ -2712,7 +2712,8 @@ function G.drawHomeNews(parent, contentHeight)
         r:SetPoint("TOPLEFT", G.homeHint, "BOTTOMLEFT", 0, -y)
         r:SetPoint("RIGHT", G.homeHint, "RIGHT", 0, 0)
         r:SetHeight(h)
-        r:Show()
+        -- 0.165.0: a row with no room left in the window is not drawn.
+        r:SetShown(not (G.homeRoom and G.homeHintTall() + y + h > G.homeRoom))
         y = y + h
     end
     -- Most Wanted and Looking for group, when there is anything to show.
@@ -2780,7 +2781,7 @@ function G.drawHomeNews(parent, contentHeight)
         place(r, 20)
     end
     for i, item in ipairs(items) do
-        if i > 6 or (G.homeRoom and i > 1 and y + 20 > G.homeRoom) then break end
+        if i > 6 then break end
         used = used + 1
         local r = row(used)
         r.openKey = "news"

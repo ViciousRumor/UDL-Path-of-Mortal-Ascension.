@@ -130,6 +130,11 @@ function refreshReadiness()
         return
     end
     readinessHeading:SetText("Promotion Readiness - " .. (rank == "Initiate" and "Tier 2 Initiate to Tier 3 Squire" or "Tier 3 Squire to Knighthood"))
+    -- 0.165.0: a narrow window says the same in fewer words, so the heading keeps to its one line.
+    local room = (tonumber(views.readiness:GetWidth()) or 0) - 30
+    if room > 100 and (tonumber((readinessHeading:GetStringWidth())) or 0) > room then
+        readinessHeading:SetText("Readiness - " .. (rank == "Initiate" and "Initiate to Squire" or "Squire to Knighthood"))
+    end
     local entry = db.rankEntry and ("Rank entry: " .. db.rankEntry .. "\n\n") or ""
     readinessDetails(entry .. describeReadiness(ns.myReadiness(db, rank)) .. G.conductText(me))
 end
