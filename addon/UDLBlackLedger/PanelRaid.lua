@@ -1611,3 +1611,517 @@ function G.rpCmd(rest)
     local p = ns.raidPlan(db, id)
     return safeText(db.events[id].title) .. ": " .. (p and ns.planLine(p) or "no plan yet")
 end
+
+-- Ready for the raid (RaidReady.lua, 0.183.0) --------------------------------------------------------------------------------
+function G.rrOn(key) return db and db.ui and me and G.featureOn(key) or false end
+function G.rrAny() return G.rrOn("flaskcalls") or G.rrOn("bossjobs") or G.rrOn("resist") end
+-- Tonight's next boss, its event, and whether you stand in that raid now.
+function G.rrNext()
+    local e = db and G.rpTonight()
+    if not e then return nil end
+    local a = ns.runs(db).active
+    if a and not G.practice and not ns.samePlace(a.place, e.place) then return nil end
+    local down = G.practice and (G.rrDown or {}) or a and a.bosses or {}
+    return ns.nextBoss(ns.eventBosses(db, e), down, G.rrSeen), e, G.practice ~= nil or a ~= nil
+end
+function G.rrReach(name)
+    if not (G.rrAny() and type(name) == "string" and G.readable(name)) then return end
+    local e = G.rpTonight()
+    for _, b in ipairs(e and ns.eventBosses(db, e) or {}) do if ns.plainName(b) == ns.plainName(name) then G.rrSeen = b; G.rrTell() return b end end
+end
+-- The boss after this one, for a raid that goes another way.
+function G.rrStep()
+    local boss, e = G.rrNext()
+    if not boss then return end
+    local list, down = ns.eventBosses(db, e), {}
+    for _, b in ipairs(G.practice and (G.rrDown or {}) or (ns.runs(db).active or {bosses = {}}).bosses) do down[#down+1] = type(b) == "table" and b.name or b end
+    local at = 0
+    for i, b in ipairs(list) do if b == boss then at = i end end
+    for i = 1, #list do
+        local b = list[(at + i - 1) % #list + 1]
+        if ns.nextBoss({b}, down) then G.rrSeen = b break end
+    end
+    G.rrTell()
+    G.groupDraw()
+    return "Next: " .. safeText(G.rrSeen or boss)
+end
+-- Your job shows large once, when its boss becomes the next one.
+function G.rrTell()
+    local boss, e, there = G.rrNext()
+    if not (boss and there and G.rrOn("bossjobs")) then return end
+    local job = ns.bossJob(db, e.id, boss, me)
+    local key = e.id .. boss .. tostring(job)
+    if G.rrTold == key then return end
+    G.rrTold = key
+    if job then G.alert("bossjob", ("%s next. Your job: %s"):format(safeText(boss), safeText(job)), {subject = key}) end
+    G.groupDraw()
+    return job
+end
+
+-- What you have on: a flask, and your resistances. nil where the game does not say.
+function G.rrFlask()
+    if G.practice then return false end
+    if (InCombatLockdown and InCombatLockdown()) or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok then return nil end
+        if not aura then return false end
+        if not G.readable(aura.name) then return nil end
+        for _, n in ipairs(ns.FLASKS) do if aura.name == n then return true end end
+    end
+    return false
+end
+function G.rrMine()
+    if G.practice then return {Fire = 90, Nature = 20, Frost = 35, Shadow = 10, Arcane = 0} end
+    if not UnitResistance then return nil end
+    local out = {}
+    for _, r in ipairs(ns.RESISTS) do
+        local ok, _, total = pcall(UnitResistance, "player", r.school)
+        if ok and G.readable(total) and tonumber(total) then out[r.key] = math.max(0, math.floor(total)) end
+    end
+    return next(out) and out or nil
+end
+-- What a ready check adds: {alert, text} for a flask and for a resistance.
+function G.rrLines()
+    local boss, e = G.rrNext()
+    local out = {}
+    if not boss then return out end
+    if G.rrOn("flaskcalls") then
+        local need = ns.flaskFor(db, e.id, boss)
+        if need and G.rrFlask() ~= true then out[#out+1] = {"flaskcall", ("Flask now for %s"):format(safeText(boss))}
+        elseif need == false then
+            local later = ns.flaskNext(db, e.id, boss)
+            out[#out+1] = {"flaskcall", ("%s needs no flask. Save your flask%s"):format(safeText(boss), later and " for " .. safeText(later) or "")}
+        end
+    end
+    local need = G.rrOn("resist") and ns.resistFor(db, e.id, boss)
+    if need then
+        local mine = G.rrMine()
+        if mine then
+            if (mine[need.school] or 0) < need.need then out[#out+1] = {"resistshort", ("%s resistance %d of %d for %s"):format(need.school, mine[need.school] or 0, need.need, safeText(boss))} end
+            ns.resistKeep(db, e.id, me, mine, G.serverNow())
+            if not G.practice then G.groupSay("resist", ns.resistText(mine)) end
+        end
+        G.rrAsked = {at = time(), event = e.id, boss = boss}
+    end
+    return out
+end
+-- Ready check plus is off: each line comes by its own alert.
+function G.rrAlone()
+    for _, l in ipairs(G.rrLines()) do G.alert(l[1], l[2], {subject = "ready" .. math.floor(time() / 20)}) end
+end
+function G.rrGroupHeard(text, sender)
+    local list = ns.resistRead(text)
+    if not (list and db and me) then return nil end
+    if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
+        for k, m in pairs(G.groupBook().out) do if m.text == text then G.groupBook().out[k] = nil end end
+        return "resist"
+    end
+    local e = G.rrOn("resist") and G.rpTonight()
+    if e then ns.resistKeep(db, e.id, sender, list, G.serverNow()); G.groupDraw() end
+    return "resist"
+end
+function G.rrShortLine(e, need, most)
+    local list, out = ns.resistShort(ns.resistTold(db, e.id), need), {}
+    for i, x in ipairs(list) do if i <= (most or 5) then out[i] = x.name .. " " .. x.n end end
+    if #list == 0 then return nil end
+    return ("Short on %s for %s, %d needed: %s%s"):format(need.school, safeText(need.boss), need.need, safeText(table.concat(out, ", ")), #list > #out and (" and %d more"):format(#list - #out) or "")
+end
+function G.rrTick()
+    if not (db and db.ui and me) then return end
+    if G.rrAny() then
+        pcall(G.rrTell)
+        local x = G.rrAsked
+        if x and time() - x.at >= 6 then
+            G.rrAsked = nil
+            local e, need = db.events and db.events[x.event], ns.resistFor(db, x.event, x.boss)
+            if e and need and (G.rpLeads(e) or G.rpJob(e.id, "pulls")) then
+                local line = G.rrShortLine(e, need)
+                if line then G.alert("resistshort", line, {subject = "short" .. x.at}) end
+            end
+        end
+        local got = G.rrGot
+        if got and time() - got.at >= 5 then
+            G.rrGot = nil
+            local e, list = db.events and db.events[got.event], G.rrMyJobs(got.event)
+            if e and #list > 0 then G.alert("bossjob", ("Your boss jobs at %s: %s"):format(safeText(e.title), safeText(table.concat(list, ", "))), {subject = got.event .. got.at}) end
+        end
+    end
+    pcall(G.lpTick)
+end
+function G.rrHeard() G.groupDraw(); if G.boxFill then G.boxFill() end end
+function G.rrJobsHeard(info)
+    if info.what == "new" and not info.own and G.rrOn("bossjobs") then G.rrGot = {at = time(), event = info.record.event}; G.rrTold = nil end
+    G.rrHeard()
+end
+-- "Interrupt on Ragnaros", for each boss that has a job for you.
+function G.rrMyJobs(event)
+    local e, out = db.events and db.events[event], {}
+    for _, b in ipairs(e and ns.eventBosses(db, e) or {}) do
+        local job = ns.bossJob(db, event, b, me)
+        if job then out[#out+1] = job .. " on " .. b end
+    end
+    return out
+end
+
+-- The leader's Boss plan: every boss with its flask, its resistance and its jobs.
+function G.rrPlanBox(e, keep)
+    assert(G.rrAny(), "Flask calls, Boss jobs and Resist check are off in Settings, Raid night")
+    assert(G.rpLeads(e), "The raid's organizer or Inner Council sets the boss plan")
+    if not (keep and G.rrPlan and G.rrPlan.event == e.id) then
+        local s = {event = e.id, bosses = ns.eventBosses(db, e), yes = {}, needs = {}}
+        for _, b in ipairs(s.bosses) do s.yes[b] = ns.flaskFor(db, e.id, b) or nil; s.needs[b] = ns.resistFor(db, e.id, b) end
+        G.rrPlan = s
+    end
+    return G.pveBox({key = "bossplan", title = "Boss plan: " .. e.title, line = #G.rrPlan.bosses == 0 and "No confirmed boss list for this raid. Type the names in order" or "Lit means a flask. Everyone sees the plan after Send", rows = function() return G.rrPlanRows(e) end})
+end
+function G.rrPlanRows(e)
+    local s, out = G.rrPlan, {}
+    if not s or s.event ~= e.id then return nil end
+    if G.rrOn("flaskcalls") or G.rrOn("resist") then
+        out[1] = {stay = true, buttons = {{"Send", function() return G.rrPlanSend(e) end, true, nil, "Flasks and resistances, to everyone"}, {"Start over", function() G.rrPlanBox(e) end, nil, nil, "Back to what was sent"}}}
+    end
+    for _, b in ipairs(s.bosses) do
+        local jobs, need, btns, n = ns.bossJobs(db, e.id, b), s.needs[b], {}, 0
+        for _ in pairs(jobs and jobs.jobs or {}) do n = n + 1 end
+        if G.rrOn("flaskcalls") then btns[#btns+1] = {"Flask", function() s.yes[b] = not s.yes[b] or nil end, nil, s.yes[b] == true, "This boss needs a flask"} end
+        if G.rrOn("resist") then btns[#btns+1] = {"Resist", function() G.rrResistBox(e, b) end, nil, nil, "How much resistance this boss needs"} end
+        if G.rrOn("bossjobs") then btns[#btns+1] = {"Jobs", function() G.rrJobsBox(e, b) end, nil, nil, "One job for each member"} end
+        out[#out+1] = {text = safeText(b) .. (need and (", %s %d"):format(need.school, need.need) or "") .. (n > 0 and ", " .. ns.plural(n, "job") or ""), buttons = btns}
+    end
+    out[#out+1] = {stay = true, input = "Boss", hint = "One more boss", ok = "Add", fn = function()
+        local n = G.boxText("Boss"):gsub("[~;|%c]", ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 50)
+        assert(n ~= "", "Type a boss")
+        for _, x in ipairs(s.bosses) do assert(ns.plainName(x) ~= ns.plainName(n), "That boss is on the list") end
+        s.bosses[#s.bosses+1] = n
+        local all, key = ns.pvePart(db, "bossnames"), ns.plainName(e.place)
+        all[key] = all[key] or {}
+        table.insert(all[key], n)
+        G.box.inputs.Boss:SetText("")
+    end}
+    return out
+end
+function G.rrPlanSend(e)
+    local s = assert(G.rrPlan, "Open the Boss plan again")
+    assert(#s.bosses > 0, "Name a boss first")
+    local yes, needs = {}, {}
+    for _, b in ipairs(s.bosses) do
+        if s.yes[b] then yes[#yes+1] = b end
+        if s.needs[b] then needs[#needs+1] = {boss = b, school = s.needs[b].school, need = s.needs[b].need} end
+    end
+    local function at(part) local old = ns.pvePart(db, part)[e.id]; return math.max(G.serverNow(), old and old.at + 1 or 0) end
+    if G.rrOn("flaskcalls") then G.pvePost("udl.boss-flask", {event = e.id, starts = e.startsAt, org = e.organizer, bosses = s.bosses, yes = yes, at = at("flasks")}) end
+    if G.rrOn("resist") then G.pvePost("udl.boss-resist", {event = e.id, starts = e.startsAt, org = e.organizer, needs = needs, at = at("resists")}) end
+    G.rrPlan = nil
+    return "The boss plan is sent: " .. G.rrPlanLine(e)
+end
+function G.rrPlanLine(e)
+    local out, f, r, n = {}, ns.pvePart(db, "flasks")[e.id], ns.pvePart(db, "resists")[e.id], 0
+    if G.rrOn("flaskcalls") and f and #f.yes > 0 then out[#out+1] = ns.plural(#f.yes, "flask") end
+    if G.rrOn("resist") and r and #r.needs > 0 then out[#out+1] = ns.plural(#r.needs, "resistance") end
+    for _, x in pairs(ns.pvePart(db, "bossjobs")) do if x.event == e.id and next(x.jobs) then n = n + 1 end end
+    if G.rrOn("bossjobs") and n > 0 then out[#out+1] = "jobs on " .. ns.plural(n, "boss", "bosses") end
+    return #out > 0 and table.concat(out, ", ") or "nothing marked"
+end
+function G.rrResistBox(e, boss)
+    local s = assert(G.rrPlan, "Open the Boss plan again")
+    local pick = s.needs[boss] and s.needs[boss].school or ns.RESIST_KNOWN[boss] and ns.RESIST_KNOWN[boss].school or "Fire"
+    local known = ns.RESIST_KNOWN[boss]
+    return G.pveBox({key = "bossresist", title = "Resistance for " .. boss, line = known and ("Suggested: %s %d"):format(known.school, known.need) or "No confirmed number for this boss. Set your own", rows = function()
+        if not G.rrPlan then return nil end
+        local b = {}
+        for i, r in ipairs(ns.RESISTS) do b[i] = {r.key, function() pick = r.key end, nil, pick == r.key} end
+        return {{buttons = b}, {input = "Need", hint = "How much", value = s.needs[boss] and tostring(s.needs[boss].need) or known and tostring(known.need) or "", ok = "Set", fn = function()
+            local n = tonumber(G.boxText("Need"))
+            assert(n and n >= 1 and n <= 500, "Type a number, 1 to 500")
+            s.needs[boss] = {school = pick, need = math.floor(n)}
+            G.rrPlanBox(e, true)
+        end}, {buttons = {{"None needed", function() s.needs[boss] = nil; G.rrPlanBox(e, true) end}, {"Back to the plan", function() G.rrPlanBox(e, true) end}}}}
+    end})
+end
+-- Jobs for one boss. A pick on top, then Give beside a name. The list works as a warband's jobs do (Jobs.lua).
+function G.rrJobsBox(e, boss)
+    assert(G.rrOn("bossjobs"), G.pveOffLine("bossjobs"))
+    assert(G.rpLeads(e), "The raid's organizer or Inner Council gives boss jobs")
+    local w, old = {id = e.id .. "|" .. boss, name = boss, bg = "Any", leader = me, members = {}, jobs = {}}, ns.bossJobs(db, e.id, boss)
+    for _, m in ipairs(ns.signList(db, e)) do
+        w.members[#w.members+1] = {name = m.name, role = m.role}
+        w.jobs[ns.lowName(m.name)] = old and old.jobs[ns.lowName(m.name)] or nil
+    end
+    local pen = ns.BOSS_JOBS[1][2]
+    return G.pveBox({key = "bossjobs", title = "Jobs for " .. boss, line = function() return "Giving: " .. pen .. ". Nothing is sent before Send jobs" end, rows = function()
+        local out, b1, b2 = {}, {}, {}
+        for i, j in ipairs(ns.BOSS_JOBS) do table.insert(i <= 4 and b1 or b2, {j[1], function() pen = j[2] end, nil, pen == j[2], j[2]}) end
+        out[1], out[2] = {stay = true, buttons = b1}, {stay = true, buttons = b2}
+        out[3] = {stay = true, input = "Job", hint = "Or your own", ok = "Use", fn = function()
+            local text = G.boxText("Job"):gsub("[~;|%c]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+            assert(text ~= "" and #text <= ns.JOB_LETTERS, "Type a job, up to " .. ns.JOB_LETTERS .. " letters")
+            pen = text
+        end}
+        out[4] = {stay = true, buttons = {{"Send jobs", function() return G.rrJobsSend(e, boss, w) end, nil, nil, "Each member sees their own"}, {"Same as before", function() return G.rrJobsLike(e, boss, w) end, nil, nil, "The jobs you sent last, for this boss if you ever did"},
+            {"Clear", function() w.jobs = {} end}, {"Back", function() G.rrPlanBox(e, true) end}}}
+        if #w.members == 0 then out[5] = {text = "Nobody is coming yet"} end
+        for _, m in ipairs(w.members) do
+            local job = ns.jobOf(w, m.name)
+            out[#out+1] = {text = safeText(m.name) .. ", " .. tostring(m.role) .. (job and ": " .. safeText(job) or ""), color = job and {.94, .84, .56} or nil,
+                buttons = {{job == pen and "Take" or "Give", function() ns.giveJob(w, me, m.name, job == pen and "" or pen) end}}}
+        end
+        return out
+    end})
+end
+function G.rrJobsLike(e, boss, w)
+    local best
+    for _, x in pairs(ns.pvePart(db, "bossjobs")) do
+        if not (x.event == e.id and ns.plainName(x.boss) == ns.plainName(boss)) and next(x.jobs) then
+            local same, had = ns.plainName(x.boss) == ns.plainName(boss), best and ns.plainName(best.boss) == ns.plainName(boss)
+            if not best or same and not had or same == had and x.at > best.at then best = x end
+        end
+    end
+    assert(best, "No jobs were sent before")
+    local list = {jobs = {}}
+    for part in tostring(best.text):gmatch("[^;]+") do local n, j = part:match("^(.-)~(.+)$"); if n then list.jobs[#list.jobs+1] = {who = n, job = j} end end
+    local n, left = ns.useJobs(w, me, list)
+    return ("%s given as on %s%s"):format(ns.plural(n, "job"), safeText(best.boss), left > 0 and (", %d left over"):format(left) or "")
+end
+function G.rrJobsSend(e, boss, w)
+    local parts, at = {}, 0
+    for _, r in ipairs(ns.jobRows(w)) do if r.job then parts[#parts+1] = r.name .. "~" .. r.job end end
+    local old = ns.bossJobs(db, e.id, boss)
+    for i, b in ipairs(ns.eventBosses(db, e)) do if b == boss then at = i end end
+    if at == 0 and G.rrPlan then for i, b in ipairs(G.rrPlan.bosses) do if b == boss then at = i end end end
+    assert(#parts > 0 or old, "Give a job first")
+    G.pvePost("udl.boss-jobs", {event = e.id, starts = e.startsAt, org = e.organizer, boss = boss, jobs = table.concat(parts, ";"), n = at, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
+    G.rrPlanBox(e, true)
+    return ("%s: %s sent"):format(safeText(boss), ns.plural(#parts, "job"))
+end
+
+-- What an open raid on the Calendar says about its bosses and its end.
+function G.rrEventRows(e)
+    local out = {}
+    if e.cancelled or e.kind ~= "Raid" then return out end
+    local over = ns.whenToMinutes(G.realmNow()) - ns.whenToMinutes(e.startsAt) > ns.RAID_LATE
+    if over then return out end
+    local leads = G.rpLeads(e)
+    if G.rrAny() and leads then
+        local line = G.rrPlanLine(e)
+        out[#out+1] = {text = "Boss plan: " .. line, buttons = {{"Boss plan", function() G.rrPlanBox(e) end, "Flasks, resistances and jobs, boss by boss"}}}
+    end
+    if G.rrOn("bossjobs") then
+        local mine = G.rrMyJobs(e.id)
+        if #mine > 0 then out[#out+1] = {text = "Your boss jobs: " .. safeText(table.concat(mine, ", ")), color = {.56, .88, .60}} end
+    end
+    local f = G.rrOn("flaskcalls") and ns.pvePart(db, "flasks")[e.id]
+    if f and #f.yes > 0 then out[#out+1] = {text = "Flask for " .. G.rpNames(f.yes) .. ". Save it on the rest"} end
+    local r = G.rrOn("resist") and ns.pvePart(db, "resists")[e.id]
+    if r and #r.needs > 0 then
+        local have = G.rrMine()
+        for _, n in ipairs(r.needs) do
+            local you = have and have[n.school]
+            out[#out+1] = {text = ("%s %d for %s%s"):format(n.school, n.need, safeText(n.boss), you and ": you have " .. you or ""), color = you and you < n.need and {.94, .60, .45} or nil,
+                buttons = have and not ns.sameName(e.organizer, me) and {{"Tell the leader", function() return G.rrResistTell(e) end, "Sends your resistances to the raid's leader alone"}} or nil}
+            local line = leads and G.rrShortLine(e, n)
+            if line then out[#out+1] = {text = line, color = {.94, .60, .45}} end
+        end
+    end
+    if G.rrOn("lastpull") then
+        local ends = ns.raidEnds(db, e.id)
+        if ends or leads then out[#out+1] = {text = ends and "Ends " .. ends or "No end time is set", buttons = leads and {{ends and "Change end" or "Set end", function() G.lpEndBox(e) end, "Everyone in the raid is warned once when one more pull fits"}} or nil} end
+    end
+    return out
+end
+function G.rrResistTell(e)
+    local mine = assert(G.rrMine(), "The game does not show your resistances here")
+    if not G.practice then G.pvePost("udl.resist-mine", {event = e.id, list = mine}, {[e.organizer] = true}) end
+    return "Sent to " .. safeText(e.organizer)
+end
+-- The boss card on Dungeons and raids: your part in the next raid there.
+function G.rrCardLines(place, boss)
+    local out, best = {}, nil
+    for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
+        if not best and e.kind == "Raid" and not e.cancelled and ns.samePlace(e.place, place) then best = e end
+    end
+    if not best then return out end
+    local job = G.rrOn("bossjobs") and ns.bossJob(db, best.id, boss, me)
+    if job then out[#out+1] = "Your job on " .. best.startsAt:sub(6, 10) .. ": " .. safeText(job) end
+    local flask = G.rrOn("flaskcalls") and ns.flaskFor(db, best.id, boss)
+    if flask then out[#out+1] = "Bring a flask" elseif flask == false and G.rrOn("flaskcalls") then out[#out+1] = "Save your flask here" end
+    local n = G.rrOn("resist") and ns.resistFor(db, best.id, boss)
+    if n then out[#out+1] = ("%s resistance: %d"):format(n.school, n.need) end
+    return out
+end
+
+-- The Current run tracker: the next boss, your job, your flask, and the time left.
+function G.rrTrackRows(add)
+    if not (G.rrAny() or G.rrOn("lastpull")) then return end
+    local boss, e, there = G.rrNext()
+    if not (e and there) then return end
+    if boss and G.rrAny() then
+        local job = G.rrOn("bossjobs") and ns.bossJob(db, e.id, boss, me)
+        local flask = G.rrOn("flaskcalls") and ns.flaskFor(db, e.id, boss)
+        local need = G.rrOn("resist") and ns.resistFor(db, e.id, boss)
+        if job or flask ~= nil and flask ~= false or need or G.rrOn("flaskcalls") and flask == false then
+            add({safeText(boss) .. " next" .. (job and ": " .. safeText(job) or ""), "gold", "rrstep", "Next one"})
+            if flask then add({"Flask now", G.rrFlask() ~= true and "red" or nil}) elseif G.rrOn("flaskcalls") and flask == false then
+                local later = ns.flaskNext(db, e.id, boss)
+                add({"Save your flask" .. (later and " for " .. safeText(later) or "")})
+            end
+            if need then
+                local mine = G.rrMine()
+                local you = mine and mine[need.school]
+                add({("%s resistance %s%d"):format(need.school, you and you .. " of " or "", need.need), you and you < need.need and "red" or nil})
+                if G.rpLeads(e) then local n = #ns.resistShort(ns.resistTold(db, e.id), need); if n > 0 then add({ns.plural(n, "member") .. " short on " .. need.school, "red", "rrshort", "See"}) end end
+            end
+        end
+    end
+    local ends = G.rrOn("lastpull") and ns.raidEnds(db, e.id)
+    if ends then
+        local left = ns.whenToMinutes(ends) - ns.whenToMinutes(G.realmNow())
+        if left > -60 then add({"Ends " .. ends:sub(12) .. (left > 0 and ", " .. ns.plural(left, "minute") .. " left" or ". Time is up"), left <= 0 and "red" or nil}) end
+    end
+end
+function G.rrTrackClick(what)
+    if what == "rrstep" then return G.rrStep() end
+    local boss, e = G.rrNext()
+    local need = boss and ns.resistFor(db, e.id, boss)
+    return need and G.rrShortLine(e, need, 40) or "Nobody is short"
+end
+
+-- Last pull -------------------------------------------------------------------------------------------------------------------
+function G.lpEndBox(e)
+    assert(G.rrOn("lastpull"), G.pveOffLine("lastpull"))
+    assert(G.rpLeads(e), "The raid's organizer or Inner Council sets the end")
+    local function set(ends)
+        local old = ns.pvePart(db, "ends")[e.id]
+        G.pvePost("udl.raid-end", {event = e.id, starts = e.startsAt, org = e.organizer, ends = ends, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
+        G.boxHide("raidend")
+        return ends == "" and "No end time" or "The raid ends " .. ends
+    end
+    return G.pveBox({key = "raidend", title = "When does the raid end?", line = "Starts " .. e.startsAt .. ", realm time", rows = function()
+        local b = {}
+        for i, h in ipairs({2, 2.5, 3, 4}) do b[i] = {h .. " hours", function() return set(ns.shiftWhen(e.startsAt, h * 60)) end} end
+        return {{buttons = b}, {input = "End", hint = "Or a time", value = "", ok = "Set", fn = function()
+            local h, m = G.boxText("End"):match("^%s*(%d%d?):(%d%d)%s*$")
+            h, m = tonumber(h), tonumber(m)
+            assert(h and h < 24 and m < 60, "Type a time, like 23:30")
+            local ends = ("%s %02d:%02d"):format(e.startsAt:sub(1, 10), h, m)
+            if ends <= e.startsAt then ends = ns.shiftDay(ends, 1) end
+            return set(ends)
+        end}, {buttons = {{"No end time", function() return set("") end}}}}
+    end})
+end
+function G.rrPullStart(boss)
+    if G.practice or not (db and ns.runs(db).active) then return end
+    G.rrPulling = {boss = G.readable(boss) and tostring(boss) or "Boss", at = time()}
+end
+function G.rrPullEnd(boss, won)
+    local p, a = G.rrPulling, db and ns.runs(db).active
+    G.rrPulling = nil
+    if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, time(), won == 1 or won == true) end
+end
+-- Once when one more pull fits, and once at the end. Never in the middle of a pull.
+function G.lpTick()
+    if not G.rrOn("lastpull") or G.rrPulling or G.inCombat then return end
+    local _, e, there = G.rrNext()
+    local ends = e and there and ns.raidEnds(db, e.id)
+    if not ends then return end
+    local left = ns.whenToMinutes(ends) - ns.whenToMinutes(G.realmNow())
+    if left < -60 then return end
+    local pull, rest, own = ns.usualPull(db, e.place)
+    local what, all = ns.lastPull(left, pull, rest), ns.pvePart(db, "lastsaid")
+    if not what then return end
+    if not all[e.id] or all[e.id].ends ~= ends then
+        for k in pairs(all) do all[k] = nil end
+        all[e.id] = {ends = ends}
+    end
+    if all[e.id][what] or all[e.id].over then return end
+    all[e.id][what] = true
+    G.alert("lastpull", what == "over" and ("It is %s, the raid's end time"):format(ends:sub(12))
+        or ("One more pull fits. The raid ends at %s, %s a pull takes about %s"):format(ends:sub(12), own and "and here" or "and as a guess", ns.shortTime(pull)), {subject = e.id .. what})
+    return what
+end
+
+-- Practice ----------------------------------------------------------------------------------------------------------------------
+function G.practiceBossRaid(id, minutes, organizer, names)
+    for _, k in ipairs({"flasks", "resists", "ends", "resisttold", "lastsaid"}) do ns.pvePart(db, k)[id] = nil end
+    for k, x in pairs(ns.pvePart(db, "bossjobs")) do if x.event == id then ns.pvePart(db, "bossjobs")[k] = nil end end
+    local e = G.practiceRaid(id, minutes, 10, organizer)
+    G.prNow = id
+    db.signups[id] = {}
+    G.practiceSign(e, me, "Damage", 0)
+    for i, n in ipairs({"Bonewick", "Ashgrave", "Mournel", "Duskhelm", "Sorrowin"}) do if not ns.sameName(n, me) then G.practiceSign(e, n, i == 1 and "Tank" or i == 2 and "Healer" or "Damage", i) end end
+    ns.pvePart(db, "bossnames")[ns.plainName(e.place)] = names
+    G.rrSeen, G.rrTold, G.rrPlan, G.rrDown = nil, nil, nil, {}
+    return e
+end
+function G.practiceBossPlan()
+    local P, step, n = G.practiceStep("bossplan", ns.PRACTICE_BOSSPLAN, G.rrAny(), "Flask calls, Boss jobs and Resist check")
+    if not P then return false, step end
+    local id, line = "EV-practice-boss", nil
+    local e = db.events and db.events[id]
+    local bosses = {"First boss", "Second boss", "Third boss"}
+    if step ~= "plan" and not e then P.steps.bossplan.n = 0; return false, "The practice raid is gone. Type /bl practice bossplan to start again." end
+    if step == "plan" then
+        e = G.practiceBossRaid(id, 30, me, bosses)
+        G.practiceShow(id)
+        G.rrPlanBox(e)
+        line = "a raid of three bosses. Mark flasks, a resistance and jobs, then Send. The same box opens from the event"
+    elseif step == "told" then
+        G.boxHide()
+        local officer = ns.sameName(me, "Graveth") and "Sorrowin" or "Graveth"
+        e = G.practiceBossRaid(id, 5, officer, bosses)
+        local function hear(schema, f) f.event, f.starts, f.org, f.at = id, e.startsAt, officer, G.serverNow() + 1; return G.practiceHear(officer, schema, f) end
+        hear("udl.boss-flask", {bosses = bosses, yes = {"Third boss"}})
+        hear("udl.boss-resist", {needs = {{boss = "Second boss", school = "Fire", need = 150}}})
+        for i, b in ipairs(bosses) do hear("udl.boss-jobs", {boss = b, n = i, jobs = me .. "~" .. (i == 1 and "Interrupt" or i == 2 and "Remove curses" or "Kill the adds") .. ";Bonewick~Main tank"}) end
+        G.rrGot, G.rrTold = nil, "wait"
+        G.practiceShow(id)
+        line = officer .. " leads and sent the boss plan. Your jobs, the flask and the resistance stand on the event"
+    elseif step == "ready" then
+        G.rrDown, G.rrSeen, G.rrTold = {"First boss"}, nil, nil
+        G.rrTell()
+        G.readyCheck(false)
+        line = "the first boss is down. Your job on the second shows large, and a ready check says what you lack"
+    else
+        e.organizer = me
+        for i, x in ipairs({"Bonewick", "Mournel"}) do if not ns.sameName(x, me) then ns.resistKeep(db, id, x, {Fire = 40 * i}, G.serverNow()) end end
+        G.rrDown = {"First boss"}
+        G.rrAsked = {at = time() - 10, event = id, boss = "Second boss"}
+        G.rrTick()
+        line = "now you lead. After a ready check you are told who is short on Fire"
+    end
+    G.groupDraw()
+    if frame and frame:IsShown() then refresh() end
+    return G.practiceTold("bossplan", n, #ns.PRACTICE_BOSSPLAN, line)
+end
+function G.practiceLastPull()
+    local P, step, n = G.practiceStep("lastpull", ns.PRACTICE_LASTPULL, G.rrOn("lastpull"), "Last pull")
+    if not P then return false, step end
+    local id, line = "EV-practice-end", nil
+    local e = db.events and db.events[id]
+    if step ~= "end" and not e then P.steps.lastpull.n = 0; return false, "The practice raid is gone. Type /bl practice lastpull to start again." end
+    local function ends(minutes)
+        e.startsAt = ns.shiftWhen(G.realmNow(), -120)
+        G.practiceHear(me, "udl.raid-end", {event = id, starts = e.startsAt, org = me, ends = ns.shiftWhen(G.realmNow(), minutes), at = G.serverNow() + n})
+        ns.pvePart(db, "lastsaid")[id] = nil
+        G.lpTick()
+    end
+    if step == "end" then
+        e = G.practiceBossRaid(id, 20, me, {"First boss"})
+        G.practiceShow(id)
+        G.lpEndBox(e)
+        line = "pick when the raid ends. Everyone sees it on the event and on the Current run tracker"
+    elseif step == "last" then G.boxHide("raidend"); ends(12); line = "12 minutes are left, and one more pull fits. The warning comes once"
+    else ends(0); line = "the end time has come. It is said once"
+        db.events[id] = nil end
+    G.groupDraw()
+    if frame and frame:IsShown() then refresh() end
+    return G.practiceTold("lastpull", n, #ns.PRACTICE_LASTPULL, line)
+end
+function G.rrCmd()
+    local id = (G.rpTonight() or {}).id
+    if not id then for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do if e.kind == "Raid" and not e.cancelled and e.startsAt >= G.realmNow() then id = e.id break end end end
+    assert(id, "No raid is on the Calendar")
+    G.practiceShow(id)
+    if G.rpLeads(db.events[id]) and G.rrAny() then G.rrPlanBox(db.events[id]) end
+    return "Boss plan: " .. G.rrPlanLine(db.events[id])
+end

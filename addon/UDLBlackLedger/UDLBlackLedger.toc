@@ -4,7 +4,7 @@
 ## Author: Vicious Rumor
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension.
-## Version: 0.182.1
+## Version: 0.183.0
 ## IconTexture: Interface\AddOns\UDLBlackLedger\Media\Emblem64
 ## SavedVariables: UDLBlackLedgerAccountDB
 ## SavedVariablesPerCharacter: UDLBlackLedgerCharDB, UDLBlackLedgerPracticeDB
@@ -107,6 +107,7 @@ Ease.lua
 Pve.lua
 RaidLoot.lua
 RaidPlan.lua
+RaidReady.lua
 Banner.lua
 Match.lua
 Ghost.lua
