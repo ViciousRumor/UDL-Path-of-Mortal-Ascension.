@@ -439,3 +439,18 @@ function ns.splashLines(ui, info)
     end
     return out
 end
+
+-- 0.161.0: a splash line as the mockup's card: its heading, and the fact beside it.
+ns.SPLASH_HEADS = {you = "You", waiting = "Waiting for you", next = "Next step", news = "News"}
+function ns.splashSplit(line)
+    local head = ns.SPLASH_HEADS[line.kind]
+    if not head then
+        for _, p in ipairs(ns.SPLASH_PIECES) do if p.key == line.kind then head = p.full or p.name end end
+    end
+    local text = tostring(line.text or "")
+    if line.kind == "you" or line.kind == "news" then return head, text end
+    if text == "Nothing is waiting for you" then return head, "Nothing right now" end
+    -- The line's own opening words say what the heading already says.
+    local fact = text:match("^[^:]-: (.+)$") or text
+    return head, (fact:gsub("^%l", string.upper))
+end

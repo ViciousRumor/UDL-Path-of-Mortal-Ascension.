@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.161.0
+- **The login splash on cards.** It greets you by name, with your rank and Favor under it. Each line is a card with a gold heading, and two buttons open the Ledger or close it. Settings, Login splash has plain lines too.
+- **The alert center on cards.** Each alert has its own row and says what it does now: its sound, banner and chat line. Its buttons stand at the right edge, with Reset first when you changed it.
+- **Feature switches the same way.** The name on top, the fact under it and the switch at the right. Five long facts are shorter.
+- Only the rows in view have a card drawn, so the long lists stay quick.
+
 ## 0.160.0
 - **Every button is red.** Back, Options, Settings, popups, tables and trackers now wear the emblem's red, not only the buttons under a screen. The small tabs at the top of a screen lost their brown too. Settings, Look has the switch, and it now works at once.
 - **The War Room on cards.** Four numbers on top: Souls carried, Souls banked, Kills today and Calls answered. Under them each panel is a card, in two columns, with the Hunted, the Crown and Bounties first. A card's heading opens its screen. Call to arms and Bank souls are at the bottom.

@@ -7551,15 +7551,16 @@ do
     check(not (VP.spFrame and VP.spFrame.shown) and not VP.spTried, "the splash waits while you are in combat")
     VP.inCombat = false
     VP.spTick()
-    check(VP.spTried and VP.spFrame and VP.spFrame.shown and VP.spFrame.title.text == "Undead Lords" and VP.spFrame.rows[1].text.text:find("Vigil", 1, true), "out of combat it shows at login: " .. tostring(VP.spFrame and VP.spFrame.rows[1].text.text))
+    check(VP.spTried and VP.spFrame and VP.spFrame.shown and VP.spFrame.title.text == "Welcome back, Vigil" and VP.spFrame.sub.shown, "out of combat it shows at login: " .. tostring(VP.spFrame and VP.spFrame.rows[1].text.text))
     VP.spFrame.rows[2].view = "roster"
     VP.spFrame.rows[2].scripts.OnClick(VP.spFrame.rows[2])
     check(VP.spFrame.shown == false and VP.nav.view == "roster", "selecting a line closes it and opens that screen")
     VP.spTried = nil
     VP.spTick()
     check(VP.spFrame.shown == false and VP.spTried, "it does not show a second time that day")
+    vns.splashConf(vdb.ui).cards = false
     slash(vigil, "test splash")
-    check(VP.spFrame.shown and VP.spFrame.rows[1].text.text:find("140 Favor to your next rank", 1, true) and VP.spFrame.rows[16].shown and VP.spFrame.rows[16].text.text:find("War with <Sample Guild>", 1, true), "/bl test splash shows sample lines")
+    check(VP.spFrame.shown and VP.spFrame.title.text == "Undead Lords" and VP.spFrame.rows[1].text.text:find("140 Favor to your next rank", 1, true) and VP.spFrame.rows[16].shown and VP.spFrame.rows[16].text.text:find("War with <Sample Guild>", 1, true), "/bl test splash shows sample lines")
     local want = {"Since you were away: 2 Kill on Sight names, 1 bounty, 5 gank marks", "Waiting for you: 2 Seals, 1 Reviews", "Inner Council work: 2 Seals, 1 Petitions",
         "Next: Your next Oath: Bane of Casters", "Today's event: Molten Core at 20:00, and 1 more", "Oath closest to done: The Answered Call, 4 of 5",
         "Today's Whispers: 1 of 3 kept", "Tonight's Omens: Stranglethorn Vale, 9 PM: Bloodtide. Expect 6 to 9 enemies", "Weekly Rite: Deadmines with Silence, Haste, Mercy",
@@ -7567,6 +7568,9 @@ do
         "Repair and bags: lowest piece 18%, 1 bag slot free"}
     for i, text in ipairs(want) do check(VP.spFrame.rows[i + 1].text.text == text, "the sample splash line " .. (i + 1) .. " reads: " .. text .. " / got " .. tostring(VP.spFrame.rows[i + 1].text.text)) end
     check(VP.spFrame.rows[15].text.text:find("^Tip of the day: "), "and a tip of the day")
+    vns.splashConf(vdb.ui).cards = nil
+    VP.spShow()
+    for i, text in ipairs(want) do check(VP.spFrame.rows[i].text.text == text and text:sub(-#VP.spFrame.rows[i].body.text + 1) == VP.spFrame.rows[i].body.text:sub(2), "and the same fact on its card: " .. text) end
     VP.spUntil = env.time() - 1
     VP.spTick()
     check(VP.spFrame.shown == false and VP.spSample == nil, "it fades by itself")
@@ -7577,7 +7581,7 @@ do
     vns.setFeature(vdb.ui, "streamer", true)
     VP.stSync()
     VP.spShow()
-    check(not VP.spFrame.rows[1].text.text:find("Vigil", 1, true), "Streamer mode hides names on it")
+    check(not VP.spFrame.title.text:find("Vigil", 1, true) and not VP.spFrame.rows[1].text.text:find("Vigil", 1, true), "Streamer mode hides names on it")
     vdb.ui.features.streamer = nil
     VP.stSync()
     VP.spFrame.scripts.OnClick(VP.spFrame)
@@ -14785,6 +14789,73 @@ do
     vdb.bounties, vdb.hunted, vdb.crown, vdb.souls, vdb.guildWar = kept.bounties, kept.hunted, kept.crown, kept.souls, kept.war
     VP.nearby, VP.intelList, VP.counts = kept.nearby, kept.intel, kept.counts
     VP.layout()
+end
+do
+    -- 0.161.0: the login splash and the rows of Settings on cards.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local ui = vdb.ui
+    local kept = {skin = ui.skin, cards = ui.skinCards, splash = ui.splash, alerts = ui.alerts, open = ui.settingsOpen}
+    ui.skin, ui.skinCards, ui.alerts = nil, nil, nil
+    ns.setFeature(ui, "skins", true); ns.setFeature(ui, "splash", true)
+    VP.layout()
+    local function split(kind, text) return table.concat({ns.splashSplit({kind = kind, text = text})}, " | ") end
+    check(split("waiting", "Waiting for you: 2 Seals") == "Waiting for you | 2 Seals" and split("waiting", "Nothing is waiting for you") == "Waiting for you | Nothing right now", "a heading and its fact")
+    check(split("next", "Next: Your next Oath: Bane of Casters") == "Next step | Your next Oath: Bane of Casters" and split("news", "War with <A>: we 1, they 2") == "News | War with <A>: we 1, they 2", "a fact keeps its own words")
+    for _, p in ipairs(ns.SPLASH_PIECES) do check(ns.splashSplit({kind = p.key, text = "x"}) ~= nil, "every line has a heading: " .. p.key) end
+    check(VP.runTest("splash"), "the sample splash shows")
+    local f = VP.spFrame
+    check(f.title.text:find("^Welcome back, ") and f.sub.shown and f.sub.text:find("Favor to your next rank", 1, true), "it greets the member, with rank and Favor under it")
+    check(f.rows[1].head.text == "Since you were away" and f.rows[1].body.text:find("2 Kill on Sight", 1, true) and not f.rows[1].text.shown and f.lookCards[1].fill.shown, "each line is a card")
+    check(f.go.shown and f.shut.shown, "with its two buttons")
+    f.shut.scripts.OnClick(f.shut)
+    check(not f.shown, "Close closes it")
+    VP.runTest("splash"); env.UDLBlackLedgerFrame:Hide()
+    f.go.scripts.OnClick(f.go)
+    check(not f.shown and env.UDLBlackLedgerFrame.shown, "Open the Ledger opens the window")
+    ns.splashConf(ui).cards = false
+    VP.runTest("splash")
+    check(f.rows[1].text.shown and not f.rows[1].head.shown and not f.go.shown and not f.lookCards[1].fill.shown, "the member may have plain lines")
+    ns.splashConf(ui).cards = nil
+    VP.spHide()
+    -- Settings.
+    check(ns.alertSummary(ui, "warhorn") ~= "" , "an alert says what it does")
+    local key = ns.ALERTS[1].key
+    ns.setAlertLevel(ui, key, "Off")
+    check(ns.alertSummary(ui, key) == "Nothing shows", "off")
+    ns.setAlertLevel(ui, key, "Full")
+    local c = ns.alertConf(ui, key)
+    c.sound, c.banner, c.chat, c.speech = false, true, true, false
+    check(ns.alertSummary(ui, key) == "Banner, chat line", "and its parts in one line")
+    VP.settingsGoto("Alert center")
+    VP.refreshSettings()
+    local found, two
+    for _, fs in pairs(VP.settingLabels) do
+        if fs.text and fs.text:find(ns.ALERTS[1].name .. "\n", 1, true) then found = fs.text end
+        if fs.text and fs.text:find("Souls of the Slain\n", 1, true) then two = fs.text end
+    end
+    check(found and found:find("Banner, chat line", 1, true), "its row in the alert center shows them under its name")
+    check(two, "and a feature switch has its fact under its name")
+    local pool = VP.settingsContent.lookCards
+    check(pool and pool[1].fill.shown and #pool < 60, "only the rows in view have a card: " .. tostring(pool and #pool))
+    ui.skin = "Bone"; VP.layout(); VP.refreshSettings()
+    local plain
+    for _, fs in pairs(VP.settingLabels) do if fs.text and fs.text:find("Souls of the Slain: ", 1, true) then plain = true end end
+    check(plain and not pool[1].fill.shown, "Bone keeps one line")
+    ui.skin, ui.skinCards, ui.splash, ui.alerts, ui.settingsOpen = kept.skin, kept.cards, kept.splash, kept.alerts, kept.open
+    VP.layout(); VP.refreshSettings()
+end
+do
+    -- The cards follow the member's font set, on screens that are not open too.
+    local VP, env, ui = vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB.ui
+    local was = ui.fonts
+    VP.openView("warroom"); VP.runTest("splash"); VP.spHide()
+    ui.fonts = "Game"; VP.applyFonts()
+    local left = 0
+    for fs in pairs(VP.cardFaces) do local p = tostring(rawget(fs, "fontPath")); if p:find("Cinzel", 1, true) or p:find("CrimsonPro", 1, true) then left = left + 1 end end
+    check(next(VP.cardFaces) and left == 0, "the game's fonts reach every card: " .. left)
+    ui.fonts = was; VP.applyFonts()
+    check(tostring(rawget(VP.wrTiles[1].n, "fontPath")):find("Cinzel", 1, true), "and the guild's come back")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

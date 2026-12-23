@@ -3948,6 +3948,9 @@ function G.spMake()
     f.emblem:SetPoint("TOPLEFT", 12, -12)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f.title:SetTextColor(.86, .79, .69)
+    f.sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.sub:SetPoint("TOPLEFT", 66, -36)
+    f.sub:SetTextColor(ns.UDL.muted[1], ns.UDL.muted[2], ns.UDL.muted[3])
     f.rows = {}
     for i = 1, #ns.SPLASH_PIECES - 1 do
         local r = CreateFrame("Button", nil, f)
@@ -3989,6 +3992,8 @@ function G.spShow()
     f.title:ClearAllPoints()
     f.title:SetPoint("TOPLEFT", 66, -24)
     if emblem then f.title:SetText(ns.streamText(lines[1].text)) end
+    local carded = G.lookNow().cards and c.cards ~= false
+    if not carded then G.spPlain(f) end
     local y, n = emblem and -64 or -12, 0
     for i = emblem and 2 or 1, #lines do
         n = n + 1
@@ -4006,6 +4011,7 @@ function G.spShow()
     end
     for i = n + 1, #f.rows do f.rows[i]:Hide() end
     f:SetSize(480, -y + 10)
+    if carded then G.spCards(f, lines, color) end
     f:ClearAllPoints()
     f:SetPoint(place.point, UIParent, place.point, 0, place.y)
     if f.SetScale then f:SetScale(size.scale) end
@@ -4131,6 +4137,8 @@ function G.buildSightSettings(ui)
         if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or "") end
         lineButtons[i] = G.settingButton(rLines, 100 + col * 77, 75, p.name, function() ns.splashPieceFlip(ui(), p.key) end)
     end
+    G.settingChoice("Splash rows", "Cards", function() local c = ns.splashConf(ui()); c.cards = c.cards == false end,
+        function() return "Each line on its own card, or plain lines", ns.splashConf(ui()).cards ~= false and "Cards" or "Lines" end)
     local _, rShow = G.settingRow("See it now")
     G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
     G.settingRefresh[#G.settingRefresh+1] = function()
@@ -6263,5 +6271,84 @@ function G.wrButtons()
             b.item:SetPoint("BOTTOMLEFT", views.warroom, "BOTTOMLEFT", x, 5)
             x = x + b.width + 4
         end
+    end
+end
+
+-- 0.161.0: the splash's lines as cards, a heading and its fact beside it, with the two buttons the mockup has.
+function G.spCards(f, lines, rgb)
+    local wide, colon, y, n = 600, 158, -12, 0
+    local first, name = 1, nil
+    if lines[1].kind == "title" then
+        first, y = 2, -64
+        local you = lines[2] and lines[2].kind == "you" and lines[2] or nil
+        if you then
+            first, name = 3, you.text:match("^([^,%.]+)")
+            f.title:SetText(ns.streamText("Welcome back, " .. name))
+            f.sub:SetText(ns.streamText((you.text:gsub("^[^,%.]+[,%.]? ?", ""))))
+        else f.sub:SetText("") end
+        G.face(f.title, 18, true); f.title:SetTextColor(.86, .79, .69)
+        f.title:SetPoint("TOPLEFT", 66, you and -14 or -24)
+        G.face(f.sub, 13); f.sub:SetTextColor(ns.UDL.muted[1], ns.UDL.muted[2], ns.UDL.muted[3])
+    end
+    f.sub:SetShown(first == 3)
+    local U = ns.UDL
+    for i = first, #lines do
+        n = n + 1
+        local r, line = f.rows[n], lines[i]
+        if r then
+            local h, body = ns.splashSplit(line)
+            r.text:SetText(ns.streamText(line.text))
+            r.text:Hide()
+            if not r.head then
+                r.head = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                r.head:SetPoint("LEFT", 10, 0)
+                r.head:SetWidth(colon - 14)
+                r.head:SetJustifyH("LEFT")
+                if r.head.SetWordWrap then r.head:SetWordWrap(false) end
+                r.body = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                r.body:SetPoint("LEFT", colon, 0)
+                r.body:SetWidth(wide - 24 - colon - 10)
+                r.body:SetJustifyH("LEFT")
+            end
+            G.face(r.head, 11, true); G.face(r.body, 13)
+            r.head:SetText(h); r.head:SetTextColor(U.gold[1], U.gold[2], U.gold[3]); r.head:Show()
+            r.body:SetText(ns.streamText(body)); r.body:SetTextColor(rgb[1], rgb[2], rgb[3]); r.body:Show()
+            local high = math.max(22, (tonumber((r.body:GetStringHeight())) or 14) + 8)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 12, y)
+            r:SetPoint("TOPRIGHT", -12, y)
+            r:SetHeight(high)
+            r.view, r.open = line.view, line.open
+            r:Show()
+            local c = G.lookCard(f, n)
+            c.at:ClearAllPoints()
+            c.at:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0)
+            c.at:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
+            y = y - high - 4
+        end
+    end
+    G.lookCardsHide(f, n + 1)
+    if not f.go then
+        f.go = G.menuButton(f, "Open the Ledger", 140, function() G.spHide(); if not frame:IsShown() then frame:Show() end; if refresh then pcall(refresh) end end)
+        f.shut = G.menuButton(f, "Close", 80, function() G.spHide() end)
+        f.shut:SetPoint("LEFT", f.go, "RIGHT", 6, 0)
+    end
+    f.go:ClearAllPoints()
+    f.go:SetPoint("TOPLEFT", 12, y - 4)
+    f.go:Show(); f.shut:Show()
+    for i = n + 1, #f.rows do f.rows[i]:Hide() end
+    f:SetSize(wide, -y + 34)
+end
+-- Back to plain lines: what only the cards use is put away.
+function G.spPlain(f)
+    if f.lookCards then G.lookCardsHide(f, 1) end
+    if f.go then f.go:Hide(); f.shut:Hide() end
+    f.sub:Hide()
+    if GameFontNormalLarge then f.title:SetFontObject(GameFontNormalLarge) end
+    f.title:SetTextColor(.86, .79, .69)
+    for _, r in ipairs(f.rows) do
+        r:SetHeight(18)
+        r.text:Show()
+        if r.head then r.head:Hide(); r.body:Hide() end
     end
 end
