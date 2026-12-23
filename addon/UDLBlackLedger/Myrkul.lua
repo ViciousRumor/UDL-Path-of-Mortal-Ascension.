@@ -3,7 +3,7 @@ local _, ns = ...
 -- Myrkul's Omens and the Whispers of Myrkul (0.91.0).
 -- Omens: every guild sighting, kill and death is kept by zone and hour of the week. Once a zone and hour has
 -- enough of them the addon forecasts how busy it will be: Quiet, Restless, Stirring or Bloodtide. Old weeks
--- fade over six weeks. Too little data shows Unclear.
+-- fade over six weeks. Too little data gives no forecast.
 -- Whispers: three daily contracts written from the gaps in your own record. Souls and prestige marks only.
 
 local short = function(n) return ns.shortName(tostring(n or "")) end
@@ -93,7 +93,7 @@ function ns.omenClass(db, zone)
     end
     if best and bestN * 10 >= total * 4 then return best end
 end
--- The omen for a zone at a time. level 0 is Unclear.
+-- The omen for a zone at a time. level 0 is too few sightings.
 function ns.omenAt(db, zone, t)
     local o = ns.omens(db)
     local cell = o.cells[zone]
@@ -126,7 +126,7 @@ function ns.omenAt(db, zone, t)
     om.class = ns.omenClass(db, zone)
     return om
 end
-function ns.omenName(level) return level == 0 and "Unclear" or ns.OMEN_LEVELS[level] end
+function ns.omenName(level) return level == 0 and "Not enough sightings yet" or ns.OMEN_LEVELS[level] end
 local CLASS_NAMES = {ROGUE = "Rogues", MAGE = "Mages", WARLOCK = "Warlocks", WARRIOR = "Warriors", HUNTER = "Hunters", SHAMAN = "Shamans", DRUID = "Druids",
     PALADIN = "Paladins", PRIEST = "Priests"}
 function ns.hour12(hour)
@@ -325,7 +325,7 @@ local MAKERS = {
                 or ("You have never slain a %s. Do it before midnight."):format(class)}
         end,
         function(g) return g.revenge and {on = "kill", enemy = g.revenge, text = ("%s killed you %d times this week. End them."):format(g.revenge, g.revengeN)} end,
-        function(g) return g.foe and {on = "kill", enemy = g.foe, text = ("%s %s stands on the Hierarchy. Bring me their soul."):format(ns.tierName and ns.tierName(g.foeTier) or "The Hunted", g.foe)} end,
+        function(g) return g.foe and {on = "kill", enemy = g.foe, text = ("%s %s is on the Hunted ladder. Bring me their soul."):format(ns.tierName and ns.tierName(g.foeTier) or "The Hunted", g.foe)} end,
         function(g, roll)
             if #g.zones == 0 then return nil end
             local zone = g.zones[roll(#g.zones)]

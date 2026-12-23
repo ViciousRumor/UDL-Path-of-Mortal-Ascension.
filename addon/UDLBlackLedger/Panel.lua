@@ -1356,6 +1356,7 @@ function G.findIndex()
     for _, it in ipairs(ns.searchOaths(rankNow)) do items[#items+1] = it end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
     for _, w in ipairs(ns.WORDS or {}) do items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end
+    for _, o in ipairs(ns.OLD_NAMES) do items[#items+1] = {text = o[1], label = o[1] .. ": now under " .. o[2], kind = "Word", key = o[2], rank = 55} end
     return items
 end
 function G.findGo(it)
@@ -1541,7 +1542,7 @@ card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clea
 card("bonedeck", "Bone Deck", "Dungeon rule cards for more Souls, and the Weekly Rite")
 card("whispers", "Whispers of Myrkul", "Three daily contracts written from your own record")
 card("bonegames", "Bone Games", "Prophecies staked with Souls, and the weekly Draft of guildmates")
-card("saga", "Saga Book", "The guild's story as the Bone Scribe writes it, and earned epithets")
+card("saga", "Saga Book", "The guild's story, line by line, and earned epithets")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
@@ -2638,13 +2639,13 @@ G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCoun
         refresh()
         return "The season is set."
     end)}
-G.ceremonyButton = action(views.season, 412, 150, "Draft ceremony", function()
+G.ceremonyButton = action(views.season, 412, 150, "Season-end notice", function()
     local last = db.seasons[ns.season(time()).n - 1]
     assert(last and last.ceremony, "No season has ended yet")
     last.posted = true
     G.openView("postnotice")
     G.postNoticeInput:SetText(last.ceremony)
-    return "The ceremony is in Post a notice. Edit it, then post."
+    return "The season-end notice is in Post a notice. Edit it, then post."
 end)
 G.ceremonyButton:Hide()
 G.warPanel({key = "grounds", title = "Claimed Grounds", feature = "grounds", open = "grounds", lines = function(c)
@@ -2972,7 +2973,7 @@ end)
 G.blHeading = label(views.blooding, 0, "GameFontNormalLarge")
 G.blDetails = scrollText(views.blooding, "UDLBlackLedgerBloodScroll", -26, 72)
 G.blRecruits = G.bottomField(views.blooding, "UDLBlackLedgerBloodRecruits", 64, 44, 220, "Recruits")
-G.blShepherd = G.bottomField(views.blooding, "UDLBlackLedgerBloodShepherd", 360, 44, 120, "Shepherd")
+G.blShepherd = G.bottomField(views.blooding, "UDLBlackLedgerBloodShepherd", 360, 44, 120, "Helper")
 G.blShepherd.label:SetPoint("BOTTOMLEFT", views.blooding, "BOTTOMLEFT", 296, 48)
 G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.label,
     action(views.blooding, 0, 160, "Begin the Blooding", function()
@@ -2987,7 +2988,7 @@ G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.labe
         refresh()
         return "The Blooding begins."
     end),
-    action(views.blooding, 164, 120, "Sign next rite", function()
+    action(views.blooding, 164, 120, "Sign next step", function()
         assert(courier and G.guildOK(), "Guild messages are not allowed right now")
         for _, b in pairs(ns.bloodings(db)) do
             if ns.sameName(b.knight, me) then
@@ -3006,7 +3007,7 @@ G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.labe
                 end
             end
         end
-        error("No rite waits for your signature")
+        error("No step waits for your signature")
     end)}
 
 -- Escort duty on Looking for group.
@@ -3160,7 +3161,7 @@ ns.addTest({key = "fights", about = "Sample warband, duel, tournament and escort
     G.openView("duels")
     return "Fight samples shown"
 end})
-ns.addTest({key = "blooding", about = "The Blooding screen and a rite alert", run = function()
+ns.addTest({key = "blooding", about = "The Blooding screen and a step alert", run = function()
     G.openView("blooding")
     G.alert("blooding", "Sample: First Blood done. Morth signs it", {force = true})
     return "The Blooding shown"
@@ -3177,7 +3178,7 @@ G.huDetails = scrollText(views.hunted, "UDLBlackLedgerHuntedScroll", -26, 40)
 G.hu = {show = "ladder"}
 G.huToggle = action(views.hunted, 0, 130, "Show: Ossuary", function() G.hu.show = G.hu.show == "ossuary" and "ladder" or "ossuary"; refresh() end)
 ns.huntedHook = G.huntedHook
-G.warPanel({key = "hunted", title = "Hierarchy of the Hunted", feature = "hunted", open = "hunted", lines = function(c, compact)
+G.warPanel({key = "hunted", title = "The Hunted", feature = "hunted", open = "hunted", lines = function(c, compact)
     local out = {}
     for i, f in ipairs(ns.huntedLadder(c.db)) do
         if i > (compact and 2 or 4) then break end
@@ -3191,7 +3192,7 @@ end, rows = function(c, compact)
     local out, thief = {}, ns.crown(c.db).thief
     for i, f in ipairs(ns.huntedLadder(c.db)) do
         if i > (compact and 2 or 5) then break end
-        out[i] = {f.name, right = (thief and ns.sameName(thief, f.name) and "Crown-thief, " or "") .. ("%d kills, %d scars"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}
+        out[i] = {f.name, right = (thief and ns.sameName(thief, f.name) and "Crown-thief, " or "") .. ("%d kills, %d deaths"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}
     end
     if #out == 0 then out[1] = "No enemy on the ladder yet." end
     local s = ns.hunted(c.db).skulls[1]
@@ -3539,7 +3540,7 @@ ns.addTest({key = "omens", about = "Myrkul's Omens with sample sightings, on the
     ns.omenSample(G.myrkulSampleDb, G.serverNow())
     refresh()
     G.alert("omens", "Sample: Tonight's Omens: Hillsbrad Foothills Bloodtide at 8 pm", {force = true})
-    G.alert("omencalm", "Sample: Calm before the storm: a Bloodtide is forecast in Hillsbrad Foothills in 15 min", {force = true})
+    G.alert("omencalm", "Sample: Bloodtide warning: forecast in Hillsbrad Foothills in 15 min", {force = true})
     return "Enemy intelligence shown with sample Omens"
 end})
 ns.addTest({key = "whispers", about = "Three sample Whispers of Myrkul, one kept", run = function()
@@ -3556,7 +3557,7 @@ end})
 ns.scribeHook = function(line)
     if not (db and G.featureOn("scribe")) then return end
     for _, n in ipairs(line.who) do
-        if ns.sameName(n, ns.shortName(me)) then G.alert("saga", "The Bone Scribe writes of you: " .. line.text, {subject = line.id}); break end
+        if ns.sameName(n, ns.shortName(me)) then G.alert("saga", "The Saga Book writes of you: " .. line.text, {subject = line.id}); break end
     end
     if G.nav and G.nav.view == "saga" and frame:IsShown() then pcall(refresh) end
 end
@@ -3587,7 +3588,7 @@ G.sgDetails = scrollText(views.saga, "UDLBlackLedgerSagaScroll", -26, 70)
 G.sgField = G.bottomField(views.saga, "UDLBlackLedgerSagaField", 34, 42, 330, "Find")
 G.sg = {mode = 1, night = 1, sel = 1}
 G.SAGA_MODES = {"Guild night", "My week", "Search"}
-G.sgMode = action(views.saga, 0, 150, "Chapter: Guild night", function() G.sg.mode = G.sg.mode % #G.SAGA_MODES + 1; G.sg.sel = 1; refresh() end)
+G.sgMode = action(views.saga, 0, 150, "Show: Guild night", function() G.sg.mode = G.sg.mode % #G.SAGA_MODES + 1; G.sg.sel = 1; refresh() end)
 G.sgEarlier = action(views.saga, 154, 70, "Earlier", function() G.sg.night = G.sg.night + 1; G.sg.sel = 1; refresh() end)
 G.sgLater = action(views.saga, 228, 70, "Later", function() G.sg.night = G.sg.night - 1; G.sg.sel = 1; refresh() end)
 G.sgSearch = action(views.saga, 302, 80, "Search", function() return G.sagaFind(G.sgField:GetText()) end)
@@ -3598,10 +3599,10 @@ G.sgPin = action(views.saga, 386, 90, "Pin line", function()
     refresh()
     return on and "Pinned to your lines" or "Unpinned"
 end)
-G.sgCopy = action(views.saga, 480, 110, "Copy chapter", function()
+G.sgCopy = action(views.saga, 480, 110, "Copy lines", function()
     local title, lines = G.sagaChapter()
     G.exportParts = {ns.sagaText(title, lines)}
-    G.showExport(1, {title = function() return "Saga Book chapter" end,
+    G.showExport(1, {title = function() return "Saga Book lines" end,
         help = function() return "The text is selected: press Ctrl+C, then paste it where the guild talks." end})
 end)
 ns.addTest({key = "oracle", about = "The Bone Games with a sample prophecy, a sample Draft and sample alerts", run = function()
@@ -3621,8 +3622,8 @@ ns.addTest({key = "saga", about = "The Saga Book with sample lines and epithets"
     G.sagaSampleDb = {}
     ns.sagaSample(G.sagaSampleDb, G.serverNow())
     refresh()
-    G.alert("saga", "Sample: The Bone Scribe writes of you: You stood alone against 3 in Hillsbrad Foothills and sent Kethrak to the grave.", {force = true})
-    G.alert("epithet", "Sample: The Bone Scribe names you the Undaunted", {force = true})
+    G.alert("saga", "Sample: The Saga Book writes of you: You stood alone against 3 in Hillsbrad Foothills and sent Kethrak to the grave.", {force = true})
+    G.alert("epithet", "Sample: The Saga Book names you the Undaunted", {force = true})
     return "Saga Book shown with sample lines"
 end})
 G.HORDE_RACES = {2, 16, 32, 128}     -- orc, undead, tauren, troll
@@ -3990,7 +3991,7 @@ G.once(function()
         else G.kyDirty = true end
     end)
 end)
-ns.addTest({key = "keys", about = "Sample keys, attunements, lockout board, boss card, Summon line, Ready check plus and Repair warning", run = function()
+ns.addTest({key = "keys", about = "Sample keys, attunements, who is saved, boss card, Summon line, Ready check plus and its durability warning", run = function()
     local sdb = {}
     ns.keysSample(sdb, G.serverNow(), me)
     G.kySample = {db = sdb, place = "Deadmines", boss = "Mr. Smite", items = {brd = true}, durability = 18, free = 1, potions = 0, food = false,
@@ -4043,8 +4044,8 @@ function G.refreshLfg()
             b:Hide()
         end
     end
-    G.lfgHeading:SetText(("Looking for group - %d ready, %d premade%s"):format(#list, #pre, #pre == 1 and "" or "s"))
-    G.lfgHelp:SetText("Select a premade to sign up or leave. Its leader selects it to invite everyone signed.\nSelect a member to whisper them. Post premade reads the box: a battleground, then minutes.")
+    G.lfgHeading:SetText(("Looking for group - %d ready, %d sign-up%s"):format(#list, #pre, #pre == 1 and "" or "s"))
+    G.lfgHelp:SetText("Select a sign-up to join or leave. Its leader selects it to invite everyone signed.\nSelect a member to whisper them. Post sign-up reads the box: a battleground, then minutes.")
 end
 G.oldCapLfg = G.refreshLfg
 function G.refreshLfg()
@@ -4052,7 +4053,7 @@ function G.refreshLfg()
     G.capScreen()
     G.seatScreen()
 end
-G.muPost = action(views.lfg, 536, 120, "Post premade", function()
+G.muPost = action(views.lfg, 536, 120, "Post sign-up", function()
     local msg = G.premadePost(G.lfgNote:GetText())
     G.lfgNote:SetText("")
     return msg
@@ -4146,7 +4147,7 @@ G.once(function()
         else pcall(G.muPlate, a, true) end
     end)
 end)
-ns.addTest({key = "muster", about = "Sample rare call, premade on Looking for group, Blood Moon on the War Room, catch-up and welcome", run = function()
+ns.addTest({key = "muster", about = "Sample rare call, sign-up on Looking for group, Blood Moon on the War Room, catch-up and welcome", run = function()
     local sdb, now = {ui = db.ui}, G.serverNow()
     sdb.premades = {["Morth-1"] = {id = "Morth-1", by = "Morth", bg = "Warsong Gulch", start = now + 1200, signed = {Morth = true, Bone = true, Hollow = true}}}
     sdb.bloodMoon = {by = "Rumor", at = now - 1500, kills = {Morth = 4, Bone = 2, Vigil = 1}, seen = {}}
@@ -4158,7 +4159,7 @@ ns.addTest({key = "muster", about = "Sample rare call, premade on Looking for gr
     G.alert("catchup", "Sample: While you were away: 2 new Kill on Sight names, 5 gank marks. Enemy intelligence shows them", {force = true})
     G.welcomeAlert(true)
     if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
-    return "Looking for group shown with a sample premade. The War Room and the Blood Moon tracker show a sample Blood Moon"
+    return "Looking for group shown with a sample sign-up. The War Room and the Blood Moon tracker show a sample Blood Moon"
 end})
 G.oldBfGuildMap = G.refreshGuildMap
 function G.refreshGuildMap()
@@ -6527,7 +6528,7 @@ G.SETTING_GROUPS = {
     {key = "trackers", name = "Trackers", icon = "INV_Misc_PocketWatch_01", sections = {"Trackers"}},
     {key = "path", name = "Path and deeds", icon = "INV_Scroll_03", sections = {"The Path", "Valor and reviews"}},
     {key = "pvp", name = "PvP", icon = "Ability_DualWield", sections = {"Nearby enemies card", "Nameplate marks", "Enemy intelligence", "Souls of the Slain", "Past the cap", "War Room", "Wars",
-        "Claimed Grounds and seasons", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure"}},
+        "Claimed Grounds and seasons", "Fights", "The Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure"}},
     {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "After a run", "Leader calls"}},
     {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
 }
@@ -6538,7 +6539,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"sermon", "Sermon"}, {"firstweek", "First week"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
-    {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
+    {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Asking to join"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
     {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"},
     {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}, {"whispers", "Whispers of Myrkul"}, {"games", "Bone Games"}, {"groupquests", "Group quests"}}
 
@@ -6729,7 +6730,7 @@ end})
 ns.shape("warroom", {line = "Everything happening in PvP, at a glance", section = "War Room"})
 ns.shape("worldpvp", {line = "Most Wanted, kill on sight, your kills and deaths", section = "Enemy intelligence",
     main = {label = "Enemies near you", show = function() return cards.intel:IsShown() end, run = function() showView("intel") end}})
-ns.shape("hunted", {line = "The enemies the guild hunts first, and the Ossuary of those it brought down", section = "Hierarchy of the Hunted",
+ns.shape("hunted", {line = "The enemies the guild hunts first, and the Ossuary of those it brought down", section = "The Hunted",
     empty = function(d)
         if #ns.huntedLadder(d) == 0 and next(ns.hunted(d).skulls) == nil then
             return "No enemy is on the ladder yet. The Black Ledger names them as members meet them in the field"
@@ -6759,7 +6760,7 @@ ns.shape("warfront", {line = "Fronts, keeps and outposts, and who holds them", s
 -- 0.122.0: overhaul stage 4, the Order tab on the frame. Four screens merge into their hosts, where the member has them.
 ns.mergeShown = function(key) return cards[key] ~= nil and cards[key]:IsShown() end
 ns.shape("reviews", {line = "Ask your Mentor or a Knight about a death. Knights answer here"})
-ns.shape("blooding", {line = "Knights lead Recruits through their first world PvP, and sign each rite"})
+ns.shape("blooding", {line = "Knights lead Recruits through their first world PvP, and sign each step"})
 ns.shape("examine", {line = "Examine a member's deed evidence and recommend. Inner Council judges", main = G.mergeBack("examine")})
 ns.shape("orderexams", {line = "Every Knight's examinations, to approve or suggest a change",
     main = {label = "My examinations", show = function() return ns.mergeHost(db.ui, "examine") ~= nil end, run = function() showView("examine") end}})
@@ -6930,7 +6931,7 @@ ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says 
     local on = ns.partsMerged(db.ui)
     print("|cffbb9a6eBlack Ledger:|r Merged parts is " .. G.onOff(on) .. ". Dungeon bosses shows " .. (on and "inside Current run" or "as its own tracker"))
     print("|cffbb9a6eBlack Ledger:|r Keys and attunements " .. G.onOff(G.featureOn("attunements")) .. ", Ready check plus " .. G.onOff(G.featureOn("readycheck")))
-    return on and "Attunement roster, Key holders and Lockout board follow Keys and attunements. Repair warning follows Ready check plus"
+    return on and "Who is attuned, who has keys and who is saved follow Keys and attunements. The durability warning follows Ready check plus"
         or "Each switch and tracker stands alone. Settings, Feature switches, Merged parts turns the merges on"
 end})
 -- 0.124.0: the two window sizes. Standard stays the default until every screen fits Compact.

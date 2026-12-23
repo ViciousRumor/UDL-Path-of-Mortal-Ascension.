@@ -650,14 +650,14 @@ function G.fightList() return ns.fightHeat(ns.heat, G.zoneName(), time(), me) en
 function G.ferryJoin(name)
     assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
     assert(not (IsInGroup and IsInGroup()), "Leave your group first. Joining " .. name .. "'s group is what can bring you to their layer.")
-    courier.post(ns.buildFerry(me, name, G.zoneName(), time()), {[name] = true}, "Soul Ferry")
+    courier.post(ns.buildFerry(me, name, G.zoneName(), time()), {[name] = true}, "Join their fight")
     return "Asked " .. name .. " for a group invite. Accept it, then accept the game's layer prompt out of combat."
 end
 
 function G.onFerryAsk(name)
     if db.ui.ferryAuto == true then return pcall(G.ferryInvite, name) end
     G.soulSound("rush")
-    G.notice("sightings", "Black Ledger: " .. name .. " asks to join your fight. Invite them from the Soul Ferry window.")
+    G.notice("sightings", "Black Ledger: " .. name .. " asks to join your fight. Select Invite on the " .. (ns.trackerHost(db.ui, "ferry") and "Guild fights" or "Asking to join") .. " tracker.")
     if G.drawTracker then pcall(G.drawTracker, "ferry") end
 end
 
@@ -1770,7 +1770,7 @@ function G.refreshGrounds()
         rows[#rows+1] = "  " .. ns.pressureLine(z) .. (#busy > 0 and (". Busiest " .. table.concat(busy, ", ")) or "")
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "Presence counts outside instances, flagged for PvP, active in the last 5 minutes, up to 60 minutes a day."
+    rows[#rows+1] = "Minutes on a ground count outside instances, flagged for PvP, active in the last 5 minutes, up to 60 minutes a day."
     rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
     G.grDetails(table.concat(rows, "\n"))
     local council = myRank() == "Inner Council"
@@ -1822,7 +1822,7 @@ function G.groundsTick()
         for _, n in ipairs(ns.seasonClose(db, now)) do
             local info = ns.seasonInfo(db, n)
             info.ceremony = ns.ceremonyText(db, n, ns.markTitles(db))
-            G.notice("guild", ("Black Ledger: %s is ended. The ceremony notice is drafted on War Season."):format(info.name))
+            G.notice("guild", ("Black Ledger: %s is ended. The season-end notice is drafted on War Season."):format(info.name))
         end
     end
 end
@@ -1846,8 +1846,8 @@ function G.buildGroundSettings(ui)
         function() return "UDL's banner on the maps for grounds held last week", "Banners: " .. G.onOff(ui().groundBanners ~= false) end)
     G.settingChoice("Map heat", "Heat: off", function() ui().mapHeat = not ui().mapHeat end,
         function() return "A red tint on the maps where the fighting is", "Heat: " .. G.onOff(ui().mapHeat == true) end)
-    G.settingChoice("Presence", "Needs PvP flag", function() ui().groundsZoneOnly = not ui().groundsZoneOnly end,
-        function() return "If the game hides your PvP flag, count presence from the zone alone", ui().groundsZoneOnly and "Zone alone" or "Needs PvP flag" end)
+    G.settingChoice("Minutes on a ground", "Needs PvP flag", function() ui().groundsZoneOnly = not ui().groundsZoneOnly end,
+        function() return "If the game hides your PvP flag, count your minutes from the zone alone", ui().groundsZoneOnly and "Zone alone" or "Needs PvP flag" end)
     G.settingChoice("My title", "None", function() G.nextTitle() end,
         function() return "Shown in guild tooltips. Pick from the marks you hold", ui().markTitle or "None" end)
     G.settingChoice("My frame", "None", function()
@@ -2053,7 +2053,7 @@ function G.refreshHunted()
             for k, l in ipairs(ns.skullLines(s)) do rows[#rows+1] = (k == 1 and "" or "  ") .. safeText(l) end
         end
     else
-        G.huHeading:SetText(G.huntedSampleDb and "Hierarchy of the Hunted: sample" or "Hierarchy of the Hunted")
+        G.huHeading:SetText(G.huntedSampleDb and "The Hunted: sample" or "The Hunted")
         local list = ns.huntedLadder(hdb)
         if #list == 0 then rows[#rows+1] = "No enemy has killed a member yet. Kills on us put them on the ladder." end
         local tier
@@ -2073,7 +2073,7 @@ function G.refreshHunted()
             end
         end
         rows[#rows+1] = ""
-        rows[#rows+1] = "Select a name for traits and scars. Only 3 Warlords and 1 Bane at a time."
+        rows[#rows+1] = "Select a name for its traits and deaths. Only 3 Warlords and 1 Bane at a time."
     end
     G.huDetails(table.concat(rows, "\n"), function(text) local n = links[text]; return n and function() G.hu.focus = G.hu.focus ~= n and n or nil; refresh() end or nil end)
     G.huToggle:SetText(G.hu.show == "ossuary" and "Show: ladder" or "Show: Ossuary")
@@ -2139,7 +2139,7 @@ function G.huntedTooltip(tt, unit)
 end
 
 function G.buildHuntedSettings(ui)
-    G.settingRow("Hierarchy of the Hunted", true)
+    G.settingRow("The Hunted", true)
     local function step(k) return function() local v = (ui()[k] or 2) % 5 + 1; ui()[k] = v ~= 2 and v or nil end end
     G.settingChoice("Rise alerts", "From: Hunted", step("huntedRiseFrom"),
         function() return "Tell me when an enemy rises to this tier or higher", "From: " .. ns.tierName(ui().huntedRiseFrom or 2) end)
@@ -2163,7 +2163,7 @@ function G.huntedCatchUp()
     G.huntedAsked = true
     local h = ns.hunted(db)
     h.asked = time()
-    courier.post(ns.buildHuntedAsk(me, h.latest, time()), to, "Hierarchy catch-up")
+    courier.post(ns.buildHuntedAsk(me, h.latest, time()), to, "Hunted catch-up")
     return n
 end
 
@@ -2637,7 +2637,7 @@ function G.bondHook(x, sender)
         G.addSouls(souls)
         G.alert("lurecatch", ns.bondText(x) .. (souls > 0 and (". %d Souls"):format(souls) or ""), {subject = x.enemy .. now})
         local tier = ns.huntedTier and ns.huntedTier(db, x.enemy) or 0
-        if tier >= 3 then G.alert("trapsprung", ("Trap sprung: the Lure caught %s, %s of the Hierarchy"):format(x.enemy, ns.HUNTED_TIERS[tier].name), {subject = x.enemy .. now}) end
+        if tier >= 3 then G.alert("trapsprung", ("Trap sprung: the Lure caught %s, a %s of The Hunted"):format(x.enemy, ns.HUNTED_TIERS[tier].name), {subject = x.enemy .. now}) end
     end
     G.bondDraw()
 end
@@ -3596,7 +3596,7 @@ function G.pfCmd(word, rest)
         return G.lwLeave(rest)
     end
     if word == "oath" then
-        assert(G.featureOn("oathfind"), "Oaths that find you is off in Settings, Feature switches.")
+        assert(G.featureOn("oathfind"), "Oath suggestion is off in Settings, Feature switches.")
         if sub == "hide" then
             if db.oathFind then db.oathFind.hidden = true end
             if frame:IsShown() then pcall(refresh) end
@@ -3606,7 +3606,7 @@ function G.pfCmd(word, rest)
         return f and (ns.oathFindLine(f) .. " Swear it in Plan my Path. /bl oath hide hides it")
             or "No Oath to suggest today. One comes when a week of kills, bosses or travel fits an Oath at your rank"
     end
-    assert(G.featureOn("proofmatch"), "Proof that confirms itself is off in Settings, Feature switches.")
+    assert(G.featureOn("proofmatch"), "Matched proof is off in Settings, Feature switches.")
     local lines = G.mtRecent()
     for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
     return (#lines == 0 and "No kills or bosses in your game log yet. " or "") .. "Attach game log adds a match line under each entry guildmates' records bear out. Matching is not verification"

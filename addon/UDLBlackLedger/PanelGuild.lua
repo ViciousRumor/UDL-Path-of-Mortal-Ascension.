@@ -1183,7 +1183,7 @@ function G.gamesTick()
     end
     if G.featureOn("epithets") then
         for _, c in ipairs(ns.epithetChanges(db, now)) do
-            if ns.sameName(c.name, ns.shortName(me)) then G.alert("epithet", ("The Bone Scribe names you %s"):format(c.epithet), {subject = c.key .. week})
+            if ns.sameName(c.name, ns.shortName(me)) then G.alert("epithet", ("The Saga Book names you %s"):format(c.epithet), {subject = c.key .. week})
             elseif c.was and ns.sameName(c.was, ns.shortName(me)) then G.alert("epithet", ("%s is called %s now. The name has left you"):format(c.name, c.epithet), {subject = c.key .. week})
             else G.alert("epithet", ("%s is now called %s"):format(c.name, c.epithet), {subject = c.key .. c.name}) end
         end
@@ -1232,7 +1232,7 @@ function G.refreshBoneGames()
         for _, p in ipairs(ns.oracleDone(gdb, 4)) do rows[#rows+1] = "  Answered: " .. safeText(ns.oracleLine(p, now)) end
         local seer = ns.seerOf(gdb)
         local rec = ns.games(gdb).seer[mine]
-        rows[#rows+1] = ("  Seer (best record): %s. Yours: %d right of %d. Seer of Bones at %d right."):format(seer and safeText(ns.nameWith(gdb, seer)) or "no one yet",
+        rows[#rows+1] = ("  Best record: %s. Yours: %d right of %d. Seer of Bones at %d right."):format(seer and safeText(ns.nameWith(gdb, seer)) or "no one yet",
             rec and rec.right or 0, rec and rec.total or 0, ns.SEER_MARK)
         rows[#rows+1] = ""
     end
@@ -1350,12 +1350,12 @@ function G.refreshSaga()
     local s = ns.saga(sdb)
     G.sgHeading:SetText(G.sagaSampleDb and "Saga Book: sample" or "Saga Book")
     local rows, go = {}, {}
-    if not G.featureOn("scribe") then rows[#rows+1] = "The Bone Scribe is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
+    if not G.featureOn("scribe") then rows[#rows+1] = "The Saga Book is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
     local title, lines = G.sagaChapter()
     G.sg.sel = math.max(1, math.min(G.sg.sel, math.max(1, #lines)))
     rows[#rows+1] = title .. ":"
     if #lines == 0 then
-        rows[#rows+1] = G.sg.mode == 3 and "  Type a member, a zone or an enemy in Find, then select Search." or "  Nothing is written yet. The Scribe writes when something notable happens."
+        rows[#rows+1] = G.sg.mode == 3 and "  Type a member, a zone or an enemy in Find, then select Search." or "  Nothing is written yet. A line comes when something notable happens."
     end
     local pinned = {}
     for _, p in ipairs(s.pins) do pinned[p.id] = true end
@@ -1378,7 +1378,7 @@ function G.refreshSaga()
     if #s.pins == 0 then rows[#rows+1] = "  Select a line and select Pin line to keep it here." end
     for _, p in ipairs(s.pins) do rows[#rows+1] = "  " .. safeText(p.text) end
     G.sgDetails(table.concat(rows, "\n"), function(text) return go[text] end)
-    G.sgMode:SetText("Chapter: " .. G.SAGA_MODES[G.sg.mode])
+    G.sgMode:SetText("Show: " .. G.SAGA_MODES[G.sg.mode])
     local nights = #ns.sagaNights(sdb)
     G.sgEarlier:SetShown(G.sg.mode == 1 and G.sg.night < nights)
     G.sgLater:SetShown(G.sg.mode == 1 and G.sg.night > 1)
@@ -1482,7 +1482,7 @@ end
 
 -- Share all: every quest the game lets you share, one each second so none is dropped.
 function G.questShareAll()
-    assert(G.featureOn("questshare"), "Share all is off in Settings, Feature switches.")
+    assert(G.featureOn("questshare"), "Share all button is off in Settings, Feature switches.")
     local names = G.questGroup()
     assert(#names > 1 and not G.questSample, "Join a group first")
     local list = assert(G.questLog(), "The quest log cannot be read here")
@@ -1601,7 +1601,7 @@ function G.muDb() return G.muSample or db end
 
 function G.premadeSend(kind, t)
     assert(courier and not G.muSample, "Not ready yet. Try again in a moment.")
-    assert(G.featureOn("premades"), "The premade board is off in Settings, Feature switches.")
+    assert(G.featureOn("premades"), "Warband sign-up is off in Settings, Feature switches.")
     assert(G.guildOK(), "Guild messages are not ready")
     local now = G.serverNow()
     local json = ns.buildPremade(kind, me, t, now)
@@ -1618,7 +1618,7 @@ function G.premadePost(text)
     mins = math.max(1, math.min(tonumber(mins) or 15, ns.PREMADE_AHEAD / 60))
     local now = G.serverNow()
     G.premadeSend("post", {id = ns.shortName(me) .. "-" .. now, bg = bg, start = now + mins * 60})
-    return ("Premade posted: %s in %d min. The guild is told"):format(bg, mins)
+    return ("Sign-up posted: %s in %d min. The guild is told"):format(bg, mins)
 end
 
 -- Catch-up on login: Kill on Sight names and gank marks from one or two guildmates who were online.
@@ -1740,7 +1740,7 @@ function G.muTick()
         for _, p in ipairs(ns.premadeList(db, snow)) do
             if p.signed[ns.shortName(me)] and not p.soon and p.start - snow <= 300 and p.start > snow - 60 then
                 p.soon = true
-                G.alert("premade", ("Premade starts in %d min: %s, led by %s"):format(math.max(0, math.ceil((p.start - snow) / 60)), p.bg, p.by), {subject = p.id .. "soon"})
+                G.alert("premade", ("Warband starts in %d min: %s, led by %s"):format(math.max(0, math.ceil((p.start - snow) / 60)), p.bg, p.by), {subject = p.id .. "soon"})
             end
         end
     end
@@ -1759,19 +1759,19 @@ function G.muCmd(word, rest)
     end
     local sub, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
     if sub == "invite" then return G.premadeInvite() end
-    if sub == "cancel" then local p = assert(G.premadeMine(), "You lead no premade"); G.premadeSend("cancel", {id = p.id}); return "Premade cancelled" end
+    if sub == "cancel" then local p = assert(G.premadeMine(), "You lead no sign-up"); G.premadeSend("cancel", {id = p.id}); return "Sign-up cancelled" end
     if sub == "join" or sub == "leave" then
         local list = ns.premadeList(db, G.serverNow())
         for _, p in ipairs(list) do
             if not ns.sameName(p.by, me) and (p.signed[ns.shortName(me)] ~= nil) == (sub == "leave") then return G.premadeToggle(p) end
         end
-        error(sub == "join" and "No premade to sign up for" or "You are signed up for no premade", 0)
+        error(sub == "join" and "Nothing to sign up for" or "You are signed up for nothing", 0)
     end
     if sub ~= "" then return G.premadePost(rest) end
     local list = ns.premadeList(db, G.serverNow())
     for _, p in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. ns.premadeLine(p, G.serverNow(), me)) end
     G.openView("lfg")
-    return #list == 0 and "No premades. Post one with /bl premade Warsong Gulch 20" or (#list .. " premade" .. (#list == 1 and "" or "s"))
+    return #list == 0 and "No sign-ups. Post one with /bl premade Warsong Gulch 20" or (#list .. " sign-up" .. (#list == 1 and "" or "s"))
 end
 
 function G.refreshSteps()
@@ -3008,7 +3008,7 @@ function startCourier()
             return kind
         end
         if kind == "hunted-ask" then
-            courier.post(reason, {[sender] = true}, "Hierarchy catch-up")
+            courier.post(reason, {[sender] = true}, "Hunted catch-up")
             return kind
         end
         if kind == "hunted-ladder" and G.drawTracker then pcall(G.drawTracker, "hunted") end

@@ -480,7 +480,7 @@ end
 
 function G.refreshBlooding()
     G.blHeading:SetText("The Blooding")
-    local rows = {"Three rites for a Recruit's first world PvP:"}
+    local rows = {"Three steps for a Recruit's first world PvP:"}
     for _, r in ipairs(ns.RITES) do rows[#rows+1] = "  " .. r.name .. ": " .. r.how end
     rows[#rows+1] = ""
     local any = false
@@ -1305,7 +1305,7 @@ function G.buildSettings()
         function() return "Beats faster as more enemies show near you", "Heartbeat: " .. G.heartName() end)
     G.settingChoice("Share my fights", "Share: on", function() ui().fightShare = ui().fightShare == false end,
         function() return "Tell guildmates in your zone how many enemies are near you", "Share: " .. G.onOff(ui().fightShare ~= false) end)
-    G.settingChoice("Soul Ferry", "Ask first", function() ui().ferryAuto = ui().ferryAuto ~= true end,
+    G.settingChoice("Join requests", "Ask first", function() ui().ferryAuto = ui().ferryAuto ~= true end,
         function() return "When a guildmate asks to join your fight", ui().ferryAuto == true and "Invite at once" or "Ask first" end)
     G.settingChoice("Myrkul's Hunger", "Hunger: on", function() ui().hungerAlerts = ui().hungerAlerts == false end,
         function() return "Alert when the Hunger wakes", "Hunger: " .. G.onOff(ui().hungerAlerts ~= false) end)

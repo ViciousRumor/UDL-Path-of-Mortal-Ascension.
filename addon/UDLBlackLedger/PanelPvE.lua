@@ -896,7 +896,7 @@ function G.kyRunRows(rows, go)
     if G.featureOn("lockouts") then
         local board = ns.lockBoard(kdb, me, G.kyLocks() or {}, now, G.kyGone)
         if #board > 0 then
-            rows[#rows+1] = "Saved this week (lockout board):"
+            rows[#rows+1] = "Saved this week:"
             for _, p in ipairs(board) do
                 rows[#rows+1] = ("  %s: %s. Resets in %s%s"):format(safeText(p.place), safeText(table.concat(p.names, ", ")), ns.spanDays(p.reset - now), p.id and ". Raid ID " .. p.id or "")
             end
@@ -922,12 +922,12 @@ end
 
 function G.kyCheckLines(out)
     local locks = G.kyLocks()
-    out[#out+1] = locks and ("  Saved instances: readable, %d lock%s. Raid IDs: %s. The Lockout board uses it."):format(#locks, #locks == 1 and "" or "s",
+    out[#out+1] = locks and ("  Saved instances: readable, %d lock%s. Raid IDs: %s. Keys and attunements uses it."):format(#locks, #locks == 1 and "" or "s",
         G.can.raidIds and "readable" or #locks > 0 and "not readable, so Raid fill-ins says Locked, ask which raid" or "not seen yet")
-        or "  Saved instances: not readable here. The Lockout board shows only what guildmates tell."
+        or "  Saved instances: not readable here. Keys and attunements shows only what guildmates tell."
     local d = G.kyDurability()
-    out[#out+1] = d and ("  Durability: readable, lowest piece %d%%. The Repair warning and Ready check plus use it."):format(d)
-        or "  Durability: not readable here. The Repair warning stays quiet and Ready check plus skips it."
+    out[#out+1] = d and ("  Durability: readable, lowest piece %d%%. Ready check plus uses it."):format(d)
+        or "  Durability: not readable here. Ready check plus skips it."
     local hooks = {}
     if G.kyDbm then hooks[#hooks+1] = "DBM" end
     if G.kyBigWigs then hooks[#hooks+1] = "BigWigs" end

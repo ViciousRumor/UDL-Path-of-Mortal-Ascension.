@@ -122,21 +122,21 @@ ns.addFeature({key = "pressure", name = "Zone pressure", line = "Where and when 
 ns.addFeature({key = "kd", name = "Private K/D", line = "Your kill-to-death ratio, shown only to you", group = "PvP"})
 ns.addFeature({key = "wars", name = "Wars", line = "War Declarations, war scoreboards and the War tracker", group = "PvP", cards = {"wars"}, trackers = {"war"}})
 ns.addFeature({key = "blacklist", name = "Black List", line = "UDL's sealed Most Wanted, with sighting and kill alerts", group = "PvP"})
-ns.addFeature({key = "grounds", name = "Claimed Grounds", line = "Three grounds a week to hold, map banners and Myrkul's Tithe", group = "PvP", cards = {"grounds"}, trackers = {"grounds"}})
-ns.addFeature({key = "season", name = "War Seasons", line = "Four-week seasons, a guild goal, prestige marks and the ceremony", group = "PvP", cards = {"season"}})
+ns.addFeature({key = "grounds", name = "Claimed Grounds", line = "Three grounds a week to hold, map banners and the held ground bonus", group = "PvP", cards = {"grounds"}, trackers = {"grounds"}})
+ns.addFeature({key = "season", name = "War Seasons", line = "Four-week seasons, a guild goal, prestige marks and the season-end notice", group = "PvP", cards = {"season"}})
 ns.addFeature({key = "outnumbered", name = "Outnumbered glory", line = "More Souls for kills against the odds", group = "PvP"})
 ns.addFeature({key = "laststand", name = "Last Stand", line = "Dying at 3 to 1 or worse keeps half your pot", group = "PvP"})
 ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge a guildmate within 2 minutes for bonus Souls", group = "PvP"})
 ns.addFeature({key = "revengestreak", name = "Revenge streak", line = "Revenants slain in a row, told to the guild at 3, 5 and 10", group = "PvP"})
 ns.addFeature({key = "reviews", name = "Death Review", line = "Ask your Mentor or a Knight about a death", group = "Order", cards = {"reviews"}})
 ns.addFeature({key = "matchups", name = "Class matchups", line = "Guild stats and tips against each enemy class", group = "PvP"})
-ns.addFeature({key = "warbands", name = "Warbands", line = "Battleground premades with roles, a waiting list and a record", group = "PvP", trackers = {"warband"}})
+ns.addFeature({key = "warbands", name = "Warbands", line = "Battleground groups with roles, a waiting list and a record", group = "PvP", trackers = {"warband"}})
 ns.addFeature({key = "duels", name = "Duel Grounds", line = "Practice duels, tournaments and battle drills", group = "PvP", cards = {"duels"}, trackers = {"tourney"}})
-ns.addFeature({key = "hunted", name = "Hierarchy of the Hunted", line = "The guild's ladder of its most dangerous enemies, and the Ossuary", group = "PvP", cards = {"hunted"}, trackers = {"hunted"}})
+ns.addFeature({key = "hunted", name = "The Hunted", line = "The guild's ladder of its most dangerous enemies, and the Ossuary", group = "PvP", cards = {"hunted"}, trackers = {"hunted"}})
 ns.addFeature({key = "crown", name = "Crown of Bones", line = "The guild's one prize: hold it, lose it to an enemy, win it back", group = "PvP", trackers = {"crown"}})
 ns.addFeature({key = "phylactery", name = "Phylactery", line = "Carry your pot for up to twice the Souls, bank it at a safe place", group = "PvP", trackers = {"phylactery"}})
 ns.addFeature({key = "wraith", name = "Wraith Walk", line = "Scout as a ghost after a death and share the kills you lead to", group = "PvP", trackers = {"wraith"}})
-ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three rites", group = "Order", cards = {"blooding"}})
+ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three steps", group = "Order", cards = {"blooding"}})
 ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})
 ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's fighting as a story to share", group = "Guild", cards = {"warchronicle"}})
 ns.addFeature({key = "find", name = "Search", line = "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", group = "Getting around"})
@@ -650,16 +650,16 @@ ns.HELP = {
     pacts = {"Two members swear a Blood Pact. Both must accept. One pact at a time.", "Kills with your partner within 40 yards build the Pact streak. A death ends it.", "Earns Souls and Unbroken. Never Favor."},
     wardens = {"Wardens stand watches. Calls to Arms reach those on watch first.", "A save is the attacker dead or gone within 3 minutes of a Warden arriving. A fled save needs you within 40 yards.", "The Arch Lich or an Officer approves who joins. Earns Souls and Keeper of the Veil."},
     bonedeck = {"The leader picks up to 5 Bone Cards and locks the hand inside, before the first boss, or at the door.", "Everyone accepts. A broken card only loses its own bonus. The run goes on.", "Each boss pays 2 Souls, times the cards kept. Never Favor."},
-    omens = {"A forecast of how busy a zone will be, from 6 weeks of guild sightings.", "Quiet, Restless, Stirring or Bloodtide. Unclear means too few sightings.", "A kill in a forecast Bloodtide pays 2 more Souls. Never Favor."},
+    omens = {"A forecast of how busy a zone will be, from 6 weeks of guild sightings.", "Quiet, Restless, Stirring or Bloodtide. Too few sightings give no forecast.", "A kill in a forecast Bloodtide pays 2 more Souls. Never Favor."},
     whispers = {"Three contracts a day, written from the gaps in your own record.", "They complete themselves and end at midnight. Refuse one a day.", "Each pays Souls, more with a streak. Never Favor."},
     bonegames = {"The Oracle: stake 5 to 50 Souls on Yes or No. The quieter side pays more.", "The Draft: on Monday and Tuesday pick 5 guildmates, never yourself.", "Souls and prestige marks only. Never gold, never Favor."},
-    saga = {"The Bone Scribe writes one line for each notable moment.", "Chapters: a night for the guild, a week for you. Copy one to share.", "Epithets are earned from play and can be lost. No Souls."},
+    saga = {"One line for each notable moment, written by the addon.", "Read a guild night or your week. Copy the lines to share.", "Epithets are earned from play and can be lost. No Souls."},
     weeklyrite = {"Each Tuesday the guild shares one dungeon and three cards.", "Every party that runs it lands on one board. The best is Rite Champion.", "Past weeks can be replayed. Replays never rank."},
     lure = {"One Bait, up to 9 Snares. The bite starts a 90 second Snap.", "Clean: every biter died. Messy: some fled. Eaten: only the Bait died.", "Earns Souls and Spider of the Dead. Never Favor."},
     crown = {"One Crown for the whole guild. A kill claims it when nobody holds it.", "An enemy who kills the holder steals it. Kill them to win it back.", "Earns Souls and Crownbearer. Never Favor."},
     phylactery = {"Carry your pot for a multiplier, Grade 1 to 5.", "Bank in a town, at a graveyard or at the rally point.", "Dying shatters it. Guildmates have 10 minutes to avenge you."},
     wraith = {"Starts by itself when an enemy player kills you.", "Every enemy you see as a ghost is told to the guild.", "Kills they make within 5 minutes share Souls with you."},
-    blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each rite. No Favor."},
+    blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each step. No Favor."},
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
     words = {"Every name the Black Ledger uses, in one line.", "Type a name in Search to jump here.", "The ? on each screen lists its names."},
     wars = {"Wars Inner Council declared, with the score.", "Kills count only on members of that guild.", "Earns Souls. Favor only through a War Oath."},
@@ -668,7 +668,7 @@ ns.HELP = {
     intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
     souls = {"Every honorable kill takes a soul.", "Bank your pot or lose it on death.", "Souls never count as Favor."},
     warfront = {"Overlord's fronts, keeps and outposts.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
-    battlegrounds = {"Your recap after every match.", "Warbands build premades.", "Guild group wins feed the guild group Oaths."},
+    battlegrounds = {"Your recap after every match.", "Warbands fill a group by role.", "Guild group wins feed the guild group Oaths."},
     runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game.", "Keys, attunements, lockouts and boss cards are at the top."},
     ask = {"Ask the guild anything.", "Answer others.", "Good answers get thanks."},
     firststeps = {"Your first week in the guild.", "A few steps to get started.", "Your Blooding shows here."},
@@ -708,7 +708,7 @@ ns.addAlert({key = "warband", name = "Warband calls", feature = "warbands", grou
 ns.addAlert({key = "duelask", name = "Duel requests", feature = "duels", group = "PvP", sound = "rush", cooldown = 60})
 ns.addAlert({key = "tourney", name = "Tournament matches", feature = "duels", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "drill", name = "Drill reminders", feature = "duels", group = "PvP", sound = "rush", cooldown = 0})
-ns.addAlert({key = "blooding", name = "Blooding rites", feature = "blooding", group = "Order", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "blooding", name = "Blooding steps", feature = "blooding", group = "Order", sound = "legendary", cooldown = 0})
 ns.addFeature({key = "pacts", name = "Blood Pacts", line = "Sworn pairs: a shared streak, and 60 seconds to avenge your partner", group = "PvP", trackers = {"pact"}})
 ns.addFeature({key = "wardens", name = "Wardens of the Veil", line = "Guild protectors who stand watches and hear Calls to Arms first", group = "PvP", trackers = {"wardens"}})
 ns.addFeature({key = "lure", name = "The Lure", line = "Bait and ambush: one member draws enemies in, the rest strike", group = "PvP", trackers = {"lure"}})
@@ -718,24 +718,24 @@ ns.addFeature({key = "omens", name = "Myrkul's Omens", line = "Zone forecast: ho
 ns.addFeature({key = "whispers", name = "Whispers of Myrkul", line = "Three daily contracts written from your own record, for Souls", group = "Guild life", cards = {"whispers"}, trackers = {"whispers"}})
 ns.addFeature({key = "oracle", name = "Oracle of Bones", line = "Prophecies with a Yes or No answer, staked with Souls", group = "Guild life", trackers = {"games"}})
 ns.addFeature({key = "draft", name = "Myrkul's Draft", line = "Weekly league: pick 5 guildmates and score from what they do", group = "Guild life"})
-ns.addFeature({key = "scribe", name = "Bone Scribe", line = "The guild's story, one written line for each notable moment", group = "Guild life", cards = {"saga"}})
+ns.addFeature({key = "scribe", name = "Saga Book", line = "The guild's story, one written line for each notable moment", group = "Guild life", cards = {"saga"}})
 ns.addFeature({key = "epithets", name = "Epithets", line = "Names earned by how you play, shown after your name", group = "Guild life"})
 ns.addFeature({key = "groupquests", name = "Group quest sync", line = "Every quest in the group: who has it, who lacks it, progress", group = "PvE", trackers = {"groupquests"}})
-ns.addFeature({key = "questshare", name = "Share all", line = "One button shares every quest the game lets you share", group = "PvE"})
-ns.addFeature({key = "questmatches", name = "Guild quest matches", line = "Guildmates on the same quest, with Invite", group = "PvE"})
+ns.addFeature({key = "questshare", name = "Share all button", line = "One button shares every quest the game lets you share", group = "PvE"})
+ns.addFeature({key = "questmatches", name = "Group quests: guildmates", line = "Guildmates on the same quest, with Invite", group = "PvE"})
 ns.addFeature({key = "queststarters", name = "Quest starters in bags", line = "Flags items that start a quest so they are not sold", group = "PvE"})
 ns.addFeature({key = "beforeyougo", name = "Before you go", line = "Dungeon quests you lack and where to get them. Needs Questie", group = "PvE"})
 ns.addFeature({key = "turnin", name = "Turn-in reminder", line = "After a run: quests to turn in, and where. Needs Questie", group = "PvE"})
 ns.addFeature({key = "questie", name = "Questie quest givers", line = "Read quest giver places from Questie when it is installed", group = "PvE"})
 ns.addFeature({key = "attunements", name = "Keys and attunements", line = "Attunements and keys step by step, who is attuned, who holds a key, who is saved", group = "PvE", trackers = {"keys"}})
-ns.addFeature({key = "attuneroster", name = "Guild attunement roster", line = "Who is attuned to what, and who is close", group = "PvE"})
-ns.addFeature({key = "keyholders", name = "Key holder list", line = "Who carries each dungeon key", group = "PvE"})
-ns.addFeature({key = "lockouts", name = "Lockout board", line = "Who is saved to what this week", group = "PvE"})
+ns.addFeature({key = "attuneroster", name = "Keys and attunements: attuned", line = "Who is attuned to what, and who is close", group = "PvE"})
+ns.addFeature({key = "keyholders", name = "Keys and attunements: keys", line = "Who carries each dungeon key", group = "PvE"})
+ns.addFeature({key = "lockouts", name = "Keys and attunements: saved", line = "Who is saved to what this week", group = "PvE"})
 ns.addFeature({key = "briefings", name = "Boss briefings", line = "A short tactics card when you reach a boss", group = "PvE"})
 ns.addFeature({key = "summonline", name = "Summon line", line = "Who still needs a summon, with Ask a warlock", group = "PvE"})
 ns.addFeature({key = "readycheck", name = "Ready check plus", line = "At a ready check, and when you enter or join: durability, bags, potions, food. Problems only", group = "PvE"})
 ns.addFeature({key = "pulltimer", name = "Pull timers", line = "A DBM, BigWigs or game pull timer starts Ready check plus", group = "PvE"})
-ns.addFeature({key = "repairwarn", name = "Repair warning", line = "Low durability when you enter a dungeon or join a group", group = "PvE"})
+ns.addFeature({key = "repairwarn", name = "Ready check plus: durability", line = "Low durability when you enter a dungeon or join a group", group = "PvE"})
 ns.addFeature({key = "samelayer", name = "Same layer?", line = "Flags a guildmate beside you but not in sight, and asks them for an invite", group = "Guild life", trackers = {"samelayer"}})
 ns.addFeature({key = "banner", name = "The Banner", line = "A leader's Banner gives every member an arrow and a distance to them", group = "Guild life", trackers = {"banner"}})
 ns.addFeature({key = "ghostrun", name = "Ghost run", line = "Shows ahead or behind the guild's best time at each dungeon boss", group = "PvE"})
@@ -750,14 +750,14 @@ ns.addFeature({key = "sealall", name = "Seal all waiting", line = "Seals has a b
 ns.addFeature({key = "deedstates", name = "Deed states", line = "Each deed shows one of eight states: Open to Favor authorized, the same word everywhere", group = "General"})
 ns.addFeature({key = "deedpage", name = "Deed page", line = "Deed evidence shows Inner Council's answer and one main button for the next step", group = "General"})
 ns.addFeature({key = "byhand", name = "Website route folded", line = "The copy and paste boxes of the website route stay folded under By hand", group = "General"})
-ns.addFeature({key = "proofmatch", name = "Proof that confirms itself", line = "Marks a game log line when guildmates' addons recorded the same kill or boss", group = "Guild life"})
-ns.addFeature({key = "oathfind", name = "Oaths that find you", line = "Suggests one Oath a day from what you did this week", group = "Guild life"})
+ns.addFeature({key = "proofmatch", name = "Matched proof", line = "Marks a game log line when guildmates' addons recorded the same kill or boss", group = "Guild life"})
+ns.addFeature({key = "oathfind", name = "Oath suggestion", line = "Suggests one Oath a day from what you did this week", group = "Guild life"})
 ns.addFeature({key = "lastword", name = "The last word", line = "Stake banked Souls on your killer for a guildmate to avenge you", group = "PvP", trackers = {"lastword"}})
 ns.addFeature({key = "warcamp", name = "War Camp", line = "Plans a guild campfire: who brings which piece", group = "Guild life", trackers = {"warcamp"}})
 ns.addFeature({key = "whatnow", name = "What should I do now", line = "One line at the top of Home picks your next Oath or task", group = "Getting around"})
 ns.addFeature({key = "findmore", name = "Search: dungeons and enemies", line = "Search also finds dungeons and enemies", group = "Getting around"})
 ns.addFeature({key = "tour", name = "Guided tour", line = "Walks each of your screens once, with Skip", group = "Getting around"})
-ns.addFeature({key = "loginline", name = "Login line", line = "One chat line at login: what is new and what is waiting", group = "Getting around"})
+ns.addFeature({key = "loginline", name = "Login splash: chat line", line = "With no splash, one chat line at login: what is new and what is waiting", group = "Getting around"})
 ns.addFeature({key = "hoverhelp", name = "Hover help", line = "Every bottom-row button says what it does when you point at it", group = "Getting around"})
 ns.addFeature({key = "weakauras", name = "WeakAuras events", line = "Every alert is also sent to WeakAuras, when it is installed", group = "Other addons"})
 ns.addFeature({key = "databar", name = "Display bar", line = "Pot, Favor and what is waiting on Titan Panel, ElvUI and other data bars", group = "Other addons"})
@@ -766,7 +766,7 @@ ns.addFeature({key = "outside", name = "Outside bounties", line = "The Bounty Hu
 ns.addFeature({key = "shopping", name = "Shopping list", line = "A list of raid supplies for Auctionator, or for chat", group = "Other addons"})
 ns.addFeature({key = "chatlinks", name = "Chat links", line = "Oaths, bounties and runs as links in chat", group = "Getting around"})
 ns.addFeature({key = "rarecalls", name = "Rare spawn calls", line = "A rare or world boss you see is told to guildmates in the zone", group = "Guild life"})
-ns.addFeature({key = "premades", name = "Guild premade board", line = "Sign up for a battleground group on Looking for group", group = "PvP"})
+ns.addFeature({key = "premades", name = "Warband sign-up", line = "Sign up for a battleground group on Looking for group", group = "PvP"})
 ns.addFeature({key = "welcome", name = "Welcome for new members", line = "A Recruit's tour, Mentor and first three Oaths on First Steps", group = "Getting around"})
 ns.addFeature({key = "enemytooltip", name = "Enemy tooltip line", line = "Kill on Sight, wanted, and kills on us, on an enemy's tooltip", group = "PvP"})
 ns.addFeature({key = "platemarks", name = "Nameplate marks", line = "A skull over Kill on Sight and wanted enemies, a coin over bounties", group = "PvP"})
@@ -796,9 +796,9 @@ ns.addFeature({key = "whatwrong", name = "What went wrong", line = "One vote aft
 ns.addFeature({key = "rescuer", name = "Right rescuer", line = "Calls to Arms reach guildmates who can win the fight first, nearest first", group = "PvP", trackers = {"rescue"}})
 ns.addFeature({key = "gametests", name = "Game tests", line = "Counts what the game lets the addon read. /bl gametest shows the answers", group = "Getting around"})
 ns.addFeature({key = "whatdo", name = "What do I do", line = "The five things to do at your rank, at the top of Home", group = "Getting around"})
-ns.addFeature({key = "pveguide", name = "Dungeon guide", line = "The five things to do in dungeons and raids, as a chapter of the Handbook", group = "Guild"})
-ns.addFeature({key = "guide", name = "PvP guide", line = "The five things to do in PvP, as a chapter of the Handbook", group = "PvP"})
-ns.addAlert({key = "huntedrise", name = "Hierarchy rises", feature = "hunted", group = "PvP", sound = "revenant", cooldown = 0})
+ns.addFeature({key = "pveguide", name = "Dungeon guide", line = "The five things to do in dungeons and raids, on the Handbook screen", group = "Guild"})
+ns.addFeature({key = "guide", name = "PvP guide", line = "The five things to do in PvP, on the Handbook screen", group = "PvP"})
+ns.addAlert({key = "huntedrise", name = "The Hunted: an enemy rises", feature = "hunted", group = "PvP", sound = "revenant", cooldown = 0})
 ns.addAlert({key = "huntedfall", name = "Warlords and Banes ended", feature = "hunted", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "skull", name = "Ossuary skulls", feature = "hunted", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "huntednear", name = "Ladder enemy near you", feature = "hunted", group = "PvP", sound = "revenant", cooldown = 120})
@@ -820,15 +820,15 @@ ns.addAlert({key = "vowkept", name = "Vow kept", feature = "pacts", group = "PvP
 ns.addAlert({key = "wardenask", name = "Warden requests and approvals", feature = "wardens", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "wardenarrive", name = "Warden arrivals", feature = "wardens", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "wardensave", name = "Warden saves", feature = "wardens", group = "PvP", sound = "legendary", cooldown = 0})
-ns.addAlert({key = "omens", name = "Tonight's Omens and the Prophecy check", feature = "omens", group = "PvP", sound = "rush", cooldown = 0})
-ns.addAlert({key = "omencalm", name = "Calm before the storm", feature = "omens", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "omens", name = "Tonight's Omens and last night's", feature = "omens", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "omencalm", name = "Bloodtide warning", feature = "omens", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "whispers", name = "New whispers and the Seventh Whisper", feature = "whispers", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "whisperdone", name = "Whispers kept", feature = "whispers", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "oracle", name = "New prophecies", feature = "oracle", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "oraclepaid", name = "Prophecies answered", feature = "oracle", group = "Guild life", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "draft", name = "Draft picks", feature = "draft", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "draftchampion", name = "Draft Champion", feature = "draft", group = "Guild life", sound = "legendary", cooldown = 0})
-ns.addAlert({key = "saga", name = "Saga lines about you", feature = "scribe", group = "Guild life", sound = "rush", cooldown = 0})
+ns.addAlert({key = "saga", name = "Saga Book lines about you", feature = "scribe", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "epithet", name = "Epithets earned or lost", feature = "epithets", group = "Guild life", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "queststarter", name = "Quest starters in bags", feature = "queststarters", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "beforeyougo", name = "Before you go", feature = "beforeyougo", group = "PvE", sound = "rush", cooldown = 0})
@@ -841,13 +841,13 @@ ns.addAlert({key = "oathfind", name = "An Oath that fits your week", feature = "
 ns.addAlert({key = "lastword", name = "The last word left, avenged or returned", feature = "lastword", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "warcamp", name = "War Camp planned, starting or struck", feature = "warcamp", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "rare", name = "Rare spawn calls", feature = "rarecalls", group = "Guild life", sound = "rush", cooldown = 0})
-ns.addAlert({key = "premade", name = "Premades posted, starting or cancelled", feature = "premades", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "premade", name = "Warband sign-ups posted, starting or cancelled", feature = "premades", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "bloodmoon", name = "Blood Moon rising and setting", feature = "bloodmoon", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "catchup", name = "Catch-up on login", feature = "catchup", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "welcome", name = "Welcome for new members", feature = "welcome", group = "Getting around", sound = "rush", cooldown = 0})
 ns.addAlert({key = "briefing", name = "Boss briefings", feature = "briefings", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "readycheck", name = "Ready check plus", feature = "readycheck", group = "PvE", sound = "rush", cooldown = 0})
-ns.addAlert({key = "repair", name = "Repair warning", feature = "repairwarn", group = "PvE", sound = "rush", cooldown = 300})
+ns.addAlert({key = "repair", name = "Ready check plus: durability", feature = "repairwarn", group = "PvE", sound = "rush", cooldown = 300})
 ns.addAlert({key = "attunestep", name = "Attunement and key steps", feature = "attunements", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "ritehand", name = "Bone Deck hands offered, locked or dropped", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "ritebroken", name = "Bone Cards broken", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})

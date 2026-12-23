@@ -71,7 +71,7 @@ local LINES = {
     },
     tier = {
         "%s %s found the %s %s%s and ended them.",
-        "%s the %s %s fell to %s%s. The Hierarchy is one name shorter.",
+        "%s the %s %s fell to %s%s. The ladder is one name shorter.",
         "%s %s brought Myrkul the soul of the %s %s%s.",
     },
     fell = {
@@ -90,7 +90,7 @@ local LINES = {
         "%s %d walked into %s under %s and walked out again.",
     },
     riteclean = {"%s the Rite at %s fell to %d who kept every card and lost no one. Myrkul was pleased."},
-    epithet = {"%s the Scribe gave %s a name: %s.", "%s %s earned a name no one can choose: %s."},
+    epithet = {"%s the saga gave %s a name: %s.", "%s %s earned a name no one can choose: %s."},
     epithetlost = {"%s %s is called %s now. %s bore the name before."},
     oracle = {"%s the Oracle of Bones was asked: %s The answer was %s.", "%s the bones were asked: %s They answered %s."},
     draft = {"%s %s won Myrkul's Draft with %d points.", "%s the week's Draft went to %s, with %d points."},
@@ -372,7 +372,7 @@ function ns.sagaSample(db, now)
     line(1, "On the eve of the 14th, You stood alone against 3 in Hillsbrad Foothills and sent Kethrak to the grave.", {"You"}, "Hillsbrad Foothills", "Kethrak")
     line(2, "On the 14th, the Rite at Scarlet Monastery fell to 5 who kept every card and lost no one. Myrkul was pleased.", {"You", "Morth"}, "Scarlet Monastery")
     line(3, "On the 14th, Morth slew the Crown-thief Skarlok and wears the Crown again.", {"Morth"}, nil, "Skarlok")
-    line(4, "On the 14th, the Scribe gave You a name: the Undaunted.", {"You"})
+    line(4, "On the 14th, the saga gave You a name: the Undaunted.", {"You"})
     s.epithets = {undaunted = "You", lantern = "Morth"}
     return s
 end

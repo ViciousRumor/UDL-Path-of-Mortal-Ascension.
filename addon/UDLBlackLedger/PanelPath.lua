@@ -2068,7 +2068,7 @@ function G.omenRows()
     local from, to = G.omenWindow(now)
     local list = ns.omensBetween(odb, from, to, 3)
     if #list == 0 then
-        rows[#rows+1] = ("  Tonight: unclear. A zone and hour needs %d sightings. The guild has %d in all."):format(ns.omenNeed(odb), o.total or 0)
+        rows[#rows+1] = ("  Tonight: not enough sightings yet. A zone and hour needs %d sightings. The guild has %d in all."):format(ns.omenNeed(odb), o.total or 0)
     end
     for _, om in ipairs(list) do rows[#rows+1] = "  Tonight: " .. safeText(ns.omenText(om, G.omenWhen(om.t, now))) end
     if list[1] then rows[#rows+1] = ("  Best hour to fight: %s in %s."):format(G.omenWhen(list[1].t, now), safeText(list[1].zone)) end
@@ -2085,7 +2085,7 @@ function G.omenRows()
     end
     local g = o.grade
     rows[#rows+1] = ("  Omen streak: %d night%s in a Bloodtide. Reader of Omens at %d.%s"):format(o.streak, o.streak == 1 and "" or "s", ns.OMEN_STREAK_MARK,
-        g and (" Prophecy check: %d of %d right last night."):format(g.right, g.total) or "")
+        g and (" Last night: %d of %d came true."):format(g.right, g.total) or "")
     local marked = {}
     for z in pairs(o.marked) do marked[#marked+1] = safeText(z) end
     table.sort(marked)
@@ -2172,13 +2172,13 @@ function G.myrkulTick()
         if f then G.alert("omens", ("Tonight's Omens: %s %s at %s"):format(f.zone, ns.omenName(f.level), G.omenWhen(f.t, now)), {subject = "night" .. day}) end
     end
     local g = ns.omenGrade(db, now)
-    if g then G.alert("omens", ("Prophecy check: %d of %d of last night's omens came true"):format(g.right, g.total), {subject = "grade" .. g.day}) end
+    if g then G.alert("omens", ("Last night's omens: %d of %d came true"):format(g.right, g.total), {subject = "grade" .. g.day}) end
     local o = ns.omens(db)
     local nextHour = now - now % 3600 + 3600
     if nextHour - now <= ns.OMEN_CALM then
         for zone in pairs(o.marked) do
             if ns.omenAt(db, zone, nextHour).level >= 4 and ns.omenAt(db, zone, now).level < 4 then
-                G.alert("omencalm", ("Calm before the storm: a Bloodtide is forecast in %s in %s"):format(zone, G.spanText(nextHour - now)), {subject = zone .. nextHour})
+                G.alert("omencalm", ("Bloodtide warning: forecast in %s in %s"):format(zone, G.spanText(nextHour - now)), {subject = zone .. nextHour})
             end
         end
     end

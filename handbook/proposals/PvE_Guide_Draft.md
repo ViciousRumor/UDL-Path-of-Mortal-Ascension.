@@ -74,7 +74,7 @@ Don't know a word? Select it.
 - Steps tick themselves off as you finish them. Select a step to tick it yourself.
 - Each key lists who in the guild holds it, so a group always has a way in.
 - Each attunement lists who is attuned and who is close. The Guild roster can show only them.
-- The lockout board shows who is saved to what this week.
+- Keys and attunements shows who is saved to what this week.
 
 ## Before the pull
 

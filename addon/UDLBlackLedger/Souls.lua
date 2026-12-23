@@ -21,7 +21,7 @@ ns.PVP_TITLES = {"Private", "Corporal", "Sergeant", "Master Sergeant", "Sergeant
 
 ns.RUSH_WINDOW = 60          -- seconds: the next kill inside this climbs the Bloodrush
 ns.RUSH_NAMES = {[2] = "Double", [3] = "Triple", [4] = "Rampage", [5] = "Massacre"}
-ns.RUSH_TOP = "Myrkul's Chosen"
+ns.RUSH_TOP = "top step"
 ns.CHEAT_HP = 10             -- percent: a kill with this much health or less is Cheated Death
 ns.REVENANT_REALERT = 600    -- seconds between alerts for the same Revenant
 ns.HUNGER_PER_DAY = 4        -- Myrkul's Hunger: four times a day, one in each six hours
@@ -373,6 +373,7 @@ function ns.soulLine(f)
     if f.kind == "slain" then return ("%s slew Revenant %s"):format(who, f.enemy or "?") end
     if f.kind == "cheated" then return ("%s cheated death against %s"):format(who, f.enemy or "an enemy") end
     if f.kind == "soul" then return ("%s took a %s soul from %s"):format(who, f.tier or "rare", f.enemy or "an enemy") end
+    if f.kind == "rush" and (f.rush == ns.RUSH_TOP or f.rush == "Myrkul's Chosen") then return who .. " is at the top step of a Bloodrush" end
     if f.kind == "rush" then return ("%s is on a %s"):format(who, f.rush or "Bloodrush") end
     if f.kind == "bank" then return ("%s banked %d souls"):format(who, f.amount or 0) end
     if f.kind == "hunger" then return ("%s fed Myrkul's Hunger"):format(who) end

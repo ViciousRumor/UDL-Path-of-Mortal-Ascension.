@@ -120,7 +120,7 @@ end
 -- One line for a foe: tier, name, epithet and record. thief: who holds the stolen Crown of Bones (0.88.0).
 function ns.huntedLine(f, thief)
     local ep = ns.huntedEpithet(f)
-    return ("%s %s%s%s, %d kills, %d scars%s%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
+    return ("%s %s%s%s, %d kills, %d deaths%s%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
         f.class and (" (" .. f.class .. ")") or "", f.kills, f.falls, f.broken and ", cast down from Bane" or "",
         thief and short(thief):lower() == f.name:lower() and ", Crown-thief" or "")
 end
@@ -248,7 +248,7 @@ function ns.skullLines(s)
 end
 function ns.scarLine(sc, clock)
     clock = clock or date or (os and os.date)
-    return ("Scar: %s%s, %s"):format(sc.by, (sc.zone or "") ~= "" and (" in " .. sc.zone) or "", clock and clock("%d %b %H:%M", sc.at) or tostring(sc.at))
+    return ("Died to %s%s, %s"):format(sc.by, (sc.zone or "") ~= "" and (" in " .. sc.zone) or "", clock and clock("%d %b %H:%M", sc.at) or tostring(sc.at))
 end
 
 -- Sample ladder for /bl test hunted and the tests.

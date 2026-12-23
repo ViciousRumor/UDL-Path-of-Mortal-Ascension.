@@ -445,8 +445,8 @@ G.TRACKERS = {
         end
         return out
     end},
-    -- Soul Ferry: guildmates asking to join your fight.
-    {key = "ferry", names = true, title = "Soul Ferry", view = "souls", default = true, lineAction = "Invite",
+    -- Asking to join (Soul Ferry until 0.163.0): guildmates asking to join your fight.
+    {key = "ferry", names = true, title = "Asking to join", view = "souls", default = true, lineAction = "Invite",
         lineTip = "Invite them to your group. The game can move them to your layer",
         onLine = function(name) local ok, msg = pcall(G.ferryInvite, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
         only = function() return #ns.ferryList(time()) > 0 end,
@@ -561,7 +561,7 @@ G.TRACKERS = {
         for i, f in ipairs(ns.huntedLadder(db)) do
             if #out >= LINES or i > 3 then break end
             out[#out+1] = {ns.huntedLine(f), i == 1 and "gold" or nil, under = near[f.name],
-                card = {name = f.name, class = f.class, sub = ("%d kills, %d scars"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}}
+                card = {name = f.name, class = f.class, sub = ("%d kills, %d deaths"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}}
         end
         return out
     end},
@@ -1773,7 +1773,7 @@ G.slash = {
             "/bl warroom - open the War Room",
             "/bl wars - open Wars and the Black List",
             "/bl grounds, /bl season - Claimed Grounds and War Season",
-            "/bl hunted - the Hierarchy of the Hunted and the Ossuary",
+            "/bl hunted - The Hunted and the Ossuary",
             "/bl phylactery - carry or set down a Phylactery. /bl bank banks it",
             "/bl wraith [words] - send what your ghost sees. /bl wraith rejoin or hold",
             "/bl rally - the Arch Lich or an Officer sets the guild rally point here",
@@ -1783,7 +1783,7 @@ G.slash = {
             "/bl rite, accept, decline, lock, draw, weekly, close, boss, broke - the Bone Deck",
             "/bl whispers, refuse 1 to 3 - the Whispers of Myrkul. /bl omens, mark, unmark - Myrkul's Omens",
             "/bl oracle, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
-            "/bl groupquests, share, before Dungeon, turnin - group quests, Share all, Before you go, the Turn-in reminder",
+            "/bl groupquests, share, before Dungeon, turnin - Group quests, sharing them all, Before you go, the Turn-in reminder",
             "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
             "/bl banner raise, lower - the Banner. /bl layer and a name - ask for an invite to their layer. /bl camp plan, bring, go, strike - the War Camp",
             "/bl ghost and a dungeon - the guild's best boss times. Inner Council: /bl ghost clear Stratholme, Baron. /bl replay 1, pause, next, stop - Battle replay",
@@ -1824,7 +1824,7 @@ G.slash = {
             "/bl look and a name - that tracker's size, color, lines and more",
             "/bl alert and a name - that alert's sound, banner, color and more. /bl alert reset puts every alert back",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
-            "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
+            "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel - a Warband sign-up. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
