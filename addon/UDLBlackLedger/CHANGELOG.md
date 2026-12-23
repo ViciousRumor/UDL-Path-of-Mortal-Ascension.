@@ -1,11 +1,18 @@
 # The Black Ledger: changes
 
+## 0.170.0
+- **A kill you share with your pact partner counts once.** The game credits both of you for one dead enemy, and the pact streak grew by 2.
+- A Warden who came to two calls by the same member gets one save and 5 Souls for one kill. It was two saves and 10 Souls.
+- A real Vow of Vengeance waits while you practice, if it still has time left. It was lost.
+- Until everyone has this version, older addons still count a shared pact kill twice on their own screens.
+
 ## 0.169.0
-- **Blood Pacts work in a fight.** When your pact partner is killed, the Vow of Vengeance now opens: its alert, its 60 seconds and its 10 Souls. Before, it never did.
-- Pact streak steps, vows kept, Warden saves by a kill and Lure catches now show their alerts and pay their Souls. A save by a kill now counts for The Warden's Watch.
-- One dead enemy is one pact kill, also when both partners are credited. Before, it counted twice.
-- A Warden who came to two calls by the same member gets one save for one kill, not two.
-- In practice, a vow stays with the character who has it, and only the character you are playing is told.
+- **Blood Pacts work in the field.** When your partner is killed you get the Vow of Vengeance alert and 60 seconds. Keep it for 10 Souls.
+- A pact streak of 5, 10 and so on is told to both partners.
+- A Warden's save by a kill now alerts both of you and pays the Warden 5 Souls.
+- A Lure catch now alerts the Lure and pays 2 Souls for the kill and 3 to the Bait.
+- None of these reached the screen before. Each is told and paid once.
+- In practice mode a vow stays with the character it was opened for.
 
 ## 0.168.0
 - **Practice mode is quiet about the others.** An alert, its sound, its voice and its banner come once, only for the character you are playing. They came up to 7 times, once for each practice character the record reached.

@@ -4982,9 +4982,9 @@ function G.playAs(who)
     if not P then return false, "Practice is off." end
     local c = ns.practicePerson(who)
     if not c then return false, "No practice character called " .. tostring(who) .. "." end
+    if c.name ~= me then G.vow = nil end   -- 0.169.0: a vow stays with the character it was opened for
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
     P.as, ns.me = c, c.name
-    G.vow = nil   -- 0.169.0: a Vow of Vengeance stays with the character who has it
     G.nav = {tab = "home"}
     activeView = nil
     pcall(G.showPractice)
@@ -4997,8 +4997,8 @@ function G.endPractice()
     local P = G.practice
     if not P then return false, "Practice is off." end
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
-    ns.me = me
-    G.vow = P.real.vow and P.real.vow.till >= time() and P.real.vow or nil
+    -- 0.170.0: your own vow waited while you practiced, if it still has time left.
+    ns.me, G.vow = me, P.real.vow and P.real.vow.till >= time() and P.real.vow or nil
     G.practice = nil
     pcall(G.practiceUnshadow)
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end

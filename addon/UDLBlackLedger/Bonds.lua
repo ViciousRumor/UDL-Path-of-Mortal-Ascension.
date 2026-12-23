@@ -578,7 +578,7 @@ function ns.bondNoteEvent(db, record, sender, now, me)
     -- Blood Pacts: a kill with the partner near grows the streak, a death ends it and opens a Vow of Vengeance.
     local p, partner = ns.pactOf(db, by)
     if p then
-        -- 0.169.0: the game credits both partners for one dead enemy, so the second report of it adds nothing.
+        -- 0.170.0: the game credits both partners for one dead enemy, so the second report of it adds nothing.
         local l = type(p.last) == "table" and p.last
         local again = l and same(l.enemy, enemy) and not same(l.by, by) and now - (tonumber(l.at) or 0) <= ns.PACT_SAME
         if record.kind == "kill" and tonumber(record.pact) == 1 and not again then
@@ -597,7 +597,7 @@ function ns.bondNoteEvent(db, record, sender, now, me)
         end
     end
     -- Wardens: the attacker dies inside three minutes of a Warden arriving, or the caller falls and no save counts.
-    -- 0.169.0: a Warden who came to two calls by one member saves them once for one kill.
+    -- 0.170.0: a Warden who came to two calls by one member saves them once for one kill.
     local saved = {}
     for i = #b.saves, 1, -1 do
         local s = b.saves[i]
