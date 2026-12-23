@@ -78,7 +78,7 @@ ns.WIPE_CAUSES = {"Pull too big", "Low mana", "Extra enemies", "Missed interrupt
 ns.WIPE_VOTES = 3          -- votes needed before the answer shows
 ns.WIPE_WINDOW = 600       -- a vote counts for the last wipe within this many seconds
 -- The top answer, or nil and why: "few" (under 3 votes) or "split" (two answers lead).
-function ns.wipeTop(votes)
+function ns.wipeTop(votes, list)
     local by, n = {}, 0
     for _, c in pairs(votes or {}) do by[c] = (by[c] or 0) + 1; n = n + 1 end
     if n < ns.WIPE_VOTES then return nil, "few", n end
@@ -87,7 +87,7 @@ function ns.wipeTop(votes)
         if k > most then best, most, tie = c, k, false elseif k == most then tie = true end
     end
     if tie then return nil, "split", n end
-    return ns.WIPE_CAUSES[best], nil, n
+    return (list or ns.WIPE_CAUSES)[best], nil, n
 end
 function ns.wipeLine(votes)
     local top, why, n = ns.wipeTop(votes)

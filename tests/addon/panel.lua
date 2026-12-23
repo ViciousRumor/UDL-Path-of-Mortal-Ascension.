@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 65 and checkLines[56]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[58]:find("Panel files: 12 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[59]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 66 and checkLines[57]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[59]:find("Panel files: 13 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[60]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 58, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 59, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[57] and lines[57]:find("Skin: Rounded", 1, true) and lines[57]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[58] and lines[58]:find("Skin: Rounded", 1, true) and lines[58]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -11999,7 +11999,7 @@ do
     local function line(key) return ns.gameTestLine(vdb, ns.GAME_TEST_BY[key]) end
     local saved = {kind = env.game.kind, inside = env.game.inInstance, target = env.game.target, dead = env.game.targetDead, secret = env.issecretvalue, level = env.UnitLevel,
         pvp = env.C_PvP, group = env.IsInGroup, raid = env.IsInRaid, after = env.C_Timer.After, combat = env.UnitAffectingCombat, quests = env.C_QuestLog, zone = env.game.zone, clock = clock}
-    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 13 not tried", 1, true),
+    check(line("level"):find("not tried. Target an enemy player 10 or more levels above you", 1, true) and VP.gameCheckLine():find("0 work, 0 blocked, 15 not tried", 1, true),
         "before a try each game test says what to do")
     -- a. The level of an enemy far above you.
     local secret = {}
@@ -12257,7 +12257,7 @@ do
         e.UnitIsDeadOrGhost = function() return dead end
         e.UnitAffectingCombat = function() return combat end
         for _, k in ipairs({"grouppace", "firstrun", "whatwrong", "souls"}) do ns.setFeature(cd.ui, k, true) end
-        ns.setFeature(cd.ui, "timecheck", false)
+        ns.setFeature(cd.ui, "timecheck", false); ns.setFeature(cd.ui, "holdpull", false)
         cd.ui.groupAskOff = nil
         c.ns.panel.groupReset()
     end
@@ -12909,7 +12909,7 @@ do
     vdb.gameTest, VP.gameRaidAt, vdb.fillin, VP.fillSeen, VP.fillPeak = nil, nil, nil, nil, nil
     check(VP.kyLocks()[1].id == 7 and ns.gameTestAnswer(vdb, "raidid") == true and vdb.gameTest.raidid.last == 7, "the raid ID is read with the lockout, and the game test counts it")
     VP.kyLocks(); check(vdb.gameTest.raidid.yes == 1, "at most once an hour")
-    check(VP.gameTestCmd("raidid") == "Raid ID of a lockout: works" and #ns.gameTestLines(vdb) == 13, "/bl gametest raidid says it works")
+    check(VP.gameTestCmd("raidid") == "Raid ID of a lockout: works" and #ns.gameTestLines(vdb) == 15, "/bl gametest raidid says it works")
     env.GetSavedInstanceInfo = function() return "Molten Core", nil, day, 1, true end
     vdb.gameTest = nil
     check(VP.gameTestCmd("raidid"):find("blocked. Raid fill-ins says Locked, ask which raid", 1, true) and #VP.kyLocks() == 1, "without a raid ID it says so, and the lockout still reads")
@@ -17712,6 +17712,176 @@ do
     rawset(PE, "C_DeathRecap", nil); check(G.bbCheckLine():find("Death recap: not here", 1, true), "the check says so")
     G.rrPulling, rns.runs(rdb).active, rdb.pve, G.can.recapCause = pull, was, keepPve, nil
     G.alert = keep
+end
+do   -- 0.185.0: Between pulls. Hold the pull, Getting closer and the Wipe breather (Pulls.lua).
+    local ns = vigil.ns
+    local T0 = 1765000000
+    -- What the game allows, in plain words.
+    local d = {}
+    local a = ns.pullsAnswers(d)
+    check(#a == 3 and a[1].ok == nil and a[1].line:find("not tried", 1, true) and a[2].line:find("your next boss", 1, true), "nothing is known at first")
+    ns.gameTestNote(d, "group", false); ns.gameTestNote(d, "bossevents", false); a = ns.pullsAnswers(d)
+    check(a[1].ok == false and a[1].line:find("Say hold by voice", 1, true) and a[2].line:find("while you target the boss", 1, true) and a[3].line:find("Votes do not arrive", 1, true) == nil and a[3].line:find("votes do not arrive", 1, true), "each says why it cannot work")
+    ns.gameTestNote(d, "group", true, 90); ns.gameTestNote(d, "bosstalk", false); ns.gameTestNote(d, "bossevents", true); a = ns.pullsAnswers(d)
+    check(a[1].ok and a[1].line == "works between pulls, not in a boss fight" and a[2].line == "works" and a[3].line == "works", "and what works")
+    check(#ns.gameTestLines({}) == 15 and ns.GAME_TEST_BY.bosstalk and ns.GAME_TEST_BY.bossevents, "two more game tests")
+    ns.gameTestNote(d, "bosstalk", true, 120); check(table.concat(ns.gameTestLines(d), "\n"):find("Heard after 120 ms", 1, true), "with the time it took")
+    -- A hold: late ones are old news, and none stands longer than 2 minutes.
+    local h = {}
+    check(ns.holdRead(ns.holdText(true, T0)).on == true and ns.holdRead(ns.holdText(false, T0)).on == false and ns.holdRead("O:1:2") == nil and ns.holdRead("P:1:2") == nil, "the message")
+    check(ns.holdTake(h, "Vigil-Forever", ns.holdRead(ns.holdText(true, T0)), T0 + 1) == "hold" and ns.holdTake(h, "Bone", {on = true, at = T0}, T0 + 11) == nil, "a late one is no longer true")
+    ns.holdTake(h, "Morth", {on = true, at = T0 + 30}, T0 + 30)
+    local names, left = ns.holdNow(h, T0 + 40); check(table.concat(names, ",") == "Vigil,Morth" and left == 110, "two healers at once")
+    check(ns.holdTake(h, "vigil", {on = false, at = T0 + 41}, T0 + 41) == "go" and #ns.holdNow(h, T0 + 41) == 1 and #ns.holdNow(h, T0 + 151) == 0 and next(h) == nil, "let go, or gone after 2 minutes")
+    -- Pulls of one run, and of every night.
+    local run, x = {place = "Molten Core", start = T0, kind = "raid"}, nil
+    check(ns.pullDone(d, run, "Onyxia", 6, false, T0 + 10) == nil, "a reset is no pull")
+    x = ns.pullDone(d, run, "Onyxia", 220, false, T0 + 300); check(x.n == 1 and x.wipes == 1 and x.best == 220 and not x.further, "the first pull")
+    check(ns.closerLine(d, run, nil, T0 + 301) == "Onyxia: 1 pull, last 3:40, longest 3:40", "between pulls: " .. tostring(ns.closerLine(d, run, nil, T0 + 301)))
+    check(ns.closerLine(d, run, {boss = "Onyxia", at = T0 + 400}, T0 + 530) == "Pull 2 on Onyxia: 2:10. Longest 3:40", "during a pull")
+    local line, color = ns.closerLine(d, run, {boss = "Onyxia", at = T0 + 400}, T0 + 625); check(line == "Pull 2 on Onyxia: 3:45, the longest yet" and color == "gold", "further than before")
+    x = ns.pullDone(d, run, "onyxia", 230, false, T0 + 640); check(x.n == 2 and x.further and ns.closerLine(d, run, nil, T0 + 641) == "Onyxia: 2 pulls, last 3:50, the longest yet", "told after it too")
+    for i = 3, 5 do x = ns.pullDone(d, run, "Onyxia", 100, false, T0 + 700 * i) end; check(ns.breathDue(d, x) and x.wipes == 5, "five wipes ask")
+    x = ns.pullDone(d, run, "Onyxia", 300, true, T0 + 9000); check(ns.closerLine(d, run, nil, T0 + 9001) == nil and x.wipes == 0 and not ns.breathDue(d, x), "a kill ends the count")
+    check(ns.pullTotal(d, "molten core", "Onyxia").n == 6 and ns.pullTotal(d, "Molten Core", "Onyxia").first == 6, "pulls up to the first kill")
+    check(next(ns.pullsHere(d, {place = "Molten Core", start = T0 + 99999})) == nil and ns.pullTotal(d, "Molten Core", "Onyxia").best == 300, "a new night counts from 1 and keeps the longest")
+    -- The vote.
+    check(ns.breathRead(ns.breathText(7, 2)).value == 2 and ns.breathRead("W:7:5") == nil and ns.breathLine({1, 1}) == "What now: 2 of 3 votes" and ns.breathLine({2, 2, 1}) == "What now: Change the plan" and ns.breathLine({1, 1, 2, 2}) == "What now: the votes are split", "only the top answer")
+    check(ns.PVE_SET_BY.breatherwipes.default == 5, "the number of wipes is a setting")
+
+    -- Three members in a real group: messages, boss events and the one box.
+    -- Older tests leave two of the clocks ahead and Hold off.
+    for _, c in pairs(clients) do c.env.GetServerTime = nil; c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "holdpull", true) end
+    local trio, was, roles = {vigil, morth, bone}, {}, {Vigil = "HEALER", Morth = "TANK", Bone = "DAMAGER"}
+    local spare = {Vigil = {"Morth", "Bone"}, Morth = {"Vigil", "Bone"}, Bone = {"Vigil", "Morth"}}
+    local said, fight, inside = {}, false, "raid"
+    for _, c in ipairs(trio) do
+        local e, cd, G = c.env, c.env.UDLBlackLedgerCharDB, c.ns.panelEnv.G
+        was[c] = {kind = e.game.kind, inside = e.game.inInstance, name = e.game.instanceName, party = e.game.party, group = e.IsInGroup, raid = e.IsInRaid, exists = e.UnitExists, combat = e.UnitAffectingCombat, role = e.UnitGroupRolesAssigned, uname = e.UnitName,
+            runs = cd.runs, pve = cd.pve, test = cd.gameTest, alert = G.alert, hello = cd.hellos, size = e.GetNumGroupMembers, dead = e.UnitIsDeadOrGhost, after = e.C_Timer.After, isPlayer = e.UnitIsPlayer}
+        cd.pve, cd.gameTest, cd.hellos = {}, nil, {}
+        for _, o in pairs(clients) do cd.hellos[o.name:lower()] = {addon = "0.185.0", at = clock} end
+        cd.runs = {list = {}, active = {place = "Molten Core", kind = "raid", start = clock - 900, bosses = {}, deaths = 0, loot = {}, with = {}}}
+        e.game.party, e.game.kind, e.game.inInstance, e.game.instanceName = spare[c.name], "raid", true, "Molten Core"
+        e.IsInGroup = function(cat) return cat == nil end
+        e.IsInRaid = function() return true end
+        e.GetNumGroupMembers = function() return 3 end
+        e.UnitName = function(u) local i = tonumber(tostring(u):match("^raid(%d)$")); if i then return i == 3 and c.name or spare[c.name][i] end return was[c].uname(u) end
+        e.UnitExists = function(u) return u == "player" or tostring(u):find("^raid[123]$") ~= nil or tostring(u):find("^party[12]$") ~= nil or u == "target" and e.game.boss ~= nil end
+        e.UnitAffectingCombat = function() return fight end
+        e.UnitIsDeadOrGhost = function() return false end
+        e.UnitGroupRolesAssigned = function(u) return u == "player" and roles[c.name] or "NONE" end
+        e.C_Timer.After = function(_, fn) c.later = c.later or {}; table.insert(c.later, fn) end
+        G.alert = function(key, text) if not c.ns.alertConf(cd.ui, key).on then return nil end said[#said+1] = c.name .. " " .. key .. ": " .. tostring(text); return true end
+        G.groupReset(); G.bp, G.bpPull, G.bpArmed, G.bpTried, G.inCombat, G.groupTry, G.bpHeard, G.rrPulling = nil, nil, nil, nil, nil, nil, nil, nil
+    end
+    groupClients = trio
+    local VP, MP, BP = vigil.ns.panelEnv.G, morth.ns.panelEnv.G, bone.ns.panelEnv.G
+    local function each(fn) for _, c in ipairs(trio) do fn(c.ns.panelEnv.G, c) end end
+    local function later() for _, c in ipairs(trio) do local l = c.later or {}; c.later = nil; for _, fn in ipairs(l) do pcall(fn) end end end
+    local function heard(w, why) check(table.concat(said, "\n"):find(w, 1, true), (why or w) .. ": " .. table.concat(said, " / ")) end
+    local function rows(G) local out = {}; G.bpTrackRows(function(r) out[#out+1] = r end); return out end
+    local function text(G) local out = {}; for _, r in ipairs(rows(G)) do out[#out+1] = r[1] .. (r[4] and " [" .. r[4] .. "]" or "") end return table.concat(out, "\n") end
+    -- The check by itself: one message each, and the answer is kept.
+    clock = clock + 1; network(); later()
+    check(ns.gameTestAnswer(vigil.env.UDLBlackLedgerCharDB, "group") == true and ns.gameTestAnswer(morth.env.UDLBlackLedgerCharDB, "group") == true, "group messages are tried once by themselves")
+    check(VP.bpCheckLine() == "  Between pulls: hold and votes work, boss pulls not tried. Type /bl gametest pulls.", "the check line: " .. VP.bpCheckLine())
+    PVE.has(VP.gameTestCmd("pulls"), "Sent. The answer comes in 5 seconds"); network(); later()
+    fight = true; each(function(G) G.inCombat = true end); network(); later(); check(ns.gameTestAnswer(vigil.env.UDLBlackLedgerCharDB, "fight") == true and ns.gameTestAnswer(vigil.env.UDLBlackLedgerCharDB, "bosstalk") == nil, "the next fight is tried")
+    fight = false; each(function(G) G.inCombat = false end)
+    -- Hold: the healer's key, the tank's screen.
+    check(text(VP) == "Hold the pull [Hold]" and text(MP) == "" and text(BP) == "", "the healer has the button: " .. text(VP) .. "/" .. text(MP))
+    check(not pcall(MP.bpHold) and not (MP.holdFrame and MP.holdFrame:IsShown()), "a tank has no use for the key")
+    VP.groupLine("bphold"); network()
+    check(MP.holdFrame and MP.holdFrame:IsShown() and MP.holdFrame.text:GetText() == "HOLD: Vigil" and not (BP.holdFrame and BP.holdFrame:IsShown()) and not (VP.holdFrame and VP.holdFrame:IsShown()), "HOLD shows to the tank alone")
+    heard("Morth hold: Hold the pull: Vigil is not ready"); PVE.has(text(BP), "Hold: Vigil, 2:00 left"); PVE.has(text(VP), "You hold the pull [Go]")
+    clock = clock + 5; network(); check(MP.holdFrame:IsShown() and VP.bpBook().sent == nil and VP.bpBook().holds.vigil, "it stands, and the group had it")
+    vigil.env.UDLBlackLedger_Hold(); network(); check(not MP.holdFrame:IsShown(), "pressed again, it is gone"); heard("Morth hold: Vigil is ready. Pull when you like")
+    VP.bpHold(); network(); clock = clock + 119; network(); check(MP.holdFrame:IsShown(), "still there after 119 seconds"); clock = clock + 6; network(); check(not MP.holdFrame:IsShown() and not VP.bpBook().holds.vigil, "gone after 2 minutes")
+    VP.bpHold(); network(); check(MP.holdFrame:IsShown(), "held again"); clock = clock + 121; MP.groupDraw(); MP.bpHoldRow("x"); ns.holdNow(MP.bpBook().holds, MP.serverNow()); MP.bpTick(); check(not MP.holdFrame:IsShown(), "gone too when the tracker looked first"); clock = clock + 6; network()
+    bone.env.UDLBlackLedgerCharDB.ui.holdWho = "always"; VP.bpHold(); network(); check(BP.holdFrame and BP.holdFrame:IsShown(), "anyone may ask to see it"); VP.bpHold(); network(); bone.env.UDLBlackLedgerCharDB.ui.holdWho = nil
+    -- A hold that does not come back is told at once, and the button says why from then on.
+    groupClients = {}; VP.bpHold(); network(); clock = clock + 5; network()
+    heard("Vigil hold: Your hold did not arrive. Say it by voice"); check(not VP.bpBook().holds.vigil and VP.bpHoldWhy() == nil, "one lost message is not the rule here")
+    groupClients = trio; local vdb = vigil.env.UDLBlackLedgerCharDB; vdb.gameTest = nil; ns.gameTestNote(vdb, "group", false)
+    check(text(VP) == "Say hold by voice" and not pcall(VP.bpHold), "no button where it cannot work"); PVE.has(select(2, pcall(VP.bpHold)), "Group messages do not arrive in here. Say hold by voice"); PVE.has(VP.bpCheckLine(), "hold and votes blocked")
+    vdb.gameTest = nil; ns.gameTestNote(vdb, "group", true)
+    vigil.env.C_ChatInfo.InChatMessagingLockdown = function() return true end; PVE.has(tostring(VP.bpHoldWhy()), "The game holds group messages now"); vigil.env.C_ChatInfo.InChatMessagingLockdown = nil
+    -- Outside, the button stands on the Leader calls tracker.
+    each(function(_, c) c.env.game.kind, c.env.game.inInstance = "none", false end)
+    check(text(VP) == "" and VP.leadRows()[#VP.leadRows()][1] == "Hold the pull" and #BP.leadRows() == 0, "outside it is on Leader calls"); check(VP.leadLine("hold:"):find("HOLD shows to the tank", 1, true) and VP.bpBook().holds.vigil, "and works there"); VP.leadLine("hold:"); network()
+    each(function(_, c) c.env.game.kind, c.env.game.inInstance = "raid", true end)
+    -- A pull, by the game's own events.
+    local function pull(secs, won, boss)
+        fight = true; each(function(G, c) G.inCombat = true; G.rrPullStart(boss or "Lucifron") end)
+        clock = clock + secs; network()
+        if not won then fight = false; each(function(G, c) G.inCombat = false; c.env.UnitIsDeadOrGhost = function() return true end end); network() end
+        fight = false; each(function(G, c) G.inCombat = false; G.onRunEvent("ENCOUNTER_END", 1, boss or "Lucifron", 9, 40, won and 1 or 0) end); network(); later()
+        each(function(_, c) c.env.UnitIsDeadOrGhost = function() return false end end); network()
+        clock = clock + 70; network()
+    end
+    fight = true; each(function(G, c) G.inCombat = true; G.rrPullStart("Lucifron") end); clock = clock + 65; network()
+    PVE.has(text(BP), "Pull 1 on Lucifron: 1:05"); PVE.lacks(text(BP), "%"); network(); later(); check(ns.gameTestAnswer(vdb, "bosstalk") == true, "a message in the boss fight is tried too")
+    clock = clock + 60; fight = false; each(function(G, c) G.inCombat = false; G.onRunEvent("ENCOUNTER_END", 1, "Lucifron", 9, 40, 0) end); network()
+    PVE.has(text(BP), "Lucifron: 1 pull, last 2:05, longest 2:05"); check(ns.gameTestAnswer(vdb, "bossevents") == true and ns.pullBook(vdb, "Molten Core")[1].secs == 125, "boss events work, and Last pull's book has it once: " .. #ns.pullBook(vdb, "Molten Core"))
+    clock = clock + 100; network(); each(function(G) if G.groupFrame then G.groupFrame:Hide() end end)
+    pull(60); check(VP.groupFrame:IsShown() and VP.groupFrame.title:GetText() == "What went wrong?", "the second wipe asks the old question alone"); each(function(G) G.groupFrame:Hide() end)
+    pull(60); pull(60); each(function(G) G.groupFrame:Hide() end)
+    said = {}; pull(60)
+    -- Five wipes: one box, both questions.
+    local f = VP.groupFrame
+    local function labels() local out = {}; for _, b in ipairs(f.buttons) do if b:IsShown() then out[#out+1] = b:GetText() end end return table.concat(out, ",") end
+    heard("Vigil breather: 5 wipes on Lucifron. What now?"); check(f:IsShown() and f.title:GetText() == "5 wipes on Lucifron" and labels() == "Pull too big,Low mana,Extra enemies,Missed interrupt,Other,No vote,Keep going,Change plan,Another boss,Stop", "one box with both: " .. labels())
+    local wide = {}; for _, b in ipairs(f.buttons) do if b:IsShown() then wide[b:GetWidth()] = true end end; local k = 0; for _ in pairs(wide) do k = k + 1 end; check(k == 1, "every button is as wide as the others")
+    check(#VP.gp.wipes == 4, "and no wipe is asked about twice: " .. #VP.gp.wipes)
+    f.buttons[8].scripts.OnClick(f.buttons[8]); check(f:IsShown(), "one answer keeps it open"); f.buttons[1].scripts.OnClick(f.buttons[1]); check(not f:IsShown(), "both answers close it")
+    MP.bpVote(2); network(); PVE.has(text(BP), "What now: 2 of 3 votes [Vote]"); BP.bpVote(4); network()
+    for _, G in ipairs({VP, MP, BP}) do PVE.has(text(G), "What now: Change the plan [Change]") end
+    heard("Bone breather: What now: Change the plan"); local n = #said; clock = clock + 5; network(); check(#said == n, "said once")
+    check(vdb.pve.breath == nil and VP.gp.breath.votes[VP.gp.token] == 2, "votes have a number, no name")
+    -- With its alert off nothing of it pops up, and with the switch off nothing is left.
+    ns.alertConf(vdb.ui, "breather").on = false; VP.bpRound("Lucifron", 10); check(f:IsShown() and f.title:GetText() == "What went wrong?" and labels():find("Keep going", 1, true) == nil, "alert off: the old box alone"); VP.groupLine("bpnow"); check(labels():find("Keep going", 1, true), "the tracker still opens it"); f:Hide(); ns.alertConf(vdb.ui, "breather").on = true
+    ns.setFeature(vdb.ui, "whatwrong", false); VP.bpRound("Lucifron", 10); check(f:IsShown() and labels() == "Keep going,Change plan,Another boss,Stop", "What went wrong off: " .. labels()); VP.bpVote(1); f:Hide(); ns.setFeature(vdb.ui, "whatwrong", true)
+    ns.setFeature(vdb.ui, "breather", false); ns.setFeature(vdb.ui, "holdpull", false); VP.bpBook().holds.morth = {name = "Morth", at = clock}; network()
+    check(text(VP) == "" and next(VP.bpBook().holds) == nil and not pcall(VP.bpHold) and not pcall(VP.bpVote, 1), "off means gone"); local kept = ns.pullTotal(vdb, "Molten Core", "Lucifron").n
+    pull(60); check(kept == 5 and ns.pullTotal(vdb, "Molten Core", "Lucifron").n == 5 and VP.bpPull == nil and VP.groupFrame.title:GetText() == "What went wrong?", "it stops counting and keeps what it had: " .. kept)
+    ns.setFeature(vdb.ui, "breather", true); ns.setFeature(vdb.ui, "holdpull", true); f:Hide()
+    -- No boss events: a fight with the boss you target counts.
+    vdb.ui.pullWay = "target"; vigil.env.game.boss = "Magmadar"
+    vigil.env.UnitName = function(u) if u == "target" then return "Magmadar" end return was[vigil].uname(u) end; vigil.env.UnitIsPlayer = function() return false end
+    vigil.ns.briefingMatchOld, vigil.ns.briefingMatch = vigil.ns.briefingMatch, function(_, _, name) return name == "Magmadar" and name or nil end
+    local bd = vigil.ns.briefingDungeon; vigil.ns.briefingDungeon = function(p) return p end
+    fight = true; VP.inCombat = true; VP.bpWatch(clock); clock = clock + 6; VP.bpWatch(clock); check(VP.bpPull and VP.bpPull.boss == "Magmadar", "your target counts"); clock = clock + 40; fight = false; VP.inCombat = false; VP.bpWatch(clock)
+    check(VP.bpPull == nil and ns.pullTotal(vdb, "Molten Core", "Magmadar").best == 46, "and ends with the fight")
+    vigil.ns.briefingMatch, vigil.ns.briefingMatchOld, vigil.ns.briefingDungeon, vdb.ui.pullWay = vigil.ns.briefingMatchOld, nil, bd, nil
+    each(function(G, c) if G.groupFrame then G.groupFrame:Hide() end; G.groupReset(); G.bp, G.bpPull, G.bpArmed, G.bpTried = nil, nil, nil, nil; if G.holdFrame then G.holdFrame:Hide() end
+        local e, cd, w = c.env, c.env.UDLBlackLedgerCharDB, was[c]
+        e.game.kind, e.game.inInstance, e.game.instanceName, e.game.party, e.game.boss = w.kind, w.inside, w.name, w.party, nil
+        e.IsInGroup, e.IsInRaid, e.UnitExists, e.UnitAffectingCombat, e.UnitGroupRolesAssigned, e.UnitName, e.GetNumGroupMembers, e.UnitIsDeadOrGhost, e.C_Timer.After, e.UnitIsPlayer = w.group, w.raid, w.exists, w.combat, w.role, w.uname, w.size, w.dead, w.after, w.isPlayer
+        cd.runs, cd.pve, cd.gameTest, cd.hellos, G.alert, c.later = w.runs, w.pve, w.test, w.hello, w.alert, nil end)
+    groupClients = {}
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice squire")
+    local mate = rns.practiceMate(PE.me)
+    PVE.step(G.practiceHold, "you heal"); local r = G.leadRows(); check(r[#r][1] == "Hold the pull" and r[#r][4] == "Hold" and text(G) == "", "the button in practice")
+    PVE.step(G.practiceHold, "the tank sees HOLD"); r = G.leadRows(); check(r[#r][4] == "Go", "and Go")
+    PVE.step(G.practiceHold, "you tank and " .. mate); check(G.holdFrame:IsShown() and G.holdFrame.text:GetText() == "HOLD: " .. mate, "as the tank")
+    PVE.step(G.practiceHold, "cleared by itself"); check(not G.holdFrame:IsShown(), "gone")
+    PVE.step(G.practiceHold, "do not arrive"); check(text(G) == "Say hold by voice", "where it cannot work: " .. text(G)); slash("hold")
+    G.practice.holdInside, G.practice.holdRole = nil, nil
+    PVE.step(G.practiceBreather, "your first pull"); PVE.has(text(G), "Pull 1 on Practice boss: 1:35")
+    PVE.step(G.practiceBreather, "a wipe after 2:10"); PVE.has(text(G), "Practice boss: 1 pull, last 2:10, longest 2:10")
+    PVE.step(G.practiceBreather, "the longest yet"); PVE.has(text(G), "2 pulls, last 3:25, the longest yet")
+    PVE.step(G.practiceBreather, "One box asks"); check(G.groupFrame:IsShown() and G.groupFrame.title:GetText() == "5 wipes on Practice boss", "the joined box"); PVE.has(text(G), "What now: 2 of 3 votes [Vote]")
+    G.groupFrame.buttons[8].scripts.OnClick(G.groupFrame.buttons[8]); PVE.has(text(G), "What now: Change the plan"); G.groupFrame.buttons[6].scripts.OnClick(G.groupFrame.buttons[6]); check(not G.groupFrame:IsShown(), "No vote closes it")
+    PVE.step(G.practiceBreather, "the boss is dead"); check(text(G) == "", "and it is over: " .. text(G))
+    for _, k2 in ipairs({"holdpull", "breather"}) do rns.setFeature(PE.db.ui, k2, false) end
+    check(not G.practiceHold() and not G.practiceBreather() and text(G) == "", "off in practice too"); PVE.has(select(2, G.practiceHold()), "Raid night")
+    for _, k2 in ipairs({"holdpull", "breather"}) do rns.setFeature(PE.db.ui, k2, true) end
+    PVE.close(rumor)
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
