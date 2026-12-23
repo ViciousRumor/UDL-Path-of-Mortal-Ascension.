@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.171.0
+- **A kill you share with your pact partner counts once.** The game credits both of you for one dead enemy, and the pact streak grew by 2.
+- A Warden who came to two calls by the same member gets one save and 5 Souls for one kill. It was two saves and 10 Souls.
+- A real Vow of Vengeance waits while you practice, if it still has time left. It was lost.
+- Until everyone has this version, older addons still count a shared pact kill twice on their own screens.
+
 ## 0.170.3
 - **The first opening after you log in is light.** It takes about a ninth of the work it did.
 - The window used to write the whole Guild Roster, build the Calendar and give every button of every screen its look, before you saw anything. Each screen now does its own part when you open it.

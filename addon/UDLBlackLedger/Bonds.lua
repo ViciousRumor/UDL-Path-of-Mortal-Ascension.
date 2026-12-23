@@ -5,6 +5,7 @@
 local _, ns = ...
 
 ns.PACT_RANGE = 40              -- yards between partners for a pact kill
+ns.PACT_SAME = 8               -- both partners reporting one dead enemy inside these seconds is one pact kill
 ns.PACT_VOW = 60                -- seconds to keep a Vow of Vengeance
 ns.PACT_VOW_SOULS = 10          -- Souls for a vow kept
 ns.PACT_WAIT = 7 * 86400        -- after breaking a pact, this long before a new one
@@ -577,7 +578,11 @@ function ns.bondNoteEvent(db, record, sender, now, me)
     -- Blood Pacts: a kill with the partner near grows the streak, a death ends it and opens a Vow of Vengeance.
     local p, partner = ns.pactOf(db, by)
     if p then
-        if record.kind == "kill" and tonumber(record.pact) == 1 then
+        -- 0.171.0: the game credits both partners for one dead enemy, so the second report of it adds nothing.
+        local l = type(p.last) == "table" and p.last
+        local again = l and same(l.enemy, enemy) and not same(l.by, by) and now - (tonumber(l.at) or 0) <= ns.PACT_SAME
+        if record.kind == "kill" and tonumber(record.pact) == 1 and not again then
+            p.last = {enemy = enemy, by = by, at = now}
             p.streak = (p.streak or 0) + 1
             p.best = math.max(p.best or 0, p.streak)
             out[#out+1] = {kind = "pactkill", by = by, partner = partner, streak = p.streak, enemy = enemy}
@@ -592,6 +597,8 @@ function ns.bondNoteEvent(db, record, sender, now, me)
         end
     end
     -- Wardens: the attacker dies inside three minutes of a Warden arriving, or the caller falls and no save counts.
+    -- 0.171.0: a Warden who came to two calls by one member saves them once for one kill.
+    local saved = {}
     for i = #b.saves, 1, -1 do
         local s = b.saves[i]
         if now - s.at > ns.WARDEN_ANSWER then
@@ -601,8 +608,9 @@ function ns.bondNoteEvent(db, record, sender, now, me)
                 table.remove(b.saves, i)
             elseif record.kind == "kill" and (same(s.warden, by) or same(s.caller, by)) then
                 table.remove(b.saves, i)
-                local w = b.wardens[s.warden:lower()]
-                if w then
+                local w, pair = b.wardens[s.warden:lower()], (s.warden .. "|" .. s.caller):lower()
+                if w and not saved[pair] then
+                    saved[pair] = true
                     w.saves = (w.saves or 0) + 1
                     ns.noteSave(b, s.warden, s.caller, now)
                     out[#out+1] = {kind = "save", warden = s.warden, caller = s.caller, how = "kill", secs = s.secs, enemy = enemy}

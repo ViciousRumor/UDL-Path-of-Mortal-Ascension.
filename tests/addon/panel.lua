@@ -16031,4 +16031,130 @@ do
     frame.shown = keep.shown
 end
 
+do
+    -- 0.171.0: one dead enemy is one pact kill, one kill is one save for each caller, and a fled save is paid once.
+    -- Every record is sent by one addon and heard by the others over the guild wire.
+    local all = {vigil, morth, rumor, hollow, grave, bone, ghoul}
+    local told, paid, undo = {}, {}, {}
+    network()
+    for _, c in ipairs(all) do
+        local G, d = c.ns.panel, c.env.UDLBlackLedgerCharDB
+        local was = {bonds = d.bonds, features = d.ui.features, alert = G.alert, souls = G.addSouls, near = G.memberNear, vow = G.vow, hook = c.ns.bondHook, tier = c.ns.huntedTier, seen = G.crownEnemyAt}
+        d.bonds, d.ui.features, G.vow = nil, {flood = false}, nil
+        told[c.name], paid[c.name] = {}, {}
+        G.alert = function(key, ...) told[c.name][key] = (told[c.name][key] or 0) + 1; return was.alert(key, ...) end
+        -- Souls paid by the bonds alone: a kill can pay for other things too.
+        local inside = false
+        c.ns.bondHook = function(...) inside = true; local ok, err = pcall(was.hook, ...); inside = false; assert(ok, err) end
+        G.bondHook = c.ns.bondHook
+        G.addSouls = function(n) if inside then table.insert(paid[c.name], n) end return was.souls(n) end
+        G.memberNear = function() return true end
+        undo[#undo+1] = function()
+            d.bonds, d.ui.features, G.vow, G.crownEnemyAt = was.bonds, was.features, was.vow, was.seen
+            G.alert, G.addSouls, G.memberNear, c.ns.bondHook, G.bondHook, c.ns.huntedTier = was.alert, was.souls, was.near, was.hook, was.hook, was.tier
+        end
+    end
+    local function bonds(c) return c.ns.bonds(c.env.UDLBlackLedgerCharDB) end
+    local function pact(c) return c.ns.pactOf(c.env.UDLBlackLedgerCharDB, "Vigil") end
+    -- Who was told, and what each was paid: "Bone 5, Ghoul 2".
+    local function heard(key) local out = {}; for name, t in pairs(told) do for _ = 1, t[key] or 0 do out[#out+1] = name end end table.sort(out); return table.concat(out, " ") end
+    local function souls() local out = {}; for name, t in pairs(paid) do for _, n in ipairs(t) do out[#out+1] = name .. " " .. n end end table.sort(out); return table.concat(out, ", ") end
+    local function fresh() for name in pairs(told) do told[name], paid[name] = {}, {} end end
+    local function both() network(); network() end
+    local function kill(c, enemy, pactKill) c.ns.panel.shareWar("kill", enemy, "ROGUE", "The Barrens", "", nil, pactKill and {pact = 1} or nil) end
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("pact Morth"); network()
+    morth.env.SlashCmdList.UDLBLACKLEDGER("pact accept"); network()
+    -- The game credits both partners for one dead enemy, before either hears the other.
+    for i = 1, 5 do
+        if i == 5 then fresh() end
+        clock = clock + 40
+        kill(vigil, "Jointfoe" .. i, true); kill(morth, "Jointfoe" .. i, true); both()
+    end
+    for _, c in ipairs(all) do check(pact(c).streak == 5, c.name .. " counts five joint kills as five: " .. pact(c).streak) end
+    check(heard("pactstreak") == "Morth Vigil" and bonds(vigil).mine.pactKills == 5 and bonds(morth).mine.pactKills == 5, "the fifth is told once to each partner, and each keeps their own count: " .. heard("pactstreak"))
+    clock = clock + 40
+    kill(morth, "Jointfoe5", true); both()
+    check(pact(bone).streak == 6, "the same enemy killed again later is a new pact kill")
+    -- A Warden who came to two calls by one member.
+    bone.env.SlashCmdList.UDLBLACKLEDGER("warden join"); network()
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("warden approve Bone"); network()
+    local function come(caller)
+        clock = clock + 100
+        for _, c in ipairs(all) do c.ns.bondCallHeard(c.env.UDLBlackLedgerCharDB, caller, "The Barrens", clock) end
+        clock = clock + 20
+        bone.ns.panel.bondSend("arrive", {to = caller, ok = 1}); network()
+    end
+    come("Ghoul"); come("Ghoul")
+    check(#bonds(bone).saves == 2, "two arrivals wait for a save")
+    fresh()
+    clock = clock + 10
+    kill(ghoul, "Thugfoe"); both()
+    check(heard("wardensave") == "Bone Ghoul" and souls() == "Bone 5", "one kill is one save, told and paid once: " .. heard("wardensave") .. ", " .. souls())
+    for _, c in ipairs(all) do check(bonds(c).wardens.bone.saves == 1 and #bonds(c).saves == 0, c.name .. " counts one save") end
+    check(#bonds(bone).mine.saveLog == 1, "and The Warden's Watch has it once")
+    -- The attacker flees instead: claimed by the Warden's own addon after three minutes, and paid once.
+    come("Hollow")
+    fresh()
+    clock = clock + bone.ns.WARDEN_SAVE + 5
+    bone.ns.panel.crownEnemyAt = clock - 60
+    bone.ns.panel.bondTick(); both()
+    bone.ns.panel.bondTick(); both()
+    check(heard("wardensave") == "Bone Hollow" and souls() == "Bone 5" and bonds(bone).mine.saves == 2, "a fled save is told and paid once: " .. heard("wardensave") .. ", " .. souls())
+    for _, c in ipairs(all) do check(bonds(c).wardens.bone.saves == 2, c.name .. " counts the fled save once") end
+    -- A Lure catches an enemy from the ladder.
+    clock = clock + 1000
+    ghoul.ns.panel.bondSend("lure-open", {zone = "The Barrens", spot = "Crossroads", bait = "fisher"}); network()
+    local lure = ghoul.ns.lureOf(ghoul.env.UDLBlackLedgerCharDB, "Ghoul", clock)
+    hollow.ns.panel.bondSend("lure-join", {id = lure.id, role = "bait"}); network()
+    clock = clock + 5
+    hollow.ns.panel.bondSend("lure-bite", {id = lure.id, enemy = "Bittenfoe"}); network()
+    for _, c in ipairs(all) do c.ns.huntedTier = function() return 3 end end
+    fresh()
+    kill(ghoul, "Bittenfoe"); both()
+    check(heard("lurecatch") == "Ghoul Hollow" and heard("trapsprung") == "Ghoul Hollow" and souls() == "Ghoul 2, Hollow 3", "a catch from the ladder is told and paid once: " .. heard("trapsprung") .. ", " .. souls())
+    for _, fn in ipairs(undo) do fn() end
+end
+
+do
+    -- 0.171.0: a Lure catch in practice, and the real vow that waits while you practice.
+    local ns, env = rumor.ns, rumor.env
+    local G = ns.panelEnv.G
+    local realUi = env.UDLBlackLedgerCharDB.ui
+    local function slash(text) return env.SlashCmdList.UDLBLACKLEDGER(text) end
+    if not G.practiceShown() then G.practiceSwitch() end
+    if G.practice then slash("practice end") end
+    local saved = {features = realUi.features, zone = env.game.zone, inside = env.game.inInstance, kind = env.game.kind, info = env.GetGuildInfo, inGuild = env.IsInGuild,
+        alert = G.oldPracticeAlert, souls = G.addSouls, vow = G.vow}
+    realUi.features = {flood = false}
+    env.game.zone, env.game.inInstance, env.game.kind = "Ashenvale", false, nil
+    env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    env.IsInGuild = function() return true end
+    local told, paid = {}, {}
+    G.oldPracticeAlert = function(key, text, opt) told[key] = (told[key] or 0) + 1; return saved.alert(key, text, opt) end
+    G.addSouls = function(n) paid[ns.me] = (paid[ns.me] or 0) + n; return saved.souls(n) end
+    local function ticks() G.undoSettle(); for _ = 1, 6 do G.practiceTick() end end
+    clock = clock + 4000
+    G.vow = {enemy = "Realfoe", till = clock + 50, victim = "Hollow"}
+    slash("practice squire")
+    check(G.vow == nil, "your real vow stays out of practice")
+    G.practice.mateOff = true
+    for _, d in pairs(G.practice.dbs) do d.bonds = nil end
+    G.bondSend("lure-open", {zone = "Ashenvale", spot = "Astranaar", bait = "fisher"}); ticks()
+    local lure = ns.lureOf(G.state(), "Mournel", clock)
+    G.practiceAs("Duskhelm", function() return G.bondSend("lure-join", {id = lure.id, role = "bait"}) end); ticks()
+    G.practiceAs("Duskhelm", function() return G.bondSend("lure-bite", {id = lure.id, enemy = "Stillwater"}) end); ticks()
+    told, paid = {}, {}
+    G.shareWar("kill", "Stillwater", "ROGUE", "Ashenvale", "Silver Oath"); ticks()
+    check(told.lurecatch == 1 and paid.Mournel == ns.LURE_CATCH_SOULS and paid.Duskhelm == ns.LURE_BAIT_SOULS, "a practice catch is told once and pays each their part once: " .. tostring(told.lurecatch) .. ", " .. tostring(paid.Mournel) .. ", " .. tostring(paid.Duskhelm))
+    for name in pairs(G.practice.dbs) do check(name == "Mournel" or name == "Duskhelm" or not paid[name], name .. " is not in the Lure and is paid nothing") end
+    slash("practice knight"); slash("practice end")
+    check(G.vow and G.vow.enemy == "Realfoe", "your real vow with time left waits for you")
+    slash("practice squire")
+    clock = clock + 100
+    slash("practice end")
+    check(G.vow == nil, "one that ran out while you practiced is gone")
+    G.oldPracticeAlert, G.addSouls, G.vow, realUi.features = saved.alert, saved.souls, saved.vow, saved.features
+    env.game.zone, env.game.inInstance, env.game.kind, env.GetGuildInfo, env.IsInGuild = saved.zone, saved.inside, saved.kind, saved.info, saved.inGuild
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
