@@ -23,6 +23,13 @@ local groupChannels = {PARTY = true, RAID = true, INSTANCE_CHAT = true}
 local groupClients = {}   -- the clients who share a group, set by the tests that need one
 local clients = {}
 local lowerKey, noop = {}, function() end
+local WORDY = {}
+do
+    local text = {FontString = true, Button = true, CheckButton = true, EditBox = true, GameTooltip = true, SimpleHTML = true, ScrollingMessageFrame = true}
+    for _, key in ipairs({"GetText", "SetText"}) do WORDY[key] = text end
+    WORDY.GetFontString = {Button = true, CheckButton = true}
+    for _, key in ipairs({"GetStringWidth", "GetStringHeight", "GetUnboundedStringWidth", "SetWordWrap", "SetMaxLines"}) do WORDY[key] = {FontString = true} end
+end
 -- Undo (0.138.0): any click that sends without going through G.undoRun is noted here and checked at the end.
 local loose, clicking = {}, nil
 
@@ -104,6 +111,8 @@ local function newClient(player)
         function methods:RegisterEvent(event) local e = rawget(self, "events") or {}; rawset(self, "events", e); e[event] = true end
         function methods:UnregisterEvent(event) local e = rawget(self, "events"); if e then e[event] = nil end end
         setmetatable(w, {__index = function(_, key)
+            -- Only some kinds of widget have words. The game has no GetText on a plain frame, so calling it is an error.
+            if WORDY[key] and not WORDY[key][w.kind] then return nil end
             if methods[key] then return methods[key] end
             if key == "TitleText" then local t = widget("FontString"); rawset(w, key, t); return t end
             -- The game's methods start with a capital letter. Any other field a frame lacks is nil, as in the game.
@@ -15799,6 +15808,65 @@ do
     G.setTracker("lfg", keep.shown)
     s.trackerUse, s.foldedTrackers, s.foldAskedAt, s.openedSince, s.trackersOff, u.lfg.minimized = keep.use, keep.folded, keep.asked, keep.since, keep.off, keep.mini
     s.features.foldaway, s.features.lfg = keep.fold, keep.lfg
+end
+
+do
+    -- 0.170.1: Settings fits its page after every change of size, and practice shows by the rank being played.
+    local ns, env = rumor.ns, rumor.env
+    local G, frame = ns.panelEnv.G, env.UDLBlackLedgerFrame
+    local ui = env.UDLBlackLedgerCharDB.ui
+    local function slash(text) return env.SlashCmdList.UDLBLACKLEDGER(text) end
+    if G.practice then slash("practice end") end
+    local keep = {menu = ui.menu, w = ui.width, h = ui.height, open = ui.settingsOpen, geo = env.geometry, shown = frame.shown, fw = frame.width, fh = frame.height, mode = ui.practiceMode}
+    env.geometry = true
+    ui.menu, ui.width, ui.height = "side", 1200, 700
+    frame.shown = true
+    G.openView("settings")
+    for _, g in ipairs(G.SETTING_GROUPS) do G.settingGroupSet(g.key, true) end
+    local function worst()
+        local room, over = G.settingsScroll:GetWidth(), 0
+        for row = 1, G.settingRows do
+            for _, p in ipairs(G.settingParts[row] or {}) do over = math.max(over, (p.at or p.px) + p.x:GetWidth() - room) end
+        end
+        return over, room
+    end
+    G.lookFailed = nil
+    G.sizing = true
+    local rooms = {}
+    for _, w in ipairs({1200, 900, 736, 1000, 736}) do
+        frame:SetSize(w, 500)
+        frame.scripts.OnSizeChanged(frame)
+        local over, room = worst()
+        rooms[#rooms+1] = room
+        check(not G.lookFailed, "Settings fits without an error at " .. w .. ": " .. tostring(G.lookFailed))
+        check(over <= 0, ("no button of Settings passes the edge at %d: %d over"):format(w, over))
+    end
+    check(rooms[3] < rooms[1] and rooms[3] == rooms[5], "the page followed the window")
+    check(not pcall(function() return env.CreateFrame("Frame"):GetText() end), "the stand-in game refuses GetText on a plain frame, as the game does")
+    G.sizing = nil
+
+    -- Practice.
+    local function has(name) for _, s in ipairs(G.settingGroupList(G.SETTING_GROUPS[1])) do if s.text == name then return true end end return false end
+    local function found() for _, it in ipairs(G.findIndex()) do if it.kind == "Setting" and it.key == "Practice" then return true end end return false end
+    if not G.practiceShown() then G.practiceSwitch() end
+    check(has("Practice") and found(), "an Officer finds Practice in Settings")
+    for _, who in ipairs({"recruit", "initiate", "squire", "knight"}) do
+        check(slash("practice " .. who), "plays " .. who)
+        G.openView("settings"); G.layout()
+        local seen
+        for _, s in ipairs(G.settingSections) do if s.text == "Practice" then seen = s.host:IsShown() end end
+        check(not has("Practice") and not found() and not seen and not G.practiceSeen(), "as a " .. who .. " Settings says nothing of practice")
+        check(G.practiceBar.shown and G.practiceBar.stop.shown and G.practiceBar.next.shown, "and the strip leads back")
+    end
+    check(slash("practice officer") and has("Practice"), "as an Officer it shows")
+    slash("practice recruit")
+    G.practiceBar.stop.scripts.OnClick(G.practiceBar.stop)
+    check(not G.practice and has("Practice"), "End practice brings it back")
+    check(not vigil.ns.panel.practiceMine() and not morth.ns.panel.practiceMine(), "a real member has none of it")
+    ui.menu, ui.width, ui.height, ui.settingsOpen, ui.practiceMode = keep.menu, keep.w, keep.h, keep.open, keep.mode
+    env.geometry, frame.shown = keep.geo, keep.shown
+    frame:SetSize(keep.fw, keep.fh)
+    G.openTab("home"); G.layout()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

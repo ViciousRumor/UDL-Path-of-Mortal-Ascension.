@@ -1619,7 +1619,7 @@ function G.buildSettings()
     practiceSection.only = function()   -- most members never see it
         practiceSection.all = practiceSection.all or practiceSection.rows
         practiceSection.rows = G.practiceShown() and practiceSection.all or 2   -- off, only its switch takes room
-        return G.canPractice and G.canPractice() or false
+        return G.practiceMine()
     end
     -- 0.167.0: hidden behind this switch, which only Inner Council sees.
     local modeLabel, rMode = G.settingRow("Practice mode: play every rank alone")
@@ -1655,7 +1655,7 @@ function G.buildSettings()
     local worldKill = G.settingButton(rWorld, 404, 80, "Kill it", world(function() return G.practiceKill() end))
     local worldDie = G.settingButton(rWorld, 488, 110, "It kills you", world(function() return G.practiceDeath() end))
     G.settingRefresh[#G.settingRefresh+1] = function()
-        local can = G.canPractice and G.canPractice() or false
+        local can = G.practiceMine()
         for _, w in ipairs({practiceHead, modeLabel, modeButton}) do w:SetShown(can) end
         can = can and G.practiceShown()
         modeButton:SetText(can and "On" or "Off")

@@ -3778,6 +3778,7 @@ function G.layout()
     local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
     -- With the menu down the side, the list of screens shows only once a screen is open: on Home it would repeat
     -- the menu, and on a tab's overview it would repeat the overview's own cards.
+    if G.nav.view == "settings" then G.settingsLinkRows() end
     sideWidth = math.max(sideWidth, G.sideNeed())
     local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
     G.side:SetShown(not sideOff)
@@ -3850,18 +3851,9 @@ function G.layout()
     for i = homeIndex + 1, #G.homeSide do G.homeSide[i]:Hide() end
     -- Settings' list: its groups, and the sections of an open group. Choosing one opens it or scrolls there.
     if G.nav.view == "settings" then
-        G.settingsFitSafe()
         local list = G.settingsSideItems()
         for i, item in ipairs(list) do
             local b = G.settingLinks[i]
-            if not b then
-                b = G.listRow(G.settingsSide(), item.group and item.group.icon)
-                b:SetScript("OnClick", function(self) self.item.run() end)
-                G.settingLinks[i] = b
-                G.appliedText = nil
-            end
-            b.item = item
-            b.label:SetText(item.text)
             G.paintRow(b, item.open)
             placeSide(b, i)
             b:SetPoint("TOPLEFT", G.settingsSide(), "TOPLEFT", 0, -(i - 1) * (rowHeight + 2))
@@ -3980,7 +3972,6 @@ function G.layout()
     G.drawHomeNews(G.tabFrames.home, contentHeight)
     -- An open screen: its header, then the screen below.
     G.header:SetShown(open ~= nil)
-    if open == "settings" and G.refreshSettings then G.refreshSettings() end
     if open then
         G.header:ClearAllPoints()
         G.header:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top)
@@ -4004,6 +3995,7 @@ function G.layout()
     body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - 64)
     body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
     body:SetShown(open ~= nil)
+    if open == "settings" and G.refreshSettings then G.refreshSettings() end
     if open then pcall(G.fitView, open) end
     if G.updateMinimapButton then G.updateMinimapButton() end
 end
@@ -4099,7 +4091,7 @@ end
 function G.settingsFit()
     local room = G.settingsScroll:GetWidth()
     if type(room) ~= "number" or room < 200 then return end
-    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(db.ui.theme) .. "|" .. tostring(G.practiceShown())
+    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(db.ui.theme) .. "|" .. tostring(G.practiceSeen())
     room = room - 6
     G.settingsContent:SetWidth(room)
     if not G.settingParts then
@@ -4134,14 +4126,27 @@ function G.settingsFit()
         if squeeze then
             table.sort(parts, function(a, b) return a.px < b.px end)
             for i, p in ipairs(parts) do
-                local fs = p.x:GetObjectType() == "Button" and p.x.GetFontString and p.x:GetFontString()
-                local tw = fs and fs.GetStringWidth and fs:GetStringWidth()
-                if type(tw) ~= "number" or tw <= 0 then tw = #tostring(p.x:GetText() or "") * 6 end
-                needs[i] = p.x:GetObjectType() == "Button" and tw + 8 or 40
+                local kind = p.x:GetObjectType()
+                if kind == "Button" then
+                    local fs = p.x.GetFontString and p.x:GetFontString()
+                    local tw = fs and fs.GetStringWidth and fs:GetStringWidth()
+                    if type(tw) ~= "number" or tw <= 0 then tw = #tostring(p.x:GetText() or "") * 6 end
+                    needs[i] = tw + 8
+                -- 0.170.1: a picture has no words to ask for, and keeps its width.
+                else needs[i] = kind == "EditBox" and 40 or p.w end
                 words, total = words + needs[i] + 4, total + p.w
             end
         end
         local spare = squeeze and room - 8 - lead - words
+        -- Tight: the edges beside the words give way first, each button by the same bit.
+        if spare and spare < 0 then
+            local buttons = 0
+            for _, p in ipairs(parts) do if p.x:GetObjectType() == "Button" then buttons = buttons + 1 end end
+            local cut = math.min(5, math.ceil(-spare / math.max(1, buttons)))
+            for i, p in ipairs(parts) do if p.x:GetObjectType() == "Button" then needs[i] = needs[i] - cut end end
+            spare = spare + cut * buttons
+            if spare < 0 and lead > 60 then local give = math.min(lead - 60, math.ceil(-spare)); lead, spare = lead - give, spare + give end
+        end
         local cursor = lead
         for i, p in ipairs(parts or {}) do
             local px, w = p.px + shift, p.w
@@ -4155,7 +4160,7 @@ function G.settingsFit()
             f.udlRoom = first
             f:ClearAllPoints()
             f:SetPoint("LEFT", host, "TOPLEFT", 8, -18 - (row - top) * 30)
-            f:SetWidth(math.max(60, first - 16))
+            f:SetWidth(math.max(44, first - 16))
             f:SetJustifyH("LEFT")
             if f.SetMaxLines then f:SetMaxLines(2) end
         end
@@ -6129,9 +6134,31 @@ function G.topTabsTight(width, counts)
     return total + (G.featureOn("find") and 136 or 8) + 10 > width
 end
 
+-- The rows of Settings' list with their names, made before the list gets its width.
+function G.settingsLinkRows()
+    for i, item in ipairs(G.settingsSideItems()) do
+        local b = G.settingLinks[i]
+        if not b then
+            b = G.listRow(G.settingsSide(), item.group and item.group.icon)
+            b:SetScript("OnClick", function(self) self.item.run() end)
+            G.settingLinks[i] = b
+            G.appliedText = nil
+        end
+        b.item = item
+        b.label:SetText(item.text)
+    end
+end
+
 -- How wide the list of screens must be for its longest name, within reason. The open tab's list, or Settings'.
 function G.sideNeed()
     local most = 0
+    if G.nav.view == "settings" then
+        for i in ipairs(G.settingsSideItems()) do
+            local b = G.settingLinks[i]
+            local w = b and b.label.GetStringWidth and b.label:GetStringWidth()
+            if type(w) == "number" then most = math.max(most, w + (b.item.section and 20 or 8) + 28) end
+        end
+    end
     for _, tab in ipairs(G.TABS) do
         if tab.key == G.nav.tab and tab.cards then
             for _, key in ipairs(tab.cards) do
