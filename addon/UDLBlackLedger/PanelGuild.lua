@@ -382,7 +382,7 @@ function G.selectedEvent() return G.events()[G.event] end
 
 function G.eventDetails(e)
     local r = ns.eventRoster(db, e)
-    local lines = {"    " .. safeText(e.place) .. " - " .. e.startsAt .. " - organized by " .. safeText(e.organizer)}
+    local lines = {"    " .. safeText(e.place) .. " - " .. e.startsAt .. G.ownText(e.startsAt) .. " - organized by " .. safeText(e.organizer)}
     if e.cancelled then lines[#lines+1] = "    Cancelled by " .. safeText(e.cancelledBy or e.organizer) .. "." end
     if e.notes and e.notes ~= "" then lines[#lines+1] = "    " .. safeText(e.notes) end
     lines[#lines+1] = ("    Coming %d of %d - Tank %d - Healer %d - Damage %d%s"):format(r.confirmed, e.size,
@@ -2847,7 +2847,7 @@ function G.remind()
         local key = e.id .. "|" .. e.startsAt
         if going and not e.cancelled and left >= 0 and left <= db.ui.reminder and not db.ui.reminded[key] then
             db.ui.reminded[key] = true
-            G.notice("events", ("Black Ledger: %s starts in %d minutes (%s, %s)."):format(tostring(e.title), left, e.startsAt, tostring(e.place)))
+            G.notice("events", ("Black Ledger: %s starts in %d minutes (%s, %s)."):format(tostring(e.title), left, e.startsAt .. G.ownText(e.startsAt), tostring(e.place)))
         end
         -- Not signed up yet: one nudge two hours before, with how many are coming.
         if not going and not (signup and signup.status == "Declined") and not e.cancelled and left >= 0 and left <= 120

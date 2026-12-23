@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 61 and checkLines[52]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[54]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[55]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 62 and checkLines[53]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[55]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[56]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 54, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 55, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[53] and lines[53]:find("Skin: Rounded", 1, true) and lines[53]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[54] and lines[54]:find("Skin: Rounded", 1, true) and lines[54]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -16332,10 +16332,10 @@ do
     gank("Morth", "killed", "Late", "Ashenvale", 3601); gank("Morth", "killed", "Edge", "Mulgore", 3600)
     gank("Morth", "wraith", "Pale", "Tirisfal Glades", 60); gank("Morth", "killed", "", "The Barrens", 60)
     local z = ns.perilZones(d, now)
-    check(z.durotar.count == 3 and z.durotar.enemy == "Foe" and z.durotar.at == now - 200, "an attack and the kill after it are one gank: " .. z.durotar.count)
+    check(z.durotar.count == 4 and z.durotar.enemy == "Foe" and z.durotar.at == now - 200, "every attack and every kill counts: " .. z.durotar.count)
     check(z.ashenvale == nil and z.mulgore.count == 1, "an hour, and no more")
     check(z["tirisfal glades"].count == 0 and z["tirisfal glades"].seen and #ns.perilList(z) == 3 and ns.perilList(z)[1].zone == "Durotar", "a Wraith sighting is no gank, and the worst zone is first")
-    check(ns.perilLine(z.durotar, now) == "Durotar: 3 ganks in the last hour. Last enemy: Foe, 3 min ago", "the line: " .. ns.perilLine(z.durotar, now))
+    check(ns.perilLine(z.durotar, now) == "Durotar: 4 ganks in the last hour. Last enemy: Foe, 3 min ago", "the line: " .. ns.perilLine(z.durotar, now))
     check(ns.perilLine(z["the barrens"], now) == "The Barrens: 1 gank in the last hour." and ns.perilLine(z["tirisfal glades"], now) == "Tirisfal Glades: an enemy was seen here. Pale, 1 min ago", "without a name, and for a sighting alone")
     check(ns.flightZone("Splintertree Post, Ashenvale") == "ashenvale" and ns.flightZone("Crossroads, The Barrens") == "the barrens" and ns.flightZone("Moonglade") == "moonglade" and ns.flightZone(nil) == "", "the zone of a flight point")
 
@@ -16377,13 +16377,14 @@ do
     canvas.GetChildren = function() return pins[1], pins[2], pins[3] end
     env.FlightMapFrame = map
     G.onFlightMap("TAXIMAP_OPENED")
-    check(G.flightDraw() == 2 and G.flightMarks[1]:IsShown() and G.flightMarks[2]:IsShown() and not (G.flightCard and G.flightCard:IsShown()), "two points marked, no list")
+    check(G.flightDraw() == 2 and G.flightMarks[1]:IsShown() and G.flightMarks[2]:IsShown() and G.flightCard and G.flightCard:IsShown(), "two points marked, and the list beside them")
+    vdb.ui.flightWay = "tint"; check(G.flightDraw() == 2 and not G.flightCard:IsShown(), "marks alone, when asked")
     pins[1].scripts.OnEnter(pins[1]); pins[2].scripts.OnEnter(pins[2])
-    check(#tip == 1 and tip[1] == "3 ganks in the last hour", "hovering one adds the line")
+    check(#tip == 1 and tip[1] == "4 ganks in the last hour", "hovering one adds the line")
     pins[1].scripts.OnMouseUp(pins[1]); check(taken == 1, "the click stays the game's")
     for _ = 1, 3 do G.flightDraw() end
     tip = {}; pins[1].scripts.OnEnter(pins[1]); check(#tip == 1, "drawn again, still one line")
-    vdb.ui.flightWay = "list"; check(G.flightDraw() == 0 and G.flightCard and G.flightCard:IsShown() and G.flightCard.rows[1].text:GetText() == "Durotar: 3, last Foe" and not G.flightMarks[1]:IsShown(), "or a list instead")
+    vdb.ui.flightWay = "list"; check(G.flightDraw() == 0 and G.flightCard and G.flightCard:IsShown() and G.flightCard.rows[1].text:GetText() == "Durotar: 4, last Foe" and not G.flightMarks[1]:IsShown(), "or a list instead")
     vdb.ui.flightWay = nil
     pins[1].taxiNodeData, pins[2].taxiNodeData, pins[3].taxiNodeData = nil, nil, nil
     G.flightDraw(); check(G.flightCard:IsShown() and G.dangerCheckLine():find("the list stands beside", 1, true), "points that cannot be read: the list")
@@ -16630,6 +16631,123 @@ do
     check(RG.practiceCamp() and not RG.camp, "killed once: no card"); check(RG.practiceCamp() and RG.camp and RG.camp.name == "Dawnbrand" and RG.campCard:IsShown(), "killed twice: the card")
     slash(rumor, "practice end"); check(not RG.camp and not RG.campCard:IsShown(), "it leaves with practice")
     rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
+end
+
+do
+    -- 0.177.0: the owner's answers on Decide rows 171 to 173.
+    local ns, env = vigil.ns, vigil.env
+    local vdb, G = env.UDLBlackLedgerCharDB, vigil.ns.panelEnv.G
+    local a = {id = "a", claim = "ca", hunter = "Morth", enemy = "Foe", gold = 50, kind = "placed", at = "1"}
+    local b = {id = "b", claim = "cb", hunter = "morth", enemy = "Late", gold = 10, kind = "pledge", at = "2"}
+    local c = {id = "c", claim = "cc", hunter = "Rumor", enemy = "Pale", gold = 5, kind = "placed", at = "3"}
+    local all = ns.payTogether({a, b, c})
+    check(#all == 2 and all[1].gold == 60 and #all[1].parts == 2 and all[2] == c and #ns.payTogether({}) == 0, "two debts to one hunter are one, a single one stays as it is")
+    check(ns.payLine(all[1]) == "Morth: 60 gold for 2 bounties" and ns.paySubject(all[1]) == "Bounties: Foe, Late" and ns.payLine(c) == "Rumor: 5 gold for Pale", "how they read")
+    local filled = {debt = all[1], to = "Morth"}
+    local function mail(gold, to) return {to = to or "Morth", copper = gold * 10000} end
+    check(ns.payMatch(filled, mail(60), {a, b, c}) == all[1] and not ns.payMatch(filled, mail(50), {a, b, c}) and not ns.payMatch(filled, mail(60, "Rumor"), {a, b, c}), "one mail for both, with all the gold and the right name")
+    local none, why = ns.payMatch(filled, mail(60), {a, c}); check(none == nil and why:find("one of those", 1, true), "one of them paid meanwhile: none is marked")
+    local dearer = {id = "b", claim = "cb", hunter = "Morth", enemy = "Late", gold = 11}; check(not ns.payMatch(filled, mail(60), {a, dearer, c}), "nor when a gold amount changed")
+
+    -- The panel and the real records, on the pretend page.
+    local function claimed(id, enemy, gold, on) return {id = id, placer = "Vigil", target = enemy, gold = gold, reason = "", placedAt = "2026-12-01 09:00", expiresOn = "2099-01-01", status = "Open", claim = "c" .. id,
+        claims = {["c" .. id] = {hunter = "Morth", killedAt = on, zone = "Durotar", source = "honorable kill"}}} end
+    local saved = {bounties = vdb.bounties, sample = G.paySample}
+    vdb.bounties = {a = claimed("a", "Foe", 50, "2026-12-01 10:00"), b = claimed("b", "Late", 10, "2026-12-02 10:00")}
+    G.paySample = ns.payDebts(vdb, "Vigil")
+    check(#G.payOwed() == 2, "a mail each, unless asked")
+    vdb.ui.payTogether = true
+    local f = G.payDraw()
+    check(f.rows[1].text:GetText() == "Morth: 60 gold for 2 bounties" and not f.rows[2].text:IsShown() and f.line:GetText():find("each hunter", 1, true), "one line in the panel")
+    local function fill() G.payFill(G.payOwed()[1]); G.payPretend.name = G.payFilled.to; G.payPress() end
+    fill(); check(G.payPretend.gold == "60" and G.payPretend.subject == "Bounties: Foe, Late", "one mail filled in")
+    G.payEvent("MAIL_FAILED"); check(not vdb.bounties.a.paid and not vdb.bounties.b.paid, "a failed mail marks neither")
+    fill(); G.payEvent("MAIL_SEND_SUCCESS"); check(vdb.bounties.a.paid and vdb.bounties.b.paid and #ns.payDebts(vdb, "Vigil") == 0, "a sent one marks both")
+    vdb.ui.payTogether = nil
+    vdb.bounties = saved.bounties
+    G.payReset(); G.paySample = saved.sample; G.payDraw()
+end
+
+do
+    -- 0.177.0: Your own time, Last seen, Late gold reminder.
+    local ns, env = vigil.ns, vigil.env
+    local vdb, G = env.UDLBlackLedgerCharDB, vigil.ns.panelEnv.G
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    -- Your own time.
+    check(ns.ownShift("2026-12-23 20:15", "2026-12-23 20:15") == nil and ns.ownShift("2026-12-23 20:15", "2026-12-23 20:16") == nil, "the same clock, a minute apart at most")
+    check(ns.ownShift("2026-12-23 23:00", "2026-12-24 05:00") == 360 and ns.ownShift("2026-12-23 20:15", "2026-12-23 17:14") == -180 and ns.ownShift("2026-12-23 20:00", "2026-12-24 01:30") == 330 and ns.ownShift("x", "2026-12-23 20:00") == nil, "hours and half hours, both ways")
+    check(ns.ownTime("2026-12-31 20:00", 360) == "Fri 02:00 your time" and ns.ownTime("2026-12-31 20:00", -180) == "17:00 your time" and ns.ownTime("2026-12-31 20:00", nil) == nil, "the day is named when it differs: " .. tostring(ns.ownTime("2026-12-31 20:00", 360)))
+    local date, realm = env.date, G.realmNow
+    G.ownPretend = 360
+    local e = {id = "own", title = "T", kind = "Dungeon", place = "P", startsAt = "2026-12-31 20:00", size = 5, organizer = "Morth"}
+    check(G.ownText(e.startsAt) == " (Fri 02:00 your time)" and G.eventDetails(e):find("20:00 (Fri 02:00 your time)", 1, true), "in the event's details")
+    local b = {guild = "Foes", zone = "Durotar", radius = 0, when = "2026-12-31 20:00", start = 4e9, minutes = 30, team = 10, rules = "", status = "Accepted"}
+    check(ns.battleLines(b, 1, G.ownText(b.when))[2]:find("20:00 (Fri 02:00 your time), 30 minutes", 1, true) and not tostring(ns.battleChallenge(b)):find("your time", 1, true), "on a guild battle, and never in the challenge itself")
+    ns.setFeature(vdb.ui, "owntime", false); check(G.ownText(e.startsAt) == "", "off, realm time alone"); ns.setFeature(vdb.ui, "owntime", true)
+    G.ownPretend = nil
+    G.realmNow = function() return "2026-12-23 20:00" end
+    vigil.ns.panelEnv.date = function(f, t) if f == "%Y-%m-%d %H:%M" and not t then return "2026-12-23 20:00" end return date(f, t) end
+    check(G.ownText(e.startsAt) == "" and G.ownCheckLine():find("the same as yours", 1, true), "the same clock shows one time")
+    vigil.ns.panelEnv.date, G.realmNow = nil, realm
+
+    -- Last seen.
+    local now = 1800000000
+    local d = {guildWar = nil}
+    local war = ns.guildWar(d); war.kos.Foe = {by = "Vigil", note = "x", at = 1}; war.kos.Late = {by = "Vigil", note = "x", at = 1}
+    d.sights = {foe = {name = "Foe", zone = "Durotar", by = "Morth", at = now - 60}, other = {name = "Other", zone = "Durotar", by = "Morth", at = now}}
+    ns.seenSweep(d, now)
+    check(d.lastSeen.foe.zone == "Durotar" and not d.lastSeen.other and not d.lastSeen.late, "only names on Kill on Sight")
+    d.sights = {foe = {name = "Foe", zone = "Ashenvale", by = "Rumor", at = now - 90}}; ns.seenSweep(d, now); check(d.lastSeen.foe.by == "Morth", "an older sighting changes nothing")
+    d.sights = {}; ns.sightsPrune(d, now + 7200); ns.seenSweep(d, now + 7200)
+    check(ns.seenLine(d, "Foe", now + 7140) == "Seen in Durotar 2 hours ago by Morth" and ns.seenLine(d, "Late", now) == nil, "it stays when the sighting left: " .. tostring(ns.seenLine(d, "Foe", now + 7140)))
+    ns.seenSweep(d, now - 60 + 7 * 86400 - 1); check(d.lastSeen.foe and ns.longAgo(now, now + 3 * 86400) == "3 days ago", "to the last second of 7 days")
+    ns.seenSweep(d, now - 60 + 7 * 86400); check(not d.lastSeen.foe, "and leaves then")
+    d.lastSeen.foe = {zone = "Durotar", by = "Morth", at = now}; war.kos.Foe = nil; ns.seenSweep(d, now); check(not d.lastSeen.foe, "a name taken off is forgotten")
+
+    -- Late gold.
+    local function owe(id, days, gold) return {id = id, hunter = "Morth", enemy = "Foe" .. id, gold = gold, at = ns.timestamp(now - days * 86400)} end
+    local late, oldest = ns.lateDebts({owe("a", 2, 5), owe("b", 3, 10), owe("c", 6, 20)}, now, 3)
+    check(#late == 2 and oldest == 6 and #(ns.lateDebts({owe("d", 3, 5)}, now - 1, 3)) == 0, "three full days, not a second less")
+    check(ns.lateLine(late, oldest) == "You owe 30 gold for 2 bounties, the oldest claimed 6 days ago. Bounties lists them" and ns.lateLine({late[1]}, 3) == "You owe Morth 10 gold for Foeb, claimed 3 days ago. Bounties lists it", "the line")
+    check(ns.lateDays({}) == 3 and ns.lateDays({lateDays = 7}) == 7 and ns.lateDays({lateDays = 99}) == 3, "three days unless set")
+    local saved = {bounties = vdb.bounties, said = vdb.ui.lateSaid, alert = G.alert, server = G.serverNow}
+    local told = 0
+    G.alert = function() told = told + 1; return true end
+    G.serverNow = function() return now end
+    local function claimed(id, placer, hunter, days) return {id = id, placer = placer, target = "Foe", gold = 50, reason = "", placedAt = "2026-01-01", expiresOn = "2099-01-01", status = "Open", claim = "c",
+        claims = {c = {hunter = hunter, killedAt = ns.timestamp(now - days * 86400), zone = "Durotar", source = "honorable kill"}}} end
+    vdb.bounties, vdb.ui.lateSaid = {a = claimed("a", "Vigil", "Morth", 4)}, nil
+    check(G.lateRemind() and told == 1 and not G.lateRemind() and told == 1, "once a day")
+    vdb.ui.lateSaid = "2020-01-01"; check(G.lateRemind() and told == 2, "and again the next day")
+    vdb.ui.lateSaid = nil; vdb.bounties.a.paid = true; check(not G.lateRemind(), "paid, nothing is said"); vdb.bounties.a.paid = nil
+    ns.setFeature(vdb.ui, "lategold", false); check(not G.lateRemind(), "off, nothing is said"); ns.setFeature(vdb.ui, "lategold", true)
+    check(G.lateText(vdb.bounties.a) == "", "the payer's own screen has no tag")
+    check(G.lateText(claimed("b", "Rumor", "Vigil", 4)):find("4 days late", 1, true) and G.lateText(claimed("b", "Rumor", "Vigil", 2)) == "" and G.lateText(claimed("b", "Rumor", "Morth", 4)) == "", "the hunter reads it, another member does not")
+    G.alert, G.serverNow, vdb.bounties, vdb.ui.lateSaid = saved.alert, saved.server, saved.bounties, saved.said
+    local RG, rui = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB.ui
+    local rserver = RG.serverNow; RG.serverNow = function() return now end
+    check(RG.lateText(claimed("b", "Vigil", "Morth", 4)):find("4 days late", 1, true), "Inner Council reads it")
+    RG.serverNow = rserver
+    for _, k in ipairs({"owntime", "lastseen", "lategold"}) do slash(rumor, "test " .. k) end
+    -- Practice.
+    local was, inside, kind = rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind
+    rumor.env.game.inInstance, rumor.env.game.kind = false, nil
+    local gi, ig = rumor.env.GetGuildInfo, rumor.env.IsInGuild
+    rumor.env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    rumor.env.IsInGuild = function() return true end
+    rui.practiceMode = true
+    slash(rumor, "practice reset"); slash(rumor, "practice knight")
+    local ok, line = RG.practiceTime(); check(ok and line:find("20:00 (17:00 your time)", 1, true), "practice: your own time: " .. tostring(line))
+    ok, line = RG.practiceLastSeen(); check(ok, "practice: the name: " .. tostring(line)); ok, line = RG.practiceLastSeen()
+    check(ok and table.concat(RG.kosRows(RG.serverNow()), "\n"):find("Dawnbrand.-Seen in Durotar just now by"), "practice: last seen: " .. tostring(line))
+    ok, line = RG.practiceLate(); check(ok, "practice: I owe: " .. tostring(line)); ok, line = RG.practiceLate()
+    check(ok and RG.lateText(select(2, next({RG.boardRows()[1]}))) ~= nil, "practice: owed to me: " .. tostring(line))
+    local any = false
+    for _, one in ipairs(RG.boardRows()) do if RG.lateText(one):find("4 days late", 1, true) then any = true end end
+    check(any, "Bounties says 4 days late")
+    slash(rumor, "practice end"); check(RG.ownPretend == nil, "it all leaves with practice")
+    rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
+    rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

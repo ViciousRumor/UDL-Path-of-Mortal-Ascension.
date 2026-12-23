@@ -607,7 +607,7 @@ function G.refreshCalendar()
     local acc = G.theme().accent
     local segs = {{text = ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. "  |cffe8dfd0" .. ns.MONTH_NAMES[m] .. " " .. dd .. ", " .. y .. "|r"
         .. (d == today and "  " .. ns.hueText("good", "8fe09a") .. "TODAY|r" or ""), color = {acc[1] * 1.2, acc[2] * 1.2, acc[3] * 1.2}, size = 4},
-        {text = "Realm time " .. now:sub(12, 16), color = {.66, .61, .54}}}
+        {text = "Realm time " .. now:sub(12, 16) .. G.ownText(now), color = {.66, .61, .54}}}
     segs[#segs+1] = {text = "In the game today", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
     local blizzard = G.blizzardOn(y, m, dd)
     if blizzard == nil then segs[#segs+1] = {text = "  This game client has no in-game calendar to read from."}
@@ -619,7 +619,7 @@ function G.refreshCalendar()
     local function eventRow(e, when, where)
         local r = ns.eventRoster(db, e)
         local open = e == selected and G.calOpenAt == where and not G.calCollapsed
-        segs[#segs+1] = {text = (open and "- " or "+ ") .. when .. " - " .. e.kind .. " - " .. safeText(e.title)
+        segs[#segs+1] = {text = (open and "- " or "+ ") .. when .. G.ownText(e.startsAt) .. " - " .. e.kind .. " - " .. safeText(e.title)
             .. (e.cancelled and " - CANCELLED" or (" - %d/%d coming"):format(r.confirmed, e.size)),
             event = indexOf[e], where = where,
             color = e.cancelled and {.55, .55, .55} or (e == selected and {1, .82, 0}) or G.KIND_COLORS[e.kind] or G.KIND_COLORS.Other}
@@ -2205,7 +2205,7 @@ function G.refreshIntel()
     local names, more = G.kosNames()
     if #names == 0 then rows[#rows+1] = "  Nobody on the list." end
     for _, name in ipairs(names) do
-        rows[#rows+1] = ("  %s: %s, by %s"):format(safeText(name), safeText(kos[name].note ~= "" and kos[name].note or "no reason"), safeText(kos[name].by))
+        rows[#rows+1] = ("  %s: %s, by %s"):format(safeText(name), safeText(kos[name].note ~= "" and kos[name].note or "no reason"), safeText(kos[name].by)) .. G.seenText(name)
     end
     if more then rows[#rows+1] = more end
     rows[#rows+1] = ""
@@ -4270,6 +4270,23 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
 end})
+ns.addTest({key = "owntime", about = "Your own time: the Calendar for 30 seconds as if your clock were three hours behind", run = function()
+    G.ownPretend = -180
+    G.openView("calendar")
+    C_Timer.After(30, function() if not G.practice then G.ownPretend = nil end; if frame:IsShown() then refresh() end end)
+    local eight = G.realmNow():sub(1, 10) .. " 20:00"
+    return "An event at 20:00 realm time reads 20:00" .. G.ownText(eight)
+end})
+ns.addTest({key = "lastseen", about = "Last seen: a sample Kill on Sight name on World PvP for 30 seconds", run = function()
+    G.seenSample = true
+    G.openView("worldpvp")
+    C_Timer.After(30, function() G.seenSample = nil; if frame:IsShown() then refresh() end end)
+    return "A sample name for 30 seconds. Real names fill from Guild sightings"
+end})
+ns.addTest({key = "lategold", about = "Late gold reminder: the line you get once a day at login", run = function()
+    G.alert("lategold", ns.lateLine({{hunter = "Morth", enemy = "Dawnbrand", gold = 50}}, 4), {force = true})
+    return "Only you get this line. The hunter and Inner Council read 4 days late on Bounties"
+end})
 ns.addTest({key = "camping", about = "The camping card for a sample enemy, for 30 seconds. Its buttons send nothing", run = function()
     G.alert("camping", "Sample: Dawnbrand killed you twice in 5 minutes. The card can call the guild", {force = true})
     G.camp = {name = "Dawnbrand", till = time() + 30, sample = true}
@@ -4766,7 +4783,7 @@ function G.SP_READ.event()
     for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
         if not e.cancelled and type(e.startsAt) == "string" and e.startsAt:sub(1, 10) == today then
             d.more = d.more + 1
-            if not d.title then d.title, d.time = e.title, e.startsAt:sub(12, 16) end
+            if not d.title then d.title, d.time = e.title, e.startsAt:sub(12, 16) .. G.ownText(e.startsAt) end
         end
     end
     return d
@@ -6205,7 +6222,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -7314,7 +7331,7 @@ afterReceive = function(kind, reason)
         G.announced[reason] = true
         local e = db.events and db.events[reason]
         if e and not ns.sameName(e.organizer, me) then
-            G.notice("events", "Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. tostring(e.startsAt)
+            G.notice("events", "Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. tostring(e.startsAt) .. G.ownText(e.startsAt)
                 .. " by " .. tostring(e.organizer) .. ". Open the Calendar in /blackledger.")
         end
     elseif kind == "bounty-claim" and courier and reason then
@@ -7477,6 +7494,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         G.account().characters[me:lower()] = me
         C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
+        C_Timer.After(28, function() pcall(G.lateRemind) end)
         C_Timer.After(30, function() pcall(G.welcome) end)
         G.registerBountyEvents(self)
         pcall(self.RegisterEvent, self, "PLAYER_LOGOUT")

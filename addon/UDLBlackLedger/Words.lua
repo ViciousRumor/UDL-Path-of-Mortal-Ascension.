@@ -81,6 +81,9 @@ ns.WORDS = {
     {"Kill on Sight", "Enemies who killed a member, or whom Inner Council named. You are alerted when one is near", "World PvP"},
     {"Guild strikes", "Kills on members by one enemy guild: 1 green, 2 yellow, 3 red. They never fade", "World PvP"},
     {"Automatic bounty", "Opens when an enemy kills a member. Pays the hunter Souls, and any gold members pledge", "Bounties"},
+    {"Your own time", "Your clock beside realm time on events and guild battles. One time when both are the same", "Calendar"},
+    {"Last seen", "Where a Kill on Sight name was last seen, when and by whom. Kept for 7 days", "World PvP"},
+    {"Late gold reminder", "One quiet line a day while you owe bounty gold for days. Only the hunter and Inner Council see it", "Bounties"},
     {"Camping card", "One enemy killed you twice in 5 minutes: call the guild or pledge gold with one click", "World PvP"},
     {"Guild sightings", "Every enemy player a guildmate saw in the open world, for 30 minutes", "Enemy intelligence"},
     {"Track", "A map pin where one enemy was last seen. It moves with each new sighting. /bl track stop", "Enemy intelligence"},
@@ -266,9 +269,9 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Sermon"},
+    calendar = {"Sermon", "Your own time"},
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
-    worldpvp = {"Debt of Mercy", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
+    worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Guild battle", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Blind spots", "Holding, Contested, Slipping"},
@@ -281,7 +284,7 @@ ns.SCREEN_WORDS = {
     hunted = {"The Hunted", "Marked", "Hunted", "Captain", "Warlord", "Bane of the Dead", "Traits", "Ossuary", "Nemesis Breaker"},
     reviews = {"Death Review"},
     warchronicle = {"War Chronicle", "Battle replay"},
-    bounties = {"Bounty", "Automatic bounty", "Pledge", "Mailbox help", "Outside bounty", "Revenge bounty"},
+    bounties = {"Bounty", "Automatic bounty", "Pledge", "Mailbox help", "Late gold reminder", "Outside bounty", "Revenge bounty"},
     placebounty = {"Bounty", "Revenge bounty"},
     lfg = {"Past the cap", "Queue partner", "Escort duty", "Warband", "Rare call"},
     myrecord = {"Blood Pact", "Pact streak", "Vow of Vengeance", "Sworn, Blooded, Bonded, Unbroken"},

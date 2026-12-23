@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.177.0
+- **Your own time.** Calendar events, their alerts and guild battles show your clock beside realm time. When both are the same, one time shows.
+- **Last seen for a week.** Each Kill on Sight name shows where, when and by whom it was last seen, for 7 days. It fills from Guild sightings and sends nothing.
+- **Late gold reminder.** Bounty gold you still owe 3 days after the claim gives you one quiet line a day, at login. The hunter and Inner Council read 3 days late on Bounties. Settings has the days.
+- **Mailbox help can pay everything you owe one hunter in one mail.** Settings, Debts to one hunter. A mail for each stays the default.
+- With one mail for all, every bounty in it is marked paid together, or none when the name, the gold or a debt changed.
+- **Every attack and every kill counts as a gank** in the zone line and on the flight map. An attack and the kill after it were one before.
+- **The flight map shows the marks and the list together.** Settings, Flight map picks one of them. A choice you made stays.
+- To try them alone: /bl practice time, /bl practice seen, /bl practice late.
+
 ## 0.176.0
 - **Camping card.** When the same enemy kills you twice within 5 minutes in the open world, a small card comes up: Call to arms, Pledge gold and Dismiss.
 - Pledge gold shows when an automatic bounty on that enemy is open, with a box for the amount.

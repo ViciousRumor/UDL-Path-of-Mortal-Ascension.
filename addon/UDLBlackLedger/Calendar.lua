@@ -255,3 +255,19 @@ ns.EVENT_PLACES = {
     Sermon = {{name = "Undercity", size = 40}, {name = "Orgrimmar", size = 40}, {name = "Thunder Bluff", size = 40}, {name = "Brill", size = 40}, {name = "The Sepulcher", size = 40},
         {name = "Tarren Mill", size = 40}, {name = "The Crossroads", size = 40}, {name = "Booty Bay", size = 40}, {name = "The Bulwark", size = 40}},
 }
+
+-- Your own time (0.177.0). Events are kept in realm time. shift: how many minutes your clock is ahead of the realm's, to the
+-- nearest quarter hour, or nil when both say the same.
+function ns.ownShift(realmNow, localNow)
+    if not (ns.validWhen(realmNow) and ns.validWhen(localNow)) then return nil end
+    local d = math.floor((ns.whenToMinutes(localNow) - ns.whenToMinutes(realmNow)) / 15 + .5) * 15
+    return d ~= 0 and d or nil
+end
+-- "02:15 your time", with the day when it is another one there: "Sat 02:15 your time". nil when there is nothing to add.
+function ns.ownTime(when, shift)
+    if not (shift and ns.validWhen(when)) then return nil end
+    local own = ns.shiftWhen(when, shift)
+    local y, m, d = own:match("^(%d+)%-(%d+)%-(%d+)")
+    local day = own:sub(1, 10) ~= when:sub(1, 10) and ns.DAY_NAMES[ns.weekday(tonumber(y), tonumber(m), tonumber(d)) + 1]:sub(1, 3) .. " " or ""
+    return day .. own:sub(12, 16) .. " your time"
+end

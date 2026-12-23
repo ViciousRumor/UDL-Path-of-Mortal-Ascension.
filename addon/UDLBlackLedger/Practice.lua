@@ -117,6 +117,9 @@ ns.PRACTICE_WAYS = {
     mate = "The practice guildmate answers your Call to Arms, joins your warband, accepts your pact and avenges you",
 }
 
+-- 0.177.0: the walks in steps, word and function. /bl practice word calls G[function].
+ns.PRACTICE_WALKS = {time = "practiceTime", seen = "practiceLastSeen", late = "practiceLate"}
+
 -- 0.167.0: practice mode is behind an Inner Council switch. What speaks of it is left out for everyone else.
 function ns.aboutPractice(text)
     text = tostring(text)

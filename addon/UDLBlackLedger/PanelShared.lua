@@ -5104,6 +5104,7 @@ function G.endPractice()
     pcall(G.practiceUnshadow)
     pcall(G.payReset)
     pcall(G.campHide)
+    G.ownPretend = nil
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
     G.nav = {tab = "home"}
     activeView = nil
@@ -5377,8 +5378,9 @@ function G.practiceSlash(rest)
     end
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
-    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "loot" or word == "camp" or word == "sights" or word == "danger" or word == "mail" or word == "pvpcards" or word == "queue" or word == "blind" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
-        if word == "enemy" then ok, why = G.practiceEnemy(more)
+    if ns.PRACTICE_WALKS[word or ""] or word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "loot" or word == "camp" or word == "sights" or word == "danger" or word == "mail" or word == "pvpcards" or word == "queue" or word == "blind" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
+        if ns.PRACTICE_WALKS[word] then ok, why = G[ns.PRACTICE_WALKS[word]]()
+        elseif word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
         elseif word == "call" then ok, why = G.practiceCall()
@@ -5748,6 +5750,7 @@ function G.checkLines()
     out[#out+1] = G.dangerCheckLine()
     out[#out+1] = G.sightCheckLine()
     out[#out+1] = G.campCheckLine()
+    out[#out+1] = G.ownCheckLine()
     out[#out+1] = G.ltCheckLine()
     out[#out+1] = G.kosCheckLine()
     return out

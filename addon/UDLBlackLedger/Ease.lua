@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.177.0"] = "Your own time on events, Last seen for Kill on Sight names, and a quiet reminder of late bounty gold",
     ["0.176.0"] = "Camping card: killed twice by one enemy in 5 minutes, one click calls the guild or pledges gold",
     ["0.175.0"] = "Guild sightings: every enemy player the guild saw in the last 30 minutes, and Track for one of them",
     ["0.174.0"] = "Zone warnings: a line as you enter a zone with ganks, and marked points on the flight map",

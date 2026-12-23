@@ -173,3 +173,31 @@ function ns.sightLine(e, want, now)
     return ("%s, %s%s%s%s, by %s, %s"):format(e.name, lvl, cls ~= "" and " " .. cls or "", e.guild and " <" .. e.guild .. ">" or "", want and ", " .. want or "", e.by, ns.perilAgo(e.at, now))
 end
 ns.PRACTICE_SIGHTS = {"list", "track", "move", "stop"}
+
+-- Last seen (0.177.0): where each Kill on Sight name was last seen, for 7 days. Filled from the sightings above, no message of its own.
+ns.SEEN_KEEP = 7 * 86400
+function ns.seenSweep(db, now)
+    local out = type(db.lastSeen) == "table" and db.lastSeen or {}
+    db.lastSeen = out
+    local listed = {}
+    for name in pairs(ns.guildWar(db).kos) do
+        local key = low(name)
+        local e, old = ns.sights(db)[key], out[key]
+        listed[key] = true
+        if e and e.at <= now and (not old or e.at > old.at) then out[key] = {zone = e.zone, by = e.by, at = e.at} end
+    end
+    for key, s in pairs(out) do if not listed[key] or type(s) ~= "table" or now - (tonumber(s.at) or 0) >= ns.SEEN_KEEP then out[key] = nil end end
+    return out
+end
+function ns.longAgo(at, now)
+    local m = math.max(0, math.floor((now - at) / 60))
+    if m < 60 then return m < 1 and "just now" or m .. " min ago" end
+    local h = math.floor(m / 60)
+    if h < 48 then return h == 1 and "1 hour ago" or h .. " hours ago" end
+    return math.floor(h / 24) .. " days ago"
+end
+function ns.seenLine(db, name, now)
+    local s = db.lastSeen and db.lastSeen[low(name)]
+    return s and now - s.at < ns.SEEN_KEEP and ("Seen in %s %s by %s"):format(s.zone, ns.longAgo(s.at, now), s.by) or nil
+end
+ns.PRACTICE_SEEN = {"death", "seen"}
