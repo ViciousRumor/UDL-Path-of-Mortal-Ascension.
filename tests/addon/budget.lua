@@ -14,6 +14,17 @@ local LIMITS = {
 
 local file = assert(io.open("tests/addon/panel.lua")):read("*a")
 local cut = assert(file:find('local vigil, morth, rumor = newClient', 1, true), "the panel test's clients")
+-- 0.170.2: the game's red button and text box come in three pieces the addon repaints. Without them this check never saw
+-- that work, which was most of a redraw. And as in the game, a page nobody sees waits.
+PAGESWAIT = true
+local function swap(a, b)
+    local i, j = file:find(a, 1, true)
+    assert(i and i < cut, "the panel test still has: " .. a)
+    file, cut = file:sub(1, i - 1) .. b .. file:sub(j + 1), cut + #b - #a
+end
+swap("env.CreateFrame = function(kind, name, parent)", "env.CreateFrame = function(kind, name, parent, template)")
+swap("local w = widget(kind, name); rawset(w, \"parentFrame\", parent)", [[local w = widget(kind, name); rawset(w, "parentFrame", parent)
+        if template == "UIPanelButtonTemplate" or template == "InputBoxTemplate" then for _, k in ipairs({"Left", "Middle", "Right"}) do rawset(w, k, widget("Texture")) end end]])
 local tail = [[
 local function tick() clock = clock + 1 end
 return newClient("Vigil"), newClient("Rumor"), tick

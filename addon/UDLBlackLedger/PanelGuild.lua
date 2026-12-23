@@ -2523,6 +2523,7 @@ end
 
 function G.refreshRecruit(rank)
     G.buildRecruit()
+    if G.pagesWait and not views.recruitment:IsShown() then return end   -- 0.170.2: drawn when it opens
     local lines = G.lines()
     local council = rank == "Inner Council"
     G.recruitHeading:SetText(("Recruitment - %d messages"):format(#lines)
