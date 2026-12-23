@@ -296,8 +296,8 @@ function G.shapeDraw(open)
             b:ClearAllPoints()
             b:SetPoint("BOTTOMLEFT", G.header, "BOTTOMLEFT", x, 0)
             x = x + b:GetWidth() + 4
-            -- The picked tab: the window's ground with a gold edge. The others: a control with a border.
-            local edge, fill, text = picked and U.gold or U.border, picked and U.ground or U.control, picked and U.gold or U.text
+            -- The picked tab: the emblem's red with a gold edge. The others: the window's ground with a border.
+            local edge, fill, text = picked and U.gold or U.border, picked and U.crimson or U.ground, picked and U.gold or U.text
             b.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
             b.fill:SetVertexColor(fill[1], fill[2], fill[3], 1)
             b.label:SetTextColor(text[1], text[2], text[3])

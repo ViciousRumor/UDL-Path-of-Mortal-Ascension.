@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.160.0"] = "Every button in the emblem's red, the War Room on cards, and a card for each name in a tracker",
     ["0.159.0"] = "Recruiting: one goal for the first week, play with 3 guildmates, and members who are happy to help",
     ["0.158.0"] = "Recruiting: guests on Calendar events, and Good company or Avoid after a run",
     ["0.157.0"] = "Recruiting: the Interested tab. Who wants to know more, who has them, questions and ready replies",

@@ -1505,6 +1505,11 @@ function G.warCtx() return {db = db, now = time(), me = me, zone = G.zoneName(),
 
 function G.refreshWarRoom()
     local l = ns.warLayout(db.ui)
+    if G.wrSize then G.wrSize:SetText(l.compact and "Size: compact" or "Size: full") end
+    G.wrButtons()
+    local drawn = G.lookNow().cards
+    G.wrHeading:SetShown(not drawn); G.wrFlat:SetShown(not drawn); G.wrArea:SetShown(drawn)
+    if drawn then return G.wrDraw() end
     G.wrHeading:SetText("War Room")
     -- 0.88.0: the Crown of Bones on the banner, above every panel.
     local banner = G.crownBanner and G.crownBanner()
@@ -1512,7 +1517,6 @@ function G.refreshWarRoom()
         local key = G.warLinks[text]
         return key and function() G.openView(key) end or nil
     end)
-    if G.wrSize then G.wrSize:SetText(l.compact and "Size: compact" or "Size: full") end
 end
 
 -- A panel's link line opens its screen.
@@ -1526,6 +1530,15 @@ function G.buildWarRoomSettings(ui)
     G.settingRow("Pick the panels, their order and their size.")
     G.settingChoice("Panel size", "Full", function() local l = ns.warLayout(ui()); l.compact = not l.compact end,
         function() return "Compact shows two lines per panel", ns.warLayout(ui()).compact and "Compact" or "Full" end)
+    local tileButtons = {}
+    local _, rTiles = G.settingRow("Numbers on top")
+    for i, t in ipairs(ns.WAR_TILES) do
+        tileButtons[i] = G.settingButton(rTiles, 160 + (i - 1) * 91, 88, t.short, function() ns.warTileFlip(ui(), t.key) end)
+    end
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local off = ns.warLayout(ui()).tilesOff or {}
+        for i, t in ipairs(ns.WAR_TILES) do tileButtons[i]:SetText(off[t.key] and ("No " .. t.short:lower()) or t.short) end
+    end
     local rowsOf = {}
     for i = 1, #ns.WAR_PANELS do
         local _, row = G.settingRow("")
@@ -3760,6 +3773,20 @@ function G.ecCard(e)
     return ns.enemyCard(e, ge, db.ui, time())
 end
 
+-- The same enemy on a card: what they are under the name, and one chip for the reason to act.
+function G.ecRow(e, more)
+    local cls = e.class and (e.class:sub(1, 1) .. e.class:sub(2):lower()) or "Unknown class"
+    local level = tonumber(e.level)
+    local race = e.race and G.featureOn("enemycard") and ns.cardPieceOn(db.ui, "race") and (e.race .. " ") or ""
+    local tier = G.featureOn("hunted") and ns.huntedTier(db, e.name) or 0
+    local on = ns.openBountiesOn(db, e.name, G.today())
+    local gold = 0
+    for _, b in ipairs(on) do gold = gold + (tonumber(b.gold) or 0) end
+    local chip = e.kos and "Kill on sight" or #on > 0 and ("Bounty %d"):format(gold) or tier > 0 and ns.tierName(tier) or e.band == "Deadly" and "Deadly" or nil
+    return {name = e.name, class = e.class, chip = chip, red = e.kos or e.band == "Deadly",
+        sub = ("%s%s %s, %s"):format(race, cls, level and (level < 0 and "??" or level) or "?", (e.band or "Low"):lower()) .. (more and (", " .. more:gsub("^%s+", "")) or "")}
+end
+
 -- The tracker's lines: one for each enemy, and a second under it when the card has more to say.
 function G.ecLines(limit)
     local out = {}
@@ -3769,10 +3796,11 @@ function G.ecLines(limit)
         local color = (e.kos or e.band == "Deadly") and "red" or e.band == "High" and "gold" or nil
         if full then
             local first, second = G.ecCard(e)
-            out[#out+1] = {first, color}
-            if second and #out < limit then out[#out+1] = {second} end
+            out[#out+1] = {first, color, card = G.ecRow(e, second)}
+            -- With cards the second line is on the card, so the tracker leaves this one out.
+            if second and #out < limit then out[#out+1] = {second, under = true} end
         else
-            out[#out+1] = {ns.enemyLine(e), color}
+            out[#out+1] = {ns.enemyLine(e), color, card = G.ecRow(e)}
         end
     end
     return out
@@ -6090,4 +6118,150 @@ function G.practiceTalk()
     G.openView("recruitment")
     if not ok then return false, G.practiceSay(tostring(err):gsub("^.-:%d+: ", "")) end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.talkStep, #ns.PRACTICE_TALK, line) .. (P.talkStep < #ns.PRACTICE_TALK and " Next: /bl practice talk" or ""))
+end
+
+-- 0.160.0: the War Room as the approved mockup shows it: numbers on top, then a card for each panel in two columns.
+-- With Bone, Flat or section cards off it stays the list it was.
+function G.wrRow(i)
+    local r = G.wrRows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, G.wrHost)
+    r.left = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.left:SetPoint("TOPLEFT", 0, -3)
+    r.left:SetJustifyH("LEFT")
+    r.left:SetJustifyV("TOP")
+    r.right = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.right:SetJustifyH("RIGHT")
+    r.chip = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    r.chip:SetPoint("TOPRIGHT", -8, -5)
+    r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+    r.hl:SetAllPoints(r)
+    r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.hl:SetVertexColor(.83, .72, .55, .10)
+    r:SetScript("OnClick", function(self) if self.open then G.openView(self.open) end end)
+    r:SetScript("OnEnter", function(self)
+        if not (self.open and GameTooltip) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
+        GameTooltip:AddLine(self.tip, .95, .90, .82, true)
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    G.wrRows[i] = r
+    return r
+end
+
+-- One line of a card. row: {left, right = , chip = }, or a plain text. Returns its height.
+function G.wrPut(r, row, x, y, width, look)
+    local U = ns.UDL
+    if type(row) ~= "table" then row = {row} end
+    local function say(fs, text, font, size, c)
+        G.face(fs, size, font == "head")
+        fs:SetText(text and safeText(ns.streamText and ns.streamText(text) or text) or "")
+        fs:SetTextColor(c[1], c[2], c[3])
+        fs:SetShown(text ~= nil)
+    end
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x, -y)
+    r:SetWidth(width)
+    r.open, r.tip = row.open, row.tip
+    r:EnableMouse(row.open ~= nil)
+    local head = row.head
+    say(r.left, row[1], head and look.head or look.text, look.size - (head and 1 or 0), head and G.theme().accent or U.text)
+    say(r.chip, row.chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
+    G.lookPill(r, r.chip, row.chip ~= nil)
+    local taken = 0
+    if row.chip then taken = (tonumber((r.chip:GetStringWidth())) or #row.chip * 7) + 22 end
+    say(r.right, row.right, look.text, look.size - 1, row.gold and U.gold or U.muted)
+    r.right:ClearAllPoints()
+    r.right:SetPoint("TOPRIGHT", -taken, -4)
+    if row.right then taken = taken + (tonumber((r.right:GetStringWidth())) or #row.right * 6) + 8 end
+    r.left:SetWidth(math.max(40, width - taken))
+    local h = math.max(18, (tonumber((r.left:GetStringHeight())) or 14) + 5)
+    r:SetHeight(h)
+    r:Show()
+    return h
+end
+
+function G.wrTile(i)
+    local t = G.wrTiles[i]
+    if t then return t end
+    t = {n = G.wrHost:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"), name = G.wrHost:CreateFontString(nil, "OVERLAY", "GameFontHighlight")}
+    G.wrTiles[i] = t
+    return t
+end
+
+function G.wrDraw()
+    local ui, ctx = db.ui, G.warCtx()
+    local room = tonumber((G.wrArea:GetWidth())) or 0
+    if room < 200 then room = 510 end
+    local W, gap, y, U = room - 6, 8, 2, ns.UDL
+    G.wrHost:SetWidth(W + 4)
+    local look = {head = "head", text = "text", size = (tonumber(ui.textSize) or 13)}
+    local cards, used = 0, 0
+    local function card(x, top, w, h)
+        cards = cards + 1
+        local c = G.lookCard(G.wrHost, cards)
+        c.at:ClearAllPoints()
+        c.at:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x, -top)
+        c.at:SetPoint("BOTTOMRIGHT", G.wrHost, "TOPLEFT", x + w, -top - h)
+    end
+    -- The numbers.
+    local tiles = ns.warTilesShown(ui)
+    local w = #tiles > 0 and math.floor((W - gap * (#tiles - 1)) / #tiles) or 0
+    for i, def in ipairs(tiles) do
+        local t, x = G.wrTile(i), 2 + (i - 1) * (w + gap)
+        local ok, n = pcall(def.value, ctx)
+        for _, fs in ipairs({t.n, t.name}) do fs:ClearAllPoints(); fs:Show() end
+        G.face(t.n, 21, true); G.face(t.name, look.size - 1)
+        t.n:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 7)
+        t.name:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 30)
+        t.n:SetText(ok and tostring(n) or "?"); t.n:SetTextColor(U.gold[1], U.gold[2], U.gold[3])
+        t.name:SetText(def.name); t.name:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
+        card(x, y, w, 50)
+    end
+    for i = #tiles + 1, #G.wrTiles do G.wrTiles[i].n:Hide(); G.wrTiles[i].name:Hide() end
+    if #tiles > 0 then y = y + 50 + gap end
+    -- The panels, each on its card, in the shorter column.
+    local two = W >= 400
+    local lw = two and math.floor((W - gap) * 1.25 / 2.25) or W
+    local cols = {{x = 2, w = lw, y = y}, two and {x = 2 + lw + gap, w = W - lw - gap, y = y} or nil}
+    local compact = ns.warLayout(ui).compact
+    for _, p in ipairs(ns.warPanelsShown(ui)) do
+        local col = cols[2] and cols[2].y < cols[1].y and cols[2] or cols[1]
+        local ok, rows = pcall(p.rows or p.lines, ctx, compact)
+        if not ok then rows = {"Could not read this panel."} end
+        local top, limit = col.y, compact and 2 or 6
+        used = used + 1
+        local at = top + 5
+        at = at + G.wrPut(G.wrRow(used), {p.title, head = true, open = p.open, tip = p.openText, right = p.open and ">" or nil}, col.x + 10, at, col.w - 18, look) + 1
+        for i, row in ipairs(rows or {}) do
+            used = used + 1
+            if i > limit then at = at + G.wrPut(G.wrRow(used), {("%d more on its screen."):format(#rows - limit)}, col.x + 10, at, col.w - 18, look); break end
+            at = at + G.wrPut(G.wrRow(used), row, col.x + 10, at, col.w - 18, look)
+        end
+        card(col.x, top, col.w, at + 5 - top)
+        col.y = at + 5 + gap
+    end
+    if #ns.warPanelsShown(ui) == 0 then
+        used = used + 1
+        y = y + G.wrPut(G.wrRow(used), "Every War Room panel is hidden. Show them in Settings, War Room.", 10, y, W - 20, look)
+    end
+    for i = used + 1, #G.wrRows do local r = G.wrRows[i]; r:Hide(); r.left:SetText(""); r.right:SetText(""); r.chip:SetText(""); r.open = nil end
+    G.lookCardsHide(G.wrHost, cards + 1)
+    G.wrHost:SetHeight(math.max(1, y, cols[1].y, cols[2] and cols[2].y or 0))
+    G.wrArea:UpdateScrollChildRect()
+end
+
+-- The two bottom buttons the mockup has come first. Bank souls leaves with the Souls switch.
+function G.wrButtons()
+    local x = 0
+    for _, b in ipairs(G.wrRowButtons) do
+        local on = b.item ~= G.wrBank or (G.soulsOn() and G.featureOn("souls"))
+        b.item:SetShown(on)
+        if on then
+            b.item:ClearAllPoints()
+            b.item:SetPoint("BOTTOMLEFT", views.warroom, "BOTTOMLEFT", x, 5)
+            x = x + b.width + 4
+        end
+    end
 end

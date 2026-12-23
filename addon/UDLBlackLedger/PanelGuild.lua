@@ -3325,6 +3325,7 @@ function G.tallyRowButton(row, name)
             local ok, msg = pcall(G.tallyFollow, self.member)
             status:SetText(safeText((tostring(msg):gsub("^.-:%d+: ", ""))))
         end)
+        pcall(G.skin, b)
         row.tallyB = b
     end
     local b = row.tallyB

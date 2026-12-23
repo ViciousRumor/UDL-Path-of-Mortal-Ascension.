@@ -31,8 +31,8 @@ def write(name, size, pixel):
     for row in range(size - 1, -1, -1):  # the file starts at the bottom row
         for col in range(size):
             shade, alpha = pixel(col + 0.5, row + 0.5)
-            v = int(round(255 * shade))
-            rows += bytes((v, v, v, int(round(255 * alpha))))
+            red, green, blue = shade if isinstance(shade, tuple) else (shade, shade, shade)
+            rows += bytes(int(round(255 * v)) for v in (blue, green, red, alpha))
     header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, size, size, 32, 8)
     with open(os.path.join(OUT, name), "wb") as handle:
         handle.write(header + bytes(rows))
@@ -52,6 +52,17 @@ def button(size, radius, line, inner):
         d = distance(x, y, size, 0, radius)
         edge = cover(d) - cover(d + line)
         return (inner + (1 - inner) * edge, cover(d))
+    return pixel
+
+
+def red_button(size, radius, line):
+    """The button in the guild's own colors: the emblem's red (6B0301) with a bronze edge."""
+    face, rim = (0x6B / 255, 0x03 / 255, 0x01 / 255), (0xA0 / 255, 0x76 / 255, 0x49 / 255)
+
+    def pixel(x, y):
+        d = distance(x, y, size, 0, radius)
+        edge = cover(d) - cover(d + line)
+        return (tuple(a + (b - a) * edge for a, b in zip(face, rim)), cover(d))
     return pixel
 
 
@@ -123,6 +134,7 @@ def main():
     write("Edge.tga", 64, ring(64, 16, 1.5))
     write("EdgeSmall.tga", 32, ring(32, 8, 1.0))
     write("Button.tga", 32, button(32, 8, 1.0, 0.55))
+    write("ButtonRed.tga", 32, red_button(32, 8, 1.0))
     write("Dot.tga", 32, fill(32, 16))
     write("Shadow.tga", 128, shadow(128, 32, 16, 32))
     write("Icons.tga", 128, icons(128, 32))

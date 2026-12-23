@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.160.0
+- **Every button is red.** Back, Options, Settings, popups, tables and trackers now wear the emblem's red, not only the buttons under a screen. The small tabs at the top of a screen lost their brown too. Settings, Look has the switch, and it now works at once.
+- **The War Room on cards.** Four numbers on top: Souls carried, Souls banked, Kills today and Calls answered. Under them each panel is a card, in two columns, with the Hunted, the Crown and Bounties first. A card's heading opens its screen. Call to arms and Bank souls are at the bottom.
+- **Tracker rows on cards.** Each name has a dot in its class color, a quieter line under it and a chip with the reason to act. The bar shows how many. Settings, Trackers turns the cards off for all, and each tracker's own choices for one.
+- Each number and each panel can be hidden in Settings, War Room. Bone keeps the look it had.
+- Buttons made after a screen opened, and those on trackers, no longer show the game's own look.
+- The addon's own limit for its code in memory went from 7,100 to 7,200 KB.
+
 ## 0.159.0
 - **One goal for the first week.** A new member plays with 3 different guildmates. First Steps and a small tracker show their progress. Five minutes in a group counts as playing together.
 - **Friends who joined together count.** One of the three must still be someone new to them.

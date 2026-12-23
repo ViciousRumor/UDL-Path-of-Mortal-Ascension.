@@ -103,7 +103,7 @@ function ns.skinOf(ui, on)
     s.motion = ui.skinMotion ~= false
     -- 0.141.0: each section of a screen on its own card.
     s.cards = s.art and ui.skinCards ~= false
-    -- 0.143.0: the buttons under a screen in the emblem's red.
+    -- 0.143.0: the buttons in the emblem's red.
     s.red = name ~= "Bone" and ui.skinRed ~= false
     -- Bone keeps its letters. Every other skin draws the small buttons from the icon set.
     s.icons = name ~= "Bone" and ui.skinIcons ~= false
@@ -191,6 +191,13 @@ function ns.skinBoxMethods:SetShown(shown)
     if self.drawn == show then return end
     self.drawn = show
     for i = 1, 9 do self.parts[i]:SetShown(show) end
+end
+
+-- Another picture in the same nine pieces.
+function ns.skinBoxMethods:Art(name)
+    if self.art == name then return end
+    self.art = name
+    for i = 1, 9 do self.parts[i]:SetTexture(ns.SKIN_ART .. name) end
 end
 
 -- The box follows a flat texture: its color, and whether it is shown. The flat one is left in place,

@@ -68,7 +68,8 @@ G.TRACKERS = {
         for i, e in ipairs(ns.mostWanted(db, now, db.ui.wantedAllTime, G.wantedCount())) do
             local tags = ns.tagText(e.tags)
             out[#out+1] = {("%d. %s%s - %d - %s%s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?", tags ~= "" and (" - " .. tags) or ""),
-                e.kos and "red" or nil}
+                e.kos and "red" or nil, card = {name = ("%d. %s"):format(i, e.name), class = e.class, chip = e.kos and "Kill on sight" or nil, red = e.kos,
+                    sub = ("%d kills%s%s"):format(e.killedUs, e.lastZone and (", last seen in " .. e.lastZone) or "", tags ~= "" and (", " .. tags) or "")}}
         end
         if #out == 0 then out[1] = {"Nobody this week."} end
         return out
@@ -360,7 +361,7 @@ G.TRACKERS = {
     {key = "nearby", names = true, title = "Nearby enemies", view = "intel", default = true,
         only = function(db) return db.ui.intelOff ~= true and G.intelList ~= nil and #G.intelList > 0 end,
         lines = function()
-        return G.ecLines(LINES)
+        return G.ecLines(G.trackerCards("nearby") and LINES * 2 or LINES)
     end},
     -- The alert banner: the last warning, for eight seconds.
     {key = "intelalert", names = true, title = "Enemy alert", view = "intel", default = true,
@@ -548,14 +549,18 @@ G.TRACKERS = {
         end,
         lines = function(db)
         db = G.huntedSampleDb or db
-        local out = {}
+        local out, near = {}, {}
         for name, at in pairs(G.huSeen or {}) do
-            local tier = ns.huntedTier(db, name)
-            if tier > 0 and time() - at < 900 then out[#out+1] = {("Near: %s %s"):format(ns.tierName(tier), name), "red"} end
+            local tier, foe = ns.huntedTier(db, name)
+            if tier > 0 and time() - at < 900 then 
+                out[#out+1] = {("Near: %s %s"):format(ns.tierName(tier), name), "red", card = {name = name, class = foe and foe.class, sub = "Near you now", chip = ns.tierName(tier), red = true}}
+                near[name] = true
+            end
         end
         for i, f in ipairs(ns.huntedLadder(db)) do
             if #out >= LINES or i > 3 then break end
-            out[#out+1] = {ns.huntedLine(f), i == 1 and "gold" or nil}
+            out[#out+1] = {ns.huntedLine(f), i == 1 and "gold" or nil, under = near[f.name],
+                card = {name = f.name, class = f.class, sub = ("%d kills, %d scars"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}}
         end
         return out
     end},
@@ -713,7 +718,7 @@ G.TRACKERS = {
         for key, n in pairs(counts) do
             local card = G.cards and G.cards[key]
             local title = card and card.titleText and card.titleText:GetText() or key
-            out[#out+1] = {("%s: %d"):format(title, n)}
+            out[#out+1] = {("%s: %d"):format(title, n), card = {name = title, chip = tostring(n)}}
         end
         table.sort(out, function(a, b) return a[1] < b[1] end)
         if #out == 0 then out[1] = {"Nothing waits for you."} end
@@ -731,6 +736,7 @@ function G.trackerUi()
     ui.trackers = type(ui.trackers) == "table" and ui.trackers or {}
     ui.trackerScale, ui.trackerAlpha, ui.trackerText = ui.trackerScale or 1, ui.trackerAlpha or .85, ui.trackerText or 12
     ui.trackerWidth, ui.trackerLines, ui.trackerTint = ui.trackerWidth or 230, ui.trackerLines or LINES, ui.trackerTint or "game"
+    if ui.trackerCards == nil then ui.trackerCards = true end
     for i, t in ipairs(G.TRACKERS) do
         local s = ui.trackers[t.key]
         if type(s) ~= "table" then
@@ -752,7 +758,7 @@ end
 
 -- Each tracker can have its own look; anything it does not set comes from the shared tracker settings.
 G.TRACKER_OPTS = {scale = "trackerScale", alpha = "trackerAlpha", text = "trackerText", width = "trackerWidth",
-    lines = "trackerLines", tint = "trackerTint", locked = "trackerLocked", hideCombat = "trackerHideCombat", hideInstance = "trackerHideInstance"}
+    lines = "trackerLines", cards = "trackerCards", tint = "trackerTint", locked = "trackerLocked", hideCombat = "trackerHideCombat", hideInstance = "trackerHideInstance"}
 function G.trackerOpt(ui, s, name)
     if type(s.opts) == "table" and s.opts[name] ~= nil then return s.opts[name] end
     return ui[G.TRACKER_OPTS[name]]
@@ -796,6 +802,105 @@ function ns.trackerRows(def, rows, hidden, most)
         if not (hidden and hidden[(ns.trackerLineKind(def, row, i))]) then out[#out+1] = row end
     end
     return out
+end
+
+-- 0.160.0: a tracker's rows as cards, as the approved mockup shows: a dot in the class's color, the name with a
+-- quieter line under it, and a chip. row.card = {name, sub, class, chip, red}. A list row with no card of its own
+-- is one line on a card. Text that is not a list stays text.
+function G.trackerCards(key)
+    local ui = G.trackerUi()
+    local s = ui and ui.trackers[key]
+    return s ~= nil and G.lookNow ~= nil and G.lookNow().art and G.trackerOpt(ui, s, "cards") and true or false
+end
+local function rowCard(f, i)
+    local c = f.cards[i]
+    if c then return c end
+    c = {at = f:CreateTexture(nil, "BACKGROUND")}
+    c.fill = ns.skinBox(f, c.at, "BACKGROUND", -3, "Fill")
+    c.edge = ns.skinBox(f, c.at, "BACKGROUND", -2, "EdgeSmall")
+    c.dot = f:CreateTexture(nil, "OVERLAY")
+    c.dot:SetTexture(ns.SKIN_ART .. "Dot")
+    c.dot:SetSize(8, 8)
+    c.sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    c.sub:SetJustifyH("LEFT")
+    if c.sub.SetWordWrap then c.sub:SetWordWrap(false) end
+    c.chip = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.cards[i] = c
+    return c
+end
+local function cardHide(c)
+    if not c then return end
+    c.fill:SetShown(false); c.edge:SetShown(false); c.dot:Hide(); c.sub:Hide(); c.chip:Hide()
+    G.lookPill(nil, c.chip, false)
+end
+-- Lays one card at y and returns its height. o: {width, text, alpha, head, body}.
+local function cardLay(f, i, row, y, o)
+    local c, fs, U, t = rowCard(f, i), f.lines[i], ns.UDL, G.theme()
+    local d = row.card or {}
+    local h = d.sub and (o.text * 2 + 13) or (o.text + 10)
+    c.at:ClearAllPoints()
+    c.at:SetPoint("TOPLEFT", f, "TOPLEFT", 5, y)
+    c.at:SetSize(o.width - 10, h)
+    local radius = math.min(G.lookNow().card, math.floor(h / 2))
+    c.fill:Fit(radius); c.edge:Fit(radius)
+    c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, o.alpha)
+    c.edge:SetColor(t.border[1], t.border[2], t.border[3], o.alpha)
+    c.fill:SetShown(true); c.edge:SetShown(true)
+    local x, right = 12, 10
+    c.dot:SetShown(d.class ~= nil)
+    if d.class then
+        local rgb = G.classColor({class = d.class})
+        c.dot:ClearAllPoints()
+        c.dot:SetPoint("LEFT", c.at, "LEFT", 8, 0)
+        c.dot:SetVertexColor(rgb[1], rgb[2], rgb[3], 1)
+        x = 27
+    end
+    local lb = f.lineButtons and f.lineButtons[i]
+    if lb and lb:IsShown() then
+        lb:ClearAllPoints()
+        lb:SetPoint("RIGHT", c.at, "RIGHT", -5, 0)
+        right = right + lb:GetWidth() + 4
+    end
+    c.chip:SetShown(d.chip ~= nil)
+    if d.chip then
+        G.face(c.chip, math.max(8, o.text - 3), true)
+        c.chip:SetText(d.chip)
+        if d.red then c.chip:SetTextColor(ns.hue("bad", 1, .55, .48)) else c.chip:SetTextColor(U.gold[1], U.gold[2], U.gold[3]) end
+        c.chip:ClearAllPoints()
+        c.chip:SetPoint("RIGHT", c.at, "RIGHT", -right - 4, 0)
+        right = right + (tonumber((c.chip:GetStringWidth())) or #d.chip * 6) + 20
+    end
+    G.lookPill(f, c.chip, d.chip ~= nil)
+    local wide = math.max(40, o.width - x - right)
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - 4)
+    fs:SetWidth(wide)
+    if d.name then fs:SetText(ns.streamText and ns.streamText(d.name) or d.name) end
+    c.sub:SetShown(d.sub ~= nil)
+    if d.sub then
+        G.face(c.sub, math.max(8, o.text - 1))
+        c.sub:SetText(ns.streamText and ns.streamText(d.sub) or d.sub)
+        c.sub:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
+        c.sub:ClearAllPoints()
+        c.sub:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - o.text - 6)
+        c.sub:SetWidth(wide)
+    end
+    return h
+end
+-- How many names a list holds, in a pill on its bar.
+local function countPill(f, n, base)
+    if not f.count and n == 0 then return end
+    if not f.count then
+        f.count = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.count:SetPoint("TOPRIGHT", base - 12, -5)
+    end
+    f.count:SetText(tostring(n))
+    f.count:SetShown(n > 0)
+    local U = ns.UDL
+    f.count:SetTextColor(U.gold[1], U.gold[2], U.gold[3])
+    G.lookPill(f, f.count, n > 0, "ARTWORK")
+    local inset = n > 0 and base - 34 or base
+    if f.titleInset ~= inset then f.titleInset = inset; f.title:SetPoint("TOPRIGHT", inset, -4) end
 end
 
 local function makeTracker(def)
@@ -876,6 +981,7 @@ local function makeTracker(def)
         f.actionButton:SetHeight(22)
         f.actionButton:SetScript("OnClick", function() pcall((f.liveDef or def).onAction) end)
         f.actionButton:Hide()
+        if G.skin then pcall(G.skin, f.actionButton) end
     end
     -- A tracker whose lines name quests (My Path) has a small button on each line (Capture Proof).
     if def.lineAction then
@@ -891,10 +997,11 @@ local function makeTracker(def)
             end)
             b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             b:Hide()
+            if G.skin then pcall(G.skin, b) end
             f.lineButtons[i] = b
         end
     end
-    f.lines = {}
+    f.lines, f.cards = {}, {}
     for i = 1, LINES do
         local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         fs:SetJustifyH("LEFT")
@@ -1017,8 +1124,18 @@ function G.drawTracker(key)
     f.allRows = rows
     if G.layoutOn and (sample or #rows == 0) then rows = ns.layoutSample(def)
     elseif preview and #rows == 0 then rows = {{def.title .. " shows here", "gold"}, {"It opens by itself when it has something to say"}} end
+    local carded = not mini and key ~= "proof" and G.trackerCards(key)
+    if carded then
+        local kept = {}
+        for _, row in ipairs(rows) do if not row.under then kept[#kept+1] = row end end
+        rows = kept
+    end
+    local names = 0
+    for _, row in ipairs(carded and rows or {}) do if row.card or (def.names and row[3] ~= nil) then names = names + 1 end end
+    countPill(f, (G.layoutOn or key == "wanted") and 0 or names, key == "wanted" and -86 or -66)
     if look and not G.layoutOn then rows = ns.trackerRows(def, rows, s.hide, o("lines")) end
-    local n = 0
+    local n, tall = 0, carded and 3 or 0
+    local cardLook = carded and {width = width, text = o("text"), alpha = math.min(1, o("alpha") + .1), head = head, body = text}
     for i, fs in ipairs(f.lines) do
         local row = rows[i]
         if row then
@@ -1028,7 +1145,7 @@ function G.drawTracker(key)
                 fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", o("text"), "")
             end
             fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - (i - 1) * lineHeight)
+            fs:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - tall)
             local lb = f.lineButtons and f.lineButtons[i]
             fs:SetWidth(width - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
             if lb then
@@ -1037,7 +1154,7 @@ function G.drawTracker(key)
                 if row[3] then
                     if row[4] then lb:SetText(row[4]) end
                     lb:ClearAllPoints()
-                    lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - (i - 1) * lineHeight)
+                    lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - tall)
                     lb:SetHeight(math.max(12, lineHeight - 2))
                 end
             end
@@ -1048,8 +1165,13 @@ function G.drawTracker(key)
             elseif row[2] == "red" then fs:SetTextColor(ns.hue("bad", 1, .45, .40))
             else fs:SetTextColor(.90, .86, .79) end
             fs:Show()
+            -- A heading over a list stays text. So does a tracker that lists nothing.
+            local onCard = carded and (row.card or (def.names and not (def.first and i == 1 and row[3] == nil)))
+            if onCard then tall = tall + cardLay(f, i, row, -24 - tall, cardLook) + 3
+            else cardHide(f.cards[i]); tall = tall + lineHeight end
         else
             fs:Hide()
+            cardHide(f.cards[i])
             if f.lineButtons and f.lineButtons[i] then f.lineButtons[i]:Hide() end
         end
     end
@@ -1066,7 +1188,7 @@ function G.drawTracker(key)
         if action then
             f.actionButton:SetText(action)
             f.actionButton:ClearAllPoints()
-            f.actionButton:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -26 - n * lineHeight)
+            f.actionButton:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -26 - tall)
             f.actionButton:SetWidth(width - 16)
         end
         local off = stated ~= nil and not stated.enabled
@@ -1089,7 +1211,7 @@ function G.drawTracker(key)
         elseif f.actionHint then f.actionHint:Hide() end
     end
     local hintH = stated and stated.hint and 26 or 0
-    f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + n * lineHeight + (action and 28 or 0) + hintH))
+    f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + tall + (action and 28 or 0) + hintH))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point
@@ -1178,6 +1300,7 @@ function G.layoutBarBuild()
         b:SetPoint("RIGHT", bar, "RIGHT", x, 0)
         b:SetText(text)
         b:SetScript("OnClick", fn)
+        if G.skin then pcall(G.skin, b) end
         return b
     end
     bar.done = button("Done", "Done", 70, -8, function() G.layoutDone() end)
@@ -1308,6 +1431,7 @@ G.TRACKER_STEPS = {
     {name = "lines", label = "Lines at most", step = 1, min = 1, max = LINES, show = tostring},
 }
 G.TRACKER_TOGGLES = {
+    {name = "cards", label = "Each name on its own card"},
     {name = "locked", label = "Lock in place"},
     {name = "hideCombat", label = "Hide while you fight"},
     {name = "hideInstance", label = "Hide in dungeons, raids and battlegrounds"},

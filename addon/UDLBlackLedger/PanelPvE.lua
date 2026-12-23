@@ -2916,6 +2916,7 @@ function G.leftRowButtons(row, name)
                 local ok, msg = pcall(G.leftTake, self.member, b[3])
                 status:SetText(safeText((tostring(msg):gsub("^.-:%d+: ", ""))))
             end)
+            pcall(G.skin, w)
             row[b[1]] = w
         end
     end

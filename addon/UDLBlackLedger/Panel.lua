@@ -2335,13 +2335,30 @@ end)
 G.wrHeading = label(views.warroom, 0, "GameFontNormalLarge")
 G.wrDetails = scrollText(views.warroom, "UDLBlackLedgerWarRoomScroll", -26, 40)
 G.warLinks = {}
-G.wrSize = action(views.warroom, 0, 130, "Size: full", function()
+G.wrFlat = UDLBlackLedgerWarRoomScroll
+G.wrArea = scrollArea(views.warroom, "UDLBlackLedgerWarRoomCards", 0, 40)
+G.wrHost = CreateFrame("Frame", nil, G.wrArea)
+G.wrHost:SetSize(1, 1)
+G.wrArea:SetScrollChild(G.wrHost)
+G.wrRows, G.wrTiles, G.wrRowButtons = {}, {}, {}
+G.wrArea:SetScript("OnSizeChanged", function() if db and db.ui and G.nav and G.nav.view == "warroom" and G.lookNow().cards then pcall(G.wrDraw) end end)
+G.wrRowButtons[1] = {item = action(views.warroom, 0, 104, "Call to arms", function() return G.callToArms() end), width = 104}
+G.wrBank = action(views.warroom, 108, 96, "Bank souls", function() return G.bankSouls() end)
+G.wrRowButtons[2] = {item = G.wrBank, width = 96}
+G.warPanel({key = "crown", title = "The Crown of Bones", feature = "crown", cardOnly = true, open = "souls", lines = function(c)
+    local crown = ns.crown(G.crownDb())
+    local out, where = {ns.crownLine(G.crownDb(), c.now)}, G.crownWhere(crown)
+    if where and where ~= "" then out[2] = {"Last seen", right = where} end
+    return out
+end})
+G.wrSize = action(views.warroom, 0, 116, "Size: full", function()
     local l = ns.warLayout(db.ui)
     l.compact = not l.compact
     refresh()
     return l.compact and "War Room: compact." or "War Room: full size."
 end)
-action(views.warroom, 134, 110, "Layout", function() G.settingsGoto("War Room") end)
+G.wrRowButtons[3] = {item = G.wrSize, width = 116}
+G.wrRowButtons[4] = {item = action(views.warroom, 134, 74, "Layout", function() G.settingsGoto("War Room") end), width = 74}
 G.warPanel({key = "pressure", title = "Zone pressure", feature = "pressure", open = "worldpvp", lines = function(c, compact)
     local out = {}
     local list = ns.pressureRank(c.db, c.now, 86400, compact and 2 or 4)
@@ -2382,6 +2399,17 @@ G.warPanel({key = "bounties", title = "Bounties", open = "bounties", lines = fun
     for _, b in pairs(c.db.bounties or {}) do if b.status == "Open" and not b.claim then n = n + 1; gold = gold + (tonumber(b.gold) or 0) end end
     if n == 0 then return {"No open bounties."} end
     return {("%d open, %d gold pledged"):format(n, gold)}
+end, rows = function(c)
+    local list, out = {}, {}
+    for _, b in pairs(c.db.bounties or {}) do if b.status == "Open" and not b.claim then list[#list+1] = b end end
+    table.sort(list, function(a, b)
+        local x, y = tonumber(a.gold) or 0, tonumber(b.gold) or 0
+        if x ~= y then return x > y end
+        return tostring(a.target) < tostring(b.target)
+    end)
+    for _, b in ipairs(list) do out[#out+1] = {tostring(b.target), right = ("%d gold"):format(tonumber(b.gold) or 0), gold = true} end
+    if #out == 0 then out[1] = "No open bounties." end
+    return out
 end})
 G.warPanel({key = "record", title = "Your week", open = "worldpvp", lines = function(c)
     local t = ns.warTotals(c.db, c.now - 7 * 86400)
@@ -3159,6 +3187,16 @@ G.warPanel({key = "hunted", title = "Hierarchy of the Hunted", feature = "hunted
     local s = ns.hunted(c.db).skulls[1]
     if s and not compact then out[#out+1] = "Latest skull: " .. s.name .. ", final blow " .. (s.final or "?") end
     return out
+end, rows = function(c, compact)
+    local out, thief = {}, ns.crown(c.db).thief
+    for i, f in ipairs(ns.huntedLadder(c.db)) do
+        if i > (compact and 2 or 5) then break end
+        out[i] = {f.name, right = (thief and ns.sameName(thief, f.name) and "Crown-thief, " or "") .. ("%d kills, %d scars"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}
+    end
+    if #out == 0 then out[1] = "No enemy on the ladder yet." end
+    local s = ns.hunted(c.db).skulls[1]
+    if s and not compact then out[#out+1] = "Latest skull: " .. s.name .. ", final blow " .. (s.final or "?") end
+    return out
 end})
 ns.addTest({key = "hunted", about = "The Hunted with a sample ladder, a rise alert and a skull", run = function()
     -- The sample lives in its own table until another screen opens. db.hunted is never touched.
@@ -3290,7 +3328,7 @@ G.guideAllButton:SetSize(90, 22)
 G.guideAllButton:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -26)
 G.guideAllButton:SetScript("OnClick", function() G.guideAll = not G.guideAll; if not G.guideAll then G.guideOpen = {} end; refresh() end)
 G.guideAllButton:Hide()
-action(views.warroom, 248, 90, "PvP guide", function() G.openGuide() end)
+G.wrRowButtons[5] = {item = action(views.warroom, 248, 86, "PvP guide", function() G.openGuide() end), width = 86}
 G.pveGuideButton = CreateFrame("Button", "UDLBlackLedgerDungeonGuide", views.runs, "UIPanelButtonTemplate")
 G.pveGuideButton:SetSize(110, 20)
 G.pveGuideButton:SetPoint("TOPRIGHT", views.runs, "TOPRIGHT", -22, 4)
@@ -6508,7 +6546,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
 G.SHARED_KEYS = {"leadCalls", "scale", "opacity", "textSize", "palette", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
     "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
-    "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards"}
+    "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards", "skinRed"}
 G.buildSettings()
 function G.bigAlert(text, color)
     text = tostring(text):gsub("^Black Ledger: ", "")

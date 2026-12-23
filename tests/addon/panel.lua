@@ -3237,7 +3237,7 @@ do
     check(list and list[1] and list[1].name == "Shadowstab" and list[1].band == "Low" and list[1].score == vigil.ns.threatScore({class = "ROGUE", level = 62}, {myLevel = 60}),
         "an enemy the game shows is listed and scored")
     VP.drawTracker("nearby")
-    check(VP.trackerFrames.nearby.shown and trackerHas("Shadowstab  Rogue 62  Low"), "the Nearby enemies tracker lists them")
+    check(VP.trackerFrames.nearby.shown and trackerHas("Shadowstab") and trackerHas("Rogue 62, low"), "the Nearby enemies tracker lists them")
     check(not (VP.trackerFrames.intelalert and VP.trackerFrames.intelalert.shown), "a low threat raises no alert")
     check(vigil.ns.threatScore({class = "ROGUE", level = -1}, {myLevel = 60, kos = true, together = 2, killedUs = 3}) == 100, "a hidden level, Kill on Sight and company make an enemy deadly")
     check(vigil.ns.threatBand(85) == "Deadly" and vigil.ns.threatBand(65) == "High" and vigil.ns.threatBand(40) == "Medium", "threat bands")
@@ -3984,15 +3984,16 @@ do
     local wr = ns.warRoomText(vdb.ui, VP.warCtx())
     check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kills, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
         and wr:find("Guild fights:", 1, true) and wr:find("Bounties:", 1, true) and wr:find("Your week:", 1, true), "the War Room shows every panel")
-    local link = vigil.button("Open World PvP")
+    local link
+    for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == "Zone pressure" then link = r end end
     check(link and link.scripts.OnClick, "each panel links to its screen")
     link.scripts.OnClick(link)
     check(VP.nav.view == "worldpvp", "and the link opens it")
     -- Layout: hide, order and size.
     local l = ns.warLayout(vdb.ui)
-    check(l.order[1] == "wars" and l.order[2] == "pressure" and #l.order >= 6, "panels start in their own order, Wars first")
+    check(l.order[4] == "wars" and l.order[5] == "pressure" and #l.order >= 6, "panels start in their own order, Wars first after the three that lead")
     ns.moveWarPanel(vdb.ui, "pressure", -1)
-    check(l.order[1] == "pressure", "a panel moves up")
+    check(l.order[4] == "pressure", "a panel moves up")
     l.hidden.pressure = true
     VP.openView("warroom")
     check(not ns.warRoomText(vdb.ui, VP.warCtx()):find("Zone pressure", 1, true) and anyText(vigil, "Myrkul's Hunger"), "a hidden panel leaves the War Room")
@@ -4577,7 +4578,7 @@ do
     local savedCrown, savedWraith, savedPhyl, savedRally = vdb.crown, vdb.wraith, vdb.phylactery, vdb.rally
     vdb.crown, vdb.wraith, vdb.phylactery = nil, nil, nil
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
-    check(VP.runTest("crown") and anyText(vigil, "Crown of Bones: Held by Morth for 3h 0m, in The Barrens, "), "the War Room banner shows the Crown and how far it is")
+    check(VP.runTest("crown") and anyText(vigil, "Held by Morth for 3h 0m") and VP.crownBanner():find("Held by Morth for 3h 0m, in The Barrens, ", 1, true), "the War Room's card shows the Crown and how far it is")
     vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = true
     VP.openView("souls"); VP.runTest("crown")
     check(anyText(vigil, "Crown of Bones: Held by Morth for 3h 0m, in Hillsbrad Foothills"), "with Crown place on zone only, it shows the holder's zone")
@@ -11938,7 +11939,6 @@ do
     check(P.kindLegendHead.shown and P.planTreeTop == topWas, "and they come back")
     -- The red buttons.
     check(c.ns.skinOf({}).red and not c.ns.skinOf({skinRed = false}).red and not c.ns.skinOf({skin = "Bone"}).red, "red buttons are on, can be off, and Bone keeps the old look")
-    check(rawget(c.ns.panelEnv.views.plan.prepare, "udlRed"), "Prepare for Ascension is one of them")
     P.treePlanning = nil
     db.path, db.planChoices, db.planPicks, db.ui.tileClick = was[1], was[2], was[3], was[4]
 end
@@ -14708,6 +14708,83 @@ do
     check(#rumor.env.chat == count and not rdb.talk, "practice sends nothing and keeps nothing")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.160.0: every button red, the War Room on cards and tracker rows on cards.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local ui, now = vdb.ui, env.time()
+    local kept = {skin = ui.skin, red = ui.skinRed, cards = ui.skinCards, room = ui.warroom, bounties = vdb.bounties, hunted = vdb.hunted, crown = vdb.crown, souls = vdb.souls, nearby = VP.nearby, intel = VP.intelList, war = vdb.guildWar, counts = VP.counts}
+    ui.skin, ui.skinRed, ui.skinCards = nil, nil, nil
+    for _, k in ipairs({"skins", "warroom", "souls", "hunted", "crown", "enemycard"}) do ns.setFeature(ui, k, true) end
+    VP.layout()
+    -- The buttons.
+    local b = env.CreateFrame("Button")
+    rawset(b, "Left", b:CreateTexture())
+    VP.skin(b)
+    local function art() return b.udlBox.parts[5].texturePath end
+    check(art():find("ButtonRed", 1, true), "any button with words is the emblem's red")
+    ui.skinRed = false; VP.layout()
+    check(art():find("Skin\\Button$"), "one switch gives the theme's own color back, at once")
+    ui.skinRed = nil; VP.layout()
+    check(art():find("ButtonRed", 1, true), "and the red again")
+    -- The War Room.
+    ui.warroom = nil
+    vdb.bounties = {a = {id = "a", status = "Open", target = "Bigfoe", gold = 60, placedAt = "1", expiresOn = "2099-01-01"}, b = {id = "b", status = "Open", target = "Smallfoe", gold = 25, placedAt = "2", expiresOn = "2099-01-01"}}
+    vdb.hunted = nil
+    ns.hunted(vdb).foes = {Topfoe = {name = "Topfoe", class = "ROGUE", might = 12, kills = 12, falls = 1, tier = 4, peak = 4, since = 1}}
+    vdb.souls = nil
+    ns.souls(vdb).pot, ns.souls(vdb).banked = 14, 212
+    VP.openView("warroom")
+    local function row(text) for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == text then return r end end end
+    check(VP.wrArea.shown and not VP.wrFlat.shown, "the War Room is on cards")
+    check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls carried" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
+    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 scars", "the Hunted with their tier")
+    check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
+    local l = ns.warLayout(ui)
+    check(l.order[1] == "hunted" and l.order[2] == "crown" and l.order[3] == "bounties" and l.order[4] == "wars", "the mockup's three panels lead")
+    ns.moveWarPanel(ui, "crown", -1)
+    check(ns.warLayout(ui).order[1] == "crown", "and the order stays the member's own")
+    check(not ns.warRoomText(ui, VP.warCtx()):find("Crown", 1, true), "the plain list keeps the Crown on its first line only")
+    row("Bounties").scripts.OnClick(row("Bounties"))
+    check(VP.nav.view == "bounties", "a card's heading opens its screen")
+    check(ns.warTileFlip(ui, "pot") == false, "a number can go")
+    VP.openView("warroom")
+    check(VP.wrTiles[1].name.text == "Souls banked" and not VP.wrTiles[4].n.shown, "and the rest take its room")
+    ui.soulsOff = true; VP.openView("warroom"); VP.refreshWarRoom()
+    check(VP.wrTiles[1].name.text == "Kills today" and not VP.wrBank.shown, "with Souls off their numbers and button leave")
+    ui.soulsOff = nil
+    ui.skin = "Bone"; VP.layout(); VP.refreshWarRoom()
+    check(not VP.wrArea.shown and VP.wrFlat.shown and VP.wrHeading.shown, "Bone keeps the list it had")
+    ui.skin = nil; VP.layout(); VP.refreshWarRoom()
+    -- The trackers.
+    VP.nearby = {}
+    for _, e in ipairs({{"Bigfoe", "MAGE", 58}, {"Topfoe", "ROGUE", 60}, {"Plainfoe", "HUNTER", 57}}) do ns.noteEnemy(VP.nearby, {name = e[1], class = e[2], level = e[3], guild = "Sample Guild", source = "nameplate"}, now) end
+    VP.intelList = ns.intelNearby(VP.nearby, vdb, now, 60)
+    ui.trackersOff = nil
+    ui.trackers.nearby.shown = true
+    VP.drawTracker("nearby")
+    local f = VP.trackerFrames.nearby
+    local function card(name) for i, fs in ipairs(f.lines) do if fs.shown and fs.text == name then return f.cards[i], i end end end
+    check(f.shown and card("Bigfoe") and card("Bigfoe").chip.text == "Bounty 60" and card("Topfoe").chip.text == "Warlord" and not card("Plainfoe").chip.shown, "each enemy on a card with the reason to act")
+    check(card("Plainfoe").sub.text:find("Hunter 57", 1, true) and card("Plainfoe").sub.text:find("Sample Guild", 1, true) and card("Plainfoe").dot.shown, "what they are on the line under the name")
+    check(f.count.shown and f.count.text == "3", "and how many on the bar")
+    local tall = f:GetHeight()
+    VP.setTrackerOpt("nearby", "cards", false)
+    check(f.lines[1].text:find("  ", 1, true) and not f.cards[1].sub.shown and not f.count.shown, "this tracker alone goes back to lines")
+    VP.setTrackerOpt("nearby", "cards", nil)
+    check(f:GetHeight() == tall and f.count.shown, "and returns")
+    ui.trackerCards = false; VP.drawTracker("nearby")
+    check(not f.count.shown, "all of them can")
+    ui.trackerCards = true
+    ui.skin = "Bone"; VP.drawTracker("nearby")
+    check(not f.count.shown and not f.cards[1].fill.shown, "Bone keeps lines")
+    ui.skin = nil
+    -- Put back.
+    ui.skin, ui.skinRed, ui.skinCards, ui.warroom = kept.skin, kept.red, kept.cards, kept.room
+    vdb.bounties, vdb.hunted, vdb.crown, vdb.souls, vdb.guildWar = kept.bounties, kept.hunted, kept.crown, kept.souls, kept.war
+    VP.nearby, VP.intelList, VP.counts = kept.nearby, kept.intel, kept.counts
+    VP.layout()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
