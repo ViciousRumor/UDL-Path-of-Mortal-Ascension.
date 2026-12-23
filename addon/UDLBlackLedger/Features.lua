@@ -73,6 +73,7 @@ function ns.featureOn(ui, key)
     key = ns.switchHost(ui, key) or key
     local def = ns.FEATURE_BY[key]
     if not def then return true end
+    if def.guild and ns.guildOff(key) then return false end   -- 0.181.0: turned off by Inner Council
     local v = nil
     if ui and type(ui.features) == "table" then v = ui.features[key] end
     if v == nil then

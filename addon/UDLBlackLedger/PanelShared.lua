@@ -1370,6 +1370,7 @@ end
 function G.settingsGoto(text)
     local group = G.settingGroupOf(text)
     if group then G.settingGroupSet(group.key, true) end
+    if ns.PVE_HEAD_ICONS[text] then G.headSet(text, true) end
     G.openTab("settings")
     G.settingsPlace()
     for _, s in ipairs(G.settingSections or {}) do if s.text == text then G.settingsScrollTo(s.y) end end
@@ -2308,6 +2309,7 @@ end
 
 -- The game's duel line: practice records, tournament results the organizer confirms, and the client check.
 function G.onSystemLine(text)
+    pcall(G.rlSystem, text)
     pcall(G.duelCountdown, text)
     if not G.featureOn("duels") then return end
     local winner, loser = ns.duelResult(text, _G.DUEL_WINNER_KNOCKOUT, _G.DUEL_WINNER_RETREAT)
@@ -4329,7 +4331,7 @@ function G.buildFoundationSettings(ui)
     G.settingRow("A module switched off leaves the menus, trackers and alerts. Duties still reach Waiting for you.")
     G.settingCardsFrom()
     for _, f in ipairs(ns.FEATURES) do
-        if not f.practice then G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
+        if not f.practice and not f.head then G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
             function()
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
                 local host = ns.switchHost(ui(), f.key)
@@ -4337,6 +4339,7 @@ function G.buildFoundationSettings(ui)
                 return G.settingTwo(f.name, f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
             end) end
     end
+    G.buildHeads(ui)
     G.settingRow("Profiles", true)
     local _, pr = G.settingRow("One click")
     for i, p in ipairs(ns.PROFILES) do
@@ -5757,6 +5760,7 @@ function G.checkLines()
     out[#out+1] = G.ownCheckLine()
     out[#out+1] = G.gbCheckLine()
     out[#out+1] = G.ltCheckLine()
+    out[#out+1] = G.rlCheckLine()
     out[#out+1] = G.kosCheckLine()
     return out
 end

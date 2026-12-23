@@ -550,7 +550,8 @@ function G.refreshCalendar()
     G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
     G.calCancelled:ClearAllPoints(); G.calCancelled:SetPoint("RIGHT", G.calToday, "LEFT", -8, 0)
     G.calCancelled.label:SetText(db.ui.showCancelled == true and "Hide cancelled" or "Show cancelled")
-    for _, b in ipairs({G.calPrev, G.calNext, G.calToday, G.calCancelled}) do G.paint(b, false) end
+    G.calFold:ClearAllPoints(); G.calFold:SetPoint("RIGHT", G.calCancelled, "LEFT", -8, 0)
+    for _, b in ipairs({G.calPrev, G.calNext, G.calToday, G.calCancelled, G.calFold}) do G.paint(b, false) end
     for i, w in ipairs(G.calWeekdays) do
         w:ClearAllPoints()
         w:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", (i - 1) * (cellW + gap) + 4, -28)
@@ -564,9 +565,13 @@ function G.refreshCalendar()
     end
     local t = G.theme()
     local lineCount = math.max(0, math.floor((cellH - 16) / 11))
-    for i, cell in ipairs(ns.monthGrid(year, month)) do
+    local grid = ns.monthGrid(year, month)
+    local week = G.calWeekRow(grid, byDay, height - 152 - 6 * (cellH + gap))
+    for i, cell in ipairs(grid) do
         local c = G.calCells[i]
         local row, col = math.floor((i - 1) / 7), (i - 1) % 7
+        c:SetShown(not week or row == week)
+        if week then row = 0 end
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", col * (cellW + gap), -44 - row * (cellH + gap))
         c:SetSize(cellW, cellH)
@@ -597,7 +602,7 @@ function G.refreshCalendar()
         end
         if cell.date == today then c.border:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1) end
     end
-    local gridBottom = 44 + 6 * (cellH + gap)
+    local gridBottom = 44 + (week and 1 or 6) * (cellH + gap)
     G.calArea:ClearAllPoints()
     G.calArea:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", 3, -gridBottom - 6)
     G.calArea:SetPoint("BOTTOMRIGHT", views.calendar, "BOTTOMRIGHT", -26, 102)
@@ -609,9 +614,11 @@ function G.refreshCalendar()
     local segs = {{text = ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. "  |cffe8dfd0" .. ns.MONTH_NAMES[m] .. " " .. dd .. ", " .. y .. "|r"
         .. (d == today and "  " .. ns.hueText("good", "8fe09a") .. "TODAY|r" or ""), color = {acc[1] * 1.2, acc[2] * 1.2, acc[3] * 1.2}, size = 4},
         {text = "Realm time " .. now:sub(12, 16) .. G.ownText(now), color = {.66, .61, .54}}}
-    segs[#segs+1] = {text = "In the game today", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
     local blizzard = G.blizzardOn(y, m, dd)
-    if blizzard == nil then segs[#segs+1] = {text = "  This game client has no in-game calendar to read from."}
+    local brief = week and #(blizzard or {}) == 0   -- a short window leaves out what has nothing to say
+    if not brief then segs[#segs+1] = {text = "In the game today", color = {.94, .84, .56}, band = {.42, .30, .14, .30}} end
+    if brief then
+    elseif blizzard == nil then segs[#segs+1] = {text = "  This game client has no in-game calendar to read from."}
     elseif #blizzard == 0 then segs[#segs+1] = {text = "  Nothing listed.", color = {.66, .61, .54}}
     else for _, title in ipairs(blizzard) do segs[#segs+1] = {text = "  • " .. safeText(title), color = {1, .82, .25}} end end
     segs[#segs+1] = {text = "Guild events this day", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
@@ -624,7 +631,10 @@ function G.refreshCalendar()
             .. (e.cancelled and " - CANCELLED" or (" - %d/%d coming"):format(r.confirmed, e.size)),
             event = indexOf[e], where = where,
             color = e.cancelled and {.55, .55, .55} or (e == selected and {1, .82, 0}) or G.KIND_COLORS[e.kind] or G.KIND_COLORS.Other}
-        if open then segs[#segs+1] = {text = G.eventDetails(e), detail = true} end
+        if open then
+            for _, r in ipairs(G.eventRows(e)) do segs[#segs+1] = r end
+            segs[#segs+1] = {text = G.eventDetails(e), detail = true}
+        end
     end
     local todays = byDay[d] or {}
     if #todays == 0 then segs[#segs+1] = {text = "  None yet. Select New event to post one.", color = {.66, .61, .54}} end
@@ -6288,7 +6298,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()
@@ -6767,7 +6777,7 @@ G.settingRows, G.settingHeads = 0, {}
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
 G.SETTING_GROUPS = {
     {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check"}},
-    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches"}},
+    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Guild switches and amounts"}},
     {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Icons", "Login splash", "Behavior"}},
     {key = "alerts", name = "Alerts", icon = "INV_Misc_Horn_01", sections = {"Alert center", "Alerts", "Notices", "Myrkul speaks"}},
     {key = "trackers", name = "Trackers", icon = "INV_Misc_PocketWatch_01", sections = {"Trackers"}},
@@ -7375,6 +7385,7 @@ afterReceive = function(kind, reason)
             pcall(G.kosTell)
             pcall(G.battleCatchUp)
             pcall(G.huntCatchUp)
+            pcall(G.pveCatchUp)
             pcall(G.capTell, true)
             pcall(G.mercyTell)
             pcall(G.tallyTell, true)
@@ -7525,7 +7536,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
             if id then G.autoProof(id, "level " .. lvl) end
         end)
     end
-    if event == "CHAT_MSG_LOOT" then pcall(G.onGearLoot, loaded) end
+    if event == "CHAT_MSG_LOOT" then pcall(G.onGearLoot, loaded); pcall(G.rlLoot, loaded) end
     if event == "CHAT_MSG_SYSTEM" then pcall(G.onSystemLine, loaded); return end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
     if G.bountyEvents[event] then

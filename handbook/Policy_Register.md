@@ -90,6 +90,9 @@
 | Campaign honors and evaluation scores | Proposed | No new ranks or special authority. |
 | WoW addon and live tracking | Roadmap only | The static website handles manual records. |
 | Current WoW Forever game mechanics | Needs live validation | Do not treat original launch counts as verified for the current patch. |
+| Raid loot rules | Established by owner decision, December 23, 2026 | Inner Council picks one rule for each raid: Soft Reserve, Soft Reserve with bonus, DKP or Loot Council. It shows before sign-up and is locked at the start. Only Inner Council can change it after that, and the change is shown to all. Every award is written down, and a correction is a new line. The addon only says who should get an item. A person hands it out. |
+| Favor, DKP, Soft Reserve and Legacy Points stay separate systems | Established by owner decision, December 23, 2026 | None of them turns into another. Legacy Points stay out of the Path. |
+| Guild switches in the addon | Established by owner decision, December 23, 2026 | Inner Council may turn off, for the whole guild, the PvE features that run for everyone: Raid loot rules, Raid planner, Reputation drive, Zone of the week, Guild bingo and Guild contest. Off for the guild beats on for a member. |
 
 ## Source precedence
 

@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.181.0
+- **Raid loot rules.** Inner Council picks one rule for each raid on the Calendar: Soft Reserve, Soft Reserve with bonus, DKP or Loot Council. The rule shows on the event before anyone signs up.
+- The rule is locked at the start. Only Inner Council can still change it, and then everyone is told and the event says so.
+- Soft Reserve: reserve an item before the raid. Only those who reserved it roll. If nobody did, everyone who needs it rolls. With bonus: each past raid you missed the item adds to your roll.
+- DKP: raid points for attending and for bosses, spent on items. Raid points are not Favor and not gold. Inner Council sets every amount.
+- Loot Council: the Officers in the raid vote in private. Members see the winner and one line on why.
+- The raid loot book says who got what, when and why. A correction is a new line, and the old one stays, marked.
+- The Black Ledger only says who should get the item. The leader hands it out.
+- **PvE switches under headings.** Settings, Features: each heading folds and has All on and All off. Inner Council also has guild switches: off there is off for every member.
+- To try it alone: /bl practice raidloot. The item that is up, or the book: /bl raidloot.
+
 ## 0.180.0
 - **City raid.** 10 or more guildmates in one raid group kill 10 enemy players in an Alliance capital within 2 hours. It pays 25 Souls and the prestige mark City Raider to those in the raid, once a week.
 - An enemy player counts once in the two hours. The Alliance leaders tracker shows the kills, the time left and how many guildmates are in your raid.

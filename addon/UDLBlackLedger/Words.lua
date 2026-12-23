@@ -201,6 +201,11 @@ ns.WORDS = {
     {"What went wrong", "One vote after a wipe. The top answer shows with 3 votes or more", "Dungeons and raids"},
     {"Ready check plus", "At a ready check, and as you enter or join: durability, bags, potions and food. Problems only", "Dungeons and raids"},
     -- 0.97.0
+    {"Raid loot rules", "Inner Council picks one loot rule for a raid. It shows on the event before you sign up", "Calendar"},
+    {"Soft Reserve", "You reserve an item before the raid. Only those who reserved it roll for it", "Calendar"},
+    {"DKP", "Raid points for coming and for bosses, spent on raid items. Not Favor, not gold", "Calendar"},
+    {"Loot Council", "The Officers in the raid vote in private on who gets an item. You see the winner and why", "Calendar"},
+    {"Raid loot book", "Who got what, when and why. A correction is a new line, and the old one stays", "Calendar"},
     {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
     {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},
@@ -275,7 +280,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Sermon", "Your own time"},
+    calendar = {"Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},

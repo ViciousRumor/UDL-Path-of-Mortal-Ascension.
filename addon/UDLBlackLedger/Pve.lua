@@ -1,0 +1,154 @@
+local _, ns = ...
+
+-- What every part of the PvE build shares (0.181.0): the headings its switches stand under, the switches and amounts
+-- Inner Council sets for the guild, one book for its records, and one way to check, keep and send them again.
+
+ns.PVE_HEADS = {"Raid night", "Bosses", "Dungeons and groups", "Quests and unlocks", "World and leveling", "Events and lore"}
+ns.PVE_HEAD_ICONS = {["Raid night"] = "INV_Misc_Head_Dragon_01", Bosses = "INV_Misc_Bone_HumanSkull_01", ["Dungeons and groups"] = "INV_Misc_Key_14",
+    ["Quests and unlocks"] = "INV_Misc_Note_01", ["World and leveling"] = "INV_Misc_Map_01", ["Events and lore"] = "INV_Misc_Book_09"}
+-- The switches under a heading, in order.
+function ns.headFeatures(head)
+    local out = {}
+    for _, f in ipairs(ns.FEATURES) do if f.head == head then out[#out+1] = f end end
+    return out
+end
+
+local function low(name) return ns.shortName(tostring(name or "")):lower() end
+ns.lowName = low
+
+-- A record as text: fields in a fixed order, so equal records are equal texts.
+function ns.toJson(v)
+    local t = type(v)
+    if t == "string" then return ns.quote(v) end
+    if t == "number" then return v == math.floor(v) and ("%.0f"):format(v) or ("%.2f"):format(v) end
+    if t ~= "table" then return v == nil and "null" or tostring(v) end
+    local out = {}
+    if v[1] ~= nil or next(v) == nil then
+        for _, x in ipairs(v) do out[#out+1] = ns.toJson(x) end
+        return "[" .. table.concat(out, ",") .. "]"
+    end
+    local keys = {}
+    for k in pairs(v) do keys[#keys+1] = k end
+    table.sort(keys, function(a, b)
+        if (a == "schema") ~= (b == "schema") then return a == "schema" end
+        return tostring(a) < tostring(b)
+    end)
+    for _, k in ipairs(keys) do out[#out+1] = ns.quote(tostring(k)) .. ":" .. ns.toJson(v[k]) end
+    return "{" .. table.concat(out, ",") .. "}"
+end
+
+-- The book, kept with the character. A switch that is off never empties it.
+function ns.pve(db)
+    db.pve = type(db.pve) == "table" and db.pve or {}
+    return db.pve
+end
+function ns.pvePart(db, key)
+    local p = ns.pve(db)
+    p[key] = type(p[key]) == "table" and p[key] or {}
+    return p[key]
+end
+
+-- Records. def: feature, council (Inner Council only), keep (seconds its maker sends it again to those who come online),
+-- id(record), take(db, record, ctx) -> key and what, or nil and why. heard: the panel function told of it.
+ns.PVE_RECORDS = {}
+function ns.addPveRecord(schema, def) ns.PVE_RECORDS[schema] = def; return def end
+function ns.receivePve(db, json, record, sender, me, roster, now)
+    local def = ns.PVE_RECORDS[record.schema]
+    if record.version ~= 1 or not ns.sameName(record.by, sender) then return nil, "not the sender's own record" end
+    local at, member = tonumber(record.at), roster[sender]
+    if not at or at > now + 600 then return nil, "invalid time" end
+    if not member then return nil, "not a guild member" end
+    if def.council and member.rank ~= "Inner Council" then return nil, "only Inner Council does this" end
+    local who = ns.shortName(sender)
+    local key, what = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me)})
+    if not key then return nil, what or "not kept" end
+    return "pve", {schema = record.schema, key = key, what = what, who = who, own = ns.sameName(who, me), record = record, heard = def.heard}
+end
+-- What this character made and still sends to those who come online.
+function ns.pveKeep(db, json, record, now)
+    local def = ns.PVE_RECORDS[record.schema]
+    if not def.keep then return nil end
+    local id = record.schema .. "|" .. tostring(def.id and def.id(record) or record.at)
+    ns.pvePart(db, "mine")[id] = {json = json, to = now + def.keep, at = record.at, feature = def.feature}
+    return id
+end
+function ns.pveDrop(db, id) ns.pvePart(db, "mine")[id] = nil end
+function ns.myPve(db, now, on)
+    local mine, out = ns.pvePart(db, "mine"), {}
+    for id, m in pairs(mine) do
+        if m.to < now then mine[id] = nil elseif not (on and m.feature) or on(m.feature) then out[#out+1] = m end
+    end
+    table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.json < b.json end)
+    for i, m in ipairs(out) do out[i] = m.json end
+    return out
+end
+
+-- What Inner Council sets for the guild: amounts, and the switches of what runs for everyone.
+ns.PVE_SETS, ns.PVE_SET_BY = {}, {}
+function ns.addPveSet(def)   -- key, name, line, choices, default, feature
+    ns.PVE_SETS[#ns.PVE_SETS+1] = def
+    ns.PVE_SET_BY[def.key] = def
+    return def
+end
+local function guildFeature(key)
+    local f = type(key) == "string" and ns.FEATURE_BY[key:match("^guild:(.+)$") or ""]
+    return f and f.guild and f or nil
+end
+ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pveSetHeard", id = function(r) return r.key end, take = function(db, r, ctx)
+    local v = tonumber(r.value)
+    if not (v and v >= 0 and v <= 10000 and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
+    local set = ns.pvePart(db, "set")
+    local old = set[r.key]
+    if old and (old.at > r.at or old.at == r.at and (old.v == v or old.by:lower() < ctx.who:lower())) then return r.key, "known" end
+    set[r.key] = {v = v, by = ctx.who, at = r.at}
+    return r.key, (old and old.v or not guildFeature(r.key) and ns.PVE_SET_BY[r.key].default or 1) ~= v and "new" or "known"
+end})
+function ns.pveNum(db, key)
+    local s = db and type(db.pve) == "table" and type(db.pve.set) == "table" and db.pve.set[key]
+    return s and s.v or ns.PVE_SET_BY[key].default
+end
+-- A switch Inner Council turned off for the guild: {v, by, at}, or nil. ns.pveDb: the ledger in use, set by the panel.
+function ns.guildOff(key)
+    local def = ns.FEATURE_BY[key]
+    if not (def and def.guild and ns.pveDb) then return nil end
+    local d = ns.pveDb()
+    local s = d and type(d.pve) == "table" and type(d.pve.set) == "table" and d.pve.set["guild:" .. key]
+    return s and s.v == 0 and s or nil
+end
+
+-- Souls and prestige marks -------------------------------------------------------------------------------------------
+-- Each reward has an amount and a limit, both in ns.PVE_SETS, so Inner Council may change them.
+-- limit: key of the amount that says how many times. per: "day" or "week". id: a thing that pays once in that time.
+function ns.pvePay(db, def, now, id)
+    local paid = ns.pvePart(db, "paid")
+    local period = def.per == "week" and "w" .. ns.resetWeekStart(now) or "d" .. ns.dayKey(now)
+    local p = paid[def.key]
+    if not p or p.period ~= period then p = {period = period, n = 0, ids = {}}; paid[def.key] = p end
+    if id and p.ids[id] then return 0 end
+    if def.limit and p.n >= ns.pveNum(db, def.limit) then return 0 end
+    local souls = ns.pveNum(db, def.souls)
+    if souls <= 0 then return 0 end
+    p.n = p.n + 1
+    if id then p.ids[id] = true end
+    return souls
+end
+function ns.pvePaid(db, def, now)
+    local p = ns.pvePart(db, "paid")[def.key]
+    local period = def.per == "week" and "w" .. ns.resetWeekStart(now) or "d" .. ns.dayKey(now)
+    return p and p.period == period and p.n or 0
+end
+
+-- An item from a link or from typed words: its number when the link has one, and its name.
+function ns.itemFrom(text)
+    text = tostring(text or "")
+    local id, name = tonumber(text:match("|?Hitem:(%d+)")), text:match("%[(.-)%]")
+    name = name or text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    name = name:gsub("^%s+", ""):gsub("%s+$", ""):gsub("[|\n]", "")
+    if name == "" then return nil end
+    return name:sub(1, 60), id
+end
+function ns.sameItem(aName, aId, bName, bId)
+    if aId and bId then return aId == bId end
+    return tostring(aName or ""):lower() == tostring(bName or ""):lower()
+end
+function ns.plural(n, one, many) return n .. " " .. (n == 1 and one or many or one .. "s") end

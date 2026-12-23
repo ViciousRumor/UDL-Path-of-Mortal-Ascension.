@@ -8168,7 +8168,10 @@ function G.practiceStep(key, steps, on, name)
     local P = G.practice
     if not P then return nil, "Practice is off. Type /bl practice first." end
     if not G.featureOn("practiceworld") then return nil, "Practice world is off in Settings, Feature switches." end
-    if not on then return nil, name .. " is off in Settings, Feature switches." end
+    if not on then
+        for _, f in ipairs(ns.FEATURES) do if f.name == name and f.head then return nil, ns.guildOff(f.key) and name .. " was turned off by Inner Council." or name .. " is off in Settings, " .. f.head .. "." end end
+        return nil, name .. " is off in Settings, Feature switches."
+    end
     P.steps = P.steps or {}
     local s = P.steps[key]
     if not s or s.who ~= P.as.name then s = {who = P.as.name, n = 0}; P.steps[key] = s end
