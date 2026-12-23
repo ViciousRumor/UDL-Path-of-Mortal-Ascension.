@@ -246,7 +246,7 @@ function G.calDetails(segments, keepScroll)
         if seg.band then row.band:SetVertexColor(seg.band[1], seg.band[2], seg.band[3], seg.band[4] or .35); row.band:Show() else row.band:Hide() end
         row.text:ClearAllPoints()
         row.text:SetPoint("TOPLEFT", seg.band and 4 or 0, seg.band and -2 or 0)
-        row.text:SetPoint("TOPRIGHT", 0, seg.band and -2 or 0)
+        row.text:SetPoint("TOPRIGHT", (seg.buttons or row.btns) and -G.calButtons(row, seg.buttons) or 0, seg.band and -2 or 0)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", G.calContent, "RIGHT", 0, 0)
@@ -304,6 +304,8 @@ function G.buildCalendarGrid()
         db.ui.showCancelled = not (db.ui.showCancelled == true)
         refresh()
     end)
+    G.calFold = G.squareButton(views.calendar, "Month", 60)
+    G.calFold:SetScript("OnClick", function() db.ui.calMonth = not db.ui.calMonth or nil; refresh() end)
     G.calToday = G.squareButton(views.calendar, "Today", 60)
     G.calToday:SetScript("OnClick", function()
         local today = G.realmNow():sub(1, 10)
@@ -339,6 +341,15 @@ function G.buildCalendarGrid()
         end)
         G.calCells[i] = c
     end
+end
+
+-- The row of the chosen day's week, when the window is too short for a month and that day has something to read.
+function G.calWeekRow(grid, byDay, room)
+    local has = byDay[G.calDay] ~= nil
+    G.calFold:SetShown(has and room < 240)
+    G.calFold.label:SetText(db.ui.calMonth and "Week" or "Month")
+    if not has or room >= 240 or db.ui.calMonth then return nil end
+    for i, cell in ipairs(grid) do if cell.date == G.calDay then return math.floor((i - 1) / 7) end end
 end
 
 function G.shiftMonth(step)
@@ -3064,6 +3075,7 @@ function startCourier()
         if kind == "bringme" then pcall(G.onBring, reason) end
         if kind == "rise" then pcall(G.onRise, reason) end
         if kind == "pvp-cards" then pcall(G.onVows, reason) end
+        if kind == "pve" then pcall(G.pveHeard, reason) return kind end
         if kind == "hunt" then pcall(G.huntDraw) return kind end
         if kind == "guild-bounty" then pcall(G.gbHeard, reason); if frame:IsShown() then refresh() end return kind end
         if kind == "sights" then pcall(G.onSights, reason); return kind end
@@ -3156,6 +3168,7 @@ function startCourier()
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
     C_Timer.After(40, function() pcall(G.battleCatchUp) end)
+    C_Timer.After(50, function() pcall(G.rlAsk) end)
     C_Timer.After(60, function() pcall(G.shareWeek, true) end)
     C_Timer.After(75, function() pcall(G.titleDaily) end)
     C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)

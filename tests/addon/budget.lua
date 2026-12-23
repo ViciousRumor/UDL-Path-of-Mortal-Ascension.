@@ -5,7 +5,7 @@
 
 -- Limits. work: thousands of Lua instructions. garbage: KB thrown away. code: KB the addon's own code takes.
 local LIMITS = {
-    code = 8000,       -- 6500 until 0.151.0, 6800 until 0.156.0, 7200 until 0.164.0, 7450 until 0.167.0, 7600 until 0.175.0, 7700 until 0.178.0: raised for the features the owner asked for from December 21 to 23, 2026
+    code = 9800,       -- 8000 until 0.181.0: raised once for the ten PvE versions the owner asked for on December 23, 2026. 6500 until 0.151.0, 6800 until 0.156.0, 7200 until 0.164.0, 7450 until 0.167.0, 7600 until 0.175.0, 7700 until 0.178.0: raised for the features the owner asked for from December 21 to 23, 2026
     first = {work = 2000},                    -- the first opening after a login (0.170.3). 0.170.2 would not have passed
     redraw = {work = 450, garbage = 900},
     screen = {work = 1000},

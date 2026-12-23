@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 63 and checkLines[54]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[56]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[57]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 64 and checkLines[55]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[57]:find("Panel files: 11 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[58]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 56, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 57, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[55] and lines[55]:find("Skin: Rounded", 1, true) and lines[55]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[56] and lines[56]:find("Skin: Rounded", 1, true) and lines[56]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -17106,6 +17106,227 @@ do
     check(not (rdb.cityRaid and rdb.cityRaid.paidAt) and (rns.marks(rdb).counts.cityraider or 0) == 0, "nothing real changed")
     rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
     rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
+end
+-- 0.181.0 on: helpers for the PvE build's checks. PVE.open sets one client to practice in the open world.
+PVE = {}
+function PVE.open(c)
+    local e, G = c.env, c.ns.panelEnv.G
+    PVE.keep = {gi = e.GetGuildInfo, ig = e.IsInGuild, inside = e.game.inInstance, kind = e.game.kind, was = e.UDLBlackLedgerCharDB.ui.practiceMode, raid = e.IsInRaid}
+    e.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    e.IsInGuild = function() return true end
+    e.game.inInstance, e.game.kind = false, nil
+    e.UDLBlackLedgerCharDB.ui.practiceMode = true
+    G.inCombat = nil
+    e.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    return G, c.ns.panelEnv, c.ns
+end
+function PVE.close(c)
+    local e, k = c.env, PVE.keep
+    e.SlashCmdList.UDLBLACKLEDGER("practice end")
+    c.ns.panelEnv.G.boxHide()
+    e.GetGuildInfo, e.IsInGuild, e.game.inInstance, e.game.kind, e.UDLBlackLedgerCharDB.ui.practiceMode = k.gi, k.ig, k.inside, k.kind, k.was
+end
+function PVE.box(c)   -- every word in the box now
+    local f, out = c.ns.panelEnv.G.box, {}
+    if not (f and f:IsShown()) then return "" end
+    out[1] = tostring(f.title:GetText()) .. "\n" .. (f.line:IsShown() and tostring(f.line:GetText()) or "")
+    for _, r in ipairs(f.rows) do
+        if r.fs:IsShown() then out[#out+1] = tostring(r.fs:GetText()) end
+        for _, b in ipairs(r.btn) do if b:IsShown() then out[#out+1] = "[" .. tostring(b:GetText()) .. "]" end end
+    end
+    return table.concat(out, "\n")
+end
+function PVE.press(c, text, near)   -- the first button with this text, in the row whose words hold near
+    local f = c.ns.panelEnv.G.box
+    for _, r in ipairs(f and f:IsShown() and f.rows or {}) do
+        for _, b in ipairs(r.btn) do
+            if b:IsShown() and (b:GetText() == text or b:GetText() == "> " .. text) and (not near or r.fs:IsShown() and tostring(r.fs:GetText()):find(near, 1, true)) then b.scripts.OnClick(b) return true end
+        end
+    end
+    return false
+end
+function PVE.fill(c, name, text) c.ns.panelEnv.G.box.inputs[name]:SetText(text) end
+function PVE.cal(c)   -- what the Calendar's day list says, and its small buttons
+    local out = {}
+    for _, r in ipairs(c.ns.panelEnv.G.calRows) do
+        if r:IsShown() then
+            out[#out+1] = tostring(r.text:GetText())
+            for _, b in ipairs(r.btns or {}) do if b:IsShown() then out[#out+1] = "[" .. b:GetText() .. "]" end end
+        end
+    end
+    return table.concat(out, "\n")
+end
+function PVE.calPress(c, text)
+    for _, r in ipairs(c.ns.panelEnv.G.calRows) do
+        if r:IsShown() then for _, b in ipairs(r.btns or {}) do if b:IsShown() and b:GetText() == text then b.scripts.OnClick(b) return true end end end
+    end
+    return false
+end
+function PVE.has(text, words, why) check(tostring(text):find(words, 1, true) ~= nil, (why or words) .. ": " .. tostring(text):sub(1, 900)) end
+function PVE.lacks(text, words, why) check(tostring(text):find(words, 1, true) == nil, (why or "not " .. words) .. ": " .. tostring(text):sub(1, 900)) end
+function PVE.step(f, words) local fine, text = f(); check(fine and tostring(text):find(words, 1, true), "practice: " .. words .. ": " .. tostring(text)) end
+do
+    -- 0.181.0: the shared parts, then Raid loot rules.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Bone = {rank = "Recruit", online = true}, Rumor = {rank = "Inner Council", online = true}, Grave = {rank = "Inner Council", online = true}}
+    check(ns.toJson({schema = "x", b = {1, 2}, a = "q\"", c = true}) == '{"schema":"x","a":"q\\"","b":[1,2],"c":true}' and ns.toJson({}) == "[]", ns.toJson({schema = "x", b = {1, 2}, a = "q\"", c = true}))
+    local d = {}
+    local function hear(who, schema, f, to, now, me)
+        f.schema, f.version, f.by, f.at = schema, f.version or 1, f.by or who, f.at or now or T0
+        return ns.receivePve(to or d, "", ns.decode(ns.toJson(f)), who, me or "Vigil", crew, now or T0)
+    end
+    -- Guild amounts and switches: Inner Council alone, the newest wins.
+    check(ns.pveNum(d, "sr-items") == 1 and hear("Morth", "udl.pve-set", {key = "sr-items", value = 2}) == nil and hear("Rumor", "udl.pve-set", {key = "nothing", value = 2}) == nil, "only Inner Council, only known amounts")
+    check(hear("Rumor", "udl.pve-set", {key = "sr-items", value = 2}) == "pve" and ns.pveNum(d, "sr-items") == 2, "set")
+    hear("Grave", "udl.pve-set", {key = "sr-items", value = 3, at = T0 - 10}); check(ns.pveNum(d, "sr-items") == 2, "an older one does not win")
+    check(hear("Rumor", "udl.pve-set", {key = "guild:briefings", value = 0}) == nil and hear("Rumor", "udl.pve-set", {key = "guild:raidloot", value = 2}) == nil and hear("Rumor", "udl.pve-set", {key = "sr-items", value = 2, by = "Grave"}) == nil, "only what has a guild switch")
+    check(hear("Rumor", "udl.pve-set", {key = "sr-items", value = 2, at = T0 + 5000}) == nil, "not from the future")
+    -- Kept to send again.
+    local json = ns.toJson({schema = "udl.pve-set", version = 1, by = "Rumor", at = T0, key = "sr-items", value = 2})
+    ns.pveKeep(d, json, ns.decode(json), T0); ns.pveKeep(d, json, ns.decode(json), T0)
+    check(#ns.myPve(d, T0) == 1 and #ns.myPve(d, T0 + 4000 * 86400) == 0, "one of each, and not for ever")
+    -- What pays: once for each thing, and a limit.
+    local pay = {key = "t", souls = "dkp-come", limit = "sr-items", per = "day"}
+    local p = {}
+    check(ns.pvePay(p, pay, T0, "a") == 10 and ns.pvePay(p, pay, T0, "a") == 0 and ns.pvePay(p, pay, T0, "b") == 0 and ns.pvePay(p, pay, T0 + 86400, "a") == 10 and ns.pvePaid(p, pay, T0 + 86400) == 1, "once a day at most")
+    -- Items.
+    local name, id = ns.itemFrom("|cff0070dd|Hitem:18703::::::::60|h[Ancient Petrified Leaf]|h|r"); check(name == "Ancient Petrified Leaf" and id == 18703, "a link: " .. tostring(name))
+    name, id = ns.itemFrom("  the ring  "); check(name == "the ring" and id == nil and ns.itemFrom("  ") == nil and ns.sameItem("The Ring", nil, "the ring", 5) and not ns.sameItem("a", 1, "a", 2), "typed words")
+
+    -- The rule of a raid.
+    local function rule(who, key, when, at, more) local f = {event = "EV-r", rule = key, n = 1, bonus = 10, when = when, starts = "2027-01-15 20:00", title = "Onyxia", place = "Onyxia's Lair", org = "Morth", at = at}
+        for k, v in pairs(more or {}) do f[k] = v end return hear(who, "udl.raid-rule", f, nil, T0 + 9000) end
+    check(rule("Morth", "sr", "2027-01-14 10:00", T0) == nil and rule("Rumor", "free", "2027-01-14 10:00", T0) == nil, "Inner Council picks one of four")
+    local kind, info = rule("Rumor", "srb", "2027-01-14 10:00", T0); check(kind == "pve" and info.what == "new" and ns.raidRule(d, "EV-r").late == nil, "picked before the start")
+    PVE.has(ns.raidRuleLine(ns.raidRule(d, "EV-r")), "Soft Reserve with bonus, 1 item each: reservers roll", "one plain line")
+    for _, r in ipairs(ns.RAID_RULES) do check(#ns.raidRuleLine({rule = r.key, n = 5}) <= 110, "it fits one line: " .. r.key) end
+    -- Reserves close at the start.
+    local function reserve(who, items, when, at, event) return hear(who, "udl.raid-reserve", {event = event or "EV-r", items = items, when = when, at = at}) end
+    check(reserve("Vigil", {{i = "Blade", id = 5}, {i = "Ring"}}, "2027-01-15 19:00") == "pve" and #ns.reservesOf(d, "EV-r", "Vigil") == 1, "one item each, so the second does not count")
+    kind, info = reserve("Morth", {{i = "Blade"}}, "2027-01-15 20:00"); check(kind == nil and info:find("closed", 1, true), "none after the start")
+    reserve("Morth", {{i = "blade", id = 5}}, "2027-01-15 19:30"); reserve("Bone", {{i = "Ring"}}, "2027-01-15 19:30")
+    local list = ns.reserveList(d, "EV-r"); check(#list == 2 and list[1].item:lower() == "blade" and #list[1].who == 2, "the list, most wanted first")
+    -- Who should get it.
+    local up = {token = 1, rule = "srb", event = "EV-r", item = "Blade", id = 5, need = {}, rolls = {}, votes = {}}
+    local rows, tie, open = ns.raidRank(d, up, {"Vigil", "Morth", "Rumor"}); check(#rows == 2 and not open and rows[1].score == nil and rows[1].note == "no roll yet", "the two who reserved it")
+    up.rolls = {vigil = 40, morth = 60, rumor = 99}; rows, tie = ns.raidRank(d, up, {"Vigil", "Morth", "Rumor"}); check(rows[1].who == "Morth" and not tie and #rows == 2, "the higher roll, and Rumor did not reserve it")
+    up.rolls.vigil = 60; rows, tie = ns.raidRank(d, up, {"Vigil", "Morth"}); check(tie == true, "even")
+    rows, tie, open = ns.raidRank(d, up, {"Rumor", "Grave"}); check(open and #rows == 1 and rows[1].who == "Rumor" and rows[1].why:find("Nobody reserved it", 1, true), "nobody here reserved it: all who need it roll")
+    up.need.rumor = false; check(#ns.raidRank(d, up, {"Rumor"}) == 0, "a pass is a pass")
+    -- The bonus: past raids, reserved, there, not won.
+    local function old(event, day) hear("Rumor", "udl.raid-rule", {event = event, rule = "srb", n = 1, bonus = 10, when = day .. " 10:00", starts = day .. " 20:00", title = "x", place = "x", org = "Morth"}); hear("Vigil", "udl.raid-reserve", {event = event, items = {{i = "Blade", id = 5}}, when = day .. " 12:00"}) end
+    old("EV-1", "2027-01-01"); old("EV-2", "2027-01-08")
+    check(ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") == 2 and ns.missedReserves(d, "Morth", "Blade", 5, "2027-01-15 20:00") == 0, "two raids missed")
+    up.rolls, up.need = {vigil = 45, morth = 60}, {}; rows = ns.raidRank(d, up, {"Vigil", "Morth"}); check(rows[1].who == "Vigil" and rows[1].score == 65 and rows[1].why == "Reserved it, rolled 45 and 20 bonus", rows[1].why)
+    -- The book: numbered lines, gaps, corrections.
+    local n = 0
+    local function line(who, f, at, num) n = num or n + 1; f.n, f.b, f.day, f.event = n, 7, f.day or "2027-01-15", f.event or "EV-r"; return hear(who, "udl.raid-line", f, nil, at or T0 + n) end
+    check(line("Rumor", {k = "come", who = {"Morth", "Rumor"}, pts = 10, event = "EV-2", day = "2027-01-08"}) == "pve", "attendance")
+    check(ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") == 1, "a raid you did not attend adds nothing")
+    line("Rumor", {k = "boss", boss = "Onyxia", who = {"Morth", "Vigil"}, pts = 5}); line("Rumor", {k = "item", item = "Blade", id = 5, to = "Morth", why = "Most points", rule = "dkp", pts = 12})
+    check(ns.dkp(d, "Morth") == 3 and ns.dkp(d, "Vigil") == 5 and ns.dkpList(d)[1].who == "Rumor", "points are the sum of the lines")
+    kind, info = line("Rumor", {k = "give", who = {"Vigil"}, pts = 9, why = "late"}, nil, 6); check(info.what == "gap" and ns.dkp(d, "Vigil") == 5, "a missing number waits")
+    n = 3; line("Rumor", {k = "give", who = {"Vigil"}, pts = 1, why = "a"}); line("Rumor", {k = "give", who = {"Vigil"}, pts = 1, why = "b"}); check(ns.dkp(d, "Vigil") == 16, "and counts once the others came: " .. ns.dkp(d, "Vigil"))
+    kind, info = line("Rumor", {k = "give", who = {"Vigil"}, pts = 100, why = "x"}, nil, 4); check(info.what == "known" and ns.dkp(d, "Vigil") == 16, "a line is never written over")
+    n = 6; line("Rumor", {k = "fix", ob = "rumor|7", of = 6, why = "Wrong member"}); check(ns.dkp(d, "Vigil") == 7, "a correction takes it back")
+    local lines = ns.raidLines(d); local fixed; for _, x in ipairs(lines) do if x.void then fixed = x end end
+    check(#lines == 7 and fixed and ns.raidLineText(fixed):find("+9 points. late. Corrected by Rumor: Wrong member", 1, true), "and both lines stay: " .. ns.raidLineText(fixed))
+    n = 0
+    check(line("Vigil", {k = "item", item = "Ring", to = "Bone", why = "x", rule = "srb"}) == nil and line("Morth", {k = "item", item = "Ring", to = "Bone", why = "x", rule = "dkp"}, nil, 1) == nil and line("Morth", {k = "come", who = {"Morth"}, pts = 5}, nil, 1) == nil, "a member writes nothing")
+    check(line("Morth", {k = "item", item = "Ring", to = "Bone", why = "Reserved it", rule = "srb"}, nil, 1) == "pve" and ns.raidSum(d, "EV-r").items == 2, "the raid's leader writes a Soft Reserve")
+    PVE.has(ns.raidLineText(ns.raidLines(d)[#ns.raidLines(d)]), "Attending: 2 members, +10 points each (Rumor)")
+    -- What is missing is asked for, and the writer's own list answers.
+    local w, wd = {pve = {}}, {}
+    w.pve.myBook = 7; w.pve.books = d.pve.books
+    local mine = ns.myRaidLines(w, "Rumor", 3, 80); check(#mine == 5 and mine[1].n == 3 and #ns.myRaidLines(w, "Rumor", 1, 2) == 2, "from a number on")
+    hear("Rumor", "udl.raid-lines", {list = ns.myRaidLines(w, "Rumor", 1, 80)}, wd); check(ns.dkp(wd, "Vigil") == 7 and ns.raidHave(wd)["rumor|7"] == 7, "a new member has the whole book")
+    -- DKP and Loot Council.
+    ns.dkpCache = nil
+    up = {token = 2, rule = "dkp", event = "EV-r", item = "Ring", need = {vigil = true, morth = true, bone = false}, rolls = {}, votes = {}}
+    rows = ns.raidRank(d, up, {"Vigil", "Morth", "Bone"}); check(rows[1].who == "Vigil" and rows[1].note == "7 points" and #rows == 2, "the most points")
+    up.rule = "lc"; up.votes = {rumor = "Morth", grave = "Morth"}; rows = ns.raidRank(d, up, {"Vigil", "Morth"}); check(rows[1].who == "Morth" and rows[1].note == "2 votes" and rows[2].note == "0 votes", "the votes, never who")
+    check(hear("Vigil", "udl.raid-vote", {token = 2, pick = "Vigil"}) == nil and hear("Grave", "udl.raid-vote", {token = 2, pick = "Vigil"}) == "pve", "only Officers vote")
+    -- After the start.
+    kind, info = rule("Rumor", "dkp", "2027-01-15 20:31", T0 + 50); check(info.what == "late" and ns.raidLateLine(ns.raidRule(d, "EV-r")) == "Changed after the start by Rumor at 20:31. It was Soft Reserve with bonus", tostring(ns.raidLateLine(ns.raidRule(d, "EV-r"))))
+    kind, info = rule("Rumor", "sr", "2027-01-14 10:00", T0 + 40); check(info.what == "known" and ns.raidRule(d, "EV-r").rule == "dkp", "an older one does not win")
+    check(ns.raidTonight(d, "2027-01-15 19:30") == "EV-r" and ns.raidTonight(d, "2027-01-15 18:30") == nil and ns.raidTonight(d, "2027-01-16 07:00") == nil, "tonight's raid")
+    -- Group messages, the roll line, and a line typed by hand.
+    local r = ns.raidItemRead(ns.raidItemText("up", 123, "srb", 5, "Blade: of Doom")); check(r.kind == "up" and r.token == 123 and r.rule == "srb" and r.id == 5 and r.item == "Blade: of Doom", "up")
+    r = ns.raidItemRead(ns.raidItemText("need", 9, true)); check(r.kind == "need" and r.yes and not ns.raidItemRead(ns.raidItemText("need", 9, false)).yes and ns.raidItemRead(ns.raidItemText("over", 9)).kind == "over" and ns.raidItemRead("P:1:2") == nil, "answers")
+    local who, roll = ns.rollRead("Vigil rolls 57 (1-100)"); check(who == "Vigil" and roll == 57 and ns.rollRead("Vigil rolls 57 (1-50)") == nil and ns.rollRead("Vigil dies") == nil, "a full roll")
+    who, roll = ns.rollRead("Vigil w\195\188rfelt. Ergebnis: 57 (1-100)", "%1$s w\195\188rfelt. Ergebnis: %2$d (%3$d-%4$d)"); check(who == "Vigil" and roll == 57, "in any language")
+    local a, b, why = ns.dkpRead(" Vigil +10 came late "); check(a == "Vigil" and b == 10 and why == "came late" and ns.dkpRead("Vigil 10") == nil, "a name, points, a reason")
+    ns.dkpCache = nil
+
+    -- On screen, in practice, as an Officer.
+    local G, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    local function pdb() return PE.db end
+    PVE.step(G.practiceRaidLoot, "Its loot rule is on the Calendar")
+    G.openView("calendar")
+    for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
+    PE.refresh()
+    PVE.has(PVE.cal(rumor), "Loot rule: Soft Reserve with bonus, 1 item each", "the rule shows on the event"); PVE.has(PVE.cal(rumor), "[Change]"); PVE.has(PVE.cal(rumor), "You may reserve 1 item\n[Reserve]")
+    PVE.step(G.practiceRaidLoot, "reserved Practice Blade")
+    check(PVE.calPress(rumor, "Reserve"), "the Reserve button"); PVE.has(PVE.box(rumor), "Reserve for Practice raid")
+    PVE.fill(rumor, "Reserve", "Practice Ring"); check(PVE.press(rumor, "Reserve"), "reserve")
+    PVE.has(PVE.box(rumor), "Practice Ring\n[Remove]"); PVE.has(PVE.cal(rumor), "You reserved: Practice Ring\n[Change mine]"); PVE.has(PVE.cal(rumor), "Reserved: 2 items by 2 members\n[See]")
+    G.rlListBox("EV-practice-raid"); PVE.has(PVE.box(rumor), "Practice Blade: ")
+    -- The pick box, before the start.
+    G.rlRuleBox(pdb().events["EV-practice-raid"]); PVE.has(PVE.box(rumor), "Locked at the start"); check(PVE.press(rumor, "Pick", "DKP") and rns.raidRule(pdb(), "EV-practice-raid").rule == "dkp" and not G.boxIs("raidrule"), "picked")
+    G.rlRuleBox(pdb().events["EV-practice-raid"]); PVE.press(rumor, "Pick", "Soft Reserve with bonus"); check(rns.raidRule(pdb(), "EV-practice-raid").rule == "srb" and rns.raidRule(pdb(), "EV-practice-raid").late == nil, "free before the start")
+    PVE.step(G.practiceRaidLoot, "The rule is locked"); PE.refresh(); PVE.has(PVE.cal(rumor), ". Locked"); PVE.has(PVE.cal(rumor), "[Item up]\n") ; PVE.lacks(PVE.cal(rumor), "[Change mine]")
+    check(not pcall(G.rlReserveAdd, "EV-practice-raid", "Late"), "no reserve after the start")
+    PVE.step(G.practiceRaidLoot, "rolled 91 but did not reserve it"); PVE.has(PVE.box(rumor), "Others reserved it, so you do not roll"); PVE.lacks(PVE.box(rumor), "[Roll]")
+    PVE.step(G.practiceRaidLoot, "should get it"); check(not G.boxIs("raiditem"), "the box is gone")
+    G.rlBook("items"); PVE.has(PVE.box(rumor), "Practice Blade to "); PVE.has(PVE.box(rumor), "Reserved it, rolled 57")
+    -- The leader's own item: nobody reserved it, so all who need it roll.
+    G.rlLeadBox("EV-practice-raid"); PVE.fill(rumor, "Item", "|cff0070dd|Hitem:18703::::::::60|h[Sample Leaf]|h|r"); check(PVE.press(rumor, "Put up"), "put up")
+    PVE.has(PVE.box(rumor), "Nobody here reserved it, so all who need it roll")
+    local mate = G.practice.party[1]; G.rlRoll(); G.rlRolled(mate, 1); G.rlRolled(mate, 100); PVE.has(PVE.box(rumor), mate .. ": rolled 1\n", "the first roll counts")
+    check(G.TRACKER_BY.run and G.groupRows({}, 8)[1][1]:find("Sample Leaf is up. First: ", 1, true), "the Current run tracker names the first: " .. tostring((G.groupRows({}, 8)[1] or {})[1]))
+    check(PVE.press(rumor, "Give"), "give"); check(G.rl == nil and rns.raidLines(pdb())[1].l.item == "Sample Leaf" and rns.raidLines(pdb())[1].l.id == 18703, "written down")
+    PVE.step(G.practiceRaidLoot, "Everyone is told"); PE.refresh(); PVE.has(PVE.cal(rumor), "Changed after the start by "); PVE.has(PVE.cal(rumor), "It was Soft Reserve with bonus")
+    PVE.step(G.practiceRaidLoot, "Two Officers voted"); PVE.has(PVE.box(rumor), "Members never see votes"); PVE.has(PVE.box(rumor), ": 2 votes")
+    PVE.press(rumor, "Give"); PVE.has(PVE.box(rumor), "Practice Ring", "a reason is asked first"); check(G.rl ~= nil, "nothing given without a reason")
+    PVE.fill(rumor, "Why", "Best upgrade"); PVE.press(rumor, "Vote"); PVE.press(rumor, "Give"); check(rns.raidLines(pdb())[1].l.why == "Best upgrade", "the reason is in the book")
+    PVE.step(G.practiceRaidLoot, "Raid points are not Favor"); PVE.has(PVE.box(rumor), "10 raid points")
+    -- Points by a click.
+    check(PVE.calPress(rumor, "Give points") or (PE.refresh() or PVE.calPress(rumor, "Give points")), "Give points"); PVE.has(PVE.box(rumor), "Attending: given to 4 members")
+    PVE.fill(rumor, "Boss", "Onyxia"); check(PVE.press(rumor, "Give"), "a boss"); check(rns.dkp(pdb(), PE.me) == 15 and not pcall(G.rlBoss, "EV-practice-raid", "onyxia"), "once for a boss: " .. rns.dkp(pdb(), PE.me))
+    PVE.fill(rumor, "Hand", "Bonewick +7 brought the flasks"); PVE.press(rumor, "Write"); check(rns.dkp(pdb(), "Bonewick") >= 7, "one member")
+    PVE.step(G.practiceRaidLoot, "a correction"); PVE.has(PVE.box(rumor), "Corrected by ")
+    G.rlBook("lines"); PVE.press(rumor, "Correct"); PVE.fill(rumor, "Fix", "Not today"); PVE.press(rumor, "Correct"); PVE.has(PVE.box(rumor), "Correction: Not today")
+    -- Off means gone, but the raid's rule still shows.
+    rns.setFeature(pdb().ui, "raidloot", false); G.boxHide(); PE.refresh()
+    PVE.has(PVE.cal(rumor), "Loot rule: DKP", "off, the rule still shows"); PVE.lacks(PVE.cal(rumor), "[Change]"); PVE.lacks(PVE.cal(rumor), "raid points\n"); PVE.lacks(PVE.cal(rumor), "[Loot book]"); PVE.lacks(PVE.cal(rumor), "Changed after")
+    check(not pcall(G.rlCmd, "") and not G.rlTrackRows(function() error("a row") end) and G.rlGroupHeard("RI:5:srb:0:X", "Graveth") == nil and #rns.raidLines(pdb()) > 5, "nothing in the background, and the book stays")
+    rns.setFeature(pdb().ui, "raidloot", true)
+    -- Guild off beats member on.
+    G.pveSet("guild:raidloot", 0); check(not G.featureOn("raidloot") and not G.rlOn(), "guild off"); PVE.has(G.headRow(pdb().ui, rns.FEATURE_BY.raidloot), "Turned off by Inner Council"); PVE.has(G.pveOffLine("raidloot"), "turned off by Inner Council")
+    PE.refresh(); PVE.lacks(PVE.cal(rumor), "[Change]"); G.pveSet("guild:raidloot", 1); check(G.rlOn(), "and on again")
+    -- Amounts go out once they stand still.
+    G.pveNext("dkp-boss"); G.pveNext("dkp-boss"); check(G.pveNow("dkp-boss") == 20 and rns.pveNum(pdb(), "dkp-boss") == 5, "shown at once"); G.pveTick(true); check(rns.pveNum(pdb(), "dkp-boss") == 20, "then set")
+    -- The headings in Settings.
+    G.openView("settings"); G.settingGroupSet("features", true); G.headSet("Raid night", false); G.refreshSettings()
+    local sec; for _, s in ipairs(G.settingSections) do if s.text == "Raid night" then sec = s end end
+    check(sec and sec.rows == 1 and sec.label:GetText():find("^Raid night, %d+ of %d+ on$"), "folded, one row: " .. tostring(sec and sec.label:GetText()))
+    G.settingsGoto("Raid night"); check(G.headOpen("Raid night") and sec.rows == 1 + #rns.headFeatures("Raid night"), "a search opens it: " .. sec.rows)
+    G.headAll(pdb().ui, "Raid night", false); check(not G.featureOn("raidloot"), "All off"); G.headAll(pdb().ui, "Raid night", true); check(G.featureOn("raidloot"), "All on")
+    local hit; for _, it in ipairs(rns.searchToggles(pdb().ui, {}, {})) do if it.key == "raidloot" then hit = it end end
+    check(hit and hit.section == "Raid night" and hit.label == "Raid loot rules: On", "Search finds the switch")
+    for _, f in ipairs(rns.FEATURES) do if f.head then check(f.group == "PvE" and rns.PVE_HEAD_ICONS[f.head] and #f.line <= 110, "a heading for " .. f.key) end end
+    PVE.close(rumor)
+    -- As a member: no buttons that are not theirs.
+    G, PE, rns = PVE.open(rumor); slash("practice knight")
+    G.practiceRaidLoot(); G.openView("calendar"); for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end PE.refresh()
+    PVE.lacks(PVE.cal(rumor), "[Change]\n", "a member cannot change the rule"); PVE.lacks(PVE.cal(rumor), "[Item up]"); check(not pcall(G.rlPointsBox, "EV-practice-raid"), "nor give points")
+    for _ = 1, 6 do G.practiceRaidLoot() end; PVE.has(PVE.box(rumor), "The Officers vote in private"); check(PVE.press(rumor, "I want it") and G.rl.need[rns.lowName(PE.me)] == true, "I want it"); PVE.lacks(PVE.box(rumor), "vote:"); PVE.lacks(PVE.box(rumor), "2 votes")
+    PVE.close(rumor)
+    check(not next(rumor.env.UDLBlackLedgerCharDB.pve and rumor.env.UDLBlackLedgerCharDB.pve.books or {}), "nothing real changed")
+    slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

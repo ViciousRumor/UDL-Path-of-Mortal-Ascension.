@@ -1916,6 +1916,8 @@ G.slash = {
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
+            "/bl raidloot - the item that is up, or the loot book. /bl raidloot and an item puts it up. /bl raidloot points",
+            "/bl practice raidloot - nine steps through a raid's loot: the rule, reserves, a roll, a vote, points, a correction",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2187,3 +2189,17 @@ do
         end
     end)
 end
+
+-- The PvE build: commands and samples (0.181.0).
+G.slash.raidloot = function(rest) local ok, msg = G.pveDo(G.rlCmd, rest) return ok and (msg ~= "" and msg or "raidloot") or nil end
+ns.addTest({key = "raidloot", about = "Raid loot rules: an item up with two rolls, and a line of the loot book", run = function()
+    G.rlNew(1, "srb", "Sample Blade", nil, "EV-sample", "Morth")
+    local up = G.rl
+    G.pveBox({key = "raiditem", title = "Sample Blade", line = "Loot rule: Soft Reserve with bonus", rows = function()
+        return {{text = "You reserved it. Roll now"}, {buttons = {{"Roll", function() return "Sample: you rolled 64" end}, {"Pass", function() return "Sample: you pass" end, true}}},
+            {text = "Morth: rolled 71 and 10 bonus"}, {text = "Vigil: rolled 64"}}
+    end})
+    G.alert("raidgiven", "Sample: Morth should get Sample Blade: Reserved it, rolled 71 and 10 bonus", {force = true})
+    C_Timer.After(20, function() if G.rl == up then G.rl = nil end; G.boxHide("raiditem") end)
+    return "The item box shows a sample for 20 seconds"
+end})

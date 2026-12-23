@@ -56,7 +56,7 @@ function ns.searchToggles(ui, trackers, shown)
     local items = {}
     for _, f in ipairs(ns.FEATURES or {}) do
         local on = ns.featureOn(ui, f.key)
-        if not f.practice and not ns.switchHost(ui, f.key) then items[#items+1] = {text = f.name, kind = "Switch", key = f.key, on = on, rank = 60, section = "Feature switches",
+        if not f.practice and not ns.switchHost(ui, f.key) then items[#items+1] = {text = f.name, kind = "Switch", key = f.key, on = on, rank = 60, section = f.head or "Feature switches",
             label = f.name .. ": " .. (on and "On" or "Off")} end
     end
     for _, t in ipairs(trackers or {}) do

@@ -1188,7 +1188,7 @@ end
 
 -- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
 
-function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() end
+function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() end
 
 -- How many are in the group, you included, and which guildmates in it run the Black Ledger.
 function G.groupSize()
@@ -1232,7 +1232,7 @@ end
 
 -- What the group said. A pick or a vote keeps its number and forgets its sender at once.
 function G.groupHeard(text, sender)
-    local loot = G.ltHeard(text, sender)
+    local loot = G.rlGroupHeard(text, sender) or G.ltHeard(text, sender)
     if loot then return loot end
     local r = ns.groupRead(text)
     if not (r and db and me) then return nil end
@@ -1560,6 +1560,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
+    if not G.groupSample then G.rlTrackRows(function(r) if #out < max then out[#out+1] = r end end) end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1582,6 +1583,7 @@ function G.groupRows(out, max)
     return out
 end
 function G.groupLine(what)
+    if what == "raidup" then return G.pveDo(G.rlTrackClick) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then
         local ok, msg = pcall(head == "fill" and G.fillClick or head == "seat" and G.seatOffer or G.unClick, rest)
@@ -3614,7 +3616,7 @@ function G.ltOn() return db and db.ui and G.featureOn("lootrule") or false end
 function G.ltLeads() return G.fillLeads() and G.groupSize() > 1 end
 -- The leader still has a rule to pick, or you one to agree to.
 function G.ltWaits()
-    if not G.ltOn() then return false end
+    if not G.ltOn() or G.rlRaidRule() then return false end
     local b = G.gp
     if b and b.loot then return not b.loot.mine end
     return G.ltLeads()
@@ -3625,6 +3627,8 @@ function G.ltRule(i)
     local r = assert(ns.LOOT_RULES[i], "Type wear, one, greed or ask")
     assert(G.groupSize() > 1, "Join a group first")
     assert(G.ltLeads(), "The group leader picks the loot rule")
+    local raid = G.rlRaidRule()
+    assert(not raid, raid and "This raid has its own loot rule: " .. ns.RAID_RULE_BY[raid.rule].name)
     local b = G.groupBook()
     ns.lootPick(b, b.token, i)
     b.loot.mine = true
@@ -3687,7 +3691,7 @@ function G.ltHeard(text, sender)
 end
 -- The leader's four rules, or the Agree button. Returns the rows used.
 function G.ltFill(put, rows)
-    if not G.ltOn() then return rows end
+    if not G.ltOn() or G.rlRaidRule() then return rows end
     local b = G.gp
     if G.ltLeads() then
         for i, r in ipairs(ns.LOOT_RULES) do put(rows + math.ceil(i / 2), (i - 1) % 2 + 1, 2, r.name, function() return G.ltRule(i) end, G.groupAnswered, b and b.loot and b.loot.rule == i) end
@@ -3701,7 +3705,7 @@ function G.ltFill(put, rows)
 end
 function G.ltRow()
     local b = G.gp
-    if not G.ltOn() then return nil end
+    if not G.ltOn() or G.rlRaidRule() then return nil end
     if not (b and b.loot) then return G.ltLeads() and b and b.asked and {"Loot rule: not picked", nil, "loot", "Pick"} or nil end
     return {ns.lootLine(b, G.groupSize()), b.loot.mine and "gold" or "red", "loot", b.loot.mine and (G.ltLeads() and "Change" or "See") or "Agree"}
 end
@@ -3733,9 +3737,10 @@ end
 function G.ltShow(seconds, rule)
     local b = G.gp
     rule = rule or b and b.loot and b.loot.rule
-    if not (G.ltOn() and ns.LOOT_RULES[rule]) then return nil end
+    local raid = G.rlRaidRule()
+    if not (G.ltOn() and (raid or ns.LOOT_RULES[rule])) then return nil end
     local f = G.ltBarMake()
-    f.text:SetText("Loot: " .. ns.LOOT_RULES[rule].line)
+    f.text:SetText("Loot: " .. (raid and ns.RAID_RULE_BY[raid.rule].name .. ", " .. ns.RAID_RULE_BY[raid.rule].line or ns.LOOT_RULES[rule].line))
     f:SetWidth(math.max(180, (tonumber((f.text:GetStringWidth())) or 200) + 24))
     f:ClearAllPoints()
     local at, roll = db.ui.lootLineAt, _G.GroupLootFrame1
