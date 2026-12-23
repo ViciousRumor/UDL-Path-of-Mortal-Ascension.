@@ -250,14 +250,17 @@ function ns.receiveSighting(db, record, sender)
 end
 
 -- The board: open bounties first, newest first; then claimed and closed ones.
-function ns.bountyBoard(db, today)
+function ns.bountyBoard(db, today, now)
     local rows = {}
     for id, b in pairs(db.bounties or {}) do
         -- Bounties are cleared 30 days after they expire or close.
         if b.expiresOn < ns.shiftDay(today, -30) then db.bounties[id] = nil
         elseif not (b.auto and not b.claim and b.status ~= "Open") then rows[#rows+1] = b end
     end
+    -- 0.178.0: bounties on a whole guild stand among them. now: the server's clock.
+    if now and not (db.ui and not ns.featureOn(db.ui, "guildbounty")) then for _, b in ipairs(ns.gbBoard(db, now)) do rows[#rows+1] = b end end
     local rank = function(b)
+        if b.guildwide then return b.rank end
         if b.status == "Open" and not b.claim and b.expiresOn >= today then return 1 end
         if b.claim and not b.paid then return 2 end
         return 3
@@ -285,6 +288,15 @@ function ns.hunters(db)
             h.claims = h.claims + 1
             if b.paid then h.gold = h.gold + b.gold end
             by[c.hunter] = h
+        end
+    end
+    for _, b in pairs(db.guildBounties or {}) do
+        local parts, taken = ns.gbParts(b)
+        for i, c in ipairs(taken) do
+            local h = by[c.by] or {name = c.by, claims = 0, gold = 0}
+            h.claims = h.claims + 1
+            for who, g in pairs(parts[i].by) do if c.paid[ns.shortName(who):lower()] then h.gold = h.gold + g end end
+            by[c.by] = h
         end
     end
     local list = {}

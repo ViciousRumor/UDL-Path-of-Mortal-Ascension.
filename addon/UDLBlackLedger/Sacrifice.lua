@@ -730,7 +730,7 @@ end
 -- Bounty Hunter's own rules apply.
 function ns.bountyKill(db, bounty, name, witnesses, source, now, zone)
     local h = ns.hunt(db)
-    for _, k in ipairs(h.pending) do if k.bounty == bounty.id then return nil end end
+    for _, k in ipairs(h.pending) do if k.bounty == bounty.id and (not bounty.guildwide or ns.sameName(k.name, name)) then return nil end end
     local entry = {name = tostring(name), bounty = bounty.id, placer = bounty.placer, gold = bounty.gold, source = source, zone = zone,
         at = now, with = witnesses or {}, markers = {}, hasMarker = true, enoughGuild = true}
     table.insert(h.pending, 1, entry)

@@ -32,7 +32,9 @@ function ns.payDebts(db, me)
             if d.gold and d.gold > 0 then out[#out+1] = d end
         end
     end
-    table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.id < b.id end)
+    -- 0.178.0: your part of each share of a guild bounty.
+    if not (db.ui and not ns.featureOn(db.ui, "guildbounty")) then for _, d in ipairs(ns.gbDebts(db, me)) do out[#out+1] = d end end
+    table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end if a.id ~= b.id then return a.id < b.id end return a.claim < b.claim end)
     return out
 end
 -- One mail for each hunter (0.177.0): debts to the same hunter become one, with the single ones kept in parts.

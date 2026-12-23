@@ -278,10 +278,13 @@ function ns.enemyTipLines(db, name, now, today)
     if e and (e.killedUs or 0) > 0 then parts[#parts+1] = ("Killed %d of us"):format(e.killedUs) end
     if e and (e.weKilled or 0) > 0 then parts[#parts+1] = ("we killed them %d time%s"):format(e.weKilled, e.weKilled == 1 and "" or "s") end
     if #parts > 0 then out[#out+1] = (table.concat(parts, ", "):gsub("^w", "W")) end
-    if ns.openBountiesOn and #ns.openBountiesOn(db, name, today) > 0 then out[#out+1] = "A guild bounty is on their head" end
+    if ns.openBountiesOn and #ns.openBountiesOn(db, name, today) > 0 then out[#out+1] = "A bounty is on their head" end
     -- 0.142.0: their guild's strikes, always with the number.
     local tip = ns.strikeTip and (not ns.featureOn or not db.ui or ns.featureOn(db.ui, "strikes")) and ns.strikeTip(db, name)
     if tip then out[#out+1] = tip end
+    -- 0.178.0: gold on their whole guild.
+    local gb = e and (e.guild or "") ~= "" and (not db.ui or ns.featureOn(db.ui, "guildbounty")) and ns.gbOn(db, e.guild, now)[1]
+    if gb then out[#out+1] = ("Bounty on <%s>: %s"):format(gb.guild, ns.gbShort(gb)) end
     return out
 end
 -- Which mark an enemy's nameplate carries: "skull" for Kill on Sight and wanted, "coin" for a bounty.

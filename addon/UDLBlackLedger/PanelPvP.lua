@@ -3,12 +3,12 @@ setfenv(1, ns.panelEnv)
 
 -- The Black Ledger panel: the PvP tab (0.103.0). Function definitions only. See PanelStart.lua.
 
-function G.boardRows() return (ns.bountyBoard(db, G.today())) end
+function G.boardRows() return (ns.bountyBoard(db, G.today(), G.serverNow())) end
 
 function G.refreshBounties()
     ns.kosSettle(db)
     local today = G.today()
-    local rows, rankOf = ns.bountyBoard(db, today)
+    local rows, rankOf = ns.bountyBoard(db, today, G.serverNow())
     G.bounty = math.max(1, math.min(G.bounty, #rows))
     local selected = rows[G.bounty]
     G.bountyHeading:SetText("Bounty board of <Undead Lords>")
@@ -18,7 +18,8 @@ function G.refreshBounties()
     for i, b in ipairs(rows) do
         local state
         local c = b.claim and b.claims and b.claims[b.claim]
-        if b.auto then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.autoBountyLine(b) .. G.lateText(b); state = false else
+        if b.guildwide then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.gbLine(b); state = false
+        elseif b.auto then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.autoBountyLine(b) .. G.lateText(b); state = false else
         if b.status == "Withdrawn" then state = "withdrawn"
         elseif b.status == "Removed" then state = "removed by " .. safeText(b.closedBy or "Inner Council")
         elseif c then
@@ -31,7 +32,8 @@ function G.refreshBounties()
         lines[#lines+1] = (i == G.bounty and "> " or "  ") .. safeText(b.target) .. " - " .. b.gold .. "g - placed by " .. safeText(b.placer) .. " - " .. state
         end
     end
-    if selected then
+    if selected and selected.guildwide then for _, l in ipairs(G.gbMore(selected)) do lines[#lines+1] = l end
+    elseif selected then
         lines[#lines+1] = "\n" .. safeText(selected.target) .. ": " .. (selected.reason ~= "" and safeText(selected.reason) or "no reason given")
         if selected.revenge then
             local c = selected.claim and selected.claims and selected.claims[selected.claim]
@@ -71,6 +73,8 @@ function G.refreshBounties()
         .. (rule.by and (" (set by " .. safeText(rule.by) .. ")") or " (the default)") .. "."
     lines[#lines+1] = "\n" .. G.bountyRuleLine
     for _, line in ipairs(G.outsideLines(10)) do lines[#lines+1] = line end
+    G.gbButtons(selected)
+    G.gbPlaceDraw()
     G.bountyDetails(table.concat(lines, "\n"))
     views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
 end
@@ -113,6 +117,7 @@ function G.bountyDead(name, now)
     for _, b in ipairs(ns.openBountiesOn(db, name, G.today())) do
         if not ns.sameName(b.placer, me) then G.bountySlain(b, name, "honorable kill", now) end
     end
+    pcall(G.gbDead, name, now)
 end
 
 -- Kill event test (0.136.0, New ideas row 32). PARTY_KILL may say who landed a killing blow. This only counts what the
@@ -903,6 +908,7 @@ end
 
 -- An offered bounty kill claims its bounty. An automatic one pays Souls, once a day for each enemy.
 function G.claimBounty(bounty, entry)
+    if bounty.guildwide then return G.gbClaim(bounty, entry) end
     local at = bounty.auto and G.serverNow() - (time() - entry.at) or entry.at
     local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = at, witnesses = entry.with, source = entry.source})
     local kind, id = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
@@ -930,14 +936,14 @@ function G.huntSacrifice()
     if SendChatMessage and not G.practice then pcall(SendChatMessage, line, "EMOTE") end
     local entry = ns.recordHuntSacrifice(db, time(), line)
     -- A bounty kill: offered, so now it claims the bounty.
-    local bounty = entry and entry.bounty and db.bounties and db.bounties[entry.bounty]
+    local bounty = entry and entry.bounty and (db.bounties and db.bounties[entry.bounty] or ns.gbBook(db)[entry.bounty])
     if bounty and courier then
         G.claimBounty(bounty, entry)
         -- 0.142.0: one sacrifice answers every bounty on the same enemy.
         local more = ns.huntPending(db, time())
         while more and more.bounty and ns.sameName(more.name, entry.name) do
             local other = ns.recordHuntSacrifice(db, time(), line)
-            local b = other and db.bounties[other.bounty]
+            local b = other and (db.bounties and db.bounties[other.bounty] or ns.gbBook(db)[other.bounty])
             if b then G.claimBounty(b, other) end
             more = ns.huntPending(db, time())
         end
@@ -975,6 +981,7 @@ function G.onBountyEvent(event, unitArg)
     if not G.readable(name) then return end
     -- World PvP: remember the enemy you are fighting, note who is about, and warn of wanted enemies.
     local _, class, guild = G.enemyIn(unit)
+    if guild then G.can.enemyGuild = true end
     if unit == "target" or (UnitAffectingCombat and UnitAffectingCombat("player")) then
         G.lastEnemy = {name = ns.shortName(name), class = class, guild = guild, level = G.intelLevel(unit), at = time()}
     end
@@ -2030,6 +2037,7 @@ function G.buildFightSettings(ui)
     G.campSettings()
     G.paySettings()
     G.lateSettings()
+    G.gbSettings()
     G.dangerSettings()
     G.settingChoice("Group invites", "All at once", function() ui().inviteOne = not ui().inviteOne end,
         function() return "If the game lets addons invite only one at a time, invite one per click", ui().inviteOne and "One at a time" or "All at once" end)
@@ -3911,7 +3919,7 @@ end
 
 -- A targeted bounty already gets its sighting line in chat, so this alert keeps to banner and sound then.
 function G.ecBountyNear(e, targeted)
-    local text = ("Bounty: %s is near you. A guild bounty is on their head"):format(e.name)
+    local text = ("Bounty: %s is near you. A bounty is on their head"):format(e.name)
     local c = ns.alertConf(db.ui, "bountynear")
     local shown = G.alert("bountynear", text, {subject = e.name, force = e.sample, noChat = targeted})
     if shown and db.ui.bigAlerts and not c.banner then pcall(G.bigAlert, text) end
@@ -4246,7 +4254,7 @@ end
 function G.closeSelected(status)
     assert(courier, "Not ready yet. Try again in a moment.")
     local b = G.boardRows()[G.bounty]
-    assert(b and b.status == "Open" and not b.claim, "No open bounty selected")
+    assert(b and not b.guildwide and b.status == "Open" and not b.claim, "No open bounty selected")
     local json = ns.closeBounty(b.json, status, me)
     ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
@@ -4409,10 +4417,11 @@ function G.kosRows(now)
         rows[#rows+1] = "Guild strikes:"
         for i, s in ipairs(board) do
             if i > 8 then break end
-            rows[#rows+1] = ("  <%s> %s. Last: %s killed %s, %s"):format(safeText(s.name), G.strikeText(s.n), safeText(s.last.e), safeText(s.last.v), date("%d %b", s.last.at))
+            rows[#rows+1] = ("  <%s> %s. Last: %s killed %s, %s"):format(safeText(s.name), G.strikeText(s.n), safeText(s.last.e), safeText(s.last.v), date("%d %b", s.last.at)) .. G.gbBeside(s.name)
             G.kosLinks["<" .. s.name:lower() .. ">"] = "<" .. s.name .. ">"
         end
         if #board == 0 then rows[#rows+1] = "  No guild has a strike." end
+        G.gbNoStrike(rows)
         for _, c in ipairs(G.clearedLately(clock)) do rows[#rows+1] = c end
     end
     rows[#rows+1] = ""
@@ -4437,7 +4446,10 @@ function G.kosRowClick(text)
     local name = G.kosLinks and G.kosLinks[key]
     if not name or plain:find("taken off by", 1, true) then return nil end
     if guild then
-        if myRank() ~= "Inner Council" then return nil end
+        if myRank() ~= "Inner Council" or ns.strikes(db, name) == 0 then
+            if not (G.gbOnNow() and ns.canPlaceBounty(db, myRank())) then return nil end
+            return function() G.gbForm(name) end, "Bounty", "Opens Place Bounty with this guild filled in"
+        end
         return function() G.kosName:SetText(name .. ": "); status:SetText("Type the reason, then select Take off list.") end, "Take off", "Types this guild below. Add a reason, then Take off list"
     end
     return function() G.kosName:SetText(name); G.openArmory(name) end, "Armory", "The Armory link. Works for level 10 and up"
@@ -7482,7 +7494,7 @@ function G.payMark(s)
         G.payDraw()
         return nil, why
     end
-    for _, p in ipairs(d.parts or {d}) do G.bountyPaid(db.bounties[p.id]) end
+    for _, p in ipairs(d.parts or {d}) do if p.kind == "share" then G.gbPaid(p) else G.bountyPaid(db.bounties[p.id]) end end
     G.paySay = nil
     G.alert("mailpaid", ("Your %d gold to %s for %s is marked paid"):format(d.gold, d.hunter, ns.payFor(d)), {subject = d.id})
     G.payDraw()
@@ -8264,4 +8276,356 @@ function G.practiceLate()
     end
     G.openView("bounties")
     return G.practiceTold("late", n, 2, mate .. " owes you for four days. Only you and Inner Council see it is late")
+end
+
+-- Guild bounty (0.178.0, GuildBounty.lua). ----------------------------------------------------------------------------------
+function G.gbOnNow() return db and db.ui and me and G.featureOn("guildbounty") or false end
+function G.gbSend(json, want)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local kind, info = ns.receiveGuildBounty(db, json, ns.decode(json), me, me, roster, G.serverNow())
+    assert(kind == "guild-bounty", type(info) == "string" and info ~= "" and info or "Not saved")
+    courier.broadcast(json)
+    if frame:IsShown() then refresh() end
+    return info
+end
+-- The form of Place Bounty for a whole guild.
+function G.gbForm(guild)
+    G.placeGuild = true
+    G.openTab("guild")
+    showView("placebounty")
+    UDLBlackLedgerBountyTarget:SetText((tostring(guild or ""):match("<(.-)>") or tostring(guild or "")))
+    refresh()
+end
+function G.gbPlaceDraw()
+    local on = G.gbOnNow()
+    local whole = on and G.placeGuild or false
+    local v = views.placebounty
+    v.whole:SetShown(on)
+    v.whole:SetText(whole and "On: a whole guild" or "On: one enemy")
+    v.where:SetShown(whole and myRank() == "Inner Council")
+    v.where:SetText(G.placeZone and "Only in " .. G.placeZone or "Anywhere")
+    G.placeWho:SetText(whole and "Enemy guild" or "Enemy player")
+    for _, w in ipairs({G.revengeLabel, G.revengeFor, G.revengeGold, G.revengeVictim}) do w:SetShown(not whole) end
+    if whole then
+        local n = ns.gbShares(db.ui)
+        G.placeHelp:SetText(("Gold on a whole enemy guild, split over %d kills. At least %d gold. The same enemy counts once an hour, and grey kills never count. You mail each hunter yourself."):format(n, ns.gbLeast(n)))
+    end
+end
+function G.gbPlace(guild, gold, reason, days)
+    assert(G.gbOnNow(), "Guild bounty is off in Settings, Feature switches")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
+    local now = G.serverNow()
+    assert(#ns.gbOn(db, guild, now) == 0, "A bounty on that guild is open. Add gold to it on Bounties")
+    local zone = myRank() == "Inner Council" and G.placeZone or ""
+    local b = G.gbSend(ns.buildGuildBounty({placer = me, guild = guild, gold = gold, shares = ns.gbShares(db.ui), reason = reason, days = days, zone = zone, at = now})).b
+    G.placeZone = nil
+    return ("Bounty placed on %s. %d gold for each of %d kills%s."):format(safeText(b.target), ns.gbParts(b)[1].gold, b.shares, zone ~= "" and ", only in " .. zone or "")
+end
+function G.gbAdd(b, gold)
+    gold = tonumber(gold)
+    assert(gold and gold >= 1 and gold == math.floor(gold) and gold <= ns.BOUNTY_MAX_GOLD, "Add a whole number of gold")
+    assert(ns.gbOpen(b, G.serverNow()), "This bounty is closed")
+    local at = G.serverNow()
+    for _, a in ipairs(b.adds) do if ns.sameName(a.by, me) and a.at >= at then at = a.at + 1 end end
+    local left = b.shares - #ns.gbTaken(b)
+    G.gbSend(ns.buildGbAdd(b.id, me, gold, at))
+    return ("You added %d gold on %s, split over the %d open kill%s."):format(gold, safeText(b.target), left, left == 1 and "" or "s")
+end
+function G.gbClose(b)
+    assert(b.status == "Open", "This bounty is closed")
+    G.gbSend(ns.buildGbClose(b.id, me, math.max(G.serverNow(), b.at + 1)))
+    return "The bounty on " .. safeText(b.target) .. " is " .. b.status:lower() .. ". Kills already claimed are still owed."
+end
+function G.gbLimit(b)
+    assert(myRank() == "Inner Council", "Only Inner Council limits the zone")
+    local now = G.serverNow()
+    local zone = ns.gbZone(b, now) == "" and G.zoneName() or ""
+    assert(zone ~= "" or ns.gbZone(b, now) ~= "", "The game does not say which zone you are in")
+    local last = b.zones[#b.zones]
+    G.gbSend(ns.buildGbZone(b.id, me, zone, math.max(now, last and last.at + 1 or 0)))
+    return zone ~= "" and ("From now on only kills in %s count."):format(safeText(zone)) or "Kills count anywhere again."
+end
+-- The oldest share you still owe on this bounty.
+function G.gbOwe(b)
+    local mine
+    for _, d in ipairs(ns.gbDebts(db, me)) do if d.id == b.id and (not mine or d.at < mine.at) then mine = d end end
+    return mine
+end
+function G.gbPaid(d) G.gbSend(ns.buildGbPaid(d.id, me, d.claim, G.serverNow())) end
+function G.gbPayNext(b)
+    local d = assert(G.gbOwe(b), "You owe nothing on this bounty")
+    G.gbPaid(d)
+    pcall(G.payDraw)
+    return ("Marked paid: %d gold for %s. Mail it to %s if you have not already."):format(d.gold, safeText(d.enemy), safeText(d.hunter))
+end
+
+-- On Bounties: its row, what it says when selected, and its buttons.
+function G.gbLine(b)
+    local now = G.serverNow()
+    local state = b.status ~= "Open" and (b.status == "Withdrawn" and "withdrawn" or "removed by " .. safeText(b.closed.by))
+        or ns.gbOpen(b, now) and "until " .. b.expiresOn or #ns.gbTaken(b) >= b.shares and "every kill claimed" or "expired"
+    return ("%s: guild bounty by %s, %s, %s"):format(safeText(b.target), safeText(b.placer), ns.gbShort(b), state)
+end
+function G.gbMore(b)
+    local out, now = {}, G.serverNow()
+    local parts, taken = ns.gbParts(b)
+    out[#out+1] = "\n" .. safeText(b.target) .. ": " .. (b.reason ~= "" and safeText(b.reason) or "no reason given")
+    out[#out+1] = ("  %s put %d gold on %d kills."):format(safeText(b.placer), b.gold, b.shares)
+    for _, a in ipairs(b.adds) do out[#out+1] = ("  %s added %d gold."):format(safeText(a.by), a.gold) end
+    local zone = ns.gbZone(b, now)
+    if zone ~= "" then out[#out+1] = ("  Only in %s, set by %s."):format(safeText(zone), safeText(b.zones[#b.zones].by)) end
+    for i, c in ipairs(taken) do
+        local waits = ns.gbWaits(parts[i], c)
+        out[#out+1] = ("  %d. %s, killed by %s in %s: %d gold, %s%s"):format(i, safeText(c.enemy), safeText(c.by), c.zone ~= "" and safeText(c.zone) or "the open world",
+            parts[i].gold, waits == 0 and "paid" or waits == parts[i].gold and "not yet paid" or waits .. " not yet paid", waits > 0 and G.gbLateText(c) or "")
+    end
+    local d = G.gbOwe(b)
+    if d then out[#out+1] = ("  Mail %s your %d gold for %s, then select Mark paid."):format(safeText(d.hunter), d.gold, safeText(d.enemy)) end
+    return out
+end
+function G.gbLateText(c)
+    if not G.featureOn("lategold") or not (ns.sameName(c.by, me) or myRank() == "Inner Council") then return "" end
+    local n = math.floor((G.serverNow() - c.at) / 86400)
+    return n >= ns.lateDays(db.ui) and ", " .. ns.hueText("warn", "ffd24d") .. (n == 1 and "1 day late" or n .. " days late") .. "|r" or ""
+end
+function G.gbButtons(b)
+    local v = views.bounties
+    local mine = b and b.guildwide and b
+    v.gbZone:SetShown(false); v.gbClose:SetShown(false)
+    if not mine then return end
+    local now, council = G.serverNow(), myRank() == "Inner Council"
+    local open = ns.gbOpen(mine, now)
+    v.withdraw:Hide(); v.remove:Hide()
+    if open then v.rule:Hide() end
+    G.pledgeBox:SetShown(open); G.pledgeButton:SetShown(open)
+    G.pledgeButton:SetText("Add gold")
+    v.paid:SetShown(G.gbOwe(mine) ~= nil)
+    v.gbZone:SetShown(open and council)
+    v.gbZone:SetText(ns.gbZone(mine, now) ~= "" and "Any zone" or "This zone only")
+    v.gbClose:SetShown(open and (council or ns.sameName(mine.placer, me)))
+    v.gbClose:SetText(ns.sameName(mine.placer, me) and "Withdraw" or "Remove")
+end
+-- Beside the guild's strikes on World PvP, and one line on an enemy's tooltip.
+function G.gbBeside(guild)
+    if not G.gbOnNow() then return "" end
+    local b = ns.gbOn(db, guild, G.serverNow())[1]
+    return b and ". Guild bounty: " .. ns.gbShort(b) or ""
+end
+function G.gbNoStrike(rows)
+    if not G.gbOnNow() then return end
+    for _, b in ipairs(ns.gbBoard(db, G.serverNow())) do
+        if b.rank == 1 and ns.strikes(db, b.guild) == 0 then
+            rows[#rows+1] = ("  %s no strikes%s"):format(safeText(b.target), G.gbBeside(b.guild))
+            G.kosLinks[b.target:lower()] = b.target
+        end
+    end
+end
+
+-- A kill. Which guild the enemy was in: what the target shows, then what was seen before.
+function G.gbGuildOf(name)
+    local shown, _, guild = G.enemyIn("target")
+    if shown and ns.sameName(shown, name) and guild then return guild end
+    local near = G.nearby and (G.nearby[ns.shortName(name):lower()] or G.nearby[name])
+    if near and (near.guild or "") ~= "" then return near.guild end
+    local e = ns.guildWar(db).enemies[ns.shortName(name)]
+    return e and (e.guild or "") ~= "" and e.guild or nil
+end
+function G.isGrey(unit)
+    local ok, trivial = pcall(function() return UnitIsTrivial and UnitIsTrivial(unit) end)
+    if ok and G.readable(trivial) and trivial == true then return true end
+    local theirs, ok2, mine = G.intelLevel(unit), pcall(UnitLevel, "player")
+    return theirs and theirs > 0 and ok2 and G.readable(mine) and tonumber(mine) and theirs <= ns.greyLevel(mine) or false
+end
+-- An enemy died to you: each open bounty on their guild waits for the one sacrifice, as any bounty kill does.
+function G.gbDead(name, now)
+    if not G.gbOnNow() or G.instanceKind() then return end
+    local guild = G.gbGuildOf(name)
+    if not guild then return end
+    local list = ns.gbOn(db, guild, G.serverNow())
+    if #list == 0 then return end
+    if G.isGrey("target") then G.notice("bounties", ("Black Ledger: %s was grey to you, so the bounty on <%s> does not count it."):format(name, guild)) return end
+    local zone = G.zoneName()
+    for _, b in ipairs(list) do
+        local gold, why = ns.gbWould(b, me, name, zone, G.serverNow())
+        if gold then
+            local k = ns.bountyKill(db, {id = b.id, placer = b.placer, gold = gold, guildwide = true}, name, {}, "honorable kill", now, zone)
+            if k then
+                k.enemyGuild = guild
+                G.notice("bounties", ("Black Ledger: %s of <%s> slain. Sacrifice them to Myrkul within two minutes to claim %d gold."):format(name, guild, gold))
+                if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty", ns.lookColor(db.ui, "runs")) end
+                if G.drawTracker then pcall(G.drawTracker, "bountykill") end
+            end
+        else G.notice("bounties", ("Black Ledger: no share of the bounty on <%s>: %s."):format(guild, why)) end
+    end
+end
+-- Offered to Myrkul: the share is claimed. One already gone to a groupmate for the same death sends nothing.
+function G.gbClaim(b, entry)
+    local at = G.serverNow() - (time() - entry.at)
+    local gold, why = ns.gbWould(b, me, entry.name, entry.zone, at)
+    if not gold then
+        G.notice("bounties", ("Black Ledger: no share for %s. %s."):format(entry.name, why:sub(1, 1):upper() .. why:sub(2)))
+        return
+    end
+    G.gbSend(ns.buildGbClaim(b.id, me, entry.name, entry.enemyGuild or b.guild, entry.zone, at))
+    G.notice("bounties", ("Black Ledger: bounty claimed! %s offered to Myrkul. %d gold for you, %d of %d kills."):format(entry.name, gold, #ns.gbTaken(b), b.shares))
+end
+-- What arrived from others.
+function G.gbHeard(info)
+    if type(info) ~= "table" or not G.gbOnNow() then return end
+    local b, c = info.b, info.c
+    if info.what == "new" and not ns.sameName(b.placer, me) and ns.gbOpen(b, G.serverNow()) then
+        local zone = ns.gbZone(b, G.serverNow())
+        G.alert("guildbounty", ("%s put %d gold on %s: %d gold for each of %d kills%s"):format(b.placer, b.gold, b.target, ns.gbParts(b)[1].gold, b.shares, zone ~= "" and ", only in " .. zone or ""), {subject = b.id})
+    elseif info.what == "claim" and not ns.sameName(c.by, me) then
+        local parts, taken = ns.gbParts(b)
+        for i, one in ipairs(taken) do
+            if one == c then
+                G.notice("bounties", ("Black Ledger: %s claimed %s of %s, %d of %d kills."):format(c.by, c.enemy, b.target, #taken, b.shares))
+                for _, d in ipairs(ns.gbDebts(db, me)) do
+                    if d.claim == c.id and d.id == b.id then G.alert("pledgedue", ("%s claimed %s of %s. Mail them your %d gold. Mailbox help lists it"):format(c.by, c.enemy, b.target, d.gold), {subject = b.id .. c.id}) end
+                end
+            end
+        end
+        pcall(G.payDraw)
+    end
+end
+
+-- Practice: five steps on <Silver Oath>.
+function G.practiceGb()
+    local P, step, n = G.practiceStep("guildbounty", ns.PRACTICE_GB, G.gbOnNow(), "Guild bounty")
+    if not P then return false, step end
+    local function stop(why) P.steps.guildbounty.n = n - 1; return false, G.practiceSay(tostring(why):gsub("^.-:%d+: ", "")) end
+    if G.instanceKind() then return stop("Bounties are for the open world only") end
+    local mate, ok, err, line = ns.practiceMate(P.as.name), true, nil, nil
+    local other = P.as.name == "Sorrowin" and "Lichvane" or "Sorrowin"
+    local b = ns.gbOn(db, "Silver Oath", G.serverNow())[1]
+    if step == "place" then
+        for id, old in pairs(ns.gbBook(db)) do if old.guild == "Silver Oath" then for _, d in pairs(P.dbs) do ns.gbBook(d)[id] = nil end end end
+        ok, err = G.practiceAs(mate, function() return G.gbPlace("Silver Oath", 25, "Practice", 7) end)
+        line = mate .. " put 25 gold on <Silver Oath>: 2 gold a kill, and the last pays the rest. See Bounties and World PvP"
+        G.openView("bounties")
+    elseif not b then P.steps.guildbounty.n = 0; return false, G.practiceSay("The bounty has not reached you yet, or it is closed. Type /bl practice guildbounty to start again.")
+    elseif step == "add" then
+        ok, err = pcall(G.gbAdd, b, 10)
+        line = "you added 10 gold, split over the open kills"
+    elseif step == "kill" or step == "again" then
+        ok, err = G.practiceEnemy("dawnbrand")
+        if ok then ok, err = G.practiceKill() end
+        if ok and step == "kill" then ok, err = pcall(G.huntSacrifice) end
+        line = step == "kill" and ("you killed and sacrificed Dawnbrand: %d of %d kills"):format(#ns.gbTaken(b), b.shares) or "Dawnbrand again within the hour takes no share"
+    else
+        local json = ns.buildGbClaim(b.id, other, "Stillwater", "Silver Oath", G.zoneName(), G.serverNow())
+        ok, err = pcall(function() local k, i = ns.receiveGuildBounty(db, json, ns.decode(json), other, me, roster, G.serverNow()); assert(k == "guild-bounty", tostring(i)); G.gbHeard(i) end)
+        line = other .. " killed Stillwater, so you owe them your part. Mailbox help lists it: /bl practice mail"
+        G.openView("bounties")
+    end
+    if frame:IsShown() then refresh() end
+    if ok == false then return stop(err) end
+    return G.practiceTold("guildbounty", n, #ns.PRACTICE_GB, line)
+end
+
+-- Quick bounty (0.178.0): one key press on your target. --------------------------------------------------------------------
+function G.quickTarget()
+    if not (UnitExists and UnitExists("target")) then return {} end
+    local ok, name = pcall(UnitName, "target")
+    if not (ok and G.readable(name)) then return {hidden = true} end
+    if not name then return {} end
+    local t = {name = ns.shortName(name), inside = G.instanceKind() ~= nil}
+    local okPlayer, player = pcall(UnitIsPlayer, "target")
+    t.player = okPlayer and G.readable(player) and player or false
+    t.guildmate = roster[name] ~= nil or roster[t.name] ~= nil
+    local okEnemy, enemy = pcall(UnitIsEnemy, "player", "target")
+    t.enemy = okEnemy and G.readable(enemy) and enemy or false
+    local mercy = G.mercyGet(t.name)
+    t.spared = mercy and mercy.by or nil
+    return t
+end
+function G.quickBounty()
+    assert(db and db.ui and G.featureOn("quickbounty"), "Quick bounty is off in Settings, Feature switches")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local t, gold = G.quickTarget(), ns.quickGold(db.ui)
+    local how, what = ns.quickPick(db, t, me, myRank(), G.today())
+    assert(how, what)
+    if how == "pledge" then
+        G.pledge(gold, what)
+        return ("You pledged %d gold on %s, %d gold in all"):format(gold, t.name, select(2, ns.bountyPledges(what)))
+    end
+    local json = ns.buildBounty({placer = me, target = t.name, gold = gold, reason = "", days = ns.BOUNTY_DAYS[G.days], today = G.today(), clock = G.practice and G.serverNow() or nil})
+    local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    assert(kind == "bounty", tostring(why))
+    courier.broadcast(json)
+    if frame:IsShown() then refresh() end
+    return ("Bounty on %s: %d gold"):format(t.name, gold)
+end
+-- The key and /bl quickbounty. It runs through Undo, so /bl undo takes it back while nothing has left yet.
+function G.quickPress()
+    local ok, msg = pcall(G.undoRun, "Quick bounty", G.quickBounty, "slash")
+    msg = tostring(msg):gsub("^.-:%d+: ", "")
+    return ok, msg
+end
+function G.practiceQuick()
+    local P, step, n = G.practiceStep("quickbounty", ns.PRACTICE_QUICK, G.featureOn("quickbounty"), "Quick bounty")
+    if not P then return false, step end
+    local function stop(why) P.steps.quickbounty.n = n - 1; return false, G.practiceSay(tostring(why):gsub("^.-:%d+: ", "")) end
+    if not ns.canPlaceBounty(db, myRank()) then return stop("Play as a Knight or an Officer: /bl practice knight") end
+    local ok, line = true, nil
+    if step == "place" then
+        G.practiceEnemy("emberlock")
+        P.enemy.targeted = true
+        for id, b in pairs(db.bounties or {}) do if not b.auto and b.target == "Emberlock" then db.bounties[id] = nil end end
+        ok, line = G.quickPress()
+        if ok then line = "Emberlock is your target and you pressed the key. " .. line end
+    elseif step == "undo" then line = "/bl undo. " .. G.undoNow()
+    elseif step == "spared" then
+        G.practiceEnemy("emberlock"); P.enemy.targeted = true
+        ok, line = pcall(function() if not G.mercyGet("Emberlock") then G.mercyGive("Emberlock", "Let me live", "Mage") end end)
+        if ok then
+            local fine, why = G.quickPress()
+            line = fine and "it was allowed" or "refused. " .. why
+            G.mercyBack("Emberlock")
+        end
+    else
+        ok, line = G.practiceEnemy("dawnbrand")
+        if ok and not ns.kosOpenBounty(db, "Dawnbrand") then ok, line = G.practiceDeath(); G.practiceEnemy("dawnbrand") end
+        P.enemy.targeted = true
+        if ok then
+            local auto = ns.kosOpenBounty(db, "Dawnbrand")
+            if not auto then return stop("No automatic bounty opened on Dawnbrand. Turn Automatic bounties on") end
+            if ns.myPledge(auto, me) then G.pledge(0, auto) end
+            ok, line = G.quickPress()
+            line = "an automatic bounty is open on Dawnbrand, so the key pledged. " .. line
+        end
+    end
+    P.enemy.targeted = false
+    if ok == false then return stop(line) end
+    return G.practiceTold("quickbounty", n, #ns.PRACTICE_QUICK, line)
+end
+function G.gbCheckLine()
+    return "  Guild bounty: enemy guild names " .. (G.can.enemyGuild and "can be read" or "not seen yet, target an enemy in a guild") .. ". Quick bounty: " .. ns.quickGold(db.ui) .. " gold a press."
+end
+function G.gbSettings()
+    G.settingChoice("Guild bounty", "10 kills", function() db.ui.gbShares = ns.cycleNext(ns.GB_SHARES, ns.gbShares(db.ui)) end,
+        function() return "How many kills a guild bounty you place is split over", ns.gbShares(db.ui) .. " kills" end)
+    local label, row = G.settingRow("Gold of the quick bounty key. Pick one, or type it")
+    local b = G.settingButton(row, 300, 150, "5 gold", function() db.ui.quickGold = ns.cycleNext(ns.QUICK_GOLD, ns.quickGold(db.ui)) end)
+    local host, first = G.settingHost(row)
+    local box = CreateFrame("EditBox", "UDLBlackLedgerQuickGold", host, "InputBoxTemplate")
+    box:SetSize(60, 20)
+    box:SetPoint("TOPLEFT", host, "TOPLEFT", 462, -8 - (row - first) * 30)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(6)
+    local function keep()
+        local n = tonumber(box:GetText())
+        if n then db.ui.quickGold = ns.quickGold({quickGold = math.floor(n)}); G.saveShared() end
+        G.refreshSettings()
+    end
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box:SetScript("OnEnterPressed", function() keep(); box:ClearFocus() end)
+    box:SetScript("OnEditFocusLost", keep)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local n = ns.quickGold(db.ui)
+        b:SetText(n .. " gold"); G.switchPaint(b, n .. " gold")
+        if not box:HasFocus() then box:SetText(tostring(n)) end
+    end
 end

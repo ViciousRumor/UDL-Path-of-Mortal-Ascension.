@@ -683,13 +683,13 @@ G.bounty, G.days, G.seen = 1, 3, {}
 G.bountyHeading = label(views.bounties, 0, "GameFontNormalLarge")
 G.bountyDetails = scrollText(views.bounties, "UDLBlackLedgerBountyScroll", -26, 40, "BOTTOMRIGHT")
 G.placeHelp = label(views.placebounty, 0)
-small(views.placebounty, 0, -52, "Enemy player")
+G.placeWho = small(views.placebounty, 0, -52, "Enemy player")
 field(views.placebounty, 110, -48, 200, 60, "UDLBlackLedgerBountyTarget")
 small(views.placebounty, 0, -78, "Gold pledged")
 field(views.placebounty, 110, -74, 90, 6, "UDLBlackLedgerBountyGold")
-small(views.placebounty, 214, -78, "Revenge bonus")
+G.revengeLabel = small(views.placebounty, 214, -78, "Revenge bonus")
 G.revengeGold = field(views.placebounty, 314, -74, 60, 6, "UDLBlackLedgerBountyRevenge")
-small(views.placebounty, 384, -78, "for")
+G.revengeFor = small(views.placebounty, 384, -78, "for")
 G.revengeVictim = field(views.placebounty, 410, -74, 140, 30, "UDLBlackLedgerBountyVictim")
 label(views.placebounty, -104):SetText("Why (optional)")
 editor(views.placebounty, "UDLBlackLedgerBountyReason", -124, 60)
@@ -2137,6 +2137,11 @@ function _G.UDLBlackLedger_Spare()
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
 end
 _G.BINDING_NAME_UDLBLACKLEDGER_SPARE = "Spare your target for 1 day"
+function _G.UDLBlackLedger_QuickBounty()
+    local _, msg = G.quickPress()
+    print("|cffbb9a6eBlack Ledger:|r " .. msg .. ".")
+end
+_G.BINDING_NAME_UDLBLACKLEDGER_QUICKBOUNTY = "Quick bounty on your target"
 G.wpAllTime = action(views.worldpvp, 0, 150, "Show: all told", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
 G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
@@ -2144,6 +2149,8 @@ G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
     G.openTab("guild")
     showView("placebounty")
     local name = G.kosName:GetText()
+    if name and name:find("<", 1, true) and G.gbOnNow() then return G.gbForm(name) end
+    G.placeGuild = nil
     if name and name ~= "" and UDLBlackLedgerBountyTarget then UDLBlackLedgerBountyTarget:SetText(name) end
 end)
 G.killAnnounceButton = action(views.worldpvp, 452, 170, "Kill announcements: on", function()
@@ -4270,6 +4277,16 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
 end})
+ns.addTest({key = "guildbounty", about = "Guild bounty: a sample alert, and Place Bounty set to a whole guild", run = function()
+    G.alert("guildbounty", "Sample: Morth put 100 gold on <Silver Hand>: 10 gold for each of 10 kills", {force = true})
+    if cards.placebounty:IsShown() then G.gbForm("Silver Hand") end
+    return "Nothing is placed until you select Place bounty"
+end})
+ns.addTest({key = "quickbounty", about = "Quick bounty: what the key would do to your target now. Nothing is placed", run = function()
+    local t = G.quickTarget()
+    local how, why = ns.quickPick(db, t, me, myRank(), G.today())
+    return how and ("The key would %s %d gold on %s"):format(how == "pledge" and "pledge" or "put", ns.quickGold(db.ui), t.name) or tostring(why)
+end})
 ns.addTest({key = "owntime", about = "Your own time: the Calendar for 30 seconds as if your clock were three hours behind", run = function()
     G.ownPretend = -180
     G.openView("calendar")
@@ -5991,6 +6008,7 @@ end)
 views.bounties.paid = action(views.bounties, 376, 110, "Mark paid", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local b = G.boardRows()[G.bounty]
+    if b and b.guildwide then return G.gbPayNext(b) end
     assert(b and b.claim and (ns.sameName(b.placer, me) or (b.auto and ns.myPledge(b, me))), "Only a member who pledged marks it paid")
     G.bountyPaid(b)
     pcall(G.payDraw)
@@ -6004,11 +6022,29 @@ G.pledgeBox:SetPoint("BOTTOMLEFT", views.bounties, "BOTTOMLEFT", 182, 9)
 G.pledgeBox:SetAutoFocus(false)
 G.pledgeBox:SetMaxLetters(6)
 G.pledgeBox:SetScript("OnEscapePressed", G.pledgeBox.ClearFocus)
-G.pledgeButton = action(views.bounties, 252, 120, "Pledge gold", function() return G.pledge(G.pledgeBox:GetText()) end)
+G.pledgeButton = action(views.bounties, 252, 120, "Pledge gold", function()
+    local b = G.boardRows()[G.bounty]
+    if b and b.guildwide then return G.gbAdd(b, G.pledgeBox:GetText()) end
+    return G.pledge(G.pledgeBox:GetText())
+end)
+-- 0.178.0: a guild bounty's own two buttons, where the placing rule stands otherwise.
+views.bounties.gbZone = action(views.bounties, 490, 100, "This zone only", function() return G.gbLimit(G.boardRows()[G.bounty]) end)
+views.bounties.gbClose = action(views.bounties, 594, 66, "Close it", function() return G.gbClose(G.boardRows()[G.bounty]) end)
 views.bounties.rule = action(views.bounties, 490, 170, "Placing: Knights and up", function() return G.setBountyRule(not ns.bountyRule(db).open) end)
 views.placebounty.days = action(views.placebounty, 0, 130, "Lasts", function() G.days = G.days % #ns.BOUNTY_DAYS + 1; refresh() end)
+views.placebounty.whole = action(views.placebounty, 278, 150, "On: one enemy", function() G.placeGuild = not G.placeGuild; refresh() end)
+views.placebounty.where = action(views.placebounty, 432, 180, "Anywhere", function()
+    G.placeZone = not G.placeZone and G.zoneName() ~= "" and G.zoneName() or nil
+    refresh()
+end)
 action(views.placebounty, 134, 140, "Place bounty", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    if G.placeGuild and G.gbOnNow() then
+        local said = G.gbPlace(UDLBlackLedgerBountyTarget:GetText(), UDLBlackLedgerBountyGold:GetText(), UDLBlackLedgerBountyReason:GetText(), ns.BOUNTY_DAYS[G.days])
+        for _, f in ipairs({UDLBlackLedgerBountyTarget, UDLBlackLedgerBountyGold, UDLBlackLedgerBountyReason}) do f:SetText("") end
+        refresh()
+        return said
+    end
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
     local target = (UDLBlackLedgerBountyTarget:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     assert(not roster[ns.shortName(target)], "That is a guild member, not an enemy")
@@ -7303,6 +7339,7 @@ afterReceive = function(kind, reason)
             G.lastSyncReply = time()
             for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
+            for _, json in ipairs(ns.myGuildBountyRecords(db, me, G.serverNow())) do courier.broadcast(json) end
             pcall(G.kosTell)
             pcall(G.battleCatchUp)
             pcall(G.capTell, true)

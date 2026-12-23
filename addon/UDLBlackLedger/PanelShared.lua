@@ -5751,6 +5751,7 @@ function G.checkLines()
     out[#out+1] = G.sightCheckLine()
     out[#out+1] = G.campCheckLine()
     out[#out+1] = G.ownCheckLine()
+    out[#out+1] = G.gbCheckLine()
     out[#out+1] = G.ltCheckLine()
     out[#out+1] = G.kosCheckLine()
     return out
