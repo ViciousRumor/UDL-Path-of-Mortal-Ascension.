@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -16879,6 +16879,133 @@ do
     step(RG.practiceQuick, "is spared by"); step(RG.practiceQuick, "the key pledged")
     slash(rumor, "practice end")
     check((rdb.guildBounties and #rdb.guildBounties or 0) == real and not next(rdb.guildBounties or {}), "nothing real changed")
+    rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
+    rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
+end
+do
+    -- 0.179.0: Go to that layer and Guild hunt.
+    local ns = vigil.ns
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Bone = {rank = "Recruit", online = false}, Rumor = {rank = "Inner Council", online = true}}
+    -- Whom the button asks.
+    local function ask(e, now) return ns.sightAsk(e, "Vigil", crew, now or T0, 900) end
+    check(ask({by = "Morth", at = T0 - 899}) == "Morth", "a fresh sighting of a guildmate who is online")
+    check(ask({by = "Morth", at = T0 - 900}) == nil and ask({by = "Vigil", at = T0}) == nil and ask({by = "Bone", at = T0}) == nil and ask({by = "Nobody", at = T0}) == nil and ask(nil) == nil, "not an old one, not your own, not from someone offline or gone")
+    check(ns.layerMinutes({}) == 15 and ns.layerMinutes({layerAge = 5}) == 5 and ns.layerMinutes({layerAge = 7}) == 15, "15 minutes unless set")
+    -- The ask reaches one member only.
+    local d = {}
+    local function bring(who, kind, event, to, at, me) return ns.receiveBring(d, ns.decode(ns.buildBring(who, kind, event, T0, to, at)), who, me or "Vigil", crew, T0) end
+    check(bring("Morth", "ask", "layer:Foe", "Rumor") == nil and bring("Morth", "ask", "layer:Foe", "Vigil") == "bringme" and d.bringme.asks.morth.layer == "Foe", "an ask for someone else is not kept")
+    check(bring("Morth", "ask", "EV-1") == "bringme" and d.bringme.asks.morth.layer == nil, "an ask at an event stays as it was")
+    d.bringme = {asks = {}, here = {}, mine = {event = "layer:Foe", layer = "Foe", who = "Morth", at = T0, full = {}}}
+    check(ns.bringLine(d.bringme.mine) == "Asked Morth for an invite to their layer", "waiting")
+    bring("Morth", "full", "layer:Foe", "Vigil", T0); check(ns.bringLine(d.bringme.mine) == "Morth cannot invite you right now", "told when they cannot")
+    bring("Morth", "sent", "layer:Foe", "Vigil", T0); check(ns.bringLine(d.bringme.mine):find("Morth sent you an invite. Accept it", 1, true), "and when they did")
+
+    -- Guild hunt: the event.
+    local function hunt(p) local q = {id = "EV-h", organizer = "Morth", kind = "Guild hunt", place = "Ashenvale", startsAt = "2027-01-15 20:00", ends = "2027-01-15 22:00", from = T0, to = T0 + 7200, size = 40}; for k, v in pairs(p or {}) do q[k] = v end return ns.buildEvent(q) end
+    check(not pcall(hunt, {ends = false}) and not pcall(hunt, {to = T0 + 600}) and not pcall(hunt, {to = T0 + 3 * 86400}) and pcall(hunt), "a hunt needs an end, 15 minutes to 2 days on")
+    local h = {}
+    local function cal(json, who, to) return ns.receiveCalendar(to or h, json, ns.decode(json), who, "Vigil", crew) end
+    check(cal(hunt():gsub('"to":%d+', '"to":1'), "Morth") == nil and cal(hunt(), "Morth") == "event" and h.events["EV-h"].title == "Guild hunt: Ashenvale" and h.events["EV-h"].to == T0 + 7200, "it stands on the Calendar with its end")
+    check(#ns.upcomingEvents(h, "2027-01-16 21:00") == 1 and #ns.upcomingEvents({events = {x = {id = "x", startsAt = "2027-01-15 20:00"}}}, "2027-01-16 21:00") == 0, "it stays a day past its end")
+    cal(hunt(), "Morth")
+    local function sign(who, status) return cal(ns.buildSignup({id = "EV-h"}, who, "Damage", status or "Coming", ""), who) end
+    sign("Vigil"); sign("Morth"); sign("Rumor", "Tentative"); sign("Bone")
+    ns.huntSync(h, T0)
+    local g = ns.hunts(h)["EV-h"]
+    -- Which kills count.
+    check(ns.huntKillCounts(h, "Vigil", "Ashenvale", T0) and ns.huntKillCounts(h, "Vigil", "Ashenvale", T0 + 7200), "from the start to the end")
+    check(not ns.huntKillCounts(h, "Vigil", "Ashenvale", T0 - 1) and not ns.huntKillCounts(h, "Vigil", "Ashenvale", T0 + 7201) and not ns.huntKillCounts(h, "Vigil", "Durotar", T0) and not ns.huntKillCounts(h, "Rumor", "Ashenvale", T0), "not before, after, elsewhere, or without signing up")
+    local function kill(who, enemy, at, more) local r = {enemy = enemy, hunt = T0 + at, zone = "Ashenvale", kind = "kill"}; for k, v in pairs(more or {}) do r[k] = v end return ns.huntHear(h, r, who) end
+    local function score() local k, b = ns.huntScore(g) return k .. ":" .. ns.huntTop(b, 5) end
+    kill("Vigil", "Foe", 10); kill("Morth", "foe", 12); check(score() == "1:Vigil 1", "one death counts once, for the first: " .. score())
+    kill("Vigil", "Foe", 10); check(score() == "1:Vigil 1", "the same record again is nothing new")
+    kill("Morth", "Foe", 41); check(score() == "2:Morth 1, Vigil 1", "the same enemy again after half a minute is another death: " .. score())
+    check(not kill("Rumor", "Other", 50) and not kill("Vigil", "Other", 50, {bg = 1}) and not kill("Vigil", "Other", 50, {inst = 1}) and not kill("Vigil", "Other", 50, {zone = "Durotar"}) and not kill("Vigil", "Other", 9000), "Tentative, a battleground, another zone, too late")
+    -- Through the war record that is sent anyway.
+    local json = ns.buildWarEvent("Vigil", "kill", "Third", "MAGE", "Ashenvale", T0 + 60, "Silver Hand", nil, {hunt = T0 + 60})
+    check(json:find('"hunt":' .. (T0 + 60), 1, true) and not ns.buildWarEvent("Vigil", "kill", "Third", "MAGE", "Ashenvale", T0, "", nil, {}):find("hunt", 1, true), "one number more, and only when it counts")
+    ns.noteWarEvent(h, ns.decode(json), "Vigil", T0 + 60); check(score() == "3:Vigil 2, Morth 1", "a shared kill counts: " .. score())
+    -- After the end: lists, late lists, and the result for those who were away.
+    local other = {}
+    local function hear(to, j, who, now) return ns.receiveHunt(to, ns.decode(j), who, crew, now or T0 + 7300) end
+    local mine, his = ns.buildHuntList(g, "Vigil", T0 + 7210), ns.buildHuntList(g, "Morth", T0 + 7211)
+    check(hear(other, mine, "Morth") == nil and hear(other, mine, "Vigil") == "hunt" and hear(other, mine, "Vigil") == "hunt-known", "each sends their own list, once")
+    check((ns.huntScore(other.guildHunts["EV-h"])) == 2, "a member who never had the event counts it from the lists")
+    hear(other, his, "Morth"); check((ns.huntScore(other.guildHunts["EV-h"])) == 3 and ns.huntResult(other.guildHunts["EV-h"]) == ns.huntResult(g), "a late list corrects the score, and all agree")
+    check(ns.huntResult(g) == "Guild hunt in Ashenvale: 3 kills. Vigil 2, Morth 1", ns.huntResult(g))
+    local away, res = {}, ns.buildHuntResult(g, "Vigil", T0 + 7400)
+    check(hear(away, res, "Vigil", T0 + 7000) == nil and hear(away, res, "Vigil") == "hunt" and ns.huntResult(away.guildHunts["EV-h"]) == ns.huntResult(g), "the result reaches those who were away, and not before the end")
+    check(#mine <= 480 and #res <= 480, "one or two messages: " .. #mine .. ", " .. #res)
+    check(ns.huntSpeaker(g, "Vigil", function() return true end) == false and ns.huntSpeaker(g, "Morth", function() return true end) and ns.huntSpeaker(g, "Vigil", function(n) return n ~= "Morth" end), "one hunter tells it, not all")
+    -- The War Chronicle.
+    local told = ns.huntChronicle(h, T0, T0 + 86400, T0 + 7400, {morth = true})
+    check(#told == 1 and told[1] == "Guild hunt in Ashenvale: 3 kills. Vigil 2, a member 1.", "in the War Chronicle, and who asked not to be named is not: " .. tostring(told[1]))
+    check(#ns.huntChronicle(h, T0, T0 + 86400, T0 + 7210) == 0 and #ns.huntChronicle(h, T0 - 86400, T0, T0 + 7400) == 0, "not before it settled, nor in another week")
+    -- A list that lies about the times is refused, and a cancelled hunt counts nothing.
+    check(hear(h, (mine:gsub('"to":%d+', '"to":' .. T0 + 9000)), "Vigil") == nil, "the Calendar's times stand")
+    cal(ns.cancelEvent(h.events["EV-h"].json, "Morth", T0 + 86400 * 40), "Morth"); ns.huntSync(h, T0 + 100); check(ns.hunts(h)["EV-h"] == nil and not ns.huntKillCounts(h, "Vigil", "Ashenvale", T0 + 100), "cancelled: gone")
+    check(ns.huntLeft(T0 + 3000, T0) == "50 min left" and ns.huntLeft(T0 + 7500, T0) == "2 h 5 min left" and ns.huntLasts(30) == "30 min" and ns.huntLasts(60) == "1 hour" and ns.huntLasts(2880) == "2 days", "times in words")
+
+    -- On screen, in practice.
+    local RG, rdb, rns = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB, rumor.ns
+    local rui, PE = rdb.ui, rumor.ns.panelEnv
+    local views = PE.views
+    local gi, ig = rumor.env.GetGuildInfo, rumor.env.IsInGuild
+    local was, inside, kind = rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind
+    for _, k in ipairs({"golayer", "guildhunt"}) do slash(rumor, "test " .. k); check(RG.TRACKER_BY[k == "golayer" and "samelayer" or k].only(), "a sample on the tracker: " .. k) end
+    check(RG.huntLines()[1][1] == "Ashenvale: 11 kills, 45 min left" and RG.huntLines()[2][1] == "1. Morth, 5", tostring(RG.huntLines()[1][1]))
+    RG.huntSample, RG.bmSample = nil, nil
+    rumor.env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    rumor.env.IsInGuild = function() return true end
+    rumor.env.game.inInstance, rumor.env.game.kind = false, nil
+    rui.practiceMode = true
+    slash(rumor, "practice reset"); slash(rumor, "practice knight")
+    local function pdb() return PE.db end
+    local function step(f, words) local fine, text = f(); check(fine and tostring(text):find(words, 1, true), "practice: " .. words .. ": " .. tostring(text)) end
+    local function pass(n) for _ = 1, n or 4 do clock = clock + 1; for _, tick in ipairs(rumor.env.tickers) do tick() end end end
+    -- The Layer button.
+    step(RG.practiceLayer, "has Layer beside the name")
+    RG.openView("intel")
+    local function button() for _, r in ipairs(PE.G.intelDetails("", "rows")) do if r.second and r.second:IsShown() and r:IsShown() then return r end end end
+    RG.refreshIntel()
+    local row = button()
+    check(row and row.second:GetText() == "Layer" and row.text:GetText():find("Dawnbrand", 1, true) and row.second.tip:find("A try", 1, true), "Layer beside the sighting, and it says it is a try")
+    local e = rns.sights(pdb()).dawnbrand
+    RG.inCombat = true; check(RG.glRow(e) == nil, "hidden in combat"); RG.inCombat = nil
+    rumor.env.game.inInstance, rumor.env.game.kind = true, "party"; check(RG.glRow(e) == nil, "hidden inside"); rumor.env.game.inInstance, rumor.env.game.kind = false, nil
+    PE.roster.Graveth.online = false; check(RG.glRow(e) == nil, "hidden when they are offline"); PE.roster.Graveth.online = true
+    local at = e.at; e.at = RG.serverNow() - 16 * 60; check(RG.glRow(e) == nil, "hidden past 15 minutes"); pdb().ui.layerAge = 20; check(RG.glRow(e) ~= nil, "unless Settings says 20"); pdb().ui.layerAge, e.at = nil, at
+    row.second.scripts.OnClick(row.second)
+    local b = rns.bringBook(pdb()); check(b.mine and b.mine.who == "Graveth" and b.mine.layer == "Dawnbrand" and RG.bmRows()[1][1] == "Asked Graveth for an invite to their layer", "one click asks the one who saw them")
+    check(not pcall(RG.glAsk, "Dawnbrand"), "not twice in half a minute")
+    RG.bmStop(); check(b.mine == nil, "Stop takes it back")
+    step(RG.practiceLayer, "It is a try"); step(RG.practiceLayer, "You accept it in the game's own box"); check(b.mine.sent == "Graveth", "sent")
+    step(RG.practiceLayer, "asks you, because you saw Stillwater"); check(RG.bmRows()[1][1]:find("asks to come to your layer", 1, true) and RG.askNow and RG.askNow.title == "Go to that layer", "the box asks: Invite, Ignore, Never ask me")
+    RG.askNow.buttons[3][2](); check(next(b.asks) == nil and pdb().ui.layerAskOff == true, "Never ask me"); RG.glAskable(true)
+    -- The form.
+    RG.kind = 1; RG.openView("postevent")
+    repeat RG.kindNext() until RG.huntForm()
+    rumor.env.UDLBlackLedgerEventDate:SetText("2027-01-15"); rumor.env.UDLBlackLedgerEventTime:SetText("23:00"); PE.refresh()
+    check(rumor.env.UDLBlackLedgerEventPlace:GetText() == "Anywhere" and views.postevent.kind:GetText() == "Kind: Guild hunt" and views.postevent.size:GetText() == "Ends 1:00 AM, 2 hours", "Kind: Guild hunt has a place and an end: " .. tostring(views.postevent.size:GetText()))
+    RG.huntSizePress(); check(views.postevent.size:GetText() == "Ends 2:00 AM, 3 hours", "the end is chosen"); RG.huntLong = nil
+    local f = RG.huntFields("2027-01-15 23:00"); check(f.ends == "2027-01-16 01:00" and f.to - f.from == 7200, "both times")
+    RG.fillPlaceMenu(); check(#RG.huntPlaces() >= 41, "the zones are in the list")
+    RG.kindNext(); check(rumor.env.UDLBlackLedgerEventPlace:GetText() == "", "another kind clears the zone"); RG.kind = 1
+    -- The walk.
+    step(RG.practiceGuildHunt, "posted a hunt for 1 hour"); check(RG.TRACKER_BY.guildhunt.only() and RG.huntLines()[1][1]:find("0 kills, 1 h 0 min left", 1, true) or RG.huntLines()[1][1]:find("60 min", 1, true), "the tracker: " .. RG.huntLines()[1][1])
+    step(RG.practiceGuildHunt, "1 kill for you"); pass(40)
+    step(RG.practiceGuildHunt, "One death counts once"); check((rns.huntScore(rns.hunts(pdb())["EV-practice-hunt"])) == 1, "still one")
+    step(RG.practiceGuildHunt, "Both count"); check((rns.huntScore(rns.hunts(pdb())["EV-practice-hunt"])) == 3, "three")
+    RG.openView("calendar"); check(RG.eventDetails(pdb().events["EV-practice-hunt"]):find("Score: 3 kills by 3 members", 1, true) and RG.eventDetails(pdb().events["EV-practice-hunt"]):find(" to ", 1, true), "the Calendar shows the end and the score")
+    -- A real practice kill counts through the same path, and joining late works.
+    pdb().signups["EV-practice-hunt"].duskhelm = nil; check(RG.huntJoinable(RG.huntShown()), "Sign up on the tracker"); RG.huntJoin(); check(not RG.huntJoinable(RG.huntShown()), "signed up")
+    local extra = {}; RG.huntNote(RG.zoneName(), extra); check(extra.hunt == RG.serverNow(), "a kill here now carries the hunt's number")
+    step(RG.practiceGuildHunt, "The War Chronicle has the result"); local text = RG.chronicleNow(); check(text:find("Guild hunts\nGuild hunt ", 1, true) and text:find("3 kills", 1, true), "the War Chronicle says it")
+    slash(rumor, "practice end")
+    check(not next(rdb.guildHunts or {}) and not (rdb.events and rdb.events["EV-practice-hunt"]), "nothing real changed")
     rui.practiceMode, rumor.env.game.inInstance, rumor.env.game.kind = was, inside, kind
     rumor.env.GetGuildInfo, rumor.env.IsInGuild = gi, ig
 end

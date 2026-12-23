@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.179.0
+- **Go to that layer.** On Enemy intelligence, a sighting under 15 minutes old has a Layer button. It asks the member who saw the enemy for a group invite. They click Invite, you accept in the game's own box.
+- It is a try: joining a group may not always move you. The button hides in combat, inside instances, when the member is offline, and on your own sightings.
+- Settings, Enemy intelligence: how old a sighting may be, and whether members may ask you.
+- **Guild hunt.** A new kind of Calendar event: a zone or anywhere, a start and an end, 30 minutes to 2 days.
+- Every open world kill by a member who signed up counts between the two. One death counts once, for the first to kill. No Souls beyond the normal ones.
+- The Guild hunt tracker shows the score, the time left and the top hunters, and has Sign up for those who have not. The result goes to the War Chronicle.
+- A hunt sends no message of its own while it runs. The kills travel in the records already sent.
+- To try them alone: /bl practice golayer and /bl practice guildhunt.
+
 ## 0.178.0
 - **Guild bounty.** Gold on a whole enemy guild, split over 10 kills in whole gold, the rest on the last kill. At least 10 gold. Place Bounty, On: a whole guild.
 - Any open world kill of its members, sacrificed as a bounty kill is, takes one share. One death pays one hunter, the same enemy counts once an hour, and grey kills never count.

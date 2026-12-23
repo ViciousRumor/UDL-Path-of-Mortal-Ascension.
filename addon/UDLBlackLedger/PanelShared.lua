@@ -406,8 +406,9 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.rowKind = k
                 -- A screen may make a line clickable: it then opens what the line names.
                 -- 0.142.0: it may also name the click and explain it under the pointer.
+                local second
                 r.go, r.goText, r.goTip = false, nil, nil
-                if k ~= "header" and k ~= "quest" and linker then r.go, r.goText, r.goTip = linker(seg.text, seg) end
+                if k ~= "header" and k ~= "quest" and linker then r.go, r.goText, r.goTip, second = linker(seg.text, seg) end
                 r.go = r.go or false
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
@@ -415,6 +416,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
                 local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or 6
+                -- 0.179.0: a row may carry a small button beside its click.
+                if second or r.second then rightPad = rightPad + G.rowSecond(r, second, rightPad) end
                 r.text:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
                 -- A row may have been a narrow table cell before; give the text its full width again, so its
                 -- height (and the gap below it) is measured right.
@@ -3131,6 +3134,7 @@ function G.chooseTime(t)
     UDLBlackLedgerEventTime:SetText(t)
     G.timePick:SetText(G.timeLabel(t))
     G.timeMenu:Hide()
+    G.huntFormDraw()
 end
 
 -- Knight record actions
@@ -6456,4 +6460,34 @@ function G.settingsRowCards()
         end
     end
     G.lookCardsHide(host, n + 1)
+end
+
+-- A small button on a text row, left of the row's own click (0.179.0). s: {text, run, tip}, or nil to hide it. Returns the room it takes.
+function G.rowSecond(r, s, pad)
+    if not s then
+        if r.second then r.second:Hide() end
+        return 0
+    end
+    local b = r.second
+    if not b then
+        b = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+        b:SetScript("OnClick", function(self) if self.run then self.run() end end)
+        b:SetScript("OnEnter", function(self)
+            if not (self.tip and GameTooltip) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
+            GameTooltip:AddLine(self.tip, .95, .90, .82, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        r.second = b
+        if G.skin then pcall(G.skin, b) end
+    end
+    local w = 14 + 6 * #s.text
+    b.run, b.tip = s.run, s.tip
+    b:SetText(s.text)
+    b:SetSize(w, 15)
+    b:ClearAllPoints()
+    b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + 2), -2)
+    b:Show()
+    return w + 6
 end

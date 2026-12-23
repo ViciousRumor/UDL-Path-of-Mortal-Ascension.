@@ -404,6 +404,8 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     if ikind and ikind ~= "pvp" and ikind ~= "arena" then extra = extra or {}; extra.inst = 1 end
     -- 0.147.0: a kill or death in an accepted guild battle.
     if not ikind then extra = extra or {}; pcall(G.battleNote, kind, name, guild, extra) end
+    -- 0.179.0: a kill that counts for a Guild hunt.
+    if not ikind and kind == "kill" then pcall(G.huntNote, zone, extra) end
     local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
     if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
@@ -5309,8 +5311,10 @@ end
 function G.bmStop()
     local b = ns.bringBook(db)
     assert(b.mine, "You asked nobody")
+    if b.mine.layer then G.bmReply("stop", {event = "", layer = b.mine.layer, by = b.mine.who, at = b.mine.at}) end
+    local layer = b.mine.layer
     b.mine = nil
-    courier.broadcast(ns.buildBring(me, "stop", "", G.serverNow()))
+    if not layer then courier.broadcast(ns.buildBring(me, "stop", "", G.serverNow())) end
     G.bmDraw()
     return "You stopped asking"
 end
@@ -5321,14 +5325,14 @@ function G.bmInvite(name)
     local room = G.bmRoom()
     if room == "full" then
         a.said = true
-        courier.broadcast(ns.buildBring(me, "full", a.event, G.serverNow(), a.by, a.at))
+        G.bmReply("full", a)
         G.askDone("bringme"); G.bmDraw()
-        return "Your group is full. " .. a.by .. " is told, and the others are asked"
+        return "Your group is full. " .. a.by .. (a.layer and " is told" or " is told, and the others are asked")
     end
     assert(room, "Only your group's leader can invite")
     local msg = G.practice and ("In the real game this invites " .. a.by) or G.questInvite(a.by)
     a.answered, a.when = ns.shortName(me), G.serverNow()
-    courier.broadcast(ns.buildBring(me, "sent", a.event, G.serverNow(), a.by, a.at))
+    G.bmReply("sent", a)
     G.askDone("bringme"); G.bmDraw()
     return msg
 end
@@ -5345,8 +5349,11 @@ function G.bmAskable(on)
     return on and "Members can ask you for an invite at events" or "You are not asked for invites at events"
 end
 function G.onBring(r)
-    if type(r) ~= "table" or not G.bmOn() then return end
+    if type(r) ~= "table" or not (G.bmOn() or G.glOn()) then return end
     local b = ns.bringBook(db)
+    if G.glHeard(r, b) then G.bmDraw() return end
+    local layer = r.mine and b.mine and b.mine.layer
+    if not (layer and G.glOn() or G.bmOn()) then return end
     if r.kind == "ask" and not ns.sameName(r.by, me) then
         local a, e = b.asks[r.by:lower()], db.events and db.events[r.event]
         local room = e and not db.ui.bringOff and G.bmThere(e) and G.bmRoom()
@@ -5361,24 +5368,24 @@ function G.onBring(r)
             G.askOne({key = "bringme", title = "Bring me there", line = line, buttons = {{"Invite", function() return G.bmInvite(r.by) end},
                 {"Ignore", function() return G.bmIgnore(r.by) end}, {"Never ask me", function() return G.bmAskable(false) end}}})
         end
-    elseif r.kind == "sent" and r.mine then G.alert("bringsent", r.by .. " sent you an invite. Accept it in the game's box", {subject = r.by})
-    elseif r.kind == "full" then G.alert("bringfull", ns.bringLine(b.mine), {subject = r.by})
+    elseif r.kind == "sent" and r.mine then G.alert(layer and "layeranswer" or "bringsent", r.by .. " sent you an invite. Accept it in the game's box", {subject = r.by})
+    elseif r.kind == "full" then G.alert(layer and "layeranswer" or "bringfull", ns.bringLine(b.mine), {subject = r.by})
     elseif r.kind == "sent" or r.kind == "stop" then G.askDone("bringme") end
     G.bmDraw()
 end
 -- Rows for the Same layer tracker.
 function G.bmRows()
     if G.bmSample then return G.bmSample end
-    if not G.bmOn() or G.instanceKind() then return {} end
+    if not (G.bmOn() or G.glOn()) or G.instanceKind() then return {} end
     local out, b = {}, ns.bringBook(db)
     for _, a in pairs(b.asks) do
         if a.answered then out[#out+1] = {("%s: answered by %s"):format(a.by, a.answered)}
-        else out[#out+1] = {a.by .. " asks for an invite", "gold", "invite:" .. a.by, "Invite"} end
+        else out[#out+1] = {a.by .. (a.layer and " asks to come to your layer" or " asks for an invite"), "gold", "invite:" .. a.by, "Invite"} end
     end
-    local e = G.bmEvent()
+    local e = G.bmOn() and G.bmEvent() or nil
     if b.mine then
         out[#out+1] = {ns.bringLine(b.mine), b.mine.sent and "gold" or nil, "stop:", b.mine.sent and "Clear" or "Stop"}
-        if not b.mine.sent and next(b.mine.full) and G.serverNow() - b.mine.at >= ns.BRING_GAP then out[#out+1] = {"Ask the others again", nil, "ask:", "Ask"} end
+        if not b.mine.sent and not b.mine.layer and next(b.mine.full) and G.serverNow() - b.mine.at >= ns.BRING_GAP then out[#out+1] = {"Ask the others again", nil, "ask:", "Ask"} end
     elseif e and G.groupSize() <= 1 and not ns.sameName(e.organizer, me) then
         out[#out+1] = {e.title .. " is on now", "gold", "ask:", "Bring me"}
     end
@@ -5391,7 +5398,7 @@ function G.bmLine(what)
     return fn(name)
 end
 function G.bmTick()
-    if not G.bmOn() then return end
+    if not (G.bmOn() or G.glOn()) then return end
     local b = ns.bringBook(db)
     if next(b.asks) or b.mine then ns.bringTrim(db, G.serverNow()); if G.drawTracker then pcall(G.drawTracker, "samelayer") end end
     for id in pairs(b.here) do if not G.bmIsOn(db.events and db.events[id]) then b.here[id] = nil end end
@@ -7958,6 +7965,7 @@ function G.sightRows(rows, go)
         G.trackButton:SetShown(G.sightsOn())
         G.trackButton:SetText(db.ui.tracked and "Stop tracking" or "Track")
     end
+    G.sightSecond = {}
     if not G.sightsOn() then return end
     local now = G.serverNow()
     local zones = ns.sightZones(db, now, G.zoneName(), ns.sightWanted(db, G.today()))
@@ -7976,6 +7984,7 @@ function G.sightRows(rows, go)
                 local name = r.e.name
                 go[line] = function() G.trackSay(name) end
                 if G.isTracked(name) then go[go[line]] = "Stop" end
+                G.sightSecond[line] = G.glRow(r.e)
             end
         end
     end
@@ -7991,6 +8000,10 @@ end
 function G.sightSettings()
     G.settingChoice("Share enemies you see", "Yes", function() db.ui.sightsMute = not db.ui.sightsMute and true or nil end,
         function() return "Tells the guild which enemy players you see in the open world, a few names at a time", db.ui.sightsMute and "No" or "Yes" end)
+    G.settingChoice("Layer button", "Under 15 min", function() db.ui.layerAge = ns.cycleNext(ns.LAYER_AGES, ns.layerMinutes(db.ui)); refresh() end,
+        function() return "How old a sighting may be to have Layer beside it. Layer asks who saw the enemy for an invite", "Under " .. ns.layerMinutes(db.ui) .. " min" end)
+    G.settingChoice("Asks for your layer", "Yes", function() G.glAskable(db.ui.layerAskOff == true) end,
+        function() return "Members may ask you for an invite to the layer where you saw an enemy", db.ui.layerAskOff and "No" or "Yes" end)
 end
 function G.sightCheckLine()
     local n = 0
@@ -8628,4 +8641,305 @@ function G.gbSettings()
         b:SetText(n .. " gold"); G.switchPaint(b, n .. " gold")
         if not box:HasFocus() then box:SetText(tostring(n)) end
     end
+end
+
+-- Go to that layer (0.179.0, Sight.lua and Bringme.lua). Beside a fresh sighting: asks the member who saw the enemy for an invite. ---
+function G.glOn() return G.sightsOn() and G.featureOn("golayer") end
+function G.inFight() return G.inCombat or (InCombatLockdown and InCombatLockdown()) or false end
+-- The guildmate to ask, or nil and why. An ask goes to one member, and only your click sends it.
+function G.glWho(e)
+    if not G.glOn() then return nil, "Go to that layer is off in Settings, Feature switches" end
+    if G.instanceKind() then return nil, "Guild messages wait in here. Go outside first" end
+    if G.inFight() then return nil, "Ask after the fight" end
+    return ns.sightAsk(e, me, roster, G.serverNow(), ns.layerMinutes(db.ui) * 60)
+end
+function G.glAsk(name)
+    local e = assert(ns.sightsPrune(db, G.serverNow())[ns.shortName(tostring(name or "")):lower()], "That sighting is gone")
+    local who, why = G.glWho(e)
+    assert(who, why)
+    assert(G.practice or G.groupSize() <= 1, "Leave your group first, then you can be invited")
+    local b, now = ns.bringBook(db), G.serverNow()
+    assert(not (b.mine and now - b.mine.at < ns.BRING_GAP), "You asked a moment ago")
+    assert(courier and (G.practice or G.guildOK()), "Guild messages are not allowed right now")
+    b.mine = {event = "layer:" .. e.name, layer = e.name, who = ns.shortName(who), at = now, full = {}}
+    courier.post(ns.buildBring(me, "ask", b.mine.event, now, who), {[who] = true}, "Go to that layer")
+    G.bmDraw()
+    return ("Asked %s for an invite. Accept it in the game's box. A group may not always move you"):format(b.mine.who)
+end
+function G.glSay(name)
+    local ok, msg = pcall(G.glAsk, name)
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
+    return ok
+end
+-- An answer to an ask: to the one who asked when it is about a layer, else to everyone at the event.
+function G.bmReply(kind, a)
+    local json = ns.buildBring(me, kind, a.event, G.serverNow(), a.by, a.at)
+    if not a.layer then return courier.broadcast(json) end
+    for name in pairs(roster) do if ns.sameName(name, a.by) then return courier.post(json, {[name] = true}, "Go to that layer") end end
+end
+-- A guildmate asks to come to your layer. True when it was a layer ask, whatever came of it.
+function G.glHeard(r, b)
+    local a = r.kind == "ask" and b.asks[r.by:lower()] or nil
+    if not (a and a.layer) then return false end
+    if not G.glOn() or db.ui.layerAskOff then b.asks[r.by:lower()] = nil; return true end
+    if G.instanceKind() or G.bmRoom() ~= "room" then
+        b.asks[r.by:lower()] = nil
+        G.bmReply("full", a)
+        return true
+    end
+    local line = ("%s asks to come to your layer. You saw %s"):format(r.by, a.layer)
+    G.alert("layerask", line .. ". The Same layer tracker has Invite", {subject = "layer" .. r.by})
+    G.askOne({key = "bringme", title = "Go to that layer", line = line, buttons = {{"Invite", function() return G.bmInvite(r.by) end},
+        {"Ignore", function() return G.bmIgnore(r.by) end}, {"Never ask me", function() return G.glAskable(false) end}}})
+    return true
+end
+function G.glAskable(on)
+    db.ui.layerAskOff = not on and true or nil
+    if not on then
+        local b = ns.bringBook(db)
+        for k, a in pairs(b.asks) do if a.layer then b.asks[k] = nil end end
+        G.askDone("bringme")
+    end
+    G.bmDraw()
+    return on and "Members can ask to come to your layer" or "You are not asked for your layer"
+end
+-- The Layer button of a row on Enemy intelligence, or nil.
+function G.glRow(e)
+    local who = G.glWho(e)
+    if not who then return nil end
+    local name = e.name
+    return {text = "Layer", run = function() G.glSay(name) end, tip = ("Asks %s for a group invite to that layer. A try: a group may not always move you"):format(ns.shortName(who))}
+end
+-- The buttons come and go with the fight, the instance and who is online. Only while the screen is open.
+function G.glTick()
+    if not (activeView == "intel" and frame:IsShown() and G.glOn()) then G.glSeen = nil return end
+    local n = 0
+    for _, e in pairs(ns.sights(db)) do if G.glWho(e) then n = n + 1 end end
+    if G.glSeen and G.glSeen ~= n then pcall(refresh) end
+    G.glSeen = n
+end
+function G.practiceLayer()
+    local on = G.glOn()
+    local P, step, n = G.practiceStep("golayer", ns.PRACTICE_LAYER, on, "Go to that layer")
+    if not P then return false, step end
+    local mate, now, line = ns.practiceMate(P.as.name), G.serverNow(), nil
+    local other = mate == "Bonewick" and "Mournel" or "Bonewick"
+    if ns.sameName(other, me) then other = "Mournel" end
+    local b = ns.bringBook(db)
+    local function hear(who, kind, event, to, ask) G.onBring(select(2, ns.receiveBring(db, ns.decode(ns.buildBring(who, kind, event, now, to, ask)), who, me, roster, now))) end
+    local function seen()
+        local zone = G.zoneName() ~= "" and G.zoneName() or "Durotar"
+        ns.receiveSights(db, ns.decode(ns.buildSights(mate, {{name = "Dawnbrand", level = 60, class = "PALADIN", guild = "Silver Oath", zone = zone, mapID = 1, x = .42, y = .31, at = now - 60}}, now)), mate, roster, now)
+    end
+    if step == "seen" then
+        b.mine, b.asks = nil, {}
+        seen()
+        line = mate .. " saw Dawnbrand a minute ago. Enemy intelligence has Layer beside the name"
+    elseif step == "ask" then
+        b.mine = nil
+        seen()
+        local ok, msg = pcall(G.glAsk, "Dawnbrand")
+        if not ok then P.steps.golayer.n = 1; return false, (tostring(msg):gsub("^.-:%d+: ", "")) .. "." end
+        line = "you asked " .. mate .. " for an invite. It is a try: a group may not always move you"
+    elseif step == "sent" then
+        if not (b.mine and b.mine.layer) then b.mine = {event = "layer:Dawnbrand", layer = "Dawnbrand", who = mate, at = now, full = {}} end
+        hear(mate, "sent", b.mine.event, me, b.mine.at)
+        line = mate .. " clicked Invite. You accept it in the game's own box"
+    else
+        b.mine = nil
+        hear(other, "ask", "layer:Stillwater", me)
+        line = "now " .. other .. " asks you, because you saw Stillwater. Press Invite, Ignore or Never ask me"
+    end
+    G.bmDraw()
+    if frame:IsShown() then refresh() end
+    return G.practiceTold("golayer", n, #ns.PRACTICE_LAYER, line)
+end
+
+-- Guild hunt (0.179.0, GuildHunt.lua). A Calendar event, a tracker while it runs, and a line in the War Chronicle. -----------------
+function G.huntOn() return db and db.ui and me and G.featureOn("guildhunt") or false end
+function G.huntDraw()
+    if G.drawTracker then pcall(G.drawTracker, "guildhunt") end
+    if G.nav and G.nav.view == "calendar" and frame:IsShown() then G.refreshSoon() end
+end
+-- From G.shareWar, before a kill in the open world is sent: one number more when it counts.
+function G.huntNote(zone, extra)
+    if not G.huntOn() then return end
+    local at = G.serverNow()
+    if ns.huntKillCounts(db, me, zone, at) then extra.hunt = at end
+end
+-- The hunt to show: one you signed up for first, then the one that ends first. It stays half an hour after its end.
+function G.huntShown()
+    if G.huntSample then return G.huntSample end
+    if not G.huntOn() then return nil end
+    local now, best, rank = G.serverNow(), nil, nil
+    for id, h in pairs(ns.hunts(db)) do
+        if now >= h.from and now < h.to + 1800 then
+            local r = (now > h.to and "2" or ns.huntSigned(db, id, me) == "Coming" and "0" or "1") .. ("%012d"):format(h.to) .. id
+            if not rank or r < rank then best, rank = h, r end
+        end
+    end
+    return best
+end
+function G.huntLines()
+    local h, now = G.huntShown(), G.serverNow()
+    if not h then return {} end
+    local kills, board = ns.huntScore(h)
+    local out = {{("%s: %d kill%s, %s"):format(h.place, kills, kills == 1 and "" or "s", now > h.to and "over" or ns.huntLeft(h.to, now)), "gold"}}
+    local listed = false
+    for i = 1, math.min(3, #board) do
+        out[#out+1] = {("%d. %s, %d"):format(i, board[i].name, board[i].kills)}
+        if ns.sameName(board[i].name, me) then listed = true end
+    end
+    if not listed then for i, r in ipairs(board) do if ns.sameName(r.name, me) then out[#out+1] = {("%d. %s, %d"):format(i, r.name, r.kills)} end end end
+    if G.huntJoinable(h) then out[#out+1] = {"Sign up and your kills count"} end
+    return out
+end
+function G.huntJoinable(h)
+    return h ~= nil and h ~= G.huntSample and G.serverNow() <= h.to and db.events and db.events[h.id] ~= nil and ns.huntSigned(db, h.id, me) ~= "Coming" or false
+end
+function G.huntJoin()
+    local h = G.huntShown()
+    assert(G.huntJoinable(h), "No hunt to sign up for")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.buildSignup(db.events[h.id], me, ns.SIGNUP_ROLES[G.role or 3], "Coming", "")
+    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    G.huntDraw()
+    return "Signed up. Your open world kills count until the end"
+end
+-- Every 5 seconds: what is on, your list after the end, and the result.
+function G.huntTick()
+    if not G.huntOn() or (G.huntTickAt or 0) > time() - 5 then return end
+    G.huntTickAt = time()
+    if not next(ns.hunts(db)) and not next(db.events or {}) then return end
+    local now, on = G.serverNow(), false
+    ns.huntSync(db, now)
+    for _, h in pairs(ns.hunts(db)) do
+        if now >= h.from and now <= h.to + 1860 then on = true end
+        -- Each addon waits its own few seconds, so the guild channel is not flooded at the end.
+        if now > h.to + (#ns.shortName(me) * 3) % 20 and not h.sent then G.huntSend(h, now) end
+        if now >= h.to + ns.HUNT_SETTLE and not h.told then
+            h.told = true
+            if now < h.to + 3600 then G.alert("huntover", ns.huntResult(h) .. ". The War Chronicle keeps it", {subject = h.id}) end
+        end
+    end
+    if on or G.huntWasOn then G.huntWasOn = on; if G.drawTracker then pcall(G.drawTracker, "guildhunt") end end
+end
+function G.huntSend(h, now)
+    local l = h.lists[ns.shortName(me):lower()]
+    if not (l and #l.kills > 0) then h.sent = true return end
+    if G.instanceKind() or not (courier and (G.practice or G.guildOK())) then return end
+    h.sent, l.at, l.done = true, now, true
+    courier.broadcast(ns.buildHuntList(h, me, now))
+end
+-- Someone came online: one hunter who was there tells the hunts of the last week.
+function G.huntCatchUp()
+    if not (G.huntOn() and courier and (G.practice or G.guildOK())) then return end
+    local now = G.serverNow()
+    local function online(name) for n, m in pairs(roster) do if ns.sameName(n, name) then return m.online end end return false end
+    for _, h in pairs(ns.hunts(db)) do
+        if now >= h.to + ns.HUNT_SETTLE and now < h.to + 7 * 86400 and ns.huntSpeaker(h, me, online) then courier.broadcast(ns.buildHuntResult(h, me, now)) end
+    end
+end
+
+-- The form: Kind, Where and the end.
+function G.kindNext()
+    repeat G.kind = G.kind % #ns.EVENT_KINDS + 1 until ns.EVENT_KINDS[G.kind] ~= ns.HUNT_KIND or G.huntOn()
+    local box = UDLBlackLedgerEventPlace
+    if G.huntForm() then box:SetText(ns.HUNT_ANY) elseif G.huntPlaced(box:GetText()) then box:SetText("") end
+    G.placePick:SetText(box:GetText() ~= "" and box:GetText() or G.PLACE_PROMPT)
+    refresh()
+end
+function G.huntForm() return ns.EVENT_KINDS[G.kind] == ns.HUNT_KIND end
+function G.huntPlaced(place)
+    if place == ns.HUNT_ANY or place == G.zoneName() then return true end
+    for _, z in ipairs(ns.HUNT_ZONES) do if z == place then return true end end
+    return false
+end
+-- Where a hunt may be: anywhere, the zone you stand in, then the zones by name.
+function G.huntPlaces()
+    local out, here, known = {{name = ns.HUNT_ANY}}, G.zoneName(), false
+    for _, z in ipairs(ns.HUNT_ZONES) do if z == here then known = true end end
+    if here ~= "" and not known and not G.instanceKind() then out[2] = {name = here} end
+    for _, z in ipairs(ns.HUNT_ZONES) do out[#out+1] = {name = z} end
+    return out
+end
+function G.huntLasts() return ns.HUNT_LONG[G.huntLong or 3] end
+-- The end as realm time, from the form's day and time.
+function G.huntEnds(when) return ns.validWhen(when) and ns.shiftWhen(when, G.huntLasts()) or nil end
+function G.huntFormWhen() return UDLBlackLedgerEventDate:GetText():gsub("%s", "") .. " " .. UDLBlackLedgerEventTime:GetText():gsub("%s", "") end
+function G.huntEndText()
+    local ends = G.huntEnds(G.huntFormWhen())
+    return ends and ("Ends %s, %s"):format(G.timeLabel(ends:sub(12, 16)), ns.huntLasts(G.huntLasts())) or "Lasts " .. ns.huntLasts(G.huntLasts())
+end
+function G.huntSizePress()
+    if G.huntForm() then G.huntLong = (G.huntLong or 3) % #ns.HUNT_LONG + 1 else G.size = G.size % #ns.EVENT_SIZES + 1 end
+    refresh()
+end
+function G.huntFormDraw()
+    if not G.huntForm() then return end
+    views.postevent.size:SetText(G.huntEndText())
+    G.postHelp:SetText("Open world kills by members who sign up count, from the start to the end. One death counts once.\nDay and time are realm time. Title is optional.")
+end
+-- What the form adds to the event: the end, and both times as server seconds, so every clock counts the same.
+function G.huntFields(when)
+    if not G.huntForm() then return nil end
+    assert(G.huntOn(), "Guild hunt is off in Settings, Feature switches")
+    local from = G.battleStart(when)
+    return {ends = G.huntEnds(when), from = from, to = from + G.huntLasts() * 60}
+end
+-- The event's lines on the Calendar: its end, and the score once it began.
+function G.huntWhen(e) return e.kind == ns.HUNT_KIND and e.ends and " to " .. (e.ends:sub(1, 10) == e.startsAt:sub(1, 10) and e.ends:sub(12, 16) or e.ends) or "" end
+function G.huntMore(e, lines)
+    local h = e.kind == ns.HUNT_KIND and ns.hunts(db)[e.id] or nil
+    if not (h and G.huntOn()) or G.serverNow() < h.from then return end
+    local kills, board, hunters = ns.huntScore(h)
+    lines[#lines+1] = ("    Score: %d kill%s by %d member%s. %s"):format(kills, kills == 1 and "" or "s", hunters, hunters == 1 and "" or "s", safeText(ns.huntTop(board, 5)))
+end
+function G.practiceGuildHunt()
+    local P, step, n = G.practiceStep("guildhunt", ns.PRACTICE_HUNT, G.huntOn(), "Guild hunt")
+    if not P then return false, step end
+    local mate, now, line = ns.practiceMate(P.as.name), G.serverNow(), nil
+    local other = mate == "Bonewick" and "Mournel" or "Bonewick"
+    if ns.sameName(other, me) then other = "Mournel" end
+    local id = "EV-practice-hunt"
+    local h = ns.hunts(db)[id]
+    if step ~= "post" and not (h and db.events and db.events[id]) then P.steps.guildhunt.n = 0; return false, "The hunt is gone. Type /bl practice guildhunt to start again." end
+    local foe, foe2 = ns.PRACTICE_ENEMIES[1], ns.PRACTICE_ENEMIES[2]
+    local function sign(who) local j = ns.buildSignup(db.events[id], who, "Damage", "Coming", ""); ns.receiveCalendar(db, j, ns.decode(j), who, me, roster) end
+    local own = h and h.lists[ns.shortName(me):lower()]
+    local mine = own and #own.kills > 0 and own.kills[#own.kills].t or now
+    local function kill(who, enemy, at) ns.huntHear(db, {hunt = at, enemy = enemy, zone = h.place, kind = "kill"}, who) end
+    if step == "post" then
+        db.events, db.signups = db.events or {}, db.signups or {}
+        db.events[id], db.signups[id], ns.hunts(db)[id] = nil, nil, nil
+        local zone = G.zoneName() ~= "" and G.zoneName() or ns.HUNT_ANY
+        local json = ns.buildEvent({id = id, organizer = mate, kind = ns.HUNT_KIND, place = zone, title = "Guild hunt: " .. zone, startsAt = G.realmNow(), size = 40, notes = "Practice",
+            ends = ns.shiftWhen(G.realmNow(), 60), from = now - 5, to = now + 3595})
+        ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
+        ns.huntSync(db, now)
+        sign(me); sign(mate); sign(other)
+        line = mate .. " posted a hunt for 1 hour, here. You are signed up. The tracker shows score, time left and top hunters"
+    elseif step == "kill" then
+        kill(me, foe.name, now)
+        line = "you killed " .. foe.name .. ". 1 kill for you"
+    elseif step == "same" then
+        kill(mate, foe.name, mine + 3)
+        line = mate .. " helped with the same kill. One death counts once, so the score stays"
+    elseif step == "other" then
+        kill(other, foe2.name, mine + 60); kill(other, foe.name, mine + 90)
+        line = other .. " killed " .. foe2.name .. ", and " .. foe.name .. " again later. Both count"
+    else
+        h.from, h.to, h.told, h.sent = now - 3600, now - ns.HUNT_SETTLE - 1, nil, true
+        db.events[id].from, db.events[id].to = h.from, h.to
+        local newest = 0
+        for _, l in pairs(h.lists) do for _, k in ipairs(l.kills) do newest = math.max(newest, k.t) end end
+        for _, l in pairs(h.lists) do for _, k in ipairs(l.kills) do k.t = k.t - math.max(0, newest - h.to) end end
+        G.huntTickAt = nil
+        G.huntTick()
+        line = "it is over. The War Chronicle has the result"
+    end
+    G.huntDraw()
+    if frame:IsShown() then refresh() end
+    return G.practiceTold("guildhunt", n, #ns.PRACTICE_HUNT, line)
 end

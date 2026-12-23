@@ -81,6 +81,8 @@ ns.WORDS = {
     {"Kill on Sight", "Enemies who killed a member, or whom Inner Council named. You are alerted when one is near", "World PvP"},
     {"Guild strikes", "Kills on members by one enemy guild: 1 green, 2 yellow, 3 red. They never fade", "World PvP"},
     {"Automatic bounty", "Opens when an enemy kills a member. Pays the hunter Souls, and any gold members pledge", "Bounties"},
+    {"Go to that layer", "Layer beside a fresh sighting asks who saw the enemy for an invite. A try, not a promise", "Enemy intelligence"},
+    {"Guild hunt", "A Calendar event with a zone and an end: open world kills of those who signed up count", "Calendar"},
     {"Guild bounty", "Gold on a whole enemy guild. Each kill on its members takes one share, and members mail it", "Bounties"},
     {"Quick bounty", "One key: a bounty on your target with the gold set in Settings, or a pledge if one is open", "Bounties"},
     {"Your own time", "Your clock beside realm time on events and guild battles. One time when both are the same", "Calendar"},

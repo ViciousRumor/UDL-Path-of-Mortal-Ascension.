@@ -421,6 +421,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.battle-tally" then return ns.receiveTally(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.pvp-cards" then return ns.receiveVows(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.queue-wait" then return ns.receiveQueue(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
+    if ns.HUNT_SCHEMAS[record.schema] then return ns.receiveHunt(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if ns.GB_SCHEMAS[record.schema] then return ns.receiveGuildBounty(db, json, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.sights" then return ns.receiveSights(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.road" then return ns.receiveRoad(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end

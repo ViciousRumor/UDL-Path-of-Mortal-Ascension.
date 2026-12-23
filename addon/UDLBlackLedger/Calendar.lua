@@ -4,7 +4,7 @@
 -- a member coming online asks the guild, and each online member re-sends only what they made.
 local _, ns = ...
 
-ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Duel night", "Drill", "Sermon", "Other"}
+ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Duel night", "Drill", "Guild hunt", "Sermon", "Other"}
 ns.EVENT_SIZES = {5, 10, 15, 20, 40}
 ns.SIGNUP_ROLES = {"Tank", "Healer", "Damage"}
 ns.SIGNUP_STATUS = {"Coming", "Tentative", "Declined"}
@@ -26,7 +26,9 @@ function ns.buildEvent(input)
     local organizer, title, place, notes = trim(input.organizer), trim(input.title), trim(input.place), trim(input.notes)
     assert(KINDS[input.kind], "Choose the kind of event")
     assert(place ~= "" and #place <= 80, "Name the dungeon, raid or battleground")
-    if title == "" then title = place end
+    if title == "" then title = input.kind == ns.HUNT_KIND and "Guild hunt: " .. place or place end
+    local hunt = input.kind == ns.HUNT_KIND
+    assert(not hunt or ns.validWhen(input.ends) and ns.huntSpan(input.from, input.to), "A hunt needs an end, 15 minutes to 2 days after its start")
     assert(#title <= 100, "Keep the title shorter")
     assert(ns.validWhen(input.startsAt), "Enter the date and time as YYYY-MM-DD HH:MM (realm time)")
     assert(not input.now or input.startsAt >= input.now, "That time has passed")
@@ -42,6 +44,8 @@ function ns.buildEvent(input)
         '"cancelled":' .. (input.cancelled and "true" or "false"),
         '"cancelledBy":' .. (input.cancelledBy and ns.quote(input.cancelledBy) or "null"),
         '"updatedAt":' .. ns.quote(at),
+        -- 0.179.0: a Guild hunt has an end, and both times as server seconds.
+        hunt and ('"ends":' .. ns.quote(input.ends) .. ',"from":' .. ("%d"):format(input.from) .. ',"to":' .. ("%d"):format(input.to)) or nil,
     }, ",") .. "}"
 end
 
@@ -49,7 +53,8 @@ end
 function ns.cancelEvent(eventJson, by, clock)
     local e = ns.decode(eventJson)
     return ns.buildEvent({id = e.id, organizer = e.organizer, kind = e.kind, title = e.title, place = e.place,
-        startsAt = e.startsAt, size = e.size, notes = e.notes, cancelled = true, cancelledBy = by, clock = clock})
+        startsAt = e.startsAt, size = e.size, notes = e.notes, cancelled = true, cancelledBy = by, clock = clock,
+        ends = e.ends, from = e.from, to = e.to})
 end
 
 function ns.buildSignup(event, character, role, status, note, clock)
@@ -78,6 +83,8 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
             and type(record.updatedAt) == "string") then
             return nil, "invalid event"
         end
+        local hunt = record.kind == ns.HUNT_KIND
+        if hunt and not (ns.validWhen(record.ends) and ns.huntSpan(record.from, record.to)) then return nil, "invalid hunt" end
         local byOrganizer = ns.sameName(record.organizer, sender)
         local byCouncil = record.cancelled == true and type(record.cancelledBy) == "string" and ns.sameName(record.cancelledBy, sender)
             and roster[sender] and roster[sender].rank == "Inner Council"
@@ -89,7 +96,7 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         db.events[record.id] = {json = ns.minify(json), id = record.id, organizer = record.organizer, kind = record.kind,
             title = record.title, place = record.place, startsAt = record.startsAt, size = record.size, notes = record.notes,
             cancelled = record.cancelled == true, cancelledBy = type(record.cancelledBy) == "string" and record.cancelledBy or nil,
-            updatedAt = record.updatedAt}
+            updatedAt = record.updatedAt, ends = hunt and record.ends or nil, from = hunt and record.from or nil, to = hunt and record.to or nil}
         return "event", record.id
     elseif record.schema == "udl.event-signup" then
         if not (type(record.eventId) == "string" and ROLES[record.role] and STATUS[record.status]
@@ -114,7 +121,7 @@ function ns.upcomingEvents(db, now)
     local yesterday = ns.shiftDay(now, -1)
     local rows = {}
     for id, e in pairs(db.events or {}) do
-        if e.startsAt < yesterday then
+        if (e.ends or e.startsAt) < yesterday then
             db.events[id] = nil
             if db.signups then db.signups[id] = nil end
         else
