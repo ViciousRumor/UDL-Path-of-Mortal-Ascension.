@@ -2539,8 +2539,8 @@ end
 
 function G.questCheckLines(out)
     local list = G.questLog()
-    out[#out+1] = list and ("  Quest log: readable, %d quest%s. Group quests and Share all use it."):format(#list, #list == 1 and "" or "s")
-        or "  Quest log: not readable here. Group quests and Share all stay empty."
+    out[#out+1] = list and ("  Quest log: readable, %d quest%s. Group quests uses it."):format(#list, #list == 1 and "" or "s")
+        or "  Quest log: not readable here. Group quests stays empty."
     out[#out+1] = G.questStarters() and "  Quest items in bags: readable. Quest starters are flagged." or "  Quest items in bags: not readable here. Quest starters are not flagged."
     if not (type(QuestieLoader) == "table") then
         out[#out+1] = "  Questie: not installed. Before you go and the Turn-in reminder stay hidden."
@@ -2560,13 +2560,13 @@ end
 function G.premadeToggle(p)
     local mine = ns.shortName(me)
     if p.by == mine then return G.premadeInvite(p) end
-    if p.signed[mine] then G.premadeSend("leave", {id = p.id}); return "You left the premade for " .. p.bg end
+    if p.signed[mine] then G.premadeSend("leave", {id = p.id}); return "You left the sign-up for " .. p.bg end
     G.premadeSend("join", {id = p.id})
     return "Signed up for " .. p.bg .. ". " .. p.by .. " invites when it starts"
 end
 
 function G.premadeInvite(p)
-    p = assert(p or G.premadeMine(), "You lead no premade")
+    p = assert(p or G.premadeMine(), "You lead no sign-up")
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "Invites are not available here")
     local n = 0
@@ -2585,7 +2585,7 @@ function G.onPremadeHeard(kind, id)
     if kind == "premade-post" and not ns.sameName(p.by, me) then
         G.alert("premade", ns.premadeLine(p, G.serverNow(), me) .. ". Looking for group has Sign up", {subject = id})
     elseif kind == "premade-cancel" and p.signed[ns.shortName(me)] and not ns.sameName(p.by, me) then
-        G.alert("premade", ("Premade cancelled: %s, led by %s"):format(p.bg, p.by), {subject = id .. "x"})
+        G.alert("premade", ("Sign-up cancelled: %s, led by %s"):format(p.bg, p.by), {subject = id .. "x"})
     end
 end
 
@@ -3444,7 +3444,7 @@ function G.homeTileData()
     if G.featureOn("omens") then
         local from, to = G.omenWindow(snow)
         local om = ns.omensBetween(db, from, to, 1)[1]
-        d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "Omens unclear",
+        d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "No omen yet",
             label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "the guild needs more sightings",
             open = cards.intel and cards.intel:IsShown() and "intel" or nil}
     end

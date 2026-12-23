@@ -372,7 +372,7 @@ function ns.graveLine(db, now)
     local n = ns.wraithNight(db, now)
     local deaths = 0
     for _, k in pairs(n.deaths) do deaths = deaths + k end
-    return ("Grave Ledger tonight: %d Wraith minutes, %d deaths, %d seen"):format(n.minutes, deaths, n.seen or 0)
+    return ("Wraith Walk tonight: %d minutes, %d deaths, %d seen"):format(n.minutes, deaths, n.seen or 0)
 end
 
 -- Samples for /bl test and the tests.

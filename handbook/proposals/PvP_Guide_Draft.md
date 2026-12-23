@@ -23,7 +23,7 @@ Don't know a word? Select it.
 - Whispers of Myrkul: three daily contracts written from your own record, on the Path tab. Each gives Souls.
 - Oracle of Bones: stake Souls on a Yes or No prophecy, on the Bone Games screen. A right answer pays them back and more.
 - Myrkul's Draft: on Monday and Tuesday pick 5 guildmates. What they do all week scores for you.
-- Bone Scribe: your best moments are written into the Saga Book. Lead a kind of play and you earn an epithet, like the Undaunted.
+- Saga Book: your best moments are written into it, line by line. Lead a kind of play and you earn an epithet, like the Undaunted.
 
 ## Keeping your Souls
 
@@ -37,7 +37,7 @@ Don't know a word? Select it.
 - Right rescuer: your call reaches the guildmates who can win the fight first, nearest first. Press I'm coming to answer one.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
 - Shield of the Fallen: kill an enemy within 2 minutes of them hurting a guildmate.
-- Warbands: guild battleground groups with role slots and a waiting list.
+- Warbands: guild battleground groups with role slots and a waiting list. For a quick one, sign up on Looking for group. Its leader invites everyone signed.
 - Debt of Mercy: spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses.
 - Past the cap: at the weekly rank cap, see who still needs rank points, and earn bonus Souls for a battleground beside them.
 - When you help a stranger in the open world, one click on World PvP sends them a friendly line.
@@ -52,8 +52,7 @@ Don't know a word? Select it.
 - Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Alert center has the volume. Choices on each alert has its sound, banner color and voice line.
 - Streamer mode: one switch or one key hides member names, notes, evidence and Council screens while you stream.
 - The last word: stake 5 to 50 banked Souls on your killer. The guildmate who kills them in the open world takes the stake.
-- Proof that confirms itself: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
-- Premades: sign up for a battleground group on Looking for group. Its leader invites everyone signed.
+- Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
 - Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
 - Duel Grounds: practice duels with guildmates, and tournaments a Knight runs.
 - The Blooding: a Knight leads Recruits through their first world PvP.
@@ -68,7 +67,7 @@ Don't know a word? Select it.
 - Automatic bounty: such a kill also opens a bounty that pays Souls. Members can pledge gold on it, and mail it themselves.
 - An enemy's tooltip says if they are Kill on Sight or wanted, and how many of us they killed. A skull or a coin marks their nameplate.
 - Catch-up: at login you get the Kill on Sight names, removals, strikes and gank marks made while you were away.
-- Hierarchy of the Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
+- The Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.
 - Bounties from the Bounty Hunter addon show there too, marked Outside. They are only shown, and settled in that addon.
@@ -97,7 +96,7 @@ Don't know a word? Select it.
 - Bring me there: at a guild event, ask those already there for an invite. It also puts you on their layer.
 - Battleground jobs: the warband's leader gives each member a job before the queue. Yours stays on the tracker.
 - Guild battle: an agreed fight with an Alliance guild. Sign up on the Calendar. The score is our count.
-- War Season: four game weeks with one guild goal. It ends with a ceremony and titles.
+- War Season: four game weeks with one guild goal. It ends with a guild notice and titles.
 
 ## Two kinds of reward
 

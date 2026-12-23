@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.163.0
+- **Fewer names to learn.** 28 names from the plan are merged into another or replaced by plain words. Bone Scribe is the Saga Book, Hierarchy of the Hunted is The Hunted, and Soul Ferry is a request to join a fight.
+- Attunement roster, Key holders and Lockout board are one name: Keys and attunements. The guild's Premade is a Warband sign-up. Premade check, about enemies, keeps its name.
+- An enemy's record counts kills and deaths. It said scars before.
+- **Search knows the old names.** Type one and it opens the entry that covers it now.
+- Only words changed. Your switches, alerts, sounds, trackers and commands stay as you set them.
+- The prestige marks Myrkul's Chosen and Shepherd keep their titles, and so do all Oaths and quests.
+
 ## 0.162.0
 - **Fewer trackers on screen.** Eight PvP trackers now show inside the one they belong with: Most Wanted in World PvP, the enemy alert in Nearby enemies, Soul Ferry in Guild fights, the Phylactery and The last word in Souls, the Blood Moon in War, and Alliance leaders and Marking duty in Battleground hunt.
 - Nothing is lost. Each part shows only while it has something to say, with its own button. What you had shown stays shown, in the place of the tracker it moved into.

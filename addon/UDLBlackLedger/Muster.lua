@@ -91,11 +91,11 @@ function ns.receivePremade(db, json, record, sender, roster, now)
         return "premade-post", record.id
     end
     local p = list[record.id]
-    if not p or p.cancelled then return nil, "no such premade" end
+    if not p or p.cancelled then return nil, "no such sign-up" end
     if record.kind == "join" then
         local n = 0
         for _ in pairs(p.signed) do n = n + 1 end
-        if not p.signed[who] and n >= ns.PREMADE_SIZE then return nil, "the premade is full" end
+        if not p.signed[who] and n >= ns.PREMADE_SIZE then return nil, "the sign-up is full" end
         p.signed[who] = true
         return "premade-join", record.id
     elseif record.kind == "leave" then
@@ -128,7 +128,7 @@ function ns.premadeLine(p, now, me)
     local names = ns.premadeNames(p)
     local left = p.start - now
     local when = left > 90 and ("in " .. (left >= 7200 and (math.floor(left / 3600) .. " hours") or (math.ceil(left / 60) .. " min"))) or (left > -60 and "now" or "started")
-    return ("Premade: %s, %s, led by %s, %d signed%s"):format(p.bg, when, p.by, #names, p.signed[short(me)] and ". You are in" or "")
+    return ("Sign-up: %s, %s, led by %s, %d signed%s"):format(p.bg, when, p.by, #names, p.signed[short(me)] and ". You are in" or "")
 end
 -- What this character made, sent again to members who come online.
 function ns.myPremades(db, me, now)

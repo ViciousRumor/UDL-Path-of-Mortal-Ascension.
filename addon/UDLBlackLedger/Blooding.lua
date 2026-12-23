@@ -81,7 +81,7 @@ function ns.myBlooding(db, me)
     return nil
 end
 function ns.bloodingLines(b)
-    local out = {("Led by %s%s"):format(b.knight, b.shepherd and (", Shepherd " .. b.shepherd) or "")}
+    local out = {("Led by %s%s"):format(b.knight, b.shepherd and (", helper Squire " .. b.shepherd) or "")}
     for _, r in ipairs(b.recruits) do
         local parts = {}
         for _, rite in ipairs(ns.RITES) do

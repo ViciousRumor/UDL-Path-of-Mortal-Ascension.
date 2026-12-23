@@ -3447,7 +3447,7 @@ do
     local r = {rush = {n = 0}, bestRush = 0}
     check(ns.rushKill(r, clock) == 1 and select(2, ns.rushKill(r, clock + 30)) == "Double" and select(2, ns.rushKill(r, clock + 80)) == "Triple"
         and ns.rushKill(r, clock + 200) == 1 and r.bestRush == 3, "kills within a minute climb the Bloodrush")
-    check(ns.rushName(4) == "Rampage" and ns.rushName(9) == "Myrkul's Chosen" and ns.rushLeft(r, clock + 230) == 30, "with names, and a draining clock")
+    check(ns.rushName(4) == "Rampage" and ns.rushName(9) == "top step" and ns.rushLeft(r, clock + 230) == 30, "with names, and a draining clock")
     check(ns.cheatedDeath(9, 100) and ns.cheatedDeath(10, 100) and not ns.cheatedDeath(11, 100) and not ns.cheatedDeath(0, 100), "Cheated Death: 10% health or less, still alive")
     check(ns.heartPace(0) == nil and ns.heartPace(1) == 1.2 and ns.heartPace(2) == 0.9 and ns.heartPace(4) == 0.7 and ns.heartPace(8) == 0.5, "the heartbeat quickens with more enemies")
     -- Myrkul's Hunger: the same for every member, from the day alone.
@@ -4338,7 +4338,7 @@ do
     local b = bone.ns.myBlooding(bdb, "Bone")
     check(b and b.knight == "Morth", "the Recruit is in a Blooding")
     for _, rite in ipairs({"blood", "watch", "answer"}) do bone.ns.panel.claimRite(rite); network() end
-    for _ = 1, 3 do morth.click("Sign next rite"); network() end
+    for _ = 1, 3 do morth.click("Sign next step"); network() end
     check(bone.ns.blooded(bone.ns.bloodings(bdb)[b.id], "Bone") and bone.ns.marks(bdb).counts.bloodsworn == 1, "three signed rites make the Recruit Bloodsworn")
     check(morth.ns.marks(mdb).counts.shepherd == 1, "the Knight earns Shepherd progress")
     check(not vns.receiveBlooding(vdb, vns.decode(vns.buildBlooding("Vigil", {"Bone"}, "", now)), "Vigil", {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}, now), "only a Knight leads a Blooding")
@@ -4383,13 +4383,13 @@ do
         seen[w[1]] = true
     end
     for key, list in pairs(vns.SCREEN_WORDS) do for _, t in ipairs(list) do check(vns.WORD_BY[t:lower()], key .. " lists a name that is explained: " .. t) end end
-    check(#vns.wordsFor("souls") == 10 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
+    check(#vns.wordsFor("souls") == 9 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
     local hits = VP.findSearch("blooding")
     local word
     for _, h in ipairs(hits) do if h.kind == "Word" then word = h end end
     check(word and word.key == "The Blooding", "Find a screen finds a name")
     VP.findGo(word)
-    check(VP.nav.view == "words" and anyText(vigil, "The Blooding: A Knight leads 1 to 3 Recruits"), "and opens Words and names on it")
+    check(VP.nav.view == "words" and anyText(vigil, "The Blooding: A Recruit's first world PvP, led by a Knight"), "and opens Words and names on it")
 end
 do
     -- The Hierarchy of the Hunted (0.87.0): climb, seats, scars, Broken, the Ossuary, traits and Souls.
@@ -4419,7 +4419,7 @@ do
     local _, bf = vns.huntedTier(hdb, "Banehold")
     check(broken and bf.tier == 1 and bf.broken and vns.huntedEpithet(bf) == "Bane No More", "a Bane killed 3 times in a week is Broken and cast down to Marked")
     check(vns.huntedLine(bf):find("^Marked Banehold Bane No More") and vns.huntedLine(bf):find(", cast down from Bane$"), "the board says it in plain words")
-    check(not vns.WORD_BY["epithet"] and not vns.WORD_BY["broken"] and vns.WORD_BY["scar"] and vns.WORD_BY["ossuary"], "Words keeps the tiers, Scar, Traits, Ossuary and Nemesis Breaker only")
+    check(not vns.WORD_BY["epithet"] and not vns.WORD_BY["broken"] and not vns.WORD_BY["scar"] and vns.WORD_BY["ossuary"], "Words keeps the tiers, Traits, Ossuary and Nemesis Breaker only")
     -- Traits from what members saw.
     for i = 1, 2 do ev("seen", "Skarlok", t0 + 200 + i, {pack = 2}) end
     ev("kill", "Skarlok", t0 + 300)
@@ -4487,7 +4487,7 @@ do
     rdb.hunted = rSaved
     -- The sample lives apart: real events during it are kept.
     check(VP.runTest("hunted") and VP.huntedSampleDb and vns.huntedTier(VP.huntedSampleDb, "Thrask") == 3, "/bl test hunted shows a sample ladder")
-    check(anyText(vigil, "Hierarchy of the Hunted: sample"), "the screen says it is a sample")
+    check(anyText(vigil, "The Hunted: sample"), "the screen says it is a sample")
     vns.noteWarEvent(vdb, {kind = "death", enemy = "Freshfoe", zone = "Ashenvale", at = tostring(clock + 2100)}, "Bone", clock + 2100)
     VP.openView("warroom")
     check(not VP.huntedSampleDb and vns.huntedTier(vdb, "Freshfoe") == 1 and vns.huntedTier(vdb, "Venmira") == 4, "a real event during the sample is kept")
@@ -4568,7 +4568,7 @@ do
         "the Wraith's word counts them, names their classes and the zone")
     for i = 1, 3 do vns.wraithDeath(cdb, "Skarlok", t0 + i) end
     check(vns.wraithDebt(cdb, "Skarlok", t0 + 10) and not vns.wraithDebt(cdb, "Venmira", t0 + 10), "3 deaths to one enemy in a night is Wraith's Debt")
-    check(vns.wraithEnd(cdb, walk, t0 + 600) == 10 and vns.graveLine(cdb, t0 + 600):find("10 Wraith minutes, 3 deaths", 1, true), "the Grave Ledger sums the night")
+    check(vns.wraithEnd(cdb, walk, t0 + 600) == 10 and vns.graveLine(cdb, t0 + 600):find("Wraith Walk tonight: 10 minutes, 3 deaths", 1, true), "the Grave Ledger sums the night")
     out = ev("kill", "Venmira", "Morth", t0 + 200)
     local assist
     for _, x in ipairs(out) do if x.kind == "assist" then assist = x end end
@@ -5257,7 +5257,7 @@ do
     local game = vigil.env.game
     local wasIn, wasKind, wasZone = game.inInstance, game.kind, game.zone
     game.inInstance, game.kind = false, nil
-    for _, w in ipairs({"Myrkul's Omens", "Bloodtide", "Unclear omen", "Prophecy check", "Omen streak", "Reader of Omens", "Calm before the storm",
+    for _, w in ipairs({"Myrkul's Omens", "Omen streak", "Reader of Omens",
         "Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
     check(vns.FEATURE_BY.omens and vns.FEATURE_BY.whispers and vns.ALERT_BY.omencalm and vns.ALERT_BY.whisperdone and vns.MARK_BY.omenreader and vns.MARK_BY.devoted,
         "Omens and Whispers have switches, alerts and marks")
@@ -5266,7 +5266,7 @@ do
     local t0 = clock - clock % 3600
     local zone = "Hillsbrad Foothills"
     local o = {}
-    check(vns.omenAt(o, zone, t0).level == 0 and vns.omenName(0) == "Unclear", "with no sightings the omen is Unclear")
+    check(vns.omenAt(o, zone, t0).level == 0 and vns.omenName(0) == "Not enough sightings yet", "with no sightings there is no forecast")
     for wk = 1, 3 do
         for i = 1, 8 do vns.omenNote(o, {kind = i % 2 == 0 and "seen" or "kill", enemy = "Foe" .. i, class = i <= 5 and "ROGUE" or "MAGE", zone = zone}, t0 - wk * 604800 + i) end
     end
@@ -5385,7 +5385,7 @@ do
     check(VP.myrkulSampleDb == nil, "leaving the screen drops the sample")
     VP.openTab("home")
     check(#VP.homeTiles == 6 and VP.homeTiles[5].shown and VP.homeTiles[5].value.text == "1 of 3 whispers kept" and VP.homeTiles[5].open == "whispers"
-        and VP.homeTiles[6].shown and VP.homeTiles[6].value.text == "Omens unclear", "Home has a Whispers tile and an Omens tile")
+        and VP.homeTiles[6].shown and VP.homeTiles[6].value.text == "No omen yet", "Home has a Whispers tile and an Omens tile")
     vns.setFeature(vdb.ui, "whispers", false)
     VP.openTab("home")
     pot = vns.souls(vdb).pot
@@ -5444,7 +5444,7 @@ do
     VP.myrkulTick()
     check(heard("omens: Tonight's Omens: ") and heard("omens: You stand in a Bloodtide. Omen streak 10") and (vns.marks(vdb).counts.omenreader or 0) == marks0 + 1,
         "the tick names tonight's omens and counts the night: 10 nights earn Reader of Omens")
-    check(heard(("omencalm: Calm before the storm: a Bloodtide is forecast in Calmzone in %d min"):format(math.ceil((nextHour - clock) / 60))), "a marked zone is warned before its Bloodtide")
+    check(heard(("omencalm: Bloodtide warning: forecast in Calmzone in %d min"):format(math.ceil((nextHour - clock) / 60))), "a marked zone is warned before its Bloodtide")
     slash(vigil, "test omens")
     check(anyText(vigil, "Myrkul's Omens (forecast), sample") and VP.myrkulSampleDb ~= nil, "/bl test omens shows sample Omens")
     VP.openView("runs")
@@ -5467,8 +5467,8 @@ do
     local vAlert = VP.alert
     VP.alert = function(key, text, opt) alerts[#alerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
     local function heard(needle) for _, t in ipairs(alerts) do if t:find(needle, 1, true) then return true end end return false end
-    for _, w in ipairs({"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Seer of Bones", "Myrkul's Draft", "Draft Champion", "Bone Scribe", "Saga Book",
-        "Saga line", "Chapter", "Epithets", "the Undaunted", "the Patient", "the Lantern", "Breaker of Packs", "the Restless", "the Unbowed"}) do
+    for _, w in ipairs({"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer of Bones", "Myrkul's Draft", "Draft Champion", "Saga Book",
+        "Epithets", "the Undaunted", "the Patient", "the Lantern", "Breaker of Packs", "the Restless", "the Unbowed"}) do
         check(vns.wordFind(w) ~= nil, "Words explains " .. w)
     end
     check(vns.FEATURE_BY.oracle and vns.FEATURE_BY.draft and vns.FEATURE_BY.scribe and vns.FEATURE_BY.epithets and vns.ALERT_BY.oracle and vns.ALERT_BY.oraclepaid
@@ -5636,13 +5636,13 @@ do
     check(heard("saga: ") == false and #vns.saga(vdb).lines >= 1, "the Scribe wrote Morth's kill")
     VP.openView("saga")
     check(VP.nav.view == "saga" and anyText(vigil, "The saga of <Undead Lords>, ") and anyText(vigil, "Epithets (names earned by how you play)")
-        and anyText(vigil, "the Undaunted: no one yet. Most kills while outnumbered") and VP.sgMode.text == "Chapter: Guild night" and VP.sgPin.shown and VP.sgCopy.shown,
+        and anyText(vigil, "the Undaunted: no one yet. Most kills while outnumbered") and VP.sgMode.text == "Show: Guild night" and VP.sgPin.shown and VP.sgCopy.shown,
         "the Saga Book shows tonight's chapter and the epithets")
     press(VP.sgPin)
     check(#vns.saga(vdb).pins == 1 and VP.sgPin.text == "Unpin line" and anyText(vigil, "Your pinned lines, 1 of 5"), "Pin line keeps a line")
     VP.openView("myrecord")
     check(anyText(vigil, "Drafted 2 times this week in Myrkul's Draft.") and anyText(vigil, "Saga: "), "My guild record shows the Draft and your pinned lines")
-    check(tostring(slash(vigil, "saga ashenvale")):find("1 lines found", 1, true) and VP.nav.view == "saga" and VP.sgMode.text == "Chapter: Search" and anyText(vigil, "Lines that speak of ashenvale"),
+    check(tostring(slash(vigil, "saga ashenvale")):find("1 lines found", 1, true) and VP.nav.view == "saga" and VP.sgMode.text == "Show: Search" and anyText(vigil, "Lines that speak of ashenvale"),
         "/bl saga word searches the book")
     press(VP.sgCopy)
     check(VP.exportParts[1]:find("^Lines that speak of ashenvale\n\n") ~= nil, "Copy chapter gives plain text to share")
@@ -5650,10 +5650,10 @@ do
     check(anyText(vigil, "From the Saga Book"), "the War Chronicle carries the newest saga lines")
     -- A line about you is an alert.
     vns.noteWarEvent(vdb, {kind = "kill", enemy = "Trio", zone = "Ashenvale", pack = 3, at = gnow + 60}, "Vigil", gnow + 60)
-    check(heard("saga: The Bone Scribe writes of you: "), "a saga line about you is an alert")
+    check(heard("saga: The Saga Book writes of you: "), "a saga line about you is an alert")
     for i = 1, 2 do vns.noteWarEvent(vdb, {kind = "kill", enemy = "Duo" .. i, zone = "Ashenvale", pack = 2, at = gnow + 70 + i}, "Vigil", gnow + 70 + i) end
     VP.gamesTickAt = nil; VP.gamesTick()
-    check(heard("epithet: The Bone Scribe names you the Undaunted") and vns.nameWith(vdb, "Vigil") == "Vigil the Undaunted", "the tick hands out epithets")
+    check(heard("epithet: The Saga Book names you the Undaunted") and vns.nameWith(vdb, "Vigil") == "Vigil the Undaunted", "the tick hands out epithets")
     VP.openView("rosterbook")
     -- The week ends: an Inner Council addon closes the Draft.
     vns.noteWarEvent(rdb, {kind = "kill", enemy = "Lone", zone = "Ashenvale", pack = 2, at = gnow + 50}, "Morth", gnow + 50)
@@ -5702,7 +5702,7 @@ do
     local vAlert = VP.alert
     VP.alert = function(key, text, opt) alerts[#alerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
     local function heard(needle) local n = 0; for _, t in ipairs(alerts) do if t:find(needle, 1, true) then n = n + 1 end end return n end
-    for _, w in ipairs({"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, w in ipairs({"Group quests", "Quest starter", "Before you go", "Turn-in reminder"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
     for _, k in ipairs({"groupquests", "questshare", "questmatches", "queststarters", "beforeyougo", "turnin", "questie"}) do check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k) end
     check(vns.ALERT_BY.queststarter and vns.ALERT_BY.beforeyougo and vns.ALERT_BY.turnin, "the quest features have alerts")
 
@@ -5857,7 +5857,7 @@ do
     local vAlert = VP.alert
     VP.alert = function(key, text, opt) alerts[#alerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
     local function heard(needle) local n = 0; for _, t in ipairs(alerts) do if t:find(needle, 1, true) then n = n + 1 end end return n end
-    for _, w in ipairs({"Walkthrough", "Attunement roster", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Repair warning"}) do
+    for _, w in ipairs({"Walkthrough", "Keys and attunements", "Boss briefing", "Summon line", "Ready check plus"}) do
         check(vns.wordFind(w) ~= nil, "Words explains " .. w)
     end
     for _, k in ipairs({"attunements", "attuneroster", "keyholders", "lockouts", "briefings", "summonline", "readycheck", "pulltimer", "repairwarn"}) do
@@ -5982,7 +5982,7 @@ do
         and anyText(vigil, "Upper Blackrock Spire, Seal of Ascension: 0 of 7. Holders: Morth") and anyText(vigil, "Blackrock Depths, Shadowforge Key: done. Holders: Vigil"),
         "Dungeons and raids lists every walkthrough with the key holders")
     MP.openView("runs")
-    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "Saved this week (lockout board)") and anyText(morth, "Molten Core: Vigil. Resets in"),
+    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "Saved this week") and anyText(morth, "Molten Core: Vigil. Resets in"),
         "a guildmate sees who is close and the lockout board")
     VP.kyOpen = "mc"; VP.openView("runs")
     check(anyText(vigil, "[x] 1. Take the quest from Lothos Riftwaker. (Blackrock Mountain, by the chained window)") and anyText(vigil, "[  ] 3. Return to Lothos Riftwaker. (Blackrock Mountain)"),
@@ -6146,7 +6146,7 @@ do
     end
     local heard, unV = watch(VP)
     local mHeard, unM = watch(MP)
-    for _, w in ipairs({"Rare call", "Premade", "Catch-up", "Blood Moon", "Nameplate mark"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, w in ipairs({"Rare call", "Warband", "Catch-up", "Blood Moon", "Nameplate mark"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
     for _, k in ipairs({"rarecalls", "premades", "welcome", "enemytooltip", "platemarks", "petkills", "catchup", "bloodmoon"}) do
         check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k)
     end
@@ -6206,7 +6206,7 @@ do
     check(heard("premade: ") == 1 and mHeard("premade: ") == 0, "the guild is alerted, the leader is not")
     slash(vigil, "lfg")
     VP.openView("lfg")
-    check(anyText(vigil, "1 premade") and anyText(vigil, "led by Morth"), "Looking for group lists the premade")
+    check(anyText(vigil, "1 sign-up") and anyText(vigil, "led by Morth"), "Looking for group lists the premade")
     local row = VP.lfgRows[1]
     row.scripts.OnClick(row)
     network()
@@ -6228,7 +6228,7 @@ do
     check(vns.receivePremade(mdb, forged, vns.decode(forged), "Vigil", {Vigil = {}}, now) == nil and #vns.premadeList(mdb, now) == 1, "only its leader cancels a premade")
     slash(morth, "premade cancel")
     network()
-    check(#vns.premadeList(vdb, VP.serverNow()) == 0 and heard("Premade cancelled") == 1, "a cancelled premade is gone and the signed are told")
+    check(#vns.premadeList(vdb, VP.serverNow()) == 0 and heard("Sign-up cancelled") == 1, "a cancelled premade is gone and the signed are told")
 
     -- Catch-up on login.
     local mg = morth.ns.guildWar(mdb)
@@ -6357,7 +6357,7 @@ do
     local vns, VP, RP = vigil.ns, vigil.ns.panel, rumor.ns.panel
     local vdb = vigil.env.UDLBlackLedgerCharDB
     local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
-    for _, w in ipairs({"What should I do now", "Guided tour", "Login line", "Display bar", "Shopping list", "Chat link"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, w in ipairs({"What should I do now", "Guided tour", "Display bar", "Shopping list", "Chat link"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
     for _, k in ipairs({"whatnow", "findmore", "tour", "loginline", "hoverhelp", "weakauras", "databar", "atlasloot", "shopping", "chatlinks"}) do
         check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k)
     end
@@ -6738,7 +6738,7 @@ do
     local heard, unV = watch(VP)
     local mHeard, unM = watch(MP)
     local rHeard, unR = watch(RP)
-    for _, w in ipairs({"Proof that confirms itself", "Oaths that find you", "The last word"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, w in ipairs({"Proof strength", "The last word"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
     for _, k in ipairs({"proofmatch", "oathfind", "lastword"}) do check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k) end
     check(vns.ALERT_BY.oathfind and vns.ALERT_BY.lastword, "alerts for the Oath suggestion and the last word")
     local function tracker(key) for _, t in ipairs(VP.TRACKERS) do if t.key == key then return t end end end
@@ -9272,7 +9272,7 @@ do
         "The Hunted carries a plain line that says what the guild does")
     -- The gear leads to the screen's own part of Settings.
     VP.gearToggle()
-    check(VP.gearPanel.shown and VP.gearPanel.all.label.text == "More in Settings: Hierarchy of the Hunted", "the gear links to that screen's settings")
+    check(VP.gearPanel.shown and VP.gearPanel.all.label.text == "More in Settings: The Hunted", "the gear links to that screen's settings")
     VP.gearPanel.all.scripts.OnClick(VP.gearPanel.all)
     check(VP.nav.view == "settings" and not VP.gearPanel.shown, "and opens Settings there")
     VP.openView("duels"); VP.gearToggle()
@@ -10803,7 +10803,7 @@ do
     check(not says("Last 24 h"), "and it is hidden again with the switch on")
     -- Another tracker with nothing to say: a sample line. Closed, both go back to hidden.
     VP.showTrackerOptions("ferry")
-    check(VP.trackerFrames.ferry.shown and not f.shown and VP.trackerFrames.ferry.lines[1].text == "Soul Ferry shows here", "a tracker with nothing to say shows a sample line, and the last one hides")
+    check(VP.trackerFrames.ferry.shown and not f.shown and VP.trackerFrames.ferry.lines[1].text == "Asking to join shows here", "a tracker with nothing to say shows a sample line, and the last one hides")
     m:Hide(); VP.drawTrackers()
     check(not VP.trackerFrames.ferry.shown, "closed, it hides again")
     check(VP.lookCmd("world pvp"):find("choices are open", 1, true) and VP.lookCmd("zzz"):find("No tracker is called that", 1, true), "/bl look opens a tracker by name")
@@ -14744,7 +14744,7 @@ do
     local function row(text) for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == text then return r end end end
     check(VP.wrArea.shown and not VP.wrFlat.shown, "the War Room is on cards")
     check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls carried" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
-    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 scars", "the Hunted with their tier")
+    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 deaths", "the Hunted with their tier")
     check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
     local l = ns.warLayout(ui)
     check(l.order[1] == "hunted" and l.order[2] == "crown" and l.order[3] == "bounties" and l.order[4] == "wars", "the mockup's three panels lead")
@@ -14968,9 +14968,9 @@ do
     check(gear.souls == 1 and gear.fights == 1 and not gear.phylactery and not gear.ferry, "a screen's gear lists each once")
     VP.refreshSettings()
     local row
-    for _, fs in pairs(VP.settingLabels) do if fs.text == "Soul Ferry: shown in Guild fights" then row = fs end end
+    for _, fs in pairs(VP.settingLabels) do if fs.text == "Asking to join: shown in Guild fights" then row = fs end end
     check(row, "Settings says where a merged tracker is")
-    check(VP.lookCmd("ferry") == "Soul Ferry is in the Guild fights tracker: its choices are open" and VP.trackerMenu.key == "fights", "/bl look finds it")
+    check(VP.lookCmd("ferry") == "Asking to join is in the Guild fights tracker: its choices are open" and VP.trackerMenu.key == "fights", "/bl look finds it")
     VP.trackerMenu:Hide()
     check(VP.runTest("pvptrackers") and up("nearby"), "/bl test pvptrackers names them and shows a sample")
     -- Off, each stands alone again.
@@ -14984,6 +14984,51 @@ do
     VP.nearby, VP.intelList, VP.intelLast, VP.muSample, VP.lastWordLines, VP.fightList, VP.inCombat, VP.warSample = kept.nearby, kept.intel, kept.last, kept.mu, kept.lw, kept.fight, kept.combat, kept.wars
     ns.ferryList, ns.mostWanted = kept.ferry, kept.wanted
     VP.drawTrackers()
+end
+do
+    -- 0.163.0: names merged and cut on Take stock. No shown list uses an old one, and Search leads from it to the new.
+    local ns, VP = vigil.ns, vigil.ns.panel
+    local texts = {}
+    local function add(where, t) if type(t) == "string" then texts[#texts+1] = {where, t} end end
+    for _, f in ipairs(ns.FEATURES) do add("switch", f.name); add("switch", f.line) end
+    for _, a in ipairs(ns.ALERTS) do add("alert", a.name) end
+    for _, t in ipairs(VP.TRACKERS) do add("tracker", t.title) end
+    for k, l in pairs(ns.HELP) do for _, x in ipairs(l) do add("help " .. k, x) end end
+    for k, l in pairs(ns.BUTTON_HELP) do add("button", k); add("button", l) end
+    for _, w in ipairs(ns.WORDS) do add("word", w[1]); add("word", w[2]) end
+    for _, s in ipairs(VP.settingSections) do add("setting", s.text) end
+    -- These words also have another meaning that stays: a rite of the Bone Deck, a chapter of the Epic Quest, sharing.
+    local other = {Rites = true, Chapter = true, Premade = true, Seer = true, ["Share all"] = true}
+    for _, o in ipairs(ns.OLD_NAMES) do
+        check(ns.WORD_BY[o[1]:lower()] == nil and ns.WORD_BY[o[2]:lower()], o[1] .. " is gone and " .. o[2] .. " explains it")
+        if not other[o[1]] then
+            for _, t in ipairs(texts) do check(not t[2]:lower():find(o[1]:lower(), 1, true), t[1] .. " still says " .. o[1] .. ": " .. t[2]) end
+        end
+        local hit
+        for _, h in ipairs(VP.findSearch(o[1])) do if h.kind == "Word" and h.text == o[1] then hit = h end end
+        check(hit and hit.key == o[2] and hit.label == o[1] .. ": now under " .. o[2], "Search finds the old name " .. o[1])
+        if hit then VP.findGo(hit); check(VP.nav.view == "words" and VP.wordFocus == o[2] and anyText(vigil, ns.wordLine(o[2])), "and opens " .. o[2]) end
+    end
+    check(#ns.OLD_NAMES == 27, "27 old names are known to Search")
+    -- The top Bloodrush step, from this addon and from an older one.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    for _, step in ipairs({ns.RUSH_TOP, "Myrkul's Chosen"}) do
+        check(ns.soulLine({kind = "rush", by = "Bone", rush = step}) == "Bone is at the top step of a Bloodrush", "the guild hears of the top step")
+    end
+    -- A request to join your fight names the tracker it is on.
+    local ui = vdb.ui
+    local merge, auto, said = ui.features.partmerge, ui.ferryAuto, {}
+    local notice = VP.notice
+    VP.notice = function(_, t) said[#said+1] = t end
+    ui.ferryAuto = nil
+    ui.features.partmerge = nil; VP.onFerryAsk("Bone")
+    ui.features.partmerge = false; VP.onFerryAsk("Bone")
+    VP.notice, ui.features.partmerge, ui.ferryAuto = notice, merge, auto
+    check(said[1]:find("Select Invite on the Guild fights tracker.", 1, true) and said[2]:find("Select Invite on the Asking to join tracker.", 1, true), "it says where Invite is: " .. tostring(said[1]))
+    -- The Saga Book's buttons.
+    VP.openView("saga")
+    check(ns.buttonHelp("saga", VP.sgMode.helpName, VP.sgMode:GetText()) == "Chooses a guild night, your week or a search.", "the Saga Book's Show button has its own line")
+    VP.wordFocus = nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
