@@ -49,7 +49,7 @@ local function newClient(player)
         function methods:GetTop() if rectOf then local _, _, _, t = rectOf(self); return t end end
         function methods:GetName() return self.name end
         function methods:SetScript(event, fn) self.scripts[event] = fn end
-        function methods:HookScript(event, fn) self.scripts[event] = fn end
+        function methods:HookScript(event, fn) local was = self.scripts[event]; self.scripts[event] = was and function(...) was(...); fn(...) end or fn end
         function methods:GetScript(event) return self.scripts[event] end
         function methods:SetText(text) self.text = tostring(text or "") ; if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, true) end end
         function methods:GetText() return self.text end
@@ -80,6 +80,16 @@ local function newClient(player)
         function methods:GetRegions() return unpack(rawget(self, "regs") or {}) end
         function methods:GetChildren() return unpack(rawget(self, "kids") or {}) end
         function methods:GetObjectType() return self.kind end
+        -- Shown, and so is everything it stands in.
+        function methods:IsVisible()
+            local w = self
+            while type(w) == "table" do
+                if w.shown == false then return false end
+                local p = rawget(w, "parentFrame")
+                w = type(p) == "table" and p or rawget(w, "parent")
+            end
+            return true
+        end
         function methods:CreateTexture() local t = widget("Texture"); rawset(t, "parentFrame", self); return t end
         -- Every anchor is kept, as the game keeps them, so a test can work out where a widget is drawn.
         function methods:SetPoint(...)
@@ -288,6 +298,8 @@ local function newClient(player)
         chunk("UDLBlackLedger", ns)
     end
     local c = {env = env, ns = ns, name = player}
+    -- The checks read screens that are not open. As in the game (PAGESWAIT), a page waits until it is seen.
+    if not PAGESWAIT then ns.panel.pagesWait = false end
     local frame = env.UDLBlackLedgerFrame
     local newCourier = ns.newCourier
     ns.newCourier = function(...)
@@ -15867,6 +15879,94 @@ do
     env.geometry, frame.shown = keep.geo, keep.shown
     frame:SetSize(keep.fw, keep.fh)
     G.openTab("home"); G.layout()
+end
+
+do
+    -- 0.170.2: a redraw does only the work of the open screen, and what waited is right when it is seen.
+    local ns, env = rumor.ns, rumor.env
+    local G, frame = ns.panelEnv.G, env.UDLBlackLedgerFrame
+    local ui = env.UDLBlackLedgerCharDB.ui
+    local pe = ns.panelEnv
+    local keepShown, keepWait = frame.shown, G.pagesWait
+    frame.shown = true
+    G.openView("roster")
+    -- A button: painted when seen, then left alone until its look changes.
+    local holder = env.CreateFrame("Frame", nil, frame)
+    local b = env.CreateFrame("Button", nil, holder)
+    for _, k in ipairs({"Left", "Middle", "Right"}) do rawset(b, k, b:CreateTexture()) end
+    holder.shown = false
+    G.skin(b)
+    check(rawget(b, "udlLook") == nil, "a button nobody sees waits")
+    holder.shown = true
+    b.scripts.OnShow(b)
+    check(rawget(b, "udlLook") == G.lookNow() and rawget(b, "udlTheme") == G.theme(), "and is painted when it is seen")
+    local paints, old = 0, b.udlFill.SetVertexColor
+    b.udlFill.SetVertexColor = function(...) paints = paints + 1; return old(...) end
+    G.layout(); G.layout()
+    check(paints == 0, "a redraw leaves a painted button alone: " .. paints)
+    local theme = ui.theme
+    ui.theme = theme == "Undead Lords" and "Knight's Codex" or "Undead Lords"
+    G.layout()
+    check(paints > 0, "a new theme paints it again")
+    ui.theme = theme
+    G.layout()
+    paints = 0
+    b.udlSwitch = {on = true}
+    G.paintSkin(b)
+    check(paints > 0, "and so does its switch")
+    -- A look changed while it was hidden reaches it when it is shown.
+    holder.shown = false
+    G.theme()
+    local accent = ui.accent
+    ui.accent = "Bone"
+    G.layout()
+    holder.shown = true
+    b.scripts.OnShow(b)
+    check(b.udlTheme == G.theme() and b.udlTheme.accent == ns.ACCENTS.Bone, "a color changed while it was hidden shows when it opens")
+    ui.accent = accent
+    G.layout()
+    holder.shown = false
+
+    -- A page.
+    G.pagesWait = true
+    local pane = env.CreateFrame("Frame", nil, frame)
+    pane.shown = false
+    local write = pe.scrollText(pane, "UDLBlackLedgerWaitTest", 0, 0)
+    local area = env.UDLBlackLedgerWaitTest
+    write("First\n\nOne line.")
+    check(#write(nil, "rows") == 0, "a page nobody sees is not drawn")
+    write("Second\n\nAnother line.")
+    pane.shown = true
+    area.scripts.OnShow(area)
+    local rows = write(nil, "rows")
+    check(#rows > 0 and rows[1].raw == "Second", "and has its newest text when it opens")
+    write("Second\n\nAnother line."); write("Second\n\nAnother line.")
+    local set, was = 0, rows[1].text.SetText
+    rows[1].text.SetText = function(...) set = set + 1; return was(...) end
+    write("Second\n\nAnother line.")
+    check(set == 0, "a page that says the same stays as it is")
+    write("Third\n\nAnother line.")
+    check(set > 0 and rows[1].raw == "Third", "a changed one is written")
+    write("Third\n\nAnother line."); write("Third\n\nAnother line.")
+    set = 0
+    area.width = (tonumber((area:GetWidth())) or 400) - 100
+    write("Third\n\nAnother line.")
+    check(set > 0, "and so is one of another width")
+    pane.shown = false
+    G.pagesWait = keepWait
+
+    -- Opening.
+    local lays, layout = 0, G.layout
+    G.layout = function(...) lays = lays + 1; return layout(...) end
+    frame:Hide()
+    G.openWindow()
+    check(frame:IsShown() and lays == 1 and G.opening == nil, "opening lays the window out once: " .. lays)
+    frame:Hide(); lays = 0
+    frame:Show()
+    check(lays == 1, "a plain show still lays it out")
+    G.layout = layout
+    check(G.lookPass == nil and G.themePass == nil, "nothing is held after a redraw")
+    frame.shown = keepShown
 end
 
 do

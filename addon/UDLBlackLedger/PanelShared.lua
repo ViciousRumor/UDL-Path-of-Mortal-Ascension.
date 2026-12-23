@@ -317,6 +317,9 @@ function scrollText(parent, name, top, bottom, bottomPoint)
     text:Hide()
     local rows, folds, last, lastTitle, linker, book = {}, {}, "", nil, nil, false
     local render
+    -- 0.170.2: a page nobody sees waits until it is shown. One that says the same, at the same size and look, stays as it
+    -- is after its second drawing. One with lines to click is always drawn: what they open may have changed.
+    local waits, drawn, times, foldRev = nil, {}, 0, 0
     local function row(i)
         local r = rows[i]
         if r then return r end
@@ -342,7 +345,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.hl:SetVertexColor(.83, .72, .55, .10)
         r:SetScript("OnClick", function(self)
-            if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; render(last, true)
+            if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; foldRev = foldRev + 1; render(last, true)
             elseif type(self.go) == "function" then self.go() end
         end)
         r:SetScript("OnEnter", function(self)
@@ -357,10 +360,17 @@ function scrollText(parent, name, top, bottom, bottomPoint)
     end
     render = function(value, keep)
         last = value
+        if G.pagesWait and area:IsVisible() == false then waits = (keep and waits ~= "new") and "keep" or "new" return end
+        waits = nil
         if ns.stream and ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
         local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
-        content:SetWidth(width)
         local font, size, flags = text:GetFont()
+        local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
+            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book}, not linker
+        for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
+        if same and times >= 2 then return end
+        times, drawn = same and times + 1 or 1, now
+        content:SetWidth(width)
         local segs = richParse(value, book)
         -- 0.141.0: with a round skin each section is a card, its heading in gold and its count in a pill.
         local cards = G.lookNow and G.lookNow().cards
@@ -514,6 +524,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         lastTitle = title
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
+    area:HookScript("OnShow", function() if waits then render(last, waits == "keep") end end)
     return function(value, onLine, asBook)
         if onLine == "rows" then return rows end
         linker, book = onLine, asBook and true or false
@@ -737,6 +748,22 @@ function G.epicFramework(row)
     return ok and d.draft and d.draft.proposedEpicQuestId or nil
 end
 
+-- 0.170.2: only while the Roster is open, since a big guild makes this long.
+function G.refreshRosterRows(rank, filter)
+    local rows = ns.rosterRows(db, roster, rank, filter, me)
+    if G.kyRosterFilter then rows = G.kyRosterFilter(rows) end
+    local have, older, total = 0, 0, 0
+    for name in pairs(roster) do
+        local st, cmp = ns.addonStatus(db, name, G.myVersion)
+        if st then have = have + 1; if cmp < 0 then older = older + 1 end end
+        total = total + 1
+    end
+    G.rosterHeading:SetText(("Guild roster - %d shown - Black Ledger: %d of %d%s"):format(#rows, have, total,
+        older > 0 and (", " .. older .. " on older versions") or ""))
+    G.rosterDrawn = true
+    G.drawRoster(rows, rank)
+end
+
 function G.refresh()
     local rank = myRank()
     local filter = ns.ROSTER_FILTERS[G.filter]
@@ -744,21 +771,7 @@ function G.refresh()
     G.tallyButton:SetShown(G.tallyOn() and G.tallySeesAll())
     G.tallyButton:SetText(G.tallyColumns() and "Where they are" or "Favor, Souls")
     views.roster.group:SetText(db.ui.rosterFlat == true and "One list" or "Grouped by rank")
-    local rows = ns.rosterRows(db, roster, rank, filter, me)
-    if G.kyRosterFilter then rows = G.kyRosterFilter(rows) end
-    local have, older = 0, 0
-    for name in pairs(roster) do
-        local st, cmp = ns.addonStatus(db, name, G.myVersion)
-        if st then have = have + 1; if cmp < 0 then older = older + 1 end end
-    end
-    local total = 0
-    for _ in pairs(roster) do total = total + 1 end
-    G.rosterHeading:SetText(("Guild roster - %d shown - Black Ledger: %d of %d%s"):format(#rows, have, total,
-        older > 0 and (", " .. older .. " on older versions") or ""))
-    if views.roster:IsShown() or not G.rosterDrawn then
-        G.rosterDrawn = true
-        G.drawRoster(rows, rank)
-    end
+    if views.roster:IsShown() or not G.rosterDrawn then G.refreshRosterRows(rank, filter) end
 
     local given = G.activityRows()
     G.activity = math.max(1, math.min(G.activity, #given))
@@ -1460,6 +1473,7 @@ end
 function G.once(fn) fn() end
 
 function G.theme()
+    if G.themePass then return G.themePass end   -- set for the length of one redraw (0.170.2)
     local base = G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"]
     -- The member's own accent color, where they chose one: the chosen tab, the main button and live values.
     local accent = db and db.ui and G.featureOn and G.featureOn("skins") and ns.skinAccent(db.ui)
@@ -1472,6 +1486,7 @@ end
 
 -- 0.109.0: skins. The member's skin with their choices, worked out once for each change.
 function G.lookNow()
+    if G.lookPass then return G.lookPass end
     local ui = db and db.ui or {}
     local on = not G.featureOn or G.featureOn("skins")
     local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(ui.skinRed) .. "|" .. tostring(on)
@@ -1488,6 +1503,8 @@ function G.lookItem(item)
     local look = G.lookNow()
     local h = item.GetHeight and item:GetHeight() or 0
     local radius = (type(h) == "number" and h > 34) and look.card or look.button
+    if item.lookWas == look and item.lookRadius == radius then return end   -- 0.170.2
+    item.lookWas, item.lookRadius = look, radius
     local art = look.art and radius > 0
     if art and not item.lookFill then
         item.lookFill = ns.skinMirror(item.background, ns.skinBox(item, item.background, "BORDER", 0, "Fill"))
@@ -3264,7 +3281,7 @@ function G.paintRail(b, active)
 end
 
 -- The game's red buttons, redrawn in the ledger's dark and bronze. Their text and behavior stay the same.
-function G.skin(b)
+function G.skin(b, home)
     if rawget(b, "udlSkinned") or b.square then return end
     local plain = false
     for _, k in ipairs({"Left", "Middle", "Right"}) do
@@ -3290,6 +3307,11 @@ function G.skin(b)
     glow:SetVertexColor(.83, .72, .55, .14)
     G.skinned = G.skinned or {}
     G.skinned[#G.skinned+1] = b
+    G.skinnedOn = G.skinnedOn or {}
+    home = home or "all"
+    G.skinnedOn[home] = G.skinnedOn[home] or {}
+    table.insert(G.skinnedOn[home], b)
+    b:HookScript("OnShow", G.paintSkin)
     G.paintSkin(b)
 end
 
@@ -3309,11 +3331,15 @@ function G.skinInput(b)
     b.udlAt:SetPoint("BOTTOMRIGHT", 2, -1)
     G.inputs = G.inputs or {}
     G.inputs[#G.inputs+1] = b
+    b:HookScript("OnShow", G.paintInput)
     G.paintInput(b)
 end
 
 function G.paintInput(b)
     local look, t = G.lookNow(), G.theme()
+    if b.udlLook == look and b.udlTheme == t then return end
+    if b:IsVisible() == false then return end
+    b.udlLook, b.udlTheme = look, t
     local art = look.art and look.button > 0
     if art and not b.udlField then
         b.udlField = ns.skinBox(b, b.udlAt, "BACKGROUND", 0, "Fill")
@@ -3380,11 +3406,16 @@ function G.skinLate(key)
     G.skinAll(views[key])
 end
 
+-- 0.170.2: painted when it is first seen, and again only when the skin, the theme or its switch changed. Every redraw used
+-- to paint all of them, about a thousand, open or not. G.theme and G.lookNow hand out the same table until a change.
 function G.paintSkin(b)
     local t = G.theme()
     local look, U = G.lookNow(), ns.UDL
     local art = look.art and look.button > 0
-    local switch = b.udlSwitch and b.udlSwitch.on
+    local switch = b.udlSwitch and b.udlSwitch.on or false
+    if b.udlLook == look and b.udlTheme == t and b.udlWas == switch then return end
+    if b:IsVisible() == false then b.udlLook = nil return end   -- its OnShow paints it
+    b.udlLook, b.udlTheme, b.udlWas = look, t, switch
     -- 0.160.0: every button with words wears the emblem's red with a bronze edge, not only the ones under a screen.
     local red = look.red
     if red then
@@ -3413,13 +3444,19 @@ function G.paintSkin(b)
 end
 
 -- Every game button inside the window, wherever it was made.
-function G.skinAll(parent)
+-- home: the screen they stand on, or nothing for the window's own.
+function G.skinAll(parent, home, screens)
     if not parent.GetChildren then return end
+    if not screens then
+        screens = {}
+        for _, v in pairs(views) do screens[v] = true end
+    end
+    home = home or (screens[parent] and parent) or nil
     for _, child in ipairs({parent:GetChildren()}) do
         if type(child) == "table" then
             local kind = child.GetObjectType and child:GetObjectType()
-            if kind == "Button" then G.skin(child) elseif kind == "EditBox" then G.skinInput(child) end
-            G.skinAll(child)
+            if kind == "Button" then G.skin(child, home) elseif kind == "EditBox" then G.skinInput(child) end
+            G.skinAll(child, home, screens)
         end
     end
 end
@@ -3673,8 +3710,11 @@ function G.layout()
     if not ok and not G.lookFailed then G.lookFailed = true; print("Black Ledger: the skin did not draw. Pick Bone in Settings, Look. " .. tostring(why)) end
     G.paintWindow()
     G.skinLate(G.nav.view)
-    for _, b in ipairs(G.skinned or {}) do G.paintSkin(b) end
-    for _, b in ipairs(G.inputs or {}) do G.paintInput(b) end
+    local lookNow, themeNow = G.lookNow(), G.theme()
+    for home, list in pairs(G.skinnedOn or {}) do
+        if home == "all" or home:IsVisible() ~= false then for _, b in ipairs(list) do if b.udlLook ~= lookNow or b.udlTheme ~= themeNow then G.paintSkin(b) end end end
+    end
+    for _, b in ipairs(G.inputs or {}) do if b.udlLook ~= lookNow or b.udlTheme ~= themeNow then G.paintInput(b) end end
     -- The banner picture keeps its shape: as the window widens, less of its height shows.
     local barH, up = G.titleBar()
     local frac = math.min(1, (1024 / 128) / ((width - 2) / barH))
@@ -4559,9 +4599,17 @@ function G.onCombat(starting)
         if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
     elseif G.combatHidden then
         G.combatHidden = false
-        frame:Show()
-        G.apply()
+        G.openWindow()
     end
+end
+
+-- 0.170.2: showing the window laid it out, and drawing its screen did so again. Now it is once.
+function G.openWindow()
+    G.opening = true
+    local ok, err = pcall(frame.Show, frame)
+    G.opening = nil
+    if not ok then error(err, 0) end
+    G.apply()
 end
 
 function G.loginCheck()
@@ -4570,8 +4618,7 @@ function G.loginCheck()
     for _, n in pairs(G.badgeCounts()) do total = total + n end
     if total > 0 then
         G.nav = {tab = "home"}
-        frame:Show()
-        G.apply()
+        G.openWindow()
     end
 end
 

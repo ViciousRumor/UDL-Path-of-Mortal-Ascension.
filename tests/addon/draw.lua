@@ -1,6 +1,7 @@
 -- Writes down everything one member sees on a screen, in the order the game paints it, for tools/draw-addon.py to draw.
 -- Run it through that script: python3 tools/draw-addon.py Officer warroom out.png. It checks nothing itself.
 local who, rank, screen, widths, extra = ...
+PAGESWAIT = true
 local file = assert(io.open("tests/addon/panel.lua")):read("*a")
 file = file:sub(1, assert(file:find('local vigil, morth, rumor = newClient', 1, true)) - 1)
 local function swap(a, b)

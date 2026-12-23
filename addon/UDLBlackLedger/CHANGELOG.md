@@ -6,6 +6,14 @@
 - A real Vow of Vengeance waits while you practice, if it still has time left. It was lost.
 - Until everyone has this version, older addons still count a shared pact kill twice on their own screens.
 
+## 0.170.2
+- **The Black Ledger is lighter.** Opening it takes about a seventh of the work, and a redraw less than a quarter.
+- Before, every redraw painted every button of every screen, about 1,700, open or not. Now a button is painted when you first see it, and again only when its look changes.
+- A page you do not see is no longer written, and one that says the same is left as it is.
+- Opening the window lays it out once, not twice.
+- The Roster and Recruitment gather their lines only while they are open.
+- Nothing looks or works differently. `/bl speed` shows the time in your game.
+
 ## 0.170.1
 - **Settings fits a small window.** Making the window smaller left buttons cut off at the right edge. Every row now moves and narrows with the window.
 - The list at the left of Settings shows its names in full, such as This character and Path and deeds.
