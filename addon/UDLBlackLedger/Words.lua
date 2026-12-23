@@ -78,7 +78,7 @@ ns.WORDS = {
     {"Guild fights", "Guildmates fighting enemy players right now. Ask one for an invite to join their fight", "Souls of the Slain"},
     -- Enemies
     {"Most Wanted", "The enemies who killed guild members most", "World PvP"},
-    {"Kill on Sight", "Enemies who killed a member, or whom a member named. You are alerted when one is near", "World PvP"},
+    {"Kill on Sight", "Enemies who killed a member, or whom Inner Council named. You are alerted when one is near", "World PvP"},
     {"Guild strikes", "Kills on members by one enemy guild: 1 green, 2 yellow, 3 red. They never fade", "World PvP"},
     {"Automatic bounty", "Opens when an enemy kills a member. Pays the hunter Souls, and any gold members pledge", "Bounties"},
     {"Pledge", "Gold you add to an automatic bounty. You mail it to the hunter yourself", "Bounties"},

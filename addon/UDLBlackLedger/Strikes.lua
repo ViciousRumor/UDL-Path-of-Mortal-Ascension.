@@ -7,8 +7,11 @@ local _, ns = ...
 -- name taken off, a guild's strikes removed, a rule. Each fact is kept once and the newest action wins, so members
 -- who hold the same facts hold the same lists, whatever order the facts came in.
 
-ns.KOS_DAYS = {7, 14, 30, 0}            -- days an automatic name stays with no kill on a member. 0: until taken off by hand
-ns.KOS_HANDS = {{key = "all", name = "Every member"}, {key = "knights", name = "Knights and up"}, {key = "auto", name = "Automatic only"}}
+-- 0.172.0 (Decide rows 155 and 156): a name never leaves by itself, only Inner Council takes one off, and only Inner
+-- Council adds one by hand unless their rule lets Knights add too.
+ns.KOS_HANDS = {{key = "council", name = "Inner Council only"}, {key = "knights", name = "Knights too"}}
+ns.KOS_SHOWN = 30                       -- names a screen lists, the newest. The list only grows until someone is taken off
+ns.KOS_GONE_DAYS = 365                  -- a removal is remembered this long, for a member who was away and still has the name
 ns.KOS_SAME_DEATH = 15                  -- seconds: two reports of one member's death this close are one death
 ns.KOS_AHEAD = 3600                     -- a record dated further ahead than this is refused
 ns.KOS_KEEP_DAYS = 45                   -- counted deaths are kept this long, or for as long as a strike or a name needs them
@@ -55,7 +58,7 @@ end
 
 -- The facts -------------------------------------------------------------------------------------------------------
 
--- names[lower] = {name, game, add = {by, note, at}, del = {by, at}, drop = {by, at}, round, claimAt, soulDay}
+-- names[lower] = {name, game, add = {by, note, at}, del = {by, at}, round, claimAt, soulDay}
 -- deaths = {{e, v, g, z, c, s, at}}: enemy, member killed, the enemy's guild ("" not known yet, "-" none), zone, class, surname
 -- clears[lower guild] = {name, by, note, at}
 function ns.kosBook(db)
@@ -100,22 +103,26 @@ local function newer(a, b)
     if a.at ~= b.at then return a.at > b.at end
     return tostring(a.by) .. tostring(a.note) > tostring(b.by) .. tostring(b.note)
 end
--- The rule Inner Council sets: how long automatic names stay, and who adds names by hand.
+local function handKnown(hand)
+    for _, h in ipairs(ns.KOS_HANDS) do if h.key == hand then return true end end
+    return false
+end
+-- The rule Inner Council sets: who adds names by hand. A rule from before 0.172.0 that is no longer one reads as the default.
 function ns.kosRule(db)
     local r = ns.kosBook(db).rule
-    return r or {days = 14, hand = "all", at = 0}
+    if r and handKnown(r.hand) then return r end
+    return {hand = "council", at = r and r.at or 0}
 end
 function ns.kosHandOK(db, rank)
-    local hand = ns.kosRule(db).hand
-    if hand == "all" then return true end
-    if hand == "auto" then return false, "names are automatic only, by Inner Council's rule" end
-    return rank == "Knight" or rank == "Inner Council", "Knights and Inner Council add names, by Inner Council's rule"
+    if rank == "Inner Council" then return true end
+    if ns.kosRule(db).hand == "knights" then return rank == "Knight", "Knights and Inner Council add names" end
+    return false, "only Inner Council adds names"
 end
 -- A time for a new action on a name or a guild: now, or just after the newest thing known about it.
 function ns.kosStamp(db, name, now)
     local book = ns.kosBook(db)
     local e, at = book.names[low(name)], now
-    for _, f in ipairs({"add", "del", "drop"}) do if e and e[f] and e[f].at >= at then at = e[f].at + 1 end end
+    for _, f in ipairs({"add", "del"}) do if e and e[f] and e[f].at >= at then at = e[f].at + 1 end end
     for _, d in ipairs(book.deaths) do if low(d.e) == low(name) and d.at >= at and d.at < now + ns.KOS_AHEAD then at = d.at + 1 end end
     return at
 end
@@ -366,11 +373,6 @@ end
 
 -- Working the lists out -----------------------------------------------------------------------------------------------
 
-function ns.kosLeft(db, last, now)
-    local days = ns.kosRule(db).days
-    if days == 0 then return nil end
-    return last + days * DAY - now
-end
 -- The lists as they stand now: names, bounties, and facts nobody needs any more.
 function ns.kosSettle(db, now)
     now = now or ns.kosClock()
@@ -398,9 +400,8 @@ function ns.kosSettle(db, now)
     for key, e in pairs(book.names) do
         local list, gone = byEnemy[key] or {}, e.del and e.del.at or 0
         local last = list[1]
-        local byHand = e.add and e.add.at > gone and not (e.drop and ns.sameName(e.drop.by, e.add.by) and e.drop.at >= e.add.at)
-        local left = last and ns.kosLeft(db, last.at, now)
-        local fresh = last and last.at > gone and (left == nil or left > 0)
+        local byHand = e.add and e.add.at > gone
+        local fresh = last and last.at > gone
         if byHand then
             want[e.name] = {by = e.add.by, note = e.add.note, at = e.add.at, book = true}
         elseif fresh and on("autokos") then
@@ -439,8 +440,8 @@ function ns.kosSettle(db, now)
         if not need[d] and d.at < now - days * DAY then table.remove(book.deaths, i); kept[book] = nil end
     end
     for key, e in pairs(book.names) do
-        local newest = math.max(e.add and e.add.at or 0, e.del and e.del.at or 0, e.drop and e.drop.at or 0, e.claimAt or 0)
-        if not want[e.name] and not byEnemy[key] and (e.round or 0) == 0 and newest < now - 120 * DAY then book.names[key] = nil end
+        local newest = math.max(e.add and e.add.at or 0, e.del and e.del.at or 0, e.claimAt or 0)
+        if not want[e.name] and not byEnemy[key] and (e.round or 0) == 0 and newest < now - ns.KOS_GONE_DAYS * DAY then book.names[key] = nil end
     end
     -- Claims and pledges that came before their bounty.
     local again = false
@@ -473,11 +474,8 @@ function ns.kosFact(db, f, now)
         return "new"
     end
     if f.k == "rule" then
-        local okDays, okHand = false, false
-        for _, d in ipairs(ns.KOS_DAYS) do if d == f.days then okDays = true end end
-        for _, h in ipairs(ns.KOS_HANDS) do if h.key == f.hand then okHand = true end end
-        if not (okDays and okHand) then return nil, "no such rule" end
-        local r = {days = f.days, hand = f.hand, by = ns.shortName(f.by), at = f.at}
+        if not handKnown(f.hand) then return nil, "no such rule" end
+        local r = {hand = f.hand, by = ns.shortName(f.by), at = f.at}
         if not newer(r, book.rule) then return "same" end
         book.rule = r
         return "new"
@@ -493,7 +491,7 @@ function ns.kosFact(db, f, now)
         return "new"
     end
     if f.k == "add" and trim(f.note) == "" then return nil, "a name goes on the list with a reason" end
-    local slot = f.k == "add" and "add" or f.k == "del" and "del" or f.k == "drop" and "drop" or nil
+    local slot = (f.k == "add" or f.k == "del") and f.k or nil
     if not slot then return nil, "unknown" end
     local new = {by = ns.shortName(f.by), at = f.at, note = slot == "add" and trim(f.note):sub(1, 100) or nil}
     if not newer(new, e[slot]) then return "same" end
@@ -509,9 +507,8 @@ local PACK = {
     death = function(f) return {"k", clean(f.e), clean(f.v), clean(f.g), clean(f.z), clean(f.c, 14), clean(f.s), int(f.at)} end,
     add = function(f) return {"a", clean(f.e), clean(f.by), clean(f.note, 100), int(f.at)} end,
     del = function(f) return {"d", clean(f.e), clean(f.by), int(f.at)} end,
-    drop = function(f) return {"o", clean(f.e), clean(f.by), int(f.at)} end,
     clear = function(f) return {"g", clean(f.g), clean(f.by), clean(f.note, 100), int(f.at)} end,
-    rule = function(f) return {"r", int(f.days), clean(f.hand), clean(f.by), int(f.at)} end,
+    rule = function(f) return {"r", "0", clean(f.hand), clean(f.by), int(f.at)} end,       -- 0: no days, as older versions read it
     round = function(f) return {"n", clean(f.e), int(f.n), clean(f.day), int(f.at)} end,
     pledge = function(f) return {"p", clean(f.id, 80), clean(f.by), int(f.gold), clean(f.paid), int(f.at)} end,
     claim = function(f) return {"c", clean(f.id, 80), clean(f.by), clean(f.z), clean(f.source), int(f.at)} end,
@@ -520,9 +517,8 @@ local READ = {
     k = function(p) return {k = "death", e = p[2], v = p[3], g = p[4], z = p[5], c = p[6], s = p[7], at = tonumber(p[8])} end,
     a = function(p) return {k = "add", e = p[2], by = p[3], note = p[4], at = tonumber(p[5])} end,
     d = function(p) return {k = "del", e = p[2], by = p[3], at = tonumber(p[4])} end,
-    o = function(p) return {k = "drop", e = p[2], by = p[3], at = tonumber(p[4])} end,
     g = function(p) return {k = "clear", g = p[2], by = p[3], note = p[4], at = tonumber(p[5])} end,
-    r = function(p) return {k = "rule", days = tonumber(p[2]), hand = p[3], by = p[4], at = tonumber(p[5])} end,
+    r = function(p) return {k = "rule", hand = p[3], by = p[4], at = tonumber(p[5])} end,
     n = function(p) return {k = "round", e = p[2], n = tonumber(p[3]), day = p[4], at = tonumber(p[5])} end,
     p = function(p) return {k = "pledge", id = p[2], by = p[3], gold = tonumber(p[4]), paid = p[5] ~= "" and p[5] or nil, at = tonumber(p[6])} end,
     c = function(p) return {k = "claim", id = p[2], by = p[3], z = p[4], source = p[5], at = tonumber(p[6])} end,
@@ -557,12 +553,11 @@ function ns.kosFacts(db, me, since, mine)
     local from = (tonumber(since) or 0) - DAY
     if not mine and ns.kosClock() - from > 4 * DAY then from = 0 end
     local function put(f) if f.at and (not mine or ns.sameName(f.by or f.v, me)) then out[#out+1] = f end end
-    if book.rule then put({k = "rule", days = book.rule.days, hand = book.rule.hand, by = book.rule.by, at = book.rule.at}) end
+    if book.rule and handKnown(book.rule.hand) then put({k = "rule", hand = book.rule.hand, by = book.rule.by, at = book.rule.at}) end
     for _, c in pairs(book.clears) do put({k = "clear", g = c.name, by = c.by, note = c.note, at = c.at}) end
     local listed, rounds = ns.guildWar(db).kos, {}
     for _, e in pairs(book.names) do
         if e.del and (e.del.at >= from or listed[e.name]) then put({k = "del", e = e.name, by = e.del.by, at = e.del.at}) end
-        if e.drop and (e.drop.at >= from or listed[e.name]) then put({k = "drop", e = e.name, by = e.drop.by, at = e.drop.at}) end
         if e.add and (e.add.at >= from or listed[e.name]) then put({k = "add", e = e.name, by = e.add.by, note = e.add.note, at = e.add.at}) end
         if (e.round or 0) > 0 and not mine then rounds[#rounds+1] = {k = "round", e = e.name, n = e.round, day = e.soulDay, at = e.claimAt or 0} end
     end
@@ -597,8 +592,13 @@ local function allowed(db, f, roster, sender, mine)
     if f.k == "round" then return not mine end
     local m = roster[ns.shortName(by or "")]
     local rank = m and m.rank
-    if f.k == "clear" or f.k == "rule" then return rank == "Inner Council" end
-    if f.k == "del" then return rank == "Knight" or rank == "Inner Council" end
+    if f.k == "clear" or f.k == "rule" or f.k == "del" then return rank == "Inner Council" end
+    -- A name by hand: what a Knight tells everyone at login needs the rule. In a catch-up it stands, for the rule may
+    -- have changed since. So does the word of a member who has left.
+    if f.k == "add" then
+        if mine then return (ns.kosHandOK(db, rank)) end
+        return not m or rank == "Knight" or rank == "Inner Council"
+    end
     return true
 end
 -- Takes many facts at once. Returns how many names joined the list.
@@ -642,8 +642,8 @@ end
 
 -- Records ----------------------------------------------------------------------------------------------------------------
 
-function ns.buildKosRule(me, days, hand, at)
-    return '{"schema":"udl.kos-rule","version":1,"by":' .. ns.quote(me) .. ',"days":' .. days .. ',"hand":' .. ns.quote(hand) .. ',"at":' .. math.floor(at) .. "}"
+function ns.buildKosRule(me, hand, at)
+    return '{"schema":"udl.kos-rule","version":1,"by":' .. ns.quote(me) .. ',"days":0,"hand":' .. ns.quote(hand) .. ',"at":' .. math.floor(at) .. "}"
 end
 function ns.buildStrikeClear(me, guild, note, at)
     return '{"schema":"udl.strike-clear","version":1,"by":' .. ns.quote(me) .. ',"guild":' .. ns.quote(guild) .. ',"reason":' .. ns.quote(trim(note):sub(1, 100))
@@ -673,7 +673,7 @@ function ns.receiveKos(db, json, record, sender, me, roster, now)
         return "bounty-pledge", record.bountyId
     end
     if member.rank ~= "Inner Council" then return nil, "only Inner Council does this" end
-    local f = record.schema == "udl.kos-rule" and {k = "rule", days = tonumber(record.days), hand = record.hand, by = sender, at = tonumber(record.at)}
+    local f = record.schema == "udl.kos-rule" and {k = "rule", hand = record.hand, by = sender, at = tonumber(record.at)}
         or {k = "clear", g = record.guild, note = record.reason, by = sender, at = tonumber(record.at)}
     local got, why = ns.kosFact(db, f, now)
     if not got then return nil, why end
@@ -691,12 +691,9 @@ function ns.kosHand(db, record, sender, rank, now)
         -- The spelling the game showed, when this addon has seen the enemy.
         for known in pairs(ns.guildWar(db).enemies) do if known:lower() == name:lower() then name, shown = known, true; break end end
         f = {k = "add", e = name, by = sender, note = tostring(record.note or ""), at = at}
-    elseif rank == "Knight" or rank == "Inner Council" then
-        f = {k = "del", e = name, by = sender, at = at}
     else
-        local e = ns.kosBook(db).names[low(name)]
-        if not (e and e.add and ns.sameName(e.add.by, sender)) then return nil, "you can take off only a name you added. Knights and Inner Council take off any" end
-        f = {k = "drop", e = name, by = sender, at = at}
+        if rank ~= "Inner Council" then return nil, "only Inner Council takes a name off" end
+        f = {k = "del", e = name, by = sender, at = at}
     end
     local got, why = ns.kosFact(db, f, now)
     if not got then return nil, why end

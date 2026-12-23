@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.172.0
+- **A Kill on Sight name stays until Inner Council takes it off.** Automatic names used to leave after 14 days with no kill on a member.
+- **Only Inner Council takes a name off.** Knights cannot, and members no longer take off their own.
+- **Only Inner Council adds a name by hand.** Settings, Enemy intelligence, Who adds names lets Knights add too.
+- An enemy who kills a member still joins by themselves, and their bounty stays open for as long as the name is on the list.
+- The Names stay setting is gone.
+- World PvP and Enemy intelligence list the 30 newest names, newest first, and say how many older ones there are.
+- Post tip on Enemy intelligence hides when matchup notes are off.
+
 ## 0.171.0
 - **A kill you share with your pact partner counts once.** The game credits both of you for one dead enemy, and the pact streak grew by 2.
 - A Warden who came to two calls by the same member gets one save and 5 Souls for one kill. It was two saves and 10 Souls.

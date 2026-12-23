@@ -3117,7 +3117,7 @@ do
     vigil.click("World PvP")
     local poster = vigil.ns.panel.posters and vigil.ns.panel.posters[1]
     check(poster and poster.shown and poster.name.text == "Gutripper" and poster.count.text:find("Killed 1 of us", 1, true)
-        and vigil.ns.panel.kosAdd.shown and not vigil.ns.panel.kosRemove.shown, "the most wanted appear as WANTED posters; any member adds to Kill on Sight, Knights and above remove")
+        and not vigil.ns.panel.kosAdd.shown and not vigil.ns.panel.kosRemove.shown, "the most wanted appear as WANTED posters; a Squire neither adds to Kill on Sight nor takes off")
     poster.bounty.scripts.OnClick(poster.bounty)
     check(vigil.ns.panel.nav.view == "placebounty" and vigil.env.UDLBlackLedgerBountyTarget.text == "Gutripper", "a poster's Place a bounty fills in the name")
     vigil.ns.panel.openTab("home")
@@ -3129,6 +3129,10 @@ do
     if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
     MP.openTab("pvp")
     morth.click("World PvP")
+    check(not MP.kosAdd.shown and not MP.kosRemove.shown, "0.172.0: nor does a Knight, until Inner Council lets Knights add")
+    rumor.ns.panel.setKosRule("knights"); network()
+    MP.refreshWorldPvp()
+    check(MP.kosAdd.shown and not MP.kosRemove.shown, "with the rule a Knight adds, and still takes nobody off")
     morth.env.UDLBlackLedgerKosName:SetText("Skullsplitter")
     morth.click("Kill on sight")
     check(not (vigil.ns.guildWar(vdb).kos.Skullsplitter), "a name needs a reason")
@@ -3138,13 +3142,13 @@ do
     check(vigil.ns.guildWar(vdb).kos.Skullsplitter and vigil.ns.guildWar(vdb).kos.Skullsplitter.by == "Morth", "the kill-on-sight list reaches the guild")
     check(vigil.ns.guildWar(vdb).kos.Skullsplitter.note == "camps the Crossroads flight master", "with its reason")
     local byMember = vigil.ns.buildKos("Vigil", "Nobody", true, "ganked me twice", clock)
-    check(vigil.ns.receiveWar(rdb, byMember, vigil.ns.decode(byMember), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == "kos", "any member adds a name with a reason")
-    local remove = vigil.ns.buildKos("Vigil", "Nobody", false, "", clock)
-    check(vigil.ns.receiveWar(rdb, remove, vigil.ns.decode(remove), "Vigil", "Rumor", {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}) == "kos" and not rumor.ns.guildWar(rdb).kos.Nobody,
-        "0.142.0: a member takes off a name they added")
-    local noReason = vigil.ns.buildKos("Vigil", "Someone", true, "", clock)
-    check(vigil.ns.receiveWar(rdb, noReason, vigil.ns.decode(noReason), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil, "a name without a reason is refused")
-    rumor.ns.guildWar(rdb).kos.Nobody = nil
+    check(vigil.ns.receiveWar(rdb, byMember, vigil.ns.decode(byMember), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil, "a Squire's name is refused")
+    local remove = vigil.ns.buildKos("Morth", "Skullsplitter", false, "", clock + 5)
+    check(vigil.ns.receiveWar(rdb, remove, vigil.ns.decode(remove), "Morth", "Rumor", {Morth = {rank = "Knight"}}) == nil and rumor.ns.guildWar(rdb).kos.Skullsplitter,
+        "a Knight takes nobody off, not even a name they added")
+    local noReason = vigil.ns.buildKos("Hollow", "Someone", true, "", clock)
+    check(vigil.ns.receiveWar(rdb, noReason, vigil.ns.decode(noReason), "Hollow", "Rumor", {Hollow = {rank = "Inner Council"}}) == nil, "a name without a reason is refused")
+    rumor.ns.panel.setKosRule("council"); network()
     -- Seeing a wanted enemy raises an alert and tells the guild where.
     local valerts = {}
     vigil.env.RaidWarningFrame = {}
@@ -3274,17 +3278,19 @@ do
     vdb.ui.intelSpeech = nil
     vigil.event("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-2", 133)
     check(#spoken == 1, "other spells raise nothing")
-    -- Kill on Sight: any member adds with a reason, and the enemy alerts.
+    -- Kill on Sight: Inner Council adds with a reason, and the enemy alerts.
     if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp"); vigil.click("Enemy intelligence")
     check(anyText(vigil, "Seen only as far as the game shows"), "the screen says plainly how far the addon can see")
-    check(anyText(vigil, "add or remove names on the World PvP screen"), "the screen sends Kill on Sight changes to World PvP, one place for them")
+    check(anyText(vigil, "Inner Council changes it on World PvP"), "the screen sends Kill on Sight changes to World PvP, one place for them")
     vigil.click("World PvP")
-    env.UDLBlackLedgerKosName:SetText("Shadowstab: ganks lowbies at the Crossroads")
-    vigil.click("Kill on sight")
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
+    rumor.env.UDLBlackLedgerKosName:SetText("Shadowstab: ganks lowbies at the Crossroads")
+    rumor.click("Kill on sight")
     network()
-    check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "a Squire's Kill on Sight name reaches the guild with its reason")
-    check(VP.kosRemove.shown, "0.142.0: a Squire who added a name has the Take off list button")
+    check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "an Officer's Kill on Sight name is kept with its reason")
+    check(vigil.ns.guildWar(vdb).kos.Shadowstab and not VP.kosRemove.shown, "it reaches a Squire, who has no Take off list button")
     local mw = vigil.ns.mostWanted(vdb, clock, false, 10)
     local onPoster = false
     for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then onPoster = true end end
@@ -3323,7 +3329,7 @@ do
     network()
     check(#rumor.ns.intel(rdb).ganks == before and vigil.ns.intel(vdb).ganks[1].at == clock, "with sharing off, marks stay on your own map")
     vdb.ui.gankShare = nil
-    -- Knights and Inner Council take names off.
+    -- Inner Council takes names off.
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
     rumor.env.UDLBlackLedgerKosName:SetText("Shadowstab")
@@ -6259,7 +6265,7 @@ do
 
     -- Catch-up on login.
     local mg = morth.ns.guildWar(mdb)
-    mg.kos["Catchme"] = {by = "Morth", note = "camped the flight master", at = now - 100}
+    mg.kos["Catchme"] = {by = "Rumor", note = "camped the flight master", at = now - 100}
     morth.ns.noteGank(mdb, {kind = "gank", enemy = "Catchme", map = 1417, x = 0.4, y = 0.5, zone = "Arathi Highlands", at = now - 200}, "Morth", now)
     check(vns.guildWar(vdb).kos["Catchme"] == nil, "the name is not known yet")
     vdb.catchSeen = now - 7200
@@ -11544,34 +11550,30 @@ do
     check(#ns.kosBook(d).deaths == 1 and ns.strikes(d, "Iron Vow") == 1 and ns.guildWar(d).enemies.Skarlok.killedUs == 1, "a death sent by several members counts once")
     kill(d, "Vigil", "Skarlok", "Iron Vow", clock + 4)
     check(ns.strikes(d, "Iron Vow") == 2, "two members killed at the same moment are two deaths")
-    -- 4. Fourteen days without a kill, or as the rule says. Names added by hand stay.
+    -- 4. 0.172.0: a name never leaves by itself (Decide row 155).
     d = {}
     kill(d, "Bone", "Skarlok", "Iron Vow", clock)
-    hand(d, "Vigil", "Byhand", true, "camps the mailbox", clock)
-    clock = start + 13 * DAY; ns.kosSettle(d)
-    check(names(d) == "Byhand,Skarlok", "an automatic name stays 13 days: " .. names(d))
-    clock = start + 14 * DAY + 1; ns.kosSettle(d)
-    check(names(d) == "Byhand", "it leaves after 14 days, and a name added by hand stays: " .. names(d))
-    local function rule(by, days, hands, at)
-        local json = ns.buildKosRule(by, days, hands, at)
+    hand(d, "Rumor", "Byhand", true, "camps the mailbox", clock)
+    clock = start + 400 * DAY; ns.kosSettle(d)
+    check(names(d) == "Byhand,Skarlok" and ns.kosOpenBounty(d, "Skarlok"), "names stay for as long as nobody takes them off, and so does the bounty: " .. names(d))
+    clock = start
+    -- 5. Who adds names by hand (Decide row 156).
+    local function rule(by, hands, at)
+        local json = ns.buildKosRule(by, hands, at)
         return ns.receiveKos(d, json, ns.decode(json), by, "Vigil", R)
     end
-    check(rule("Morth", 30, "all", clock) == nil and ns.kosRule(d).days == 14, "only Inner Council sets the guild's rule")
-    rule("Rumor", 30, "all", clock)
-    check(names(d) == "Byhand,Skarlok", "30 days keeps the name longer")
-    rule("Rumor", 7, "all", clock + 1)
-    check(names(d) == "Byhand", "7 days lets it go sooner")
-    rule("Rumor", 0, "all", clock + 2)
-    clock = start + 40 * DAY; ns.kosSettle(d)
-    check(names(d) == "Byhand,Skarlok", "Only by hand keeps it until someone takes it off")
-    check(rule("Rumor", 9, "all", clock) == nil, "other day counts are refused")
-    -- 5. Who adds names by hand.
-    check(hand(d, "Bone", "Recruitadd", true, "ganked me", clock) == "kos", "every member adds a name at first")
-    rule("Rumor", 14, "knights", clock)
-    check(hand(d, "Bone", "Nope", true, "ganked me", clock) == nil and hand(d, "Morth", "Knightadd", true, "ganked me", clock) == "kos", "Knights and up: a Recruit is refused and a Knight is not")
-    rule("Rumor", 14, "auto", clock + 1)
-    check(hand(d, "Rumor", "Nope", true, "ganked me", clock) == nil, "Automatic only refuses every name added by hand")
-    clock = start
+    check(ns.kosRule(d).hand == "council" and hand(d, "Bone", "Nope", true, "ganked me", clock) == nil and hand(d, "Vigil", "Nope", true, "ganked me", clock) == nil
+        and hand(d, "Morth", "Nope", true, "ganked me", clock) == nil and hand(d, "Hollow", "Counciladd", true, "ganks", clock) == "kos", "only Inner Council adds at first")
+    check(rule("Morth", "knights", clock) == nil and ns.kosRule(d).hand == "council", "only Inner Council sets the guild's rule")
+    check(rule("Rumor", "all", clock) == nil and rule("Rumor", "auto", clock) == nil, "the older rules are refused")
+    rule("Rumor", "knights", clock)
+    check(hand(d, "Vigil", "Nope", true, "ganked me", clock) == nil and hand(d, "Morth", "Knightadd", true, "ganked me", clock) == "kos", "with the rule a Knight adds and a Squire does not")
+    rule("Rumor", "council", clock + 1)
+    check(hand(d, "Morth", "Nope", true, "ganked me", clock) == nil and names(d) == "Byhand,Counciladd,Knightadd,Skarlok", "taking the rule back keeps the names Knights added: " .. names(d))
+    -- A rule saved by an older version reads as the default, and the next one still wins over it.
+    ns.kosBook(d).rule = {days = 7, hand = "all", by = "Rumor", at = clock + 50}
+    ns.kosSettle(d)
+    check(ns.kosRule(d).hand == "council" and ns.kosRule(d).at == clock + 50 and names(d):find("Skarlok"), "an older saved rule reads as Inner Council only, with no days")
 
     -- 6. The Armory link.
     check(ns.armoryUrl("Skarlok", "Iron Jaw") == "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/skarlok-iron-jaw", "the US Armory link: " .. tostring(ns.armoryUrl("Skarlok", "Iron Jaw")))
@@ -11589,7 +11591,7 @@ do
     ui.strikeColors = {[2] = "blue"}
     check(select(2, ns.strikeLook(ui, 2)) == "Blue", "a member changes a color")
     clock = start + 400 * DAY; ns.kosSettle(d); clock = start
-    check(ns.strikes(d, "Iron Vow") == 3 and names(d) == "", "strikes never fade, though the name has left")
+    check(ns.strikes(d, "Iron Vow") == 3 and names(d) == "Skarlok", "strikes never fade, and the name stays")
     -- 9, 10. The number on the tooltip, and the enemy's own mark first.
     d = {}
     kill(d, "Bone", "Skarlok", "Iron Vow", clock)
@@ -11688,28 +11690,30 @@ do
         return ns.receiveCatchup(to, ns.decode(text), by, me, R, clock, {[by] = true})
     end
     local a, off = {}, {}
-    for _, x in ipairs({a, off}) do hand(x, "Morth", "Gravefoe", true, "ganks at the bridge", clock); kill(x, "Bone", "Skarlok", "Iron Vow", clock) end
-    hand(a, "Morth", "Gravefoe", false, "", clock + 60)
+    for _, x in ipairs({a, off}) do hand(x, "Rumor", "Gravefoe", true, "ganks at the bridge", clock); kill(x, "Bone", "Skarlok", "Iron Vow", clock) end
+    check(hand(a, "Morth", "Gravefoe", false, "", clock + 60) == nil, "a Knight takes nobody off")
+    hand(a, "Hollow", "Gravefoe", false, "", clock + 60)
     check(names(a) == "Skarlok" and names(off) == "Gravefoe,Skarlok", "one member missed the removal")
     catchup(off, a, "Vigil", "Morth")
     check(names(a) == "Skarlok", "a removed name does not come back from a member who was offline")
     catchup(a, off, "Morth", "Vigil")
     check(names(off) == "Skarlok", "the member who was offline takes the removal")
-    hand(a, "Vigil", "Gravefoe", true, "back again", clock + 120)
+    hand(a, "Rumor", "Gravefoe", true, "back again", clock + 120)
     check(names(a) == "Gravefoe,Skarlok", "a newer action puts the name back")
     -- An older version sends the name alone: it stays off.
     local oldList = ns.decode(ns.buildCatchup(off, "Morth", "Vigil", 0, clock))
-    oldList.facts, oldList.kos = nil, "Gravefoe~Morth~ganks at the bridge~" .. clock
+    oldList.facts, oldList.kos = nil, "Gravefoe~Rumor~ganks at the bridge~" .. clock
     ns.receiveCatchup(off, oldList, "Morth", "Vigil", R, clock, {Morth = true})
     check(names(off) == "Skarlok", "nor does it come back from an older version")
     -- 24. Two members end up the same after one was offline, whatever happened on each side.
     a, off = {}, {}
-    for _, x in ipairs({a, off}) do kill(x, "Bone", "Skarlok", "Iron Vow", clock); hand(x, "Bone", "Oldname", true, "camps", clock) end
+    for _, x in ipairs({a, off}) do kill(x, "Bone", "Skarlok", "Iron Vow", clock); hand(x, "Rumor", "Oldname", true, "camps", clock) end
     kill(a, "Morth", "skarlok", "Iron Vow", clock + 300); kill(a, "Morth", "Newfoe", "Shade Company", clock + 310)
-    hand(a, "Morth", "Oldname", false, "", clock + 320)
+    hand(a, "Rumor", "Oldname", false, "", clock + 320)
     kill(a, "Bone", "Nogulid", nil, clock + 330)
     json = ns.buildStrikeClear("Rumor", "Iron Vow", "peace", clock + 340); ns.receiveKos(a, json, ns.decode(json), "Rumor", "Vigil", R)
-    json = ns.buildKosRule("Rumor", 30, "knights", clock + 350); ns.receiveKos(a, json, ns.decode(json), "Rumor", "Vigil", R)
+    json = ns.buildKosRule("Rumor", "knights", clock + 350); ns.receiveKos(a, json, ns.decode(json), "Rumor", "Vigil", R)
+    check(hand(a, "Morth", "Knightfoe", true, "camps", clock + 352) == "kos", "a Knight adds while the rule lets them")
     json = ns.buildPledge("Morth", ns.autoBountyId("Newfoe", 0), 20, clock + 360); ns.receiveKos(a, json, ns.decode(json), "Morth", "Vigil", R)
     claim(a, "Morth", auto(a, "Skarlok"), clock + 370); kill(a, "Morth", "Skarlok", "Iron Vow", clock + 380)
     kill(off, "Vigil", "Farfoe", "Iron Vow", clock + 390)
@@ -11717,7 +11721,7 @@ do
     catchup(a, off, "Morth", "Vigil"); catchup(off, a, "Vigil", "Morth")
     local function whole(x)
         ns.kosSettle(x)
-        local out = {names(x), tostring(ns.kosRule(x).days), ns.kosRule(x).hand}
+        local out = {names(x), ns.kosRule(x).hand}
         for _, s in ipairs(ns.strikeBoard(x)) do out[#out+1] = s.name .. s.n end
         local rows = {}
         for id, bb in pairs(x.bounties) do local l, g = ns.bountyPledges(bb); rows[#rows+1] = id .. bb.status .. tostring(bb.souls) .. tostring(bb.claim ~= nil) .. #l .. g end
@@ -11727,34 +11731,37 @@ do
     check(whole(a) == whole(off), "two members' lists end up the same after one was offline:\n  " .. whole(a) .. "\n  " .. whole(off))
     -- What is relayed is checked: a Recruit cannot remove or clear through someone else.
     a = {}
-    hand(a, "Morth", "Gravefoe", true, "ganks", clock); kill(a, "Bone", "Skarlok", "Iron Vow", clock)
-    ns.kosTake(a, {{k = "del", e = "Gravefoe", by = "Bone", at = clock + 5}, {k = "clear", g = "Iron Vow", by = "Morth", note = "x", at = clock + 5}}, "Hollow", "Vigil", R)
+    hand(a, "Rumor", "Gravefoe", true, "ganks", clock); kill(a, "Bone", "Skarlok", "Iron Vow", clock)
+    ns.kosTake(a, {{k = "del", e = "Gravefoe", by = "Bone", at = clock + 5}, {k = "del", e = "Gravefoe", by = "Morth", at = clock + 6}, {k = "add", e = "Squirefoe", by = "Vigil", note = "x", at = clock + 5}, {k = "clear", g = "Iron Vow", by = "Morth", note = "x", at = clock + 5}}, "Hollow", "Vigil", R)
     check(names(a) == "Gravefoe,Skarlok" and ns.strikes(a, "Iron Vow") == 1, "a relayed removal needs the rank of who made it")
     ns.kosTake(a, {{k = "death", e = "Faker", v = "Bone", g = "", at = clock}}, "Morth", "Vigil", R, nil, true)
+    ns.kosTake(a, {{k = "add", e = "Ownfoe", by = "Morth", note = "x", at = clock}}, "Morth", "Vigil", R, nil, true)
     check(names(a) == "Gravefoe,Skarlok", "a member's own facts are only their own")
     check(ns.kosFact(a, {k = "add", e = "Future", by = "Bone", note = "x", at = clock + 9000}) == nil, "a record dated ahead is refused")
 
     -- 19. Capitals do not matter, and the game's spelling shows.
     a = {}
-    hand(a, "Vigil", "skarlok", true, "camps", clock)
+    hand(a, "Rumor", "skarlok", true, "camps", clock)
     check(ns.kosFind(a, "Skarlok") and ns.kosFind(a, "SKARLOK") and ns.wantedReason(a, "Skarlok", clock) == "kill on sight: camps", "skarlok matches Skarlok")
-    hand(a, "Bone", "SKARLOK", true, "camps too", clock + 5)
+    hand(a, "Hollow", "SKARLOK", true, "camps too", clock + 5)
     local n = 0; for _ in pairs(ns.guildWar(a).kos) do n = n + 1 end
     check(n == 1, "one enemy is listed once whatever the capitals")
     a = {}
-    hand(a, "Vigil", "mcfoe", true, "camps", clock)
+    hand(a, "Rumor", "mcfoe", true, "camps", clock)
     json = ns.buildWarEvent("Morth", "seen", "McFoe", "Rogue", "Arathi Highlands", clock + 30, "Iron Vow")
     ns.receiveWar(a, json, ns.decode(json), "Morth", "Vigil", R)
     check(names(a) == "McFoe", "the game's spelling replaces what was typed: " .. names(a))
-    -- 20. A member takes off a name they added. Knights and Inner Council take off any.
+    -- 20. Only Inner Council takes a name off, whoever added it.
     a = {}
-    hand(a, "Vigil", "Mine", true, "camps", clock); hand(a, "Bone", "Theirs", true, "camps", clock)
-    check(hand(a, "Vigil", "mine", false, "", clock + 1) == "kos" and hand(a, "Vigil", "Theirs", false, "", clock + 1) == nil and names(a) == "Theirs", "a Squire takes off their own name, not another's")
-    check(hand(a, "Morth", "Theirs", false, "", clock + 2) == "kos" and names(a) == "", "a Knight takes off any name")
-    kill(a, "Bone", "Skarlok", "Iron Vow", clock); hand(a, "Vigil", "Skarlok", true, "camps", clock + 5); hand(a, "Vigil", "Skarlok", false, "", clock + 9)
-    check(names(a) == "Skarlok" and ns.guildWar(a).kos.Skarlok.auto, "their kills keep the name on after your own is taken back")
-    hand(a, "Rumor", "Skarlok", false, "", clock + 20)
-    check(names(a) == "" and auto(a, "Skarlok") == nil, "Inner Council takes that off too, and its bounty closes")
+    ns.kosBook(a).rule = {hand = "knights", by = "Rumor", at = clock}
+    hand(a, "Morth", "Mine", true, "camps", clock); hand(a, "Rumor", "Theirs", true, "camps", clock)
+    for _, by in ipairs({"Bone", "Vigil", "Morth"}) do hand(a, by, "Mine", false, "", clock + 1); hand(a, by, "Theirs", false, "", clock + 1) end
+    check(names(a) == "Mine,Theirs", "no other rank takes a name off, not even their own: " .. names(a))
+    check(hand(a, "Hollow", "Mine", false, "", clock + 2) == "kos" and names(a) == "Theirs", "any Inner Council member takes off any name")
+    kill(a, "Bone", "Skarlok", "Iron Vow", clock); hand(a, "Rumor", "Skarlok", false, "", clock + 20)
+    check(names(a) == "Theirs" and auto(a, "Skarlok") == nil, "an automatic one too, and its bounty closes")
+    kill(a, "Bone", "Skarlok", "Iron Vow", clock + 60)
+    check(names(a) == "Skarlok,Theirs", "a new kill puts them back")
     -- 22. Each has its own switch.
     a = {ui = {}}
     kill(a, "Bone", "Skarlok", "Iron Vow", clock)
@@ -11795,7 +11802,7 @@ do
     MP.duelFrame.scripts.OnEvent(MP.duelFrame, "DUEL_REQUESTED", "Skarnok")
     dies("Skarnok Ironjaw")
     check(ns.strikes(vdb, "Silver Vow") == 2, "a duel that was only asked for protects nobody")
-    -- World PvP shows both, and a Squire sees the add button.
+    -- World PvP shows both.
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openView("worldpvp")
     check(anyText(vigil, "Skarnok: killed Morth") and anyText(vigil, "2 strikes") and anyText(vigil, "Guild strikes"), "World PvP lists the name and the guild's strikes")
@@ -11837,9 +11844,9 @@ do
     network()
     check(ns.strikes(vdb, "Silver Vow") == 0 and said:find("back to 0", 1, true), "Inner Council clears the guild for everyone")
     check(ns.kosBook(vdb).clears["silver vow"].by == "Rumor", "everyone knows who")
-    RP.setKosRule(7); network()
-    check(ns.kosRule(vdb).days == 7, "the rule reaches the guild")
-    RP.setKosRule(14); network()
+    RP.setKosRule("knights"); network()
+    check(ns.kosRule(vdb).hand == "knights" and not pcall(MP.setKosRule, "council"), "the rule reaches the guild, and a Knight cannot set it")
+    RP.setKosRule("council"); network()
     rawset(morth.ns.panelEnv, "C_DeathRecap", nil)
     morth.env.game.target, morth.env.game.targetDead = saved[3], saved[4]
     -- In a small window the wanted are lines, so the lists under them keep their room.
@@ -16155,6 +16162,53 @@ do
     check(G.vow == nil, "one that ran out while you practiced is gone")
     G.oldPracticeAlert, G.addSouls, G.vow, realUi.features = saved.alert, saved.souls, saved.vow, saved.features
     env.game.zone, env.game.inInstance, env.game.kind, env.GetGuildInfo, env.IsInGuild = saved.zone, saved.inside, saved.kind, saved.info, saved.inGuild
+end
+do
+    -- 0.172.0: the World PvP buttons by rank, the setting, and a long list of names.
+    local ns, RP, MP, VP = rumor.ns, rumor.ns.panel, morth.ns.panel, vigil.ns.panel
+    local rdb = rumor.env.UDLBlackLedgerCharDB
+    for _, c in ipairs({rumor, morth, vigil}) do
+        if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
+        c.ns.panel.openView("worldpvp"); c.ns.panel.refreshWorldPvp()
+    end
+    check(ns.kosRule(rdb).hand == "council" and RP.kosAdd.shown and RP.kosRemove.shown and not MP.kosAdd.shown and not MP.kosRemove.shown and not VP.kosAdd.shown and not VP.kosRemove.shown,
+        "0.172.0: only Inner Council has Kill on sight and Take off list")
+    local ok, why = pcall(MP.sendKos, true, "Knightfoe", "camps")
+    check(not ok and tostring(why):find("Only Inner Council adds names", 1, true), "a Knight is told why: " .. tostring(why))
+    ok, why = pcall(MP.sendKos, false, "Knightfoe")
+    check(not ok and tostring(why):find("Only Inner Council takes a name off", 1, true), "and for taking one off: " .. tostring(why))
+    -- What a rank does not have leaves no hole in the row.
+    check(VP.noteButton.shown and select(4, VP.noteButton:GetPoint(1)) == 162 and select(4, RP.noteButton:GetPoint(1)) == 430, "a Squire's Private note stands beside the name box")
+    -- The setting steps between the two.
+    RP.openView("settings"); RP.refreshSettings()
+    check(anyText(rumor, "Guild rule: who adds names by hand") and not anyText(rumor, "automatic names leave after"), "Settings has who adds names, and no days")
+    RP.kosRuleTry("knights"); network()
+    check(ns.kosRule(rdb).hand == "knights" and morth.ns.kosRule(morth.env.UDLBlackLedgerCharDB).hand == "knights", "Knights too reaches the Knights")
+    RP.kosRuleTry("council"); network()
+    -- A list of 200: 30 are shown, newest first, and every one still counts.
+    local kos, was = ns.guildWar(rdb).kos, {}
+    local book = ns.kosBook(rdb)
+    for i = 1, 200 do
+        local name = "Longfoe" .. string.char(97 + math.floor(i / 26)) .. string.char(97 + i % 26)
+        ns.kosFact(rdb, {k = "add", e = name, by = "Rumor", note = "camps", at = clock - 1000 + i}, clock); was[#was+1] = name
+    end
+    ns.kosSettle(rdb, clock)
+    local names, more = RP.kosNames()
+    check(#names == ns.KOS_SHOWN and names[1] == was[200] and more:find("older names are on the list", 1, true), "the 30 newest names show, with a line for the rest: " .. tostring(names[1]) .. " " .. tostring(more))
+    RP.openView("worldpvp"); RP.refreshWorldPvp()
+    check(anyText(rumor, was[200]) and anyText(rumor, "older names are on the list") and ns.kosFind(rdb, was[1]), "World PvP says so, and an older name is still listed")
+    RP.openView("intel")
+    check(anyText(rumor, "older names are on the list"), "so does Enemy intelligence")
+    for _, name in ipairs(was) do book.names[name:lower()] = nil; kos[name] = nil end
+    ns.kosSettle(rdb, clock)
+    -- Post tip goes with the matchup tips.
+    local ui, wasTips = rdb.ui, ns.featureOn(rdb.ui, "matchups")
+    ns.setFeature(ui, "matchups", false); RP.refreshIntel()
+    check(not RP.postTip.shown and not RP.mClassButton.shown, "with matchup tips off there is no Post tip")
+    ns.setFeature(ui, "matchups", true); RP.refreshIntel()
+    check(RP.postTip.shown, "with them on there is")
+    ns.setFeature(ui, "matchups", wasTips)
+    RP.openView("worldpvp")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

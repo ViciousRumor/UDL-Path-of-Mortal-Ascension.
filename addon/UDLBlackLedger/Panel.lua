@@ -2190,14 +2190,14 @@ function G.refreshIntel()
         if second then rows[#rows+1] = "  " .. safeText(second) end
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "Kill on Sight (add or remove names on the World PvP screen):"
-    local kos, names = ns.guildWar(db).kos, {}
-    for name in pairs(kos) do names[#names+1] = name end
-    table.sort(names)
+    rows[#rows+1] = "Kill on Sight (Inner Council changes it on World PvP):"
+    local kos = ns.guildWar(db).kos
+    local names, more = G.kosNames()
     if #names == 0 then rows[#rows+1] = "  Nobody on the list." end
     for _, name in ipairs(names) do
         rows[#rows+1] = ("  %s: %s, by %s"):format(safeText(name), safeText(kos[name].note ~= "" and kos[name].note or "no reason"), safeText(kos[name].by))
     end
+    if more then rows[#rows+1] = more end
     rows[#rows+1] = ""
     local win = ns.GANK_WINDOWS[db.ui.gankWindow or 1] or ns.GANK_WINDOWS[1]
     local marks = ns.gankMarks(db, time(), win.seconds)
@@ -2762,7 +2762,7 @@ G.rvMode = action(views.reviews, 486, 140, "Show: asked of me", function() G.rv.
 G.mClass = 1
 G.tipField = G.bottomField(views.intel, "UDLBlackLedgerTip", 34, 42, 330, "Tip")
 G.mClassButton = action(views.intel, 370, 110, "Tips for: Warrior", function() G.mClass = G.mClass % #ns.ENEMY_CLASSES + 1; refresh() end, 34)
-action(views.intel, 484, 80, "Post tip", function()
+G.postTip = action(views.intel, 484, 80, "Post tip", function()
     assert(courier and G.guildOK(), "Guild messages are not allowed right now")
     local json = ns.buildTip(me, ns.ENEMY_CLASSES[G.mClass], G.tipField:GetText(), time())
     local k, why = ns.receiveTip(db, ns.decode(json), me, roster, time())
@@ -2782,7 +2782,7 @@ function G.refreshIntel()
     G.pinButton:SetShown(on and G.reviewer())
     G.omenMarkButton:SetShown(G.featureOn("omens"))
     G.omenMarkButton:SetText(ns.omens(db).marked[G.zoneName()] and "Unmark this zone" or "Mark this zone")
-    G.mClassButton:SetShown(on); G.tipField:SetShown(on); G.tipField.label:SetShown(on)
+    G.mClassButton:SetShown(on); G.postTip:SetShown(on); G.tipField:SetShown(on); G.tipField.label:SetShown(on)
     local area = _G.UDLBlackLedgerIntelScroll
     if area then
         area:ClearAllPoints()

@@ -1,4 +1,4 @@
-# The Black Ledger 0.171.0
+# The Black Ledger 0.172.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -17,7 +17,7 @@
 - **Most Wanted**
   - The enemy players who killed guild members most, this week or all told, with how many members they killed, how often the guild killed them back, their guild and where they were last seen.
   - Every member's addon reports its own deaths, kills and sightings, so the list fills in by itself.
-- **Kill on sight**: Knights and Inner Council add an enemy by name (or their target) and take them off again. The list reaches every member.
+- **Kill on sight**: an enemy who kills a member joins by themselves and stays until Inner Council takes them off. Inner Council also adds an enemy by name (or their target), and a setting lets Knights add too. The list reaches every member.
 - **Alerts**: when you target, mouse over or see the nameplate of a kill-on-sight enemy or one of this week's five most wanted, the addon warns you on screen and tells the guild where they are (at most every two minutes for each enemy).
 - **Your record**
   - Honorable kills and deaths to enemy players, your kill streak (it ends when you die) and who slew you recently.
