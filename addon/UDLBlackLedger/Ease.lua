@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.174.0"] = "Zone warnings: a line as you enter a zone with ganks, and marked points on the flight map",
     ["0.173.0"] = "Mailbox help: what you owe hunters beside an open mailbox, filled in with one click",
     ["0.172.0"] = "Kill on Sight names stay until Inner Council takes them off, and only Inner Council names by hand",
     ["0.171.0"] = "A kill you share with your pact partner counts once, and one kill is one Warden save",

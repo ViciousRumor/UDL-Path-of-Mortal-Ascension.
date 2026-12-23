@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 58 and checkLines[49]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[51]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[52]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 59 and checkLines[50]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[52]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[53]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 51, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 52, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9268,7 +9268,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[50] and lines[50]:find("Skin: Rounded", 1, true) and lines[50]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[51] and lines[51]:find("Skin: Rounded", 1, true) and lines[51]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -16316,6 +16316,102 @@ do
     else check(false, "practice starts") end
     vdb.bounties, env.GetMoney, env.C_Timer.After = savedBounties, savedMoney, after
     for _, n in ipairs({"SendMailNameEditBox", "SendMailSubjectEditBox", "SendMailMoneyGold", "SendMailMoneySilver", "SendMailMoneyCopper", "SendMailFrame", "MailFrameTab2", "SendMailSendMoneyButton", "SendMailMailButton"}) do env[n] = nil end
+end
+
+do
+    -- 0.174.0: Zone warnings (Peril.lua).
+    local ns, env = vigil.ns, vigil.env
+    local vdb, G = env.UDLBlackLedgerCharDB, vigil.ns.panelEnv.G
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local now = G.serverNow()
+    local d = {}
+    local function gank(by, kind, enemy, zone, ago) ns.noteGank(d, ns.decode(ns.buildGank(by, kind, enemy, 1, .5, .5, zone, now - ago)), by, now) end
+    check(next(ns.perilZones(d, now)) == nil and #ns.perilList(ns.perilZones({}, now)) == 0, "no gank marks, no zones")
+    gank("Morth", "attacked", "Foe", "Durotar", 700); gank("Morth", "killed", "Foe", "Durotar", 640)
+    gank("Rumor", "killed", "Foe", "Durotar", 300); gank("Morth", "attacked", "Foe", "Durotar", 200)
+    gank("Morth", "killed", "Late", "Ashenvale", 3601); gank("Morth", "killed", "Edge", "Mulgore", 3600)
+    gank("Morth", "wraith", "Pale", "Tirisfal Glades", 60); gank("Morth", "killed", "", "The Barrens", 60)
+    local z = ns.perilZones(d, now)
+    check(z.durotar.count == 3 and z.durotar.enemy == "Foe" and z.durotar.at == now - 200, "an attack and the kill after it are one gank: " .. z.durotar.count)
+    check(z.ashenvale == nil and z.mulgore.count == 1, "an hour, and no more")
+    check(z["tirisfal glades"].count == 0 and z["tirisfal glades"].seen and #ns.perilList(z) == 3 and ns.perilList(z)[1].zone == "Durotar", "a Wraith sighting is no gank, and the worst zone is first")
+    check(ns.perilLine(z.durotar, now) == "Durotar: 3 ganks in the last hour. Last enemy: Foe, 3 min ago", "the line: " .. ns.perilLine(z.durotar, now))
+    check(ns.perilLine(z["the barrens"], now) == "The Barrens: 1 gank in the last hour." and ns.perilLine(z["tirisfal glades"], now) == "Tirisfal Glades: an enemy was seen here. Pale, 1 min ago", "without a name, and for a sighting alone")
+    check(ns.flightZone("Splintertree Post, Ashenvale") == "ashenvale" and ns.flightZone("Crossroads, The Barrens") == "the barrens" and ns.flightZone("Moonglade") == "moonglade" and ns.flightZone(nil) == "", "the zone of a flight point")
+
+    -- Entering zones.
+    local saved = {intel = vdb.intel, zone = env.GetRealZoneText, inside = env.game.inInstance, kind = env.game.kind, after = env.C_Timer.After, taxi = env.UnitOnTaxi, said = vdb.ui.dangerSaid, tip = env.GameTooltip}
+    vdb.intel, vdb.ui.dangerSaid = d.intel, nil
+    local zone, wait = "Durotar", {}
+    env.GetRealZoneText = function() return zone end
+    env.C_Timer.After = function(_, fn) wait[#wait+1] = fn end
+    env.game.inInstance, env.game.kind = false, nil
+    local at, server = now, G.serverNow
+    G.serverNow = function() return at end
+    local shared, courier = 0, vigil.ns.panelEnv.courier
+    local broadcast = courier.broadcast
+    courier.broadcast = function(...) shared = shared + 1; return broadcast(...) end
+    check(G.dangerEnter() and not G.dangerEnter(), "said once")
+    at = now + 599; check(not G.dangerEnter(), "not again within 10 minutes")
+    at = now + 600; check(G.dangerEnter(), "and again after them")
+    zone = "Moonglade"; check(not G.dangerEnter(), "a quiet zone says nothing")
+    zone, at = "Mulgore", now; env.game.inInstance, env.game.kind = true, "party"; check(not G.dangerEnter(), "nor an instance"); env.game.inInstance, env.game.kind = false, nil
+    local fly = true
+    env.UnitOnTaxi = function() return fly end
+    wait = {}; check(not G.dangerEnter() and not G.dangerEnter() and #wait == 1, "on a flight it waits, once")
+    fly = false; wait[1](); check(vdb.ui.dangerSaid.mulgore == now, "and speaks on landing")
+    ns.setFeature(vdb.ui, "zonedanger", false); vdb.ui.dangerSaid = nil; check(not G.dangerEnter(), "off, it is quiet"); ns.setFeature(vdb.ui, "zonedanger", true)
+    zone = "Durotar"; vdb.ui.dangerSaid = nil; G.onZone(); check(vdb.ui.dangerSaid and vdb.ui.dangerSaid.durotar == now, "the zone change says it")
+    courier.broadcast = broadcast
+    check(shared == 0, "no guild message")
+
+    -- The flight map with points on its canvas.
+    local tip = {}
+    env.GameTooltip = {AddLine = function(_, t) tip[#tip+1] = t end, Show = function() end, Hide = function() end}
+    G.flightCard = nil
+    local map, canvas = env.CreateFrame("Frame"), env.CreateFrame("Frame")
+    map.GetCanvas = function() return canvas end
+    local taken = 0
+    local function point(name) local p = env.CreateFrame("Frame", nil, canvas); p.taxiNodeData = {name = name}; p:SetScript("OnMouseUp", function() taken = taken + 1 end); return p end
+    local pins = {point("Razor Hill, Durotar"), point("Nighthaven, Moonglade"), point("Bloodhoof Village, Mulgore")}
+    canvas.GetChildren = function() return pins[1], pins[2], pins[3] end
+    env.FlightMapFrame = map
+    G.onFlightMap("TAXIMAP_OPENED")
+    check(G.flightDraw() == 2 and G.flightMarks[1]:IsShown() and G.flightMarks[2]:IsShown() and not (G.flightCard and G.flightCard:IsShown()), "two points marked, no list")
+    pins[1].scripts.OnEnter(pins[1]); pins[2].scripts.OnEnter(pins[2])
+    check(#tip == 1 and tip[1] == "3 ganks in the last hour", "hovering one adds the line")
+    pins[1].scripts.OnMouseUp(pins[1]); check(taken == 1, "the click stays the game's")
+    for _ = 1, 3 do G.flightDraw() end
+    tip = {}; pins[1].scripts.OnEnter(pins[1]); check(#tip == 1, "drawn again, still one line")
+    vdb.ui.flightWay = "list"; check(G.flightDraw() == 0 and G.flightCard and G.flightCard:IsShown() and G.flightCard.rows[1].text:GetText() == "Durotar: 3, last Foe" and not G.flightMarks[1]:IsShown(), "or a list instead")
+    vdb.ui.flightWay = nil
+    pins[1].taxiNodeData, pins[2].taxiNodeData, pins[3].taxiNodeData = nil, nil, nil
+    G.flightDraw(); check(G.flightCard:IsShown() and G.dangerCheckLine():find("the list stands beside", 1, true), "points that cannot be read: the list")
+    G.onFlightMap("TAXIMAP_CLOSED"); check(not G.flightCard:IsShown() and not G.flightMarks[1]:IsShown(), "closed, all of it leaves")
+    -- The older flight map.
+    env.FlightMapFrame = nil
+    env.TaxiFrame, env.TaxiButton1, env.TaxiButton2 = env.CreateFrame("Frame"), env.CreateFrame("Button"), env.CreateFrame("Button")
+    local maps, taxi = env.C_Map, env.C_TaxiMap
+    env.C_Map = {GetBestMapForUnit = function() return 5 end, GetMapInfo = function(id) return id == 5 and {parentMapID = 2} or {parentMapID = 0} end}
+    env.C_TaxiMap = {GetAllTaxiNodes = function(id) return id == 2 and {{slotIndex = 2, name = "Razor Hill, Durotar"}, {slotIndex = 1, name = "Nighthaven, Moonglade"}} or {} end}
+    G.onFlightMap("TAXIMAP_OPENED")
+    local _, on = G.flightMarks[1]:GetPoint(1)
+    check(G.flightDraw() == 1 and on == env.TaxiButton2 and G.can.flightMap == "TaxiFrame", "the older map is marked by number")
+    env.C_TaxiMap = nil; G.flightDraw(); check(G.flightCard:IsShown(), "and without its names, the list")
+    vdb.intel = {}; check(G.flightDraw() == 0 and not G.flightCard:IsShown(), "no gank data, nothing shown")
+    G.onFlightMap("TAXIMAP_CLOSED")
+    env.TaxiFrame, env.TaxiButton1, env.TaxiButton2, env.C_Map, env.C_TaxiMap = nil, nil, nil, maps, taxi
+    G.serverNow = server
+    slash(vigil, "test zonedanger"); check(G.dangerSample and G.flightCard:IsShown(), "the sample shows"); G.dangerSample = nil; G.flightCard:Hide()
+    vdb.intel, vdb.ui.dangerSaid = saved.intel, saved.said
+    env.GetRealZoneText, env.game.inInstance, env.game.kind, env.C_Timer.After, env.UnitOnTaxi, env.GameTooltip = saved.zone, saved.inside, saved.kind, saved.after, saved.taxi, saved.tip
+    -- Practice.
+    local RG, rui = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB.ui
+    local was = rui.practiceMode
+    rui.practiceMode = true
+    slash(rumor, "practice knight")
+    check(RG.practiceDanger() and RG.practiceDanger() and RG.flightCard:IsShown(), "both practice steps")
+    RG.flightCard:Hide(); slash(rumor, "practice end"); rui.practiceMode = was
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
