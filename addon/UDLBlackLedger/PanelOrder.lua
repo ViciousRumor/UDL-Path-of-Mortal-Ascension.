@@ -1672,5 +1672,5 @@ function G.buildSettings()
         asButton:SetShown(P ~= nil); asLabel:SetShown(P ~= nil)
         if P then asButton:SetText(ns.practiceLabel(ns.practiceNext(P.as.name))) end
     end
-    G.skinAll(G.settingsContent)
+    G.skinAll(G.settingsContent, views.settings)
 end

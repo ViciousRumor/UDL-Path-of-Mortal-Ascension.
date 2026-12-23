@@ -6151,6 +6151,7 @@ end
 
 G.baseRefresh = refresh
 G.speed = {}
+G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
 G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function G.redraw()
@@ -6187,7 +6188,10 @@ function G.redraw()
 end
 refresh = function()
     G.speedFrom = G.speedFrom or time()
+    G.lookPass, G.themePass = nil, nil
+    if db then G.lookPass, G.themePass = G.lookNow(), G.theme() end
     local ok, err = G.timed("screen", G.redraw, G.nav and (G.nav.view or G.nav.tab))
+    G.lookPass, G.themePass = nil, nil
     if not ok then error(err, 0) end
 end
 
@@ -7186,7 +7190,7 @@ ns.panel = G
 G.cards = cards
 G.views = views
 
-frame:SetScript("OnShow", function() G.layout(); pcall(G.refreshMiniBar) end)
+frame:SetScript("OnShow", function() if not G.opening then G.layout() end; pcall(G.refreshMiniBar) end)
 frame:HookScript("OnHide", function() pcall(G.refreshMiniBar) end)
 UIParent:HookScript("OnSizeChanged", function()
     if frame:IsShown() then G.layout() end
@@ -7502,6 +7506,5 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
         else G.nav = {tab = "home"} end
         activeView = G.nav.view
     end
-    frame:Show()
-    G.apply()
+    G.openWindow()
 end
