@@ -3018,6 +3018,8 @@ function startCourier()
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
         if kind == "bringme" then pcall(G.onBring, reason) end
+        if kind == "rise" then pcall(G.onRise, reason) end
+        if kind == "strike" then pcall(G.onStrike, reason) end
         if kind == "warband-jobs" or kind == "warband-did" then pcall(G.onJobs, kind, reason) end
         if kind == "unfinished" then pcall(G.unDraw) end
         if kind == "unfinished-ask" then pcall(G.onUnfinAsk, reason) end

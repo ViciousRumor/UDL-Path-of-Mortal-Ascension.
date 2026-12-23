@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.164.0
+- **Rise together.** Members who lie dead near each other in the open world see who is back at their body, who is still running and who has not released, on the Wraith Walk tracker.
+- Press Count and everyone there sees the same countdown, large on the screen. Each member clicks the game's own Resurrect at zero. The addon resurrects nobody.
+- The living in the same zone hear the time too, and so does anyone who answered a Call to Arms from one of the dead. Settings, Crown, Phylactery and Wraith Walk has both choices.
+- **Strike together.** A Knight or Inner Council sets a pin on the map and presses Strike on the Guild Map. The Banner tracker tells each member when to leave, so groups from different places arrive at the same moment.
+- Press I'm in to join. The leader sees each group, how far away it is and how many minutes the slowest is short, with a button for 5 more minutes. An estimate: the distance is a straight line.
+- Settings, Guild Map: how fast you travel. By level unless you choose.
+- **Runs with.** Enemies you saw together in the open world on 3 different days are remembered. When one is near, an alert and their card say who usually comes along. The tooltip says it too.
+- Names seen in game only. They stay on your computer, more than 10 enemies at once do not count, and nothing touches Kill on Sight.
+- A tracker that several features share now stays while one of them is on.
+- The addon's own limit for its code in memory went from 7,200 to 7,450 KB.
+- /bl rise, /bl strike, /bl runswith, the same three words after /bl practice, and after /bl test.
+
 ## 0.163.0
 - **Fewer names to learn.** 28 names from the plan are merged into another or replaced by plain words. Bone Scribe is the Saga Book, Hierarchy of the Hunted is The Hunted, and Soul Ferry is a request to join a fight.
 - Attunement roster, Key holders and Lockout board are one name: Keys and attunements. The guild's Premade is a Warband sign-up. Premade check, about enemies, keeps its name.

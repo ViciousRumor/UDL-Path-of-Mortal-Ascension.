@@ -1074,6 +1074,10 @@ function G.mapTick()
     local relics = G.crownMarks and G.crownMarks() or {}
     pcall(G.painter.marks, "crown-world", WorldMapFrame, relics, size + 6)
     pcall(G.painter.marks, "crown-zone", BattlefieldMapFrame, relics, size + 4)
+    -- 0.164.0: where the guild strikes together.
+    local strike = G.skMarks()
+    pcall(G.painter.marks, "strike-world", WorldMapFrame, strike, size + 6)
+    pcall(G.painter.marks, "strike-zone", BattlefieldMapFrame, strike, size + 4)
     -- Overlord's keeps and outposts, when Overlord runs: ours gold, Alliance blue, Horde red.
     local sites = db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or {}
     pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
@@ -2477,6 +2481,7 @@ function G.buildCrownSettings(ui)
         function() return "What a Wraith sees. Target and mouseover only if ghosts see no nameplates", ui().wraithPlates == false and "Target and mouseover" or "Nameplates too" end)
     G.settingChoice("Wraith sightings", "Share: on", function() ui().wraithShare = ui().wraithShare == false end,
         function() return "Tell the guild every enemy you see as a Wraith, with a pale map mark", "Share: " .. G.onOff(ui().wraithShare ~= false) end)
+    G.riseSettings()
 end
 
 -- Bonds (0.89.0): Blood Pacts, Wardens of the Veil, the Lure and answered Calls to Arms (Bonds.lua). ---------------
@@ -3770,6 +3775,8 @@ end
 
 function G.ecCard(e)
     local ge = ns.guildWar(db).enemies[e.name]
+    local with = G.coOf(e.name)
+    e.company = #with > 0 and ns.companyNames(with, 2) or nil
     return ns.enemyCard(e, ge, db.ui, time())
 end
 
@@ -6351,4 +6358,460 @@ function G.spPlain(f)
         r.text:Show()
         if r.head then r.head:Hide(); r.body:Hide() end
     end
+end
+
+-- Rise together (0.164.0, Rise.lua). On the Wraith Walk tracker. -------------------------------------------------------------
+function G.riseOn() return db and db.ui and me and G.featureOn("risetogether") or false end
+function G.riseDraw() if G.drawTracker then pcall(G.drawTracker, "wraith") end end
+-- Dead or not, released or not, and whether the game says you are in reach of your body.
+function G.riseMe()
+    if G.practice then return G.practice.riseDead ~= nil, G.practice.riseDead ~= "dead", G.practice.riseDead == "back" end
+    if not (UnitIsDeadOrGhost and G.readableOr(UnitIsDeadOrGhost("player")) == true) then return false end
+    local ghost = UnitIsGhost and G.readableOr(UnitIsGhost("player")) == true
+    return true, ghost, G.riseReach
+end
+-- Your body's place, from the game, or the place where you fell.
+function G.riseBody(m)
+    local ok, pos = pcall(function() return C_DeathInfo.GetCorpseMapPosition(m.mapID) end)
+    if not (ok and type(pos) == "table") then return m end
+    local x, y = pos.x, pos.y
+    if pos.GetXY then x, y = pos:GetXY() end
+    if G.readable(x) and type(x) == "number" and type(y) == "number" and x > 0 and y > 0 then m.x, m.y = x, y; G.can.corpseSpot = true end
+    return m
+end
+function G.riseState()
+    local _, ghost, reach = G.riseMe()
+    if not ghost then return "dead" end
+    if reach ~= nil then return reach and "back" or "run" end
+    if G.riseHand then return "back" end
+    local map, x, y = G.myMapSpot()
+    local d = map and G.spotYards({mapID = map, x = x, y = y}, G.riseBody(G.rise))
+    return d and d <= ns.RISE_REACH and "back" or "run"
+end
+function G.riseWait()
+    local ok, n = pcall(GetCorpseRecoveryDelay or error)
+    return ok and G.readable(n) and tonumber(n) or 0
+end
+function G.riseSay(kind, more)
+    local r = {}
+    for k, v in pairs(G.rise) do r[k] = v end
+    for k, v in pairs(more or {}) do r[k] = v end
+    local json = ns.buildRise(me, kind, r, G.serverNow())
+    ns.receiveRise(db, ns.decode(json), me, roster, G.serverNow())
+    if courier and G.guildOK() then courier.broadcast(json) end
+end
+function G.riseList() return G.rise and ns.riseNear(db, G.rise, G.serverNow(), G.spotYards) or {} end
+function G.riseEnd()
+    if G.rise then G.riseSay("up") end
+    G.rise, G.riseReach, G.riseHand, G.riseShown = nil, nil, nil, nil
+    G.riseDraw()
+end
+-- Once a second. Quiet unless you are dead in the open world.
+function G.riseTick()
+    if not G.riseOn() then G.rise = nil; return end
+    local dead = G.riseMe()
+    if not dead or G.instanceKind() then if G.rise then G.riseEnd() end return end
+    if not G.rise then
+        local map, x, y = G.myMapSpot()
+        if not map then return end
+        G.rise, G.riseHand = {mapID = map, x = x, y = y, zone = G.zoneName()}, nil
+    end
+    local r, state, now = G.rise, G.riseState(), G.serverNow()
+    if state ~= r.state or now - (r.told or 0) >= ns.RISE_TELL then
+        r.state, r.told = state, now
+        G.riseSay(state, {wait = G.riseWait()})
+        if state == "back" then
+            local n, all = ns.riseBack(G.riseList())
+            if n == all and all > 1 then G.alert("riseready", ("All %d are back at their bodies. Count down on the Wraith Walk tracker"):format(all), {subject = tostring(all)}) end
+        end
+    end
+    local c = G.riseCount()
+    if c then
+        local left = c.ends - now
+        if left ~= G.riseShown then
+            G.riseShown = left
+            pcall(G.leadShow, left > 0 and "wait" or "attack", left > 0 and ("Rise in " .. left) or "RISE")
+            if left == 0 and db.ui.riseSound ~= false then G.soulSound("rush") end
+        end
+    end
+    G.riseDraw()
+end
+-- The countdown that is yours: somebody who fell near you started it.
+function G.riseCount()
+    local c = G.rise and ns.riseBook(db).count
+    if not c or G.serverNow() > c.ends + 3 then return nil end
+    for _, m in ipairs(G.riseList()) do if ns.sameName(m.name, c.by) then return c end end
+    return nil
+end
+function G.riseStart()
+    assert(G.riseOn(), "Rise together is off in Settings, Feature switches")
+    if G.riseSample then return "Sample: nothing is sent" end
+    assert(G.rise, "You are not dead in the open world")
+    assert(not G.riseCount(), "A countdown runs already")
+    assert(G.rise.state == "back", "Get back to your body first")
+    local list, now = G.riseList(), G.serverNow()
+    local ends = ns.riseEnds(list, now, tonumber(db.ui.riseSecs) or 10)
+    G.riseSay("count", {ends = ends})
+    G.riseShown = nil
+    G.riseDraw()
+    return ("Rise in %d s. Everyone clicks Resurrect at zero"):format(ends - now)
+end
+function G.riseStop()
+    assert(G.rise and ns.riseBook(db).count and ns.sameName(ns.riseBook(db).count.by, me), "You started no countdown")
+    G.riseSay("stop")
+    G.riseShown = nil
+    G.riseDraw()
+    return "Countdown stopped"
+end
+-- By hand, when the game does not say you are in reach.
+function G.riseHere()
+    assert(G.rise, "You are not dead in the open world")
+    G.riseHand = true
+    pcall(G.riseTick)
+    return "You are back at your body"
+end
+-- The living hear the time too: those in the same zone, and those who answered a Call to Arms from one of the dead.
+function G.riseLiving(c)
+    if db.ui.riseLiving == false or G.rise or G.instanceKind() or ns.sameName(c.by, me) then return false end
+    local names, near = {c.by}, c.zone ~= "" and c.zone == G.zoneName()
+    for _, m in ipairs(ns.riseNear(db, c, G.serverNow(), G.spotYards)) do
+        if not ns.sameName(m.name, c.by) and m.state == "back" then names[#names+1] = m.name end
+    end
+    for _, call in pairs(db.calls or {}) do
+        for _, n in ipairs(names) do if ns.sameName(call.by, n) and ns.callComing(call, me) then near = true end end
+    end
+    if not near then return false end
+    G.alert("riseliving", ns.riseTold(names, math.max(0, c.ends - G.serverNow()), c.zone), {subject = c.by .. c.ends})
+    return true
+end
+function G.onRise(r)
+    if type(r) ~= "table" or not G.riseOn() then return end
+    if r.kind == "count" then G.riseShown = nil; pcall(G.riseLiving, r.spot) end
+    G.riseDraw()
+end
+-- Tracker lines: {text, color, what the button does, the button}. Nothing when you lie alone.
+function G.riseRows()
+    if G.riseSample then return G.riseSample end
+    if not (G.riseOn() and G.rise) then return {} end
+    local list, now = G.riseList(), G.serverNow()
+    if #list < 2 then return {} end
+    local n, all = ns.riseBack(list)
+    local c, out = G.riseCount(), {}
+    if c then
+        local left = c.ends - now
+        out[1] = {left > 0 and ("Rise in %d s. Click Resurrect at zero"):format(left) or "Rise now. Click Resurrect", "red", ns.sameName(c.by, me) and left > 0 and "stop" or nil, "Stop"}
+    else out[1] = {("Rise together: %d of %d back"):format(n, all), "gold", G.rise.state == "back" and "count" or nil, "Count"} end
+    for _, m in ipairs(list) do if #out < 6 then out[#out+1] = {ns.riseLine(m, now), m.state ~= "back" and "red" or nil} end end
+    return out
+end
+function G.riseCmd(rest)
+    local word = tostring(rest or ""):lower():match("^%s*(%S*)")
+    if word == "stop" then return G.riseStop() end
+    if word == "here" then return G.riseHere() end
+    return G.riseStart()
+end
+function G.riseSettings()
+    G.settingChoice("Rise together", "10 seconds", function() db.ui.riseSecs = G.cycle(ns.RISE_SECS, tonumber(db.ui.riseSecs) or 10) end,
+        function() return "How long your countdown is, so everyone resurrects together", (tonumber(db.ui.riseSecs) or 10) .. " seconds" end)
+    G.settingChoice("Tell the living", "Tell me: on", function() db.ui.riseLiving = db.ui.riseLiving == false end,
+        function() return "Hear when guildmates near you are about to rise", "Tell me: " .. G.onOff(db.ui.riseLiving ~= false) end)
+end
+function G.practiceRise()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.riseOn() then return false, "Rise together is off in Settings, Feature switches." end
+    if P.riseWho ~= P.as.name then P.riseWho, P.riseStep = P.as.name, 0 end
+    P.riseStep = (P.riseStep or 0) % #ns.PRACTICE_RISE + 1
+    local step, mate, line = ns.PRACTICE_RISE[P.riseStep], ns.practiceMate(P.as.name), nil
+    local function hear(who, kind) if G.rise then G.onRise(select(2, ns.receiveRise(db, ns.decode(ns.buildRise(who, kind, G.rise, G.serverNow())), who, roster, G.serverNow()))) end end
+    local other = ns.sameName(P.as.name, "Bonewick") and "Mournel" or "Bonewick"
+    if step == "dead" then
+        G.rise = nil
+        ns.riseBook(db).members, ns.riseBook(db).count = {}, nil
+        P.riseDead = "dead"
+        G.riseTick()
+        if not G.rise then G.rise = {mapID = 1424, x = .5, y = .5, zone = "Practice", state = "dead"}; G.riseSay("dead") end
+        hear(mate, "run"); hear(other, "dead")
+        line = ("you, %s and %s fell in one place. The Wraith Walk tracker shows who is back"):format(mate, other)
+    elseif step == "run" then
+        P.riseDead = "run"; G.riseTick(); hear(mate, "back"); hear(other, "run")
+        line = "you released and run. " .. mate .. " is back already"
+    elseif step == "back" then
+        P.riseDead = "back"; hear(other, "back"); hear(mate, "back"); G.riseTick()
+        line = "all three are back. Press Count on the tracker"
+    else
+        P.riseDead = "back"; G.riseTick()
+        if not G.riseCount() then pcall(G.riseStart) end
+        C_Timer.After(14, function() if G.practice == P then P.riseDead = nil; pcall(G.riseTick) end end)
+        line = "the countdown runs. In the real game you click Resurrect at zero"
+    end
+    G.riseDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.riseStep, #ns.PRACTICE_RISE, line) .. (P.riseStep < #ns.PRACTICE_RISE and " Next: /bl practice rise" or ""))
+end
+
+-- Strike together (0.164.0, Strike.lua). On the Guild Map and the Banner tracker. ------------------------------------------
+function G.skOn() return db and db.ui and me and G.featureOn("strike") or false end
+function G.skDb() return G.skSample or db end
+function G.skNow() return G.skOn() and ns.strikeNow(G.skDb(), G.serverNow()) or nil end
+function G.skDraw()
+    if G.drawTracker then pcall(G.drawTracker, "banner") end
+    if G.nav and G.nav.view == "guildmap" and frame:IsShown() then G.refreshSoon() end
+end
+function G.skLeads(s) return s and (ns.sameName(s.by, me) or myRank() == "Inner Council") or false end
+-- Your group: guildmates in it and you. The slowest decides, and the one who is furthest away.
+function G.skGroup()
+    local names = {ns.shortName(me)}
+    if G.practice then return names end
+    for _, n in ipairs(G.groupGuildmates()) do names[#names+1] = ns.shortName(n) end
+    return names
+end
+function G.skWay(s)
+    if G.skSample then return G.skSample.secs, G.skSample.yards end
+    local far, slow
+    local names = G.skGroup()
+    for i, name in ipairs(names) do
+        local spot, level
+        if i == 1 then
+            local map, x, y = G.myMapSpot()
+            spot, level = map and {mapID = map, x = x, y = y}, G.intelLevel("player")
+        else
+            for who, p in pairs(G.gm and G.gm.members or {}) do if p.mapID and ns.sameName(who, name) then spot, level = p, p.level end end
+        end
+        local d = G.spotYards(s, spot)
+        if d then far = math.max(far or 0, d) end
+        -- Only your own pace is known to you. Anyone else in the group goes by level.
+        local v = (i == 1 or level) and ns.strikeSpeed(i == 1 and db.ui.strikePace or nil, level)
+        if v then slow = math.min(slow or v, v) end
+    end
+    return ns.strikeSecs(far, slow or ns.STRIKE_ON_FOOT), far, #names
+end
+function G.skSend(kind, s)
+    assert(courier and not G.skSample, "Sample: nothing is sent")
+    assert(G.skOn(), "Strike together is off in Settings, Feature switches")
+    assert(not G.instanceKind(), "A strike is for the open world")
+    assert(G.practice or G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildStrike(kind, me, s, now)
+    local k, why = ns.receiveStrike(db, json, ns.decode(json), me, roster, now)
+    assert(k, why or "No strike is called")
+    courier.broadcast(json)
+    G.onStrike(why)
+end
+-- Your map pin when you set one, else where you stand. minutes: until the strike.
+function G.skMark(minutes)
+    assert(G.skOn(), "Strike together is off in Settings, Feature switches")
+    assert(ns.bannerRank(roster, me), "Only Knights and Inner Council call a strike")
+    local map, x, y = G.myMapSpot()
+    local pin
+    local ok, p = pcall(function() return C_Map.HasUserWaypoint() and C_Map.GetUserWaypoint() end)
+    if ok and type(p) == "table" and p.uiMapID and type(p.position) == "table" then map, x, y, pin = p.uiMapID, p.position.x, p.position.y, true end
+    assert(map and x and y, "Set a pin on your map first")
+    local now = G.serverNow()
+    local mins = math.max(ns.STRIKE_MIN, math.min(ns.STRIKE_MAX, math.floor(tonumber(minutes) or ns.STRIKE_USUAL)))
+    local info = C_Map and C_Map.GetMapInfo and select(2, pcall(C_Map.GetMapInfo, map))
+    local place = pin and type(info) == "table" and info.name or G.zoneName()
+    G.skSend("mark", {id = ns.shortName(me) .. "-" .. now, mapID = map, x = x, y = y, place = place ~= "" and place or "the marked spot", land = now + mins * 60})
+    pcall(G.skSend, "join", G.skJoin(ns.strikeNow(db, now)))
+    return ("Strike called at your %s in %d min. Each group sees when to leave"):format(pin and "map pin" or "place", mins)
+end
+function G.skJoin(s)
+    local secs, _, n = G.skWay(s)
+    return {id = s.id, secs = secs, n = n or 1}
+end
+function G.skToggle()
+    local s = G.skNow()
+    if s and G.skLeads(s) then G.skSend("off", s); return "The strike is called off" end
+    return G.skMark()
+end
+function G.skAdd(minutes)
+    local s = assert(G.skNow(), "No strike is called")
+    assert(G.skLeads(s), "Only its leader or Inner Council moves a strike")
+    minutes = tonumber(minutes) or 5
+    local now = G.serverNow()
+    G.skSend("move", {id = s.id, land = math.max(now + 30, s.land + minutes * 60)})
+    return "Strike in " .. ns.strikeMins(ns.strikeNow(db, now).land - now)
+end
+function G.skIn()
+    local s = assert(G.skNow(), "No strike is called")
+    if G.skSample then return "Sample: nothing is sent" end
+    if s.joins[ns.shortName(me):lower()] then G.skSend("leave", s); return "You are out of the strike" end
+    G.skSend("join", G.skJoin(s))
+    pcall(G.waypointTo, {name = "Strike: " .. s.place, mapID = s.mapID, x = s.x, y = s.y})
+    return "You are in. The tracker says when to leave"
+end
+-- Once a second, and only while a strike is called.
+function G.skTick()
+    local s = not G.skSample and G.skNow()
+    if not s then if G.skWas then G.skWas = nil; G.skDraw() end return end
+    G.skWas = s.id
+    local now, mine = G.serverNow(), s.joins[ns.shortName(me):lower()]
+    if mine and not G.instanceKind() then
+        local secs, _, n = G.skWay(s)
+        if secs and now - mine.at >= 60 and s.land > now and math.abs(secs - math.max(0, (mine.secs or 0) - (now - mine.at))) > 30 then pcall(G.skSend, "join", {id = s.id, secs = secs, n = n}) end
+        if secs and secs > 15 and s.land - now - secs <= 0 and s.land > now and s.goTold ~= s.land then
+            s.goTold = s.land
+            G.alert("strikeleave", "Leave now for " .. s.place .. ". " .. ns.strikeMins(secs) .. " on the way", {subject = s.id .. s.land})
+            pcall(G.leadShow, "attack", "Leave now")
+        end
+        if s.land <= now and s.hitTold ~= s.land then
+            s.hitTold = s.land
+            if now - s.land < 20 then pcall(G.leadShow, "attack", "STRIKE") end
+        end
+    end
+    G.skDraw()
+end
+function G.onStrike(r)
+    if type(r) ~= "table" or not G.skOn() then return end
+    local s = db.strike
+    if r.kind == "mark" and s and not ns.sameName(r.by, me) and s.land > G.serverNow() then
+        local secs = G.skWay(s)
+        G.alert("strike", ("%s calls a strike at %s. %s"):format(s.by, s.place, (ns.strikeWhen(s, secs, G.serverNow()))), {subject = s.id})
+    elseif r.kind == "off" and s then G.alert("strike", "The strike at " .. s.place .. " is called off", {subject = s.id .. "off"})
+    elseif r.kind == "move" and s and s.joins[ns.shortName(me):lower()] then G.alert("strike", ("The strike at %s is now in %s"):format(s.place, ns.strikeMins(math.max(0, s.land - G.serverNow()))), {subject = s.id .. s.land}) end
+    G.skDraw()
+end
+function G.skRows(max)
+    local s, out = G.skNow(), {}
+    if not s then return out end
+    local function add(...) if #out < max then out[#out+1] = {...} end end
+    local now = G.serverNow()
+    local leads, mine = G.skLeads(s), s.joins[ns.shortName(me):lower()]
+    local secs, yards = G.skWay(s)
+    add(("Strike at %s, by %s"):format(s.place, s.by), "gold", "skgo", "Pin")
+    local when, color = ns.strikeWhen(s, secs, now)
+    add(when, color, "skin", mine and "Out" or "I'm in")
+    if yards then add(("%d yards in a straight line. An estimate"):format(math.floor(yards + .5))) end
+    local joins, short = ns.strikeJoins(s, now)
+    if leads then
+        if s.land > now then add(short > 0 and ("%d min short for the slowest"):format(short) or #joins .. " said they are in", short > 0 and "red" or nil, "skadd", "+5 min") end
+        for _, j in ipairs(joins) do add(ns.strikeJoinLine(j), j.late and "red" or nil) end
+    elseif #joins > 0 then
+        local n = 0
+        for _, j in ipairs(joins) do n = n + j.n end
+        add(("%d member%s in"):format(n, n == 1 and "" or "s"))
+    end
+    return out
+end
+function G.skLine(what)
+    if what == "skin" then return G.skIn() end
+    if what == "skadd" then return G.skAdd(5) end
+    local s = assert(G.skNow(), "No strike is called")
+    G.waypointTo({name = "Strike: " .. s.place, mapID = s.mapID, x = s.x, y = s.y})
+    return "The strike is on your map"
+end
+function G.skMarks()
+    local s = G.skNow()
+    return s and {{mapID = s.mapID, x = s.x, y = s.y, color = {ns.hue("bad", .9, .15, .1)}, label = ("Strike at %s, by %s"):format(s.place, s.by)}} or {}
+end
+function G.skCmd(rest)
+    local word, more = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "in" or word == "out" then return G.skIn() end
+    if word == "add" then return G.skAdd(more) end
+    if word == "off" then
+        local s = assert(G.skNow(), "No strike is called")
+        assert(G.skLeads(s), "Only its leader or Inner Council calls off a strike")
+        return G.skToggle()
+    end
+    if tonumber(word) then return G.skMark(word) end
+    local s = G.skNow()
+    if not s then return "No strike is called. Set a map pin, then type /bl strike 10 to call one in 10 minutes" end
+    for _, r in ipairs(G.skRows(8)) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
+    return "/bl strike in joins. add 5 moves it, off calls it off"
+end
+function G.skSettings()
+    G.settingChoice("Strike together", "By level", function()
+        local keys = {}
+        for i, p in ipairs(ns.STRIKE_PACES) do keys[i] = p.key end
+        db.ui.strikePace = G.cycle(keys, db.ui.strikePace or "level")
+        G.skDraw()
+    end, function() return "How fast you travel, for the time to leave", (ns.pickOf(ns.STRIKE_PACES, db.ui.strikePace or "level") or ns.STRIKE_PACES[1]).name end)
+end
+function G.practiceStrike()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.skOn() then return false, "Strike together is off in Settings, Feature switches." end
+    if P.skWho ~= P.as.name then P.skWho, P.skStep = P.as.name, 0 end
+    P.skStep = (P.skStep or 0) % #ns.PRACTICE_STRIKE + 1
+    local step, mate, now, line = ns.PRACTICE_STRIKE[P.skStep], ns.practiceMate(P.as.name), G.serverNow(), nil
+    local map, x, y = G.myMapSpot()
+    map, x, y = map or 1424, x or .5, y or .5
+    local function hear(kind, s) G.onStrike(select(2, ns.receiveStrike(db, ns.buildStrike(kind, mate, s, now), ns.decode(ns.buildStrike(kind, mate, s, now)), mate, roster, now))) end
+    local function mark(by) hear("mark", {id = by .. "-" .. now, mapID = map, x = math.min(.98, x + .12), y = y, place = "Tarren Mill", land = now + 480}) end
+    if step == "mark" or not ns.strikeNow(db, now) then
+        db.strike = nil
+        mark(mate)
+        line = mate .. " calls a strike in 8 minutes. The Banner tracker says when to leave. Press I'm in"
+        P.skStep = 1
+    elseif step == "join" then
+        if not db.strike.joins[ns.shortName(me):lower()] then pcall(G.skIn) end
+        line = "you are in, and the spot is pinned on your map"
+    elseif step == "late" then
+        hear("move", {id = db.strike.id, land = now + 900})
+        line = mate .. " moved the strike to 15 minutes, for a group further away"
+    elseif step == "go" then
+        db.strike.land, db.strike.goTold = now + math.max(16, G.skWay(db.strike) or 60), nil
+        G.skTick()
+        line = "it is time to leave"
+    else
+        db.strike = nil
+        line = ns.bannerRank(roster, me) and "now set a pin on your map and press Strike on the Guild Map" or "only Knights and Inner Council call one. Play Duskhelm to try it"
+    end
+    G.skDraw()
+    return true, G.practiceSay(("Step %d of %d: %s."):format(P.skStep, #ns.PRACTICE_STRIKE, line) .. (P.skStep < #ns.PRACTICE_STRIKE and " Next: /bl practice strike" or ""))
+end
+
+-- Runs with (0.164.0, Company.lua). On the Nearby enemies card, the enemy's record and Enemy intelligence. -----------------
+function G.coOn() return db and db.ui and G.featureOn("runswith") or false end
+function G.coOf(name) return G.coOn() and ns.companyOf(db, name, time()) or {} end
+-- An enemy the game just showed. fresh: they were not in sight before.
+function G.coSaw(name, fresh)
+    if not G.coOn() or G.instanceKind() then return end
+    if fresh or (G.coAt or {})[name] ~= math.floor(time() / 10) then
+        G.coAt = G.coAt or {}
+        G.coAt[name] = math.floor(time() / 10)
+        if ns.companySaw(db, name, G.nearby, time()) > 0 then G.coNew = (G.coNew or 0) + 1; if G.coNew % 50 == 0 then ns.companyTrim(db, time()) end end
+    end
+    if not fresh then return end
+    local away = {}
+    for _, w in ipairs(G.coOf(name)) do
+        local here = false
+        for _, e in pairs(G.nearby) do if ns.sameName(e.name, w.name) and time() - (e.lastSeen or 0) <= ns.INTEL_EXPIRE then here = true end end
+        if not here then away[#away+1] = w end
+    end
+    if #away > 0 then G.alert("runswith", ("%s is near. Usually runs with %s"):format(ns.shortName(name), ns.companyNames(away, 2)), {subject = ns.shortName(name)}) end
+end
+function G.coCmd(rest)
+    assert(G.coOn(), "Runs with is off in Settings, Feature switches")
+    local name = tostring(rest or ""):match("^%s*(%S*)")
+    if name:lower() == "clear" then db.company = nil; return "Who runs with whom is forgotten" end
+    if name ~= "" then
+        local list = G.coOf(name)
+        for _, w in ipairs(list) do print(("|cffbb9a6eBlack Ledger:|r %s, %d days together"):format(w.name, w.n)) end
+        return #list > 0 and (name .. " runs with " .. ns.companyNames(list, 3)) or "Nobody known yet. It takes 3 different days together"
+    end
+    local n, sure = 0, 0
+    for _, e in pairs(ns.company(db)) do n = n + 1; if #ns.companyOf(db, e.name, time()) > 0 then sure = sure + 1 end end
+    return ("%d enemies seen in company, %d of them known to run with someone. /bl runswith and a name shows one"):format(n, sure)
+end
+function G.practiceCompany()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.coOn() then return false, "Runs with is off in Settings, Feature switches." end
+    local a, b, now = ns.PRACTICE_ENEMIES[1].name, ns.PRACTICE_ENEMIES[2].name, time()
+    db.company = nil
+    for d = ns.COMPANY_DAYS, 1, -1 do ns.companySaw(db, a, {x = {name = a, lastSeen = now - d * 86400}, y = {name = b, lastSeen = now - d * 86400}}, now - d * 86400) end
+    for k, e in pairs(G.nearby) do if ns.practiceEnemy(e.name) then G.nearby[k] = nil end end
+    G.practiceEnemy(a:lower())
+    return true, G.practiceSay(("you saw %s and %s together on 3 days. Now %s is near, and the card says who usually comes along."):format(a, b, a))
+end
+
+-- /blackledger check: what the three of them need from the game.
+function G.fieldCheckLine()
+    local parts = {}
+    parts[1] = G.can.corpseSpot and "your body's place is read" or C_DeathInfo and "your body's place not read yet, die in the open world and release" or "your body's place is not shared, so where you fell is used"
+    parts[2] = G.riseSeen and "the game says when you are in reach" or "reach not seen yet, /bl rise here says it by hand"
+    return "  Rise and strike together: " .. table.concat(parts, "; ") .. "."
 end

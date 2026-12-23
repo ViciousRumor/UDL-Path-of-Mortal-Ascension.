@@ -1567,6 +1567,7 @@ function G.buildSettings()
         function() return "Names beside the dots", ui().mapNames and "Names: always" or "Names: on mouse-over" end)
     G.settingChoice("PvP", "Pause in PvP: off", function() ui().pauseInPvP = not ui().pauseInPvP end,
         function() return "Stop sharing in battlegrounds and when PvP-flagged", "Pause in PvP: " .. G.onOff(ui().pauseInPvP) end)
+    G.skSettings()
 
     G.settingRow("Calendar", true)
     G.settingChoice("Reminders", "Remind: 15 min before", function() ui().reminder = G.cycle({0, 15, 30, 60}, ui().reminder) end,
