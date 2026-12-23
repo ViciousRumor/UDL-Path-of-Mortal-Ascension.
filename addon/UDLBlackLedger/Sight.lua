@@ -201,3 +201,25 @@ function ns.seenLine(db, name, now)
     return s and now - s.at < ns.SEEN_KEEP and ("Seen in %s %s by %s"):format(s.zone, ns.longAgo(s.at, now), s.by) or nil
 end
 ns.PRACTICE_SEEN = {"death", "seen"}
+
+-- Go to that layer (0.179.0): a fresh sighting has a button that asks the member who saw the enemy for a group invite.
+ns.LAYER_AGES = {5, 10, 15, 20, 30}
+function ns.layerMinutes(ui)
+    local n = ui and tonumber(ui.layerAge)
+    for _, v in ipairs(ns.LAYER_AGES) do if v == n then return v end end
+    return 15
+end
+-- The guildmate to ask about this entry, as the roster names them. Or nil, and why there is no button.
+function ns.sightAsk(e, me, roster, now, most)
+    if not e then return nil, "That sighting is gone" end
+    if ns.sameName(e.by, me) then return nil, "You saw this enemy yourself" end
+    if now - e.at >= most then return nil, "That sighting is too old" end
+    for name, m in pairs(roster or {}) do
+        if ns.sameName(name, e.by) then
+            if m.online then return name end
+            return nil, ns.shortName(e.by) .. " is offline"
+        end
+    end
+    return nil, ns.shortName(e.by) .. " is not on the roster"
+end
+ns.PRACTICE_LAYER = {"seen", "ask", "sent", "asked"}

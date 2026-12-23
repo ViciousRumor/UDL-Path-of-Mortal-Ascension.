@@ -508,12 +508,13 @@ field(views.postevent, 90, -120, 300, 100, "UDLBlackLedgerEventTitle")
 label(views.postevent, -150):SetText("Notes (optional)")
 editor(views.postevent, "UDLBlackLedgerEventNotes", -170, 60)
 -- The month grid, like the game's own calendar: built the first time the Calendar opens.
-G.KIND_COLORS = {Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Sermon = {.78, .58, .92}, Other = {.8, .8, .8}}
+G.KIND_COLORS = {["Guild hunt"] = {.93, .74, .38}, Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Sermon = {.78, .58, .92}, Other = {.8, .8, .8}}
 function G.refreshCalendar()
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
+    G.huntFormDraw()
     -- The grid is drawn only while the Calendar is on screen.
     if (G.calCells or G.pagesWait) and not (views.calendar:IsShown() and frame:IsShown()) then return end
     G.buildCalendarGrid()
@@ -676,6 +677,7 @@ function G.refreshCalendar()
         G.datePick:SetText(G.dateLabel(UDLBlackLedgerEventDate:GetText()))
         G.timePick:SetText(G.timeLabel(UDLBlackLedgerEventTime:GetText()))
     end
+    G.huntFormDraw()
 end
 
 -- Bounty Hunter
@@ -2235,7 +2237,7 @@ function G.refreshIntel()
     end
     if G.featureOn("matchups") and G.matchupText then rows[#rows+1] = ""; rows[#rows+1] = G.matchupText() end
     G.intelDetails(table.concat(rows, "\n"), function(text)
-        if go[text] then return go[text], go[go[text]] or "Track", "Puts a map pin where they were seen. Select again to stop" end
+        if go[text] then return go[text], go[go[text]] or "Track", "Puts a map pin where they were seen. Select again to stop", G.sightSecond and G.sightSecond[text] end
         local id = G.tipLinks and G.tipLinks[text]
         return id and function() G.tipClick(id) end or nil
     end)
@@ -4277,6 +4279,22 @@ ns.addTest({key = "blindspots", about = "Blind spots: which roads into this week
     for _, zone in ipairs((ns.groundsFor(db, time()))) do local line = G.rdLine(zone); print("|cffbb9a6eBlack Ledger:|r " .. zone .. ": " .. (line or "no roads drawn")) end
     return "Gold marks on the map are watched, red ones are not"
 end})
+ns.addTest({key = "golayer", about = "Go to that layer: an ask and an answer on the Same layer tracker", run = function()
+    G.bmSample = {{"Morth asks to come to your layer", "gold", "invite:Morth", "Invite"}, {"Asked Vigil for an invite to their layer", nil, "stop:", "Stop"}}
+    G.bmDraw()
+    G.alert("layerask", "Sample: Morth asks to come to your layer. You saw Dawnbrand", {force = true})
+    C_Timer.After(20, function() G.bmSample = nil; G.bmDraw() end)
+    return "The Same layer tracker shows samples for 20 seconds"
+end})
+ns.addTest({key = "guildhunt", about = "Guild hunt: the tracker with a sample score, and the end of a hunt", run = function()
+    local now = G.serverNow()
+    local function list(by, n, from) local l = {by = by, kills = {}}; for i = 1, n do l.kills[i] = {e = by .. i, t = from + i * 60} end return l end
+    G.huntSample = {id = "sample", place = "Ashenvale", title = "Sample", from = now - 3600, to = now + 2700, lists = {morth = list("Morth", 5, now - 3000), vigil = list("Vigil", 4, now - 2900), bone = list("Bone", 2, now - 2800)}}
+    G.huntDraw()
+    G.alert("huntover", "Sample: " .. ns.huntResult(G.huntSample), {force = true})
+    C_Timer.After(20, function() G.huntSample = nil; G.huntDraw() end)
+    return "The Guild hunt tracker shows a sample for 20 seconds"
+end})
 ns.addTest({key = "guildbounty", about = "Guild bounty: a sample alert, and Place Bounty set to a whole guild", run = function()
     G.alert("guildbounty", "Sample: Morth put 100 gold on <Silver Hand>: 10 gold for each of 10 kills", {force = true})
     if cards.placebounty:IsShown() then G.gbForm("Silver Hand") end
@@ -5971,20 +5989,21 @@ views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function(
     courier.broadcast(ns.buildCalendarSync(me))
     return "Asked the guild for its events. Online members send theirs."
 end, 32)
-views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kind = G.kind % #ns.EVENT_KINDS + 1; refresh() end)
+views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kindNext() end)
 action(views.postevent, 432, 90, "Cancel", function()
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
     G.closePopups()
     showView("calendar")
 end)
-views.postevent.size = action(views.postevent, 154, 150, "Group size", function() G.size = G.size % #ns.EVENT_SIZES + 1; refresh() end)
+views.postevent.size = action(views.postevent, 154, 150, "Group size", function() G.huntSizePress() end)
 action(views.postevent, 308, 120, "Post event", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(UDLBlackLedgerEventPlace:GetText() ~= "", "Choose where the event is from the Where list")
     local when = UDLBlackLedgerEventDate:GetText():gsub("%s", "") .. " " .. UDLBlackLedgerEventTime:GetText():gsub("%s", "")
+    local hunt = G.huntFields(when) or {}
     local json = ns.buildEvent({organizer = me, kind = ns.EVENT_KINDS[G.kind], place = UDLBlackLedgerEventPlace:GetText(),
-        title = UDLBlackLedgerEventTitle:GetText(), startsAt = when, size = ns.EVENT_SIZES[G.size],
-        notes = UDLBlackLedgerEventNotes:GetText(), now = G.realmNow()})
+        title = UDLBlackLedgerEventTitle:GetText(), startsAt = when, size = hunt.ends and 40 or ns.EVENT_SIZES[G.size],
+        notes = UDLBlackLedgerEventNotes:GetText(), now = G.realmNow(), ends = hunt.ends, from = hunt.from, to = hunt.to})
     ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
     G.announced[ns.decode(json).id] = true
     courier.broadcast(json)
@@ -6258,7 +6277,8 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+function ns.huntHook() G.huntDraw() end
 function G.redraw()
     G.paletteSync()
     G.baseRefresh()
@@ -6749,7 +6769,7 @@ G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Mi
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"sermon", "Sermon"}, {"firstweek", "First week"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"guildhunt", "Guild hunt"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"sermon", "Sermon"}, {"firstweek", "First week"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Asking to join"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -7342,6 +7362,7 @@ afterReceive = function(kind, reason)
             for _, json in ipairs(ns.myGuildBountyRecords(db, me, G.serverNow())) do courier.broadcast(json) end
             pcall(G.kosTell)
             pcall(G.battleCatchUp)
+            pcall(G.huntCatchUp)
             pcall(G.capTell, true)
             pcall(G.mercyTell)
             pcall(G.tallyTell, true)

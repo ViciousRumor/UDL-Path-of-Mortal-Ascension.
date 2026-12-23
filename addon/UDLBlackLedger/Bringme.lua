@@ -49,7 +49,8 @@ function ns.receiveBring(db, record, sender, me, roster, now)
     local out = {kind = record.kind, by = by, event = tostring(record.event or ""), to = to}
     if record.kind == "ask" then
         if ns.sameName(sender, me) then return nil, "your own ask" end
-        b.asks[low(by)] = {by = by, event = out.event, at = at}
+        if to ~= "" and not ns.sameName(to, me) then return nil, "not for this character" end
+        b.asks[low(by)] = {by = by, event = out.event, at = at, layer = out.event:match("^layer:(.+)$")}
     elseif record.kind == "stop" then
         if not b.asks[low(by)] then return nil, "nothing to stop" end
         b.asks[low(by)] = nil
@@ -75,6 +76,7 @@ end
 -- What the one who asked reads.
 function ns.bringLine(m)
     if m.sent then return m.sent .. " sent you an invite. Accept it in the game's box" end
+    if m.layer then return next(m.full or {}) and m.who .. " cannot invite you right now" or "Asked " .. m.who .. " for an invite to their layer" end
     local n, last = 0, nil
     for _, name in pairs(m.full or {}) do n = n + 1; last = name end
     if n == 1 then return last .. "'s group is full. The others are asked" end

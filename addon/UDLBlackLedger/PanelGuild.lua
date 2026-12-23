@@ -382,9 +382,10 @@ function G.selectedEvent() return G.events()[G.event] end
 
 function G.eventDetails(e)
     local r = ns.eventRoster(db, e)
-    local lines = {"    " .. safeText(e.place) .. " - " .. e.startsAt .. G.ownText(e.startsAt) .. " - organized by " .. safeText(e.organizer)}
+    local lines = {"    " .. safeText(e.place) .. " - " .. e.startsAt .. G.huntWhen(e) .. G.ownText(e.startsAt) .. " - organized by " .. safeText(e.organizer)}
     if e.cancelled then lines[#lines+1] = "    Cancelled by " .. safeText(e.cancelledBy or e.organizer) .. "." end
     if e.notes and e.notes ~= "" then lines[#lines+1] = "    " .. safeText(e.notes) end
+    G.huntMore(e, lines)
     lines[#lines+1] = ("    Coming %d of %d - Tank %d - Healer %d - Damage %d%s"):format(r.confirmed, e.size,
         r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" - %d waiting"):format(r.waiting) or "")
     for _, g in ipairs(r.guests or {}) do lines[#lines+1] = "      Guest: " .. safeText(g.name) .. " (" .. g.role .. ") - asked by " .. safeText(g.by) end
@@ -2210,6 +2211,7 @@ end
 function G.fillPlaceMenu()
     local kinds = {"Dungeon", "Raid", "Battleground"}
     if G.meetOn() then kinds[4] = "Sermon" end
+    if G.huntOn() then kinds[#kinds+1] = ns.HUNT_KIND end
     local chosen = UDLBlackLedgerEventPlace:GetText()
     local y, used = 0, 0
     local function item(text, isHeader, onClick, name)
@@ -2242,7 +2244,7 @@ function G.fillPlaceMenu()
     end
     for _, k in ipairs(kinds) do
         item(k .. "s", true)
-        for _, p in ipairs(ns.EVENT_PLACES[k] or {}) do
+        for _, p in ipairs(k == ns.HUNT_KIND and G.huntPlaces() or ns.EVENT_PLACES[k] or {}) do
             if p.group then item("  " .. p.group, true)
             else item("    " .. p.name .. (p.size and (" (" .. p.size .. ")") or ""), false, function() G.choosePlace(k, p) end, p.name) end
         end
@@ -3058,6 +3060,7 @@ function startCourier()
         if kind == "bringme" then pcall(G.onBring, reason) end
         if kind == "rise" then pcall(G.onRise, reason) end
         if kind == "pvp-cards" then pcall(G.onVows, reason) end
+        if kind == "hunt" then pcall(G.huntDraw) return kind end
         if kind == "guild-bounty" then pcall(G.gbHeard, reason); if frame:IsShown() then refresh() end return kind end
         if kind == "sights" then pcall(G.onSights, reason); return kind end
         if kind == "queue-wait" then pcall(G.onQueue, reason) end

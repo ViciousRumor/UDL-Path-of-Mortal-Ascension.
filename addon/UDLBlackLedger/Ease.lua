@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.179.0"] = "Go to that layer: Layer beside a fresh sighting asks for an invite. Guild hunt: a Calendar event that counts kills",
     ["0.178.0"] = "Guild bounty: gold on a whole enemy guild. Quick bounty: one key puts a bounty on your target",
     ["0.177.0"] = "Your own time on events, Last seen for Kill on Sight names, and a quiet reminder of late bounty gold",
     ["0.176.0"] = "Camping card: killed twice by one enemy in 5 minutes, one click calls the guild or pledges gold",
@@ -394,6 +395,7 @@ ns.BUTTON_HELP = {
     ["Take the cards"] = "Starts your hand of PvP cards. Your own kills count from now.",
     ["End the hand"] = "Ends your hand and pays the cards you kept.", ["Offer"] = "Offers these cards to guildmates in your group.",
     ["Dismiss"] = "Closes the card. It comes back for this enemy after 10 minutes at the soonest.",
+    ["Layer"] = "Asks the member who saw this enemy for a group invite.",
     ["On: one enemy"] = "Switches between a bounty on one enemy and one on a whole guild.",
     ["Anywhere"] = "Inner Council: only kills in the zone you stand in count, or anywhere.",
     ["This zone only"] = "Inner Council: only kills in the zone you stand in count from now on, or anywhere.",

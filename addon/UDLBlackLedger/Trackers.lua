@@ -152,7 +152,7 @@ G.TRACKERS = {
         only = function() return #G.tallyRows(LINES) > 0 end,
         lines = function() return G.tallyRows(LINES) end},
     {key = "samelayer", names = true, title = "Same layer?", view = "guildmap", default = true,
-        lineAction = "Invite", lineWide = 62, lineTip = "Bring me there: a group invite at a guild event",
+        lineAction = "Invite", lineWide = 62, lineTip = "A group invite: to a guild event, or to the layer an enemy was seen on",
         onLine = function(what) local ok, msg = pcall(G.bmLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
         only = function() return G.featureOn("samelayer") and #G.layerLines() > 0 or #G.bmRows() > 0 end,
         action = function() return G.layerAction() end, onAction = function() G.layerOnAction() end,
@@ -188,6 +188,12 @@ G.TRACKERS = {
         end
         return out
     end},
+    -- Guild hunt (0.179.0): score, time left and top hunters while one is on, and half an hour after.
+    {key = "guildhunt", names = true, title = "Guild hunt", view = "calendar", default = true,
+        only = function() return G.huntShown() ~= nil end,
+        action = function() return G.huntJoinable(G.huntShown()) and "Sign up" or nil end,
+        onAction = function() local ok, msg = pcall(G.huntJoin); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        lines = function() return G.huntLines() end},
     -- The Blood Moon (0.95.0): shown while one is up.
     {key = "bloodmoon", title = "Blood Moon", view = "warroom", default = true,
         only = function(db) return G.featureOn("bloodmoon") and ns.bloodMoonNow(G.muSample or db, G.serverNow()) ~= nil end,
@@ -1906,6 +1912,8 @@ G.slash = {
             "/bl practice rise - four steps through Rise together: falling, running, back, the countdown",
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
+            "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
+            "/bl practice guildhunt - five steps through a Guild hunt: posted, a kill, the same kill, more, the result",
             "/bl practice guildbounty - five steps through a guild bounty: place, add gold, kill, again, and what you owe",
             "/bl practice quickbounty - four steps with the quick bounty key: place, undo, a spared enemy, a pledge",
             "/bl practice time - a practice event with your clock three hours behind the realm",

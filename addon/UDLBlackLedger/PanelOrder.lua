@@ -525,6 +525,9 @@ function G.chronicleNow()
     -- 0.147.0: the guild battles that ended this week.
     local fought = G.battleOn() and ns.battleChronicle(db, week, week + 7 * 86400, G.serverNow()) or {}
     if #fought > 0 then text = text .. "\n\nGuild battles\n" .. table.concat(fought, "\n") end
+    -- 0.179.0: and the Guild hunts.
+    local hunted = G.huntOn() and ns.huntChronicle(db, week, week + 7 * 86400, G.serverNow(), db.chronicleOptOut) or {}
+    if #hunted > 0 then text = text .. "\n\nGuild hunts\n" .. table.concat(hunted, "\n") end
     return text, facts, voice
 end
 
