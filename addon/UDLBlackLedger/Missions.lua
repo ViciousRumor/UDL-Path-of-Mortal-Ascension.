@@ -40,17 +40,30 @@ function ns.mission(db)
     local m = ns.pvePart(db, "mission")
     if m.key and not ns.MISSION_BY[m.key] then m.key = nil end
     m.by, m.seen = type(m.by) == "table" and m.by or {}, type(m.seen) == "table" and m.seen or {}
+    m.parts = type(m.parts) == "table" and m.parts or {}
     return m
+end
+-- Hands-free: with nothing picked, each of the three keeps its own count. {by, seen, zone and day (Strike only)}.
+function ns.missionPart(db, key)
+    local parts = ns.mission(db).parts
+    parts[key] = type(parts[key]) == "table" and parts[key] or {by = {}, seen = {}}
+    return parts[key]
+end
+-- The zone of a Strike that nobody picked. It stays for the day once a kill counted there.
+function ns.missionStrike(db, zone, now)
+    local p, day = ns.missionPart(db, "strike"), ns.dayKey(now)
+    if p.day ~= day or not (p.zone and p.by[p.zone]) then p.zone, p.day = zone, day end
+    return p.zone
 end
 function ns.missionClear(db)
     local m = ns.mission(db)
-    m.key, m.zone, m.day, m.by, m.seen = nil, nil, nil, {}, {}
+    m.key, m.zone, m.day, m.by, m.seen, m.parts = nil, nil, nil, {}, {}, {}
 end
 function ns.missionDone(db, now) return ns.pvePaid(db, ns.MISSION_PAY, now) >= ns.pveNum(db, "missionday") end
 -- How far it is, in its best zone.
-function ns.missionAt(db)
+function ns.missionAt(db, by)
     local best, zone = 0, nil
-    for z, n in pairs(ns.mission(db).by) do if n > best or n == best and zone and z < zone then best, zone = n, z end end
+    for z, n in pairs(by or ns.mission(db).by) do if n > best or n == best and zone and z < zone then best, zone = n, z end end
     return best, zone
 end
 function ns.missionNeed(db, key) return ns.pveNum(db, ns.MISSION_BY[key].need) end
@@ -70,9 +83,11 @@ function ns.missionPick(db, key, zone, now)
     return true
 end
 -- One minute (no name), one kill or one enemy spotted. The same name counts once in a zone. Returns count and need, or nil.
-function ns.missionAdd(db, key, zone, name)
+-- all: Hands-free, so it counts with nothing picked.
+function ns.missionAdd(db, key, zone, name, all)
     local m = ns.mission(db)
-    if m.key ~= key or not zone or zone == "" or key == "strike" and zone ~= m.zone then return nil end
+    if all and not m.key then m = ns.missionPart(db, key) elseif m.key ~= key then return nil end
+    if not zone or zone == "" or key == "strike" and zone ~= m.zone then return nil end
     if key ~= "hold" then
         if not name or name == "" then return nil end
         local id = zone .. "|" .. ns.lowName(name)
@@ -191,11 +206,17 @@ function ns.matchSecond(db, zone, now, fighting, away)
     return r
 end
 -- The match is over and you are still in it. Returns the Souls and one line that says what came of it.
-function ns.matchOver(db, row, now)
+-- all: Hands-free, so the first goal that was met is the one that pays.
+function ns.matchOver(db, row, now, all)
     local g = ns.matchGoal(db)
     local r = g.run
     if not r or r.over then return 0 end
     r.over = true
+    if all then
+        r.goal = nil
+        for _, k in ipairs(ns.MATCH_GOALS) do if not r.goal and ns.matchMet(db, k, row) then r.goal = k end end
+        if not r.goal then g.last = "no goal was met" end
+    end
     if not r.goal then return 0 end
     local what, souls, line = ns.matchText(db, r.goal), 0, nil
     if not ns.matchMet(db, r.goal, row) then line = "not met, " .. what

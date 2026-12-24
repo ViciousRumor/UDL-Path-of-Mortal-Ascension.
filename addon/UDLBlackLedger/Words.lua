@@ -274,6 +274,7 @@ ns.WORDS = {
     {"Match goal", "A goal you pick before a battleground. It pays Souls when you meet it and stay to the end, win or lose", "Battlegrounds"},
     {"The Reaping", "Your own 30 minutes, any time. Quests, kills, rares and dungeon bosses score. Beat your best for Souls", "Leaderboard"},
     {"Rested Souls", "After 3 days or more away, your first hour back pays more Souls each time Souls are paid", "Login splash"},
+    {"Hands-free", "What can work without a click does. Questions wait on the Waiting for you tracker", "Settings, Feature switches"},
     {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
     {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},

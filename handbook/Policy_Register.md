@@ -110,6 +110,7 @@
 | Medals and Rise again | Established by owner decision, December 24, 2026 | PvE only. Small Souls for a first try, a dungeon with no deaths and a new best time, and up to 3 Souls a boss holds after wipes. Never Favor. Inner Council can change each amount. |
 | Zone trophies | Established by owner decision, December 24, 2026 | Inner Council confirms the rares of a zone. Killing them all, over any length of time, pays Souls once for each zone. |
 | Shield of the Fallen | Established by owner decision, December 24, 2026 | 5 Souls for one avenged guildmate, 5 more for each other one that enemy killed, up to 20, within 10 minutes. 2 Souls for the fallen, once a day. It takes the place of Stolen Souls |
+| Hands-free | Established by owner decision, December 24, 2026 | What can work without a click does. On for new members. Chat, invites, stakes, sharing, evidence, seals and raid sign-ups always need a click |
 
 ## Source precedence
 

@@ -736,7 +736,8 @@ G.TRACKERS = {
         if not t then return {} end
         return {{t.name, "gold"}, {("Next: %s vs %s"):format(m.a, m.b)}, {t.place ~= "" and ("At " .. t.place) or ("Best of " .. t.bestOf)}}
     end},
-    {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
+    {key = "waiting", title = "Waiting for you", view = nil, lineAction = "Open", lineWide = 52, lineTip = "Shows the question. It leaves by itself if you never answer",
+        onLine = function(key) G.pveDo(G.handsOpen, key) end, lines = function(db)
         local out = {}
         local counts = G.counts or {}
         for key, n in pairs(counts) do
@@ -745,6 +746,7 @@ G.TRACKERS = {
             out[#out+1] = {("%s: %d"):format(title, n), card = {name = title, chip = tostring(n)}}
         end
         table.sort(out, function(a, b) return a[1] < b[1] end)
+        out = G.handsRows(out)
         if #out == 0 then out[1] = {"Nothing waits for you."} end
         return out
     end},
@@ -2001,6 +2003,8 @@ G.slash = {
             "/bl reap start, group, join or stop - The Reaping alone, with your group, joined or ended early",
             "/bl practice reaping - five steps: a group start, the score, the first best, a new best, the board",
             "/bl practice rested - three steps: back after days away, a payment, the hour is over",
+            "/bl waiting - open the first question that waits for you",
+            "/bl practice handsfree - five steps: a mission, a match goal, The Reaping, a waiting question, opening it",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -3009,4 +3013,9 @@ end})
 ns.addTest({key = "restedsouls", about = "Rested Souls: the line of the login splash", run = function()
     G.spShow({{text = "Undead Lords", kind = "title"}, {text = ns.SPLASH_TEXT.rested({}), kind = "rested"}})
     return "The splash shows its line. Nothing is paid"
+end})
+G.slash.waiting = function() local ok, msg = G.pveDo(G.handsOpen) return ok and msg or nil end
+ns.addTest({key = "handsfree", about = "Hands-free: a sample question on Waiting for you", run = function()
+    G.handsAdd("handsample", "Sample question", function() print("|cffbb9a6eBlack Ledger:|r this is where its box opens.") return true end, 60)
+    return "It waits on the Waiting for you tracker for a minute. /bl waiting opens it"
 end})

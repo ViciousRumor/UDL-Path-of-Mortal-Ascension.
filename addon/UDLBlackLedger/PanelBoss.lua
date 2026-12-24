@@ -98,6 +98,7 @@ function G.bbAskNow()
     if time() - x.at > 600 then G.bbAsk = nil return end
     if G.inCombat or time() - x.at < 5 or G.box and G.box:IsShown() then return end
     G.bbAsk = nil
+    if G.handsOn() then return G.handsAdd("bossnote", "A line about " .. safeText(x.boss), function() G.bbNotesBox(x.place, x.boss, true); return true end) end
     G.alert("bossnote", ("%s is down. Add one line to the notebook"):format(safeText(x.boss)), {subject = x.place .. x.boss})
     if ns.alertConf(db.ui, "bossnote").on then G.bbNotesBox(x.place, x.boss, true) end
 end

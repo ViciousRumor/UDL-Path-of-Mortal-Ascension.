@@ -636,6 +636,7 @@ function G.cwThanksTick()
     local x = G.cwThankRun()
     if not x or x.asked or time() - x.at < 5 or G.practice or G.instanceKind() or G.inCombat or G.box and G.box:IsShown() then return end
     x.asked = true
+    if G.handsOn() then return G.handsAdd("wordthanks", "Thank someone: " .. safeText(x.place), function() G.cwThanksBox(); return true end) end
     G.alert("wordthanks", ("Run over: %s. Thank one person who made it better"):format(safeText(x.place)), {subject = "run" .. x.at})
     if not db.ui.groupAskOff then G.cwThanksBox() end
 end

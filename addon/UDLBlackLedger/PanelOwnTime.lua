@@ -51,8 +51,10 @@ function G.reapStop()
 end
 -- quiet: the member stopped it, so the answer is in chat already.
 function G.reapOver(quiet)
+    local auto = (ns.reaping(db).now or {}).auto
     local o = ns.reapEnd(db, G.serverNow(), G.soulsOn())
     if not o then return nil end
+    if auto and not (o.first or o.beat) then quiet = true end   -- one you did not start only speaks up for a new best
     if o.souls > 0 then G.addSouls(o.souls) end
     if not quiet or o.souls > 0 then G.alert("reaping", ns.reapWords(o), {subject = "reap" .. o.start}) end
     G.reapDraw()
@@ -71,6 +73,10 @@ function G.reapHeard(text, sender)
     if not (G.reapOn() and roster[by]) or math.abs(G.serverNow() - start) > ns.REAP_JOIN or G.reapNow() then return "reap" end
     if G.reapAsk and G.reapAsk.by == by and G.reapAsk.start == start then return "reap" end
     G.reapAsk = {by = by, start = start}
+    if G.handsOn() and pcall(G.reapJoin) then
+        ns.reaping(db).now.auto = true
+        return "reap"
+    end
     local line = by .. " starts The Reaping with the group"
     G.alert("reapask", line .. ". /bl reap join", {subject = by .. start})
     if ns.alertConf(db.ui, "reapask").on and not G.inCombat then
@@ -82,6 +88,7 @@ end
 -- What counts ------------------------------------------------------------------------------------------------------------------
 function G.reapDeed(kind, id)
     if not G.reapOn() or G.reapActing() then return 0 end
+    if not G.practice then G.handsReap(kind) end
     local n = ns.reapDeed(db, kind, id, G.serverNow())
     if n > 0 then G.reapDraw() end
     return n

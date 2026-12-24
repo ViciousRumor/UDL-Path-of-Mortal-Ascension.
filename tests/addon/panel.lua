@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1596,7 +1596,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 71 and checkLines[62]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[64]:find("Panel files: 22 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[64]:find("Panel files: 23 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[65]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
@@ -19772,6 +19772,91 @@ do
     table.insert(bone.ns.warRecord(bd).deaths, 1, {at = now - 60, killer = "Lastone", pvp = true}); harm("Lastone", "Bone", 60); h = bs.held
     G.shieldCheck("Lastone"); network(); check(bs.held == h + 2 and bd.avengers[1].enemy == "Lastone", "told over the wire, and paid: " .. (bs.held - h))
     table.remove(bone.ns.warRecord(bd).deaths, 1); s.times, bs.times = nil, nil
+end
+do
+    -- 0.196.0: Hands-free.
+    local ns, G, d = vigil.ns, vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
+    local s = ns.souls(d)
+    check(ns.FEATURE_BY.handsfree.default == false, "members who are here keep what they know")
+    local fresh = {ui = {}}; ns.startNew(fresh); check(fresh.ui.features.handsfree == true, "a new member starts with it")
+    local now = 1700000000
+    -- Off: nothing counts by itself.
+    ns.missionClear(d); ns.pvePart(d, "paid").mission = nil
+    ns.setFeature(d.ui, "handsfree", false)
+    G.miAdd("hold", "Durotar"); check(next(ns.mission(d).parts) == nil, "off: nothing counts without a pick")
+    ns.setFeature(d.ui, "handsfree", true)
+    check(G.handsOn(), "on")
+    -- Missions.
+    local real = G.miZone; ns.panelEnv.G.miZone = function() return "Durotar" end
+    s.times = nil; local h = s.held
+    for _ = 1, 9 do G.miAdd("hold", "Durotar") end
+    G.miAdd("strike", "Durotar", "Foe one"); G.miAdd("strike", "Durotar", "Foe one"); G.miAdd("strike", "Ashenvale", "Foe two")
+    G.miAdd("scout", "Ashenvale", "Foe two")
+    local r = G.miRows()
+    check(#r == 4 and s.held == h, "three missions and one line, nothing paid yet")
+    check(ns.missionPart(d, "strike").by.Durotar == 1 and ns.missionPart(d, "hold").by.Durotar == 9 and ns.missionPart(d, "scout").by.Ashenvale == 1, "each keeps its own count, the same enemy once, and only in its zone")
+    check(not pcall(G.miPick, "strike"), "no pick is needed")
+    G.miAdd("hold", "Durotar"); check(s.held == h + 10, "the first one finished pays: " .. s.held - h)
+    for i = 1, 5 do G.miAdd("strike", "Durotar", "Late " .. i); G.miAdd("scout", "Durotar", "Late " .. i) end
+    check(s.held == h + 10 and next(ns.mission(d).parts) == nil, "once a day, like a pick")
+    check(#G.miRows() == 1, "done for today")
+    ns.pvePart(d, "paid").mission = nil; ns.missionClear(d); ns.mission(d).key = "scout"
+    G.miAdd("hold", "Durotar"); check(next(ns.mission(d).parts) == nil, "a mission picked before goes on alone"); ns.missionClear(d)
+    ns.panelEnv.G.miZone = real
+    -- Match goal.
+    local g = ns.matchGoal(d); g.pick, g.run = nil, nil; ns.pvePart(d, "paid").matchgoal = nil
+    local function match(row, all) g.run = nil; now = now + 1000; ns.matchSecond(d, "Warsong Gulch", now).fight = 300; local n, l = ns.matchOver(d, row, now, all); g.run = nil; return n, l end
+    check(match({kb = 9, hk = 30, deaths = 0}, false) == 0, "no pick and off: nothing")
+    check(match({kb = 9, hk = 30, deaths = 0}, true) == 3, "all three met pay once"); check(match({kb = 0, hk = 5, deaths = 1}, true) == 3, "few deaths alone")
+    local n, l = match({kb = 0, hk = 0, deaths = 9}, true); check(n == 0 and l == nil and g.last == "no goal was met", "none met is not told")
+    check(match({kb = 9, hk = 30, deaths = 0}, true) == 3 and match({kb = 9, hk = 30, deaths = 0}, true) == 0, "three matches a day stay the most")
+    ns.pvePart(d, "paid").matchgoal, g.last = nil, nil
+    -- The Reaping.
+    local b = ns.reaping(d); local keep = ns.copyTable(b)
+    b.now, b.day, b.best, b.quests = nil, nil, 50, {}
+    G.reapRare("Old rare"); check(b.now == nil, "a rare does not start it")
+    check(G.reapDeed("quest", 991) == 1 and b.now and b.now.auto, "the first quest of the day starts it and counts")
+    b.now.start, b.now.ends = 1, 2; G.reapCheck(); check(b.now == nil, "it ends by the clock")
+    check(G.reapDeed("quest", 992) == 0 and b.now == nil, "it starts by itself once a day")
+    b.day = nil; G.reapHeard(ns.reapText(G.serverNow()), "Morth"); check(b.now and b.now.auto and not (G.groupFrame and G.groupFrame:IsShown() and G.groupFrame.kind == "ask"), "a group start is joined, with no box")
+    for k in pairs(b) do b[k] = nil end for k, v in pairs(keep) do b[k] = v end
+    -- The list.
+    G.hands = nil
+    local said = 0
+    local function ask(key) return G.askOne({key = key, title = "Ask " .. key, line = "A line", buttons = {{"Yes", function() said = said + 1; G.askDone(key); return "ok" end}}}) end
+    if G.groupFrame then G.groupFrame:Hide() end
+    check(ask("one") and #G.handsNow() == 1 and not (G.groupFrame and G.groupFrame:IsShown()), "a question waits, and no box opens")
+    ask("one"); check(#G.handsNow() == 1, "the same question once")
+    ask("two"); local rows = G.handsRows({}); check(rows[1][1] == "Ask one" and rows[1][3] == "one" and rows[1][4] == "Open", "on the tracker with Open")
+    G.handsOpen("two"); check(G.groupFrame:IsShown() and G.askNow.key == "two" and #G.handsNow() == 1, "Open shows its box")
+    G.askDone("two"); G.askDone("one"); check(#G.handsNow() == 0 and not pcall(G.handsOpen), "answered elsewhere, it leaves")
+    ask("fill"); check(G.askNow and G.askNow.key == "fill" and #G.handsNow() == 0, "a guildmate who waits is still asked at once"); G.askDone("fill")
+    for i = 1, 12 do ask("many" .. i) end check(#G.handsNow() == ns.HANDS_MOST, "eight at most")
+    for _, x in ipairs(G.hands) do x.till = 0 end check(#G.handsNow() == 0, "they leave by themselves")
+    -- First time here.
+    local book, first = G.groupBook(), 0
+    local tick, mates, worth = G.firstTick, G.groupGuildmates, G.mdLevel
+    local PG = ns.panelEnv.G
+    PG.firstTick = function(k) first = first + 1; book.myFirst = {kind = k} end; PG.groupGuildmates = function() return {"Morth"} end; PG.mdLevel = function() return 60 end
+    local runs = ns.runs(d); local was = runs.active
+    book.done, book.myFirst, book.handsFirst = nil, nil, nil
+    runs.active = {place = "The Deadmines", start = 5, kind = "party"}
+    G.handsFirst(); check(first == 0, "level 60 in The Deadmines is no first time")
+    PG.mdLevel = function() return 20 end
+    G.handsFirst(); check(first == 1, "ticked at a level that suits it: " .. first); book.myFirst = nil; G.handsFirst(); check(first == 1, "taken off, it stays off")
+    PG.firstTick, PG.groupGuildmates, PG.mdLevel, runs.active, book.handsFirst = tick, mates, worth, was, nil
+    -- Off again: boxes as before.
+    ns.setFeature(d.ui, "handsfree", false)
+    ask("one"); check(G.askNow and G.askNow.key == "one" and #G.handsNow() == 0, "off: the box opens as before"); G.askDone("one")
+    d.ui.features.handsfree = nil; s.times = nil
+    -- Practice: all five steps.
+    local R = rumor.ns.panel; local rd = rumor.env.UDLBlackLedgerCharDB
+    if not R.practiceShown() then R.practiceSwitch() end; rumor.env.SlashCmdList.UDLBLACKLEDGER("practice officer")
+    local ok = R.practiceHands(); check(ok == false, "practice needs the switch on")
+    rumor.ns.setFeature(R.state().ui, "handsfree", true)
+    for i = 1, 5 do local good, why = R.practiceHands(); check(good, "practice step " .. i .. ": " .. tostring(why)) end
+    rumor.ns.setFeature(R.state().ui, "handsfree", false); if R.groupFrame then R.groupFrame:Hide() end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end"); R.state().ui.features.handsfree = nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

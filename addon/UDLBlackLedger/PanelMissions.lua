@@ -29,6 +29,7 @@ function G.miShut(key, zone)
 end
 function G.miPick(key)
     G.miNeed("warmissions")
+    assert(G.practice or not G.handsOn(), "Hands-free is on: all three count. The first one finished pays")
     local zone = key == "strike" and G.miZone() or nil
     local shut = ns.MISSION_BY[key] and G.miShut(key, zone)
     assert(not shut, shut)
@@ -45,7 +46,9 @@ end
 -- One more minute, kill or sighting. Returns how far the mission is, and the Souls when that was the last.
 function G.miAdd(key, zone, name)
     if not G.miOn("warmissions") then return nil end
-    local n, need = ns.missionAdd(db, key, zone, name)
+    local all = G.handsOn() and not ns.mission(db).key
+    if all and (ns.missionDone(db, G.serverNow()) or key == "strike" and ns.missionStrike(db, G.miZone(), G.serverNow()) ~= zone) then return nil end
+    local n, need = ns.missionAdd(db, key, zone, name, all)
     if not n then return nil end
     if n < need then return n, need end
     local souls = ns.pvePay(db, ns.MISSION_PAY, G.serverNow())
@@ -61,7 +64,8 @@ function G.miMinute(zone)
 end
 -- An enemy the addon just noted for Guild sightings.
 function G.miSpot(name, zone)
-    if ns.pvePart(db, "mission").key ~= "scout" or not G.miReal() or not G.miAwake() or G.miPlayer(IsResting) then return end
+    local key = ns.pvePart(db, "mission").key
+    if key ~= "scout" and (key or not G.handsOn()) or not G.miReal() or not G.miAwake() or G.miPlayer(IsResting) then return end
     G.miAdd("scout", zone, name)
 end
 -- A kill whose enemy the game showed. Returns a line for the kill message.
@@ -83,6 +87,16 @@ function G.miRows()
         return out
     end
     local zone = G.miZone()
+    if G.handsOn() then
+        zone = ns.missionStrike(db, zone, now)
+        out[1] = {"All three count. The first one finished pays", right = ns.plural(ns.pveNum(db, "missionsouls"), "Soul"), gold = true}
+        for _, d in ipairs(ns.MISSIONS) do
+            local shut, by = G.miShut(d.key, zone), ns.missionPart(db, d.key).by
+            local n = d.key == "strike" and (by[zone or ""] or 0) or ns.missionAt(db, by)
+            out[#out+1] = shut and {shut} or {ns.missionText(db, d.key, zone), right = ("%d of %d"):format(n, ns.missionNeed(db, d.key))}
+        end
+        return out
+    end
     for _, d in ipairs(ns.MISSIONS) do
         local shut = G.miShut(d.key, zone)
         out[#out+1] = shut and {shut} or {ns.missionText(db, d.key, zone), chip = "Pick", tip = ("%s. Pays %s"):format(({hold = "Flagged, and moving or fighting", strike = "Different enemies, each in your target as they die", scout = "Different enemies, not from an inn"})[d.key], ns.plural(ns.pveNum(db, "missionsouls"), "Soul")),
@@ -293,14 +307,17 @@ function G.mgTick()
     local row = G.mgRow()
     if not row then return end
     pcall(G.capMatch)   -- the cap bonus is settled first. It pays once a match, whoever asks
-    if r.goal then G.mgTell(ns.matchOver(db, row, G.serverNow())) else r.over = true end
+    if r.goal or G.handsOn() then G.mgTell(ns.matchOver(db, row, G.serverNow(), G.handsOn())) else r.over = true end
 end
 -- On Battlegrounds, above the jobs.
 function G.mgScreen(rows, go)
     if not G.miOn("matchgoal") then return end
     local g, now = ns.matchGoal(db), G.serverNow()
     rows[#rows+1] = ("Match goal, %s, %d of %d today:"):format(ns.plural(ns.pveNum(db, "goalsouls"), "Soul"), ns.pvePaid(db, ns.MATCH_PAY, now), ns.pveNum(db, "goalday"))
-    if G.mgInside() then
+    if G.handsOn() then
+        for _, k in ipairs(ns.MATCH_GOALS) do rows[#rows+1] = "  " .. ns.matchText(db, k) end
+        rows[#rows+1] = "  All three count, and one pays. Stay to the end"
+    elseif G.mgInside() then
         local goal = g.run and g.run.goal
         rows[#rows+1] = goal and ("  %s. Stay to the end"):format(ns.matchText(db, goal)) or "  No goal in this match. Pick one before the next"
     else
@@ -316,8 +333,9 @@ end
 function G.mgCmd(rest)
     G.miNeed("matchgoal")
     local goal = tostring(rest or ""):match("%a+")
-    if goal then return G.mgPick(goal) end
+    if goal and not G.handsOn() then return G.mgPick(goal) end
     G.openView("battlegrounds")
+    if G.handsOn() then return "Hands-free is on: all three goals count, and one pays" end
     local g = ns.matchGoal(db)
     return g.pick and "Your goal: " .. ns.matchText(db, g.pick) or "Pick a goal for your next match"
 end

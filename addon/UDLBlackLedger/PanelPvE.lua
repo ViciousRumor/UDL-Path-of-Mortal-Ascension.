@@ -1494,6 +1494,9 @@ function G.groupFill()
 end
 -- Show the box, unless the member wants the questions on the tracker only.
 function G.groupAsk(kind, force)
+    if not force and not db.ui.groupAskOff and G.handsOn() and (kind == "wipe" or kind == "pace" and not G.ltWaits()) then
+        return G.handsAdd(kind, kind == "wipe" and "What went wrong?" or "Pace and time for this group", function() return G.groupAsk(kind, true) end, kind == "wipe" and ns.WIPE_WINDOW or nil)
+    end
     if not force and (db.ui.groupAskOff or G.inCombat) then return nil end
     local f = G.groupFrameMake()
     -- A vote takes the place of an open pace box, and any question of the group the place of an ask.
@@ -1535,6 +1538,7 @@ function G.groupRunEnd()
     b.left = time()
     for _, m in pairs(b.out) do m.tries, m.next = 0, 0 end
     if G.featureOn("whatwrong") then G.wipeReport(b) end
+    G.handsDrop("pace")
     if G.groupFrame and G.groupFrame.kind == "pace" then G.groupFrame:Hide() end
     G.groupDraw()
 end
@@ -1542,7 +1546,7 @@ end
 function G.groupTick()
     if not (db and db.ui and me) or G.practice or not G.groupOn() then return end
     local now, n = time(), G.groupSize()
-    if n < 2 then if G.gp then G.groupReset(); G.groupDraw() end return end
+    if n < 2 then if G.gp then G.groupReset(); G.groupDraw(); G.handsDrop("pace"); G.handsDrop("wipe") end return end
     local b = G.groupBook()
     -- Someone joined or left: every pick is told again, so a member who left no longer counts.
     if b.size ~= n then
@@ -1557,7 +1561,7 @@ function G.groupTick()
         if b.mine then G.groupSay("pace", ns.paceText(b.token, b.mine)) end
         if b.stay then G.groupSay("stay", ns.stayText(b.token, b.stay)) end
     end
-    if G.instanceKind() == "party" and ns.runs(db).active then pcall(G.paceMaybe, "door") end
+    if G.instanceKind() == "party" and ns.runs(db).active then pcall(G.handsFirst); pcall(G.paceMaybe, "door") end
     local kind = G.instanceKind()
     if G.featureOn("whatwrong") and (kind == "party" or kind == "raid") then
         local dead = G.groupAllDead()
@@ -2305,16 +2309,20 @@ end
 
 -- The one ask box shows any question with its buttons, so there are never two boxes. Your pace or a vote is never pushed aside.
 function G.askOne(q)
+    if not q.waited and G.handsOn() and not ns.HANDS_POP[q.key] then
+        return G.handsAdd(q.key, q.title, function() q.waited = true; return G.askOne(q) end)
+    end
     local f = G.groupFrame
     if f and f:IsShown() and f.kind ~= "ask" then return nil end
     G.askNow = q
-    local shown = G.groupAsk("ask")
+    local shown = G.groupAsk("ask", q.waited)
     -- The box leaves by itself. What was asked stays on its tracker and screen.
     if shown then C_Timer.After(90, function() if G.askNow == q then G.askDone(q.key) end end) end
     return shown
 end
 -- The question was answered somewhere else, or is over: close its box.
 function G.askDone(key)
+    G.handsDrop(key)
     if not (G.askNow and G.askNow.key == key) then return end
     G.askNow = nil
     if G.groupFrame and G.groupFrame.kind == "ask" then G.groupFrame:Hide() end
