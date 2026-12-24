@@ -90,6 +90,13 @@ Don't know a word? Select it.
 - Raid jobs: the leader gives out invites, pulls, loot and notes. Your job's buttons are on the event and the Current run tracker.
 - First raid: sign up and the event offers a raid buddy and a list of what to bring.
 - Raid loot book: who got what, when and why. Type /bl raidloot.
+- Wanted gear: mark the items you want on Dungeons and raids. It names the dungeon that helps the most members online.
+- Worth going back: your reasons to run a dungeon again, on Dungeons and raids.
+- Longest wait goes first: a loot rule for groups. The longest wait for an item goes first.
+- Who can use this: type /bl shop who for gear in your bags that a guildmate can use.
+- Helping hand: join a dungeon you do not need when a guildmate does. The last boss pays Souls, 3 times a day at most.
+- Time to play: pick 30, 60 or 90 minutes on Dungeons and raids and see what fits.
+- Dungeon mastery: each dungeon's rank rises with the guild's clears. It earns no Favor.
 - Loot agreement: the leader picks one loot rule and you select Agree. It stands beside each roll.
 - Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it.
 - Time check: say how long you can stay, in the same box. One line says if the run fits. Nobody is named.

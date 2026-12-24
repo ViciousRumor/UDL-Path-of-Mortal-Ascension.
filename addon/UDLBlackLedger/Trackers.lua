@@ -1931,6 +1931,10 @@ G.slash = {
             "/bl gametest pulls - can hold, votes and boss pulls work in this dungeon",
             "/bl practice hold - five steps: asking to hold, letting go, the tank's side, and where it cannot work",
             "/bl practice breather - five steps: a pull, two wipes, the vote after many wipes, the kill",
+            "/bl want - your Wanted gear. /bl want and an item marks it, /bl want remove and an item takes it off",
+            "/bl shop who - gear in your bags that your class cannot use, and the guildmates online who can",
+            "/bl practice wanted - six steps: mark an item, the guild's lists, runs without it, the longest wait, a roll",
+            "/bl practice whouse, /bl practice helping, /bl practice mastery, /bl practice playtime - each in one to three steps",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2338,4 +2342,97 @@ end})
 ns.addTest({key = "breather", about = "Wipe breather: the alert when the group is asked what now", run = function()
     G.alert("breather", "Sample: 5 wipes on Onyxia. What now?", {force = true})
     return "A sample alert shows. Nothing is sent"
+end})
+-- Reasons to go back (0.186.0).
+G.oldRsRunRows = G.questRunRows
+function G.questRunRows(rows, go)
+    -- Inside, what this run needs stands first.
+    local inside = G.instanceKind() ~= nil
+    if not inside then pcall(G.rsRunRows, rows, go) end
+    G.oldRsRunRows(rows, go)
+    if inside then pcall(G.rsRunRows, rows, go) end
+    pcall(G.rsMasteryRows, rows, go)
+end
+G.oldRsRunEvent = G.onRunEvent
+function G.onRunEvent(event, a, ...)
+    G.oldRsRunEvent(event, a, ...)
+    if event == "CHAT_MSG_LOOT" and G.readable(a) and ns.lootFromMessage(a) then pcall(G.rsGot, ns.itemFrom(a)) end
+end
+G.oldRsDungeonBoss = G.onDungeonBoss
+function G.onDungeonBoss(name)
+    pcall(G.rsBoss, name)
+    return G.oldRsDungeonBoss(name)
+end
+G.oldRsFinishRun = G.finishRun
+function G.finishRun()
+    local d = G.state()
+    local r = d and ns.runs(d)
+    local a, last = r and r.active, r and r.list[1]
+    G.oldRsFinishRun()
+    if a and r.list[1] ~= last and G.rsOn("wantedgear") then pcall(G.rsRunOver, a) end
+end
+-- The group's box has a button more to hold: the fifth loot rule.
+G.oldRsGroupFrame = G.groupFrameMake
+function G.groupFrameMake()
+    if G.groupFrame then return G.groupFrame end
+    local f = G.oldRsGroupFrame()
+    for _ = 1, 2 do
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        b:SetHeight(20)
+        b:SetScript("OnClick", f.buttons[1]:GetScript("OnClick"))
+        b:Hide()
+        f.buttons[#f.buttons+1] = b
+    end
+    return f
+end
+G.oldRsLtShow = G.ltShow
+function G.ltShow(seconds, rule)
+    local f = G.oldRsLtShow(seconds, rule)
+    if f then pcall(G.rsRollBar, f, rule) end
+    return f
+end
+G.oldRsLtRule = G.ltRule
+function G.ltRule(i)
+    if (type(i) == "string" and ns.lootFind(i) or i) == ns.WAIT_RULE then assert(G.rsOn("wantedgear"), G.pveOffLine("wantedgear")) end
+    return G.oldRsLtRule(i)
+end
+G.oldRsShopSend = G.shopSend
+function G.shopSend()
+    local msg = G.oldRsShopSend()
+    local n = #G.rsFound()
+    return n > 0 and ("%s. Guildmates can use %s in your bags: /bl shop who"):format(tostring(msg), ns.plural(n, "item")) or msg
+end
+G.oldRsEzCmd = G.ezCmd
+function G.ezCmd(word, rest)
+    if word == "shop" and tostring(rest or ""):lower():match("^%s*who%s*$") then
+        G.rsWhoBox()
+        return "Who can use this: " .. ns.plural(#G.rsFound(), "item") .. " in your bags"
+    end
+    return G.oldRsEzCmd(word, rest)
+end
+do
+    local function told(fn, rest, word) local ok, msg = G.pveDo(fn, rest) return ok and (msg ~= "" and msg or word) or nil end
+    G.slash.want = function(rest) return told(G.rsWantCmd, rest, "want") end
+end
+ns.addTest({key = "wantedgear", about = "Wanted gear: the rule and the longest waits beside a roll, and the alert when you get an item", run = function()
+    local f = G.ltBarMake()
+    f.text:SetText("Loot: " .. ns.LOOT_RULES[ns.WAIT_RULE].line .. "\nSample Blade: Bone 6 runs, Morth 2 runs")
+    f:SetSize(math.max(180, (tonumber((f.text:GetStringWidth())) or 200) + 24), 39)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+    pcall(G.lookPanel, f, f.bg)
+    f:Show()
+    G.ltUntil = time() + 20
+    G.alert("wantgot", "Sample: You have Sample Blade after 6 runs. It is off your Wanted gear", {force = true})
+    return "A sample stands on your screen for 20 seconds. Your own list is untouched"
+end})
+ns.addTest({key = "helpinghand", about = "Helping hand: the alert for helping, for being helped, and the weekly thanks", run = function()
+    G.alert("helping", "Sample: You helped Bone finish Deadmines. 5 Souls", {force = true})
+    G.alert("helping", "Sample: Morth had no reason to run Deadmines and came for you", {force = true})
+    G.alert("helpers", "Sample: Last week's best helpers: Morth 5, Bone 3. The guild thanks them", {force = true})
+    return "Three samples. No Souls are paid"
+end})
+ns.addTest({key = "mastery", about = "Dungeon mastery: the alert when a dungeon reaches a new rank", run = function()
+    G.alert("mastery", "Sample: Dungeon mastery: Deadmines is now Skull, 5 clears", {force = true})
+    return "A sample. The guild's clears are untouched"
 end})
