@@ -74,7 +74,7 @@ ns.FRAMES = {
     {key = "duel", name = "Duel", marks = {"duelist", "champion"}, rgb = {.90, .52, .18}},
     {key = "night", name = "Night", marks = {"restless", "spider", "omenreader"}, rgb = {.52, .32, .74}},
     {key = "faith", name = "Faith", marks = {"devoted", "seer", "draftchampion"}, rgb = {.86, .79, .69}},
-    {key = "crypt", name = "Crypt", marks = {"ritechampion", "chain"}, rgb = {.40, .58, .46}},
+    {key = "crypt", name = "Crypt", marks = {"courtraiser", "ritechampion", "chain"}, rgb = {.40, .58, .46}},
     {key = "crown", name = "Crown", marks = {"crownbearer"}, atlas = "loottoast-itemborder-orange", rgb = {1, .72, .16}, glow = true},
     {key = "veteran", name = "Veteran", marks = {"veteran"}, atlas = "loottoast-itemborder-artifact", rgb = {.90, .80, .50}},
 }

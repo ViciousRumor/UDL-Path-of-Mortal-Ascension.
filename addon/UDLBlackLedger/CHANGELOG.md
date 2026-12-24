@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.190.0
+- **Race night.** A new kind of event. Every group enters the same dungeon at the same moment. Results show on the event after each group leaves, and the fastest clear wins.
+- **Guild contest.** A new kind of event, one hour long: most fish, most ore, or most of one item. Only what is looted in that hour counts.
+- **Guild bingo.** One card of 25 squares for the guild each week, on the Leaderboard. Five in a line pay Souls to each who helped.
+- **Three new Bone Cards.** One Calling: all one class. Borrowed Hands: everyone in a role they never play. The Least Shall Lead: the lowest level member leads.
+- **The Risen Court.** The Saga Book shows every boss the guild raised for Myrkul, who did it and who is missing. A full dungeon gives the mark Raiser of the Court.
+- **First kills.** The first kill of each raid boss: who was there, how many pulls, and one line from each member. Inner Council can remove a line.
+- **Boss rite.** Short scenes a group speaks before a boss, one click for each line. One sample is in, and it cannot be sent before it is approved.
+- To try it alone: /bl practice race, contest, bingo, newcards, court, bossrite.
+
 ## 0.189.0
 - **Chart the world.** Guild Map, Show zones. What each member's map has uncovered is laid together, and each zone shows who finished it first.
 - **Guild camp.** Mark campfire on the Guild Map marks where you stand for an hour. Sitting there for a minute with a guildmate pays 3 Souls, once a day.

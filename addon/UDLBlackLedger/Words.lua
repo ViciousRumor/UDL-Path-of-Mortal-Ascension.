@@ -253,6 +253,16 @@ ns.WORDS = {
     {"Bound five", "Up to five guildmates who level together. All are warned when someone is two levels ahead", "Battlegrounds"},
     {"Match my level", "In the Guild Roster: which of your linked characters is closest to a member's level", "Guild Roster"},
     {"Quiet night", "Few members are online, so the addon shows three useful things to do alone", "Login splash"},
+    {"Race night", "An event: groups start the same dungeon at the same moment. Each result comes after its group leaves", "Calendar"},
+    {"Guild contest", "An event of one hour: most fish, most ore or most of one item. Only loot from that hour counts", "Calendar"},
+    {"Guild bingo", "One card of 25 squares for the guild each week. Five in a line pay Souls to each who helped", "Leaderboard"},
+    {"One Calling", "One class: a Bone Card. The party is all one class", "Bone Deck"},
+    {"Borrowed Hands", "New roles: a Bone Card. Everyone plays a role they never play", "Bone Deck"},
+    {"The Least Shall Lead", "Lowest leads: a Bone Card. The lowest level member leads the party", "Bone Deck"},
+    {"The Risen Court", "Every boss the guild kills is raised to serve Myrkul. See who is raised and who is missing", "Saga Book"},
+    {"Raiser of the Court", "A prestige mark. You helped raise a boss of a dungeon whose every boss is raised", "Season"},
+    {"First kills", "The guild's first kill of each raid boss: who was there, how many pulls and a line from each", "Saga Book"},
+    {"Boss rite", "A short scene a group speaks before a boss, one click for each line", "Current run tracker"},
     {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
     {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},
@@ -327,7 +337,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
+    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
@@ -351,10 +361,10 @@ ns.SCREEN_WORDS = {
     handbook = {"PvP guide", "Dungeon guide"},
     whispers = {"Quiet night", "Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer of Bones", "Myrkul's Draft", "Draft Champion"},
-    saga = {"Saga Book", "Epithets"},
+    saga = {"The Risen Court", "First kills", "Saga Book", "Epithets"},
     standings = {"Reputation drive"},
-    runs = {"Attunement night", "Who can open it", "Class quest help", "Tier 0.5 crew", "Spelunker run", "Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
-    bonedeck = {"Bone Deck", "Bone Card", "PvP cards", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
+    runs = {"Boss rite", "Attunement night", "Who can open it", "Class quest help", "Tier 0.5 crew", "Spelunker run", "Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
+    bonedeck = {"One Calling", "Borrowed Hands", "The Least Shall Lead", "Bone Deck", "Bone Card", "PvP cards", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Quiet night", "Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }
 -- A name as the guide writes it: exact, without "The", or without a plural s.

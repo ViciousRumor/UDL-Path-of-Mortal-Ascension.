@@ -32,6 +32,7 @@ ns.MARKS = {
     {key = "seer", name = "Seer of Bones", how = "Answer 10 prophecies of the Oracle rightly", kind = "once"},
     {key = "draftchampion", name = "Draft Champion", how = "Win a week of Myrkul's Draft", kind = "each"},
     {key = "cityraider", name = "City Raider", how = "Raid an Alliance capital: 10 guildmates, 10 enemies, 2 hours", kind = "each"},
+    {key = "courtraiser", name = "Raiser of the Court", how = "Help raise every boss of a dungeon for the Risen Court", kind = "each"},
     {key = "veteran", name = "Season Veteran", how = "Fight in all 4 weeks of a season", kind = "season"},
 }
 ns.MARK_BY = {}

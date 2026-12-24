@@ -1,0 +1,554 @@
+local _, ns = ...
+
+-- Events and lore (0.190.0): Race night, Guild contest and Guild bingo, three new Bone Cards, the Risen Court with the page
+-- of first kills, and the Boss rite. Souls and prestige marks only. Built on Pve.lua, Calendar.lua, Rites.lua and Runs.lua.
+local low, plain = ns.lowName, ns.plainName
+local function clean(x, n) return (tostring(x or ""):gsub("[%c|]", " "):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, n or 60)) end
+-- A list of names from a record: each a short text, at most so many. nil when it is not one.
+local function names(list, most, chars)
+    if type(list) ~= "table" or #list > most then return nil end
+    local out = {}
+    for i, x in ipairs(list) do if type(x) ~= "string" or x == "" or #x > (chars or 40) then return nil end out[i] = clean(x, chars or 40) end
+    return out
+end
+local function among(list, name) for _, n in ipairs(list or {}) do if ns.sameName(n, name) then return true end end return false end
+ns.nightAmong = among
+local function join(a, b, most) for _, n in ipairs(b) do if not among(a, n) and #a < most then a[#a+1] = ns.shortName(n) end end return a end
+
+ns.RACE_KIND, ns.CONTEST_KIND = "Race night", "Guild contest"
+ns.NIGHT_SETTLE = 120          -- seconds after the end before a result is told
+ns.NIGHT_KEEP = 35 * 86400     -- how long a finished race or contest is kept
+ns.RACE_LONG = {60, 90, 120, 180}   -- minutes a race stays open
+ns.CONTEST_MINUTES = 60
+
+ns.addPveSet({key = "race-souls", name = "Race night: Souls", line = "For each member of the winning group", choices = {0, 5, 10, 15, 20, 25}, default = 10, feature = "racenight"})
+ns.addPveSet({key = "race-week", name = "Race night: paid each week", line = "How many races pay one member in a week", choices = {1, 2, 3, 5}, default = 2, feature = "racenight"})
+ns.addPveSet({key = "contest-souls", name = "Guild contest: Souls", line = "For the member with the most", choices = {0, 5, 10, 15, 20, 25}, default = 10, feature = "contest"})
+ns.addPveSet({key = "contest-week", name = "Guild contest: paid each week", line = "How many contests pay one member in a week", choices = {1, 2, 3, 5}, default = 2, feature = "contest"})
+ns.addPveSet({key = "bingo-souls", name = "Guild bingo: Souls", line = "For a finished line, to each member who helped with it", choices = {0, 1, 2, 3, 5, 10}, default = 5, feature = "bingo"})
+ns.addPveSet({key = "bingo-lines", name = "Guild bingo: paid each week", line = "How many lines pay one member in a week", choices = {1, 2, 3, 5, 12}, default = 3, feature = "bingo"})
+ns.RACE_PAY = {key = "race", souls = "race-souls", limit = "race-week", per = "week"}
+ns.CONTEST_PAY = {key = "contest", souls = "contest-souls", limit = "contest-week", per = "week"}
+ns.BINGO_PAY = {key = "bingo", souls = "bingo-souls", limit = "bingo-lines", per = "week"}
+
+-- Event kinds with a start and an end in server seconds, so every clock counts the same. ------------------------------------
+function ns.timedKind(kind) return kind == ns.HUNT_KIND or kind == ns.RACE_KIND or kind == ns.CONTEST_KIND end
+function ns.nightTitle(e)
+    if e.kind == ns.RACE_KIND then return "Race: " .. e.place end
+    if e.kind == ns.CONTEST_KIND and e.count then return "Contest: " .. ns.contestName(e.count) end
+end
+-- The book of one race or contest, kept after the event has left the Calendar.
+local function book(db, part, e)
+    local all = ns.pvePart(db, part)
+    local b = all[e.id]
+    if not b then b = {id = e.id, list = {}}; all[e.id] = b end
+    b.title, b.place, b.count, b.from, b.to, b.org = e.title, e.place, e.count, e.from, e.to, e.organizer
+    return b
+end
+function ns.nightTrim(db, now)
+    for _, part in ipairs({"races", "contests"}) do
+        local all = ns.pvePart(db, part)
+        for id, b in pairs(all) do if now > (b.to or 0) + ns.NIGHT_KEEP then all[id] = nil end end
+    end
+end
+local function event(db, id, kind)
+    local e = type(id) == "string" and db.events and db.events[id]
+    return e and e.kind == kind and not e.cancelled and e.from and e.to and e or nil
+end
+
+-- Race night ----------------------------------------------------------------------------------------------------------------
+-- The dungeon of a race, and its wing: "Scarlet Monastery: Library" is a wing of the Scarlet Monastery.
+function ns.racePlace(place)
+    local name = ns.dungeonName(place)
+    if name then return name, nil, ns.DUNGEON_BOSSES[name] end
+    local base, wing = tostring(place or ""):match("^(.-):%s*(.+)$")
+    name = base and ns.dungeonName(base)
+    local def = name and ns.DUNGEON_BOSSES[name]
+    for _, w in ipairs(def and def.wings or {}) do if plain(w.name) == plain(wing) then return name, w, w end end
+    if name then return name, nil, def end
+    for d, x in pairs(ns.DUNGEON_BOSSES) do if ns.placeMatches(place, d) then return d, nil, x end end
+end
+function ns.raceIn(e, zone)
+    local name = ns.racePlace(e.place)
+    return name ~= nil and ns.dungeonName(zone) == name or ns.placeMatches(e.place, zone)
+end
+-- What a run made of a race. bosses: {{name, at}} by this computer's clock, off: how far the server's clock is ahead.
+-- Returns {secs, n, clear}, or nil and why.
+function ns.raceResult(e, zone, bosses, off)
+    if not ns.raceIn(e, zone) then return nil, "another place" end
+    local _, wing, def = ns.racePlace(e.place)
+    local n, last, clear = 0, nil, nil
+    for _, b in ipairs(bosses) do
+        local at = b.at + (off or 0)
+        if at < e.from then return nil, "A boss fell before the start, so this run is not in the race" end
+        local ours = not wing
+        for _, x in ipairs(wing and wing.bosses or {}) do ours = ours or x == b.name end
+        if at <= e.to and ours then
+            n, last = n + 1, math.max(last or 0, at)
+            if def and not clear and (def.final == b.name or not def.final and ns.isFinalBoss(zone, b.name)) then clear = at end
+        end
+    end
+    if n == 0 then return nil, "no boss down" end
+    return {secs = math.max(1, math.floor((clear or last) - e.from)), n = n, clear = clear ~= nil}
+end
+ns.addPveRecord("udl.race-run", {feature = "racenight", keep = 3 * 86400, heard = "ntRaceHeard", id = function(r) return r.event end, take = function(db, r, ctx)
+    local e = event(db, r.event, ns.RACE_KIND)
+    if not e then return nil, "no such race" end
+    local secs, n, who = tonumber(r.secs), tonumber(r.n), names(r.who, 40)
+    if not (secs and secs >= 1 and secs <= e.to - e.from and n and n >= 1 and n <= 30 and who and among(who, ctx.who)) then return nil, "invalid result" end
+    local b = book(db, "races", e)
+    local old = b.list[low(ctx.who)]
+    if old and old.at >= r.at then return e.id, "known" end
+    b.list[low(ctx.who)] = {by = ctx.who, secs = math.floor(secs), n = math.floor(n), clear = r.clear == 1, who = who, at = r.at}
+    return e.id, "new"
+end})
+-- The groups of a race, best first. Reports by members of one group are one group.
+function ns.raceTeams(b)
+    local runs, teams = {}, {}
+    for _, r in pairs(b and b.list or {}) do runs[#runs+1] = r end
+    table.sort(runs, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.by < y.by end)
+    for _, r in ipairs(runs) do
+        local t
+        for _, x in ipairs(teams) do if among(x.who, r.by) then t = x end end
+        if t then
+            join(t.who, r.who, 40)
+            if r.clear and not t.clear or r.clear == t.clear and (r.n > t.n or r.n == t.n and r.secs < t.secs) then t.secs = r.secs end
+            t.n, t.clear = math.max(t.n, r.n), t.clear or r.clear
+        else teams[#teams+1] = {who = join({}, r.who, 40), secs = r.secs, n = r.n, clear = r.clear} end
+    end
+    for _, t in ipairs(teams) do table.sort(t.who) end
+    table.sort(teams, function(x, y)
+        if x.clear ~= y.clear then return x.clear end
+        if not x.clear and x.n ~= y.n then return x.n > y.n end
+        if x.secs ~= y.secs then return x.secs < y.secs end
+        return x.who[1] < y.who[1]
+    end)
+    return teams
+end
+function ns.raceTime(secs) secs = math.floor(secs); return secs >= 3600 and ("%d:%02d:%02d"):format(secs / 3600, secs % 3600 / 60, secs % 60) or ("%d:%02d"):format(secs / 60, secs % 60) end
+function ns.raceLine(t) return ("%s: %s"):format(table.concat(t.who, ", "), t.clear and "cleared in " .. ns.raceTime(t.secs) or ns.plural(t.n, "boss", "bosses") .. " in " .. ns.raceTime(t.secs)) end
+
+-- Guild contest ---------------------------------------------------------------------------------------------------------------
+-- What counts, as one text on the event: fish, ore, or item:number:name.
+function ns.contestItem(text)
+    local name, id = ns.itemFrom(text)
+    return name and ("item:%s:%s"):format(id or "", name) or nil
+end
+function ns.contestWhat(count)
+    if count == "fish" or count == "ore" then return count end
+    local id, name = tostring(count or ""):match("^item:(%d*):(.+)$")
+    if name then return "item", name, tonumber(id) end
+end
+function ns.contestName(count)
+    local what, name = ns.contestWhat(count)
+    return what == "fish" and "most fish" or what == "ore" and "most ore" or name and "most " .. name or "nothing"
+end
+-- One line of your own loot: the item's name, number and how many, and whether it is gray.
+function ns.lootAmount(text)
+    text = tostring(text or "")
+    local id, name = text:match("|Hitem:(%d+)[^|]*|h%[(.-)%]|h")
+    if not name then return nil end
+    return name, tonumber(id), tonumber(text:match("%]|h|r%s*[xX](%d+)")) or 1, text:find("|cff9d9d9d", 1, true) ~= nil or text:find("|cnIQ0:", 1, true) ~= nil
+end
+-- fishing: the loot came up on your line.
+function ns.contestHit(count, text, fishing)
+    local name, id, n, gray = ns.lootAmount(text)
+    if not name then return 0 end
+    local what, want, wantId = ns.contestWhat(count)
+    if what == "fish" then return fishing and not gray and n or 0 end
+    if what == "ore" then return name:find(" Ore$") and n or 0 end
+    return what == "item" and ns.sameItem(want, wantId, name, id) and n or 0
+end
+ns.addPveRecord("udl.contest", {feature = "contest", keep = 2 * 86400, heard = "ntContestHeard", id = function(r) return r.event end, take = function(db, r, ctx)
+    local e = event(db, r.event, ns.CONTEST_KIND)
+    if not e then return nil, "no such contest" end
+    local n = tonumber(r.n)
+    if not (n and n >= 1 and n <= 20000 and r.at >= e.from) then return nil, "invalid count" end
+    if ns.huntSigned(db, e.id, ctx.who) ~= "Coming" then return nil, "not signed up" end
+    local b = book(db, "contests", e)
+    local old = b.list[low(ctx.who)]
+    if old and old.n >= n then return e.id, "known" end
+    b.list[low(ctx.who)] = {by = ctx.who, n = math.floor(n), at = r.at}
+    return e.id, "new"
+end})
+function ns.contestAdd(db, e, me, n, now)
+    local b = book(db, "contests", e)
+    b.mine = (b.mine or 0) + n
+    b.list[low(me)] = {by = ns.shortName(me), n = b.mine, at = now}
+    return b.mine
+end
+function ns.contestBoard(b)
+    local out = {}
+    for _, x in pairs(b and b.list or {}) do out[#out+1] = x end
+    table.sort(out, function(x, y) if x.n ~= y.n then return x.n > y.n end return x.by < y.by end)
+    return out
+end
+function ns.raceBook(db, e) return book(db, "races", e) end
+function ns.contestBook(db, e) return book(db, "contests", e) end
+-- The first place, or every member who shares it.
+function ns.contestFirst(b)
+    local out = {}
+    for _, x in ipairs(ns.contestBoard(b)) do if x.n == ns.contestBoard(b)[1].n then out[#out+1] = x.by end end
+    return out
+end
+
+-- Guild bingo -------------------------------------------------------------------------------------------------------------------
+-- 25 squares a week, drawn from the week's number, so every addon has the same card. need: how many members must do it.
+ns.BINGO_SHORT = {["Blackfathom Deeps"] = "Fathom", ["Blackrock Depths"] = "BR Depths", ["City of Dalaran"] = "Dalaran", ["Excavation Site: Wetlands"] = "Excavation", ["Gnomeregan"] = "Gnomer",
+    ["Lower Blackrock Spire"] = "Low Spire", ["Razorfen Downs"] = "RF Downs", ["Razorfen Kraul"] = "RF Kraul", ["Ruins of Lordaeron"] = "Lordaeron", ["Scarlet Monastery"] = "Monastery", ["Scholomance"] = "Scholo",
+    ["Shadowfang Keep"] = "SF Keep", ["Stratholme"] = "Strat", ["The Drowned City"] = "Drowned", ["The Shaper's Terrace"] = "Terrace", ["Dire Maul"] = "Dire Maul"}
+ns.BINGO_DEEDS = {
+    {key = "level", name = "Level up", how = "3 members gain a level", need = 3},
+    {key = "skill", name = "Skill up", how = "5 members raise a skill", need = 5},
+    {key = "quest", name = "Quests", how = "5 members turn in a quest", need = 5},
+    {key = "battle", name = "Battle", how = "3 members finish a battleground", need = 3},
+    {key = "greet", name = "Greetings", how = "5 members speak in guild chat", need = 5},
+    {key = "thanks", name = "Thanks", how = "3 members thank a guildmate in the addon", need = 3},
+    {key = "openwar", name = "Open war", how = "3 members slay an enemy in the open world", need = 3},
+    {key = "call", name = "Call heard", how = "A member answers a Call to Arms", need = 1},
+    {key = "rite", name = "Bone Card", how = "A group keeps a Bone Card to the end", need = 1},
+    {key = "whisper", name = "Whispers", how = "3 members keep one of Myrkul's whispers", need = 3},
+    {key = "nodeath", name = "No deaths", how = "3 members clear a dungeon without dying", need = 3},
+    {key = "full", name = "Full group", how = "5 guild members clear a dungeon together", need = 1},
+    {key = "epic", name = "Epic", how = "A member gets an epic item in a dungeon or raid", need = 1},
+    {key = "rare", name = "Rare", how = "3 members get a rare item in a dungeon or raid", need = 3},
+    {key = "best", name = "Own best", how = "2 members beat their own best time in a dungeon", need = 2},
+    {key = "duel", name = "Duel", how = "2 members fight a practice duel with a guildmate", need = 2},
+    {key = "avenge", name = "Avenged", how = "A member avenges a guildmate within 2 minutes", need = 1},
+    {key = "giant", name = "Giant", how = "A member slays an enemy 5 or more levels above", need = 1},
+    {key = "escort", name = "Escort", how = "A member brings a guildmate to safety", need = 1},
+}
+ns.BINGO_DUNGEONS, ns.BINGO_SIZE = 12, 5
+local function roller(seed)
+    local x = (math.abs(math.floor(seed)) % 2147483646) + 1
+    return function(n) x = (x * 48271) % 2147483647; return x % n + 1 end
+end
+function ns.bingoWeek(now) return ns.riteWeek(now) end
+function ns.bingoCard(week)
+    if ns.bingoKept and ns.bingoKept.week == week then return ns.bingoKept end
+    local roll, places, pool, card = roller(week * 6451 + 91283), {}, {}, {week = week, at = {}}
+    for name in pairs(ns.DUNGEON_BOSSES) do places[#places+1] = name end
+    table.sort(places)
+    for i = 1, math.min(ns.BINGO_DUNGEONS, #places) do
+        local place = table.remove(places, roll(#places))
+        pool[i] = {key = "clear:" .. place, place = place, name = ns.BINGO_SHORT[place] or place:match("^(%S+)"), how = "The guild clears " .. place, need = 1}
+    end
+    local deeds = {}
+    for i, d in ipairs(ns.BINGO_DEEDS) do deeds[i] = d end
+    while #pool < ns.BINGO_SIZE ^ 2 and #deeds > 0 do pool[#pool+1] = table.remove(deeds, roll(#deeds)) end
+    while #pool > 0 do card[#card+1] = table.remove(pool, roll(#pool)); card.at[card[#card].key] = #card end
+    ns.bingoKept = card
+    return card
+end
+-- The 12 lines: five across, five down, two corner to corner.
+ns.BINGO_LINES = {}
+for i = 1, 5 do
+    local across, down = {}, {}
+    for k = 1, 5 do across[k], down[k] = (i - 1) * 5 + k, (k - 1) * 5 + i end
+    ns.BINGO_LINES[i], ns.BINGO_LINES[i + 5] = across, down
+end
+ns.BINGO_LINES[11], ns.BINGO_LINES[12] = {1, 7, 13, 19, 25}, {5, 9, 13, 17, 21}
+function ns.bingoBook(db, week)
+    local all = ns.pvePart(db, "bingo")
+    for w in pairs(all) do if w < week - 3 then all[w] = nil end end
+    all[week] = all[week] or {who = {}}
+    return all[week]
+end
+-- A member did a square. true the first time.
+function ns.bingoMark(db, week, key, name)
+    if not ns.bingoCard(week).at[key] then return false end
+    local who = ns.bingoBook(db, week).who
+    who[key] = who[key] or {}
+    if who[key][low(name)] then return false end
+    who[key][low(name)] = ns.shortName(name)
+    return true
+end
+function ns.bingoWho(db, week, key)
+    local out = {}
+    for _, n in pairs(ns.bingoBook(db, week).who[key] or {}) do out[#out+1] = n end
+    table.sort(out)
+    return out
+end
+-- The card as it stands: each square with who did it, and the numbers of the finished lines.
+function ns.bingoState(db, week)
+    local card, done, n, lines = ns.bingoCard(week), {}, 0, {}
+    for i, sq in ipairs(card) do
+        done[i] = #ns.bingoWho(db, week, sq.key) >= sq.need
+        if done[i] then n = n + 1 end
+    end
+    for i, l in ipairs(ns.BINGO_LINES) do
+        local all = true
+        for _, k in ipairs(l) do all = all and done[k] or false end
+        if all then lines[#lines+1] = i end
+    end
+    return done, n, lines
+end
+-- The finished lines this member did a square of.
+function ns.bingoMine(db, week, me)
+    local card, out = ns.bingoCard(week), {}
+    local who = ns.bingoBook(db, week).who
+    for _, i in ipairs(select(3, ns.bingoState(db, week))) do
+        for _, k in ipairs(ns.BINGO_LINES[i]) do
+            if (who[card[k].key] or {})[low(me)] then out[#out+1] = i break end
+        end
+    end
+    return out
+end
+ns.addPveRecord("udl.bingo", {feature = "bingo", keep = 7 * 86400, heard = "ntBingoHeard", id = function(r) return r.week end, take = function(db, r, ctx)
+    local week, now = tonumber(r.week), ns.bingoWeek(ctx.now)
+    local list = names(r.list, 30, 60)
+    if not (week and list and (week == now or week == now - 1)) then return nil, "not this week's card" end
+    local new = false
+    for _, key in ipairs(list) do new = ns.bingoMark(db, week, key, ctx.who) or new end
+    return week, new and "new" or "known"
+end})
+-- What the member's own log says, as a square.
+function ns.bingoLog(kind, detail, data)
+    if kind == "level" or kind == "skill" or kind == "quest" or kind == "greet" or kind == "thanks" then return kind end
+    if kind == "battleground" and tostring(detail):find("finished", 1, true) then return "battle" end
+end
+ns.BINGO_MARKS = {duelist = "duel", shield = "avenge", giant = "giant", passage = "escort"}
+-- What a finished run says, as squares.
+function ns.bingoRun(rc)
+    local out, clear = {}, false
+    for _, b in ipairs(rc.bosses) do clear = clear or ns.isFinalBoss(rc.place, b) end
+    if clear then
+        out[1] = "clear:" .. ns.placeKey(rc.place)
+        if (rc.deaths or 0) == 0 then out[#out+1] = "nodeath" end
+        if #(rc.with or {}) >= 4 then out[#out+1] = "full" end
+    end
+    if rc.personalBest then out[#out+1] = "best" end
+    local rare, epic
+    for _, l in ipairs(rc.loot or {}) do rare, epic = rare or l.quality == 3, epic or l.quality >= 4 end
+    if rare then out[#out+1] = "rare" end
+    if epic then out[#out+1] = "epic" end
+    return out
+end
+-- The observer's log and the prestige marks tell the card what this member did.
+local oldObserver, oldMark = ns.newObserver, ns.earnMark
+function ns.newObserver(...)
+    local o = oldObserver(...)
+    local add = o.add
+    function o.add(kind, detail, data, ...)
+        if ns.nightDeed then pcall(ns.nightDeed, ns.bingoLog(kind, detail, data)) end
+        return add(kind, detail, data, ...)
+    end
+    return o
+end
+function ns.earnMark(db, key, ...)
+    if ns.nightDeed and ns.BINGO_MARKS[key] then pcall(ns.nightDeed, ns.BINGO_MARKS[key]) end
+    return oldMark(db, key, ...)
+end
+
+-- New Bone Cards -------------------------------------------------------------------------------------------------------------------
+-- They stand before Myrkul's Coin in the deck. The Weekly Rite does not draw them, so its cards stay the same for everyone.
+for i, c in ipairs({
+    {key = "oneclass", name = "One Calling", plain = "One class", rule = "The party is all one class", bonus = 50, check = "Party check at the door"},
+    {key = "newrole", name = "Borrowed Hands", plain = "New roles", rule = "Everyone plays a role they never play", bonus = 50, check = "Witnessed by the party, sealed by the leader", witnessed = true},
+    {key = "least", name = "The Least Shall Lead", plain = "Lowest leads", rule = "The lowest level member leads", bonus = 25, check = "Party levels at the door"},
+}) do
+    table.insert(ns.RITE_CARDS, #ns.RITE_CARDS, c)
+    ns.RITE_CARD_BY[c.key] = c
+end
+ns.RITE_PARTY_CHECKS = {"bloodline", "bare", "oneclass", "least"}   -- cards looked at again while the run lasts
+local oldCanPick = ns.riteCanPick
+-- ctx also has classes (list) and lead (the leader's level).
+function ns.riteCanPick(key, cards, ctx)
+    if key == "oneclass" then
+        for _, c in ipairs(ctx and ctx.classes or {}) do if c ~= ctx.classes[1] then return false, "The party is not all one class" end end
+    elseif key == "least" and ctx and ctx.lead and #(ctx.levels or {}) > 1 then
+        local higher = false
+        for _, l in ipairs(ctx.levels) do
+            if l < ctx.lead then return false, "The leader is not the lowest level" end
+            higher = higher or l > ctx.lead
+        end
+        if not higher then return false, "Everyone is the same level" end
+    end
+    return oldCanPick(key, cards, ctx)
+end
+
+-- The Risen Court --------------------------------------------------------------------------------------------------------------------
+ns.COURT_DUNGEON, ns.COURT_RAID = 3, 6   -- guild members in the group before a kill counts
+ns.FIRST_CHARS = 100
+-- Every place of the court: dungeons, then the raids whose bosses the boss cards know. Read each time, as the cards may grow.
+function ns.courtPlaces()
+    local out, have = {}, {}
+    for name, d in pairs(ns.DUNGEON_BOSSES) do out[#out+1] = {name = name, bosses = d.bosses}; have[name] = true end
+    for name, d in pairs(ns.BRIEFINGS or {}) do if d.raid and not have[name] and #(d.order or {}) > 0 then out[#out+1] = {name = name, bosses = d.order, raid = true}; have[name] = true end end
+    for _, p in ipairs(ns.EVENT_PLACES.Raid) do
+        local known = have[p.name]
+        for name in pairs(have) do known = known or ns.placeMatches(name, p.name) end
+        if not known then out[#out+1] = {name = p.name, bosses = {}, raid = true} end
+    end
+    table.sort(out, function(a, b) if (a.raid == true) ~= (b.raid == true) then return not a.raid end return a.name < b.name end)
+    return out
+end
+function ns.courtPlace(place, raid)
+    local name = ns.dungeonName(place)
+    for _, p in ipairs(ns.courtPlaces()) do
+        if p.name == name or p.raid and (plain(p.name) == plain(place) or ns.placeMatches(p.name, place)) then return p end
+    end
+    -- A raid no list knows still gets its page.
+    return raid and clean(place) ~= "" and {name = clean(place), bosses = {}, raid = true} or nil
+end
+function ns.court(db) return ns.pvePart(db, "court") end
+local function bossIn(p, boss)
+    for _, b in ipairs(p.bosses) do if plain(b) == plain(boss) then return b end end
+    -- In a raid the game may name a boss differently from the list. Its kill still counts, under the game's name.
+    return (p.raid or #p.bosses == 0) and clean(boss) or nil
+end
+function ns.courtFull(db, p)
+    if #p.bosses == 0 then return false end
+    local have = ns.court(db)[p.name] or {}
+    for _, b in ipairs(p.bosses) do if not have[b] then return false end end
+    return true
+end
+-- Raise the bosses a group killed: kills = {{n = boss, t = server seconds, p = pulls}}. The first kill is kept.
+-- Returns the newly raised, whether that made the place full, and whether anything here changed.
+function ns.courtRaise(db, place, raid, kills, who)
+    local p = ns.courtPlace(place, raid)
+    if not p or #who < (p.raid and ns.COURT_RAID or ns.COURT_DUNGEON) then return {}, false, false end
+    local was, all = ns.courtFull(db, p), ns.court(db)
+    local have, new, changed = all[p.name] or {}, {}, false
+    for _, k in ipairs(kills) do
+        local boss, old = bossIn(p, k.n), nil
+        if boss then
+            old = have[boss]
+            local same = old and math.abs(old.at - k.t) <= 900
+            if same then
+                local n = #old.who
+                join(old.who, who, 40)
+                if #old.who > n or (k.p or 0) > (old.pulls or 0) then changed = true end
+                old.pulls = math.max(old.pulls or 0, k.p or 0)
+            elseif not old or k.t < old.at then
+                -- An earlier kill takes the page. Only the lines of those who stood there too stay.
+                local lines = {}
+                for key, l in pairs(old and old.lines or {}) do if among(who, l.by) then lines[key] = l end end
+                have[boss] = {at = k.t, who = join({}, who, 40), pulls = k.p, lines = next(lines) and lines or nil, cut = old and old.cut or nil}
+                changed = true
+                if not old then new[#new+1] = boss end
+            end
+        end
+    end
+    if next(have) then all[p.name] = have end
+    return new, not was and ns.courtFull(db, p), changed, p
+end
+ns.addPveRecord("udl.risen", {feature = "risencourt", keep = 365 * 86400, heard = "ntRisenHeard", id = function(r) return r.place .. "|" .. tostring(r.start) end, take = function(db, r, ctx)
+    local who = names(r.who, 40)
+    if not (type(r.place) == "string" and #r.place <= 60 and who and among(who, ctx.who) and type(r.kills) == "table" and #r.kills <= 30) then return nil, "invalid record" end
+    local kills = {}
+    for i, k in ipairs(r.kills) do
+        local t = tonumber(k.t)
+        if not (type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
+        kills[i] = {n = k.n, t = math.floor(t), p = tonumber(k.p) and math.min(999, math.max(0, math.floor(k.p))) or nil}
+    end
+    local new, full, changed, p = ns.courtRaise(db, r.place, r.raid == 1, kills, who)
+    if not p then return nil, "too few of the guild, or a place the court does not know" end
+    ns.nightRisen = {place = p.name, raid = p.raid, new = new, full = full}
+    return p.name, changed and "new" or "known"
+end})
+-- Runs from before this version raise their bosses too, once, on this addon alone.
+function ns.courtSeed(db)
+    local s = ns.pvePart(db, "courtseed")
+    if s.done then return end
+    s.done = true
+    for i = #(db.guildRuns or {}), 1, -1 do
+        local g, kills, who = db.guildRuns[i], {}, {}
+        for _, b in ipairs(g.bosses or {}) do kills[#kills+1] = {n = b, t = g.start or 0} end
+        join(who, g.with or {}, 40); join(who, {g.by}, 40)
+        for n in pairs(g.reporters or {}) do join(who, {n}, 40) end
+        if (g.start or 0) > 0 then ns.courtRaise(db, g.place, g.kind == "raid", kills, who) end
+    end
+end
+-- How many are raised, how many there are, and how many places are full.
+function ns.courtCount(db)
+    local have, all, full, places = 0, 0, 0, 0
+    for _, p in ipairs(ns.courtPlaces()) do
+        local up = ns.court(db)[p.name] or {}
+        for _, b in ipairs(p.bosses) do all = all + 1; if up[b] then have = have + 1 end end
+        if #p.bosses > 0 then places = places + 1; if ns.courtFull(db, p) then full = full + 1 end end
+    end
+    return have, all, full, places
+end
+-- A member's own mark: they stood in a group that raised a boss of a full dungeon.
+function ns.courtMine(db, p, me)
+    if not ns.courtFull(db, p) then return false end
+    for _, x in pairs(ns.court(db)[p.name]) do if among(x.who, me) then return true end end
+    return false
+end
+
+-- First kills: the raid bosses of the court, oldest first.
+function ns.firstKills(db)
+    local out = {}
+    for _, p in ipairs(ns.courtPlaces()) do
+        if p.raid then for boss, x in pairs(ns.court(db)[p.name] or {}) do out[#out+1] = {place = p.name, boss = boss, kill = x} end end
+    end
+    table.sort(out, function(a, b) if a.kill.at ~= b.kill.at then return a.kill.at < b.kill.at end return a.boss < b.boss end)
+    return out
+end
+local function firstKill(db, r)
+    local p = type(r.place) == "string" and type(r.boss) == "string" and ns.court(db)[r.place]
+    return p and p[r.boss] or nil
+end
+ns.addPveRecord("udl.first-line", {feature = "risencourt", keep = 365 * 86400, heard = "ntFirstHeard", id = function(r) return r.place .. "|" .. r.boss end, take = function(db, r, ctx)
+    local x = firstKill(db, r)
+    if not x then return nil, "no such first kill" end
+    if not among(x.who, ctx.who) then return nil, "only those who were there write a line" end
+    if type(r.text) ~= "string" or #r.text > ns.FIRST_CHARS then return nil, "invalid line" end
+    x.lines, x.cut = x.lines or {}, x.cut or {}
+    local old = x.lines[low(ctx.who)]
+    if old and old.at >= r.at or (x.cut[low(ctx.who)] or 0) >= r.at then return r.boss, "known" end
+    x.lines[low(ctx.who)] = {by = ctx.who, text = clean(r.text, ns.FIRST_CHARS), at = r.at}
+    return r.boss, "new"
+end})
+ns.addPveRecord("udl.first-cut", {feature = "risencourt", council = true, keep = 365 * 86400, heard = "ntFirstHeard", id = function(r) return r.place .. "|" .. r.boss .. "|" .. low(r.name) end, take = function(db, r)
+    local x = firstKill(db, r)
+    if not (x and type(r.name) == "string") then return nil, "no such first kill" end
+    x.lines, x.cut = x.lines or {}, x.cut or {}
+    if (x.cut[low(r.name)] or 0) >= r.at then return r.boss, "known" end
+    x.cut[low(r.name)] = r.at
+    local l = x.lines[low(r.name)]
+    if l and l.at <= r.at then x.lines[low(r.name)] = nil end
+    return r.boss, "new"
+end})
+function ns.firstLines(x)
+    local out = {}
+    for _, l in pairs(x.lines or {}) do if l.text ~= "" then out[#out+1] = l end end
+    table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.by < b.by end)
+    return out
+end
+
+-- Boss rite: short scenes for a group before a boss, in the way the Sermon writes them. {boss} is the next boss, when known. ----------
+-- approved = true only once the owner has approved the scene. Until then nothing of it is ever sent.
+ns.BOSS_RITES = {
+    {key = "offering", title = "The Offering", approved = false, text = [[
+1: Be still. Something ahead still draws breath.
+2*: lays a finger bone on the ground and bows their head.
+3: Myrkul, Lord of Bones, we bring you one more.
+2: {boss} does not know it yet.
+1*: draws the sign of the skull in the dust.
+3: Rise, Undead Lords. Collect what is owed.]]},
+}
+function ns.riteScene(i, boss)
+    local s = ns.BOSS_RITES[i]
+    if not s then return nil end
+    local lines, parts = ns.readScene((s.text:gsub("{boss}", function() return boss and clean(boss) or "The one ahead" end)))
+    return s, lines, parts
+end
+
+ns.PRACTICE_RACE = {"posted", "go", "inside", "results", "over"}
+ns.PRACTICE_CONTEST = {"posted", "start", "loot", "rivals", "over"}
+ns.PRACTICE_BINGO = {"card", "deed", "line"}
+ns.PRACTICE_CARDS = {"hand", "same", "break"}
+ns.PRACTICE_COURT = {"raised", "full", "raid", "lines"}
+ns.PRACTICE_RITE = {"scene", "speak"}
+
+ns.addFeature({key = "racenight", name = "Race night", line = "Groups start one dungeon at the same moment. Results come after they leave", group = "PvE", head = "Events and lore"})
+ns.addFeature({key = "bingo", name = "Guild bingo", line = "One card for the guild each week, on the Leaderboard. A line pays Souls", group = "PvE", head = "Events and lore", guild = true})
+ns.addFeature({key = "contest", name = "Guild contest", line = "One hour from the Calendar: most fish, most ore, or most of one item", group = "PvE", head = "Events and lore", guild = true})
+ns.addFeature({key = "risencourt", name = "The Risen Court", line = "Bosses raised for Myrkul and the First kill page, in the Saga Book", group = "PvE", head = "Events and lore"})
+ns.addFeature({key = "bossrite", name = "Boss rite", line = "Short scenes a group speaks before a boss, line by line, only when you click", group = "PvE", head = "Events and lore"})
+ns.addAlert({key = "racenight", name = "Race night: the start, and the result", feature = "racenight", group = "PvE", sound = "horn", cooldown = 0})
+ns.addAlert({key = "bingo", name = "Guild bingo: a line is finished", feature = "bingo", group = "PvE", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "contest", name = "Guild contest: the start, and the result", feature = "contest", group = "PvE", sound = "horn", cooldown = 0})
+ns.addAlert({key = "risencourt", name = "A boss is raised, a dungeon is full, or a raid boss falls for the first time", feature = "risencourt", group = "PvE", sound = "legendary", cooldown = 0})

@@ -881,7 +881,8 @@ function G.refreshStandings()
         for i, r in ipairs(b[2]) do if i <= 5 then rows[#rows+1] = ("  %d. %s - %s"):format(i, safeText(r.name), safeText(r.text)) end end
         rows[#rows+1] = ""
     end
-    G.standDetails(table.concat(rows, "\n"))
+    G.ntStand(rows)
+    G.standDetails(table.concat(rows, "\n"), G.ntStandLink)
     views.standings.toggle:SetText("Appear on the Leaderboard: " .. G.onOff(db.ui.standings))
     local council = myRank() == "Inner Council"
     G.goalKind:SetShown(council); G.goalTarget:SetShown(council); G.goalSet:SetShown(council)
