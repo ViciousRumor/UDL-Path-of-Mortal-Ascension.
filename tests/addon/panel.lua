@@ -1463,7 +1463,7 @@ local hint = rawget(G2.homeHint, "point")
 check(G2.homeEmblem.width >= 80, "and is large enough to see")
 check(G2.homeButtons[1] and G2.homeButtons[1].key == "roster" and G2.homeButtons[1].shown, "the Guild Roster is on Home for everyone")
 check(#G2.homeTiles == 6 and G2.homeTiles[1].label.text == "guild goal this week" and G2.homeTiles[1].barBg.shown
-    and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("guildmates online", 1, true),
+    and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("^this week, %d+ of %d+ online$"),
     "Home shows tiles for the guild goal (with its bar), daily tasks, your Path and your week")
 check(G2.homeTiles[1].open == "standings" and G2.homeTiles[2].open == "daily", "the tiles open their screens")
 local newsHead
@@ -2699,7 +2699,7 @@ do
     VP.openTab("guild"); vigil.click("Calendar"); vigil.click("New event")
     check(not vigil.env.UDLBlackLedgerEventPlace.shown, "Where cannot be typed; the list is the only choice")
     VP.kind = 4
-    vigil.click("Choose a dungeon, raid or battleground")
+    vigil.click("Choose where")
     check(VP.placeMenu.shown, "the Where button opens the list of places")
     local ony
     for _, b in ipairs(VP.placeItems) do if b.shown and tostring(b.place):find("Onyxia's Lair", 1, true) then ony = b end end
@@ -18553,7 +18553,7 @@ do
     check(not pcall(G.huntFields, "2027-01-01 20:00"), "and asks for one"); G.choosePlace("Dungeon", {name = "The Deadmines"}); check(G.ntKind() == "Race night" and PB:GetText() == "The Deadmines", "a dungeon keeps the race")
     G.huntSizePress(); check(G.ntLasts() == 180 and PE.views.postevent.size:GetText():find("3 hours", 1, true), "how long: " .. tostring(PE.views.postevent.size:GetText())); local h = G.huntFields("2027-01-01 20:00"); check(h.ends == "2027-01-01 23:00" and h.to - h.from == 10800 and not h.count, "its end")
     G.ntLong = nil; repeat G.kindNext() until G.ntKind() == "Guild contest"; check(PB:GetText() == "Anywhere", "a contest is anywhere"); G.huntSizePress(); PVE.has(PVE.box(rumor), "Most ore]"); PVE.fill(rumor, "ContestItem", "Runecloth"); PVE.press(rumor, "Use item")
-    h = G.huntFields("2027-01-01 20:00"); check(h.count == "item::Runecloth" and h.to - h.from == 3600 and not G.boxIs("contestwhat"), "what counts, for one hour"); G.kindNext(); check(G.ntKind() == "Other" and PB:GetText() == "" and G.huntFields("2027-01-01 20:00") == nil, "the next kind is as it was"); G.ntCount = nil
+    h = G.huntFields("2027-01-01 20:00"); check(h.count == "item::Runecloth" and h.to - h.from == 3600 and not G.boxIs("contestwhat"), "what counts, for one hour"); G.kindNext(); check(G.ntKind() == "Other" and PB:GetText() == "Anywhere" and G.huntFields("2027-01-01 20:00") == nil, "the next kind is as it was"); G.ntCount = nil
     -- Race night.
     PVE.step(G.practiceRace, "posted a race"); PVE.has(PVE.cal(rumor), "Every group enters at"); check(track():find("Race in 10 min: The Deadmines", 1, true), track())
     PVE.step(G.practiceRace, "the race starts"); heard("racenight: Go! The race in The Deadmines has begun"); local k = #said; G.ntTick(); check(#said == k, "it says so once")
@@ -20191,5 +20191,50 @@ do
     b.scripts.OnEnter(b); env.GameTooltip = tt; PG.waitRows = rows; G.drawTracker("waiting")
     check(lines[1] and lines[1]:find("enough to show whole", 1, true), "the button's tip has the whole line")
 end
+    -- 0.202.0: records dated ahead, braces in words, damaged records, the clock, and shorter words.
+    do
+        local V, G = vigil.ns, vigil.ns.panelEnv.G
+        local now = 1770000000
+        check(V.recordDated({at = now}, now) and V.recordDated({at = now + 3600, startsAt = now + 9e6 }, now) == false
+            and V.recordDated({at = now + 90000}, now) == false and V.recordDated({at = -5}, now) == false, "a record made a day ahead is refused")
+        check(V.recordDated({setAt = now + 90000}, now) == false and V.recordDated({createdAt = V.timestamp(now + 90000)}, now) == false
+            and V.recordDated({createdAt = V.timestamp(now)}, now) and V.recordDated({ends = now + 9e6, start = now + 9e6}, now), "and dates that are meant to be ahead pass")
+        local kind, why = V.receive({}, '{"schema":"udl.guild-setup","version":1,"setAt":4070908800}', "Rumor", "Vigil", {})
+        check(kind == nil and why == "dated in the future", "the gate stands before every receiver")
+        local text = '{"schema":"x","draft":{"note":"a } b { c \\" }","deep":{"n":1}},"z":2}'
+        check(V.jsonPart(text, "draft") == '{"note":"a } b { c \\" }","deep":{"n":1}}' and V.jsonPart(text, "none") == nil
+            and V.jsonPart('{"draft":{"a":"x', "draft") == nil, "braces inside words do not cut a record")
+        local roster = {Rumor = {rank = "Inner Council"}, Vigil = {rank = "Inner Council"}}
+        local d = {}
+        check(V.receiveChronicle(d, "{}", {schema = "udl.chronicle-comment", week = 5, character = "Vigil", author = "Rumor", text = "a", id = "b", commentedAt = "c"}, "Rumor", "Vigil", roster) == nil
+            and next(d) == nil, "a comment without a real week is refused and leaves nothing")
+        check(V.receiveRosterLog({}, {kind = "promoted", name = "Bone", by = "Rumor", at = now, to = {}}, "Rumor", "Vigil", roster) == nil, "so is a damaged Roster Book line")
+        local keep, said, print0 = vigil.env.GetServerTime, nil, vigil.ns.panelEnv.print
+        local env, panel = vigil.env, V.panelEnv
+        rawset(panel, "GetServerTime", function() return env.time() - 7200 end)
+        rawset(panel, "print", function(s) said = s end)
+        check(G.clockWarn() and said:find("2 hours ahead", 1, true), "a PC clock two hours ahead is told")
+        rawset(panel, "GetServerTime", function() return env.time() - 60 end)
+        said = nil
+        check(G.clockWarn() == false and said == nil, "a clock that is right is not")
+        rawset(panel, "GetServerTime", nil); rawset(panel, "print", print0)
+        for key in pairs(G.titles) do check(G.ICONS[key], "a screen has its icon: " .. key) end
+        local box = {GetText = function() return "  " end}
+        check(G.refText(box, "Bone"):find("^Bone, .+, by Vigil$") and G.refText({GetText = function() return " page 4 " end}, "Bone") == "page 4", "an empty reference writes itself, a typed one is kept")
+        do
+            local keepKind, place = G.kind, env.UDLBlackLedgerEventPlace
+            G.kind = 1; place:SetText("")
+            repeat G.kindNext() until V.EVENT_KINDS[G.kind] == "Duel night"
+            check(place:GetText() == V.HUNT_ANY, "a Duel night needs no place")
+            repeat G.kindNext() until V.EVENT_KINDS[G.kind] == "Other"
+            check(place:GetText() == V.HUNT_ANY, "nor does Other")
+            G.kindNext()
+            check(V.EVENT_KINDS[G.kind] == "Dungeon" and place:GetText() == "", "a dungeon does")
+            G.kind = keepKind
+            local j = V.decode(V.buildEvent({organizer = "Vigil", kind = "Duel night", place = V.HUNT_ANY, startsAt = "2030-01-01 20:00", size = 5}))
+            check(j.title == "Duel night", "with no title it is named by its kind")
+        end
+        check(V.mergeTitle({}, "examine", {examine = "Examinations", orderexams = "Examinations"}) == "Examinations", "a doubled title is said once")
+    end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

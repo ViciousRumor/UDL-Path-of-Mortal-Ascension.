@@ -131,7 +131,12 @@ end
 -- The header title: a merged screen is named after its host.
 function ns.mergeTitle(ui, key, titles)
     local host = ns.mergeHost(ui, key)
-    if host then return tostring(titles[host] or "") .. ": " .. tostring(titles[key] or "") end
+    if host then
+        local a, b = tostring(titles[host] or ""), tostring(titles[key] or "")
+        -- 0.202.0: two names that say the same are said once.
+        if a:lower() == b:lower() or a:lower() == b:lower() .. "s" then return b end
+        return a .. ": " .. b
+    end
     return titles[key] or ""
 end
 -- What waits on a screen and on the screens merged into it.

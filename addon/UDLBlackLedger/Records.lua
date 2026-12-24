@@ -363,7 +363,7 @@ function ns.recordDecision(db, json)
     local record = ns.decode(json)
     local key = record.draft.draftId
     db.received = db.received or {}
-    local entry = db.received[key] or {plan = ns.minify(json):match('"draft":(%b{})'), character = record.draft.character,
+    local entry = db.received[key] or {plan = ns.jsonPart(ns.minify(json), "draft"), character = record.draft.character,
         rank = record.draft.rank, receivedAt = time(), asCouncil = true}
     entry.decision, entry.status = ns.minify(json), record.status
     db.received[key] = entry
@@ -393,9 +393,27 @@ end
 -- Decide whether to keep a record another character sent. The game confirms the sender's name;
 -- the guild roster gives the sender's rank. A record is kept only when its author is the sender
 -- and it is meant for this character. Returns kind, key on success, or nil and the reason.
+-- 0.202.0: when a record was made cannot be a day ahead of the clock. For most guild settings the newest record wins, so
+-- one member's wrong PC clock would otherwise lock that setting for everyone until the date came.
+ns.DATE_AHEAD = 86400
+ns.CLOCK_OFF = 3600   -- seconds a PC's clock may differ from the game's before its member is told
+ns.MADE_KEYS = {at = true, t = true, sent = true, since = true, changed = true, claimed = true, added = true, stamp = true}
+function ns.recordDated(record, now)
+    local limit = now + ns.DATE_AHEAD
+    local iso = ns.timestamp(limit)
+    for key, v in pairs(record) do
+        if type(key) == "string" and (ns.MADE_KEYS[key] or key:find("%l+At$")) then
+            if type(v) == "number" and (v < 0 or v > limit) then return false end
+            if type(v) == "string" and v:find("^%d%d%d%d%-%d%d%-%d%dT") and v > iso then return false end
+        end
+    end
+    return true
+end
+
 function ns.receive(db, json, sender, me, roster, sealed)
     local ok, record = pcall(ns.decode, json)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
+    if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
     if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
     if record.schema == "udl.council-seats" then return ns.receiveSeatList(db, json, record, sender, roster, sealed) end
@@ -528,7 +546,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         local key = draft.draftId
         local entry = db.received[key] or {character=draft.character, rank=draft.rank, receivedAt=time()}
-        local planText = ns.minify(json):match('"draft":(%b{})')
+        local planText = ns.jsonPart(ns.minify(json), "draft")
         entry.plan = entry.plan or planText
         entry.note, entry.asCouncil = ns.minify(json), true
         db.received[key] = entry
@@ -554,7 +572,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         end
         local entry = db.received[key]
         if not entry and myRank == "Inner Council" then
-            entry = {plan = ns.minify(json):match('"draft":(%b{})'), character = draft.character, rank = draft.rank,
+            entry = {plan = ns.jsonPart(ns.minify(json), "draft"), character = draft.character, rank = draft.rank,
                 receivedAt = time(), asCouncil = true}
             db.received[key] = entry
         end
@@ -632,7 +650,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if myRank == "Inner Council" then
             db.petitions = db.petitions or {}
             local key = petitionKey(p)
-            local entry = db.petitions[key] or {json = ns.minify(json):match('"petition":(%b{})'), character = p.character,
+            local entry = db.petitions[key] or {json = ns.jsonPart(ns.minify(json), "petition"), character = p.character,
                 rank = p.rank, questId = p.questId, draftId = p.draftId, receivedAt = time()}
             entry.judgment, entry.status = ns.minify(json), record.status
             db.petitions[key] = entry

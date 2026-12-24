@@ -79,7 +79,7 @@ function ns.receiveExamination(db, json, record, sender, myRank, senderRank)
     local entry = db.petitions[key]
     if not entry then return nil, "no such deed evidence here" end
     if entry.status == "Verified" then return nil, "deed already judged" end
-    if entry.json ~= ns.minify(json):match('"petition":(%b{})') then return nil, "examines older evidence" end
+    if entry.json ~= ns.jsonPart(ns.minify(json), "petition") then return nil, "examines older evidence" end
     entry.examinations = entry.examinations or {}
     entry.examinations[tostring(sender):lower()] = ns.minify(json)
     return "examination", key

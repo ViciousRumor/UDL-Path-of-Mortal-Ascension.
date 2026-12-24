@@ -27,7 +27,7 @@ function ns.buildEvent(input)
     assert(KINDS[input.kind], "Choose the kind of event")
     assert(place ~= "" and #place <= 80, "Name the dungeon, raid or battleground")
     if title == "" then title = ns.nightTitle(input) or "" end
-    if title == "" then title = input.kind == ns.HUNT_KIND and "Guild hunt: " .. place or place end
+    if title == "" then title = input.kind == ns.HUNT_KIND and "Guild hunt: " .. place or place == ns.HUNT_ANY and input.kind or place end
     local hunt = ns.timedKind(input.kind)
     assert(not hunt or ns.validWhen(input.ends) and ns.huntSpan(input.from, input.to), "A hunt needs an end, 15 minutes to 2 days after its start")
     assert(#title <= 100, "Keep the title shorter")

@@ -136,7 +136,7 @@ function G.drawRoster(rows, viewerRank)
                     if (cmp or 0) < 0 then c.ledger:SetTextColor(ns.hue("warn", 1, .72, .25)) else c.ledger:SetTextColor(ns.hue("good", .45, .85, .45)) end
                 else
                     c.ledger:SetText("none")
-                    c.ledger:SetTextColor(.45, .42, .40)
+                    c.ledger:SetTextColor(.62, .58, .54)
                 end
                 if tally then G.tallyCells(c, r.name) end
                 local more = ns.rosterDetail(r)
@@ -857,11 +857,9 @@ function G.refreshStandings()
     G.standHeading:SetText("Leaderboard of <Undead Lords>")
     local g = board.goal
     local pct = math.min(100, math.floor(g.total * 100 / math.max(1, g.target)))
-    local filled = math.floor(pct / 5)
     local rows = {
         "Guild goal this week:",
         ("  %d of %d %s (%d%%)%s"):format(g.total, g.target, g.name, pct, g.total >= g.target and ": reached!" or ""),
-        "  [" .. string.rep("#", filled) .. string.rep("-", 20 - filled) .. "]",
         "  " .. (g.setBy and ("Set by " .. safeText(g.setBy) .. ". ") or "") .. "Every member's numbers count, ranked or not.",
         "",
         "Run of the week:",
@@ -988,7 +986,7 @@ function G.refreshAsk()
         if #(q.answers or {}) == 0 then rows[#rows+1] = "No answers yet. If you know, answer below." end
         for _, a in ipairs(q.answers or {}) do rows[#rows+1] = "- " .. safeText(a.from) .. ": " .. safeText(a.text) end
     else
-        rows[1] = "No questions this week. Ask the guild anything: where to farm, who can craft something, who is up for a quest."
+        G.askHeading:SetText("No questions this week. Ask the guild below")
     end
     G.askDetails(table.concat(rows, "\n"))
 end
@@ -2352,7 +2350,7 @@ function G.fillDateMenu()
         if cell.date == chosen then b.mark:SetVertexColor(.55, .38, .12, .9)
         elseif cell.date == today then b.mark:SetVertexColor(.30, .22, .16, .9)
         else b.mark:SetVertexColor(0, 0, 0, 0) end
-        if past then b.text:SetTextColor(.35, .32, .30)
+        if past then b.text:SetTextColor(.48, .45, .42)
         elseif cell.date == chosen then b.text:SetTextColor(1, .82, 0)
         elseif cell.inMonth then b.text:SetTextColor(.95, .90, .82)
         else b.text:SetTextColor(.55, .50, .45) end
@@ -4433,4 +4431,21 @@ function G.talkCmd(rest)
     G.recruitTab = "interested"
     G.openView("recruitment")
     return #ns.talkList(db) .. " on Interested"
+end
+
+-- 0.202.0: records are dated by the PC's clock, and other members' addons refuse one dated a day ahead. A clock an hour or
+-- more away from the game's is said once at login.
+function G.clockWarn()
+    local off = GetServerTime and time() - GetServerTime() or 0
+    if math.abs(off) < ns.CLOCK_OFF then return false end
+    print(("|cffbb9a6eBlack Ledger:|r Your PC's clock is %d hours %s. Set it in Windows so the guild accepts your records."):format(
+        math.floor(math.abs(off) / 3600 + .5), off > 0 and "ahead" or "behind"))
+    return true
+end
+
+-- 0.202.0: a reference is a filing note, where a decision is written down. Left empty, it names the member, the day and the time.
+function G.refText(box, who)
+    local text = tostring(box:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text ~= "" then return text end
+    return ("%s, %s, by %s"):format(tostring(who or "Decision"), date("%d %b %Y %H:%M"), tostring(me))
 end

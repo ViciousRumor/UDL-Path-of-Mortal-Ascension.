@@ -163,7 +163,7 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
             return nil, "not for this character"
         end
         local entry = epicEntry(db, c.draftId, c)
-        entry.customization = minified:match('"customization":(%b{})')
+        entry.customization = ns.jsonPart(minified, "customization")
         entry.review, entry.status = minified, record.status
         return "epic", c.draftId
     elseif record.schema == "udl.epic-judgment" then
@@ -198,6 +198,6 @@ function ns.receiveEpicPetition(db, json, record, sender, me, roster)
     local entry = epicEntry(db, c.draftId, c)
     if entry.status == "Verified" then return "epic", c.draftId end
     entry.petition, entry.status = ns.minify(json), "Offered"
-    entry.review = entry.review or ns.minify(json):match('"review":(%b{})')
+    entry.review = entry.review or ns.jsonPart(ns.minify(json), "review")
     return "epic", c.draftId
 end
