@@ -39,8 +39,14 @@ function ns.souls(db)
     s.ranks = type(s.ranks) == "table" and s.ranks or {}
     s.tiers = type(s.tiers) == "table" and s.tiers or {}
     s.recent = type(s.recent) == "table" and s.recent or {}
-    s.banks = type(s.banks) == "table" and s.banks or {}
-    s.pot, s.run, s.banked, s.lost, s.bestPot = tonumber(s.pot) or 0, tonumber(s.run) or 0, tonumber(s.banked) or 0, tonumber(s.lost) or 0, tonumber(s.bestPot) or 0
+    s.log = type(s.log) == "table" and s.log or {}               -- {at, amount} for each hour, newest first
+    s.held, s.earned, s.spent, s.run = tonumber(s.held) or 0, tonumber(s.earned) or 0, tonumber(s.spent) or 0, tonumber(s.run) or 0
+    -- 0.191.0: the pot and the bank of older versions become the one total, once.
+    if s.pot or s.banked then
+        local old = (tonumber(s.pot) or 0) + (tonumber(s.banked) or 0)
+        s.held, s.earned, s.run = s.held + old, s.earned + old, 0
+    end
+    s.pot, s.banked, s.lost, s.bestPot, s.banks, s.potLegend = nil, nil, nil, nil, nil, nil
     s.rush = type(s.rush) == "table" and s.rush or {n = 0}
     s.bestRush = tonumber(s.bestRush) or 0
     s.cheated = tonumber(s.cheated) or 0
@@ -205,33 +211,66 @@ function ns.codexCounts(s)
     return found, total, ranks
 end
 
--- Press your luck: each kill adds its soul's value times the kills in this run. Bank it, or lose it all on death.
-function ns.potKill(s, tier)
-    s.run = s.run + 1
-    local gain = tier.value * s.run
-    s.pot = s.pot + gain
-    s.bestPot = math.max(s.bestPot, s.pot)
-    return gain
-end
-function ns.bankPot(s, now)
-    local amount = s.pot
-    if amount <= 0 then return 0 end
-    s.banked = s.banked + amount
-    table.insert(s.banks, 1, {at = now, amount = amount, run = s.run})
-    while #s.banks > 100 do table.remove(s.banks) end
-    s.pot, s.run = 0, 0
-    return amount
-end
-function ns.losePot(s)
-    local amount = s.pot
-    s.lost = s.lost + amount
-    s.pot, s.run = 0, 0
-    return amount
-end
-function ns.bankedSince(s, since)
-    local n = 0
-    for _, b in ipairs(s.banks) do if b.at >= since then n = n + b.amount end end
+-- One total (0.191.0): what you earn goes in, what you spend goes out. Dying takes nothing.
+function ns.earnSouls(s, n, now)
+    n = ns.soulsShut and 0 or math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    now = now or time()
+    s.held, s.earned, s.untold = s.held + n, s.earned + n, (tonumber(s.untold) or 0) + n
+    local hour = now - now % 3600
+    if s.log[1] and s.log[1].at == hour then s.log[1].amount = s.log[1].amount + n
+    else
+        table.insert(s.log, 1, {at = hour, amount = n})
+        while #s.log > 800 do table.remove(s.log) end
+    end
     return n
+end
+function ns.spendSouls(s, n)
+    assert(s.held >= n, ("You have %s"):format(ns.plural(s.held, "Soul")))
+    s.held, s.spent = s.held - n, s.spent + n
+end
+-- A stake that comes back was never spent, and is not earned again.
+-- One staked before 0.191.0 was not in the total, so it joins it.
+function ns.returnSouls(s, n)
+    s.held, s.earned = s.held + n, s.earned + math.max(0, n - s.spent)
+    s.spent = math.max(0, s.spent - n)
+end
+function ns.earnedSince(s, since)
+    local n = 0
+    for _, b in ipairs(s.log) do if b.at + 3599 >= since then n = n + b.amount end end
+    return n
+end
+
+-- Limits that keep two friends from making Souls out of nothing (0.191.0). Whether this may pay once more today, and counts it.
+ns.SOUL_SAME = 5        -- times a day the same enemy pays you
+ns.SOUL_PAIR = 3        -- times a day one caller pays the same Warden, each way
+ns.SOUL_GLORY = 60      -- minutes of Crown glory that pay in a day
+function ns.soulTimes(s, key, max, now)
+    local day = ns.dayKey(now)
+    if type(s.times) ~= "table" or s.times.day ~= day then s.times = {day = day, n = {}} end
+    key = tostring(key):lower()
+    local n = (s.times.n[key] or 0) + 1
+    if n > max then return false end
+    s.times.n[key] = n
+    return true
+end
+
+-- Kill combos: each kill counts one more time, up to five. A death or 15 minutes without a kill ends it.
+ns.COMBO_TOP, ns.COMBO_GAP = 5, 900
+function ns.comboLeft(s, now) return s.run > 0 and s.runAt and math.max(0, ns.COMBO_GAP - (now - s.runAt)) or 0 end
+function ns.soulCombo(s, tier, now)
+    s.run = ns.comboLeft(s, now) > 0 and s.run + 1 or 1
+    s.runAt = now
+    return tier.value * math.min(s.run, ns.COMBO_TOP)
+end
+-- A kill whose enemy the game did not show: it pays once and keeps a combo going, but adds nothing to it.
+function ns.soulUnseen(s, tier, now)
+    if ns.comboLeft(s, now) > 0 then s.runAt = now end
+    return tier.value
+end
+function ns.comboText(s, now)
+    local left = ns.comboLeft(s, now)
+    return left > 0 and ("Kill combo x%d, %d min left"):format(math.min(s.run, ns.COMBO_TOP), math.ceil(left / 60)) or nil
 end
 
 -- Bloodrush: kills within a minute of each other climb the combo.
@@ -314,7 +353,7 @@ function ns.hungerText(h) return ("%s %ss"):format(h.race, h.class) end
 -- Guild messages ------------------------------------------------------------------------------------------------------
 
 -- kind: revenant (one is seen), slain (a Revenant slain), cheated, soul (an Epic or Legendary soul), rush (Rampage
--- or better), bank (souls banked), hunger (a Hunger won).
+-- or better), bank (Souls earned lately, for the week's board), hunger (a Hunger won).
 ns.SOUL_KINDS = {revenant = true, slain = true, cheated = true, soul = true, rush = true, bank = true, hunger = true, revstreak = true}
 function ns.buildSoul(me, kind, fields, now)
     local parts = {'{"schema":"udl.soul","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)}
@@ -326,9 +365,10 @@ function ns.buildSoul(me, kind, fields, now)
     return table.concat(parts)
 end
 local function weekKey(at) return math.floor((tonumber(at) or 0) / (7 * 86400)) end
+ns.SOUL_REPORT = 2000      -- the most one report adds to the week's board
 function ns.noteSoul(db, record, sender, now)
     local kind, at = record.kind, tonumber(record.at)
-    if not ns.SOUL_KINDS[kind] or not at then return nil, "invalid soul report" end
+    if not ns.SOUL_KINDS[kind] or not at or now and at > now + 600 then return nil, "invalid soul report" end
     local g = ns.soulGuild(db)
     local name = ns.shortName(sender)
     local key = name:lower() .. "|" .. kind .. "|" .. at .. "|" .. tostring(record.id or record.enemy or "") .. "|" .. tostring(record.amount or "")
@@ -336,7 +376,7 @@ function ns.noteSoul(db, record, sender, now)
     g.seen[key] = at
     for k, t in pairs(g.seen) do if t < (now or at) - 14 * 86400 then g.seen[k] = nil end end
     if kind == "bank" then
-        local amount = math.max(0, math.min(1000000, math.floor(tonumber(record.amount) or 0)))
+        local amount = math.max(0, math.min(ns.SOUL_REPORT, math.floor(tonumber(record.amount) or 0)))
         local wk = weekKey(at)
         local b = g.board[name]
         if not b or b.week ~= wk then b = {week = wk, souls = 0}; g.board[name] = b end
@@ -357,7 +397,7 @@ function ns.receiveSoul(db, record, sender, roster, now)
     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own deeds" end
     return ns.noteSoul(db, record, sender, now)
 end
--- This week's banked souls, most first.
+-- This week's earned Souls, most first.
 function ns.soulBoard(db, now)
     local out, wk = {}, weekKey(now)
     for name, b in pairs(ns.soulGuild(db).board) do
@@ -375,7 +415,7 @@ function ns.soulLine(f)
     if f.kind == "soul" then return ("%s took a %s soul from %s"):format(who, f.tier or "rare", f.enemy or "an enemy") end
     if f.kind == "rush" and (f.rush == ns.RUSH_TOP or f.rush == "Myrkul's Chosen") then return who .. " is at the top step of a Bloodrush" end
     if f.kind == "rush" then return ("%s is on a %s"):format(who, f.rush or "Bloodrush") end
-    if f.kind == "bank" then return ("%s banked %s"):format(who, ns.plural(f.amount or 0, "soul")) end
+    if f.kind == "bank" then return ("%s earned %s"):format(who, ns.plural(f.amount or 0, "soul")) end
     if f.kind == "hunger" then return ("%s fed Myrkul's Hunger"):format(who) end
     if f.kind == "revstreak" then return ("%s slew %d Revenants in a row"):format(who, f.amount or 0) end
     return who

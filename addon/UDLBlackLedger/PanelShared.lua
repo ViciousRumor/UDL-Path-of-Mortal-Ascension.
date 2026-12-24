@@ -664,6 +664,17 @@ function G.today() return G.realmNow():sub(1, 10) end
 
 -- Whether a name from the group or chat is a guild member. On WoW: Forever the roster keeps surnames
 -- ("Zelax Iceblood") while groups show first names, so a first name matches too.
+-- A name alike from another realm is not the guild member. Where the game shows no realm there is nothing to compare.
+function G.otherRealm(sender)
+    if not G.readable(sender) or type(sender) ~= "string" then return false end
+    local theirs, m = sender:match("%-(.+)$"), roster[ns.shortName(sender)]
+    local ours = m and m.full and tostring(m.full):match("%-(.+)$")
+    return theirs ~= nil and ours ~= nil and theirs:gsub("[%s']", ""):lower() ~= ours:gsub("[%s']", ""):lower()
+end
+-- A whisper from someone who is not on the roster is not read. No answer goes back, so a new recruit's addon tries again.
+function G.stranger(sender)
+    return next(roster) ~= nil and G.readable(sender) and roster[ns.shortName(sender)] == nil
+end
 function G.inGuild(name)
     local short = ns.shortName(tostring(name or ""))
     if roster[short] then return true end
@@ -2824,7 +2835,7 @@ function G.onLastWordHeard(kind, rec, sender)
             if rec.back and rec.mine then
                 -- The stake came back before this kill was heard: it goes to the avenger after all.
                 local s = ns.souls(db)
-                s.banked = math.max(0, s.banked - rec.stake)
+                ns.spendSouls(s, math.min(s.held, rec.stake))
                 rec.back = nil
                 G.alert("lastword", ("%s avenged you on %s and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
             else pcall(G.lwSettle) end
@@ -4679,6 +4690,8 @@ end
 function G.onCombat(starting)
     if not (db and db.ui) then return end
     G.inCombat = starting
+    local phyl = starting and not G.practice and G.phylNow()
+    if phyl and phyl.state == "in" then pcall(G.phylFight, phyl, G.serverNow()) end
     pcall(G.intelCombat, starting)
     if G.drawTrackers then pcall(G.drawTrackers) end
     if starting then
@@ -4868,13 +4881,13 @@ function G.ezFire(event, ...)
     return ok
 end
 
--- The display bar: pot, Favor and what is waiting, for Titan Panel, ElvUI and other data bars.
+-- The display bar: Souls, Favor and what is waiting, for Titan Panel, ElvUI and other data bars.
 function G.barText()
     local s = ns.souls(db)
     local f = ns.favorSummary(db)
     local waiting = 0
     for _, n in pairs(G.counts or G.badgeCounts()) do waiting = waiting + n end
-    return ns.barText(s.pot, f and f.total, f and f.target and f.target.total, waiting)
+    return ns.barText(s.held, f and f.total, f and f.target and f.target.total, waiting)
 end
 
 function G.makeDataBar()
@@ -5849,6 +5862,7 @@ function G.checkLines()
     pcall(G.vcCheckLines, out)
     pcall(G.mkCheckLines, out)
     out[#out+1] = G.fieldCheckLine()
+    out[#out+1] = G.phylCheckLine()
     out[#out+1] = G.moreCheckLine()
     out[#out+1] = G.payCheckLine()
     out[#out+1] = G.dangerCheckLine()

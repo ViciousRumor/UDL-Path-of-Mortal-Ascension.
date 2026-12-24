@@ -6,7 +6,7 @@ local _, ns = ...
 
 -- Actions: typed words that do something. The panel runs them (G.searchDo).
 ns.SEARCH_ACTIONS = {
-    {key = "bank", label = "Bank your pot of Souls", phrases = {"bank", "bank souls", "bank my souls"}},
+    {key = "phylactery", label = "Open the Phylactery", phrases = {"phylactery", "wager", "wager souls"}},
     {key = "call", label = "Call guildmates to arms", phrases = {"call for help", "call to arms", "help me"}},
     {key = "killer", label = "Say who killed you last", phrases = {"who killed me", "killer", "last death"}},
     {key = "plan", label = "Open Plan my Path", phrases = {"plan my path", "plan"}},

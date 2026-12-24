@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- The Bone Games (0.92.0): the Oracle of Bones and Myrkul's Draft. One record, udl.bonegame, on the guild channel.
--- Oracle: Inner Council posts a prophecy with a Yes or No answer. Members stake Souls from their pot, never gold.
+-- Oracle: Inner Council posts a prophecy with a Yes or No answer. Members stake Souls, never gold.
 -- Draft: each week a member picks 5 guildmates, never themselves, and scores from what those five really do.
 -- Souls and prestige marks only. Never Favor.
 
@@ -23,11 +23,11 @@ ns.DRAFT_PICK_DAYS = 2        -- Monday and Tuesday, server time
 ns.DRAFT_CHAMPION_SOULS = 25
 ns.DRAFT_PICKED_SOULS = 2     -- for each team that drafted you
 ns.DRAFT_POINTS = {kills = 1, pack = 2, rites = 5, saves = 3, catches = 3, clears = 3}
-ns.DRAFT_SOULS_PER_POINT = 10 -- Souls banked for one point
+ns.DRAFT_SOULS_PER_POINT = 10 -- Souls earned for one point
 
 ns.ORACLE_KINDS = {
     bane = {name = "A fall", ask = function(subject) return ("Will %s fall this week?"):format(subject) end},
-    souls = {name = "Top Souls", ask = function(subject) return ("Will %s bank the most Souls this week?"):format(subject) end},
+    souls = {name = "Top Souls", ask = function(subject) return ("Will %s earn the most Souls this week?"):format(subject) end},
     boss = {name = "A boss", ask = function(subject) return ("Will the guild kill %s this week?"):format(subject) end},
     ask = {name = "A question", ask = function(subject) return subject end},
 }
@@ -279,6 +279,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         local side, souls = tostring(record.side or ""), math.floor(tonumber(record.souls) or 0)
         if not p or p.result or p.stakes[by] then return "game-none" end
         if not (side == "yes" or side == "no") or souls < ns.ORACLE_MIN or souls > ns.ORACLE_MAX or at > ns.oracleStakeBy(p) then return nil, "invalid stake" end
+        if p.type == "souls" and ns.sameName(short(p.subject), by) then return nil, "nobody stakes on themselves" end
         local mult = math.max(ns.ORACLE_MULT_MIN * 100, math.min(ns.ORACLE_MULT_MAX * 100, math.floor(tonumber(record.mult) or 0)))
         p.stakes[by] = {side = side, souls = souls, mult = mult, at = at}
         return "game-stake", {p = p, by = by}

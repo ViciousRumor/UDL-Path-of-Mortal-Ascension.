@@ -1,18 +1,16 @@
 local _, ns = ...
 
 -- PvP cards in the Bone Deck (0.166.0, New ideas 45). Rules a member takes on by choice in the open world, for more Souls.
--- Only rules this addon can check itself are here: your group, your bank, an enemy's level where the game shows it, and
+-- Only rules this addon can check itself are here: your group, an enemy's level where the game shows it, and
 -- the clock. A broken card pays no bonus and costs nothing. Kills far below your level never count. Never Favor.
 ns.VOW_CARDS = {
     {key = "alone", name = "Lone Grave", plain = "Hunt alone", rule = "Stay out of every group", bonus = 25, solo = true},
-    {key = "pot", name = "Heavy Pot", plain = "Late bank", rule = "No bank until 5 kills", bonus = 25},
     {key = "above", name = "Giant's Bane", plain = "Higher levels only", rule = "Kill only enemies above your level", bonus = 50},
     {key = "night", name = "Long Night", plain = "Stay out one hour", rule = "One hour outside, with no town, inn or instance", bonus = 25},
 }
 ns.VOW_CARD_BY = {}
 for _, c in ipairs(ns.VOW_CARDS) do ns.VOW_CARD_BY[c.key] = c end
 ns.VOW_MIN = 3             -- kills that count before a hand pays
-ns.VOW_POT = 5             -- kills before the bank for Heavy Pot
 ns.VOW_NIGHT = 3600
 ns.VOW_FAR = 5             -- levels below yours: such a kill never counts
 ns.VOW_AWAY = 300          -- away from the game this long breaks Long Night
@@ -25,6 +23,11 @@ function ns.vowBook(db)
     local b = db.vows
     b.draft = type(b.draft) == "table" and b.draft or {}
     b.done = type(b.done) == "table" and b.done or {}
+    -- 0.191.0: Heavy Pot is gone with the bank. It leaves a hand or a draft of an older version.
+    for _, list in ipairs({b.draft, b.hand and b.hand.cards or {}, b.offer and b.offer.cards or {}}) do
+        for i = #list, 1, -1 do if not ns.VOW_CARD_BY[list[i]] then table.remove(list, i) end end
+    end
+    if b.hand and #b.hand.cards == 0 then b.hand = nil end
     return b                                     -- hand, offer = {by, cards, at}
 end
 function ns.vowHas(list, key) for _, k in ipairs(list or {}) do if k == key then return true end end return false end
@@ -78,13 +81,11 @@ function ns.vowTick(h, s, now)
     h.seen = now
     return out
 end
--- Banking: true when it would break Heavy Pot.
-function ns.vowBankBreaks(h) return h ~= nil and ns.vowHas(h.cards, "pot") and not h.broken.pot and h.kills < ns.VOW_POT end
 -- A card is kept when it is unbroken and what it asks for is done.
 function ns.vowKept(h, now)
     local out = {}
     for _, k in ipairs(h.cards) do
-        if not h.broken[k] and not (k == "pot" and h.kills < ns.VOW_POT) and not (k == "night" and now - h.at < ns.VOW_NIGHT) then out[#out+1] = k end
+        if not h.broken[k] and not (k == "night" and now - h.at < ns.VOW_NIGHT) then out[#out+1] = k end
     end
     return out
 end
@@ -107,7 +108,6 @@ end
 -- One card of a hand, in a few words.
 function ns.vowState(h, key, now)
     if h.broken[key] then return "broken. " .. h.broken[key] end
-    if key == "pot" then return h.kills < ns.VOW_POT and ("%d of %d kills"):format(h.kills, ns.VOW_POT) or "kept. You may bank" end
     if key == "night" then
         local left = ns.VOW_NIGHT - (now - h.at)
         return left > 0 and ("%d min left"):format(math.ceil(left / 60)) or "kept"

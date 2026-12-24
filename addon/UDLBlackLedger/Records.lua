@@ -473,7 +473,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.briefing" then return ns.receiveBriefing(db, json, record, sender, roster) end
     if record.schema == "udl.bonegame" then return ns.receiveGame(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
     if record.schema == "udl.blooding" or record.schema == "udl.rite" then return ns.receiveBlooding(db, record, sender, roster, time()) end
-    if record.schema == "udl.escort" or record.schema == "udl.escort-move" then return ns.receiveEscort(db, record, sender, roster, me, time()) end
+    if record.schema == "udl.escort" or record.schema == "udl.escort-move" then return ns.receiveEscort(db, record, sender, roster, me, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.war-chronicle" then return ns.receiveWarChronicle(db, record, sender, roster) end
     if record.schema == "udl.chronicle-optout" then return ns.receiveOptOut(db, record, sender, roster) end
     if record.schema == "udl.fight-note" then return ns.receiveFightNote(record, sender, roster) end

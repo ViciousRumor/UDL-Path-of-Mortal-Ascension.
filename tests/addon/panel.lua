@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 69 and checkLines[60]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[62]:find("Panel files: 18 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[63]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 70 and checkLines[61]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[63]:find("Panel files: 19 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[64]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -3468,12 +3468,20 @@ do
         and ns.soulScore({rank = 14, level = -1, myLevel = 50, enemies = 5, revenant = true, hunger = true, firstOfKind = true, luck = 15}) == 100, "and the top is Legendary, at most 100")
     check(ns.pvpRankOf(13) == 9 and ns.pvpRankOf(nil, 3) == 3 and ns.pvpRankOf(nil, nil, "Knight-Captain Bob") == 8 and ns.pvpRankOf(nil, nil, "Bob") == 0
         and ns.pvpRankOf(4) == 0, "PvP ranks come from the game's number or the title")
-    -- The pot.
-    local s = {pot = 0, run = 0, banked = 0, lost = 0, bestPot = 0, banks = {}}
-    check(ns.potKill(s, ns.SOUL_TIER_BY.rare) == 4 and ns.potKill(s, ns.SOUL_TIER_BY.epic) == 16 and s.pot == 20 and s.run == 2, "each kill in a run counts more")
-    check(ns.bankPot(s, clock) == 20 and s.pot == 0 and s.banked == 20 and ns.bankPot(s, clock) == 0, "banking keeps the souls")
-    ns.potKill(s, ns.SOUL_TIER_BY.common)
-    check(ns.losePot(s) == 1 and s.lost == 1 and s.pot == 0 and s.run == 0, "death takes the pot")
+    -- One total and the kill combo (0.191.0). An older version's pot and bank join it, once.
+    local s = ns.souls({souls = {pot = 7, banked = 13, lost = 4, run = 3, bestPot = 9, banks = {{at = 1, amount = 13}}}})
+    check(s.held == 20 and s.earned == 20 and s.spent == 0 and s.run == 0 and not s.pot and not s.banked and not s.banks and not s.lost, "the old pot and bank become one total")
+    s = ns.souls({})
+    local common = ns.SOUL_TIER_BY.common
+    check(ns.soulCombo(s, ns.SOUL_TIER_BY.rare, clock) == 4 and ns.soulCombo(s, ns.SOUL_TIER_BY.epic, clock + 60) == 16 and s.run == 2, "each kill in a combo counts once more")
+    for i = 1, 3 do ns.soulCombo(s, common, clock + 60 + i) end
+    check(ns.soulCombo(s, common, clock + 70) == 5 and s.run == 6 and ns.comboText(s, clock + 70) == "Kill combo x5, 15 min left", "five times at most")
+    check(ns.soulCombo(s, common, clock + 70 + 899) == 5 and ns.soulCombo(s, common, clock + 70 + 899 + 900) == 1 and ns.comboText(s, clock + 5000) == nil, "15 minutes without a kill ends it")
+    check(ns.earnSouls(s, 20, clock) == 20 and s.held == 20 and s.untold == 20 and ns.earnSouls(s, -5, clock) == 0 and not pcall(ns.spendSouls, s, 21), "only what you have can be spent")
+    ns.spendSouls(s, 15); check(s.held == 5 and s.earned == 20 and s.spent == 15, "spending takes nothing from what you earned")
+    ns.returnSouls(s, 15); check(s.held == 20 and s.earned == 20 and s.spent == 0, "a stake that comes back is not earned again")
+    ns.returnSouls(s, 10); check(s.held == 30 and s.earned == 30, "one staked before this version joins the total")
+    ns.earnSouls(s, 5, clock - 9 * 86400); check(ns.earnedSince(s, clock - 7 * 86400) == 20, "a week's Souls")
     -- Bloodrush, Cheated Death, the heartbeat.
     local r = {rush = {n = 0}, bestRush = 0}
     check(ns.rushKill(r, clock) == 1 and select(2, ns.rushKill(r, clock + 30)) == "Double" and select(2, ns.rushKill(r, clock + 80)) == "Triple"
@@ -3492,7 +3500,7 @@ do
     check(#a == 4 and same and inSlots, "four Hungers a day, one in each six hours, the same for everyone, on the hunt's list")
     check(ns.hungerNow(a[2].start).id == a[2].id and ns.hungerNow(a[2].ends) == nil and ns.hungerNow(a[2].start - 1) == nil, "each lasts 20 minutes")
     check(ns.hungerDay(day + 86400)[1].start ~= a[1].start, "and a new day brings new times")
-    -- Guild reports: the first to feed the Hunger wins, banked souls fill the week's board.
+    -- Guild reports: the first to feed the Hunger wins, earned Souls fill the week's board.
     local gdb = {}
     ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = clock + 50}, "Grox", clock)
     ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = clock + 10}, "Malor", clock)
@@ -3513,7 +3521,7 @@ do
     check(#list == 2 and list[1].name == "Grox" and list[1].enemies == 6 and list[2].name == "Malor", "guild fights in your zone, most enemies first, never your own")
     check(ns.noteFight(heat, {zone = "", enemies = 1}, "Bad", clock) == nil and ns.heatWord(0) == "cold" and ns.heatWord(7) == "burning", "bad fight reports are refused")
 
-    -- In game: a kill rolls a soul, fills the Codex and the pot, and a death takes the pot.
+    -- In game: a kill rolls a soul, fills the Codex and your total, and a death takes nothing.
     local played, alerts = {}, {}
     env.PlaySoundFile = function(path) played[#played+1] = path:match("([%w%-]+)%.ogg$"); return true end
     -- These checks listen for the old sounds. Myrkul speaks has its own checks further down.
@@ -3535,7 +3543,7 @@ do
     vigil.ns.hungerDay = function(d) local list = realDay(d); for _, h in ipairs(list) do h.race, h.class = "Night Elf", "Druid" end; return list end
     rumor.ns.hungerDay = vigil.ns.hungerDay
     local sv = ns.souls(vdb)
-    sv.pot, sv.run = 0, 0
+    sv.held, sv.run = 0, 0
     local dealt = ns.whispers(vdb).list
     ns.whispers(vdb).list = {}          -- a Whisper that asks for this kill would pay as well
     env.game.target, env.game.targetDead = "Leafwhisper", true
@@ -3547,7 +3555,7 @@ do
     local last = sv.recent[1]
     check(last and last.enemy == "Leafwhisper" and last.race == "Night Elf" and last.class == "Druid" and last.rank == 8, "the soul names what the game showed")
     -- rank 8 (24) + first of its kind (20) + the Hunger (20) = 64, Epic: 8 souls.
-    check(last.tier == "epic" and sv.pot == 8 and sv.run == 1 and sv.codex["Night Elf|Druid"].n == 1 and sv.ranks[8] == 1, "an Epic soul, in the pot and the Codex")
+    check(last.tier == "epic" and sv.held == 8 and sv.run == 1 and sv.codex["Night Elf|Druid"].n == 1 and sv.ranks[8] == 1, "an Epic soul, in your total and the Codex")
     check(sv.hungerWins == 1 and rumor.ns.soulGuild(rdb).hunger[hungry.id].by == "Vigil", "the first kill of the Hunger's prey feeds it, and the guild knows")
     local alerted = table.concat(alerts, " | ")
     check(alerted:find("Epic", 1, true) and alerted:find("New in your Soul Codex: Night Elf Druid", 1, true) and alerted:find("Knight-Captain", 1, true)
@@ -3574,33 +3582,36 @@ do
     local function texts() local t = {} for _, w in ipairs(env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then t[#t+1] = tostring(w.text) end end return table.concat(t, "\n") end
     VP.soulTick()
     local shown = texts()
-    check(shown:find("Hunger fed by Vigil", 1, true) and shown:find(("Pot: %d souls, run of 2"):format(sv.pot), 1, true) and shown:find("Bloodrush: Double", 1, true),
-        "the Souls tracker shows the Hunger, the pot and the Bloodrush")
-    -- Bank.
-    local pot = sv.pot
-    check(VP.bankSouls():find(pot .. " souls banked", 1, true) and sv.pot == 0 and sv.banked >= pot, "banking keeps the pot")
+    check(shown:find("Hunger fed by Vigil", 1, true) and shown:find(sv.held .. " Souls", 1, true) and shown:find("Kill combo x2, 15 min left", 1, true) and shown:find("Bloodrush: Double", 1, true),
+        "the Souls tracker shows the Hunger, your Souls, the combo and the Bloodrush")
+    -- The guild's weekly board hears of them.
     network()
-    local board = rumor.ns.soulBoard(rdb, env.GetServerTime())
-    check(board[1] and board[1].name == "Vigil" and board[1].souls == pot, "and puts it on the guild's soul board")
-    check(not pcall(VP.bankSouls), "an empty pot cannot be banked")
-    -- A death empties the next pot.
+    local function onBoard(c, d) for _, b in ipairs(c.ns.soulBoard(d, env.GetServerTime())) do if b.name == "Vigil" then return b.souls end end return 0 end
+    local was = onBoard(rumor, rdb)
+    VP.addSouls(5)
+    local pot = sv.untold
+    VP.soulTell(true)
+    network()
+    check(pot >= 5 and sv.untold == 0 and onBoard(rumor, rdb) == was + pot, "what you earned reaches the guild's soul board")
+    VP.soulTell(true); network()
+    check(onBoard(rumor, rdb) == was + pot, "once")
+    -- A death takes no Souls.
     clock = clock + 300
     env.UnitHealth = function() return 900 end
     env.game.target = "Mossheart"
     VP.lastHK = env.game.kills
     env.game.kills = env.game.kills + 1
     vigil.event("PLAYER_PVP_KILLS_CHANGED")
-    local lostBefore = sv.lost
-    local potNow = sv.pot
+    local potNow = sv.held
     env.game.target, env.game.targetDead = nil, false
     vigil.event("PLAYER_DEAD")
-    check(potNow > 0 and sv.pot == 0 and sv.lost == lostBefore + potNow and sv.rush.n == 0, "death takes the pot and ends the Bloodrush")
+    check(potNow > 0 and sv.held == potNow and sv.run == 0 and sv.rush.n == 0, "death takes nothing, and ends the combo and the Bloodrush")
     vigil.ns.panel.openTab("pvp"); vigil.click("Souls of the Slain")
     shown = texts()
     check(shown:find("Souls of the Slain", 1, true) and shown:find("Soul Codex: 1 of 28 pairings, 1 of 14 ranks", 1, true) and shown:find("Night Elf: ", 1, true)
         and shown:find("Druid 3", 1, true) and shown:find("Gnome: ", 1, true) and shown:find("Warlock ???", 1, true) and shown:find("Knight-Captain 3", 1, true),
         "the Souls screen shows the Codex, with ??? for souls still to take")
-    check(shown:find("1. Vigil, " .. pot, 1, true) and shown:find("Vigil cheated death against Thornleaf", 1, true), "the soul board and the guild feed")
+    check(shown:find("1. Vigil, " .. onBoard(vigil, env.UDLBlackLedgerCharDB), 1, true) and shown:find("Vigil cheated death against Thornleaf", 1, true), "the soul board and the guild feed")
     -- Revenants: an enemy who killed a member, seen again.
     VP.nearby = {}
     played, alerts = {}, {}
@@ -4094,9 +4105,9 @@ do
     rumor.click("Black List: add")
     network(); sealAll(); network()
     check(vns.onBlacklist(vdb, "Blackfoe", now), "a sealed Black List name reaches every member")
-    local pot = vns.souls(vdb).pot
+    local pot = vns.souls(vdb).held
     vigil.ns.panel.shareWar("kill", "Blackfoe", "ROGUE", "Hillsbrad Foothills", "Stormwind Guard")
-    check(vns.souls(vdb).pot == pot + vns.BLACKLIST_SOULS and vns.marks(vdb).counts.executioner == 1, "a Black List kill gives bonus Souls and the Executioner mark")
+    check(vns.souls(vdb).held == pot + vns.BLACKLIST_SOULS and vns.marks(vdb).counts.executioner == 1, "a Black List kill gives bonus Souls and the Executioner mark")
     local e = vns.ALERT_BY.blacklistkill
     check(e and e.sound == "executioner", "with its own alert and sound")
     -- Rules: two wars at most, and a truce holds for a season.
@@ -4217,13 +4228,13 @@ do
     check(vns.oddsBonus(2, 1) == 1.5 and vns.oddsBonus(3, 1) == 2 and vns.oddsBonus(5, 1) == 3 and vns.oddsBonus(9, 1) == 3 and vns.oddsBonus(1, 1) == 1,
         "outnumbered glory: 1.5, 2 and 3 times, capped")
     check(vns.oddsBonus(6, 2) == 2 and vns.oddsText(6, 2) == "Outnumbered 3 to 1", "odds count your group")
-    check(vns.lastStand(3, 1) and not vns.lastStand(2, 1), "Last Stand at 3 to 1 or worse")
+    check(not vns.lastStand, "Last Stand is gone: a death takes no Souls")
     -- Shield of the Fallen: Bone is killed by an enemy, Vigil kills that enemy within 2 minutes.
     vns.noteWarEvent(vdb, {kind = "death", enemy = "Shieldfoe", zone = "Ashenvale", at = tostring(now)}, "Bone", now)
-    local pot = vns.souls(vdb).pot
+    local pot = vns.souls(vdb).held
     VP.shieldCheck("Shieldfoe")
     network()
-    check(vns.souls(vdb).pot == pot + vns.SHIELD_SOULS and vns.marks(vdb).counts.shield == 1, "the avenger earns bonus Souls and Shield progress")
+    check(vns.souls(vdb).held == pot + vns.SHIELD_SOULS and vns.marks(vdb).counts.shield == 1, "the avenger earns bonus Souls and Shield progress")
     local bdb = bone.env.UDLBlackLedgerCharDB
     check(bdb.avengers and bdb.avengers[1] and bdb.avengers[1].by == "Vigil", "the avenged guildmate is told")
     VP.shieldCheck("Shieldfoe")
@@ -4387,11 +4398,11 @@ do
     morth.click("Take")
     network()
     bone.env.game.party = {"Morth"}
-    local mpot = morth.ns.souls(mdb).pot
+    local mpot = morth.ns.souls(mdb).held
     bone.click("Arrived")
     network()
     bone.env.game.party = {}
-    check(morth.ns.souls(mdb).pot == mpot + morth.ns.ESCORT_SOULS and morth.ns.marks(mdb).counts.passage == 1, "the escort earns Souls and Safe Passage progress")
+    check(morth.ns.souls(mdb).held == mpot + morth.ns.ESCORT_SOULS and morth.ns.marks(mdb).counts.passage == 1, "the escort earns Souls and Safe Passage progress")
     -- The War Chronicle.
     local text = VP.chronicleNow()
     check(text:find("Hear the deeds of the Undead Lords", 1, true) and text:find("Myrkul keeps the count.", 1, true), "the Chronicle is written in the Proclamation voice")
@@ -4414,7 +4425,7 @@ do
         seen[w[1]] = true
     end
     for key, list in pairs(vns.SCREEN_WORDS) do for _, t in ipairs(list) do check(vns.WORD_BY[t:lower()], key .. " lists a name that is explained: " .. t) end end
-    check(#vns.wordsFor("souls") == 10 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
+    check(#vns.wordsFor("souls") == 10 and vns.wordsFor("souls")[1]:find("^Souls: "), "a screen's ? lists its names")
     local hits = VP.findSearch("blooding")
     local word
     for _, h in ipairs(hits) do if h.kind == "Word" then word = h end end
@@ -4479,8 +4490,8 @@ do
     vns.noteWarEvent(vdb, {kind = "kill", enemy = "Venmira", zone = "Ashenvale", at = tostring(clock + 900)}, "Vigil", clock + 900)
     vns.noteWarEvent(vdb, {kind = "kill", enemy = "Venmira", zone = "Ashenvale", at = tostring(clock + 901)}, "Vigil", clock + 901)
     check(vns.huntedTier(vdb, "Venmira") == 3 and (vns.marks(vdb).counts.nemesis or 0) == 1, "ending a Warlord earns Nemesis Breaker")
-    local pot = vns.souls(vdb).pot
-    check(VP.huntedBonus("Skarlok", 5) and vns.souls(vdb).pot == pot + vns.huntedSouls(5) and vns.huntedSouls(2) < vns.huntedSouls(5),
+    local pot = vns.souls(vdb).held
+    check(VP.huntedBonus("Skarlok", 5) and vns.souls(vdb).held == pot + vns.huntedSouls(5) and vns.huntedSouls(2) < vns.huntedSouls(5),
         "killing a ladder enemy earns bonus Souls by tier, small for Hunted, huge for the Bane")
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openView("hunted")
@@ -4525,7 +4536,7 @@ do
     vdb.hunted = savedHunted
 end
 do
-    -- Prizes you can lose (0.88.0): the Crown of Bones, the Phylactery and the Wraith Walk.
+    -- Prizes you can lose (0.88.0): the Crown of Bones and the Wraith Walk.
     local vns, VP = vigil.ns, vigil.ns.panel
     local cdb, t0 = {}, clock
     local function ev(kind, enemy, by, at, extra)
@@ -4573,24 +4584,7 @@ do
     local week = table.concat(vns.crownWeek(wdb, clock), "|")
     check(week:find("Longest reign: Bone, 5h 0m", 1, true) and week:find("Most reclaims: Morth, 1", 1, true) and week:find("Most Crown glory: Bone, 140", 1, true)
         and week:find("Thief who kept it longest: Skarlok, 1h 0m", 1, true), "the weekly record: reign, reclaims, glory and the thief")
-    -- The Phylactery: grades, the bank points, shattering and avenging.
-    check(vns.phylGrade(0) == 1 and vns.phylGrade(600) == 5 and vns.phylBonus(600) == 600 and vns.phylBonus(10) == 0, "grades 1 to 5, up to twice the Souls")
-    local pdb = {rally = {map = 1413, x = 0.5, y = 0.5, zone = "The Barrens"}}
-    check(vns.phylBankPoint(pdb, {resting = true}) == "town" and vns.phylBankPoint(pdb, {healer = true}) == "graveyard"
-        and vns.phylBankPoint(pdb, {map = 1413, x = 0.51, y = 0.5, w = 2000, h = 2000}) == "rally point"
-        and vns.phylBankPoint(pdb, {map = 1413, x = 0.6, y = 0.5, w = 2000, h = 2000}) == nil
-        and vns.phylBankPoint(pdb, {zone = "The Barrens", zoneOnly = true}) == "rally point", "banked only in a town, at a graveyard or at the rally point")
-    ev("death", "Thrask", "Bone", t0 + 20000, {shards = 120})
-    out = ev("kill", "Thrask", "Morth", t0 + 20300)
-    local av
-    for _, x in ipairs(out) do if x.kind == "avenged" then av = x end end
-    check(av and av.victim == "Bone" and av.back == 60 and av.share == 30, "avenged in 10 minutes: half the shards back, a quarter to the avenger")
-    ev("death", "Thrask", "Bone", t0 + 30000, {shards = 80})
-    ev("seen", "Thrask", "Bone", t0 + 30010, {wraith = 1})
-    av = nil
-    for _, x in ipairs(ev("kill", "Thrask", "Ghoul", t0 + 30800)) do if x.kind == "avenged" then av = x end end
-    check(av and av.back == 40, "a Wraith who scouted the killer gets 15 minutes instead of 10")
-    check(vns.buildWarEvent("Bone", "death", "Thrask", "", "", clock, "", nil, {shards = 1500}):find('"shards":1500', 1, true), "the death report carries the shards")
+
     -- The Wraith Walk: sightings, Wraith's Debt, the word and the Grave Ledger.
     local walk = {start = t0, seen = {}, count = 0}
     check(vns.wraithSaw(cdb, walk, "Skarlok", "Rogue", t0) and not vns.wraithSaw(cdb, walk, "Skarlok", "Rogue", t0 + 5), "each enemy is one Wraith sighting a walk")
@@ -4615,23 +4609,11 @@ do
     check(anyText(vigil, "Crown of Bones: Held by Morth for 3h 0m, in Hillsbrad Foothills"), "with Crown place on zone only, it shows the holder's zone")
     vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = nil
     VP.openView("souls")
-    check(anyText(vigil, "Longest reign: Bone") and anyText(vigil, "Phylactery: not carried"), "Souls of the Slain shows the Crown and the Phylactery")
+    check(anyText(vigil, "Longest reign: Bone") and anyText(vigil, "Phylactery: wager up to 20 Souls on one run beside a guildmate"), "Souls of the Slain shows the Crown and the Phylactery")
     VP.openView("hunted")
     check(not VP.crownSampleDb, "the Crown sample clears on another screen")
     local s = vns.souls(vdb)
-    local pot0, banked0 = s.pot, s.banked
-    check(VP.phylToggle():find("^You carry a Phylactery") and vdb.phylactery.on, "a member opts in to carry a Phylactery")
-    s.pot = 600
-    local ok, why = pcall(VP.bankSouls)
-    check(not ok and tostring(why):find("town, at a graveyard", 1, true) and s.pot == 600, "it banks only at a bank point")
-    vigil.env.IsResting = function() return true end
-    local msg = VP.bankSouls()
-    vigil.env.IsResting = nil
-    check(s.banked == banked0 + 1200 and msg:find("Grade 5 Phylactery banked at a town: 600 bonus Souls", 1, true), "a Grade 5 Phylactery banks twice the Souls")
-    s.pot = 100
-    VP.phylShatter(100)
-    check(not vdb.phylactery.on and vdb.phylactery.shattered == 100 and VP.phylShardsNow() == 100, "death shatters it and the shards ride the death report")
-    s.pot = pot0
+
     -- The rally point: set by an Officer, refused to a Squire.
     check(not pcall(VP.setRally), "a Squire cannot set the rally point")
     check(rumor.ns.panel.setRally():find("^Guild rally point set", 1, false), "an Officer sets the rally point where they stand")
@@ -4650,10 +4632,10 @@ do
     local pale = false
     for _, g in ipairs(morth.ns.intel(mdb).ganks) do if g.kind == "wraith" and g.enemy == "Wraithfoe" then pale = true end end
     check(pale, "guildmates get a pale Wraith mark on the gank map")
-    local soulsBefore = s.pot
+    local soulsBefore = s.held
     morth.ns.panel.shareWar("kill", "Wraithfoe", "Rogue", "The Barrens", "")
     network()
-    check(vns.wraith(vdb).assists == 1 and s.pot == soulsBefore + vns.WRAITH_SOULS, "Morth's kill on Vigil's Wraith sighting shares Souls with Vigil")
+    check(vns.wraith(vdb).assists == 1 and s.held == soulsBefore + vns.WRAITH_SOULS, "Morth's kill on Vigil's Wraith sighting shares Souls with Vigil")
     vigil.env.UnitIsDeadOrGhost = aliveCheck
     VP.crownTick()
     check(not VP.wraithWalk, "the walk ends on revival")
@@ -4834,7 +4816,7 @@ do
     network()
     check(vns.pactOf(vdb, "Vigil") and vns.pactOf(mdb, "Morth") and vns.pactOf(bone.env.UDLBlackLedgerCharDB, "Vigil"), "/bl pact accept swears it, and the whole guild knows the pair")
     local souls = vns.souls(vdb)
-    local potBefore = souls.pot
+    local potBefore = souls.held
     morth.ns.panel.shareWar("death", "Pactfoe", nil, "The Barrens")
     network()
     check(VP.vow and VP.vow.enemy == "Pactfoe", "the partner's death gives you a Vow of Vengeance")
@@ -4843,7 +4825,7 @@ do
     check(extra.vow == 1 and not VP.vow, "your kill of that enemy carries the vow")
     VP.shareWar("kill", "Pactfoe", nil, "The Barrens", nil, nil, extra)
     network()
-    check(souls.pot == potBefore + vns.PACT_VOW_SOULS and vns.bonds(vdb).mine.vows == 1, "a vow kept pays Souls")
+    check(souls.held == potBefore + vns.PACT_VOW_SOULS and vns.bonds(vdb).mine.vows == 1, "a vow kept pays Souls")
     VP.openView("myrecord")
     check(anyText(vigil, "Blood Pact with Morth: Sworn, 0 weeks") and anyText(vigil, "Vows kept 1"), "My record shows the Blood Pact")
     vigil.env.SlashCmdList.UDLBLACKLEDGER("pact break")
@@ -4890,17 +4872,17 @@ do
         "/bl guide opens on the five lines, with every section folded")
     local text, go = VP.guideText()
     check(not text:find("Opens:", 1, true), "the Opens notes are never shown")
-    go["2. Bank your Souls before you die."]()
-    check(anyText(vigil, "Bank it and it is safe.") and anyText(vigil, "Dying shatters it") and not anyText(vigil, "A kill counts when you have the enemy targeted."),
+    go["2. Keep the kills coming. Your combo grows."]()
+    check(anyText(vigil, "Souls are the guild's currency, kept as one total. Dying takes none.") and anyText(vigil, "Dying or leaving a Phylactery run loses the wager.") and not anyText(vigil, "A kill counts when you have the enemy targeted."),
         "selecting a line opens the sections it names")
     text, go = VP.guideText()
-    go["Bank it and it is safe."]()
-    check(anyText(vigil, "Bank: Saves your pot so dying cannot take it"), "selecting a line shows its Words entries in place")
+    go["Kill combo: kills within 15 minutes of each other count up to 5 times. A death ends it."]()
+    check(anyText(vigil, "Kill combo: Kills within 15 minutes of each other."), "selecting a line shows its Words entries in place")
     VP.guideAll = true
     vigil.ns.panel.refreshGuide()
     check(anyText(vigil, "A kill counts when you have the enemy targeted.") and anyText(vigil, "Your K/D is private. Only you see it."), "Open all shows the full guide")
     VP.openGuide("Fighting together")
-    check(anyText(vigil, "Warbands: guild battleground groups with role slots and a waiting list.") and not anyText(vigil, "Bank it and it is safe."), "the ? on a PvP screen opens the guide at its section")
+    check(anyText(vigil, "Warbands: guild battleground groups with role slots and a waiting list.") and not anyText(vigil, "kept as one total. Dying takes none."), "the ? on a PvP screen opens the guide at its section")
     local found = false
     for _, it in ipairs(VP.findSearch("pvp guide")) do if it.kind == "Guide" then found = true end end
     check(found, "Find a screen finds the PvP guide")
@@ -5035,7 +5017,7 @@ do
     check(vns.riteSouls({bosses = 5, kept = {"chain", "flasks"}}) == 18 and vns.riteSouls({bosses = 5, kept = {}}) == 10 and vns.riteSouls({bosses = 0, kept = {"chain"}}) == 0,
         "each boss pays 2 Souls, times the cards kept")
     -- A run: Vigil leads, Morth follows.
-    local pot0, mpot0 = vns.souls(vdb).pot, mns.souls(mdb).pot
+    local pot0, mpot0 = vns.souls(vdb).held, mns.souls(mdb).held
     vigil.env.game.party, morth.env.game.party = {"Morth"}, {"Vigil"}
     vigil.env.IsInGroup, vigil.env.UnitIsGroupLeader = function() return true end, function() return true end
     check(not slash(vigil, "rite lock"), "a hand locks only inside the dungeon")
@@ -5092,7 +5074,7 @@ do
     check(anyText(vigil, "Rite running: Scarlet Monastery") and anyText(vigil, "No Rest (No food or drink): broken. Morth reported it broken")
         and anyText(vigil, "Myrkul's Coin (Hidden card): shows Empty Flasks, kept") and anyText(vigil, "2 bosses down, 6 Souls so far"), "the screen follows the hand")
     -- Leaving closes the hand into a Rite Record for the whole party.
-    mpot0 = mns.souls(mdb).pot
+    mpot0 = mns.souls(mdb).held
     mns.setFeature(mdb.ui, "whispers", false)
     clock = clock + 20 * 60
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
@@ -5101,9 +5083,9 @@ do
     local rec = vns.rites(vdb).records[1]
     check(rec and not vns.rites(vdb).hand and rec.place == "Scarlet Monastery" and rec.bosses == 2 and rec.deaths == 2 and #rec.cards == 5 and #rec.kept == 2 and rec.souls == 6 and rec.cleared,
         "the leader leaving closes the hand into a Rite Record")
-    check(vns.souls(vdb).pot == pot0 + 6 and heard(valerts, "riterecord: Rite Record: Scarlet Monastery, 5 cards, Myrkul's Coin and Empty Flasks kept, 2 bosses"), "the leader is paid Souls times the cards kept")
+    check(vns.souls(vdb).held == pot0 + 6 and heard(valerts, "riterecord: Rite Record: Scarlet Monastery, 5 cards, Myrkul's Coin and Empty Flasks kept, 2 bosses"), "the leader is paid Souls times the cards kept")
     local mrec = mns.rites(mdb).records[1]
-    check(mrec and mrec.id == rec.id and not mns.rites(mdb).hand and mns.souls(mdb).pot == mpot0 + 6 and heard(malerts, "riterecord: Rite Record"), "each member of the party gets the record and the same Souls")
+    check(mrec and mrec.id == rec.id and not mns.rites(mdb).hand and mns.souls(mdb).held == mpot0 + 6 and heard(malerts, "riterecord: Rite Record"), "each member of the party gets the record and the same Souls")
     mns.setFeature(mdb.ui, "whispers", true)
     check(vns.rites(rdb).guild[1] and vns.rites(rdb).guild[1].id == rec.id and #vns.rites(rdb).records == 0 and #vns.rites(mdb).guild == 1, "the guild hears the Rite Record once, and it pays only the party")
     morth.env.game.inInstance, morth.env.game.kind, morth.env.game.instanceName = false, nil, nil
@@ -5393,8 +5375,8 @@ do
         {slot = "hard", on = "kill", class = "Druid", text = "You have never slain a Druid. Do it before midnight.", have = 0},
         {slot = "strange", on = "boss", text = "Fell one dungeon boss today.", have = 0}}
     vdb.ui.soulsOff = nil
-    local pot = vns.souls(vdb).pot
-    check(VP.myrkulKill("Foe", "MAGE", "Duskwood", 0) == nil and vns.souls(vdb).pot == pot + 4 and heard("whisperdone: Whisper kept: Send one enemy to me before midnight. 4 Souls. Devotion streak 1"),
+    local pot = vns.souls(vdb).held
+    check(VP.myrkulKill("Foe", "MAGE", "Duskwood", 0) == nil and vns.souls(vdb).held == pot + 4 and heard("whisperdone: Whisper kept: Send one enemy to me before midnight. 4 Souls. Devotion streak 1"),
         "a kill keeps a whisper and pays its Souls")
     game.inInstance, game.kind = true, "pvp"
     VP.myrkulKill("Bear", "DRUID", "Warsong Gulch", 0)
@@ -5423,9 +5405,9 @@ do
         and VP.homeTiles[6].shown and VP.homeTiles[6].value.text == "No omen yet", "Home has a Whispers tile and an Omens tile")
     vns.setFeature(vdb.ui, "whispers", false)
     VP.openTab("home")
-    pot = vns.souls(vdb).pot
+    pot = vns.souls(vdb).held
     VP.myrkulKill("Foe", "MAGE", "Duskwood", 0)
-    check(not VP.homeTiles[5].shown and VP.homeTiles[6].shown and vns.souls(vdb).pot == pot, "switched off, the Whispers tile goes and nothing is paid")
+    check(not VP.homeTiles[5].shown and VP.homeTiles[6].shown and vns.souls(vdb).held == pot, "switched off, the Whispers tile goes and nothing is paid")
     vns.setFeature(vdb.ui, "whispers", true)
 
     -- Review of 0.91.0: the day is the game server's, and a new one never comes early.
@@ -5460,8 +5442,8 @@ do
     check(table.concat(lines, "\n"):find("Omen sightings: 2 kept in 1 zone. A forecast needs 20 for a zone and hour.", 1, true), "the game check counts omen sightings")
     vns.omenSample(vdb, clock)
     vns.omens(vdb).marked = {}
-    pot = vns.souls(vdb).pot
-    check(VP.myrkulKill("Foe2", "ROGUE", zone, 0) == "Bloodtide kill: 2 bonus Souls" and vns.souls(vdb).pot >= pot + 2, "a kill inside a forecast Bloodtide pays 2 more Souls")
+    pot = vns.souls(vdb).held
+    check(VP.myrkulKill("Foe2", "ROGUE", zone, 0) == "Bloodtide kill: 2 bonus Souls" and vns.souls(vdb).held >= pot + 2, "a kill inside a forecast Bloodtide pays 2 more Souls")
     check(tostring(slash(vigil, "omen mark hillsbrad foothills")):find("Hillsbrad Foothills is marked", 1, true) and vns.omens(vdb).marked[zone], "/bl omen mark marks a zone by name")
     VP.openView("intel")
     check(anyText(vigil, "Myrkul's Omens (forecast)") and anyText(vigil, "Now: Hillsbrad Foothills, this hour: Bloodtide. Expect 6 to 10 enemies, mostly Rogues")
@@ -5602,7 +5584,7 @@ do
     for _, c in ipairs({vigil, morth, rumor}) do c.env.GetServerTime = function() return gnow end end
     vdb.games, rdb.games, mdb.games = nil, nil, nil
     vdb.saga, rdb.saga, mdb.saga = nil, nil, nil
-    vns.souls(vdb).pot = 40
+    vns.souls(vdb).held = 40
     check(slash(vigil, "oracle bane kethrak") == nil or true, "a Squire's post is refused")
     check(next(vns.games(vdb).oracle) == nil, "a Squire cannot post a prophecy")
     slash(rumor, "oracle bane kethrak"); network()
@@ -5616,10 +5598,10 @@ do
     press(VP.bnSouls)
     check(VP.bnSouls.text == "Stake: 25", "the stake button steps through 5, 10, 25 and 50")
     press(VP.bnYes); network()
-    check(vns.souls(vdb).pot == 15 and open[1].stakes.Vigil and open[1].stakes.Vigil.souls == 25 and vns.oracleOpen(rdb, gnow)[1].stakes.Vigil.mult == 200,
-        "a stake leaves your pot at once and the guild hears it")
+    check(vns.souls(vdb).held == 15 and open[1].stakes.Vigil and open[1].stakes.Vigil.souls == 25 and vns.oracleOpen(rdb, gnow)[1].stakes.Vigil.mult == 200,
+        "a stake leaves your total at once and the guild hears it")
     check(not VP.bnYes.shown and anyText(vigil, "Your stake: 25 Souls on Yes. A right answer pays 50."), "one stake each, shown under the prophecy")
-    check(tostring(slash(morth, "oracle stake no 50")):find("", 1, true) and vns.oracleOpen(mdb, gnow)[1].stakes.Morth == nil, "you cannot stake more Souls than your pot holds")
+    check(tostring(slash(morth, "oracle stake no 50")):find("", 1, true) and vns.oracleOpen(mdb, gnow)[1].stakes.Morth == nil, "you cannot stake more Souls than you have")
     RP.openView("bonegames")
     check(RP.bnPost.shown and not RP.bnSealYes.shown and not RP.bnSealNo.shown, "Inner Council sees Post question; the Ledger seals a Bane prophecy itself")
     check(tostring(slash(rumor, "oracle seal yes")) and vns.oracleOpen(rdb, gnow)[1] ~= nil, "a seal by hand before the Ledger has an answer is refused")
@@ -5627,7 +5609,7 @@ do
     for _, d in ipairs({rdb, vdb}) do vns.noteWarEvent(d, {kind = "kill", enemy = "Kethrak", zone = "Hillsbrad Foothills", at = gnow + 5}, "Morth", gnow + 5) end
     RP.gamesTickAt = nil; RP.gamesTick(); network()
     check(#vns.oracleOpen(mdb, gnow) == 1, "an addon that did not hear the kill ignores the seal; its stake would come back later")
-    check(#vns.oracleOpen(vdb, gnow) == 0 and vns.souls(vdb).pot == 65 and heard("oraclepaid: The bones said Yes. Your 25 Souls return as 50") and vns.games(vdb).seer.Vigil.right == 1,
+    check(#vns.oracleOpen(vdb, gnow) == 0 and vns.souls(vdb).held == 65 and heard("oraclepaid: The bones said Yes. Your 25 Souls return as 50") and vns.games(vdb).seer.Vigil.right == 1,
         "when the Bane falls an Inner Council addon seals it and the right side is paid")
     check(#vns.sagaSearch(vdb, "Kethrak") >= 1, "the Scribe writes the answer")
     vns.games(vdb).seer.Vigil.right = vns.SEER_MARK - 1
@@ -5636,22 +5618,22 @@ do
     slash(rumor, "oracle ask will the guild hold tarren mill tonight"); network()
     check(vns.oracleOpen(vdb, gnow)[1] and vns.oracleOpen(vdb, gnow)[1].text == "will the guild hold tarren mill tonight?", "a question in Inner Council's own words is a prophecy too")
     slash(vigil, "oracle stake no 5"); network()
-    check(vns.souls(vdb).pot == 60, "/bl oracle stake no 5 stakes it")
+    check(vns.souls(vdb).held == 60, "/bl oracle stake no 5 stakes it")
     slash(rumor, "oracle seal no"); network()
-    check(vns.oracleOpen(vdb, gnow)[1] ~= nil and vns.souls(vdb).pot == 60, "a question cannot be sealed while stakes are open")
+    check(vns.oracleOpen(vdb, gnow)[1] ~= nil and vns.souls(vdb).held == 60, "a question cannot be sealed while stakes are open")
     gnow = gnow + 86400 + 60
     RP.openView("bonegames")
     check(RP.bnSealYes.shown and RP.bnSealNo.shown, "once stakes close, Seal Yes and Seal No show for a question")
     slash(rumor, "oracle seal no"); network()
-    check(vns.souls(vdb).pot == 60 + 10 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
+    check(vns.souls(vdb).held == 60 + 10 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
     -- A prophecy nobody seals gives the stake back.
     gnow = gnow + 60
     slash(rumor, "oracle ask will it rain"); network()
     slash(vigil, "oracle stake yes 5"); network()
-    local pot = vns.souls(vdb).pot
+    local pot = vns.souls(vdb).held
     gnow = gnow + 12 * 86400
     VP.gamesTickAt = nil; VP.gamesTick()
-    check(vns.souls(vdb).pot == pot + 5 and heard("oraclepaid: No answer came for: will it rain? Your 5 Souls return"), "an unsealed prophecy returns its stake 3 days after it closes")
+    check(vns.souls(vdb).held == pot + 5 and heard("oraclepaid: No answer came for: will it rain? Your 5 Souls return"), "an unsealed prophecy returns its stake 3 days after it closes")
     gnow = gnow - 12 * 86400
     vdb.games.oracle, rdb.games.oracle, mdb.games.oracle = {}, {}, {}
 
@@ -5694,16 +5676,16 @@ do
     vns.noteWarEvent(rdb, {kind = "kill", enemy = "Lone", zone = "Ashenvale", pack = 2, at = gnow + 50}, "Morth", gnow + 50)
     gnow = gnow + 7 * 86400
     local champs = vns.marks(vdb).counts.draftchampion or 0
-    pot = vns.souls(vdb).pot
+    pot = vns.souls(vdb).held
     RP.gamesTickAt = nil; RP.gamesTick(); network()
     local champ, cp = vns.draftChampion(vdb, week2)
-    check(champ == "Vigil" and vns.souls(vdb).pot == pot + vns.DRAFT_CHAMPION_SOULS + 2 * vns.DRAFT_PICKED_SOULS
+    check(champ == "Vigil" and vns.souls(vdb).held == pot + vns.DRAFT_CHAMPION_SOULS + 2 * vns.DRAFT_PICKED_SOULS
         and (vns.marks(vdb).counts.draftchampion or 0) == champs + 1 and heard(("draftchampion: You are Draft Champion with %d points. 29 Souls"):format(cp or -1)),
         "after Sunday an Inner Council addon closes the Draft: 25 Souls and the mark for the champion, 2 Souls for each team that drafted you: "
-        .. table.concat({tostring(champ), tostring(cp), vns.souls(vdb).pot - pot, (vns.marks(vdb).counts.draftchampion or 0) - champs, tostring(alerts[#alerts])}, " | "))
+        .. table.concat({tostring(champ), tostring(cp), vns.souls(vdb).held - pot, (vns.marks(vdb).counts.draftchampion or 0) - champs, tostring(alerts[#alerts])}, " | "))
     check(tostring(VP.riteBannerLine()):find(("Draft Champion: Vigil the Undaunted, %d points"):format(cp or -1), 1, true), "Home names last week's Draft Champion: " .. tostring(VP.riteBannerLine()))
     VP.gamesTickAt = nil; VP.gamesTick()
-    check(vns.souls(vdb).pot == pot + 29, "paid once")
+    check(vns.souls(vdb).held == pot + 29, "paid once")
     -- Samples and switches.
     slash(vigil, "test oracle")
     check(VP.nav.view == "bonegames" and anyText(vigil, "Bone Games: sample") and VP.gamesSampleDb ~= nil and anyText(vigil, "Last week's Draft Champion: Morth, 87 points.") and not VP.bnYes.shown,
@@ -6478,9 +6460,9 @@ do
     local oldTip = vigil.env.GameTooltip
     vigil.env.GameTooltip = {SetOwner = function(_, o) tipOwner = o end, AddLine = function(_, l) tipLine = l end, Show = function() end, Hide = function() tipOwner = nil end}
     local bank
-    for _, w in ipairs(vigil.env.frames) do if rawget(w, "helpName") == "Bank souls" then bank = w end end
+    for _, w in ipairs(vigil.env.frames) do if rawget(w, "helpName") == "Phylactery" then bank = w end end
     bank.scripts.OnEnter(bank)
-    check(tipOwner == bank and tipLine == vns.BUTTON_HELP["Bank souls"], "pointing at a button shows its line")
+    check(tipOwner == bank and tipLine == vns.BUTTON_HELP["Phylactery"], "pointing at a button shows its line")
     bank.scripts.OnLeave(bank)
     check(tipOwner == nil, "and leaving hides it")
     vns.setFeature(vdb.ui, "hoverhelp", false)
@@ -6492,7 +6474,7 @@ do
 
     -- Key bindings.
     check(type(vigil.env.UDLBlackLedger_CaptureProof) == "function" and vigil.env.BINDING_NAME_UDLBLACKLEDGER_PROOF
-        and type(vigil.env.UDLBlackLedger_BankSouls) == "function" and vigil.env.BINDING_NAME_UDLBLACKLEDGER_BANK, "keys can capture proof and bank Souls")
+        and type(vigil.env.UDLBlackLedger_Phylactery) == "function" and vigil.env.BINDING_NAME_UDLBLACKLEDGER_PHYLACTERY, "keys can capture proof and open the Phylactery")
 
     -- WeakAuras events.
     local sent = {}
@@ -6507,14 +6489,14 @@ do
     vigil.env.WeakAuras = nil
 
     -- The display bar.
-    check(vns.barText(12, 40, 100, 3) == "Pot 12  Favor 40/100  3 waiting" and vns.barText(0, nil, nil, 0) == "Pot 0  0 waiting", "the bar reads pot, Favor and what is waiting")
+    check(vns.barText(12, 40, 100, 3) == "Souls 12  Favor 40/100  3 waiting" and vns.barText(0, nil, nil, 0) == "Souls 0  0 waiting", "the bar reads Souls, Favor and what is waiting")
     local oldStub, made = vigil.env.LibStub, nil
     vigil.env.LibStub = setmetatable({}, {__call = function(_, name)
         if name == "LibDataBroker-1.1" then return {NewDataObject = function(_, n, o) made = n; return o end} end
     end})
     VP.ezData = nil
     local text = VP.drawDataBar()
-    check(made == "UDLBlackLedgerBar" and type(text) == "string" and text:find("^Pot %d+") and text:find("waiting", 1, true), "a data bar gets the line")
+    check(made == "UDLBlackLedgerBar" and type(text) == "string" and text:find("^Souls %d+") and text:find("waiting", 1, true), "a data bar gets the line")
     vns.setFeature(vdb.ui, "databar", false)
     VP.drawDataBar()
     check(VP.ezData.text == "", "and it empties with its switch off")
@@ -6884,8 +6866,8 @@ do
     end
     local function later() skew = skew + 2 end
     local vs = vns.souls(vdb)
-    local banked0 = vs.banked
-    vs.banked = 100
+    local banked0 = vs.held
+    vs.held = 100
     local okLeave, why = pcall(VP.lwLeave, "")
     local deaths = vns.warRecord(vdb).deaths
     table.insert(deaths, 1, {at = os.time(), killer = "Lastprey", zone = "Arathi Highlands", pvp = true})
@@ -6893,7 +6875,7 @@ do
     slash(vigil, "lastword 20")
     network()
     local mine = vns.lastWordMine(vdb, VP.me or "Vigil")
-    check(vs.banked == 80 and vns.lastWordOn(mdb, "Lastprey", MP.serverNow(), "Morth") and mHeard("lastword: Vigil's last word: avenge me on Lastprey. 20 Souls") == 1, "Vigil's stake leaves the bank and reaches the guild with one alert")
+    check(vs.held == 80 and vns.lastWordOn(mdb, "Lastprey", MP.serverNow(), "Morth") and mHeard("lastword: Vigil's last word: avenge me on Lastprey. 20 Souls") == 1, "Vigil's stake leaves the total and reaches the guild with one alert")
     check(heard("lastword: Vigil's last word") == 0, "its owner gets no alert for it")
     local def = tracker("lastword")
     check(def.only(vdb) and def.lines(vdb)[1][1]:find("Your last word: 20 Souls on Lastprey", 1, true), "the last word tracker shows it")
@@ -6903,7 +6885,7 @@ do
     slash(vigil, "souls")
     VP.openView("souls")
     check(anyText(vigil, "The last word: Your last word: 20 Souls on Lastprey"), "Souls of the Slain lists it")
-    local mPot = vns.souls(mdb).pot
+    local mPot = vns.souls(mdb).held
     morth.env.game.inInstance, morth.env.game.kind = true, "pvp"
     morth.env.game.target, morth.env.game.targetDead = "Lastprey", true
     MP.lastVictim, MP.lastVictimAt = nil, nil
@@ -6916,8 +6898,8 @@ do
     morth.env.game.kills = morth.env.game.kills + 1
     morth.event("PLAYER_PVP_KILLS_CHANGED")
     network()
-    check(mHeard("lastword: You avenged Vigil on Lastprey: 20 Souls") == 1 and vns.souls(mdb).pot >= mPot + 20, "Morth kills the enemy in the open world and takes the 20 Souls")
-    check(heard("lastword: Morth avenged you on Lastprey and took your 20 Souls") == 1 and vs.banked == 80 and vns.lastWordMine(vdb, "Vigil") == nil, "Vigil is told, and the Souls do not return")
+    check(mHeard("lastword: You avenged Vigil on Lastprey: 20 Souls") == 1 and vns.souls(mdb).held >= mPot + 20, "Morth kills the enemy in the open world and takes the 20 Souls")
+    check(heard("lastword: Morth avenged you on Lastprey and took your 20 Souls") == 1 and vs.held == 80 and vns.lastWordMine(vdb, "Vigil") == nil, "Vigil is told, and the Souls do not return")
     check(rHeard("lastword: Morth avenged Vigil on Lastprey and took the 20 Souls") == 1, "the guild hears who avenged whom")
     check(not def.only(vdb), "the tracker clears")
     morth.env.game.target, morth.env.game.targetDead = nil, nil
@@ -6926,10 +6908,10 @@ do
     later()
     slash(vigil, "lastword 10 Nobody")
     network()
-    check(vs.banked == 70 and vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "a second last word names the enemy by hand")
+    check(vs.held == 70 and vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "a second last word names the enemy by hand")
     slash(vigil, "lastword end")
     network()
-    check(vs.banked == 80 and heard("lastword: No one avenged you on Nobody. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
+    check(vs.held == 80 and heard("lastword: No one avenged you on Nobody. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
     later()
     slash(vigil, "lastword 10 Latefoe")
     network()
@@ -6938,11 +6920,11 @@ do
     VP.lwAskedAt, VP.pfTickAt = nil, nil
     VP.pfTick()
     network()
-    check(VP.lwAskedAt and vs.banked == 70, "at login the addon first asks the guild whether anyone avenged you")
+    check(VP.lwAskedAt and vs.held == 70, "at login the addon first asks the guild whether anyone avenged you")
     VP.lwAskedAt, VP.pfTickAt = vigil.env.time() - 61, nil
     VP.pfTick()
     network()
-    check(vs.banked == 80 and vns.lastWordMine(vdb, "Vigil") == nil and not vns.lastWordOn(mdb, "Latefoe", MP.serverNow(), "Morth"), "a minute later the unclaimed Souls return")
+    check(vs.held == 80 and vns.lastWordMine(vdb, "Vigil") == nil and not vns.lastWordOn(mdb, "Latefoe", MP.serverNow(), "Morth"), "a minute later the unclaimed Souls return")
     -- A claim made while the owner was away reaches them on that ask.
     later()
     slash(vigil, "lastword 10 Awayfoe")
@@ -6955,12 +6937,12 @@ do
     VP.lwAskedAt, VP.pfTickAt = nil, nil
     VP.pfTick()
     network()
-    check(heard("lastword: Morth avenged you on Awayfoe and took your 10 Souls") == 1 and vs.banked == 70, "an avenger from while you were away is heard at login, and the Souls stay gone")
+    check(heard("lastword: Morth avenged you on Awayfoe and took your 10 Souls") == 1 and vs.held == 70, "an avenger from while you were away is heard at login, and the Souls stay gone")
     -- 0.102.0: a forged last word in your name is never paid back.
     local fakeId = "Vigil-" .. (vigil.env.time() - 50)
     vns.lastWords(vdb).all[fakeId] = {id = fakeId, by = "Vigil", enemy = "Fakefoe", stake = 50, at = vigil.env.time() - 50}
-    local bankedBefore = vs.banked
-    check(VP.lwSettle(true) == nil and vs.banked == bankedBefore, "a last word this addon did not stake is never paid back")
+    local bankedBefore = vs.held
+    check(VP.lwSettle(true) == nil and vs.held == bankedBefore, "a last word this addon did not stake is never paid back")
     vns.lastWords(vdb).all[fakeId] = nil
     -- The avenger was away when the Souls came back: their kill is heard later and the stake goes to them.
     later()
@@ -6969,23 +6951,23 @@ do
     local lk = vns.lastWordMine(vdb, "Vigil")
     local mlk = vns.lastWords(mdb).all[lk.id]
     mlk.claim, mlk.paidMe = {by = "Morth", at = lk.at + 1}, true
-    local bankedStaked = vs.banked
+    local bankedStaked = vs.held
     later()
     slash(vigil, "lastword end")
-    check(vs.banked == bankedStaked + 10 and lk.back, "with the avenger away the Souls come back")
+    check(vs.held == bankedStaked + 10 and lk.back, "with the avenger away the Souls come back")
     MP.lwRetold, MP.pfTickAt = nil, nil
     MP.pfTick()
     network()
-    check(vs.banked == bankedStaked and heard("lastword: Morth avenged you on Latekill and took your 10 Souls") == 1 and not lk.back, "at the avenger's next login the kill is told again and the stake goes to them")
+    check(vs.held == bankedStaked and heard("lastword: Morth avenged you on Latekill and took your 10 Souls") == 1 and not lk.back, "at the avenger's next login the kill is told again and the stake goes to them")
     MP.lwRetold, MP.pfTickAt = nil, nil
     MP.pfTick()
     network()
-    check(vs.banked == bankedStaked, "and it is taken only once")
+    check(vs.held == bankedStaked, "and it is taken only once")
     -- The catch-up: only its owner passes an open last word to a member who was offline.
     later()
     slash(rumor, "lastword 5 Relayfoe")
     local rs = vns.souls(rdb)
-    if not vns.lastWordMine(rdb, "Rumor") then rs.banked = rs.banked + 50; slash(rumor, "lastword 5 Relayfoe") end
+    if not vns.lastWordMine(rdb, "Rumor") then rs.held = rs.held + 50; slash(rumor, "lastword 5 Relayfoe") end
     network()
     local rrec = vns.lastWordMine(rdb, "Rumor")
     check(rrec and vns.lastWords(vdb).all[rrec.id], "Rumor leaves a last word")
@@ -7005,7 +6987,7 @@ do
     vns.setFeature(vdb.ui, "lastword", true)
     table.remove(deaths, 1)
     for c, fn in pairs(realNow) do c.env.GetServerTime = fn end
-    vs.banked = banked0
+    vs.held = banked0
 
     -- The check line, the sample and the commands.
     local out = {}
@@ -7232,7 +7214,7 @@ do
     for _, w in ipairs({"Myrkul speaks", "Streamer mode"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
     check(vns.FEATURE_BY.myrkulvoice and vns.featureOn(vdb.ui, "myrkulvoice") and vns.FEATURE_BY.streamer and not vns.featureOn(vdb.ui, "streamer"),
         "Myrkul speaks is on and Streamer mode is off until the member turns it on")
-    check(#vns.VOICE_KEYS == 51 and vns.VOICE.warhorn and vns.VOICE.wraithwalk_begin and not vns.VOICE.wraithwalk, "51 lines are listed by alert key")
+    check(#vns.VOICE_KEYS == 50 and vns.VOICE.warhorn and vns.VOICE.wraithwalk_begin and not vns.VOICE.wraithwalk, "50 lines are listed by alert key")
     for _, k in ipairs(vns.VOICE_KEYS) do
         local f = io.open("addon/UDLBlackLedger/Media/Voice/" .. k .. ".ogg", "rb")
         local soft = io.open("addon/UDLBlackLedger/Media/Voice/Soft/" .. k .. ".ogg", "rb")
@@ -8817,10 +8799,10 @@ do
     ns.setFeature(VP.state().ui, "souls", true)
     check(VP.find.hint.text == "Search" and ns.FEATURE_BY.find.name == "Search" and ns.wordFind("Search") ~= nil, "Find a screen is now Search")
     -- Actions.
-    check(#ns.searchActions("ba") == 0 and ns.searchActions("bank")[1].key == "bank" and ns.searchActions("who killed")[1].key == "killer"
+    check(#ns.searchActions("ph") == 0 and ns.searchActions("phylactery")[1].key == "phylactery" and ns.searchActions("who killed")[1].key == "killer"
         and ns.searchActions("Call For Help")[1].key == "call" and ns.searchActions("plan my")[1].key == "plan", "typed words name an action")
-    local r = VP.findSearch("bank")
-    check(r[1].kind == "Do" and r[1].key == "bank", "an action is the first result")
+    local r = VP.findSearch("wager")
+    check(r[1].kind == "Do" and r[1].key == "phylactery", "an action is the first result")
     check(ns.searchEnter(VP.findSearch("souls")).kind ~= "Switch", "Enter never lands on a switch")
     local line, who = ns.searchKiller({{at = 1000}, {at = 900, killer = "Grimtusk", zone = "Hillsbrad"}}, 1000 + 600)
     check(who == "Grimtusk" and line == "Grimtusk killed you in Hillsbrad, 11 minutes ago. Hunt them down.", "who killed me names the last killer: " .. line)
@@ -8866,8 +8848,8 @@ do
     check(anyText(vigil, any.name .. ": "), "selecting an Oath says what it is")
     -- One key, and /bl search.
     check(type(env.UDLBlackLedger_Search) == "function" and env.BINDING_NAME_UDLBLACKLEDGER_SEARCH == "Search the Black Ledger", "Search has a key binding")
-    env.SlashCmdList.UDLBLACKLEDGER("search bank")
-    check(VP.find:GetText() == "bank" and VP.findResults[1].kind == "Do", "/bl search fills the box")
+    env.SlashCmdList.UDLBLACKLEDGER("search wager")
+    check(VP.find:GetText() == "wager" and VP.findResults[1].kind == "Do", "/bl search fills the box")
     check(VP.runTest("search"), "/bl test search runs")
     VP.find:SetText("")
     env.SlashCmdList.UDLBLACKLEDGER("")
@@ -9052,7 +9034,7 @@ do
     local realDb = G.state()
     local realKills = #(ns.warRecord(realDb).kills or {})
     local realDeaths = #(ns.warRecord(realDb).deaths or {})
-    local realPot = ns.souls(realDb).pot
+    local realPot = ns.souls(realDb).held
     -- As in the game: the guild functions exist and say you are in the guild.
     local oldGuildInfo, oldInGuild = env.GetGuildInfo, env.IsInGuild
     env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
@@ -9071,7 +9053,7 @@ do
     local kills = #(ns.warRecord(sq).kills or {})
     ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice kill")
     check(ok and #ns.warRecord(sq).kills == kills + 1 and ns.warRecord(sq).kills[1].enemy == "Dawnbrand", "you kill it, on the practice record: " .. tostring(why))
-    check(ns.souls(sq).pot > 0, "the kill gives practice Souls")
+    check(ns.souls(sq).held > 0, "the kill gives practice Souls")
     ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice kill")
     check(ok == false and tostring(why):find("No practice enemy is near", 1, true), "a dead practice enemy is gone")
     -- The next one kills you, and your practice guildmate avenges you.
@@ -9122,7 +9104,7 @@ do
     check(#env.sent == 0, "practice sends nothing to the guild: " .. #env.sent)
     check(env.SlashCmdList.UDLBLACKLEDGER("practice end") and G.practice == nil and not G.practiceBar.shown, "practice ends")
     check(G.state() == realDb and #(ns.warRecord(realDb).kills or {}) == realKills and #(ns.warRecord(realDb).deaths or {}) == realDeaths
-        and ns.souls(realDb).pot == realPot, "the real kills, deaths and Souls are untouched")
+        and ns.souls(realDb).held == realPot, "the real kills, deaths and Souls are untouched")
     check(rawget(ns.panelEnv, "UnitName") == nil and rawget(ns.panelEnv, "C_DeathRecap") == nil, "the practice enemy leaves with practice")
     check(G.nearby.Dawnbrand == nil and G.nearby.Stillwater == nil, "and leaves Nearby enemies")
     env.SlashCmdList.UDLBLACKLEDGER("practice reset")
@@ -9270,7 +9252,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[61] and lines[61]:find("Skin: Rounded", 1, true) and lines[61]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[62] and lines[62]:find("Skin: Rounded", 1, true) and lines[62]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -11831,11 +11813,11 @@ do
     check(rb and select(2, rumor.ns.bountyPledges(rb)) == 15, "the pledge reaches the guild")
     check(anyText(vigil, "Vigil pledged 15 gold"), "who pledged what is shown")
     -- Rumor hunts it down, sacrifices once, and is paid Souls.
-    local pot = rumor.ns.souls(rdb).pot
+    local pot = rumor.ns.souls(rdb).held
     RP.bountyDead("Skarnok", clock)
     RP.huntSacrifice()
     network()
-    check(rumor.ns.souls(rdb).pot == pot + 20, "the hunter's pot grows by the bounty: " .. pot .. " to " .. rumor.ns.souls(rdb).pot)
+    check(rumor.ns.souls(rdb).held == pot + 20, "the hunter's Souls grow by the bounty: " .. pot .. " to " .. rumor.ns.souls(rdb).held)
     check(ns.kosOpenBounty(vdb, "Skarnok") == nil, "the claim closes it for everyone")
     VP.refreshBounties()
     for i, b in ipairs(VP.boardRows()) do if b.auto and b.target == "Skarnok" then VP.bounty = i end end
@@ -11883,7 +11865,7 @@ do
     env.sent = {}
     local start, run = clock, env.SlashCmdList.UDLBLACKLEDGER
     local realDb = G.state()
-    local realNames, realPot = ns.kosPack(ns.kosFacts(realDb, "Rumor", 0)), ns.souls(realDb).pot
+    local realNames, realPot = ns.kosPack(ns.kosFacts(realDb, "Rumor", 0)), ns.souls(realDb).held
     local oldGuildInfo, oldInGuild, oldCal = env.GetGuildInfo, env.IsInGuild, env.C_DateAndTime.GetCurrentCalendarTime
     env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
     env.IsInGuild = function() return true end
@@ -11906,9 +11888,9 @@ do
         local list, gold = ns.bountyPledges(b)
         check(ok and #list == 2 and gold == 15, who .. " step 4: two pledges, 15 gold: " .. tostring(why))
         clock = clock + 60; ptick(4)
-        local pot = ns.souls(pdb).pot
+        local pot = ns.souls(pdb).held
         ok, why = run("practice kos")
-        check(ok and b.claim and ns.souls(pdb).pot >= pot + 20 and ns.kosOpenBounty(pdb, "Dawnbrand") == nil, who .. " step 5: the claim pays and closes: " .. tostring(why))
+        check(ok and b.claim and ns.souls(pdb).held >= pot + 20 and ns.kosOpenBounty(pdb, "Dawnbrand") == nil, who .. " step 5: the claim pays and closes: " .. tostring(why))
         clock = clock + 60; ptick(4)
         ok, why = run("practice kos")
         ptick(4)
@@ -11917,7 +11899,7 @@ do
     end
     check(#env.sent == 0, "practice sends nothing to the guild")
     run("practice end")
-    check(G.state() == realDb and ns.kosPack(ns.kosFacts(realDb, "Rumor", 0)) == realNames and ns.souls(realDb).pot == realPot, "the real lists and Souls are untouched")
+    check(G.state() == realDb and ns.kosPack(ns.kosFacts(realDb, "Rumor", 0)) == realNames and ns.souls(realDb).held == realPot, "the real lists and Souls are untouched")
     run("practice reset")
     env.GetGuildInfo, env.IsInGuild, env.C_DateAndTime.GetCurrentCalendarTime = oldGuildInfo, oldInGuild, oldCal
     clock = start
@@ -12314,31 +12296,31 @@ do
     check(BP.firstTick("here"):find("10 Souls", 1, true), "Bone ticks First time here")
     go()
     check(VP.groupRows({}, 10)[2][1] == "First run bonus: 1 member" and not VP.groupRows({}, 10)[2][1]:find("Bone", 1, true), "the others see that there is one, not who")
-    local vs, ms, bs = ns.souls(vdb).pot, ns.souls(mdb).pot, ns.souls(bdb).pot
+    local vs, ms, bs = ns.souls(vdb).held, ns.souls(mdb).held, ns.souls(bdb).held
     local final = ns.DUNGEON_BOSSES.Deadmines.final
     each(function(G) G.onDungeonBoss("Rhahk'Zor") end)
-    check(ns.souls(vdb).pot == vs, "another boss pays nothing")
+    check(ns.souls(vdb).held == vs, "another boss pays nothing")
     each(function(G) G.onDungeonBoss(final) end)
-    check(ns.souls(vdb).pot == vs + 10 and ns.souls(mdb).pot == ms + 10 and ns.souls(bdb).pot == bs + 10, "the final boss pays every member with the addon")
+    check(ns.souls(vdb).held == vs + 10 and ns.souls(mdb).held == ms + 10 and ns.souls(bdb).held == bs + 10, "the final boss pays every member with the addon")
     each(function(G) G.onDungeonBoss(final); G.firstPayAll() end)
-    check(ns.souls(vdb).pot == vs + 10, "once")
+    check(ns.souls(vdb).held == vs + 10, "once")
     check(not pcall(MP.firstTick, "here"), "no tick after the final boss")
     -- The same member again: nothing more. A claim the records deny: nothing.
     each(function(G) G.gp.done = nil end)
     each(function(G) G.onDungeonBoss(final) end)
-    check(ns.souls(vdb).pot == vs + 10, "the same member, dungeon and role never pays twice")
+    check(ns.souls(vdb).held == vs + 10, "the same member, dungeon and role never pays twice")
     each(function(G) G.gp.done, G.gp.first, G.gp.myFirst = nil, {}, nil end)
     vdb.guildRuns = {{place = "Deadmines", by = "Morth", bosses = {"x"}, with = {}, start = clock - 90000}}
     MP.firstTick("here"); go()
     each(function(G) G.onDungeonBoss(final) end)
-    check(ns.souls(vdb).pot == vs + 10 and ns.souls(bdb).pot == bs + 20, "a tick your records deny pays nothing on your side")
+    check(ns.souls(vdb).held == vs + 10 and ns.souls(bdb).held == bs + 20, "a tick your records deny pays nothing on your side")
     -- A tick held inside arrives after the run.
     each(function(G) G.gp.done, G.gp.first, G.gp.myFirst = nil, {}, nil end)
     each(function(G) G.onDungeonBoss(final) end)
     VP.groupHeard(ns.firstText({kind = "role", role = "Tank", place = "Deadmines"}), "Bone-Forever")
-    check(ns.souls(vdb).pot == vs + 20, "a tick that was held inside still pays after the final boss")
+    check(ns.souls(vdb).held == vs + 20, "a tick that was held inside still pays after the final boss")
     VP.groupHeard(ns.firstText({kind = "role", role = "Healer", place = "Deadmines"}), "Hollow-Forever")
-    check(ns.souls(vdb).pot == vs + 20, "a member who was not there pays nothing")
+    check(ns.souls(vdb).held == vs + 20, "a member who was not there pays nothing")
     -- A wipe: everyone dead at once.
     each(function(G) G.groupFrame:Hide() end)
     env.UnitIsDeadOrGhost = function(u) return u ~= "party2" end
@@ -13633,8 +13615,8 @@ do
     MP.capYes("Vigil"); network()
     check(VP.capRows(9)[1][4] == "Invite" and VP.capLineClick("capinvite:Morth") == "Invited Morth" and invited[1] == "Morth", "a yes, then your click invites")
     -- The match: win or lose, once.
-    local pot = ns.souls(vdb).pot
-    check(VP.capMatch({"Morth"}) == "Morth" and ns.souls(vdb).pot == pot + ns.CAP_SOULS and not VP.capMatch({"Morth"}) and ns.souls(vdb).pot == pot + ns.CAP_SOULS, "paid once for a match")
+    local pot = ns.souls(vdb).held
+    check(VP.capMatch({"Morth"}) == "Morth" and ns.souls(vdb).held == pot + ns.CAP_SOULS and not VP.capMatch({"Morth"}) and ns.souls(vdb).held == pot + ns.CAP_SOULS, "paid once for a match")
     check(not MP.capMatch({"Vigil"}), "not for a member who is not capped")
     -- Private: said once, then not listed.
     MP.capShare(); network()
@@ -13870,10 +13852,10 @@ do
     check(pcall(VP.mercyPress, "He waved first") and VP.mercyGet("Emberfall").why == "He waved first", "a typed reason, on a new mark"); network()
     check(RP.mercyGet("Emberfall"), "heard by all")
     -- A member attacks: nothing is lost, and nobody is told.
-    local souls, said = ns.souls(vdb).pot, #spoken
+    local souls, said = ns.souls(vdb).held, #spoken
     local at = VP.serverNow()
     local ok = ns.noteWarEvent(vdb, {kind = "kill", enemy = "Emberfall", at = ns.timestamp(at), week = "2026-01"}, "Vigil", at)
-    check(ok and ns.souls(vdb).pot == souls and #spoken == said and VP.mercyGet("Emberfall"), "attacking them costs nothing and tells nobody")
+    check(ok and ns.souls(vdb).held == souls and #spoken == said and VP.mercyGet("Emberfall"), "attacking them costs nothing and tells nobody")
     -- They kill a member.
     alerts = {}
     clock = clock + 60
@@ -13911,11 +13893,11 @@ do
     local r = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}}
     local d = {}
     local function hear(from, t, private, at, all, by) return ns.receiveTotals(d, ns.decode(ns.buildTotals(by or from, t, private, at)), from, "Vigil", r, 1000, all) end
-    check(hear("Bone", {pot = 12, banked = 0}, false, 900) == "totals" and ns.tallyLine(ns.tallyOf(d, "Bone", "Vigil")) == "No Favor, 12 Souls", "a Recruit has Souls and no Favor")
-    check(hear("Morth", {favor = 240, target = 500, pot = 35, banked = 420}, false, 900) and ns.tallyLine(ns.tallyOf(d, "Morth", "Vigil")) == "240 of 500 Favor, 455 Souls, 420 banked", "Favor against its target, and Souls carried and banked")
-    check(not hear("Morth", {pot = 1, banked = 0}, false, 800) and not hear("Morth", {pot = 1, banked = 0}, false, 950, false, "Bone") and not hear("Nobody", {pot = 1, banked = 0}, false, 950) and not hear("Vigil", {pot = 1, banked = 0}, false, 950) and not hear("Morth", {pot = 1, banked = 0}, false, 2000), "nothing old, for another, from outside, your own or dated ahead")
-    check(hear("Morth", {favor = 250, target = 500, pot = 0, banked = 0}, true, 950, false) == "totals" and select(2, ns.tallyOf(d, "Morth", "Vigil")) == "private" and not d.tally.members.morth.pot, "private totals are not kept by others")
-    check(hear("Morth", {favor = 250, target = 500, pot = 0, banked = 0}, true, 960, true) and ns.tallyOf(d, "Morth", "Vigil", true).favor == 250 and not ns.tallyOf(d, "Morth", "Vigil", false), "Inner Council and Mentors see them")
+    check(hear("Bone", {held = 12, earned = 12}, false, 900) == "totals" and ns.tallyLine(ns.tallyOf(d, "Bone", "Vigil")) == "No Favor, 12 Souls", "a Recruit has Souls and no Favor")
+    check(hear("Morth", {favor = 240, target = 500, held = 455, earned = 610}, false, 900) and ns.tallyLine(ns.tallyOf(d, "Morth", "Vigil")) == "240 of 500 Favor, 455 Souls", "Favor against its target, and Souls held")
+    check(not hear("Morth", {held = 1, earned = 1}, false, 800) and not hear("Morth", {held = 1, earned = 1}, false, 950, false, "Bone") and not hear("Nobody", {held = 1, earned = 1}, false, 950) and not hear("Vigil", {held = 1, earned = 1}, false, 950) and not hear("Morth", {held = 1, earned = 1}, false, 2000), "nothing old, for another, from outside, your own or dated ahead")
+    check(hear("Morth", {favor = 250, target = 500, held = 455, earned = 610}, true, 950, false) == "totals" and ns.tallyLine(ns.tallyOf(d, "Morth", "Vigil")) == "Favor private, 455 Souls" and not d.tally.members.morth.favor, "private Favor is not kept by others, and Souls stay in sight")
+    check(hear("Morth", {favor = 250, target = 500, held = 455, earned = 610}, true, 960, true) and ns.tallyOf(d, "Morth", "Vigil", true).favor == 250 and not ns.tallyOf(d, "Morth", "Vigil", false).favor, "Inner Council and Mentors see them")
     check(select(2, ns.tallyOf(d, "Rumor", "Vigil")) == "not shared", "nothing heard is said so")
     check(ns.tallySeesAll("Inner Council") and ns.tallySeesAll("Knight", true) and not ns.tallySeesAll("Knight", false) and not ns.tallySeesAll("Squire"), "everyone: Inner Council, and a Mentor")
     for i = 1, 9 do check(ns.tallyFollow(d, "Member" .. i), "follow " .. i) end
@@ -13923,7 +13905,7 @@ do
     local all = ns.tallyAll(d, "Vigil", r)
     check(#all == 4 and all[1].name == "Morth" and all[2].name == "Bone" and all[3].name == "Vigil" and all[4].name == "Rumor" and all[4].why == "not shared", "everyone, most Favor first")
     -- Showing totals changes none.
-    local before = ns.souls(d).pot + ns.souls(d).banked
+    local before = ns.souls(d).held
     check(before == 0 and not d.credits, "it awards nothing")
 
     -- In game.
@@ -13939,14 +13921,14 @@ do
     local vdb, rdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
     VP.tallyTell(true); MP.tallyTell(true); network()
     local mine = ns.tallyMine(vdb, "Vigil")
-    check(RP.tallyFor("Vigil").pot == mine.pot and RP.tallyFor("Vigil").favor == mine.favor, "Vigil's own totals reach the guild")
+    check(RP.tallyFor("Vigil").held == mine.held and RP.tallyFor("Vigil").favor == mine.favor, "Vigil's own totals reach the guild")
     check(#VP.tallyRows(10) == 0, "no tracker before you follow someone")
     VP.tallyFollow("Morth")
     local rows = VP.tallyRows(10)
     check(#rows == 2 and rows[1][1]:find("^Vigil: ") and rows[2][1]:find("^Morth: ") and rows[2][4] == "Drop", "you first, then those you follow")
     check(not pcall(VP.tallyFollow, "Vigil") and not pcall(VP.tallyFollow, "Stranger") and not pcall(VP.tallyMode), "guild members only, and everyone is not for all")
     MP.tallyShare(); network()
-    check(VP.tallyRows(10)[2][1] == "Morth: private" and RP.tallyFor("Morth").private, "private: hidden from Vigil, open to Inner Council")
+    check(VP.tallyRows(10)[2][1]:find("^Morth: Favor private, %d+ Souls$") and RP.tallyFor("Morth").private, "private: hidden from Vigil, open to Inner Council")
     MP.tallyShare(); network()
     -- Inner Council: the tracker and the Roster show everyone.
     check(RP.tallyMode():find("everyone", 1, true) and #RP.tallyRows(10) >= 3, "everyone on the tracker")
@@ -13955,7 +13937,7 @@ do
     check(RP.tallyButton:IsShown() and RP.rosterHeads[5].text:GetText():find("^Favor") and RP.rosterHeads[6].text:GetText():find("^Souls"), "the Roster shows Favor and Souls for everyone")
     local seen
     for _, row in ipairs(RP.rosterRows) do if row.member and row.member:find("^Vigil") then seen = row.cells.ledger:GetText() end end
-    check(seen == tostring(mine.pot + mine.banked), "Vigil's Souls in their column: " .. tostring(seen))
+    check(seen == tostring(mine.held), "Vigil's Souls in their column: " .. tostring(seen))
     rdb.ui.rosterTally = kept[rumor].view
     VP.openView("roster"); vigil.ns.panelEnv.refresh()
     check(not VP.tallyButton:IsShown(), "a Squire has no such button")
@@ -13975,7 +13957,7 @@ do
     for x, k in pairs(kept) do x.env.UDLBlackLedgerCharDB.tally = nil; x.env.game.inInstance, x.env.game.kind = k.inside, k.kind end
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
-    for i, want in ipairs({"you follow Ashgrave", "show everyone", "Mournel made it private"}) do
+    for i, want in ipairs({"you follow Ashgrave", "show everyone", "Mournel made Favor private"}) do
         local ok, why = RP.practiceSlash("totals")
         check(ok and tostring(why):find(want, 1, true), "practice totals " .. i .. ": " .. tostring(why))
     end
@@ -14784,11 +14766,11 @@ do
     vdb.hunted = nil
     ns.hunted(vdb).foes = {Topfoe = {name = "Topfoe", class = "ROGUE", might = 12, kills = 12, falls = 1, tier = 4, peak = 4, since = 1}}
     vdb.souls = nil
-    ns.souls(vdb).pot, ns.souls(vdb).banked = 14, 212
+    ns.souls(vdb).held, ns.souls(vdb).earned = 14, 212
     VP.openView("warroom")
     local function row(text) for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == text then return r end end end
     check(VP.wrArea.shown and not VP.wrFlat.shown, "the War Room is on cards")
-    check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls carried" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
+    check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls held" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
     check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 deaths", "the Hunted with their tier")
     check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
     local l = ns.warLayout(ui)
@@ -14800,9 +14782,9 @@ do
     check(VP.nav.view == "bounties", "a card's heading opens its screen")
     check(ns.warTileFlip(ui, "pot") == false, "a number can go")
     VP.openView("warroom")
-    check(VP.wrTiles[1].name.text == "Souls banked" and not VP.wrTiles[4].n.shown, "and the rest take its room")
+    check(VP.wrTiles[1].name.text == "Souls earned" and not VP.wrTiles[4].n.shown, "and the rest take its room")
     ui.soulsOff = true; VP.openView("warroom"); VP.refreshWarRoom()
-    check(VP.wrTiles[1].name.text == "Kills today" and not VP.wrBank.shown, "with Souls off their numbers and button leave")
+    check(VP.wrTiles[1].name.text == "Kills today", "with Souls off their numbers leave")
     ui.soulsOff = nil
     ui.skin = "Bone"; VP.layout(); VP.refreshWarRoom()
     check(not VP.wrArea.shown and VP.wrFlat.shown and VP.wrHeading.shown, "Bone keeps the list it had")
@@ -14946,19 +14928,20 @@ do
     local function frameOf(k) return VP.trackerFrames[k] end
     local function has(k, text) for _, fs in ipairs(frameOf(k).lines) do if fs.shown and tostring(fs.text):find(text, 1, true) then return fs end end end
     local function up(k) return frameOf(k) and frameOf(k).shown and true or false end
-    -- Souls: the pot, the Phylactery and the last word.
+    -- Souls: the total, the Phylactery and the last word.
     vdb.souls, vdb.phylactery = nil, nil
-    ns.souls(vdb).pot = 14
-    ns.phylactery(vdb).on = true
+    VP.phylSample = nil
+    ns.souls(vdb).held, ns.souls(vdb).run, ns.souls(vdb).runAt = 14, 2, env.time()
+    ns.phylactery(vdb).now = {id = "x", stake = 20, made = 1, state = "ready", mates = {morth = "Morth"}, words = {}, gone = {}}
     VP.lastWordLines = function() return {{"Avenge me on Gankor: 20 Souls", "gold"}} end
     VP.drawTrackers()
     check(up("souls") and not up("phylactery") and not up("lastword"), "the Phylactery and The last word are in Souls")
-    check(has("souls", "Pot: 14") and has("souls", "x1: 14 Souls") and has("souls", "The last word") and has("souls", "Avenge me on Gankor"), "with every line they had")
-    check(frameOf("souls").actionButton.shown and frameOf("souls").actionButton.text == "Bank 14 souls" and frameOf("souls").title.text == "Souls", "and the Bank button")
-    ns.souls(vdb).pot = 0
-    ns.phylactery(vdb).on = false
+    check(has("souls", "14 Souls") and has("souls", "Phylactery: 20 Souls in it. Enter with Morth") and has("souls", "The last word") and has("souls", "Avenge me on Gankor"), "with every line they had")
+    check(not frameOf("souls").actionButton and frameOf("souls").title.text == "Souls", "and no Bank button")
+    ns.souls(vdb).held, ns.souls(vdb).run = 0, 0
+    ns.phylactery(vdb).now = nil
     VP.drawTracker("lastword")
-    check(up("souls") and frameOf("souls").title.text == "The last word" and not has("souls", "Pot") and not frameOf("souls").actionButton.shown, "a part alone lends its title, and drawing it draws its tracker")
+    check(up("souls") and frameOf("souls").title.text == "The last word" and not has("souls", "Phylactery"), "a part alone lends its title, and drawing it draws its tracker")
     VP.setTracker("lastword", false)
     check(not up("souls") and ui.trackers.souls.shown and not VP.trackerShown("lastword") and VP.trackerShown("souls"), "one part can be hidden, the rest stay on")
     local seen
@@ -15020,7 +15003,7 @@ do
     check(VP.runTest("pvptrackers") and up("nearby"), "/bl test pvptrackers names them and shows a sample")
     -- Off, each stands alone again.
     ui.features.partmerge = false
-    ns.souls(vdb).pot = 14; ns.phylactery(vdb).on = true
+    ns.souls(vdb).held, ns.souls(vdb).run, ns.souls(vdb).runAt = 14, 2, env.time(); ns.phylactery(vdb).now = {id = "x", stake = 20, made = 1, state = "ready", mates = {morth = "Morth"}, words = {}, gone = {}}
     VP.drawTrackers()
     check(up("souls") and up("phylactery") and up("lastword") and up("ferry") and not has("souls", "Avenge me") and frameOf("souls").title.text == "Souls", "Merged parts off: every tracker stands alone")
     -- Put back.
@@ -15291,29 +15274,29 @@ do
     local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
     local d = {}
     check(not pcall(ns.vowStart, d, {}, 100), "an empty hand cannot start")
-    ns.vowToggle(d, "pot"); ns.vowToggle(d, "above"); ns.vowToggle(d, "night"); ns.vowToggle(d, "alone"); ns.vowToggle(d, "alone")
-    check(#d.vows.draft == 3 and not pcall(ns.vowToggle, d, "nope"), "cards go in and out")
+    ns.vowToggle(d, "alone"); ns.vowToggle(d, "above"); ns.vowToggle(d, "alone"); ns.vowToggle(d, "night"); ns.vowToggle(d, "alone")
+    check(#d.vows.draft == 3 and not pcall(ns.vowToggle, d, "nope") and not pcall(ns.vowToggle, d, "pot"), "cards go in and out")
     local h = ns.vowStart(d, d.vows.draft, 100)
-    check(#h.cards == 3 and h.cards[1] == "pot" and not pcall(ns.vowStart, d, {"pot"}, 100), "one hand at a time")
+    check(#h.cards == 3 and h.cards[1] == "alone" and not pcall(ns.vowStart, d, {"alone"}, 100), "one hand at a time")
     check(ns.vowKill(h, nil, 30, 10) == "unknown" and ns.vowKill(h, 25, 30, 10) == "low" and h.kills == 0 and h.souls == 0, "hidden levels and kills far below you never count")
     check(ns.vowKill(h, 32, 30, 10) == "counts" and ns.vowKill(h, -1, 30, 10) == "counts" and ns.vowPay(h, 200) == 0, "a skull counts, and two kills pay nothing")
-    check(ns.vowBankBreaks(h) and ns.vowState(h, "pot", 200) == "2 of 5 kills", "an early bank would break Heavy Pot")
+
     local how, broke = ns.vowKill(h, 30, 30, 20)
-    check(how == "counts" and broke == "above" and h.broken.above and h.kills == 3 and ns.vowPay(h, 200) == 0, "a kill at your level breaks Giant's Bane, and the rest is not kept yet")
+    check(how == "counts" and broke == "above" and h.broken.above and h.kills == 3 and ns.vowPay(h, 200) == 10, "a kill at your level breaks Giant's Bane, and Lone Grave pays")
     ns.vowKill(h, 31, 30, 30); ns.vowKill(h, 31, 30, 30)
-    check(not ns.vowBankBreaks(h) and ns.vowPay(h, 200) == 25, "Heavy Pot kept: a quarter of 100 Souls")
+    check(ns.vowPay(h, 200) == 25, "Lone Grave kept: a quarter of 100 Souls")
     for t = 100, 3600, 100 do ns.vowTick(h, {}, t) end
     check(#ns.vowTick(h, {}, 3700) == 0 and ns.vowPay(h, 3700) == 50, "and one hour outside")
     check(#ns.vowTick(h, {town = true}, 3800) == 0, "after which a town breaks nothing")
     local r = ns.vowEnd(d, 3800)
-    check(r.souls == 50 and #r.kept == 2 and not d.vows.hand and ns.vowRecordLine(r) == "Heavy Pot, Giant's Bane, Long Night: 2 of 3 kept, 5 kills, 50 Souls", "a finished hand")
+    check(r.souls == 50 and #r.kept == 2 and not d.vows.hand and ns.vowRecordLine(r) == "Lone Grave, Giant's Bane, Long Night: 2 of 3 kept, 5 kills, 50 Souls", "a finished hand")
     h = ns.vowStart(d, {"alone", "night"}, 5000)
     local out = ns.vowTick(h, {group = true, town = true}, 5010)
     check(#out == 2 and #ns.vowTick(h, {group = true, town = true}, 5011) == 0, "a group and a town break them once")
     d.vows.hand = nil; h = ns.vowStart(d, {"night"}, 5000); check(ns.vowTick(h, {}, 5400)[1] == "night", "and so does being away")
     local ro = {Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
     local function offer(by, cards, at, from) return ns.receiveVows(d, ns.decode(ns.buildVows(by, cards, at)), from or by, ro, 1000) end
-    check(offer("Morth", {"alone", "pot"}, 1000) == "pvp-cards" and #ns.vowOffer(d, 1000).cards == 1 and not offer("Morth", {"alone"}, 1000) and not offer("Morth", {"pot"}, 600) and not offer("Morth", {"pot"}, 1000, "Vigil")
+    check(offer("Morth", {"alone", "above", "pot"}, 1000) == "pvp-cards" and #ns.vowOffer(d, 1000).cards == 1 and not offer("Morth", {"alone"}, 1000) and not offer("Morth", {"above"}, 600) and not offer("Morth", {"above"}, 1000, "Vigil")
         and ns.vowOffer(d, 2000) == nil, "offers: nothing for one alone, nothing old, nothing for others")
 
     -- On the screen, with your own kills.
@@ -15324,20 +15307,21 @@ do
     env.game.inInstance, env.game.kind = false, "none"
     G.bd.pvp = nil; G.openView("bonedeck")
     check(anyText(vigil, "PvP cards: rules for the open world. Select to see them"), "the Bone Deck leads to them")
-    slash(vigil, "pvpcards"); check(G.bd.pvp and anyText(vigil, "Heavy Pot (Late bank): No bank until 5 kills. +25% Souls"), "its other side")
-    slash(vigil, "pvpcards heavy"); slash(vigil, "pvpcards giant"); check(#vdb.vows.draft == 2 and G.bdMain:GetText() == "Take the cards" and G.bdMain:IsShown(), "picked by name")
+    slash(vigil, "pvpcards"); check(G.bd.pvp and anyText(vigil, "Lone Grave (Hunt alone): Stay out of every group. +25% Souls"), "its other side")
+    slash(vigil, "pvpcards lone"); slash(vigil, "pvpcards giant"); check(#vdb.vows.draft == 2 and G.bdMain:GetText() == "Take the cards" and G.bdMain:IsShown(), "picked by name")
     G.bdMain.scripts.OnClick(G.bdMain)
     check(vdb.vows.hand and G.bdMain:GetText() == "End the hand" and #G.vwRows() == 1, "taken, and on the Souls tracker")
     local s = ns.souls(vdb)
-    s.pot = 40
-    local banked = s.banked
-    check(not pcall(G.bankSouls) and s.pot == 40 and not vdb.vows.hand.broken.pot, "banking early asks first")
+    s.held = 40
+
     check(G.vwKill(ns.panelEnv.G.intelLevel("player") and ns.panelEnv.G.intelLevel("player") + 3 or 63, 100):find("kill 1", 1, true), "a kill joins the hand")
-    check(pcall(G.bankSouls) and s.pot == 0 and s.banked == banked + 40 and vdb.vows.hand.broken.pot and #G.vwRows() == 2, "asked twice, it banks and the card breaks")
+    G.groupSize = function() return 1 end; G.vwTick()
+    check(vdb.vows.hand.broken.alone and #G.vwRows() == 2, "a group breaks Lone Grave")
     local mine = G.intelLevel("player") or 60
     G.vwKill(-1, 100); G.vwKill(-1, 100)
-    check(G.vwEnd():find("1 of 2 kept, 3 kills, 150 Souls in your pot", 1, true) and s.pot == 150, "the kept card pays into the pot")
-    s.pot = 0
+    check(G.vwEnd():find("1 of 2 kept, 3 kills, 150 Souls", 1, true) and s.held == 190, "the kept card pays")
+    s.held = 0
+    G.groupSize = function() return 0 end
     G.bd.pvp = nil
 
     -- Queue partner.
@@ -15516,7 +15500,7 @@ do
     G.practice.mateOff = true
     local sq = G.state()
     -- Nobody holds the Crown, on any practice record.
-    for _, d in pairs(G.practice.dbs) do local c = ns.crown(d); c.holder, c.thief, c.since, c.stolen = nil, nil, nil, nil; c.avenge = {} end
+    for _, d in pairs(G.practice.dbs) do local c = ns.crown(d); c.holder, c.thief, c.since, c.stolen = nil, nil, nil, nil end
     clock = clock + 4000
     slash("practice enemy dawnbrand")
     local printed = #env.printed
@@ -15530,13 +15514,12 @@ do
     for name, d in pairs(G.practice.dbs) do check(ns.crown(d).holder == "Mournel", name .. " still learns who holds the Crown") end
     check(G.state() == sq and G.practice.acting == nil and ns.me == "Mournel", "you are still the character you play")
     -- A guildmate's deed that reaches you is told once too, and pays you once.
-    local avenge = {victim = "Mournel", shards = 40, at = clock}
-    for _, d in pairs(G.practice.dbs) do ns.crown(d).avenge["Emberlock"] = {victim = avenge.victim, shards = avenge.shards, at = avenge.at} end
-    local bank = ns.souls(sq).banked or 0
+    ns.wraithSaw(sq, {start = clock, seen = {}, count = 0}, "Emberlock", "MAGE", clock)
+    local bank = ns.souls(sq).held
     told = {}
     G.practiceMateKill("Duskhelm", ns.practiceEnemy("emberlock"), "Ashenvale")
     ticks(6)
-    check(told.phylavenged == 1 and ns.souls(sq).banked == bank + 20, "your avenged Phylactery is told once and paid once: " .. tostring(told.phylavenged) .. ", " .. tostring(ns.souls(sq).banked - bank))
+    check(told.wraithassist == 1 and ns.souls(sq).held == bank + ns.WRAITH_SOULS, "your Wraith sighting is told once and paid once: " .. tostring(told.wraithassist) .. ", " .. tostring(ns.souls(sq).held - bank))
     -- The switch brings the lines back.
     ns.setFeature(realUi, "practicelines", true)
     clock = clock + 4000
@@ -17659,8 +17642,8 @@ do
     PVE.has(PVE.box(rumor), "1 of 3. "); G.bbPick(q, q.list[1].right % 3 + 1); G.boxFill(); PVE.has(PVE.box(rumor), "Not this one"); check(q.right == 0, "a wrong answer"); PVE.press(rumor, "Next")
     for _ = 2, 3 do G.bbPick(q, q.list[q.at].right); PVE.press(rumor, "Next") G.bbNext(q, "Deadmines", "Mr. Smite") end; G.boxFill(); PVE.has(PVE.box(rumor), "All three right pays Souls. Try again any time"); PVE.has(PVE.box(rumor), "2 of 3 right")
     local function all() G.bbQuizBox("Deadmines", "Mr. Smite"); local z = G.bbQuiz; for _ = 1, 3 do G.boxFill(); G.bbPick(z, z.list[z.at].right); G.bbNext(z, "Deadmines", "Mr. Smite") end G.boxFill() end
-    local pot = rns.souls(PE.db).pot
-    all(); PVE.has(PVE.box(rumor), "All three right: 2 Souls. Once for each boss"); check(rns.souls(PE.db).pot == pot + 2, "2 Souls"); all(); PVE.has(PVE.box(rumor), "already paid"); check(rns.souls(PE.db).pot == pot + 2, "once"); check(PVE.press(rumor, "Close") and not G.boxIs("bossquiz"), "closed")
+    local pot = rns.souls(PE.db).held
+    all(); PVE.has(PVE.box(rumor), "All three right: 2 Souls. Once for each boss"); check(rns.souls(PE.db).held == pot + 2, "2 Souls"); all(); PVE.has(PVE.box(rumor), "already paid"); check(rns.souls(PE.db).held == pot + 2, "once"); check(PVE.press(rumor, "Close") and not G.boxIs("bossquiz"), "closed")
     local long = {}; G.bbLong(long, {text = ("word "):rep(22), buttons = {{"Pick"}}}, 52); check(#long == 3 and long[1].buttons and not long[2].buttons and #long[1].text <= 52 and (long[1].text .. " " .. long[2].text .. " " .. long[3].text) == ("word "):rep(22):sub(1, -2), "a long line goes on under itself")
     -- Any place, a raid with its mark, and no quiz on what is not confirmed.
     slash("cards"); PVE.has(PVE.box(rumor), "[Barrow Deeps]\n[Hyjal Summit]"); check(PVE.press(rumor, "Barrow Deeps") and not G.boxIs("bossplaces"), "a raid picked"); PVE.has(shown, "Boss briefings, Barrow Deeps"); PVE.has(shown, "not checked in game. The order of the last bosses is not agreed")
@@ -18385,7 +18368,7 @@ do
     -- The game's side: zones, levels, uncovered pieces, a campfire and a quest.
     local e, G = vigil.env, vigil.ns.panelEnv.G
     local vdb = e.UDLBlackLedgerCharDB
-    local keep = {map = e.C_Map, exp = e.C_MapExplorationInfo, pve = vdb.pve, alert = G.alert, lvl = e.UnitLevel, zone = e.GetRealZoneText, side = e.UnitFactionGroup, gi = e.GetGuildInfo, ig = e.IsInGuild, inst = e.game.inInstance, combat = G.inCombat, pot = ns.souls(vdb).pot}
+    local keep = {map = e.C_Map, exp = e.C_MapExplorationInfo, pve = vdb.pve, alert = G.alert, lvl = e.UnitLevel, zone = e.GetRealZoneText, side = e.UnitFactionGroup, gi = e.GetGuildInfo, ig = e.IsInGuild, inst = e.game.inInstance, combat = G.inCombat, pot = ns.souls(vdb).held}
     e.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end; e.IsInGuild = function() return true end
     vdb.pve, e.game.inInstance, G.inCombat = {}, false, nil
     local cm = {}; for k, v in pairs(keep.map) do cm[k] = v end; e.C_Map = cm
@@ -18423,7 +18406,7 @@ do
     local marks = G.crownMarks(); check(marks[#marks].label == "Vigil's campfire", "a mark on the maps")
     check(tostring(G.ldCampToggle()):find("off the map", 1, true) and #G.ldCamps() == 0, "put out")
     e.C_UnitAuras = ua
-    vdb.pve, e.C_Map, e.C_MapExplorationInfo, G.alert, e.UnitLevel, e.GetRealZoneText, e.UnitFactionGroup, e.GetGuildInfo, e.IsInGuild, e.game.inInstance, G.inCombat, ns.souls(vdb).pot = keep.pve, keep.map, keep.exp, keep.alert, keep.lvl, keep.zone, keep.side, keep.gi, keep.ig, keep.inst, keep.combat, keep.pot
+    vdb.pve, e.C_Map, e.C_MapExplorationInfo, G.alert, e.UnitLevel, e.GetRealZoneText, e.UnitFactionGroup, e.GetGuildInfo, e.IsInGuild, e.game.inInstance, G.inCombat, ns.souls(vdb).held = keep.pve, keep.map, keep.exp, keep.alert, keep.lvl, keep.zone, keep.side, keep.gi, keep.ig, keep.inst, keep.combat, keep.held
     G.ldZoneList, G.ldScanned, G.ldScanning, G.ldStart, G.ldDirty, G.ldSit, G.ldUnsent = nil
 
     -- On screen, in practice.
@@ -18590,16 +18573,16 @@ do
     PVE.step(G.practiceRace, "the race starts"); heard("racenight: Go! The race in The Deadmines has begun"); local k = #said; G.ntTick(); check(#said == k, "it says so once")
     PVE.step(G.practiceRace, "3 bosses are down"); check(track():find("Race: 25:0", 1, true) and track():find("3 bosses down", 1, true), track())
     PVE.step(G.practiceRace, "you left with a time"); G.ntTick(); PE.refresh(); heard("Your race: cleared in 2"); PVE.has(PVE.cal(rumor), "1. "); PVE.has(PVE.cal(rumor), "cleared in 28:45"); PVE.has(PVE.cal(rumor), "2. ")
-    said = {}; local pot = rns.souls(PE.db).pot; PVE.step(G.practiceRace, "the race is over"); heard("10 Souls for you"); check(rns.souls(PE.db).pot == pot + 10, "paid"); k = #said; G.ntTick(); check(#said == k and rns.souls(PE.db).pot == pot + 10, "once")
+    said = {}; local pot = rns.souls(PE.db).held; PVE.step(G.practiceRace, "the race is over"); heard("10 Souls for you"); check(rns.souls(PE.db).held == pot + 10, "paid"); k = #said; G.ntTick(); check(#said == k and rns.souls(PE.db).held == pot + 10, "once")
     -- Guild contest.
     PVE.step(G.practiceContest, "most ore"); PVE.has(PVE.cal(rumor), "Counts: most ore, looted from"); PVE.step(G.practiceContest, "the hour begins"); heard("The contest has begun: most ore until ")
     PVE.step(G.practiceContest, "Only the ore counts"); check(track():find("You: 3. You are first", 1, true), track()); PVE.step(G.practiceContest, "two guildmates"); PVE.has(PVE.cal(rumor), "1. " .. PE.me .. ", 3"); PVE.has(PVE.cal(rumor), "3. Bonewick, 1")
-    said = {}; pot = rns.souls(PE.db).pot; PVE.step(G.practiceContest, "the hour is over"); heard(PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).pot == pot + 10, "the most is paid")
+    said = {}; pot = rns.souls(PE.db).held; PVE.step(G.practiceContest, "the hour is over"); heard(PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).held == pot + 10, "the most is paid")
     -- Guild bingo.
     said = {}; PVE.step(G.practiceBingo, "this week's card"); check(#G.box.rows >= 6 and G.boxIs("bingo"), "the card is open"); PVE.has(PVE.box(rumor), "lines. Select a square")
     local width, left = {}, {}; for r2 = 1, 5 do for c = 1, 5 do local b = G.box.rows[r2].btn[c]; width[b:GetWidth()] = true end end local kinds = 0; for _ in pairs(width) do kinds = kinds + 1 end; check(kinds == 1, "25 squares of one size")
     G.box.rows[1].btn[1].scripts.OnClick(G.box.rows[1].btn[1]); PVE.has(PVE.box(rumor), rns.bingoCard(rns.bingoWeek(G.serverNow()))[1].how)
-    PVE.step(G.practiceBingo, "you did a square yourself"); check(#said == 0, "no line yet"); pot = rns.souls(PE.db).pot; PVE.step(G.practiceBingo, "the last square"); heard("a line is finished, and you helped. 5 Souls for you"); check(rns.souls(PE.db).pot >= pot + 5, "paid"); PVE.has(PVE.box(rumor), "1 line")
+    PVE.step(G.practiceBingo, "you did a square yourself"); check(#said == 0, "no line yet"); pot = rns.souls(PE.db).held; PVE.step(G.practiceBingo, "the last square"); heard("a line is finished, and you helped. 5 Souls for you"); check(rns.souls(PE.db).held >= pot + 5, "paid"); PVE.has(PVE.box(rumor), "1 line")
     G.boxHide(); G.openView("standings"); PE.refresh(); local words = tostring(anyText and anyText(rumor, "Guild bingo this week") or ""); check(G.ntStandLink("Open the bingo card") == G.ntBingoBox and G.ntStandLink("Run of the week:") == nil, "the Leaderboard opens it")
     local list = {"Guild goal this week:", "", "Run of the week:"}; G.ntStand(list); check(list[3] == "Guild bingo this week:" and list[7] == "Run of the week:", "under the guild goal: " .. table.concat(list, "/"))
     -- New Bone Cards.
@@ -19039,6 +19022,240 @@ do
         check(kind == "bond-lure-open", "the Lure opens: " .. tostring(l)); ids[i] = l and l.id
     end
     check(ids[1] and ids[1] == ids[2], "one id: " .. tostring(ids[1]) .. " / " .. tostring(ids[2]))
+end
+do
+    -- 0.191.0: the Phylactery and the Souls leaderboard, rule by rule and in the game.
+    local ns, T = rumor.ns, 1000000
+    local function fresh(held) return {souls = {held = held or 50, earned = held or 50}} end
+    local function made(db, at) return ns.phylMake(db, 20, {"Morth"}, at or T, "Rumor-1", 0) end
+    local sfk = {kind = "party", place = "Shadowfang Keep", level = 26, bosses = 0}
+    -- Making one.
+    local d = fresh(12)
+    check(not pcall(made, d) and ns.souls(d).held == 12, "you cannot put in more than you have")
+    d = fresh(); check(not pcall(ns.phylMake, d, 25, {"Morth"}, T, "x", 0) and not pcall(ns.phylMake, d, 0, {"Morth"}, T, "x", 0), "20 at most")
+    check(not pcall(ns.phylMake, d, 20, {}, T, "x", 0), "never alone"); check(not pcall(ns.phylMake, d, 20, {"Morth"}, T, "x", T + 5), "never twice in 12 hours")
+    local n = made(d); check(n.state == "ready" and ns.souls(d).held == 30 and ns.souls(d).spent == 20 and not pcall(made, d), "the stake leaves your total, and one at a time")
+    check(ns.phylBonus(20) == 10 and ns.phylBonus(5) == 2 or ns.phylBonus(5) == 3, "half as much again")
+    -- Where it fits.
+    check(ns.phylFits(sfk, T), "a dungeon of your level")
+    check(ns.phylFits({kind = "party", place = "Shadowfang Keep", level = 35, bosses = 0}, T) and not ns.phylFits({kind = "party", place = "Shadowfang Keep", level = 36, bosses = 0}, T), "its end boss 5 levels below you at most")
+    check(not ns.phylFits({kind = "party", place = "Shadowfang Keep", level = 26, bosses = 1}, T), "not once a boss is dead")
+    check(not ns.phylFits({kind = "party", place = "Shadowfang Keep", level = 26, bosses = 0, lastRun = {place = "Shadowfang Keep", at = T - 600, finished = false}}, T), "nor on a run picked up again")
+    check(not ns.phylFits({kind = "pvp", place = "Warsong Gulch", level = 26, bosses = 0, started = true}, T) and ns.phylFits({kind = "pvp", place = "Warsong Gulch", level = 26, bosses = 0}, T), "a battleground before it starts")
+    -- The ways a run ends. on: what is changed before the end boss dies.
+    local function run(on, me)
+        local db = fresh(); local p = made(db)
+        ns.phylBind(p, sfk, T + 10); p.first, p.fights, p.bosses = T + 20, 8, 8
+        if on then on(p, db) end
+        return db, ns.phylFinish(db, "Archmage Arugal", me or {fought = true}, T + 1800), p
+    end
+    local function held(db) return ns.souls(db).held end
+    local db, r = run(); check(r == "won" and ns.phylactery(db).now.state == "done" and held(db) == 30, "won, and nothing paid yet")
+    db, r = run(nil, {fought = true, dead = true}); check(r ~= "won" and held(db) == 30 and ns.phylactery(db).last.how == "broke", "dead at the end: lost")
+    db, r = run(nil, {fought = false}); check(r ~= "won" and ns.phylactery(db).last.how ~= "paid" and held(db) <= 50, "not in the fight: no bonus")
+    db, r = run(nil, {fought = true, afk = true}); check(r ~= "won", "away from the keyboard: no bonus")
+    db, r = run(function(p) p.none = "someone in your group is far above this dungeon" end); check(r ~= "won" and held(db) == 50, "carried by a high level: only the stake")
+    db, r = run(function(p) p.bosses = 1 end); check(r ~= "won" and held(db) == 50, "a dungeon somebody cleared before: only the stake")
+    db = fresh(); n = made(db); ns.phylBind(n, sfk, T); n.first = T; ns.phylLeave(db, T + 60); check(ns.phylactery(db).last.how == "broke" and held(db) == 30, "leaving a dungeon loses it")
+    db = fresh(); n = made(db); ns.phylBind(n, {kind = "raid", place = "Molten Core"}, T); ns.phylLeave(db, T + 60); check(held(db) == 50, "a raid before its first boss does not")
+    db = fresh(); n = made(db); ns.phylBind(n, {kind = "raid", place = "Molten Core"}, T); n.pulled = true; ns.phylLeave(db, T + 60); check(held(db) == 30, "and after it does")
+    db = fresh(); n = made(db); ns.phylBind(n, {kind = "pvp", place = "Warsong Gulch"}, T); ns.phylLeave(db, T + 60); check(held(db) == 50, "nor a battleground before the start")
+    -- The guildmate's word.
+    local function word(w) local a, b, c = run(); c.words.morth = {word = w, at = T + 1810}; return a, ns.phylSettle(c, T + 1811), c end
+    db, r, n = word("ok"); check(r == "pay", "confirmed")
+    local acc = {}; local l = ns.phylPay(db, acc, "Rumor", T + 1811)
+    check(l.how == "paid" and held(db) == 60 and ns.souls(db).earned == 60 and ns.souls(db).spent == 0 and ns.phylLastLine(l) == "20 Souls back and 10 more" and l.with == "Morth", "20 back and 10 more")
+    check(ns.phylNextAt(db, acc, "Rumor") == T + 1811 + 12 * 3600 and ns.phylNextAt({}, acc, "Someone") == T + 1811 + 12 * 3600, "12 hours for every character")
+    db, r = word("died"); check(r == "broke", "the guildmate saw you die"); db, r = word("no"); check(r == "back", "or cannot confirm it")
+    db, r, n = run(); check(ns.phylSettle(n, T + 1900) == "wait" and ns.phylSettle(n, T + 1800 + 86400) == "back", "a day of waiting, then the stake returns")
+    -- What the guildmate's addon noted.
+    local w = {}
+    for t = T, T + 1800, 10 do local g = ns.phylLog(w, "Shadowfang Keep", "party", t); ns.phylLogGroup(g, {{name = "Rumor"}}, t) end
+    ns.phylLog(w, "Shadowfang Keep", "party", T + 1800).bosses["Archmage Arugal"] = T + 1800
+    local ask = {kind = "party", place = "Shadowfang Keep", made = T, first = T + 20, finish = T + 1800, boss = "Archmage Arugal"}
+    check(ns.phylWitness(w, ask, "Rumor", "Rumor", T + 1900) == "ok", "beside you from start to finish")
+    check(ns.phylWitness(w, ask, "Bone", "Bone", T + 1900) == "no" and ns.phylWitness({}, ask, "Rumor", "Rumor", T + 1900) == "no", "no word for a stranger, or from one who was not there")
+    local late = {}; for t = T + 900, T + 1800, 10 do ns.phylLogGroup(ns.phylLog(late, "Shadowfang Keep", "party", t), {{name = "Rumor"}}, t) end
+    ns.phylLog(late, "Shadowfang Keep", "party", T + 1800).bosses["Archmage Arugal"] = T + 1800
+    check(ns.phylWitness(late, ask, "Rumor", "Rumor", T + 1900) == "no", "nor from one who came for the last boss")
+    ns.phylLogGroup(ns.phylLog(w, "Shadowfang Keep", "party", T + 1700), {{name = "Rumor", dead = true}}, T + 1700)
+    check(ns.phylWitness(w, ask, "Rumor", "Rumor", T + 1900) == "died", "and it says when you died")
+
+    -- In the game: Vigil and Morth in Shadowfang Keep.
+    local e, vns, G = vigil.env, vigil.ns, vigil.ns.panelEnv.G
+    local pe, vdb, mdb = vigil.ns.panelEnv, vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local MG, mpe = morth.ns.panelEnv.G, morth.ns.panelEnv
+    local keep = {}
+    for _, c in ipairs({vigil, morth}) do
+        local x = c.env
+        keep[c] = {ii = x.IsInInstance, gi = x.GetInstanceInfo, ue = x.UnitExists, un = x.UnitName, ul = x.UnitLevel, dg = x.UnitIsDeadOrGhost, ac = x.UnitAffectingCombat, pvp = x.C_PvP, raid = x.IsInRaid,
+            gm = c.ns.panelEnv.G.groupMates, lock = c.ns.panelEnv.G.chatLocked, now = c.ns.panelEnv.G.serverNow, alert = c.ns.panelEnv.G.alert, combat = c.ns.panelEnv.G.inCombat,
+            souls = x.UDLBlackLedgerCharDB.souls, phyl = x.UDLBlackLedgerCharDB.phylactery, runs = x.UDLBlackLedgerCharDB.runs, account = x.UDLBlackLedgerAccountDB and x.UDLBlackLedgerAccountDB.phylPaid}
+        x.UDLBlackLedgerCharDB.souls, x.UDLBlackLedgerCharDB.phylactery, x.UDLBlackLedgerCharDB.runs = nil, nil, nil
+        if x.UDLBlackLedgerAccountDB then x.UDLBlackLedgerAccountDB.phylPaid = nil end
+        for _, k in ipairs({"souls", "phylactery", "soulboard", "tally", "pvptrackers"}) do if c.ns.FEATURE_BY[k] then c.ns.setFeature(x.UDLBlackLedgerCharDB.ui, k, true) end end
+    end
+    local st = {now = keep[vigil].now(), place = nil, kind = nil, dead = nil, mates = {"Morth"}, fight = true, level = 26, match = 0, high = 26}
+    local said = {}
+    for _, c in ipairs({vigil, morth}) do
+        local x, g, other = c.env, c.ns.panelEnv.G, c == vigil and "Morth" or "Vigil"
+        x.IsInInstance = function() if st.kind then return true, st.kind end return false, "none" end
+        x.GetInstanceInfo = function() return st.place or "Durotar", st.kind or "none" end
+        x.UnitExists = function(u) return u == "party1" and #st.mates > 0 end
+        x.UnitName = function(u) if u == "party1" then return other end return keep[c].un(u) end
+        x.UnitLevel = function(u) return u == "party1" and st.high or st.level end
+        x.UnitIsDeadOrGhost = function(u) if c == vigil then return u == "player" and st.dead or false end return u == "party1" and st.dead or false end
+        x.UnitAffectingCombat = function() return st.fight end
+        x.IsInRaid = function() return false end
+        x.C_PvP = setmetatable({GetActiveMatchState = function() return st.match end}, {__index = keep[c].pvp})
+        g.groupMates = function() return #st.mates > 0 and {other} or {} end
+        g.chatLocked = function() return st.kind ~= nil end
+    end
+    for _, c in ipairs({vigil, morth, rumor}) do st[c] = {c.env.GetServerTime, c.ns.panelEnv.G.serverNow}; c.env.GetServerTime = function() return st.now end; c.ns.panelEnv.G.serverNow = c.env.GetServerTime end
+    G.alert = function(key, text) said[#said+1] = key .. ": " .. text end
+    G.phylGrace, G.phylWatchAt, MG.phylWatchAt = 0, 0, 0
+    local function go(secs, from) for _ = 1, secs, from or 1 do st.now = st.now + (from or 1); vns.runs(vdb); G.phylTick(); MG.phylTick() end end
+    local function heard(text) for _, x in ipairs(said) do if x:find(text, 1, true) then return true end end return false end
+    local s = vns.souls(vdb); vns.earnSouls(s, 40)
+    if not e.UDLBlackLedgerFrame.shown then e.SlashCmdList.UDLBLACKLEDGER() end
+    -- The box shows every rule, and nothing leaves before Confirm.
+    e.SlashCmdList.UDLBLACKLEDGER("phylactery")
+    check(G.boxIs("phylactery"), "the command opens the box")
+    local rules = 0
+    for _, r in ipairs(G.phylBoxRows()) do if r.text then rules = rules + 1 end end
+    check(rules == #vns.PHYL_RULES + 1 and rules + 1 <= 12, "every rule on one page: " .. rules)
+    PVE.has(PVE.box(vigil), "You lose it if you die, or leave before that end"); PVE.has(PVE.box(vigil), "You have 40 Souls")
+    check(s.held == 40 and PVE.press(vigil, "10") and s.held == 40, "picking an amount takes nothing"); check(PVE.press(vigil, "20"), "20")
+    check(PVE.press(vigil, "Confirm 20 Souls") and s.held == 20 and G.phylNow().stake == 20 and not G.boxIs("phylactery"), "Confirm puts them in")
+    G.openView("souls"); check(anyText(vigil, "Phylactery: 20 Souls in it. Enter with Morth"), "Souls of the Slain says so")
+    check(G.phylRows()[1][1]:find("Enter with Morth", 1, true), "and the tracker")
+    -- No practice while it is out.
+    -- Inside.
+    st.kind, st.place = "party", "Shadowfang Keep"; go(3)
+    check(G.phylNow().state == "in" and G.phylNow().first and G.phylRows()[2][1] == "Dying or leaving loses it", "it is in play")
+    for _, c in ipairs({vigil, morth}) do c.ns.runs(c.env.UDLBlackLedgerCharDB).active = {place = "Shadowfang Keep", kind = "party", start = 1, bosses = {}, with = {}, ranks = {}} end
+    for _, b in ipairs(vns.DUNGEON_BOSSES["Shadowfang Keep"].bosses) do
+        go(60, 2)
+        if b ~= "Archmage Arugal" then G.phylBoss(b); MG.phylBoss(b) end
+    end
+    check(G.phylNow().state == "in", "every boss but the last"); MG.phylBoss("Archmage Arugal"); G.phylBoss("Archmage Arugal")
+    check(G.phylNow().state == "done" and s.held == 20, "the end boss is dead, nothing is paid yet"); go(20); check(G.phylNow() and not G.phylNow().asked, "and nothing is asked inside")
+    -- Outside: Morth's addon answers by itself, and it pays.
+    st.kind, st.place, st.fight = nil, nil, false; go(2); network(); go(2); network(); go(2)
+    check(not G.phylNow() and s.held == 50 and s.earned == 50 and s.spent == 0, "20 back and 10 more, without a click: " .. s.held)
+    check(heard("phylgrade: Your Phylactery is full. 20 Souls back and 10 more"), "and told"); network()
+    local hdb = rumor.env.UDLBlackLedgerCharDB
+    local id = vns.phylactery(vdb).last.id
+    check(ns.phylactery(hdb).payouts[id] and ns.phylactery(hdb).words[id].by.morth == "ok" and ns.phylUnproven(hdb, "Vigil", st.now + 5000) == 0, "every addon hears the payout and Morth's word")
+    -- 12 hours.
+    e.SlashCmdList.UDLBLACKLEDGER("phylactery"); PVE.has(PVE.box(vigil), "Ready in 11 h"); check(not pcall(G.phylMake, 20) and s.held == 50, "not again today"); G.boxHide("phylactery")
+    local function again() local p = vns.phylactery(vdb); p.paidAt, p.paid, said = nil, {}, {}; vns.phylactery(mdb).paid = {}; e.UDLBlackLedgerAccountDB = e.UDLBlackLedgerAccountDB or {}; e.UDLBlackLedgerAccountDB.phylPaid = nil; G.phylMake(20); vns.runs(vdb).active = nil; st.kind, st.place, st.fight = "party", "Shadowfang Keep", true end
+    -- Dying.
+    st.now = st.now + 700; again(); go(3); st.dead = true; go(1); st.dead = nil; check(not G.phylNow() and s.held == 30 and heard("phylshatter: Your Phylactery broke: you died. 20 Souls lost"), "a death loses it")
+    -- Leaving. A loading screen is not leaving.
+    st.kind, st.place = nil, nil; st.now = st.now + 700; again(); go(3); st.place = "Durotar"; st.kind = nil; go(2); st.kind, st.place = "party", "Shadowfang Keep"; go(2); check(G.phylNow(), "a moment outside is a loading screen")
+    st.kind, st.place = nil, nil; go(8); check(not G.phylNow() and s.held == 10, "leaving loses it"); vns.earnSouls(s, 90)
+    -- A disconnect, a reload, a logout in a fight, and a long absence.
+    st.now = st.now + 700; again(); go(3); G.inCombat = true; G.phylLogout(); st.now = st.now + 20; G.phylLogin(); check(G.phylNow(), "a reload in a fight is fine")
+    G.inCombat = false; G.phylLogout(); st.now = st.now + 300; G.phylLogin(); check(G.phylNow(), "a disconnect of five minutes too"); go(25); check(G.phylNow(), "back inside")
+    local h = s.held; G.inCombat = true; G.phylLogout(); st.now = st.now + 100; G.phylLogin(); check(not G.phylNow() and s.held == h, "logging out in a fight loses it"); G.inCombat = false
+    -- The switch off, before and during.
+    st.kind, st.place = nil, nil; st.now = st.now + 700; again(); st.kind, st.place = nil, nil; h = s.held; vns.setFeature(vdb.ui, "phylactery", false); G.phylTick(); check(s.held == h + 20, "turned off before the run: all back"); vns.setFeature(vdb.ui, "phylactery", true)
+    again(); go(3); h = s.held; vns.setFeature(vdb.ui, "phylactery", false); G.phylTick(); check(not G.phylNow() and s.held == h, "during it: lost"); vns.setFeature(vdb.ui, "phylactery", true)
+    -- A guildmate who leaves, a high level, a dungeon too low.
+    st.kind, st.place = nil, nil; st.now = st.now + 700; again(); go(3); st.high = 60; go(6); check(G.phylRows()[2][1] == "No bonus: someone in your group is far above this dungeon", "a level 60 in the group"); st.high = 26
+    st.mates = {}; go(70); check(vns.phylMates(G.phylNow(), {}, st.now) == 0, "and the guildmate left"); st.mates = {"Morth"}
+    vns.phylReturn(vdb, "test", st.now); st.kind, st.place = nil, nil; st.now = st.now + 700; again(); st.level = 50; go(2); check(G.phylNow().state == "ready" and G.phylNow().why, "too high for this dungeon: it waits, and says why: " .. tostring(G.phylNow().why)); st.level = 26
+    st.kind, st.place = nil, nil; h = s.held; check(G.phylTakeBack() == "20 Souls back" and s.held == h + 20, "Take it back")
+    -- A battleground: made before the start, three fights, paid at the end.
+    st.now = st.now + 700; again(); st.kind, st.place, st.match, st.fight = "pvp", "Warsong Gulch", 2, false; go(3); check(G.phylNow().state == "in" and not G.phylNow().begun, "in, before the start"); st.match = 3; go(3)
+    check(G.phylNow().begun, "it starts"); for _ = 1, 3 do st.fight = true; go(4); st.fight = false; go(4) end
+    check(G.phylNow().fights == 3, "three fights: " .. G.phylNow().fights); st.match = 5; go(2); check(G.phylNow() and G.phylNow().state == "done", "the match is over"); h = s.held
+    st.kind, st.place, st.match = nil, nil, 0; go(2); network(); go(2); network(); go(2); check(not G.phylNow() and s.held == h + 30, "and it pays")
+    -- Hanging back in one pays nothing, and neither does one already running.
+    st.now = st.now + 700; again(); st.kind, st.place, st.match, st.fight = "pvp", "Warsong Gulch", 2, false; go(3); st.match = 3; go(5); st.match = 5; h = s.held; go(2); check(not G.phylNow() and s.held == h + 20 and heard("phylback"), "no fights: the stake alone")
+    st.kind = nil; st.now = st.now + 700; again(); st.kind, st.place, st.match = "pvp", "Warsong Gulch", 3; go(3); check(G.phylNow().state == "ready", "one that already runs does not count"); st.kind, st.place, st.match = nil, nil, 0
+    -- No practice while one is out.
+    do local RG = rumor.ns.panelEnv.G; local pn = ns.phylactery(hdb).now; ns.phylactery(hdb).now = {id = "x", stake = 5, state = "in", mates = {}, words = {}}
+        local ok, why = RG.startPractice(); check(ok == false and tostring(why):find("Your Phylactery is out", 1, true) and not RG.practice, "no practice while one is out"); ns.phylactery(hdb).now = pn end
+    -- The game does not say how a match stands: nothing is lost.
+    G.can.matchState = nil; check(G.phylCheckLine():find("Phylactery", 1, true), "the check line"); check(e.SlashCmdList.UDLBLACKLEDGER("test phylactery") ~= false and #G.phylRows() > 0, "/bl test phylactery"); G.phylSample = nil; G.boxHide()
+
+    -- The leaderboard: everyone's Souls, private Favor, jumps, and a bonus nobody confirmed.
+    hdb.tally = nil
+    local ro, now = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}, 2000000
+    local b = {}
+    local function tell(who, held, earned, at, private) return ns.receiveTotals(b, ns.decode(ns.buildTotals(who, {held = held, earned = earned}, private, at)), who, "Rumor", ro, at, false) end
+    tell("Vigil", 80, 100, now, true); tell("Morth", 200, 220, now); ns.earnSouls(ns.souls(b), 90)
+    local list = ns.tallySoulBoard(b, "Rumor", ro, now)
+    check(#list == 3 and list[1].name == "Morth" and list[2].name == "Rumor" and list[3].name == "Vigil" and list[3].held == 80 and list[3].earned == 100 and not list[1].jump, "most Souls first, private Favor or not")
+    tell("Vigil", 380, 400, now + 3600); check(not ns.tallySoulBoard(b, "Rumor", ro, now + 3600)[1].jump, "300 in an hour can be")
+    tell("Vigil", 5380, 5400, now + 7200); list = ns.tallySoulBoard(b, "Rumor", ro, now + 7200); check(list[1].jump == "jumped by 5000", "5000 cannot"); check(ns.tallySoulBoard(b, "Rumor", ro, now + 7200 + 8 * 86400)[1].jump == nil, "for a week")
+    tell("Morth", 20, 10, now + 7300); list = ns.tallySoulBoard(b, "Rumor", ro, now + 7300); check(list[3].jump == "more held than earned", "nor more held than earned")
+    local function rec(who, f) f.schema, f.version, f.by, f.at = "udl.phyl", 1, who, f.at or now + 7300; return ns.receivePve(b, "", ns.decode(ns.toJson(f)), who, "Rumor", ro, now + 7300) end
+    check(rec("Vigil", {what = "paid", id = "Vigil-9", bonus = 500}), "a payout"); check(ns.phylUnproven(b, "Vigil", now + 7300) == 0 and ns.phylUnproven(b, "Vigil", now + 9000) == 10, "never more than 10, and nobody named: not counted after ten minutes")
+    check(not rec("Vigil", {what = "word", id = "Vigil-9", to = "Vigil", word = "ok"}) and ns.phylUnproven(b, "Vigil", now + 9000) == 10, "your own word is none")
+    check(ns.tallySoulBoard(b, "Rumor", ro, now + 9000)[1].held == 5370, "left out of the board"); check(rec("Morth", {what = "word", id = "Vigil-9", to = "Vigil", word = "ok"}) and ns.phylUnproven(b, "Vigil", now + 9000) == 0, "a guildmate's word counts it")
+    rec("Vigil", {what = "paid", id = "Vigil-10", bonus = 10, with = "Bone"}); check(ns.phylUnproven(b, "Vigil", now + 9000) == 0, "the guildmate named may be offline"); tell("Bone", 1, 1, now + 9100); check(ns.phylUnproven(b, "Vigil", now + 9200) == 10, "once they are back without a word, it is not counted")
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    rumor.ns.setFeature(hdb.ui, "soulboard", true); rumor.ns.panelEnv.G.openView("standings"); check(anyText(rumor, "Souls of the guild"), "on the Leaderboard screen")
+    rumor.ns.setFeature(hdb.ui, "soulboard", false); rumor.ns.panelEnv.refresh(); check(not anyText(rumor, "Souls of the guild"), "with its own switch"); rumor.ns.setFeature(hdb.ui, "soulboard", true)
+    -- Give everything back.
+    for _, c in ipairs({vigil, morth, rumor}) do c.env.GetServerTime, c.ns.panelEnv.G.serverNow = st[c][1], st[c][2] end
+    for _, c in ipairs({vigil, morth}) do
+        local x, g, k = c.env, c.ns.panelEnv.G, keep[c]
+        x.IsInInstance, x.GetInstanceInfo, x.UnitExists, x.UnitName, x.UnitLevel, x.UnitIsDeadOrGhost, x.UnitAffectingCombat, x.C_PvP, x.IsInRaid = k.ii, k.gi, k.ue, k.un, k.ul, k.dg, k.ac, k.pvp, k.raid
+        g.groupMates, g.chatLocked, g.serverNow, g.alert, g.inCombat = k.gm, k.lock, k.now, k.alert, k.combat
+        x.UDLBlackLedgerCharDB.souls, x.UDLBlackLedgerCharDB.phylactery, x.UDLBlackLedgerCharDB.runs = k.souls, k.phyl, k.runs
+        if x.UDLBlackLedgerAccountDB then x.UDLBlackLedgerAccountDB.phylPaid = k.account end
+    end
+    hdb.phylactery, hdb.tally = nil, nil
+end
+do
+    -- Practice: the five steps, and nothing of it is real.
+    local G, slash = rumor.ns.panelEnv.G, rumor.env.SlashCmdList.UDLBLACKLEDGER
+    local real = rumor.env.UDLBlackLedgerCharDB
+    local before = rumor.ns.souls(real).held
+    if not G.practiceShown() then G.practiceSwitch() end
+    slash("practice officer")
+    PVE.step(G.practicePhyl, "20 Souls are in your Phylactery"); PVE.step(G.practicePhyl, "you are in Shadowfang Keep"); PVE.step(G.practicePhyl, "the end boss is dead"); PVE.step(G.practicePhyl, "20 Souls back and 10 more"); PVE.step(G.practicePhyl, "its 20 Souls are gone")
+    slash("practice end")
+    check(rumor.ns.souls(real).held == before and not rumor.ns.phylactery(real).now and not (rumor.env.UDLBlackLedgerAccountDB or {}).phylPaid, "practice costs and pays nothing")
+end
+do
+    -- 0.191.0: the ways to cheat that are closed.
+    local ns, G, pe, e = vigil.ns, vigil.ns.panelEnv.G, vigil.ns.panelEnv, vigil.env
+    local vdb, now = e.UDLBlackLedgerCharDB, G.serverNow()
+    local kept = {souls = vdb.souls, en = G.enemyIn, dead = e.UnitIsDeadOrGhost, share = G.shareWar, bl = G.bondOnKill, last = G.lastVictim, at = G.lastVictimAt, alert = G.bigAlert, games = vdb.games}
+    vdb.souls = nil
+    local s, foe, said = ns.souls(vdb), "Friendfoe", {}
+    G.enemyIn = function() return foe, "MAGE", "Friends" end
+    e.UnitIsDeadOrGhost = function() return true end
+    G.shareWar, G.bondOnKill = function() end, function() end
+    G.bigAlert = function(t) said[#said+1] = t end
+    local function kill(name) foe, G.lastVictim = name, nil; local had = s.held; G.onHonorKillGained(1); return s.held - had end
+    for i = 1, 5 do check(kill("Friendfoe") > 0, "kill " .. i .. " of the same enemy pays") end
+    check(kill("Friendfoe") == 0 and tostring(said[#said]):find("No Souls: Friendfoe paid you 5 times today", 1, true) and not ns.soulsShut, "the sixth does not, and says why")
+    check(kill("Otherfoe") > 0, "another enemy does")
+    s.run, s.runAt = 5, time and time() or e.time()
+    local common = ns.SOUL_TIER_BY.common
+    check(ns.soulUnseen(s, common, s.runAt + 60) == 1 and s.run == 5 and ns.comboLeft(s, s.runAt) == 900, "a kill nobody saw pays once and does not grow the combo")
+    check(not ns.soulTimes(s, "foe|friendfoe", 5, now) and ns.soulTimes(s, "foe|friendfoe", 5, now + 86400), "until the next day")
+    -- Another realm.
+    local m = pe.roster.Rumor; local full = m.full
+    m.full = "Rumor-Forever"; check(G.otherRealm("Rumor-Elsewhere") and not G.otherRealm("Rumor-Forever") and not G.otherRealm("Rumor"), "a name alike from another realm is not the member")
+    m.full = "Rumor"; check(not G.otherRealm("Rumor-Forever"), "with no realm known nothing is refused"); m.full = full
+    check(G.stranger("Outsider") and G.stranger("Outsider-Forever") and not G.stranger("Rumor"), "a whisper from outside the guild is not read")
+    -- Souls earned lately: capped, and never dated ahead.
+    local b = {}; ns.noteSoul(b, {kind = "bank", amount = 900000, at = now}, "Bone", now); check(ns.soulBoard(b, now)[1].souls == ns.SOUL_REPORT and ns.noteSoul(b, {kind = "bank", amount = 5, at = now + 5000}, "Bone", now) == nil, "a report is capped")
+    -- The Oracle: nobody stakes on themselves, or once the answer is known.
+    vdb.games = nil; local g = ns.games(vdb)
+    g.oracle.a = {id = "a", type = "souls", subject = "Vigil", text = "x", at = now, closes = now + 5 * 86400, stakes = {}}
+    local ro = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}
+    local function stake(who) return ns.receiveGame(vdb, ns.decode(ns.buildGame(who, "stake", {id = "a", side = "yes", souls = 10, mult = 200}, now)), who, ro, now, "Vigil") end
+    check(not stake("Vigil") and stake("Bone") == "game-stake", "nobody stakes on themselves")
+    vdb.games, vdb.souls = kept.games, kept.souls
+    G.enemyIn, e.UnitIsDeadOrGhost, G.shareWar, G.bondOnKill, G.lastVictim, G.lastVictimAt, G.bigAlert = kept.en, kept.dead, kept.share, kept.bl, kept.last, kept.at, kept.alert
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

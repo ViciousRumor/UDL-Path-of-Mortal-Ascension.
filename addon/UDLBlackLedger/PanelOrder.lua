@@ -1313,7 +1313,7 @@ function G.buildSettings()
     G.settingRow("Souls of the Slain", true)
     G.settingRow("The game hides layers. Joining a guildmate's group can move you to theirs")
     G.settingChoice("Souls", "Souls: on", function() ui().soulsOff = not ui().soulsOff end,
-        function() return "Soul rarity, the pot, Bloodrush, Revenants and Myrkul's Hunger", "Souls: " .. G.onOff(ui().soulsOff ~= true) end)
+        function() return "Soul rarity, kill combos, Bloodrush, Revenants and Myrkul's Hunger", "Souls: " .. G.onOff(ui().soulsOff ~= true) end)
     G.settingChoice("Soul sounds", "Sounds: on", function() ui().soulSounds = ui().soulSounds == false end,
         function() return "Stings for rare souls, Bloodrush, Revenants and the Hunger", "Sounds: " .. G.onOff(ui().soulSounds ~= false) end)
     G.settingChoice("Heartbeat", "Heartbeat: Soft", function() G.cycleHeart() end,

@@ -1,4 +1,4 @@
--- The Black Ledger: outnumbered glory, Last Stand, Shield of the Fallen and the revenge streak (0.85.0).
+-- The Black Ledger: outnumbered glory, Shield of the Fallen and the revenge streak (0.85.0).
 -- Odds come only from enemies the addon actually saw (nameplates, target, mouseover, focus, group targets),
 -- taken when the fight starts. Shields come from the attacked and death reports guildmates already share.
 local _, ns = ...
@@ -22,12 +22,6 @@ function ns.oddsText(enemies, allies)
     local r = math.floor((tonumber(enemies) or 0) / allies)
     return ("Outnumbered %d to 1"):format(r)
 end
--- Last Stand: dying at 3 to 1 or worse keeps half the pot.
-function ns.lastStand(enemies, allies)
-    local _, r = ns.oddsBonus(enemies, allies)
-    return r >= 3
-end
-
 -- Harm to guildmates by enemy name, from gank and death reports, kept for the Shield window.
 ns.harm = ns.harm or {}
 function ns.noteHarm(enemy, member, kind, now)

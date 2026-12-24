@@ -293,7 +293,7 @@ ns.SPLASH_TIPS = {
     {"Home shows What should I do now: your best next step in one line", nil},
     {"A Call to Arms from World PvP tells the whole guild where you fight", "worldpvp"},
     {"Kill on Sight warns every member when someone who killed one of us is near", "intel"},
-    {"Bank your Souls at a town, a graveyard or the rally point before you risk them", "souls"},
+    {"Kills within 15 minutes of each other build a combo, up to five times the Souls", "souls"},
     {"Lock a Bone Deck hand at the dungeon door for more Souls from the run", "bonedeck"},
     {"Keep all of today's Whispers to grow your streak", "whispers"},
     {"The Guild map shows guildmates in your zone and where enemies were seen", "guildmap"},

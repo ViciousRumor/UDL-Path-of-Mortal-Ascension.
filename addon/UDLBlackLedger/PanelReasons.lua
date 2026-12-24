@@ -687,13 +687,13 @@ function G.practiceHelping()
         line = ("you have no reason to run the Deadmines, and %s has a boss left. The Current run tracker says so"):format(mate)
     end
     if step == "boss" then
-        local before = ns.souls(db).pot
+        local before = ns.souls(db).held
         local final = ns.DUNGEON_BOSSES[place].final
         ns.runBoss(db, final, time())
         G.rsBoss(final)
         db.ui.standings = true
         G.rsHelpSend()
-        line = ("the last boss is down: %s for helping. %d a day at most"):format(ns.plural(ns.souls(db).pot - before, "Soul"), ns.pveNum(db, "helpday"))
+        line = ("the last boss is down: %s for helping. %d a day at most"):format(ns.plural(ns.souls(db).held - before, "Soul"), ns.pveNum(db, "helpday"))
     elseif step == "week" then
         ns.runs(db).active, P.party = nil, nil
         local now = G.rsNow()

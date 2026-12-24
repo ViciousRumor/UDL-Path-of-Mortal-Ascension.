@@ -749,6 +749,8 @@ function G.onHonorKillGained(gain)
     -- The same dead target counts once; a second kill credited soon after is someone else.
     if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
     if victim then G.lastVictim, G.lastVictimAt = victim, time() end
+    -- The same enemy pays Souls five times a day. After that the kill still counts for everything but Souls.
+    ns.soulsShut = victim and not ns.soulTimes(ns.souls(db), "foe|" .. victim, ns.SOUL_SAME, G.serverNow()) or nil
     local zone = G.zoneName()
     -- Giant slayer: the dead enemy in your target was 5 or more levels above you, by the levels the game shows.
     local tags = victim and ns.killTags(UnitLevel and UnitLevel("player"), G.intelLevel((G.killUnit or "target"))) or {}
@@ -774,13 +776,14 @@ function G.onHonorKillGained(gain)
     end
     if G.fight then ns.fightKill(G.fight, victim) end
     local soulLines = {huLine}
+    if ns.soulsShut then soulLines[1] = ("No Souls: %s paid you %d times today"):format(victim, ns.SOUL_SAME) end
     if victim then
         local ok, line = pcall(G.myrkulKill, victim, class, zone, G.huntedPack())
-        if ok and line then soulLines[#soulLines+1] = line end
+        if ok and line and not ns.soulsShut then soulLines[#soulLines+1] = line end
     end
     for i = 1, math.max(1, gain or 1) do
         local ok, _, _, lines = pcall(G.soulKill, i == 1 and victim or nil)
-        if ok and lines then for _, l in ipairs(lines) do soulLines[#soulLines+1] = l end end
+        if ok and lines and not ns.soulsShut then for _, l in ipairs(lines) do soulLines[#soulLines+1] = l end end
     end
     -- A wanted enemy slain: Proof Capture, when the member keeps auto proof on.
     if victim and ns.warRecord(db).kills[1] and ns.warRecord(db).kills[1].wanted then
@@ -867,7 +870,7 @@ function G.intelAlert(text, kind, name)
     end
     if G.drawTracker then pcall(G.drawTracker, "intelalert") end
 end
--- Souls of the Slain (Souls.lua): soul quality, the Codex, the pot, Bloodrush, Revenants, Cheated Death,
+-- Souls of the Slain (Souls.lua): soul quality, the Codex, kill combos, Bloodrush, Revenants, Cheated Death,
 -- Myrkul's Hunger, the heartbeat and guild fights. All of it is the addon's own tally.
 G.SOUND_DIR = "Interface\\AddOns\\UDLBlackLedger\\Media\\Sounds\\"
 G.revenantAlerted = {}
@@ -883,14 +886,12 @@ function G.soulKill(victim)
     local score, tier = ns.soulScore({rank = v.rank, level = v.level, myLevel = G.intelLevel("player"), enemies = math.max(1, G.nearCount(20)),
         allies = #G.groupGuildmates(), firstOfKind = first, revenant = revenant ~= nil, hunger = fed, luck = math.random(0, 15)})
     s.tiers[tier.key] = (s.tiers[tier.key] or 0) + 1
-    local gain = ns.potKill(s, tier)
+    local gain = victim and ns.soulCombo(s, tier, now) or ns.soulUnseen(s, tier, now)
     -- Myrkul's Tithe: kills on a ground UDL held last week earn 25% more.
     if G.featureOn("grounds") and ns.titheOn(db, G.zoneName(), now) then
         local extra = math.floor(gain * ns.TITHE + 0.5)
-        s.pot, gain = s.pot + extra, gain + extra
-        s.bestPot = math.max(s.bestPot, s.pot)
+        gain = gain + extra
     end
-    if tier.key == "legendary" then s.potLegend = true end
     -- Outnumbered glory: 1.5, 2 or 3 times the Souls at 2, 3 or 5 to 1.
     local oddsLine
     if G.featureOn("outnumbered") then
@@ -898,12 +899,13 @@ function G.soulKill(victim)
         local mult = ns.oddsBonus(o.e, o.a)
         if mult > 1 then
             local extra = math.floor(gain * (mult - 1) + 0.5)
-            s.pot, gain = s.pot + extra, gain + extra
-            s.bestPot = math.max(s.bestPot, s.pot)
+            gain = gain + extra
             oddsLine = ("%s: Souls x%s"):format(ns.oddsText(o.e, o.a), mult == 1.5 and "1.5" or tostring(mult))
             if db.ui.oddsSound ~= false then G.soulSound("rush") end
         end
     end
+    ns.earnSouls(s, gain, now)
+    if tier.key == "legendary" then G.markEarned(ns.earnMark(db, "soulreaper", now)) end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
         tier = tier.key, score = score, gain = gain})
     while #s.recent > 30 do table.remove(s.recent) end
@@ -1564,7 +1566,7 @@ card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zon
 card("hunted", "The Hunted", "The guild's most dangerous enemies, and the Ossuary")
 card("season", "War Season", "The season's goal, the guild's record, your marks")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
-card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and guild fights")
+card("souls", "Souls of the Slain", "Your Souls, soul rarity, the Codex, Myrkul's Hunger and guild fights")
 card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who holds them")
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
@@ -2275,8 +2277,8 @@ function G.refreshSouls()
     local s, g, now = ns.souls(db), ns.soulGuild(db), time()
     G.soulsHeading:SetText("Souls of the Slain")
     local rows = {"Every kill takes a soul. The addon's own tally, never Favor.", ""}
-    rows[#rows+1] = ("Pot: %s, run of %d. Bank it before you die, or Myrkul takes it."):format(ns.plural(s.pot, "soul"), s.run)
-    rows[#rows+1] = ("Banked: %d this week, %d all told. Lost to death: %d. Best pot: %d."):format(ns.bankedSince(s, now - 7 * 86400), s.banked, s.lost, s.bestPot)
+    rows[#rows+1] = ("You have %s. Earned: %d this week, %d in all. Spent or lost: %d."):format(ns.plural(s.held, "Soul"), ns.earnedSince(s, now - 7 * 86400), s.earned, s.spent)
+    rows[#rows+1] = (ns.comboText(s, now) or "No kill combo now") .. ". A death or 15 minutes without a kill ends it."
     -- 0.88.0: the Crown of Bones, the Phylactery and the Grave Ledger.
     local relics = G.relicSoulsLines and G.relicSoulsLines() or {}
     if #relics > 0 then rows[#rows+1] = ""; for _, l in ipairs(relics) do rows[#rows+1] = l end end
@@ -2328,9 +2330,9 @@ function G.refreshSouls()
     rows[#rows+1] = "  The game hides layers from addons. Join on the Guild fights window asks for a group invite."
     rows[#rows+1] = "  Joining a guildmate's group can move you to their layer. Accept the game's prompt out of combat."
     rows[#rows+1] = ""
-    rows[#rows+1] = "This week's soul board (souls banked):"
+    rows[#rows+1] = "This week's soul board (Souls earned):"
     local board = ns.soulBoard(db, G.serverNow())
-    if #board == 0 then rows[#rows+1] = "  Nobody has banked souls this week." end
+    if #board == 0 then rows[#rows+1] = "  Nobody has earned Souls this week." end
     for i, b in ipairs(board) do
         if i > 10 then break end
         rows[#rows+1] = ("  %d. %s, %d"):format(i, safeText(b.name), b.souls)
@@ -2349,20 +2351,18 @@ function G.refreshSouls()
     rows[#rows+1] = ""
     rows[#rows+1] = "How a soul is judged:"
     rows[#rows+1] = "  Their PvP rank, the level gap, how outnumbered you were, a first of its kind, a Revenant, the Hunger, and a little luck."
-    rows[#rows+1] = "  Common 1, Uncommon 2, Rare 4, Epic 8, Legendary 16. Each kill in a run counts that many times more."
+    rows[#rows+1] = "  Common 1, Uncommon 2, Rare 4, Epic 8, Legendary 16. A kill combo counts each kill up to 5 times."
     rows[#rows+1] = "  Bloodrush: kills within a minute of each other. Cheated Death: a kill at 10% health or less."
     rows[#rows+1] = "  Revenant: an enemy who killed one of us. Seen again, the guild hears it."
     G.soulsDetails(table.concat(rows, "\n"))
     G.heartButton:SetText("Heartbeat: " .. G.heartName())
     if G.phylButton then
         G.phylButton:SetShown(G.featureOn("phylactery"))
-        G.phylButton:SetText(ns.phylactery(db).on and "Phylactery: carried" or "Phylactery: off")
     end
 end
 G.HEART_STEPS = {"off", "soft", "medium", "loud"}
-action(views.souls, 0, 130, "Bank souls", function() return G.bankSouls() end)
+G.phylButton = action(views.souls, 0, 130, "Phylactery", function() return G.phylBox() end)
 G.heartButton = action(views.souls, 134, 150, "Heartbeat: Soft", function() return G.cycleHeart() end)
-G.phylButton = action(views.souls, 422, 150, "Phylactery: off", function() return G.phylToggle() end)
 
 -- War fronts screen: Overlord's front, keeps and outposts, when Overlord is installed.
 G.wfHeading = label(views.warfront, 0, "GameFontNormalLarge")
@@ -2388,8 +2388,8 @@ G.wrArea:SetScrollChild(G.wrHost)
 G.wrRows, G.wrTiles, G.wrRowButtons = {}, {}, {}
 G.wrArea:SetScript("OnSizeChanged", function() if db and db.ui and G.nav and G.nav.view == "warroom" and G.lookNow().cards then pcall(G.wrDraw) end end)
 G.wrRowButtons[1] = {item = action(views.warroom, 0, 104, "Call to arms", function() return G.callToArms() end), width = 104}
-G.wrBank = action(views.warroom, 108, 96, "Bank souls", function() return G.bankSouls() end)
-G.wrRowButtons[2] = {item = G.wrBank, width = 96}
+G.wrPhyl = action(views.warroom, 108, 96, "Phylactery", function() return G.phylBox() end)
+G.wrRowButtons[2] = {item = G.wrPhyl, width = 96}
 G.warPanel({key = "crown", title = "The Crown of Bones", feature = "crown", cardOnly = true, open = "souls", lines = function(c)
     local crown = ns.crown(G.crownDb())
     local out, where = {ns.crownLine(G.crownDb(), c.now)}, G.crownWhere(crown)
@@ -2836,10 +2836,9 @@ function G.refreshIntel()
         area:SetPoint("BOTTOMRIGHT", views.intel, "BOTTOMRIGHT", -26, on and 70 or 40)
     end
 end
-ns.addTest({key = "valor", about = "Outnumbered, Last Stand and Shield alerts, with sample text", run = function()
+ns.addTest({key = "valor", about = "Outnumbered and Shield alerts, with sample text", run = function()
     G.alert("shield", "Sample: Shield of the Fallen: you avenged Morth. 20 bonus Souls", {force = true})
     print("|cffbb9a6eBlack Ledger:|r sample: " .. ns.oddsText(6, 2) .. ": Souls x" .. ns.oddsBonus(6, 2))
-    print("|cffbb9a6eBlack Ledger:|r sample: LAST STAND. " .. ns.oddsText(4, 1) .. ". You keep half your pot.")
     return "Valor samples shown"
 end})
 ns.addTest({key = "reviews", about = "The Death Review screen", run = function() G.openView("reviews"); return "Death Review shown" end})
@@ -3191,8 +3190,7 @@ function G.warReceived(kind, reason)
         for _, n in ipairs(e and e.credited or {}) do
             if ns.sameName(n, me) then
                 local s = ns.souls(db)
-                s.pot = s.pot + ns.ESCORT_SOULS
-                s.bestPot = math.max(s.bestPot, s.pot)
+                ns.earnSouls(s, ns.ESCORT_SOULS)
                 G.alert("escort", ("%s arrived safely. %d Souls"):format(e.by, ns.ESCORT_SOULS), {subject = reason .. "done"})
                 G.markEarned(ns.earnMark(db, "passage", time()))
             end
@@ -3273,20 +3271,11 @@ function G.relicSoulsLines()
         local c = ns.crown(G.crownDb())
         for _, l in ipairs(ns.crownWeek(G.crownDb(), now)) do out[#out+1] = "  " .. safeText(l) end
         out[#out+1] = ("  Your reign: %s, %s of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), ns.plural(math.floor(c.mine.glory or 0), "minute"))
-    end
-    if G.featureOn("phylactery") then
-        local p, s = ns.phylactery(db), ns.souls(db)
-        if p.on then
-            local g, mult = ns.phylGrade(s.pot)
-            out[#out+1] = ("Phylactery: carried, Grade %d, x%s on your pot of %d. Bank it in a town, at a graveyard or at the rally point."):format(g, tostring(mult), s.pot)
-        else
-            out[#out+1] = "Phylactery: not carried. Carry one to grow your pot in grades, up to twice the Souls."
-        end
-        out[#out+1] = ("  Banked through it: %d. Shattered: %d."):format(p.banked, p.shattered)
         local r = db.rally
         out[#out+1] = r and ("  Guild rally point: %s, set by %s"):format(safeText(r.zone ~= "" and r.zone or "map " .. r.map), safeText(r.by))
             or "  Guild rally point: not set. The Arch Lich or an Officer sets it with /bl rally."
     end
+    if G.featureOn("phylactery") then for _, l in ipairs(G.phylLines()) do out[#out+1] = l end end
     if G.featureOn("wraith") then
         local w = ns.wraith(db)
         out[#out+1] = ns.graveLine(db, now) .. (". Wraith assists: %d of %d for Restless Dead"):format(w.assists, ns.RESTLESS)
@@ -3303,12 +3292,15 @@ ns.addTest({key = "crown", about = "The Crown of Bones on the War Room banner, w
     G.alert("crownheld", "Sample: Morth reclaims the Crown of Bones from Skarlok", {force = true})
     return "War Room shown with a sample Crown"
 end})
-ns.addTest({key = "phylactery", about = "A Grade 5 Phylactery call, a shattering and an avenging", run = function()
-    G.alert("phylgrade", "Sample: Bone carries a Grade 5 Phylactery in Hillsbrad Foothills. Escort them", {force = true})
-    G.alert("phylshatter", "Sample: your Phylactery shattered: 320 Souls lost. Guildmates have 10 minutes to avenge you", {force = true})
-    G.alert("phylavenged", "Sample: Morth avenged your Phylactery: 160 Souls back in your bank", {force = true})
-    G.openView("souls")
-    return "Phylactery alerts shown"
+ns.addTest({key = "phylactery", about = "The Phylactery's three alerts, its tracker line and its box", run = function()
+    G.alert("phylgrade", "Sample: Your Phylactery is full. 20 Souls back and 10 more", {force = true})
+    G.alert("phylshatter", "Sample: Your Phylactery broke: you died. 20 Souls lost", {force = true})
+    G.alert("phylback", "Sample: Your Phylactery: 20 Souls back, no bonus: no guildmate's addon confirmed the run", {force = true})
+    G.phylSample = {state = "in", stake = 20, kind = "party", place = "Shadowfang Keep", mates = {morth = "Morth"}}
+    G.phylDraw()
+    C_Timer.After(20, function() G.phylSample = nil; G.phylDraw() end)
+    G.phylBox()
+    return "Nothing is put in until you confirm"
 end})
 ns.addTest({key = "wraith", about = "A sample Wraith Walk with three sightings and a Wraith's word", run = function()
     local now = time()
@@ -3371,7 +3363,7 @@ ns.addTest({key = "calls", about = "An answered Call to Arms", run = function()
 end})
 
 -- The PvP guide: a chapter of the Handbook screen (handbook/proposals/PvP_Guide_Draft.md, built into Handbook.lua).
-G.GUIDE_AT = {whispers = "What a kill gives you", warroom = "Finding your way", souls = "Keeping your Souls", worldpvp = "Fighting together", intel = "Good to know", hunted = "The guild's enemies",
+G.GUIDE_AT = {whispers = "What a kill gives you", warroom = "Finding your way", souls = "Your Souls", worldpvp = "Fighting together", intel = "Good to know", hunted = "The guild's enemies",
     bounties = "The guild's enemies", placebounty = "The guild's enemies", wars = "Wars, grounds and seasons", grounds = "Wars, grounds and seasons",
     season = "Wars, grounds and seasons", warchronicle = "Wars, grounds and seasons", duels = "Fighting together", battlegrounds = "Fighting together",
     blooding = "Fighting together", reviews = "Fighting together", guildmap = "Fighting together"}
@@ -3860,7 +3852,7 @@ ns.addTest({key = "stay", about = "The first week: your own goal while you are n
     return "Nothing was sent. /bl practice stay walks through each part"
 end})
 ns.addTest({key = "totals", about = "Favor and Souls: your own line and two samples, in chat", run = function()
-    local rows = {{name = "Morth", favor = 240, target = 500, pot = 35, banked = 420}, {name = "Bone", pot = 12, banked = 0}}
+    local rows = {{name = "Morth", favor = 240, target = 500, held = 455, earned = 610}, {name = "Bone", held = 12, earned = 12}}
     print("|cffbb9a6eBlack Ledger:|r You: " .. ns.tallyLine(ns.tallyMine(db, me)))
     for _, t in ipairs(rows) do print("|cffbb9a6eBlack Ledger:|r Sample: " .. t.name .. ": " .. ns.tallyLine(t)) end
     return "Open a member's line on the Roster and select Follow to track them"
@@ -4047,7 +4039,7 @@ G.once(function()
         elseif event == "PLAYER_TARGET_CHANGED" then pcall(G.kyUnit, "target")
         elseif event == "UPDATE_MOUSEOVER_UNIT" then pcall(G.kyUnit, "mouseover")
         elseif event == "NAME_PLATE_UNIT_ADDED" then pcall(G.kyUnit, a)
-        elseif event == "ENCOUNTER_START" then pcall(G.kyReach, b); pcall(G.rrReach, b); pcall(G.rrPullStart, b)
+        elseif event == "ENCOUNTER_START" then pcall(G.kyReach, b); pcall(G.rrReach, b); pcall(G.rrPullStart, b); pcall(G.phylPull)
         else G.kyDirty = true end
     end)
 end)
@@ -4282,7 +4274,7 @@ ns.addTest({key = "onedeep", about = "One person deep: a sample list on the Rost
 end})
 ns.addTest({key = "pvpcards", about = "PvP cards: a sample hand on the Souls tracker, one card broken", run = function()
     local now = G.serverNow()
-    G.vwSample = {cards = {"pot", "above", "night"}, broken = {above = "An enemy at or below your level"}, kills = 3, souls = 90, at = now - 1500, seen = now}
+    G.vwSample = {cards = {"alone", "above", "night"}, broken = {above = "An enemy at or below your level"}, kills = 3, souls = 90, at = now - 1500, seen = now}
     G.alert("cardbroke", "Sample: Giant's Bane broke. An enemy at or below your level. Nothing is lost", {force = true})
     G.vwDraw()
     C_Timer.After(20, function() G.vwSample = nil; G.vwDraw() end)
@@ -4453,7 +4445,9 @@ end
 G.oldPfKill = G.onHonorKillGained
 function G.onHonorKillGained(gain)
     local name, at = G.lastVictim, G.lastVictimAt
-    G.oldPfKill(gain)
+    local ok, err = pcall(G.oldPfKill, gain)
+    ns.soulsShut = nil
+    if not ok then error(err, 0) end
     if not (G.lastVictim and (G.lastVictim ~= name or G.lastVictimAt ~= at) and G.featureOn("lastword")) or G.instanceKind() then return end
     local rec = ns.lastWordOn(db, G.lastVictim, G.serverNow(), me)
     if rec then pcall(G.lwClaim, rec) end
@@ -4473,13 +4467,13 @@ function G.relicSoulsLines()
     if not G.featureOn("lastword") then return rows end
     local lines = G.lastWordLines()
     if #lines == 0 then
-        rows[#rows+1] = "The last word (a charge to avenge you): stake 5 to 50 banked Souls on your killer with Last word."
+        rows[#rows+1] = "The last word (a charge to avenge you): stake 5 to 50 Souls on your killer with Last word."
     else
         for _, l in ipairs(lines) do rows[#rows+1] = "The last word: " .. l[1] end
     end
     return rows
 end
-G.lwButton = action(views.souls, 576, 110, "Last word", function() return G.lwLeave("") end)
+G.lwButton = action(views.souls, 422, 110, "Last word", function() return G.lwLeave("") end)
 G.oldPfRefreshSouls = G.refreshSouls
 function G.refreshSouls()
     G.oldPfRefreshSouls()
@@ -6312,7 +6306,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "ntTick", "ldTick", "ulTick", "cwTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "phylTick", "ntTick", "ldTick", "ulTick", "cwTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()
@@ -6969,22 +6963,22 @@ function G.findGo(it)
     print("|cffbb9a6eBlack Ledger:|r " .. it.key .. ". " .. (#lines > 0 and table.concat(lines, ". ") or "Nothing recorded yet") .. ".")
 end
 
--- Key bindings: Capture proof and Bank Souls.
+-- Key bindings: Capture proof and the Phylactery.
 _G.BINDING_NAME_UDLBLACKLEDGER_PROOF = "Capture proof for your current Oath"
-_G.BINDING_NAME_UDLBLACKLEDGER_BANK = "Bank your pot of Souls"
+_G.BINDING_NAME_UDLBLACKLEDGER_PHYLACTERY = "Open the Phylactery"
 function _G.UDLBlackLedger_CaptureProof()
     local ok, msg = pcall(function() return G.captureProof(db and db.path and current() or nil, "key") end)
     if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or (msg:match(":%d+: (.*)$") or msg))) end
 end
-function _G.UDLBlackLedger_BankSouls() G.slash.bank() end
+function _G.UDLBlackLedger_Phylactery() G.slash.phylactery("") end
 -- 0.105.0: the one search has one key, and /bl search.
 _G.BINDING_NAME_UDLBLACKLEDGER_SEARCH = "Search the Black Ledger"
 function _G.UDLBlackLedger_Search() G.searchOpen("") end
-ns.addTest({key = "search", about = "Search for bank: the action, and a switch you can change in the result", run = function()
-    G.searchOpen("bank")
+ns.addTest({key = "search", about = "Search for phylactery: the action, and a switch you can change in the result", run = function()
+    G.searchOpen("phylactery")
     local n = #(G.findResults or {})
     G.searchOpen("souls")
-    return n .. " results for bank, " .. #(G.findResults or {}) .. " for souls. Select a Switch, Tracker or Alert row to change it there"
+    return n .. " results for phylactery, " .. #(G.findResults or {}) .. " for souls. Select a Switch, Tracker or Alert row to change it there"
 end})
 -- 0.108.0: while a practice guildmate acts, nothing of theirs shows on your screen.
 G.PRACTICE_UNIT = "nameplate40"
@@ -7030,7 +7024,7 @@ ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt
         end
         return "No bounty is open. Those Inner Council allows mark enemies for death here"
     end})
-ns.shape("souls", {line = "Souls taken from enemy kills: rarity, your pot, Myrkul's Hunger and guild fights", section = "Souls of the Slain"})
+ns.shape("souls", {line = "Souls taken from enemy kills: rarity, kill combos, Myrkul's Hunger and guild fights", section = "Souls of the Slain"})
 ns.shape("battlegrounds", {line = "Your recap after every match"})
 ns.shape("placebounty", {line = "Mark an enemy for death", main = G.mergeBack("placebounty")})
 ns.shape("intel", {line = "Nearby enemies, threat, gank map, after-action reports", section = "Enemy intelligence", main = G.mergeBack("intel")})
@@ -7532,12 +7526,14 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         if not G.guildOK() then return end
         -- While practicing, real records wait: their senders send again until this character confirms.
         if G.practice then return end
+        if G.otherRealm(sender) then return end
         if loaded == ns.GROUP_PREFIX then pcall(G.onGroupMessage, text, channel, sender); return end
         -- Guild members' positions, on a prefix of their own.
         if loaded == ns.POS_PREFIX then
             if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end
             return
         end
+        if channel == "WHISPER" and G.stranger(sender) then return end
         if channel == "WHISPER" and loaded == ns.PREFIX and G.riteInside() then G.can.instWhispers = (G.can.instWhispers or 0) + 1 end
         -- Records come by whisper; the calendar and bounty board by the guild channel.
         if courier and (channel == "WHISPER" or (channel == "GUILD" and type(text) == "string" and text:sub(1, 2) == "B:")) then

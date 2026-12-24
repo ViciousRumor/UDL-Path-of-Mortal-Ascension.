@@ -1,8 +1,9 @@
 local _, ns = ...
 
 -- Favor and Souls by member (0.154.0, owner request of December 22, 2026). Each member's own Black Ledger tells the guild its
--- own totals: the Favor Inner Council has authorized so far, and the Souls carried and banked. It only shows them. Nothing
--- here awards Favor or Souls. Inner Council and Mentors see everyone. Others see the members who share with the whole guild.
+-- own totals: the Favor Inner Council has authorized so far, and the Souls held now and earned in all. It only shows them. Nothing
+-- here awards Favor or Souls. Inner Council and Mentors see everyone's Favor. Others see the Favor of members who share it.
+-- 0.191.0: Souls are the guild's currency, so every member sees everyone's Souls.
 ns.TALLY_TRACK = 9           -- members you may follow on the tracker
 ns.TALLY_GAP = 300           -- seconds between two tellings while nothing but numbers moved
 
@@ -12,7 +13,7 @@ local function count(n) return math.max(0, math.min(9999999, math.floor(tonumber
 function ns.tallyBook(db)
     db.tally = type(db.tally) == "table" and db.tally or {}
     local b = db.tally
-    b.members = type(b.members) == "table" and b.members or {}   -- [member] = {name, favor, target, pot, banked, private, at}
+    b.members = type(b.members) == "table" and b.members or {}   -- [member] = {name, favor, target, held, earned, private, at, jump = {at, line}}
     b.track = type(b.track) == "table" and b.track or {}         -- names you follow, in order
     return b
 end
@@ -21,15 +22,24 @@ function ns.tallyMine(db, me)
     local ok, f = pcall(ns.favorSummary, db)
     local s = ns.souls(db)
     f = ok and f or nil
-    return {name = short(me), favor = f and f.oathFavor, target = f and f.target.oathFavor, pot = s.pot, banked = s.banked}
+    return {name = short(me), favor = f and f.oathFavor, target = f and f.target.oathFavor, held = s.held, earned = s.earned}
 end
 function ns.buildTotals(me, t, private, now)
     return '{"schema":"udl.totals","version":1,"by":' .. ns.quote(me) .. ',"favor":' .. (t.favor and count(t.favor) or -1) .. ',"target":' .. count(t.target)
-        .. ',"pot":' .. count(t.pot) .. ',"banked":' .. count(t.banked) .. ',"private":' .. (private and 1 or 0) .. ',"at":' .. math.floor(now) .. "}"
+        .. ',"held":' .. count(t.held) .. ',"earned":' .. count(t.earned) .. ',"private":' .. (private and 1 or 0) .. ',"at":' .. math.floor(now) .. "}"
 end
 -- Whether this member sees everyone: Inner Council, and a Mentor.
 function ns.tallySeesAll(rank, mentors) return rank == "Inner Council" or mentors == true end
--- Private totals are dropped by everyone else's Black Ledger as they arrive.
+-- A jump nobody could play for is kept in sight for a week: it may be a new install, or a changed file.
+ns.TALLY_JUMP, ns.TALLY_JUMP_HOURS, ns.TALLY_JUMP_KEEP = 300, 12, 7 * 86400
+function ns.tallyJump(old, held, earned, at)
+    if held > earned then return "more held than earned" end
+    if not (old and old.earned) then return nil end
+    if earned < old.earned then return "started again" end
+    local room = ns.TALLY_JUMP * (1 + math.min(ns.TALLY_JUMP_HOURS, math.max(0, at - old.at) / 3600))
+    return earned - old.earned > room and ("jumped by %d"):format(earned - old.earned) or nil
+end
+-- Private Favor is dropped by everyone else's Black Ledger as it arrives.
 function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
@@ -37,13 +47,15 @@ function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
     local at, list, k = tonumber(record.at) or 0, ns.tallyBook(db).members, low(sender)
     if at > now + 300 then return nil, "dated ahead" end
     if list[k] and at < list[k].at then return nil, "older" end
-    if tonumber(record.private) == 1 and not seesAll then
-        list[k] = {name = short(sender), private = true, at = at}
-        return "totals", short(sender)
-    end
-    local favor = tonumber(record.favor) or -1
-    list[k] = {name = short(sender), favor = favor >= 0 and count(favor) or nil, target = favor >= 0 and count(record.target) or nil, pot = count(record.pot),
-        banked = count(record.banked), private = tonumber(record.private) == 1 or nil, at = at}
+    -- Versions before 0.191.0 sent a pot and a bank.
+    local held = count(record.held or count(record.pot) + count(record.banked))
+    local earned = record.earned and count(record.earned) or nil
+    local old, private, favor = list[k], tonumber(record.private) == 1 or nil, tonumber(record.favor) or -1
+    local why = earned and ns.tallyJump(old, held, earned, at)
+    local jump = why and {at = now, line = why} or old and old.jump and now - old.jump.at < ns.TALLY_JUMP_KEEP and old.jump or nil
+    if private and not seesAll then favor = -1 end
+    list[k] = {name = short(sender), favor = favor >= 0 and count(favor) or nil, target = favor >= 0 and count(record.target) or nil, held = held,
+        earned = earned or held, private = private, at = at, jump = jump}
     return "totals", short(sender)
 end
 -- What is known of a member, or nil and why. seesAll again here, for a rank may change after it arrived.
@@ -51,11 +63,12 @@ function ns.tallyOf(db, name, me, seesAll)
     if ns.sameName(short(name), short(me)) then return ns.tallyMine(db, me) end
     local m = ns.tallyBook(db).members[low(name)]
     if not m then return nil, "not shared" end
-    if m.private and not (seesAll and m.pot) then return nil, "private" end
+    if not m.held then return nil, "not shared" end
+    if m.private and not seesAll then return {name = m.name, held = m.held, earned = m.earned or m.held, private = true, at = m.at} end
     return m
 end
-function ns.tallyFavor(t) return not t.favor and "No Favor" or t.target and t.target > 0 and ("%d of %d Favor"):format(t.favor, t.target) or t.favor .. " Favor" end
-function ns.tallySouls(t) return (t.pot + t.banked) .. " Souls" .. (t.banked > 0 and (", %d banked"):format(t.banked) or "") end
+function ns.tallyFavor(t) return not t.favor and (t.private and "Favor private" or "No Favor") or t.target and t.target > 0 and ("%d of %d Favor"):format(t.favor, t.target) or t.favor .. " Favor" end
+function ns.tallySouls(t) return t.held .. " Souls" end
 function ns.tallyLine(t) return ns.tallyFavor(t) .. ", " .. ns.tallySouls(t) end
 -- Follow a member, or stop. Returns whether they are followed now.
 function ns.tallyFollow(db, name)
@@ -76,13 +89,28 @@ function ns.tallyAll(db, me, roster)
         local t, why = ns.tallyOf(db, name, me, true)
         out[#out+1] = {name = short(name), t = t, why = why}
     end
-    local function key(x) return x.t and x.t.favor or -1, x.t and x.t.pot + x.t.banked or -1 end
+    local function key(x) return x.t and x.t.favor or -1, x.t and x.t.held or -1 end
     table.sort(out, function(a, b)
         local af, as = key(a); local bf, bs = key(b)
         if af ~= bf then return af > bf end
         if as ~= bs then return as > bs end
         return a.name < b.name
     end)
+    return out
+end
+-- Every member whose Black Ledger spoke, most Souls held first. A bonus no guildmate confirmed is left out.
+function ns.tallySoulBoard(db, me, roster, now)
+    local out = {}
+    for name in pairs(roster) do
+        local t = ns.tallyOf(db, name, me, false)
+        if t then
+            local m = ns.tallyBook(db).members[low(name)]
+            local less = math.min(ns.phylUnproven(db, name, now), t.held)
+            out[#out+1] = {name = short(name), held = t.held - less, earned = math.max(0, t.earned - less), unproven = less,
+                jump = m and m.jump and now - m.jump.at < ns.TALLY_JUMP_KEEP and m.jump.line or nil}
+        end
+    end
+    table.sort(out, function(a, b) if a.held ~= b.held then return a.held > b.held end if a.earned ~= b.earned then return a.earned > b.earned end return a.name < b.name end)
     return out
 end
 ns.PRACTICE_TALLY = {"follow", "all", "private"}

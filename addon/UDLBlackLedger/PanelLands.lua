@@ -582,7 +582,6 @@ function G.ldAlone()
     if G.ldOn("daily") then
         for _, t in ipairs(ns.dailyStatus(db, time()).tasks or {}) do if not t.done and (t.id == "grow" or t.id == "kills") then add("Daily task: " .. t.text, "daily") break end end
     end
-    if G.soulsOn() and (ns.souls(db).pot or 0) > 0 then add("Bank the Souls you carry", "souls") end
     if db.path then add("Take the next step of an Oath on your Path", "quests", nil, true) end
     add("Gain a level or a profession skill point", "home", nil, true)
     add("Fish, gather or craft for the guild bank", "home", nil, true)

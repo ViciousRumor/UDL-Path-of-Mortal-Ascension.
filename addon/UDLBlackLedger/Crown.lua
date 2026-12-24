@@ -1,6 +1,6 @@
--- Prizes you can lose (0.88.0): the Crown of Bones, the Phylactery and the Wraith Walk.
+-- Prizes you can lose (0.88.0): the Crown of Bones and the Wraith Walk.
 -- The Crown moves only on the guild's war events (WarRecord.lua), so every member's addon works out the same holder.
--- The Phylactery is your pot carried for a multiplier. The Wraith Walk turns a death into scouting.
+-- The Wraith Walk turns a death into scouting.
 -- Nothing reads the combat log. Rewards are Souls and prestige marks, never Favor.
 local _, ns = ...
 
@@ -11,10 +11,6 @@ ns.CROWN_SOULS = 1              -- Souls for each minute of Crown glory
 ns.CROWN_ENEMY = 300            -- glory needs an enemy player seen within this many seconds
 ns.CROWN_PRESSURE = 3600        -- or zone pressure in the zone within this many seconds
 ns.CROWN_STATUS = 300           -- seconds between the holder's status reports
-ns.PHYL_GRADES = {{at = 0, mult = 1}, {at = 50, mult = 1.1}, {at = 150, mult = 1.25}, {at = 300, mult = 1.5}, {at = 600, mult = 2}}
-ns.PHYL_AVENGE = 600            -- seconds guildmates have to avenge a shattered Phylactery
-ns.PHYL_WRAITH_AVENGE = 900     -- or this long when the fallen reported the killer as a Wraith
-ns.RALLY_RANGE = 40             -- yards from the guild rally point
 ns.WRAITH_SHARE = 300           -- seconds: a guildmate's kill this soon after your Wraith sighting is shared
 ns.WRAITH_SOULS = 3             -- Souls for a Wraith-assisted kill
 ns.WRAITH_DEBT = 3              -- deaths to one enemy in a night for Wraith's Debt
@@ -32,7 +28,7 @@ function ns.crown(db)
     c.thefts = type(c.thefts) == "table" and c.thefts or {}     -- {thief, from, to, how}, newest first
     c.reclaims = type(c.reclaims) == "table" and c.reclaims or {} -- [week] = {[name] = n}
     c.glory = type(c.glory) == "table" and c.glory or {}        -- [week] = {[name] = minutes}
-    c.avenge = type(c.avenge) == "table" and c.avenge or {}     -- [enemy] = {victim, shards, at, wraith}
+    c.avenge = nil                                              -- shattered Phylacteries, until 0.191.0
     c.mine = type(c.mine) == "table" and c.mine or {reign = 0, glory = 0}
     return c
 end
@@ -73,7 +69,7 @@ function ns.crownTick(db, now)
     return {kind = "lost", thief = thief, from = from, to = to}
 end
 
--- A war event from a member. Returns what changed: {kind = "claim"|"stolen"|"reclaim"|"lost"|"avenged"|"assist", ...}
+-- A war event from a member. Returns what changed: {kind = "claim"|"stolen"|"reclaim"|"lost"|"assist", ...}
 function ns.crownNoteEvent(db, record, sender, now, me)
     local out = {}
     if tonumber(record.bg) == 1 then return out end
@@ -94,16 +90,6 @@ function ns.crownNoteEvent(db, record, sender, now, me)
             c.holder, c.since, c.lost = by, now, nil
             out[#out+1] = {kind = "claim", name = by, enemy = enemy}
         end
-        -- A shattered Phylactery avenged: half the shards back to the fallen, a share to the avenger.
-        local a = c.avenge[enemy]
-        if a then
-            local window = a.wraith and ns.PHYL_WRAITH_AVENGE or ns.PHYL_AVENGE
-            if now - a.at <= window and not same(a.victim, by) then
-                out[#out+1] = {kind = "avenged", victim = a.victim, by = by, enemy = enemy, back = math.floor(a.shards / 2),
-                    share = math.max(1, math.floor(a.shards / 4))}
-            end
-            if now - a.at > window or not same(a.victim, by) then c.avenge[enemy] = nil end
-        end
         -- Your Wraith sighting led to a guildmate's kill.
         local w = me and ns.wraith(db).reported[enemy]
         if w and not same(by, me) and now - w <= ns.WRAITH_SHARE then
@@ -116,16 +102,7 @@ function ns.crownNoteEvent(db, record, sender, now, me)
             c.thief, c.stolen = enemy, now
             out[#out+1] = {kind = "stolen", name = by, thief = enemy}
         end
-        local shards = tonumber(record.shards)
-        if shards and shards > 0 then
-            c.avenge[enemy] = {victim = by, shards = math.floor(shards), at = now}
-        end
-    elseif record.kind == "seen" and tonumber(record.wraith) == 1 then
-        -- The fallen scouted their killer: the avenging window is longer.
-        local a = c.avenge[enemy]
-        if a and same(a.victim, by) then a.wraith = true end
     end
-    for k, a in pairs(c.avenge) do if now - a.at > ns.PHYL_WRAITH_AVENGE then c.avenge[k] = nil end end
     return out
 end
 
@@ -134,7 +111,6 @@ function ns.crownText(x)
     if x.kind == "stolen" then return ("%s stole the Crown of Bones from %s. Kill the Crown-thief to reclaim it"):format(x.thief, x.name) end
     if x.kind == "reclaim" then return ("%s reclaims the Crown of Bones from %s"):format(x.name, x.thief) end
     if x.kind == "lost" then return ("The Crown of Bones is lost to %s, who rises to %s"):format(x.thief, ns.tierName(x.to)) end
-    if x.kind == "avenged" then return ("%s avenged %s's Phylactery against %s"):format(x.by, x.victim, x.enemy) end
     if x.kind == "assist" then return ("%s killed %s, whom you saw as a Wraith"):format(x.by, x.enemy) end
     return tostring(x.kind)
 end
@@ -216,14 +192,14 @@ function ns.crownMinute(db, me, now, risky)
     return "reign"
 end
 
--- The holder's status, the Grade 5 call, a Wraith's words and the rally point ride one record.
-ns.CROWN_KINDS = {status = true, grade = true, wraith = true, rally = true}
+-- The holder's status, a Wraith's words and the rally point ride one record.
+ns.CROWN_KINDS = {status = true, wraith = true, rally = true}
 function ns.buildCrown(me, kind, fields, now)
     local parts = {'{"schema":"udl.crown","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)}
     for _, k in ipairs({"zone", "text"}) do
         if fields and fields[k] ~= nil then parts[#parts+1] = ',"' .. k .. '":' .. ns.quote(tostring(fields[k]):sub(1, 120)) end
     end
-    for _, k in ipairs({"glory", "map", "x", "y", "grade"}) do
+    for _, k in ipairs({"glory", "map", "x", "y"}) do
         local v = fields and tonumber(fields[k])
         if v then parts[#parts+1] = ',"' .. k .. '":' .. math.floor(v + 0.5) end
     end
@@ -252,48 +228,14 @@ function ns.receiveCrown(db, record, sender, roster, now)
         return "rally", by
     end
     local text = type(record.text) == "string" and record.text:gsub("[%c|]", ""):sub(1, 120) or ""
-    return "crown-" .. record.kind, {by = by, zone = type(record.zone) == "string" and record.zone:sub(1, 60) or "", text = text, grade = tonumber(record.grade)}
+    return "crown-" .. record.kind, {by = by, zone = type(record.zone) == "string" and record.zone:sub(1, 60) or "", text = text}
 end
 
--- The Phylactery -------------------------------------------------------------------------------------------------
-
-function ns.phylactery(db)
-    db.phylactery = type(db.phylactery) == "table" and db.phylactery or {}
-    local p = db.phylactery
-    p.banked, p.shattered, p.best = tonumber(p.banked) or 0, tonumber(p.shattered) or 0, tonumber(p.best) or 0
-    return p
-end
--- The grade of a pot carried in a Phylactery: 1 to 5, and its multiplier.
-function ns.phylGrade(pot)
-    pot = tonumber(pot) or 0
-    local g = 1
-    for i, x in ipairs(ns.PHYL_GRADES) do if pot >= x.at then g = i end end
-    return g, ns.PHYL_GRADES[g].mult
-end
--- The bonus a bank adds: the pot times its grade's multiplier, less the pot.
-function ns.phylBonus(pot)
-    local _, mult = ns.phylGrade(pot)
-    return math.floor((tonumber(pot) or 0) * (mult - 1) + 0.5)
-end
 -- Yards between two points on one map, from the map's size in yards.
 function ns.yardsApart(w, h, x1, y1, x2, y2)
     if not (w and h and x1 and y1 and x2 and y2) then return nil end
     return math.sqrt(((x1 - x2) * w) ^ 2 + ((y1 - y2) * h) ^ 2)
 end
--- Where a Phylactery may be banked: a town (resting), a graveyard (the Spirit Healer in your target), the rally point.
--- spot: {resting, healer, map, x, y, w, h, zone, zoneOnly}. Returns the place, or nil.
-function ns.phylBankPoint(db, spot)
-    if spot.resting then return "town" end
-    if spot.healer then return "graveyard" end
-    local r = db.rally
-    if r then
-        if spot.zoneOnly then return spot.zone == r.zone and "rally point" or nil end
-        local d = spot.map == r.map and ns.yardsApart(spot.w, spot.h, spot.x, spot.y, r.x, r.y)
-        if d and d <= ns.RALLY_RANGE then return "rally point" end
-    end
-    return nil
-end
-
 -- The Wraith Walk ------------------------------------------------------------------------------------------------
 
 function ns.wraith(db)
