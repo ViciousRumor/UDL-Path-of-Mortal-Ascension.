@@ -7006,13 +7006,18 @@ function G.qpSet(bg)
     assert(not bg or G.groupSize() == 0, "This is for members waiting alone. You are in a group")
     if bg == nil and b.mine and not b.private then G.qpOffAt = true end
     b.mine = bg and {bg = bg, since = G.serverNow()} or nil
+    b.last = bg or b.last
     b.told = {}
     -- A few clicks in a row send only the last answer.
     G.qpSayAt = time() + 4
     G.qpDraw()
     return bg and ("You wait alone for %s%s"):format(bg, b.private and ". Your queue is hidden, so nobody is told" or ". Guildmates waiting for it too are told") or "You no longer wait"
 end
-function G.qpClick() return G.qpSet(ns.queueNext(ns.queueBook(db).mine and ns.queueBook(db).mine.bg, G.practice and 60 or G.intelLevel("player"))) end
+function G.qpClick()
+    local b = ns.queueBook(db)
+    if not b.mine then b.first = b.last end   -- one round starts from the last one you waited for, and keeps its order
+    return G.qpSet(ns.queueNext(b.mine and b.mine.bg, G.practice and 60 or G.intelLevel("player"), b.first))
+end
 function G.qpTick()
     if not G.qpOn() then return end
     local b, now = ns.queueBook(db), G.serverNow()
@@ -7112,7 +7117,7 @@ function G.qpOwnRow()
     if not G.qpOn() or not (G.practice or G.qpSample or (G.intelLevel("player") or 0) >= ns.QUEUE_GROUNDS[1].level) then return nil end
     local mine = ns.queueBook(G.qpDb()).mine
     if not mine and G.groupSize() > 0 then return nil end
-    return {mine and ("You wait alone for %s. Select to change it"):format(mine.bg) or "Waiting alone for a battleground? Select to say which", nil, "qpset:"}
+    return {mine and ("You wait alone for %s. Select to change it"):format(mine.bg) or ns.queueBook(G.qpDb()).last and ("Waiting alone again? Select for %s"):format(ns.queueBook(G.qpDb()).last) or "Waiting alone for a battleground? Select to say which", nil, "qpset:"}
 end
 function G.qpSettings()
     G.settingChoice("Queue partner", "Shared", function()

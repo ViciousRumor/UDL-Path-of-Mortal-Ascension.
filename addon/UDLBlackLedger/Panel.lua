@@ -653,11 +653,7 @@ function G.refreshCalendar()
     views.calendar.attend:SetShown(G.canTakeAttendance(selected) and true or false)
     views.calendar.invite:SetShown(selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council") or false)
     views.calendar.fill:SetShown(selected and not selected.cancelled and (selected.kind == "Raid" or selected.kind == "Dungeon" and ns.fillDungeon(selected.place) ~= nil) and ns.sameName(selected.organizer, me) and G.fillOn() or false)
-    if not G.role then
-        G.role = 3
-        for i, r in ipairs(ns.SIGNUP_ROLES) do if r == db.ui.defaultRole then G.role = i end end
-    end
-    views.calendar.role:SetText("Role: " .. ns.SIGNUP_ROLES[G.role])
+    views.calendar.role:SetText("Role: " .. ns.SIGNUP_ROLES[G.signRole()])
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
     -- The buttons sit centered at the bottom, one row for answering, one for the guild's events.
@@ -5971,9 +5967,7 @@ end)
 views.calendar.prev = action(views.calendar, 0, 70, "< Event", function() G.event = math.max(1, G.event - 1); refresh() end)
 views.calendar.next = action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
 views.calendar.role = action(views.calendar, 148, 120, "Role", function()
-    G.role = G.role % #ns.SIGNUP_ROLES + 1
-    db.ui.defaultRole = ns.SIGNUP_ROLES[G.role]
-    G.saveShared()
+    G.signRoleNext()
     refresh()
 end)
 views.calendar.coming = action(views.calendar, 272, 80, "Coming", function() return G.signUp("Coming") end)

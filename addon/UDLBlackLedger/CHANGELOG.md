@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.199.0
+- Waiting for you: every line has an Open button that shows what it names.
+- Oaths with saved proof are listed. Open shows the evidence page of that Oath. Sending stays your click.
+- Guild events you have not answered are listed. Open asks Coming, Tentative or Decline.
+- Your last pace goes to each new group by itself. Current run shows it and changes it.
+- Waiting alone for a battleground starts from your last one.
+- Closing the setup with the X asks once more at your next login. Closed again, the recommended setup turns on.
+
 ## 0.198.0
 - The last tier of 23 War Oaths asks for less. It now asks for the same extra work as the tier before it.
 - Favor is the same: 15 for an Initiate's last tier and 25 for a Squire's.

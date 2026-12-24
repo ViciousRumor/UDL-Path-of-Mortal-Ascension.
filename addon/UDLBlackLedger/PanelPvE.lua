@@ -1284,7 +1284,8 @@ function G.pacePick(i)
     assert(ns.PACES[i], "Type slow, steady or fast")
     assert(G.groupSize() > 1, "Join a group first")
     local b = G.groupBook()
-    b.mine = i
+    b.mine, b.same = i, nil
+    db.ui.lastPace = i
     ns.groupAnswer(b.picks, b.token, i, math.max(G.groupSize(), 2))
     G.groupSay("pace", ns.paceText(b.token, i))
     G.groupDraw()
@@ -1505,7 +1506,7 @@ end
 -- Show the box, unless the member wants the questions on the tracker only.
 function G.groupAsk(kind, force)
     if not force and not db.ui.groupAskOff and G.handsOn() and (kind == "wipe" or kind == "pace" and not G.ltWaits()) then
-        return G.handsAdd(kind, kind == "wipe" and "What went wrong?" or "Pace and time for this group", function() return G.groupAsk(kind, true) end, kind == "wipe" and ns.WIPE_WINDOW or nil)
+        return G.handsAdd(kind, kind == "wipe" and "What went wrong?" or G.groupBook().same and "Time for this group" or "Pace and time for this group", function() return G.groupAsk(kind, true) end, kind == "wipe" and ns.WIPE_WINDOW or nil)
     end
     if not force and (db.ui.groupAskOff or G.inCombat) then return nil end
     local f = G.groupFrameMake()
@@ -1533,7 +1534,9 @@ function G.paceMaybe(why)
     if b.asked == "door" or b.asked == key then return nil end
     if key == "door" and not G.featureOn("firstrun") and G.groupAnswered() then return nil end
     if key == "form" and not (G.featureOn("grouppace") or G.featureOn("timecheck") or G.ltWaits()) then return nil end
+    if why ~= "practice" and G.paceSame() then G.groupDraw() end
     b.asked = key
+    if G.paceDone() then return nil end
     return G.groupAsk("pace")
 end
 
@@ -1593,7 +1596,7 @@ function G.groupRows(out, max)
     local b, a = G.gp, ns.runs(db).active
     if not b then return out end
     local function add(r) if r and #out < max then out[#out+1] = r end end
-    if G.featureOn("grouppace") and (b.asked or b.mine or next(b.picks)) then add({ns.paceLine(b.picks), ns.paceSlowest(b.picks) and "gold" or nil, "pace", b.mine and "Change" or "Pick"}) end
+    if G.featureOn("grouppace") and (b.asked or b.mine or next(b.picks)) then local line, low = G.paceRow(b); add({line, low and "gold" or nil, "pace", b.mine and "Change" or "Pick"}) end
     add(G.ltRow())
     if G.featureOn("timecheck") and (b.asked or b.stay or next(b.stays)) then
         local line, over = ns.stayLine(db, b.stays, G.stayPlace())

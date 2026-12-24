@@ -94,7 +94,7 @@ Don't know a word? Select it.
 - Phylactery: wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, it pays half more.
 - Dying or leaving a Phylactery run loses the wager. It can pay once every 12 hours.
 - PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. 20 a hand, one paid hand a day. A broken card costs nothing.
-- Queue partner: say on Looking for group which battleground you wait alone for, and queue as two.
+- Queue partner: say on Looking for group which battleground you wait alone for, and queue as two. It starts from your last one.
 - Blind spots: red marks on a Claimed Ground are roads nobody watches. Stand on one and it turns gold.
 - Rise together: with others dead near you, press Count on the Wraith Walk tracker and all resurrect at the same moment.
 - Strike together: a leader marks a spot, and the Banner tracker says when to leave so every group arrives at once.
