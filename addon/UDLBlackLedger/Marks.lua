@@ -283,6 +283,7 @@ ns.SPLASH_PIECES = {{key = "emblem", name = "Emblem"}, {key = "you", name = "You
     {key = "rite", name = "Rite", full = "Weekly Rite"}, {key = "locks", name = "Lockouts", full = "Lockouts and keys"},
     {key = "online", name = "Online", full = "Guildmates on now"}, {key = "games", name = "Games", full = "Open games"},
     {key = "repair", name = "Repair", full = "Repair and bags"}, {key = "tip", name = "Tip", full = "Tip of the day"},
+    {key = "zoneweek", name = "Zone", full = "Zone of the week"}, {key = "quiet", name = "Quiet", full = "Quiet night"},
     {key = "news", name = "News"}}
 ns.SPLASH_AWAY = 3600           -- seconds offline before Since you were away has anything to say
 ns.SPLASH_REPAIR = 30           -- percent: a lower piece is worth a line

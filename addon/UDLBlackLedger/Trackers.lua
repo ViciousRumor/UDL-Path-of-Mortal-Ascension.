@@ -188,6 +188,14 @@ G.TRACKERS = {
         end
         return out
     end},
+    -- Guild camp and Bound five (0.189.0): shown while a campfire is marked, and while you level with others.
+    {key = "guildcamp", names = true, title = "Guild camp", view = "guildmap", default = true, lineAction = "Go", lineTip = "Marks the campfire on your map",
+        onLine = function(what) G.ldCampLine(what) end,
+        only = function() return #G.ldCamps() > 0 end,
+        lines = function() return G.ldCampLines() end},
+    {key = "boundfive", names = true, title = "Bound five", view = "battlegrounds", default = true,
+        only = function() return #(G.ldBound() or {}) > 1 end,
+        lines = function() return G.ldBoundLines() end},
     -- Guild hunt (0.179.0): score, time left and top hunters while one is on, and half an hour after.
     {key = "guildhunt", names = true, title = "Guild hunt", view = "calendar", default = true,
         only = function() return G.huntShown() ~= nil end,
@@ -1949,6 +1957,15 @@ G.slash = {
             "/bl practice headturnin - three steps: a head in your bags, the time on the Calendar, the warning",
             "/bl practice repdrive - two steps: a reputation is picked, you share yours",
             "/bl practice dayone - three steps: a date, the first groups, it opens",
+            "/bl campfire - mark the campfire you stand at for the guild, or take it off again",
+            "/bl zones - the zones the guild has charted, and the Zone of the week",
+            "/bl bound - the guildmates you level together with",
+            "/bl quiet - three things to do alone. /bl quiet 8: count as quiet under 8 members online",
+            "/bl practice chart - three steps: the guild's chart, someone finishes first, your turn",
+            "/bl practice campfire - three steps: a campfire is marked, you sit there, you mark one",
+            "/bl practice zoneweek - two steps: the zones of the week, a quest that pays",
+            "/bl practice bound - three steps: being asked, three of you, someone gets ahead",
+            "/bl practice quiet - two steps: few members online, then enough",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2614,3 +2631,89 @@ ns.addTest({key = "dayone", about = "Day one plan: new content opens", run = fun
     G.alert("dayone", "Sample: New content is open. Its first groups are on the Calendar", {force = true})
     return "A sample alert shows. Nothing is sent"
 end})
+-- World and leveling (0.189.0, Lands.lua). In the panel's own environment, as its screens are.
+do local function ldLoad()
+setfenv(1, ns.panelEnv)
+G.oldLdGuildMap = G.refreshGuildMap
+function G.refreshGuildMap()
+    local text, link = G.ldCatch("mapDetails", G.oldLdGuildMap)
+    G.ldGuildMap(text, link)
+end
+G.ldZoneButton = action(views.guildmap, 680, 110, "Show zones", function() return G.ldToggleZones() end)
+G.ldCampButton = action(views.guildmap, 794, 110, "Mark campfire", function() return G.ldCampToggle() end)
+G.oldLdBattlegrounds = G.refreshBattlegrounds
+function G.refreshBattlegrounds()
+    local text, link = G.ldCatch("bgDetails", G.oldLdBattlegrounds)
+    local rows, go = {}, {}
+    G.ldBoundRows(rows, go)
+    G.ldDraw(G.bgDetails, rows, go, text, link)
+end
+G.oldLdWhispers = G.refreshWhispers
+function G.refreshWhispers()
+    local text, link = G.ldCatch("whDetails", G.oldLdWhispers)
+    local rows, go = {}, {}
+    G.ldQuietRows(rows, go)
+    G.ldDraw(G.whDetails, rows, go, text, link)
+end
+G.oldLdRosterDetail = ns.rosterDetail
+function ns.rosterDetail(row)
+    local more = G.oldLdRosterDetail(row)
+    local line = db and G.ldMatch(row)
+    if line then more[#more+1] = line end
+    return more
+end
+G.oldLdMarks = G.crownMarks
+function G.crownMarks() return G.ldCampMarks(G.oldLdMarks()) end
+-- The splash: the zone for your levels, and on a quiet night three lines of its own.
+function G.SP_READ.zoneweek()
+    if not G.ldOn("zoneweek") then return nil end
+    local w, range = G.ldMyWeek()
+    return w and {zone = w.name, levels = ns.rangeText(range), souls = G.soulsOn() and ns.pveNum(db, "zoneSouls") or 0, view = G.spView("guildmap")} or nil
+end
+function ns.SPLASH_TEXT.zoneweek(d)
+    return d.zone and ("Zone of the week: %s, for levels %s%s"):format(d.zone, d.levels, (d.souls or 0) > 0 and (". %s for each quest"):format(ns.plural(d.souls, "Soul")) or "") or nil
+end
+function G.SP_READ.quiet()
+    if not G.ldQuiet() then return nil end
+    local list = G.ldAlone()
+    return list[1] and {list = list, open = function() G.ldOpen(list[1]) end} or nil
+end
+function ns.SPLASH_TEXT.quiet(d) return d.list and d.list[1] and "Quiet night: " .. d.list[1].text or nil end
+G.oldLdSplashLines = ns.splashLines
+function ns.splashLines(ui, info)
+    local out = G.oldLdSplashLines(ui, info)
+    local list = type(info.quiet) == "table" and info.quiet.list
+    for i, line in ipairs(list and out or {}) do
+        if line.kind == "quiet" then
+            for k = #list, 2, -1 do table.insert(out, i + 1, {text = "Quiet night: " .. list[k].text, kind = "quiet", open = function() G.ldOpen(list[k]) end}) end
+            break
+        end
+    end
+    return out
+end
+G.once(function()
+    local f = CreateFrame("Frame")
+    for _, ev in ipairs({"QUEST_TURNED_IN", "MAP_EXPLORATION_UPDATED"}) do pcall(f.RegisterEvent, f, ev) end
+    f:SetScript("OnEvent", function(_, event, id)
+        if event == "MAP_EXPLORATION_UPDATED" then G.ldDirty = true return end
+        pcall(G.ldQuestDone, id)
+    end)
+end)
+local function ldSay(word) return function(rest) local ok, msg = G.pveDo(G.ldCmd, word, rest) return ok and msg or nil end end
+for _, word in ipairs({"campfire", "zones", "bound", "quiet"}) do G.slash[word] = ldSay(word) end
+ns.addTest({key = "chartworld", about = "Chart the world: someone is the first to finish a zone", run = function()
+    G.alert("chartfirst", "Sample: Morth is first to finish Ashenvale", {force = true})
+    return "A sample line shows. Nothing is sent"
+end})
+ns.addTest({key = "guildcamp", about = "Guild camp: a guildmate marks a campfire, and the Souls for sitting there", run = function()
+    G.alert("guildcamp", "Sample: Morth marked a campfire in Ashenvale. Sit there with a guildmate for a few Souls", {force = true})
+    return "A sample line shows. Nothing is sent"
+end})
+ns.addTest({key = "boundfive", about = "Bound five: the box when a guildmate asks you, and the warning", run = function()
+    G.alert("boundahead", "Sample: Morth is 2 levels ahead of Bone, who is level 22", {force = true})
+    G.pveBox({key = "boundsample", title = "Bound five", line = "Morth asks you to level together.", rows = function()
+        return {{text = "In it now: Morth, level 24. Bone, level 22"}, {buttons = {{"Join", function() return "This is a sample. Nobody is told" end, true}, {"No thanks", function() return "This is a sample. Nobody is told" end, true}}}}
+    end})
+    return "A sample warning and a sample box show. Nothing is sent"
+end})
+end ldLoad() end

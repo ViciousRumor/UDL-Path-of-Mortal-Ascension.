@@ -102,6 +102,9 @@
 | Spelunker run | Established by owner decision, December 23, 2026 | The addon shows which dungeons members still need for the three dungeon Legacy Challenges and the run that helps the most. Legacy Points and Legacy Challenges stay out of the Path. |
 | Reputation drive | Established by owner decision, December 23, 2026 | Inner Council picks one reputation for the guild. A member is listed as needing it only by their own choice to share. |
 | Head turn-in | Established by owner decision, December 23, 2026 | A member who holds a boss head sets the time to turn it in. The addon says plainly that the buff does not work in raids. |
+| Zone of the week | Established by owner decision, December 23, 2026 | One zone for each level range each week. Inner Council picks, or the addon does. Quests done there pay a few Souls with a daily limit, never Favor. |
+| Guild camp | Established by owner decision, December 23, 2026 | A member marks a campfire. Sitting there with a guildmate pays a few Souls, once a day. Inner Council can change the amount. |
+| Bound five | Established by owner decision, December 23, 2026 | Up to five members link characters that level together. Each says for themselves whether they are in, and anyone can leave. |
 
 ## Source precedence
 
