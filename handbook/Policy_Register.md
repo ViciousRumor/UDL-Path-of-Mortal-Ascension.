@@ -107,6 +107,8 @@
 | Bound five | Established by owner decision, December 23, 2026 | Up to five members link characters that level together. Each says for themselves whether they are in, and anyone can leave. |
 | Souls as the guild currency | Established by owner decision, December 24, 2026. It replaces the pot, banking and the old Phylactery of the rows above | Souls are one total: earned goes up, spent goes down, and a death takes none. Kill combos count up to 5 times and end at a death or after 15 minutes without a kill. Every member who runs the Black Ledger is on the Souls leaderboard. How Souls meet DKP and Soft Reserve is yet to be determined. Favor and Legacy Points stay separate. |
 | The Phylactery | Established by owner decision, December 24, 2026. It pays automatically | A member puts up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, the stake returns with half as much again, at most once every 12 hours. Dying or leaving loses it. A guildmate's Black Ledger must confirm the run. |
+| Medals and Rise again | Established by owner decision, December 24, 2026 | PvE only. Small Souls for a first try, a dungeon with no deaths and a new best time, and up to 3 Souls a boss holds after wipes. Never Favor. Inner Council can change each amount. |
+| Zone trophies | Established by owner decision, December 24, 2026 | Inner Council confirms the rares of a zone. Killing them all, over any length of time, pays Souls once for each zone. |
 
 ## Source precedence
 

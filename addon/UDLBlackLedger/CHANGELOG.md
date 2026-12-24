@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.192.0
+- **Medals.** A banner and a sound for a boss that dies on the first pull (3 Souls, once for each boss), a dungeon cleared with no deaths (2 Souls, once a day) and a run that beats the guild's Ghost run time (2 Souls). Souls of the Slain counts them.
+- **Rise again.** Each wipe on a boss adds 1 Soul for that boss, 3 at most. You get them when it dies, once a day for each boss. The Current run tracker says what a boss holds.
+- **Zone trophies.** Guild Map, Show zones, Rares. Kill every rare on a zone's list, over any length of time, for a trophy and 10 Souls. Inner Council confirms each zone's names.
+- The Duel Grounds no longer say that duels earn Souls. Nothing ever paid them.
+- To try it alone: /bl practice medals, /bl practice riseagain, /bl practice trophy.
+
 ## 0.191.0
 - **Souls are the guild's currency: one total.** What you earn goes in, what you spend goes out. Dying takes nothing. There is no pot and no banking.
 - Your old pot and banked Souls are added together the first time you log in.

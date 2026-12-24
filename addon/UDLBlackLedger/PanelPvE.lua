@@ -1198,7 +1198,7 @@ end
 
 -- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
 
-function G.groupOn() return G.featureOn("learnrun") or G.featureOn("breather") or G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() or G.featureOn("resist") end
+function G.groupOn() return G.featureOn("riseagain") or G.featureOn("learnrun") or G.featureOn("breather") or G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() or G.featureOn("resist") end
 
 -- How many are in the group, you included, and which guildmates in it run the Black Ledger.
 function G.groupSize()
@@ -1573,7 +1573,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
-    if not G.groupSample then for _, part in ipairs({"ntTrackRows", "cwTrackRows", "rsTrackRows", "bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
+    if not G.groupSample then for _, part in ipairs({"mdTrackRows", "ntTrackRows", "cwTrackRows", "rsTrackRows", "bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active

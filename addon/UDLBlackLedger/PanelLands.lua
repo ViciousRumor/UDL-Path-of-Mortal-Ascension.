@@ -362,14 +362,15 @@ function G.ldChartRows(rows, go)
     local all, zones, have, finished = ns.chartAll(db), G.ldZones(), {}, 0
     rows[#rows+1] = "Chart the world:"
     local names = {}
-    for _, z in ipairs(zones) do have[tostring(z.map)] = true; if all[tostring(z.map)] then names[#names+1] = z end end
+    for _, z in ipairs(zones) do have[tostring(z.map)] = true; if all[tostring(z.map)] or ns.trophyOf(db, z.map) or G.pveIC() and #ns.rareWaiting(db, z.map) > 0 then names[#names+1] = z end end
     for map in pairs(all) do if not have[map] then names[#names+1] = {map = map, name = G.ldZoneNamed(map)} end end
     table.sort(names, function(a, b) return a.name < b.name end)
     for _, z in ipairs(names) do
         local c = ns.chartZone(db, z.map, me)
         if c.first then finished = finished + 1 end
-        local text = ("%s: you have %d of %s. %s"):format(z.name, c.mine, ns.plural(c.all, "piece"), c.first and ("First to finish: %s, %s"):format(c.first, date("%d %b %Y", c.at)) .. (c.done and not ns.sameName(c.first, me) and ". You finished it too" or "") or "Nobody has finished it yet")
-        G.ldRow(rows, go, text, c.can and {function() G.ldFinishAsk(z.map) end, "Finished", "For when the whole map of this zone is clear"} or nil)
+        local text = ("%s: you have %d of %s. %s"):format(z.name, c.mine, ns.plural(c.all, "piece"), c.first and ("First to finish: %s, %s"):format(c.first, date("%d %b %Y", c.at)) .. (c.done and not ns.sameName(c.first, me) and ". You finished it too" or "") or "Nobody has finished it yet") .. G.ztText(z.map)
+        if c.all == 0 then text = z.name .. ": nothing charted yet" .. G.ztText(z.map) end
+        G.ldRow(rows, go, text, G.ztRow(z.map, c.can and {function() G.ldFinishAsk(z.map) end, "Finished", "For when the whole map of this zone is clear"} or nil))
     end
     if #names == 0 then rows[#rows+1] = #zones == 0 and "  The game gave no list of zones here" or "  Nothing is charted yet. Your own map is read half a minute after login" end
     rows[#rows+1] = ""

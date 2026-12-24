@@ -76,6 +76,14 @@ Don't know a word? Select it.
 - Each attunement lists who is attuned and who is close. The Guild roster can show only them.
 - Keys and attunements shows who is saved to what this week.
 
+## Medals
+
+- First try: a boss dies on the first pull your group made on it. A few Souls, once for each boss.
+- Nobody fell: a dungeon cleared with no deaths. A few Souls, once a day.
+- New best: your group beats the guild's Ghost run time to the end boss.
+- Rise again: each wipe on a boss adds a Soul for that boss, 3 at most. You get them when it dies.
+- Zone trophies: Guild Map, Show zones, Rares. Kill every rare on a zone's list, on any days you like.
+
 ## World and leveling
 
 - Chart the world: Guild Map, Show zones. The guild uncovers every zone together, and each shows who finished it first.

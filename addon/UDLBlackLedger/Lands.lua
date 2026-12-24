@@ -238,7 +238,7 @@ ns.PRACTICE_BOUND = {"ask", "joined", "ahead"}
 ns.PRACTICE_QUIET = {"few", "many"}
 
 local HEAD = "World and leveling"
-ns.addFeature({key = "chartworld", name = "Chart the world", line = "The guild uncovers every zone together, and each zone shows who finished it first", group = "PvE", head = HEAD})
+ns.addFeature({key = "chartworld", name = "Chart the world", line = "The guild uncovers every zone together. Zone trophies too: kill every rare of a zone", group = "PvE", head = HEAD})
 ns.addFeature({key = "guildcamp", name = "Guild camp", line = "Mark a campfire. Sitting there with a guildmate pays a few Souls, once a day", group = "PvE", head = HEAD, trackers = {"guildcamp"}})
 ns.addFeature({key = "zoneweek", name = "Zone of the week", line = "One zone for each level range each week, with a few Souls for quests done there", group = "PvE", head = HEAD, guild = true})
 ns.addFeature({key = "boundfive", name = "Bound five", line = "Up to five who level together, and Match my level in the Guild Roster", group = "PvE", head = HEAD, trackers = {"boundfive"}})
