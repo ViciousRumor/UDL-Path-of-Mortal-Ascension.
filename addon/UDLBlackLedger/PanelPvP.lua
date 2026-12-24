@@ -2024,9 +2024,9 @@ function G.refreshDuels()
     G.dgDetails(table.concat(rows, "\n"))
     local org = G.reviewer()
     for _, w in ipairs(G.dgOrgWidgets or {}) do w:SetShown(org) end
-    G.dgFormatBtn:SetText(G.dgFormat == "single" and "Single" or "Double")
+    G.dgFormatBtn:SetText(G.dgFormat == "single" and "1 loss out" or "2 losses out")
     G.dgBestBtn:SetText("Best of " .. G.dgBest)
-    G.dgAskBtn:SetText("Want: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))
+    G.dgAskBtn:SetText("Against: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))
     local m = G.openMatch(G.myTourney(true))
     G.dgWinA:SetText(m and ("Won: " .. m.a) or "Won: first")
     G.dgWinB:SetText(m and ("Won: " .. m.b) or "Won: second")
@@ -4702,7 +4702,7 @@ function G.battleWrite()
     assert(myRank() == "Inner Council", "Inner Council writes a challenge")
     local f, spot = G.battleForm, G.battleForm.spot or {}
     local when = tostring(G.battleWhenBox:GetText()):gsub("^%s+", ""):gsub("%s+$", "")
-    assert(ns.validWhen(when), "Write the start as YYYY-MM-DD HH:MM, realm time")
+    assert(ns.validWhen(when), "Write the start like 2027-01-31 20:00, realm time")
     local b = ns.newBattle({by = me, guild = G.battleGuildBox:GetText(), zone = G.battlePlaceBox:GetText(), map = spot[1], x = spot[2], y = spot[3], radius = f.radius,
         when = when, start = G.battleStart(when), minutes = f.minutes, team = f.team, rules = G.battleRulesBox:GetText(), now = G.serverNow()})
     b.tally = {}
@@ -8825,7 +8825,8 @@ function G.huntEndText()
     return ends and ("Ends %s, %s"):format(G.timeLabel(ends:sub(12, 16)), ns.huntLasts(G.huntLasts())) or "Lasts " .. ns.huntLasts(G.huntLasts())
 end
 function G.huntSizePress()
-    if G.huntForm() then G.huntLong = (G.huntLong or 3) % #ns.HUNT_LONG + 1 else G.size = G.size % #ns.EVENT_SIZES + 1 end
+    if G.huntForm() then G.huntLong = (G.huntLong or 3) % #ns.HUNT_LONG + 1
+    else G.pickList("Group size", "How many members the event is for", ns.EVENT_SIZES, ns.EVENT_SIZES[G.size], function(_, i) G.size = i end) end
     refresh()
 end
 function G.huntFormDraw()

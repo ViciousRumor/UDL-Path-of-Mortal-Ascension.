@@ -49,7 +49,7 @@ function ns.petition(path, id, evidence)
     end
     assert(assigned, "Select an assigned quest")
     evidence = evidence:gsub("^%s+", ""):gsub("%s+$", "")
-    assert(nonempty(evidence, 12000), "Enter an evidence reference and description (up to 12,000 bytes)")
+    assert(nonempty(evidence, 12000), "Describe your proof first: what you did, where and when")
     return {
         schema="udl.deed-petition", character=path.character, rank=path.rank,
         draftId=path.id, questId=id, evidence=evidence, status="Submitted",

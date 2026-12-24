@@ -803,6 +803,7 @@ function G.refresh()
 
     local given = G.activityRows()
     G.activity = math.max(1, math.min(G.activity, #given))
+    G.steps("activities", #given)
     local current = given[G.activity]
     G.activityHeading:SetText(current and ("Recruit activities" .. (" (%d of %d)"):format(G.activity, #given)) or "No Recruit activities yet")
     G.activityDetails(current and G.describeActivity(current.a) or "Give a Recruit a voluntary activity. Recruits earn no Favor. The activity helps them learn the guild.")
@@ -812,6 +813,7 @@ function G.refresh()
 
     local mine = G.activityRows(function(a) return ns.sameName(a.recruit, me) end)
     G.myActivity = math.max(1, math.min(G.myActivity, #mine))
+    G.steps("myactivities", #mine)
     local my = mine[G.myActivity]
     G.myHeading:SetText(my and ("Your activity" .. (" (%d of %d)"):format(G.myActivity, #mine)) or "No activities yet")
     G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
@@ -4127,9 +4129,12 @@ function G.layout()
     end
     -- 0.104.0: the one screen shape. The gear, the main button and the empty state follow the open screen.
     pcall(G.shapeDraw, open)
-    body:ClearAllPoints()
-    body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - 64)
-    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
+    function G.bodyPlace()
+        body:ClearAllPoints()
+        body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - (G.headerTwo and 64 or 40))
+        body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
+    end
+    G.bodyPlace()
     body:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
     if open then pcall(G.fitView, open) end
@@ -4244,6 +4249,19 @@ function G.settingsFit()
             end
         end
     end
+    local even = {}
+    for _, s in ipairs(G.settingSections or {}) do
+        local w = 120
+        for row = s.row, s.row + s.rows - 1 do
+            local parts, need, plain = G.settingParts[row], -4, true
+            for _, p in ipairs(parts or {}) do
+                if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false
+                else p.x.udlWide = math.max(p.x.udlWide or 0, G.wordsWidth(p.x) + 16); need = math.max(need, p.x.udlWide) end
+            end
+            if plain and parts and #parts <= 3 then w = math.max(w, math.min(220, #parts * (need + 4) - 4)) end
+        end
+        even[s.host] = w
+    end
     for row = 1, G.settingRows do
         local host, top = G.settingHost(row)
         local parts, first, last = G.settingParts[row], room, 0
@@ -4292,7 +4310,7 @@ function G.settingsFit()
                 if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false else most = math.max(most, G.wordsWidth(p.x) + 12) end
             end
             local n = #parts
-            local span = math.max(n == 1 and parts[1].x.udlNarrow and 130 or n <= 3 and 220 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
+            local span = math.max(n == 1 and parts[1].x.udlNarrow and 130 or n <= 3 and (even[host] or 220) or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
             if plain and span <= room - 8 - lead then
                 table.sort(parts, function(a, b) return a.px < b.px end)
                 evenAt, evenW = room - 8 - span, math.floor((span - (n - 1) * 4) / n)
@@ -6289,7 +6307,7 @@ function G.fitView(key)
         return over <= 0
     end
     table.sort(rows, function(a, b) return a.y < b.y end)
-    local LINE, wrapped = 31, {}
+    local LINE, wrapped = 25, {}
     -- 0.182.1: the foot of the screen stands on the grid. Tall boxes keep their place.
     if on then
         local foot = {}
@@ -6314,7 +6332,7 @@ function G.fitView(key)
         for _, x in ipairs(row) do right = math.max(right, x.udlFit[1] + x.udlFit[3] + hung(x)) end
         local lift = foot and liftOf(row.y) or 0
         if not on or right <= W - 2 then
-            for _, x in ipairs(row) do if x.udlFitSet or lift > 0 then place(x, x.udlFit[1], x.udlFit[3], lift) end end
+            for _, x in ipairs(row) do if x.udlFitSet or lift ~= 0 then place(x, x.udlFit[1], x.udlFit[3], lift) end end
         else
             if not others then around() end
             local floors = {}
@@ -6353,7 +6371,7 @@ function G.fitView(key)
                 for i = 1, x:GetNumPoints() do
                     local p, rel, rp, px, py = x:GetPoint(i)
                     was[i], set[i] = {p, rel, rp, px, py}, {p, rel, rp, px, py}
-                    if rel == view and type(rp) == "string" and rp:find("BOTTOM") and type(py) == "number" and liftOf(py) > 0 then set[i][5] = py + liftOf(py); moved = true end
+                    if rel == view and type(rp) == "string" and rp:find("BOTTOM") and type(py) == "number" and liftOf(py) ~= 0 then set[i][5] = py + liftOf(py); moved = true end
                 end
                 if moved then
                     x:ClearAllPoints()
@@ -6659,12 +6677,13 @@ function G.rowSecond(r, s, pad)
     return w + 6
 end
 
--- 0.182.1: the foot of every screen stands on one grid. The screen's width is cut into equal columns of about 120, the
--- same on every screen. A button is one column wide, or two when its words need it. A label and its box fill whole
--- columns. What is hidden leaves no hole. A row that is too long goes on more lines, in the same columns.
-function G.footColumns(W, more)
+-- 0.182.1: the foot of every screen stands on one grid of equal columns. A button is one column wide, or two when its
+-- words need it. A label and its box fill whole columns. What is hidden leaves no hole. A row that is too long goes on
+-- more lines, in the same columns. 0.203.0: each screen has the columns that suit its words, so no button is wider than
+-- it must be. n: how many, or nil for the most that are 68 wide.
+function G.footColumns(W, n)
     local gap = 4
-    local n = math.max(3, math.floor((W + gap) / (118 + gap))) + (more or 0)
+    n = n or math.max(3, math.min(12, math.floor((W + gap) / (68 + gap))))
     return n, math.floor((W - gap * (n - 1)) / n), gap
 end
 function G.wordsWidth(x)
@@ -6687,7 +6706,7 @@ function G.footUnits(row, N, col, gap, hung)
         else
             loose()
             -- A button whose words change keeps the room of its longest, so its neighbours stand still.
-            x.udlWide = math.max(x.udlWide or 0, G.wordsWidth(x) + 14)
+            x.udlWide = math.max(x.udlWide or 0, G.wordsWidth(x) + 10)
             units[#units+1] = {button = x, span = spanOf(x.udlWide)}
         end
     end
@@ -6742,7 +6761,7 @@ function G.footBlocks(rows, N, col, gap, LINE, hung)
     local i = 1
     while blocks[i + 1] do
         local a, b = blocks[i], blocks[i + 1]
-        if a.plain and b.plain and b.y - a.y <= LINE + 8 and #a.lines + #b.lines > a.rows + b.rows then
+        if a.plain and b.plain and b.y - a.y <= 39 and #a.lines + #b.lines > a.rows + b.rows then
             local all = {}
             for _, u in ipairs(b.units) do all[#all+1] = u end
             for _, u in ipairs(a.units) do all[#all+1] = u end
@@ -6759,13 +6778,14 @@ end
 -- rows: the foot's rows, the lowest first. place(x, px, w, lift) hangs a piece. wrapped gets each height that needs more
 -- room above it. LINE is what a line more takes.
 function G.footGrid(rows, W, LINE, place, hung, wrapped)
-    local N, col, gap = G.footColumns(W)
-    local blocks, count = G.footBlocks(rows, N, col, gap, LINE, hung)
-    -- One narrower column more, when that saves a line.
-    local n2, col2 = G.footColumns(W, 1)
-    if count > #rows and col2 >= 98 then
-        local blocks2, count2 = G.footBlocks(rows, n2, col2, gap, LINE, hung)
-        if count2 < count then N, col, blocks = n2, col2, blocks2 end
+    -- The fewest lines, then the least room taken by buttons. One width for all counts for more than a little room.
+    local N, col, gap, blocks, count, taken
+    for n = 3, G.footColumns(W), 1 do
+        local _, c, g = G.footColumns(W, n)
+        local b, lines = G.footBlocks(rows, n, c, g, LINE, hung)
+        local room = 0
+        for _, x in ipairs(b) do for _, u in ipairs(x.units) do if u.button then room = room + u.span * (c + g) + (u.span - 1) * 220 end end end
+        if not N or lines < count or lines == count and room < taken - 8 then N, col, gap, blocks, count, taken = n, c, g, b, lines, room end
     end
     -- Boxes that start in the same column start at the same place.
     local lead = {}
@@ -6778,20 +6798,20 @@ function G.footGrid(rows, W, LINE, place, hung, wrapped)
     -- Rows that belong together stand the same distance apart: 3 above a line of buttons, 6 above a line of boxes.
     local cursor, before, shift
     for _, b in ipairs(blocks) do
-        local top, tall = b.top or b.y, b.plain and 31 or 26
-        for _, u in ipairs(b.units) do if u.button and not b.plain then tall = 29 end end
+        local top, tall = b.top or b.y, b.plain and 25 or 25
+        for _, u in ipairs(b.units) do if u.button and not b.plain then tall = 26 end end
         local near = before and b.y - before <= 45
-        local base = not cursor and b.y or near and cursor or math.max(b.y + math.max(0, shift), cursor)
+        local base = not cursor and b.y or near and cursor or math.max(b.y + shift, cursor)
         for n, line in ipairs(b.lines) do
             local y = base + (#b.lines - n) * tall
             for _, u in ipairs(line) do
                 local x0, w = u.col * (col + gap), u.span * col + (u.span - 1) * gap
                 -- A label in the middle of a row keeps a little away from the box before it.
                 local nudge = u.label and u.col > 0 and 5 or 0
-                local inside = tall == 29 and 2 or 0
+                local inside = tall == 26 and 1 or 0
                 if u.button then
                     -- Beside a text box a button is a bit lower, so it keeps clear of the row above.
-                    u.button:SetHeight(b.plain and 28 or 24)
+                    u.button:SetHeight(22)
                     place(u.button, x0, w, y - u.button.udlFit[2])
                 else
                     local from = u.box and (u.label and lead[u.col] + u.tail + 44 <= w and lead[u.col] or u.lead) + nudge or 0
@@ -6801,7 +6821,7 @@ function G.footGrid(rows, W, LINE, place, hung, wrapped)
             end
         end
         local now = base + (#b.lines - 1) * tall - top
-        wrapped[#wrapped+1] = {y = top, n = math.max(0, now) - math.max(0, shift or 0)}
+        wrapped[#wrapped+1] = {y = top, n = now - (shift or 0)}
         shift, before, cursor = now, top, base + #b.lines * tall
     end
 end

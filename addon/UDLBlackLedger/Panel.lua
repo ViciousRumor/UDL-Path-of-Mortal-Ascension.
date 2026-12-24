@@ -1320,7 +1320,7 @@ function refresh()
         -- With Whole log at send, the log goes on by itself: no button to attach part of it.
         if G.attachLogButton then G.attachLogButton:SetShown(not G.featureOn("fulllog")) end
     else
-        views.evidence.codeLabel:SetText("Evidence reference and description")
+        views.evidence.codeLabel:SetText("Describe your proof: what you did, where and when")
         G.sendLine:SetText("Petition to copy")
     end
     if evidenceKey ~= key then
@@ -2095,7 +2095,7 @@ action(views.ask, 0, 140, "Ask", function()
     refresh()
     return "Your question is with every online guild member. Answers appear here."
 end)
-action(views.ask, 144, 140, "Answer it", function()
+G.answerIt = action(views.ask, 144, 140, "Answer it", function()
     local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     assert(G.askSelected, "Choose a question first.")
     assert(text ~= "", "Type your answer in the box first.")
@@ -2797,7 +2797,7 @@ G.rvMode = action(views.reviews, 486, 140, "Show: asked of me", function() G.rv.
 -- Class matchup notes on Enemy intelligence: one page per enemy class, with tips.
 G.mClass = 1
 G.tipField = G.bottomField(views.intel, "UDLBlackLedgerTip", 34, 42, 330, "Tip")
-G.mClassButton = action(views.intel, 370, 110, "Tips for: Warrior", function() G.mClass = G.mClass % #ns.ENEMY_CLASSES + 1; refresh() end, 34)
+G.mClassButton = action(views.intel, 370, 110, "Tips for: Warrior", function() G.pickList("Tips for", "The enemy class the tips are for", ns.ENEMY_CLASSES, ns.ENEMY_CLASSES[G.mClass], function(_, i) G.mClass = i end) end, 34)
 G.postTip = action(views.intel, 484, 80, "Post tip", function()
     assert(courier and G.guildOK(), "Guild messages are not allowed right now")
     local json = ns.buildTip(me, ns.ENEMY_CLASSES[G.mClass], G.tipField:GetText(), time())
@@ -2808,14 +2808,14 @@ G.postTip = action(views.intel, 484, 80, "Post tip", function()
     refresh()
     return "Tip posted for " .. ns.ENEMY_CLASSES[G.mClass] .. "s."
 end, 34)
-G.pinButton = action(views.intel, 268, 90, "Pin mode", function() G.pinMode = not G.pinMode; refresh() end)
+G.pinButton = action(views.intel, 268, 90, "Place a mark", function() G.pinMode = not G.pinMode; refresh() end)
 G.trackButton = action(views.intel, 484, 110, "Track", function() return G.trackPress() end)
 G.oldRefreshIntel = G.refreshIntel
 function G.refreshIntel()
     if G.oldRefreshIntel then G.oldRefreshIntel() end
     local on = G.featureOn("matchups")
     G.mClassButton:SetText("Tips for: " .. ns.ENEMY_CLASSES[G.mClass])
-    G.pinButton:SetText(G.pinMode and "Pin mode: on" or "Pin mode")
+    G.pinButton:SetText(G.pinMode and "Placing: on" or "Place a mark")
     G.pinButton:SetShown(on and G.reviewer())
     G.omenMarkButton:SetShown(G.featureOn("omens"))
     G.omenMarkButton:SetText(ns.omens(db).marked[G.zoneName()] and "Unmark this zone" or "Mark this zone")
@@ -2893,9 +2893,9 @@ function G.refreshBattlegrounds()
         if i == G.wbSel then lines[#lines+1] = "    " .. table.concat(names, ", ") end
     end
     G.wbList:SetText(#lines > 0 and table.concat(lines, "\n") or "No warbands. Name one and select New warband.")
-    G.wbRoleBtn:SetText("As: " .. G.wbRoleNow())
+    G.wbRoleBtn:SetText("Role: " .. G.wbRoleNow())
     G.wbSizeBtn:SetText("Size: " .. ns.WARBAND_SIZES[G.wbSize])
-    G.wbBgBtn:SetText(ns.WARBAND_BGS[G.wbBg])
+    G.wbBgBtn:SetText("For: " .. ns.WARBAND_BGS[G.wbBg])
     local leads = mine and ns.sameName(mine.leader, me)
     G.wbInvite:SetShown(leads and true or false); G.wbReady:SetShown(leads and true or false); G.wbSave:SetShown(leads and true or false)
 end
@@ -2910,10 +2910,10 @@ G.wbWidgets = {G.wbList, G.wbName, G.wbName.label,
         G.wbName:SetText("")
         return "Warband posted. Guildmates join from Battlegrounds or the War Room."
     end, 30),
-    action(views.battlegrounds, 284, 80, "Size: 10", function() G.wbSize = G.wbSize % #ns.WARBAND_SIZES + 1; refresh() end, 30),
-    action(views.battlegrounds, 368, 120, "Any", function() G.wbBg = G.wbBg % #ns.WARBAND_BGS + 1; refresh() end, 30),
-    action(views.battlegrounds, 492, 60, "Next", function() G.wbSel = G.wbSel + 1; if G.wbSel > #ns.openWarbands(db) then G.wbSel = 1 end; refresh() end, 30),
-    action(views.battlegrounds, 0, 110, "As: Damage", function() G.wbRoleNext(); refresh() end),
+    action(views.battlegrounds, 284, 80, "Size: 10", function() G.pickList("Size", "How many members the warband takes", ns.WARBAND_SIZES, ns.WARBAND_SIZES[G.wbSize], function(_, i) G.wbSize = i end) end, 30),
+    action(views.battlegrounds, 368, 120, "For: Any", function() G.pickList("For", "The battleground the warband is for", ns.WARBAND_BGS, ns.WARBAND_BGS[G.wbBg], function(_, i) G.wbBg = i end) end, 30),
+    action(views.battlegrounds, 492, 60, "Next warband", function() G.wbSel = G.wbSel + 1; if G.wbSel > #ns.openWarbands(db) then G.wbSel = 1 end; refresh() end, 30),
+    action(views.battlegrounds, 0, 110, "Role: Damage", function() G.wbRoleNext(); refresh() end),
     action(views.battlegrounds, 114, 60, "Join", function()
         local w = G.wbSelected(); assert(w, "No warband to join")
         G.wbSend(ns.buildWarbandMove(me, w.id, "join", G.wbRoleNow(), time()))
@@ -2961,7 +2961,7 @@ G.dgRule.label:SetPoint("BOTTOMLEFT", views.duels, "BOTTOMLEFT", 196, 102)
 G.dgPlace = G.bottomField(views.duels, "UDLBlackLedgerTourneyPlace", 430, 98, 166, "Place")
 G.dgPlace.label:SetPoint("BOTTOMLEFT", views.duels, "BOTTOMLEFT", 390, 102)
 G.dgNote = G.bottomField(views.duels, "UDLBlackLedgerDrillNote", 40, 72, 420, "Drill")
-G.dgFormatBtn = action(views.duels, 134, 70, "Single", function() G.dgFormat = G.dgFormat == "single" and "double" or "single"; refresh() end, 30)
+G.dgFormatBtn = action(views.duels, 134, 70, "1 loss out", function() G.dgFormat = G.dgFormat == "single" and "double" or "single"; refresh() end, 30)
 G.dgBestBtn = action(views.duels, 208, 80, "Best of 1", function() G.dgBest = G.dgBest == 1 and 3 or 1; refresh() end, 30)
 G.dgWinA = action(views.duels, 380, 110, "Won: first", function()
     local t = G.myTourney(true); local m = G.openMatch(t); assert(m, "No open match")
@@ -2993,7 +2993,11 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
         G.dgNote:SetText("")
         return "Drill note sent to " .. #who .. "."
     end, 64)}
-G.dgAskBtn = action(views.duels, 0, 110, "Want: Anyone", function() G.dgAskClass = G.dgAskClass % (#ns.ENEMY_CLASSES + 1) + 1; refresh() end)
+G.dgAskBtn = action(views.duels, 0, 110, "Against: Anyone", function()
+    local list = {"Anyone"}
+    for _, c in ipairs(ns.ENEMY_CLASSES) do list[#list+1] = c end
+    G.pickList("Against", "The class you want to duel", list, list[G.dgAskClass], function(_, i) G.dgAskClass = i end)
+end)
 action(views.duels, 114, 130, "Looking for a duel", function()
     assert(courier and G.guildOK(), "Guild messages are not allowed right now")
     local json = ns.buildDuelAsk(me, G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1], ns.DUEL_ASK_MINUTES, time())
@@ -5545,7 +5549,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     local row = rankRows()[rankIndex]
     assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
     assert(ns.councilReadiness(db, row.name, row.rank).ready, "Not every recorded requirement is met")
-    assert(rankConfirmed, "Confirm the listed items in the Black Ledger first")
+    assert(rankConfirmed, "Read the listed items, then select Confirmed")
     local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
         reference = G.refText(rankReference, row.name)}), row.name, mentor)
@@ -5777,8 +5781,7 @@ end)
 action(views.operations, 0, 64, "Previous", function() opIndex = opIndex - 1; refresh() end)
 action(views.operations, 68, 52, "Next", function() opIndex = opIndex + 1; refresh() end)
 views.operations.campaignName = action(views.operations, 124, 220, "Campaign", function()
-    newCampaign = newCampaign % #ns.CAMPAIGNS + 1
-    refresh()
+    G.pickList("Campaign", "One of the six Grand Campaigns", ns.CAMPAIGNS, ns.CAMPAIGNS[newCampaign], function(_, i) newCampaign = i end)
 end)
 views.operations.prepare = action(views.operations, 348, 150, "Prepare campaign", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -6014,7 +6017,7 @@ views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function(
     courier.broadcast(ns.buildCalendarSync(me))
     return "Asked the guild for its events. Online members send theirs."
 end, 32)
-views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kindNext() end)
+views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kindPress() end)
 action(views.postevent, 432, 90, "Cancel", function()
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
     G.closePopups()

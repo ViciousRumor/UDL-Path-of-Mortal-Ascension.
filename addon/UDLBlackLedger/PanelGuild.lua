@@ -964,6 +964,7 @@ function G.refreshAsk()
     G.askHeading:SetText("Guild questions - " .. #list .. (#list == 1 and " question" or " questions"))
     if G.askSelected and not (db.questions or {})[G.askSelected] then G.askSelected = nil end
     G.askSelected = G.askSelected or (list[1] and list[1].id)
+    G.answerIt:SetShown(G.askSelected ~= nil)
     db.askSeen = db.askSeen or {}
     for i, b in ipairs(G.askRows) do
         local q = list[i]
@@ -4448,4 +4449,45 @@ function G.refText(box, who)
     local text = tostring(box:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if text ~= "" then return text end
     return ("%s, %s, by %s"):format(tostring(who or "Decision"), date("%d %b %Y %H:%M"), tostring(me))
+end
+
+-- 0.203.0: a choice with many options opens them as a list, instead of one click for each.
+function G.pickList(title, line, options, now, fn)
+    local rows, row = {}, nil
+    for i, name in ipairs(options) do
+        if not row or #row.buttons == 2 then row = {buttons = {}}; rows[#rows+1] = row end
+        row.buttons[#row.buttons+1] = {type(name) == "number" and name .. " members" or tostring(name), function() fn(name, i); refresh(); return title .. ": " .. tostring(name) end, true, name == now}
+    end
+    local spec = {title = title, line = line, rows = function() return rows end}
+    spec.key = "pick"
+    G.pveBox(spec)
+end
+function G.kindPress()
+    local open, first = {}, G.kind
+    for i, name in ipairs(ns.EVENT_KINDS) do
+        if (name ~= ns.HUNT_KIND or G.huntOn()) and not G.ntKindOff(name) then open[#open+1] = name end
+    end
+    G.pickList("Kind", "What the event is. Other fits anything, with a title", open, ns.EVENT_KINDS[first], function(name)
+        -- The form steps there, so each kind sets Where as it always did.
+        for _ = 1, #ns.EVENT_KINDS do
+            if ns.EVENT_KINDS[G.kind] == name then break end
+            G.kindNext()
+        end
+    end)
+end
+
+-- Previous and Next show only where there is more than one to step through. n: how many the screen holds.
+function G.steps(key, n)
+    local view = views[key]
+    if not view then return end
+    if not view.udlSteps then
+        view.udlSteps = {}
+        for _, b in ipairs({view:GetChildren()}) do
+            local text = b.GetObjectType and b:GetObjectType() == "Button" and b:GetText()
+            if text == "Previous" or text == "Next" then table.insert(view.udlSteps, b) end
+        end
+    end
+    local changed
+    for _, b in ipairs(view.udlSteps) do if b:IsShown() ~= (n > 1) then b:SetShown(n > 1); changed = true end end
+    if changed and G.nav and G.nav.view == key then pcall(G.fitView, key) end
 end

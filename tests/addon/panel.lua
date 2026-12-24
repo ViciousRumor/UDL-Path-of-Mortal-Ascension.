@@ -354,6 +354,14 @@ local function newClient(player)
         local w = c.button(text)
         w.scripts.OnClick(w)
     end
+    -- An option in the open list (0.203.0): clicked on the list itself, as other screens may have the same word.
+    function c.pick(text)
+        local box = ns.panelEnv.G.box
+        for _, row in ipairs(box and box:IsShown() and box.rows or {}) do
+            for _, w in ipairs(row.btn) do if w.shown and (w.text == text or w.text == "> " .. text) then return w.scripts.OnClick(w) end end
+        end
+        error("FAILED: the open list has no " .. text .. " for " .. player, 2)
+    end
     function c.status()
         for _, w in ipairs(env.frames) do
             if w.kind == "FontString" and w.text:find("Path sent") or (w.kind == "FontString" and w.text:find("^Choose")) then return w.text end
@@ -1197,8 +1205,8 @@ if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKL
 vigil.click("Calendar")
 check(anyText(vigil, "Darkmoon Faire") and anyText(vigil, "December 2026"), "Blizzard's events show on the Calendar")
 vigil.click("Calendar"); vigil.click("New event")
-vigil.click("Kind: Dungeon")
-vigil.click("Group size: 5")
+vigil.click("Kind: Dungeon"); vigil.pick("Raid")
+vigil.click("Group size: 5"); vigil.pick("10 members")
 vigil.env.UDLBlackLedgerEventPlace:SetText("Onyxia's Lair")
 vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-10")
 vigil.env.UDLBlackLedgerEventTime:SetText("20:00")
@@ -2347,7 +2355,7 @@ do
             "a short tree lifts the planner buttons right under it")
         planView.height = 10
         VP.fitPlanTree()
-        check(not VP.planTreeFitted and VP.planSend.point[1] == "BOTTOMLEFT" and (VP.planSend.point[5] == 5 or VP.planSend.point[5] == 36), "a tall tree scrolls and keeps the buttons at the bottom")
+        check(not VP.planTreeFitted and VP.planSend.point[1] == "BOTTOMLEFT" and (VP.planSend.point[5] == 5 or VP.planSend.point[5] == 30), "a tall tree scrolls and keeps the buttons at the bottom")
         planView.height = oldH
         VP.fitPlanTree()
     end
@@ -2719,7 +2727,7 @@ do
     check(vigil.ns.EVENT_KINDS[VP.kind] == "Dungeon" and vigil.ns.EVENT_SIZES[VP.size] == 5, "a dungeon sets Dungeon and 5")
     wsg.scripts.OnClick(wsg)
     check(vigil.ns.EVENT_KINDS[VP.kind] == "Battleground" and vigil.ns.EVENT_SIZES[VP.size] == 10, "a battleground sets its kind and size")
-    vigil.click("Group size: 10")
+    vigil.click("Group size: 10"); vigil.pick("15 members")
     check(vigil.ns.EVENT_SIZES[VP.size] == 15, "the group size can still be changed after choosing")
     VP.placePick.scripts.OnClick(VP.placePick, "RightButton")
     check(vigil.env.UDLBlackLedgerEventPlace.text == "" and VP.placePick.text == VP.PLACE_PROMPT and VP.kind == 1 and VP.size == 1,
@@ -10341,7 +10349,7 @@ do
     RP.layout()
     do
         local at, wide, ok = truce.points[1][4], truce.width, false
-        for more = 0, 1 do local _, col, gap = RP.footColumns(re.views.wars:GetWidth(), more); ok = ok or at % (col + gap) == 0 and wide == col end
+        for more = 3, 12 do local _, col, gap = RP.footColumns(re.views.wars:GetWidth(), more); ok = ok or at % (col + gap) == 0 and wide == col end
         check(ok and wide >= 98, "a wider window keeps Truce in an equal column: " .. at .. ", " .. wide)
     end
     ns.setFeature(ui, "fitrows", false)
@@ -13252,9 +13260,9 @@ do
     local w = vdb.warbands["WB-t"]
     check(not pcall(MP.jobGive, "Bone", "Scout") and not pcall(VP.jobGive, "Ghoul", "Scout") and not pcall(VP.jobGive, "Bone", ("x"):rep(41)), "only the leader, only members, 40 letters at most")
     VP.jobFor = "Morth"; VP.openView("battlegrounds")
-    check(VP.wbRoleBtn:GetText() == "As: Damage" and VP.wbSizeBtn:GetText() == "Size: 10" and VP.wbBgBtn:GetText() == "Any" and VP.wbInvite:IsShown(), "the warband buttons name what they hold")
+    check(VP.wbRoleBtn:GetText() == "Role: Damage" and VP.wbSizeBtn:GetText() == "Size: 10" and VP.wbBgBtn:GetText() == "For: Any" and VP.wbInvite:IsShown(), "the warband buttons name what they hold")
     VP.wbWidgets[8]:GetScript("OnClick")(VP.wbWidgets[8])
-    check(VP.wbRoleBtn:GetText() ~= "As: Damage", "and change with a click: " .. VP.wbRoleBtn:GetText())
+    check(VP.wbRoleBtn:GetText() ~= "Role: Damage", "and change with a click: " .. VP.wbRoleBtn:GetText())
     VP.wbRole = 2; VP.refresh()
     check(anyText(vigil, "Carry the flag, for Morth") and anyText(vigil, "Give the job typed in the Job box below"), "the leader picks from the short list or types one")
     check(VP.jobGive("Morth", "Carry the flag"):find("Morth: Carry the flag", 1, true) and VP.jobCmd("Bone Guard the tunnel~;"):find("Bone: Guard the tunnel", 1, true), "both ways")
@@ -17448,7 +17456,7 @@ do
     for _, W in ipairs({440, 560, 648, 900}) do
         local all = foot({{"Role: Damage", "Coming", "No"}, {"New event", "Invite those coming", "Ask", "Send campaign judgment"}}, W)
         local col, gap, right = nil, 4, 0
-        for more = 0, 1 do
+        for more = 3, (G.footColumns(W)) do
             local n, c = G.footColumns(W, more)
             local ok = true
             for _, b in ipairs(all) do if b.x % (c + gap) ~= 0 or (b.w + gap) % (c + gap) ~= 0 then ok = false end end
@@ -17478,8 +17486,8 @@ do
     if G.featureOn("raidplanner") then
         G.boxHide()
     end
-    check(G.pin:GetWidth() == G.hideCard:GetWidth() and G.pin:GetWidth() == G.moveLeft:GetWidth() and G.pin:GetWidth() == G.moveRight:GetWidth() and G.pin:GetWidth() == G.toolsToggle:GetWidth(),
-        "Options, Pin, Hide, Down and Up are one width")
+    check(G.pin:GetWidth() == G.hideCard:GetWidth() and G.pin:GetWidth() == G.moveLeft:GetWidth() and G.pin:GetWidth() == G.moveRight:GetWidth(),
+        "Pin, Hide, Down and Up are one width")
     G.openView("evaluation"); rumor.ns.panelEnv.refresh()
     check(rumor.ns.panelEnv.views.evaluation.shown, "the forms still open")
     -- Every test command runs, also the ones that only draw.
@@ -20235,6 +20243,25 @@ end
             check(j.title == "Duel night", "with no title it is named by its kind")
         end
         check(V.mergeTitle({}, "examine", {examine = "Examinations", orderexams = "Examinations"}) == "Examinations", "a doubled title is said once")
+    end
+    -- 0.203.0: long choices are lists, a yes needs no notes.
+    do
+        local V, G = vigil.ns, vigil.ns.panelEnv.G
+        local keep = G.kind
+        G.kind = 1; G.kindPress()
+        check(G.boxIs("pick"), "Kind opens its list")
+        local got = {}
+        for _, r in ipairs(G.box.spec.rows()) do for _, b in ipairs(r.buttons) do got[b[1]] = b end end
+        check(got.Other and got.Dungeon and got.Dungeon[4] and not got.Other[4], "with every kind, and the one chosen marked")
+        vigil.pick("Other")
+        check(V.EVENT_KINDS[G.kind] == "Other" and vigil.env.UDLBlackLedgerEventPlace:GetText() == V.HUNT_ANY, "one click chooses it, and Where follows")
+        G.boxHide(); G.kind = keep; vigil.env.UDLBlackLedgerEventPlace:SetText("")
+        check(V.notesFor("", "Approved") == "Approved." and V.notesFor(" ", "Verified") == "Verified." and V.notesFor("", "Rejected") == ""
+            and V.notesFor("Well done", "Approved") == "Well done", "a yes explains itself, a no is explained")
+        local shown = 0
+        G.steps("seals", 1); for _, b in ipairs(vigil.ns.panelEnv.views.seals.udlSteps) do if b:IsShown() then shown = shown + 1 end end
+        check(#vigil.ns.panelEnv.views.seals.udlSteps == 2 and shown == 0, "one to look at needs no Previous and Next")
+        G.steps("seals", 2); check(vigil.ns.panelEnv.views.seals.udlSteps[1]:IsShown(), "two do")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

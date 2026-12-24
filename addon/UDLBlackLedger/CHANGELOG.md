@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.203.0
+- Kind, Group size, Tips for, warband size and battleground, duel class and Campaign open a list to pick from.
+- An approval or a Verified needs no written notes. A refusal or a change still says what must change.
+- Plainer buttons: Role, For, Next warband, Against, Place a mark, 1 loss out.
+- Plainer messages where a date, proof or a confirmation is missing.
+- Buttons take only the room their words need: lower, narrower, and still in even columns.
+- Back, Options and the gear stand on the title's line, so every screen shows more.
+- Settings buttons are as wide as their section needs.
+- A damaged run record can no longer stop the Runs screen from opening.
+- Previous and Next show only when there is more than one to step through.
+- Guild questions: Answer it shows only when there is a question.
+
 ## 0.202.0
 - Records from other members: one dated more than a day ahead is refused, so a wrong PC clock can no longer lock a guild setting.
 - Your PC's clock an hour or more off is said once at login.

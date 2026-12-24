@@ -95,7 +95,7 @@ function G.ntFields(when)
     local kind = G.ntKind()
     if kind ~= ns.RACE_KIND and kind ~= ns.CONTEST_KIND then return nil end
     assert(not G.ntKindOff(kind), G.pveOffLine(kind == ns.RACE_KIND and "racenight" or "contest"))
-    assert(ns.validWhen(when), "Enter the date and time as YYYY-MM-DD HH:MM (realm time)")
+    assert(ns.validWhen(when), "Choose the day and the time")
     if kind == ns.RACE_KIND then assert(G.ntDungeon(UDLBlackLedgerEventPlace:GetText()), "Choose the race's dungeon from the Where list") end
     local from = G.battleStart(when)
     return {ends = ns.shiftWhen(when, G.ntLasts()), from = from, to = from + G.ntLasts() * 60, count = kind == ns.CONTEST_KIND and G.ntCountNow() or nil}

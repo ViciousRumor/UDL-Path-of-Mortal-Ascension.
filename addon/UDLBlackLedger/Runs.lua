@@ -140,6 +140,7 @@ function ns.receiveRun(db, record, sender, roster, now)
     db.guildRuns = type(db.guildRuns) == "table" and db.guildRuns or {}
     -- Several members of one group report the same run: keep one, with everyone who reported it.
     local start = tonumber(record.start) or 0
+    if not (start >= 0 and start <= (tonumber(now) or 0) + 86400) then start = 0 end
     for _, g in ipairs(db.guildRuns) do
         if g.place == record.place and math.abs((g.start or 0) - start) < 600 then
             g.reporters = g.reporters or {}

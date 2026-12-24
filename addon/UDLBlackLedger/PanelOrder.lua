@@ -37,6 +37,7 @@ end
 function refreshMentor()
     local rows = entries("asMentor")
     mentorIndex = math.max(1, math.min(mentorIndex, #rows))
+    G.steps("mentor", #rows)
     local row = rows[mentorIndex]
     mentorHeading:SetText(row and (safeText(row.entry.character) .. (" (%d of %d)"):format(mentorIndex, #rows)) or "No Squire Paths received")
     local rv = row and ns.orderReview(db, "mentor", row.key, me)
@@ -242,6 +243,7 @@ end
 function refreshExamine()
     local rows = examRows()
     examIndex = math.max(1, math.min(examIndex, #rows))
+    G.steps("examine", #rows)
     local row = rows[examIndex]
     views.examine.recommendation:SetText(ns.RECOMMENDATIONS[examRecommendation])
     local function mark(v) return v and "[x] " or "[ ] " end

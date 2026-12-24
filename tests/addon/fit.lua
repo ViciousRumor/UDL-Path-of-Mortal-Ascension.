@@ -104,7 +104,7 @@ AFTER = function(c, G, ns, pe, env)
         if V and G.footColumns then
             local wide = V:GetRight() - V:GetLeft()
             local least
-            for more = 0, 1 do
+            for more = 3, (G.footColumns(wide)) do
                 local _, col, gap = G.footColumns(wide, more)
                 local off = {}
                 for _, o in ipairs(press) do
