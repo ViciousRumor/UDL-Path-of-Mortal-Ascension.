@@ -2816,3 +2816,8 @@ ns.addTest({key = "bossrite", about = "Boss rite: the scenes, and which wait for
     G.pveDo(G.ntRiteOpen)
     return "The scene is open. Nothing is said until you click, and nothing of a sample is ever sent"
 end})
+ns.addTest({key = "addons", about = "Settings, Features: every other addon, whether it runs, and what uses it", run = function()
+    G.openTab("settings")
+    G.settingsGoto("Other addons")
+    return G.addonCheckLine():gsub("^%s+", "")
+end})

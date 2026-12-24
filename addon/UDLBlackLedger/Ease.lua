@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.190.1"] = "Settings marks every switch that uses another addon, and says whether that addon is running",
     ["0.190.0"] = "Events and lore: Race night, Guild contest, Guild bingo, three new Bone Cards, the Risen Court with first kills, and the Boss rite",
     ["0.189.0"] = "World and leveling: chart the world together, guild campfires, a zone for each week, five who level together, and quiet nights",
     ["0.188.0"] = "Quests and unlocks: attunement nights, class quest help, the Tier 0.5 crew, Spelunker runs, boss heads, a reputation drive and a day one plan",
@@ -537,4 +538,71 @@ function ns.buttonHelp(view, first, now)
             if line then return line end
         end
     end
+end
+
+-- Other addons (0.190.1) -----------------------------------------------------------------------------------------------
+-- The owner, December 23, 2026: every feature that depends on another addon is clearly marked in Settings.
+-- name: as the member knows it. here: is it running now. Read only: nothing of the other addon is called.
+ns.OTHER_ADDONS = {
+    {key = "questie", name = "Questie", here = function() return type(_G.QuestieLoader) == "table" end},
+    {key = "atlasloot", name = "AtlasLoot", here = function() return type(_G.AtlasLoot) == "table" end},
+    {key = "overlord", name = "Overlord", here = function() return ns.warfrontReady(_G.Overlord) and true or false end},
+    {key = "bountyhunter", name = "Bounty Hunter", here = function() return type(_G.BountyHunter) == "table" end},
+    {key = "weakauras", name = "WeakAuras", here = function() return type(_G.WeakAuras) == "table" and type(_G.WeakAuras.ScanEvents) == "function" end},
+    {key = "databar", name = "a data bar", here = function() return ns.otherLib("LibDataBroker-1.1") end},
+    {key = "bossmod", name = "DBM or BigWigs", here = function() return type(_G.DBM) == "table" or type(_G.BigWigsLoader) == "table" end},
+    {key = "auctionator", name = "Auctionator", here = function() return type(_G.Auctionator) == "table" end},
+    {key = "tomtom", name = "TomTom", here = function() return type(_G.TomTom) == "table" and _G.TomTom.AddWaypoint ~= nil end},
+}
+ns.OTHER_BY = {}
+for _, a in ipairs(ns.OTHER_ADDONS) do ns.OTHER_BY[a.key] = a end
+function ns.otherLib(name)
+    local stub = _G.LibStub
+    if not stub then return false end
+    local ok, lib = pcall(stub, name, true)
+    return ok and lib ~= nil
+end
+function ns.otherHere(key)
+    local a = ns.OTHER_BY[key]
+    if not a then return false end
+    local ok, on = pcall(a.here)
+    return ok and on and true or false
+end
+-- needs: the switch does nothing without it. helps: it works alone, and does more with it.
+ns.FEATURE_ADDONS = {
+    beforeyougo = {needs = "questie"}, turnin = {needs = "questie"}, questie = {needs = "questie"},
+    atlasloot = {needs = "atlasloot"}, warfront = {needs = "overlord"}, outside = {needs = "bountyhunter"},
+    weakauras = {needs = "weakauras"}, databar = {needs = "databar"},
+    pulltimer = {helps = "bossmod"}, shopping = {helps = "auctionator"}, wantedgear = {helps = "atlasloot"},
+    sightings = {helps = "tomtom"},
+}
+-- What stands beside the name in Settings, and whether that is good news. nil for a feature that stands alone.
+-- m: the feature's key, or {needs = addon} or {helps = addon} for a row without a switch of its own.
+function ns.addonMark(m)
+    if type(m) ~= "table" then m = ns.FEATURE_ADDONS[m or ""] end
+    if not m then return nil end
+    local here = ns.otherHere(m.needs or m.helps)
+    local name = ns.OTHER_BY[m.needs or m.helps].name
+    if m.needs then return "Needs " .. name .. (here and ", running" or ", not running"), here and "good" or "bad" end
+    return "More with " .. name .. (here and ", running" or ", not running"), here and "good" or "plain"
+end
+-- One line for each addon that any switch uses: running first, then by name.
+function ns.addonLines()
+    local out = {}
+    for _, a in ipairs(ns.OTHER_ADDONS) do
+        local needs, helps = {}, {}
+        for _, f in ipairs(ns.FEATURES) do
+            local m = ns.FEATURE_ADDONS[f.key]
+            if m and m.needs == a.key then needs[#needs+1] = f.name elseif m and m.helps == a.key then helps[#helps+1] = f.name end
+        end
+        out[#out+1] = {key = a.key, name = a.name, here = ns.otherHere(a.key), needs = needs, helps = helps}
+    end
+    return out
+end
+-- "Needed by Before you go. More for Wanted gear."
+function ns.addonUses(a)
+    local out = {}
+    if #a.needs > 0 then out[1] = "Needed by " .. table.concat(a.needs, ", ") end
+    if #a.helps > 0 then out[#out+1] = "More for " .. table.concat(a.helps, ", ") end
+    return table.concat(out, ". ")
 end

@@ -1342,11 +1342,11 @@ function G.buildSettings()
     G.settingChoice("Guild on the map", "List: on", function() ui().mapList = ui().mapList == false end,
         function() return "A list of members beside the world map, with Go for a waypoint", "List: " .. G.onOff(ui().mapList ~= false) end)
     G.settingChoice("Overlord sites on maps", "Sites: on", function() ui().overlordSites = ui().overlordSites == false end,
-        function() return "Keeps and outposts from Overlord, when it is installed", "Sites: " .. G.onOff(ui().overlordSites ~= false) end)
+        function() return G.settingTwo(G.addonName("Overlord sites on maps", {needs = "overlord"}), "Keeps and outposts on the world map"), "Sites: " .. G.onOff(ui().overlordSites ~= false) end)
     G.settingChoice("Defend alerts", "Alerts: on", function() ui().warfrontAlerts = ui().warfrontAlerts == false end,
-        function() return "When our keep or outpost is under attack", "Alerts: " .. G.onOff(ui().warfrontAlerts ~= false) end)
+        function() return G.settingTwo(G.addonName("Defend alerts", {helps = "overlord"}), "When our keep or outpost is under attack"), "Alerts: " .. G.onOff(ui().warfrontAlerts ~= false) end)
     G.settingChoice("Capture proof", "Proof: on", function() ui().warfrontProof = ui().warfrontProof == false end,
-        function() return "A Proof Capture screenshot when we take a site with you there", "Proof: " .. G.onOff(ui().warfrontProof ~= false) end)
+        function() return G.settingTwo(G.addonName("Capture proof", {needs = "overlord"}), "A Proof Capture screenshot when we take a site with you there"), "Proof: " .. G.onOff(ui().warfrontProof ~= false) end)
     G.settingRow("Window", true)
     local _, r = G.settingRow("Window scale")
     G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.6, 2) end)

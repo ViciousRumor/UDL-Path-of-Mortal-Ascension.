@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 68 and checkLines[59]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[61]:find("Panel files: 18 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[62]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 69 and checkLines[60]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[62]:find("Panel files: 18 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[63]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 61, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 62, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9270,7 +9270,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[60] and lines[60]:find("Skin: Rounded", 1, true) and lines[60]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[61] and lines[61]:find("Skin: Rounded", 1, true) and lines[61]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -18634,6 +18634,41 @@ do
     G.onIntelCast("player", "cast", 1); check(G.ntFished(), "your line is out"); G.onIntelCast("target", "cast", 2); check(G.ntFished(), "another caster changes nothing")
     G.onIntelCast("player", "cast", 2); check(not G.ntFished(), "another cast ends it"); G.onIntelCast("player", "cast", 1); G.ntFishAt = G.ntFishAt - 36; check(not G.ntFished(), "and so does time")
     G.ntFishAt, env.C_Spell = nil, keepSpell
+end
+do
+    -- 0.190.1: every switch that uses another addon says so in Settings, and whether that addon runs.
+    local e, ns, G = vigil.env, vigil.ns, vigil.ns.panelEnv.G
+    local keep = {}
+    for _, k in ipairs({"QuestieLoader", "AtlasLoot", "Overlord", "BountyHunter", "WeakAuras", "LibStub", "DBM", "BigWigsLoader", "Auctionator", "TomTom"}) do keep[k] = e[k]; e[k] = nil end
+    for k, m in pairs(ns.FEATURE_ADDONS) do check(ns.FEATURE_BY[k] and ns.OTHER_BY[m.needs or m.helps] and not (m.needs and m.helps), "a switch and an addon that exist: " .. k) end
+    for _, a in ipairs(ns.addonLines()) do check(not a.here and #a.needs + #a.helps > 0 and ns.addonUses(a) ~= "", a.name .. " is used, and does not run here") end
+    -- A switch whose own line names another addon has a mark, so a new one is not forgotten.
+    for _, f in ipairs(ns.FEATURES) do
+        for _, name in ipairs({"Questie", "AtlasLoot", "Overlord", "Bounty Hunter", "WeakAuras", "ElvUI", "DBM", "BigWigs", "Auctionator", "TomTom"}) do
+            if (f.name .. " " .. f.line):find(name, 1, true) then check(ns.FEATURE_ADDONS[f.key], f.key .. " names " .. name .. " and has no mark") end
+        end
+    end
+    local function row(first)   -- the Settings line that starts so
+        vigil.ns.panelEnv.refresh()
+        for i = 1, G.settingRows do local t = G.settingLabels[i] and tostring(G.settingLabels[i]:GetText()) or ""; if t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):sub(1, #first) == first then return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end end
+        return ""
+    end
+    G.openTab("settings")
+    PVE.has(row("Before you go"), "Needs Questie, not running"); PVE.has(row("Pull timers"), "More with DBM or BigWigs, not running"); PVE.lacks(row("Summon line"), "running")
+    PVE.has(row("Overlord sites on maps"), "Needs Overlord, not running"); PVE.has(row("Defend alerts"), "More with Overlord, not running"); PVE.has(row("Questie, "), "not running")
+    PVE.has(row("Turn-in reminder"), "Needs Questie, not running")
+    e.QuestieLoader, e.BigWigsLoader, e.Overlord = {}, {}, {IsInitialized = true}
+    PVE.has(row("Before you go"), "Needs Questie, running"); PVE.has(row("Pull timers"), "More with DBM or BigWigs, running"); PVE.has(row("Overlord sites on maps"), "Needs Overlord, running")
+    PVE.has(row("Questie, "), "running"); PVE.has(row("Questie, "), "Needed by Before you go, Turn-in reminder, Questie quest givers"); PVE.has(row("AtlasLoot, "), "More for Wanted gear")
+    check(G.addonCheckLine() == "  Other addons: 3 of 9 running, Questie, Overlord, DBM or BigWigs.", "the check line: " .. G.addonCheckLine())
+    e.LibStub = function() error("a changed library") end; check(ns.otherHere("databar") == false and ns.otherHere("nothing") == false, "a changed addon is no error")
+    -- Wanted gear stands under a PvE heading, with its mark.
+    PVE.has(row("Wanted gear"), "More with AtlasLoot, not running")
+    -- The list beside the page: no section's name is longer than its place.
+    for _, g in ipairs(G.SETTING_GROUPS) do for _, s in ipairs(g.sections) do check(#(G.SECTION_SHORT[s] or s) <= 20, s .. " is too long for the list") end end
+    for k, v in pairs(keep) do e[k] = v end
+    for _, k in ipairs({"QuestieLoader", "Overlord", "BigWigsLoader", "LibStub"}) do if keep[k] == nil then e[k] = nil end end
+    vigil.ns.panelEnv.refresh()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

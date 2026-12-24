@@ -114,7 +114,7 @@ end
 
 ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Soul rarity, the pot, Bloodrush, Revenants and Myrkul's Hunger", group = "PvP",
     cards = {"souls"}, trackers = {"souls", "fights", "ferry"}})
-ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts, keeps and outposts, and Defend alerts", group = "PvP",
+ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts, keeps and outposts. A guildmate's Defend alert comes without it", group = "PvP",
     cards = {"warfront"}, trackers = {"defend"}})
 ns.addFeature({key = "rosterbook", name = "Roster Book", line = "Inner Council's guild history, inactivity and bans", group = "Guild",
     cards = {"rosterbook"}})
@@ -770,9 +770,9 @@ ns.addFeature({key = "groupquests", name = "Group quest sync", line = "Every que
 ns.addFeature({key = "questshare", name = "Share all button", line = "One button shares every quest the game lets you share", group = "PvE"})
 ns.addFeature({key = "questmatches", name = "Group quests: guildmates", line = "Guildmates on the same quest, with Invite", group = "PvE"})
 ns.addFeature({key = "queststarters", name = "Quest starters in bags", line = "Flags items that start a quest so they are not sold", group = "PvE"})
-ns.addFeature({key = "beforeyougo", name = "Before you go", line = "Dungeon quests you lack and where to get them. Needs Questie", group = "PvE"})
-ns.addFeature({key = "turnin", name = "Turn-in reminder", line = "After a run: quests to turn in, and where. Needs Questie", group = "PvE"})
-ns.addFeature({key = "questie", name = "Questie quest givers", line = "Read quest giver places from Questie when it is installed", group = "PvE"})
+ns.addFeature({key = "beforeyougo", name = "Before you go", line = "Dungeon quests you lack and where to get them", group = "PvE"})
+ns.addFeature({key = "turnin", name = "Turn-in reminder", line = "After a run: quests to turn in, and where", group = "PvE"})
+ns.addFeature({key = "questie", name = "Questie quest givers", line = "Read quest giver places from Questie", group = "PvE"})
 ns.addFeature({key = "attunements", name = "Keys and attunements", line = "Attunement night. Attunements and keys step by step, who is attuned, who holds a key, who is saved", group = "PvE", trackers = {"keys"}})
 ns.addFeature({key = "attuneroster", name = "Keys and attunements: attuned", line = "Who is attuned to what, and who is close", group = "PvE"})
 ns.addFeature({key = "keyholders", name = "Keys and attunements: keys", line = "Who carries each dungeon key", group = "PvE"})
@@ -805,9 +805,9 @@ ns.addFeature({key = "findmore", name = "Search: dungeons and enemies", line = "
 ns.addFeature({key = "tour", name = "Guided tour", line = "Walks each of your screens once, with Skip", group = "Getting around"})
 ns.addFeature({key = "loginline", name = "Login splash: chat line", line = "With no splash, one chat line at login: what is new and what is waiting", group = "Getting around"})
 ns.addFeature({key = "hoverhelp", name = "Hover help", line = "Every bottom-row button says what it does when you point at it", group = "Getting around"})
-ns.addFeature({key = "weakauras", name = "WeakAuras events", line = "Every alert is also sent to WeakAuras, when it is installed", group = "Other addons"})
+ns.addFeature({key = "weakauras", name = "WeakAuras events", line = "Every alert is also sent to WeakAuras", group = "Other addons"})
 ns.addFeature({key = "databar", name = "Display bar", line = "Pot, Favor and what is waiting on Titan Panel, ElvUI and other data bars", group = "Other addons"})
-ns.addFeature({key = "atlasloot", name = "AtlasLoot", line = "An Oath that names a boss lists its loot, when AtlasLoot is installed", group = "Other addons"})
+ns.addFeature({key = "atlasloot", name = "AtlasLoot", line = "An Oath that names a boss lists its loot", group = "Other addons"})
 ns.addFeature({key = "outside", name = "Outside bounties", line = "The Bounty Hunter addon's open bounties on the Bounties screen. Only shown", group = "Other addons"})
 ns.addFeature({key = "shopping", name = "Shopping list", line = "A list of raid supplies for Auctionator, or for chat", group = "Other addons"})
 ns.addFeature({key = "chatlinks", name = "Chat links", line = "Oaths, bounties and runs as links in chat", group = "Getting around"})
