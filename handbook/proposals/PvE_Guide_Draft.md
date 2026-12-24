@@ -92,6 +92,8 @@ Don't know a word? Select it.
 - Bound five: up to five characters who level together. All are warned when someone is 2 levels ahead, and anyone can leave.
 - Match my level: open a member in the Guild Roster to see which of your characters is closest to their level.
 - Quiet night: when few members are online, the login splash shows three things to do alone.
+- The Reaping: your own 30 minutes, any time. Beat your best score for Souls, once a day. The Leaderboard or /bl reap opens it.
+- Rested Souls: after 3 days or more away, your first hour back pays more Souls.
 
 ## Before the pull
 

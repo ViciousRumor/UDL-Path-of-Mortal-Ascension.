@@ -275,7 +275,7 @@ ns.SPLASH_SOUNDS = {{key = "none", name = "No sound"}, {key = "horn", name = "Ho
 ns.SPLASH_COLORS = {{key = "bone", name = "Bone", rgb = {.92, .88, .82}}, {key = "gold", name = "Gold", rgb = {1, .84, .45}},
     {key = "crimson", name = "Crimson", rgb = {.95, .40, .35}}, {key = "white", name = "White", rgb = {1, 1, 1}}}
 -- The lines in the order they show. full: the name in chat and in the guide.
-ns.SPLASH_PIECES = {{key = "emblem", name = "Emblem"}, {key = "you", name = "You"},
+ns.SPLASH_PIECES = {{key = "emblem", name = "Emblem"}, {key = "you", name = "You"}, {key = "rested", name = "Rested", full = "Rested Souls"},
     {key = "away", name = "Away", full = "Since you were away"}, {key = "waiting", name = "Waiting"},
     {key = "council", name = "Council", full = "Inner Council work"}, {key = "next", name = "Next step"},
     {key = "event", name = "Event", full = "Today's event"}, {key = "oath", name = "Oath", full = "Oath closest to done"},
