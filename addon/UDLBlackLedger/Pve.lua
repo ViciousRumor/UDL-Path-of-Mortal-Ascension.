@@ -83,7 +83,6 @@ function ns.pveKeep(db, json, record, now)
     ns.pvePart(db, "mine")[id] = {json = json, to = now + def.keep, at = record.at, feature = def.feature}
     return id
 end
-function ns.pveDrop(db, id) ns.pvePart(db, "mine")[id] = nil end
 function ns.myPve(db, now, on)
     local mine, out = ns.pvePart(db, "mine"), {}
     for id, m in pairs(mine) do

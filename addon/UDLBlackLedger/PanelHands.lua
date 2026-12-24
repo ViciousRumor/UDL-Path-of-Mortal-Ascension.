@@ -118,18 +118,22 @@ end
 -- Fewer clicks (0.199.0) ------------------------------------------------------------------------------------------------------
 -- Waiting for you: questions first, then proof to send, events to answer and the count of each screen. Each has Open.
 function G.waitRows()
-    local out = G.handsRows({})
+    local out = {}
+    pcall(G.waitActs, out)
+    G.handsRows(out)
     pcall(G.waitProofs, out)
+    pcall(G.waitReport, out)
     local ok, all = pcall(G.waitEvents, out)
-    for _, r in ipairs(G.waitCounts(ok and all)) do out[#out+1] = r end
+    local ok2, polls = pcall(G.waitPolls, out)
+    for _, r in ipairs(G.waitCounts(ok and all, ok2 and polls)) do out[#out+1] = r end
     return out
 end
 -- all: every open event has its own line, so the Calendar needs no count.
-function G.waitCounts(all)
+function G.waitCounts(all, polls)
     local out = {}
     for key, n in pairs(G.counts or {}) do
         local c = cards[key]
-        if c and c:IsShown() and not (all and key == "calendar") then
+        if c and c:IsShown() and not (all and key == "calendar" or polls and key == "polls") then
             local title = c.titleText and c.titleText:GetText() or key
             out[#out+1] = {("%s: %d"):format(title, n), nil, "view:" .. key, "Open", tip = "Opens the screen", card = {name = title, chip = tostring(n)}}
         end
@@ -185,6 +189,9 @@ function G.waitOpen(key)
     if kind == "view" then G.openView(id) return "" end
     if kind == "deed" then return G.waitDeed(id) end
     if kind == "event" then return G.waitEvent(id) end
+    if kind == "poll" then return G.waitPoll(id) end
+    if kind == "call" then return G.imComing(id) end
+    if kind == "act" then G.sacrifice(); G.handsDraw() return "" end
     return G.handsOpen(key)
 end
 function G.waitDeed(id)
@@ -218,9 +225,7 @@ function G.signRole()
     return G.role
 end
 function G.signRoleNext()
-    G.role = G.signRole() % #ns.SIGNUP_ROLES + 1
-    db.ui.defaultRole = ns.SIGNUP_ROLES[G.role]
-    G.saveShared()
+    G.setRole(ns.SIGNUP_ROLES[G.signRole() % #ns.SIGNUP_ROLES + 1])
 end
 -- Your last pace, sent to a new group. How long you can stay is never sent by itself: it may not be true tonight.
 function G.paceSame()
@@ -286,12 +291,163 @@ function G.practiceClicks()
         G.groupBook().asked = "form"
         line = "a group formed, and your last pace went out. Current run: " .. G.paceRow(G.groupBook())
     end
+    if step == "poll" then
+        local json = ns.buildPoll({id = "PL-practice-clicks", question = "Which night for Onyxia?", options = "Friday, Saturday, Sunday", by = "Lichvane"})
+        db.votes = db.votes or {}
+        db.votes["PL-practice-clicks"] = nil
+        ns.receiveCommunity(db, json, ns.decode(json), "Lichvane", me, roster)
+        G.waitPoll("PL-practice-clicks")
+        line = "Lichvane asks the guild. One click on an answer votes"
+    elseif step == "report" then
+        if G.boxHide then G.boxHide() end
+        G.reportNow = true
+        local got = {}
+        G.waitReport(got)
+        line = got[1] and "it is late in the week, and your Progress Report is not sent. Open shows it, filled in" or "this one is for Squires. Play a practice Squire to see it"
+    elseif step == "loot" then
+        P.party = {mate, other}
+        G.groupReset()
+        db.ui.lastLoot = 1
+        G.lootSame()
+        G.groupBook().asked = "form"
+        line = "you lead a new group, and your last loot rule went out. The others still agree themselves"
+    end
     G.drawTracker("waiting")
     G.groupDraw()
+    G.reportNow = nil
     if frame and frame:IsShown() then refresh() end
     return G.practiceTold("clicks", n, #ns.PRACTICE_CLICKS, line)
 end
 function G.paceRow(b)
     local low, n = ns.paceSlowest(b.picks)
     return b.same and n < ns.PACE_SHOW and ("Yours: %s, as last time"):format(ns.PACES[b.mine]) or ns.paceLine(b.picks), low
+end
+
+-- More that works by itself (0.200.0) -----------------------------------------------------------------------------------------
+-- One role for the Calendar, groups and Warbands. Flag carrier is a Warband job, kept beside it.
+function G.setRole(role)
+    db.ui.defaultRole, db.ui.groupRole = role, role
+    G.role, G.wbRole = nil, nil
+    G.saveShared()
+    return role
+end
+function G.wbRoleNow()
+    if not G.wbRole then
+        local want = db.ui.wbFlag and "Flag carrier" or db.ui.defaultRole
+        G.wbRole = 2
+        for i, r in ipairs(ns.WARBAND_ROLES) do if r == want then G.wbRole = i end end
+    end
+    return ns.WARBAND_ROLES[G.wbRole]
+end
+function G.wbRoleNext()
+    G.wbRoleNow()
+    local role = ns.WARBAND_ROLES[G.wbRole % #ns.WARBAND_ROLES + 1]
+    db.ui.wbFlag = role == "Flag carrier" or nil
+    G.wbRole = nil
+    if not db.ui.wbFlag then G.setRole(role) end
+end
+
+-- I'm ready. stay: what you said, sent again before it runs out. Only a member who is alone stays on by itself.
+function G.lfgSet(on)
+    local kind, note = db.ui.lfgKind or "Anything", G.lfgNote:GetText()
+    courier.broadcast(ns.buildLfg(me, kind, note, on and ns.LFG_MINUTES or 0))
+    db.lfgUntil = on and (time() + ns.LFG_MINUTES * 60) or nil
+    db.lfgStay = on and G.featureOn("readystays") and G.groupSize() < 2 and {kind = kind, note = note} or nil
+end
+function G.lfgTick()
+    local s, now = db and db.lfgStay, time()
+    if not s or G.practice or not (courier and me) or (G.lfgTickAt or 0) > now - 5 then return end
+    G.lfgTickAt = now
+    if not db.lfgUntil or db.lfgUntil <= now or not G.featureOn("readystays") then db.lfgStay = nil return end
+    if G.instanceKind() then return end
+    if G.groupSize() > 1 then
+        courier.broadcast(ns.buildLfg(me, s.kind, s.note, 0))
+        db.lfgUntil, db.lfgStay = nil, nil
+        print("|cffbb9a6eBlack Ledger:|r you joined a group, so you are off the Looking for group list.")
+    elseif db.lfgUntil - now <= ns.READY_RENEW and not (UnitIsAFK and G.readableOr(UnitIsAFK("player"))) then
+        courier.broadcast(ns.buildLfg(me, s.kind, s.note, ns.LFG_MINUTES))
+        db.lfgUntil = now + ns.LFG_MINUTES * 60
+    else return end
+    if frame:IsShown() and G.nav and G.nav.view == "lfg" then G.refreshSoon() end
+end
+
+-- What cannot wait, when its own tracker is not on screen: a sacrifice, and guildmates who call for help.
+function G.waitActs(out)
+    if not G.featureOn("quietacts") then return end
+    local function off(key) local t = db.ui.trackers and db.ui.trackers[key]; return not (t and t.shown) end
+    local kill = ns.huntPending(db, time())
+    if kill then
+        if off("hunt") and off("leaders") and off("bountykill") then out[#out+1] = {"Sacrifice " .. safeText(kill.name), "gold", "act:sacrifice", "Offer", tip = "Offers this kill to Myrkul"} end
+    elseif off("dungeon") then
+        local ok, p = ns.canSacrifice(db)
+        local b = ok and G.sacrificeButton()
+        if b then out[#out+1] = {"Sacrifice " .. safeText(p.final), "gold", "act:sacrifice", "Offer", tip = b.hint} end
+    end
+    if off("rescue") and G.featureOn("rescuer") then
+        local n = 0
+        for _, l in ipairs(G.rescueLines()) do
+            if l[3] and n < 2 then n = n + 1; out[#out+1] = {"Help " .. l[1], l[2], "call:" .. l[3], "Coming", tip = "Tells them you are on your way. A waypoint points you there"} end
+        end
+    end
+end
+function G.waitReport(out)
+    if not (G.featureOn("reportline") and db.udlRank == "Squire") or not (G.reportNow or ns.reportDue(time())) then return end
+    local c = db.chronicles and db.chronicles[ns.chronicleKey(me, ns.chronicleWeek())]
+    if not (c and c.delivery) then out[#out+1] = {"Progress Report: not sent", "gold", "view:chronicle", "Open", tip = "Add one line and publish"} end
+end
+-- Gives back true when every poll you have not answered is listed.
+function G.waitPolls(out)
+    if not G.featureOn("polllines") then return false end
+    local n = 0
+    for _, p in ipairs(ns.polls(db)) do
+        if not p.closed and not G.pollMine(p) then
+            n = n + 1
+            if n <= ns.WAIT_LINES then out[#out+1] = {"Poll: " .. safeText(p.question), "gold", "poll:" .. p.id, "Open", tip = "Shows the answers. One click votes"} end
+        end
+    end
+    return n <= ns.WAIT_LINES
+end
+function G.pollMine(p)
+    local v = db.votes and db.votes[p.id] and db.votes[p.id][tostring(me):lower()]
+    return v and v.choice
+end
+function G.pollVote(id, i)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local p = db.polls and db.polls[id]
+    assert(p and not p.closed, "This poll is closed")
+    assert(p.options[i], "Pick one of its answers")
+    local json = ns.buildVote(id, me, i)
+    local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
+    courier.broadcast(json)
+    G.handsDraw()
+    return "Your vote: " .. safeText(p.options[i])
+end
+function G.waitPoll(id)
+    assert(not G.inCombat, "Wait until the fight is over")
+    local p = db.polls and db.polls[id]
+    assert(p and not p.closed, "This poll is closed")
+    return G.pveBox({key = "pollanswer", title = "Poll by " .. safeText(p.by), line = safeText(p.question), rows = function()
+        local x, rows = db.polls and db.polls[id], {}
+        if not x or x.closed then return nil end
+        for i, o in ipairs(x.options) do rows[i] = {buttons = {{safeText(o), function() return G.pollVote(id, i) end, true}}} end
+        return rows
+    end})
+end
+-- The leader's last rule, for a new group. Members still agree themselves.
+function G.lootSame()
+    local i = tonumber(db.ui.lastLoot)
+    if not (i and i < ns.WAIT_RULE and ns.LOOT_RULES[i] and G.featureOn("sameloot")) or not (G.ltOn() and G.ltLeads()) or G.rlRaidRule() or G.groupBook().loot then return false end
+    G.ltRule(i)
+    print("|cffbb9a6eBlack Ledger:|r loot rule, as last time: " .. ns.LOOT_RULES[i].line .. ". Current run changes it.")
+    return true
+end
+-- The Oath that needs you: more proof asked for first, then proof to send, then one still to do.
+function G.nextOath()
+    local best, at
+    for _, id in ipairs(db.path and db.path.quests or {}) do
+        local n = ns.catalog[id] and ({["Revision asked"] = 1, ["Proof taken"] = 2, ["Open"] = 3, ["Rejected"] = 4})[G.deedStateOf(id)]
+        if n and (not at or n < at) then best, at = ns.catalog[id].name, n end
+    end
+    return best
 end

@@ -203,24 +203,6 @@ function ns.myCalendarRecords(db, me, now)
 end
 
 -- Blizzard's events for the next days from the game's calendar, if this client has one.
-function ns.blizzardEvents(api, days)
-    if not (api and api.calendar and api.calendar.GetNumDayEvents and api.today) then return nil end
-    local today = api.today()
-    local lines = {}
-    for offset = 0, (days or 14) - 1 do
-        local y, m, d = ns.addDays(today.year, today.month, today.monthDay, offset)
-        local monthOffset = (y - today.year) * 12 + (m - today.month)
-        local seen = {}
-        for i = 1, (api.calendar.GetNumDayEvents(monthOffset, d) or 0) do
-            local e = api.calendar.GetDayEvent(monthOffset, d, i)
-            if e and e.title and not seen[e.title] and e.calendarType ~= "GUILD_ANNOUNCEMENT" then
-                seen[e.title] = true
-                lines[#lines+1] = {day = ("%04d-%02d-%02d"):format(y, m, d), title = e.title, kind = e.calendarType}
-            end
-        end
-    end
-    return lines
-end
 
 -- A month as the game's calendar shows it: six weeks of seven days, Sunday first, with the days of the
 -- months before and after filling the first and last weeks.

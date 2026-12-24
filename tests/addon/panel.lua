@@ -1692,8 +1692,8 @@ do
     -- Default role and an event reminder.
     gui3.defaultRole = "Damage"
     G3.openTab("settings")
-    ghoul.click("Default role: Damage")
-    check(gui3.defaultRole == "Tank", "a default role")
+    ghoul.ns.panel.setRole("Tank")
+    check(gui3.defaultRole == "Tank" and gui3.groupRole == "Tank", "one role")
     G3.openTab("guild"); ghoul.click("Calendar")
     check(pcall(ghoul.button, "Role: Tank"), "the Calendar starts on the default role")
     local upcoming
@@ -2603,11 +2603,10 @@ do
     GP.layout()
     check((GP.counts.polls or 0) >= 1, "an open poll shows a badge until you vote")
     ghoul.click("Polls")
-    ghoul.click("Choice >")
     clock = clock + 1
-    ghoul.click("Cast vote")
-    open(bone); BP.openTab("guild"); bone.click("Polls"); clock = clock + 1; bone.click("Cast vote")
-    open(vigil); VP.openTab("guild"); vigil.click("Polls"); clock = clock + 1; vigil.click("Cast vote")
+    GP.pollRows[2].scripts.OnClick(GP.pollRows[2])
+    open(bone); BP.openTab("guild"); bone.click("Polls"); clock = clock + 1; BP.pollRows[1].scripts.OnClick(BP.pollRows[1])
+    open(vigil); VP.openTab("guild"); vigil.click("Polls"); clock = clock + 1; VP.pollRows[1].scripts.OnClick(VP.pollRows[1])
     network()
     local poll = rumor.ns.polls(rdb)[1]
     local counts, total = rumor.ns.pollResults(rdb, poll)
@@ -13033,7 +13032,7 @@ do
     for _, k in ipairs({"grouppace", "timecheck", "firstrun", "unfinished"}) do ns.setFeature(vdb.ui, k, true); morth.ns.setFeature(mdb.ui, k, true) end
     vdb.ui.groupAskOff = nil
     ns.setFeature(vdb.ui, "firstrun", false); ns.setFeature(vdb.ui, "lootrule", false)
-    VP.groupReset(); vdb.ui.lastPace = nil
+    VP.groupReset(); vdb.ui.lastPace, vdb.ui.lastLoot = nil, nil
     local f = VP.paceMaybe("ready")
     check(f and f.title:GetText() == "How fast, and how long can you stay?" and f.buttons[1]:GetText() == "Slow" and f.buttons[4]:GetText() == "30 min" and f.buttons[7]:GetText() == "No limit" and f.buttons[8]:GetText() == "Stay to the end" and not f.buttons[10]:IsShown(), "one box asks for the pace and the time")
     check(VP.paceMaybe("ready") == nil, "and it asks once")
@@ -17816,7 +17815,7 @@ do   -- 0.185.0: Between pulls. Hold the pull, Getting closer and the Wipe breat
     ns.setFeature(vdb.ui, "whatwrong", false); VP.bpRound("Lucifron", 10); check(f:IsShown() and labels() == "Keep going,Change plan,Another boss,Stop", "What went wrong off: " .. labels()); VP.bpVote(1); f:Hide(); ns.setFeature(vdb.ui, "whatwrong", true)
     for _, k in ipairs({"breather", "holdpull", "medals", "riseagain"}) do ns.setFeature(vdb.ui, k, false) end; VP.bpBook().holds.morth = {name = "Morth", at = clock}; network()
     check(text(VP) == "" and next(VP.bpBook().holds) == nil and not pcall(VP.bpHold) and not pcall(VP.bpVote, 1), "off means gone"); local kept = ns.pullTotal(vdb, "Molten Core", "Lucifron").n
-    pull(60); check(kept == 5 and ns.pullTotal(vdb, "Molten Core", "Lucifron").n == 5 and VP.bpPull == nil and VP.groupFrame.title:GetText() == "What went wrong?", "it stops counting and keeps what it had: " .. kept)
+    vdb.ui.wipeEach = true; pull(60); vdb.ui.wipeEach = nil; check(kept == 5 and ns.pullTotal(vdb, "Molten Core", "Lucifron").n == 5 and VP.bpPull == nil and VP.groupFrame.title:GetText() == "What went wrong?", "it stops counting and keeps what it had: " .. kept)
     for _, k in ipairs({"breather", "holdpull", "medals", "riseagain"}) do ns.setFeature(vdb.ui, k, true) end; f:Hide()
     -- No boss events: a fight with the boss you target counts.
     vdb.ui.pullWay = "target"; vigil.env.game.boss = "Magmadar"
@@ -20041,7 +20040,7 @@ do
     PG.groupSize, PG.groupMates, PG.instanceKind, PG.ltWaits = function() return 3 end, function() return {"Morth", "Bone"} end, function() return nil end, function() return false end
     PG.groupSay = function(k, t) sent[#sent+1] = k .. t end
     for k, v in pairs({grouppace = true, timecheck = false, firstrun = false, handsfree = false}) do ns.setFeature(d.ui, k, v) end
-    G.groupReset(); d.ui.lastPace = nil
+    G.groupReset(); d.ui.lastPace, d.ui.lastLoot = nil, nil
     check(not G.paceSame() and #sent == 0, "no last pace, nothing sent")
     G.pacePick(2); check(d.ui.lastPace == 2 and not G.gp.same, "a pick is remembered")
     G.groupReset(); sent = {}
@@ -20078,10 +20077,100 @@ do
     local lp = R.state().ui.lastPace
     for _, who in ipairs({"practice officer", "practice squire"}) do
         slash(who)
-        for i = 1, 5 do local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why)) end
+        for i = 1, 8 do local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why)) end
         if R.boxHide then R.boxHide() end
     end
     slash("practice end"); check(R.state().ui.lastPace == lp, "practice keeps your own pace")
+end
+do
+    -- 0.200.0: more that works by itself.
+    local ns, G, d = vigil.ns, vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
+    local pe, PG, env = ns.panelEnv, ns.panelEnv.G, vigil.env
+    local keep = ns.copyTable(d.ui)
+    local kd = {}; for _, k in ipairs({"lfgUntil", "lfgStay", "polls", "votes", "path", "proofs", "judgments", "sentPetitions", "credits", "udlRank", "chronicles", "calls", "runs"}) do kd[k] = d[k] end
+    local real = {}; for _, k in ipairs({"groupSize", "groupMates", "instanceKind", "ltWaits", "ltLeads", "groupSay", "groupAsk", "bbFighting", "gateFor", "deedStateOf", "rescueLines", "rlRaidRule", "bigAlert", "playSound"}) do real[k] = PG[k] end
+    for _, k in ipairs({"readystays", "reportline", "polllines", "sameloot", "quietacts"}) do check(ns.FEATURE_BY[k].default == true and G.featureOn(k), k .. " is on") end
+    local function row(key) for _, r in ipairs(G.waitRows()) do if r[3] and r[3]:find(key, 1, true) then return r end end end
+    local counts = PG.counts; PG.counts = {}; G.hands = nil
+    -- I'm ready.
+    local cour, sent, size = pe.courier, {}, 0
+    pe.courier = setmetatable({broadcast = function(j) sent[#sent+1] = ns.decode(j) end}, {__index = cour})
+    PG.groupSize, PG.instanceKind = function() return size end, function() return nil end
+    d.lfgUntil, d.lfgStay = nil, nil; G.lfgSet(true)
+    check(d.lfgStay and #sent == 1 and sent[1].minutes == 30, "on the list"); G.openView("lfg"); G.refreshLfg(); check(G.lfgMine:GetText():find("until you join a group", 1, true), G.lfgMine:GetText())
+    G.lfgTickAt = nil; G.lfgTick(); check(#sent == 1, "nothing to renew yet")
+    d.lfgUntil = env.time() + 200; local afk = env.UnitIsAFK; env.UnitIsAFK = function() return true end
+    G.lfgTickAt = nil; G.lfgTick(); check(#sent == 1, "it rests while Away"); env.UnitIsAFK = function() return false end
+    G.lfgTickAt = nil; G.lfgTick(); check(#sent == 2 and sent[2].minutes == 30 and d.lfgUntil == env.time() + 1800, "it renews")
+    size = 3; G.lfgTickAt = nil; G.lfgTick(); check(#sent == 3 and sent[3].minutes == 0 and not d.lfgUntil and not d.lfgStay, "a group takes you off")
+    G.lfgSet(true); check(d.lfgUntil and not d.lfgStay, "said in a group, it runs out as before"); size = 0
+    ns.setFeature(d.ui, "readystays", false); G.lfgSet(true); check(not d.lfgStay, "off: 30 minutes"); ns.setFeature(d.ui, "readystays", true)
+    G.lfgSet(true); d.lfgUntil = env.time() - 1; sent = {}; G.lfgTickAt = nil; G.lfgTick(); check(#sent == 0 and not d.lfgStay, "logged out too long, it ends")
+    pe.courier, env.UnitIsAFK = cour, afk
+    -- One role.
+    G.setRole("Healer"); check(G.wbRoleNow() == "Healer" and ns.SIGNUP_ROLES[G.signRole()] == "Healer" and G.firstRole() == "Healer", "one role everywhere")
+    G.signRoleNext(); check(d.ui.groupRole == "Damage" and G.wbRoleNow() == "Damage", "changed on the Calendar")
+    G.wbRoleNext(); check(G.wbRoleNow() == "Tank" and d.ui.defaultRole == "Tank", "changed for Warbands")
+    G.wbRoleNext(); check(G.wbRoleNow() == "Flag carrier" and d.ui.defaultRole == "Tank", "Flag carrier is a Warband job"); G.wbRole = nil; check(G.wbRoleNow() == "Flag carrier", "remembered")
+    G.wbRoleNext(); check(G.wbRoleNow() == "Healer" and not d.ui.wbFlag, "and back")
+    -- Wipes: once for each boss.
+    local asked, boss = 0, "Lucifron"; PG.groupAsk = function(k) if k == "wipe" then asked = asked + 1 end end
+    PG.groupMates, PG.bbFighting = function() return {"Morth", "Bone", "Ghoul"} end, function() return "Molten Core", boss end
+    G.groupReset(); G.bpOldWipe(); G.bpOldWipe(); check(asked == 1 and #G.gp.wipes == 2, "asked once, and each wipe can be voted on"); boss = "Magmadar"; G.bpOldWipe(); check(asked == 2, "another boss")
+    d.ui.wipeEach = true; G.bpOldWipe(); check(asked == 3, "every wipe, when you choose it"); d.ui.wipeEach = nil
+    G.groupRunStart(); G.bpOldWipe(); check(asked == 4, "a new run asks again"); PG.groupAsk = real.groupAsk
+    -- Polls.
+    d.polls, d.votes = {}, {}
+    local json = ns.buildPoll({id = "PL-t", question = "Which night?", options = "Friday, Sunday", by = "Rumor"}); ns.receiveCommunity(d, json, ns.decode(json), "Rumor", "Vigil", pe.roster)
+    PG.counts = {polls = 1}; check(row("poll:PL-t") and not row("view:polls"), "a poll has its own line, so no count")
+    G.waitOpen("poll:PL-t"); check(G.boxIs("pollanswer"), "its box")
+    local hit; for _, x in ipairs(G.box.rows) do for _, b in ipairs(x.btn) do if not hit and b:IsShown() and b.text:find("Sunday", 1, true) then hit = b end end end
+    hit.scripts.OnClick(hit); check(G.pollMine(d.polls["PL-t"]) == 2 and not row("poll:") and not G.boxIs("pollanswer"), "one click votes")
+    G.openView("polls"); G.pollIndex = 1; G.refreshPolls(); check(G.pollRows[2].text:GetText() == "Sunday - 1 - your vote" and G.pollRows[1]:IsShown() and not G.pollRows[3]:IsShown(), G.pollRows[2].text:GetText())
+    clock = clock + 1; G.pollRows[1].scripts.OnClick(G.pollRows[1]); check(G.pollMine(d.polls["PL-t"]) == 1, "and changes it on the screen")
+    d.votes = {}; ns.setFeature(d.ui, "polllines", false); PG.counts = {polls = 1}; check(row("view:polls") and not row("poll:"), "off: counted"); ns.setFeature(d.ui, "polllines", true); PG.counts = {}
+    -- The report.
+    check(ns.reportDue(os.time({year = 2026, month = 12, day = 25, hour = 12})) and ns.reportDue(os.time({year = 2026, month = 12, day = 27, hour = 12})) and not ns.reportDue(os.time({year = 2026, month = 12, day = 24, hour = 12})), "from Friday to Sunday")
+    G.reportNow, d.chronicles, d.udlRank = true, {}, "Squire"; check(row("view:chronicle"), "a Squire is reminded")
+    d.chronicles[ns.chronicleKey("Vigil", ns.chronicleWeek())] = {delivery = {}}; check(not row("view:chronicle"), "sent: it leaves"); d.chronicles = {}
+    d.udlRank = "Initiate"; check(not row("view:chronicle"), "only Squires owe one"); G.reportNow = nil
+    -- The Oath that needs you.
+    local ids = {}; for id in pairs(ns.catalog) do ids[#ids+1] = id end table.sort(ids)
+    local st = {[ids[1]] = "Sent", [ids[2]] = "Closed", [ids[3]] = "Open", [ids[4]] = "Proof taken"}
+    PG.deedStateOf = function(id) return st[id] end; d.path = {quests = {ids[1], ids[2], ids[3], ids[4]}}
+    check(G.nextOath() == ns.catalog[ids[4]].name, "proof to send first"); st[ids[4]] = "Verified"; check(G.nextOath() == ns.catalog[ids[3]].name, "then one still open")
+    st[ids[3]] = "Sent"; check(G.nextOath() == nil, "none that is sent or locked"); PG.deedStateOf = real.deedStateOf; d.path = nil
+    -- The leader's loot rule.
+    local lead, said = true, {}; PG.ltLeads, PG.rlRaidRule = function() return lead end, function() return nil end; PG.groupSize = function() return 3 end; PG.groupSay = function(k) said[#said+1] = k end
+    G.groupReset(); d.ui.lastLoot = nil; check(not G.lootSame(), "no rule yet"); G.ltRule(2); check(d.ui.lastLoot == 2, "remembered")
+    G.groupReset(); said = {}; check(G.lootSame() and G.gp.loot.rule == 2 and G.gp.loot.mine and said[1] == "lootrule" and not G.lootSame(), "sent to a new group once")
+    G.groupReset(); lead = false; check(not G.lootSame(), "only the leader"); lead = true; ns.setFeature(d.ui, "sameloot", false); check(not G.lootSame(), "off"); G.groupReset()
+    -- Setup: three that suit every kind of play.
+    for _, f in ipairs({"pvp", "dungeons"}) do
+        local ui = {features = {starter = true}}; ns.applySetup(ui, f, "quiet", {"waiting"})
+        for _, k in ipairs({"reaping", "whispers", "leftout"}) do check(ns.featureOn(ui, k), f .. ": " .. k) end
+        check(not ns.featureOn(ui, f == "pvp" and "bonedeck" or "rescuer"), "the rest wait"); ns.setFeature(ui, "whispers", false); check(not ns.featureOn(ui, "whispers"), "your own switch stands")
+    end
+    -- Quiet: what counts still reaches you.
+    d.ui.trackers.rescue.shown, d.ui.trackers.dungeon.shown = false, false
+    PG.rescueLines = function() return {{"Morth, near", "red", "Morth"}, {"You are coming: Bone", "gold"}} end
+    local r = row("call:"); check(r and r[1] == "Help Morth, near" and r[4] == "Coming", "a call for help")
+    d.ui.trackers.rescue.shown = true; check(not row("call:"), "its own tracker has it"); d.ui.trackers.rescue.shown = false
+    local can, hp, btn = ns.canSacrifice, ns.huntPending, PG.sacrificeButton
+    ns.canSacrifice, ns.huntPending, PG.sacrificeButton = function() return true, {final = "Arugal"} end, function() end, function() return {hint = "Target the body"} end
+    r = row("act:sacrifice"); check(r and r[1] == "Sacrifice Arugal" and r[4] == "Offer" and G.waitRows()[1] == r or r[3] == G.waitRows()[1][3], "the sacrifice stands first")
+    ns.setFeature(d.ui, "quietacts", false); check(not row("act:") and not row("call:"), "off"); ns.setFeature(d.ui, "quietacts", true)
+    ns.canSacrifice, ns.huntPending, PG.sacrificeButton = can, hp, btn
+    local loud, out, pr = 0, {}, env.print; PG.bigAlert = function() loud = loud + 1 end; PG.playSound = PG.bigAlert; env.print = function(x) out[#out+1] = tostring(x) end
+    local function alert(profile, groups) d.ui.pvpQuiet, d.ui.profile, d.ui.setupGroups = true, profile, groups; out = {}; G.alertLast = {}; return G.alert("warhorn", "a horn sounds" .. #out, {subject = profile}) end
+    d.ui.quietHours, d.ui.dndUntil = 1, nil
+    check(alert("quiet", {PvP = true}) and loud == 0 and out[1] and out[1]:find("horn sounds", 1, true), "Quiet with PvP: a chat line, no banner or sound")
+    check(not alert("quiet", {PvE = true}) and #out == 0, "PvP not picked: nothing"); check(not alert("dungeon", {PvP = true}) and #out == 0, "the Dungeon profile stays silent"); env.print = pr
+    -- Back as it was.
+    for k, v in pairs(real) do PG[k] = v end
+    for k in pairs(d.ui) do d.ui[k] = nil end; for k, v in pairs(keep) do d.ui[k] = v end
+    for _, k in ipairs({"lfgUntil", "lfgStay", "polls", "votes", "path", "proofs", "judgments", "sentPetitions", "credits", "udlRank", "chronicles", "calls", "runs"}) do d[k] = kd[k] end
+    G.role, G.wbRole, G.hands = nil, nil, nil; PG.counts = counts; G.groupReset(); pe.refresh()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

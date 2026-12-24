@@ -2864,7 +2864,7 @@ function G.imComing(name)
 end
 
 function G.rescueDraw()
-    if G.drawTracker then pcall(G.drawTracker, "rescue") end
+    if G.drawTracker then pcall(G.drawTracker, "rescue"); G.handsDraw() end
     if G.nav and G.nav.view == "worldpvp" and frame:IsShown() then G.refreshSoon() end
 end
 

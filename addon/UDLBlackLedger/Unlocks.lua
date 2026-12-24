@@ -389,7 +389,6 @@ function ns.headLine(x) return (x.who and x.who ~= "" and "Buff: " .. x.who .. "
 local CLASSES = {WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest", SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", DRUID = "Druid"}
 local SKILLS = {Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Leatherworking = true, Tailoring = true, Mining = true, Herbalism = true, Skinning = true, Lockpicking = true}
 ns.DOOR_SKILLS = SKILLS
-ns.CLASS_WORDS = CLASSES
 -- "Shadowforge Key, Rogue" -> {{word, class or skill or item}}. n: the skill it takes, when it is known.
 function ns.openWays(who, n)
     local out = {}

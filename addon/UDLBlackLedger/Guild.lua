@@ -79,18 +79,6 @@ function ns.rosterDetail(row)
     return more
 end
 
-function ns.rosterLine(row)
-    local parts = {row.name .. " - " .. row.rank}
-    if row.seat then parts[#parts+1] = row.seat end
-    if row.level then parts[#parts+1] = "level " .. row.level .. (row.class and (" " .. row.class) or "") end
-    parts[#parts+1] = row.online and ("online" .. (row.zone and row.zone ~= "" and (" in " .. row.zone) or "")) or "offline"
-    local line = table.concat(parts, " - ")
-    local more = ns.rosterDetail(row)
-    if row.addon == false then more[#more+1] = "no Black Ledger seen"
-    elseif row.addon then more[#more+1] = "Black Ledger " .. row.addon end
-    if #more > 0 then line = line .. "\n      " .. table.concat(more, " - ") end
-    return line
-end
 
 -- Recruit activities -----------------------------------------------------------------------------
 -- No Favor: Recruits earn none. A Knight or Inner Council member gives one; the Recruit reports back.

@@ -1997,7 +1997,7 @@ G.slash = {
             "/bl practice rested - three steps: back after days away, a payment, the hour is over",
             "/bl waiting - open the first line on Waiting for you",
             "/bl practice handsfree - five steps: a mission, a match goal, The Reaping, a waiting question, opening it",
-            "/bl practice clicks - five steps: an event, your answer, saved proof, a battleground again, your last pace",
+            "/bl practice clicks - eight steps: event, answer, proof, battleground, pace, poll, report and loot rule",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",

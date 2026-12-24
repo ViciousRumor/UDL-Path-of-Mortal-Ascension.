@@ -78,8 +78,6 @@ end
 
 -- Zone pressure -----------------------------------------------------------------------------------------------------
 ns.PRESSURE_KEEP, ns.PRESSURE_MAX = 7 * 86400, 3000
-ns.PRESSURE_WINDOWS = {{key = "hour", seconds = 3600, name = "Last hour"}, {key = "day", seconds = 86400, name = "Last 24 hours"},
-    {key = "week", seconds = 7 * 86400, name = "Last 7 days"}}
 function ns.pressure(db)
     db.pressure = type(db.pressure) == "table" and db.pressure or {}
     db.pressure.e = type(db.pressure.e) == "table" and db.pressure.e or {}

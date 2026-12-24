@@ -1367,7 +1367,11 @@ end
 function G.wipeNow()
     local b = G.groupBook()
     b.wipes[#b.wipes+1] = {at = time(), votes = {}}
-    if #G.groupMates() >= ns.WIPE_VOTES - 1 then G.groupAsk("wipe") end
+    -- 0.200.0: asked once for each boss of a run. Current run takes a vote after every wipe.
+    local place, boss = G.bbFighting()
+    local key, asked = tostring(boss or place or ""), b.wipeAsked or {}
+    b.wipeAsked = asked
+    if #G.groupMates() >= ns.WIPE_VOTES - 1 and (db.ui.wipeEach or G.practice or not asked[key]) then asked[key] = true; G.groupAsk("wipe") end
     G.groupDraw()
 end
 function G.wipeVote(i)
@@ -1534,7 +1538,7 @@ function G.paceMaybe(why)
     if b.asked == "door" or b.asked == key then return nil end
     if key == "door" and not G.featureOn("firstrun") and G.groupAnswered() then return nil end
     if key == "form" and not (G.featureOn("grouppace") or G.featureOn("timecheck") or G.ltWaits()) then return nil end
-    if why ~= "practice" and G.paceSame() then G.groupDraw() end
+    if why ~= "practice" then if G.paceSame() then G.groupDraw() end; G.lootSame() end
     b.asked = key
     if G.paceDone() then return nil end
     return G.groupAsk("pace")
@@ -1543,7 +1547,7 @@ end
 -- The run began or ended. Leaving tells the answers; what was held inside goes out now that you are outside.
 function G.groupRunStart()
     local b = G.gp
-    if b then b.done, b.left, b.told, b.myFirst, b.first, b.wipes, b.down = nil, nil, nil, nil, {}, {}, nil; if b.asked == "door" then b.asked = "form" end end
+    if b then b.done, b.left, b.told, b.myFirst, b.first, b.wipes, b.down, b.wipeAsked = nil, nil, nil, nil, {}, {}, nil, nil; if b.asked == "door" then b.asked = "form" end end
 end
 function G.groupRunEnd()
     local b = G.gp
@@ -1683,10 +1687,10 @@ function G.groupSettings()
     G.settingChoice("Group questions", "In a box", function() db.ui.groupAskOff = not db.ui.groupAskOff or nil end,
         function() return "Pace, first time and what went wrong. Drag the box where you like", db.ui.groupAskOff and "On the tracker" or "In a box" end)
     G.ltSettings()
-    G.settingChoice("Your usual role", "Damage", function()
-        db.ui.groupRole = ({Tank = "Healer", Healer = "Damage", Damage = "Tank"})[db.ui.groupRole or "Damage"]
-    end,
-        function() return "Used for First time in this role when the game gives you none", db.ui.groupRole or "Damage" end)
+    G.settingChoice("What went wrong", "Once a boss", function() db.ui.wipeEach = not db.ui.wipeEach or nil end,
+        function() return "When it asks. Current run takes your vote after any wipe", db.ui.wipeEach and "Every wipe" or "Once a boss" end)
+    G.settingChoice("Your usual role", "Damage", function() G.setRole(({Tank = "Healer", Healer = "Damage", Damage = "Tank"})[db.ui.defaultRole] or "Damage") end,
+        function() return "For event sign-ups, Warbands, and groups where the game gives you none", db.ui.defaultRole end)
     G.settingChoice("Raid fill-ins from level", "58", function() db.ui.fillLevel = ns.cycleNext(ns.FILL_LEVELS, db.ui.fillLevel or 58) end,
         function() return "The least level of a guildmate you are shown", tostring(db.ui.fillLevel or 58) end)
     G.settingChoice("Asked for invites at events", "Yes", function() G.bmAskable() end,
@@ -3682,6 +3686,7 @@ function G.ltRule(i)
     local b = G.groupBook()
     ns.lootPick(b, b.token, i)
     b.loot.mine = true
+    if i < ns.WAIT_RULE then db.ui.lastLoot = i end
     G.groupSay("lootrule", ns.lootText("rule", b.token, i))
     G.groupDraw()
     return "Loot rule: " .. r.line .. ". The group is asked to agree"

@@ -131,14 +131,6 @@ function ns.memberEntries(db, character, kind)
 end
 
 -- Every member with a saved entry, by name.
-function ns.membersWithEntries(db)
-    local out = {}
-    for _, list in pairs(db.memberEntries or {}) do
-        if list[1] then out[#out+1] = list[1].fields.character end
-    end
-    table.sort(out)
-    return out
-end
 
 -- An entry as text, to copy and paste.
 function ns.entryText(entry)

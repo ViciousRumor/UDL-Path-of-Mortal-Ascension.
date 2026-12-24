@@ -3606,7 +3606,9 @@ function G.defaults()
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
     ui.hidden, ui.order, ui.reminded = ui.hidden or {}, ui.order or {}, ui.reminded or {}
     ui.fonts, ui.emblem, ui.dotSize = ui.fonts or "Guild", ui.emblem or "Large", ui.dotSize or "Medium"
-    ui.reminder, ui.defaultRole = ui.reminder or 15, ui.defaultRole or "Damage"
+    -- 0.200.0: one role. The one picked for groups wins, then the one picked for sign-ups.
+    if not ui.groupRole and ui.defaultRole ~= "Damage" then ui.groupRole = ui.defaultRole end
+    ui.reminder, ui.defaultRole = ui.reminder or 15, ui.groupRole or "Damage"
     return ui
 end
 
@@ -4743,10 +4745,7 @@ function G.whatNow()
     local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil,
         shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) end}
     if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
-    for _, id in ipairs(db.path and db.path.quests or {}) do
-        local j = db.judgments and db.judgments[id]
-        if not ctx.oath and ns.catalog[id] and not (j and j.status == "Verified") and not (db.credits and db.credits[id]) then ctx.oath = ns.catalog[id].name end
-    end
+    ctx.oath = G.nextOath()
     local ok, daily = pcall(ns.dailyStatus, db, time())
     ctx.tasks = ok and type(daily) == "table" and daily.tasks or nil
     return ns.whatNow(ctx)

@@ -80,7 +80,7 @@ function ns.featureOn(ui, key)
         -- Start small (0.112.0): a new member's switches for PvP, PvE and guild life wait until they are turned on.
         -- First-time setup (0.129.0) opens the groups the member chose, Start small or not.
         local chosen = type(ui and ui.setupGroups) == "table" and ui.setupGroups[def.group] == true
-        if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] and not chosen then return false end
+        if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] and not chosen and not ns.STARTER_FREE[key] then return false end
         return def.default
     end
     return v == true
@@ -88,6 +88,8 @@ end
 -- Start small: what a new member sees. The Path tab, Calendar, Guild Roster and Guild Notices stay. Order and Council
 -- screens are duties and are never held back. Everything else is one switch away.
 ns.STARTER_GROUPS = {PvP = true, PvE = true, ["Guild life"] = true, Guild = true, ["Other addons"] = true}
+-- On whatever a member picks in setup: they suit every kind of play (0.200.0).
+ns.STARTER_FREE = {reaping = true, whispers = true, leftout = true}
 ns.STARTER_TABS = {guild = "Guild", pvp = "PvP", pve = "PvE"}   -- each tab's group in setup
 ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true}
 -- A screen under Start small: kept, opened by a switch the member turned on, or on the tab of a group setup chose.
@@ -337,11 +339,6 @@ end
 -- Every tracker and every alert has one of three levels. Its own choices (sound, size, place) sit behind the gear.
 --   Off: never shows.   Quiet: an alert is a chat line only, a tracker hides in combat and in instances.   Full: all of it.
 -- Nothing saved changes shape: Off is the old on or shown flag, and Quiet is one more flag beside it.
-ns.LEVELS = {"Off", "Quiet", "Full"}
-ns.LEVEL_LINE = {
-    alert = {Off = "Never raised", Quiet = "A chat line only: no banner, sound or speech", Full = "Banner, chat line and sound, as you set them"},
-    tracker = {Off = "Hidden", Quiet = "Shown, but hidden in combat and in instances", Full = "Shown, as you set it"},
-}
 -- With the model's switch off there are two levels, and a Quiet one counts as Full.
 function ns.levelsOn(ui) return ns.featureOn(ui, "levels") end
 function ns.nextLevel(level, two)

@@ -1342,7 +1342,9 @@ function G.alert(key, text, opt)
     opt = opt or {}
     if not (db and db.ui) then return nil end
     local def = ns.ALERT_BY[key]
-    if def and def.group == "PvP" and db.ui.pvpQuiet and not opt.force then return nil, "quiet profile" end
+    -- 0.200.0: on the Quiet profile, a member who picked PvP reads these in chat. Any other quiet profile says nothing.
+    local hush = def and def.group == "PvP" and db.ui.pvpQuiet and not opt.force
+    if hush and not (db.ui.profile == "quiet" and (db.ui.setupGroups or {}).PvP and G.featureOn("quietacts")) then return nil, "quiet profile" end
     local c, why
     if opt.force then c = ns.alertConf(db.ui, key)
     else c, why = ns.alertGate(db.ui, key, time(), tonumber(date("%H")), G.alertLast, opt.subject) end
@@ -1351,6 +1353,10 @@ function G.alert(key, text, opt)
     if not (opt.force or opt.noChat) and not G.floodOK("|cffbb9a6eBlack Ledger:|r " .. text, ns.URGENT_ALERT[key]) then return true end
     local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
         or (c.quiet and ns.levelsOn(db.ui))
+    if hush then
+        if not opt.noChat and (c.chat or c.banner) then print("|cffbb9a6eBlack Ledger:|r " .. text) end
+        return true
+    end
     if c.banner and not held then pcall(G.bigAlert, text, ns.alertColor(db.ui, key)) end
     if c.chat and not opt.noChat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
     if c.sound and not held and not (c.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
@@ -1894,26 +1900,15 @@ action(views.handbook, 188, 100, "Section >", function() G.hbIndex = math.max(0,
 action(views.handbook, 442, 70, "Find", function() return G.findInHandbook() end)
 
 -- Polls: advisory questions to the guild.
-G.pollIndex, G.pollChoice = 1, 1
+G.pollIndex = 1
 G.pollHeading = label(views.polls, 0, "GameFontNormalLarge")
 G.pollDetails = scrollText(views.polls, "UDLBlackLedgerPollScroll", -26, 116)
 G.pollQuestion = G.bottomField(views.polls, "UDLBlackLedgerPollQuestion", 76, 84, 380, "Question")
 G.pollOptions = G.bottomField(views.polls, "UDLBlackLedgerPollOptions", 76, 58, 380, "Choices")
-action(views.polls, 0, 70, "< Poll", function() G.pollIndex = G.pollIndex - 1; G.pollChoice = 1; refresh() end)
-action(views.polls, 74, 70, "Poll >", function() G.pollIndex = G.pollIndex + 1; G.pollChoice = 1; refresh() end)
-action(views.polls, 148, 90, "Choice >", function() G.pollChoice = G.pollChoice + 1; refresh() end)
-action(views.polls, 242, 100, "Cast vote", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    local p = ns.polls(db)[G.pollIndex]
-    assert(p and not p.closed, "Choose an open poll")
-    local json = ns.buildVote(p.id, me, G.pollChoice)
-    local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
-    assert(kind, why)
-    courier.broadcast(json)
-    refresh()
-    return "Your vote: " .. safeText(p.options[G.pollChoice]) .. "."
-end)
-views.polls.post = action(views.polls, 346, 100, "Post poll", function()
+G.pollRows = G.rowList(views.polls, -100, 6)
+action(views.polls, 0, 100, "< Poll", function() G.pollIndex = G.pollIndex - 1; refresh() end)
+action(views.polls, 104, 100, "Poll >", function() G.pollIndex = G.pollIndex + 1; refresh() end)
+views.polls.post = action(views.polls, 208, 100, "Post poll", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Officers and the Arch Lich ask the guild")
     local json = ns.buildPoll({question = G.pollQuestion:GetText(), options = G.pollOptions:GetText(), by = me})
@@ -1925,7 +1920,7 @@ views.polls.post = action(views.polls, 346, 100, "Post poll", function()
     refresh()
     return "Poll posted to the guild."
 end)
-views.polls.close = action(views.polls, 450, 100, "Close poll", function()
+views.polls.close = action(views.polls, 312, 100, "Close poll", function()
     local p = ns.polls(db)[G.pollIndex]
     assert(p and ns.sameName(p.by, me) and not p.closed, "Only the asker closes their poll")
     local json = ns.closePoll(p)
@@ -2053,7 +2048,7 @@ function G.refreshLfg()
     end
     -- 0.190.2: kept in saved data, so Undo puts it back with the rest.
     local mine = db.lfgUntil and db.lfgUntil > time()
-    G.lfgMine:SetText(mine and ("You are on the list for %d more minutes."):format(math.ceil((db.lfgUntil - time()) / 60)) or "You are not on the list.")
+    G.lfgMine:SetText(mine and db.lfgStay and "You are on the list until you join a group or log out." or mine and ("You are on the list for %d more minutes."):format(math.ceil((db.lfgUntil - time()) / 60)) or "You are not on the list.")
     G.lfgReady:SetText(mine and "Not anymore" or "I'm ready")
     G.lfgKind:SetText("For: " .. (db.ui.lfgKind or "Anything"))
 end
@@ -2072,10 +2067,9 @@ G.lfgNote:SetScript("OnEscapePressed", G.lfgNote.ClearFocus)
 G.lfgReady = action(views.lfg, 412, 120, "I'm ready", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local on = not (db.lfgUntil and db.lfgUntil > time())
-    courier.broadcast(ns.buildLfg(me, db.ui.lfgKind or "Anything", G.lfgNote:GetText(), on and ns.LFG_MINUTES or 0))
-    db.lfgUntil = on and (time() + ns.LFG_MINUTES * 60) or nil
+    G.lfgSet(on)
     refresh()
-    return on and "Online guild members can see you are ready for the next 30 minutes." or "You are off the list."
+    return on and db.lfgStay and "You are on the list until you join a group or log out." or on and "Online guild members can see you are ready for the next 30 minutes." or "You are off the list."
 end)
 
 -- Guild questions: a short question for everyone, answered in game. Questions stay for a week.
@@ -2878,7 +2872,7 @@ ns.addTest({key = "flood", about = "Flood limit: 20 sample lines in one minute. 
 end})
 
 -- Warbands on the Battlegrounds screen (0.86.0).
-G.wbSel, G.wbRole, G.wbSize, G.wbBg = 1, 2, 2, 1
+G.wbSel, G.wbSize, G.wbBg = 1, 2, 1
 G.oldRefreshBattlegrounds = G.refreshBattlegrounds
 function G.refreshBattlegrounds()
     if G.oldRefreshBattlegrounds then G.oldRefreshBattlegrounds() end
@@ -2899,7 +2893,7 @@ function G.refreshBattlegrounds()
         if i == G.wbSel then lines[#lines+1] = "    " .. table.concat(names, ", ") end
     end
     G.wbList:SetText(#lines > 0 and table.concat(lines, "\n") or "No warbands. Name one and select New warband.")
-    G.wbRoleBtn:SetText("As: " .. ns.WARBAND_ROLES[G.wbRole])
+    G.wbRoleBtn:SetText("As: " .. G.wbRoleNow())
     G.wbSizeBtn:SetText("Size: " .. ns.WARBAND_SIZES[G.wbSize])
     G.wbBgBtn:SetText(ns.WARBAND_BGS[G.wbBg])
     local leads = mine and ns.sameName(mine.leader, me)
@@ -2919,10 +2913,10 @@ G.wbWidgets = {G.wbList, G.wbName, G.wbName.label,
     action(views.battlegrounds, 284, 80, "Size: 10", function() G.wbSize = G.wbSize % #ns.WARBAND_SIZES + 1; refresh() end, 30),
     action(views.battlegrounds, 368, 120, "Any", function() G.wbBg = G.wbBg % #ns.WARBAND_BGS + 1; refresh() end, 30),
     action(views.battlegrounds, 492, 60, "Next", function() G.wbSel = G.wbSel + 1; if G.wbSel > #ns.openWarbands(db) then G.wbSel = 1 end; refresh() end, 30),
-    action(views.battlegrounds, 0, 110, "As: Damage", function() G.wbRole = G.wbRole % #ns.WARBAND_ROLES + 1; refresh() end),
+    action(views.battlegrounds, 0, 110, "As: Damage", function() G.wbRoleNext(); refresh() end),
     action(views.battlegrounds, 114, 60, "Join", function()
         local w = G.wbSelected(); assert(w, "No warband to join")
-        G.wbSend(ns.buildWarbandMove(me, w.id, "join", ns.WARBAND_ROLES[G.wbRole], time()))
+        G.wbSend(ns.buildWarbandMove(me, w.id, "join", G.wbRoleNow(), time()))
         return "You are in " .. w.name .. "."
     end),
     action(views.battlegrounds, 178, 60, "Leave", function()
@@ -6302,7 +6296,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "ownTick", "tpTick", "mgTick", "mdTick", "phylTick", "ntTick", "ldTick", "ulTick", "cwTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "lfgTick", "ownTick", "tpTick", "mgTick", "mdTick", "phylTick", "ntTick", "ldTick", "ulTick", "cwTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()
@@ -6813,7 +6807,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"reaping", "The Reaping"}, {"guild
 -- not pins, hidden cards or card order, which follow each character's own screens.
 G.SHARED_KEYS = {"leadCalls", "scale", "opacity", "textSize", "palette", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
-    "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
+    "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
     "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards", "skinRed"}
 G.buildSettings()
 function G.bigAlert(text, color)
