@@ -116,7 +116,7 @@ function ns.setFeature(ui, key, on)
     ui.features[key] = on and true or false
 end
 
-ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Soul rarity, the pot, Bloodrush, Revenants and Myrkul's Hunger", group = "PvP",
+ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Soul rarity, kill combos, Bloodrush, Revenants and Myrkul's Hunger", group = "PvP",
     cards = {"souls"}, trackers = {"souls", "fights", "ferry"}})
 ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts, keeps and outposts. A guildmate's Defend alert comes without it", group = "PvP",
     cards = {"warfront"}, trackers = {"defend"}})
@@ -131,7 +131,6 @@ ns.addFeature({key = "blacklist", name = "Black List", line = "UDL's sealed Most
 ns.addFeature({key = "grounds", name = "Claimed Grounds", line = "Three grounds a week to hold, map banners and the held ground bonus", group = "PvP", cards = {"grounds"}, trackers = {"grounds"}})
 ns.addFeature({key = "season", name = "War Seasons", line = "Four-week seasons, a guild goal, prestige marks and the season-end notice", group = "PvP", cards = {"season"}})
 ns.addFeature({key = "outnumbered", name = "Outnumbered glory", line = "More Souls for kills against the odds", group = "PvP"})
-ns.addFeature({key = "laststand", name = "Last Stand", line = "Dying at 3 to 1 or worse keeps half your pot", group = "PvP"})
 ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge a guildmate within 2 minutes for bonus Souls", group = "PvP"})
 ns.addFeature({key = "revengestreak", name = "Revenge streak", line = "Revenants slain in a row, told to the guild at 3, 5 and 10", group = "PvP"})
 ns.addFeature({key = "reviews", name = "Death Review", line = "Ask your Mentor or a Knight about a death", group = "Order", cards = {"reviews"}})
@@ -140,7 +139,7 @@ ns.addFeature({key = "warbands", name = "Warbands", line = "Battleground groups 
 ns.addFeature({key = "duels", name = "Duel Grounds", line = "Practice duels, tournaments and battle drills", group = "PvP", cards = {"duels"}, trackers = {"tourney"}})
 ns.addFeature({key = "hunted", name = "The Hunted", line = "The guild's ladder of its most dangerous enemies, and the Ossuary", group = "PvP", cards = {"hunted"}, trackers = {"hunted"}})
 ns.addFeature({key = "crown", name = "Crown of Bones", line = "The guild's one prize: hold it, lose it to an enemy, win it back", group = "PvP", trackers = {"crown"}})
-ns.addFeature({key = "phylactery", name = "Phylactery", line = "Carry your pot for up to twice the Souls, bank it at a safe place", group = "PvP", trackers = {"phylactery"}})
+ns.addFeature({key = "phylactery", name = "Phylactery", line = "Wager up to 20 Souls on one run beside a guildmate. It pays half as much again", group = "PvP", trackers = {"phylactery"}})
 ns.addFeature({key = "wraith", name = "Wraith Walk", line = "Scout as a ghost after a death and share the kills you lead to", group = "PvP", trackers = {"wraith"}})
 ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three steps", group = "Order", cards = {"blooding"}})
 ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})
@@ -708,7 +707,7 @@ ns.HELP = {
     weeklyrite = {"Each Tuesday the guild shares one dungeon and three cards.", "Every party that runs it lands on one board. The best is Rite Champion.", "Past weeks can be replayed. Replays never rank."},
     lure = {"One Bait, up to 9 Snares. The bite starts a 90 second Snap.", "Clean: every biter died. Messy: some fled. Eaten: only the Bait died.", "Earns Souls and Spider of the Dead. Never Favor."},
     crown = {"One Crown for the whole guild. A kill claims it when nobody holds it.", "An enemy who kills the holder steals it. Kill them to win it back.", "Earns Souls and Crownbearer. Never Favor."},
-    phylactery = {"Carry your pot for a multiplier, Grade 1 to 5.", "Bank in a town, at a graveyard or at the rally point.", "Dying shatters it. Guildmates have 10 minutes to avenge you."},
+    phylactery = {"Wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate.", "Finish it alive and it pays half as much again.", "Dying or leaving loses it."},
     wraith = {"Starts by itself when an enemy player kills you.", "Every enemy you see as a ghost is told to the guild.", "Kills they make within 5 minutes share Souls with you."},
     blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each step. No Favor."},
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
@@ -717,7 +716,7 @@ ns.HELP = {
     warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
     intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
-    souls = {"Every honorable kill takes a soul.", "Bank your pot or lose it on death.", "Souls never count as Favor."},
+    souls = {"Every honorable kill takes a soul.", "One total. Dying takes nothing.", "Souls never count as Favor."},
     warfront = {"Overlord's fronts, keeps and outposts.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
     battlegrounds = {"Your recap after every match.", "Warbands fill a group by role.", "Guild group wins feed the guild group Oaths."},
     runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game.", "Keys, attunements, lockouts and boss cards are at the top."},
@@ -803,7 +802,7 @@ ns.addFeature({key = "deedpage", name = "Deed page", line = "Deed evidence shows
 ns.addFeature({key = "byhand", name = "Website route folded", line = "The copy and paste boxes of the website route stay folded under By hand", group = "General"})
 ns.addFeature({key = "proofmatch", name = "Matched proof", line = "Marks a game log line when guildmates' addons recorded the same kill or boss", group = "Guild life"})
 ns.addFeature({key = "oathfind", name = "Oath suggestion", line = "Suggests one Oath a day from what you did this week", group = "Guild life"})
-ns.addFeature({key = "lastword", name = "The last word", line = "Stake banked Souls on your killer for a guildmate to avenge you", group = "PvP", trackers = {"lastword"}})
+ns.addFeature({key = "lastword", name = "The last word", line = "Stake Souls on your killer for a guildmate to avenge you", group = "PvP", trackers = {"lastword"}})
 ns.addFeature({key = "warcamp", name = "War Camp", line = "Plans a guild campfire: who brings which piece", group = "Guild life", trackers = {"warcamp"}})
 ns.addFeature({key = "whatnow", name = "What should I do now", line = "One line at the top of Home picks your next Oath or task", group = "Getting around"})
 ns.addFeature({key = "findmore", name = "Search: dungeons and enemies", line = "Search also finds dungeons and enemies", group = "Getting around"})
@@ -811,7 +810,7 @@ ns.addFeature({key = "tour", name = "Guided tour", line = "Walks each of your sc
 ns.addFeature({key = "loginline", name = "Login splash: chat line", line = "With no splash, one chat line at login: what is new and what is waiting", group = "Getting around"})
 ns.addFeature({key = "hoverhelp", name = "Hover help", line = "Every bottom-row button says what it does when you point at it", group = "Getting around"})
 ns.addFeature({key = "weakauras", name = "WeakAuras events", line = "Every alert is also sent to WeakAuras", group = "Other addons"})
-ns.addFeature({key = "databar", name = "Display bar", line = "Pot, Favor and what is waiting on Titan Panel, ElvUI and other data bars", group = "Other addons"})
+ns.addFeature({key = "databar", name = "Display bar", line = "Souls, Favor and what is waiting on Titan Panel, ElvUI and other data bars", group = "Other addons"})
 ns.addFeature({key = "atlasloot", name = "AtlasLoot", line = "An Oath that names a boss lists its loot", group = "Other addons"})
 ns.addFeature({key = "outside", name = "Outside bounties", line = "The Bounty Hunter addon's open bounties on the Bounties screen. Only shown", group = "Other addons"})
 ns.addFeature({key = "shopping", name = "Shopping list", line = "A list of raid supplies for Auctionator, or for chat", group = "Other addons"})
@@ -830,6 +829,7 @@ ns.addFeature({key = "bloodmoon", name = "Blood Moon", line = "A 1 hour guild Pv
 ns.addFeature({key = "calls", name = "Answered calls", line = "Counts your kills that answer a guildmate's Call to Arms", group = "PvP"})
 ns.addFeature({key = "guildbattles", name = "Guild battles", line = "Agreed fights with an Alliance guild: challenge, sign-ups and our own count", group = "PvP"})
 ns.addFeature({key = "likely", name = "Premade check", line = "Remembers enemies seen together in battlegrounds and says when they are back", group = "PvP"})
+ns.addFeature({key = "soulboard", name = "Souls leaderboard", line = "Everyone's Souls on the Leaderboard: held now and earned in all", group = "Guild life"})
 ns.addFeature({key = "tally", name = "Favor and Souls", line = "Each member's Favor and Souls on the Roster, and a tracker for those you follow", group = "Guild life", trackers = {"tally"}})
 ns.addFeature({key = "mercy", name = "Debt of Mercy", line = "Spare an enemy for 1 day. The guild sees who asked, and each member chooses", group = "PvP"})
 ns.addFeature({key = "pastcap", name = "Past the cap", line = "Capped for the week: who needs rank points, and bonus Souls beside them", group = "PvP", trackers = {"lfg"}})
@@ -878,9 +878,9 @@ ns.addAlert({key = "crownheld", name = "Crown claimed or reclaimed", feature = "
 ns.addAlert({key = "crownstolen", name = "Crown stolen", feature = "crown", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "crownlost", name = "Crown lost", feature = "crown", group = "PvP", sound = "revenant", cooldown = 0})
 ns.addAlert({key = "crownthief", name = "Crown-thief near you", feature = "crown", group = "PvP", sound = "revenant", cooldown = 120})
-ns.addAlert({key = "phylgrade", name = "Grade 5 Phylactery", feature = "phylactery", group = "PvP", sound = "horn", cooldown = 300})
-ns.addAlert({key = "phylshatter", name = "Phylactery shattered", feature = "phylactery", group = "PvP", sound = "revenant", cooldown = 0})
-ns.addAlert({key = "phylavenged", name = "Phylactery avenged", feature = "phylactery", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "phylgrade", name = "Phylactery paid", feature = "phylactery", group = "PvP", sound = "horn", cooldown = 300})
+ns.addAlert({key = "phylshatter", name = "Phylactery broke", feature = "phylactery", group = "PvP", sound = "revenant", cooldown = 0})
+ns.addAlert({key = "phylback", name = "Phylactery returned", feature = "phylactery", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "wraithwalk", name = "Wraith Walk begins and ends", feature = "wraith", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "wraithword", name = "A Wraith's word", feature = "wraith", group = "PvP", sound = "rush", cooldown = 20})
 ns.addAlert({key = "wraithassist", name = "Wraith-assisted kills", feature = "wraith", group = "PvP", sound = "legendary", cooldown = 0})

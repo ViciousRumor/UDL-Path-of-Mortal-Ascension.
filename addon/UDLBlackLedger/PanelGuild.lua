@@ -865,6 +865,7 @@ function G.refreshStandings()
         db.ui.standings and "You appear on the Leaderboard." or "You do not appear on the Leaderboard.\n• Only members who choose to appear are ranked\n• Select Appear on the Leaderboard below",
         "",
     }
+    pcall(G.soulStand, rows)
     pcall(G.rsStandRows, rows)
     for _, c in ipairs(board.categories) do
         rows[#rows+1] = c.name .. " this week:"
@@ -1128,14 +1129,16 @@ function G.oracleStake(p, side, souls)
     local mine, now = ns.shortName(me), G.serverNow()
     assert(not p.stakes[mine], "You already staked on this prophecy")
     assert(now <= ns.oracleStakeBy(p), "Stakes are closed on this prophecy")
+    assert(ns.oracleAnswer(db, p, now) == nil, "The answer is already known")
+    assert(not (p.type == "souls" and ns.sameName(ns.shortName(p.subject), ns.shortName(me))), "This prophecy is about you")
     souls = math.floor(tonumber(souls) or 0)
     assert(souls >= ns.ORACLE_MIN and souls <= ns.ORACLE_MAX, ("Stake %d to %d Souls"):format(ns.ORACLE_MIN, ns.ORACLE_MAX))
     local s = ns.souls(db)
-    assert(G.soulsOn() and s.pot >= souls, ("You need %d Souls in your pot"):format(souls))
+    assert(G.soulsOn() and s.held >= souls, ("You need %d Souls"):format(souls))
     local mult = ns.oracleMult(p, side)
-    s.pot = s.pot - souls
+    ns.spendSouls(s, souls)
     local ok, err = pcall(G.gameSend, "stake", {id = p.id, side = side, souls = souls, mult = mult})
-    if not ok then s.pot = s.pot + souls; error(err, 0) end
+    if not ok then ns.returnSouls(s, souls); error(err, 0) end
     if G.drawTracker then pcall(G.drawTracker, "souls") end
     return ("%d Souls staked on %s. A right answer pays %d"):format(souls, side == "yes" and "Yes" or "No", math.floor(souls * mult / 100 + 0.5))
 end
@@ -1180,7 +1183,8 @@ function G.onGameHeard(kind, r, own)
     elseif kind == "game-seal" then
         if r.souls ~= nil and G.featureOn("oracle") then
             if r.won then
-                G.addSouls(r.souls)
+                G.returnSouls(r.staked)
+                G.addSouls(r.souls - r.staked)
                 G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.souls), {subject = r.p.id})
                 local rec = ns.games(db).seer[mine]
                 if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
@@ -1227,7 +1231,7 @@ function G.gamesTick()
         local s = p.stakes[ns.shortName(me)]
         if s and not s.paid and not p.result and now > p.closes + ns.ORACLE_REFUND_DAYS * 86400 then
             s.paid = true
-            G.addSouls(s.souls)
+            G.returnSouls(s.souls)
             G.alert("oraclepaid", ("No answer came for: %s Your %d Souls return"):format(p.text, s.souls), {subject = p.id})
         end
     end
@@ -1274,7 +1278,7 @@ function G.refreshBoneGames()
     local sel = open[G.bnState.sel]
     if G.featureOn("oracle") then
         rows[#rows+1] = "Oracle of Bones (prophecies staked with Souls):"
-        rows[#rows+1] = ("  Stake %d to %d Souls from your pot on Yes or No. The quieter side pays more. Never gold, never Favor."):format(ns.ORACLE_MIN, ns.ORACLE_MAX)
+        rows[#rows+1] = ("  Stake %d to %d Souls on Yes or No. The quieter side pays more. Never gold, never Favor."):format(ns.ORACLE_MIN, ns.ORACLE_MAX)
         if #open == 0 then rows[#rows+1] = "  No prophecy is open. Inner Council posts them." end
         for i, p in ipairs(open) do
             local line = safeText(ns.oracleLine(p, now))
@@ -1313,7 +1317,7 @@ function G.refreshBoneGames()
         if n > 0 then rows[#rows+1] = ("  Drafted %d time%s this week. Each pays you %d Souls when the week locks."):format(n, n == 1 and "" or "s", ns.DRAFT_PICKED_SOULS) end
         local champion, points = ns.draftChampion(gdb, week - 1)
         if champion then rows[#rows+1] = ("  Last week's Draft Champion: %s, %s."):format(safeText(ns.nameWith(gdb, champion)), ns.plural(points, "point")) end
-        rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, 10 Souls banked 1."
+        rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, 10 Souls earned 1."
     end
     if #rows == 0 then rows[#rows+1] = "The Bone Games are switched off. Settings, Feature switches turns them on." end
     G.bnDetails(table.concat(rows, "\n"), function(text) return go[text] end)
@@ -3081,7 +3085,7 @@ function startCourier()
             return kind
         end
         if kind == "hunted-ladder" and G.drawTracker then pcall(G.drawTracker, "hunted") end
-        if kind == "crown-grade" or kind == "crown-wraith" or kind == "crown-status" or kind == "rally" then pcall(G.onCrownHeard, kind, reason) end
+        if kind == "crown-wraith" or kind == "crown-status" or kind == "rally" then pcall(G.onCrownHeard, kind, reason) end
         G.heardBonds(kind, reason, sender)
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
@@ -3311,12 +3315,13 @@ function G.tallyDraw()
 end
 -- Your own totals go out when they moved, at most every five minutes, and when someone comes online.
 function G.tallyTell(force)
-    if not G.tallyOn() or G.practice or not courier or not roster[me] or G.instanceKind() or not G.guildOK() then return end
+    if not (G.tallyOn() or db and me and G.soulsOn()) or G.practice or not courier or not roster[me] or G.instanceKind() or not G.guildOK() then return end
     local b, t = ns.tallyBook(db), ns.tallyMine(db, me)
-    local key = table.concat({tostring(t.favor), tostring(t.target), t.pot, t.banked, tostring(b.private)}, " ")
+    local key = table.concat({tostring(t.favor), tostring(t.target), t.held, t.earned, tostring(b.private)}, " ")
     if not force and (key == b.said or time() - (G.tallyToldAt or 0) < ns.TALLY_GAP) then return end
     b.said, G.tallyToldAt = key, time()
-    courier.broadcast(ns.buildTotals(me, t, b.private, G.serverNow()))
+    -- With the switch off, your Favor stays with you. Souls are the guild's currency, and every member's stand on the Leaderboard.
+    courier.broadcast(ns.buildTotals(me, G.tallyOn() and t or {held = t.held, earned = t.earned}, b.private or not G.tallyOn(), G.serverNow()))
 end
 function G.tallyTick()
     if (G.tallyAt or 0) > time() - 20 then return end
@@ -3328,7 +3333,7 @@ function G.tallyShare()
     b.private = not b.private or nil
     pcall(G.tallyTell, true)
     G.tallyDraw()
-    return b.private and "Only Inner Council and Mentors see your Favor and Souls" or "Every member can see your Favor and Souls"
+    return b.private and "Only Inner Council and Mentors see your Favor. Every member sees your Souls" or "Every member can see your Favor and Souls"
 end
 function G.tallyFor(name)
     if not G.tallyOn() then return nil end
@@ -3378,15 +3383,15 @@ end
 -- The Roster's Favor and Souls columns, in place of Where and Black Ledger.
 function G.tallyColumns() if G.rosterTally ~= nil then return G.rosterTally end return G.tallyOn() and db.ui.rosterTally == true and G.tallySeesAll() or false end
 function G.tallyCells(cells, name)
-    local t, why = G.tallyFor(name)
-    cells.status:SetText(t and ns.tallyFavor(t) or why == "private" and "Private" or "Not shared")
-    cells.ledger:SetText(t and tostring(t.pot + t.banked) or "")
+    local t = G.tallyFor(name)
+    cells.status:SetText(t and (t.private and not t.favor and "Private" or ns.tallyFavor(t)) or "Not shared")
+    cells.ledger:SetText(t and tostring(t.held) or "")
     if t then cells.status:SetTextColor(.85, .77, .65); cells.ledger:SetTextColor(.85, .77, .65) else cells.status:SetTextColor(.55, .52, .48) end
 end
 function G.tallySort(name, key)
     local t = G.tallyFor(name)
     if key == "status" then return t and t.favor or -1 end
-    return t and t.pot + t.banked or -1
+    return t and t.held or -1
 end
 -- Follow, on a member's open line. It stands left of Invite and Whisper when those show.
 function G.tallyRowButton(row, name)
@@ -3408,9 +3413,23 @@ function G.tallyRowButton(row, name)
     b:SetText(ns.tallyFollows(db, name) and "Unfollow" or "Follow")
     b:Show()
 end
+-- Everyone's Souls on the Leaderboard (0.191.0).
+function G.soulStand(rows)
+    if not (G.soulsOn() and G.featureOn("soulboard")) then return end
+    local list, now = ns.tallySoulBoard(db, me, roster, G.serverNow()), G.serverNow()
+    rows[#rows+1] = "Souls of the guild (held now, earned in all):"
+    for i, x in ipairs(list) do
+        local line = ("  %d. %s: %d held, %d earned"):format(i, safeText(x.name), x.held, x.earned)
+        if x.unproven > 0 then line = line .. (". %d from an unconfirmed Phylactery not counted"):format(x.unproven) end
+        if x.jump then line = ns.hueText("warn", "ffb840") .. line .. ". " .. x.jump .. "|r" end
+        rows[#rows+1] = line
+    end
+    rows[#rows+1] = "  Members without the Black Ledger are not listed."
+    rows[#rows+1] = ""
+end
 function G.tallySettings()
-    G.settingChoice("My Favor and Souls", "Everyone", function() G.tallyShare() end,
-        function() return "Who sees your totals. Inner Council and Mentors always do", ns.tallyBook(db).private and "Private" or "Everyone" end)
+    G.settingChoice("My Favor", "Everyone", function() G.tallyShare() end,
+        function() return "Who sees your Favor. Inner Council and Mentors always do. Everyone sees Souls", ns.tallyBook(db).private and "Private" or "Everyone" end)
 end
 function G.tallyCmd(rest)
     assert(G.tallyOn(), "Favor and Souls is off in Settings, Feature switches")
@@ -3431,13 +3450,13 @@ function G.practiceTally()
     if P.tallyWho ~= P.as.name then P.tallyWho, P.tallyStep = P.as.name, 0 end
     P.tallyStep = (P.tallyStep or 0) % #ns.PRACTICE_TALLY + 1
     local step, b, now, line = ns.PRACTICE_TALLY[P.tallyStep], ns.tallyBook(db), G.serverNow(), nil
-    local function hear(name, favor, target, pot, banked, private)
-        local json = ns.buildTotals(name, {favor = favor, target = target, pot = pot, banked = banked}, private, now)
+    local function hear(name, favor, target, held, earned, private)
+        local json = ns.buildTotals(name, {favor = favor, target = target, held = held, earned = earned}, private, now)
         ns.receiveTotals(db, ns.decode(json), name, me, roster, now, G.tallySeesAll())
     end
     if step == "follow" then
         b.track, b.everyone = {}, nil
-        hear("Ashgrave", 120, 350, 40, 260); hear("Mournel", 300, 500, 15, 900); hear("Bonewick", nil, nil, 12, 0)
+        hear("Ashgrave", 120, 350, 300, 460); hear("Mournel", 300, 500, 915, 1200); hear("Bonewick", nil, nil, 12, 12)
         local who = ns.sameName(P.as.name, "Ashgrave") and "Mournel" or "Ashgrave"
         b.track[1] = who
         line = "you follow " .. who .. ". " .. tostring(G.tallyText(who))
@@ -3448,8 +3467,8 @@ function G.practiceTally()
         else line = "only Inner Council and Mentors see everyone. Play as an Officer to try it: /bl practice graveth" end
     else
         b.everyone, db.ui.rosterTally = nil, nil
-        hear("Mournel", 300, 500, 15, 900, true)
-        line = "Mournel made it private. You read: " .. tostring(G.tallyText("Mournel"))
+        hear("Mournel", 300, 500, 915, 1200, true)
+        line = "Mournel made Favor private. You read: " .. tostring(G.tallyText("Mournel"))
     end
     G.tallyDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.tallyStep, #ns.PRACTICE_TALLY, line) .. (P.tallyStep < #ns.PRACTICE_TALLY and " Next: /bl practice totals" or ""))

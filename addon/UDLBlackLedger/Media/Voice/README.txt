@@ -34,7 +34,6 @@ Soft holds a copy of each line at minus 10 dB for the Soft volume. The layering 
 29. crownthief.ogg: The Crown-thief is near.
 30. phylgrade.ogg: The Phylactery is full.
 31. phylshatter.ogg: The Phylactery is shattered.
-32. phylavenged.ogg: The Phylactery is avenged.
 33. wraithwalk_begin.ogg: The Wraith Walk begins.
 34. wraithwalk_end.ogg: The Wraith Walk ends.
 35. wraithword.ogg: A Wraith speaks.

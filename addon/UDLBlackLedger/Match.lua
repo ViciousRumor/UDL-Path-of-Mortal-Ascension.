@@ -5,7 +5,7 @@ local _, ns = ...
 -- or boss. Matching never verifies. Inner Council still judges.
 -- Oaths that find you: one suggestion a day, at most, of an approved Oath at your rank that fits what you did
 -- this week. The member still swears it in Plan my Path.
--- The last word: a member stakes 5 to 50 of their own banked Souls on the enemy who killed them. A guildmate who
+-- The last word: a member stakes 5 to 50 of their own Souls on the enemy who killed them. A guildmate who
 -- kills that enemy in the open world takes the stake. It ends in 24 hours or when the member logs in, and
 -- unclaimed Souls return. Souls only, never Favor or gold.
 

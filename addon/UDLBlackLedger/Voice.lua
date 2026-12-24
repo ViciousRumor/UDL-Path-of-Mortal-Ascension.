@@ -11,7 +11,7 @@ ns.VOICE_DIR = "Interface\\AddOns\\UDLBlackLedger\\Media\\Voice\\"
 ns.VOICE_KEYS = {"calltoarms", "enemyseen", "kill", "death", "warhorn", "warkill", "blacklistseen", "blacklistkill",
     "slipping", "groundheld", "markearned", "shield", "avenged", "reviewanswer", "reviewask", "tips", "warband",
     "duelask", "tourney", "drill", "blooding", "huntedrise", "huntedfall", "skull", "huntednear", "crownheld",
-    "crownstolen", "crownlost", "crownthief", "phylgrade", "phylshatter", "phylavenged", "wraithwalk_begin",
+    "crownstolen", "crownlost", "crownthief", "phylgrade", "phylshatter", "wraithwalk_begin",
     "wraithwalk_end", "wraithword", "wraithassist", "wraithdebt", "pactoffer", "pactstreak", "vow", "vowkept",
     "wardenask", "wardenarrive", "wardensave", "lureopen", "lurebite", "lurecatch", "lurereport", "trapsprung",
     "callanswered", "escort"}

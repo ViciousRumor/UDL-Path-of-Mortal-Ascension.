@@ -20,7 +20,7 @@ ns.BOX_SWITCH = {
     bossnotes = "bossnotes", bossquiz = "bossquiz", bossplaces = "briefings", tonight = "tonightpick", rolecall = "rolecall", goodpair = "rolecall", staygo = "grouppace", wordthanks = "wordthanks",
     wantedgear = "wantedgear", whouse = "wantedgear", ulnight = "attunements", ulnights = "attunements", ulquest = "tiercrew", ulhelp = "tiercrew", ulhelped = "tiercrew", ultier = "tiercrew",
     ulcrew = "tiercrew", ulgroup = "tiercrew", ulrun = "spelunker", ulspelunk = "spelunker", ulhead = "headturn", uldrive = "repdrive", zonedone = "chartworld", zonepick = "zoneweek",
-    boundask = "boundfive", boundpick = "boundfive", boundsample = "boundfive", contestwhat = "contest", bingo = "bingo", firstline = "risencourt", firstcut = "risencourt", bossrite = "bossrite",
+    boundask = "boundfive", boundpick = "boundfive", boundsample = "boundfive", contestwhat = "contest", bingo = "bingo", firstline = "risencourt", firstcut = "risencourt", bossrite = "bossrite", phylactery = "phylactery",
 }
 
 local function low(name) return ns.shortName(tostring(name or "")):lower() end

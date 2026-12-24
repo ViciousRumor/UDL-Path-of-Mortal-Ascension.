@@ -343,6 +343,9 @@ function G.startPractice(who)
     if G.practice then return G.playAs(who or G.practice.as.name) end
     if not db then return false, "The Black Ledger is still loading." end
     if not G.canPractice() then return false, "Practice is for Inner Council." end
+    -- 0.191.0: no practice while real Souls are at stake.
+    local phyl = G.phylNow()
+    if phyl and phyl.state ~= "done" then return false, "Your Phylactery is out. Finish its run or take it back first." end
     G.undoSettle()
     local store = G.practiceStore()
     local P = {real = {db = db, me = me, roster = roster, courier = courier, vow = G.vow}, roster = ns.practiceRoster(),

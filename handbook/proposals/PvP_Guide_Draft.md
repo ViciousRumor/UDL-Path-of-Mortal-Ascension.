@@ -7,7 +7,7 @@ How it is read: the five lines under "What do I do" are all a member sees at fir
 ## What do I do
 
 1. Target an enemy and kill them. You earn Souls. (Opens: What a kill gives you)
-2. Bank your Souls before you die. (Opens: Keeping your Souls, then Prizes you can lose)
+2. Keep the kills coming. Your combo grows. (Opens: Your Souls, then Prizes you can lose)
 3. Help guildmates when they call. (Opens: Fighting together, then Bonds)
 4. Kill who the guild is hunting. (Opens: The guild's enemies, then Wars, grounds and seasons)
 5. Swear War Oaths on your Path to earn Favor. (Opens: Two kinds of reward, then War Oaths)
@@ -17,7 +17,7 @@ Don't know a word? Select it.
 ## What a kill gives you
 
 - A kill counts when you have the enemy targeted.
-- Each kill gives Souls into your pot. Rarer race and class pairs are worth more.
+- Each kill gives Souls, 5 times a day at most for the same enemy. Rarer race and class pairs are worth more.
 - Kills close together build a Bloodrush. Each step is worth more.
 - Outnumbered kills are worth more.
 - Whispers of Myrkul: three daily contracts written from your own record, on the Path tab. Each gives Souls.
@@ -25,11 +25,11 @@ Don't know a word? Select it.
 - Myrkul's Draft: on Monday and Tuesday pick 5 guildmates. What they do all week scores for you.
 - Saga Book: your best moments are written into it, line by line. Lead a kind of play and you earn an epithet, like the Undaunted.
 
-## Keeping your Souls
+## Your Souls
 
-- Your pot is the Souls you are carrying. Dying loses it.
-- Bank it and it is safe.
-- Dying at 3 to 1 or worse keeps half your pot.
+- Souls are the guild's currency, kept as one total. Dying takes none.
+- Kill combo: kills within 15 minutes of each other count up to 5 times. A death ends it.
+- The Leaderboard shows how many Souls each member has.
 
 ## Fighting together
 
@@ -51,7 +51,7 @@ Don't know a word? Select it.
 - A bounty enemy in sight raises an alert. With Big alerts on, it and Kill on Sight alerts flash mid-screen.
 - Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Alert center has the volume. Choices on each alert has its sound, banner color and voice line.
 - Streamer mode: one switch or one key hides member names, notes, evidence and Council screens while you stream.
-- The last word: stake 5 to 50 banked Souls on your killer. The guildmate who kills them in the open world takes the stake.
+- The last word: stake 5 to 50 Souls on your killer. The guildmate who kills them in the open world takes the stake.
 - Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
 - Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
 - Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count.
@@ -87,8 +87,8 @@ Don't know a word? Select it.
 
 - Crown of Bones: one Crown for the whole guild. A kill claims it when nobody holds it.
 - An enemy who kills the holder steals it. Kill that Crown-thief to win it back.
-- Phylactery: carry your pot at risk for up to twice the Souls. Dying shatters it.
-- Bank a Phylactery in a town, at a graveyard or at the guild rally point.
+- Phylactery: wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, it pays half more.
+- Dying or leaving a Phylactery run loses the wager. It can pay once every 12 hours.
 - PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. A broken card costs nothing.
 - Queue partner: say on Looking for group which battleground you wait alone for, and queue as two.
 - Blind spots: red marks on a Claimed Ground are roads nobody watches. Stand on one and it turns gold.

@@ -181,8 +181,8 @@ function ns.kdLine(b) return ("%s: %s (%s, %s)"):format(b.name, ratio(b.k, b.d),
 
 -- 0.160.0: the numbers on top of the War Room. Each can be turned off in Settings, War Room.
 ns.WAR_TILES = {
-    {key = "pot", name = "Souls carried", short = "Carried", feature = "souls", value = function(c) return ns.souls(c.db).pot end},
-    {key = "banked", name = "Souls banked", short = "Banked", feature = "souls", value = function(c) return ns.souls(c.db).banked end},
+    {key = "pot", name = "Souls held", short = "Souls", feature = "souls", value = function(c) return ns.souls(c.db).held end},
+    {key = "banked", name = "Souls earned", short = "Earned", feature = "souls", value = function(c) return ns.souls(c.db).earned end},
     {key = "kills", name = "Kills today", short = "Kills", value = function(c)
         local d = date("*t", c.now)
         return ns.warTotals(c.db, c.now - d.hour * 3600 - d.min * 60 - d.sec).kills

@@ -1,5 +1,20 @@
 # The Black Ledger: changes
 
+## 0.191.0
+- **Souls are the guild's currency: one total.** What you earn goes in, what you spend goes out. Dying takes nothing. There is no pot and no banking.
+- Your old pot and banked Souls are added together the first time you log in.
+- **Kill combo**: kills within 15 minutes of each other count one more time each, up to 5 times. A death ends it.
+- **Souls leaderboard**: the Leaderboard lists every member who runs the Black Ledger, with Souls held now and earned in all. It has its own switch.
+- My Favor can still be private. Souls are seen by the whole guild. A sudden jump is marked for a week.
+- **A new Phylactery**: put up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, it pays your stake back and half as much again.
+- Dying or leaving loses it. A box shows every rule, and nothing leaves your total before Confirm.
+- A guildmate's Black Ledger confirms the run by itself. One bonus every 12 hours for all your characters.
+- The last word and the Oracle of Bones take their stakes from the one total.
+- **Ways to cheat, closed**: the same enemy pays Souls 5 times a day at most, and an enemy the game did not show adds nothing to a combo.
+- Warden saves and fast answers pay 3 times a day for one caller, Crown glory 60 minutes a day. Lures and Wraith sightings have daily limits too.
+- Nobody stakes on a prophecy about themselves or on an answer already known. A name alike from another realm is not taken for a guild member. Whispers to the addon from outside the guild are not read.
+- Gone: Bank souls and its key, Last Stand, the PvP card Heavy Pot, Phylactery grades and avenging. The key now opens the Phylactery.
+
 ## 0.190.2
 - **The whole test list was checked in the simulated game**, and the mistakes it found are fixed.
 - **Practice leaves nothing behind.** Its boxes close when practice ends, so no button of theirs can reach the guild. Your settings, your tracked enemy and your replays go back as they were.

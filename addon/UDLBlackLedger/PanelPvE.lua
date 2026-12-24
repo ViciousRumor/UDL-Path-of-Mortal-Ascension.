@@ -9,7 +9,7 @@ function G.onRunEvent(event, a, b, c, d, e)
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
         if ns.runBoss(db, tostring(b), time()) then
             G.can.bossEvents = (G.can.bossEvents or 0) + 1   -- the game may tell one kill twice
-            pcall(G.onDungeonBoss, tostring(b)); pcall(G.whisperEvent, "boss", {})
+            pcall(G.onDungeonBoss, tostring(b)); pcall(G.phylBoss, tostring(b)); pcall(G.whisperEvent, "boss", {})
         end
     elseif event == "CHAT_MSG_LOOT" then
         local item, quality = ns.lootFromMessage(a)
@@ -1644,11 +1644,11 @@ function G.practiceRun()
         G.groupHeard(ns.voteText(1, 1), mate); G.groupHeard(ns.voteText(2, 1), other)
         line = "the group wiped and two have voted. Your vote is the third, and shows the answer"
     elseif step == "boss" then
-        local before = ns.souls(db).pot
+        local before = ns.souls(db).held
         local final = ns.DUNGEON_BOSSES.Deadmines.final
         ns.runBoss(db, final, time())
         G.groupBossDown(final)
-        line = ("%s is dead. First run bonus: %d Souls"):format(final, ns.souls(db).pot - before)
+        line = ("%s is dead. First run bonus: %d Souls"):format(final, ns.souls(db).held - before)
     else
         local told = G.gp and G.wipeReport(G.gp)
         ns.runs(db).active = nil
@@ -2829,9 +2829,9 @@ function G.practiceCap()
     elseif step == "match" then
         cap()
         G.capPaid = nil
-        local before = ns.souls(db).pot
+        local before = ns.souls(db).held
         G.capMatch({mate})
-        line = ("you lost the match beside %s and still earned %d bonus Souls. It pays 3 times a day"):format(mate, ns.souls(db).pot - before)
+        line = ("you lost the match beside %s and still earned %d bonus Souls. It pays 3 times a day"):format(mate, ns.souls(db).held - before)
     else
         b.hand = nil
         local _, a = ns.receiveCapAsk(db, ns.decode(ns.buildCapAsk(mate, "ask", now)), mate, roster, now)

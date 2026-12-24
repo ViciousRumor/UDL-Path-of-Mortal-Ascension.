@@ -13,7 +13,7 @@ ns.MARKS = {
     {key = "shield", name = "Shield of the Fallen", how = "Avenge a guildmate within 2 minutes", kind = "tiers", tiers = {5, 25, 100}},
     {key = "giant", name = "Giant Slayer", how = "Slay an enemy 5 or more levels above you", kind = "tiers", tiers = {5, 25, 100}},
     {key = "chosen", name = "Myrkul's Chosen", how = "Reach the top Bloodrush step", kind = "season"},
-    {key = "soulreaper", name = "Soulreaper", how = "Bank a Legendary soul", kind = "season"},
+    {key = "soulreaper", name = "Soulreaper", how = "Take a Legendary soul", kind = "season"},
     {key = "bloodsworn", name = "Bloodsworn", how = "Complete the Blooding", kind = "once"},
     {key = "shepherd", name = "Shepherd", how = "Lead or help with a Blooding", kind = "tiers", tiers = {1, 5, 15}},
     {key = "passage", name = "Safe Passage", how = "Escort guildmates to safety", kind = "tiers", tiers = {3, 10, 30}},

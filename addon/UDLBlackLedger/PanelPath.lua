@@ -2021,11 +2021,9 @@ function G.crownWhere(c)
     return c.status and c.status.zone and c.status.zone ~= "" and c.status.zone or nil
 end
 
--- A guildmate's word on the Crown record: the holder's status, a Grade 5 Phylactery, a Wraith's word, the rally point.
+-- A guildmate's word on the Crown record: the holder's status, a Wraith's word, the rally point.
 function G.onCrownHeard(kind, r)
-    if kind == "crown-grade" and G.featureOn("phylactery") and not ns.sameName(r.by, me) then
-        G.alert("phylgrade", ("%s carries a Grade 5 Phylactery%s. Escort them"):format(r.by, r.zone ~= "" and (" in " .. r.zone) or ""), {subject = r.by})
-    elseif kind == "crown-wraith" and G.featureOn("wraith") and not ns.sameName(r.by, me) then
+    if kind == "crown-wraith" and G.featureOn("wraith") and not ns.sameName(r.by, me) then
         G.alert("wraithword", ("Wraith %s: %s"):format(r.by, r.text), {subject = r.by})
     end
     if G.drawTracker then pcall(G.drawTracker, "crown") end

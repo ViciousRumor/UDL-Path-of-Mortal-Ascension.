@@ -266,7 +266,7 @@ function G.cwLearnDone(name)
     local x, h = G.cwLearnNow()
     local n, need = G.cwAgreed()
     if not x or not b.slowMine or n < need then return 0 end
-    local souls = ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, time(), "day")
+    local souls = ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day")
     if souls > 0 then G.addSouls(souls) end
     G.alert("learnrun", ("%s learned %s with %s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), souls > 0 and (": %d Souls"):format(souls) or ". Today's Souls were paid before"), {subject = "done" .. x.at})
     return souls

@@ -81,7 +81,6 @@ local LINES = {
     claim = {"%s %s took up the Crown of Bones.", "%s the Crown of Bones found a new brow: %s."},
     stolen = {"%s %s lost the Crown of Bones to the thief %s.", "%s the Crown of Bones was stolen from %s by %s."},
     reclaim = {"%s %s slew the Crown-thief %s and wears the Crown again.", "%s the thief %s died at the hand of %s. The Crown is home."},
-    avenged = {"%s %s avenged %s and slew %s.", "%s %s fell, and %s made %s pay for it."},
     save = {"%s the Warden %s answered %s's call in %d seconds, and %s died for it.", "%s %s called, and the Warden %s came in %d seconds. %s is dead."},
     catch = {"%s the Lure of %s closed on %s. %s struck the blow.", "%s %s took the bait that was %s. %s sprang the trap."},
     pact = {"%s %s and %s reached %d kills side by side.", "%s the pact of %s and %s stands at %d kills unbroken."},
@@ -161,10 +160,6 @@ function ns.scribeNote(db, kind, x, sender, now)
             local t = pick(LINES.reclaim, id)
             local text = t:find("^%%s the thief") and t:format(open, short(x.thief), short(x.name)) or t:format(open, short(x.name), short(x.thief))
             return ns.sagaAdd(db, id, now, text, {x.name}, nil, short(x.thief))
-        elseif x.kind == "avenged" then
-            local t = pick(LINES.avenged, id)
-            local text = t:find("fell, and") and t:format(open, short(x.victim), short(x.by), short(x.enemy)) or t:format(open, short(x.by), short(x.victim), short(x.enemy))
-            return ns.sagaAdd(db, id, now, text, {x.by, x.victim}, nil, short(x.enemy))
         end
         return nil
     elseif kind == "bond" then

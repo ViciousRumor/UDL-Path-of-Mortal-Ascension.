@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.191.0"] = "Souls are the guild's currency: one total that death never takes, kill combos, a Souls leaderboard and a new Phylactery",
     ["0.190.2"] = "Everything on the test list was checked in the simulated game, and what was wrong is fixed",
     ["0.190.1"] = "Settings marks every switch that uses another addon, and says whether that addon is running",
     ["0.190.0"] = "Events and lore: Race night, Guild contest, Guild bingo, three new Bone Cards, the Risen Court with first kills, and the Boss rite",
@@ -154,8 +155,8 @@ function ns.loginLine(version, last, waiting)
 end
 
 -- The display bar --------------------------------------------------------------------------------------
-function ns.barText(pot, favor, target, waiting)
-    local parts = {"Pot " .. (tonumber(pot) or 0)}
+function ns.barText(souls, favor, target, waiting)
+    local parts = {"Souls " .. (tonumber(souls) or 0)}
     if tonumber(target) and target > 0 then parts[#parts+1] = ("Favor %d/%d"):format(tonumber(favor) or 0, target) end
     parts[#parts+1] = (tonumber(waiting) or 0) .. " waiting"
     return table.concat(parts, "  ")
@@ -342,7 +343,7 @@ ns.BUTTON_HELP = {
     ["Raise the Banner"] = "Knights and Inner Council: calls every member to you for 30 minutes.",
     ["Lower the Banner"] = "Ends your Banner. Inner Council may lower any Banner.",
     ["Replay fight"] = "Plays the newest kept fight on the world map. Press again for the one before it.",
-    ["Last word"] = "Stakes banked Souls on your last killer. A guildmate who kills them takes the stake.",
+    ["Last word"] = "Stakes Souls on your last killer. A guildmate who kills them takes the stake.",
     ["Post sign-up"] = "Posts a battleground sign-up from the box: a battleground, then minutes.",
     ["Escort needed"] = "Asks for an escort to the place in the box.",
     ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",
@@ -355,9 +356,8 @@ ns.BUTTON_HELP = {
     ["Place a bounty"] = "Opens Place a bounty with this enemy named.",
     ["Kill announcements"] = "Turns your kill lines in guild chat on or off.",
     ["Map"] = "Chooses how far back the map marks go.", ["Map marks"] = "Shows or hides gank marks on the world map.",
-    ["Bank souls"] = "Banks your pot of Souls. Works where a Phylactery allows.",
-    ["Heartbeat"] = "Chooses how loud the heartbeat is while you carry a pot.",
-    ["Phylactery"] = "Chooses where your pot may be banked.",
+    ["Heartbeat"] = "Chooses how loud the heartbeat is while enemies are near.",
+    ["Phylactery"] = "Wager up to 20 Souls on one run beside a guildmate. It shows the rules first.",
     ["Open Overlord"] = "Opens the Overlord addon when it is installed.",
     ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
     ["Whole war"] = "Shows the war from its first day.", ["Declare war"] = "Declares war on the named guild. Inner Council.",

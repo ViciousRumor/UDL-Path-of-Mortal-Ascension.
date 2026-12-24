@@ -35,8 +35,8 @@
     <Binding name="UDLBLACKLEDGER_PROOF" category="ADDONS">
         UDLBlackLedger_CaptureProof()
     </Binding>
-    <Binding name="UDLBLACKLEDGER_BANK" category="ADDONS">
-        UDLBlackLedger_BankSouls()
+    <Binding name="UDLBLACKLEDGER_PHYLACTERY" category="ADDONS">
+        UDLBlackLedger_Phylactery()
     </Binding>
     <Binding name="UDLBLACKLEDGER_STREAMER" category="ADDONS">
         UDLBlackLedger_Streamer()

@@ -18,5 +18,5 @@ setfenv(1, ns.panelEnv)
 
 G = {filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
 -- The panel files, in load order.
-ns.PANEL_FILES = {"PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua",
+ns.PANEL_FILES = {"PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua",
     "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua"}

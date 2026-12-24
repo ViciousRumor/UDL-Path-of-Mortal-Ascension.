@@ -414,15 +414,13 @@ G.TRACKERS = {
         end
         return {{"The screenshot did not save.", "red"}, {"Nothing was recorded as proof."}, {"Try Capture Proof again."}}
     end},
-    -- Souls of the Slain: the Hunger, the pot, the Bloodrush and the last soul.
+    -- Souls of the Slain: the Hunger, your Souls, the kill combo, the Bloodrush and the last soul.
     {key = "souls", title = "Souls", view = "souls", default = true,
         only = function(db)
             if not G.soulsOn() then return false end
             local s, now = ns.souls(db), time()
-            return G.vwHand() ~= nil or s.pot > 0 or ns.rushLeft(s, now) > 0 or ns.hungerNow(G.serverNow()) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
+            return G.vwHand() ~= nil or ns.comboLeft(s, now) > 0 or ns.rushLeft(s, now) > 0 or ns.hungerNow(G.serverNow()) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
         end,
-        action = function(db) local s = ns.souls(db); return s.pot > 0 and ("Bank " .. ns.plural(s.pot, "soul")) or nil end,
-        onAction = function() G.bankSouls() end,
         lines = function(db)
         local s, now, out = ns.souls(db), time(), {}
         local h = ns.hungerNow(G.serverNow())
@@ -432,7 +430,9 @@ G.TRACKERS = {
             out[#out+1] = won and {("Hunger fed by %s"):format(won.by), "gold"}
                 or {("Myrkul hungers: %s, %d:%02d"):format(ns.hungerText(h), math.floor(left / 60), left % 60), "red"}
         end
-        out[#out+1] = {("Pot: %s, run of %d"):format(ns.plural(s.pot, "soul"), s.run), "gold"}
+        out[#out+1] = {ns.plural(s.held, "Soul"), "gold"}
+        local combo = ns.comboText(s, now)
+        if combo then out[#out+1] = {combo, "gold"} end
         for _, l in ipairs(G.vwRows()) do out[#out+1] = l end
         local left = ns.rushLeft(s, now)
         if left > 0 then
@@ -698,19 +698,9 @@ G.TRACKERS = {
         if s then out[#out+1] = {ns.lureSpotLine(s)} end
         return out
     end},
-    -- Phylactery (0.88.0): while you carry one.
+    -- Phylactery (0.191.0): while one is out.
     {key = "phylactery", title = "Phylactery", view = "souls", default = true,
-        only = function(db) return ns.phylactery(db).on == true end,
-        lines = function(db)
-        local s = ns.souls(db)
-        local g, mult = ns.phylGrade(s.pot)
-        local out = {{("Phylactery grade %d, x%s: %d Souls"):format(g, tostring(mult), s.pot), g >= 5 and "gold" or nil}}
-        local nextG = ns.PHYL_GRADES[g + 1]
-        if nextG then out[#out+1] = {("Grade %d at %d Souls"):format(g + 1, nextG.at)} end
-        out[#out+1] = {"Bank in a town, graveyard or rally point"}
-        out[#out+1] = {"Dying shatters it"}
-        return out
-    end},
+        only = function() return #G.phylRows() > 0 end, lines = function() return G.phylRows() end},
     -- Wraith Walk (0.88.0): while you walk as a ghost.
     {key = "wraith", names = true, title = "Wraith Walk", view = "souls", default = true,
         lineAction = "Count", lineWide = 52, lineTip = "Rise together: everyone here gets the same countdown and clicks Resurrect at zero",
@@ -1856,7 +1846,7 @@ G.slash = {
             "/bl wars - open Wars and the Black List",
             "/bl grounds, /bl season - Claimed Grounds and War Season",
             "/bl hunted - The Hunted and the Ossuary",
-            "/bl phylactery - carry or set down a Phylactery. /bl bank banks it",
+            "/bl phylactery - wager Souls on one run beside a guildmate. A number picks how many",
             "/bl wraith [words] - send what your ghost sees. /bl wraith rejoin or hold",
             "/bl rally - the Arch Lich or an Officer sets the guild rally point here",
             "/bl pact Name, accept, break - Blood Pacts",
@@ -1990,6 +1980,7 @@ G.slash = {
             "/bl practice newcards - three steps: the three new Bone Cards, a locked hand, two broken cards",
             "/bl practice court - four steps: raised bosses, a full dungeon, a first raid kill, its lines",
             "/bl practice bossrite - two steps: the sample scene, and the lines of part 2",
+            "/bl practice phylactery - five steps: put in, enter, the end boss dies, it pays, one that breaks",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2109,8 +2100,7 @@ local function say(fn, ...)
     return ok and msg or nil
 end
 G.slash.crown = function() G.openView("warroom"); return "crown" end
-G.slash.phylactery = function() return say(G.phylToggle) end
-G.slash.bank = function() return say(G.bankSouls) end
+G.slash.phylactery = function(rest) local ok, msg = pcall(G.phylBox, rest); if not ok then return say(error, msg, 0) end return "phylactery" end
 G.slash.wraith = function(rest) return say(G.wraithSay, rest) end
 G.slash.rally = function() return say(G.setRally) end
 G.slash.pact = function(rest)

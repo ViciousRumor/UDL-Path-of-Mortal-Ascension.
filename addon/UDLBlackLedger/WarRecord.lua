@@ -106,10 +106,10 @@ end
 function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, extra)
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
     local more = ""
-    -- 0.88.0: shards (a shattered Phylactery's souls) and wraith (1 for a Wraith sighting).
-    for _, k in ipairs({"pack", "level", "mine", "bg", "shards", "wraith", "pact", "vow", "guess", "inst", "duel", "noguild", "battle"}) do
+    -- 0.88.0: wraith (1 for a Wraith sighting).
+    for _, k in ipairs({"pack", "level", "mine", "bg", "wraith", "pact", "vow", "guess", "inst", "duel", "noguild", "battle"}) do
         local v = type(extra) == "table" and tonumber(extra[k])
-        if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, k == "shards" and 99999 or 999))) end
+        if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, 999))) end
     end
     -- 0.142.0 (Strikes.lua): when a death counts toward Kill on Sight, its server time and the killer's surname.
     if type(extra) == "table" and tonumber(extra.stamp) then more = more .. ',"stamp":' .. ("%d"):format(extra.stamp) end
@@ -190,7 +190,7 @@ function ns.noteWarEvent(db, record, sender, now)
         local ok, changes = pcall(ns.huntedNoteEvent, db, record, sender, now)
         if ok and ns.huntedHook then for _, c in ipairs(changes) do pcall(ns.huntedHook, c, sender) end end
     end
-    -- The Crown of Bones, avenged Phylacteries and Wraith assists (Crown.lua).
+    -- The Crown of Bones and Wraith assists (Crown.lua).
     if ns.crownNoteEvent then
         local ok, changes = pcall(ns.crownNoteEvent, db, record, sender, now, ns.me)
         if ok and ns.crownHook then for _, c in ipairs(changes) do pcall(ns.crownHook, c, sender) end end
