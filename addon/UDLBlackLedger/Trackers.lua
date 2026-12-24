@@ -516,11 +516,12 @@ G.TRACKERS = {
             local ok, msg = pcall(G.tagKill, enemy, guild)
             print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
         end,
-        only = function(db) return #(G.warSample and G.warSample.wars or ns.activeWars(db)) > 0 or G.battleTrack() ~= nil end,
+        only = function(db) return G.tpShows() or G.featureOn("wars") and #(G.warSample and G.warSample.wars or ns.activeWars(db)) > 0 or G.battleTrack() ~= nil end,
         lines = function(db)
         local out = {}
-        out[1] = G.battleTrack()
-        for _, w in ipairs(G.warSample and G.warSample.wars or ns.activeWars(db)) do
+        G.tpTrack(out)
+        out[#out+1] = G.battleTrack()
+        for _, w in ipairs(not G.featureOn("wars") and {} or G.warSample and G.warSample.wars or ns.activeWars(db)) do
             out[#out+1] = {("<%s> we %d, they %d"):format(w.guild, w.us.total, w.them.total), "gold"}
             if w.goal == "kills" then out[#out+1] = {ns.goalBar(w) .. " " .. ns.warGoalText(w)} end
             for _, u in ipairs(G.untagged or {}) do
@@ -1985,6 +1986,12 @@ G.slash = {
             "/bl practice medals - four steps: a first try, nobody fell, with a Bone Card, a new best",
             "/bl practice riseagain - five steps: a wipe, a short pull, more wipes, the kill, once a day",
             "/bl practice trophy - four steps: a zone's rares, one dead, all dead, Inner Council's list",
+            "/bl mission - your War mission. /bl mission hold, strike or scout picks one",
+            "/bl trespass - your enemy towns today, and those the game names on this map",
+            "/bl goal - your Match goal. /bl goal kills, deaths or honor picks one",
+            "/bl practice mission - six steps: a pick, a kill, the same enemy, done, then Hold and Scout",
+            "/bl practice trespass - five steps: a town, you live, you die, the second and third town",
+            "/bl practice goal - five steps: a pick, met, few deaths, the cap bonus, the daily limit",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2874,3 +2881,62 @@ ns.addTest({key = "trophies", about = "Zone trophies: every rare in a zone is de
     return "A sample banner shows. Nothing is paid"
 end})
 end mdLoad() end
+
+-- 0.193.0: War missions, Trespass and the Match goal.
+do local function missionsLoad() setfenv(1, ns.panelEnv)
+G.warActs = {}
+-- What the addon already counts, told to the missions too: minutes on a ground, sightings and kills.
+G.miOldPresence = ns.addPresence
+function ns.addPresence(d, who, zone, ...)
+    if d == db and not (G.practice and G.practice.acting) then pcall(G.miMinute, zone) end
+    return G.miOldPresence(d, who, zone, ...)
+end
+G.miOldSight = ns.sightMine
+function ns.sightMine(d, who, enemy, spot, now)
+    local e = G.miOldSight(d, who, enemy, spot, now)
+    if e and d == db then pcall(G.miSpot, e.name, e.zone) end
+    return e
+end
+G.miOldKill = G.soulKill
+function G.soulKill(victim)
+    local tier, gain, lines = G.miOldKill(victim)
+    local ok, line = pcall(G.miKill, victim)
+    if ok and line and type(lines) == "table" then lines[#lines+1] = line end
+    return tier, gain, lines
+end
+G.mgOldCap = G.capMatch
+function G.capMatch(names)
+    local who = G.mgOldCap(names)
+    local run = who and ns.matchGoal(db).run
+    if run then run.cap = true end
+    return who
+end
+G.mgOldJobs = G.jobScreen
+function G.jobScreen(rows, go)
+    pcall(G.mgScreen, rows, go)
+    return G.mgOldJobs(rows, go)
+end
+G.warPanel({key = "warmissions", title = "War missions", feature = "warmissions", more = "/bl mission lists them all.", rows = G.miRows, lines = function() return G.miLines(G.miRows()) end})
+G.warPanel({key = "trespass", title = "Trespass", feature = "trespass", more = "/bl trespass lists them all.", rows = G.tpRows, lines = function() return G.miLines(G.tpRows()) end})
+G.slash.mission = function(rest) local ok, msg = G.pveDo(G.miCmd, rest) return ok and msg or nil end
+G.slash.trespass = function() local ok, msg = G.pveDo(G.tpCmd) return ok and msg or nil end
+G.slash.goal = function(rest) local ok, msg = G.pveDo(G.mgCmd, rest) return ok and msg or nil end
+ns.addTest({key = "warmission", about = "War missions: how a finished mission shows", run = function()
+    G.alert("warmission", "Sample: Mission done: Strike in Arathi Highlands. 10 Souls", {force = true})
+    return "A sample alert. Nothing is paid"
+end})
+ns.addTest({key = "trespass", about = "Trespass: the clock on the War tracker, and how a town shows", run = function()
+    local d = {ui = db.ui}
+    local t = ns.trespass(d, G.serverNow())
+    t.done[1], t.clock = "Stormwind City", {town = "Ironforge", secs = 80, at = G.serverNow()}
+    G.tpSample = d
+    C_Timer.After(20, function() G.tpSample = nil; if G.drawTracker then pcall(G.drawTracker, "war") end end)
+    if G.drawTracker then pcall(G.drawTracker, "war") end
+    G.alert("trespass", "Sample: Trespass: you lived in Stormwind City. 1 of 3 towns, 2 Souls", {force = true})
+    return "A sample alert, and the War tracker for 20 seconds. Nothing is paid"
+end})
+ns.addTest({key = "matchgoal", about = "Match goal: how a goal you met shows", run = function()
+    G.alert("matchgoal", "Sample: Match goal met: 5 killing blows. 3 Souls", {force = true})
+    return "A sample alert. Nothing is paid"
+end})
+end missionsLoad() end

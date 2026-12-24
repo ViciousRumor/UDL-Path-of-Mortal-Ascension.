@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1596,7 +1596,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 71 and checkLines[62]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[64]:find("Panel files: 20 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[64]:find("Panel files: 21 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[65]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
@@ -4033,9 +4033,9 @@ do
     check(VP.nav.view == "worldpvp", "and the link opens it")
     -- Layout: hide, order and size.
     local l = ns.warLayout(vdb.ui)
-    check(l.order[4] == "wars" and l.order[5] == "pressure" and #l.order >= 6, "panels start in their own order, Wars first after the three that lead")
+    check(l.order[6] == "wars" and l.order[7] == "pressure" and #l.order >= 8, "panels start in their own order, Wars first after the five that lead")
     ns.moveWarPanel(vdb.ui, "pressure", -1)
-    check(l.order[4] == "pressure", "a panel moves up")
+    check(l.order[6] == "pressure", "a panel moves up")
     l.hidden.pressure = true
     VP.openView("warroom")
     check(not ns.warRoomText(vdb.ui, VP.warCtx()):find("Zone pressure", 1, true) and anyText(vigil, "Myrkul's Hunger"), "a hidden panel leaves the War Room")
@@ -14774,9 +14774,9 @@ do
     check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 deaths", "the Hunted with their tier")
     check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
     local l = ns.warLayout(ui)
-    check(l.order[1] == "hunted" and l.order[2] == "crown" and l.order[3] == "bounties" and l.order[4] == "wars", "the mockup's three panels lead")
+    check(l.order[1] == "warmissions" and l.order[2] == "trespass" and l.order[3] == "hunted" and l.order[4] == "crown" and l.order[5] == "bounties" and l.order[6] == "wars", "what to do today leads, then the mockup's three panels")
     ns.moveWarPanel(ui, "crown", -1)
-    check(ns.warLayout(ui).order[1] == "crown", "and the order stays the member's own")
+    check(ns.warLayout(ui).order[3] == "crown", "and the order stays the member's own")
     check(not ns.warRoomText(ui, VP.warCtx()):find("Crown", 1, true), "the plain list keeps the Crown on its first line only")
     row("Bounties").scripts.OnClick(row("Bounties"))
     check(VP.nav.view == "bounties", "a card's heading opens its screen")
@@ -19386,6 +19386,171 @@ do
     local pd = R.state(); check(rumor.ns.trophyOf(pd, 1421) and rumor.ns.trophyOf(pd, 1421).done and rumor.ns.medals(pd).n.first == 1 and rumor.ns.medals(pd).n.fell == 2 and rumor.ns.medals(pd).n.best == 1, "the practice walks reach their end")
     slash("practice end")
     check(rumor.ns.souls(re.UDLBlackLedgerCharDB).held == before.held and not next(rumor.ns.medals(re.UDLBlackLedgerCharDB).n) and not rumor.ns.trophyOf(re.UDLBlackLedgerCharDB, 1421), "practice pays and keeps nothing")
+end
+do
+    -- 0.193.0: War missions, Trespass and the Match goal.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local DAY = 86400
+    local d = {ui = {}}
+    -- War missions: the pick, what counts once, and when it may change.
+    check(not ns.missionPick(d, "escort", nil, T0) and not ns.missionPick(d, "strike", nil, T0), "no escort, and no Strike without a zone")
+    check(ns.missionPick(d, "strike", "Ashenvale", T0) and ns.missionFree(d, T0) and ns.missionPick(d, "scout", nil, T0), "free to change")
+    check(ns.missionAdd(d, "strike", "Ashenvale", "Foe") == nil, "only the mission you picked")
+    ns.missionPick(d, "strike", "Ashenvale", T0)
+    check(ns.missionAdd(d, "strike", "Barrens", "Foe") == nil and ns.missionAdd(d, "strike", "Ashenvale", nil) == nil, "only its zone, only a named enemy")
+    local n, need = ns.missionAdd(d, "strike", "Ashenvale", "Foe"); check(n == 1 and need == 3, "one of three")
+    check(ns.missionAdd(d, "strike", "Ashenvale", "foe-Realm") == nil and ns.missionAt(d) == 1, "one friend killed again and again counts once")
+    local ok, why = ns.missionPick(d, "hold", nil, T0); check(not ok and why:find("has begun", 1, true) and ns.mission(d).key == "strike", "no change once it has progress")
+    check(ns.missionFree(d, T0 + DAY) and ns.missionPick(d, "scout", nil, T0 + DAY) and ns.missionAt(d) == 0, "an old one may be changed the next day, and starts at zero")
+    for i = 1, 4 do ns.missionAdd(d, "scout", "Ashenvale", "Foe" .. i) end
+    ns.missionAdd(d, "scout", "Barrens", "Foe5"); n = ns.missionAt(d); check(n == 4, "five in one zone, not over two")
+    d.pve.set = {missionspots = {v = 8}}; check(ns.missionNeed(d, "scout") == 8 and ns.missionText(d, "scout"):find("spot 8", 1, true), "Inner Council sets it")
+    check(ns.pvePay(d, ns.MISSION_PAY, T0) == 10 and ns.pvePay(d, ns.MISSION_PAY, T0) == 0 and ns.missionDone(d, T0) and not ns.missionPick(d, "hold", nil, T0) and not ns.missionDone(d, T0 + DAY), "once a day")
+    -- The zone of a Strike: this week's pressure, the open world, your level.
+    local p = {ui = {}}
+    local zones = {{name = "Ashenvale", lo = 18}, {name = "Winterspring", lo = 53}}
+    check(ns.missionZone(p, T0, zones, 60) == nil, "no reports, no zone")
+    for _ = 1, 9 do ns.notePressure(p, "Warsong Gulch", "kill", T0) end
+    for _ = 1, 5 do ns.notePressure(p, "Winterspring", "kill", T0) end
+    ns.notePressure(p, "Ashenvale", "seen", T0)
+    check(ns.missionZone(p, T0, zones, 60) == "Winterspring" and ns.missionZone(p, T0, zones, 20) == "Ashenvale" and ns.missionZone(p, T0, zones, 5) == "Winterspring", "not a battleground, and one you can live in")
+    check(ns.missionZone(p, T0 + 8 * DAY, zones, 60) == nil, "this week only")
+    -- Trespass.
+    local t = {ui = {}}
+    local function look(at, town, reason, dead) return ns.trespassLook(t, T0 + at, {town = town, why = reason, dead = dead}) end
+    check(look(0, "Alpha") == "start" and look(2, "Alpha") == nil and ns.trespass(t, T0).clock.secs == 2, "the clock runs")
+    look(4, "Alpha", "Keep moving"); check(ns.trespass(t, T0).clock.secs == 2 and ns.trespass(t, T0).clock.why == "Keep moving", "standing still, or not flagged, holds it")
+    look(24, "Alpha"); check(ns.trespass(t, T0).clock.secs == 7, "a gap adds little")
+    check(look(60, "Alpha") == "start" and ns.trespass(t, T0).clock.secs == 0, "away for 30 seconds starts it over")
+    local function stay(at, town) look(at, town); for i = 1, 60 do local what, _, souls = look(at + i * 2, town); if what then return what, souls, i * 2 end end end
+    local what, souls, secs = stay(200, "Alpha"); check(what == "done" and souls == 2 and secs == 120, "2 Souls after 2 minutes: " .. tostring(secs))
+    check(stay(400, "Alpha") == nil, "the same town pays once a day")
+    look(600, "Beta"); check(look(602, nil, nil, true) == "fell" and look(604, "Beta") == nil and ns.trespassWas(ns.trespass(t, T0), "Beta") == "fell" and #ns.trespass(t, T0).done == 1, "dying ends that town only")
+    check(look(606, nil, nil, true) == nil, "a death elsewhere ends nothing")
+    what, souls = stay(700, "Gamma"); check(souls == 4, "4 for the second"); what, souls = stay(900, "Delta"); check(souls == 8, "8 for the third")
+    check(stay(1100, "Epsilon") == nil and stay(DAY, "Alpha") == "done", "three a day, and again tomorrow")
+    -- Towns come from the game's flight points: theirs alone.
+    local towns = ns.trespassTowns({{name = "Lonely", x = .1, y = .1, side = 2}, {name = "Shared", x = .5, y = .5, side = 2}, {name = "Other", x = .55, y = .5, side = 1}, {name = "Same", x = .9, y = .9, side = 2}, {name = "Same", x = .1, y = .9, side = 0},
+        {name = "Stormwind", x = .2, y = .9, side = 2}, {name = "Ours", x = .4, y = .1, side = 1}}, 2000, 2000)
+    check(#towns == 1 and towns[1].name == "Lonely", "no shared town, no town of ours, and a capital goes by its zone")
+    -- Match goal.
+    local g = {ui = {}}
+    ns.matchGoal(g).pick = "kills"
+    local r = ns.matchSecond(g, "Warsong Gulch", T0); check(r.goal == "kills", "the pick as you enter")
+    ns.matchGoal(g).pick = "honor"; check(ns.matchSecond(g, "Warsong Gulch", T0 + 1).goal == "kills", "a later pick is for the next match")
+    local s, line = ns.matchOver(g, {kb = 5, hk = 0, deaths = 20}, T0 + 2); check(s == 0 and line:find("60 seconds of combat", 1, true), "no fight, no Souls")
+    local function match(i, goal, row, change) ns.matchGoal(g).pick, ns.matchGoal(g).run = goal, nil; local run = ns.matchSecond(g, "Warsong Gulch", T0 + i * 2000); run.fight = 90; for k, v in pairs(change or {}) do run[k] = v end; return ns.matchOver(g, row, T0 + i * 2000 + 5) end
+    check(match(1, "kills", {kb = 4, hk = 50, deaths = 0}) == 0 and match(2, "deaths", {kb = 0, hk = 4, deaths = 0}) == 0 and match(3, "deaths", {kb = 0, hk = 9, deaths = 4}) == 0 and match(4, "honor", {kb = 0, hk = 9, deaths = 0}) == 0 and match(5, nil, {kb = 50, hk = 90, deaths = 0}) == 0, "not met")
+    s, line = match(6, "honor", {kb = 0, hk = 10, deaths = 9}, {cap = true}); check(s == 0 and line:find("weekly cap bonus", 1, true), "not in a match that paid the cap bonus")
+    s, line = match(7, "honor", {kb = 0, hk = 10, deaths = 9}, {away = 200}); check(s == 0 and line:find("Away", 1, true), "not while Away")
+    check(match(8, "honor", {kb = 0, hk = 10, deaths = 9}) == 3 and ns.matchOver(g, {kb = 0, hk = 10, deaths = 9}, T0) == 0 and match(9, "deaths", {kb = 0, hk = 5, deaths = 3}) == 3 and match(10, "kills", {kb = 5, hk = 0, deaths = 9}) == 3, "3 Souls each, once a match")
+    s, line = match(11, "kills", {kb = 5, hk = 0, deaths = 9}); check(s == 0 and line:find("all paid", 1, true), "3 matches a day")
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local env = rumor.env
+    local slash = env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    local said, keep, sent, keepSend = {}, G.alert, 0, PE.courier.broadcast
+    G.alert = function(key, words) said[#said+1] = key .. ": " .. tostring(words); return true end
+    PE.courier.broadcast = function(...) sent = sent + 1 end
+    local function heard(w) check(table.concat(said, "\n"):find(w, 1, true), w .. ": " .. table.concat(said, " / ")) end
+    local function held() return rns.souls(PE.db).held end
+    local function room() local out = {}; for _, row in ipairs(G.miRows()) do out[#out+1] = type(row) == "table" and table.concat({row[1], row.right or "", row.chip or ""}, "|") or row end return table.concat(out, "\n") end
+    PVE.step(G.practiceMission, "You picked Strike"); PVE.has(room(), "0 of 3"); PVE.has(room(), "Change")
+    G.miChange(); PVE.has(room(), "Hold: 10 min on"); PVE.has(room(), "Scout: spot 5 enemies in one zone||Pick"); G.miPick("strike")
+    PVE.step(G.practiceMission, "1 of 3"); PVE.lacks(room(), "Change"); check(not pcall(G.miChange) and not pcall(G.miPick, "hold"), "begun")
+    PVE.step(G.practiceMission, "stays at 1"); local had = held()
+    PVE.step(G.practiceMission, "paid 10 Souls"); check(held() == had + 10, "paid"); heard("Mission done: Strike in"); PVE.has(room(), "Done for today"); check(not pcall(G.miPick, "hold"), "one a day")
+    PVE.step(G.practiceMission, "It paid 10 Souls"); PVE.step(G.practiceMission, "It paid 10 Souls")
+    -- Both looks of the War Room take the click.
+    rns.pvePart(PE.db, "paid").mission = nil
+    G.openView("warroom"); PE.refresh()
+    local clicked; for _, row in ipairs(G.wrRows) do if row:IsShown() and row.act and tostring(row.left:GetText()):find("Scout: spot", 1, true) then clicked = row; row.scripts.OnClick(row); break end end
+    if G.lookNow().cards then check(clicked and rns.mission(PE.db).key == "scout", "a click on the card picks it") end
+    rns.missionClear(PE.db); local lines = G.miLines(G.miRows()); check(lines[1]:find("Pick: Hold", 1, true) and G.warActs[lines[1]], "and the plain list has a line to click"); G.warActs[lines[1]](); check(rns.mission(PE.db).key == "hold", "picked")
+    -- Trespass. The practice kills above went their usual way. From here on nothing at all is sent.
+    said, sent = {}, 0
+    local function track() local out = {}; G.tpTrack(out); local w = {}; for _, l in ipairs(out) do w[#w+1] = l[1] end return table.concat(w, "\n") end
+    PVE.step(G.practiceTrespass, "walked into Stormwind City"); PVE.has(track(), "Stormwind City: 0:40 of 2:00"); PVE.has(track(), "0 of 3 towns today")
+    had = held(); PVE.step(G.practiceTrespass, "The first town paid 2 Souls"); heard("you lived in Stormwind City. 1 of 3 towns, 2 Souls"); check(held() == had + 2, "2")
+    PVE.step(G.practiceTrespass, "you died in Darnassus"); heard("Darnassus is closed to you today"); PVE.step(G.practiceTrespass, "paid 4 Souls"); PVE.step(G.practiceTrespass, "paid 8 Souls"); check(held() == had + 14, "2, 4 and 8")
+    -- Match goal.
+    said = {}; had = held()
+    local function screen() local rows, go = {}, {}; G.jobScreen(rows, go); return table.concat(rows, "\n"), go end
+    PVE.step(G.practiceGoal, "5 killing blows"); local text, go = screen(); PVE.has(text, "[x] 5 killing blows"); PVE.has(text, "0 of 3 today"); go["[  ] 10 honorable kills"](); check(rns.matchGoal(PE.db).pick == "honor", "a click picks")
+    PVE.step(G.practiceGoal, "It paid 3 Souls"); heard("Match goal met: 5 killing blows. 3 Souls"); PVE.step(G.practiceGoal, "Standing still pays nothing"); check(held() == had + 3, "nothing for that")
+    PVE.step(G.practiceGoal, "cap bonus already paid"); check(held() == had + 3, "nor that"); PVE.step(G.practiceGoal, "3 of 3 paid today"); check(held() == had + 9, "three matches")
+    -- Off means gone, records stay.
+    local before = rns.souls(PE.db).held
+    for _, key in ipairs({"warmissions", "trespass", "matchgoal"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
+    local shown = {}; for _, pnl in ipairs(rns.warPanelsShown(PE.db.ui)) do shown[pnl.key] = true end
+    said = {}; check(not shown.warmissions and not shown.trespass and not (screen()):find("Match goal", 1, true) and track() == "" and not G.tpShows() and G.miAdd("hold", "x") == nil and #said == 0, "nothing left on screen")
+    for _, f in ipairs({G.practiceMission, G.practiceTrespass, G.practiceGoal}) do local fine, w = f(); check(not fine and tostring(w):find("is off in Settings, Feature switches", 1, true), tostring(w)) end
+    check(not pcall(G.miPick, "scout") and not pcall(G.mgPick, "kills") and not pcall(G.tpCmd), "nor by command")
+    for _, key in ipairs({"warmissions", "trespass", "matchgoal"}) do rns.setFeature(PE.db.ui, key, true) end; PE.refresh()
+    check(#rns.trespass(PE.db, G.serverNow()).done == 3 and rns.souls(PE.db).held == before, "the records stayed")
+    check(sent == 0, "nothing was sent to the guild: " .. sent)
+    PE.db.ui.soulsOff = true; check(G.miRows()[1] == "Souls are off in Settings" and G.miAdd("hold", "x") == nil and not G.tpShows(), "no Souls, no goals"); PE.db.ui.soulsOff = nil
+    PE.courier.broadcast = keepSend
+    PVE.close(rumor)
+
+    -- The game itself: what counts and what does not.
+    local rdb = PE.db
+    check(not G.practice, "out of practice")
+    local was = {map = env.C_Map, taxi = env.C_TaxiMap, pvp = env.game.pvp, zone = env.GetRealZoneText, afk = env.UnitIsAFK, dead = env.UnitIsDeadOrGhost, fly = env.UnitOnTaxi, rest = env.IsResting, party = env.game.party, active = G.lastActive,
+        inside = env.game.inInstance, kind = env.game.kind, score = env.C_PvP, winner = env.GetBattlefieldWinner, over = G.matchOver, recap = G.recapDone, pve = rdb.pve, combat = G.inCombat, cap = G.mgOldCap, held = rns.souls(rdb).held, raid = env.IsInRaid, mates = G.groupGuildmates}
+    rdb.pve = {}
+    for _, key in ipairs({"warmissions", "trespass", "matchgoal", "grounds", "sightings"}) do rns.setFeature(rdb.ui, key, true) end
+    local at, zone, dead, afk, fly, rest, asks = {x = .5, y = .5}, "Test Vale", false, false, false, false, 0
+    env.C_Map = {GetBestMapForUnit = function() return 9001 end, GetPlayerMapPosition = function() return at end, GetMapWorldSize = function() return 2000, 2000 end, GetMapInfo = function() return nil end}
+    env.C_TaxiMap = {GetTaxiNodesForMap = function() asks = asks + 1; return {{nodeID = 1, name = "Lonely Keep, Test Vale", faction = 2, position = {x = .5, y = .5}}, {nodeID = 2, name = "Our Camp, Test Vale", faction = 1, position = {x = .1, y = .1}}} end}
+    env.GetRealZoneText = function() return zone end
+    env.UnitIsAFK = function() return afk end; env.UnitIsDeadOrGhost = function() return dead end; env.UnitOnTaxi = function() return fly end; env.IsResting = function() return rest end
+    env.game.inInstance, env.game.kind, env.game.pvp, env.game.party, G.inCombat = false, nil, true, {}, nil
+    said = {}
+    -- Hold: a minute counts only flagged, awake and on your own feet.
+    G.miPick("hold"); local function minute(why2, want) rns.addPresence(rdb, PE.me, zone, G.serverNow(), "2027-01-01"); check(rns.missionAt(rdb) == want, why2 .. ": " .. rns.missionAt(rdb)) end
+    G.lastActive = clock; minute("a minute", 1); env.game.pvp = false; minute("not flagged", 1); env.game.pvp = true; afk = true; minute("Away", 1); afk = false; dead = true; minute("dead", 1); dead = false; fly = true; minute("flying over", 1); fly = false
+    G.lastActive = clock - 200; minute("standing still", 1); G.lastActive = clock; for i = 2, 9 do minute("minute " .. i, i) end; had = rns.souls(rdb).held; minute("the tenth ends it", 0); check(rns.souls(rdb).held == had + 10, "10 Souls"); heard("Mission done: Hold in Test Vale")
+    -- Scout: five names, not from an inn.
+    rdb.pve.paid = nil; G.miPick("scout"); local function spot(name) rns.sightMine(rdb, PE.me, {name = name}, {zone = zone, mapID = 9001, x = .5, y = .5}, G.serverNow()) end
+    rest = true; spot("Aa"); rest = false; check(rns.missionAt(rdb) == 0, "not from an inn"); for _, w in ipairs({"Aa", "Aa", "Bb", "Cc", "Dd"}) do spot(w) end; check(rns.missionAt(rdb) == 4, "each once"); spot("Ee"); check(rns.missionDone(rdb, G.serverNow()), "five")
+    -- Trespass on foot.
+    G.tpMaps, G.tpNext, G.tpStep, G.tpAt = nil, nil, nil, nil
+    local walk = 0
+    local function pass(secs2, still) for _ = 1, secs2 / 2 do clock = clock + 2; walk = 1 - walk; if not still then at = {x = .5 + walk * .004, y = .5} end; G.tpNext = nil; G.tpTick() end end
+    local function clk() local c = rns.trespass(rdb, G.serverNow()).clock; return c and c.secs, c and c.why end
+    pass(22); check(clk() == 20 and asks == 1, "in the town: " .. tostring(clk())); PVE.has(track(), "Lonely Keep: 0:20 of 2:00")
+    env.game.pvp = false; pass(10); check(clk() == 20 and select(2, clk()) == "You are not flagged for PvP", "not flagged"); env.game.pvp = true
+    env.game.party = {"A", "B", "C"}; pass(10); check(clk() == 20 and select(2, clk()) == "Your group is over 3", "a group of 4"); env.game.party = {"A", "B"}; pass(2); check(clk() == 22, "a group of 3")
+    pass(60, true); check(clk() < 60 and select(2, clk()) == "Keep moving", "standing still ends the count: " .. tostring(clk()))
+    fly = true; pass(40); fly = false; pass(2); check(clk() == 0, "a flight is not a walk"); env.game.inInstance, env.game.kind = true, "party"; pass(40); check(clk() == 0, "open world only"); env.game.inInstance, env.game.kind = false, nil
+    had = rns.souls(rdb).held; pass(150); check(rns.souls(rdb).held == had + 2 and rns.trespass(rdb, G.serverNow()).done[1] == "Lonely Keep" and not rns.trespass(rdb, G.serverNow()).clock, "paid once, and no second clock")
+    check(G.tpCmd():find("Enemy towns on this map: Lonely Keep", 1, true), "the command names them")
+    zone = "Ironforge"; pass(10); PVE.has(track(), "Ironforge: 0:0"); dead = true; pass(2); dead = false; check(rns.trespass(rdb, G.serverNow()).fell.Ironforge and G.tpRows()[#G.tpRows()] == "Closed today: Ironforge", "died there")
+    zone = "Darnassus"; local mates = {}; for i = 1, 9 do mates[i] = "Mate" .. i end; env.game.party = mates; env.IsInRaid = function() return true end; G.groupGuildmates = function() return mates end
+    rns.setFeature(rdb.ui, "cityraid", true); pass(12); check(clk() == 10 and not select(2, clk()), "a City raid counts for both: " .. tostring(select(2, clk())))
+    env.game.party, env.IsInRaid, G.groupGuildmates, zone = {}, was.raid, was.mates, "Test Vale"
+    env.C_TaxiMap = nil; G.tpMaps = nil; check(G.tpHere() == nil, "a game without that list has capitals only")
+    -- Match goal: the scoreboard, and leaving early.
+    local board = {name = PE.me, killingBlows = 6, honorableKills = 12, deaths = 9}
+    env.C_PvP = {GetScoreInfo = function(i) return i == 1 and board or nil end}
+    local winner; env.GetBattlefieldWinner = function() return winner end
+    G.matchOver, G.recapDone, G.mgOldCap = nil, true, function() return nil end
+    local function play(secs3) env.game.inInstance, env.game.kind = true, "pvp"; for _ = 1, secs3 do clock = clock + 1; G.mgTick() end end
+    local function out() winner = nil; env.game.inInstance, env.game.kind = false, nil; G.mgTick() end
+    rns.warRecord(rdb).recaps, was.recaps = {}, rns.warRecord(rdb).recaps
+    G.mgPick("kills"); had = rns.souls(rdb).held; G.inCombat = true; play(80); check(not pcall(G.mgPick, "honor"), "no change inside"); PVE.has((screen()), "5 killing blows. Stay to the end")
+    out(); check(rns.matchGoal(rdb).run == nil and rns.souls(rdb).held == had, "leaving early pays nothing")
+    play(80); winner = 1; play(3); check(rns.souls(rdb).held == had + 3, "met and stayed: 3 Souls, once"); out()
+    G.mgOldCap = function() return "Morth" end; play(80); winner = 1; play(3); check(rns.souls(rdb).held == had + 3 and rns.matchGoal(rdb).last:find("cap bonus", 1, true), "the cap bonus paid this one"); out(); G.mgOldCap = function() return nil end
+    G.inCombat = nil; play(80); winner = 1; play(3); check(rns.souls(rdb).held == had + 3 and rns.matchGoal(rdb).last:find("combat", 1, true), "standing by pays nothing"); out()
+    rns.warRecord(rdb).recaps = was.recaps
+    env.C_Map, env.C_TaxiMap, env.game.pvp, env.GetRealZoneText, env.UnitIsAFK, env.UnitIsDeadOrGhost, env.UnitOnTaxi, env.IsResting, env.game.party, G.lastActive = was.map, was.taxi, was.pvp, was.zone, was.afk, was.dead, was.fly, was.rest, was.party, was.active
+    env.game.inInstance, env.game.kind, env.C_PvP, env.GetBattlefieldWinner, G.matchOver, G.recapDone, rdb.pve, G.inCombat, G.mgOldCap = was.inside, was.kind, was.score, was.winner, was.over, was.recap, was.pve, was.combat, was.cap
+    rns.souls(rdb).held, G.alert, G.tpAt, G.tpMaps = was.held, keep, nil, nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

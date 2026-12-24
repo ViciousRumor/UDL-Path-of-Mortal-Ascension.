@@ -268,6 +268,10 @@ ns.WORDS = {
     {"New best", "A medal. Your group beat the guild's Ghost run time to the end boss", "Souls of the Slain"},
     {"Rise again", "Each wipe on a boss adds a Soul for that boss, 3 at most. You get them when it dies", "Current run tracker"},
     {"Zone trophies", "Kill every rare on a zone's list, over any length of time, for a trophy and Souls", "Guild Map"},
+    {"War missions", "Pick 1 of 3 missions each day: Hold, Strike or Scout. It pays Souls once it is done", "War Room"},
+    {"Hold, Strike, Scout", "The missions: stand on a Claimed Ground, kill enemies in one zone, or spot enemies in one zone", "War Room"},
+    {"Trespass", "Walk into enemy towns, flagged, and live 2 minutes in each. Three towns a day, alone or up to 3 members", "War Room"},
+    {"Match goal", "A goal you pick before a battleground. It pays Souls when you meet it and stay to the end, win or lose", "Battlegrounds"},
     {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
     {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},
@@ -342,7 +346,7 @@ ns.OLD_NAMES = {
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
     calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
-    warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
+    warroom = {"War missions", "Hold, Strike, Scout", "Trespass", "War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Guild battle", "Black List", "Seals"},
@@ -353,7 +357,7 @@ ns.SCREEN_WORDS = {
     duels = {"Duel Grounds", "Tournament", "Battle drill"},
     guildmap = {"Zone trophies", "Chart the world", "Charted piece", "Zone of the week", "Guild camp"},
     roster = {"Match my level"},
-    battlegrounds = {"Bound five", "Warband", "Battleground jobs", "Premade check"},
+    battlegrounds = {"Match goal", "Bound five", "Warband", "Battleground jobs", "Premade check"},
     blooding = {"The Blooding"},
     hunted = {"The Hunted", "Marked", "Hunted", "Captain", "Warlord", "Bane of the Dead", "Traits", "Ossuary", "Nemesis Breaker"},
     reviews = {"Death Review"},

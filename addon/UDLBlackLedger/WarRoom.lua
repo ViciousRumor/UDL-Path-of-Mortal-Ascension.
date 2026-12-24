@@ -28,6 +28,13 @@ function ns.warLayout(ui)
             for j, have in ipairs(order) do if have == k then table.remove(order, j); table.insert(order, math.min(i, #order + 1), k); break end end
         end
     end
+    -- 0.193.0: once, the panels with something to do today lead. The rest keep their order.
+    if l.daily ~= true and ns.WAR_PANEL_BY.trespass then
+        l.daily = true
+        for i, k in ipairs({"warmissions", "trespass"}) do
+            for j, have in ipairs(order) do if have == k then table.remove(order, j); table.insert(order, i, k); break end end
+        end
+    end
     l.order = order
     return l
 end
