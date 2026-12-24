@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.185.0
+- **A check first.** These three need group messages and boss events inside dungeons and raids. The addon tries both by itself and keeps the answer. /bl gametest pulls says in one line each what works in here, and what does not.
+- **Hold the pull.** One key for healers, or the Hold button on Leader calls, and on Current run inside a dungeon or raid. HOLD stands large on the tank's screen until the healer presses again. It clears by itself after 2 minutes.
+- **Getting closer.** Current run counts your pulls on a boss and shows this pull's length and the longest one. The boss's health is never shown.
+- **Wipe breather.** After 5 wipes on one boss, one private vote: keep going, change the plan, another boss, or stop. It shares one box with What went wrong. Inner Council can change the number of wipes.
+- To try it alone: /bl practice hold, /bl practice breather.
+
 ## 0.184.0
 - **Raid boss cards.** Barrow Deeps and Hyjal Summit have a card for each boss. Hall of Thanes, Upper Blackrock Spire and The Stockade joined the dungeons. What is not confirmed says so.
 - **Any place.** Dungeons and raids opens the cards of any raid or dungeon from one list, and Search finds them too.

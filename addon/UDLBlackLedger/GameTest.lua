@@ -58,7 +58,7 @@ function ns.gameTestAnswer(db, key)
 end
 local LAST = {level = "Last level read: %d", names = "%d names read", after = "%d names read", group = "Heard after %d ms",
     fight = "Heard after %d ms", elite = "%d elite or group quests in your log", links = "Last quest number: %d",
-    openfight = "Heard after %d ms", rankcap = "The cap reads %d", raidid = "Last raid ID read: %d", noguild = "%d without a guild"}
+    openfight = "Heard after %d ms", bosstalk = "Heard after %d ms", rankcap = "The cap reads %d", raidid = "Last raid ID read: %d", noguild = "%d without a guild"}
 function ns.gameTestLine(db, t)
     local a = ns.gameTestAnswer(db, t.key)
     if a == nil then return ("%s: not tried. %s"):format(t.name, t.how) end

@@ -99,6 +99,9 @@ Don't know a word? Select it.
 - After a run, mark strangers Good company or Avoid. Nobody you mark is told.
 - First run bonus: tick First time here before the final boss. Everyone in the group with the addon earns 10 Souls.
 - What went wrong: after a wipe, vote for one cause. The top answer shows with 3 votes or more, never who voted.
+- Hold the pull: one key for healers. HOLD stands on the tank's screen until the healer presses again, 2 minutes at most.
+- Getting closer: Current run counts your pulls on a boss and shows the longest one.
+- Wipe breather: after 5 wipes on one boss, one private vote: keep going, change the plan, another boss, or stop.
 - A ready check shows only your problems: low durability, full bags, no healing potion, no food buff.
 - A DBM, BigWigs or game pull timer starts the same check.
 - A warning when you enter a dungeon or join a group with gear close to breaking.

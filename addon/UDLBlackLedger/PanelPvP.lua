@@ -313,6 +313,7 @@ function G.groupTestDone(t)
     if t.done then return end
     t.done = true
     G.gameNote(t.key, t.ms ~= nil, t.ms)
+    if t.quiet then return G.bpQuiet(t) end
     print("|cffbb9a6eBlack Ledger:|r " .. ns.GAME_TEST_BY[t.key].name .. ": " .. (t.ms and ("works, heard after %d ms. %d guildmate%s answered."):format(t.ms, t.others, t.others == 1 and "" or "s")
         or "blocked, nothing was heard."))
 end
@@ -5482,26 +5483,26 @@ end
 function G.leadMay() return G.leadOn() and ns.callMay(G.leadRole("player"), G.leadAllowed()) end
 function G.leadDraw() if G.drawTracker then pcall(G.drawTracker, "leadcalls") end end
 
--- The call on the screen: icon and words, never color alone. A new one takes its place, and each fades by itself.
-function G.leadShow(kind, text)
-    local c, b, f = ns.callConf(db.ui), G.leadBook(), G.leadFrame
-    if not f then
-        f = CreateFrame("Frame", "UDLBlackLedgerLeaderCall", UIParent)
-        f:SetFrameStrata("HIGH")
-        f:EnableMouse(false)
-        f.icon = f:CreateTexture(nil, "ARTWORK")
-        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        G.leadFrame = f
-    end
+function G.leadMake(name)
+    local f = CreateFrame("Frame", name, UIParent)
+    f:SetFrameStrata("HIGH")
+    f:EnableMouse(false)
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    return f
+end
+-- down: so many lines lower than a call. tint: the color of a kind that is no leader call.
+function G.leadPaint(f, kind, text, down, tint)
+    local c = ns.callConf(db.ui)
     local size = ns.pickOf(ns.CALL_SIZES, c.size) or ns.CALL_SIZES[2]
     local place = ns.pickOf(ns.CALL_PLACES, c.place) or ns.CALL_PLACES[2]
     f:SetSize(900, size.px * 1.5)
     f:ClearAllPoints()
-    f:SetPoint(place.point, UIParent, place.point, 0, place.y)
+    f:SetPoint(place.point, UIParent, place.point, 0, place.y - (down or 0) * size.px * 1.6)
     f.text:ClearAllPoints()
     f.text:SetPoint("CENTER", f, "CENTER", size.px * .75, 0)
     f.text:SetFont((G.fontFiles()) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size.px, "OUTLINE")
-    local key = c.color == "call" and (ns.CALL_BY[kind] and ns.CALL_BY[kind].color or "bone") or c.color
+    local key = c.color == "call" and (ns.CALL_BY[kind] and ns.CALL_BY[kind].color or tint or "bone") or c.color
     local rgb = (ns.pickOf(ns.ALERT_COLORS, key) or ns.ALERT_COLORS[2]).rgb or ns.ALERT_COLORS[2].rgb
     f.text:SetTextColor(rgb[1], rgb[2], rgb[3])
     f.text:SetText(safeText(text))
@@ -5509,6 +5510,13 @@ function G.leadShow(kind, text)
     f.icon:ClearAllPoints()
     f.icon:SetPoint("RIGHT", f.text, "LEFT", -size.px * .3, 0)
     f.icon:SetTexture(ns.callIcon(kind))
+end
+-- The call on the screen: icon and words, never color alone. A new one takes its place, and each fades by itself.
+function G.leadShow(kind, text)
+    local c, b, f = ns.callConf(db.ui), G.leadBook(), G.leadFrame
+    f = f or G.leadMake("UDLBlackLedgerLeaderCall")
+    G.leadFrame = f
+    G.leadPaint(f, kind, text)
     f:SetAlpha(1)
     f:Show()
     b.shows = b.shows + 1

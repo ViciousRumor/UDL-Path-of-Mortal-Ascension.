@@ -95,6 +95,7 @@
 | Guild switches in the addon | Established by owner decision, December 23, 2026 | Inner Council may turn off, for the whole guild, the PvE features that run for everyone: Raid loot rules, Raid planner, Reputation drive, Zone of the week, Guild bingo and Guild contest. Off for the guild beats on for a member. |
 | Raid planning | Established by owner decision, December 23, 2026 | The addon suggests a raid of the right size and dungeon groups for the rest. The leader can move anyone and confirms. Members who signed up and sat out are offered a place first next time. Choosing to sit out does not count. |
 | What you missed | Established by owner decision, December 23, 2026 | A member who was away gets at most three lines at login, once. It never says why they were away. |
+| Wipe breather | Established by owner decision, December 23, 2026 | After a number of wipes on one boss the group is asked once what to do now. Votes are private and only the top answer shows. The number starts at 5 and Inner Council can change it. It is asked in one box with What went wrong. |
 
 ## Source precedence
 

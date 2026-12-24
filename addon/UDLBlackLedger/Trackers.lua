@@ -1927,6 +1927,10 @@ G.slash = {
             "/bl cards - boss cards of any raid or dungeon. /bl cards and a boss opens its card",
             "/bl quiz - three questions about the open boss. /bl notebook - what members wrote about it",
             "/bl practice bossbook - four steps: a first kill, agreeing, what kills us, the quiz",
+            "/bl hold - for healers: HOLD shows large to the tank. Again when you are ready",
+            "/bl gametest pulls - can hold, votes and boss pulls work in this dungeon",
+            "/bl practice hold - five steps: asking to hold, letting go, the tank's side, and where it cannot work",
+            "/bl practice breather - five steps: a pull, two wipes, the vote after many wipes, the kill",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2272,4 +2276,66 @@ end})
 ns.addTest({key = "bossquiz", about = "Boss quiz: three questions about Mr. Smite", run = function()
     G.bbQuizBox("Deadmines", "Mr. Smite")
     return "The quiz is open. It pays as always, once for this boss"
+end})
+-- Between pulls (0.185.0).
+G.bpOldStart = G.rrPullStart
+function G.rrPullStart(boss)
+    local r = G.bpOldStart(boss)
+    G.bpHeard = true
+    pcall(G.bpPullStart, boss)
+    return r
+end
+G.bpOldEnd = G.rrPullEnd
+function G.rrPullEnd(boss, won)
+    local r = G.bpOldEnd(boss, won)
+    if G.practice then return r end
+    if G.bpHeard then G.gameNote("bossevents", true) end
+    G.bpHeard = nil
+    if G.bpPull and G.bpPull.game then pcall(G.bpPullEnd, won == 1 or won == true) end
+    return r
+end
+-- What went wrong waits when the same wipe is about to ask What now too.
+G.bpOldWipe = G.wipeNow
+function G.wipeNow()
+    local b = G.groupBook()
+    local w = b.wipes[#b.wipes]
+    if w and w.joined and time() - w.at < 60 then return end
+    if #G.groupMates() >= ns.WIPE_VOTES - 1 and G.bpWaits() then
+        b.wipes[#b.wipes+1] = {at = time(), votes = {}}
+        G.groupDraw()
+        return
+    end
+    return G.bpOldWipe()
+end
+-- The healer's button stands under the calls.
+G.bpOldRows = G.leadRows
+function G.leadRows()
+    local out = G.bpOldRows()
+    if G.leadSample then return out end
+    local row = not G.bpInside() and G.bpHoldRow("hold:")
+    if row then out[#out+1] = row end
+    return out
+end
+G.bpOldLine = G.leadLine
+function G.leadLine(what)
+    if what == "hold:" then return G.bpHold() end
+    return G.bpOldLine(what)
+end
+G.bpOldTest = G.gameTestCmd
+function G.gameTestCmd(rest)
+    if tostring(rest or ""):lower():match("^%s*(%S*)") == "pulls" then return G.bpTestCmd() end
+    return G.bpOldTest(rest)
+end
+G.slash.hold = function() local ok, msg = G.pveDo(G.bpHold) return ok and msg or nil end
+function _G.UDLBlackLedger_Hold() G.pveDo(G.bpHold) end
+_G.BINDING_NAME_UDLBLACKLEDGER_HOLD = "Hold the pull, for healers. Press again to let go"
+ns.addTest({key = "hold", about = "Hold the pull: the large HOLD as a tank sees it, for 6 seconds", run = function()
+    G.bpHoldShow("Ashgrave")
+    G.alert("hold", "Sample: Hold the pull: Ashgrave is not ready", {force = true})
+    C_Timer.After(6, function() G.bpDraw() end)
+    return "A sample HOLD shows. Nothing is sent"
+end})
+ns.addTest({key = "breather", about = "Wipe breather: the alert when the group is asked what now", run = function()
+    G.alert("breather", "Sample: 5 wipes on Onyxia. What now?", {force = true})
+    return "A sample alert shows. Nothing is sent"
 end})

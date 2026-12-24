@@ -1195,7 +1195,7 @@ end
 
 -- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
 
-function G.groupOn() return G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() or G.featureOn("resist") end
+function G.groupOn() return G.featureOn("breather") or G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() or G.featureOn("resist") end
 
 -- How many are in the group, you included, and which guildmates in it run the Black Ledger.
 function G.groupSize()
@@ -1239,7 +1239,7 @@ end
 
 -- What the group said. A pick or a vote keeps its number and forgets its sender at once.
 function G.groupHeard(text, sender)
-    local loot = G.rlGroupHeard(text, sender) or G.rrGroupHeard(text, sender) or G.ltHeard(text, sender)
+    local loot = G.bpGroupHeard(text, sender) or G.rlGroupHeard(text, sender) or G.rrGroupHeard(text, sender) or G.ltHeard(text, sender)
     if loot then return loot end
     local r = ns.groupRead(text)
     if not (r and db and me) then return nil end
@@ -1428,6 +1428,7 @@ end
 function G.groupFill()
     local f = G.groupFrame
     if not (f and f.kind) then return end
+    for _, h in ipairs(f.heads or {}) do h:Hide() end
     local n = 0
     local function put(row, col, cols, text, act, closes, on)
         n = n + 1
@@ -1451,8 +1452,7 @@ function G.groupFill()
         f.title:SetText("What went wrong?")
         f.line:SetText(("Only the top answer shows, with %d votes or more"):format(ns.WIPE_VOTES))
         local w = b.wipes[#b.wipes]
-        for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 3), (i - 1) % 3 + 1, 3, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
-        rows = 2
+        rows = G.bpFill(f, b, put, w)
     elseif f.kind == "loot" then
         f.title:SetText("Loot rule")
         f.line:SetText(G.ltLeads() and "Pick one rule. Everyone is asked to agree" or safeText(ns.lootLine(b, G.groupSize())))
@@ -1567,7 +1567,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
-    if not G.groupSample then for _, part in ipairs({"rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
+    if not G.groupSample then for _, part in ipairs({"bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1592,6 +1592,8 @@ end
 function G.groupLine(what)
     if what == "raidup" then return G.pveDo(G.rlTrackClick) end
     if what == "rrstep" or what == "rrshort" then return G.pveDo(G.rrTrackClick, what) end
+    if what == "bphold" then return G.pveDo(G.bpHold) end
+    if what == "bpnow" then return G.bpOpen() end
     if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then
@@ -3775,6 +3777,7 @@ function G.ltRoll(event, id, rollTime)
 end
 function G.ltTick() if G.ltUntil and time() >= G.ltUntil then G.ltHide() end end
 function G.ltSettings()
+    G.bpSettings()
     G.settingChoice("Loot rule at a roll", "Beside the roll", function() db.ui.lootLineAt = nil; if G.ltBar and G.ltBar:IsShown() then G.ltShow(20, G.gp and G.gp.loot and G.gp.loot.rule or 1) end end,
         function() return "The agreed rule, beside each loot roll. Drag it where you like", db.ui.lootLineAt and "Put it back" or "Beside the roll" end)
 end
