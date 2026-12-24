@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.186.0
+- **Wanted gear.** Mark up to 12 items, by link, by name or from AtlasLoot when it is installed. Dungeons and raids names the dungeon that helps the most online members. An item you get leaves your list by itself.
+- **Worth going back.** Dungeons and raids lists your reasons to run each dungeon again: quests, wanted gear, keys, the Weekly Rite, and a guildmate online who needs it.
+- **Bad luck list.** Your runs without a wanted item are counted. The leader of a group may pick Longest wait goes first as its loot rule. The counts stand on the Current run tracker and beside the roll. It is not used when a raid loot rule is set.
+- **Who can use this.** For gear in your bags that your class cannot use, /bl shop who names the guildmates online who can. You choose whether to whisper them.
+- **Helping hand.** Souls for the last boss of a dungeon you had no reason to run, when a guildmate there had one. 3 a day at most. The week's best helpers are thanked and stand on the Leaderboard.
+- **Time to play.** Pick 30, 60 or 90 minutes. Dungeons that fit are listed by the guild's own run times. With too few runs it says so.
+- **Dungeon mastery.** Each dungeon has a rank that rises with the guild's clears: Bone, Skull, Grave, Wraith, Soul. It earns no Favor and is not a guild rank.
+- To try it alone: /bl practice wanted, /bl practice whouse, /bl practice helping, /bl practice mastery, /bl practice playtime.
+
 ## 0.185.0
 - **A check first.** These three need group messages and boss events inside dungeons and raids. The addon tries both by itself and keeps the answer. /bl gametest pulls says in one line each what works in here, and what does not.
 - **Hold the pull.** One key for healers, or the Hold button on Leader calls, and on Current run inside a dungeon or raid. HOLD stands large on the tank's screen until the healer presses again. It clears by itself after 2 minutes.

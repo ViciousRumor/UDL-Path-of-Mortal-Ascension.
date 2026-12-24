@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1596,7 +1596,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 66 and checkLines[57]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[59]:find("Panel files: 13 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[59]:find("Panel files: 14 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[60]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
@@ -5093,6 +5093,7 @@ do
         and anyText(vigil, "Myrkul's Coin (Hidden card): shows Empty Flasks, kept") and anyText(vigil, "2 bosses down, 6 Souls so far"), "the screen follows the hand")
     -- Leaving closes the hand into a Rite Record for the whole party.
     mpot0 = mns.souls(mdb).pot
+    mns.setFeature(mdb.ui, "whispers", false)
     clock = clock + 20 * 60
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
     vigil.event("ZONE_CHANGED_NEW_AREA")
@@ -5103,6 +5104,7 @@ do
     check(vns.souls(vdb).pot == pot0 + 6 and heard(valerts, "riterecord: Rite Record: Scarlet Monastery, 5 cards, Myrkul's Coin and Empty Flasks kept, 2 bosses"), "the leader is paid Souls times the cards kept")
     local mrec = mns.rites(mdb).records[1]
     check(mrec and mrec.id == rec.id and not mns.rites(mdb).hand and mns.souls(mdb).pot == mpot0 + 6 and heard(malerts, "riterecord: Rite Record"), "each member of the party gets the record and the same Souls")
+    mns.setFeature(mdb.ui, "whispers", true)
     check(vns.rites(rdb).guild[1] and vns.rites(rdb).guild[1].id == rec.id and #vns.rites(rdb).records == 0 and #vns.rites(mdb).guild == 1, "the guild hears the Rite Record once, and it pays only the party")
     morth.env.game.inInstance, morth.env.game.kind, morth.env.game.instanceName = false, nil, nil
     morth.event("ZONE_CHANGED_NEW_AREA")
@@ -12257,7 +12259,7 @@ do
         e.UnitIsDeadOrGhost = function() return dead end
         e.UnitAffectingCombat = function() return combat end
         for _, k in ipairs({"grouppace", "firstrun", "whatwrong", "souls"}) do ns.setFeature(cd.ui, k, true) end
-        ns.setFeature(cd.ui, "timecheck", false); ns.setFeature(cd.ui, "holdpull", false)
+        ns.setFeature(cd.ui, "timecheck", false); ns.setFeature(cd.ui, "holdpull", false); ns.setFeature(cd.ui, "helpinghand", false); ns.setFeature(cd.ui, "wantedgear", false)
         cd.ui.groupAskOff = nil
         c.ns.panel.groupReset()
     end
@@ -12273,7 +12275,7 @@ do
     VP.paceMaybe("ready")
     check(not VP.groupFrame.shown, "and asks once")
     VP.pacePick(3); go()
-    check(VP.groupRows({}, 10)[1][1] == "Pace: waiting for the others", "one pick alone shows nothing")
+    check(VP.groupRows({}, 10)[1][1] == "Pace: waiting for the others", "one pick alone shows nothing: " .. tostring(VP.groupRows({}, 10)[1][1]))
     MP.pacePick("slow"); BP.pacePick(2); go()
     for _, c in ipairs(trio) do check(c.ns.panel.groupRows({}, 10)[1][1] == "Pace: Slow", c.name .. " sees the slowest pick") end
     check(next(VP.gp.out) == nil, "a message the game handed back is not sent again")
@@ -17882,6 +17884,163 @@ do   -- 0.185.0: Between pulls. Hold the pull, Getting closer and the Wipe breat
     check(not G.practiceHold() and not G.practiceBreather() and text(G) == "", "off in practice too"); PVE.has(select(2, G.practiceHold()), "Raid night")
     for _, k2 in ipairs({"holdpull", "breather"}) do rns.setFeature(PE.db.ui, k2, true) end
     PVE.close(rumor)
+end
+do
+    -- 0.186.0: reasons to go back.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    for _, c in pairs(clients) do for _, k in ipairs({"helpinghand", "wantedgear"}) do c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, k, true) end end   -- an older test turns them off
+    local wasMe = ns.me; ns.me = "Vigil"
+    local crew = {Vigil = {rank = "Squire", online = true, level = 60, class = "Warrior"}, Morth = {rank = "Knight", online = true, level = 60, class = "Rogue"}, Bone = {rank = "Recruit", online = true, level = 30, class = "Mage"},
+        Rumor = {rank = "Inner Council", online = false, level = 60, class = "Hunter"}}
+    local d = {ui = {}, runs = {list = {}}}
+    local function hear(who, schema, f, now) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, now or T0) end
+    -- Places.
+    check(table.concat(ns.dungeonsFor(17), ",") == "Ruins of Lordaeron,Ragefire Chasm,Deadmines,Wailing Caverns" or ns.dungeonsFor(17)[1] == "Ragefire Chasm", "dungeons for a level: " .. table.concat(ns.dungeonsFor(17), ","))
+    check(#ns.dungeonsFor(5) == 0 and #ns.wantPlaces(5) > 28, "every place can be picked")
+    local seen = {}; for _, p in ipairs(ns.wantPlaces(60)) do check(not seen[p], p .. " is listed once"); seen[p] = true end
+    check(seen["Onyxia's Lair"] and seen["Upper Blackrock Spire"] and seen["Deadmines"] and not seen["The Deadmines"], "raids and dungeons, by one name")
+    check(ns.placeOfBoss("emperor dagran thaurissan") == "Blackrock Depths" and ns.placeOfBoss("Nobody") == nil and ns.placeOfBoss(nil) == nil, "a boss has a dungeon")
+    local al = {ItemDB = {Storage = {Mod = {BRD = {items = {{name = "Magmus", [1] = {{1, 111}, {2, 222}}}, {name = "Emperor Dagran Thaurissan", [1] = {{1, 11684}}}}}}}}}
+    check(ns.atlasFind(al, 222) == "Magmus" and ns.atlasFind(al, 9) == nil and ns.atlasFind(nil, 9) == nil and ns.atlasFind({}, 9) == nil, "an item's boss from AtlasLoot")
+    -- Your list.
+    local brd, last = "Blackrock Depths", "Emperor Dagran Thaurissan"
+    ns.wantAdd(d, {name = "Test~Blade", place = brd, boss = last, id = 7}, T0)
+    check(ns.wants(d)[1].name == "Test Blade" and not pcall(ns.wantAdd, d, {name = "x", id = 7, place = brd}, T0) and not pcall(ns.wantAdd, d, {name = "y"}, T0), "an item is listed once and has a place")
+    ns.wantAdd(d, {name = "Test Ring", place = "Onyxia's Lair"}, T0)
+    check(ns.wantRun(d, brd, {"Magmus"}) == 0 and ns.wantRun(d, brd, {{name = last}}) == 1 and ns.wantRun(d, "Blackrock Depths", {"Magmus", last}) == 1 and ns.wants(d)[1].runs == 2, "a run counts when its boss fell")
+    check(ns.wantRun(d, "Onyxia's Lair", {}) == 0 and ns.wantRun(d, "Onyxia's Lair", {"Onyxia"}) == 1, "with no boss named, any boss there")
+    local text = ns.wantsText(ns.wants(d)); check(text[1] == "7~Test Blade~Blackrock Depths~Emperor Dagran Thaurissan~2" and text[2] == "0~Test Ring~Onyxia's Lair~~1", "as text: " .. text[1] .. " " .. text[2])
+    for i = 3, ns.WANTS_MAX do ns.wantAdd(d, {name = "Item " .. i, place = "Scholomance"}, T0) end
+    check(not pcall(ns.wantAdd, d, {name = "One more", place = brd}, T0), "the list is full"); for i = 3, ns.WANTS_MAX do ns.wantRemove(d, "item " .. i) end
+    check(#ns.wants(d) == 2 and ns.wantRemove(d, "Nothing") == nil, "taken off by name")
+    -- The guild's lists.
+    check(hear("Nobody", "udl.wanted", {items = {}}) == nil and hear("Morth", "udl.wanted", {items = "x"}) == nil, "only a member's own list")
+    check(hear("Morth", "udl.wanted", {items = {"7~Test Blade~Blackrock Depths~Emperor Dagran Thaurissan~5", "0~Cloak~Scholomance~~0", "~~~"}}) == "pve" and #d.pve.wanted.Morth.list == 2, "a guildmate's list")
+    hear("Bone", "udl.wanted", {items = {"7~Test Blade~Blackrock Depths~Emperor Dagran Thaurissan~1"}}); hear("Rumor", "udl.wanted", {items = {"0~Cloak~Scholomance~~0"}})
+    local by = ns.wantedBy(d, brd); check(#by == 3 and by[1].name == "Morth" and by[1].runs == 5 and by[2].name == "Vigil" and by[3].name == "Bone" and by[1].item == "Test Blade", "who wants something there, the longest wait first")
+    local online, level = function(n) return crew[n] and crew[n].online end, function(n) return crew[n].level end
+    local best, names = ns.wantedBest(d, online, level); check(best == brd and #names == 2, "helps the most online, not one too low for it: " .. tostring(best) .. " " .. #names)
+    check(table.concat(ns.reasonMates(d, "Vigil", "Scholomance", online), ",") == "Morth", "an offline member is not named")
+    local w = ns.waitList(d, brd, {"Vigil", "Morth"}, last); check(#w == 1 and ns.waitLine(w[1]) == "Test Blade: Morth 5 runs, Vigil 2 runs", "the longest wait in this group: " .. ns.waitLine(w[1]))
+    check(#ns.waitList(d, brd, {"Vigil"}, "Magmus") == 0, "another boss does not drop it")
+    hear("Morth", "udl.wanted", {items = {}, at = T0 + 1}); check(#ns.wantedBy(d, "Scholomance") == 1 and hear("Morth", "udl.wanted", {items = {"0~X~Scholomance~~0"}, at = T0}) == "pve" and #d.pve.wanted.Morth.list == 0, "an empty list takes it off, and an older one does not come back")
+    -- Reasons.
+    local keepOwn = ns.ownReasons; ns.ownReasons = function(p) return p == brd and {{key = "quests", text = "2 quests in your log", n = 2}} or {} end
+    ns.unfinTick(d, brd)
+    local why = ns.dungeonReasons(d, "Vigil", brd); check(#why == 2 and why[1][1] == "2 quests in your log" and why[1][2] == 2 and why[2].text == "Test Blade (2 runs without it)", "your reasons: " .. #why)
+    check(ns.dungeonReasons(d, "Bone", brd)[1].text == "Test Blade (1 run without it)" and #ns.dungeonReasons(d, "Bone", "Deadmines") == 0, "a guildmate's reasons")
+    ns.unfinBook(d).members.Bone = {at = T0, list = {Deadmines = {total = 7, no = {[1] = true, [7] = true}}}}; check(ns.dungeonReasons(d, "Bone", "The Deadmines")[1].text == "2 bosses left", "bosses left are a reason")
+    ns.unfinBook(d).hidden.Deadmines = true; check(#ns.dungeonReasons(d, "Vigil", "Deadmines") == 0 and #ns.dungeonReasons(d, "Vigil", "Deadmines", true) == 1, "a hidden dungeon still counts for Helping hand")
+    d.ui.features = {wantedgear = false}; check(#ns.dungeonReasons(d, "Bone", brd) == 0 and #ns.wantedBy(d, brd) == 0 and #ns.reasonMates(d, "Vigil", brd, online) == 0 and #ns.wants(d) == 2, "off says nothing and keeps the list"); d.ui.features = nil
+    ns.ownReasons = keepOwn
+    -- Time to play.
+    d.guildRuns = {}
+    for i, m in ipairs({40, 50, 70}) do d.guildRuns[i] = {place = "Deadmines", by = "Bone", minutes = m, bosses = {"Edwin VanCleef"}, with = {"Vigil"}, start = T0 - i * 9000} end
+    local fits, few = ns.timeFits(d, {"Deadmines", "Scholomance"}, 60); check(#fits == 1 and fits[1].minutes == 50 and fits[1].runs == 3 and few[1] == "Scholomance", "what fits, and what nobody knows"); check(#ns.timeFits(d, {"Deadmines"}, 30) == 0, "too long for 30 minutes")
+    -- Helping hand.
+    check(hear("Morth", "udl.helped", {place = brd, who = {}, start = T0}) == nil and hear("Morth", "udl.helped", {place = brd, who = {"Bone"}, start = T0 - 100, show = 1}) == "pve", "a run and who was helped")
+    hear("Morth", "udl.helped", {place = brd, who = {"Bone"}, start = T0 - 100, show = 1}); for i = 1, 4 do hear("Morth", "udl.helped", {place = brd, who = {"Bone"}, start = T0 - 1000 * i, show = 1}) end
+    hear("Rumor", "udl.helped", {place = brd, who = {"Bone"}, start = T0 - 5, show = 0})
+    local week = ns.resetWeekStart(T0); local top, all = ns.bestHelpers(d, week); check(#top == 1 and ns.helperWords(top) == "Morth 3" and all == 2, "each run once, 3 a day at most, and only who chose to appear: " .. ns.helperWords(top))
+    local paid = 0; for i = 1, 5 do paid = paid + ns.pvePay(d, ns.HELP_PAY, T0, "r" .. i) end; check(paid == 15 and ns.pvePaid(d, ns.HELP_PAY, T0) == 3 and ns.pvePay(d, ns.HELP_PAY, T0 + 86400, "r9") == 5, "5 Souls, 3 a day")
+    -- Dungeon mastery.
+    check(ns.masteryBook(d).Deadmines.n == 3 and ns.masteryRank(0) == nil and ns.masteryRank(4).name == "Bone" and ns.masteryRank(5).name == "Skull" and ns.masteryRank(60).name == "Soul" and select(2, ns.masteryRank(60)) == nil, "seeded from the runs known, and the ranks")
+    local function run(by, start, bosses, with) return ns.receiveRun(d, {by = by, place = "The Deadmines", kind = "party", minutes = 50, bosses = bosses or {"Edwin VanCleef"}, with = with or {"Vigil"}, start = start}, by, crew, T0) end
+    local rose; local keepRose = ns.masteryRose; ns.masteryRose = function(_, p, r) rose = p .. " " .. r.name end
+    run("Bone", T0 + 5000); run("Vigil", T0 + 5100); check(ns.masteryBook(d).Deadmines.n == 4 and not rose, "one run counts once: " .. ns.masteryBook(d).Deadmines.n)
+    run("Bone", T0 + 20000, {"Cookie"}); run("Bone", T0 + 30000, nil, {}); check(ns.masteryBook(d).Deadmines.n == 4, "no last boss or no guildmate is no clear")
+    run("Bone", T0 + 40000); check(rose == "Deadmines Skull", "the fifth is a new rank: " .. tostring(rose)); ns.masteryRose = keepRose
+    local list = ns.masteryText(d); check(#list == 1 and list[1]:find("^Deadmines~5~" .. (T0 + 40000)), "as text: " .. tostring(list[1]))
+    local far = {ui = {}}; local kind, info = ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = "Bone", at = T0, list = list})), "Bone", "Vigil", crew, T0); check(kind == "pve" and info.what == "new" and ns.masteryBook(far).Deadmines.n == 5 and ns.pvePart(far, "mastery").told == T0, "the higher count wins")
+    ns.receiveRun(far, {by = "Bone", place = "Deadmines", minutes = 50, bosses = {"Edwin VanCleef"}, with = {"Vigil"}, start = T0 + 40010}, "Bone", crew, T0); check(ns.masteryBook(far).Deadmines.n == 5, "a run in that count is not counted again")
+    hear("Bone", "udl.mastery", {list = {"Deadmines~2~5", "Nowhere~9~5", "Scholomance~x~"}}); check(ns.masteryBook(d).Deadmines.n == 5 and not ns.masteryBook(d).Nowhere and not d.pve.mastery.told, "a lower count and an unknown place change nothing")
+    check(ns.masteryList(d)[1].next.name == "Grave" and ns.masteryList(d)[1].next.at == 15, "the next rank")
+    -- Who can use this.
+    local boots, axe, staff, ring, shield, cloak = {name = "Boots", class = 4, sub = 2, slot = "INVTYPE_FEET", level = 25}, {name = "Axe", class = 2, sub = 1, slot = "INVTYPE_2HWEAPON", level = 55}, {class = 2, sub = 10, level = 55}, {class = 4, sub = 0, level = 55}, {class = 4, sub = 6, level = 55}, {class = 4, sub = 1, slot = "INVTYPE_CLOAK", level = 55}
+    check(ns.classUses("Rogue", 30, boots) and ns.classUses("HUNTER", 30, boots) and not ns.classUses("Hunter", 45, boots) and not ns.classUses("Mage", 30, boots), "leather at level 30")
+    check(ns.classUses("Warrior", 60, axe) and not ns.classUses("Rogue", 60, axe) and ns.classUses("Mage", 60, staff) and not ns.classUses("Rogue", 60, staff), "weapons by class")
+    check(ns.classUses("Mage", 60, ring) == nil and ns.classUses("Mage", 60, cloak) == nil and ns.classUses("Nobody", 60, axe) == nil and ns.classUses("Paladin", 60, shield) and ns.classUses("Druid", 60, shield) == false, "what everyone wears is nobody's list")
+    check(ns.classEver("Shaman", {class = 4, sub = 3}) and ns.classEver("Priest", boots) == false, "mail comes later to a Shaman")
+    crew.Bone.level = 28; crew.Bone.class = "Rogue"; local who = ns.whoCanUse(d, crew, "Vigil", boots); check(#who == 1 and who[1].name == "Bone", "right class, right level, online")
+    d.pve.wanted.Morth = {at = T0, list = {{name = "boots", place = brd, runs = 1}}}; who = ns.whoCanUse(d, crew, "Vigil", boots); check(#who == 2 and who[1].name == "Morth" and who[1].wants, "who marked it comes first")
+    check(ns.lootRead("L:123:5").value == 5 and ns.lootFind("wait") == 5 and ns.LOOT_RULES[5].key == "wait", "the fifth loot rule travels like the others")
+    ns.me = wasMe
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local e = rumor.env
+    local slash = e.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    local said, keep = {}, G.alert
+    G.alert = function(key, words) said[#said+1] = key .. ": " .. tostring(words); return true end
+    local function heard(x, reason) check(table.concat(said, "\n"):find(x, 1, true), (reason or x) .. ": " .. table.concat(said, " / ")) end
+    local function runs() local rows, go = {}, {}; G.questRunRows(rows, go); return table.concat(rows, "\n"), go end
+    local function press(words) local _, go = runs(); for k, fn in pairs(go) do if k:find(words, 1, true) then fn() return true end end check(false, "no line with " .. words) end
+    local function track() local rows = {}; G.rsTrackRows(function(x) rows[#rows+1] = x[1] end); return table.concat(rows, "\n") end
+    -- Wanted gear.
+    PVE.step(G.practiceWanted, "Practice Blade is marked"); PVE.has(PVE.box(rumor), "Practice Blade, Blackrock Depths\n[Remove]"); PVE.has(PVE.box(rumor), "[Hide]"); PVE.lacks(PVE.box(rumor), "[Browse]")
+    PVE.fill(rumor, "WantItem", "|cff0070dd|Hitem:5191::|h[Cruel Barb]|h|r"); check(PVE.press(rumor, "Add"), "Add"); PVE.has(PVE.box(rumor), "Where does Cruel Barb drop?")
+    for _ = 1, 3 do if not PVE.press(rumor, "Pick", "Deadmines") then PVE.press(rumor, "More") end end; PVE.has(PVE.box(rumor), "Which boss drops Cruel Barb?"); check(PVE.press(rumor, "Pick", "Edwin VanCleef"), "its boss")
+    PVE.has(PVE.box(rumor), "Cruel Barb, Deadmines"); check(rns.wants(PE.db)[2].id == 5191 and G.boxText("WantItem") == "", "kept with its number"); PVE.press(rumor, "Remove", "Cruel Barb"); PVE.lacks(PVE.box(rumor), "Cruel Barb")
+    PVE.press(rumor, "Hide"); PVE.has(PVE.box(rumor), "Only you see your list"); G.rsShare(); check(#PE.db.pve.wanted[rns.shortName(PE.me)].list == 0 and #rns.wants(PE.db) == 1, "hidden: an empty list goes out"); PVE.press(rumor, "Share"); G.rsShare(); check(#PE.db.pve.wanted[rns.shortName(PE.me)].list == 1, "shared again")
+    -- From AtlasLoot.
+    e.AtlasLoot = al; local keepInfo, keepC = e.GetItemInfo, e.C_Item; e.C_Item = nil; e.GetItemInfo = function(id) return id ~= 222 and "Item " .. id or nil end
+    G.boxFill(); check(PVE.press(rumor, "Browse"), "Browse"); for _ = 1, 3 do if not PVE.press(rumor, "Pick", brd) then PVE.press(rumor, "More") end end; PVE.has(PVE.box(rumor), "Pick a boss of Blackrock Depths")
+    for _ = 1, 3 do if not PVE.press(rumor, "Pick", "Magmus") then PVE.press(rumor, "More") end end; PVE.has(PVE.box(rumor), "Magmus, from AtlasLoot\nItem 111\n[Mark]\nReading the name\n[Mark]"); PVE.press(rumor, "Mark", "Item 111"); check(rns.wantFind(PE.db, "Item 111", 111).boss == "Magmus", "marked from a boss's list")
+    PVE.has(PVE.box(rumor), "Item 111\n[Remove]"); PVE.press(rumor, "Step back"); PVE.has(PVE.box(rumor), "Pick a boss of"); PVE.press(rumor, "Step back"); PVE.has(PVE.box(rumor), "Pick a dungeon or raid"); PVE.press(rumor, "My list"); PVE.has(PVE.box(rumor), "Item 111, Blackrock Depths")
+    PVE.fill(rumor, "WantItem", "|cff0070dd|Hitem:222|h[Test Helm]|h|r"); PVE.press(rumor, "Add"); check(rns.wantFind(PE.db, "Test Helm", 222).place == brd, "a link finds its own boss"); slash("want remove Test Helm"); slash("want remove Item 111"); check(#rns.wants(PE.db) == 1, "/bl want remove")
+    e.AtlasLoot, e.GetItemInfo, e.C_Item = nil, keepInfo, keepC
+    -- Worth going back.
+    PVE.step(G.practiceWanted, "two guildmates marked gear too"); local text1 = runs()
+    PVE.has(text1, "Worth going back (select one):\n\226\128\162 Blackrock Depths: 2 quests in your log, step 2 of 5 for a key, Practice Blade"); PVE.has(text1, " need it"); PVE.has(text1, "Wanted gear: 1 of 12 marked. Blackrock Depths helps the most online members, 3"); PVE.has(text1, "Scholomance: ")
+    press("Blackrock Depths: 2 quests"); PVE.has(runs(), " wants Practice Blade"); press("Mark gear from Blackrock Depths"); PVE.has(PVE.box(rumor), "type what you want from Blackrock Depths"); PVE.fill(rumor, "WantItem", "Odd Hat"); PVE.press(rumor, "Add"); PVE.has(PVE.box(rumor), "Which boss drops Odd Hat?"); PVE.press(rumor, "Pick", "Lord Roccor"); check(rns.wantFind(PE.db, "Odd Hat").boss == "Lord Roccor", "from the dungeon's own line"); G.rsWantDrop(rns.wantFind(PE.db, "Odd Hat")); G.boxHide()
+    -- Bad luck list.
+    PVE.step(G.practiceWanted, "Your count says 3 runs"); PVE.has(runs(), "Practice Blade (3 runs without it)")
+    PVE.step(G.practiceWanted, "you picked Longest wait goes first"); PVE.has(track(), "Practice Blade: "); PVE.has(track(), " 6, " .. rns.shortName(PE.me) .. " 3, "); check(G.ltRow()[1]:find("Longest wait goes first", 1, true) and G.ltRow()[1]:find("All agree", 1, true), "agreed: " .. G.ltRow()[1])
+    PVE.step(G.practiceWanted, "the boss fell"); check(G.ltBar.shown and G.ltBar.text:GetText():find("Loot: Longest wait goes first\nPractice Blade: ", 1, true), "beside the roll: " .. tostring(G.ltBar.text:GetText())); G.ltShow(5, 1); check(not G.ltBar.text:GetText():find("\n", 1, true), "another rule stands alone")
+    local labels = {}; G.ltFill(function(row, col, cols, name) labels[#labels+1] = row .. "/" .. col .. "/" .. cols .. " " .. name end, 0); check(table.concat(labels, ",") == "1/1/2 Need to wear,1/2/2 One Need each,2/1/2 All Greed,2/2/2 Ask first,3/1/1 Longest wait goes first,4/1/1 Say it in party chat", "the fifth rule has a row of its own: " .. table.concat(labels, ","))
+    G.groupAsk("pace", true); check(G.groupFrame.shown and G.groupFrame.buttons[15]:IsShown() and G.groupFrame.buttons[14]:GetText() == "> Longest wait goes first", "the group box holds them all: " .. tostring(G.groupFrame.buttons[14]:GetText())); G.groupFrame:Hide()
+    PVE.step(G.practiceWanted, "It left your list by itself"); heard("wantgot: You have Practice Blade after 3 runs. It is off your Wanted gear"); check(#rns.wants(PE.db) == 0, "off the list")
+    -- Who can use this.
+    PVE.step(G.practiceWhoUse, "sample gear lies in your bags"); PVE.has(PVE.box(rumor), "Practice Boots, from level 55\n    Ashgrave, Rogue 60\n[Whisper]"); PVE.has(PVE.box(rumor), "    Duskhelm, Paladin 60, wants it"); PVE.lacks(PVE.box(rumor), "Practice Robe")
+    local lines, wasPrint = {}, e.print; e.print = function(x) lines[#lines+1] = tostring(x) end; local sent = 0; local wasSend = e.SendChatMessage; e.SendChatMessage = function() sent = sent + 1 end
+    PVE.press(rumor, "Whisper", "Ashgrave"); PVE.has(table.concat(lines, "\n"), "In the real game this whispers Ashgrave: I found [Practice Boots] and cannot use it. Do you want it?"); PVE.has(PVE.box(rumor), "Ashgrave, Rogue 60\n[Whispered]"); check(sent == 0, "nothing is sent"); e.print, e.SendChatMessage = wasPrint, wasSend
+    PVE.has(runs(), "In your bags for guildmates: 2 items"); G.boxHide(); slash("shop who"); check(G.boxIs("whouse"), "/bl shop who"); G.boxHide(); PVE.has(G.shopSend(), "Guildmates can use 2 items in your bags: /bl shop who")
+    -- Helping hand.
+    said = {}; PVE.step(G.practiceHelping, "you have no reason to run the Deadmines"); PVE.has(track(), "You help Duskhelm: 5 Souls"); PVE.has(track(), "Others can use 2 items")
+    PVE.step(G.practiceHelping, "5 Souls for helping. 3 a day at most"); heard("helping: You helped Duskhelm finish Deadmines. 5 Souls"); PVE.has(track(), "You help Duskhelm: done"); check(G.rsBoss("Edwin VanCleef") == nil, "once a run")
+    PVE.step(G.practiceHelping, "the week turned"); heard("helpers: Last week's best helpers: Bonewick 2, Duskhelm 1. The guild thanks them")
+    local rows = {}; G.rsStandRows(rows); PVE.has(table.concat(rows, "\n"), "Helping hand this week:\n  1. " .. rns.shortName(PE.me) .. " - 1\n  Thanks for last week: Bonewick 2, Duskhelm 1")
+    G.rsHelpHeard({what = "new", who = "Duskhelm", record = {who = {PE.me}, place = "Deadmines", start = 5}}); heard("helping: Duskhelm had no reason to run Deadmines and came for you")
+    PE.db.unfinished.done.Deadmines = {}; rns.runStart(PE.db, e.time() - 100, "Deadmines", "party", {}); G.practice.party = {"Duskhelm"}; check(G.rsHelp() == nil and G.rsBoss("Edwin VanCleef") == nil, "with a reason of your own it is no help"); rns.runs(PE.db).active, G.practice.party = nil, nil
+    -- Dungeon mastery and Time to play.
+    said = {}; PVE.step(G.practiceMastery, "four times"); PVE.has(runs(), "Dungeon mastery (the guild's clears, no Favor):\n  Deadmines: Bone, 4 clears. Skull at 5"); PVE.step(G.practiceMastery, "makes it Skull"); heard("mastery: Dungeon mastery: Deadmines is now Skull, 5 clears"); PVE.has(runs(), "Deadmines: Skull, 5 clears. Grave at 15")
+    PVE.step(G.practicePlaytime, "does not know"); PVE.has(runs(), "> 60 minutes\n      No dungeon for your level is known to fit\n      Too few runs to know: "); PVE.step(G.practicePlaytime, "Stratholme does not"); PVE.has(runs(), "> 60 minutes\n      Scholomance: usually 55 minutes, from 3 runs"); PVE.lacks(runs(), "Stratholme: usually"); press("90 minutes"); PVE.has(runs(), "Stratholme: usually 75 minutes"); press("90 minutes"); PVE.lacks(runs(), "usually")
+    -- Off means gone.
+    PVE.step(G.practiceWanted, "Practice Blade is marked"); G.boxHide(); PVE.step(G.practiceWanted, "two guildmates"); PVE.step(G.practiceWanted, "3 runs"); PVE.step(G.practiceWanted, "you picked Longest wait")
+    for _, k in ipairs({"wantedgear", "helpinghand", "mastery", rns.TONIGHT}) do rns.setFeature(PE.db.ui, k, false) end; PE.refresh(); local off = runs()
+    for _, x in ipairs({"Worth going back", "Wanted gear", "In your bags", "Time to play", "Dungeon mastery"}) do PVE.lacks(off, x) end
+    rows = {}; G.rsStandRows(rows); said = {}; G.rsGot("Practice Blade"); labels = {}; G.ltFill(function(_, _, _, name) labels[#labels+1] = name end, 0); check(track() == "" and #rows == 0 and #said == 0 and #labels == 5 and not pcall(G.rsWantBox) and not pcall(G.rsWhoBox) and not pcall(G.ltRule, "wait"), "nothing left on the tracker, the Leaderboard, the box or the loot rules")
+    check(#PE.db.pve.wants == 1 and PE.db.pve.mastery.list.Deadmines.n == 5, "and nothing is deleted")
+    for _, k in ipairs({"wantedgear", "helpinghand", "mastery", rns.TONIGHT}) do rns.setFeature(PE.db.ui, k, true) end
+    G.alert = keep
+    PVE.close(rumor)
+    -- In the real game: quests under a dungeon's name, a drop, a run that ends, and a real whisper.
+    local rdb, RG = e.UDLBlackLedgerCharDB, rumor.ns.panelEnv.G
+    local kr, kp, kq, kw = rdb.runs, rdb.pve, e.C_QuestLog, e.SendChatMessage
+    rdb.pve = {}
+    e.C_QuestLog = {GetNumQuestLogEntries = function() return 4 end, GetInfo = function(i) return ({{isHeader = true, title = "Blackrock Depths"}, {questID = 1, title = "Dark Iron Legacy"}, {isHeader = true, title = "Durotar"}, {questID = 2, title = "Sting of the Scorpid"}})[i] end}
+    RG.rsCache = nil; local own = rumor.ns.ownReasons("Blackrock Depths"); check(own[1].text == "1 quest in your log" and RG.rsFacts().quests["Blackrock Depths"][1] == "Dark Iron Legacy", "a quest stands under its dungeon"); RG.rsCache = nil
+    rumor.ns.wantAdd(rdb, {name = "Test Blade", place = brd, boss = last, id = 7}, T0); rumor.ns.wantAdd(rdb, {name = "Test Ring", place = brd, boss = last}, T0)
+    rdb.runs = {list = {}, active = {place = brd, kind = "party", start = e.time() - 1800, bosses = {{name = last, at = e.time() - 60}}, deaths = 0, loot = {}, with = {}}}
+    said = {}; RG.alert = function(key, words) said[#said+1] = key .. ": " .. tostring(words); return true end
+    RG.onRunEvent("CHAT_MSG_LOOT", "You receive loot: |cff0070dd|Hitem:7::::|h[Test Blade]|h|r."); heard("wantgot: You have Test Blade. It is off your Wanted gear")
+    RG.finishRun(); check(#rdb.runs.list == 1 and #rumor.ns.wants(rdb) == 1 and rumor.ns.wants(rdb)[1].runs == 1 and RG.rsDirty, "a run without the other counts once")
+    local whispers = {}; e.SendChatMessage = function(words, kind2, _, to) whispers[#whispers+1] = kind2 .. " " .. to .. " " .. words end; RG.rsTold = nil
+    RG.pveDo(RG.rsWhisper, {name = "Test Boots", link = "[Test Boots]"}, {name = "Morth", full = "Morth"}); RG.pveDo(RG.rsWhisper, {name = "Test Boots", link = "[Test Boots]"}, {name = "Morth", full = "Morth"}); check(#whispers == 1 and whispers[1] == "WHISPER Morth I found [Test Boots] and cannot use it. Do you want it?", "one whisper by a click: " .. table.concat(whispers, " / "))
+    RG.rsTold = nil; e.game.inInstance, e.game.kind = true, "party"; RG.pveDo(RG.rsWhisper, {name = "Test Boots"}, {name = "Morth"}); check(#whispers == 1 and RG.rsHeld(), "held inside"); e.game.inInstance, e.game.kind = false, nil
+    RG.alert = keep; rdb.runs, rdb.pve, e.C_QuestLog, e.SendChatMessage, RG.rsCache, RG.rsDirty = kr, kp, kq, kw, nil, nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

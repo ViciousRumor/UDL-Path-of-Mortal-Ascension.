@@ -865,6 +865,7 @@ function G.refreshStandings()
         db.ui.standings and "You appear on the Leaderboard." or "You do not appear on the Leaderboard.\n• Only members who choose to appear are ranked\n• Select Appear on the Leaderboard below",
         "",
     }
+    pcall(G.rsStandRows, rows)
     for _, c in ipairs(board.categories) do
         rows[#rows+1] = c.name .. " this week:"
         if #c.top == 0 then rows[#rows+1] = "  nobody yet" end

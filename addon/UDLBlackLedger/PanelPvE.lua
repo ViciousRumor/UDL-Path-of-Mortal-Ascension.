@@ -1567,7 +1567,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
-    if not G.groupSample then for _, part in ipairs({"bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
+    if not G.groupSample then for _, part in ipairs({"rsTrackRows", "bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1594,6 +1594,7 @@ function G.groupLine(what)
     if what == "rrstep" or what == "rrshort" then return G.pveDo(G.rrTrackClick, what) end
     if what == "bphold" then return G.pveDo(G.bpHold) end
     if what == "bpnow" then return G.bpOpen() end
+    if what == "rswho" then return G.pveDo(G.rsWhoBox) end
     if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then
@@ -3635,7 +3636,7 @@ end
 function G.ltRule(i)
     assert(G.ltOn(), "Loot agreement is off in Settings, Feature switches")
     if type(i) == "string" then i = ns.lootFind(i) end
-    local r = assert(ns.LOOT_RULES[i], "Type wear, one, greed or ask")
+    local r = assert(ns.LOOT_RULES[i], "Type wear, one, greed, ask or wait")
     assert(G.groupSize() > 1, "Join a group first")
     assert(G.ltLeads(), "The group leader picks the loot rule")
     local raid = G.rlRaidRule()
@@ -3705,8 +3706,8 @@ function G.ltFill(put, rows)
     if not G.ltOn() or G.rlRaidRule() then return rows end
     local b = G.gp
     if G.ltLeads() then
-        for i, r in ipairs(ns.LOOT_RULES) do put(rows + math.ceil(i / 2), (i - 1) % 2 + 1, 2, r.name, function() return G.ltRule(i) end, G.groupAnswered, b and b.loot and b.loot.rule == i) end
-        rows = rows + 2
+        for i, r in ipairs(ns.LOOT_RULES) do if i < ns.WAIT_RULE then put(rows + math.ceil(i / 2), (i - 1) % 2 + 1, 2, r.name, function() return G.ltRule(i) end, G.groupAnswered, b and b.loot and b.loot.rule == i) end end
+        rows = G.rsRuleRow(put, rows + 2)
         if b and b.loot then put(rows + 1, 1, 1, "Say it in party chat", G.ltTell, G.groupAnswered); rows = rows + 1 end
     elseif b and b.loot then
         put(rows + 1, 1, 1, "Agree: " .. ns.LOOT_RULES[b.loot.rule].line, G.ltAgree, G.groupAnswered, b.loot.mine)
