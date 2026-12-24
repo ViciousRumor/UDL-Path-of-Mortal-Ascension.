@@ -10555,12 +10555,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “The first banner raised against a named enemy.”\n\nObjectives:\n\n- Follows The Banner Raised III, which must be verified first.\n- Kill 100 members of guilds Inner Council has declared war on.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Each enemy counts once every 5 minutes, on the war scoreboard.\n- Counts are totals since your Path was approved.",
+      "body": "> “The first banner raised against a named enemy.”\n\nObjectives:\n\n- Follows The Banner Raised III, which must be verified first.\n- Kill 75 members of guilds Inner Council has declared war on.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Each enemy counts once every 5 minutes, on the war scoreboard.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the war scoreboard entries with your honorable kills, the war and the witnesses.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Banner Raised III, which must be verified first.",
-        "Kill 100 members of guilds Inner Council has declared war on.",
+        "Kill 75 members of guilds Inner Council has declared war on.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Each enemy counts once every 5 minutes, on the war scoreboard.",
         "Counts are totals since your Path was approved."
@@ -10569,7 +10569,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Banner Raised III, which must be verified first.",
-        "Kill 100 members of guilds Inner Council has declared war on.",
+        "Kill 75 members of guilds Inner Council has declared war on.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Each enemy counts once every 5 minutes, on the war scoreboard.",
         "Counts are totals since your Path was approved.",
@@ -10680,12 +10680,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “The dead hold what the living cannot.”\n\nObjectives:\n\n- Follows The Held Ground III, which must be verified first.\n- Fight on a Claimed Ground UDL holds at week's end, in 8 different weeks.\n- Kill there or spend presence there while flagged for PvP.\n- The Black Ledger records each ground and your part in it.\n- Counts are totals since your Path was approved.",
+      "body": "> “The dead hold what the living cannot.”\n\nObjectives:\n\n- Follows The Held Ground III, which must be verified first.\n- Fight on a Claimed Ground UDL holds at week's end, in 6 different weeks.\n- Kill there or spend presence there while flagged for PvP.\n- The Black Ledger records each ground and your part in it.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the ground records with your honorable kills and time in each zone.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Held Ground III, which must be verified first.",
-        "Fight on a Claimed Ground UDL holds at week's end, in 8 different weeks.",
+        "Fight on a Claimed Ground UDL holds at week's end, in 6 different weeks.",
         "Kill there or spend presence there while flagged for PvP.",
         "The Black Ledger records each ground and your part in it.",
         "Counts are totals since your Path was approved."
@@ -10694,7 +10694,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Held Ground III, which must be verified first.",
-        "Fight on a Claimed Ground UDL holds at week's end, in 8 different weeks.",
+        "Fight on a Claimed Ground UDL holds at week's end, in 6 different weeks.",
         "Kill there or spend presence there while flagged for PvP.",
         "The Black Ledger records each ground and your part in it.",
         "Counts are totals since your Path was approved.",
@@ -10805,13 +10805,13 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “Their words die in their throats.”\n\nObjectives:\n\n- Follows The Bane of Casters III, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 35 enemy Mages, 35 Warlocks and 35 Priests.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
+      "body": "> “Their words die in their throats.”\n\nObjectives:\n\n- Follows The Bane of Casters III, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 30 enemy Mages, 30 Warlocks and 30 Priests.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: open world honorable kills with each enemy's class and zone.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Bane of Casters III, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 35 enemy Mages, 35 Warlocks and 35 Priests.",
+        "Kill 30 enemy Mages, 30 Warlocks and 30 Priests.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved."
       ],
@@ -10820,7 +10820,7 @@
         "Check with Inner Council before you start.",
         "Follows The Bane of Casters III, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 35 enemy Mages, 35 Warlocks and 35 Priests.",
+        "Kill 30 enemy Mages, 30 Warlocks and 30 Priests.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved.",
         "Send the evidence listed for this quest through the Black Ledger.",
@@ -10930,13 +10930,13 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “Steel breaks on bone.”\n\nObjectives:\n\n- Follows The Bane of Blades III, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 35 enemy Warriors, 35 Rogues and 35 Hunters.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
+      "body": "> “Steel breaks on bone.”\n\nObjectives:\n\n- Follows The Bane of Blades III, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 30 enemy Warriors, 30 Rogues and 30 Hunters.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: open world honorable kills with each enemy's class and zone.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Bane of Blades III, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 35 enemy Warriors, 35 Rogues and 35 Hunters.",
+        "Kill 30 enemy Warriors, 30 Rogues and 30 Hunters.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved."
       ],
@@ -10945,7 +10945,7 @@
         "Check with Inner Council before you start.",
         "Follows The Bane of Blades III, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 35 enemy Warriors, 35 Rogues and 35 Hunters.",
+        "Kill 30 enemy Warriors, 30 Rogues and 30 Hunters.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved.",
         "Send the evidence listed for this quest through the Black Ledger.",
@@ -11055,13 +11055,13 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “Every race of the Alliance owes the Lord of Bones.”\n\nObjectives:\n\n- Follows The Open Hunt III, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 8 Humans, 8 Dwarves, 8 Night Elves, 8 Gnomes and 8 Skyborne.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
+      "body": "> “Every race of the Alliance owes the Lord of Bones.”\n\nObjectives:\n\n- Follows The Open Hunt III, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 6 Humans, 6 Dwarves, 6 Night Elves, 6 Gnomes and 6 Skyborne.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: open world honorable kills with each enemy's race and zone.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Open Hunt III, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 8 Humans, 8 Dwarves, 8 Night Elves, 8 Gnomes and 8 Skyborne.",
+        "Kill 6 Humans, 6 Dwarves, 6 Night Elves, 6 Gnomes and 6 Skyborne.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved."
       ],
@@ -11070,7 +11070,7 @@
         "Check with Inner Council before you start.",
         "Follows The Open Hunt III, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 8 Humans, 8 Dwarves, 8 Night Elves, 8 Gnomes and 8 Skyborne.",
+        "Kill 6 Humans, 6 Dwarves, 6 Night Elves, 6 Gnomes and 6 Skyborne.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved.",
         "Send the evidence listed for this quest through the Black Ledger.",
@@ -11180,12 +11180,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “The roads of the dead run red.”\n\nObjectives:\n\n- Follows The Red Road III, which must be verified first.\n- Earn 200 honorable kills in the contested zones of the Claimed Grounds list.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kills in any of the 11 ground zones count, held or not.\n- Counts are totals since your Path was approved.",
+      "body": "> “The roads of the dead run red.”\n\nObjectives:\n\n- Follows The Red Road III, which must be verified first.\n- Earn 150 honorable kills in the contested zones of the Claimed Grounds list.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kills in any of the 11 ground zones count, held or not.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills with the zone of each.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Red Road III, which must be verified first.",
-        "Earn 200 honorable kills in the contested zones of the Claimed Grounds list.",
+        "Earn 150 honorable kills in the contested zones of the Claimed Grounds list.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
         "Kills in any of the 11 ground zones count, held or not.",
         "Counts are totals since your Path was approved."
@@ -11194,7 +11194,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Red Road III, which must be verified first.",
-        "Earn 200 honorable kills in the contested zones of the Claimed Grounds list.",
+        "Earn 150 honorable kills in the contested zones of the Claimed Grounds list.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
         "Kills in any of the 11 ground zones count, held or not.",
         "Counts are totals since your Path was approved.",
@@ -11305,12 +11305,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “The taller they stand, the farther they fall.”\n\nObjectives:\n\n- Follows The Giant's Fall III, which must be verified first.\n- Slay 20 enemy players 5 or more levels above you.\n- Each kill earns the Giant Slayer tag in the Black Ledger.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
+      "body": "> “The taller they stand, the farther they fall.”\n\nObjectives:\n\n- Follows The Giant's Fall III, which must be verified first.\n- Slay 18 enemy players 5 or more levels above you.\n- Each kill earns the Giant Slayer tag in the Black Ledger.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills tagged Giant Slayer, with the levels shown.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Giant's Fall III, which must be verified first.",
-        "Slay 20 enemy players 5 or more levels above you.",
+        "Slay 18 enemy players 5 or more levels above you.",
         "Each kill earns the Giant Slayer tag in the Black Ledger.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved."
@@ -11319,7 +11319,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Giant's Fall III, which must be verified first.",
-        "Slay 20 enemy players 5 or more levels above you.",
+        "Slay 18 enemy players 5 or more levels above you.",
         "Each kill earns the Giant Slayer tag in the Black Ledger.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved.",
@@ -11430,12 +11430,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “No servant of Myrkul falls unanswered.”\n\nObjectives:\n\n- Follows The Avenger III, which must be verified first.\n- Earn Shield of the Fallen 20 times.\n- Kill an enemy within 2 minutes of them attacking or killing a guildmate.\n- The Black Ledger matches the enemy from the guild's reports.\n- Counts are totals since your Path was approved.",
+      "body": "> “No servant of Myrkul falls unanswered.”\n\nObjectives:\n\n- Follows The Avenger III, which must be verified first.\n- Earn Shield of the Fallen 18 times.\n- Kill an enemy within 2 minutes of them attacking or killing a guildmate.\n- The Black Ledger matches the enemy from the guild's reports.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills with the Shield of the Fallen record for each.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Avenger III, which must be verified first.",
-        "Earn Shield of the Fallen 20 times.",
+        "Earn Shield of the Fallen 18 times.",
         "Kill an enemy within 2 minutes of them attacking or killing a guildmate.",
         "The Black Ledger matches the enemy from the guild's reports.",
         "Counts are totals since your Path was approved."
@@ -11444,7 +11444,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Avenger III, which must be verified first.",
-        "Earn Shield of the Fallen 20 times.",
+        "Earn Shield of the Fallen 18 times.",
         "Kill an enemy within 2 minutes of them attacking or killing a guildmate.",
         "The Black Ledger matches the enemy from the guild's reports.",
         "Counts are totals since your Path was approved.",
@@ -11555,12 +11555,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “One field, ten graves.”\n\nObjectives:\n\n- Follows The Killing Field III, which must be verified first.\n- Earn 10 or more killing blows in each of 10 battleground matches.\n- Play each match to the end.\n- The Black Ledger reads it from the scoreboard recap.\n- Counts are totals since your Path was approved.",
+      "body": "> “One field, ten graves.”\n\nObjectives:\n\n- Follows The Killing Field III, which must be verified first.\n- Earn 10 or more killing blows in each of 9 battleground matches.\n- Play each match to the end.\n- The Black Ledger reads it from the scoreboard recap.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the battleground recaps with your killing blows.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Killing Field III, which must be verified first.",
-        "Earn 10 or more killing blows in each of 10 battleground matches.",
+        "Earn 10 or more killing blows in each of 9 battleground matches.",
         "Play each match to the end.",
         "The Black Ledger reads it from the scoreboard recap.",
         "Counts are totals since your Path was approved."
@@ -11569,7 +11569,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Killing Field III, which must be verified first.",
-        "Earn 10 or more killing blows in each of 10 battleground matches.",
+        "Earn 10 or more killing blows in each of 9 battleground matches.",
         "Play each match to the end.",
         "The Black Ledger reads it from the scoreboard recap.",
         "Counts are totals since your Path was approved.",
@@ -11869,12 +11869,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “You were blooded once. Now you bring others to the knife.”\n\nObjectives:\n\n- Follows The Shepherd of Blood IV, which must be verified first.\n- Help a Knight lead 10 Bloodings as their Shepherd.\n- Each Blooding is completed and signed by the Knight.\n- The Blooding record names you as Shepherd.\n- Counts are totals since your Path was approved.",
+      "body": "> “You were blooded once. Now you bring others to the knife.”\n\nObjectives:\n\n- Follows The Shepherd of Blood IV, which must be verified first.\n- Help a Knight lead 8 Bloodings as their Shepherd.\n- Each Blooding is completed and signed by the Knight.\n- The Blooding record names you as Shepherd.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Blooding records, signed by the Knight, naming you as Shepherd.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Shepherd of Blood IV, which must be verified first.",
-        "Help a Knight lead 10 Bloodings as their Shepherd.",
+        "Help a Knight lead 8 Bloodings as their Shepherd.",
         "Each Blooding is completed and signed by the Knight.",
         "The Blooding record names you as Shepherd.",
         "Counts are totals since your Path was approved."
@@ -11883,7 +11883,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Shepherd of Blood IV, which must be verified first.",
-        "Help a Knight lead 10 Bloodings as their Shepherd.",
+        "Help a Knight lead 8 Bloodings as their Shepherd.",
         "Each Blooding is completed and signed by the Knight.",
         "The Blooding record names you as Shepherd.",
         "Counts are totals since your Path was approved.",
@@ -12183,12 +12183,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “Steel tested among the dead, before it is tested on the living.”\n\nObjectives:\n\n- Follows The Tournament Oath IV, which must be verified first.\n- Fight in 10 guild tournaments.\n- Play each of your matches to the end.\n- Tournaments are run by Knights or Inner Council.\n- Counts are totals since your Path was approved.",
+      "body": "> “Steel tested among the dead, before it is tested on the living.”\n\nObjectives:\n\n- Follows The Tournament Oath IV, which must be verified first.\n- Fight in 8 guild tournaments.\n- Play each of your matches to the end.\n- Tournaments are run by Knights or Inner Council.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The tournament brackets with your matches and results.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Tournament Oath IV, which must be verified first.",
-        "Fight in 10 guild tournaments.",
+        "Fight in 8 guild tournaments.",
         "Play each of your matches to the end.",
         "Tournaments are run by Knights or Inner Council.",
         "Counts are totals since your Path was approved."
@@ -12197,7 +12197,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Tournament Oath IV, which must be verified first.",
-        "Fight in 10 guild tournaments.",
+        "Fight in 8 guild tournaments.",
         "Play each of your matches to the end.",
         "Tournaments are run by Knights or Inner Council.",
         "Counts are totals since your Path was approved.",
@@ -12654,13 +12654,13 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “Their light and their earth fail them alike.”\n\nObjectives:\n\n- Follows The Scourge of the Faithful IV, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 75 enemy Paladins, 75 Druids and 75 Shamans.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
+      "body": "> “Their light and their earth fail them alike.”\n\nObjectives:\n\n- Follows The Scourge of the Faithful IV, which must be verified first.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Kill 65 enemy Paladins, 65 Druids and 65 Shamans.\n- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: open world honorable kills with each enemy's class and zone.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Scourge of the Faithful IV, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 75 enemy Paladins, 75 Druids and 75 Shamans.",
+        "Kill 65 enemy Paladins, 65 Druids and 65 Shamans.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved."
       ],
@@ -12669,7 +12669,7 @@
         "Check with Inner Council before you start.",
         "Follows The Scourge of the Faithful IV, which must be verified first.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
-        "Kill 75 enemy Paladins, 75 Druids and 75 Shamans.",
+        "Kill 65 enemy Paladins, 65 Druids and 65 Shamans.",
         "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
         "Counts are totals since your Path was approved.",
         "Send the evidence listed for this quest through the Black Ledger.",
@@ -12958,12 +12958,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “Night falls on their roads, and stays.”\n\nObjectives:\n\n- Follows The Long Night IV, which must be verified first.\n- Lead 10 world PvP outings of at least 3 UDL members, each an hour in one contested zone.\n- Earn 20 honorable kills as a group on each outing.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Counts are totals since your Path was approved.",
+      "body": "> “Night falls on their roads, and stays.”\n\nObjectives:\n\n- Follows The Long Night IV, which must be verified first.\n- Lead 8 world PvP outings of at least 3 UDL members, each an hour in one contested zone.\n- Earn 20 honorable kills as a group on each outing.\n- In the open world, outside battlegrounds and instances, flagged for PvP.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the zone and the honorable kills of each outing, with the UDL members present.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Long Night IV, which must be verified first.",
-        "Lead 10 world PvP outings of at least 3 UDL members, each an hour in one contested zone.",
+        "Lead 8 world PvP outings of at least 3 UDL members, each an hour in one contested zone.",
         "Earn 20 honorable kills as a group on each outing.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
         "Counts are totals since your Path was approved."
@@ -12972,7 +12972,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Long Night IV, which must be verified first.",
-        "Lead 10 world PvP outings of at least 3 UDL members, each an hour in one contested zone.",
+        "Lead 8 world PvP outings of at least 3 UDL members, each an hour in one contested zone.",
         "Earn 20 honorable kills as a group on each outing.",
         "In the open world, outside battlegrounds and instances, flagged for PvP.",
         "Counts are totals since your Path was approved.",
@@ -13429,12 +13429,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “Three fields, and the dead in rows.”\n\nObjectives:\n\n- Follows The Grave Harvest IV, which must be verified first.\n- Win 25 battleground matches with 5 or more killing blows in each.\n- Play each match to the end.\n- The Black Ledger reads each from the scoreboard recap.\n- Counts are totals since your Path was approved.",
+      "body": "> “Three fields, and the dead in rows.”\n\nObjectives:\n\n- Follows The Grave Harvest IV, which must be verified first.\n- Win 20 battleground matches with 5 or more killing blows in each.\n- Play each match to the end.\n- The Black Ledger reads each from the scoreboard recap.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the battleground recaps with the win and your killing blows.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Grave Harvest IV, which must be verified first.",
-        "Win 25 battleground matches with 5 or more killing blows in each.",
+        "Win 20 battleground matches with 5 or more killing blows in each.",
         "Play each match to the end.",
         "The Black Ledger reads each from the scoreboard recap.",
         "Counts are totals since your Path was approved."
@@ -13443,7 +13443,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Grave Harvest IV, which must be verified first.",
-        "Win 25 battleground matches with 5 or more killing blows in each.",
+        "Win 20 battleground matches with 5 or more killing blows in each.",
         "Play each match to the end.",
         "The Black Ledger reads each from the scoreboard recap.",
         "Counts are totals since your Path was approved.",
@@ -13586,12 +13586,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “First among the harvesters.”\n\nObjectives:\n\n- Follows The Field's First IV, which must be verified first.\n- Finish first on your team in honorable kills in 25 battleground matches.\n- Play each match to the end.\n- The Black Ledger reads your place from the scoreboard recap.\n- Counts are totals since your Path was approved.",
+      "body": "> “First among the harvesters.”\n\nObjectives:\n\n- Follows The Field's First IV, which must be verified first.\n- Finish first on your team in honorable kills in 20 battleground matches.\n- Play each match to the end.\n- The Black Ledger reads your place from the scoreboard recap.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the battleground recaps with your honorable kill place.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Field's First IV, which must be verified first.",
-        "Finish first on your team in honorable kills in 25 battleground matches.",
+        "Finish first on your team in honorable kills in 20 battleground matches.",
         "Play each match to the end.",
         "The Black Ledger reads your place from the scoreboard recap.",
         "Counts are totals since your Path was approved."
@@ -13600,7 +13600,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Field's First IV, which must be verified first.",
-        "Finish first on your team in honorable kills in 25 battleground matches.",
+        "Finish first on your team in honorable kills in 20 battleground matches.",
         "Play each match to the end.",
         "The Black Ledger reads your place from the scoreboard recap.",
         "Counts are totals since your Path was approved.",
@@ -13711,12 +13711,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “When the dead call, the dead come.”\n\nObjectives:\n\n- Follows The Answered Call III, which must be verified first.\n- Answer 20 Calls to Arms from guildmates.\n- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.\n- Each call counts once, and your own calls never count.\n- Counts are totals since your Path was approved.",
+      "body": "> “When the dead call, the dead come.”\n\nObjectives:\n\n- Follows The Answered Call III, which must be verified first.\n- Answer 15 Calls to Arms from guildmates.\n- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.\n- Each call counts once, and your own calls never count.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Answered Call III, which must be verified first.",
-        "Answer 20 Calls to Arms from guildmates.",
+        "Answer 15 Calls to Arms from guildmates.",
         "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
         "Each call counts once, and your own calls never count.",
         "Counts are totals since your Path was approved."
@@ -13725,7 +13725,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Answered Call III, which must be verified first.",
-        "Answer 20 Calls to Arms from guildmates.",
+        "Answer 15 Calls to Arms from guildmates.",
         "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
         "Each call counts once, and your own calls never count.",
         "Counts are totals since your Path was approved.",
@@ -13836,12 +13836,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “The first banner is planted in bone.”\n\nObjectives:\n\n- Follows The First Banner III, which must be verified first.\n- Be there for 10 UDL outpost captures, on different days.\n- Each capture counts once, and only one capture a day counts.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
+      "body": "> “The first banner is planted in bone.”\n\nObjectives:\n\n- Follows The First Banner III, which must be verified first.\n- Be there for 9 UDL outpost captures, on different days.\n- Each capture counts once, and only one capture a day counts.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The First Banner III, which must be verified first.",
-        "Be there for 10 UDL outpost captures, on different days.",
+        "Be there for 9 UDL outpost captures, on different days.",
         "Each capture counts once, and only one capture a day counts.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved."
@@ -13850,7 +13850,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The First Banner III, which must be verified first.",
-        "Be there for 10 UDL outpost captures, on different days.",
+        "Be there for 9 UDL outpost captures, on different days.",
         "Each capture counts once, and only one capture a day counts.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved.",
@@ -13961,12 +13961,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “The dead keep the walls they took.”\n\nObjectives:\n\n- Follows The Watch on the Wall III, which must be verified first.\n- Answer 10 Defend alerts and fight at the site under attack.\n- An answer is reaching the site while the attack goes on. Each alert counts once.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
+      "body": "> “The dead keep the walls they took.”\n\nObjectives:\n\n- Follows The Watch on the Wall III, which must be verified first.\n- Answer 9 Defend alerts and fight at the site under attack.\n- An answer is reaching the site while the attack goes on. Each alert counts once.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Watch on the Wall III, which must be verified first.",
-        "Answer 10 Defend alerts and fight at the site under attack.",
+        "Answer 9 Defend alerts and fight at the site under attack.",
         "An answer is reaching the site while the attack goes on. Each alert counts once.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved."
@@ -13975,7 +13975,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Watch on the Wall III, which must be verified first.",
-        "Answer 10 Defend alerts and fight at the site under attack.",
+        "Answer 9 Defend alerts and fight at the site under attack.",
         "An answer is reaching the site while the attack goes on. Each alert counts once.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved.",
@@ -14118,12 +14118,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “A keep of the living becomes a keep of the dead.”\n\nObjectives:\n\n- Follows The Keep of the Dead IV, which must be verified first.\n- Be there for 10 UDL keep captures.\n- Each capture counts once.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
+      "body": "> “A keep of the living becomes a keep of the dead.”\n\nObjectives:\n\n- Follows The Keep of the Dead IV, which must be verified first.\n- Be there for 8 UDL keep captures.\n- Each capture counts once.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Keep of the Dead IV, which must be verified first.",
-        "Be there for 10 UDL keep captures.",
+        "Be there for 8 UDL keep captures.",
         "Each capture counts once.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved."
@@ -14132,7 +14132,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Keep of the Dead IV, which must be verified first.",
-        "Be there for 10 UDL keep captures.",
+        "Be there for 8 UDL keep captures.",
         "Each capture counts once.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved.",
@@ -14275,12 +14275,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “The walls stand because the dead stand on them.”\n\nObjectives:\n\n- Follows The Unbroken Walls IV, which must be verified first.\n- Help hold a UDL keep or outpost through 20 attacks.\n- A hold is an attack that ends with UDL still holding the site, with you there.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
+      "body": "> “The walls stand because the dead stand on them.”\n\nObjectives:\n\n- Follows The Unbroken Walls IV, which must be verified first.\n- Help hold a UDL keep or outpost through 16 attacks.\n- A hold is an attack that ends with UDL still holding the site, with you there.\n- Counts only what you take part in, with the Black Ledger and Overlord Forever both running.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Unbroken Walls IV, which must be verified first.",
-        "Help hold a UDL keep or outpost through 20 attacks.",
+        "Help hold a UDL keep or outpost through 16 attacks.",
         "A hold is an attack that ends with UDL still holding the site, with you there.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved."
@@ -14289,7 +14289,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Unbroken Walls IV, which must be verified first.",
-        "Help hold a UDL keep or outpost through 20 attacks.",
+        "Help hold a UDL keep or outpost through 16 attacks.",
         "A hold is an attack that ends with UDL still holding the site, with you there.",
         "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
         "Counts are totals since your Path was approved.",
@@ -14557,12 +14557,12 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Kept III, which must be verified first.\n- Earn 240 minutes of Crown glory while you hold the Crown of Bones.\n- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.\n- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.\n- Counts are totals since your Path was approved.",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Kept III, which must be verified first.\n- Earn 180 minutes of Crown glory while you hold the Crown of Bones.\n- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.\n- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Crown Kept III, which must be verified first.",
-        "Earn 240 minutes of Crown glory while you hold the Crown of Bones.",
+        "Earn 180 minutes of Crown glory while you hold the Crown of Bones.",
         "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
         "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
         "Counts are totals since your Path was approved."
@@ -14571,7 +14571,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Crown Kept III, which must be verified first.",
-        "Earn 240 minutes of Crown glory while you hold the Crown of Bones.",
+        "Earn 180 minutes of Crown glory while you hold the Crown of Bones.",
         "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
         "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
         "Counts are totals since your Path was approved.",
@@ -14706,12 +14706,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Reclaimed IV, which must be verified first.\n- Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.\n- A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.\n- Counts are totals since your Path was approved.",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Reclaimed IV, which must be verified first.\n- Reclaim the Crown of Bones from a Crown-thief 14 times, by killing the enemy who holds it.\n- A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Crown Reclaimed IV, which must be verified first.",
-        "Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.",
+        "Reclaim the Crown of Bones from a Crown-thief 14 times, by killing the enemy who holds it.",
         "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
         "Counts are totals since your Path was approved."
       ],
@@ -14719,7 +14719,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Crown Reclaimed IV, which must be verified first.",
-        "Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.",
+        "Reclaim the Crown of Bones from a Crown-thief 14 times, by killing the enemy who holds it.",
         "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
         "Counts are totals since your Path was approved.",
         "Send the evidence listed for this quest through the Black Ledger.",
@@ -14850,12 +14850,12 @@
       "type": "Elective",
       "favor": 25,
       "activity": "PvP",
-      "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch IV, which must be verified first.\n- Save 40 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
+      "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch IV, which must be verified first.\n- Save 35 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Follows The Warden's Watch IV, which must be verified first.",
-        "Save 40 guildmates as a Warden of the Veil.",
+        "Save 35 guildmates as a Warden of the Veil.",
         "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
         "Counts are totals since your Path was approved."
       ],
@@ -14863,7 +14863,7 @@
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Follows The Warden's Watch IV, which must be verified first.",
-        "Save 40 guildmates as a Warden of the Veil.",
+        "Save 35 guildmates as a Warden of the Veil.",
         "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
         "Counts are totals since your Path was approved.",
         "Send the evidence listed for this quest through the Black Ledger.",

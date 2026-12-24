@@ -861,14 +861,14 @@ Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, wh
 > When the dead call, the dead come.
 
 - Follows The Answered Call III, which must be verified first.
-- Answer 20 Calls to Arms from guildmates.
+- Answer 15 Calls to Arms from guildmates.
 - An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.
 - Each call counts once, and your own calls never count.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
 
-Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Avenger III** - 15 Favor - Approved - `UDL-IE-0321`
 
@@ -889,14 +889,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > No servant of Myrkul falls unanswered.
 
 - Follows The Avenger III, which must be verified first.
-- Earn Shield of the Fallen 20 times.
+- Earn Shield of the Fallen 18 times.
 - Kill an enemy within 2 minutes of them attacking or killing a guildmate.
 - The Black Ledger matches the enemy from the guild's reports.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: honorable kills with the Shield of the Fallen record for each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Bane of Blades III** - 15 Favor - Approved - `UDL-IE-0309`
 
@@ -918,13 +918,13 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 - Follows The Bane of Blades III, which must be verified first.
 - In the open world, outside battlegrounds and instances, flagged for PvP.
-- Kill 35 enemy Warriors, 35 Rogues and 35 Hunters.
+- Kill 30 enemy Warriors, 30 Rogues and 30 Hunters.
 - Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Bane of Casters III** - 15 Favor - Approved - `UDL-IE-0306`
 
@@ -946,13 +946,13 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 - Follows The Bane of Casters III, which must be verified first.
 - In the open world, outside battlegrounds and instances, flagged for PvP.
-- Kill 35 enemy Mages, 35 Warlocks and 35 Priests.
+- Kill 30 enemy Mages, 30 Warlocks and 30 Priests.
 - Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Banner Raised III** - 15 Favor - Approved - `UDL-IE-0297`
 
@@ -973,14 +973,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > The first banner raised against a named enemy.
 
 - Follows The Banner Raised III, which must be verified first.
-- Kill 100 members of guilds Inner Council has declared war on.
+- Kill 75 members of guilds Inner Council has declared war on.
 - Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
 - Each enemy counts once every 5 minutes, on the war scoreboard.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: the war scoreboard entries with your honorable kills, the war and the witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Banner Won** - 15 Favor - Retired - `UDL-IE-0039`
 
@@ -1013,14 +1013,14 @@ Note: War Oath chain, proposed and approved by the owner December 19, 2026 with 
 > The Crown is ours. Whoever takes it answers to the dead.
 
 - Follows The Crown Kept III, which must be verified first.
-- Earn 240 minutes of Crown glory while you hold the Crown of Bones.
+- Earn 180 minutes of Crown glory while you hold the Crown of Bones.
 - Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.
 - The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.
 - Counts are totals since your Path was approved.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
 
-Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Favor follows the owner's tiers. Last tier lowered by the owner December 24, 2026.
 
 **The First Banner III** - 15 Favor - Approved - `UDL-IE-0332`
 
@@ -1041,14 +1041,14 @@ Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approve
 > The first banner is planted in bone.
 
 - Follows The First Banner III, which must be verified first.
-- Be there for 10 UDL outpost captures, on different days.
+- Be there for 9 UDL outpost captures, on different days.
 - Each capture counts once, and only one capture a day counts.
 - Counts only what you take part in, with the Black Ledger and Overlord Forever both running.
 - Counts are totals since your Path was approved.
 
 Evidence: Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.
 
-Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.
+Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Giant's Fall III** - 15 Favor - Approved - `UDL-IE-0318`
 
@@ -1069,14 +1069,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > The taller they stand, the farther they fall.
 
 - Follows The Giant's Fall III, which must be verified first.
-- Slay 20 enemy players 5 or more levels above you.
+- Slay 18 enemy players 5 or more levels above you.
 - Each kill earns the Giant Slayer tag in the Black Ledger.
 - Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: honorable kills tagged Giant Slayer, with the levels shown.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Held Ground III** - 15 Favor - Approved - `UDL-IE-0300`
 
@@ -1097,14 +1097,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > The dead hold what the living cannot.
 
 - Follows The Held Ground III, which must be verified first.
-- Fight on a Claimed Ground UDL holds at week's end, in 8 different weeks.
+- Fight on a Claimed Ground UDL holds at week's end, in 6 different weeks.
 - Kill there or spend presence there while flagged for PvP.
 - The Black Ledger records each ground and your part in it.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: the ground records with your honorable kills and time in each zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Killing Field III** - 15 Favor - Approved - `UDL-IE-0324`
 
@@ -1125,14 +1125,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > One field, ten graves.
 
 - Follows The Killing Field III, which must be verified first.
-- Earn 10 or more killing blows in each of 10 battleground matches.
+- Earn 10 or more killing blows in each of 9 battleground matches.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: the battleground recaps with your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Open Hunt III** - 15 Favor - Approved - `UDL-IE-0312`
 
@@ -1154,13 +1154,13 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 - Follows The Open Hunt III, which must be verified first.
 - In the open world, outside battlegrounds and instances, flagged for PvP.
-- Kill 8 Humans, 8 Dwarves, 8 Night Elves, 8 Gnomes and 8 Skyborne.
+- Kill 6 Humans, 6 Dwarves, 6 Night Elves, 6 Gnomes and 6 Skyborne.
 - Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: open world honorable kills with each enemy's race and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Reaping of the Dwarves III** - 15 Favor - Approved - `UDL-IE-0265`
 
@@ -1246,14 +1246,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > The roads of the dead run red.
 
 - Follows The Red Road III, which must be verified first.
-- Earn 200 honorable kills in the contested zones of the Claimed Grounds list.
+- Earn 150 honorable kills in the contested zones of the Claimed Grounds list.
 - In the open world, outside battlegrounds and instances, flagged for PvP.
 - Kills in any of the 11 ground zones count, held or not.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: honorable kills with the zone of each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Watch on the Wall III** - 15 Favor - Approved - `UDL-IE-0336`
 
@@ -1274,14 +1274,14 @@ Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approve
 > The dead keep the walls they took.
 
 - Follows The Watch on the Wall III, which must be verified first.
-- Answer 10 Defend alerts and fight at the site under attack.
+- Answer 9 Defend alerts and fight at the site under attack.
 - An answer is reaching the site while the attack goes on. Each alert counts once.
 - Counts only what you take part in, with the Black Ledger and Overlord Forever both running.
 - Counts are totals since your Path was approved.
 
 Evidence: Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.
 
-Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.
+Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 ### PvE (The Branch of Skulls)
 
@@ -3244,13 +3244,13 @@ Note: War Oath chain, proposed and approved by the owner December 19, 2026 with 
 > The Crown is ours. Whoever takes it answers to the dead.
 
 - Follows The Crown Reclaimed IV, which must be verified first.
-- Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.
+- Reclaim the Crown of Bones from a Crown-thief 14 times, by killing the enemy who holds it.
 - A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.
 - Counts are totals since your Path was approved.
 
 Evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.
 
-Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Favor follows the owner's tiers. Last tier lowered by the owner December 24, 2026.
 
 **The Culling of the Dwarves** - 25 Favor - Approved - `UDL-SE-0257`
 
@@ -3297,14 +3297,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > First among the harvesters.
 
 - Follows The Field's First IV, which must be verified first.
-- Finish first on your team in honorable kills in 25 battleground matches.
+- Finish first on your team in honorable kills in 20 battleground matches.
 - Play each match to the end.
 - The Black Ledger reads your place from the scoreboard recap.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: the battleground recaps with your honorable kill place.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Grave Harvest IV** - 25 Favor - Approved - `UDL-SE-0353`
 
@@ -3325,14 +3325,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > Three fields, and the dead in rows.
 
 - Follows The Grave Harvest IV, which must be verified first.
-- Win 25 battleground matches with 5 or more killing blows in each.
+- Win 20 battleground matches with 5 or more killing blows in each.
 - Play each match to the end.
 - The Black Ledger reads each from the scoreboard recap.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: the battleground recaps with the win and your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Grievance Answered IV** - 25 Favor - Approved - `UDL-SE-0309`
 
@@ -3381,14 +3381,14 @@ Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approve
 > A keep of the living becomes a keep of the dead.
 
 - Follows The Keep of the Dead IV, which must be verified first.
-- Be there for 10 UDL keep captures.
+- Be there for 8 UDL keep captures.
 - Each capture counts once.
 - Counts only what you take part in, with the Black Ledger and Overlord Forever both running.
 - Counts are totals since your Path was approved.
 
 Evidence: Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.
 
-Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.
+Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Long Night IV** - 25 Favor - Approved - `UDL-SE-0341`
 
@@ -3409,14 +3409,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > Night falls on their roads, and stays.
 
 - Follows The Long Night IV, which must be verified first.
-- Lead 10 world PvP outings of at least 3 UDL members, each an hour in one contested zone.
+- Lead 8 world PvP outings of at least 3 UDL members, each an hour in one contested zone.
 - Earn 20 honorable kills as a group on each outing.
 - In the open world, outside battlegrounds and instances, flagged for PvP.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: the zone and the honorable kills of each outing, with the UDL members present.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The March of the Front IV** - 25 Favor - Approved - `UDL-SE-0372`
 
@@ -3578,13 +3578,13 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 - Follows The Scourge of the Faithful IV, which must be verified first.
 - In the open world, outside battlegrounds and instances, flagged for PvP.
-- Kill 75 enemy Paladins, 75 Druids and 75 Shamans.
+- Kill 65 enemy Paladins, 65 Druids and 65 Shamans.
 - Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
 - Counts are totals since your Path was approved.
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Season's Due IV** - 25 Favor - Approved - `UDL-SE-0317`
 
@@ -3633,14 +3633,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > You were blooded once. Now you bring others to the knife.
 
 - Follows The Shepherd of Blood IV, which must be verified first.
-- Help a Knight lead 10 Bloodings as their Shepherd.
+- Help a Knight lead 8 Bloodings as their Shepherd.
 - Each Blooding is completed and signed by the Knight.
 - The Blooding record names you as Shepherd.
 - Counts are totals since your Path was approved.
 
 Evidence: Blooding records, signed by the Knight, naming you as Shepherd.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Tithe of the Dwarves IV** - 25 Favor - Approved - `UDL-SE-0268`
 
@@ -3726,14 +3726,14 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > Steel tested among the dead, before it is tested on the living.
 
 - Follows The Tournament Oath IV, which must be verified first.
-- Fight in 10 guild tournaments.
+- Fight in 8 guild tournaments.
 - Play each of your matches to the end.
 - Tournaments are run by Knights or Inner Council.
 - Counts are totals since your Path was approved.
 
 Evidence: The tournament brackets with your matches and results.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Unbroken Walls IV** - 25 Favor - Approved - `UDL-SE-0367`
 
@@ -3754,14 +3754,14 @@ Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approve
 > The walls stand because the dead stand on them.
 
 - Follows The Unbroken Walls IV, which must be verified first.
-- Help hold a UDL keep or outpost through 20 attacks.
+- Help hold a UDL keep or outpost through 16 attacks.
 - A hold is an attack that ends with UDL still holding the site, with you there.
 - Counts only what you take part in, with the Black Ledger and Overlord Forever both running.
 - Counts are totals since your Path was approved.
 
 Evidence: Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.
 
-Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.
+Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal. Last tier lowered by the owner December 24, 2026.
 
 **The Warden's Watch IV** - 25 Favor - Approved - `UDL-SE-0382`
 
@@ -3781,13 +3781,13 @@ Note: War Oath chain, proposed and approved by the owner December 19, 2026 with 
 > The dead do not sleep. Someone keeps the watch.
 
 - Follows The Warden's Watch IV, which must be verified first.
-- Save 40 guildmates as a Warden of the Veil.
+- Save 35 guildmates as a Warden of the Veil.
 - A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.
 - Counts are totals since your Path was approved.
 
 Evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.
 
-Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers. Last tier lowered by the owner December 24, 2026.
 
 ### PvE (The Branch of Skulls)
 

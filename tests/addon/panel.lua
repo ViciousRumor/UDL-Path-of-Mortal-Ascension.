@@ -19972,5 +19972,16 @@ do
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
     check(#R.handsNow() == 1 and R.hands[1].key == "real", "the real question is back, the practice one is gone"); R.hands = nil
 end
+do
+    -- 0.198.0: the last tier of a War Oath asks for no more extra work than the tier before it, for the same Favor.
+    local ns, by = vigil.ns, {}
+    for id, q in pairs(ns.catalog) do by[q.name] = q end
+    local function has(name, text, favor)
+        local q = by[name]; check(q and q.favor == favor, name .. " keeps its Favor")
+        check(table.concat(q.objectives, " "):find(text, 1, true), name .. ": " .. text)
+    end
+    has("The Red Road IV", "Earn 150 honorable kills", 15); has("The Held Ground IV", "in 6 different weeks", 15); has("The Killing Field IV", "10 or more killing blows in each of 9 battleground", 15)
+    has("The Warden's Watch V", "Save 35 guildmates", 25); has("The Long Night V", "Lead 8 world PvP outings", 25); has("The Red Road III", "Earn 100 honorable kills", 15)
+end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
