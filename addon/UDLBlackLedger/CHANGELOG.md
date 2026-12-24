@@ -10,6 +10,7 @@
 - As leader, your last loot rule goes to each new group. Members still agree themselves.
 - The Reaping, Whispers of Myrkul and Nobody left out are on whatever you pick in setup.
 - Waiting for you holds Sacrifice and I'm coming when their trackers are off. On Quiet, PvP alerts are chat lines if you picked PvP.
+- The limit for the addon's own code is 12,000 KB, up from 9,900. The speed limits stay.
 
 ## 0.199.0
 - Waiting for you: every line has an Open button that shows what it names.
