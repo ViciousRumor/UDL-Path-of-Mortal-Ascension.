@@ -114,3 +114,184 @@ function G.practiceHands()
     if frame and frame:IsShown() then refresh() end
     return G.practiceTold("handsfree", n, #ns.PRACTICE_HANDS, line)
 end
+
+-- Fewer clicks (0.199.0) ------------------------------------------------------------------------------------------------------
+-- Waiting for you: questions first, then proof to send, events to answer and the count of each screen. Each has Open.
+function G.waitRows()
+    local out = G.handsRows({})
+    pcall(G.waitProofs, out)
+    local ok, all = pcall(G.waitEvents, out)
+    for _, r in ipairs(G.waitCounts(ok and all)) do out[#out+1] = r end
+    return out
+end
+-- all: every open event has its own line, so the Calendar needs no count.
+function G.waitCounts(all)
+    local out = {}
+    for key, n in pairs(G.counts or {}) do
+        local c = cards[key]
+        if c and c:IsShown() and not (all and key == "calendar") then
+            local title = c.titleText and c.titleText:GetText() or key
+            out[#out+1] = {("%s: %d"):format(title, n), nil, "view:" .. key, "Open", tip = "Opens the screen", card = {name = title, chip = tostring(n)}}
+        end
+    end
+    table.sort(out, function(a, b) return a[1] < b[1] end)
+    return out
+end
+-- Oaths on your Path with proof saved this week and not sent, or with more proof asked for.
+function G.waitProofs(out)
+    if not (db.path and G.featureOn("prooflines")) then return end
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    if rank == "Recruit" then return end
+    local fresh, n = {}, 0
+    for _, r in ipairs(ns.proofs(db)) do if r.questId and r.state == "Captured" and time() - (r.at or 0) < ns.WAIT_PROOF then fresh[r.questId] = true end end
+    for _, id in ipairs(db.path.quests or {}) do
+        local j, q = db.judgments and db.judgments[id], ns.catalog[id]
+        if n < ns.WAIT_LINES and q and (fresh[id] or j and j.status == "Revision required") then
+            local st = G.deedStateOf(id)
+            -- An Oath the addon counts waits until its count is full.
+            local have, need = (ns.oathProgress(db, id, db.path.storedAt or 0) or ""):match(": (%d+) of (%d+)$")
+            if st == "Revision asked" or st == "Proof taken" and not (have and tonumber(have) < tonumber(need)) then
+                n = n + 1
+                out[#out+1] = {(st == "Proof taken" and "Send proof: " or "More proof: ") .. safeText(q.name), st ~= "Proof taken" and "red" or "gold", "deed:" .. id, "Open",
+                    tip = st == "Proof taken" and "Opens its evidence page. Send it once the whole Oath is done" or "Inner Council asks for more. Opens its evidence page"}
+            end
+        end
+    end
+end
+function G.waitWhen(at)
+    local mo, dd = tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
+    return (at:sub(1, 10) == G.today() and "Today" or ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) .. " " .. at:sub(12, 16)
+end
+-- Gives back true when every event you have not answered is listed.
+function G.waitEvents(out)
+    if not G.featureOn("eventlines") then return false end
+    local now, mine, n, more = G.realmNow(), tostring(me):lower(), 0, false
+    local again = {}
+    for _, x in ipairs(G.handsNow()) do if x.event then again[x.event] = true end end
+    for _, e in ipairs(ns.upcomingEvents(db, now)) do
+        if not e.cancelled and e.startsAt >= now and not again[e.id] and not ns.sameName(e.organizer, me) and not (db.signups and db.signups[e.id] and db.signups[e.id][mine]) then
+            n = n + 1
+            if n <= ns.WAIT_LINES then out[#out+1] = {G.waitWhen(e.startsAt) .. ": " .. safeText(e.title), "gold", "event:" .. e.id, "Open", tip = "Asks Coming, Tentative or Decline"}
+            else more = true end
+        end
+    end
+    return not more
+end
+-- The button of a line. key: view:screen, deed:Oath, event:id, or a waiting question. None: the first line.
+function G.waitOpen(key)
+    if not key then for _, r in ipairs(G.waitRows()) do key = key or r[3] end end
+    assert(key, "Nothing waits for you")
+    local kind, id = tostring(key):match("^(%a+):(.+)$")
+    if kind == "view" then G.openView(id) return "" end
+    if kind == "deed" then return G.waitDeed(id) end
+    if kind == "event" then return G.waitEvent(id) end
+    return G.handsOpen(key)
+end
+function G.waitDeed(id)
+    for i, q in ipairs(db.path and db.path.quests or {}) do
+        if q == id then selected = i; G.openView("evidence"); return "Add what is missing, then select Send evidence" end
+    end
+    error("This Oath is not on your Path", 0)
+end
+function G.waitEvent(id)
+    assert(not G.inCombat, "Wait until the fight is over")
+    local function live()
+        local e = db.events and db.events[id]
+        return e and not e.cancelled and e or nil
+    end
+    assert(live(), "This event is gone")
+    local e = live()
+    local function say(word) return function() local x = live(); assert(x, "This event is gone"); return G.signUp(word, x) end end
+    return G.pveBox({key = "eventanswer", title = safeText(e.title), line = safeText(("%s%s, %s"):format(G.waitWhen(e.startsAt), G.ownText(e.startsAt), tostring(e.place))), rows = function()
+        local x = live()
+        if not x then return nil end
+        return {{text = ns.eventRoster(db, x).confirmed .. " signed up", buttons = {{"Role: " .. ns.SIGNUP_ROLES[G.signRole()], G.signRoleNext}}},
+            {buttons = {{"Coming", say("Coming"), true}, {"Tentative", say("Tentative"), true}, {"Decline", say("Declined"), true}}}}
+    end})
+end
+-- The role you sign up as, remembered.
+function G.signRole()
+    if not G.role then
+        G.role = 3
+        for i, r in ipairs(ns.SIGNUP_ROLES) do if r == db.ui.defaultRole then G.role = i end end
+    end
+    return G.role
+end
+function G.signRoleNext()
+    G.role = G.signRole() % #ns.SIGNUP_ROLES + 1
+    db.ui.defaultRole = ns.SIGNUP_ROLES[G.role]
+    G.saveShared()
+end
+-- Your last pace, sent to a new group. How long you can stay is never sent by itself: it may not be true tonight.
+function G.paceSame()
+    local i = tonumber(db.ui.lastPace)
+    if not (i and ns.PACES[i] and G.featureOn("samepace") and G.featureOn("grouppace")) or G.groupBook().mine then return false end
+    G.pacePick(i)
+    G.groupBook().same = true
+    return true
+end
+-- With the pace sent, is anything left for the box to ask?
+function G.paceDone()
+    return G.groupBook().same and G.groupAnswered() and (G.handsOn() or not G.featureOn("firstrun")) or false
+end
+-- Closing the setup with the X asks once more at the next login. Closed again, the recommended setup turns on.
+function G.setupBest()
+    local r = G.featureOn("guildsetup") and db.guildSetup and ns.readSetupText(db.guildSetup.setup)
+    if r then G.setupGuild(r)
+    else
+        ns.applySetup(db.ui, "all", "quiet", G.allTrackerKeys())
+        if G.drawTrackers then G.drawTrackers() end
+        if frame and frame:IsShown() then refresh() end
+    end
+    return r and "The guild setup is on. Run setup on Home changes it" or "The recommended setup is on: every kind of play, one tracker. Run setup on Home changes it"
+end
+
+function G.practiceClicks()
+    local P, step, n = G.practiceStep("clicks", ns.PRACTICE_CLICKS, G.featureOn("eventlines") or G.featureOn("prooflines") or G.featureOn("samepace"), "Fewer clicks")
+    if not P then return false, step end
+    local mate, id, line = ns.practiceMate(P.as.name), "EV-practice-clicks", nil
+    local other = P.as.name == "Mournel" and "Ashgrave" or "Mournel"
+    if step == "event" or step == "answer" and not (db.events and db.events[id]) then
+        P.party = nil
+        G.groupReset()
+        db.events, db.signups = db.events or {}, db.signups or {}
+        db.events[id], db.signups[id] = nil, nil
+        local json = ns.buildEvent({id = id, organizer = mate, kind = "Raid", place = "Molten Core", title = "Practice raid", startsAt = ns.shiftWhen(G.realmNow(), 90), size = 40, now = ns.shiftDay(G.realmNow(), -2)})
+        ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
+        line = mate .. " posted a raid. Waiting for you names it, with Open"
+    end
+    if step == "answer" then
+        G.waitEvent(id)
+        line = "Open asks Coming, Tentative or Decline. The line leaves once you answer"
+    elseif step == "proof" then
+        local pick
+        for _, q in ipairs(db.path and db.path.quests or {}) do if not pick and ns.catalog[q] and G.deedStateOf(q) == "Open" then pick = q end end
+        if pick then
+            local rec = ns.newProof(db, {questId = pick, questName = ns.catalog[pick].name, character = me, rank = P.as.rank}, time(), "jpg")
+            ns.finishProof(db, rec.id, true)
+            line = "proof is saved for " .. ns.catalog[pick].name .. ". Open on Waiting for you shows its evidence page"
+        else line = "this needs an approved Path. Play a practice Initiate or Squire to see it" end
+    elseif step == "ground" then
+        P.party = nil
+        G.groupReset()
+        local b = ns.queueBook(db)
+        b.mine, b.last = nil, "Arathi Basin"
+        line = "you waited for Arathi Basin last time. One click: " .. G.qpClick()
+        b.mine = nil
+    elseif step == "pace" then
+        P.party = {mate, other}
+        G.groupReset()
+        db.ui.lastPace = 2
+        G.paceSame()
+        G.groupBook().asked = "form"
+        line = "a group formed, and your last pace went out. Current run: " .. G.paceRow(G.groupBook())
+    end
+    G.drawTracker("waiting")
+    G.groupDraw()
+    if frame and frame:IsShown() then refresh() end
+    return G.practiceTold("clicks", n, #ns.PRACTICE_CLICKS, line)
+end
+function G.paceRow(b)
+    local low, n = ns.paceSlowest(b.picks)
+    return b.same and n < ns.PACE_SHOW and ("Yours: %s, as last time"):format(ns.PACES[b.mine]) or ns.paceLine(b.picks), low
+end

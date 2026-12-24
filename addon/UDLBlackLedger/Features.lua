@@ -147,7 +147,7 @@ ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's 
 ns.addFeature({key = "find", name = "Search", line = "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
-ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers. Run setup on Home asks again", group = "Getting around"})
+ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers. Closed twice, the recommended setup turns on", group = "Getting around"})
 ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens and trackers you do not use. One click brings them back", group = "Getting around"})
 ns.addFeature({key = "guildsetup", name = "Guild setup", line = "Inner Council publishes a setup. New members are offered it first in First-time setup", group = "Getting around"})
 ns.addFeature({key = "alertlook", name = "Alert choices", line = "Each alert's own sound and banner color, and where the banner sits. Off: every alert keeps its first look", group = "Getting around"})

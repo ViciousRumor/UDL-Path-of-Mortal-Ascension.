@@ -24,10 +24,10 @@ function ns.queueGround(name)
     local letters = {wsg = "Warsong Gulch", ab = "Arathi Basin", av = "Alterac Valley"}
     return letters[name]
 end
--- The next battleground a click chooses, of those your level opens, then none.
-function ns.queueNext(bg, level)
+-- The next battleground a click chooses, of those your level opens, then none. first: the one you waited for last (0.199.0).
+function ns.queueNext(bg, level, first)
     local list = {}
-    for _, g in ipairs(ns.QUEUE_GROUNDS) do if (tonumber(level) or 0) >= g.level then list[#list+1] = g.name end end
+    for _, g in ipairs(ns.QUEUE_GROUNDS) do if (tonumber(level) or 0) >= g.level then table.insert(list, g.name == first and 1 or #list + 1, g.name) end end
     if not bg then return list[1] end
     for i, n in ipairs(list) do if n == bg then return list[i + 1] end end
     return nil

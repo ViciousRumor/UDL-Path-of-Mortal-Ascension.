@@ -1058,7 +1058,7 @@ function G.setupDraw()
         list = {{key = "guild", name = "Guild setup"}, {key = "own", name = "Choose my own"}}
     elseif st.step == 1 then
         f.title:SetText("Setup, 1 of 3: what do you do most?")
-        f.line:SetText("Your answer picks your screens and trackers. You can change any of it later")
+        f.line:SetText(db.ui.setupAsk == "again" and "Closed again, the recommended setup turns on. You can change any of it later" or "Your answer picks your screens and trackers. You can change any of it later")
         list = ns.SETUP_FOCUS
     elseif st.step == 2 then
         f.title:SetText("Setup, 2 of 3: how much do you want on screen?")
@@ -1097,12 +1097,9 @@ function G.setupPick(key)
     if st.step == 0 then
         if key == "guild" then
             local r = ns.readSetupText(db.guildSetup.setup)
-            ns.applySetupRecord(db.ui, r, G.allTrackerKeys())
-            db.ui.setup, db.ui.setupAsk = {guild = true, at = time()}, nil
+            G.setupGuild(r)
             st.step = 3
             st.done = "The guild setup is in use: " .. ns.plural(#r.trackers, "tracker") .. ". Run setup on Home asks again"
-            if G.drawTrackers then G.drawTrackers() end
-            if frame and frame:IsShown() then refresh() end
         else st.step = 1 end
     elseif st.step == 1 then st.focus = key; st.step = 2
     elseif st.step == 2 then
@@ -1120,11 +1117,27 @@ function G.setupPick(key)
     return nil
 end
 
--- Closing the setup keeps what a new install starts with. It does not ask again by itself.
+function G.setupGuild(r)
+    local hands = db.ui.features and db.ui.features.handsfree
+    ns.applySetupRecord(db.ui, r, G.allTrackerKeys())
+    if db.ui.features.handsfree == nil then db.ui.features.handsfree = hands end   -- a new member keeps Hands-free
+    db.ui.setup, db.ui.setupAsk = {guild = true, at = time()}, nil
+    if G.drawTrackers then G.drawTrackers() end
+    if frame and frame:IsShown() then refresh() end
+end
+-- A new member who closes the setup unanswered is asked once more at the next login. Closed again, the recommended setup
+-- turns on (0.199.0). Before, most features stayed off for good. A setup you opened yourself just closes.
 function G.setupClose()
     if G.setupFrame then G.setupFrame:Hide() end
+    local st = G.setupState
     G.setupState = nil
-    if db and db.ui then db.ui.setupAsk = nil end
+    if not (db and db.ui) then return end
+    local ask = db.ui.setupAsk
+    db.ui.setupAsk = nil
+    if not (st and st.step < 3 and ask) then return end
+    local line = "Setup asks once more at your next login. Run setup on Home opens it now"
+    if ask == "again" then line = G.setupBest() else db.ui.setupAsk = "again" end
+    print("|cffbb9a6eBlack Ledger:|r " .. line .. ".")
 end
 
 -- 0.130.0: the monthly offer to fold away screens never opened. Duties on Order and Council are never offered.

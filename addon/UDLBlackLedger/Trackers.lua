@@ -737,16 +737,8 @@ G.TRACKERS = {
         return {{t.name, "gold"}, {("Next: %s vs %s"):format(m.a, m.b)}, {t.place ~= "" and ("At " .. t.place) or ("Best of " .. t.bestOf)}}
     end},
     {key = "waiting", title = "Waiting for you", view = nil, lineAction = "Open", lineWide = 52, lineTip = "Shows the question. It leaves by itself if you never answer",
-        onLine = function(key) G.pveDo(G.handsOpen, key) end, lines = function(db)
-        local out = {}
-        local counts = G.counts or {}
-        for key, n in pairs(counts) do
-            local card = G.cards and G.cards[key]
-            local title = card and card.titleText and card.titleText:GetText() or key
-            out[#out+1] = {("%s: %d"):format(title, n), card = {name = title, chip = tostring(n)}}
-        end
-        table.sort(out, function(a, b) return a[1] < b[1] end)
-        out = G.handsRows(out)
+        onLine = function(key) G.pveDo(G.waitOpen, key) end, lines = function()
+        local out = G.waitRows()
         if #out == 0 then out[1] = {"Nothing waits for you."} end
         return out
     end},
@@ -956,7 +948,7 @@ local function lineButton(f, def, i)
     b:SetText(def.lineAction)
     b:SetScript("OnClick", function(self) G.trackerUsed(def.key); if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
     b:SetScript("OnEnter", function(self)
-        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); GameTooltip:Show() end
+        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); GameTooltip:Show() end
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     b:Hide()
@@ -1348,7 +1340,7 @@ function G.drawTracker(key)
             local lb = f.lineButtons and f.lineButtons[i]
             fs:SetWidth(width - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
             if lb then
-                lb.questId, lb.part = row[3], row.part
+                lb.questId, lb.part, lb.tip = row[3], row.part, row.tip
                 lb:SetShown(row[3] ~= nil)
                 if row[3] then
                     local words = row[4] or (row.part and G.TRACKER_BY[row.part].lineAction)
@@ -2003,8 +1995,9 @@ G.slash = {
             "/bl reap start, group, join or stop - The Reaping alone, with your group, joined or ended early",
             "/bl practice reaping - five steps: a group start, the score, the first best, a new best, the board",
             "/bl practice rested - three steps: back after days away, a payment, the hour is over",
-            "/bl waiting - open the first question that waits for you",
+            "/bl waiting - open the first line on Waiting for you",
             "/bl practice handsfree - five steps: a mission, a match goal, The Reaping, a waiting question, opening it",
+            "/bl practice clicks - five steps: an event, your answer, saved proof, a battleground again, your last pace",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -3014,8 +3007,13 @@ ns.addTest({key = "restedsouls", about = "Rested Souls: the line of the login sp
     G.spShow({{text = "Undead Lords", kind = "title"}, {text = ns.SPLASH_TEXT.rested({}), kind = "rested"}})
     return "The splash shows its line. Nothing is paid"
 end})
-G.slash.waiting = function() local ok, msg = G.pveDo(G.handsOpen) return ok and msg or nil end
+G.slash.waiting = function() local ok, msg = G.pveDo(G.waitOpen) return ok and msg or nil end
 ns.addTest({key = "handsfree", about = "Hands-free: a sample question on Waiting for you", run = function()
     G.handsAdd("handsample", "Sample question", function() print("|cffbb9a6eBlack Ledger:|r this is where its box opens.") return true end, 60)
     return "It waits on the Waiting for you tracker for a minute. /bl waiting opens it"
+end})
+ns.addTest({key = "fewerclicks", about = "Fewer clicks: what waits for you now, and your last pace and battleground", run = function()
+    local rows, b = G.waitRows(), ns.queueBook(db)
+    for _, r in ipairs(rows) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
+    return ("%s. Last pace: %s. Last battleground: %s"):format(ns.plural(#rows, "line"), ns.PACES[tonumber(db.ui.lastPace) or 0] or "none yet", b.last or "none yet")
 end})

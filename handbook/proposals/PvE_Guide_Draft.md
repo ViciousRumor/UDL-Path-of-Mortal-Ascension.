@@ -128,7 +128,7 @@ Don't know a word? Select it.
 - Time to play: pick 30, 60 or 90 minutes on Dungeons and raids and see what fits.
 - Dungeon mastery: each dungeon's rank rises with the guild's clears. It earns no Favor.
 - Loot agreement: the leader picks one loot rule and you select Agree. It stands beside each roll.
-- Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it.
+- Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it. Your last pace goes to the next group by itself.
 - Stay or go: in the same box, mark the boss you came for and whether you stay to the end. Your group sees it.
 - Learning run: learn a role with one practiced member. Everyone agrees to go slow first.
 - Role call and Good pair: on Looking for group, say you would tank or heal tonight, and find a tank and healer who run well together.

@@ -1338,7 +1338,7 @@ function G.rpAgainHeard(info)
     local function show() return G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(a.starts, G.rpNames(a.left)), rows = function()
         return {{text = "You were there the first night. Come again?"}, {buttons = {{"Coming", answer("Coming"), true}, {"Tentative", answer("Tentative"), true}, {"Not this time", answer("Declined"), true}}}}
     end}) or true end
-    if G.handsOn() then return G.handsAdd("raidagain", "Come again? " .. safeText(a.title), show) end
+    if G.handsOn() then local x = G.handsAdd("raidagain", "Come again? " .. safeText(a.title), show); x.event = info.key; return x end
     show()
 end
 function G.signFor(event, word)

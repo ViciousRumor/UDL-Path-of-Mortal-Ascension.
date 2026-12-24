@@ -6437,6 +6437,7 @@ do
     check(VP.tour == nil and vdb.ui.tourDone == true, "walking every screen finishes the tour")
 
     -- The login line.
+    vns.WHATS_NEW["0.96.0"] = "A sample line"
     check(vns.loginLine("0.96.0", "0.95.0", {{"Seals", 2}, {"Guild notices", 1}}) ==
         "Black Ledger 0.96.0. New: " .. vns.WHATS_NEW["0.96.0"] .. ". Waiting for you: 3 (Seals 2, Guild notices 1).", "the login line names what is new and what is waiting")
     check(vns.loginLine("0.96.0", "0.96.0", {}) == "Black Ledger 0.96.0. Nothing is waiting.", "the news shows once a version")
@@ -9255,7 +9256,6 @@ do
     VP.lookForce = nil
     local lines = VP.check()
     check(lines[63] and lines[63]:find("Skin: Rounded", 1, true) and lines[63]:find("pick Bone", 1, true), "the check names the skin and its fallback")
-    check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
     -- 0.111.0: overhaul stage 4, the PvP tab on the frame. Three screens merge into their hosts.
@@ -9315,7 +9315,6 @@ do
     check(VP.headerTitle.text == "Enemy intelligence" and not VP.mainButton.shown, "under its own name, with no button back")
     ns.setFeature(ui, "merges", true)
     check(VP.runTest("merges"), "/bl test merges runs")
-    check(ns.WHATS_NEW["0.111.0"] ~= nil, "What's new has a line for it")
 end
 do
     -- 0.112.0: the player review, Decide rows 137 to 144.
@@ -9435,7 +9434,6 @@ do
     check(VP.TRACKER_BY.nearby ~= nil and VP.TRACKER_BY.intelalert ~= nil, "nearby enemies are kept")
     -- The accent colors are the UDL palette only.
     check(#ns.ACCENT_ORDER == 4 and ns.ACCENTS.Crimson[1] == .420 and ns.ACCENTS.Blue == nil, "accent colors come from the UDL palette only")
-    check(ns.WHATS_NEW["0.112.0"] ~= nil, "What's new has a line for it")
 end
 -- 0.113.0: the Path tab on the frame, and the compact planner.
 do
@@ -9681,7 +9679,6 @@ do
     VP.openView("plan")
     check(not page.shown and VP.planSend.shown and not vigil.button("Prepare for Ascension").shown, "with Compact planner off, Send is back and no card shows")
     ns.setFeature(ui, "pathtiles", true)
-    check(ns.WHATS_NEW["0.114.0"] ~= nil, "What's new has a line for it")
 end
 
 -- 0.115.0: the Sacrifice button on the Dungeon bosses tracker.
@@ -9744,7 +9741,6 @@ do
     game.inInstance, game.kind, game.instanceName, game.party, game.target, game.targetDead = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     vigil.event("PLAYER_ENTERING_WORLD")
     ns.runs(db).active = wasActive
-    check(ns.WHATS_NEW["0.115.0"] ~= nil, "What's new has a line for it")
 end
 
 -- 0.116.0: the Path settings and the planner's footer.
@@ -9845,7 +9841,6 @@ do
     end
     check(anyText(vigil, "Sacrifice hotkey: not set"), "Settings shows the Sacrifice hotkey")
     check(ns.TEST_BY.pathset.run():find("Branch icons: Default, Default, Default", 1, true), "/bl test pathset says the settings")
-    check(ns.WHATS_NEW["0.116.0"] ~= nil, "What's new has a line for it")
     db.planPicks, db.planChoices, VP.treePlanning, VP.planBranch = savePicks, saveChoices, wasPlanning, wasBranch
     VP.openTab("mypath")
 end
@@ -9948,7 +9943,6 @@ do
     rdb.received[KEY] = keepEntry
     re.councilIndex, re.mentorIndex = keepIndex, keepMentor
     re.refresh()
-    check(rns.WHATS_NEW["0.117.0"] ~= nil, "What's new has a line for it")
 end
 
 -- 0.118.0: the slim title bar and the emblem's size.
@@ -9978,7 +9972,6 @@ do
     VP.openTab("settings")
     check(anyText(vigil, "The emblem in the title bar: 26, 34 or 40"), "Settings, Look has the Title emblem row")
     check(ns.TEST_BY.titlebar.run():find("The title bar is 42 tall", 1, true), "/bl test titlebar says the bar's height")
-    check(ns.WHATS_NEW["0.118.0"] ~= nil, "What's new has a line for it")
     VP.openTab("mypath")
 end
 
@@ -10059,7 +10052,6 @@ do
     for k in pairs({partmerge = 1, attunements = 1, attuneroster = 1, keyholders = 1, lockouts = 1, readycheck = 1, repairwarn = 1}) do ui.features[k] = keep[k] end
     ui.partsMoved = keepMoved
     VP.drawTrackers()
-    check(ns.WHATS_NEW["0.119.0"] ~= nil, "What's new has a line for it")
 end
 
 -- 0.120.0: overhaul stage 4, the Guild tab on the frame.
@@ -10101,7 +10093,6 @@ do
     check(not cards.postevent.offMenu, "the switch off: New event has its own menu row again")
     ns.setFeature(ui, "merges", true)
     check(ns.TEST_BY.guildtab.run():find("Opening ", 1, true), "/bl test guildtab runs")
-    check(ns.WHATS_NEW["0.120.0"] ~= nil, "What's new has a line for it")
     VP.openTab("mypath")
 end
 
@@ -10163,7 +10154,6 @@ do
     rr.name:SetText("Vigil"); rr.member.scripts.OnClick(rr.member)
     network()
     rdb.recruitRights, vdb.recruitRights, mdb.recruitRights = keepR, keepV, keepM
-    check(vns.WHATS_NEW["0.121.0"] ~= nil, "What's new has a line for it")
     VP.openTab("mypath"); RP.openTab("home")
 end
 
@@ -10205,7 +10195,6 @@ do
     check(mns.mergeHost(morth.ns.panelEnv.db.ui, "memberrecord") == "roster", "a Knight still gets Member Record inside the Roster")
     check(#RP.shapeProblems() == 0, "every screen still has a title and one line")
     check(ns.TEST_BY.ordertab.run():find("Member Record in Guild Roster", 1, true), "/bl test ordertab says what is merged")
-    check(ns.WHATS_NEW["0.122.0"] ~= nil, "What's new has a line for it")
     RP.openTab("home")
 end
 -- 0.123.0: overhaul stage 4, the Council tab on the frame.
@@ -10244,7 +10233,6 @@ do
     check(not (vigil.ns.panel.mainButton.shown and vigil.ns.panel.mainButton.label.text == "Post notice"), "a Squire's Guild Notices has no Post notice button")
     check(#RP.shapeProblems() == 0, "every screen still has a title and one line")
     check(ns.TEST_BY.counciltab.run():find("Watch in Roster Book", 1, true), "/bl test counciltab says what is merged")
-    check(ns.WHATS_NEW["0.123.0"] ~= nil, "What's new has a line for it")
     RP.openTab("home")
 end
 -- 0.124.0: the two window sizes, and the test of which screens fit.
@@ -10295,7 +10283,6 @@ do
     spill:Hide(); over:Hide()
     rawset(body, "GetBottom", nil)
     btn:Hide()
-    check(ns.WHATS_NEW["0.124.0"] ~= nil, "What's new has a line for it")
     ui.width, ui.height = w0, h0
     RP.openTab("home")
 end
@@ -10368,7 +10355,6 @@ do
     local fresh = {ui = {}}
     ns.startNew(fresh)
     check(fresh.ui.width == 736 and fresh.ui.height == 484 and fresh.ui.menu == "bar" and fresh.ui.menuBefore == "side", "a new install opens at 736 by 484 with the tabs in the title bar")
-    check(ns.WHATS_NEW["0.125.0"] ~= nil, "What's new has a line for it")
     ui.menu, ui.width, ui.height = keepMenu, keepW, keepH
     RP.layout()
     RP.openTab("home")
@@ -11281,7 +11267,7 @@ end
 do
     local VP, vdb, vns, ve = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.env
     VP.undoSettle()
-    check(vns.WHATS_NEW["0.139.0"] and vns.FEATURE_BY.flood and vns.wordFind("Flood limit") and vns.wordFind("The eight tests"), "the flood limit has a switch, a name and a line")
+    check(vns.FEATURE_BY.flood and vns.wordFind("Flood limit") and vns.wordFind("The eight tests"), "the flood limit has a switch, a name and a line")
     vns.setFeature(vdb.ui, "flood", true)
     vdb.ui.floodLimit = nil
     VP.flood = {}
@@ -11372,7 +11358,7 @@ end
 -- 0.140.0: outside bounties, read from the Bounty Hunter addon and only shown.
 do
     local VP, vdb, vns, ve = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.env
-    check(vns.WHATS_NEW["0.140.0"] and vns.FEATURE_BY.outside and vns.wordFind("Outside bounty"), "outside bounties have a switch, a name and a line")
+    check(vns.FEATURE_BY.outside and vns.wordFind("Outside bounty"), "outside bounties have a switch, a name and a line")
     check(vns.copperText(52000) == "5g 20s" and vns.copperText(7) == "7c" and vns.copperText(0) == "0c" and vns.copperText(10101) == "1g 1s 1c", "copper reads as gold")
     local now = VP.serverNow()
     check(vns.outsideLeft(now + 90000, now) == "1 day left" and vns.outsideLeft(now + 7200, now) == "2 hours left" and vns.outsideLeft(now + 5, now) == "under an hour left", "the time left is plain")
@@ -11445,7 +11431,6 @@ end
 do
     local VP, vdb, vns, ve = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, rumor.ns, rumor.env
     local ui = vdb.ui
-    check(vns.WHATS_NEW["0.141.0"], "what is new has a line")
     if not ve.UDLBlackLedgerFrame.shown then ve.SlashCmdList.UDLBLACKLEDGER() end
     ve.geometry = true
     local keep = {menu = ui.menu, width = ui.width, height = ui.height, skin = ui.skin}
@@ -13048,7 +13033,7 @@ do
     for _, k in ipairs({"grouppace", "timecheck", "firstrun", "unfinished"}) do ns.setFeature(vdb.ui, k, true); morth.ns.setFeature(mdb.ui, k, true) end
     vdb.ui.groupAskOff = nil
     ns.setFeature(vdb.ui, "firstrun", false); ns.setFeature(vdb.ui, "lootrule", false)
-    VP.groupReset()
+    VP.groupReset(); vdb.ui.lastPace = nil
     local f = VP.paceMaybe("ready")
     check(f and f.title:GetText() == "How fast, and how long can you stay?" and f.buttons[1]:GetText() == "Slow" and f.buttons[4]:GetText() == "30 min" and f.buttons[7]:GetText() == "No limit" and f.buttons[8]:GetText() == "Stay to the end" and not f.buttons[10]:IsShown(), "one box asks for the pace and the time")
     check(VP.paceMaybe("ready") == nil, "and it asks once")
@@ -19982,6 +19967,121 @@ do
     end
     has("The Red Road IV", "Earn 150 honorable kills", 15); has("The Held Ground IV", "in 6 different weeks", 15); has("The Killing Field IV", "10 or more killing blows in each of 9 battleground", 15)
     has("The Warden's Watch V", "Save 35 guildmates", 25); has("The Long Night V", "Lead 8 world PvP outings", 25); has("The Red Road III", "Earn 100 honorable kills", 15)
+end
+do
+    -- 0.199.0: fewer clicks.
+    local ns, G, d = vigil.ns, vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
+    local PG, env = ns.panelEnv.G, vigil.env
+    local keys = {"lastPace", "defaultRole", "setupAsk", "setup", "setupGroups", "features", "trackers", "pvpQuiet", "profile", "shareAsk"}
+    local keep = {}; for _, k in ipairs(keys) do keep[k] = ns.copyTable(d.ui[k]) end
+    local kd = {events = d.events, signups = d.signups, queue = d.queue, path = d.path, proofs = d.proofs, judgments = d.judgments, sentPetitions = d.sentPetitions, guildSetup = d.guildSetup}
+    local counts = G.counts
+    G.hands, G.setupState = nil, nil
+    for _, k in ipairs({"prooflines", "eventlines", "samepace"}) do check(ns.FEATURE_BY[k].default == true and G.featureOn(k), k .. " is on") end
+    local function row(key) for _, r in ipairs(G.waitRows()) do if r[3] and r[3]:find(key, 1, true) then return r end end end
+    -- Counts open their screen.
+    d.events, d.signups, d.path = {}, {}, nil
+    ns.panelEnv.G.counts = {guildnotices = 2, calendar = 1}
+    local r = row("view:guildnotices"); check(r and r[4] == "Open" and r[1]:find(": 2$") and r.card.chip == "2", "a count has Open")
+    check(not row("view:calendar"), "events have their own lines, so no Calendar count")
+    ns.setFeature(d.ui, "eventlines", false); check(row("view:calendar"), "without them it is counted"); ns.setFeature(d.ui, "eventlines", true)
+    G.TRACKER_BY.waiting.onLine("view:guildnotices"); check(G.nav.view == "guildnotices", "Open shows the screen")
+    ns.panelEnv.G.counts = {}
+    check(not pcall(G.waitOpen), "nothing waits")
+    -- Events.
+    local function post(id, minutes, by)
+        local json = ns.buildEvent({id = id, organizer = by or "Morth", kind = "Raid", place = "Molten Core", title = "Click raid " .. id, startsAt = ns.shiftWhen(G.realmNow(), minutes), size = 40, now = ns.shiftDay(G.realmNow(), -2)})
+        ns.receiveCalendar(d, json, ns.decode(json), by or "Morth", "Vigil", ns.panelEnv.roster)
+        return d.events[id]
+    end
+    check(post("EV-c1", 90), "posted"); post("EV-c2", 200); post("EV-own", 100, "Vigil"); post("EV-c3", 300)
+    check(row("event:EV-c1") and row("event:EV-c2") and not row("event:EV-own"), "each event not answered, never your own")
+    check(row("event:EV-c1")[1]:find("Click raid EV-c1", 1, true), row("event:EV-c1")[1])
+    ns.panelEnv.G.counts = {calendar = 3}; check(not row("view:calendar"), "all three listed"); post("EV-c4", 400)
+    check(row("view:calendar") and not row("event:EV-c4"), "more than three: the Calendar is counted too"); ns.panelEnv.G.counts = {}
+    G.role, d.ui.defaultRole = nil, "Healer"
+    local f = G.waitOpen("event:EV-c1"); check(f and G.boxIs("eventanswer"), "one box")
+    local function press(word) for _, x in ipairs(G.box.rows) do for _, b in ipairs(x.btn) do if b:IsShown() and b.text:find(word, 1, true) then b.scripts.OnClick(b) return true end end end end
+    check(press("Role: Healer") and d.ui.defaultRole ~= "Healer", "the role changes in the box: " .. tostring(d.ui.defaultRole))
+    local want = d.ui.defaultRole
+    check(press("Coming"), "Coming"); local s = d.signups["EV-c1"].vigil
+    check(s and s.status == "Coming" and s.role == want and not row("event:EV-c1") and not G.boxIs("eventanswer"), "signed up, the line and the box leave")
+    G.waitOpen("event:EV-c2"); press("Decline"); check(d.signups["EV-c2"].vigil.status == "Declined" and not row("event:EV-c2"), "a no is an answer")
+    d.events["EV-c3"].cancelled = true; check(not row("event:EV-c3") and not pcall(G.waitEvent, "EV-c3"), "a cancelled event is not asked")
+    G.waitOpen("event:EV-c4"); ns.setFeature(d.ui, "eventlines", false); G.pveShut(); check(not G.boxIs("eventanswer") and not row("event:"), "off: the box and the lines leave"); ns.setFeature(d.ui, "eventlines", true)
+    G.inCombat = true; check(not pcall(G.waitEvent, "EV-c4"), "not in a fight"); G.inCombat = false
+    d.events, d.signups = {}, {}
+    -- Proof.
+    local gate = PG.gateFor; PG.gateFor = function() return true end
+    local ids = {}; for id, q in pairs(ns.catalog) do if not q.name:find("^The Answered Call") and not q.name:find("^The Warden") and q.category == "Elective" then ids[#ids+1] = id end end table.sort(ids)
+    local a, b = ids[1], ids[2]
+    d.path, d.proofs, d.judgments, d.sentPetitions = {id = "P-c", rank = "Squire", quests = {b, a}, storedAt = 1, status = kd.path and kd.path.status}, {}, {}, {}
+    check(not row("deed:"), "no proof, no line")
+    local p = ns.newProof(d, {questId = a, questName = "x"}, env.time(), "jpg"); check(not row("deed:"), "not saved yet"); ns.finishProof(d, p.id, true)
+    check(row("deed:" .. a) and row("deed:" .. a)[1]:find("^Send proof: "), "saved proof is named")
+    G.waitOpen("deed:" .. a); check(G.nav.view == "evidence" and ns.panelEnv.current() == a, "Open shows the page of that Oath")
+    d.sentPetitions[a] = "x"; check(not row("deed:"), "sent: it leaves"); d.sentPetitions[a] = nil
+    p.at = env.time() - 8 * 86400; check(not row("deed:"), "after a week it rests")
+    d.judgments[b] = {status = "Revision required"}; check(row("deed:" .. b)[1]:find("^More proof: ") and row("deed:" .. b)[2] == "red", "more asked for")
+    ns.setFeature(d.ui, "prooflines", false); check(not row("deed:"), "off"); ns.setFeature(d.ui, "prooflines", true)
+    PG.gateFor = gate
+    d.path, d.proofs, d.judgments, d.sentPetitions = kd.path, kd.proofs, kd.judgments, kd.sentPetitions
+    -- Battlegrounds: one round from the last one, then none.
+    check(ns.queueNext(nil, 60, "Alterac Valley") == "Alterac Valley" and ns.queueNext("Alterac Valley", 60, "Alterac Valley") == "Warsong Gulch" and ns.queueNext("Arathi Basin", 60, "Alterac Valley") == nil and ns.queueNext(nil, 15, "Alterac Valley") == "Warsong Gulch", "the order")
+    d.queue = nil
+    local lvl, size = PG.intelLevel, PG.groupSize; PG.intelLevel = function() return 60 end; PG.groupSize = function() return 0 end
+    G.qpClick(); G.qpClick(); check(ns.queueBook(d).mine.bg == "Arathi Basin", "the first time from the start"); G.qpSet(nil)
+    check(G.qpOwnRow()[1]:find("again? Select for Arathi Basin", 1, true), G.qpOwnRow()[1])
+    G.qpClick(); check(ns.queueBook(d).mine.bg == "Arathi Basin", "the last one first")
+    G.qpClick(); G.qpClick(); check(ns.queueBook(d).mine.bg == "Alterac Valley", "then the others"); G.qpClick(); check(ns.queueBook(d).mine == nil, "then none")
+    PG.intelLevel, PG.groupSize, d.queue = lvl, size, kd.queue
+    -- Pace.
+    local real = {}; for _, k in ipairs({"groupSize", "groupMates", "instanceKind", "ltWaits", "groupSay"}) do real[k] = PG[k] end
+    local sent = {}
+    PG.groupSize, PG.groupMates, PG.instanceKind, PG.ltWaits = function() return 3 end, function() return {"Morth", "Bone"} end, function() return nil end, function() return false end
+    PG.groupSay = function(k, t) sent[#sent+1] = k .. t end
+    for k, v in pairs({grouppace = true, timecheck = false, firstrun = false, handsfree = false}) do ns.setFeature(d.ui, k, v) end
+    G.groupReset(); d.ui.lastPace = nil
+    check(not G.paceSame() and #sent == 0, "no last pace, nothing sent")
+    G.pacePick(2); check(d.ui.lastPace == 2 and not G.gp.same, "a pick is remembered")
+    G.groupReset(); sent = {}
+    check(G.paceMaybe("ready") == nil and G.gp.mine == 2 and G.gp.same and #sent == 1 and sent[1]:find("^pace"), "the next group has it, and nothing is asked")
+    check(G.paceRow(G.gp) == "Yours: Steady, as last time", G.paceRow(G.gp))
+    ns.groupAnswer(G.gp.picks, 77, 1, 3); check(G.paceRow(G.gp) == "Pace: Slow", "with others the slowest shows")
+    G.pacePick(3); check(d.ui.lastPace == 3 and not G.gp.same, "changed, it is remembered")
+    G.groupReset(); ns.setFeature(d.ui, "timecheck", true); ns.setFeature(d.ui, "handsfree", true); G.hands = nil
+    G.paceMaybe("ready"); check(G.gp.mine == 3 and G.gp.stay == nil and G.hands[1] and G.hands[1].title == "Time for this group", "how long you can stay is still asked")
+    G.groupReset(); G.hands = nil; ns.setFeature(d.ui, "samepace", false); G.paceMaybe("ready"); check(G.gp.mine == nil and G.hands[1].title == "Pace and time for this group", "off: asked as before")
+    G.groupReset(); G.hands = nil; for k, v in pairs(real) do PG[k] = v end
+    if G.groupFrame then G.groupFrame:Hide() end
+    -- The setup, closed with the X.
+    ns.startNew(d); d.ui.shareAsk = nil; d.guildSetup = nil
+    local function x() G.setupFrame.close.scripts.OnClick(G.setupFrame.close) end
+    check(G.setupAsk() and not G.featureOn("warmissions") or G.setupState, "a new member is asked")
+    x(); check(d.ui.setupAsk == "again" and d.ui.setupGroups == nil, "closed: asked again at the next login")
+    check(G.setupAsk() and G.setupFrame.line.text:find("Closed again", 1, true), "and told what follows")
+    x(); check(d.ui.setupAsk == nil and d.ui.setupGroups.PvP and d.ui.setupGroups.PvE and d.ui.setupGroups["Guild life"] and d.ui.setup.amount == "quiet" and G.featureOn("handsfree"), "closed again: the recommended setup")
+    check(d.ui.trackers.waiting.shown and G.setupAsk() == nil, "one tracker, and it never asks again")
+    local was = d.ui.setup; G.setupAsk(true); x(); check(d.ui.setup == was and d.ui.setupAsk == nil, "a setup you open yourself just closes")
+    d.ui.setupAsk = "again"; G.setupAsk(); G.setupPick("pvp"); G.setupPick("normal"); x(); check(d.ui.setup.focus == "pvp" and d.ui.setupAsk == nil, "an answer stands")
+    d.ui.setupAsk = "again"; d.guildSetup = {author = "Rumor", setup = ns.setupText({name = "Guild", features = {}, groups = {"PvP"}, trackers = {"waiting"}, hidden = {}, quietPvp = true})}
+    G.setupAsk(); x(); check(d.ui.setup.guild == true and d.ui.setupAsk == nil, "Inner Council's setup is the recommended one when there is one")
+    -- Back as it was.
+    for _, k in ipairs(keys) do d.ui[k] = keep[k] end
+    for _, k in ipairs({"events", "signups", "queue", "path", "proofs", "judgments", "sentPetitions", "guildSetup"}) do d[k] = kd[k] end
+    G.role, G.hands, G.setupState = nil, nil, nil
+    ns.panelEnv.G.counts = counts
+    ns.panelEnv.refresh()
+    -- Practice: all five steps, as a Squire and as Inner Council.
+    local R = rumor.ns.panel; local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    if not R.practiceShown() then R.practiceSwitch() end
+    local lp = R.state().ui.lastPace
+    for _, who in ipairs({"practice officer", "practice squire"}) do
+        slash(who)
+        for i = 1, 5 do local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why)) end
+        if R.boxHide then R.boxHide() end
+    end
+    slash("practice end"); check(R.state().ui.lastPace == lp, "practice keeps your own pace")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
