@@ -101,19 +101,6 @@ function ns.rosterChanges(db, roster, nowSeconds)
 end
 -- New guild members, from the roster compared with the last one this addon saw. The first roster only
 -- remembers who is there.
-function ns.newMembers(db, roster)
-    local out = {}
-    if not db.knownMembers then
-        db.knownMembers = {}
-        for name in pairs(roster) do db.knownMembers[key(name)] = true end
-        return out
-    end
-    for name in pairs(roster) do
-        if not db.knownMembers[key(name)] then db.knownMembers[key(name)] = true; out[#out+1] = name end
-    end
-    table.sort(out)
-    return out
-end
 
 -- Polls ----------------------------------------------------------------------------------------------
 -- Advisory votes: an Officer or the Arch Lich asks; each person votes once (their alts count as them).

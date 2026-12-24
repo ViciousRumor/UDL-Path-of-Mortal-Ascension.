@@ -15,7 +15,6 @@ ns.BOX_SWITCH.reaping = "reaping"
 ns.REAP_LENGTH = 1800
 ns.REAP_JOIN = 120             -- seconds a group has to join the one that a member started
 ns.REAP_TOP = 500              -- no score in the guild's list is higher than this
-ns.REAP_KINDS = {"quest", "kill", "rare", "boss"}
 ns.addPveSet({key = "reap-quest", name = "The Reaping: a quest", line = "Points for a quest turned in. Each quest counts once a day", choices = {0, 1, 2, 3, 5}, default = 1, feature = "reaping"})
 ns.addPveSet({key = "reap-kill", name = "The Reaping: an honorable kill", line = "Points for a kill with the enemy targeted", choices = {0, 1, 2, 3, 5}, default = 2, feature = "reaping"})
 ns.addPveSet({key = "reap-rare", name = "The Reaping: a rare", line = "Points for a rare. Each rare counts once in a Reaping", choices = {0, 1, 2, 3, 5}, default = 3, feature = "reaping"})

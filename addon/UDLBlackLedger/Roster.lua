@@ -8,14 +8,12 @@ local _, ns = ...
 
 ns.ROSTER_LOG_KEEP = 600         -- entries kept in the guild log
 ns.ROSTER_DEDUPE = 2 * 86400     -- seconds: two Council addons seeing the same change this close is one entry
-ns.LEVEL_MERGE = 86400           -- seconds: level-ups this close for one member read as one entry
 ns.RETURN_AWAY = 14              -- days away that make a member's return news
 ns.INACTIVE_STEPS = {14, 30, 60, 90}
 ns.INACTIVE_DEFAULT = 30
 
 ns.ROSTER_KINDS = {joined = "Joined", rejoined = "Rejoined", left = "Left", promoted = "Promoted", demoted = "Demoted",
     level = "Level", note = "Public note", onote = "Officer note", returned = "Returned", banned = "Banned player rejoined"}
-ns.ROSTER_KIND_ORDER = {"joined", "rejoined", "left", "promoted", "demoted", "level", "note", "onote", "returned", "banned"}
 
 local function key(name) return ns.shortName(tostring(name or "")):lower() end
 local function day(at) return date("!%Y-%m-%d", math.floor(tonumber(at) or 0)) end

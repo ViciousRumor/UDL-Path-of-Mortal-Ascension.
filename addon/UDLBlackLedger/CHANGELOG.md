@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.200.0
+- I'm ready stays on until you join a group or log out. It rests while you are Away.
+- What went wrong asks once for each boss. Settings, Your dungeon group, can ask after every wipe.
+- One role for event sign-ups, groups and Warbands. Pick it in any of them.
+- From Friday, a Squire is reminded of the Progress Report on Waiting for you.
+- Polls take one click: select your answer. Waiting for you lists polls to answer.
+- Your next Oath names one that needs you, never one that is sent or locked.
+- As leader, your last loot rule goes to each new group. Members still agree themselves.
+- The Reaping, Whispers of Myrkul and Nobody left out are on whatever you pick in setup.
+- Waiting for you holds Sacrifice and I'm coming when their trackers are off. On Quiet, PvP alerts are chat lines if you picked PvP.
+- The limit for the addon's own code is 12,000 KB, up from 9,900. The speed limits stay.
+
 ## 0.199.0
 - Waiting for you: every line has an Open button that shows what it names.
 - Oaths with saved proof are listed. Open shows the evidence page of that Oath. Sending stays your click.

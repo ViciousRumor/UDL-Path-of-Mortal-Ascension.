@@ -133,13 +133,6 @@ function ns.pactBoard(db, now, limit)
     while limit and #list > limit do table.remove(list) end
     return list
 end
-function ns.pactVows(db, limit)
-    local list = {}
-    for _, p in pairs(ns.bonds(db).pairs) do if (p.vows or 0) > 0 then list[#list+1] = p end end
-    table.sort(list, function(x, y) if x.vows ~= y.vows then return x.vows > y.vows end return pairKey(x.a, x.b) < pairKey(y.a, y.b) end)
-    while limit and #list > limit do table.remove(list) end
-    return list
-end
 
 local function receivePact(b, db, record, by, now)
     local to = clean(record.to, 40)

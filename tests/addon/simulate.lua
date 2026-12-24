@@ -876,8 +876,6 @@ local recruits = rumor.ns.rosterRows(rumor.db, rosterOf(), "Inner Council", "Rec
 local onlyRecruits = true
 for _, row in ipairs(recruits) do if row.rank ~= "Recruit" then onlyRecruits = false end end
 check(onlyRecruits and #recruits < #councilRows and recruits[#recruits].name == "Ghoul", "the roster filters by rank")
-check(ns.rosterLine(byName.Bone):find("Initiate since", 1, true), "a roster line names time in rank")
-check(ns.rosterLine(byName.Bone):find("change it to Initiate", 1, true), "the roster flags a guild rank that was not changed by hand")
 
 -- 26. Recruitment messages fit one chat message each, and the channel is found by name.
 for _, m in ipairs(ns.RECRUITMENT) do check(#m.text <= 255, "recruitment line fits in one chat message") end
@@ -964,13 +962,6 @@ settle()
 check(rumor.db.events[eid].cancelled, "a cancelled event stays cancelled")
 -- Events more than a day past are cleared.
 check(#ns.upcomingEvents(rumor.db, "2026-12-20 12:00") == 0, "past events are cleared")
--- Blizzard's events are read from the game's calendar.
-local fake = {calendar = {GetNumDayEvents = function(m, d) return (m == 0 and d == 13) and 1 or 0 end,
-    GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end},
-    today = function() return {year = 2026, month = 12, monthDay = 11} end}
-local holidays = ns.blizzardEvents(fake, 14)
-check(#holidays == 1 and holidays[1].day == "2026-12-13" and holidays[1].title == "Darkmoon Faire", "Blizzard's events come from the game's calendar")
-check(ns.blizzardEvents({}, 14) == nil, "a client with no calendar is noticed")
 
 -- 29. The Bounty Hunter. Vigil puts 500 gold on the enemy Gorehowl. Bone lands the killing blow with Ashen
 -- and Ghoul in his group; Ashen's own combat log saw it and confirms; Vigil marks the gold paid.

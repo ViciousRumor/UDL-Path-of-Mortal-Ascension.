@@ -108,20 +108,12 @@ function ns.practiceMateDeed(record, mate, from)
     return nil
 end
 -- How each kind of check can be done alone, for the Test in game tab.
-ns.PRACTICE_WAYS = {
-    enemy = "/bl practice enemy puts a practice enemy near you",
-    kill = "/bl practice kill kills the practice enemy near you",
-    death = "/bl practice death lets the practice enemy kill you",
-    call = "/bl practice call lets your practice guildmate call to arms, so you can press I'm coming",
-    run = "/bl practice run walks you through a dungeon group: pace, first run, a wipe, the final boss",
-    mate = "The practice guildmate answers your Call to Arms, joins your warband, accepts your pact and avenges you",
-}
 
 -- 0.177.0: the walks in steps, word and function. /bl practice word calls G[function].
 ns.PRACTICE_WALKS = {clicks = "practiceClicks", handsfree = "practiceHands", reaping = "practiceReaping", rested = "practiceRested", mission = "practiceMission", trespass = "practiceTrespass", goal = "practiceGoal", medals = "practiceMedals", riseagain = "practiceRiseAgain", trophy = "practiceTrophy", phylactery = "practicePhyl", race = "practiceRace", contest = "practiceContest", bingo = "practiceBingo", newcards = "practiceNewCards", court = "practiceCourt", bossrite = "practiceBossRite", chart = "practiceChart", campfire = "practiceCampfire", zoneweek = "practiceZoneWeek", bound = "practiceBound", quiet = "practiceQuiet", attunenight = "practiceAttuneNight", doors = "practiceDoors", tiercrew = "practiceTierCrew", spelunker = "practiceSpelunker", headturnin = "practiceHead", repdrive = "practiceRepDrive", dayone = "practiceDayOne", tonight = "practiceTonight", rolecall = "practiceRoleCall", goodpair = "practicePair", learnrun = "practiceLearn", staygo = "practiceStayGo", dungeonfill = "practiceDungeonFill", wordthanks = "practiceThanks", wanted = "practiceWanted", whouse = "practiceWhoUse", helping = "practiceHelping", mastery = "practiceMastery", playtime = "practicePlaytime", hold = "practiceHold", breather = "practiceBreather", bossbook = "practiceBossBook", bossplan = "practiceBossPlan", lastpull = "practiceLastPull", raidplan = "practiceRaidPlan", missed = "practiceMissed", buddy = "practiceBuddy", raidloot = "practiceRaidLoot", cityraid = "practiceCity", frames = "practiceFrames", golayer = "practiceLayer", guildhunt = "practiceGuildHunt", guildbounty = "practiceGb", quickbounty = "practiceQuick", time = "practiceTime", seen = "practiceLastSeen", late = "practiceLate"}
 
 -- 0.190.2: the settings a walk writes by itself. Practice shares the look, so these go back as they were at the end.
-ns.PRACTICE_KEEPS = {"lastPace", "defaultRole", "standings", "markFrame", "rosterTally", "tracked", "trackedAt", "rsTime", "missedLast", "campSaid", "reminded", "seen"}
+ns.PRACTICE_KEEPS = {"groupRole", "wbFlag", "lastLoot", "lastPace", "defaultRole", "standings", "markFrame", "rosterTally", "tracked", "trackedAt", "rsTime", "missedLast", "campSaid", "reminded", "seen"}
 
 -- 0.167.0: practice mode is behind an Inner Council switch. What speaks of it is left out for everyone else.
 function ns.aboutPractice(text)

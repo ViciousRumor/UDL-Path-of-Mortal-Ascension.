@@ -566,15 +566,6 @@ function G.autoAttendance()
     end
 end
 
-function G.newsLines(n, withTitle)
-    local rows = {}
-    for i, item in ipairs(db and db.news or {}) do
-        if i > n then break end
-        rows[#rows+1] = "  " .. safeText(item.at:sub(1, 10)) .. " - " .. safeText(item.text)
-    end
-    if #rows == 0 then return withTitle and "Guild News: nothing yet." or "" end
-    return (withTitle and "Guild News\n" or "") .. table.concat(rows, "\n")
-end
 
 -- A news item from what this addon just learned. Inner Council's addons announce what only they hold.
 function G.newsFrom(kind, reason)
@@ -821,21 +812,37 @@ function G.refreshPolls()
     G.pollIndex = math.max(1, math.min(G.pollIndex, math.max(1, #list)))
     local p = list[G.pollIndex]
     local council = myRank() == "Inner Council"
-    G.pollHeading:SetText(p and ("Poll %d of %d"):format(G.pollIndex, #list) or "No polls")
+    G.pollHeading:SetText(p and ("Poll %d of %d"):format(G.pollIndex, #list) .. (p.closed and "" or G.pollMine(p) and ". Select another answer to change yours" or ". Select your answer") or "No polls")
     local rows = {}
     if not p then rows[1] = "No polls yet.\n• Officers and the Arch Lich ask the guild here\n• Every member may vote\n• Polls are advice. Inner Council decides" end
     if p then
-        if G.pollChoice > #p.options then G.pollChoice = 1 end
         local counts, total = ns.pollResults(db, p)
-        local mine = db.votes and db.votes[p.id] and db.votes[p.id][tostring(me):lower()]
+        local mine = G.pollMine(p)
         rows[#rows+1] = safeText(p.question)
         rows[#rows+1] = "Asked by " .. safeText(p.by) .. " - " .. safeText(p.postedAt:sub(1, 10)) .. (p.closed and " - CLOSED" or "") .. " - " .. total .. (total == 1 and " vote" or " votes")
-        rows[#rows+1] = ""
-        for i, o in ipairs(p.options) do
-            rows[#rows+1] = (i == G.pollChoice and "> " or "  ") .. i .. ". " .. safeText(o) .. " - " .. counts[i]
-                .. (mine and mine.choice == i and " - your vote" or "")
+        local two = #p.options > 4
+        for i, b in ipairs(G.pollRows) do
+            local o = p.options[i]
+            if o then
+                local right = two and i % 2 == 0
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", views.polls, right and "TOP" or "TOPLEFT", right and 2 or 0, -100 - (two and math.ceil(i / 2) - 1 or i - 1) * 24)
+                b:SetPoint("RIGHT", views.polls, two and not right and "CENTER" or "RIGHT", two and not right and -2 or 0, 0)
+                b.text:SetText(safeText(o) .. " - " .. counts[i] .. (mine == i and " - your vote" or ""))
+                b:SetScript("OnClick", not p.closed and function()
+                    local ok, msg = G.pveDo(G.pollVote, p.id, i)
+                    refresh()
+                    return ok, msg
+                end or nil)
+            end
         end
-        rows[#rows+1] = "\nChoice > picks an answer. Cast vote records it (you may change it until the poll closes). Alts count with their main."
+    end
+    for i, b in ipairs(G.pollRows) do b:SetShown(p ~= nil and p.options[i] ~= nil) end
+    local area = _G.UDLBlackLedgerPollScroll
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", views.polls, "TOPLEFT", 3, -26)
+        if p then area:SetPoint("BOTTOMRIGHT", views.polls, "TOPRIGHT", -26, -96) else area:SetPoint("BOTTOMRIGHT", views.polls, "BOTTOMRIGHT", -26, 116) end
     end
     G.pollDetails(table.concat(rows, "\n"))
     for _, w in ipairs({G.pollQuestion, G.pollOptions, G.pollQuestion.label, G.pollOptions.label, views.polls.post}) do w:SetShown(council) end

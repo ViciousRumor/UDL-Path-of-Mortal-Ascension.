@@ -6,7 +6,6 @@ ns.TALK_STATUS = {"New", "Talking", "Guest", "Joined", "Not now", "Do not contac
 ns.TALK_KEEP = 60 * 86400                        -- names leave after this long without a change. Do not contact stays
 ns.TALK_HOLD = 3 * 86400                         -- I've got this frees up after this long without a change
 ns.TALK_ASK = 900                                -- a whisper this soon after your ad brings the question
-ns.TALK_MAX = 200
 ns.TALK_ASKS = {
     {key = "enjoy", name = "What do you enjoy?", text = "What do you enjoy? PvP, dungeons, raids or roleplay?"},
     {key = "nights", name = "Which nights?", text = "Which nights do you play?"},

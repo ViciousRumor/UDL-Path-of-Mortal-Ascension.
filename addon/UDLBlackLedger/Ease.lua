@@ -6,11 +6,9 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.200.0"] = "I'm ready stays on, one role everywhere, and polls take one click",
     ["0.199.0"] = "Every line on Waiting for you has Open, and your last pace and battleground are remembered",
     ["0.198.0"] = "The last tier of 23 War Oaths asks for less",
-    ["0.197.0"] = "Rewards are balanced, and one kill or run pays its largest bonus once",
-    ["0.196.0"] = "Hands-free: missions, goals and The Reaping run by themselves, and questions wait in one list",
-    ["0.195.0"] = "Shield of the Fallen: more for an enemy who killed several of us, 10 minutes to do it, and Souls for the fallen",
 }
 
 -- What should I do now -------------------------------------------------------------------------------
@@ -233,7 +231,6 @@ ns.BUTTON_HELP = {
     ["< Section"] = "Opens the section before.", ["Section >"] = "Opens the next section.",
     ["Find"] = "Finds the words in the box in the handbook.",
     ["< Poll"] = "Shows the poll before.", ["Poll >"] = "Shows the next poll.",
-    ["Choice >"] = "Moves to the next choice.", ["Cast vote"] = "Votes for the chosen choice. One vote a member.",
     ["Post poll"] = "Posts the poll in the box to the guild.", ["Close poll"] = "Closes this poll. Its result stays.",
     ["Appear on the Leaderboard"] = "Shows or hides your name on the Leaderboard.",
     ["Goal"] = "Chooses what is counted toward the goal.",

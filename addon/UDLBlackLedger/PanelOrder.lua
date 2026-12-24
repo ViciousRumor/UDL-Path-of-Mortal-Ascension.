@@ -1588,8 +1588,6 @@ function G.buildSettings()
     G.settingRow("Calendar", true)
     G.settingChoice("Reminders", "Remind: 15 min before", function() ui().reminder = G.cycle({0, 15, 30, 60}, ui().reminder) end,
         function() return "Before events you signed up for", ui().reminder == 0 and "Remind: off" or ("Remind: " .. ui().reminder .. " min before") end)
-    G.settingChoice("Role", "Default role: Damage", function() ui().defaultRole = G.cycle(ns.SIGNUP_ROLES, ui().defaultRole); G.role = nil end,
-        function() return "Role chosen first when you sign up", "Default role: " .. ui().defaultRole end)
 
     G.settingRow("Characters", true)
     G.settingChoice("Shared", "Same on all characters: off", function()
