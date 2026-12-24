@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.193.0
+- **War missions.** The War Room offers three missions each day: Hold, Strike and Scout. Pick one. It pays 10 Souls when it is done.
+- Hold is 10 minutes on a Claimed Ground, flagged and moving. Strike is 3 different enemies killed in one zone. Scout is 5 different enemies spotted in one zone.
+- You can change your mission until it has progress. Kills made on a mission pay as usual.
+- **Trespass.** Walk into 3 enemy towns, flagged, and live 2 minutes in each. They pay 2, 4 and 8 Souls, once a day, alone or up to 3 members.
+- Dying closes that town for the day. Towns you finished stay finished. The War tracker shows the clock.
+- **Match goal.** Pick a goal on Battlegrounds before you queue: 5 killing blows, 3 deaths or fewer, or 10 honorable kills. 3 Souls when you meet it and stay to the end, 3 matches a day.
+- Each has its own switch and alert, and Inner Council sets every amount.
+- To try it alone: /bl practice mission, trespass, goal.
+
 ## 0.192.0
 - **Medals.** A banner and a sound for a boss that dies on the first pull (3 Souls, once for each boss), a dungeon cleared with no deaths (2 Souls, once a day) and a run that beats the guild's Ghost run time (2 Souls). Souls of the Slain counts them.
 - **Rise again.** Each wipe on a boss adds 1 Soul for that boss, 3 at most. You get them when it dies, once a day for each boss. The Current run tracker says what a boss holds.

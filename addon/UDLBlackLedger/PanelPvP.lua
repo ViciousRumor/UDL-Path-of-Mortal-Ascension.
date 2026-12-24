@@ -1530,7 +1530,7 @@ function G.refreshWarRoom()
     local banner = G.crownBanner and G.crownBanner()
     G.wrDetails((banner and (safeText(banner) .. "\n\n") or "") .. ns.warRoomText(db.ui, G.warCtx()), function(text)
         local key = G.warLinks[text]
-        return key and function() G.openView(key) end or nil
+        return G.warActs[text] or key and function() G.openView(key) end or nil
     end)
 end
 
@@ -6124,9 +6124,9 @@ function G.wrRow(i)
     r.hl:SetAllPoints(r)
     r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
     r.hl:SetVertexColor(.83, .72, .55, .10)
-    r:SetScript("OnClick", function(self) if self.open then G.openView(self.open) end end)
+    r:SetScript("OnClick", function(self) if self.act then self.act() elseif self.open then G.openView(self.open) end end)
     r:SetScript("OnEnter", function(self)
-        if not (self.open and GameTooltip) then return end
+        if not ((self.open or self.act) and self.tip and GameTooltip) then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
         GameTooltip:AddLine(self.tip, .95, .90, .82, true)
         GameTooltip:Show()
@@ -6149,8 +6149,8 @@ function G.wrPut(r, row, x, y, width, look)
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x, -y)
     r:SetWidth(width)
-    r.open, r.tip = row.open, row.tip
-    r:EnableMouse(row.open ~= nil)
+    r.open, r.tip, r.act = row.open, row.tip, row.act
+    r:EnableMouse(row.open ~= nil or row.act ~= nil)
     local head = row.head
     say(r.left, row[1], head and look.head or look.text, look.size - (head and 1 or 0), head and G.theme().accent or U.text)
     say(r.chip, row.chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
@@ -6160,7 +6160,13 @@ function G.wrPut(r, row, x, y, width, look)
     say(r.right, row.right, look.text, look.size - 1, row.gold and U.gold or U.muted)
     r.right:ClearAllPoints()
     r.right:SetPoint("TOPRIGHT", -taken, -4)
-    if row.right then taken = taken + (tonumber((r.right:GetStringWidth())) or #row.right * 6) + 8 end
+    if row.right then
+        local with = taken + (tonumber((r.right:GetStringWidth())) or #row.right * 6) + 8
+        if width - with < 90 then
+            say(r.left, row[1] .. ", " .. row.right, look.text, look.size, U.text)
+            say(r.right, nil, look.text, look.size - 1, U.muted)
+        else taken = with end
+    end
     r.left:SetWidth(math.max(40, width - taken))
     local h = math.max(18, (tonumber((r.left:GetStringHeight())) or 14) + 5)
     r:SetHeight(h)
@@ -6232,7 +6238,7 @@ function G.wrDraw()
         used = used + 1
         y = y + G.wrPut(G.wrRow(used), "Every War Room panel is hidden. Show them in Settings, War Room.", 10, y, W - 20, look)
     end
-    for i = used + 1, #G.wrRows do local r = G.wrRows[i]; r:Hide(); r.left:SetText(""); r.right:SetText(""); r.chip:SetText(""); r.open = nil end
+    for i = used + 1, #G.wrRows do local r = G.wrRows[i]; r:Hide(); r.left:SetText(""); r.right:SetText(""); r.chip:SetText(""); r.open, r.act = nil, nil end
     G.lookCardsHide(G.wrHost, cards + 1)
     G.wrHost:SetHeight(math.max(1, y, cols[1].y, cols[2] and cols[2].y or 0))
     G.wrArea:UpdateScrollChildRect()

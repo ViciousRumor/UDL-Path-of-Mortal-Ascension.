@@ -55,6 +55,9 @@ Don't know a word? Select it.
 - Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
 - Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
 - Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count.
+- War missions: pick Hold, Strike or Scout on the War Room each day. 10 Souls when it is done.
+- Trespass: walk into 3 enemy towns, flagged, and live 2 minutes in each. 2, 4 and 8 Souls, once a day.
+- Match goal: pick a goal on Battlegrounds before the match. 3 Souls when you meet it and stay to the end.
 - City raid: 10 guildmates in one raid kill 10 enemies in an Alliance capital within 2 hours, for 25 Souls and a mark. Weekly.
 - Duel Grounds: practice duels with guildmates, and tournaments a Knight runs.
 - The Blooding: a Knight leads Recruits through their first world PvP.
