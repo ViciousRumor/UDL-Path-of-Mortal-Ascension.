@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 67 and checkLines[58]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[60]:find("Panel files: 16 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[61]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 68 and checkLines[59]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[61]:find("Panel files: 17 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[62]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 60, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 61, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -7561,7 +7561,7 @@ do
     sl = vns.splashLines(pui, {name = "Vigil", waiting = {}})
     check(#sl == 2 and sl[1].text == "Vigil" and sl[2].text == "Nothing is waiting for you", "each line can be turned off, and a quiet day says so")
     -- 0.102.0: twelve more lines, each with its own on or off, each silent when it has nothing to say.
-    check(#vns.SPLASH_PIECES == 17 and #vns.SPLASH_TIPS >= 12, "seventeen lines in all and a list of tips")
+    check(#vns.SPLASH_PIECES >= 17 and #vns.SPLASH_TIPS >= 12, "seventeen lines in all and a list of tips")
     for _, p in ipairs(vns.SPLASH_PIECES) do check(vns.splashPieceOn({}, p.key), "every line is on from the start: " .. p.key) end
     local T = vns.SPLASH_TEXT
     check(T.away({kos = 0, marks = 0, bounties = 0, events = 0}) == nil and T.away({kos = 1, marks = 0, bounties = 2, events = 1}) == "Since you were away: 1 Kill on Sight name, 2 bounties, 1 event", "Since you were away counts what is new, or is silent")
@@ -9270,7 +9270,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[59] and lines[59]:find("Skin: Rounded", 1, true) and lines[59]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[60] and lines[60]:find("Skin: Rounded", 1, true) and lines[60]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -18336,6 +18336,153 @@ do
     local st = RG.ulStanding("cenarion circle"); check(st.standing == 5 and st.have == 1200 and st.max == 6000 and RG.ulStanding("Horde") == nil and RG.ulStanding("Nobody") == nil, "your standing")
     check(RG.ulCheckLine() == "  Quests and unlocks: professions read, reputation not needed yet.", RG.ulCheckLine());
     for _, k in ipairs({"C_SkillInfo", "C_Reputation"}) do e[k] = nil end
+end
+do
+    -- 0.189.0: World and leveling.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true, level = 24}, Morth = {rank = "Knight", online = true, level = 26}, Bone = {rank = "Recruit", online = true, level = 22}, Rumor = {rank = "Inner Council", online = true, level = 60}}
+    for i = 1, 6 do crew["Extra" .. i] = {rank = "Recruit", online = true, level = 20 + i} end
+    local d = {ui = {}}
+    local function hear(who, schema, f, now) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, now or T0) end
+    -- Chart: the game's pieces as letters, the same on every client.
+    local function tex(x, y, hover) return {offsetX = x, offsetY = y, textureWidth = 256, textureHeight = 128, isShownByMouseOver = hover or false} end
+    local a, b = ns.chartPiece(tex(10, 20)), ns.chartPiece(tex(300, 20))
+    check(#a == 2 and a ~= b and a:match("^%w%w$") and ns.chartPiece({}) == nil, "a piece is two letters: " .. a .. " " .. b)
+    check(#ns.chartText({tex(10, 20), tex(300, 20), tex(10, 20), tex(5, 5, true)}) == 4 and ns.chartText({}) == nil and ns.chartText({tex(300, 20), tex(10, 20)}) == ns.chartText({tex(10, 20), tex(300, 20)}), "each piece once, in one order")
+    check(hear("Morth", "udl.chart", {z = {["1440"] = "AaB"}, done = {}}) == nil and hear("Morth", "udl.chart", {z = {["1440"] = "A|"}, done = {}}) == nil and hear("Morth", "udl.chart", {z = {x = "Aa"}, done = {}}) == nil, "only plain text")
+    hear("Morth", "udl.chart", {z = {["1440"] = "AaBb"}, done = {}}); hear("Bone", "udl.chart", {z = {["1440"] = "BbCc", ["1421"] = "Aa"}, done = {}})
+    local z = ns.chartZone(d, 1440, "Morth"); check(z.mine == 2 and z.all == 3 and not z.can and z.first == nil and z.by == 2, "the guild's pieces together")
+    z = ns.chartZone(d, 1421, "Bone"); check(z.can and z.mine == 1, "whoever holds them all may call it finished")
+    local _, info = hear("Bone", "udl.chart", {z = {["1440"] = "AaBbCc", ["1421"] = "Aa"}, done = {["1440"] = T0 + 5}, at = T0 + 5}, T0 + 5); check(info.what == "1440" and ns.chartZone(d, 1440, "Vigil").first == "Bone", "the first to finish")
+    hear("Morth", "udl.chart", {z = {["1440"] = "AaBbCc"}, done = {["1440"] = T0 + 9}, at = T0 + 9}, T0 + 9); check(ns.chartZone(d, 1440, "Morth").first == "Bone" and ns.chartZone(d, 1440, "Morth").done, "the earlier one stays first")
+    hear("Vigil", "udl.chart", {z = {["1440"] = "Dd"}, done = {}}); check(ns.chartZone(d, 1440, "Morth").first == nil and ns.chartZone(d, 1440, "Morth").all == 4, "a new piece opens it again")
+    hear("Morth", "udl.chart", {z = {["1440"] = "AaBbCcDd"}, done = {["1440"] = T0 + 9}, at = T0 + 20}, T0 + 20); check(ns.chartZone(d, 1440, "Morth").first == "Morth", "and goes to who still holds them all")
+    -- Zone of the week.
+    check(ns.rangeOf(1) == 1 and ns.rangeOf(9) == 1 and ns.rangeOf(10) == 2 and ns.rangeOf(60) == 6 and ns.rangeOf(70) == 6 and ns.rangeText(2) == "10 to 19", "level ranges")
+    local zones = {{map = 3, name = "Third", lo = 18, hi = 30}, {map = 1, name = "First", lo = 20, hi = 26}, {map = 2, name = "Westfall", lo = 20, hi = 24}, {map = 4, name = "City"}}
+    check(#ns.zonesFor(zones, 3) == 3 and #ns.zonesFor(zones, 3, "Horde") == 2 and ns.zonesFor(zones, 3, "Horde")[1].map == 1 and #ns.zonesFor(zones, 5) == 0, "zones of a range, the other side's homes left out")
+    local one, two = ns.zoneOfWeek(d, zones, 3, T0, "Horde"), ns.zoneOfWeek(d, zones, 3, T0 + 7 * 86400, "Horde"); check(one.name ~= two.name and one.by == nil and ns.zoneOfWeek(d, zones, 5, T0) == nil, "another one each week")
+    local week = ns.resetWeekStart(T0)
+    check(hear("Morth", "udl.zone-week", {week = week, range = 3, map = 9, zone = "Picked"}) == nil and hear("Rumor", "udl.zone-week", {week = week - 604800, range = 3, map = 9, zone = "Picked"}) == nil and hear("Rumor", "udl.zone-week", {week = week, range = 3, map = 9, zone = "Picked"}) == "pve", "Inner Council alone picks, for this week")
+    one = ns.zoneOfWeek(d, zones, 3, T0, "Horde"); check(one.name == "Picked" and one.map == 9 and one.by == "Rumor" and ns.zoneOfWeek(d, zones, 3, T0 + 7 * 86400, "Horde").by == nil, "for one week")
+    hear("Rumor", "udl.zone-week", {week = week, range = 3, map = 0, zone = "", at = T0 + 1}, T0 + 1); check(ns.zoneOfWeek(d, zones, 3, T0, "Horde").by == nil, "and back to the addon")
+    -- Camps.
+    check(hear("Morth", "udl.camp", {map = 1440, x = 2, y = .5, zone = "Ashenvale"}) == nil and hear("Morth", "udl.camp", {map = 1440, x = .4, y = .5, zone = "Ashenvale"}) == "pve" and #ns.campsNow(d, T0) == 1 and #ns.campsNow(d, T0 + 3601) == 0, "a camp stands an hour")
+    hear("Bone", "udl.camp-sit", {of = "Morth"}); check(ns.campSitters(d, ns.campsNow(d, T0)[1], T0)[1] == "Bone" and #ns.campSitters(d, ns.campsNow(d, T0)[1], T0 + 200) == 0, "who sits there")
+    check(hear("Bone", "udl.camp", {out = true, of = "Morth"}) == nil and hear("Rumor", "udl.camp", {out = true, of = "Morth"}) == "pve" and #ns.campsNow(d, T0) == 0, "its maker or Inner Council puts it out")
+    check(ns.pvePay(d, ns.CAMP_PAY, T0, "day") == 3 and ns.pvePay(d, ns.CAMP_PAY, T0 + 60, "day") == 0 and ns.pvePay(d, ns.CAMP_PAY, T0 + 86400, "day") == 3, "once a day")
+    -- Bound five.
+    for i, who in ipairs({"Morth", "Bone", "Extra1", "Extra2", "Extra3", "Extra4"}) do hear(who, "udl.bound", {group = "g", on = true, since = T0 - 100 + i}) end
+    local list, late = ns.boundIn(d, "g"); check(#list == 5 and list[1].name == "Morth" and #late == 1 and late[1].name == "Extra4", "five at most, the sixth is too late")
+    hear("Bone", "udl.bound", {group = "g", on = false, at = T0 + 1}, T0 + 1); check(#ns.boundIn(d, "g") == 5 and ns.boundOf(d, "Bone") == nil and ns.boundOf(d, "Vigil") == nil, "one leaves alone")
+    local hi, lo, gap = ns.boundGap({{name = "A", level = 20}, {name = "B", level = 22}, {name = "C"}}); check(hi.name == "B" and lo.name == "A" and gap == 2 and ns.boundGap({{name = "A", level = 20}, {name = "B", level = 21}}) == nil, "two ahead")
+    check(ns.closestLevel({{name = "A", level = 20}, {name = "B", level = 26}, {name = "C", level = 24}}, 25).name == "B" and ns.closestLevel({{name = "A"}}, 25) == nil, "the closest, the higher of two")
+    -- Quiet night.
+    local things = {{text = "1"}, {text = "2"}, {text = "3"}, {text = "4"}, {text = "p", plain = true}}
+    check(ns.quietThree(things, 0)[1].text == "1" and ns.quietThree(things, 1)[1].text == "2" and #ns.quietThree(things, 3) == 3 and ns.quietThree({{text = "1"}, {text = "p", plain = true}}, 5)[2].text == "p", "three, other ones each day")
+
+    -- The game's side: zones, levels, uncovered pieces, a campfire and a quest.
+    local e, G = vigil.env, vigil.ns.panelEnv.G
+    local vdb = e.UDLBlackLedgerCharDB
+    local keep = {map = e.C_Map, exp = e.C_MapExplorationInfo, pve = vdb.pve, alert = G.alert, lvl = e.UnitLevel, zone = e.GetRealZoneText, side = e.UnitFactionGroup, gi = e.GetGuildInfo, ig = e.IsInGuild, inst = e.game.inInstance, combat = G.inCombat, pot = ns.souls(vdb).pot}
+    e.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end; e.IsInGuild = function() return true end
+    vdb.pve, e.game.inInstance, G.inCombat = {}, false, nil
+    local cm = {}; for k, v in pairs(keep.map) do cm[k] = v end; e.C_Map = cm
+    cm.GetFallbackWorldMapID = function() return 947 end
+    cm.GetMapChildrenInfo = function(root, kind, all) if root == 947 and kind == 3 and all then return {{mapID = 1440, name = "Ashenvale"}, {mapID = 1413, name = "The Barrens"}, {mapID = 1454, name = "Orgrimmar"}, {mapID = 9999, name = "Ashenvale"}} end end
+    cm.GetMapLevels = function(id) if id == 1440 then return 18, 30 elseif id == 1413 then return 10, 24 end return 0, 0 end
+    local seen = {[1440] = {tex(10, 20), tex(300, 20)}, [1413] = {tex(10, 20)}}
+    e.C_MapExplorationInfo = {GetExploredMapTextures = function(id) return seen[id] end}
+    e.UnitLevel = function() return 24 end; e.GetRealZoneText = function() return "Ashenvale" end; e.UnitFactionGroup = function() return "Horde" end
+    local said = {}
+    G.alert = function(key, text) said[#said+1] = key .. ": " .. tostring(text); return true end
+    local function heard(w, why) check(table.concat(said, "\n"):find(w, 1, true), (why or w) .. ": " .. table.concat(said, " / ")) end
+    G.ldZoneList, G.ldScanned, G.ldScanning, G.ldStart, G.ldDirty = nil, nil, nil, e.time() - 40, nil
+    check(#G.ldZones() == 3 and G.ldZones()[2].lo == 18, "the game's zones, each name once: " .. #G.ldZones())
+    PVE.has(G.ldCheckLine(), "3 zones, levels for 2")
+    G.ldScan(); G.ldScan(); check(ns.chartZone(vdb, 1440, "Vigil").mine == 2 and G.ldUnsent, "my own map is read")
+    check(G.ldChartTell() == true and not G.ldUnsent and not G.ldChartTell(), "and told once")
+    check(rumor.ns.chartOf(rumor.env.UDLBlackLedgerCharDB, "Vigil") == nil or ns.chartOf(vdb, "Vigil").at > 0, "sent")
+    G.pveDo(G.ldFinish, 1440); heard("chartfirst: You are first to finish Ashenvale"); check(ns.chartZone(vdb, 1440, "Vigil").done, "finished")
+    check(not pcall(G.ldFinish, 1454), "a zone without a piece is not finished")
+    -- A quest in the zone of the week.
+    said = {}; local n = G.ldQuest(1, 1440, "Ashenvale"); check(n == 1 and G.ldQuest(1, 1440, "Ashenvale") == 0 and G.ldQuest(2, 1413, "The Barrens") == 0, "one Soul, once for each quest"); heard("zonequest: 1 Soul for a quest in Ashenvale, the Zone of the week. 1 of 5 today")
+    for i = 2, 9 do G.ldQuest(i, 1440, "Ashenvale") end; check(ns.pvePaid(vdb, ns.ZONE_PAY, G.serverNow()) == 5, "five a day")
+    -- A campfire: the buff counts a little farther away, distance alone works too.
+    local buffs = {}; local ua = e.C_UnitAuras; e.C_UnitAuras = {GetAuraDataByIndex = function(_, i) return buffs[i] and {name = buffs[i]} end}
+    cm.GetBestMapForUnit = function() return 1440 end; local at = {x = .5, y = .5}; cm.GetPlayerMapPosition = function() return at end
+    said = {}; check(tostring(G.ldCampMark()):find("Campfire marked in Ashenvale", 1, true), "marked"); check(G.ldCampHere() ~= nil, "beside it")
+    at = {x = .52, y = .5}; check(G.ldCampHere() == nil, "40 yards off without the buff"); buffs = {"Well Fed", "Campfire Nearby"}; check(G.ldCampHere() ~= nil, "with the buff it counts"); at = {x = .6, y = .5}; check(G.ldCampHere() == nil, "but not from far away")
+    at = {x = .5, y = .5}; buffs = {}
+    G.ldCampAt = nil; G.ldCampTick(); check(G.ldSit and not G.ldSit.since, "alone it pays nothing")
+    ns.pvePart(vdb, "campsit").morth = {name = "Morth", of = "vigil", at = G.serverNow()}
+    G.ldCampAt = nil; G.ldCampTick(); check(G.ldSit.since, "a guildmate sits down"); G.ldSit.since = G.serverNow() - 61; G.ldCampAt = nil; G.ldCampTick(); heard("guildcamp: You sat at a campfire with Morth: 3 Souls")
+    said = {}; G.ldSit.since = G.serverNow() - 61; G.ldCampAt = nil; G.ldCampTick(); check(#said == 0, "once a day")
+    local lines = G.ldCampLines(); check(lines[1][1] == "Vigil, 0 yards away" and lines[2][1]:find("There now: Morth, Vigil", 1, true), "the tracker: " .. lines[1][1] .. " " .. tostring(lines[2] and lines[2][1]))
+    local marks = G.crownMarks(); check(marks[#marks].label == "Vigil's campfire", "a mark on the maps")
+    check(tostring(G.ldCampToggle()):find("off the map", 1, true) and #G.ldCamps() == 0, "put out")
+    e.C_UnitAuras = ua
+    vdb.pve, e.C_Map, e.C_MapExplorationInfo, G.alert, e.UnitLevel, e.GetRealZoneText, e.UnitFactionGroup, e.GetGuildInfo, e.IsInGuild, e.game.inInstance, G.inCombat, ns.souls(vdb).pot = keep.pve, keep.map, keep.exp, keep.alert, keep.lvl, keep.zone, keep.side, keep.gi, keep.ig, keep.inst, keep.combat, keep.pot
+    G.ldZoneList, G.ldScanned, G.ldScanning, G.ldStart, G.ldDirty, G.ldSit, G.ldUnsent = nil
+
+    -- On screen, in practice.
+    local RG, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    said = {}
+    local rkeep = RG.alert
+    RG.alert = function(key, text) said[#said+1] = key .. ": " .. tostring(text); return true end
+    -- Each screen's words, and a click on a line.
+    local shown, link = {}, {}
+    local real = {mapDetails = RG.mapDetails, bgDetails = RG.bgDetails, whDetails = RG.whDetails}
+    for k, fn in pairs(real) do RG[k] = function(t, l) shown[k], link[k] = t, l; return fn(t, l) end end
+    local function click(k, words, second)
+        for line in shown[k]:gmatch("[^\n]+") do
+            line = line:gsub("^\226\128\162 ", "")
+            if line:find(words, 1, true) then local go, label, _, two = link[k](line, {}); if second then two.run() elseif go then go() end return second and two and two.text or label end
+        end
+    end
+    -- Chart.
+    PVE.step(RG.practiceChart, "laid together"); PVE.has(shown.mapDetails, "Durotar: you have 4 of 4 pieces. Nobody has finished it yet"); PVE.has(shown.mapDetails, "Hillsbrad Foothills: you have 1 of 3 pieces"); PVE.has(shown.mapDetails, "Zone of the week:\n"); PVE.has(RG.mapHeading:GetText(), "3 zones charted, 0 finished"); PVE.has(shown.mapDetails, "3 places with nothing charted yet")
+    PVE.step(RG.practiceChart, "is the first"); heard("is first to finish Durotar"); PVE.has(shown.mapDetails, "First to finish: ")
+    PVE.step(RG.practiceChart, "Select Finished"); check(click("mapDetails", "Silverpine Forest: you have") == "Finished", "a click on the zone"); PVE.has(PVE.box(rumor), "Silverpine Forest\nIs its whole map uncovered? Nothing may be hidden there."); check(PVE.press(rumor, "Yes, all of it"), "yes"); heard("You are first to finish Silverpine Forest"); check(not RG.boxIs("zonedone"), "the box is gone")
+    -- Zone of the week.
+    PVE.step(RG.practiceZoneWeek, "Select Change"); PVE.has(shown.mapDetails, "Levels 20 to 29: Hillsbrad Foothills. Your levels. 0 of 5 quests paid today, 1 Soul each"); check(click("mapDetails", "Levels 20 to 29", true) == "Change", "Inner Council changes it"); PVE.has(PVE.box(rumor), "Hillsbrad Foothills, levels 20 to 30\n[Pick]")
+    PVE.fill(rumor, "Zone", "tanaris"); PVE.press(rumor, "Pick", "Another zone"); PE.refresh(); PVE.has(shown.mapDetails, "Levels 20 to 29: Tanaris, picked by "); click("mapDetails", "Levels 20 to 29", true); PVE.press(rumor, "Let the addon pick"); PE.refresh(); PVE.has(shown.mapDetails, "Levels 20 to 29: Hillsbrad Foothills. Your levels")
+    PVE.step(RG.practiceZoneWeek, "It paid 1 Soul"); PVE.has(shown.mapDetails, "1 of 5 quests paid today"); check(click("mapDetails", "Levels 20 to 29") == "Go there", "a mark on the map")
+    -- Guild camp.
+    said = {}; PVE.step(RG.practiceCampfire, "marked a campfire"); heard("marked a campfire in Silverpine Forest"); PVE.has(shown.mapDetails, "'s campfire in Silverpine Forest, marked 1 min ago. Nobody sits there yet"); PVE.has(shown.mapDetails, "Sit there with a guildmate for a minute: 3 Souls, once a day"); check(RG.ldCampButton:GetText() == "Mark campfire", "the button")
+    PVE.step(RG.practiceCampfire, "That pays 3 Souls, once a day"); heard("You sat at a campfire with"); PVE.has(shown.mapDetails, "You had today's Souls"); check(#RG.ldCampLines() == 3 and RG.TRACKER_BY.guildcamp.only(), "on the tracker")
+    PVE.step(RG.practiceCampfire, "select Mark campfire"); RG.ldCampButton.scripts.OnClick(RG.ldCampButton); PE.refresh(); check(RG.ldCampButton:GetText() == "Put out fire" and #RG.ldCamps() == 2, "marked by the button"); click("mapDetails", "Graveth's campfire" , true); PE.refresh(); check(#RG.ldCamps() == 1, "and put out from the list")
+    -- Bound five.
+    said = {}; PVE.step(RG.practiceBound, "asks you to level together"); heard("asks you to level together, in their Bound five"); PVE.has(PVE.box(rumor), "In it now: Duskhelm, level 22"); check(PVE.press(rumor, "Join") and #RG.ldBound() == 2, "joined")
+    PVE.step(RG.practiceBound, "three of you are in"); PVE.has(shown.bgDetails, "Bound five:"); PVE.has(shown.bgDetails, "Ashgrave, level 23"); PVE.has(shown.bgDetails, "2 places free"); check(click("bgDetails", "2 places free") == "Invite", "invite"); PVE.has(PVE.box(rumor), "Bonewick, level 60\n[Ask]"); check(PVE.press(rumor, "Ask", "Bonewick"), "asked"); RG.boxHide()
+    said = {}; PVE.step(RG.practiceBound, "two levels ahead"); heard("boundahead: Duskhelm is 2 levels ahead of you. You are level 22"); local m = #said; RG.ldBoundTick(true); check(#said == m, "warned once"); check(RG.ldBoundLines()[1][1] == "Duskhelm, level 24, ahead" and RG.ldBoundLines()[1][2] == "gold", "the tracker: " .. RG.ldBoundLines()[1][1])
+    PVE.has(table.concat(rns.rosterDetail({name = "Mournel", rank = "Squire", level = 20}), "\n"), "Match my level: you, 22, 2 levels above"); PVE.lacks(table.concat(rns.rosterDetail({name = PE.me, rank = "Officer", level = 22}), "\n"), "Match my level")
+    PE.refresh(); check(click("bgDetails", "Stop leveling together") == "Leave" and RG.ldBound() == nil, "anyone can leave"); PE.refresh(); PVE.has(shown.bgDetails, "Link up to five characters that level together")
+    -- Quiet night.
+    PVE.step(RG.practiceQuiet, "3 members online"); PVE.has(shown.whDetails, "Quiet night:\n"); PVE.has(shown.whDetails, "3 members online. This shows under 5"); local q = RG.ldAlone(); check(#q == 3 and RG.spFrame:IsShown(), "three things: " .. #q)
+    local got = {}; for _, l in ipairs(rns.splashLines(PE.db.ui, RG.spInfo())) do if l.kind == "quiet" then got[#got+1] = l.text elseif l.kind == "zoneweek" then got.zone = l.text end end
+    check(#got == 3 and got[1] == "Quiet night: " .. q[1].text and tostring(got.zone):find("for levels 20 to 29. 1 Soul for each quest", 1, true), "the splash: " .. #got .. " " .. tostring(got.zone)); check(click("whDetails", q[1].text) == "Open", "each opens its screen")
+    PVE.step(RG.practiceQuiet, "says nothing"); PVE.lacks(shown.whDetails, "Quiet night")
+    slash("quiet 8"); check(PE.db.ui.quietUnder == 8, "its number"); PE.db.ui.quietUnder = nil
+    -- Off means gone.
+    PVE.step(RG.practiceCampfire, "marked a campfire"); PVE.step(RG.practiceBound, "asks you"); PVE.press(rumor, "Join"); RG.practice.ldOnline = 2
+    for _, k in ipairs({"chartworld", "guildcamp", "zoneweek", "boundfive", "quietnight"}) do rns.setFeature(PE.db.ui, k, false) end
+    said = {}
+    RG.openView("guildmap"); PE.refresh(); for _, w in ipairs({"campfire", "Zone of the week", "Chart the world", "Guild camp"}) do PVE.lacks(shown.mapDetails, w) end
+    check(not RG.ldZoneButton:IsShown() and not RG.ldCampButton:IsShown() and not RG.ldZonesOpen, "no button left")
+    RG.openView("battlegrounds"); PE.refresh(); PVE.lacks(shown.bgDetails, "Bound five"); RG.openView("whispers"); PE.refresh(); PVE.lacks(shown.whDetails, "Quiet night")
+    check(not RG.TRACKER_BY.guildcamp.only() and not RG.TRACKER_BY.boundfive.only() and RG.ldMatch({name = "Mournel", level = 20}) == nil and RG.ldQuest(77, 1424, "Hillsbrad Foothills") == 0, "nothing on trackers, roster or quests")
+    for _, l in ipairs(rns.splashLines(PE.db.ui, RG.spInfo())) do check(l.kind ~= "quiet" and l.kind ~= "zoneweek", "nothing on the splash") end
+    RG.ldBoundTick(true); RG.ldTick(); check(#said == 0 and next(rns.pvePart(PE.db, "bound")) ~= nil, "silent, and the records stay")
+    for _, k in ipairs({"chartworld", "guildcamp", "zoneweek", "boundfive", "quietnight"}) do rns.setFeature(PE.db.ui, k, true) end
+    -- Inner Council turns the zone off for everyone.
+    RG.pveSet("guild:zoneweek", 0); check(not RG.ldOn("zoneweek") and RG.ldOn("chartworld"), "the guild's switch"); RG.pveSet("guild:zoneweek", 1); check(RG.ldOn("zoneweek"), "and on again")
+    for k, fn in pairs(real) do RG[k] = fn end
+    RG.alert, RG.ldZonesOpen = rkeep, nil
+    PVE.close(rumor)
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

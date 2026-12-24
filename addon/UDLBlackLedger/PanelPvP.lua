@@ -4170,6 +4170,8 @@ function G.buildSightSettings(ui)
     end
     G.settingChoice("Splash rows", "Cards", function() local c = ns.splashConf(ui()); c.cards = c.cards == false end,
         function() return "Each line on its own card, or plain lines", ns.splashConf(ui()).cards ~= false and "Cards" or "Lines" end)
+    G.settingChoice("Quiet night", "Under 5 online", function() ui().quietUnder = ns.cycleNext(ns.QUIET_UNDER, G.ldUnder()) end,
+        function() return "Quiet night: three things to do alone when few are online", "Under " .. G.ldUnder() .. " online" end)
     local _, rShow = G.settingRow("See it now")
     G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
     G.settingRefresh[#G.settingRefresh+1] = function()

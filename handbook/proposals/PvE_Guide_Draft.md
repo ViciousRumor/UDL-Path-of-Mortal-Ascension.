@@ -76,6 +76,15 @@ Don't know a word? Select it.
 - Each attunement lists who is attuned and who is close. The Guild roster can show only them.
 - Keys and attunements shows who is saved to what this week.
 
+## World and leveling
+
+- Chart the world: Guild Map, Show zones. The guild uncovers every zone together, and each shows who finished it first.
+- Guild camp: stand at a campfire and select Mark campfire. A minute there with a guildmate pays a few Souls, once a day.
+- Zone of the week: one zone for each level range. Quests done there pay a few Souls, up to a daily limit.
+- Bound five: up to five characters who level together. All are warned when someone is 2 levels ahead, and anyone can leave.
+- Match my level: open a member in the Guild Roster to see which of your characters is closest to their level.
+- Quiet night: when few members are online, the login splash shows three things to do alone.
+
 ## Before the pull
 
 - Elite quest groups: the elite quests online members need, with Gather. One click asks them, and they may ignore it.

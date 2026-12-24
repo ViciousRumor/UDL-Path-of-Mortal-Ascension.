@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.189.0
+- **Chart the world.** Guild Map, Show zones. What each member's map has uncovered is laid together, and each zone shows who finished it first.
+- **Guild camp.** Mark campfire on the Guild Map marks where you stand for an hour. Sitting there for a minute with a guildmate pays 3 Souls, once a day.
+- **Zone of the week.** One zone for each level range each week, on the Guild Map and the login splash. A quest done there pays 1 Soul, 5 quests a day. The addon picks, or Inner Council does.
+- **Match my level.** Open a member in the Guild Roster: one line says which of your characters is closest to their level.
+- **Bound five.** Battlegrounds screen. Up to five characters who level together see each other's levels. All are warned when someone is 2 levels ahead. Anyone can leave.
+- **Quiet night.** With fewer than 5 members online, the login splash and Whispers of Myrkul show three things to do alone. Settings, Login splash changes the number.
+- To try it alone: /bl practice chart, /bl practice campfire, /bl practice zoneweek, /bl practice bound, /bl practice quiet.
+
 ## 0.188.0
 - **Attunement night.** Dungeons and raids names the run that moves the most members one step on a key or an attunement. Plan it fills in a new event, and the event names who it moves.
 - **Who can open it.** Under a dungeon's boss cards: its locked doors, and who in your group has the key, the class or the profession.
