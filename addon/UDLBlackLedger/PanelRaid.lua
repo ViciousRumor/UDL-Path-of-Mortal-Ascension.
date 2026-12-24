@@ -1335,9 +1335,11 @@ function G.rpAgainHeard(info)
     local line = ("%s, %s. Left: %s"):format(safeText(a.title), a.starts, G.rpNames(a.left))
     G.alert("raidagain", line, {subject = info.key})
     local function answer(word) return function() return G.signFor(info.key, word) end end
-    G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(a.starts, G.rpNames(a.left)), rows = function()
+    local function show() return G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(a.starts, G.rpNames(a.left)), rows = function()
         return {{text = "You were there the first night. Come again?"}, {buttons = {{"Coming", answer("Coming"), true}, {"Tentative", answer("Tentative"), true}, {"Not this time", answer("Declined"), true}}}}
-    end})
+    end}) or true end
+    if G.handsOn() then return G.handsAdd("raidagain", "Come again? " .. safeText(a.title), show) end
+    show()
 end
 function G.signFor(event, word)
     G.openView("calendar")

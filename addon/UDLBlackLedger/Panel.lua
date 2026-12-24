@@ -776,7 +776,7 @@ function G.onHonorKillGained(gain)
     end
     if G.fight then ns.fightKill(G.fight, victim) end
     local soulLines = {huLine}
-    if ns.soulsShut then soulLines[1] = ("No Souls: %s paid you %d times today"):format(victim, ns.SOUL_SAME) end
+    if ns.soulsShut then soulLines[1] = ("No Souls for the kill: %s paid you %d times today"):format(victim, ns.SOUL_SAME) end
     if victim then
         local ok, line = pcall(G.myrkulKill, victim, class, zone, G.huntedPack())
         if ok and line and not ns.soulsShut then soulLines[#soulLines+1] = line end
@@ -887,20 +887,19 @@ function G.soulKill(victim)
         allies = #G.groupGuildmates(), firstOfKind = first, revenant = revenant ~= nil, hunger = fed, luck = math.random(0, 15)})
     s.tiers[tier.key] = (s.tiers[tier.key] or 0) + 1
     local gain = victim and ns.soulCombo(s, tier, now) or ns.soulUnseen(s, tier, now)
-    -- Myrkul's Tithe: kills on a ground UDL held last week earn 25% more.
+    -- Myrkul's Tithe: kills on a ground UDL held last week pay 25% of the soul's worth more. It adds to the combo.
     if G.featureOn("grounds") and ns.titheOn(db, G.zoneName(), now) then
-        local extra = math.floor(gain * ns.TITHE + 0.5)
-        gain = gain + extra
+        gain = gain + math.floor(tier.value * ns.TITHE + 0.5)
     end
-    -- Outnumbered glory: 1.5, 2 or 3 times the Souls at 2, 3 or 5 to 1.
+    -- Outnumbered glory: half, once or twice the soul's worth more at 2, 3 or 5 to 1. It adds to the combo (0.197.0).
     local oddsLine
     if G.featureOn("outnumbered") then
         local o = G.fight and G.fight.odds or {e = G.nearCount(ns.ODDS_WINDOW), a = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1)}
         local mult = ns.oddsBonus(o.e, o.a)
         if mult > 1 then
-            local extra = math.floor(gain * (mult - 1) + 0.5)
+            local extra = math.floor(tier.value * (mult - 1) + 0.5)
             gain = gain + extra
-            oddsLine = ("%s: Souls x%s"):format(ns.oddsText(o.e, o.a), mult == 1.5 and "1.5" or tostring(mult))
+            oddsLine = ("%s: %d more"):format(ns.oddsText(o.e, o.a), extra)
             if db.ui.oddsSound ~= false then G.soulSound("rush") end
         end
     end
@@ -2840,7 +2839,7 @@ function G.refreshIntel()
 end
 ns.addTest({key = "valor", about = "Outnumbered and Shield alerts, with sample text", run = function()
     G.alert("shield", "Sample: Shield of the Fallen: you avenged Morth and Bone. 10 Souls", {force = true})
-    print("|cffbb9a6eBlack Ledger:|r sample: " .. ns.oddsText(6, 2) .. ": Souls x" .. ns.oddsBonus(6, 2))
+    print("|cffbb9a6eBlack Ledger:|r sample: " .. ns.oddsText(6, 2) .. ": a Rare soul pays " .. math.floor(4 * (ns.oddsBonus(6, 2) - 1) + 0.5) .. " more")
     return "Valor samples shown"
 end})
 ns.addTest({key = "reviews", about = "The Death Review screen", run = function() G.openView("reviews"); return "Death Review shown" end})
@@ -3191,9 +3190,10 @@ function G.warReceived(kind, reason)
         local e = ns.escorts(db)[reason]
         for _, n in ipairs(e and e.credited or {}) do
             if ns.sameName(n, me) then
-                local s = ns.souls(db)
-                ns.earnSouls(s, ns.ESCORT_SOULS)
-                G.alert("escort", ("%s arrived safely. %d Souls"):format(e.by, ns.ESCORT_SOULS), {subject = reason .. "done"})
+                local souls = ns.pveNum(db, "escortsouls")
+                if not (G.soulsOn() and souls > 0 and ns.soulTimes(ns.souls(db), "escort", ns.pveNum(db, "escortday"), G.serverNow())) then souls = 0 end
+                G.addSouls(souls)
+                G.alert("escort", ("%s arrived safely%s"):format(e.by, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = reason .. "done"})
                 G.markEarned(ns.earnMark(db, "passage", time()))
             end
         end
@@ -4140,7 +4140,7 @@ function G.onHonorKillGained(gain)
     local m = G.featureOn("bloodmoon") and not G.instanceKind() and ns.bloodMoonNow(db, G.serverNow())
     if m and (m.mine or 0) < ns.BLOODMOON_SOULS_MAX then
         m.mine = (m.mine or 0) + ns.BLOODMOON_SOULS
-        G.addSouls(ns.BLOODMOON_SOULS)
+        G.addSoulsOnce(ns.BLOODMOON_SOULS)
     end
     if m and G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
 end

@@ -264,8 +264,19 @@ function G.ntBingoCheck()
         local b, mine = ns.bingoBook(db, week), {}
         b.told = b.told or {}
         for _, i in ipairs(ns.bingoMine(db, week, me)) do mine[i] = true end
+        if not b.paid then
+            b.paid = {}
+            for i in pairs(b.told) do b.paid[i] = mine[i] end   -- told before 0.197.0: paid then
+        end
+        local n = 0
+        for _ in pairs(b.paid) do n = n + 1 end
         for _, i in ipairs((select(3, ns.bingoState(db, week)))) do
-            local paid = mine[i] and G.ntPay(ns.BINGO_PAY, "w" .. week .. ":" .. i) or ""
+            local paid, souls = "", ns.pveNum(db, "bingo-souls")
+            if mine[i] and not b.paid[i] and G.soulsOn() and souls > 0 and n < ns.pveNum(db, "bingo-lines") then
+                b.paid[i], n = true, n + 1
+                G.addSouls(souls)
+                paid = ". " .. ns.plural(souls, "Soul") .. " for you"
+            end
             if not b.told[i] or paid ~= "" then
                 b.told[i] = true
                 if week == this or paid ~= "" then G.alert("bingo", "Guild bingo: a line is finished" .. (mine[i] and ", and you helped" or "") .. paid, {subject = "bingo" .. week .. ":" .. i}) end

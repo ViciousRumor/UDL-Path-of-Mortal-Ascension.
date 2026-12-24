@@ -29,7 +29,6 @@ ns.addPveSet({key = "bingo-souls", name = "Guild bingo: Souls", line = "For a fi
 ns.addPveSet({key = "bingo-lines", name = "Guild bingo: paid each week", line = "How many lines pay one member in a week", choices = {1, 2, 3, 5, 12}, default = 3, feature = "bingo"})
 ns.RACE_PAY = {key = "race", souls = "race-souls", limit = "race-week", per = "week"}
 ns.CONTEST_PAY = {key = "contest", souls = "contest-souls", limit = "contest-week", per = "week"}
-ns.BINGO_PAY = {key = "bingo", souls = "bingo-souls", limit = "bingo-lines", per = "week"}
 
 -- Event kinds with a start and an end in server seconds, so every clock counts the same. ------------------------------------
 function ns.timedKind(kind) return kind == ns.HUNT_KIND or kind == ns.RACE_KIND or kind == ns.CONTEST_KIND end

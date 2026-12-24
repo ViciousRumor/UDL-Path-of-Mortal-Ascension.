@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.197.0"] = "Rewards are balanced, and one kill or run pays its largest bonus once",
     ["0.196.0"] = "Hands-free: missions, goals and The Reaping run by themselves, and questions wait in one list",
     ["0.195.0"] = "Shield of the Fallen: more for an enemy who killed several of us, 10 minutes to do it, and Souls for the fallen",
     ["0.194.0"] = "Your own time: The Reaping, 30 minutes against your own best score, and Rested Souls after days away",

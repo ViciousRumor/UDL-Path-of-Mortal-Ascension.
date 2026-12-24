@@ -4,7 +4,6 @@ local _, ns = ...
 -- member sees who in the guild still needs them, and earns bonus Souls for finishing a battleground beside one of them.
 -- Where the game hides rank points, members tick I am capped by hand. The tick ends with the week.
 ns.CAP_LEVEL = 10          -- battlegrounds open here
-ns.CAP_SOULS = 10          -- a bonus, win or lose
 ns.CAP_A_DAY = 3
 ns.CAP_KEEP = 14 * 86400   -- a member not heard from for two weeks leaves the list
 ns.CAP_ASK_KEEP = 300      -- an ask to queue stands this long

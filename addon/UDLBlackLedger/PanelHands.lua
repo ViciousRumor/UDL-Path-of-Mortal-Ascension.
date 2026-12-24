@@ -12,19 +12,22 @@ function G.handsNow()
     G.hands = out
     return out
 end
-function G.handsDrop(key)
+-- title: only the question with that title, as two strangers may each have one.
+function G.handsDrop(key, title)
     local list = G.handsNow()
-    for i = #list, 1, -1 do if list[i].key == key then table.remove(list, i); G.handsDraw() end end
+    for i = #list, 1, -1 do if list[i].key == key and (not title or list[i].title == title) then table.remove(list, i); G.handsDraw() end end
 end
 -- open: a function that shows the box, and gives back nothing when it could not.
 function G.handsAdd(key, title, open, keep)
-    G.handsDrop(key)
+    if key == "wipe" or key == "pace" then G.handsDrop(key) else G.handsDrop(key, title) end
     local list = G.handsNow()
+    if #list == 0 and (G.handsTold or 0) < time() - 600 then G.handsTold = nil end
+    G.handsCount = (G.handsCount or 0) + 1
     if #list >= ns.HANDS_MOST then table.remove(list, 1) end
-    list[#list+1] = {key = key, title = title, open = open, till = time() + (keep or ns.HANDS_KEEP)}
+    list[#list+1] = {key = key, id = key .. "#" .. G.handsCount, title = title, open = open, till = time() + (keep or ns.HANDS_KEEP)}
     local t = db.ui.trackers and db.ui.trackers.waiting
     if not (t and t.shown) and not G.handsTold then
-        G.handsTold = true
+        G.handsTold = time()
         print("|cffbb9a6eBlack Ledger:|r a question waits for you, no hurry. /bl waiting opens it.")
     end
     G.handsDraw()
@@ -32,17 +35,18 @@ function G.handsAdd(key, title, open, keep)
 end
 function G.handsOpen(key)
     local list, x = G.handsNow(), nil
-    for _, y in ipairs(list) do if not x and (not key or y.key == key) then x = y end end
+    for _, y in ipairs(list) do if not x and (not key or y.key == key or y.id == key) then x = y end end
     assert(x, "Nothing waits for you")
     assert(not G.inCombat, "Wait until the fight is over")
     local ok, box = pcall(x.open)
     assert(not ok or box, "Another box is open. Answer or close it first")
-    G.handsDrop(x.key)
+    for i = #G.handsNow(), 1, -1 do if G.hands[i] == x then table.remove(G.hands, i) end end
+    G.handsDraw()
     if not ok then error(box, 0) end
     return ""
 end
 function G.handsRows(out)
-    for _, x in ipairs(G.handsNow()) do out[#out+1] = {safeText(x.title), "gold", x.key, "Open"} end
+    for _, x in ipairs(G.handsNow()) do out[#out+1] = {safeText(x.title), "gold", x.id, "Open"} end
     return out
 end
 
@@ -56,14 +60,19 @@ function G.handsReap(kind)
     ns.reapStart(db, now).auto = true
     G.reapDraw()
 end
--- First time here, when your records hold no run and the dungeon suits your level. Once a run: taken off, it stays off.
+-- First time here? Asked when your records hold no run and the dungeon suits your level. Records can be missing, so only you
+-- say yes (0.197.0). Your no is kept for that dungeon.
 function G.handsFirst()
     if not (G.handsOn() and G.featureOn("firstrun")) then return end
     local a, b = ns.runs(db).active, G.groupBook()
-    if not a or b.done or b.myFirst or b.handsFirst == a.start or not ns.DUNGEON_BOSSES[ns.placeKey(a.place)] then return end
+    if not a or b.done or b.myFirst or b.handsFirst == a.start or #(a.bosses or {}) > 0 or not ns.DUNGEON_BOSSES[ns.placeKey(a.place)] then return end
     if not ns.medalWorth(a.place, G.mdLevel()) or #G.groupGuildmates() == 0 and not (G.practice and G.practice.party) then return end
+    local place, no = ns.placeKey(a.place), ns.pvePart(db, "firstno")
+    if no[place] or not ns.firstOK(db, me, {kind = "here", place = place}, a.start - 60, true) then return end
     b.handsFirst = a.start
-    pcall(G.firstTick, "here")
+    G.askOne({key = "firsttime", title = "First time in " .. place .. "?", line = "Yes earns your group Souls at the last boss", buttons = {
+        {"Yes", function() local said = b.myFirst and "Ticked already" or G.firstTick("here"); G.askDone("firsttime"); return said end},
+        {"No", function() no[place] = true; G.askDone("firsttime"); return "Not asked here again" end}}})
 end
 
 function G.practiceHands()

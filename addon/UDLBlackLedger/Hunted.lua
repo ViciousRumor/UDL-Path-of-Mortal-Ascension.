@@ -7,10 +7,10 @@ local _, ns = ...
 -- might: kills on UDL members less deaths to UDL. most: how many may hold the tier at once.
 ns.HUNTED_TIERS = {
     {key = "marked", name = "Marked", at = 1, souls = 2},
-    {key = "hunted", name = "Hunted", at = 3, souls = 5},
-    {key = "captain", name = "Captain", at = 6, souls = 10},
-    {key = "warlord", name = "Warlord", at = 10, souls = 25, most = 3},
-    {key = "bane", name = "Bane of the Dead", at = 15, souls = 60, most = 1},
+    {key = "hunted", name = "Hunted", at = 3, souls = 3},
+    {key = "captain", name = "Captain", at = 6, souls = 5},
+    {key = "warlord", name = "Warlord", at = 10, souls = 10, most = 3},
+    {key = "bane", name = "Bane of the Dead", at = 15, souls = 20, most = 1},
 }
 ns.HUNTED_BROKEN = 3          -- a Bane killed this many times in one week is cast down to Marked
 ns.HUNTED_RELENTLESS = 300    -- seconds: seen again this soon after dying to UDL

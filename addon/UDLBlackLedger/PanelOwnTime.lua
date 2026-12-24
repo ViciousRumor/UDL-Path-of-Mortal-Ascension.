@@ -18,27 +18,30 @@ function G.reapDraw()
 end
 
 -- Start, join, stop -----------------------------------------------------------------------------------------------------------
-function G.reapReady()
+-- yield: one that started by itself makes way for the group's.
+function G.reapReady(yield)
     assert(G.reapOn(), "The Reaping is off in Settings, Feature switches")
     G.reapCheck()
+    if yield and G.reapAlone() then G.reapOver(true) end
     local r = G.reapNow()
     assert(not r, r and "Your Reaping is running: " .. G.reapClock(r) or "")
 end
+function G.reapAlone() local r = G.reapNow(); return r ~= nil and r.auto == true end
 function G.reapGo(group)
-    G.reapReady()
     if group then
         assert(G.groupSize() > 1, "You are in no group")
         assert(not G.instanceKind(), "Messages are held in here. Start it with the group outside")
     end
+    G.reapReady(group)
     local r = ns.reapStart(db, G.serverNow())
     if group and not G.practice then G.groupSay("reap", ns.reapText(r.start)) end
     G.reapDraw()
     return "The Reaping has begun. You have 30 minutes" .. (group and ", and your group is asked" or "")
 end
 function G.reapJoin()
-    G.reapReady()
     local a, now = G.reapAsk, G.serverNow()
     assert(a and now - a.start <= ns.REAP_JOIN, "No group start to join. Start your own")
+    G.reapReady(true)
     ns.reapStart(db, now, math.min(a.start, now))
     G.reapAsk = nil
     G.askDone("reaping")
@@ -70,11 +73,11 @@ function G.reapHeard(text, sender)
     if not (start and db and me) then return nil end
     local by = ns.shortName(sender)
     if ns.sameName(by, ns.shortName(me)) then G.groupBook().out.reap = nil return "reap" end
-    if not (G.reapOn() and roster[by]) or math.abs(G.serverNow() - start) > ns.REAP_JOIN or G.reapNow() then return "reap" end
+    if not (G.reapOn() and roster[by]) or math.abs(G.serverNow() - start) > ns.REAP_JOIN or G.reapNow() and not G.reapAlone() then return "reap" end
     if G.reapAsk and G.reapAsk.by == by and G.reapAsk.start == start then return "reap" end
     G.reapAsk = {by = by, start = start}
     if G.handsOn() and pcall(G.reapJoin) then
-        ns.reaping(db).now.auto = true
+        ns.reaping(db).now.auto = "group"
         return "reap"
     end
     local line = by .. " starts The Reaping with the group"

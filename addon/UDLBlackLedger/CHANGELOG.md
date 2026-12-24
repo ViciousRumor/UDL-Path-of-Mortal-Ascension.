@@ -1,5 +1,26 @@
 # The Black Ledger: changes
 
+## 0.197.0
+- Rewards are balanced. Records and marks count as before.
+- Outnumbered and held ground add to your kill combo. The most one kill pays is 116 Souls, before Rested Souls and bonuses.
+- One kill pays the largest of Shield of the Fallen, the automatic bounty and a vow, once.
+- Automatic bounty: 5 Souls, 5 more for each further kill, 20 at most.
+- The Hunted: 2, 3, 5, 10 and 20 Souls by tier.
+- Black List: 20 Souls, once a day for each enemy.
+- Crown of Bones: 15 Souls a day, for active minutes only.
+- PvP cards: 20 Souls a hand at most, one paid hand a day.
+- Escort: 5 Souls, twice a day. Past the cap: 5 Souls.
+- Bone Deck: three paid hands a day, at your level and with a guildmate.
+- Oracle of Bones: stake up to 20 Souls. A right answer pays at most double.
+- Helping newcomers: a run pays the largest of First run, Learning run and Helping hand, 20 Souls at most.
+- Whispers of Myrkul: the streak bonus comes with the first whisper of the day.
+- Fixed: from the sixth kill of one enemy in a day, rewards that come once were used up and paid nothing.
+- Fixed: last week's Guild bingo lines paid again after the weekly reset.
+- Hands-free: First time in a dungeon is asked, no longer ticked by itself.
+- Hands-free: two questions of one kind no longer push each other out, and answering one leaves the other.
+- Hands-free: a Reaping that started by itself makes way for your group's.
+- Fixed: a question asked in practice could be answered after practice ended.
+
 ## 0.196.0
 - **Hands-free** in Settings, Feature switches. What can work without a click does. It is on for new members, and off for those who already use the addon.
 - War missions: nothing to pick. Hold, Strike and Scout all count, and the first one finished pays.

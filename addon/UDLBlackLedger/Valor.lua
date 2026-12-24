@@ -8,7 +8,7 @@ ns.SHIELD_WINDOW = 120         -- seconds: a quick answer. It earns the mark the
 ns.SHIELD_KEEP = 3600          -- seconds a harm is remembered
 ns.REVENGE_STEPS = {[3] = true, [5] = true, [10] = true}
 
--- The bonus for the odds: 2 to 1 is 1.5 times, 3 to 1 twice, 5 to 1 or worse three times, the cap.
+-- The odds as a number: 2 to 1 is 1.5, 3 to 1 is 2, 5 to 1 or worse is 3, the cap. What stands above 1 is added to the combo.
 function ns.oddsBonus(enemies, allies)
     enemies, allies = math.max(0, tonumber(enemies) or 0), math.max(1, tonumber(allies) or 1)
     local r = enemies / allies

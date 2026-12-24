@@ -17,7 +17,7 @@ ns.KOS_AHEAD = 3600                     -- a record dated further ahead than thi
 ns.KOS_KEEP_DAYS = 45                   -- counted deaths are kept this long, or for as long as a strike or a name needs them
 ns.KOS_WAIT_DAYS = 90                   -- a death whose guild is not known yet waits this long for the enemy to be seen
 ns.STRIKE_TOP = 3
-ns.BOUNTY_SOULS, ns.BOUNTY_SOULS_MORE, ns.BOUNTY_SOULS_MAX = 15, 5, 30
+ns.BOUNTY_SOULS, ns.BOUNTY_SOULS_MORE, ns.BOUNTY_SOULS_MAX = 5, 5, 20
 ns.KOS_ACTS_MAX = 20000                 -- characters of facts in one record, well under what the courier carries
 ns.STRIKE_LOOKS = {{key = "green", name = "Green", rgb = {.35, .90, .35}, role = "good"}, {key = "yellow", name = "Yellow", rgb = {1, .86, .25}, role = "warn"},
     {key = "red", name = "Red", rgb = {1, .25, .20}, role = "bad"}}

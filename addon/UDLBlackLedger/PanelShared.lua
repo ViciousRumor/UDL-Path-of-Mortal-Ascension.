@@ -5177,6 +5177,7 @@ function G.endPractice()
     pcall(G.payReset)
     pcall(G.campHide)
     pcall(G.practiceClose)
+    G.hands = P.real.hands
     G.ownPretend = nil
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
     pcall(G.practiceGiveBack, P)
@@ -5192,7 +5193,8 @@ end
 function G.practiceClose()
     if G.boxHide then G.boxHide() end
     if G.groupFrame then G.groupFrame:Hide() end
-    G.askNow = nil
+    G.askNow, G.hands = nil, nil   -- 0.197.0: a waiting question acts for whoever it was asked of
+    if G.drawTracker then pcall(G.drawTracker, "waiting") end
 end
 -- 0.190.2: practice shares the look (db.ui) and this session's memory with the real character. What a walk writes
 -- there by itself is kept when practice starts and put back when it ends.
@@ -5202,6 +5204,7 @@ function G.practiceKeep(P)
     for name in pairs(G.gm and G.gm.members or {}) do onMap[name] = true end
     P.real.ui, P.real.onMap = keep, onMap
     P.real.heat, P.real.replay, P.real.fightSent, P.real.weekShared, P.real.rise, P.real.huSeen = ns.heat, G.rpState, G.fightSent, G.lastWeekShared, G.rise, G.huSeen
+    P.real.hands, G.hands = G.hands, nil
     ns.heat, G.rpState, G.fightSent, G.rise, G.huSeen = {}, ns.replayState(), nil, nil, nil
 end
 function G.practiceGiveBack(P)
