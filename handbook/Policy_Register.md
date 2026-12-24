@@ -112,6 +112,7 @@
 | Shield of the Fallen | Established by owner decision, December 24, 2026 | 5 Souls for one avenged guildmate, 5 more for each other one that enemy killed, up to 20, within 10 minutes. 2 Souls for the fallen, once a day. It takes the place of Stolen Souls |
 | Hands-free | Established by owner decision, December 24, 2026 | What can work without a click does. On for new members. Chat, invites, stakes, sharing, evidence, seals and raid sign-ups always need a click |
 | Balanced rewards | Established by owner decision, December 24, 2026 | One kill pays the largest of Shield of the Fallen, the automatic bounty and a vow. One dungeon run pays the largest of First run, Learning run and Helping hand, 20 Souls at most. Black List 20 once a day for each enemy, Crown of Bones 15 a day while active, Oracle of Bones stakes up to 20 and pays at most double. Never Favor. Inner Council can change most amounts under Guild switches and amounts |
+| The last tier of War Oaths | Established by owner decision, December 24, 2026 | The last tier asks for the same extra work as the tier before it, for the same Favor. 13 Initiate tier IV and 10 Squire tier V Oaths ask for less. Nine others already did. Favor for each rank is unchanged. The new counts are in the Sworn Oaths pool |
 
 ## Source precedence
 

@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.198.0
+- The last tier of 23 War Oaths asks for less. It now asks for the same extra work as the tier before it.
+- Favor is the same: 15 for an Initiate's last tier and 25 for a Squire's.
+- The Bane, The Banner Raised, The Red Road, The Long Night, The Warden's Watch and more. My quests shows the new counts.
+
 ## 0.197.0
 - Rewards are balanced. Records and marks count as before.
 - Outnumbered and held ground add to your kill combo. The most one kill pays is 116 Souls, before Rested Souls and bonuses.
