@@ -244,7 +244,6 @@ end
 -- Limits that keep two friends from making Souls out of nothing (0.191.0). Whether this may pay once more today, and counts it.
 ns.SOUL_SAME = 5        -- times a day the same enemy pays you
 ns.SOUL_PAIR = 3        -- times a day one caller pays the same Warden, each way
-ns.SOUL_GLORY = 60      -- minutes of Crown glory that pay in a day
 function ns.soulTimes(s, key, max, now)
     local day = ns.dayKey(now)
     if type(s.times) ~= "table" or s.times.day ~= day then s.times = {day = day, n = {}} end

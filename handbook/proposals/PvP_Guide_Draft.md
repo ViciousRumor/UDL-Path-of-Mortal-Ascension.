@@ -18,10 +18,11 @@ Don't know a word? Select it.
 
 - A kill counts when you have the enemy targeted.
 - Each kill gives Souls, 5 times a day at most for the same enemy. Rarer race and class pairs are worth more.
-- Kills close together build a Bloodrush. Each step is worth more.
-- Outnumbered kills are worth more.
+- Kills within a minute of each other build a Bloodrush. Six in a row reach the top step.
+- Outnumbered kills are worth more. It adds to your combo.
+- One kill pays only the largest of Shield of the Fallen, an automatic bounty and a vow.
 - Whispers of Myrkul: three daily contracts written from your own record, on the Path tab. Each gives Souls.
-- Oracle of Bones: stake Souls on a Yes or No prophecy, on the Bone Games screen. A right answer pays them back and more.
+- Oracle of Bones: stake Souls on a Yes or No prophecy, on the Bone Games screen. A right answer pays at most double.
 - Myrkul's Draft: on Monday and Tuesday pick 5 guildmates. What they do all week scores for you.
 - Saga Book: your best moments are written into it, line by line. Lead a kind of play and you earn an epithet, like the Undaunted.
 
@@ -92,7 +93,7 @@ Don't know a word? Select it.
 - An enemy who kills the holder steals it. Kill that Crown-thief to win it back.
 - Phylactery: wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, it pays half more.
 - Dying or leaving a Phylactery run loses the wager. It can pay once every 12 hours.
-- PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. A broken card costs nothing.
+- PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. 20 a hand, one paid hand a day. A broken card costs nothing.
 - Queue partner: say on Looking for group which battleground you wait alone for, and queue as two.
 - Blind spots: red marks on a Claimed Ground are roads nobody watches. Stand on one and it turns gold.
 - Rise together: with others dead near you, press Count on the Wraith Walk tracker and all resurrect at the same moment.
@@ -111,7 +112,7 @@ Don't know a word? Select it.
 
 - War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score.
 - Claimed Grounds: 3 zones a week. UDL holds a ground by out-killing the enemy there.
-- Be on a ground flagged and active and you count as present. A ground held last week pays 25% more Souls.
+- Be on a ground flagged and active and you count as present. A ground held last week pays 25% of the soul's worth more.
 - Bring me there: at a guild event, ask those already there for an invite. It also puts you on their layer.
 - Battleground jobs: the warband's leader gives each member a job before the queue. Yours stays on the tracker.
 - Guild battle: an agreed fight with an Alliance guild. Sign up on the Calendar. The score is our count.

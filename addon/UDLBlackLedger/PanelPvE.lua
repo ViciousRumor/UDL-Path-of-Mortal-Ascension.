@@ -177,10 +177,18 @@ function G.riteDecline()
     return "The hand is dropped. No Rite this run."
 end
 
+-- Why this hand pays nothing, or nil. The record and its mark count all the same.
+function G.riteUnpaid(rec)
+    if #(rec.with or {}) < 2 then return "No Souls alone" end
+    if not ns.medalWorth(rec.place, G.mdLevel()) then return "No Souls this far below your level" end
+    if not ns.soulTimes(ns.souls(db), "bonedeck", ns.pveNum(db, "deckday"), G.serverNow()) then return "Today's hands are paid" end
+end
 function G.riteReward(rec)
+    local why = rec.souls > 0 and G.riteUnpaid(rec) or nil
+    if why then rec.souls = 0 end
     G.addSouls(rec.souls)
     pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
-    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec), {subject = rec.id})
+    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or ""), {subject = rec.id})
     if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
     G.riteDraw()
 end
@@ -1322,9 +1330,11 @@ function G.firstPayAll()
     local function pay(name, tick, mine)
         if ns.placeKey(tick.place) ~= d.place or not (mine or d.with[name:lower()]) then return end
         if not ns.firstOK(db, name, tick, d.start - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
+        d.paid = (d.paid or 0) + 1
         n = n + 1
-        G.addSouls(ns.FIRST_SOULS)
-        G.alert("firstrun", mine and ("Your first run is done: %d Souls"):format(ns.FIRST_SOULS) or ("A member finished their first run with you: %d Souls"):format(ns.FIRST_SOULS), {subject = tostring(n) .. name})
+        local souls = G.soulsOn() and ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
+        G.addSouls(souls)
+        G.alert("firstrun", (mine and "Your first run is done" or "A member finished their first run with you") .. (souls > 0 and ": " .. ns.plural(souls, "Soul") or ""), {subject = tostring(d.paid) .. name})
     end
     if b.myFirst then pay(ns.shortName(me), b.myFirst, true) end
     for _, f in pairs(b.first) do pay(f.name, f.tick, false) end
@@ -2310,6 +2320,7 @@ end
 -- The one ask box shows any question with its buttons, so there are never two boxes. Your pace or a vote is never pushed aside.
 function G.askOne(q)
     if not q.waited and G.handsOn() and not ns.HANDS_POP[q.key] then
+        if db.ui.groupAskOff then return nil end
         return G.handsAdd(q.key, q.title, function() q.waited = true; return G.askOne(q) end)
     end
     local f = G.groupFrame
@@ -2322,8 +2333,7 @@ function G.askOne(q)
 end
 -- The question was answered somewhere else, or is over: close its box.
 function G.askDone(key)
-    G.handsDrop(key)
-    if not (G.askNow and G.askNow.key == key) then return end
+    if not (G.askNow and G.askNow.key == key) then return G.handsDrop(key) end
     G.askNow = nil
     if G.groupFrame and G.groupFrame.kind == "ask" then G.groupFrame:Hide() end
 end
@@ -2744,8 +2754,9 @@ function G.capMatch(names)
     G.capPaid = true
     local who, left = ns.capBonus(db, (G.capMe()), names or G.groupGuildmates(), G.today(), G.serverNow())
     if not who then return nil end
-    G.addSouls(ns.CAP_SOULS)
-    G.alert("capbonus", ("You are capped and helped %s: %d bonus Souls. %d more today"):format(who, ns.CAP_SOULS, left))
+    local souls = ns.pveNum(db, "capsouls")
+    G.addSouls(souls)
+    G.alert("capbonus", ("You are capped and helped %s: %d bonus Souls. %d more today"):format(who, souls, left))
     return who
 end
 -- Rows for the tracker and the screen: {text, color, id, button}.
@@ -2891,6 +2902,12 @@ function G.leftTick()
     pcall(G.leftOwn)
     pcall(G.leftRemind)
 end
+-- One newcomer at a time, in the box or on the list.
+function G.leftAsking()
+    if G.askNow and tostring(G.askNow.key):find("^left:") then return true end
+    for _, x in ipairs(G.handsNow()) do if x.key:find("^left:") then return true end end
+    return false
+end
 function G.leftRemind()
     local b = ns.leftBook(db)
     G.leftAsks = G.leftAsks or {}
@@ -2901,7 +2918,7 @@ function G.leftRemind()
                 G.alert("leftout", m.name .. " has not played with a guildmate yet. Open their line on the Roster", {subject = k})
                 G.leftAsks[k] = true
             end
-            if G.leftAsks[k] and not (G.askNow and tostring(G.askNow.key):find("^left:")) and G.leftBox(m.name) then G.leftAsks[k] = nil end
+            if G.leftAsks[k] and not G.leftAsking() and G.leftBox(m.name) then G.leftAsks[k] = nil end
         end
     end
 end
@@ -3064,6 +3081,7 @@ function G.companyTry()
     if time() - w.at > 180 then G.companyWait = nil return end
     if G.inCombat or G.instanceKind() then return end
     G.companyWait = nil
+    if G.handsOn() then return G.handsAdd("company", "Who was with you: " .. safeText(w.place or "last run"), function() G.companyShow(w); return true end) end
     G.companyShow(w)
 end
 function G.companyShow(w)

@@ -412,7 +412,7 @@ function ns.whisperRefuse(db, index, roll, now)
 end
 function ns.whisperPay(db, wsp)
     local w = ns.whispers(db)
-    return (ns.WHISPER_SOULS[wsp.slot] or 0) + math.min(ns.WHISPER_STREAK_BONUS, w.streak)
+    return (ns.WHISPER_SOULS[wsp.slot] or 0) + (w.bonusDay ~= w.day and math.min(ns.WHISPER_STREAK_BONUS, w.streak) or 0)
 end
 -- Something happened. kind: kill, seen, boss, rite, call, omen, left (a run ended with a boss down).
 -- info: class, zone, enemy, pack, place, kept. Returns the whispers this completed, each with its Souls.
@@ -457,6 +457,7 @@ function ns.whisperEvent(db, kind, info, now)
             end
             w.done = w.done + 1
             out[#out+1] = {whisper = wsp, souls = ns.whisperPay(db, wsp)}
+            w.bonusDay = w.day
         end
     end
     return out

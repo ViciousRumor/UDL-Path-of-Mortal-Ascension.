@@ -53,7 +53,7 @@ function G.miAdd(key, zone, name)
     if n < need then return n, need end
     local souls = ns.pvePay(db, ns.MISSION_PAY, G.serverNow())
     ns.missionClear(db)
-    G.addSouls(souls)
+    G.addSoulsOnce(souls)
     G.alert("warmission", ("Mission done: %s in %s. %s"):format(ns.MISSION_BY[key].name, zone, ns.plural(souls, "Soul")), {subject = key .. zone})
     if frame:IsShown() then refresh() end
     return need, need, souls

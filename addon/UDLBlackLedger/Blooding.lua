@@ -11,7 +11,7 @@ ns.RITES = {
 }
 ns.RITE_BY = {}
 for i, r in ipairs(ns.RITES) do r.index = i; ns.RITE_BY[r.key] = r end
-ns.WATCH_MINUTES, ns.ESCORT_SOULS, ns.ESCORT_LEVELS = 20, 15, 10
+ns.WATCH_MINUTES, ns.ESCORT_LEVELS = 20, 10
 
 local function short(name) return ns.shortName(tostring(name or "")) end
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end

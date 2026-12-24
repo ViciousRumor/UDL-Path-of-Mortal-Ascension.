@@ -2125,7 +2125,7 @@ end
 function G.whisperPaid(list)
     local w = ns.whispers(db)
     for _, x in ipairs(list) do
-        G.addSouls(x.souls)
+        G.addSoulsOnce(x.souls)
         G.alert(x.whisper.slot == "seventh" and "whispers" or "whisperdone", ("%s kept: %s %d Souls. Devotion streak %d"):format(
             x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper", x.whisper.text, x.souls, w.streak), {subject = tostring(w.day) .. x.whisper.text})
     end
@@ -2223,7 +2223,7 @@ function G.refreshWhispers()
     local rows, go = {}, {}
     if not G.featureOn("whispers") then rows[#rows+1] = "The Whispers of Myrkul are switched off. Settings, Feature switches turns them on."; rows[#rows+1] = "" end
     rows[#rows+1] = ("Devotion streak: %d day%s. Best %d. Whispers kept: %d."):format(w.streak, w.streak == 1 and "" or "s", math.max(w.bestStreak or 0, w.streak), w.done)
-    rows[#rows+1] = ("They end at midnight, in %s. Each pays Souls, plus 1 for each streak day, up to %d. Never Favor."):format(G.spanText(G.toMidnight(now)), ns.WHISPER_STREAK_BONUS)
+    rows[#rows+1] = ("They end at midnight, in %s. Each pays Souls. The first adds 1 for each streak day, up to %d. Never Favor."):format(G.spanText(G.toMidnight(now)), ns.WHISPER_STREAK_BONUS)
     rows[#rows+1] = ""
     rows[#rows+1] = "Today:"
     if #w.list == 0 then rows[#rows+1] = "  Myrkul is silent. Whispers come within a minute of logging in." end

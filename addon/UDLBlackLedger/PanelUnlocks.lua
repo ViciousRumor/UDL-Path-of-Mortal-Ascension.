@@ -303,9 +303,11 @@ function G.ulAnswerHeard(info)
     if not (x and G.ulOn("tiercrew")) then return end
     G.alert("questhelp", x.answer == "yes" and ("%s helps with %s"):format(safeText(x.who), safeText(x.title)) or safeText(x.who) .. " cannot help now", {subject = info.key .. x.answer})
     if x.answer == "yes" then
-        G.pveBox({key = "ulhelped", title = x.who .. " can help", line = x.title, rows = function()
+        local function show() return G.pveBox({key = "ulhelped", title = x.who .. " can help", line = x.title, rows = function()
             return {{buttons = {{"Invite", function() return G.questInvite(x.who) end, true}, {"Later", function() end, true}}}}
-        end})
+        end}) or true end
+        if G.handsOn() then return G.handsAdd("ulhelped", safeText(x.who) .. " can help", show) end
+        show()
     end
 end
 -- Your own step: read from your quest log, or set by hand. The game's own fees are shown as they are.

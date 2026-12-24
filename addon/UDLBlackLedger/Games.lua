@@ -7,12 +7,12 @@ local _, ns = ...
 
 local short = function(n) return ns.shortName(tostring(n or "")) end
 
-ns.ORACLE_STAKES = {5, 10, 25, 50}
-ns.ORACLE_MIN, ns.ORACLE_MAX = 5, 50
+ns.ORACLE_STAKES = {5, 10, 20}
+ns.ORACLE_MIN, ns.ORACLE_MAX = 5, 20
 ns.ORACLE_DAYS = 3            -- days a question prophecy stays open unless its poster says otherwise
 ns.ORACLE_REFUND_DAYS = 3     -- an unsealed prophecy gives its stakes back this long after it closes
 ns.ORACLE_STAKE_HOURS = 24    -- stakes close this long after posting, or halfway, whichever is sooner
-ns.ORACLE_MULT_MIN, ns.ORACLE_MULT_MAX = 1.2, 5
+ns.ORACLE_MULT_MIN, ns.ORACLE_MULT_MAX = 1.2, 2
 ns.ORACLE_SEED = 10           -- Souls counted on each side before anyone stakes, so the first odds are even
 ns.SEER_MIN = 5               -- right answers before anyone is the Seer
 ns.SEER_MARK = 10             -- right answers for Seer of Bones
@@ -142,7 +142,7 @@ local function seal(db, p, result, by, now, me)
     if mine and not mine.paid then
         mine.paid = true
         out.won = mine.side == result
-        out.souls = out.won and math.floor(mine.souls * mine.mult / 100 + 0.5) or 0
+        out.souls = out.won and math.floor(mine.souls * math.min(ns.ORACLE_MULT_MAX * 100, mine.mult) / 100 + 0.5) or 0
         out.staked = mine.souls
     end
     return out

@@ -6,7 +6,6 @@ local _, ns = ...
 
 ns.WAR_MAX, ns.BLACKLIST_MAX, ns.WAR_REPEAT = 2, 10, 300
 ns.WAR_GOALS = {kills = "Kill count", blacklist = "Black List names", open = "Open until truce"}
-ns.BLACKLIST_SOULS = 50
 
 -- War Seasons: four game weeks, starting at the US weekly reset (Tuesday 15:00 UTC).
 -- Season 1 is the four weeks from December 15, 2026.

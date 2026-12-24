@@ -266,9 +266,12 @@ function G.cwLearnDone(name)
     local x, h = G.cwLearnNow()
     local n, need = G.cwAgreed()
     if not x or not b.slowMine or n < need then return 0 end
-    local souls = ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day")
+    local souls = 0
+    if ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
+        souls = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
+    end
     if souls > 0 then G.addSouls(souls) end
-    G.alert("learnrun", ("%s learned %s with %s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), souls > 0 and (": %d Souls"):format(souls) or ". Today's Souls were paid before"), {subject = "done" .. x.at})
+    G.alert("learnrun", ("%s learned %s with %s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), souls > 0 and (": %d Souls"):format(souls) or ""), {subject = "done" .. x.at})
     return souls
 end
 function G.cwHelperText(h, x)
@@ -636,7 +639,7 @@ function G.cwThanksTick()
     local x = G.cwThankRun()
     if not x or x.asked or time() - x.at < 5 or G.practice or G.instanceKind() or G.inCombat or G.box and G.box:IsShown() then return end
     x.asked = true
-    if G.handsOn() then return G.handsAdd("wordthanks", "Thank someone: " .. safeText(x.place), function() G.cwThanksBox(); return true end) end
+    if G.handsOn() and not db.ui.groupAskOff then return G.handsAdd("wordthanks", "Thank someone: " .. safeText(x.place), function() G.cwThanksBox(); return true end) end
     G.alert("wordthanks", ("Run over: %s. Thank one person who made it better"):format(safeText(x.place)), {subject = "run" .. x.at})
     if not db.ui.groupAskOff then G.cwThanksBox() end
 end

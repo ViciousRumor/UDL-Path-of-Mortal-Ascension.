@@ -432,7 +432,10 @@ function G.rsBoss(name)
     if not h or h.paid then return nil end
     h.paid = true
     local place, now = ns.placeKey(a.place), G.rsNow()
-    local souls = G.soulsOn() and ns.pvePay(db, ns.HELP_PAY, now, place .. a.start) or 0
+    local souls = 0
+    if G.soulsOn() and ns.runBest(db, a.start, "help", ns.pveNum(db, "helpsouls"), true) > 0 then
+        souls = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))
+    end
     G.addSouls(souls)
     G.alert("helping", ("You helped %s finish %s%s"):format(table.concat(h.who, " and "), place, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = place .. a.start})
     local wait = ns.pvePart(db, "helpout")

@@ -49,10 +49,10 @@ function ns.missionPart(db, key)
     parts[key] = type(parts[key]) == "table" and parts[key] or {by = {}, seen = {}}
     return parts[key]
 end
--- The zone of a Strike that nobody picked. It stays for the day once a kill counted there.
+-- The zone of a Strike that nobody picked. It stays once a kill counted there, until the mission is done.
 function ns.missionStrike(db, zone, now)
     local p, day = ns.missionPart(db, "strike"), ns.dayKey(now)
-    if p.day ~= day or not (p.zone and p.by[p.zone]) then p.zone, p.day = zone, day end
+    if not (p.zone and p.by[p.zone]) then p.zone, p.day = zone, day end
     return p.zone
 end
 function ns.missionClear(db)
