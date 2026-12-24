@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.188.0
+- **Attunement night.** Dungeons and raids names the run that moves the most members one step on a key or an attunement. Plan it fills in a new event, and the event names who it moves.
+- **Who can open it.** Under a dungeon's boss cards: its locked doors, and who in your group has the key, the class or the profession.
+- **Class quest help.** Class quests that need a group, and who online has the level. Ask goes to that member alone, and they say yes or no.
+- **Tier 0.5 crew.** Your step from your own quest log, everyone else's step, and who needs the same boss.
+- **Spelunker run.** The dungeons of the three Spelunker Legacy Challenges: yours, and the run that helps the most members. It stays apart from the Path.
+- **Head turn-in.** Hold the Head of Onyxia or of Rend Blackhand and the Calendar asks when you turn it in. It says plainly that the buff does not work in raids.
+- **Reputation drive.** Inner Council picks one reputation. The Leaderboard shows the runs that raise it and who needs it. You share your standing only if you select Share.
+- **Day one plan.** Inner Council gives new content a date. The Calendar counts down, members say what they come as, and the first groups make themselves.
+- Only what more than one source confirmed is listed. Inner Council adds the rest with /bl unlocks.
+- To try it alone: /bl practice attunenight, doors, tiercrew, spelunker, headturnin, repdrive, dayone.
+
 ## 0.187.0
 - **Tonight's pick.** Three dungeons that suit you and who is online. One tap votes, and the winner starts a group of those who voted.
 - **Role call.** Say you would tank or heal tonight, even off your main role. You see which level range is short. It clears at the daily reset.

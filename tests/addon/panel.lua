@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 66 and checkLines[57]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[59]:find("Panel files: 15 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[60]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 67 and checkLines[58]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[60]:find("Panel files: 16 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[61]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 59, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 60, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -9270,7 +9270,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[58] and lines[58]:find("Skin: Rounded", 1, true) and lines[58]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[59] and lines[59]:find("Skin: Rounded", 1, true) and lines[59]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -18214,6 +18214,128 @@ do
     rns.addonStatus = status
     for k, f in pairs(keep) do RG[k] = f end
     rdb.runs, rdb.fillin, rdb.pve, RG.gp, e.game.inInstance, e.game.kind, RP.courier, RP.roster = was.runs, was.fillin, was.pve, was.gp, was.inside, was.kind, was.courier, was.roster
+end
+do
+    -- 0.188.0: quests and unlocks.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true, level = 60, classFile = "WARRIOR"}, Morth = {rank = "Knight", online = true, level = 60, classFile = "ROGUE", class = "Rogue"}, Bone = {rank = "Recruit", online = true, level = 30, classFile = "WARLOCK"}, Rumor = {rank = "Inner Council", online = true, level = 60}}
+    local d = {ui = {}, events = {}}
+    local function hear(who, schema, f) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, T0) end
+    local function cls(name) return crew[name] and crew[name].classFile end
+    -- What the lists hold: every place is a name the Calendar knows, or a city or zone on its own.
+    check(#ns.UNLOCKS.step == 29 and #ns.spelunkPlaces() == 33, "29 steps, 33 dungeons")
+    for _, p in ipairs(ns.spelunkPlaces()) do check(ns.runPlace(p.place) == p.place and p.boss ~= "", "a dungeon of the Calendar: " .. p.place) end
+    for i, s in ipairs(ns.UNLOCKS.step) do check(s.n == i, "steps in order") for _, r in ipairs(s.runs or {}) do check(ns.runPlace(r.place) or r.place == "Burning Steppes", "a place to go: " .. r.place) end end
+    -- What Inner Council adds.
+    check(hear("Morth", "udl.unlock", {kind = "head", name = "Head of Someone", place = "Orgrimmar", who = "A buff"}) == nil and hear("Rumor", "udl.unlock", {kind = "head", name = "Head of Someone", place = "", who = ""}) == nil, "Inner Council alone, with a place")
+    check(hear("Rumor", "udl.unlock", {kind = "head", name = "Head of Someone", place = "Orgrimmar", who = "A buff"}) == "pve" and #ns.unlocks(d, "head") == 3 and ns.unlocks(d, "head")[3].added, "added after the confirmed ones")
+    hear("Rumor", "udl.unlock", {kind = "head", name = "head of someone", place = "Orgrimmar", off = true, at = T0 + 1}); check(#ns.unlocks(d, "head") == 2, "and taken off")
+    -- Attunement night.
+    ns.keyBook(d).members = {Morth = {at = T0, done = {}, near = {ony = {4, 16}, mc = {1, 3}}, locks = {}}, Bone = {at = T0, done = {}, near = {bwl = {1, 3}}, locks = {}}}
+    local nights = ns.attuneNights(d, "Vigil", {ony = {count = 8, total = 16, done = false}}, nil)
+    check(nights[1].place == "Upper Blackrock Spire" and nights[1].n == 3 and nights[2].place == "Blackrock Depths" and nights[2].n == 1, "the run that moves the most: " .. nights[1].place .. " " .. nights[1].n)
+    check(ns.nextRun(ns.walkthrough("ony"), 9) == "Upper Blackrock Spire" and ns.nextRun(ns.walkthrough("ony"), 10) == nil and select(4, ns.nextRun(ns.walkthrough("bwl"), 0)):find("Scarshield", 1, true), "one stop on the way still counts")
+    -- Tier 0.5: your log, a turned in quest, and the class's own boss.
+    check(ns.tierState(d, {}).on == false and ns.tierState(d, {{title = "The Challenge"}}).have == 15, "the log sets the step")
+    check(ns.attuneTurnedIn(d, "The Challenge") == true and ns.tierState(d, {}).have == 16 and ns.tierState(d, {}).step.name == "Anthion's Parting Words", "a turned in step is behind you")
+    ns.keyBook(d).turned = {}; ns.pvePart(d, "tierown").at = 21; check(ns.tierState(d, {}).have == 20 and ns.tierState(d, {{title = "The Challenge"}}).have == 20, "set by hand")
+    check(#ns.stepRuns(ns.UNLOCKS.step[21], "WARRIOR") == 1 and ns.stepRuns(ns.UNLOCKS.step[21], "WARRIOR")[1].boss == "Mor Grayhoof" and ns.stepRuns(ns.UNLOCKS.step[24], "WARRIOR")[1].boss == "Isalien" and #ns.stepRuns(ns.UNLOCKS.step[21], "") == 4, "the amulet's boss by class")
+    hear("Morth", "udl.tier-step", {quest = "The Three Kings of Flame", have = 18, of = 29}); hear("Bone", "udl.tier-step", {quest = "The Three Kings of Flame", have = 18, of = 29})
+    local list, groups = ns.tierCrew(d, "Vigil", ns.tierState(d, {}), nil, cls); check(#list == 3 and list[1].name == "Vigil" and #groups == 4 and #groups[1].names == 2 and groups[1].place == "Blackrock Depths", "who needs the same boss")
+    -- Class quests.
+    ns.questBook(d).logs = {Bone = {at = T0, list = {[1] = {title = "Imp Delivery"}, [2] = {title = "Something else"}}}, Morth = {at = T0, list = {[3] = {title = "Imp Delivery", done = true}}}}
+    local open = ns.classQuestsOf(d, "Vigil", {}, T0); check(#open == 1 and open[1].name == "Bone" and open[1].quest.place == "Scholomance", "who has one")
+    local help = ns.questHelpers(d, crew, "Bone", open[1].quest, T0); check(#help == 3 and help[1].level == 60, "who has the level"); help = ns.questHelpers(d, crew, "Vigil", open[1].quest, T0); check(#help == 2, "a level 30 cannot help at 60")
+    check(ns.helpAsk(d, "Morth", "Imp Delivery", T0) and not ns.helpAsk(d, "Morth", "Imp Delivery", T0 + 60) and hear("Bone", "udl.quest-help-answer", {title = "Imp Delivery", place = "", yes = true}) == nil and hear("Morth", "udl.quest-help-answer", {title = "Imp Delivery", place = "", yes = true}) == "pve" and ns.helpState(d, "Morth", "Imp Delivery", T0) == "yes", "asked once, answered by the one asked")
+    -- Spelunker.
+    ns.runs(d).list = {{place = "Uldaman", bosses = {"Archaedas"}, start = T0}, {place = "Scarlet Monastery", bosses = {"Herod"}, start = T0}}
+    ns.pvePart(d, "spelunkticks").ragefirechasm = true; local mine = ns.spelunkMine(d); check(mine.per[1].done == 1 and mine.per[2].done == 1 and mine.per[3].done == 1 and #mine.left == 30, "the game, your runs and a wing")
+    ns.pvePart(d, "spelunkticks").maraudon = true; check(ns.spelunkMine(d).per[3].done == 2, "marked by hand")
+    check(hear("Morth", "udl.spelunk", {left = "01"}) == nil and hear("Morth", "udl.spelunk", {left = ns.spelunkBits({"Zul'Farrak", "Uldaman"})}) == "pve" and hear("Bone", "udl.spelunk", {left = ns.spelunkBits({"Zul'Farrak", "Shadowfang Keep"})}) == "pve", "what is still needed")
+    local runs = ns.spelunkRuns(d, "Vigil", mine, nil, function(n) return crew[n] and crew[n].level end); check(runs[1].place == "Shadowfang Keep" and #runs[1].names == 2, "a level 30 counts for Shadowfang Keep: " .. runs[1].place); for _, r in ipairs(runs) do if r.place == "Zul'Farrak" then check(#r.names == 2 and r.names[1] == "Morth", "and not yet for Zul'Farrak") end end
+    -- Doors: a key, a class with the skill, a profession, nobody.
+    local sm = ns.doorsOf(d, "Scarlet Monastery")[1]
+    local line, can = ns.doorLine(sm, {{name = "Bone", class = "WARLOCK", skills = {}, items = {thescarletkey = true}}}); check(can and line == "Armory and Cathedral: Bone (The Scarlet Key)", line)
+    line, can = ns.doorLine(sm, {{name = "Bone", class = "WARLOCK", skills = {}, items = {}}}); check(can == false and line:find("Takes The Scarlet Key, from the chest behind Arcanist Doan", 1, true), line)
+    local chest = {name = "Chest", who = "Rogue, Blacksmithing", n = 250}
+    check(select(2, ns.doorLine(chest, {{name = "M", class = "ROGUE", skills = {Lockpicking = 200}, items = {}}})) == false and select(2, ns.doorLine(chest, {{name = "M", class = "ROGUE", skills = {Lockpicking = 260}, items = {}}})) and select(2, ns.doorLine(chest, {{name = "S", class = "WARRIOR", skills = {Blacksmithing = 250}, items = {}}})), "class and profession with the skill it takes")
+    hear("Rumor", "udl.unlock", {kind = "door", name = "Chest", place = "Uldaman", who = "Rogue, Blacksmithing, Shadowforge Key", n = 250})
+    local ways = ns.doorWays(d, {Blacksmithing = 260, Tailoring = 300, Lockpicking = 5}, function(x) return x == "Shadowforge Key" end); check(ways.skills.Blacksmithing == 260 and not ways.skills.Tailoring and ways.skills.Lockpicking == 5 and #ways.items == 1, "only what a door asks for is told")
+    -- The drive.
+    check(hear("Morth", "udl.rep-drive", {name = "Shen'dralar", places = "", goal = 8}) == nil and hear("Rumor", "udl.rep-drive", {name = "Shen'dralar", places = "Dire Maul", goal = 7}) == "pve" and ns.repDrive(d).places == "Dire Maul", "Inner Council picks")
+    hear("Morth", "udl.rep-share", {name = "Shen'dralar", standing = 7, have = 5, max = 21000}); hear("Bone", "udl.rep-share", {name = "Shen'dralar", standing = 4, have = 100, max = 3000}); hear("Vigil", "udl.rep-share", {name = "Argent Dawn", standing = 4, have = 100, max = 3000})
+    local need, done = ns.repNeeds(d); check(#need == 1 and need[1].name == "Bone" and #done == 1 and ns.repText(need[1]) == "Bone Neutral 100 of 3000", "who needs it, of those who share")
+    hear("Bone", "udl.rep-share", {name = "Shen'dralar", standing = 0, have = 0, max = 0, at = T0 + 1}); check(#ns.repNeeds(d) == 0, "taken back")
+    hear("Rumor", "udl.rep-drive", {name = "", places = "", goal = 7, at = T0 + 1}); check(ns.repDrive(d) == nil, "the drive is over")
+    -- Day one.
+    check(hear("Bone", "udl.day-one", {name = "New raid", when = "2027-02-01 18:00", size = 10}) == nil and hear("Rumor", "udl.day-one", {name = "New raid", when = "soon", size = 10}) == nil and hear("Rumor", "udl.day-one", {name = "New raid", when = "2027-02-01 18:00", size = 10}) == "pve", "Inner Council sets a day")
+    check(#ns.dayOnes(d, "2027-01-20 18:00") == 1 and #ns.dayOnes(d, "2027-02-02 12:00") == 1 and #ns.dayOnes(d, "2027-02-02 19:00") == 0, "it stays a day after it opened")
+    check(ns.dayCount("2027-02-01 18:00", "2027-01-20 18:00") == "opens in 12 days" and ns.dayCount("2027-02-01 18:00", "2027-02-01 13:00") == "opens in 5 hours" and ns.dayCount("2027-02-01 18:00", "2027-02-01 17:20") == "opens in 40 minutes" and ns.dayCount("2027-02-01 18:00", "2027-02-01 18:00") == "open now", "the countdown")
+    check(hear("Bone", "udl.day-ready", {day = "newraid", yes = true, role = "Bard"}) == nil and hear("Bone", "udl.day-ready", {day = "newraid", yes = true, role = "Healer"}) == "pve" and hear("Morth", "udl.day-ready", {day = "newraid", yes = true, role = "Tank"}) == "pve" and #ns.dayReady(d, "newraid") == 2, "who is ready")
+    hear("Bone", "udl.day-ready", {day = "newraid", yes = false, at = T0 + 1}); check(#ns.dayReady(d, "newraid") == 1, "and who is not")
+    local five = {}; for i = 1, 5 do five[i] = {name = "N" .. i, role = i == 1 and "Tank" or i == 2 and "Healer" or "Damage", at = "0" .. i} end
+    local gr, rest = ns.dayGroups(five, 5); check(#gr == 1 and gr[1].name == "Group 1" and #gr[1].names == 5 and #rest == 0, "a first group of five")
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    local said, keep = {}, G.alert
+    G.alert = function(key, text2) said[#said+1] = key .. ": " .. tostring(text2); return true end
+    local function heard(w, why) check(table.concat(said, "\n"):find(w, 1, true), (why or w) .. ": " .. table.concat(said, " / ")) end
+    local go
+    local function runs2() local rows = {}; go = {}; G.questRunRows(rows, go); return table.concat(rows, "\n") end
+    -- Attunement night.
+    PVE.step(G.practiceAttuneNight, "Upper Blackrock Spire moves two of them"); PVE.has(PVE.box(rumor), "Upper Blackrock Spire: Ashgrave, Bonewick\n[See]"); PVE.has(runs2(), "Upper Blackrock Spire moves 2: Ashgrave, Bonewick")
+    go["Upper Blackrock Spire moves 2: Ashgrave, Bonewick"](); PVE.has(PVE.box(rumor), "Ashgrave: Blackwing Lair, step 2 of 3"); check(PVE.press(rumor, "Plan it") and rumor.env.UDLBlackLedgerEventPlace:GetText() == "Upper Blackrock Spire" and rns.EVENT_KINDS[G.kind] == "Dungeon" and rns.EVENT_SIZES[G.size] == 10 and not G.boxIs("ulnight"), "a new event, filled in")
+    PVE.step(G.practiceAttuneNight, "names who it moves"); PVE.has(PVE.cal(rumor), "This run moves the keys and attunements of 2: Ashgrave, Bonewick\n[See steps]")
+    -- Doors.
+    PVE.step(G.practiceDoors, "holds The Scarlet Key"); PVE.has(runs2(), "Armory and Cathedral: Bonewick (The Scarlet Key)"); PVE.step(G.practiceDoors, "nobody holds it"); PVE.has(runs2(), "nobody here is known to open it. Takes The Scarlet Key")
+    go["Add a door or shortcut (Inner Council)"](); PVE.has(PVE.box(rumor), "[> Door]"); PVE.fill(rumor, "UlName", "Old chest"); PVE.fill(rumor, "UlWho", "Warrior"); check(G.boxText("UlPlace") == "Scarlet Monastery" and PVE.press(rumor, "Add it"), "added"); PVE.has(runs2(), "Old chest: Bonewick (Warrior)")
+    PVE.press(rumor, "More"); check(PVE.press(rumor, "Remove", "Old chest"), "and removed"); PVE.lacks(runs2(), "Old chest"); PVE.press(rumor, "Reputation"); PVE.has(PVE.box(rumor), "Cenarion Circle, Maraudon"); G.boxHide()
+    -- Tier 0.5 and class quests.
+    PVE.step(G.practiceTierCrew, "Theldren is what two of you need"); PVE.has(runs2(), "You: step 16 of 29, The Challenge"); PVE.has(runs2(), "Theldren, Blackrock Depths: Bonewick, " .. PE.me)
+    go["Theldren, Blackrock Depths: Bonewick, " .. PE.me](); PVE.has(PVE.box(rumor), "2 members need it for Tier 0.5"); PVE.press(rumor, "The crew"); PVE.has(PVE.box(rumor), "Ashgrave: step 19 of 29, The Three Kings of Flame"); PVE.press(rumor, "My step")
+    PVE.has(PVE.box(rumor), "16. The Challenge\n[Now]\n      Theldren, Blackrock Depths"); PVE.press(rumor, "Set", "18. "); PVE.has(PVE.box(rumor), "18. Bodley's Unfortunate Fate\n[Now]"); PVE.press(rumor, "Use my log"); PVE.has(PVE.box(rumor), "16. The Challenge\n[Now]"); G.boxHide()
+    said = {}; PVE.step(G.practiceTierCrew, "asks you"); heard("questhelp: Ashgrave asks for help with Dreadsteed of Xoroth"); check(PVE.press(rumor, "I can help") and not G.boxIs("ulhelp"), "answered")
+    PVE.step(G.practiceTierCrew, "a class quest is in your log"); PVE.has(PVE.box(rumor), "Warlock, level 60. Scholomance"); PVE.press(rumor, "Ask", "Bonewick"); PVE.has(PVE.box(rumor), "Bonewick, level 60, Warrior\n[Asked]"); PVE.has(runs2(), "You: Imp Delivery, Scholomance. Can help: ")
+    said = {}; PVE.step(G.practiceTierCrew, "The box has Invite"); heard("questhelp: Bonewick helps with Imp Delivery"); PVE.has(PVE.box(rumor), "[Invite]\n[Later]"); PVE.press(rumor, "Later")
+    -- Spelunker.
+    PVE.step(G.practiceSpelunker, "Uldaman helps the most"); PVE.has(runs2(), "You: Novice 3 of 6"); PVE.has(runs2(), "Uldaman helps 4: Ashgrave, Bonewick, ")
+    PVE.step(G.practiceSpelunker, "your own dungeons"); PVE.press(rumor, "Not yet", "Shadowfang Keep"); PVE.has(PVE.box(rumor), "Shadowfang Keep: Archmage Arugal\n[Done]"); PVE.has(PVE.box(rumor), "Novice 4/6"); PVE.press(rumor, "Done", "Wailing Caverns"); PVE.has(PVE.box(rumor), "Wailing Caverns: Mutanus the Devourer\n[Not yet]", "a mark can be taken back")
+    PVE.press(rumor, "Master 0/17"); PVE.has(PVE.box(rumor), "Razorfen Downs: Amnennar the Coldbringer"); G.boxHide()
+    -- A boss head.
+    said = {}; PVE.step(G.practiceHead, "you hold a boss head"); heard("headturn: You hold the Head of Onyxia"); PVE.has(PVE.box(rumor), "The buff does not work in raids"); PE.refresh(); PVE.has(PVE.cal(rumor), "You hold the Head of Onyxia. The buff does not work in raids\n[Set a time]")
+    check(PVE.press(rumor, "30 min") and not G.boxIs("ulhead"), "a time is set"); PVE.has(PVE.cal(rumor), "Head turn-in: Head of Onyxia"); PVE.has(PVE.cal(rumor), "You hand it in. Thrall first, then Overlord Runthak"); PVE.has(PVE.cal(rumor), "Rallying Cry of the Dragonslayer, 2 hours. The buff does not work in raids"); PVE.lacks(PVE.cal(rumor), "You hold the Head")
+    PVE.step(G.practiceHead, "does not work in raids"); said = {}; PVE.step(G.practiceHead, "14 minutes away"); heard("headturn: Head of Onyxia is turned in at Orgrimmar"); local n = #said; G.ulHeadTick(); check(#said == n, "told once")
+    -- The reputation drive.
+    said = {}; PVE.step(G.practiceRepDrive, "Nothing of yours is shared"); heard(" picked Cenarion Circle for the guild"); local function board() return table.concat(G.ulDriveLines(), "\n") end
+    PVE.has(board(), "Reputation drive, Cenarion Circle to Revered:\n  Runs that raise it: Maraudon\n  Still need it: Bonewick Honored 4500 of 12000\n  There already: Ashgrave\n  You: Friendly 1200 of 6000. Not shared")
+    PVE.step(G.practiceRepDrive, "you share your standing"); PVE.has(board(), PE.me .. " Friendly 1200 of 6000"); check(G.ulDrive:IsShown(), "its button"); G.ulDriveBox(); PVE.press(rumor, "Stop"); PVE.lacks(board(), PE.me .. " Friendly"); PVE.press(rumor, "Exalted"); PVE.press(rumor, "Pick", "Shen'dralar"); PVE.has(board(), "Shen'dralar to Exalted:\n  Runs that raise it: Dire Maul"); PVE.press(rumor, "Share"); PVE.lacks(board(), "You share it", "a reputation you have not met"); PVE.press(rumor, "End the drive"); check(board() == "", "over"); G.boxHide()
+    -- Day one.
+    said = {}; PVE.step(G.practiceDayOne, "set a date for new content"); heard("dayone: Practice opening opens in 12 days"); PVE.has(PVE.cal(rumor), "Day one: Practice opening opens in 12 days. 0 ready\n[Change]\n[Groups]\n[Be ready]"); PVE.calPress(rumor, "Be ready"); PVE.press(rumor, "Healer"); PVE.has(PVE.cal(rumor), "1 ready\n[Change]\n[Groups]\n[Ready]")
+    PVE.step(G.practiceDayOne, "14 are ready"); PVE.has(PVE.box(rumor), "First raid"); PVE.has(PVE.box(rumor), "Tank: "); said = {}; PVE.step(G.practiceDayOne, "it is open"); heard("dayone: Practice opening is open"); PVE.has(PVE.cal(rumor), "Practice opening open now")
+    PVE.calPress(rumor, "Change"); PVE.fill(rumor, "UlDayWhen", "2099-01-01"); PVE.press(rumor, "Save"); PVE.has(PVE.cal(rumor), "Practice opening opens in "); PVE.calPress(rumor, "Change"); PVE.press(rumor, "Remove"); PVE.has(PVE.cal(rumor), "Day one plan: no new content has a date\n[Set a date]"); PVE.calPress(rumor, "Set a date"); PVE.fill(rumor, "UlDay", "New isle"); PVE.fill(rumor, "UlDayWhen", "2099-02-01 18:00"); PVE.press(rumor, "Set it"); PVE.has(PVE.cal(rumor), "Day one: New isle opens in ")
+    -- Off means gone.
+    G.practice.steps = {}; PVE.step(G.practiceTierCrew, "Theldren"); PVE.step(G.practiceSpelunker, "Uldaman"); PVE.step(G.practiceRepDrive, "Nothing of yours"); PVE.step(G.practiceHead, "you hold"); G.boxHide()
+    for _, k in ipairs({"tiercrew", "spelunker", "headturn", "repdrive"}) do rns.setFeature(PE.db.ui, k, false) end; PE.refresh(); said = {}
+    PVE.lacks(runs2(), "Tier 0.5"); PVE.lacks(runs2(), "Class quests that need"); PVE.lacks(runs2(), "Spelunker"); PVE.lacks(PVE.cal(rumor), "Head of Onyxia. The buff"); check(board() == "" and not pcall(G.ulHeadBox, rns.unlocks(PE.db, "head")[2]) and not pcall(G.ulTierBox) and not pcall(G.ulSpelunkBox) and not pcall(G.ulDriveBox), "no lines, no boxes")
+    G.refreshStandings(); check(not G.ulDrive:IsShown(), "no button"); rns.pvePart(PE.db, "headsaid").headofonyxia = nil; G.ulHeadTick(); G.practiceHear("Ashgrave", "udl.quest-help", {title = "Imp Delivery", place = ""}); check(#said == 0 and not G.box:IsShown(), "nothing in the background")
+    for _, k in ipairs({"tiercrew", "spelunker", "headturn", "repdrive"}) do rns.setFeature(PE.db.ui, k, true) end; PVE.has(runs2(), "Tier 0.5 crew:", "the records stayed")
+    rns.setFeature(PE.db.ui, "raidplan", false); rns.setFeature(PE.db.ui, "attunements", false); rns.setFeature(PE.db.ui, "briefings", false); PE.refresh(); PVE.lacks(PVE.cal(rumor), "Day one"); PVE.lacks(runs2(), "Attunement night"); PVE.lacks(runs2(), "Who can open it"); for _, k in ipairs({"raidplan", "attunements", "briefings"}) do rns.setFeature(PE.db.ui, k, true) end
+    G.pveSet("guild:repdrive", 0); check(board() == "" and G.ulOff("repdrive") == "Reputation drive: turned off by Inner Council", "off for the guild beats on for a member"); G.pveSet("guild:repdrive", 1)
+    for _, k in ipairs({"tiercrew", "spelunker", "headturn", "repdrive"}) do check(#rns.FEATURE_BY[k].line <= 110 and rns.FEATURE_BY[k].head == "Quests and unlocks", "its line in Settings") end
+    G.alert = keep
+    PVE.close(rumor)
+    -- What the game says of your own: skills, standing.
+    local e, RG = rumor.env, rumor.ns.panelEnv.G
+    e.C_SkillInfo = {GetNumSkillLines = function() return 3 end, GetSkillLineInfo = function(i) return ({{name = "Professions", isHeader = true, rank = 0}, {name = "Mining", rank = 225}, {name = "Swords", rank = 300}})[i] end}
+    local sk = RG.ulSkills(); check(sk.Mining == 225 and not sk.Swords, "professions alone")
+    e.C_Reputation = {GetNumFactions = function() return 2 end, GetFactionDataByIndex = function(i) return ({{name = "Horde", isHeader = true, reaction = 4, currentStanding = 0}, {name = "Cenarion Circle", reaction = 5, currentStanding = 4200, currentReactionThreshold = 3000, nextReactionThreshold = 9000}})[i] end}
+    local st = RG.ulStanding("cenarion circle"); check(st.standing == 5 and st.have == 1200 and st.max == 6000 and RG.ulStanding("Horde") == nil and RG.ulStanding("Nobody") == nil, "your standing")
+    check(RG.ulCheckLine() == "  Quests and unlocks: professions read, reputation not needed yet.", RG.ulCheckLine());
+    for _, k in ipairs({"C_SkillInfo", "C_Reputation"}) do e[k] = nil end
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

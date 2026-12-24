@@ -334,7 +334,7 @@ end
 ns.PRACTICE_RAIDPLAN = {"signup", "size", "jobs", "job", "night", "again"}
 ns.PRACTICE_BUDDY = {"first", "yes", "help"}
 
-ns.addFeature({key = "raidplan", name = "Raid planner", line = "Right size tonight, Fair bench, Shared lead and Finish the raid, on a raid's event", group = "PvE", head = "Raid night", guild = true})
+ns.addFeature({key = "raidplan", name = "Raid planner", line = "Day one plan. On a raid: Right size tonight, Fair bench, Shared lead and Finish the raid, on a raid's event", group = "PvE", head = "Raid night", guild = true})
 ns.addFeature({key = "missed", name = "What you missed", line = "At login after a day away: bosses down, what was learned and the next raid", group = "PvE", head = "Raid night"})
 ns.addFeature({key = "learnrun", name = "Learning run", line = "Raid buddy: on a first raid, one volunteer to ask and a short list of what to bring", group = "PvE", head = "Dungeons and groups"})
 ns.addAlert({key = "raidplace", name = "Your place in a raid is set", feature = "raidplan", group = "PvE", sound = "rush", cooldown = 0})
