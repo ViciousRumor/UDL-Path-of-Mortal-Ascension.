@@ -99,6 +99,12 @@ Don't know a word? Select it.
 - Dungeon mastery: each dungeon's rank rises with the guild's clears. It earns no Favor.
 - Loot agreement: the leader picks one loot rule and you select Agree. It stands beside each roll.
 - Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it.
+- Stay or go: in the same box, mark the boss you came for and whether you stay to the end. Your group sees it.
+- Learning run: learn a role with one practiced member. Everyone agrees to go slow first.
+- Role call and Good pair: on Looking for group, say you would tank or heal tonight, and find a tank and healer who run well together.
+- Tonight's pick: three dungeons that suit who is online. One tap votes, and the winner starts a group.
+- Dungeon fill-in: when someone leaves your dungeon group, you see who can come. One member may have to step outside to ask.
+- Word of thanks: after a run, thank one person. Only they see who sent it.
 - Time check: say how long you can stay, in the same box. One line says if the run fits. Nobody is named.
 - Unfinished business: dungeons at your level you never finished, and who online needs them too.
 - Raid fill-ins: when someone leaves your raid, the leader sees who can join, by role and raid ID, with one Ask all.

@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.187.0
+- **Tonight's pick.** Three dungeons that suit you and who is online. One tap votes, and the winner starts a group of those who voted.
+- **Role call.** Say you would tank or heal tonight, even off your main role. You see which level range is short. It clears at the daily reset.
+- **Learning run.** Learn a role on a slow run with one practiced member. Everyone agrees to go slow first. 10 Souls for each of you, once a day.
+- **Good pair.** A tank and a healer who finish 3 runs together are asked to be a pair. Both must agree, and either can stop it.
+- **Stay or go.** In the Group pace box, mark the boss you came for and whether you stay to the end. Your group sees it before you enter.
+- **Dungeon fill-in.** Raid fill-ins work for dungeons too: role, level and next boss. If messages cannot leave the dungeon, it says one member must step outside.
+- **Word of thanks.** After a run, thank one person: kept us alive, taught well or kept it fun. The Guild Roster shows the counts. Only the person thanked sees who sent it.
+- To try it alone: /bl practice tonight, rolecall, learnrun, goodpair, staygo, dungeonfill or wordthanks.
+
 ## 0.186.0
 - **Wanted gear.** Mark up to 12 items, by link, by name or from AtlasLoot when it is installed. Dungeons and raids names the dungeon that helps the most online members. An item you get leaves your list by itself.
 - **Worth going back.** Dungeons and raids lists your reasons to run each dungeon again: quests, wanted gear, keys, the Weekly Rite, and a guildmate online who needs it.

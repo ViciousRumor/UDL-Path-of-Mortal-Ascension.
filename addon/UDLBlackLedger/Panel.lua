@@ -652,7 +652,7 @@ function G.refreshCalendar()
     G.calShownDay = d
     views.calendar.attend:SetShown(G.canTakeAttendance(selected) and true or false)
     views.calendar.invite:SetShown(selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council") or false)
-    views.calendar.fill:SetShown(selected and not selected.cancelled and selected.kind == "Raid" and ns.sameName(selected.organizer, me) and G.fillOn() or false)
+    views.calendar.fill:SetShown(selected and not selected.cancelled and (selected.kind == "Raid" or selected.kind == "Dungeon" and ns.fillDungeon(selected.place) ~= nil) and ns.sameName(selected.organizer, me) and G.fillOn() or false)
     if not G.role then
         G.role = 3
         for i, r in ipairs(ns.SIGNUP_ROLES) do if r == db.ui.defaultRole then G.role = i end end
@@ -6300,7 +6300,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "cwTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()
