@@ -4351,11 +4351,12 @@ function G.buildFoundationSettings(ui)
             function()
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
                 local host = ns.switchHost(ui(), f.key)
-                if host then return G.settingTwo(f.name, "now part of " .. ns.FEATURE_BY[host].name), ns.featureOn(ui(), f.key) and "On" or "Off" end
-                return G.settingTwo(f.name, f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
+                if host then return G.settingTwo(G.addonName(f.name, f.key), "now part of " .. ns.FEATURE_BY[host].name), ns.featureOn(ui(), f.key) and "On" or "Off" end
+                return G.settingTwo(G.addonName(f.name, f.key), f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
             end) end
     end
     G.buildHeads(ui)
+    G.buildAddonSettings()
     G.settingRow("Profiles", true)
     local _, pr = G.settingRow("One click")
     for i, p in ipairs(ns.PROFILES) do
@@ -4600,7 +4601,7 @@ function G.buildAlertCenter(ui)
         G.settingRefresh[#G.settingRefresh+1] = function()
             bOn:SetText(ns.levelsOn(ui()) and ns.alertLevel(ui(), a.key) or (ns.alertConf(ui(), a.key).on and "On" or "Off"))
             bReset:SetShown(ns.alertChanged(ui(), a.key))
-            G.settingLabels[row]:SetText(G.lookNow().cards and G.settingTwo(a.name, ns.alertSummary(ui(), a.key)) or a.name)
+            G.settingLabels[row]:SetText(G.lookNow().cards and G.settingTwo(G.addonName(a.name, a.feature), ns.alertSummary(ui(), a.key)) or G.addonName(a.name, a.feature))
         end
     end
     G.settingRow("Myrkul speaks", true)
@@ -5777,6 +5778,7 @@ function G.checkLines()
     out[#out+1] = G.gbCheckLine()
     out[#out+1] = G.ltCheckLine()
     out[#out+1] = G.rlCheckLine()
+    out[#out+1] = G.addonCheckLine()
     out[#out+1] = G.ldCheckLine()
     out[#out+1] = G.ulCheckLine()
     out[#out+1] = G.bpCheckLine()
@@ -6453,7 +6455,7 @@ function G.settingsSideItems()
             if G.settingsToggle(g.key) then G.settingsScrollTo(G.settingHeads[i].y) end
         end}
         local list = open and G.settingGroupList(g) or {}
-        if #list > 1 then for _, s in ipairs(list) do out[#out+1] = {text = s.text, section = s, run = function() G.settingsScrollTo(s.y) end} end end
+        if #list > 1 then for _, s in ipairs(list) do out[#out+1] = {text = G.SECTION_SHORT[s.text] or s.text, section = s, run = function() G.settingsScrollTo(s.y) end} end end
     end
     return out
 end

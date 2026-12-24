@@ -94,7 +94,7 @@ function G.headAll(ui, head, on)
 end
 function G.headRow(ui, f)
     if ns.guildOff(f.key) then return G.settingTwo(f.name, "Turned off by Inner Council"), "Off" end
-    return G.settingTwo(f.name, f.line), ns.featureOn(ui, f.key) and "On" or "Off"
+    return G.settingTwo(G.addonName(f.name, f.key), f.line), ns.featureOn(ui, f.key) and "On" or "Off"
 end
 function G.buildHeads(ui)
     for _, head in ipairs(ns.PVE_HEADS) do
@@ -2124,4 +2124,34 @@ function G.rrCmd()
     G.practiceShow(id)
     if G.rpLeads(db.events[id]) and G.rrAny() then G.rrPlanBox(db.events[id]) end
     return "Boss plan: " .. G.rrPlanLine(db.events[id])
+end
+
+-- Other addons, marked in Settings (0.190.1) -----------------------------------------------------------------------------
+-- name with the mark behind it. m: {needs = key} or {helps = key}, or the key of a feature.
+function G.addonName(name, m)
+    local text, how = ns.addonMark(m)
+    if not text then return name end
+    local color = how == "good" and ns.hueText("good", "7fd17f") or how == "bad" and ns.hueText("bad", "ff7366") or ns.hueText("warn", "ffb840")
+    return name .. (G.lookNow().cards and "  " .. color .. text .. "|r" or " (" .. color .. text .. "|r)")
+end
+-- Settings, Features: every addon the Black Ledger works with, and what uses it.
+function G.buildAddonSettings()
+    G.settingRow("Other addons", true)
+    G.settingRow("The Black Ledger needs none of them. Needs: that switch waits for the addon. More with: it works alone too")
+    G.settingCardsFrom()
+    for i in ipairs(ns.OTHER_ADDONS) do
+        local label = G.settingRow("")
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local a = ns.addonLines()[i]
+            label:SetText(G.settingTwo(G.addonState(a), ns.addonUses(a)))
+        end
+    end
+end
+function G.addonState(a)
+    return a.name:gsub("^%l", string.upper) .. ", " .. (a.here and ns.hueText("good", "7fd17f") .. "running|r" or "|cffc4b398not running|r")
+end
+function G.addonCheckLine()
+    local on = {}
+    for _, a in ipairs(ns.OTHER_ADDONS) do if ns.otherHere(a.key) then on[#on+1] = a.name end end
+    return ("  Other addons: %d of %d running%s."):format(#on, #ns.OTHER_ADDONS, #on > 0 and ", " .. table.concat(on, ", ") or "")
 end

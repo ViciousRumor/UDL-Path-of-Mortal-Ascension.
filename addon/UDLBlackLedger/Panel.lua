@@ -6779,7 +6779,7 @@ G.settingRows, G.settingHeads = 0, {}
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
 G.SETTING_GROUPS = {
     {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check"}},
-    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Bosses", "Dungeons and groups", "Quests and unlocks", "World and leveling", "Events and lore", "Guild switches and amounts"}},
+    {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Bosses", "Dungeons and groups", "Quests and unlocks", "World and leveling", "Events and lore", "Other addons", "Guild switches and amounts"}},
     {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Icons", "Login splash", "Behavior"}},
     {key = "alerts", name = "Alerts", icon = "INV_Misc_Horn_01", sections = {"Alert center", "Alerts", "Notices", "Myrkul speaks"}},
     {key = "trackers", name = "Trackers", icon = "INV_Misc_PocketWatch_01", sections = {"Trackers"}},
@@ -6789,7 +6789,8 @@ G.SETTING_GROUPS = {
     {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "After a run", "Leader calls"}},
     {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
 }
-G.SECTION_ICONS = {Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
+G.SECTION_SHORT = {["Guild switches and amounts"] = "Guild switches", ["Claimed Grounds and seasons"] = "Claimed Grounds", ["Crown, Phylactery and Wraith Walk"] = "The Crown", ["Pacts, Wardens and the Lure"] = "Pacts and Wardens"}
+G.SECTION_ICONS = {["Other addons"] = "INV_Misc_Gear_06", Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"guildcamp", "Guild camp"}, {"boundfive", "Bound five"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},

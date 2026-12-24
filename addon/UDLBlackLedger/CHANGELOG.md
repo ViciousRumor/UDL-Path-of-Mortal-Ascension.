@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.190.1
+- **Other addons are marked in Settings.** A switch that uses another addon says so beside its name, and whether that addon is running now.
+- Needs Questie: the switch waits for that addon. More with TomTom: it works alone, and does more with it.
+- Alerts and the map rows that read another addon carry the same mark.
+- Settings, Features, Other addons lists all nine, and what uses each of them. /bl test addons opens it.
+- The list beside Settings cuts no name anymore.
+
 ## 0.190.0
 - **Race night.** A new kind of event. Every group enters the same dungeon at the same moment. Results show on the event after each group leaves, and the fastest clear wins.
 - **Guild contest.** A new kind of event, one hour long: most fish, most ore, or most of one item. Only what is looted in that hour counts.
