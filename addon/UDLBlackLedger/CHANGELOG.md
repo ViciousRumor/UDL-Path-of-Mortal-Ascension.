@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.196.0
+- **Hands-free** in Settings, Feature switches. What can work without a click does. It is on for new members, and off for those who already use the addon.
+- War missions: nothing to pick. Hold, Strike and Scout all count, and the first one finished pays.
+- Match goal: nothing to pick. All three count, and one pays.
+- The Reaping starts with your first quest or kill of the day, and joins when your group starts one.
+- First time in a dungeon is ticked for you when your records hold no run there and it suits your level.
+- Questions wait on the Waiting for you tracker, with Open beside each. They leave by themselves. /bl waiting opens the first.
+- A guildmate who waits for your answer still asks at once. Chat, invites, stakes, evidence and seals still need your click.
+- The most you can earn stays the same.
+
 ## 0.195.0
 - **Shield of the Fallen** pays by what the enemy did. Avenge one guildmate for 5 Souls, and 5 more for each other guildmate that enemy killed, up to 20. It was 20 for any one.
 - You have 10 minutes, and each new kill by that enemy starts them again. An enemy who only attacked a guildmate counts for 2 minutes, as before.

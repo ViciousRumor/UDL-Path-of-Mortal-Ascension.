@@ -100,7 +100,7 @@ end
 function ns.startNew(db)
     local ui = db.ui
     ui.features = type(ui.features) == "table" and ui.features or {}
-    ui.features.starter = true
+    ui.features.starter, ui.features.handsfree = true, true
     ui.profile, ui.pvpQuiet, ui.startQuiet = "quiet", true, true
     ui.shareAsk = true
     ui.setupAsk = true

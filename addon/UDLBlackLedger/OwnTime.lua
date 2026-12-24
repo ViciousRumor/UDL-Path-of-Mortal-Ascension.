@@ -42,7 +42,7 @@ function ns.reapStart(db, now, start)
     local b = ns.reaping(db)
     assert(not b.now, "Your Reaping is running already")
     for id, day in pairs(b.quests) do if day ~= ns.dayKey(now) then b.quests[id] = nil end end
-    start = start or now
+    start, b.day = start or now, ns.dayKey(now)
     b.now = {start = start, ends = start + ns.REAP_LENGTH, score = 0, n = {quest = 0, kill = 0, rare = 0, boss = 0}, ids = {}}
     return b.now
 end

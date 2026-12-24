@@ -224,6 +224,7 @@ function G.bpAsk()
     local r = G.bpRoundNow()
     if not (r and r.ask) or G.inCombat then return end
     r.ask = nil
+    if G.handsOn() then return G.handsAdd("wipe", "What now? " .. safeText(r.boss), G.bpOpen, ns.WIPE_WINDOW) end
     if G.alert("breather", (r.wipes and ("%s on %s"):format(ns.plural(r.wipes, "wipe"), safeText(r.boss)) or "Many wipes") .. ". What now?", {subject = tostring(r.boss) .. r.at}) then return G.groupAsk("wipe") end
     -- With its alert off the vote waits on the tracker, and the box asks what went wrong alone.
     r.off = true
