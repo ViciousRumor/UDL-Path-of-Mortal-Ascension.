@@ -131,7 +131,7 @@ ns.addFeature({key = "blacklist", name = "Black List", line = "UDL's sealed Most
 ns.addFeature({key = "grounds", name = "Claimed Grounds", line = "Three grounds a week to hold, map banners and the held ground bonus", group = "PvP", cards = {"grounds"}, trackers = {"grounds"}})
 ns.addFeature({key = "season", name = "War Seasons", line = "Four-week seasons, a guild goal, prestige marks and the season-end notice", group = "PvP", cards = {"season"}})
 ns.addFeature({key = "outnumbered", name = "Outnumbered glory", line = "More Souls for kills against the odds", group = "PvP"})
-ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge a guildmate within 2 minutes for bonus Souls", group = "PvP"})
+ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge guildmates within 10 minutes. 5 Souls for one, up to 20. The fallen get 2", group = "PvP"})
 ns.addFeature({key = "revengestreak", name = "Revenge streak", line = "Revenants slain in a row, told to the guild at 3, 5 and 10", group = "PvP"})
 ns.addFeature({key = "reviews", name = "Death Review", line = "Ask your Mentor or a Knight about a death", group = "Order", cards = {"reviews"}})
 ns.addFeature({key = "matchups", name = "Class matchups", line = "Guild stats and tips against each enemy class", group = "PvP"})

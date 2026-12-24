@@ -2599,7 +2599,8 @@ function G.warReceived(kind, reason)
         local h = db.warHistory and db.warHistory[1]
         if h then G.notice("guild", ("Black Ledger: the war on <%s> ends: %s. We %d, they %d."):format(h.guild, h.outcome, h.us, h.them)) end
     elseif kind == "avenged" and type(reason) == "table" then
-        G.alert("avenged", ("%s avenged you against %s. Thank them on Souls of the Slain"):format(reason.by, reason.enemy), {subject = reason.by})
+        local souls = G.shieldFallen(reason)
+        G.alert("avenged", ("%s avenged you against %s%s. Thank them on Souls of the Slain"):format(reason.by, reason.enemy, souls > 0 and (". %s for you"):format(ns.plural(souls, "Soul")) or ""), {subject = reason.by})
     elseif kind == "review-ask" then
         local v = ns.reviews(db).inbox[reason]
         if v then G.alert("reviewask", ("%s asks you to review a death. Order, Death Review"):format(v.by), {subject = reason}) end
@@ -2838,7 +2839,7 @@ function G.refreshIntel()
     end
 end
 ns.addTest({key = "valor", about = "Outnumbered and Shield alerts, with sample text", run = function()
-    G.alert("shield", "Sample: Shield of the Fallen: you avenged Morth. 20 bonus Souls", {force = true})
+    G.alert("shield", "Sample: Shield of the Fallen: you avenged Morth and Bone. 10 Souls", {force = true})
     print("|cffbb9a6eBlack Ledger:|r sample: " .. ns.oddsText(6, 2) .. ": Souls x" .. ns.oddsBonus(6, 2))
     return "Valor samples shown"
 end})
