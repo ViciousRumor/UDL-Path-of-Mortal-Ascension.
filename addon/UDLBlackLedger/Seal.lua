@@ -223,7 +223,7 @@ function ns.describeSeal(entry)
     if r.schema == "udl.promotion" then lines[1] = lines[1] .. " to " .. tostring(r.rank) end
     local questId = r.questId or (type(r.petition) == "table" and r.petition.questId)
     local quest = questId and ns.catalog[questId]
-    if quest then lines[#lines+1] = tostring(quest.name) .. " - " .. tostring(quest.id) end
+    if quest then lines[#lines+1] = tostring(quest.name) .. " - " .. tostring(questId) end
     if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor - " .. tostring(r.category) end
     if r.schema == "udl.mentor-note-approval" then lines[#lines+1] = "Mentor: " .. tostring(r.mentor) end
     if r.schema == "udl.order-review" then

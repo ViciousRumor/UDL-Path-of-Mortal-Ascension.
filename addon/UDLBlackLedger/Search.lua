@@ -85,7 +85,7 @@ function ns.searchKiller(deaths, now)
     for _, d in ipairs(deaths or {}) do
         if d.killer then
             local mins = math.max(0, math.floor(((now or 0) - (tonumber(d.at) or 0)) / 60))
-            local ago = mins < 60 and (mins .. " minutes ago") or (mins < 2880 and (math.floor(mins / 60) .. " hours ago") or (math.floor(mins / 1440) .. " days ago"))
+            local ago = mins < 60 and (ns.plural(mins, "minute") .. " ago") or (mins < 2880 and (ns.plural(math.floor(mins / 60), "hour") .. " ago") or (math.floor(mins / 1440) .. " days ago"))
             return ("%s killed you%s, %s. Hunt them down."):format(tostring(d.killer), (d.zone and d.zone ~= "") and (" in " .. d.zone) or "", ago), d.killer
         end
     end

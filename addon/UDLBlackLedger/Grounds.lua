@@ -171,7 +171,7 @@ function ns.groundsNow(db, now)
     return out, week
 end
 function ns.groundLine(st)
-    return ("%s: %s, net %d, %d members"):format(st.zone, st.status, st.net, st.members)
+    return ("%s: %s, net %d, %s"):format(st.zone, st.status, st.net, ns.plural(st.members, "member"))
 end
 
 -- At the weekly reset: last week's grounds are held or lost, for good.

@@ -227,7 +227,7 @@ function G.ntTrackRows(add)
             if G.ntComing(e) and now >= e.from - 900 and now <= e.to then
                 local b = G.ntRace(e)
                 local mine = b and b.list[ns.lowName(me)]
-                if now < e.from then add({("Race in %s: %s"):format(e.from - now < 60 and e.from - now .. " seconds" or G.ntMinutes(e.from - now), safeText(e.place)), "gold"})
+                if now < e.from then add({("Race in %s: %s"):format(e.from - now < 60 and ns.plural(e.from - now, "second") or G.ntMinutes(e.from - now), safeText(e.place)), "gold"})
                 elseif a and ns.raceIn(e, a.place) then add({("Race: %s, %s down"):format(ns.raceTime(now - e.from), ns.plural(#a.bosses, "boss", "bosses")), "gold"})
                 elseif mine then add({"Race: " .. (mine.clear and "cleared in " or ns.plural(mine.n, "boss", "bosses") .. " in ") .. ns.raceTime(mine.secs), "gold"})
                 else add({"Race is on: " .. safeText(e.place), "gold"}) end

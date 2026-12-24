@@ -1027,7 +1027,7 @@ function G.refreshGuildMap()
     local members = G.gm and G.gm.members or {}
     for name in pairs(members) do names[#names+1] = name end
     table.sort(names)
-    G.mapHeading:SetText(("Guild map - %d members sharing"):format(#names))
+    G.mapHeading:SetText(("Guild map - %s sharing"):format(ns.plural(#names, "member")))
     for _, name in ipairs(names) do
         local p = members[name]
         local info = p.mapID and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
@@ -1403,7 +1403,7 @@ function G.findGo(it)
             showView("roster")
             local m = roster[it.key]
             if m then print(("|cffbb9a6eBlack Ledger:|r %s, %s, level %s%s."):format(it.key, tostring(m.rankName or "?"), tostring(m.level or "?"),
-                m.online and ", online" or (tonumber(m.daysAway) and (", away " .. m.daysAway .. " days") or ""))) end
+                m.online and ", online" or (tonumber(m.daysAway) and (", away " .. ns.plural(tonumber(m.daysAway), "day")) or ""))) end
         end
     end
 end
@@ -1413,8 +1413,11 @@ G.recentRows = {}
 G.helpButtons = {}
 ns.addTest({key = "alerts", about = "Every alert, once, with sample text", run = function()
     local n = 0
-    for _, a in ipairs(ns.ALERTS) do G.alert(a.key, "Sample: " .. a.name, {force = true}); n = n + 1 end
-    return n .. " alerts shown"
+    local off = 0
+    for _, a in ipairs(ns.ALERTS) do
+        if ns.alertLevel(db.ui, a.key) == "Off" then off = off + 1 else G.alert(a.key, "Sample: " .. a.name, {force = true}); n = n + 1 end
+    end
+    return n .. " alerts shown" .. (off > 0 and ", " .. off .. " are Off" or "")
 end})
 ns.addTest({key = "find", about = "Search, looking for war", run = function()
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
@@ -2051,8 +2054,9 @@ function G.refreshLfg()
         G.lfgRows[1]:SetScript("OnClick", nil)
         G.lfgRows[1]:Show()
     end
-    local mine = G.lfgUntil and G.lfgUntil > time()
-    G.lfgMine:SetText(mine and ("You are on the list for %d more minutes."):format(math.ceil((G.lfgUntil - time()) / 60)) or "You are not on the list.")
+    -- 0.190.2: kept in saved data, so Undo puts it back with the rest.
+    local mine = db.lfgUntil and db.lfgUntil > time()
+    G.lfgMine:SetText(mine and ("You are on the list for %d more minutes."):format(math.ceil((db.lfgUntil - time()) / 60)) or "You are not on the list.")
     G.lfgReady:SetText(mine and "Not anymore" or "I'm ready")
     G.lfgKind:SetText("For: " .. (db.ui.lfgKind or "Anything"))
 end
@@ -2070,9 +2074,9 @@ G.lfgNote:SetMaxLetters(80)
 G.lfgNote:SetScript("OnEscapePressed", G.lfgNote.ClearFocus)
 G.lfgReady = action(views.lfg, 412, 120, "I'm ready", function()
     assert(courier, "Not ready yet. Try again in a moment.")
-    local on = not (G.lfgUntil and G.lfgUntil > time())
+    local on = not (db.lfgUntil and db.lfgUntil > time())
     courier.broadcast(ns.buildLfg(me, db.ui.lfgKind or "Anything", G.lfgNote:GetText(), on and ns.LFG_MINUTES or 0))
-    G.lfgUntil = on and (time() + ns.LFG_MINUTES * 60) or nil
+    db.lfgUntil = on and (time() + ns.LFG_MINUTES * 60) or nil
     refresh()
     return on and "Online guild members can see you are ready for the next 30 minutes." or "You are off the list."
 end)
@@ -2233,7 +2237,7 @@ function G.refreshIntel()
     local marks = ns.gankMarks(db, time(), win.seconds)
     local killed = 0
     for _, m in ipairs(marks) do if m.kind == "killed" then killed = killed + 1 end end
-    rows[#rows+1] = ("Gank map, %s: %d marks, %d deaths. Red marks deaths, orange attacks, pale Wraith sightings, on the world and zone maps."):format(win.label, #marks, killed)
+    rows[#rows+1] = ("Gank map, %s: %s, %s. Red marks deaths, orange attacks, pale Wraith sightings, on the world and zone maps."):format(win.label, ns.plural(#marks, "mark"), ns.plural(killed, "death"))
     for i, m in ipairs(marks) do
         if i > 5 then break end
         rows[#rows+1] = "  " .. safeText(ns.gankLabel(m)) .. (m.zone and m.zone ~= "" and (", " .. safeText(m.zone)) or "")
@@ -2271,7 +2275,7 @@ function G.refreshSouls()
     local s, g, now = ns.souls(db), ns.soulGuild(db), time()
     G.soulsHeading:SetText("Souls of the Slain")
     local rows = {"Every kill takes a soul. The addon's own tally, never Favor.", ""}
-    rows[#rows+1] = ("Pot: %d souls, run of %d. Bank it before you die, or Myrkul takes it."):format(s.pot, s.run)
+    rows[#rows+1] = ("Pot: %s, run of %d. Bank it before you die, or Myrkul takes it."):format(ns.plural(s.pot, "soul"), s.run)
     rows[#rows+1] = ("Banked: %d this week, %d all told. Lost to death: %d. Best pot: %d."):format(ns.bankedSince(s, now - 7 * 86400), s.banked, s.lost, s.bestPot)
     -- 0.88.0: the Crown of Bones, the Phylactery and the Grave Ledger.
     local relics = G.relicSoulsLines and G.relicSoulsLines() or {}
@@ -2319,7 +2323,7 @@ function G.refreshSouls()
     local fights = G.fightList()
     if #fights == 0 then rows[#rows+1] = "  No guildmate here reports enemies near them." end
     for _, f in ipairs(fights) do
-        rows[#rows+1] = ("  %s: %d enemies near, %s"):format(safeText(f.name), f.enemies, ns.heatWord(f.enemies))
+        rows[#rows+1] = ("  %s: %s near, %s"):format(safeText(f.name), ns.plural(f.enemies, "enemy", "enemies"), ns.heatWord(f.enemies))
     end
     rows[#rows+1] = "  The game hides layers from addons. Join on the Guild fights window asks for a group invite."
     rows[#rows+1] = "  Joining a guildmate's group can move you to their layer. Accept the game's prompt out of combat."
@@ -2426,7 +2430,7 @@ G.warPanel({key = "fights", title = "Guild fights", feature = "souls", open = "s
     local out = {}
     for name, h in pairs(ns.heat or {}) do
         if h.enemies > 0 and c.now - h.at <= ns.FIGHT_FRESH and not ns.sameName(name, c.me) then
-            out[#out+1] = {text = ("%s: %d enemies in %s"):format(name, h.enemies, h.zone), n = h.enemies}
+            out[#out+1] = {text = ("%s: %s in %s"):format(name, ns.plural(h.enemies, "enemy", "enemies"), h.zone), n = h.enemies}
         end
     end
     table.sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.text < b.text end)
@@ -2455,20 +2459,27 @@ end})
 G.warPanel({key = "record", title = "Your week", open = "worldpvp", lines = function(c)
     local t = ns.warTotals(c.db, c.now - 7 * 86400)
     local w = ns.warRecord(c.db)
-    return {("%d kills, %d deaths to enemy players"):format(t.kills, t.pvpDeaths), ("Kill streak %d, best %d"):format(w.streak or 0, w.bestStreak or 0)}
+    return {("%s, %s to enemy players"):format(ns.plural(t.kills, "kill"), ns.plural(t.pvpDeaths, "death")), ("Kill streak %d, best %d"):format(w.streak or 0, w.bestStreak or 0)}
 end})
 ns.addTest({key = "warroom", about = "The War Room with sample pressure, fights and a Hunger", run = function()
-    local now = time()
+    local now, kept = time(), {}
+    local p = ns.pressure(db)
+    for i, e in ipairs(p.e) do kept[i] = e end
+    G.wrSampleKept = G.wrSampleKept or {db = db, e = kept}   -- a second sample keeps what stood before the first
     for i = 1, 6 do ns.notePressure(db, "Hillsbrad Foothills", i % 3 == 0 and "kill" or "seen", now - i * 60) end
     ns.notePressure(db, "Alterac Mountains", "death", now - 120)
+    local was = {}
+    for _, e in ipairs(kept) do was[e] = true end
+    for _, e in ipairs(ns.pressure(db).e) do if not was[e] then e.sample = true end end
     ns.heat["Sample Member"] = {zone = "Hillsbrad Foothills", enemies = 4, at = now}
     G.openView("warroom")
-    return "War Room shown with sample data. Sample pressure clears in a week."
+    C_Timer.After(60, G.wrSampleEnd)
+    return "War Room shown with sample data. The sample clears in a minute."
 end})
 ns.addTest({key = "pressure", about = "Zone pressure for the last 24 hours, in chat", run = function()
     local list = ns.pressureRank(db, time(), 86400, 5)
     for _, z in ipairs(list) do print("  " .. ns.pressureLine(z)) end
-    return #list .. " zones with pressure"
+    return ns.plural(#list, "zone") .. " with pressure"
 end})
 ns.addTest({key = "kd", about = "Your private K/D, in chat, shown only to you", run = function()
     local k = ns.kdStats(db, time())
@@ -3119,7 +3130,7 @@ G.wcVoiceBtn = action(views.warchronicle, 0, 150, "Voice: Proclamation", functio
     refresh()
 end)
 action(views.warchronicle, 154, 150, "Copy for the board", function()
-    G.exportParts = ns.splitPosts(G.chronicleNow())
+    G.exportParts = ns.splitPosts((G.chronicleNow()))
     G.showExport(1)
 end)
 action(views.warchronicle, 308, 140, "Recruitment line", function()
@@ -3261,7 +3272,7 @@ function G.relicSoulsLines()
         out[#out+1] = G.crownBanner()
         local c = ns.crown(G.crownDb())
         for _, l in ipairs(ns.crownWeek(G.crownDb(), now)) do out[#out+1] = "  " .. safeText(l) end
-        out[#out+1] = ("  Your reign: %s, %d minutes of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), c.mine.glory or 0)
+        out[#out+1] = ("  Your reign: %s, %s of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), ns.plural(math.floor(c.mine.glory or 0), "minute"))
     end
     if G.featureOn("phylactery") then
         local p, s = ns.phylactery(db), ns.souls(db)
@@ -3372,7 +3383,7 @@ G.guideAllButton:SetSize(90, 22)
 G.guideAllButton:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -26)
 G.guideAllButton:SetScript("OnClick", function() G.guideAll = not G.guideAll; if not G.guideAll then G.guideOpen = {} end; refresh() end)
 G.guideAllButton:Hide()
-G.wrRowButtons[5] = {item = action(views.warroom, 248, 86, "PvP guide", function() G.openGuide() end), width = 86}
+G.wrRowButtons[5] = {item = action(views.warroom, 248, 86, "PvP guide", function() G.openGuide() end), width = 86, feature = "guide"}
 G.pveGuideButton = CreateFrame("Button", "UDLBlackLedgerDungeonGuide", views.runs, "UIPanelButtonTemplate")
 G.pveGuideButton:SetSize(110, 20)
 G.pveGuideButton:SetPoint("TOPRIGHT", views.runs, "TOPRIGHT", -22, 4)
@@ -3435,12 +3446,12 @@ function G.refreshRuns()
     local gearRows = {}
     for _, kind in ipairs({"ladder", "field"}) do
         local gid, need, setName = ns.gearNext(db, kind)
-        if gid then gearRows[#gearRows+1] = ("  %s: obtain %d pieces of %s"):format(safeText(ns.catalog[gid].name), need or 0, setName or "the set") end
+        if gid then gearRows[#gearRows+1] = ("  %s: obtain %s of %s"):format(safeText(ns.catalog[gid].name), ns.plural(need or 0, "piece"), setName or "the set") end
     end
     if most > 0 or #gearRows > 0 then
         rows[#rows+1] = "Gear:"
         for _, l in ipairs(gearRows) do rows[#rows+1] = l end
-        rows[#rows+1] = most > 0 and ("  Obtained so far: %d pieces of %s"):format(most, safeText(set.setName or ("set " .. set.setID))) or "  No set pieces obtained yet."
+        rows[#rows+1] = most > 0 and ("  Obtained so far: %s of %s"):format(ns.plural(most, "piece"), safeText(set.setName or ("set " .. set.setID))) or "  No set pieces obtained yet."
         rows[#rows+1] = ""
     end
     if ns.leaderLive() then
@@ -3612,7 +3623,7 @@ function G.riteBannerLine()
     local line = G.oldRiteBannerLine()
     if db and G.featureOn("draft") then
         local champion, points = ns.draftChampion(db, ns.mondayWeek(G.serverNow()) - 1)
-        if champion then line = (line and (line .. ". ") or "") .. ("Draft Champion: %s, %d points"):format(ns.nameWith(db, champion), points) end
+        if champion then line = (line and (line .. ". ") or "") .. ("Draft Champion: %s, %s"):format(ns.nameWith(db, champion), ns.plural(points, "point")) end
     end
     return line
 end
@@ -4388,7 +4399,7 @@ end})
 
 -- Same layer?: a guildmate beside you on the map but never in sight is likely on another layer.
 G.lySeen, G.lyNear, G.lyAsks, G.lyTold = {}, {}, {}, {}
-G.warPanel({key = "warcamp", title = "War Camp", feature = "warcamp", lines = function(c, compact)
+G.warPanel({key = "warcamp", title = "War Camp", more = "/bl camp lists them all.", feature = "warcamp", lines = function(c, compact)
     local camp = ns.campNow(G.bfSample or c.db, G.serverNow())
     return ns.campLines(camp, G.serverNow(), compact, G.campMine(camp))
 end})
@@ -4448,8 +4459,8 @@ function G.onHonorKillGained(gain)
     if rec then pcall(G.lwClaim, rec) end
 end
 G.oldPfTip = ns.enemyTipLines
-function ns.enemyTipLines(d, name, now, today)
-    local out = G.oldPfTip(d, name, now, today)
+function ns.enemyTipLines(d, name, now, today, guild)
+    local out = G.oldPfTip(d, name, now, today, guild)
     local rec = db and me and G.featureOn("lastword") and ns.lastWordOn(db, name, G.serverNow(), me)
     if rec then out[#out+1] = ("Last word: %d Souls to avenge %s"):format(rec.stake, rec.by) end
     local with = d == db and G.coOf(name) or {}
@@ -4539,7 +4550,7 @@ end})
 ns.addTest({key = "backups", about = "Settings backups: how many are kept, and the newest", run = function()
     local list = db.settingsBackups or {}
     return #list == 0 and "No settings backups yet. One is kept each day at login, ten at most"
-        or ("%d settings backups. Newest %s. Settings, Your setup restores one"):format(#list, date("%d %b %H:%M", list[1].at))
+        or ("%s. Newest %s. Settings, Your setup restores one"):format(ns.plural(#list, "settings backup"), date("%d %b %H:%M", list[1].at))
 end})
 ns.addTest({key = "foldaway", about = "Fold away: the monthly question opens with a sample screen and tracker. Yours stay", run = function()
     G.foldOffer(true)
@@ -4958,6 +4969,7 @@ ns.addTest({key = "card", about = "Two sample enemies with the full card, and a 
     a.race, a.spec, a.range, a.rangeAt, a.targetingMe = "Orc", "Subtlety", "under 30 yd", now, now
     local b = ns.noteEnemy(G.nearby, {name = "Samplemage", class = "MAGE", level = 58, source = "nameplate"}, now)
     b.race, b.spec = "Troll", "Frost"
+    a.sample, b.sample = true, true   -- 0.190.2: never told to the guild and never kept as a sighting
     G.intelList = ns.intelNearby(G.nearby, db, now, G.intelLevel("player"))
     if G.drawTracker then pcall(G.drawTracker, "nearby") end
     G.ecBountyNear({name = "Samplefoe", sample = true})
@@ -6318,7 +6330,7 @@ function G.redraw()
     if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
     if G.gtSample and not G.rp.sel then G.gtSample = nil end
-    if G.pfSample and not (G.nav and (G.nav.view == "souls" or G.nav.view == "home" or G.nav.view == "plan")) then G.pfSample = nil; if G.drawTracker then pcall(G.drawTracker, "lastword") end end
+    if G.pfSample and not (G.nav and (G.nav.view == "souls" or G.nav.view == "plan" or G.nav.tab == "home" and (not G.nav.view or G.nav.view == "home"))) then G.pfSample = nil; if G.drawTracker then pcall(G.drawTracker, "lastword") end end
     if G.bfSample and not (G.nav and G.nav.view == "warroom") then G.bfSample = nil; pcall(G.bannerArrow); for _, k in ipairs({"banner", "samelayer", "warcamp"}) do if G.drawTracker then pcall(G.drawTracker, k) end end end
     if G.ezSample and G.nav and G.nav.view then G.ezSample = nil; if G.tour and G.tour.offer then G.tour = nil; pcall(G.tourDraw) end end
     if G.muSample and not (G.nav and (G.nav.view == "lfg" or G.nav.view == "warroom")) then G.muSample = nil; if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end end
@@ -6655,7 +6667,10 @@ function G.drawWhatDo(parent, top)
             r.hl:SetAllPoints(r)
             r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
             r.hl:SetVertexColor(.83, .72, .55, .10)
-            r:SetScript("OnClick", function(self) if self.open and cards[self.open] and cards[self.open]:IsShown() then showView(self.open) end end)
+            r:SetScript("OnClick", function(self)
+                if self.open and cards[self.open] and cards[self.open]:IsShown() then showView(self.open)
+                elseif self.open then status:SetText((G.titles[self.open] or "That screen") .. " is not open to you yet") end
+            end)
             G.whatDoRows[i] = r
         end
         r:ClearAllPoints()
@@ -6757,7 +6772,10 @@ function G.apply()
         if nav.view == "guildmap" then db.firstSteps.map = true end
         if nav.view == "guildnotices" then db.firstSteps.notices = true end
     end
+    -- 0.190.2: the side list may change how wide a screen is. Then it is drawn once more at its own width.
+    local wide = body:GetWidth()
     refresh()
+    if nav.view and db and math.abs((body:GetWidth() or 0) - (wide or 0)) > 1 then refresh() end
 end
 
 -- The Path as a journey: three tiers, one for each rank, and Knighthood at the end. Display only: it
@@ -6833,7 +6851,10 @@ function G.drawWhatDo(parent, top)
         r.hl:SetAllPoints(r)
         r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.hl:SetVertexColor(.83, .72, .55, .10)
-        r:SetScript("OnClick", function(self) if self.open and cards[self.open] and cards[self.open]:IsShown() then showView(self.open) end end)
+        r:SetScript("OnClick", function(self)
+                if self.open and cards[self.open] and cards[self.open]:IsShown() then showView(self.open)
+                elseif self.open then status:SetText((G.titles[self.open] or "That screen") .. " is not open to you yet") end
+            end)
         G.ezNowRow = r
     end
     if G.ezNowRow then G.ezNowRow:SetShown(pick ~= nil) end
@@ -6990,6 +7011,7 @@ ns.shape("worldpvp", {line = "Most Wanted, kill on sight, your kills and deaths"
     main = {label = "Enemies near you", show = function() return cards.intel:IsShown() end, run = function() showView("intel") end}})
 ns.shape("hunted", {line = "The enemies the guild hunts first, and the Ossuary of those it brought down", section = "The Hunted",
     empty = function(d)
+        if G.huntedSampleDb then return nil end
         if #ns.huntedLadder(d) == 0 and next(ns.hunted(d).skulls) == nil then
             return "No enemy is on the ladder yet. The Black Ledger names them as members meet them in the field"
         end
@@ -7074,7 +7096,7 @@ ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and 
             return "No run is recorded yet. Enter a dungeon and the Black Ledger times it and counts its bosses"
         end
     end})
-ns.shape("bonedeck", {line = "Dungeon rule cards: pick up to three, run by them, and take more Souls", section = "Bone Deck"})
+ns.shape("bonedeck", {line = "Dungeon rule cards: pick up to five, run by them, and take more Souls", section = "Bone Deck"})
 ns.shape("firststeps", {line = "Your first week in the guild, one step at a time"})
 ns.shape("path", {line = "Your approved Path: what is done, what is next, and what the next rank needs"})
 ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council", section = "The Path"})
@@ -7639,12 +7661,14 @@ G.claimNoted = {}
 _G.SLASH_UDLBLACKLEDGER1 = "/blackledger"
 _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
+-- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
+G.SLASH_KEEPS = {want = true, raidloot = true, job = true}
 SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
     if word == "practice" and not (G.canPractice and G.canPractice()) then word = "" end   -- to a member it is no command at all
-    if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" then rest = rest:lower() end
+    if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" and word ~= "oracle" and not G.SLASH_KEEPS[word] then rest = rest:lower() end
     if word ~= "" and G.slash and G.slash[word] then return G.undoRun(word, function() return G.slash[word](rest) end, "slash") end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end

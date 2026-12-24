@@ -1,5 +1,19 @@
 # The Black Ledger: changes
 
+## 0.190.2
+- **The whole test list was checked in the simulated game**, and the mistakes it found are fixed.
+- **Practice leaves nothing behind.** Its boxes close when practice ends, so no button of theirs can reach the guild. Your settings, your tracked enemy and your replays go back as they were.
+- Practice also tells you pact, Warden, Lure, sign-up and recruiting alerts, as the real guild does.
+- /bl test capped and /bl test card send nothing. The War Room sample clears after a minute.
+- **A PvE switch that goes off takes its open box with it**, by its own switch, All off and the guild switch.
+- The Current run tracker shows the boss card, the ghost and Ask a warlock again while its parts are merged.
+- An item put up by the raid's organizer reaches everyone. A raid night writes down which bosses fell.
+- Start small opens the screens of what you picked in setup, and Roster Book stays with Inner Council.
+- Pages: any name or whisper can be selected, small windows list every screen, and Copy for the board works.
+- Item links and names typed after /bl want, /bl raidloot, /bl job and /bl oracle keep their capitals.
+- A guildmate beside you is no longer called on another layer. A Lure works when two clocks differ.
+- /blackledger check prints all of its lines. One boss counts once. One death reads "1 death".
+
 ## 0.190.1
 - **Other addons are marked in Settings.** A switch that uses another addon says so beside its name, and whether that addon is running now.
 - Needs Questie: the switch waits for that addon. More with TomTom: it works alone, and does more with it.

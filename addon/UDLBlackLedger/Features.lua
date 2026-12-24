@@ -88,10 +88,14 @@ end
 -- Start small: what a new member sees. The Path tab, Calendar, Guild Roster and Guild Notices stay. Order and Council
 -- screens are duties and are never held back. Everything else is one switch away.
 ns.STARTER_GROUPS = {PvP = true, PvE = true, ["Guild life"] = true, Guild = true, ["Other addons"] = true}
-ns.STARTER_TABS = {guild = true, pvp = true, pve = true}
+ns.STARTER_TABS = {guild = "Guild", pvp = "PvP", pve = "PvE"}   -- each tab's group in setup
 ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true}
--- A screen under Start small: kept, or opened by a switch the member turned on. open: screen -> true.
-function ns.starterShows(tab, key, open) return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or (open and open[key]) == true end
+-- A screen under Start small: kept, opened by a switch the member turned on, or on the tab of a group setup chose.
+-- open: screen -> true. chosen: ui.setupGroups.
+function ns.starterShows(tab, key, open, chosen)
+    return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or (open and open[key]) == true
+        or (type(chosen) == "table" and chosen[ns.STARTER_TABS[tab]]) == true
+end
 -- A new install (a character with no saved settings): Start small, the Quiet profile, and Guild Map sharing asked once.
 function ns.startNew(db)
     local ui = db.ui
@@ -116,7 +120,8 @@ ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Soul rarity, 
     cards = {"souls"}, trackers = {"souls", "fights", "ferry"}})
 ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts, keeps and outposts. A guildmate's Defend alert comes without it", group = "PvP",
     cards = {"warfront"}, trackers = {"defend"}})
-ns.addFeature({key = "rosterbook", name = "Roster Book", line = "Inner Council's guild history, inactivity and bans", group = "Guild",
+-- A Council screen: its group is Order, so Start small never holds it back.
+ns.addFeature({key = "rosterbook", name = "Roster Book", line = "Inner Council's guild history, inactivity and bans", group = "Order",
     cards = {"rosterbook"}})
 ns.addFeature({key = "warroom", name = "War Room", line = "The PvP tab's hub: every panel at a glance", group = "PvP", cards = {"warroom"}})
 ns.addFeature({key = "pressure", name = "Zone pressure", line = "Where and when the fights are, from what the guild already shares", group = "PvP"})

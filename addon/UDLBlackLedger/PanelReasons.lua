@@ -193,7 +193,7 @@ end
 function G.rsTimeLines(minutes)
     local fits, few = ns.timeFits(db, ns.dungeonsFor(G.rsLevel()), minutes)
     local out = {}
-    for i, f in ipairs(fits) do if i <= 6 then out[#out+1] = ("%s: usually %d minutes, from %d runs"):format(f.place, f.minutes, f.runs) end end
+    for i, f in ipairs(fits) do if i <= 6 then out[#out+1] = ("%s: usually %s, from %s"):format(f.place, ns.plural(math.floor(f.minutes), "minute"), ns.plural(f.runs, "run")) end end
     if #fits == 0 then out[1] = "No dungeon for your level is known to fit" end
     if #few > 0 then out[#out+1] = "Too few runs to know: " .. G.rsNames(few, 3) end
     return out
@@ -362,7 +362,7 @@ end
 function G.rsWantCmd(rest)
     assert(G.rsOn("wantedgear"), G.pveOffLine("wantedgear"))
     rest = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    local gone = rest:match("^remove%s+(.+)$")
+    local gone = rest:match("^[Rr][Ee][Mm][Oo][Vv][Ee]%s+(.+)$")
     if gone then
         local name, id = ns.itemFrom(gone)
         return G.rsWantDrop(assert(ns.wantFind(db, name, id), tostring(name) .. " is not on your list"))
@@ -634,6 +634,7 @@ function G.practiceWanted()
         G.openView("runs")
         line = "three runs in which its boss fell without it. Your count says 3 runs"
     elseif step == "agree" then
+        if G.rlRaidRule() then P.steps.wanted.n = n - 1; return false, G.practiceSay("a practice raid with its own loot rule is on. Type /bl practice end, then start again") end
         P.party = {mate, other}
         hear(mate, 1); hear(other, 6)
         G.groupReset()

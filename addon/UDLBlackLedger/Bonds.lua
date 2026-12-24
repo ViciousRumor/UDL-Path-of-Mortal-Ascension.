@@ -104,7 +104,7 @@ function ns.pactLevel(p, now)
 end
 function ns.pactLine(p, now)
     local _, name, weeks = ns.pactLevel(p, now)
-    return ("%s and %s: %s, %d weeks, %d vows kept, best streak %d"):format(p.a, p.b, name, weeks, p.vows or 0, p.best or 0)
+    return ("%s and %s: %s, %s, %s kept, best streak %d"):format(p.a, p.b, name, ns.plural(weeks, "week"), ns.plural(p.vows or 0, "vow"), p.best or 0)
 end
 -- When a member may swear again after breaking a pact.
 function ns.pactWait(db, name, now)
@@ -450,7 +450,8 @@ local function receiveLure(b, db, record, by, now)
     if kind == "lure-open" then
         for _, l in pairs(b.lures) do if same(l.leader, by) and lureOpen(l, now) then l.closed = now end end
         if ns.lureOf(db, by, now) then return nil, "already in a Lure" end
-        local id = by:lower() .. ":" .. now
+        -- 0.190.2: the id is from the record's own time, so it is the same on every addon.
+        local id = by:lower() .. ":" .. math.floor(tonumber(record.at) or now)
         local map, x, y = tonumber(record.map), tonumber(record.x), tonumber(record.y)
         b.lures[id] = {id = id, leader = by, zone = clean(record.zone) or "", spot = clean(record.spot) or "", at = now, baitType = ns.lureBait(record.bait).key,
             map = map and map > 0 and math.floor(map) or nil, x = x and x / 10000 or nil, y = y and y / 10000 or nil, snares = {by}}

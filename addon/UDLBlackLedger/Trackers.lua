@@ -70,7 +70,7 @@ G.TRACKERS = {
             local tags = ns.tagText(e.tags)
             out[#out+1] = {("%d. %s%s - %d - %s%s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?", tags ~= "" and (" - " .. tags) or ""),
                 e.kos and "red" or nil, card = {name = ("%d. %s"):format(i, e.name), class = e.class, chip = e.kos and "Kill on sight" or nil, red = e.kos,
-                    sub = ("%d kills%s%s"):format(e.killedUs, e.lastZone and (", last seen in " .. e.lastZone) or "", tags ~= "" and (", " .. tags) or "")}}
+                    sub = ("%s%s%s"):format(ns.plural(e.killedUs, "kill"), e.lastZone and (", last seen in " .. e.lastZone) or "", tags ~= "" and (", " .. tags) or "")}}
         end
         if #out == 0 then out[1] = {"Nobody this week."} end
         return out
@@ -378,7 +378,7 @@ G.TRACKERS = {
         local k = ns.huntPending(db, time())
         if not (k and k.bounty) then return {} end
         return {{"Sacrifice " .. k.name .. " to claim the bounty", "gold"}, {k.pays or ("%d gold, placed by %s"):format(k.gold or 0, tostring(k.placer))},
-            {("%d seconds left"):format(math.max(0, ns.HUNT_WINDOW - (time() - k.at)))}}
+            {ns.plural(math.max(0, ns.HUNT_WINDOW - (time() - k.at)), "second") .. " left"}}
     end},
     -- Enemy intelligence: the enemy players the game shows near you, most dangerous first.
     {key = "nearby", names = true, title = "Nearby enemies", view = "intel", default = true,
@@ -421,7 +421,7 @@ G.TRACKERS = {
             local s, now = ns.souls(db), time()
             return G.vwHand() ~= nil or s.pot > 0 or ns.rushLeft(s, now) > 0 or ns.hungerNow(G.serverNow()) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
         end,
-        action = function(db) local s = ns.souls(db); return s.pot > 0 and ("Bank " .. s.pot .. " souls") or nil end,
+        action = function(db) local s = ns.souls(db); return s.pot > 0 and ("Bank " .. ns.plural(s.pot, "soul")) or nil end,
         onAction = function() G.bankSouls() end,
         lines = function(db)
         local s, now, out = ns.souls(db), time(), {}
@@ -432,7 +432,7 @@ G.TRACKERS = {
             out[#out+1] = won and {("Hunger fed by %s"):format(won.by), "gold"}
                 or {("Myrkul hungers: %s, %d:%02d"):format(ns.hungerText(h), math.floor(left / 60), left % 60), "red"}
         end
-        out[#out+1] = {("Pot: %d souls, run of %d"):format(s.pot, s.run), "gold"}
+        out[#out+1] = {("Pot: %s, run of %d"):format(ns.plural(s.pot, "soul"), s.run), "gold"}
         for _, l in ipairs(G.vwRows()) do out[#out+1] = l end
         local left = ns.rushLeft(s, now)
         if left > 0 then
@@ -464,7 +464,7 @@ G.TRACKERS = {
         local out = {}
         for _, f in ipairs(G.fightList()) do
             if #out >= LINES then break end
-            out[#out+1] = {("%s: %d enemies near"):format(f.name, f.enemies), f.enemies >= 3 and "red" or nil, f.name}
+            out[#out+1] = {("%s: %s near"):format(f.name, ns.plural(f.enemies, "enemy", "enemies")), f.enemies >= 3 and "red" or nil, f.name}
         end
         return out
     end},
@@ -585,7 +585,7 @@ G.TRACKERS = {
         for i, f in ipairs(ns.huntedLadder(db)) do
             if #out >= LINES or i > 3 then break end
             out[#out+1] = {ns.huntedLine(f), i == 1 and "gold" or nil, under = near[f.name],
-                card = {name = f.name, class = f.class, sub = ("%d kills, %d deaths"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}}
+                card = {name = f.name, class = f.class, sub = ns.plural(f.kills, "kill") .. ", " .. ns.plural(f.falls, "death"), chip = ns.tierName(f.tier)}}
         end
         return out
     end},
@@ -601,7 +601,7 @@ G.TRACKERS = {
         local out = {{ns.crownLine(db, time()), c.thief and "red" or "gold"}}
         if ns.sameName(c.holder or "", G.me()) then
             local wk = c.glory[ns.weekKey(time())] or {}
-            out[#out+1] = {("Your Crown glory this week: %d minutes"):format(wk[ns.shortName(G.me())] or 0)}
+            out[#out+1] = {"Your Crown glory this week: " .. ns.plural(math.floor(wk[ns.shortName(G.me())] or 0), "minute")}
             out[#out+1] = {"Glory counts flagged, outside towns and rest"}
             out[#out+1] = {"Needs an enemy seen in 5 minutes, a Claimed Ground or zone pressure"}
         end
@@ -1116,13 +1116,27 @@ function G.mergedRunDef()
     local run, dungeon = G.TRACKER_BY.run, G.TRACKER_BY.dungeon
     if not ns.dungeonProgress(G.state()) then return run end
     G.runMerged = G.runMerged or {key = "run", title = run.title, view = run.view,
-        action = dungeon.action, button = dungeon.button, onAction = dungeon.onAction,
+        action = function(db) return dungeon.action(db) or run.action(db) end,
+        -- The sacrifice first. While it cannot be used yet, Ask a warlock takes its place.
+        button = function(db)
+            local b = dungeon.button(db)
+            if (not b or not b.enabled) and run.action(db) then return {label = run.action(db), enabled = true, summon = true} end
+            return b
+        end,
+        onAction = function()
+            local d = G.state()
+            local b = dungeon.button(d)
+            if run.action(d) and not (b and b.enabled) and not dungeon.action(d) then return run.onAction() end
+            return dungeon.onAction()
+        end,
         lineAction = run.lineAction, lineWide = run.lineWide, lineTip = run.lineTip, onLine = run.onLine,
         lines = function(db, now)
             local out = {}
             local ok, mine = pcall(run.lines, db, now)
             if ok and mine and mine[1] and ns.runs(db).active then out[1] = mine[1] end
             G.groupRows(out, LINES)
+            -- 0.190.2: the boss card, the ghost and who needs a summon, with room left for the boss list.
+            if #out < LINES - 3 then pcall(G.runExtra, out, LINES - 3) end
             local ok2, theirs = pcall(dungeon.lines, db, now)
             for _, row in ipairs(ok2 and theirs or {}) do if #out < LINES then out[#out+1] = row end end
             return out
@@ -1242,9 +1256,12 @@ function G.drawTracker(key)
     end
     local db = G.state()
     local away = o("hideInstance") and IsInInstance and select(1, IsInInstance()) and true or false
+    -- While its choices are open a tracker shows, so each change is seen as it is made.
+    local preview = G.trackerMenu and G.trackerMenu.key == key and G.trackerMenu:IsShown() and not G.proofHiding
     local parts
     if G.MERGE_HOSTS[key] and ns.partsMerged(ui) then
-        parts = s.shown and G.liveParts(ui, key, db, away) or {}
+        -- A hidden tracker whose choices are open draws its parts too, so its lines can be chosen.
+        parts = (s.shown or preview) and G.liveParts(ui, key, db, away) or {}
         def = G.mergedDef(key, parts, o("lines"))
     end
     if f then f.liveDef = def end
@@ -1253,8 +1270,6 @@ function G.drawTracker(key)
         or (not parts and (away and not G.INSTANCE_OK[key] or def.only and not def.only(db)))
         or (G.proofHiding and key ~= "proof")
         or (not parts and G.trackerFeatureOff(key))
-    -- While its choices are open a tracker shows, so each change is seen as it is made.
-    local preview = G.trackerMenu and G.trackerMenu.key == key and G.trackerMenu:IsShown() and not G.proofHiding
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
     if key == "proof" then hide = not def.only(db) end
     -- Layout mode shows every tracker at once, open, with sample lines where it has nothing to say.
@@ -2607,11 +2622,11 @@ function G.calDetails(segs, keepScroll)
 end
 -- The Reputation drive stands right after the guild goal.
 G.oldUlStand = G.standDetails
-function G.standDetails(text)
+function G.standDetails(text, link)
     local ok, rows = pcall(G.ulDriveLines)
     local _, at = tostring(text):find("ranked or not.", 1, true)
     if ok and #rows > 0 and at then text = text:sub(1, at) .. "\n\n" .. table.concat(rows, "\n") .. text:sub(at + 1) end
-    return G.oldUlStand(text)
+    return G.oldUlStand(text, link)
 end
 G.ulDrive = ns.panelEnv.action(ns.panelEnv.views.standings, 630, 110, "Reputation", function() return G.pveDo(G.ulDriveBox) and nil end)
 G.oldUlStandings = G.refreshStandings

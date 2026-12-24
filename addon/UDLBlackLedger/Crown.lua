@@ -181,7 +181,7 @@ function ns.crownWeek(db, now)
     local out = {}
     if reign then out[#out+1] = ("Longest reign: %s, %s"):format(reign.name, span(reign.len)) end
     if rc then out[#out+1] = ("Most reclaims: %s, %d"):format(rc, rn) end
-    if gc then out[#out+1] = ("Most Crown glory: %s, %d minutes"):format(gc, gn) end
+    if gc then out[#out+1] = ("Most Crown glory: %s, %s"):format(gc, ns.plural(math.floor(gn), "minute")) end
     if theft then out[#out+1] = ("Thief who kept it longest: %s, %s"):format(theft.name, span(theft.len)) end
     if #out == 0 then out[1] = "No reign this week yet." end
     return out
@@ -372,7 +372,7 @@ function ns.graveLine(db, now)
     local n = ns.wraithNight(db, now)
     local deaths = 0
     for _, k in pairs(n.deaths) do deaths = deaths + k end
-    return ("Wraith Walk tonight: %d minutes, %d deaths, %d seen"):format(n.minutes, deaths, n.seen or 0)
+    return ("Wraith Walk tonight: %s, %s, %d seen"):format(ns.plural(math.floor(n.minutes), "minute"), ns.plural(deaths, "death"), n.seen or 0)
 end
 
 -- Samples for /bl test and the tests.

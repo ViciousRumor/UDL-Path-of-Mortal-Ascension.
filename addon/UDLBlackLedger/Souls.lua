@@ -375,7 +375,7 @@ function ns.soulLine(f)
     if f.kind == "soul" then return ("%s took a %s soul from %s"):format(who, f.tier or "rare", f.enemy or "an enemy") end
     if f.kind == "rush" and (f.rush == ns.RUSH_TOP or f.rush == "Myrkul's Chosen") then return who .. " is at the top step of a Bloodrush" end
     if f.kind == "rush" then return ("%s is on a %s"):format(who, f.rush or "Bloodrush") end
-    if f.kind == "bank" then return ("%s banked %d souls"):format(who, f.amount or 0) end
+    if f.kind == "bank" then return ("%s banked %s"):format(who, ns.plural(f.amount or 0, "soul")) end
     if f.kind == "hunger" then return ("%s fed Myrkul's Hunger"):format(who) end
     if f.kind == "revstreak" then return ("%s slew %d Revenants in a row"):format(who, f.amount or 0) end
     return who

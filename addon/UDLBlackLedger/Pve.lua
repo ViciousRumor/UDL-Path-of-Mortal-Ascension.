@@ -12,6 +12,16 @@ function ns.headFeatures(head)
     for _, f in ipairs(ns.FEATURES) do if f.head == head then out[#out+1] = f end end
     return out
 end
+-- The switch each box belongs to, by the box's key. With several, the box stays while one of them is on.
+ns.BOX_SWITCH = {
+    raidrule = "raidloot", reserve = "raidloot", reserves = "raidloot", raidlead = "raidloot", raiditem = "raidloot", raidvote = "raidloot", raidpoints = "raidloot", raidbook = "raidloot",
+    raidsize = "raidplan", raidplan = "raidplan", raidjobs = "raidplan", raidnote = "raidplan", raidnight = "raidplan", raidagain = "raidplan", ulday = "raidplan", ulready = "raidplan", ulgroups = "raidplan",
+    raidbring = "learnrun", buddyask = "learnrun", learnrun = "learnrun", bossplan = "flaskcalls bossjobs resist", bossresist = "resist", bossjobs = "bossjobs", raidend = "lastpull",
+    bossnotes = "bossnotes", bossquiz = "bossquiz", bossplaces = "briefings", tonight = "tonightpick", rolecall = "rolecall", goodpair = "rolecall", staygo = "grouppace", wordthanks = "wordthanks",
+    wantedgear = "wantedgear", whouse = "wantedgear", ulnight = "attunements", ulnights = "attunements", ulquest = "tiercrew", ulhelp = "tiercrew", ulhelped = "tiercrew", ultier = "tiercrew",
+    ulcrew = "tiercrew", ulgroup = "tiercrew", ulrun = "spelunker", ulspelunk = "spelunker", ulhead = "headturn", uldrive = "repdrive", zonedone = "chartworld", zonepick = "zoneweek",
+    boundask = "boundfive", boundpick = "boundfive", boundsample = "boundfive", contestwhat = "contest", bingo = "bingo", firstline = "risencourt", firstcut = "risencourt", bossrite = "bossrite",
+}
 
 local function low(name) return ns.shortName(tostring(name or "")):lower() end
 ns.lowName = low
