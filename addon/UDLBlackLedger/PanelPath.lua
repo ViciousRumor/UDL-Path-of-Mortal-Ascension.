@@ -1075,7 +1075,7 @@ function G.planClear()
     G.planCleared = {picks = db.planPicks, choices = db.planChoices}
     db.planPicks, db.planChoices = {}, {}
     refresh()
-    return ("Cleared %d picks. Select Undo clear to bring them back"):format(n)
+    return ("Cleared %s. Select Undo clear to bring %s back"):format(ns.plural(n, "pick"), n == 1 and "it" or "them")
 end
 
 function G.planSave()
@@ -2566,6 +2566,7 @@ function G.practiceReceiver(name)
         if not P then return end
         -- 0.168.0: another character's copy is handled as that character, in silence. Yours is handled once, as you.
         local kind, reason
+        local mayWas = name == me and ns.mayRecruit(db, me, myRank())
         if name == me then kind, reason = ns.receive(P.dbs[name], json, sender, name, P.roster)
         else
             local ok, a, b = G.practiceAs(name, function() return ns.receive(P.dbs[name], json, sender, name, P.roster) end)
@@ -2577,7 +2578,11 @@ function G.practiceReceiver(name)
         if P.as and name == ns.practiceMate(P.as.name) and ns.sameName(sender, me) then pcall(G.practiceMateHeard, ns.decode(json)) end
         if kind == "witness-query" and c then c.post(reason, {[sender] = true}, "Witness answer") end
         if kind == "recover-request" and c then c.post(reason, {[sender] = true}, "Recovered records") end
-        if kind and name == me then pcall(afterReceive, kind, reason) end
+        if kind and name == me then
+            pcall(afterReceive, kind, reason)
+            if not ns.sameName(sender, me) then pcall(G.heardBonds, kind, reason, sender) end
+            if kind == "recruit-rights" then pcall(G.recruitTold, mayWas) end
+        end
         if kind and kind ~= "witness-query" and kind ~= "recover-request" and G.featureOn("practicelines") then
             G.notice("records", ("Black Ledger practice: %s received %s from %s."):format(name, ns.practiceWhat(kind), sender))
         end

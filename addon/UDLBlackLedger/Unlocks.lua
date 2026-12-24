@@ -527,7 +527,7 @@ end
 function ns.dayCount(when, realmNow)
     local left = ns.whenToMinutes(when) - ns.whenToMinutes(realmNow)
     if left <= 0 then return "open now" end
-    return "opens in " .. (left >= 48 * 60 and math.floor(left / 1440) .. " days" or left >= 120 and math.floor(left / 60) .. " hours" or left .. " minutes")
+    return "opens in " .. (left >= 48 * 60 and math.floor(left / 1440) .. " days" or left >= 120 and math.floor(left / 60) .. " hours" or ns.plural(left, "minute"))
 end
 -- The first groups: {{name, names}}, and who waits.
 function ns.dayGroups(list, size)

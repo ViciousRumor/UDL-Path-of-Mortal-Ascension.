@@ -10,7 +10,8 @@ function G.pveWords(msg) return (tostring(msg):gsub("^.-:%d+: ", "")) end
 -- Run a click: what it says goes to the chat window and the status line.
 function G.pveDo(fn, ...)
     local ok, msg = pcall(fn, ...)
-    if msg ~= nil and msg ~= "" then
+    -- 0.190.2: a click may give back its box, which is not words to print.
+    if type(msg) == "string" and msg ~= "" then
         msg = G.pveWords(msg)
         print("|cffbb9a6eBlack Ledger:|r " .. msg .. (msg:find("[%.%?!]$") and "" or "."))
         if status and status.SetText then status:SetText(msg) end
@@ -331,6 +332,7 @@ function G.boxFill()
     pcall(G.lookPanel, f, f.bg)
 end
 function G.pveBox(spec)
+    pcall(G.pveShut)   -- so a switch that goes off later is seen, even before the window was ever drawn
     local f = G.boxMake()
     f.spec, f.page = spec, 1
     for _, x in pairs(f.inputs) do x.of = nil end
@@ -346,6 +348,34 @@ function G.boxHide(key)
     if not G.box or key and not G.boxIs(key) then return end
     G.box.spec = nil
     G.box:Hide()
+end
+-- A switch went off, by any way: its open box leaves, and the vote box and the splash lose its part.
+function G.pveShut()
+    local was, went = G.pveWas or {}, nil
+    G.pveWas = was
+    for _, f in ipairs(ns.FEATURES) do
+        local on = G.featureOn(f.key)
+        if was[f.key] and not on then went = went or {}; went[f.key] = true end
+        was[f.key] = on
+    end
+    if not went then return end
+    local f = G.box
+    if f and f:IsShown() and f.spec then
+        local mine, on = false, false
+        for key in (ns.BOX_SWITCH[f.spec.key] or ""):gmatch("%S+") do mine, on = mine or went[key], on or G.featureOn(key) end
+        if mine and not on then G.boxHide() else G.boxFill() end
+    end
+    local g = G.groupFrame
+    if g and g:IsShown() and (g.kind == "wipe" and went.breather or g.kind == "pace" and went.learnrun) then
+        local wipe = G.gp and G.gp.wipes and G.gp.wipes[#G.gp.wipes]
+        if g.kind == "wipe" and not (G.featureOn("whatwrong") and wipe) then g:Hide() else G.groupFill(); if not g.buttons[1]:IsShown() then g:Hide() end end
+    end
+    local sp = G.spFrame
+    if sp and sp:IsShown() and sp.lines and not G.spFadeEnd then
+        local of, keep = {quiet = "quietnight", zoneweek = "zoneweek", missed = "missed"}, {}
+        for _, l in ipairs(sp.lines) do if not went[of[l.kind] or ""] then keep[#keep+1] = l end end
+        if #keep < #sp.lines then if keep[#keep] and keep[#keep].kind ~= "title" then G.spShow(keep, true) else G.spHide() end end
+    end
 end
 
 -- An open Calendar event carries rows of its own, with small buttons at their right. -----------------------------------
@@ -710,7 +740,8 @@ function G.rlGroupHeard(text, sender)
     if r.kind == "up" then
         local m = roster[ns.shortName(sender)]
         local event, rule = G.rlTonight()
-        if not (m and event and (m.rank == "Inner Council" or ns.sameName(rule.org, sender))) then return nil end
+        if not (m and event and (m.rank == "Inner Council"
+            or ns.reserveRule(rule.rule) and (ns.sameName(rule.org, ns.shortName(sender)) or ns.raidJob(db, event, ns.shortName(sender), "loot")))) then return nil end
         if G.rl and G.rl.token == r.token then return r.kind end
         G.rlNew(r.token, r.rule, r.item, r.id, event, ns.shortName(sender))
         G.alert("raiditem", safeText(r.item) .. " is up. Loot rule: " .. ns.RAID_RULE_BY[r.rule].name, {subject = r.token})
@@ -1223,7 +1254,7 @@ function G.rpRunOver(recap)
             local old, down, left, who = ns.raidNight(db, e.id), {}, {}, {ns.shortName(me)}
             local function add(list, n) for _, x in ipairs(list) do if ns.sameName(x, n) or x == n then return end end list[#list+1] = n end
             for _, n in ipairs(old and old.down or {}) do add(down, n) end
-            for _, b in ipairs(recap.bosses or {}) do add(down, b.name) end
+            for _, b in ipairs(recap.bosses or {}) do add(down, type(b) == "table" and b.name or b) end
             for _, n in ipairs(old and old.who or {}) do add(who, n) end
             for _, n in ipairs(recap.with or {}) do add(who, n) end
             for _, b in ipairs(G.rpBosses(e.place)) do
@@ -2118,6 +2149,7 @@ function G.practiceLastPull()
     return G.practiceTold("lastpull", n, #ns.PRACTICE_LASTPULL, line)
 end
 function G.rrCmd()
+    assert(G.rrAny(), "Flask calls, Boss jobs and Resist check are off in Settings, " .. ns.FEATURE_BY.bossjobs.head)
     local id = (G.rpTonight() or {}).id
     if not id then for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do if e.kind == "Raid" and not e.cancelled and e.startsAt >= G.realmNow() then id = e.id break end end end
     assert(id, "No raid is on the Calendar")

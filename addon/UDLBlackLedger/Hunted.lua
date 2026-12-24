@@ -120,8 +120,8 @@ end
 -- One line for a foe: tier, name, epithet and record. thief: who holds the stolen Crown of Bones (0.88.0).
 function ns.huntedLine(f, thief)
     local ep = ns.huntedEpithet(f)
-    return ("%s %s%s%s, %d kills, %d deaths%s%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
-        f.class and (" (" .. f.class .. ")") or "", f.kills, f.falls, f.broken and ", cast down from Bane" or "",
+    return ("%s %s%s%s, %s, %s%s%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
+        f.class and (" (" .. f.class .. ")") or "", ns.plural(f.kills, "kill"), ns.plural(f.falls, "death"), f.broken and ", cast down from Bane" or "",
         thief and short(thief):lower() == f.name:lower() and ", Crown-thief" or "")
 end
 
@@ -133,6 +133,7 @@ function ns.huntedNoteEvent(db, record, sender, now)
     if name == "" then return {} end
     -- Open world only, unless this member counts battlegrounds too (Settings).
     if tonumber(record.bg) == 1 and not (db.ui and db.ui.huntedBg) then return {} end
+    if tonumber(record.duel) == 1 then return {} end
     local f = h.foes[name]
     local kind, by = record.kind, short(sender)
     local out = {}
@@ -240,7 +241,7 @@ end
 -- A skull's lines for the Ossuary: the rise, the scars, the final blow.
 function ns.skullLines(s)
     local out = {("%s%s, once %s%s"):format(s.glow and "Glowing skull: " or "", s.name, ns.tierName(s.peak), s.class and (" (" .. s.class .. ")") or "")}
-    out[#out+1] = ("Killed %d of us, died to us %d times. Final blow: %s"):format(s.kills or 0, s.falls or 0, s.final or "?")
+    out[#out+1] = ("Killed %d of us, died to us %s. Final blow: %s"):format(s.kills or 0, ns.plural(s.falls or 0, "time"), s.final or "?")
     local rise = {}
     for i = #(s.rise or {}), 1, -1 do rise[#rise+1] = ns.tierName(s.rise[i].tier) end
     if #rise > 0 then out[#out+1] = "Rise: " .. table.concat(rise, ", ") end

@@ -66,7 +66,7 @@ function G.cwPickStart()
             if not G.practice then pcall(G.questInvite, who) end
         end
     end
-    if courier and not G.practice then courier.broadcast(ns.buildLfg(me, "Dungeon", x.place, ns.LFG_MINUTES)); G.lfgUntil = time() + ns.LFG_MINUTES * 60 end
+    if courier and not G.practice then courier.broadcast(ns.buildLfg(me, "Dungeon", x.place, ns.LFG_MINUTES)); db.lfgUntil = time() + ns.LFG_MINUTES * 60 end
     G.pvePost("udl.tonight-start", {place = x.place, ends = G.cwReset(), at = G.cwAt(x.start)})
     G.groupBook().cwPlace = x.place
     return ("%s%s: %s invited, and you are on the list for more"):format(G.practice and "In the real game this starts " or "You start ", x.place, ns.plural(n, "voter"))

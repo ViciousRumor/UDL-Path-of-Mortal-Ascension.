@@ -166,8 +166,8 @@ function ns.campWhen(c, now)
     local d = c.at - now
     if d <= 0 then return "now" end
     if d < 5400 then return ("in %d min"):format(math.ceil(d / 60)) end
-    if d < 86400 then return ("in %d hours"):format(math.floor(d / 3600 + 0.5)) end
-    return ("in %d days"):format(math.floor(d / 86400 + 0.5))
+    if d < 86400 then return "in " .. ns.plural(math.floor(d / 3600 + 0.5), "hour") end
+    return "in " .. ns.plural(math.floor(d / 86400 + 0.5), "day")
 end
 -- mine: the indexes this member could bring by profession, {index = true}.
 function ns.campLines(c, now, compact, mine)

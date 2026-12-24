@@ -1165,9 +1165,9 @@ function G.draftPayout(week)
     local champion, points = ns.draftChampion(db, week)
     if pay.champion then
         G.markEarned(ns.earnMark(db, "draftchampion", G.serverNow(), "week" .. week))
-        G.alert("draftchampion", ("You are Draft Champion with %d points. %d Souls"):format(points, pay.souls), {subject = "champ" .. week})
+        G.alert("draftchampion", ("You are Draft Champion with %s. %s"):format(ns.plural(points, "point"), ns.plural(pay.souls, "Soul")), {subject = "champ" .. week})
     else
-        G.alert("draftchampion", ("Draft Champion: %s with %d points%s"):format(champion, points,
+        G.alert("draftchampion", ("Draft Champion: %s with %s%s"):format(champion, ns.plural(points, "point"),
             pay.drafted > 0 and (". You were drafted %d time%s: %d Souls"):format(pay.drafted, pay.drafted == 1 and "" or "s", pay.souls) or ""), {subject = "champ" .. week})
     end
     if pay.souls > 0 then G.addSouls(pay.souls) end
@@ -1258,7 +1258,7 @@ function G.gamesLines(gdb, brief)
         local team = ns.draftOf(gdb, week).teams[mine]
         local points = 0
         for _, p in ipairs(team and team.picks or {}) do points = points + ns.draftPoints(gdb, p, week) end
-        out[#out+1] = team and ("Draft: your %d picks have %d points"):format(#team.picks, points)
+        out[#out+1] = team and ("Draft: your %s %s %s"):format(ns.plural(#team.picks, "pick"), #team.picks == 1 and "has" or "have", ns.plural(points, "point"))
             or (ns.draftPicking(week, now) and "Draft: picks are open. You have no team" or "Draft: you have no team this week")
     end
     return out
@@ -1307,12 +1307,12 @@ function G.refreshBoneGames()
         end
         for i, t in ipairs(ns.draftBoard(gdb, week)) do
             if i > 5 then break end
-            rows[#rows+1] = ("  %d. %s, %d points, %d picks"):format(i, safeText(ns.nameWith(gdb, t.owner)), t.points, #t.picks)
+            rows[#rows+1] = ("  %d. %s, %s, %s"):format(i, safeText(ns.nameWith(gdb, t.owner)), ns.plural(t.points, "point"), ns.plural(#t.picks, "pick"))
         end
         local n = ns.draftedCount(gdb, week, mine)
         if n > 0 then rows[#rows+1] = ("  Drafted %d time%s this week. Each pays you %d Souls when the week locks."):format(n, n == 1 and "" or "s", ns.DRAFT_PICKED_SOULS) end
         local champion, points = ns.draftChampion(gdb, week - 1)
-        if champion then rows[#rows+1] = ("  Last week's Draft Champion: %s, %d points."):format(safeText(ns.nameWith(gdb, champion)), points) end
+        if champion then rows[#rows+1] = ("  Last week's Draft Champion: %s, %s."):format(safeText(ns.nameWith(gdb, champion)), ns.plural(points, "point")) end
         rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, 10 Souls banked 1."
     end
     if #rows == 0 then rows[#rows+1] = "The Bone Games are switched off. Settings, Feature switches turns them on." end
@@ -1333,6 +1333,8 @@ function G.bnSelected() return ns.oracleOpen(db, G.serverNow())[G.bnState.sel] e
 
 function G.oracleCmd(rest)
     local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word = word:lower()
+    if word ~= "ask" then arg = arg:lower() end
     if word == "" then G.openView("bonegames"); return "Bone Games opened" end
     if word == "stake" then
         local side, souls = arg:match("^(%a+)%s*(%d*)$")
@@ -1729,7 +1731,7 @@ function G.enemyTooltip(tt, unit)
     if not name then return end
     local mercy = G.mercyGet(name)
     if mercy then tt:AddLine(ns.mercyLine(mercy, G.serverNow()), .86, .79, .69, true) end
-    for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today())) do
+    for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today(), G.plateGuild(unit))) do
         local r, g, b = ns.hue("bad", 1, .25, .25)
         if i == 1 then tt:AddLine(line, r, g, b, true) else tt:AddLine(line, .85, .65, .45, true) end
     end
@@ -2218,7 +2220,11 @@ end
 function G.choosePlace(kind, place)
     UDLBlackLedgerEventPlace:SetText(place.name)
     G.placePick:SetText(place.name)
-    for i, k in ipairs(ns.EVENT_KINDS) do if k == kind then G.kind = i end end
+    -- No list sets Other, Drill or Duel night. Other keeps its kind at any place, the other two at a town or a zone.
+    local now, inside = ns.EVENT_KINDS[G.kind], kind == "Dungeon" or kind == "Raid" or kind == "Battleground"
+    if not (now == "Other" or ns.BRING_KINDS[now] and not inside) then
+        for i, k in ipairs(ns.EVENT_KINDS) do if k == kind then G.kind = i end end
+    end
     local size = place.size or (kind == "Dungeon" and 5) or nil
     if size then for i, s in ipairs(ns.EVENT_SIZES) do if s == size then G.size = i end end end
     G.placeMenu:Hide()
@@ -2859,14 +2865,14 @@ function G.remind()
         local key = e.id .. "|" .. e.startsAt
         if going and not e.cancelled and left >= 0 and left <= db.ui.reminder and not db.ui.reminded[key] then
             db.ui.reminded[key] = true
-            G.notice("events", ("Black Ledger: %s starts in %d minutes (%s, %s)."):format(tostring(e.title), left, e.startsAt .. G.ownText(e.startsAt), tostring(e.place)))
+            G.notice("events", ("Black Ledger: %s starts in %s (%s, %s)."):format(tostring(e.title), ns.plural(left, "minute"), e.startsAt .. G.ownText(e.startsAt), tostring(e.place)))
         end
         -- Not signed up yet: one nudge two hours before, with how many are coming.
         if not going and not (signup and signup.status == "Declined") and not e.cancelled and left >= 0 and left <= 120
             and not db.ui.reminded[key .. "|open"] then
             db.ui.reminded[key .. "|open"] = true
             local r = ns.eventRoster(db, e)
-            G.notice("events", ("Black Ledger: %s starts in %d minutes; %d signed up. Join them from the Calendar."):format(tostring(e.title), left, r.confirmed))
+            G.notice("events", ("Black Ledger: %s starts in %s; %d signed up. Join them from the Calendar."):format(tostring(e.title), ns.plural(left, "minute"), r.confirmed))
         end
     end
 end
@@ -3020,6 +3026,17 @@ function refreshRoster()
     G.refreshSoon()
 end
 
+-- 0.190.2: said the same way in the real guild and in practice. Pacts, Wardens, the Lure and a sign-up.
+function G.heardBonds(kind, reason, sender)
+    if type(kind) == "string" and kind:find("^bond%-") then pcall(G.onBondHeard, kind, reason) end
+    if kind == "signup" then pcall(G.onFillSign, reason, sender) end
+end
+function G.recruitTold(was)
+    local may = ns.mayRecruit(db, me, myRank())
+    if may ~= was then
+        G.notice("records", may and "Black Ledger: Inner Council has let you recruit. Recruitment is on the Guild tab." or "Black Ledger: Inner Council has turned recruiting off for you.")
+    end
+end
 function startCourier()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX); C_ChatInfo.RegisterAddonMessagePrefix(ns.GROUP_PREFIX) end
     courier = ns.newCourier(db, {
@@ -3047,6 +3064,8 @@ function startCourier()
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
         end,
     }, function(json, sender)
+        -- 0.190.2: read before the record lands, so the first change after login is told as well.
+        local mayWas = ns.mayRecruit(db, me, myRank())
         local kind, reason = ns.receive(db, json, sender, me, roster)
         afterReceive(kind, reason)
         if kind == "witness-query" then
@@ -3063,7 +3082,7 @@ function startCourier()
         end
         if kind == "hunted-ladder" and G.drawTracker then pcall(G.drawTracker, "hunted") end
         if kind == "crown-grade" or kind == "crown-wraith" or kind == "crown-status" or kind == "rally" then pcall(G.onCrownHeard, kind, reason) end
-        if type(kind) == "string" and kind:find("^bond%-") then pcall(G.onBondHeard, kind, reason) end
+        G.heardBonds(kind, reason, sender)
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
@@ -3090,7 +3109,6 @@ function startCourier()
         if kind == "queue-ask" then pcall(G.onCapAsk, reason) end
         if kind == "newcomer-take" then pcall(G.onLeftTake, reason) end
         if kind == "newcomer" or kind == "newcomer-rule" then pcall(G.leftDraw) end
-        if kind == "signup" then pcall(G.onFillSign, reason, sender) end
         if kind == "battle" or kind == "battle-tally" then pcall(G.onBattle, kind, reason) end
         if kind == "gather" then pcall(G.onGather, reason) end
         if kind == "recruited" or kind == "helper" then pcall(G.weekDraw) end
@@ -3113,13 +3131,7 @@ function startCourier()
         if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
         if kind == "catchup-ask" then pcall(G.onCatchAsk, reason, sender); return kind end
         if kind == "catchup" then pcall(G.onCatchup, reason) end
-        if kind == "recruit-rights" then
-            local may = ns.mayRecruit(db, me, myRank())
-            if G.mayRecruitWas ~= nil and may ~= G.mayRecruitWas then
-                G.notice("records", may and "Black Ledger: Inner Council has let you recruit. Recruitment is on the Guild tab." or "Black Ledger: Inner Council has turned recruiting off for you.")
-            end
-            G.mayRecruitWas = may
-        end
+        if kind == "recruit-rights" then G.recruitTold(mayWas) end
         if kind == "bloodmoon" then pcall(G.onBloodMoon) end
         if kind == "keys" or kind == "briefing" then G.kyCache = nil; pcall(G.kyDraw) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end

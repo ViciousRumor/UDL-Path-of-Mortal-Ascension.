@@ -253,9 +253,9 @@ end
 function ns.raidLineText(x)
     local l = x.l
     local names = l.who and (#l.who == 1 and l.who[1] or #l.who .. " members") or ""
-    local pts = l.pts and (l.pts >= 0 and "+" or "") .. l.pts .. " points" or ""
+    local pts = l.pts and (l.pts >= 0 and "+" or "") .. ns.plural(l.pts, "point") or ""
     local text
-    if l.k == "item" then text = (l.item or "An item") .. (l.to and " to " .. l.to or " was not given") .. (l.why and l.why ~= "" and ". " .. l.why or "") .. (l.pts and l.pts > 0 and (". %d points"):format(l.pts) or "")
+    if l.k == "item" then text = (l.item or "An item") .. (l.to and " to " .. l.to or " was not given") .. (l.why and l.why ~= "" and ". " .. l.why or "") .. (l.pts and l.pts > 0 and ". " .. ns.plural(l.pts, "point") or "")
     elseif l.k == "come" then text = ("Attending: %s, %s each"):format(names, pts)
     elseif l.k == "boss" then text = ("%s down: %s, %s each"):format(l.boss or "A boss", names, pts)
     elseif l.k == "give" then text = ("%s: %s. %s"):format(names, pts, l.why or "")
@@ -321,7 +321,7 @@ function ns.raidRank(db, up, there)
             row.why = (open and "Nobody reserved it, " or "Reserved it, ") .. row.note
         elseif up.rule == "dkp" then
             row.score = ns.dkp(db, n) + (up.rolls[k] or 0) / 1000
-            row.note = ns.dkp(db, n) .. " points" .. (up.rolls[k] and (", rolled %d"):format(up.rolls[k]) or "")
+            row.note = ns.plural(ns.dkp(db, n), "point") .. (up.rolls[k] and (", rolled %d"):format(up.rolls[k]) or "")
             row.why = "The most points, " .. ns.dkp(db, n)
         else
             row.score = votes[k] or 0

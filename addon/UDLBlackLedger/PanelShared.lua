@@ -65,6 +65,13 @@ function editor(parent, name, top, bottom, bottomPoint, onChange)
     return box
 end
 
+-- A line that only says its section is empty ("Nobody on the list.", "None yet."): a heading does not count it.
+function G.saysEmpty(text)
+    local word, after = tostring(text or ""):match("^(%a+)(.?.?)")
+    if not (word == "No" or word == "None" or word == "Nobody" or word == "Nothing" or word == "Not") then return false end
+    return after == "" or after:sub(1, 1) == "." or after:match("^ %l") ~= nil
+end
+
 -- A screen's details, drawn as rows from the text the screen writes: a title, section headings (lines
 -- ending in ":") that fold when selected, checklists ([x] / [  ]), bullets (•), the chosen item (> ),
 -- and paragraphs. Every screen that writes text this way gets the same look.
@@ -295,12 +302,13 @@ function richParse(value, book)
     -- Each heading counts the items beneath it, up to the next gap or heading.
     for i, seg in ipairs(out) do
         if seg.kind == "header" then
-            local n = 0
+            local n, only = 0, nil
             for k = i + 1, #out do
                 local kk = out[k].kind
                 if kk == "gap" or kk == "header" then break end
-                if kk ~= "skip" and kk ~= "thead" then n = n + 1 end
+                if kk ~= "skip" and kk ~= "thead" then n = n + 1; only = out[k] end
             end
+            if n == 1 and G.saysEmpty(only.text) then n = 0 end
             seg.count = n
         end
     end
@@ -408,7 +416,13 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 -- 0.142.0: it may also name the click and explain it under the pointer.
                 local second
                 r.go, r.goText, r.goTip = false, nil, nil
-                if k ~= "header" and k ~= "quest" and linker then r.go, r.goText, r.goTip, second = linker(seg.text, seg) end
+                if k ~= "header" and k ~= "quest" and linker then
+                    r.go, r.goText, r.goTip, second = linker(seg.text, seg)
+                    -- 0.190.2: the page takes away a line's indent, box or ">". A screen that kept them is asked again.
+                    for _, words in ipairs(not r.go and seg.raw and seg.raw ~= seg.text and {seg.raw, (seg.raw:gsub("^[%s>]+", ""))} or {}) do
+                        if not r.go then r.go, r.goText, r.goTip, second = linker(words, seg) end
+                    end
+                end
                 r.go = r.go or false
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
@@ -930,14 +944,15 @@ function G.applyFeatureCards()
             for _, c in ipairs(f.cards or {}) do open[c] = true end
         end
     end
-    -- Start small: the Guild, PvP and PvE tabs keep Calendar and Notices, and any screen whose switch is on.
+    -- Start small: the Guild, PvP and PvE tabs keep Calendar and Notices, any screen whose switch is on, and what setup chose.
     if G.featureOn("starter") then
         for _, tab in ipairs(G.TABS) do
             for _, c in ipairs(tab.cards or {}) do
-                if cards[c] and not ns.starterShows(tab.key, c, open) then G.featureCardHide(c) end
+                if cards[c] and not ns.starterShows(tab.key, c, open, db.ui.setupGroups) then G.featureCardHide(c) end
             end
         end
     end
+    pcall(G.pveShut)
 end
 
 -- Guild Map sharing asks once, on a new install (Decide row 141). The switch stays in Settings, Guild Map.
@@ -1074,7 +1089,7 @@ function G.setupPick(key)
             ns.applySetupRecord(db.ui, r, G.allTrackerKeys())
             db.ui.setup, db.ui.setupAsk = {guild = true, at = time()}, nil
             st.step = 3
-            st.done = "The guild setup is in use: " .. #r.trackers .. " trackers. Run setup on Home asks again"
+            st.done = "The guild setup is in use: " .. ns.plural(#r.trackers, "tracker") .. ". Run setup on Home asks again"
             if G.drawTrackers then G.drawTrackers() end
             if frame and frame:IsShown() then refresh() end
         else st.step = 1 end
@@ -1345,7 +1360,7 @@ function G.saveProfile(name)
     p.setup = ns.setupRecord(db.ui, name)
     list[#list+1] = p
     db.ui.profile = p.key
-    return p.name .. " saved: " .. #p.trackers .. " trackers."
+    return p.name .. " saved: " .. ns.plural(#p.trackers, "tracker") .. "."
 end
 
 -- A merged screen's row: kept, so every check that the member has the screen still holds, but unseen and unclickable.
@@ -2365,7 +2380,7 @@ function G.fightTick(now)
             if left and left > 0 and left <= 15 and not (G.reminded or {})[e.id] then
                 G.reminded = G.reminded or {}
                 G.reminded[e.id] = true
-                G.alert("drill", ("%s in %d minutes: %s"):format(e.kind, left, tostring(e.title)), {subject = e.id})
+                G.alert("drill", ("%s in %s: %s"):format(e.kind, ns.plural(left, "minute"), tostring(e.title)), {subject = e.id})
             end
         end
     end
@@ -2680,12 +2695,13 @@ function G.bannerArrow()
     return yards
 end
 
-function G.lyNote(unit)
+-- again: read once more by G.lyScan, so it is not counted as a new sighting.
+function G.lyNote(unit, again)
     if not (UnitExists and UnitExists(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
     local name = UnitName(unit)
     if not (G.readable(name) and type(name) == "string") or not roster[ns.shortName(name)] then return end
     G.lySeen[ns.shortName(name)] = time()
-    G.can.layerSeen = (G.can.layerSeen or 0) + 1
+    if not again then G.can.layerSeen = (G.can.layerSeen or 0) + 1 end
 end
 
 -- Can the addon tell? Only while friendly nameplates are on, so a guildmate in sight is noticed.
@@ -2785,7 +2801,7 @@ end
 
 function G.bfCheckLines(out)
     out[#out+1] = (db.ui.layerManual and "  Same layer: set to ask by hand. /bl layer and a name asks for an invite.")
-        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %d guildmates seen this session. A guildmate beside you but never seen is flagged."):format(G.can.layerSeen or 0))
+        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %s seen this session. A guildmate beside you but never seen is flagged."):format(ns.plural(G.can.layerSeen or 0, "guildmate")))
         or "  Same layer: friendly nameplates are off, so the addon cannot tell. /bl layer and a name asks for an invite."
     out[#out+1] = G.can.campSkills and "  War Camp: your professions are readable, so pieces you could bring are marked. The piece list itself is typed by hand."
         or "  War Camp: the game lists no camp pieces to addons. The piece list is typed by hand."
@@ -3863,6 +3879,9 @@ function G.layout()
     G.sideTitle:SetText(currentTab.title)
     G.sideTitle:SetWidth(math.max(40, sideWidth - 42))
     local rowHeight = compact and 22 or 28
+    local sideRows = 0
+    for _, key in ipairs(currentTab.cards and G.tabCards(currentTab) or {}) do if cards[key]:IsShown() and not ns.mergeHost(ui, key) and not ui.hidden[key] then sideRows = sideRows + 1 end end
+    if sideRows > 0 then rowHeight = math.max(16, math.min(rowHeight, math.floor((height + sideTop - bottom - 38) / sideRows) - 2)) end
     -- 0.170.3: a tab that is not open, and Home while a screen is, wait until they are. Every way there lays the window out.
     local function seen(key) return not G.pagesWait or key == currentTab.key end
     local function placeSide(item, index)
@@ -3958,6 +3977,17 @@ function G.layout()
         item.background:SetVertexColor(t.card[1] * shade, t.card[2] * shade, t.card[3] * shade, .9)
         return true
     end
+    -- 0.190.2: many screens in a small window. Lower cards first, then one more column, so that none is left out.
+    local cols0, height0 = cols, listHeight
+    local function rowsFor(n, offset)
+        for _, try in ipairs({{height0, cols0}, {32, cols0}, {32, cols0 + 1}, {26, cols0}, {26, cols0 + 1}}) do
+            local w = math.floor((contentWidth - 8 * (try[2] - 1)) / try[2])
+            if try[2] == cols0 or w >= 200 then
+                listHeight, cols, colWidth = math.min(height0, try[1]), try[2], w
+                if math.ceil(n / cols) * (listHeight + 6) - 6 <= contentHeight + rowsTop - offset then return end
+            end
+        end
+    end
     for _, tab in ipairs(G.TABS) do
         local f = G.tabFrames[tab.key]
         f:ClearAllPoints()
@@ -3968,6 +3998,9 @@ function G.layout()
         local index, total, waiting = 0, 0, 0
         -- The Path tab opens with the journey: Tier 1 Recruit, Tier 2 Initiate, Tier 3 Squire, then Knighthood.
         local journeyOffset = on and tab.key == "mypath" and G.drawJourney(f, rowsTop, contentWidth) or 0
+        local many = 0
+        for _, key in ipairs(on and tab.cards and G.tabCards(tab) or {}) do if cards[key]:IsShown() and not ui.hidden[key] then many = many + 1 end end
+        rowsFor(many, journeyOffset)
         for _, key in ipairs(on and tab.cards and G.tabCards(tab) or {}) do
             local row = G.rows[key]
             if cards[key]:IsShown() and not ui.hidden[key] then
@@ -3989,6 +4022,7 @@ function G.layout()
     -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
     -- anything waiting, then Guild News.
     if not G.pagesWait or (not open and G.nav.tab == "home") then
+    rowsFor(0, 0)
     local homeTop = G.drawHomeTiles(G.tabFrames.home, rowsTop)
     local homeKeys, listed = {}, {}
     -- The Guild Roster is always on Home, for every member.
@@ -4890,11 +4924,11 @@ function G.shopSend()
     local make = Auctionator and Auctionator.API and Auctionator.API.v1 and Auctionator.API.v1.CreateShoppingList
     if make and pcall(make, "UDLBlackLedger", "Black Ledger raid", list) then
         G.can.auctionator = "made"
-        return ("Shopping list made in Auctionator: Black Ledger raid, %d items"):format(#list)
+        return "Shopping list made in Auctionator: Black Ledger raid, " .. ns.plural(#list, "item")
     end
     G.can.auctionator = Auctionator and "closed" or "missing"
     for _, name in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. name) end
-    return ("%d items for the next raid. With Auctionator installed this becomes a shopping list there"):format(#list)
+    return ns.plural(#list, "item") .. " for the next raid. With Auctionator installed this becomes a shopping list there"
 end
 
 -- Chat links: Oaths, bounties and runs. Sent as plain words, shown as a link by each Black Ledger.
@@ -5110,6 +5144,7 @@ function G.playAs(who)
     P.as, ns.me = c, c.name
     pcall(G.payReset)
     pcall(G.campHide)
+    pcall(G.practiceClose)
     G.nav = {tab = "home"}
     activeView = nil
     pcall(G.showPractice)
@@ -5128,14 +5163,45 @@ function G.endPractice()
     pcall(G.practiceUnshadow)
     pcall(G.payReset)
     pcall(G.campHide)
+    pcall(G.practiceClose)
     G.ownPretend = nil
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
+    pcall(G.practiceGiveBack, P)
     G.nav = {tab = "home"}
     activeView = nil
     pcall(G.showPractice)
     pcall(refreshRoster)
     if frame:IsShown() then refresh() end
     return true, "Practice is over. You are yourself again, and your records come in as usual."
+end
+
+-- 0.190.2: a box or question a practice character opened would act for whoever you are next, so it closes.
+function G.practiceClose()
+    if G.boxHide then G.boxHide() end
+    if G.groupFrame then G.groupFrame:Hide() end
+    G.askNow = nil
+end
+-- 0.190.2: practice shares the look (db.ui) and this session's memory with the real character. What a walk writes
+-- there by itself is kept when practice starts and put back when it ends.
+function G.practiceKeep(P)
+    local ui, keep, onMap = P.real.db.ui, {}, {}
+    for _, key in ipairs(ns.PRACTICE_KEEPS) do keep[key] = ns.copyTable(ui[key]) end
+    for name in pairs(G.gm and G.gm.members or {}) do onMap[name] = true end
+    P.real.ui, P.real.onMap = keep, onMap
+    P.real.heat, P.real.replay, P.real.fightSent, P.real.weekShared, P.real.rise, P.real.huSeen = ns.heat, G.rpState, G.fightSent, G.lastWeekShared, G.rise, G.huSeen
+    ns.heat, G.rpState, G.fightSent, G.rise, G.huSeen = {}, ns.replayState(), nil, nil, nil
+end
+function G.practiceGiveBack(P)
+    local ui, keep = P.real.db.ui, P.real.ui
+    if not keep then return end
+    for _, key in ipairs(ns.PRACTICE_KEEPS) do ui[key] = keep[key] end
+    ns.heat, G.rpState, G.fightSent, G.lastWeekShared, G.rise, G.huSeen = P.real.heat, P.real.replay, P.real.fightSent, P.real.weekShared, P.real.rise, P.real.huSeen
+    -- What practice enemies and guildmates left on the screen goes with them.
+    for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.members[name] = nil end end
+    G.intelList, G.intelLast = nil, nil
+    pcall(G.ltHide)
+    if G.flightCard and not G.flightOpen then G.flightCard:Hide() end
+    if G.drawTrackers then pcall(G.drawTrackers) end
 end
 
 -- Wipes every practice character's records. Real records are not touched.
@@ -5294,6 +5360,19 @@ function G.practiceKill()
     return true, G.practiceSay("you killed " .. e.name .. ". Practice records only.")
 end
 
+-- 0.190.2: two deaths within 15 seconds count as one. In practice the older ones are moved back, so each step counts.
+function G.practiceApart()
+    local now, by = G.serverNow(), 0
+    for _, d in pairs(G.practice.dbs) do
+        for _, o in ipairs(ns.kosBook(d).deaths) do if ns.sameName(o.v, me) then by = math.max(by, ns.KOS_SAME_DEATH + 1 - (now - o.at)) end end
+    end
+    if by <= 0 then return end
+    for _, d in pairs(G.practice.dbs) do
+        for _, o in ipairs(ns.kosBook(d).deaths) do if ns.sameName(o.v, me) then o.at = o.at - by end end
+        ns.guildWar(d).seen = {}   -- the same enemy twice in one minute counts here too
+    end
+end
+
 -- The practice enemy kills you: the same path as a death with that enemy last in your target.
 function G.practiceDeath()
     local P = G.practice
@@ -5310,6 +5389,7 @@ function G.practiceDeath()
         GetRecapEvents = function() return {{timestamp = G.serverNow(), event = "SWING_DAMAGE", sourceGUID = "Player-0-" .. e.name,
             sourceName = e.name, sourceFlags = 0x548, currentHP = 0, amount = health, overkill = 1}} end})
     G.lastRecapStamp = nil
+    G.practiceApart()
     local ok, err = pcall(G.onDied)
     rawset(ns.panelEnv, "C_DeathRecap", nil)
     e.targeted = false
@@ -5700,12 +5780,12 @@ function G.check()
     -- 0.103.0: the panel is split into files that share one environment.
     lines[#lines+1] = (getfenv and getfenv(G.check) == ns.panelEnv) and ("  Panel files: " .. #ns.PANEL_FILES .. " loaded, sharing one environment.")
         or "  Panel files: the shared environment is not in use. Tell Inner Council."
-    for _, line in ipairs(lines) do print(line) end
     lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
     for _, line in ipairs(G.killTestLines()) do lines[#lines+1] = line end
     lines[#lines+1] = "  " .. G.undoCheckLine()
     lines[#lines+1] = "  " .. G.outsideCheckLine()
     lines[#lines+1] = "  " .. G.gameCheckLine()
+    for _, line in ipairs(lines) do print(line) end
     return lines
 end
 
@@ -5737,7 +5817,7 @@ function G.checkLines()
         or "  Ghost nameplates: not seen yet. Die in the open world, release, look near your corpse, and check again."
     local shared = 0
     for _ in pairs(G.gm and G.gm.members or {}) do shared = shared + 1 end
-    out[#out+1] = shared > 0 and ("  Shared positions: %d guildmates on the map. The Crown shows distance."):format(shared)
+    out[#out+1] = shared > 0 and ("  Shared positions: %s on the map. The Crown shows distance."):format(ns.plural(shared, "guildmate"))
         or "  Shared positions: none heard yet. The Crown shows the zone only until one is heard."
     -- 0.89.0: the Lure's bite needs combat seen with an enemy targeted; pacts need a group range check or positions.
     out[#out+1] = can.combatEnemy and "  Combat start: seen with an enemy player targeted. The Bait's bite calls the Snares by itself."

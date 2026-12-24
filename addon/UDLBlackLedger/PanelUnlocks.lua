@@ -244,20 +244,18 @@ function G.ulQuestRows(rows, go)
         rows[#rows+1] = ""
     end
     local s = ns.tierState(db, G.ulLog())
-    local crew, groups = ns.tierCrew(db, me, s, G.ulGone, G.ulClassOf)
-    if #crew > 0 or G.ulTierOpen then
-        rows[#rows+1] = "Tier 0.5 crew:"
-        local line = s.done and "You: every step is done" or s.on and safeText(("You: step %d of %d, %s"):format(s.have + 1, s.total, s.step.name)) or "You have not begun. Select to set your step"
-        rows[#rows+1] = "\226\128\162 " .. line
-        go[line] = function() G.pveDo(G.ulTierBox) end
-        for i, g in ipairs(groups) do
-            if i > 4 then break end
-            local l = ("%s: %s"):format(safeText((g.boss and g.boss .. ", " or "") .. g.place), G.ulNames(g.names))
-            rows[#rows+1] = "\226\128\162 " .. l
-            go[l] = function() G.pveDo(G.ulTierGroup, g) end
-        end
-        rows[#rows+1] = ""
+    local _, groups = ns.tierCrew(db, me, s, G.ulGone, G.ulClassOf)
+    rows[#rows+1] = "Tier 0.5 crew:"
+    local line = s.done and "You: every step is done" or s.on and safeText(("You: step %d of %d, %s"):format(s.have + 1, s.total, s.step.name)) or "You have not begun. Select to set your step"
+    rows[#rows+1] = "\226\128\162 " .. line
+    go[line] = function() G.pveDo(G.ulTierBox) end
+    for i, g in ipairs(groups) do
+        if i > 4 then break end
+        local l = ("%s: %s"):format(safeText((g.boss and g.boss .. ", " or "") .. g.place), G.ulNames(g.names))
+        rows[#rows+1] = "\226\128\162 " .. l
+        go[l] = function() G.pveDo(G.ulTierGroup, g) end
     end
+    rows[#rows+1] = ""
 end
 function G.ulQuestBox(x)
     assert(G.ulOn("tiercrew"), G.ulOff("tiercrew"))

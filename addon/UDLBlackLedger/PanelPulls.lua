@@ -72,7 +72,7 @@ function G.bpHoldWhy()
     if key ~= "group" and ns.gameTestAnswer(db, key) == false then return "Group messages wait until the fight is over. Say hold by voice" end
 end
 function G.bpHold()
-    assert(G.bpOn("holdpull"), "Hold the pull is off in Settings, Feature switches")
+    assert(G.bpOn("holdpull"), G.pveOffLine("holdpull"))
     assert(G.bpAm("Healer"), "This key is for healers. Your usual role is in Settings, Your dungeon group")
     local b, now = G.bpBook(), G.serverNow()
     ns.holdNow(b.holds, now)
@@ -242,7 +242,7 @@ function G.bpWaits()
     return ((x and x.wipes or 0) + 1) % n == 0 and time() - p.at >= ns.PULL_LEAST
 end
 function G.bpVote(i)
-    assert(G.bpOn("breather"), "Wipe breather is off in Settings, Feature switches")
+    assert(G.bpOn("breather"), G.pveOffLine("breather"))
     local r, g = assert(G.bpRoundNow(), "There is nothing to vote on now"), G.gp
     assert(ns.BREATHS[i], "Pick 1 to 4")
     ns.groupAnswer(r.votes, g.token, i, math.max(G.groupSize(), 2))

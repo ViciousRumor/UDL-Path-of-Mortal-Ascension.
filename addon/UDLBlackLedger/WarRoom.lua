@@ -177,7 +177,7 @@ function ns.kdStats(db, now)
     table.sort(out.classes, busy)
     return out
 end
-function ns.kdLine(b) return ("%s: %s (%d kills, %d deaths)"):format(b.name, ratio(b.k, b.d), b.k, b.d) end
+function ns.kdLine(b) return ("%s: %s (%s, %s)"):format(b.name, ratio(b.k, b.d), ns.plural(b.k, "kill"), ns.plural(b.d, "death")) end
 
 -- 0.160.0: the numbers on top of the War Room. Each can be turned off in Settings, War Room.
 ns.WAR_TILES = {

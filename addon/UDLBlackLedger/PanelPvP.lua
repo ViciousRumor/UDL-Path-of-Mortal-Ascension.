@@ -362,8 +362,8 @@ function G.eliteTest()
     end
     if n > 0 then G.gameNote("elite", true, n)
     elseif read == 0 then G.gameNote("elite", false) end
-    if n == 0 and read > 0 then return ("Read %d quests, none marked elite or group. Take an elite quest and try again"):format(#list) end
-    return ("Elite and group quests: %s. %d found in %d quests"):format(n > 0 and "works" or "blocked", n, #list)
+    if n == 0 and read > 0 then return ("Read %s, none marked elite or group. Take an elite quest and try again"):format(ns.plural(#list, "quest")) end
+    return ("Elite and group quests: %s. %d found in %s"):format(n > 0 and "works" or "blocked", n, ns.plural(#list, "quest"))
 end
 
 -- /bl gametest shows every test. group and elite run one now. reset counts again.
@@ -562,7 +562,7 @@ end
 -- Enemy players the game showed near you in the last few seconds.
 function G.nearCount(window)
     local n, now = 0, time()
-    for _, e in pairs(G.nearby) do if now - (e.lastSeen or 0) <= (window or 20) then n = n + 1 end end
+    for _, e in pairs(G.nearby) do if not e.sample and now - (e.lastSeen or 0) <= (window or 20) then n = n + 1 end end
     return n
 end
 
@@ -600,11 +600,11 @@ function G.soulDeath()
     local lost = ns.losePot(s)
     if keepHalf > 0 then
         s.pot, lost = keepHalf, lost - keepHalf
-        G.notice("sightings", ("Black Ledger: LAST STAND. %s. You keep %d souls of your pot."):format(ns.oddsText(o.e, o.a), keepHalf))
+        G.notice("sightings", ("Black Ledger: LAST STAND. %s. You keep %s of your pot."):format(ns.oddsText(o.e, o.a), ns.plural(keepHalf, "soul")))
     end
     s.potLegend = nil
     if G.phylCarried and G.phylCarried() then pcall(G.phylShatter, lost) end
-    if lost > 0 then G.notice("sightings", ("Black Ledger: your pot of %d souls is lost to Myrkul. Bank sooner next time."):format(lost)) end
+    if lost > 0 then G.notice("sightings", ("Black Ledger: your pot of %s is lost to Myrkul. Bank sooner next time."):format(ns.plural(lost, "soul"))) end
     if G.drawTracker then pcall(G.drawTracker, "souls") end
 end
 
@@ -622,7 +622,7 @@ function G.bankSouls()
     G.shareSoul("bank", {amount = amount})
     if G.drawTracker then pcall(G.drawTracker, "souls") end
     if refresh then pcall(refresh) end
-    return ("%d souls banked. %d banked all told."):format(amount, s.banked) .. (phyl and (" " .. phyl) or "")
+    return ("%s banked. %d banked all told."):format(ns.plural(amount, "soul"), s.banked) .. (phyl and (" " .. phyl) or "")
 end
 
 -- Revenants: an enemy who has killed a member, seen again.
@@ -655,6 +655,18 @@ function G.fightScan()
     end
 end
 
+-- The War Room sample is over: what was real stays, with what came in since.
+function G.wrSampleEnd()
+    local s = G.wrSampleKept
+    if not s then return end
+    G.wrSampleKept, ns.heat["Sample Member"] = nil, nil
+    local p, out = ns.pressure(s.db), {}
+    local had = {}
+    for _, e in ipairs(s.e) do had[e] = true end
+    for _, e in ipairs(p.e) do if had[e] or not e.sample then out[#out+1] = e end end
+    p.e = out
+    if G.nav and G.nav.view == "warroom" and frame:IsShown() then refresh() end
+end
 function G.fightList() return ns.fightHeat(ns.heat, G.zoneName(), time(), me) end
 
 -- Soul Ferry: ask a guildmate for a group invite. Joining their group can move you to their layer.
@@ -1341,7 +1353,7 @@ function G.refreshWorldPvp()
     local week = ns.warTotals(db, now - 7 * 86400)
     local life = ns.warTotals(db, 0)
     rows[#rows+1] = "Your record:"
-    rows[#rows+1] = ("  Last 7 days: %d honorable kills, %d deaths to enemy players. All told: %d and %d."):format(week.kills, week.pvpDeaths, life.kills, life.pvpDeaths)
+    rows[#rows+1] = ("  Last 7 days: %s, %s to enemy players. All told: %d and %d."):format(ns.plural(week.kills, "honorable kill"), ns.plural(week.pvpDeaths, "death"), life.kills, life.pvpDeaths)
     rows[#rows+1] = ("  Kill streak: %d now, best %d. A streak ends when you die."):format(w.streak, w.bestStreak)
     -- Private K/D: shown only here, on your own screen, never sent and never shown to anyone else.
     if G.featureOn("kd") and not db.ui.hideKD then
@@ -1776,7 +1788,7 @@ function G.refreshGrounds()
         rows[#rows+1] = "  " .. color .. ns.groundLine(st) .. "|r"
         local top = {}
         for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
-        rows[#rows+1] = ("    %d kills, %d deaths%s"):format(st.kills, st.deaths, #top > 0 and (". Present: " .. table.concat(top, ", ")) or "")
+        rows[#rows+1] = ("    %s, %s%s"):format(ns.plural(st.kills, "kill"), ns.plural(st.deaths, "death"), #top > 0 and (". Present: " .. table.concat(top, ", ")) or "")
         local roads, pin = G.rdLine(st.zone)
         if roads then
             roads = pin and st.zone .. ": " .. roads or roads
@@ -1911,7 +1923,7 @@ function G.refreshSeason()
     rows[#rows+1] = ""
     rows[#rows+1] = "Your record, seen only by you:"
     local t = ns.warTotals(db, cur.start)
-    rows[#rows+1] = ("  %d kills, %d souls banked"):format(t.kills, ns.bankedSince(ns.souls(db), cur.start))
+    rows[#rows+1] = ("  %s, %s banked"):format(ns.plural(t.kills, "kill"), ns.plural(ns.bankedSince(ns.souls(db), cur.start), "soul"))
     rows[#rows+1] = "  Title: " .. (db.ui.markTitle or "none")
     for _, l in ipairs(G.frameRows()) do rows[#rows+1] = l end
     local lines = ns.markLines(db, cur.n)
@@ -1991,7 +2003,7 @@ function G.refreshDuels()
     local now = time()
     G.dgHeading:SetText("Duel Grounds")
     local st = ns.duelStats(db)
-    local rows = {("Your practice record, seen only by you: %d duels, %d won. Streak %d, best %d."):format(st.fought, st.won, st.streak, st.best)}
+    local rows = {("Your practice record, seen only by you: %s, %d won. Streak %d, best %d."):format(ns.plural(st.fought, "duel"), st.won, st.streak, st.best)}
     for i, c in ipairs(st.classes) do if i <= 4 then rows[#rows+1] = ("  Against %ss: %d won, %d lost"):format(c.name, c.k, c.d) end end
     rows[#rows+1] = ""
     rows[#rows+1] = "Looking for a duel:"
@@ -2027,6 +2039,7 @@ function G.tourneySend(json)
     local k, why = ns.receiveTourney(db, ns.decode(json), me, roster, time())
     assert(k, tostring(why))
     courier.broadcast(json)
+    pcall(G.warReceived, k, why)
     refresh()
 end
 
@@ -2544,7 +2557,7 @@ function G.pactOffer(name)
     assert(name, "Name a guild member, like /bl pact Morth")
     assert(not ns.sameName(name, me), "A pact needs a partner")
     local wait = ns.pactWait(db, me, time())
-    assert(not wait, wait and ("You broke a pact. You may swear again in %d days."):format(math.ceil(wait / 86400)) or "")
+    assert(not wait, wait and ("You broke a pact. You may swear again in %s."):format(ns.plural(math.ceil(wait / 86400), "day")) or "")
     assert(not G.pactMine(), "You have a Blood Pact. One pact at a time.")
     local k = G.bondSend("pact", {to = name, since = time()})
     return k == "bond-pact" and ("You and %s are sworn. Blood Pact begun."):format(name) or ("Blood Pact offered to %s. They type /bl pact accept."):format(name)
@@ -2573,7 +2586,7 @@ function G.pactLines(compact)
     local p, partner = ns.pactOf(b, who)
     if p then
         local level, name, weeks = ns.pactLevel(p, now)
-        out[#out+1] = ("Blood Pact with %s: %s, %d weeks"):format(partner, name, weeks)
+        out[#out+1] = ("Blood Pact with %s: %s, %s"):format(partner, name, ns.plural(weeks, "week"))
         out[#out+1] = ("Pact streak %d, best %d. Vows kept %d"):format(p.streak or 0, p.best or 0, p.vows or 0)
         local nxt = ns.PACT_LEVELS[level + 1]
         if nxt and not compact then out[#out+1] = ("%s at %d weeks"):format(nxt.name, nxt.weeks) end
@@ -2582,7 +2595,7 @@ function G.pactLines(compact)
         if #offers > 0 then out[#out+1] = ("%s offers you a Blood Pact. Type /bl pact accept"):format(table.concat(offers, ", "))
         else out[#out+1] = "No Blood Pact. Type /bl pact Name to offer one" end
         local wait = ns.pactWait(b, who, now)
-        if wait then out[#out+1] = ("You broke a pact. Swear again in %d days"):format(math.ceil(wait / 86400)) end
+        if wait then out[#out+1] = ("You broke a pact. Swear again in %s"):format(ns.plural(math.ceil(wait / 86400), "day")) end
     end
     if G.vow and G.vow.till >= now then out[#out+1] = ("Vow of Vengeance: kill %s, %d s left"):format(G.vow.enemy, G.vow.till - now) end
     return out
@@ -3310,6 +3323,11 @@ function G.lyScan()
         end
     end
     G.lyNear = near
+    -- 0.190.2: a nameplate or target that stays in view sends no new event, so each is read again.
+    if next(near) then
+        pcall(G.lyNote, "target", true)
+        for i = 1, 40 do pcall(G.lyNote, "nameplate" .. i, true) end
+    end
     return near
 end
 
@@ -3356,7 +3374,7 @@ function G.campPlan(text)
     local t = {id = ns.shortName(me) .. "-" .. now, at = now + mins * 60, pieces = pieces,
         place = r and (r.zone ~= "" and ("the rally point, " .. r.zone) or "the rally point") or G.zoneName(), map = r and r.map or map, x = r and r.x or x, y = r and r.y or y}
     G.campSend("plan", t)
-    return ("War Camp planned at %s, in %d min, with %d pieces. The guild is told"):format(t.place, mins, #pieces)
+    return ("War Camp planned at %s, in %d min, with %s. The guild is told"):format(t.place, mins, ns.plural(#pieces, "piece"))
 end
 
 function G.campToggle(piece)
@@ -3648,8 +3666,7 @@ function G.mkKindFor(unit)
     local name = UnitName(unit)
     if not G.readable(name) then return nil end
     -- 0.142.0: the guild as the game shows it now, for its strikes.
-    local okG, guild = pcall(GetGuildInfo or error, unit)
-    guild = okG and G.readable(guild) and type(guild) == "string" and guild or nil
+    local guild = G.plateGuild(unit)
     local kind = ns.plateKind(db, db.ui, name, time(), G.today(), G.mkFlags(), guild)
     if not kind then return nil end
     local n = 0
@@ -4011,11 +4028,12 @@ function G.spHide()
 end
 
 -- Draw and show it. Returns the lines shown.
-function G.spShow(given)
+function G.spShow(given, again)
     local c = ns.splashConf(db.ui)
     local lines = given or ns.splashLines(db.ui, G.spInfo())
     if #lines == 0 then return lines end
     local f = G.spMake()
+    f.lines = lines
     local size, place, color = ns.splashPick(ns.SPLASH_SIZES, c.size), ns.splashPick(ns.SPLASH_PLACES, c.place), ns.splashPick(ns.SPLASH_COLORS, c.color).rgb
     local emblem = lines[1].kind == "title"
     f.emblem:SetShown(emblem)
@@ -4049,6 +4067,7 @@ function G.spShow(given)
     if f.SetAlpha then f:SetAlpha(1) end
     pcall(G.lookSplash, f)
     f:Show()
+    if again then return lines end   -- drawn again with fewer lines: no sound, and it leaves when it would have
     pcall(G.motionIn, f, true)
     G.spUntil, G.spFadeEnd = time() + c.seconds, nil
     if c.sound ~= "none" then pcall(G.playSound, c.sound) end
@@ -4870,7 +4889,7 @@ function G.battleTick()
             local mine = b.tally and b.tally[ns.shortName(me):lower()]
             if now >= b.start - ns.BATTLE_SCOUT and now < b.start and not b.scouted then
                 b.scouted = true
-                G.alert("battlesoon", ("Guild battle with <%s> in %d minutes. Send a scout first to check the layer"):format(b.guild, math.ceil((b.start - now) / 60)), {subject = b.id})
+                G.alert("battlesoon", ("Guild battle with <%s> in %s. Send a scout first to check the layer"):format(b.guild, ns.plural(math.ceil((b.start - now) / 60), "minute")), {subject = b.id})
             end
             -- Each addon waits its own few seconds, so the guild channel is not flooded at the end.
             if mine and not mine.done and now > ns.battleEnds(b) + (#ns.shortName(me) * 3) % 20 and not G.instanceKind() then
@@ -5089,7 +5108,7 @@ function G.jobSave(name)
     local w = G.jobMine()
     local l = ns.saveJobs(db, w, name and name ~= "" and name or w.name)
     G.jobDraw()
-    return ("%s is saved with %d jobs"):format(l.name, #l.jobs)
+    return ("%s is saved with %s"):format(l.name, ns.plural(#l.jobs, "job"))
 end
 function G.jobFind(name)
     for i, l in ipairs(ns.jobLists(db)) do if l.name:lower() == tostring(name):lower() then return l, i end end
@@ -5099,7 +5118,7 @@ function G.jobUse(name)
     local w = G.jobMine()
     local n, left = ns.useJobs(w, me, (G.jobFind(name)))
     G.jobDraw()
-    return ("%d jobs given%s. Press Send jobs"):format(n, left > 0 and (", %d left over"):format(left) or "")
+    return ("%s given%s. Press Send jobs"):format(ns.plural(n, "job"), left > 0 and (", %d left over"):format(left) or "")
 end
 function G.jobDrop(name)
     local l, i = G.jobFind(name)
@@ -5187,7 +5206,7 @@ function G.jobScreen(rows, go)
         if w.jobsSent ~= ns.jobKey(w) then put("Send jobs now, before the match", G.jobSend) else rows[#rows+1] = "  Jobs are sent. Each member sees theirs all match" end
         put("Save these jobs as " .. w.name, function() return G.jobSave() end)
     end
-    if not w.played then for _, l in ipairs(ns.jobLists(db)) do put(("Use saved jobs: %s, %d jobs"):format(l.name, #l.jobs), function() return G.jobUse(l.name) end) end end
+    if not w.played then for _, l in ipairs(ns.jobLists(db)) do put(("Use saved jobs: %s, %s"):format(l.name, ns.plural(#l.jobs, "job")), function() return G.jobUse(l.name) end) end end
     rows[#rows+1] = ""
 end
 -- /bl jobs, /bl jobs send, save NAME, use NAME, remove NAME. /bl job Morth Guard our flag.
@@ -5898,6 +5917,12 @@ function G.practiceMercy()
     local ok, err = true, nil
     if step == "give" then
         b.marks, b.ends = {}, {}
+        -- A second round starts clean: the last round's killing put Emberlock on Kill on Sight.
+        for _, d in pairs(P.dbs) do
+            local deaths = ns.kosBook(d).deaths
+            for i = #deaths, 1, -1 do if ns.sameName(deaths[i].e, "Emberlock") then table.remove(deaths, i) end end
+            ns.guildWar(d).kos.Emberlock = nil
+        end
         ok, err = G.practiceEnemy("emberlock")
         if ok then ok, err = pcall(G.mercyGive, "Emberlock", "Fair fight", "Mage") end
         line = "you spare Emberlock: Fair fight. The mark is on the nameplate and the tooltip, and the list is on World PvP"
@@ -5925,7 +5950,7 @@ function G.practiceMercy()
         line = "you spared Emberlock and they killed you. The mercy ended at once, and Kill on Sight took over"
     end
     G.mercyDraw()
-    if not ok then return false, G.practiceSay("that step failed: " .. tostring(err)) end
+    if not ok then return false, G.practiceSay("that step failed: " .. tostring(err):gsub("^.-:%d+: ", "")) end
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.mercyStep, #ns.PRACTICE_MERCY, line) .. (P.mercyStep < #ns.PRACTICE_MERCY and " Next: /bl practice spare" or ""))
 end
 
@@ -6310,7 +6335,7 @@ function G.wrDraw()
         at = at + G.wrPut(G.wrRow(used), {p.title, head = true, open = p.open, tip = p.openText, right = p.open and ">" or nil}, col.x + 10, at, col.w - 18, look) + 1
         for i, row in ipairs(rows or {}) do
             used = used + 1
-            if i > limit then at = at + G.wrPut(G.wrRow(used), {("%d more on its screen."):format(#rows - limit)}, col.x + 10, at, col.w - 18, look); break end
+            if i > limit then at = at + G.wrPut(G.wrRow(used), {("%d more. %s"):format(#rows - limit, p.more or "On its screen.")}, col.x + 10, at, col.w - 18, look); break end
             at = at + G.wrPut(G.wrRow(used), row, col.x + 10, at, col.w - 18, look)
         end
         card(col.x, top, col.w, at + 5 - top)
@@ -6330,7 +6355,7 @@ end
 function G.wrButtons()
     local x = 0
     for _, b in ipairs(G.wrRowButtons) do
-        local on = b.item ~= G.wrBank or (G.soulsOn() and G.featureOn("souls"))
+        local on = (b.item ~= G.wrBank or (G.soulsOn() and G.featureOn("souls"))) and (not b.feature or G.featureOn(b.feature))
         b.item:SetShown(on)
         if on then
             b.item:ClearAllPoints()
@@ -6852,7 +6877,7 @@ function G.coCmd(rest)
     end
     local n, sure = 0, 0
     for _, e in pairs(ns.company(db)) do n = n + 1; if #ns.companyOf(db, e.name, time()) > 0 then sure = sure + 1 end end
-    return ("%d enemies seen in company, %d of them known to run with someone. /bl runswith and a name shows one"):format(n, sure)
+    return ("%s seen in company, %d of them known to run with someone. /bl runswith and a name shows one"):format(ns.plural(n, "enemy", "enemies"), sure)
 end
 function G.practiceCompany()
     local P = G.practice
@@ -7852,7 +7877,7 @@ function G.sightTick()
     if not G.sightsOn() or G.practice or G.sightSample or G.instanceKind() then return end
     local now, t, spot = G.serverNow(), time(), nil
     for _, enemy in pairs(G.nearby) do
-        if t - (enemy.lastSeen or 0) <= 1 and enemy.source ~= "practice" and not ns.practiceEnemy(enemy.name) then
+        if t - (enemy.lastSeen or 0) <= 1 and not enemy.sample and enemy.source ~= "practice" and not ns.practiceEnemy(enemy.name) then
             if not spot then
                 local map, x, y = G.myMapSpot()
                 if not map then return end
@@ -8597,7 +8622,12 @@ function G.practiceQuick()
         for id, b in pairs(db.bounties or {}) do if not b.auto and b.target == "Emberlock" then db.bounties[id] = nil end end
         ok, line = G.quickPress()
         if ok then line = "Emberlock is your target and you pressed the key. " .. line end
-    elseif step == "undo" then line = "/bl undo. " .. G.undoNow()
+    elseif step == "undo" then
+        line = "/bl undo. " .. G.undoNow()
+        -- 0.190.2: after 10 seconds nothing is left to undo, so the practice bounty is cleared for the next steps.
+        local left = false
+        for _, d in pairs(P.dbs) do for id, b in pairs(d.bounties or {}) do if not b.auto and b.target == "Emberlock" then d.bounties[id], left = nil, true end end end
+        if left then line = "/bl undo works for 10 seconds. That time is over, so practice cleared the bounty" end
     elseif step == "spared" then
         G.practiceEnemy("emberlock"); P.enemy.targeted = true
         ok, line = pcall(function() if not G.mercyGet("Emberlock") then G.mercyGive("Emberlock", "Let me live", "Mage") end end)
@@ -9184,4 +9214,10 @@ function G.practiceFrames()
     G.rosterOpen[me], G.rosterOpen[mate] = true, true
     G.openView("roster")
     return G.practiceTold("frames", n, #ns.PRACTICE_FRAMES, line)
+end
+
+-- The guild of an enemy in sight, as the game shows it now. nil when the game keeps it to itself.
+function G.plateGuild(unit)
+    local ok, guild = pcall(GetGuildInfo or error, unit)
+    return ok and G.readable(guild) and type(guild) == "string" and guild or nil
 end

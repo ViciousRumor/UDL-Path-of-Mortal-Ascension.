@@ -589,7 +589,7 @@ function G.rosterTooltip(tt, name)
         if b.joined then parts[#parts+1] = "joined " .. date("%d %b %Y", b.joined) end
         if b.rankAt then parts[#parts+1] = "rank changed " .. date("%d %b %Y", b.rankAt) end
         local m = roster[name]
-        if m and not m.online and tonumber(m.daysAway) and m.daysAway > 0 then parts[#parts+1] = m.daysAway .. " days away" end
+        if m and not m.online and tonumber(m.daysAway) and m.daysAway > 0 then parts[#parts+1] = ns.plural(tonumber(m.daysAway), "day") .. " away" end
         if #parts > 0 then tt:AddLine("Roster Book: " .. table.concat(parts, ", "), .62, .55, .48) end
     end
 end
@@ -602,7 +602,7 @@ function G.refreshRosterBook()
         local m, b = roster[exact], book.members[ns.rosterKey(exact)] or {}
         G.bookHeading:SetText(safeText(exact))
         rows[#rows+1] = ("%s, level %s.%s"):format(safeText(tostring(m.rankName or m.rank or "no rank")), tostring(m.level or "?"),
-            m.online and " Online now." or (tonumber(m.daysAway) and (" " .. m.daysAway .. " days away.") or ""))
+            m.online and " Online now." or (tonumber(m.daysAway) and (" " .. ns.plural(tonumber(m.daysAway), "day") .. " away.") or ""))
         for _, l in ipairs(G.sagaAbout(exact)) do rows[#rows+1] = l end
         rows[#rows+1] = "Joined: " .. (b.joined and date("%d %b %Y", b.joined) or "not seen by a Council addon")
             .. (b.firstSeen and (". In the book since " .. date("%d %b %Y", b.firstSeen)) or "") .. "."
@@ -1423,8 +1423,9 @@ function G.buildSettings()
         function() return "Shadow under the window and trackers", "Shadow: " .. G.onOff(G.lookNow().shadow) end)
     G.settingChoice("Section cards", "Cards: on", function() ui().skinCards = not G.lookNow().cards; G.lookRedraw() end,
         function() return "Each section of a screen on its own card", "Cards: " .. G.onOff(G.lookNow().cards) end)
-    G.settingChoice("Red buttons", "Red buttons: on", function() ui().skinRed = not (ui().skinRed ~= false); G.lookRedraw() end,
-        function() return "Every button in the emblem's red. Off: the theme's own color", "Red buttons: " .. G.onOff(ui().skinRed ~= false) end)
+    -- 0.190.2: it reads what the skin draws, as Shadow and Cards do. Bone never has red buttons.
+    G.settingChoice("Red buttons", "Red buttons: on", function() ui().skinRed = not G.lookNow().red; G.lookRedraw() end,
+        function() return "Every button in the emblem's red. Off: the theme's own color", "Red buttons: " .. G.onOff(G.lookNow().red) end)
     G.settingChoice("Motion", "Motion: on", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", "Motion: " .. G.onOff(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,

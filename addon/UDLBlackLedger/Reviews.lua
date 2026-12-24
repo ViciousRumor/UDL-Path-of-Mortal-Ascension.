@@ -95,7 +95,7 @@ function ns.matchupLines(db, class)
     out[1] = ("Against %ss: the guild killed %d, died %d"):format(class, k, d)
     for i, c in ipairs(list) do
         if i > 6 then break end
-        out[#out+1] = ("  Our %ss: %d kills, %d deaths"):format(c.name, c.k, c.d)
+        out[#out+1] = ("  Our %ss: %s, %s"):format(c.name, ns.plural(c.k, "kill"), ns.plural(c.d, "death"))
     end
     return out
 end

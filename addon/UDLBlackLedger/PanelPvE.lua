@@ -7,8 +7,10 @@ function G.onRunEvent(event, a, b, c, d, e)
     if event == "ENCOUNTER_END" then pcall(G.rrPullEnd, b, e) end
     if not db or not ns.runs(db).active then return end
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
-        G.can.bossEvents = (G.can.bossEvents or 0) + 1
-        if ns.runBoss(db, tostring(b), time()) then pcall(G.onDungeonBoss, tostring(b)); pcall(G.whisperEvent, "boss", {}) end
+        if ns.runBoss(db, tostring(b), time()) then
+            G.can.bossEvents = (G.can.bossEvents or 0) + 1   -- the game may tell one kill twice
+            pcall(G.onDungeonBoss, tostring(b)); pcall(G.whisperEvent, "boss", {})
+        end
     elseif event == "CHAT_MSG_LOOT" then
         local item, quality = ns.lootFromMessage(a)
         if item then ns.runLoot(db, item, quality) end
@@ -392,7 +394,7 @@ function G.riteHandLines(rdb, compact)
     if not hand then return out end
     local sample = G.riteSampleDb ~= nil
     local a = not sample and ns.runs(db).active or nil
-    local bosses = sample and 2 or (a and #a.bosses or 0)
+    local bosses = sample and 2 or (a and #a.bosses or hand.closing and #(hand.closing.bosses or {}) or 0)
     local revealed = sample or G.riteRevealed(hand)
     out[#out+1] = (hand.live and "Rite running: " or "Hand waits: ") .. ns.riteHandLine(hand)
     if hand.door and not hand.bound then out[#out+1] = hand.live and "Locked at the door. It binds to the dungeon you enter" or "Stay at the door until everyone accepts" end
@@ -1050,7 +1052,7 @@ function G.rpDrain()
     for _, rec in ipairs(G.rpState.done) do if ns.replayKeep(db, rec) then got = rec end end
     G.rpState.done = {}
     if got and G.featureOn("replay") then
-        G.alert("replay", ("A fight in %s is kept: %d kills, %d deaths. Replay fight on the War Chronicle plays it"):format(got.zone, got.kills, got.deaths), {subject = got.id})
+        G.alert("replay", ("A fight in %s is kept: %s, %s. Replay fight on the War Chronicle plays it"):format(got.zone, ns.plural(got.kills, "kill"), ns.plural(got.deaths, "death")), {subject = got.id})
     end
 end
 
@@ -2638,7 +2640,8 @@ function G.capDraw()
 end
 -- Tell the guild, when it changed or someone came online. A private member says so once and is then not listed.
 function G.capTell(force)
-    if not G.capOn() or G.practice or G.instanceKind() or not courier or not G.guildOK() or not G.capPlays() then return end
+    -- 0.190.2: the sample of /bl test capped is not yours to tell.
+    if not G.capOn() or G.practice or G.capSample or G.instanceKind() or not courier or not G.guildOK() or not G.capPlays() then return end
     local b = ns.capBook(db)
     local capped, have, cap = G.capMe()
     local key = b.private and "off" or table.concat({tostring(capped), tostring(have), tostring(cap), tostring(capped and G.capEnds())}, " ")
@@ -3261,7 +3264,7 @@ function G.avoidCmd(rest)
     end
     G.companyNow = {mode = "list", page = 1, list = G.companyNow and G.companyNow.list}
     G.companyDraw(true)
-    return #ns.avoidList(db, G.serverNow()) .. " names to avoid"
+    return ns.plural(#ns.avoidList(db, G.serverNow()), "name") .. " to avoid"
 end
 -- A quiet word to you alone, once an hour for each player: they joined your group or whispered you.
 function G.avoidWarn(name, how)
@@ -3714,6 +3717,7 @@ function G.ltFill(put, rows)
     if G.ltLeads() then
         for i, r in ipairs(ns.LOOT_RULES) do if i < ns.WAIT_RULE then put(rows + math.ceil(i / 2), (i - 1) % 2 + 1, 2, r.name, function() return G.ltRule(i) end, G.groupAnswered, b and b.loot and b.loot.rule == i) end end
         rows = G.rsRuleRow(put, rows + 2)
+        if b and b.loot and not b.loot.mine then put(rows + 1, 1, 1, "Agree: " .. ns.LOOT_RULES[b.loot.rule].line, G.ltAgree); rows = rows + 1 end
         if b and b.loot then put(rows + 1, 1, 1, "Say it in party chat", G.ltTell, G.groupAnswered); rows = rows + 1 end
     elseif b and b.loot then
         put(rows + 1, 1, 1, "Agree: " .. ns.LOOT_RULES[b.loot.rule].line, G.ltAgree, G.groupAnswered, b.loot.mine)

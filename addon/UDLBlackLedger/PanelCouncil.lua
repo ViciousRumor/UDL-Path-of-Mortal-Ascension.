@@ -349,6 +349,7 @@ function G.startPractice(who)
         dbs = {}, couriers = {}, wire = {}}
     G.practice = P
     pcall(G.practiceShadow)
+    pcall(G.practiceKeep, P)
     for _, c in ipairs(ns.PRACTICE_CAST) do
         local pdb = type(store.personas[c.name]) == "table" and store.personas[c.name] or {judgments = {}}
         store.personas[c.name] = pdb

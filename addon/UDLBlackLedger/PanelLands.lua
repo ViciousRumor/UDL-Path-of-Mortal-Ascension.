@@ -610,7 +610,7 @@ end
 function G.ldCmd(word, rest)
     if word == "campfire" then return G.ldCampToggle() end
     if word == "zones" then
-        assert(G.ldZonesOn(), "Chart the world and Zone of the week are off in Settings, Feature switches")
+        assert(G.ldZonesOn(), "Chart the world and Zone of the week are off in Settings, " .. ns.FEATURE_BY.zoneweek.head)
         G.ldZonesOpen = true
         G.openView("guildmap")
         return "The zones of the world"

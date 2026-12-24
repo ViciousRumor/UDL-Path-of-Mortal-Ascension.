@@ -1615,7 +1615,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 62, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + #checkLines, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -18669,6 +18669,376 @@ do
     for k, v in pairs(keep) do e[k] = v end
     for _, k in ipairs({"QuestieLoader", "Overlord", "BigWigsLoader", "LibStub"}) do if keep[k] == nil then e[k] = nil end end
     vigil.ns.panelEnv.refresh()
+end
+do
+    -- 0.190.2: what the check of the whole test list found.
+    local e, ns, G = rumor.env, rumor.ns, rumor.ns.panelEnv.G
+    local pe, slash = rumor.ns.panelEnv, e.SlashCmdList.UDLBLACKLEDGER
+    local ui = pe.db.ui
+    -- A line on a page, found by its words and pressed.
+    function PVE.line(c, words)
+        for _, w in ipairs(c.env.frames) do
+            if w.go and w.shown ~= false and type(w.text) == "table" and tostring(w.text:GetText()):find(words, 1, true) then w.scripts.OnClick(w); return true end
+        end
+        return false
+    end
+    if not e.UDLBlackLedgerFrame.shown then slash() end
+    -- Each whisper can be chosen, not only the first.
+    slash("test whispers"); G.openView("whispers"); pe.refresh()
+    G.myrkulSampleDb = nil; pe.refresh()
+    local w = ns.whispers and ns.whispers(pe.db)
+    if w and #w.list >= 2 then
+        local row = G.whisperRows(pe.db)[2]:gsub("^%[.-%] ", "")
+        G.wh.sel = 1; pe.refresh(); check(PVE.line(rumor, row:sub(1, 24)) and G.wh.sel == 2, "the second whisper is chosen: " .. row)
+    end
+    -- The Hunted: its sample shows over an empty ladder, and a name opens its traits.
+    G.openView("hunted"); slash("test hunted"); pe.refresh()
+    check(anyText(rumor, "The Hunted: sample"), "the sample shows"); check(ns.SHAPES.hunted.empty(pe.db) == nil, "and nothing covers it")
+    local f = ns.huntedLadder(G.huntedSampleDb)[1]
+    check(f and PVE.line(rumor, tostring(f.name)) and G.hu.focus == f.name, "a name on the ladder can be selected")
+    G.openView("warroom")
+    -- War Chronicle: the text for the board.
+    G.openView("warchronicle"); G.exportParts = nil; rumor.click("Copy for the board"); check(type(G.exportParts) == "table" and type(G.exportParts[1]) == "string", "Copy for the board has its text")
+    if G.exportFrame then G.exportFrame:Hide() end
+    -- /bl test alerts leaves an alert that is Off alone.
+    local was = ns.alertLevel(ui, "duel"); local key = ns.ALERTS[1].key
+    ns.setAlertLevel(ui, key, "Off"); local heard = {}; local real = G.alert; G.alert = function(k) heard[k] = true end
+    local ok, said = pcall(function() for _, t in ipairs(ns.TESTS) do if t.key == "alerts" then return t.run() end end end); G.alert = real; ns.setAlertLevel(ui, key, "Full")
+    check(ok and not heard[key] and heard[ns.ALERTS[2].key] and said:find("Off", 1, true), "an alert that is Off stays silent: " .. tostring(said))
+    -- War Room: the PvP guide button goes with its switch, and the War Camp says where its other pieces are.
+    G.openView("warroom"); check(G.wrRowButtons[5].item:IsShown(), "the PvP guide button")
+    ns.setFeature(ui, "guide", false); pe.refresh(); check(not G.wrRowButtons[5].item:IsShown(), "gone with its switch"); ns.setFeature(ui, "guide", true); pe.refresh()
+    local camp; for _, p in ipairs(ns.WAR_PANELS) do if p.key == "warcamp" then camp = p end; check(p.open or p.key ~= "warcamp" or p.more, p.key .. " says where the rest is") end
+    -- The Oracle's question keeps its capitals.
+    local asked; local post = G.oraclePost; G.oraclePost = function(k, s) asked = k .. "|" .. s; return "" end
+    slash("oracle ask Will we hold Tarren Mill"); G.oraclePost = post; check(asked == "ask|Will we hold Tarren Mill", "as it was typed: " .. tostring(asked))
+    -- Every button at the foot of a screen has its line of hover help.
+    for _, b in ipairs({"Copy to post", "Save entry", "Fill from the Ledger", "Copy"}) do check(ns.BUTTON_HELP[b], b .. " has help") end
+    -- The Oath for you sample stays on Home.
+    G.pfSample = {ui = ui, oath = {id = "sample", name = "Bane of Casters", favor = 10, activity = "PvP", reason = "You killed 12 Mages this week"}}
+    G.openTab("home"); pe.refresh(); check(G.pfSample ~= nil, "Home keeps the sample"); G.openView("warroom"); pe.refresh(); check(G.pfSample == nil, "and another screen ends it")
+    -- A small window shows every screen of a tab.
+    local uw, uh, st = ui.width, ui.height, ns.featureOn(ui, "starter")
+    ns.setFeature(ui, "starter", false)
+    for _, size in ipairs({{736, 484}, {860, 680}, {1200, 900}}) do
+        ui.width, ui.height = size[1], size[2]
+        for _, tab in ipairs({"guild", "pvp", "pve", "order", "council"}) do
+            G.openTab(tab); pe.refresh(); G.layout()
+            local want, got = 0, 0
+            for _, t in ipairs(G.TABS) do if t.key == tab then for _, k in ipairs(G.tabCards(t)) do if pe.cards[k]:IsShown() and not ui.hidden[k] then want = want + 1; if G.rows[k]:IsShown() then got = got + 1 end end end end end
+            check(want > 0 and got == want, ("%s at %d by %d: %d of %d screens"):format(tab, size[1], size[2], got, want))
+        end
+    end
+    ui.width, ui.height = uw, uh; ns.setFeature(ui, "starter", st); G.layout(); pe.refresh()
+    -- /blackledger check prints all it knows.
+    local from = #e.printed; slash("check"); local said2 = table.concat(e.printed, "\n", from + 1)
+    for _, l in ipairs({"Speed: ", "Kill event", "Other addons: "}) do PVE.has(said2, l) end
+    -- An organizer who wins their own tournament hears it like everyone.
+    local heardK; local old = G.warReceived; G.warReceived = function(k) heardK = k end
+    local recv = ns.receiveTourney; ns.receiveTourney = function() return "tourney-move", "t1" end
+    local sentIt; local cast = pe.courier.broadcast; pe.courier.broadcast = function(j) sentIt = j end
+    G.tourneySend("{}"); ns.receiveTourney, pe.courier.broadcast, G.warReceived = recv, cast, old
+    check(sentIt == "{}" and heardK == "tourney-move", "the organizer gets the alert and the mark too")
+    -- A stranger from a guild with strikes shows them, and a duel puts nobody on the ladder.
+    local tip, bg = ns.strikeTip, ns.gbOn
+    ns.strikeTip = function(_, _, g) return g and "3 strikes against <" .. g .. ">" end
+    local asked; ns.gbOn = function(_, g) asked = g; return {} end
+    local okT, lines = pcall(ns.enemyTipLines, pe.db, "Nobodyknown", e.time(), G.today(), "The Bright"); ns.strikeTip, ns.gbOn = tip, bg
+    check(okT and table.concat(lines, "|"):find("3 strikes against <The Bright>", 1, true), "a stranger's guild is told: " .. tostring(okT and table.concat(lines, "|") or lines)); check(asked == "The Bright", "and its guild bounty is looked up")
+    local d = {}; ns.huntedNoteEvent(d, {enemy = "Duelist", kind = "death", duel = 1}, "Vigil", 1000); check(next(ns.hunted(d).foes) == nil, "a duel is no kill on the guild")
+    ns.huntedNoteEvent(d, {enemy = "Ganker", kind = "death"}, "Vigil", 1000); check(ns.hunted(d).foes.Ganker, "a kill in the open world is")
+end
+do
+    local c = rumor
+    local G, PE, ns = PVE.open(c)
+    local slash = c.env.SlashCmdList.UDLBLACKLEDGER
+    if not c.env.UDLBlackLedgerFrame:IsShown() then slash("") end
+    slash("practice officer")
+    local function tick() for _, t in ipairs(c.env.tickers) do pcall(t) end end
+    -- 3. A switch that goes off takes its open box along: all 33, by its own switch, by All off, and by Inner Council's guild switch.
+    do
+        local ui = PE.db.ui
+        local keepF, keepOpen, keepHeads, keepSet, keepMine = {}, ui.settingsOpen, ui.headsOpen, {}, {}
+        for k, v in pairs(ui.features or {}) do keepF[k] = v end
+        for k, v in pairs(ns.pvePart(PE.db, "set")) do keepSet[k] = v end
+        for k, v in pairs(ns.pvePart(PE.db, "mine")) do keepMine[k] = v end
+        local function back() for k in pairs(ui.features) do ui.features[k] = nil end for k, v in pairs(keepF) do ui.features[k] = v end G.applyFeatureCards() end
+        local function fresh() slash("practice end"); c.env.UDLBlackLedgerCharDB.ui.practiceMode = true; slash("practice officer"); G.boxHide(); if G.groupFrame then G.groupFrame:Hide() end G.spHide() end
+        local function shown(f) return f ~= nil and f:IsShown() end
+        local function groupText() local t = {}; for _, b in ipairs(shown(G.groupFrame) and G.groupFrame.buttons or {}) do if b:IsShown() then t[#t+1] = b:GetText() end end return table.concat(t, "|") end
+        local function splashText() local t = {}; for _, r in ipairs(shown(G.spFrame) and G.spFrame.rows or {}) do if r:IsShown() then t[#t+1] = r.text:GetText() end end return table.concat(t, "|") end
+        -- The real buttons of a heading in Settings: Open or Fold, All on, All off, then one for each switch.
+        local function buttons(head)
+            G.openView("settings"); G.settingGroupSet("features", true); G.headSet(head, true); G.refreshSettings()
+            local sec, out = nil, {}
+            for _, s in ipairs(G.settingSections) do if s.text == head then sec = s end end
+            for _, w in ipairs(c.env.frames) do if w.kind == "Button" and rawget(w, "parentFrame") == sec.host then out[#out+1] = w end end
+            return out
+        end
+        local function off(way, head, i, key, real)
+            if way == "one" and real then local b = buttons(head)[3 + i]; check(b:IsVisible() and b:GetText() == "On", "the switch of " .. key .. " is in Settings"); b.scripts.OnClick(b)
+            elseif way == "one" then ns.setFeature(ui, key, false); PE.refresh()
+            elseif way == "all" and real then local b = buttons(head)[3]; check(b:IsVisible() and b:GetText() == "All off", "All off is under " .. head); b.scripts.OnClick(b)
+            elseif way == "all" then G.headAll(ui, head, false)
+            else check(G.pveSet("guild:" .. key, 0):find("off for the guild"), "Inner Council turns " .. key .. " off") end
+            check(not G.featureOn(key), key .. " is off by " .. way)
+        end
+        local function on(way, key) if way == "guild" then G.pveSet("guild:" .. key, 1) end back(); check(G.featureOn(key), key .. " is on again after " .. way) end
+        -- What opens each switch's own boxes: a call, or a practice word and its step. Then the key of the box, or what else is open.
+        local f1 = {boss = "Practice boss", place = "Practice raid", kill = {lines = {}}}
+        local OPEN = {
+            raidloot = {{function() G.rlBook("items") end, "raidbook"}}, raidplan = {{function() G.ulDaySet() end, "ulday"}}, missed = {{function() G.msShow({"Bosses down: Onyxia in Onyxia's Lair"}) end, "splash"}},
+            flaskcalls = {{"bossplan", 1, "bossplan"}}, bossjobs = {{"bossplan", 1, "bossplan"}}, resist = {{"bossplan", 1, "bossplan"}}, lastpull = {{"lastpull", 1, "raidend"}}, holdpull = {}, breather = {{"breather", 4, "wipe"}},
+            bossnotes = {{function() G.bbNotesBox("The Deadmines", "Edwin VanCleef") end, "bossnotes"}}, whatkills = {}, bossquiz = {{"bossbook", 4, "bossquiz"}},
+            learnrun = {{function() G.cwLearnBox() end, "learnrun"}, {"learnrun", 3, "pace"}, {function() G.rbBring() end, "raidbring"}},
+            rolecall = {{function() G.cwRoleBox() end, "rolecall"}, {function() G.cwPairBox() end, "goodpair"}}, wordthanks = {{"wordthanks", 1, "wordthanks"}}, tonightpick = {{function() G.cwPickBox() end, "tonight"}},
+            wantedgear = {{function() G.rsWantBox() end, "wantedgear"}, {function() G.rsWhoBox() end, "whouse"}}, helpinghand = {}, mastery = {},
+            tiercrew = {{function() G.ulTierBox() end, "ultier"}, {function() G.ulCrewBox() end, "ulcrew"}}, spelunker = {{function() G.ulSpelunkBox() end, "ulspelunk"}}, headturn = {{"headturnin", 1, "ulhead"}},
+            repdrive = {{function() G.ulDriveBox() end, "uldrive"}}, chartworld = {{function() G.ldFinishAsk(1440) end, "zonedone"}}, guildcamp = {}, zoneweek = {{function() G.ldPickBox(1) end, "zonepick"}},
+            boundfive = {{function() G.ldInviteBox() end, "boundpick"}}, quietnight = {{"quiet", 1, "splash"}}, racenight = {}, bingo = {{function() G.ntBingoBox() end, "bingo"}},
+            contest = {{function() G.ntCountBox() end, "contestwhat"}}, risencourt = {{function() G.ntLineBox(f1) end, "firstline"}}, bossrite = {{function() G.ntRiteOpen(1) end, "bossrite"}},
+        }
+        local n, real = 0, 0
+        for _, head in ipairs(ns.PVE_HEADS) do
+            local pressed = false
+            for i, f in ipairs(ns.headFeatures(head)) do
+                n = n + 1
+                local list, keys = OPEN[f.key], {}
+                check(list, "a plan for " .. f.key)
+                for k, of in pairs(ns.BOX_SWITCH) do if of == f.key then keys[k] = true end end
+                for _, o in ipairs(list or {}) do
+                    local what = o[#o]
+                    if type(o[1]) == "function" then G.boxHide(); o[1]() else fresh(); for _ = 1, o[2] do slash("practice " .. o[1]); tick() end end
+                    local spec = G.box and G.box.spec
+                    if what == "splash" then check(shown(G.spFrame), f.key .. ": the splash is open")
+                    elseif what == "wipe" or what == "pace" then check(shown(G.groupFrame) and G.groupFrame.kind == what, f.key .. ": the vote box is open")
+                    else check(G.boxIs(what), f.key .. ": the box " .. what .. " opens, saw " .. tostring(spec and spec.key)); keys[what] = nil; real = real + 1 end
+                    for _, way in ipairs(f.guild and {"one", "all", "guild"} or {"one", "all"}) do
+                        if spec and not G.boxIs(what) then G.pveBox(spec) end
+                        local words = what == "splash" and splashText() or groupText()
+                        off(way, head, i, f.key, not pressed)
+                        if f.key == "missed" then check(not shown(G.spFrame), "missed off by " .. way .. ": its splash leaves")
+                        elseif what == "splash" then check(words:find("Quiet night: ", 1, true) and shown(G.spFrame) and not splashText():find("Quiet night", 1, true) and splashText() ~= "", "quiet night off by " .. way .. ": its lines leave the splash: " .. words .. " => " .. splashText())
+                        elseif what == "wipe" then check(shown(G.groupFrame) and words:find("Keep going", 1, true) and not groupText():find("Keep going", 1, true) and groupText():find("Low mana", 1, true), "breather off by " .. way .. ": the vote box asks What went wrong alone: " .. words .. " => " .. groupText())
+                        elseif what == "pace" then check(words:find("I agree to go slow", 1, true) and not groupText():find("I agree to go slow", 1, true), "learnrun off by " .. way .. ": " .. words .. " => " .. groupText())
+                        elseif what == "bossplan" and way == "one" then check(G.boxIs("bossplan"), f.key .. " off: the Boss plan stays for the other two")
+                        else check(not shown(G.box), f.key .. " off by " .. way .. ": the box " .. what .. " leaves") end
+                        on(way, f.key)
+                        if what == "splash" or what == "wipe" or what == "pace" then break end
+                    end
+                    pressed = true
+                end
+                -- Its other boxes, by their keys.
+                for k in pairs(keys) do
+                    G.pveBox({key = k, title = "Check", rows = function() return {{text = "A line"}} end})
+                    ns.setFeature(ui, f.key, false); G.applyFeatureCards()
+                    check(not shown(G.box), f.key .. " off: the box " .. k .. " leaves")
+                    on("one", f.key)
+                end
+                if #(list or {}) == 0 then check(next(keys) == nil, f.key .. " has no box of its own") end
+            end
+        end
+        check(n == 33 and real >= 24, "33 switches, and a real box for each that has one: " .. n .. " " .. real)
+        -- The Boss plan is shared by three switches: it loses the part of each, and leaves with the last.
+        fresh(); slash("practice bossplan"); PVE.has(PVE.box(c), "First boss\n[Flask]\n[Resist]\n[Jobs]")
+        ns.setFeature(ui, "flaskcalls", false); PE.refresh(); PVE.has(PVE.box(c), "First boss\n[Resist]\n[Jobs]", "Flask calls off: no Flask button")
+        ns.setFeature(ui, "resist", false); PE.refresh(); PVE.has(PVE.box(c), "First boss\n[Jobs]", "Resist check off too")
+        ns.setFeature(ui, "bossjobs", false); PE.refresh(); check(not shown(G.box), "all three off: the Boss plan leaves"); back()
+        -- Another switch's box stays, and so does a sample of a switch that was off all along.
+        G.bbNotesBox("The Deadmines", "Edwin VanCleef"); ns.setFeature(ui, "bossquiz", false); ns.setFeature(ui, "whatkills", false); PE.refresh(); check(G.boxIs("bossnotes"), "the Notebook stays when the quiz goes off"); back()
+        ns.setFeature(ui, "raidloot", false); PE.refresh(); slash("test raidloot"); PE.refresh(); check(G.boxIs("raiditem"), "a sample shows while its switch is off")
+        ns.setFeature(ui, "bingo", false); PE.refresh(); check(G.boxIs("raiditem"), "and stays when another switch goes off"); G.boxHide(); G.rl = nil; back()
+        -- Every box in the code names its switch, and every switch named is a real one.
+        local inCode, toc = {}, io.open("addon/UDLBlackLedger/UDLBlackLedger.toc")
+        for line in (toc and toc:read("*a") or ""):gmatch("[^\r\n]+") do
+            local h = line:match("^%w+%.lua$") and io.open("addon/UDLBlackLedger/" .. line)
+            if h then for k in h:read("*a"):gmatch('G%.pveBox%(%{key = "(%w+)"') do inCode[k] = true end h:close() end
+        end
+        if toc then toc:close() end
+        check(inCode.bingo and inCode.raiditem, "the boxes in the code were read")
+        for k in pairs(inCode) do check(ns.BOX_SWITCH[k] or k == "uladd", "the box " .. k .. " names its switch") end
+        for k, of in pairs(ns.BOX_SWITCH) do check(inCode[k], "a box called " .. k .. " is in the code"); for name in of:gmatch("%S+") do check(ns.FEATURE_BY[name], k .. ": " .. name .. " is a switch") end end
+        fresh(); back(); PE.refresh()
+        ui.settingsOpen, ui.headsOpen = keepOpen, keepHeads
+        for _, p in ipairs({{"set", keepSet}, {"mine", keepMine}}) do local t = ns.pvePart(PE.db, p[1]); for k in pairs(t) do t[k] = nil end for k, v in pairs(p[2]) do t[k] = v end end
+    end
+
+    PVE.close(c)
+    -- 3, in the guild: Inner Council turns Guild bingo off, and another member's open card leaves.
+    do
+        local VG, GG = vigil.ns.panelEnv.G, grave.ns.panelEnv.G
+        local all, keep = {vigil, morth, rumor, grave, ghoul, bone, hollow}, {}
+        for i, x in ipairs(all) do local p = x.ns.pve(x.ns.panelEnv.db); keep[i] = {p.set and p.set["guild:bingo"], p.mine and p.mine["udl.pve-set|guild:bingo"]} end
+        if VG.featureOn("bingo") and GG.pveIC() then
+            VG.ntBingoBox(); check(VG.boxIs("bingo"), "Vigil's bingo card is open")
+            GG.pveSet("guild:bingo", 0); network()
+            check(not VG.featureOn("bingo") and not (VG.box and VG.box:IsShown()), "turned off for the guild: Vigil's card leaves")
+            GG.pveSet("guild:bingo", 1); network(); check(VG.featureOn("bingo"), "and on again for the guild")
+        else check(false, "Vigil has Guild bingo on and Grave is Inner Council") end
+        VG.boxHide()
+        for i, x in ipairs(all) do local p = x.ns.pve(x.ns.panelEnv.db); if p.set then p.set["guild:bingo"] = keep[i][1] end if p.mine then p.mine["udl.pve-set|guild:bingo"] = keep[i][2] end pcall(x.ns.panelEnv.G.applyFeatureCards) end
+    end
+end
+do
+    -- 0.190.2: practice leaves nothing behind, and the rest of what the big check found.
+    local c = rumor
+    local G, pe, ns = PVE.open(c)
+    local e, ui = c.env, pe.db.ui
+    local slash = e.SlashCmdList.UDLBLACKLEDGER
+    if not e.UDLBlackLedgerFrame:IsShown() then slash("") end
+    local function said(from) return table.concat(e.printed, "\n", from + 1) end
+    local function flat(t, path, out, seen) if type(t) ~= "table" then out[path] = tostring(t) return out end if seen[t] then return out end seen[t] = true; for k, v in pairs(t) do flat(v, path .. "." .. tostring(k), out, seen) end return out end
+    -- Settings a walk changes go back at the end, and its boxes close.
+    ui.rsTime, ui.tracked = nil, nil
+    G.markFrame = G.markFrame
+    local before = {}; for _, k in ipairs(ns.PRACTICE_KEEPS) do before[k] = table.concat({tostring(ui[k])}) end
+    local sentReal = 0; local realCourier = pe.courier; local cast = realCourier.broadcast; realCourier.broadcast = function(...) sentReal = sentReal + 1; return cast(...) end
+    slash("practice officer"); check(G.practice, "practice is on")
+    for _, walk in ipairs({"helping", "playtime", "sights", "totals", "camp", "missed", "frames"}) do for _ = 1, 3 do slash("practice " .. walk) end end
+    for _, walk in ipairs({"raidplan", "learnrun", "tonight"}) do slash("practice " .. walk); end
+    slash("practice end"); check(not G.practice, "practice is over")
+    check(not (G.box and G.box:IsShown()), "the box closed with practice")
+    for _, k in ipairs(ns.PRACTICE_KEEPS) do check(tostring(ui[k]) == before[k] or type(ui[k]) == "table" and before[k]:find("table"), k .. " is back: " .. before[k] .. " / " .. tostring(ui[k])) end
+    check(sentReal == 0, "nothing left for the guild: " .. sentReal)
+    -- /bl test capped and card send nothing.
+    slash("test capped"); check(sentReal == 0, "the capped sample sends nothing")
+    slash("test card"); check(G.nearby.Samplefoe and G.nearby.Samplefoe.sample and G.nearCount(20) == 0, "sample enemies are not counted")
+    local sig = ns.sights(pe.db); G.sightTick(); local kept = false; for k in pairs(sig) do if tostring(k):lower():find("samplefoe") then kept = true end end
+    check(not kept, "and never kept as a sighting"); G.nearby.Samplefoe, G.nearby.Samplemage = nil, nil
+    -- The War Room sample clears.
+    local n0 = #ns.pressure(pe.db).e; slash("test warroom"); check(#ns.pressure(pe.db).e > n0, "sample pressure shows"); ns.notePressure(pe.db, "Tanaris", "kill", e.time())
+    G.wrSampleEnd(); check(#ns.pressure(pe.db).e == n0 + 1 and ns.pressure(pe.db).e[1].z == "Tanaris", "the sample is gone and what was real stays: " .. #ns.pressure(pe.db).e); table.remove(ns.pressure(pe.db).e, 1)
+    -- Practice deaths close together each count.
+    slash("practice officer")
+    for i = 1, 3 do local ok, t = G.practiceKos(); check(ok ~= false, "kos step " .. i .. ": " .. tostring(t)); if i == 3 then PVE.has(t, "3 strikes", "three deaths, three strikes") end end
+    slash("practice end"); slash("practice officer")
+    -- Quick bounty: the 10 seconds are over and the walk still goes on.
+    for i = 1, 4 do
+        local ok, t = G.practiceQuick(); check(ok ~= false, "quick step " .. i .. ": " .. tostring(t))
+        if i == 1 then G.undoPending = nil elseif i == 2 then PVE.has(t, "That time is over") end
+    end
+    -- Debt of Mercy: a second round.
+    for i = 1, 6 do local ok, t = G.practiceMercy(); check(ok ~= false, "mercy step " .. i .. ": " .. tostring(t)); PVE.lacks(t, ".lua") end
+    -- The loot rule can be agreed to.
+    G.practiceLoot(); G.groupAsk("loot", true)
+    local agree; for _, b in ipairs(G.groupFrame.buttons) do if b:IsShown() and tostring(b:GetText()):find("^Agree: ") then agree = b end end
+    check(agree, "the box has Agree"); if agree then agree.scripts.OnClick(agree); check(G.gp.loot.mine, "and it counts") end
+    slash("practice end")
+    -- Pact, Warden and sign-up alerts are said in practice too.
+    slash("practice officer")
+    local mate, told = ns.practiceMate(G.practice.as.name), {}
+    local alert = G.alert; G.alert = function(k, t, ...) told[#told+1] = k; return alert(k, t, ...) end
+    local recv = ns.receive; ns.receive = function() return "bond-offer", {by = mate, to = pe.me} end
+    G.practiceReceiver(pe.me)("{}", mate); ns.receive, G.alert = recv, alert
+    check(table.concat(told, " "):find("pactoffer"), "the pact offer is told in practice: " .. table.concat(told, " "))
+    slash("practice end"); realCourier.broadcast = cast
+    -- Names and links keep their capitals.
+    local got = {}
+    for _, w in ipairs({"want", "raidloot", "job"}) do local old = G.slash[w]; G.slash[w] = function(r) got[w] = r; return w end; slash(w .. " |Hitem:12:0|h[Fancy Hat]|h"); G.slash[w] = old; check(got[w] == "|Hitem:12:0|h[Fancy Hat]|h", w .. ": " .. tostring(got[w])) end
+    -- Off says so, with the right heading.
+    for _, k in ipairs({"flaskcalls", "bossjobs", "resist"}) do ns.setFeature(ui, k, false) end
+    local at = #e.printed; slash("bossplan"); PVE.has(said(at), "are off in Settings, Raid night"); for _, k in ipairs({"flaskcalls", "bossjobs", "resist"}) do ns.setFeature(ui, k, true) end
+    ns.setFeature(ui, "holdpull", false); local ok, why = pcall(G.bpHold); check(not ok and tostring(why):find("Raid night"), "hold: " .. tostring(why)); ns.setFeature(ui, "holdpull", true)
+    -- One kill counts once.
+    local runs = ns.runs(pe.db); local act, seen = runs.active, G.can.bossEvents
+    runs.active = {place = "Deadmines", start = e.time() - 600, bosses = {}, loot = {}, with = {}, deaths = 0}; G.can.bossEvents = 0
+    G.onRunEvent("ENCOUNTER_END", 1, "Rhahk'Zor", 1, 5, 1); G.onRunEvent("BOSS_KILL", 1, "Rhahk'Zor"); check(G.can.bossEvents == 1, "one kill, one count: " .. tostring(G.can.bossEvents))
+    -- Merged Current run: the boss card and the summon line, and still the bosses.
+    G.kySample = {place = "Deadmines", boss = "Mr. Smite"}
+    local rows = G.mergedRunDef().lines(pe.db, e.time()); local txt = {}; for i, r in ipairs(rows) do txt[i] = r[1] end; txt = table.concat(txt, "|")
+    PVE.has(txt, "Mr. Smite:"); PVE.has(txt, "bosses 1 /"); check(#rows <= 10, "rows " .. #rows); G.kySample = nil
+    local sa, sb = G.summonAction, G.sacrificeButton; local asked = 0; local ask = G.summonAsk; G.summonAsk = function() asked = asked + 1; return "x" end
+    G.summonAction = function() return "Ask a warlock" end; G.sacrificeButton = function() return {label = "Sacrifice", enabled = false} end
+    local def = G.mergedRunDef(); check(def.button(pe.db).label == "Ask a warlock", "the warlock button"); def.onAction(); check(asked == 1, "asks")
+    local sbOn = G.featureOn("sacbutton"); ns.setFeature(ui, "sacbutton", true); G.sacrificeButton = function() return {label = "Sacrifice", enabled = true} end; check(def.button(pe.db).label == "Sacrifice", "a ready sacrifice comes first")
+    ns.setFeature(ui, "sacbutton", sbOn); G.summonAction, G.sacrificeButton, G.summonAsk = sa, sb, ask; runs.active, G.can.bossEvents = act, seen
+    -- An item put up by the raid's own organizer is heard.
+    local tonight, ro, up = G.rlTonight, G.rlOn, G.rlNew; local heard
+    G.rlOn = function() return true end; G.rlNew = function(_, _, item) heard = item; return up end
+    local function hear(org, rank) heard = nil; G.rl = nil; G.rlTonight = function() return "EV-x", {rule = "srb", org = org} end
+        local r = ns.raidItemRead; ns.raidItemRead = function() return {kind = "up", token = 7, rule = "srb", item = "Blade", id = nil} end
+        pcall(G.rlGroupHeard, "x", "Vigil-Forever"); ns.raidItemRead = r; return heard end
+    check(hear("Vigil") == "Blade", "the organizer's item is heard"); check(hear("Morth") == nil, "another member's is not")
+    G.rlTonight, G.rlOn, G.rlNew, G.rl = tonight, ro, up, nil; G.boxHide()
+    -- A kind stays Other, Undo keeps the list right, plurals, an own card count, a seal's own number.
+    for i, k in ipairs(ns.EVENT_KINDS) do if k == "Other" then G.kind = i end end; G.choosePlace("Dungeon", {name = "Deadmines"}); check(ns.EVENT_KINDS[G.kind] == "Other", "Other stays")
+    check(G.saysEmpty("Nobody on the list.") and G.saysEmpty("None yet.") and not G.saysEmpty("Nothingham 3"), "an empty line is known")
+    check(ns.plural(1, "death") == "1 death" and ns.plural(2, "death") == "2 deaths", "plurals")
+    check(ns.starterShows("pve", "runs", {}, {PvE = true}) and not ns.starterShows("pve", "runs", {}, {}), "setup's groups show their screens"); check(ns.starterShows("council", "rosterbook", {}, {}), "Council screens stay")
+    G.openView("lfg"); local was = pe.db.lfgUntil; pe.db.lfgUntil = nil; G.refreshLfg(); check(G.lfgReady:GetText() == "I'm ready", "off the list"); G.lfgReady.scripts.OnClick(G.lfgReady); check(G.lfgReady:GetText() == "Not anymore", "on the list")
+    G.undoNow(); G.refreshLfg(); check(G.lfgReady:GetText() == "I'm ready", "Undo takes it all back"); pe.db.lfgUntil = was
+    -- A screen opened from Home is drawn at its own width.
+    G.openTab("home"); G.openView("calendar"); local w1 = G.calPage and G.calPage:GetWidth() or pe.body:GetWidth(); pe.refresh(); check(w1 == (G.calPage and G.calPage:GetWidth() or pe.body:GetWidth()), "right width at once")
+    G.openTab("home")
+end
+do
+    -- 11: a guildmate whose nameplate stays in view is not flagged as on another layer.
+    local c = vigil
+    local G, pe, ns, env = c.ns.panelEnv.G, c.ns.panelEnv, c.ns, c.env
+    local keep = {env.GetCVar, env.UnitExists, env.UnitIsPlayer, env.UnitName, G.bfWhere, G.gm and G.gm.members, G.lyNear, G.lySeen, G.lyTold, G.can.layerSeen, G.bfTickAt, pe.db.ui.layerManual, G.instanceKind, G.groupNames}
+    local was = pe.db.ui.features and pe.db.ui.features.samelayer
+    env.GetCVar = function(name) if name == "nameplateShowFriends" then return "1" end return keep[1] and keep[1](name) end
+    env.UnitExists = function(u) return u == "nameplate7" or keep[2](u) end
+    env.UnitIsPlayer = function(u) return u == "nameplate7" or keep[3](u) end
+    env.UnitName = function(u) if u == "nameplate7" then return "Morth" end return keep[4](u) end
+    G.bfWhere = function(name) if name == "Morth" then return 12 end end
+    G.instanceKind = function() return nil end
+    G.groupNames = function() return {} end
+    G.gm.members = {Morth = {mapID = 1413, x = .5, y = .5, at = clock}}
+    G.lyNear, G.lySeen, G.lyTold = {}, {}, {}
+    pe.db.ui.layerManual = nil
+    local told = 0
+    local alert = G.alert
+    G.alert = function(key, text, ...) if key == "samelayer" then told = told + 1 end end
+    local function fire(cl, event, ...)
+        for _, w in ipairs(cl.env.frames) do
+            local e = rawget(w, "events")
+            if e and e[event] and w ~= cl.env.UDLBlackLedgerFrame and w.scripts and w.scripts.OnEvent then w.scripts.OnEvent(w, event, ...) end
+        end
+    end
+    fire(c, "NAME_PLATE_UNIT_ADDED", "nameplate7")
+    for i = 1, 14 do
+        clock = clock + 5
+        G.gm.members.Morth.at = clock
+        G.bfTickAt = nil
+        G.bfTick()
+    end
+    check(told == 0, "a guildmate whose nameplate stays in view is on your layer: " .. told)
+    -- the nameplate leaves: now it is told
+    env.UnitExists = keep[2]
+    for i = 1, 8 do
+        clock = clock + 5
+        G.gm.members.Morth.at = clock
+        G.bfTickAt = nil
+        G.bfTick()
+    end
+    check(told == 1, "and once out of sight it is told: " .. told)
+    G.alert = alert
+    env.GetCVar, env.UnitExists, env.UnitIsPlayer, env.UnitName, G.bfWhere, G.gm.members, G.lyNear, G.lySeen, G.lyTold, G.can.layerSeen, G.bfTickAt, pe.db.ui.layerManual, G.instanceKind, G.groupNames = unpack(keep, 1, 14)
+end
+
+do
+    -- The first change of a member's recruiting right after login is told, and told once.
+    local VG, RG = vigil.ns.panelEnv.G, rumor.ns.panelEnv.G
+    local vdb, rdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local told, notice = {}, VG.notice
+    VG.notice = function(key, text, ...) if tostring(text):find("recruit") then told[#told+1] = tostring(text) end return notice(key, text, ...) end
+    local was = vigil.ns.mayRecruit(vdb, "Vigil", "Squire")
+    RG.recruitRightsSet("member", "Vigil"); network()
+    check(vigil.ns.mayRecruit(vdb, "Vigil", "Squire") ~= was and #told == 1, "the first change is told: " .. #told)
+    RG.recruitRightsSet("member", "Vigil"); network()
+    check(vigil.ns.mayRecruit(vdb, "Vigil", "Squire") == was and #told == 2, "and the change back: " .. #told)
+    VG.notice = notice
+end
+do
+    -- A Lure has one id on every addon, whatever each clock says.
+    local ns, pe, ids = vigil.ns, vigil.ns.panelEnv, {}
+    local json = ns.buildBond("Morth", "lure-open", {zone = "Tanaris", spot = "", bait = "none"}, clock)
+    for i, off in ipairs({0, 7}) do
+        local kind, l = ns.receiveBond({}, ns.decode(json), "Morth", pe.roster, clock + off, "Vigil")
+        check(kind == "bond-lure-open", "the Lure opens: " .. tostring(l)); ids[i] = l and l.id
+    end
+    check(ids[1] and ids[1] == ids[2], "one id: " .. tostring(ids[1]) .. " / " .. tostring(ids[2]))
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
