@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.201.0"] = "One enemy death lowers a Hunted rank once, and a button shows its whole line",
     ["0.200.0"] = "I'm ready stays on, one role everywhere, and polls take one click",
     ["0.199.0"] = "Every line on Waiting for you has Open, and your last pace and battleground are remembered",
     ["0.198.0"] = "The last tier of 23 War Oaths asks for less",

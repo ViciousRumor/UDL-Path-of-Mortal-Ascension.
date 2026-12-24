@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.201.0
+- The Hunted: an enemy death told by several members of a group lowers their rank once, not once for each member.
+- Hover a tracker's button to read its whole line, when the tracker is too narrow for it.
+- Settings, Guild switches and amounts: narrower buttons, so each amount's words fit.
+
 ## 0.200.0
 - I'm ready stays on until you join a group or log out. It rests while you are Away.
 - What went wrong asks once for each boss. Settings, Your dungeon group, can ask after every wipe.
