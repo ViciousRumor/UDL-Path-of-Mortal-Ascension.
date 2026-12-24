@@ -948,7 +948,7 @@ local function lineButton(f, def, i)
     b:SetText(def.lineAction)
     b:SetScript("OnClick", function(self) G.trackerUsed(def.key); if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
     b:SetScript("OnEnter", function(self)
-        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); GameTooltip:Show() end
+        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); if self.line then GameTooltip:AddLine(ns.streamText and ns.streamText(self.line) or self.line, .91, .85, .76, true) end; GameTooltip:Show() end
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     b:Hide()
@@ -1340,7 +1340,7 @@ function G.drawTracker(key)
             local lb = f.lineButtons and f.lineButtons[i]
             fs:SetWidth(width - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
             if lb then
-                lb.questId, lb.part, lb.tip = row[3], row.part, row.tip
+                lb.questId, lb.part, lb.tip, lb.line = row[3], row.part, row.tip, row[1]
                 lb:SetShown(row[3] ~= nil)
                 if row[3] then
                     local words = row[4] or (row.part and G.TRACKER_BY[row.part].lineAction)

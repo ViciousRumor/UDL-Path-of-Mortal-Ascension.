@@ -144,6 +144,7 @@ function G.buildHeads(ui)
     for _, s in ipairs(ns.PVE_SETS) do
         local label, row = G.settingRow(s.name)
         local b = G.settingButton(row, 440, 80, tostring(s.default), function() G.pveNext(s.key) end)
+        b.udlNarrow = true   -- an amount is short, so its words get the room
         G.settingRefresh[#G.settingRefresh+1] = function() label:SetText(G.settingTwo(s.name, s.line)); b:SetText((s.words or "%s"):format(tostring(G.pveNow(s.key)))) end
     end
 end

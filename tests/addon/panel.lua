@@ -20172,5 +20172,24 @@ do
     for _, k in ipairs({"lfgUntil", "lfgStay", "polls", "votes", "path", "proofs", "judgments", "sentPetitions", "credits", "udlRank", "chronicles", "calls", "runs"}) do d[k] = kd[k] end
     G.role, G.wbRole, G.hands = nil, nil, nil; PG.counts = counts; G.groupReset(); pe.refresh()
 end
+do
+    -- 0.201.0: one death told by three members costs one fall.
+    local ns, G = vigil.ns, vigil.ns.panel
+    local d, t = {ui = {}}, 1765000000
+    local function ev(kind, by, at) return ns.huntedNoteEvent(d, {enemy = "Tarquin", kind = kind, zone = "Ashenvale", class = "ROGUE"}, by, at) end
+    for i = 1, 9 do ev("death", "Bone", t + i * 600) end
+    local f = ns.hunted(d).foes.Tarquin; local k = t + 9000
+    ev("kill", "Vigil", k); ev("kill", "Morth", k + 2); ev("kill", "Bone", k + 9); check(f.might == 8 and f.falls == 1 and #f.scars == 1, "three reports, one fall: " .. f.might)
+    ev("kill", "Vigil", k + 20); check(f.might == 7 and f.falls == 2, "the same member again is another death"); ev("kill", "Morth", k + 21); check(f.might == 7, "and is told by others once")
+    ev("kill", "Bone", k + 60); check(f.might == 6 and f.falls == 3, "later, another death")
+    -- The whole line shows with the button's tip.
+    local tr, lines = G.trackerFrames.waiting, {}
+    local PG, env = ns.panelEnv.G, vigil.env; local rows = PG.waitRows
+    PG.waitRows = function() return {{"A very long line that no tracker is wide enough to show whole", "gold", "view:lfg", "Open", tip = "Opens the screen"}} end
+    G.setTracker("waiting", true); G.drawTracker("waiting"); tr = G.trackerFrames.waiting
+    local b = tr.lineButtons[1]; local tt = env.GameTooltip; env.GameTooltip = {SetOwner = function() end, SetText = function() end, Show = function() end, AddLine = function(_, x) lines[#lines+1] = x end}
+    b.scripts.OnEnter(b); env.GameTooltip = tt; PG.waitRows = rows; G.drawTracker("waiting")
+    check(lines[1] and lines[1]:find("enough to show whole", 1, true), "the button's tip has the whole line")
+end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

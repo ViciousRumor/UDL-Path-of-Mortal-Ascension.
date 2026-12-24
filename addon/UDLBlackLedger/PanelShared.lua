@@ -4283,7 +4283,7 @@ function G.settingsFit()
                 if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false else most = math.max(most, G.wordsWidth(p.x) + 12) end
             end
             local n = #parts
-            local span = math.max(n <= 3 and 220 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
+            local span = math.max(n == 1 and parts[1].x.udlNarrow and 130 or n <= 3 and 220 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
             if plain and span <= room - 8 - lead then
                 table.sort(parts, function(a, b) return a.px < b.px end)
                 evenAt, evenW = room - 8 - span, math.floor((span - (n - 1) * 4) / n)

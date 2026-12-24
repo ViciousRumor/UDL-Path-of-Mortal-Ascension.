@@ -127,6 +127,7 @@ end
 
 -- A war event from a member. Returns what changed, for the screen to announce:
 -- {kind = "rise"|"fall"|"ended"|"broken"|"skull", name, from, to, by}
+ns.HUNTED_ONE_DEATH = 30   -- seconds in which kills of one enemy by different members are one death
 function ns.huntedNoteEvent(db, record, sender, now)
     local h = ns.hunted(db)
     local name = short(record.enemy)
@@ -151,6 +152,16 @@ function ns.huntedNoteEvent(db, record, sender, now)
         f.lastKill = {member = by, zone = record.zone, at = now}
     elseif not f then
         return out
+    end
+    -- 0.201.0: a group is credited together, and each member's addon tells of the same death. It costs the enemy one fall.
+    if kind == "kill" then
+        local who = by:lower()
+        if f.fellAt and now - f.fellAt <= ns.HUNTED_ONE_DEATH and now >= f.fellAt and not (f.fellBy or {})[who] then
+            f.fellBy = f.fellBy or {}
+            f.fellBy[who] = true
+            return out
+        end
+        f.fellAt, f.fellBy = now, {[who] = true}
     end
     h.latest = math.max(h.latest or 0, now)
     if record.class and record.class ~= "" then f.class = record.class end
