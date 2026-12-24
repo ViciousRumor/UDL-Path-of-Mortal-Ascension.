@@ -103,6 +103,9 @@ Don't know a word? Select it.
 - Head turn-in: hold a boss head and set a time on the Calendar. The buff does not work in raids.
 - Reputation drive: Inner Council picks one reputation on the Leaderboard. Sharing your standing is your own choice.
 - Day one plan: new content with a date, a countdown, who is ready and the first groups, on the Calendar.
+- Race night and Guild contest: two kinds of event on the Calendar. Results stand on the event.
+- Guild bingo: one card for the guild each week, on the Leaderboard. /bl bingo opens it.
+- The Risen Court and First kills: two pages of the Saga Book. /bl court opens them.
 - Right size: on a raid with too many sign-ups, its leader selects Right size, moves anyone, then confirms. Sat out? You come first next time.
 - Raid jobs: the leader gives out invites, pulls, loot and notes. Your job's buttons are on the event and the Current run tracker.
 - First raid: sign up and the event offers a raid buddy and a list of what to bring.

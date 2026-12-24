@@ -1966,6 +1966,15 @@ G.slash = {
             "/bl practice zoneweek - two steps: the zones of the week, a quest that pays",
             "/bl practice bound - three steps: being asked, three of you, someone gets ahead",
             "/bl practice quiet - two steps: few members online, then enough",
+            "/bl bingo - this week's guild bingo card",
+            "/bl court - the Risen Court in the Saga Book. /bl court first shows the first raid kills",
+            "/bl bossrite - short scenes for a group before a boss, spoken only by click",
+            "/bl practice race - five steps: posted, the start, inside, both results, the winner",
+            "/bl practice contest - five steps: posted, the start, your loot, your rivals, the winner",
+            "/bl practice bingo - three steps: the card, your own square, a finished line",
+            "/bl practice newcards - three steps: the three new Bone Cards, a locked hand, two broken cards",
+            "/bl practice court - four steps: raised bosses, a full dungeon, a first raid kill, its lines",
+            "/bl practice bossrite - two steps: the sample scene, and the lines of part 2",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2717,3 +2726,93 @@ ns.addTest({key = "boundfive", about = "Bound five: the box when a guildmate ask
     return "A sample warning and a sample box show. Nothing is sent"
 end})
 end ldLoad() end
+-- Events and lore (0.190.0).
+G.KIND_COLORS["Race night"], G.KIND_COLORS["Guild contest"] = {.52, .80, .62}, {.86, .79, .69}
+ns.nightDeed = function(key) return G.ntDeed(key) end
+ns.EVENT_PARTS = ns.EVENT_PARTS or {}
+for _, name in ipairs({"ntRaceRows", "ntContestRows", "ntRiteRows"}) do table.insert(ns.EVENT_PARTS, name) end
+G.oldNtKindNext, G.oldNtSizePress, G.oldNtFormDraw, G.oldNtFields, G.oldNtWhen = G.kindNext, G.huntSizePress, G.huntFormDraw, G.huntFields, G.huntWhen
+function G.kindNext()
+    repeat G.oldNtKindNext() until not G.ntKindOff(G.ntKind())
+    G.ntFormKind()
+end
+function G.huntSizePress()
+    if G.ntKind() == ns.RACE_KIND then G.ntLong = (G.ntLong or 3) % #ns.RACE_LONG + 1; G.ntRedraw()
+    elseif G.ntKind() == ns.CONTEST_KIND then G.ntCountBox()
+    else return G.oldNtSizePress() end
+end
+function G.huntFormDraw() G.oldNtFormDraw(); G.ntFormDraw() end
+function G.huntFields(when) return G.ntFields(when) or G.oldNtFields(when) end
+function G.huntWhen(e) return G.ntWhen(e) or G.oldNtWhen(e) end
+-- A dungeon picked for a race keeps the race.
+G.oldNtChoose = G.choosePlace
+function G.choosePlace(kind, place)
+    local race = kind == "Dungeon" and G.ntKind() == ns.RACE_KIND
+    G.oldNtChoose(kind, place)
+    if race then for i, k in ipairs(ns.EVENT_KINDS) do if k == ns.RACE_KIND then G.kind = i end end G.ntRedraw() end
+end
+-- Your loot, and whether it came up on a fishing line.
+G.oldNtLoot = G.rlLoot
+function G.rlLoot(text) pcall(G.ntLoot, text); return G.oldNtLoot(text) end
+G.oldNtCast = G.onIntelCast
+function G.onIntelCast(unit, a, b) pcall(G.ntCast, unit, a, b); return G.oldNtCast(unit, a, b) end
+-- Leaving a run: its boss times are read before the run is closed.
+G.oldNtFinish = G.finishRun
+function G.finishRun()
+    local a = G.ntRunNow()
+    G.oldNtFinish()
+    if a then pcall(G.ntRunOver, a) end
+end
+-- What Myrkul's whispers hear of, the bingo card hears too.
+G.oldNtWhisper, G.oldNtWhisperPaid = G.whisperEvent, G.whisperPaid
+function G.whisperEvent(kind, info)
+    if kind == "kill" then pcall(G.ntDeed, "openwar") elseif kind == "call" then pcall(G.ntDeed, "call")
+    elseif kind == "rite" and type(info) == "table" and type(info.kept) == "table" and #info.kept > 0 then pcall(G.ntDeed, "rite") end
+    return G.oldNtWhisper(kind, info)
+end
+function G.whisperPaid(list) if #list > 0 then pcall(G.ntDeed, "whisper") end return G.oldNtWhisperPaid(list) end
+-- The Bone Deck's new cards need the classes and the leader's level.
+G.oldNtCtx = G.riteCtx
+function G.riteCtx()
+    local ctx, a = G.oldNtCtx()
+    return G.ntCtx(ctx), a
+end
+-- The Saga Book shows the Risen Court and the first kills.
+G.oldNtSaga, G.oldNtChapter = G.refreshSaga, G.sagaChapter
+function G.refreshSaga()
+    local mode = G.ntSagaModes()
+    if mode == G.NT_COURT or mode == G.NT_FIRST then return G.ntSagaDraw(mode) end
+    return G.oldNtSaga()
+end
+function G.sagaChapter()
+    local mode = G.SAGA_MODES[G.sg.mode]
+    if G.ntOn("risencourt") and (mode == G.NT_COURT or mode == G.NT_FIRST) and mode then return G.ntSagaChapter(mode) end
+    return G.oldNtChapter()
+end
+G.NT_COURT, G.NT_FIRST = "The Risen Court", "First kills"
+G.slash.bingo = function() local ok, msg = G.pveDo(G.ntBingoBox) return not ok and msg or nil end
+G.slash.court = function(rest) local ok, msg = G.pveDo(G.ntOpenSaga, tostring(rest):find("first", 1, true) and G.NT_FIRST or G.NT_COURT) return ok and msg or nil end
+G.slash.bossrite = function() local ok, msg = G.pveDo(G.ntRiteOpen) return not ok and msg or nil end
+ns.addTest({key = "racenight", about = "Race night: how the start and a result show", run = function()
+    G.alert("racenight", "Sample: Go! The race in The Deadmines has begun", {force = true})
+    G.alert("racenight", "Sample: Race: The Deadmines goes to Morth, Vigil: cleared in 28:45", {force = true})
+    return "Two sample alerts. Nothing is sent"
+end})
+ns.addTest({key = "contest", about = "Guild contest: how the start and a result show", run = function()
+    G.alert("contest", "Sample: The contest has begun: most fish until 21:00", {force = true})
+    return "A sample alert. Nothing is sent"
+end})
+ns.addTest({key = "bingo", about = "Guild bingo: this week's card, and how a finished line shows", run = function()
+    G.pveDo(G.ntBingoBox)
+    G.alert("bingo", "Sample: Guild bingo: a line is finished, and you helped. 5 Souls for you", {force = true})
+    return "This week's card is open, with a sample alert. Nothing is sent"
+end})
+ns.addTest({key = "risencourt", about = "The Risen Court: how a raised boss shows, and its page in the Saga Book", run = function()
+    G.pveDo(G.ntOpenSaga, G.NT_COURT)
+    G.alert("risencourt", "Sample: Bazzalan rises in Ragefire Chasm. Raised by Vigil, Morth, Bone", {force = true})
+    return "A sample alert, and the page is open. Nothing is sent"
+end})
+ns.addTest({key = "bossrite", about = "Boss rite: the scenes, and which wait for approval", run = function()
+    G.pveDo(G.ntRiteOpen)
+    return "The scene is open. Nothing is said until you click, and nothing of a sample is ever sent"
+end})

@@ -353,7 +353,7 @@ function G.riteTick()
         if hand.mine and a then
             local ctx = G.riteCtx()
             if ns.riteHas(cards, "four") and ctx.size > 4 then G.riteBroke("four", "A fifth player joined") end
-            for _, k in ipairs({"bloodline", "bare"}) do
+            for _, k in ipairs(ns.RITE_PARTY_CHECKS) do
                 if ns.riteHas(cards, k) and not hand.broken[k] then
                     local ok, why = ns.riteCanPick(k, cards, ctx)
                     if not ok then G.riteBroke(k, why) end
@@ -1571,7 +1571,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
-    if not G.groupSample then for _, part in ipairs({"cwTrackRows", "rsTrackRows", "bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
+    if not G.groupSample then for _, part in ipairs({"ntTrackRows", "cwTrackRows", "rsTrackRows", "bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1600,6 +1600,7 @@ function G.groupLine(what)
     if what == "bpnow" then return G.bpOpen() end
     if what == "rswho" then return G.pveDo(G.rsWhoBox) end
     if tostring(what):find("^cw%a+$") then return G.pveDo(G.cwTrackClick, what) end
+    if what == "ntrite" then return G.pveDo(G.ntRiteOpen) end
     if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then

@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1596,7 +1596,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 68 and checkLines[59]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[61]:find("Panel files: 17 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[61]:find("Panel files: 18 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[62]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
@@ -5004,7 +5004,7 @@ do
     MP.alert = function(key, text, opt) malerts[#malerts+1] = key .. ": " .. text; return mAlert(key, text, opt) end
     local function heard(list, needle) for _, t in ipairs(list) do if t:find(needle, 1, true) then return true end end return false end
     -- The cards and their words.
-    check(#vns.RITE_CARDS == 9, "the Bone Deck holds nine cards")
+    check(#vns.RITE_CARDS == 12, "the Bone Deck holds nine cards")
     for _, c in ipairs(vns.RITE_CARDS) do
         check(vns.wordFind(c.name) ~= nil and c.plain ~= "" and c.bonus > 0, "every card has a Words entry, a plain label and a bonus: " .. c.name)
     end
@@ -18483,6 +18483,157 @@ do
     for k, fn in pairs(real) do RG[k] = fn end
     RG.alert, RG.ldZonesOpen = rkeep, nil
     PVE.close(rumor)
+end
+do
+    -- 0.190.0: events and lore.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {}
+    for _, n in ipairs({"Vigil", "Morth", "Bone", "Ash", "Grim", "Hollow"}) do crew[n] = {rank = "Knight", online = true} end
+    crew.Rumor = {rank = "Inner Council", online = true}
+    local d = {ui = {}, events = {}, signups = {}}
+    local function hear(who, schema, f, now) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, now or T0 + 10) end
+    -- The two event kinds: an end, server seconds, and what counts.
+    local function post(id, kind, place, count, from, to)
+        local json = ns.buildEvent({id = id, organizer = "Morth", kind = kind, place = place, title = "", startsAt = "2027-01-01 20:00", size = 40, ends = "2027-01-01 22:00", from = from or T0, to = to or T0 + 7200, count = count})
+        check(ns.receiveCalendar(d, json, ns.decode(json), "Morth", "Vigil", crew) == "event", id)
+        return d.events[id], json
+    end
+    local race, raceJson = post("R1", "Race night", "Scarlet Monastery: Library")
+    local con = post("C1", "Guild contest", "Anywhere", "item:2589:Linen Cloth", T0, T0 + 3600)
+    check(race.title == "Race: Scarlet Monastery: Library" and race.from == T0 and race.to == T0 + 7200, "a race: " .. race.title)
+    check(con.title == "Contest: most Linen Cloth" and con.count == "item:2589:Linen Cloth", "a contest: " .. con.title)
+    check(not pcall(ns.buildEvent, {organizer = "Morth", kind = "Race night", place = "Uldaman", startsAt = "2027-01-01 20:00", size = 40}), "both need an end")
+    local gone = ns.decode(ns.cancelEvent(raceJson, "Morth")); check(gone.from == T0 and gone.cancelled == true, "a cancelled race keeps its times")
+    -- Race: the wing's last boss ends it, nothing before the start counts.
+    local name, wing, def = ns.racePlace("Scarlet Monastery: Library"); check(name == "Scarlet Monastery" and wing.name == "Library" and def.final == "Arcanist Doan", "a wing")
+    check(ns.racePlace("The Deadmines") == "Deadmines" and ns.racePlace("Excavation Site") == "Excavation Site: Wetlands", "names of the Calendar and of the game")
+    local bosses = {{name = "Houndmaster Loksey", at = T0 + 500}, {name = "Arcanist Doan", at = T0 + 900}, {name = "Herod", at = T0 + 1500}}
+    local r = ns.raceResult(race, "Scarlet Monastery", bosses, 0); check(r and r.secs == 900 and r.n == 2 and r.clear, "cleared, and another wing does not count")
+    r = ns.raceResult(race, "Scarlet Monastery", {bosses[1]}, 60); check(r.secs == 560 and not r.clear, "a boss time by the server's clock")
+    local _, why = ns.raceResult(race, "Scarlet Monastery", bosses, -600); check(tostring(why):find("before the start", 1, true), "too early")
+    check(ns.raceResult(race, "Uldaman", bosses, 0) == nil, "another dungeon")
+    check(hear("Vigil", "udl.race-run", {event = "R1", secs = 900, n = 2, clear = 1, who = {"Vigil", "Bone"}}) == "pve" and hear("Bone", "udl.race-run", {event = "R1", secs = 902, n = 2, clear = 1, who = {"Bone", "Vigil", "Ash"}}) == "pve", "two reports")
+    check(hear("Grim", "udl.race-run", {event = "R1", secs = 800, n = 2, clear = 1, who = {"Vigil"}}) == nil and hear("Grim", "udl.race-run", {event = "R9", secs = 800, n = 2, who = {"Grim"}}) == nil, "only your own group, only a race on the Calendar")
+    check(#ns.raceTeams(ns.raceBook(d, race)) == 1, "one group")
+    hear("Grim", "udl.race-run", {event = "R1", secs = 700, n = 1, clear = 0, who = {"Grim", "Hollow"}})
+    local teams = ns.raceTeams(ns.raceBook(d, race)); check(#teams == 2 and teams[1].secs == 900 and ns.raceLine(teams[1]) == "Ash, Bone, Vigil: cleared in 15:00" and ns.raceLine(teams[2]) == "Grim, Hollow: 1 boss in 11:40", ns.raceLine(teams[1]) .. " / " .. ns.raceLine(teams[2]))
+    -- Contest: what counts, and how many.
+    local function loot(item, id, n) return "You receive loot: |cffffffff|Hitem:" .. id .. "::::::::20:::::|h[" .. item .. "]|h|r" .. (n and "x" .. n or "") .. "." end
+    check(ns.contestHit("ore", loot("Tin Ore", 2771, 4)) == 4 and ns.contestHit("ore", loot("Ore Cart", 1, 4)) == 0 and ns.contestHit("fish", loot("Raw Fish", 1, 2), false) == 0 and ns.contestHit("fish", loot("Raw Fish", 1, 2), true) == 2, "ore and fish")
+    check(ns.contestHit("fish", (loot("Weeds", 1):gsub("ffffffff", "ff9d9d9d")), true) == 0 and ns.contestHit(con.count, loot("Linen Cloth", 2589)) == 1 and ns.contestHit(con.count, loot("Wool Cloth", 2592)) == 0 and ns.contestHit("item::Linen Cloth", loot("Linen Cloth", 2589, 3)) == 3, "no gray junk, and one item")
+    check(ns.contestHit("ore", "|cnIQ1:|Hitem:2770::::::::20:::::|h[Copper Ore]|h|rx12") == 12, "the newer links too")
+    check(hear("Morth", "udl.contest", {event = "C1", n = 5}) == nil, "not signed up")
+    d.signups.C1 = {morth = {status = "Coming", character = "Morth", role = "Damage", signedAt = "1"}, bone = {status = "Coming", character = "Bone", role = "Damage", signedAt = "2"}, vigil = {status = "Coming", character = "Vigil", role = "Damage", signedAt = "3"}}
+    check(hear("Morth", "udl.contest", {event = "C1", n = 5}) == "pve" and hear("Bone", "udl.contest", {event = "C1", n = 7}) == "pve", "two counts"); hear("Bone", "udl.contest", {event = "C1", n = 6, at = T0 + 5})
+    ns.contestAdd(d, con, "Vigil", 7, T0 + 6); local board = ns.contestBoard(ns.contestBook(d, con)); check(#board == 3 and board[1].by == "Bone" and board[1].n == 7 and table.concat(ns.contestFirst(ns.contestBook(d, con)), ",") == "Bone,Vigil", "a count never falls, and a first place can be shared")
+    -- Bingo: the same card everywhere, 12 lines, a line once done.
+    local card = ns.bingoCard(2900); local seen, dungeons = {}, 0
+    for _, sq in ipairs(card) do check(not seen[sq.key] and #sq.name <= 10, sq.key .. " " .. sq.name); seen[sq.key] = true; if sq.place then dungeons = dungeons + 1 end end
+    check(#card == 25 and dungeons == 12 and #ns.BINGO_LINES == 12 and rumor.ns.bingoCard(2900)[7].key == card[7].key and ns.bingoCard(2901)[1].key .. ns.bingoCard(2901)[2].key .. ns.bingoCard(2901)[3].key ~= card[1].key .. card[2].key .. card[3].key, "25 squares, the same on every addon, another card next week")
+    local week = ns.bingoWeek(T0); card = ns.bingoCard(week)
+    local five = {}; for i = 1, 5 do five[i] = card[i].key end
+    check(hear("Morth", "udl.bingo", {week = week - 5, list = five}) == nil and hear("Morth", "udl.bingo", {week = week, list = five}) == "pve", "this week's card only")
+    for _, w in ipairs({"Bone", "Ash", "Grim", "Hollow"}) do hear(w, "udl.bingo", {week = week, list = {five[1], five[2], five[3], five[4]}}) end
+    for _, w in ipairs({"Bone", "Ash", "Grim", "Hollow"}) do hear(w, "udl.bingo", {week = week, list = {five[5]}}) end
+    local done, n, lines = ns.bingoState(d, week); check(n == 5 and #lines == 1 and lines[1] == 1 and #ns.bingoMine(d, week, "Morth") == 1 and #ns.bingoMine(d, week, "Vigil") == 0, "the first line, for those who helped")
+    check(table.concat(ns.bingoRun({place = "Deadmines", bosses = {"Edwin VanCleef"}, deaths = 0, with = {"a", "b", "c", "d"}, loot = {{quality = 4}}, personalBest = true}), " ") == "clear:Deadmines nodeath full best epic" and #ns.bingoRun({place = "Deadmines", bosses = {"Sneed"}, deaths = 0}) == 0, "what a run says")
+    check(ns.bingoLog("battleground", "Battleground finished: Warsong Gulch") == "battle" and ns.bingoLog("battleground", "Entered: Warsong Gulch") == nil and ns.bingoLog("quest") == "quest" and ns.bingoLog("zone") == nil, "what the log says")
+    -- The three cards.
+    check(#ns.RITE_CARDS == 12 and ns.RITE_CARDS[12].key == "coin" and not ns.riteHas(ns.RITE_WEEKLY_POOL, "oneclass"), "before the Coin, never in the Weekly Rite")
+    check(ns.riteCanPick("oneclass", {}, {classes = {"MAGE", "MAGE"}}) and not ns.riteCanPick("oneclass", {}, {classes = {"MAGE", "PRIEST"}}), "one class")
+    check(ns.riteCanPick("least", {}, {levels = {10, 12}, lead = 10}) and not ns.riteCanPick("least", {}, {levels = {12, 10}, lead = 12}) and not ns.riteCanPick("least", {}, {levels = {12, 12}, lead = 12}) and ns.riteCanPick("newrole", {}, {}), "lowest leads")
+    -- The Risen Court.
+    local function risen(who, place, raid, group, kills) local out = {}; for i, k in ipairs(kills) do out[i] = {n = k[1], t = k[2], p = k[3]} end return hear(who, "udl.risen", {place = place, raid = raid, start = T0 - 3000, who = group, kills = out}) end
+    check(risen("Morth", "Ragefire Chasm", 0, {"Morth", "Bone"}, {{"Bazzalan", T0 - 100}}) == nil and next(ns.court(d)) == nil, "two members raise nobody")
+    check(risen("Morth", "Ragefire Chasm", 0, {"Morth", "Bone", "Ash"}, {{"Bazzalan", T0 - 100}, {"Oggleflint", T0 - 900}, {"No One", T0}}) == "pve" and ns.court(d)["Ragefire Chasm"].Bazzalan.at == T0 - 100 and not ns.court(d)["Ragefire Chasm"]["No One"], "raised")
+    risen("Vigil", "Ragefire Chasm", 0, {"Vigil", "Morth", "Bone", "Ash"}, {{"Bazzalan", T0 - 95}}); check(#ns.court(d)["Ragefire Chasm"].Bazzalan.who == 4, "one kill, told twice")
+    risen("Grim", "Ragefire Chasm", 0, {"Grim", "Hollow", "Rumor"}, {{"Oggleflint", T0 - 10}}); check(ns.court(d)["Ragefire Chasm"].Oggleflint.at == T0 - 900, "the first group stays")
+    check(not ns.courtMine(d, ns.courtPlace("Ragefire Chasm"), "Vigil"), "not full yet"); risen("Grim", "Ragefire Chasm", 0, {"Grim", "Hollow", "Rumor"}, {{"Taragaman the Hungerer", T0 - 9}, {"Jergosh the Invoker", T0 - 8}})
+    local rfc = ns.courtPlace("Ragefire Chasm"); check(ns.courtFull(d, rfc) and ns.courtMine(d, rfc, "Vigil") and ns.nightRisen.full, "full, with a mark for those who helped")
+    local have, all, full, places = ns.courtCount(d); check(have == 4 and all > 100 and full == 1 and places >= 26, "the count: " .. have .. " " .. all .. " " .. places)
+    local six = {"Morth", "Bone", "Ash", "Grim", "Hollow", "Rumor"}
+    check(risen("Morth", "Onyxia's Lair", 1, {"Morth", "Bone", "Ash"}, {{"Onyxia", T0 - 50, 9}}) == nil and #ns.firstKills(d) == 0 and risen("Morth", "Onyxia's Lair", 1, six, {{"Onyxia", T0 - 50, 9}}) == "pve", "a raid needs six")
+    local f = ns.firstKills(d)[1]; check(f and f.boss == "Onyxia" and f.kill.pulls == 9 and #f.kill.who == 6, "the first kill")
+    check(hear("Vigil", "udl.first-line", {place = f.place, boss = "Onyxia", text = "I watched."}) == nil and hear("Bone", "udl.first-line", {place = f.place, boss = "Onyxia", text = "Mind the tail."}) == "pve" and ns.firstLines(f.kill)[1].text == "Mind the tail.", "a line from those who were there")
+    check(hear("Morth", "udl.first-cut", {place = f.place, boss = "Onyxia", name = "Bone"}) == nil and hear("Rumor", "udl.first-cut", {place = f.place, boss = "Onyxia", name = "Bone", at = T0 + 1}) == "pve" and #ns.firstLines(f.kill) == 0, "Inner Council removes one")
+    hear("Bone", "udl.first-line", {place = f.place, boss = "Onyxia", text = "Mind the tail."}); check(#ns.firstLines(f.kill) == 0, "and it stays away"); hear("Bone", "udl.first-line", {place = f.place, boss = "Onyxia", text = "Again.", at = T0 + 5}); check(#ns.firstLines(f.kill) == 1, "a new one may come")
+    risen("Morth", "Onyxia's Lair", 1, {"Morth", "Vigil", "Ash", "Grim", "Hollow", "Rumor"}, {{"Onyxia", T0 - 90000, 4}}); f = ns.firstKills(d)[1]; check(f.kill.at == T0 - 90000 and f.kill.pulls == 4 and #ns.firstLines(f.kill) == 0, "an earlier kill takes the page, without the line of one who was not there")
+    -- A raid list, as 0.184.0 brings it: listed bosses count, and one the game names differently still gets its page.
+    local kept = ns.BRIEFINGS["Barrow Deeps"]; ns.BRIEFINGS["Barrow Deeps"] = {raid = true, order = {"Chillhowl", "Umbrinoth"}, units = {}, cards = {}}
+    risen("Morth", "Barrow Deeps", 1, six, {{"Chillhowl", T0 - 40, 3}, {"Umbrinoth the Deep", T0 - 20, 5}}); local bd = ns.courtPlace("Barrow Deeps", true)
+    check(#bd.bosses == 2 and ns.court(d)["Barrow Deeps"].Chillhowl and ns.court(d)["Barrow Deeps"]["Umbrinoth the Deep"] and not ns.courtFull(d, bd) and #ns.firstKills(d) == 3, "a listed raid"); ns.BRIEFINGS["Barrow Deeps"] = kept
+    local old = {ui = {}, guildRuns = {{place = "Ragefire Chasm", kind = "party", by = "Ash", with = {"Bone", "Grim"}, start = T0 - 9000, bosses = {"Bazzalan"}}, {place = "Uldaman", kind = "party", by = "Ash", with = {}, start = T0, bosses = {"Revelosh"}}}}
+    ns.courtSeed(old); check(ns.court(old)["Ragefire Chasm"].Bazzalan and not ns.court(old).Uldaman, "runs from before count once")
+    -- The rite: exactly one sample, not approved.
+    local s, sl, parts = ns.riteScene(1, "Onyxia"); check(#ns.BOSS_RITES == 1 and s.approved == false and parts == 3 and sl[4].text == "Onyxia does not know it yet." and select(2, ns.riteScene(1))[4].text == "The one ahead does not know it yet.", "one sample scene")
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local slash, env = rumor.env.SlashCmdList.UDLBLACKLEDGER, rumor.env
+    slash("practice officer")
+    local said, keep, sent, keepSay = {}, G.alert, {}, env.SendChatMessage
+    G.alert = function(key, text2) said[#said+1] = key .. ": " .. tostring(text2); return true end
+    env.SendChatMessage = function(...) sent[#sent+1] = table.concat({tostring((...)), tostring(select(2, ...))}, "/") end
+    local function heard(w) check(table.concat(said, "\n"):find(w, 1, true), w .. ": " .. table.concat(said, " / ")) end
+    local rows = {}; local function track() rows = {}; G.ntTrackRows(function(x) rows[#rows+1] = x[1] end); return table.concat(rows, "\n") end
+    -- The form.
+    local PB = env.UDLBlackLedgerEventPlace
+    G.kind = 1; G.openView("postevent"); PB:SetText("Orgrimmar")
+    repeat G.kindNext() until G.ntKind() == "Race night"; check(PB:GetText() == "", "a race needs a dungeon")
+    check(not pcall(G.huntFields, "2027-01-01 20:00"), "and asks for one"); G.choosePlace("Dungeon", {name = "The Deadmines"}); check(G.ntKind() == "Race night" and PB:GetText() == "The Deadmines", "a dungeon keeps the race")
+    G.huntSizePress(); check(G.ntLasts() == 180 and PE.views.postevent.size:GetText():find("3 hours", 1, true), "how long: " .. tostring(PE.views.postevent.size:GetText())); local h = G.huntFields("2027-01-01 20:00"); check(h.ends == "2027-01-01 23:00" and h.to - h.from == 10800 and not h.count, "its end")
+    G.ntLong = nil; repeat G.kindNext() until G.ntKind() == "Guild contest"; check(PB:GetText() == "Anywhere", "a contest is anywhere"); G.huntSizePress(); PVE.has(PVE.box(rumor), "Most ore]"); PVE.fill(rumor, "ContestItem", "Runecloth"); PVE.press(rumor, "Use item")
+    h = G.huntFields("2027-01-01 20:00"); check(h.count == "item::Runecloth" and h.to - h.from == 3600 and not G.boxIs("contestwhat"), "what counts, for one hour"); G.kindNext(); check(G.ntKind() == "Other" and PB:GetText() == "" and G.huntFields("2027-01-01 20:00") == nil, "the next kind is as it was"); G.ntCount = nil
+    -- Race night.
+    PVE.step(G.practiceRace, "posted a race"); PVE.has(PVE.cal(rumor), "Every group enters at"); check(track():find("Race in 10 min: The Deadmines", 1, true), track())
+    PVE.step(G.practiceRace, "the race starts"); heard("racenight: Go! The race in The Deadmines has begun"); local k = #said; G.ntTick(); check(#said == k, "it says so once")
+    PVE.step(G.practiceRace, "3 bosses are down"); check(track():find("Race: 25:0", 1, true) and track():find("3 bosses down", 1, true), track())
+    PVE.step(G.practiceRace, "you left with a time"); G.ntTick(); PE.refresh(); heard("Your race: cleared in 2"); PVE.has(PVE.cal(rumor), "1. "); PVE.has(PVE.cal(rumor), "cleared in 28:45"); PVE.has(PVE.cal(rumor), "2. ")
+    said = {}; local pot = rns.souls(PE.db).pot; PVE.step(G.practiceRace, "the race is over"); heard("10 Souls for you"); check(rns.souls(PE.db).pot == pot + 10, "paid"); k = #said; G.ntTick(); check(#said == k and rns.souls(PE.db).pot == pot + 10, "once")
+    -- Guild contest.
+    PVE.step(G.practiceContest, "most ore"); PVE.has(PVE.cal(rumor), "Counts: most ore, looted from"); PVE.step(G.practiceContest, "the hour begins"); heard("The contest has begun: most ore until ")
+    PVE.step(G.practiceContest, "Only the ore counts"); check(track():find("You: 3. You are first", 1, true), track()); PVE.step(G.practiceContest, "two guildmates"); PVE.has(PVE.cal(rumor), "1. " .. PE.me .. ", 3"); PVE.has(PVE.cal(rumor), "3. Bonewick, 1")
+    said = {}; pot = rns.souls(PE.db).pot; PVE.step(G.practiceContest, "the hour is over"); heard(PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).pot == pot + 10, "the most is paid")
+    -- Guild bingo.
+    said = {}; PVE.step(G.practiceBingo, "this week's card"); check(#G.box.rows >= 6 and G.boxIs("bingo"), "the card is open"); PVE.has(PVE.box(rumor), "lines. Select a square")
+    local width, left = {}, {}; for r2 = 1, 5 do for c = 1, 5 do local b = G.box.rows[r2].btn[c]; width[b:GetWidth()] = true end end local kinds = 0; for _ in pairs(width) do kinds = kinds + 1 end; check(kinds == 1, "25 squares of one size")
+    G.box.rows[1].btn[1].scripts.OnClick(G.box.rows[1].btn[1]); PVE.has(PVE.box(rumor), rns.bingoCard(rns.bingoWeek(G.serverNow()))[1].how)
+    PVE.step(G.practiceBingo, "you did a square yourself"); check(#said == 0, "no line yet"); pot = rns.souls(PE.db).pot; PVE.step(G.practiceBingo, "the last square"); heard("a line is finished, and you helped. 5 Souls for you"); check(rns.souls(PE.db).pot >= pot + 5, "paid"); PVE.has(PVE.box(rumor), "1 line")
+    G.boxHide(); G.openView("standings"); PE.refresh(); local words = tostring(anyText and anyText(rumor, "Guild bingo this week") or ""); check(G.ntStandLink("Open the bingo card") == G.ntBingoBox and G.ntStandLink("Run of the week:") == nil, "the Leaderboard opens it")
+    local list = {"Guild goal this week:", "", "Run of the week:"}; G.ntStand(list); check(list[3] == "Guild bingo this week:" and list[7] == "Run of the week:", "under the guild goal: " .. table.concat(list, "/"))
+    -- New Bone Cards.
+    said = {}; PVE.step(G.practiceNewCards, "One class, New roles and Lowest leads"); PVE.step(G.practiceNewCards, "the hand is locked"); G.riteTick(); check(next(rns.rites(PE.db).hand.broken) == nil, "all three stand"); PVE.step(G.practiceNewCards, "One class and Lowest leads are broken")
+    local hand = rns.rites(PE.db).hand; check(hand.broken.oneclass and hand.broken.least and not hand.broken.newrole and G.riteWitnessed(hand)[1] == "newrole", "New roles is witnessed: " .. (function() local o = {} for k, b in pairs(hand.broken) do o[#o+1] = k .. "=" .. b.why end return table.concat(o, "; ") .. " open " .. table.concat(G.riteWitnessed(hand), ",") end)()); rns.rites(PE.db).hand, rns.runs(PE.db).active = nil, nil
+    -- The Risen Court and the first kills.
+    said = {}; PVE.step(G.practiceCourt, "all but the last boss"); local text = table.concat({G.ntCourtLines()[1][1], G.ntCourtLines()[3][1]}, "\n"); check(text:find("3 of ", 1, true) and text:find("Ragefire Chasm, 3 of 4 raised", 1, true), text); heard("3 bosses rise in Ragefire Chasm")
+    PVE.step(G.practiceCourt, "you earn its prestige mark"); heard("Ragefire Chasm is full"); heard("markearned: Prestige mark earned: Raiser of the Court"); check(rns.marks(PE.db).counts.courtraiser == 1, "the mark")
+    PVE.step(G.practiceCourt, "its own page"); heard("First kill of Onyxia"); local fl = G.ntFirstLines(); check(fl[2][1]:find("Onyxia, ", 1, true) and fl[2][1]:find("after 14 pulls, 6 there", 1, true) and fl[#fl][1] == "> Write your line", fl[2][1] .. " / " .. fl[#fl][1])
+    fl[#fl][2](); PVE.fill(rumor, "FirstLine", "For the Lord of Bones."); PVE.press(rumor, "Save line"); check(not G.boxIs("firstline"), "saved"); PVE.step(G.practiceCourt, "wrote a line"); fl = G.ntFirstLines(); check(fl[#fl][1] == "> Remove a line" and fl[#fl - 1][1] == "> Change your line", fl[#fl][1])
+    fl[#fl][2](); PVE.has(PVE.box(rumor), "She fell once."); PVE.press(rumor, "Remove", "She fell once."); PVE.lacks(PVE.box(rumor), "She fell once."); PVE.has(PVE.box(rumor), "For the Lord of Bones."); G.boxHide()
+    check(G.SAGA_MODES[G.sg.mode] == "First kills" and G.sgMode:GetText() == "Show: First kills", "the Saga Book shows it"); local title, cl = G.sagaChapter(); check(title:find("First kills", 1, true) and #cl >= 2, "and copies it"); G.sg.mode = 1; PE.refresh()
+    -- Boss rite: a click for each line, nothing sent in practice, nothing of a sample outside it.
+    PVE.step(G.practiceBossRite, "the sample scene is open"); PVE.has(PVE.box(rumor), "Sample. It waits for the owner's approval, so this is practice only"); check(PVE.press(rumor, "Speak") and #sent == 0, "practice only")
+    PVE.step(G.practiceBossRite, "part 2"); PVE.has(PVE.box(rumor), "[Emote]"); check(track():find("Boss rite: The Offering", 1, true), track()); G.boxHide()
+    slash("practice end")
+    G.boxHide(); if not G.practice then G.ntRiteOpen(); PVE.has(PVE.box(rumor), "Nothing of it can be sent"); PVE.lacks(PVE.box(rumor), "[Speak]"); check(not pcall(G.ntRiteSay, 1) and #sent == 0 and #G.ntRites() == 0, "a sample is never sent"); G.boxHide() end
+    slash("practice reset"); slash("practice officer")
+    -- Off means gone, and the guild switch.
+    PVE.step(G.practiceRace, "posted a race"); PVE.step(G.practiceContest, "most ore")
+    for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
+    for _, w in ipairs({"Every group enters", "Counts: most ore", "Boss rite"}) do PVE.lacks(PVE.cal(rumor), w) end
+    said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and #list == 1 and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntRiteOpen) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
+    G.kind = 1; for _ = 1, #rns.EVENT_KINDS do G.kindNext(); check(G.ntKind() ~= "Race night" and G.ntKind() ~= "Guild contest", "not on the form") end; G.kind = 1
+    for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, true) end
+    for _, key in ipairs({"bingo", "contest"}) do check(rns.FEATURE_BY[key].guild, key); G.pveSet("guild:" .. key, 0); check(not G.featureOn(key), "off for the guild: " .. key); G.pveSet("guild:" .. key, 1); check(G.featureOn(key), "and on again") end
+    G.alert, env.SendChatMessage = keep, keepSay
+    PVE.close(rumor)
+    -- Fish is told by your own Fishing cast. Another cast, another caster or half a minute ends it.
+    local keepSpell = env.C_Spell
+    env.C_Spell = {GetSpellName = function(id) return id == 1 and "Fishing" or "Something else" end}
+    G.onIntelCast("player", "cast", 1); check(G.ntFished(), "your line is out"); G.onIntelCast("target", "cast", 2); check(G.ntFished(), "another caster changes nothing")
+    G.onIntelCast("player", "cast", 2); check(not G.ntFished(), "another cast ends it"); G.onIntelCast("player", "cast", 1); G.ntFishAt = G.ntFishAt - 36; check(not G.ntFished(), "and so does time")
+    G.ntFishAt, env.C_Spell = nil, keepSpell
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
