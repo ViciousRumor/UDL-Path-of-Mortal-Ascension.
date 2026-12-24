@@ -196,6 +196,11 @@ G.TRACKERS = {
     {key = "boundfive", names = true, title = "Bound five", view = "battlegrounds", default = true,
         only = function() return #(G.ldBound() or {}) > 1 end,
         lines = function() return G.ldBoundLines() end},
+    -- The Reaping (0.194.0): while your own 30 minutes run.
+    {key = "reaping", title = "The Reaping", view = "standings", default = true, lineAction = "Open", lineWide = 52, lineTip = "The Reaping: your score, and Stop early",
+        onLine = function() G.pveDo(G.reapBox) end,
+        only = function() return G.reapNow() ~= nil end,
+        lines = function() return G.reapTrackRows() end},
     -- Guild hunt (0.179.0): score, time left and top hunters while one is on, and half an hour after.
     {key = "guildhunt", names = true, title = "Guild hunt", view = "calendar", default = true,
         only = function() return G.huntShown() ~= nil end,
@@ -1992,6 +1997,10 @@ G.slash = {
             "/bl practice mission - six steps: a pick, a kill, the same enemy, done, then Hold and Scout",
             "/bl practice trespass - five steps: a town, you live, you die, the second and third town",
             "/bl practice goal - five steps: a pick, met, few deaths, the cap bonus, the daily limit",
+            "/bl reap - The Reaping: start your own 30 minutes, or see your score",
+            "/bl reap start, group, join or stop - The Reaping alone, with your group, joined or ended early",
+            "/bl practice reaping - five steps: a group start, the score, the first best, a new best, the board",
+            "/bl practice rested - three steps: back after days away, a payment, the hour is over",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2940,3 +2949,64 @@ ns.addTest({key = "matchgoal", about = "Match goal: how a goal you met shows", r
     return "A sample alert. Nothing is paid"
 end})
 end missionsLoad() end
+-- Your own time (0.194.0): what The Reaping and Rested Souls hear and add. Each keeps the one before it.
+G.INSTANCE_OK.reaping = true
+G.oldReapKill, G.oldReapQuest, G.oldReapBoss, G.oldReapRun, G.oldReapGroup, G.oldReapRare = G.soulKill, G.ldQuestDone, G.onDungeonBoss, G.onRunEvent, G.groupHeard, G.rareSlain
+function G.soulKill(victim) pcall(G.reapKill, victim); return G.oldReapKill(victim) end
+function G.ldQuestDone(id) pcall(G.reapQuest, id); return G.oldReapQuest(id) end
+function G.onDungeonBoss(name) pcall(G.reapBoss, name); return G.oldReapBoss(name) end
+function G.onRunEvent(event, ...)
+    G.reapGame = event == "ENCOUNTER_END" or event == "BOSS_KILL" or nil
+    local ok, err = pcall(G.oldReapRun, event, ...)
+    G.reapGame = nil
+    if not ok then error(err, 0) end
+end
+function G.groupHeard(text, sender) return G.reapHeard(text, sender) or G.oldReapGroup(text, sender) end
+-- The rare kill check calls this with the rare's name and its map.
+function G.rareSlain(name, map, ...)
+    pcall(G.reapRare, name)
+    if G.oldReapRare then return G.oldReapRare(name, map, ...) end
+end
+G.oldReapStand, G.oldReapLink = G.ntStand, G.ntStandLink
+function G.ntStand(rows) G.oldReapStand(rows); pcall(G.reapStand, rows) end
+function G.ntStandLink(line) return G.reapStandLink(line) or G.oldReapLink(line) end
+-- What a wager wins is not a payment for a deed: the Phylactery's bonus, a prophecy and a last word.
+do
+    local pay, claim, game = ns.phylPay, G.lwClaim, G.onGameHeard
+    function ns.phylPay(...) return ns.unrested(pay, ...) end
+    function G.lwClaim(...) return ns.unrested(claim, ...) end
+    function G.onGameHeard(kind, ...) if kind == "game-seal" then return ns.unrested(game, kind, ...) end return game(kind, ...) end
+end
+-- The splash and the Souls tracker.
+function ns.SPLASH_TEXT.rested(d) return ("Rested. Your first %s more Souls"):format((d.hours or 1) == 1 and "hour pays" or d.hours .. " hours pay") end
+function G.SP_READ.rested() return G.restSplash() end
+do
+    local split = ns.splashSplit
+    function ns.splashSplit(line)
+        if line.kind == "rested" then return "Rested", (tostring(line.text):gsub("^Rested%. ", "")) end
+        return split(line)
+    end
+    local souls = G.TRACKER_BY.souls
+    local only, lines = souls.only, souls.lines
+    function souls.only(d) return only(d) or G.restLive() ~= nil end
+    function souls.lines(d, ...)
+        local out, rest = lines(d, ...), G.restLine()
+        if rest then
+            local at, held = #out + 1, ns.plural(ns.souls(d).held, "Soul")
+            for i, l in ipairs(out) do if l[1] == held then at = i + 1 break end end
+            table.insert(out, at, rest)
+        end
+        return out
+    end
+end
+G.slash.reap = function(rest) local ok, msg = G.pveDo(G.reapCmd, rest) return not ok and msg or nil end
+ns.addTest({key = "reaping", about = "The Reaping: the box, and how a group start and a new best show", run = function()
+    G.pveDo(G.reapBox)
+    G.alert("reapask", "Sample: Morth starts The Reaping with the group. /bl reap join", {force = true})
+    G.alert("reaping", "Sample: The Reaping is over: 14 points, a new best. 5 Souls for you", {force = true})
+    return "The box is open, with two sample alerts. Nothing is sent"
+end})
+ns.addTest({key = "restedsouls", about = "Rested Souls: the line of the login splash", run = function()
+    G.spShow({{text = "Undead Lords", kind = "title"}, {text = ns.SPLASH_TEXT.rested({}), kind = "rested"}})
+    return "The splash shows its line. Nothing is paid"
+end})

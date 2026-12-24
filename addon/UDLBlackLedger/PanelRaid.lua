@@ -372,7 +372,7 @@ function G.pveShut()
     end
     local sp = G.spFrame
     if sp and sp:IsShown() and sp.lines and not G.spFadeEnd then
-        local of, keep = {quiet = "quietnight", zoneweek = "zoneweek", missed = "missed"}, {}
+        local of, keep = {rested = "restedsouls", quiet = "quietnight", zoneweek = "zoneweek", missed = "missed"}, {}
         for _, l in ipairs(sp.lines) do if not went[of[l.kind] or ""] then keep[#keep+1] = l end end
         if #keep < #sp.lines then if keep[#keep] and keep[#keep].kind ~= "title" then G.spShow(keep, true) else G.spHide() end end
     end

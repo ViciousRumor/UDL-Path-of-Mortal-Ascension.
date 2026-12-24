@@ -135,7 +135,7 @@ function G.ztCalled(name)
 end
 -- One look a second at your target. It counts when you saw the rare alive, fought, and the game does not call it someone else's.
 function G.ztWatch()
-    if G.practice or not G.mdOn("chartworld") or G.instanceKind() then G.ztFight = nil return end
+    if G.practice or not (G.mdOn("chartworld") or G.reapNow()) or G.instanceKind() then G.ztFight = nil return end
     local now = time()
     if G.inCombat then G.ztCombat = now end
     if not (UnitExists and UnitExists("target") and UnitClassification) or UnitIsPlayer and G.readableOr(UnitIsPlayer("target")) then return end

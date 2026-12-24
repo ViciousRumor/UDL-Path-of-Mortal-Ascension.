@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.194.0
+- **The Reaping.** Start your own 30 minutes at any time, alone or with your group. A quest scores 1, an honorable kill 2, a rare 3 and a dungeon boss 3.
+- Beat your own best score for 5 Souls, once a day. The first score sets your best and pays nothing. You may stop early, and your score so far counts.
+- The Leaderboard shows this week's best scores of members who chose to appear on it.
+- **Rested Souls.** After 3 days or more away, your first hour back pays 1 more Soul each time Souls are paid, 10 at most, for each character. Only you see it.
+- To try it alone: /bl practice reaping, /bl practice rested.
+
 ## 0.193.0
 - **War missions.** The War Room offers three missions each day: Hold, Strike and Scout. Pick one. It pays 10 Souls when it is done.
 - Hold is 10 minutes on a Claimed Ground, flagged and moving. Strike is 3 different enemies killed in one zone. Scout is 5 different enemies spotted in one zone.

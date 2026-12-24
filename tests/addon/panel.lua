@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1596,7 +1596,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 71 and checkLines[62]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[64]:find("Panel files: 21 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[64]:find("Panel files: 22 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[65]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
@@ -18584,7 +18584,7 @@ do
     G.box.rows[1].btn[1].scripts.OnClick(G.box.rows[1].btn[1]); PVE.has(PVE.box(rumor), rns.bingoCard(rns.bingoWeek(G.serverNow()))[1].how)
     PVE.step(G.practiceBingo, "you did a square yourself"); check(#said == 0, "no line yet"); pot = rns.souls(PE.db).held; PVE.step(G.practiceBingo, "the last square"); heard("a line is finished, and you helped. 5 Souls for you"); check(rns.souls(PE.db).held >= pot + 5, "paid"); PVE.has(PVE.box(rumor), "1 line")
     G.boxHide(); G.openView("standings"); PE.refresh(); local words = tostring(anyText and anyText(rumor, "Guild bingo this week") or ""); check(G.ntStandLink("Open the bingo card") == G.ntBingoBox and G.ntStandLink("Run of the week:") == nil, "the Leaderboard opens it")
-    local list = {"Guild goal this week:", "", "Run of the week:"}; G.ntStand(list); check(list[3] == "Guild bingo this week:" and list[7] == "Run of the week:", "under the guild goal: " .. table.concat(list, "/"))
+    local list = {"Guild goal this week:", "", "Run of the week:"}; G.ntStand(list); check(list[3] == "Guild bingo this week:" and list[7] == "The Reaping, this week's best scores:" and list[#list] == "Run of the week:", "under the guild goal: " .. table.concat(list, "/"))
     -- New Bone Cards.
     said = {}; PVE.step(G.practiceNewCards, "One class, New roles and Lowest leads"); PVE.step(G.practiceNewCards, "the hand is locked"); G.riteTick(); check(next(rns.rites(PE.db).hand.broken) == nil, "all three stand"); PVE.step(G.practiceNewCards, "One class and Lowest leads are broken")
     local hand = rns.rites(PE.db).hand; check(hand.broken.oneclass and hand.broken.least and not hand.broken.newrole and G.riteWitnessed(hand)[1] == "newrole", "New roles is witnessed: " .. (function() local o = {} for k, b in pairs(hand.broken) do o[#o+1] = k .. "=" .. b.why end return table.concat(o, "; ") .. " open " .. table.concat(G.riteWitnessed(hand), ",") end)()); rns.rites(PE.db).hand, rns.runs(PE.db).active = nil, nil
@@ -18605,7 +18605,7 @@ do
     PVE.step(G.practiceRace, "posted a race"); PVE.step(G.practiceContest, "most ore")
     for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
     for _, w in ipairs({"Every group enters", "Counts: most ore", "Boss rite"}) do PVE.lacks(PVE.cal(rumor), w) end
-    said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and #list == 1 and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntRiteOpen) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
+    said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and not table.concat(list, "/"):find("bingo", 1, true) and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntRiteOpen) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
     G.kind = 1; for _ = 1, #rns.EVENT_KINDS do G.kindNext(); check(G.ntKind() ~= "Race night" and G.ntKind() ~= "Guild contest", "not on the form") end; G.kind = 1
     for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, true) end
     for _, key in ipairs({"bingo", "contest"}) do check(rns.FEATURE_BY[key].guild, key); G.pveSet("guild:" .. key, 0); check(not G.featureOn(key), "off for the guild: " .. key); G.pveSet("guild:" .. key, 1); check(G.featureOn(key), "and on again") end
@@ -19551,6 +19551,184 @@ do
     env.C_Map, env.C_TaxiMap, env.game.pvp, env.GetRealZoneText, env.UnitIsAFK, env.UnitIsDeadOrGhost, env.UnitOnTaxi, env.IsResting, env.game.party, G.lastActive = was.map, was.taxi, was.pvp, was.zone, was.afk, was.dead, was.fly, was.rest, was.party, was.active
     env.game.inInstance, env.game.kind, env.C_PvP, env.GetBattlefieldWinner, G.matchOver, G.recapDone, rdb.pve, G.inCombat, G.mgOldCap = was.inside, was.kind, was.score, was.winner, was.over, was.recap, was.pve, was.combat, was.cap
     rns.souls(rdb).held, G.alert, G.tpAt, G.tpMaps = was.held, keep, nil, nil
+end
+do
+    -- 0.194.0: The Reaping, its rules.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local d = {ui = {}}
+    check(ns.reapDeed(d, "quest", 1, T0) == 0 and ns.reapEnd(d, T0, true) == nil, "nothing counts before a start")
+    ns.reapStart(d, T0)
+    check(not pcall(ns.reapStart, d, T0 + 5), "one at a time")
+    check(ns.reapDeed(d, "quest", 11, T0 + 1) == 1 and ns.reapDeed(d, "kill", "Foe", T0 + 2) == 2 and ns.reapDeed(d, "rare", "Old One", T0 + 3) == 3 and ns.reapDeed(d, "boss", "Big One", T0 + 4) == 3, "1, 2, 3 and 3 points")
+    check(ns.reapDeed(d, "quest", 11, T0 + 5) == 0, "a repeatable quest counts once")
+    check(ns.reapDeed(d, "kill", "foe", T0 + 6) == 2 and ns.reapDeed(d, "kill", "Foe", T0 + 7) == 0, "the same enemy counts twice")
+    check(ns.reapDeed(d, "boss", "Big One", T0 + 8) == 0 and ns.reapDeed(d, "rare", "Big One", T0 + 8) == 0, "a boss counts once, and not as a rare too")
+    check(ns.reapDeed(d, "quest", nil, T0 + 8) == 0 and ns.reapDeed(d, "kill", "", T0 + 8) == 0, "no name, no points")
+    check(ns.reapDeed(d, "quest", 12, T0 + 1800) == 0 and ns.reapDeed(d, "quest", 12, T0 - 5) == 0, "only inside the 30 minutes")
+    -- A reload: what was saved is read back, and nothing counts again.
+    d = ns.decode(ns.toJson({pve = {reaping = {now = d.pve.reaping.now}}}))
+    check(ns.reapLive(d, T0 + 60).score == 11 and ns.reapDeed(d, "boss", "Big One", T0 + 60) == 0, "a reload keeps the score and what counted")
+    local o = ns.reapEnd(d, T0 + 1800, true)
+    check(o.first and o.souls == 0 and o.score == 11 and ns.reaping(d).best == 11, "the first sets the best and pays nothing")
+    PVE.has(ns.reapWords(o), "11 points. This is your best to beat")
+    local function run(at, quests, pays, kill)
+        ns.reapStart(d, at)
+        for i = 1, quests do ns.reapDeed(d, "quest", at .. "q" .. i, at + i) end
+        return ns.reapEnd(d, at + 100, pays ~= false)
+    end
+    o = run(T0 + 2000, 11); check(not o.beat and o.souls == 0, "the same score is no new best"); PVE.has(ns.reapWords(o), "Your best is 11")
+    check(ns.reapGoal(d, T0 + 2100) == 12, "what to reach")
+    o = run(T0 + 2200, 12); check(o.beat and o.souls == 5 and ns.reaping(d).best == 12, "a new best pays 5, also when stopped early"); PVE.has(ns.reapWords(o), "12 points, a new best. 5 Souls for you")
+    o = run(T0 + 2400, 13); check(o.beat and o.souls == 0 and ns.reapGoal(d, T0 + 2500) == nil, "once a day")
+    o = run(T0 + 2600, 0); check(o.score == 0 and ns.reaping(d).best == 13, "an empty one changes nothing"); PVE.has(ns.reapWords(o), "Nothing counted, and your best stands")
+    o = run(T0 + 86400 + 2600, 14); check(o.souls == 5, "the next day pays again")
+    -- Starting again does not bring a quest back on the same day.
+    ns.reapStart(d, T0 + 90000); check(ns.reapDeed(d, "quest", 77, T0 + 90001) == 1, "a quest"); ns.reapEnd(d, T0 + 90002, true)
+    ns.reapStart(d, T0 + 90003); check(ns.reapDeed(d, "quest", 77, T0 + 90004) == 0, "not again in the next Reaping"); ns.reapEnd(d, T0 + 90005, true)
+    -- A tiny first score does not make cheap days.
+    d = {ui = {}}
+    run(T0, 1); check(ns.reaping(d).best == 1 and ns.reapGoal(d, T0) == 5, "from 5 points on")
+    o = run(T0 + 200, 2); check(o.beat and o.souls == 0 and ns.pvePaid(d, ns.REAP_PAY, T0 + 300) == 0, "a new best below that pays nothing and uses up nothing")
+    o = run(T0 + 400, 5); check(o.souls == 5, "5 points pay")
+    d = {ui = {}}; run(T0, 5); o = run(T0 + 200, 9, false); check(o.beat and o.souls == 0 and ns.pvePaid(d, ns.REAP_PAY, T0 + 300) == 0, "Souls are off: nothing is paid")
+    -- Inner Council changes the numbers.
+    ns.pvePart(d, "set")["reap-quest"] = {v = 5, by = "Rumor", at = T0}; ns.pvePart(d, "set")["reap-same"] = {v = 1, by = "Rumor", at = T0}
+    ns.reapStart(d, T0 + 500); check(ns.reapDeed(d, "quest", 500, T0 + 501) == 5 and ns.reapDeed(d, "kill", "A", T0 + 501) == 2 and ns.reapDeed(d, "kill", "A", T0 + 502) == 0, "the amounts are settings")
+    -- One that ended while the member was away for a week is no score of this week.
+    d = {ui = {}}; ns.reapStart(d, T0); ns.reapDeed(d, "quest", 1, T0 + 1); ns.reapEnd(d, T0 + 8 * 86400, true); check(ns.reaping(d).best == 1 and ns.reapWeek(d, T0 + 8 * 86400) == 0, "last week's score")
+    -- The shared scores.
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}}
+    local week = ns.weekKey(T0)
+    local function hear(who, f, at, by) f.schema, f.version, f.by, f.at = "udl.reap", 1, by or who, at or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, T0 + 10) end
+    check(hear("Morth", {week = week, score = 14}) == "pve" and hear("Bone", {week = week, score = 20}) == "pve", "two scores")
+    check(not hear("Morth", {week = week, score = 501}) and not hear("Morth", {week = week, score = -1}) and not hear("Morth", {week = week, score = 2.5}) and not hear("Morth", {week = "2020-01-06", score = 5}), "no score out of range, none of another week")
+    check(not hear("Morth", {week = week, score = 99}, nil, "Bone") and not hear("Stranger", {week = week, score = 9}), "only your own, only members")
+    local list = ns.reapBoard(d, T0); check(#list == 2 and list[1].by == "Bone" and list[2].score == 14, "the highest first")
+    hear("Bone", {week = week, score = 0}, T0 + 5); check(#ns.reapBoard(d, T0) == 1, "taken back"); hear("Bone", {week = week, score = 20}, T0 + 1); check(#ns.reapBoard(d, T0) == 1, "an older record does not bring it back")
+    check(#ns.reapBoard(d, T0 + 7 * 86400) == 0, "a new week starts empty")
+    check(ns.reapRead(ns.reapText(T0)) == T0 and ns.reapRead("RG:x") == nil and ns.groupRead(ns.reapText(T0)) == nil, "the group's word")
+end
+do
+    -- 0.194.0: Rested Souls, its rules.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local d = {ui = {}}
+    check(not ns.restLogin(d, T0) and ns.restLeft(d, T0) == 0, "a new character is not rested")
+    check(not ns.restLogin(d, T0 + 3 * 86400 - 1), "not quite 3 days")
+    check(ns.restLogin(d, T0 + 6 * 86400) and ns.restLeft(d, T0 + 6 * 86400) == 10, "3 days")
+    local now = T0 + 6 * 86400
+    check(ns.restPay(d, now + 1) == 1 and ns.restPay(d, now + 1) == 0 and ns.restPay(d, now + 2) == 1, "1 each time, and the parts of one deed are one time")
+    check(not ns.restLogin(d, now + 60) and ns.restLeft(d, now + 60) == 8, "a reload neither ends it nor starts it again")
+    check(ns.restPay(d, now - 10) == 0 and ns.restPay(d, now + 3600) == 0 and ns.restPay(d, now + 3599) == 1, "the first hour only")
+    for i = 1, 20 do ns.restPay(d, now + 100 + i) end
+    check(ns.rested(d).got == 10 and ns.restLeft(d, now + 200) == 0, "10 at most")
+    local e = {ui = {}}; check(ns.restLogin(e, T0, T0 - 4 * 86400), "the splash's stamp serves the first time")
+    ns.restSeen(e, T0 + 10); check(not ns.restLogin(e, T0 + 20, T0 - 40 * 86400), "and never again")
+    check(ns.SPLASH_TEXT.rested({hours = 1}) == "Rested. Your first hour pays more Souls" and ns.SPLASH_TEXT.rested({hours = 2}) == "Rested. Your first 2 hours pay more Souls", "the splash's words")
+    local head, fact = ns.splashSplit({kind = "rested", text = ns.SPLASH_TEXT.rested({hours = 1})}); check(head == "Rested" and fact == "Your first hour pays more Souls", "and on a card")
+    local ok, err = pcall(ns.unrested, function() error("x", 0) end); check(not ok and err == "x" and not ns.restHold, "an error leaves nothing held")
+    check(select("#", ns.unrested(function() return 1, nil, 3 end)) == 3, "every answer comes through")
+end
+do
+    -- 0.194.0: in the client.
+    local G, ns, pe, e = rumor.ns.panelEnv.G, rumor.ns, rumor.ns.panelEnv, rumor.env
+    PVE.open(rumor)
+    local slash = e.SlashCmdList.UDLBLACKLEDGER
+    local real = e.UDLBlackLedgerCharDB
+    slash("practice officer")
+    local PE = pe
+    local clock, realServer = G.serverNow(), G.serverNow
+    G.serverNow = function() return clock end
+    local said, oldAlert = {}, G.alert
+    G.alert = function(k, t, o) said[#said+1] = k .. "|" .. tostring(t); return oldAlert(k, t, o) end
+    -- Payments while rested: once for each deed, never for a stake or a wager.
+    local function rest() ns.rested(PE.db).seen = clock - 4 * 86400; ns.restLogin(PE.db, clock) end
+    local s = ns.souls(PE.db)
+    local function got(fn) clock = clock + 1; local had = s.held; fn(); return s.held - had end
+    check(got(function() G.addSouls(3) end) == 3, "not rested")
+    rest(); check(got(function() G.addSouls(3) end) == 4, "1 more")
+    check(got(function() G.addSouls(2); G.addSouls(2) end) == 5, "one deed in two parts")
+    check(got(function() G.addSouls(0) end) == 0, "nothing paid, nothing more")
+    check(got(function() ns.soulsShut = true; G.addSouls(5); ns.soulsShut = nil end) == 0, "an enemy who paid too often adds nothing")
+    ns.spendSouls(s, 5); check(got(function() G.returnSouls(5) end) == 5, "a stake that comes back")
+    local before = ns.rested(PE.db).got
+    ns.phylactery(PE.db).now = {id = "x", stake = 4, state = "done", mates = {}, gone = {}, words = {}, made = clock, finish = clock}; ns.spendSouls(s, 4)
+    ns.phylactery(PE.db).paidAt, ns.phylactery(PE.db).paid = nil, {}
+    check(got(function() ns.phylPay(PE.db, nil, "Nobody", clock) end) == 6 and ns.rested(PE.db).got == before, "a Phylactery: stake and bonus, no more")
+    check(got(function() pcall(G.onGameHeard, "game-seal", {souls = 20, staked = 10, won = true, p = {id = "p", result = "yes"}}, true) end) == 20 and ns.rested(PE.db).got == before, "a prophecy is a wager")
+    check(got(function() pcall(G.lwClaim, {id = "l", stake = 7, by = "Morth", enemy = "Foe", claim = {by = PE.me}}) end) % 7 == 0 and ns.rested(PE.db).got == before, "a last word is a stake")
+    local kill = got(function() local r = math.random; G.soulKill("Dawnbrand") end); check(ns.rested(PE.db).got == before + 1 and kill > 1, "a kill pays 1 more: " .. kill)
+    local function souls() local t = {}; for _, l in ipairs(G.TRACKER_BY.souls.lines(PE.db)) do t[#t+1] = l[1] end return table.concat(t, "\n") end
+    PVE.has(souls(), "Rested: 1 more each time, " .. (9 - before) .. " left, 60 min"); check(G.TRACKER_BY.souls.only(PE.db), "the Souls tracker shows")
+    check(#ns.splashLines(PE.db.ui, {rested = G.SP_READ.rested()}) > 0 and G.SP_READ.rested().hours == 1, "the splash has its line")
+    G.practiceAs("Duskhelm", function() check(got(function() G.addSouls(3) end) == 0, "a practice guildmate is not you") end)
+    ns.setFeature(PE.db.ui, "restedsouls", false); check(got(function() G.addSouls(3) end) == 3 and not G.SP_READ.rested() and not souls():find("Rested", 1, true), "off means gone"); ns.setFeature(PE.db.ui, "restedsouls", true)
+    clock = clock + 3600; check(got(function() G.addSouls(3) end) == 3, "the hour is over")
+    -- The Reaping: start, what counts, the end.
+    ns.pve(PE.db).reaping = nil; ns.pvePart(PE.db, "paid").reaping = nil
+    PVE.lacks(PVE.box(rumor), "Stop early"); G.reapBox(); PVE.has(PVE.box(rumor), "30 minutes. Quest 1, honorable kill 2, rare 3, dungeon boss 3"); PVE.has(PVE.box(rumor), "Your first score sets your best"); PVE.has(PVE.box(rumor), "[Start alone]")
+    PVE.lacks(PVE.box(rumor), "[Start with group]"); check(PVE.press(rumor, "Start alone") and G.reapNow(), "started"); PVE.has(PVE.box(rumor), "[Stop early]")
+    check(not pcall(G.reapGo), "one at a time")
+    G.soulKill("Dawnbrand"); check(G.reapNow().score == 2, "a kill"); G.soulKill(nil); check(G.reapNow().score == 2, "a kill with nobody targeted does not count")
+    ns.soulsShut = true; G.soulKill("Morning"); ns.soulsShut = nil; check(G.reapNow().score == 2, "an enemy who paid 5 times today does not count")
+    G.rareSlain("Old One", 1); G.rareSlain("Old One", 1); check(G.reapNow().score == 5, "a rare, once")
+    G.ldQuestDone(5); check(G.reapNow().score == 5, "a real quest is not practice"); local P = G.practice
+    G.practice = nil; G.ldQuestDone(5); G.ldQuestDone(5); G.practice = P; check(G.reapNow().score == 6, "a quest, once")
+    do -- A rare counts here with Chart the world off too (0.192.0 watches for it).
+        local e, was, P, heard, dead = pe, {}, G.practice, 0, false
+        for _, k in ipairs({"UnitExists", "UnitName", "UnitClassification", "UnitIsDead", "UnitIsPlayer", "UnitIsTapDenied"}) do was[k] = rawget(e, k) or false end
+        local rare, kind = G.reapRare, G.instanceKind
+        G.practice, G.reapRare, G.instanceKind = nil, function() heard = heard + 1 end, function() return nil end
+        e.UnitExists = function() return true end; e.UnitName = function() return "Old Two" end; e.UnitClassification = function() return "rare" end
+        e.UnitIsDead = function() return dead end; e.UnitIsPlayer = function() return false end; e.UnitIsTapDenied = function() return false end
+        ns.setFeature(PE.db.ui, "chartworld", false); G.inCombat = true; G.ztWatch(); dead, G.inCombat = true, nil; G.ztWatch()
+        check(heard == 1, "a rare is seen with Chart the world off: " .. heard)
+        ns.setFeature(PE.db.ui, "chartworld", true)
+        for k, v in pairs(was) do rawset(e, k, v or nil) end; G.practice, G.reapRare, G.instanceKind, G.ztFight, G.ztCombat = P, rare, kind, nil, nil
+    end
+    local runs = ns.runs(PE.db); local kept = runs.active
+    ns.runStart(PE.db, e.time(), "Deadmines", "party", {}); G.onDungeonBoss("Marked by hand"); check(G.reapNow().score == 6, "a boss marked by hand does not count")
+    G.onRunEvent("BOSS_KILL", 1, "Sneed"); G.onRunEvent("ENCOUNTER_END", 1, "Sneed", 1, 5, 1); check(G.reapNow().score == 9 and G.reapGame == nil, "a boss the game tells of, once: " .. G.reapNow().score)
+    runs.active.kind = "raid"; G.onRunEvent("BOSS_KILL", 2, "Someone"); check(G.reapNow().score == 9, "a dungeon boss, not a raid boss"); runs.active = kept
+    local rows = G.reapTrackRows(); check(rows[1][1] == "Score 9, 30 min left" and rows[2][1] == "Quests 1, kills 1, rares 1, bosses 1" and G.TRACKER_BY.reaping.only() and G.INSTANCE_OK.reaping, rows[1][1] .. " / " .. rows[2][1])
+    ns.setFeature(PE.db.ui, "reaping", false); G.pveShut(); check(not G.boxIs("reaping") and #G.reapTrackRows() == 0 and G.reapKill("Other") == 0 and not pcall(G.reapBox), "off means gone, with its box")
+    local none = {"Run of the week:"}; G.ntStand(none); check(not table.concat(none, "/"):find("Reaping", 1, true), "and off the Leaderboard")
+    ns.setFeature(PE.db.ui, "reaping", true); check(G.reapNow().score == 9, "the record stays")
+    clock = clock + 1800; said = {}; local had = s.held; G.ownTick(); check(not G.reapNow() and s.held == had, "the end pays nothing the first time"); PVE.has(table.concat(said, "\n"), "reaping|The Reaping is over: 9 points. This is your best to beat")
+    G.reapGo(); for i = 1, 10 do ns.reapDeed(PE.db, "quest", "z" .. i, clock) end
+    said, had = {}, s.held; PVE.has(G.reapStop(), "10 points, a new best. 5 Souls for you"); check(s.held == had + 5 and #said == 1, "stopped early, and paid once")
+    check(not pcall(G.reapStop), "nothing to stop")
+    -- Sharing: only by choice, only outside, and taken back.
+    local posts, oldPost = {}, G.pvePost
+    G.pvePost = function(schema, f, ...) if schema == "udl.reap" then posts[#posts+1] = f.score end return oldPost(schema, f, ...) end
+    PE.db.ui.standings = false; G.ownTick(); check(#posts == 0, "not shared unless chosen")
+    PE.db.ui.standings = true; e.game.inInstance, e.game.kind = true, "party"; G.ownTick(); check(#posts == 0, "nothing from inside")
+    e.game.inInstance, e.game.kind = false, nil; G.ownTick(); G.ownTick(); check(#posts == 1 and posts[1] == 10, "outside, once")
+    local board = {"Guild goal this week:", "", "Run of the week:"}; G.ntStand(board); board = table.concat(board, "\n"); PVE.has(board, "  1. " .. PE.me .. " - 10"); PVE.has(board, "You this week: 10. Your best is 10. Today's Souls are paid"); check(G.ntStandLink("Open The Reaping") == G.reapBox and G.ntStandLink("Open the bingo card") == G.ntBingoBox, "both links")
+    PE.db.ui.standings = false; G.ownTick(); check(posts[2] == 0 and #ns.reapBoard(PE.db, clock) == 0, "taken back"); G.pvePost = oldPost
+    -- A group.
+    check(not pcall(G.reapGo, true), "no group"); P.party = {"Duskhelm"}
+    e.game.inInstance, e.game.kind = true, "party"; check(not pcall(G.reapGo, true), "not from inside"); e.game.inInstance, e.game.kind = false, nil
+    said = {}; check(G.groupHeard(ns.reapText(clock - 30), "Duskhelm") == "reap", "a group start"); PVE.has(table.concat(said, "\n"), "reapask|Duskhelm starts The Reaping with the group"); G.groupHeard(ns.reapText(clock - 30), "Duskhelm"); check(#said == 1, "told once")
+    PVE.has(G.reapJoin(), "You reap with Duskhelm"); check(G.reapNow().start == clock - 30, "the same clock"); G.reapStop()
+    G.reapAsk = nil; G.groupHeard(ns.reapText(clock - 500), "Duskhelm"); G.groupHeard(ns.reapText(clock), "Stranger"); check(not G.reapAsk and not pcall(G.reapJoin), "not when it is old, not from a stranger")
+    G.reapBox(); PVE.has(PVE.box(rumor), "[Start with group]"); G.boxHide(); P.party = nil
+    -- Practice walks.
+    PVE.step(G.practiceReaping, "Duskhelm starts one"); PVE.step(G.practiceReaping, "your score is 11. The third kill"); PVE.step(G.practiceReaping, "11 points are your best now"); PVE.step(G.practiceReaping, "beat your best of 11 and pay 5 Souls"); PVE.step(G.practiceReaping, "the Leaderboard shows")
+    PVE.step(G.practiceRested, "you come back after days away"); check(G.spFrame:IsShown(), "the splash"); PVE.step(G.practiceRested, "2 Souls were paid and you got 3"); PVE.step(G.practiceRested, "the first hour is over"); check(not G.restLive(), "over")
+    PVE.has(tostring(G.reapCmd("")), ""); check(G.boxIs("reaping"), "/bl reap opens the box"); G.boxHide()
+    G.serverNow, G.alert = realServer, oldAlert
+    PVE.close(rumor)
+    check(not ns.reaping(real).best and #ns.reapBoard(real, clock) == 0, "practice leaves nothing real")
+    -- A real login after days away, and one with the clock of the computer moved.
+    local keep, was, srv = real.pve, G.spAwaySince, G.serverNow
+    local t = 1800000000
+    G.serverNow = function() return t end
+    real.pve, G.spAwaySince, G.restDone = nil, false, nil; G.ownTick(); check(ns.rested(real).seen == t and not G.restLive(), "no stamp, no rest")
+    t = t + 100; G.spAwaySince, G.restDone = e.time() - 30 * 86400, nil; G.ownTick(); check(not G.restLive() and ns.rested(real).seen == t, "the computer's clock changes nothing")
+    t = t + 4 * 86400; G.restDone = nil; G.ownTick(); check(G.restLive() == 10, "4 days by the server"); t = t + 4 * 86400; G.ownTick(); check(not G.restLive(), "days online are not days away")
+    G.serverNow, real.pve, G.spAwaySince, G.restDone = srv, keep, was, nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
