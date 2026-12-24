@@ -400,7 +400,7 @@ ns.ATTUNEMENTS = {
         {text="Find Rexxar. He walks the road through Desolace.", quest="The Champion of the Horde", where="Desolace"},
         {text="Take his testament to Myranda the Hag.", quest="The Testament of Rexxar", where="Western Plaguelands, by Uther's Tomb"},
         {text="Loot 20 Black Dragonspawn Eyes in Upper Blackrock Spire. Return to Myranda.", quest="Oculus Illusions", where="Upper Blackrock Spire"},
-        {text="Wearing the Amulet of Draconic Subversion, speak with Emberstrand.", quest="Emberstrand", where="Blackrock Spire, in Rend's arena room"},
+        {text="Wearing the Amulet of Draconic Subversion, speak with Emberstrand.", quest="Emberstrand", where="Upper Blackrock Spire, in Rend's arena room"},
         {text="Kill Scryer and bring his skull.", quest="The Test of Skulls, Scryer", where="Winterspring, the blue dragon cave"},
         {text="Kill Somnus and bring his skull.", quest="The Test of Skulls, Somnus", where="Swamp of Sorrows, near the Temple"},
         {text="Kill Chronalis and bring his skull.", quest="The Test of Skulls, Chronalis", where="Tanaris, by the Caverns of Time"},

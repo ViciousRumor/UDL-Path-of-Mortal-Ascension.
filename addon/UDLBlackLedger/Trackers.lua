@@ -1941,6 +1941,14 @@ G.slash = {
             "/bl practice learnrun, /bl practice goodpair - a learning run in five steps, and a pair in three",
             "/bl practice staygo, /bl practice dungeonfill - what your group marks, and a healer who left",
             "/bl practice wordthanks - three steps: thanking, being thanked, and twice in a day",
+            "/bl attunenight, tier, spelunker, head Name - the run that moves the most, your Tier 0.5 step, your dungeons, turn in a boss head",
+            "/bl practice attunenight - two steps: who needs which run, the run on the Calendar",
+            "/bl practice doors - two steps: a guildmate with the key, nobody with it",
+            "/bl practice tiercrew - four steps: the crew, being asked, asking for help, a yes",
+            "/bl practice spelunker - two steps: the run that helps the most, your own dungeons",
+            "/bl practice headturnin - three steps: a head in your bags, the time on the Calendar, the warning",
+            "/bl practice repdrive - two steps: a reputation is picked, you share yours",
+            "/bl practice dayone - three steps: a date, the first groups, it opens",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2553,3 +2561,56 @@ ns.addTest({key = "wordthanks", about = "Word of thanks: the box after a run. No
 end})
 -- With 0.186.0 this switch covers Time to play too, and its line names both.
 if ns.TONIGHT and ns.TONIGHT == ns.PICK_KEY then ns.FEATURE_BY[ns.PICK_KEY].line = "Tonight's pick: three dungeons, one tap votes. Time to play: what suits the time you have" end
+-- Quests and unlocks (0.188.0).
+G.oldUlLeft = G.rpLeftRows
+function G.rpLeftRows(rows, go)
+    pcall(G.ulNightLines, rows, go)
+    return G.oldUlLeft(rows, go)
+end
+G.oldUlRunRows = G.questRunRows
+function G.questRunRows(rows, go)
+    G.oldUlRunRows(rows, go)
+    pcall(G.ulQuestRows, rows, go)
+    pcall(G.ulSpelunkRows, rows, go)
+end
+G.oldUlCal = G.calDetails
+function G.calDetails(segs, keepScroll)
+    local ok, rows = pcall(G.ulCalRows)
+    for i, r in ipairs(ok and rows or {}) do table.insert(segs, math.min(2, #segs) + i, r) end
+    return G.oldUlCal(segs, keepScroll)
+end
+-- The Reputation drive stands right after the guild goal.
+G.oldUlStand = G.standDetails
+function G.standDetails(text)
+    local ok, rows = pcall(G.ulDriveLines)
+    local _, at = tostring(text):find("ranked or not.", 1, true)
+    if ok and #rows > 0 and at then text = text:sub(1, at) .. "\n\n" .. table.concat(rows, "\n") .. text:sub(at + 1) end
+    return G.oldUlStand(text)
+end
+G.ulDrive = ns.panelEnv.action(ns.panelEnv.views.standings, 630, 110, "Reputation", function() return G.pveDo(G.ulDriveBox) and nil end)
+G.oldUlStandings = G.refreshStandings
+function G.refreshStandings()
+    G.oldUlStandings()
+    G.ulDrive:SetShown(G.ulOn("repdrive"))
+end
+G.slash.head = function(rest) local ok, msg = G.pveDo(G.ulHeadCmd, rest) return ok and msg or nil end
+G.slash.tier = function() G.pveDo(G.ulTierBox) end
+G.slash.spelunker = function() G.pveDo(G.ulSpelunkBox) end
+G.slash.attunenight = function() G.pveDo(G.ulNightList) end
+G.slash.unlocks = function() G.pveDo(G.ulAddBox) end
+ns.addTest({key = "questhelp", about = "Class quest help: a guildmate asks, with the box. Nothing is sent", run = function()
+    G.alert("questhelp", "Sample: Morth asks for help with a class quest", {force = true})
+    return "A sample ask shows. Nothing is sent"
+end})
+ns.addTest({key = "headturn", about = "Head turn-in: the warning 15 minutes before", run = function()
+    G.alert("headturn", "Sample: Head of Onyxia is turned in at Orgrimmar, 20:00. " .. ns.HEAD_NOTE, {force = true})
+    return "A sample warning shows. Nothing is sent"
+end})
+ns.addTest({key = "repdrive", about = "Reputation drive: Inner Council picked one", run = function()
+    G.alert("repdrive", "Sample: Graveth picked Cenarion Circle for the guild. Leaderboard, Reputation: share yours if you need it", {force = true})
+    return "A sample alert shows. Nothing is sent"
+end})
+ns.addTest({key = "dayone", about = "Day one plan: new content opens", run = function()
+    G.alert("dayone", "Sample: New content is open. Its first groups are on the Calendar", {force = true})
+    return "A sample alert shows. Nothing is sent"
+end})

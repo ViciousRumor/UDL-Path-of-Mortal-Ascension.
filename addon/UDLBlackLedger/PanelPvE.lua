@@ -866,6 +866,7 @@ function G.kyRunRows(rows, go)
             end
         end
         if not any then rows[#rows+1] = "  No cards yet for this dungeon. The Arch Lich and Officers can write them here." end
+        pcall(G.ulDoorRows, rows, go, place)
         rows[#rows+1] = ""
     end
     local showWalk, showRoster, showKeys = G.featureOn("attunements"), G.featureOn("attuneroster"), G.featureOn("keyholders")

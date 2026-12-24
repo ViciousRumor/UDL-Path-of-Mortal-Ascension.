@@ -238,6 +238,14 @@ ns.WORDS = {
     {"Stay or go", "The boss each member came for, and whether they stay to the end. In the Group pace box", "Dungeons and raids"},
     {"Dungeon fill-in", "Raid fill-ins for a dungeon: who can take the place, by role and level, and which boss is next", "Dungeons and raids"},
     {"Word of thanks", "After a run, thank one person. Only they see who sent it. The Guild Roster shows the counts", "Guild Roster"},
+    {"Attunement night", "The dungeon or raid that moves the most members one step on a key or an attunement", "Dungeons and raids"},
+    {"Who can open it", "Which locked doors your group can open, by key, class and profession", "Dungeons and raids"},
+    {"Class quest help", "Class quests that need a group, and who online has the level to help", "Dungeons and raids"},
+    {"Tier 0.5 crew", "Who is on which step of the Tier 0.5 quest chain, and who needs the same boss", "Dungeons and raids"},
+    {"Spelunker run", "The run that gives the most members a dungeon of the three Spelunker Legacy Challenges. Apart from the Path", "Dungeons and raids"},
+    {"Head turn-in", "The time a member hands in a boss head for the city buff. The buff does not work in raids", "Calendar"},
+    {"Reputation drive", "One reputation Inner Council picks for the guild. Members share their standing by choice", "Leaderboard"},
+    {"Day one plan", "New content with a date: a countdown, who is ready and the first groups", "Calendar"},
     {"Loot agreement", "One plain loot rule the leader picks and everyone agrees to. It stands beside each roll", "Dungeons and raids"},
     {"One person deep", "Where the guild leans on a single member: a key, raids, a Mentor, the seals", "Roster Book"},
     {"PvP cards", "Bone Deck cards for the open world. Kept rules raise the Souls of your kills", "Bone Deck"},
@@ -312,7 +320,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
+    calendar = {"Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
@@ -335,7 +343,8 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer of Bones", "Myrkul's Draft", "Draft Champion"},
     saga = {"Saga Book", "Epithets"},
-    runs = {"Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
+    standings = {"Reputation drive"},
+    runs = {"Attunement night", "Who can open it", "Class quest help", "Tier 0.5 crew", "Spelunker run", "Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "PvP cards", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

@@ -99,6 +99,9 @@
 | Longest wait goes first | Established by owner decision, December 23, 2026 | A group may agree before the run that whoever went the most runs without a wanted item goes first. It is not used when a raid loot rule is set. The addon counts and shows. Members roll and hand out loot themselves. |
 | Helping hand | Established by owner decision, December 23, 2026 | A member who joins a dungeon they have no reason to run, when a guildmate there has one, earns Souls at the last boss, at most 3 times a day. It earns no Favor. Inner Council may change the amount. |
 | Dungeon mastery | Established by owner decision, December 23, 2026 | Each dungeon has a rank that rises with the guild's clears. It earns no Favor and is not a guild rank. |
+| Spelunker run | Established by owner decision, December 23, 2026 | The addon shows which dungeons members still need for the three dungeon Legacy Challenges and the run that helps the most. Legacy Points and Legacy Challenges stay out of the Path. |
+| Reputation drive | Established by owner decision, December 23, 2026 | Inner Council picks one reputation for the guild. A member is listed as needing it only by their own choice to share. |
+| Head turn-in | Established by owner decision, December 23, 2026 | A member who holds a boss head sets the time to turn it in. The addon says plainly that the buff does not work in raids. |
 
 ## Source precedence
 
