@@ -109,6 +109,7 @@
 | The Phylactery | Established by owner decision, December 24, 2026. It pays automatically | A member puts up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, the stake returns with half as much again, at most once every 12 hours. Dying or leaving loses it. A guildmate's Black Ledger must confirm the run. |
 | Medals and Rise again | Established by owner decision, December 24, 2026 | PvE only. Small Souls for a first try, a dungeon with no deaths and a new best time, and up to 3 Souls a boss holds after wipes. Never Favor. Inner Council can change each amount. |
 | Zone trophies | Established by owner decision, December 24, 2026 | Inner Council confirms the rares of a zone. Killing them all, over any length of time, pays Souls once for each zone. |
+| Shield of the Fallen | Established by owner decision, December 24, 2026 | 5 Souls for one avenged guildmate, 5 more for each other one that enemy killed, up to 20, within 10 minutes. 2 Souls for the fallen, once a day. It takes the place of Stolen Souls |
 
 ## Source precedence
 

@@ -72,7 +72,7 @@ ns.WORDS = {
     {"Revenge streak", "Revenants you kill one after another without dying", "Souls of the Slain"},
     {"Cheated Death", "Living through a fight at very low health", "Souls of the Slain"},
     {"Outnumbered glory", "More Souls for a kill when the enemy has more players", "Souls of the Slain"},
-    {"Shield of the Fallen", "Killing an enemy within 2 minutes of them hurting a guildmate", "Souls of the Slain"},
+    {"Shield of the Fallen", "Killing an enemy who killed guildmates in the last 10 minutes, or attacked one in the last 2", "Souls of the Slain"},
     {"Guild fights", "Guildmates fighting enemy players right now. Ask one for an invite to join their fight", "Souls of the Slain"},
     -- Enemies
     {"Most Wanted", "The enemies who killed guild members most", "World PvP"},

@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.195.0
+- **Shield of the Fallen** pays by what the enemy did. Avenge one guildmate for 5 Souls, and 5 more for each other guildmate that enemy killed, up to 20. It was 20 for any one.
+- You have 10 minutes, and each new kill by that enemy starts them again. An enemy who only attacked a guildmate counts for 2 minutes, as before.
+- The fallen get 2 Souls when they are avenged, once a day. Each enemy pays an avenger once a day.
+- The Avenger War Oaths still ask for 2 minutes. A later kill pays Souls and does not count for them.
+- Inner Council can change every amount and the minutes.
+
 ## 0.194.0
 - **The Reaping.** Start your own 30 minutes at any time, alone or with your group. A quest scores 1, an honorable kill 2, a rare 3 and a dungeon boss 3.
 - Beat your own best score for 5 Souls, once a day. The first score sets your best and pays nothing. You may stop early, and your score so far counts.

@@ -163,3 +163,10 @@ function ns.sameItem(aName, aId, bName, bId)
     return tostring(aName or ""):lower() == tostring(bName or ""):lower()
 end
 function ns.plural(n, one, many) return n .. " " .. (n == 1 and one or many or one .. "s") end
+
+-- Shield of the Fallen (Valor.lua, 0.195.0).
+ns.addPveSet({key = "shieldsouls", name = "Shield of the Fallen: Souls", line = "For avenging one guildmate", choices = {0, 2, 3, 5, 10, 20}, default = 5, feature = "shield"})
+ns.addPveSet({key = "shieldmore", name = "Shield of the Fallen: each more", line = "For each other guildmate that enemy killed", choices = {0, 1, 2, 3, 5, 10}, default = 5, feature = "shield"})
+ns.addPveSet({key = "shieldmost", name = "Shield of the Fallen: at most", line = "The most one kill pays", choices = {5, 10, 15, 20, 30}, default = 20, feature = "shield"})
+ns.addPveSet({key = "shieldminutes", name = "Shield of the Fallen: minutes", line = "Time to avenge. Each new kill by that enemy starts it again", choices = {2, 5, 10, 15}, default = 10, feature = "shield"})
+ns.addPveSet({key = "shieldfallen", name = "Shield of the Fallen: the fallen", line = "For a member who was avenged, once a day", choices = {0, 1, 2, 3, 5}, default = 2, feature = "shield"})

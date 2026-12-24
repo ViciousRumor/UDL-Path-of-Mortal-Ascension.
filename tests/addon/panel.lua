@@ -4234,7 +4234,7 @@ do
     local pot = vns.souls(vdb).held
     VP.shieldCheck("Shieldfoe")
     network()
-    check(vns.souls(vdb).held == pot + vns.SHIELD_SOULS and vns.marks(vdb).counts.shield == 1, "the avenger earns bonus Souls and Shield progress")
+    check(vns.souls(vdb).held == pot + 5 and vns.marks(vdb).counts.shield == 1, "the avenger earns bonus Souls and Shield progress")
     local bdb = bone.env.UDLBlackLedgerCharDB
     check(bdb.avengers and bdb.avengers[1] and bdb.avengers[1].by == "Vigil", "the avenged guildmate is told")
     VP.shieldCheck("Shieldfoe")
@@ -19729,6 +19729,49 @@ do
     t = t + 100; G.spAwaySince, G.restDone = e.time() - 30 * 86400, nil; G.ownTick(); check(not G.restLive() and ns.rested(real).seen == t, "the computer's clock changes nothing")
     t = t + 4 * 86400; G.restDone = nil; G.ownTick(); check(G.restLive() == 10, "4 days by the server"); t = t + 4 * 86400; G.ownTick(); check(not G.restLive(), "days online are not days away")
     G.serverNow, real.pve, G.spAwaySince, G.restDone = srv, keep, was, nil
+end
+do
+    -- 0.195.0: Shield of the Fallen pays by how many guildmates the enemy killed.
+    local ns, G, d = vigil.ns, vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
+    local s, T = ns.souls(d), vigil.env.time()
+    s.times, ns.soulsShut = nil, nil
+    local function harm(e, who, ago, kind) ns.noteHarm(e, who, kind or "killed", vigil.env.time() - ago) end
+    local function pay(e) local h = s.held; G.shieldCheck(e); return s.held - h end
+    local marks = ns.marks(d).counts.shield or 0
+    harm("Aone", "Bone", 30); check(pay("Aone") == 5 and (ns.marks(d).counts.shield or 0) == marks + 1, "one guildmate: 5 Souls, and the mark inside 2 minutes")
+    harm("Atwo", "Bone", 500); harm("Atwo", "Morth", 300); check(pay("Atwo") == 10 and ns.marks(d).counts.shield == marks + 1, "two guildmates: 10, and after 2 minutes no mark for the War Oaths")
+    for i, n in ipairs({"Bone", "Morth", "Rumor", "Grave", "Ghoul", "Hollow"}) do harm("Asix", n, i * 60) end
+    check(pay("Asix") == 20, "six guildmates: 20 at most")
+    harm("Aself", "Vigil", 10); check(pay("Aself") == 0, "never your own death"); harm("Aself", "Bone", 60); harm("Aself", "Vigil", 5); check(pay("Aself") == 5, "your own death hides nobody else's")
+    harm("Asame", "Bone", 60); harm("Asame", "Bone", 20); check(pay("Asame") == 5, "one guildmate killed twice is one")
+    harm("Aone", "Morth", 10); check(pay("Aone") == 0 and ns.marks(d).counts.shield > marks + 1, "the same enemy pays once a day, and the mark still counts")
+    harm("Alate", "Bone", 700); check(pay("Alate") == 0, "after 10 minutes it is too late")
+    harm("Achain", "Bone", 900); harm("Achain", "Morth", 400); check(pay("Achain") == 10, "each new kill starts the 10 minutes again")
+    harm("Agap", "Bone", 1500); harm("Agap", "Morth", 100); check(pay("Agap") == 5, "a kill from long before does not count")
+    harm("Ahurt", "Bone", 60, "attacked"); check(pay("Ahurt") == 5, "an attacker counts for 2 minutes"); harm("Ahurt2", "Bone", 200, "attacked"); check(pay("Ahurt2") == 0, "and not after")
+    ns.soulsShut = true; harm("Ashut", "Bone", 10); check(pay("Ashut") == 0, "an enemy who paid 5 times today pays nothing"); ns.soulsShut = nil
+    -- The amounts are Inner Council's.
+    local set = ns.pvePart(d, "set"); set.shieldsouls, set.shieldmore, set.shieldmost, set.shieldminutes = {v = 3, by = "Grave", at = 1}, {v = 1, by = "Grave", at = 1}, {v = 5, by = "Grave", at = 1}, {v = 2, by = "Grave", at = 1}
+    harm("Bset", "Bone", 20); harm("Bset", "Morth", 60); check(pay("Bset") == 4, "3 and 1 more"); harm("Bset2", "Bone", 200); check(pay("Bset2") == 0, "2 minutes when they set it")
+    set.shieldsouls, set.shieldmore, set.shieldmost, set.shieldminutes = nil, nil, nil, nil
+    -- Off.
+    d.ui.soulsOff = true; harm("Boff", "Bone", 10); check(pay("Boff") == 0, "no Souls with Souls of the Slain off"); d.ui.soulsOff = nil
+    network()
+    -- The fallen's share.
+    local bd = bone.env.UDLBlackLedgerCharDB; local bs, B = bone.ns.souls(bd), bone.ns.panel
+    bs.times = nil; local now = bone.env.time()
+    local rec = {by = "Vigil", enemy = "Skarn", at = now}
+    check(B.shieldFallen(rec) == 0, "no death on your own record, nothing")
+    table.insert(bone.ns.warRecord(bd).deaths, 1, {at = now - 300, killer = "Skarn", pvp = true}); local h = bs.held
+    check(B.shieldFallen({by = "Vigil", enemy = "Other", at = now}) == 0 and B.shieldFallen(rec) == 2 and bs.held == h + 2, "2 Souls for a real death")
+    check(B.shieldFallen(rec) == 0, "once a day"); bs.times = nil
+    ns.setFeature(bd.ui, "shield", false); bone.ns.setFeature(bd.ui, "shield", false); check(B.shieldFallen(rec) == 0, "nothing with the switch off"); bone.ns.setFeature(bd.ui, "shield", true)
+    check(B.shieldFallen({by = "Vigil", enemy = "Skarn", at = now + 4000}) == 0, "too long after the death")
+    table.remove(bone.ns.warRecord(bd).deaths, 1); bs.times = nil
+    -- End to end: Bone dies, Vigil avenges, Bone hears of it.
+    table.insert(bone.ns.warRecord(bd).deaths, 1, {at = now - 60, killer = "Lastone", pvp = true}); harm("Lastone", "Bone", 60); h = bs.held
+    G.shieldCheck("Lastone"); network(); check(bs.held == h + 2 and bd.avengers[1].enemy == "Lastone", "told over the wire, and paid: " .. (bs.held - h))
+    table.remove(bone.ns.warRecord(bd).deaths, 1); s.times, bs.times = nil, nil
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

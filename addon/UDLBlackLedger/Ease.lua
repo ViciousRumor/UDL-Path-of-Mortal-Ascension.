@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.195.0"] = "Shield of the Fallen: more for an enemy who killed several of us, 10 minutes to do it, and Souls for the fallen",
     ["0.194.0"] = "Your own time: The Reaping, 30 minutes against your own best score, and Rested Souls after days away",
     ["0.193.0"] = "War missions on the War Room, Trespass in enemy towns, and a Match goal for each battleground",
     ["0.192.0"] = "Medals for a first try, a dungeon with no deaths and a new best, Souls a boss holds after each wipe, and a trophy for every rare in a zone",

@@ -1938,16 +1938,27 @@ function G.refreshSeason()
     end
 end
 
--- Shield of the Fallen (0.85.0): killing an enemy within 2 minutes of them attacking or killing a guildmate.
+-- Shield of the Fallen: killing an enemy who killed guildmates in the last minutes, or attacked one just now.
 function G.shieldCheck(victim)
-    local member = ns.shieldFor(victim, me, time())
-    if not member then return end
-    local s = ns.souls(db)
-    ns.earnSouls(s, ns.SHIELD_SOULS)
-    G.alert("shield", ("Shield of the Fallen: you avenged %s. %d bonus Souls"):format(member, ns.SHIELD_SOULS), {subject = member})
-    G.markEarned(ns.earnMark(db, "shield", time()))
+    local x = ns.shieldFor(victim, me, time(), ns.pveNum(db, "shieldminutes"))
+    if not x then return end
+    local souls = G.soulsOn() and ns.earnSouls(ns.souls(db), ns.shieldPay(db, victim, #x.names, G.serverNow())) or 0
+    local who = #x.names <= 2 and table.concat(x.names, " and ") or ("%s and %d more"):format(x.names[1], #x.names - 1)
+    G.alert("shield", ("Shield of the Fallen: you avenged %s%s"):format(who, souls > 0 and (". %d Souls"):format(souls) or ""), {subject = x.names[1]})
+    -- The War Oaths ask for a kill within 2 minutes, so only that earns the mark.
+    if x.quick then
+        G.markEarned(ns.earnMark(db, "shield", time()))
+    end
     pcall(G.claimRite, "answer")
-    if courier and G.guildOK() then courier.post(ns.buildAvenged(me, member, victim, time()), {[member] = true}, "Shield of the Fallen") end
+    if courier and G.guildOK() then
+        for _, member in ipairs(x.names) do courier.post(ns.buildAvenged(me, member, victim, time()), {[member] = true}, "Shield of the Fallen") end
+    end
+end
+-- You were avenged: a small share for the fallen, once a day.
+function G.shieldFallen(rec)
+    local souls = G.featureOn("shield") and G.soulsOn() and ns.shieldFallen(db, rec, G.serverNow()) or 0
+    G.addSouls(souls)
+    return souls
 end
 
 function G.buildValorSettings(ui)
