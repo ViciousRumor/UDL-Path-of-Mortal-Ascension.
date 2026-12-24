@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1595,9 +1595,9 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 70 and checkLines[61]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[63]:find("Panel files: 19 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
-check(checkLines[64]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 71 and checkLines[62]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
+check(checkLines[64]:find("Panel files: 20 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[65]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -4425,7 +4425,7 @@ do
         seen[w[1]] = true
     end
     for key, list in pairs(vns.SCREEN_WORDS) do for _, t in ipairs(list) do check(vns.WORD_BY[t:lower()], key .. " lists a name that is explained: " .. t) end end
-    check(#vns.wordsFor("souls") == 10 and vns.wordsFor("souls")[1]:find("^Souls: "), "a screen's ? lists its names")
+    check(#vns.wordsFor("souls") == 11 and vns.wordsFor("souls")[1]:find("^Souls: "), "a screen's ? lists its names")
     local hits = VP.findSearch("blooding")
     local word
     for _, h in ipairs(hits) do if h.kind == "Word" then word = h end end
@@ -9252,7 +9252,7 @@ do
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil
     local lines = VP.check()
-    check(lines[62] and lines[62]:find("Skin: Rounded", 1, true) and lines[62]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[63] and lines[63]:find("Skin: Rounded", 1, true) and lines[63]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
 do
@@ -17827,10 +17827,10 @@ do   -- 0.185.0: Between pulls. Hold the pull, Getting closer and the Wipe breat
     -- With its alert off nothing of it pops up, and with the switch off nothing is left.
     ns.alertConf(vdb.ui, "breather").on = false; VP.bpRound("Lucifron", 10); check(f:IsShown() and f.title:GetText() == "What went wrong?" and labels():find("Keep going", 1, true) == nil, "alert off: the old box alone"); VP.groupLine("bpnow"); check(labels():find("Keep going", 1, true), "the tracker still opens it"); f:Hide(); ns.alertConf(vdb.ui, "breather").on = true
     ns.setFeature(vdb.ui, "whatwrong", false); VP.bpRound("Lucifron", 10); check(f:IsShown() and labels() == "Keep going,Change plan,Another boss,Stop", "What went wrong off: " .. labels()); VP.bpVote(1); f:Hide(); ns.setFeature(vdb.ui, "whatwrong", true)
-    ns.setFeature(vdb.ui, "breather", false); ns.setFeature(vdb.ui, "holdpull", false); VP.bpBook().holds.morth = {name = "Morth", at = clock}; network()
+    for _, k in ipairs({"breather", "holdpull", "medals", "riseagain"}) do ns.setFeature(vdb.ui, k, false) end; VP.bpBook().holds.morth = {name = "Morth", at = clock}; network()
     check(text(VP) == "" and next(VP.bpBook().holds) == nil and not pcall(VP.bpHold) and not pcall(VP.bpVote, 1), "off means gone"); local kept = ns.pullTotal(vdb, "Molten Core", "Lucifron").n
     pull(60); check(kept == 5 and ns.pullTotal(vdb, "Molten Core", "Lucifron").n == 5 and VP.bpPull == nil and VP.groupFrame.title:GetText() == "What went wrong?", "it stops counting and keeps what it had: " .. kept)
-    ns.setFeature(vdb.ui, "breather", true); ns.setFeature(vdb.ui, "holdpull", true); f:Hide()
+    for _, k in ipairs({"breather", "holdpull", "medals", "riseagain"}) do ns.setFeature(vdb.ui, k, true) end; f:Hide()
     -- No boss events: a fight with the boss you target counts.
     vdb.ui.pullWay = "target"; vigil.env.game.boss = "Magmadar"
     vigil.env.UnitName = function(u) if u == "target" then return "Magmadar" end return was[vigil].uname(u) end; vigil.env.UnitIsPlayer = function() return false end
@@ -18775,9 +18775,9 @@ do
             bossnotes = {{function() G.bbNotesBox("The Deadmines", "Edwin VanCleef") end, "bossnotes"}}, whatkills = {}, bossquiz = {{"bossbook", 4, "bossquiz"}},
             learnrun = {{function() G.cwLearnBox() end, "learnrun"}, {"learnrun", 3, "pace"}, {function() G.rbBring() end, "raidbring"}},
             rolecall = {{function() G.cwRoleBox() end, "rolecall"}, {function() G.cwPairBox() end, "goodpair"}}, wordthanks = {{"wordthanks", 1, "wordthanks"}}, tonightpick = {{function() G.cwPickBox() end, "tonight"}},
-            wantedgear = {{function() G.rsWantBox() end, "wantedgear"}, {function() G.rsWhoBox() end, "whouse"}}, helpinghand = {}, mastery = {},
+            wantedgear = {{function() G.rsWantBox() end, "wantedgear"}, {function() G.rsWhoBox() end, "whouse"}}, helpinghand = {}, medals = {}, riseagain = {}, mastery = {},
             tiercrew = {{function() G.ulTierBox() end, "ultier"}, {function() G.ulCrewBox() end, "ulcrew"}}, spelunker = {{function() G.ulSpelunkBox() end, "ulspelunk"}}, headturn = {{"headturnin", 1, "ulhead"}},
-            repdrive = {{function() G.ulDriveBox() end, "uldrive"}}, chartworld = {{function() G.ldFinishAsk(1440) end, "zonedone"}}, guildcamp = {}, zoneweek = {{function() G.ldPickBox(1) end, "zonepick"}},
+            repdrive = {{function() G.ulDriveBox() end, "uldrive"}}, chartworld = {{function() G.ldFinishAsk(1440) end, "zonedone"}, {function() G.ztBox(1440) end, "zonerares"}}, guildcamp = {}, zoneweek = {{function() G.ldPickBox(1) end, "zonepick"}},
             boundfive = {{function() G.ldInviteBox() end, "boundpick"}}, quietnight = {{"quiet", 1, "splash"}}, racenight = {}, bingo = {{function() G.ntBingoBox() end, "bingo"}},
             contest = {{function() G.ntCountBox() end, "contestwhat"}}, risencourt = {{function() G.ntLineBox(f1) end, "firstline"}}, bossrite = {{function() G.ntRiteOpen(1) end, "bossrite"}},
         }
@@ -18821,7 +18821,7 @@ do
                 if #(list or {}) == 0 then check(next(keys) == nil, f.key .. " has no box of its own") end
             end
         end
-        check(n == 33 and real >= 24, "33 switches, and a real box for each that has one: " .. n .. " " .. real)
+        check(n == 35 and real >= 25, "35 switches, and a real box for each that has one: " .. n .. " " .. real)
         -- The Boss plan is shared by three switches: it loses the part of each, and leaves with the last.
         fresh(); slash("practice bossplan"); PVE.has(PVE.box(c), "First boss\n[Flask]\n[Resist]\n[Jobs]")
         ns.setFeature(ui, "flaskcalls", false); PE.refresh(); PVE.has(PVE.box(c), "First boss\n[Resist]\n[Jobs]", "Flask calls off: no Flask button")
@@ -19256,6 +19256,136 @@ do
     check(not stake("Vigil") and stake("Bone") == "game-stake", "nobody stakes on themselves")
     vdb.games, vdb.souls = kept.games, kept.souls
     G.enemyIn, e.UnitIsDeadOrGhost, G.shareWar, G.bondOnKill, G.lastVictim, G.lastVictimAt, G.bigAlert = kept.en, kept.dead, kept.share, kept.bl, kept.last, kept.at, kept.alert
+end
+do
+    -- 0.192.0: Medals, Rise again and Zone trophies.
+    local ns, e = vigil.ns, vigil.env
+    local G, T0 = ns.panelEnv.G, 1800000000
+    local d = {ui = {}}
+    -- What counts, without a screen.
+    check(ns.medalWorth("Shadowfang Keep", 35) and not ns.medalWorth("Shadowfang Keep", 36) and ns.medalWorth("Some raid", 60), "a dungeon far below you pays nothing")
+    ns.ghosts(d)["Shadowfang Keep"] = {["Archmage Arugal"] = {s = 2000, by = "Morth", at = T0}, ["Baron Silverlaine"] = {s = 600, by = "Morth", at = T0}}
+    local final = ns.DUNGEON_BOSSES["Shadowfang Keep"].final
+    ns.ghosts(d)["Shadowfang Keep"][final] = {s = 2000, by = "Morth", at = T0}
+    local run = {place = "Shadowfang Keep", start = T0, bosses = {}, with = {"Morth"}}
+    check(ns.ghostBeaten(d, run, final, 1999).s == 2000 and not ns.ghostBeaten(d, run, final, 2000) and not ns.ghostBeaten(d, run, "Baron Silverlaine", 100) and not ns.ghostBeaten(d, run, final, 5), "only the end boss, only faster")
+    ns.runs(d).list[1] = {place = "Shadowfang Keep", start = T0 - 1800, minutes = 20, bosses = {"Baron Silverlaine"}}
+    check(not ns.ghostBeaten(d, run, final, 500), "leaving and coming back does not start a new clock")
+    ns.runs(d).list[1].bosses[2] = final; check(ns.ghostBeaten(d, run, final, 500), "a finished run does")
+    ns.runs(d).list[1].start = T0 - 90000; ns.runs(d).list[1].bosses[2] = nil; check(ns.ghostBeaten(d, run, final, 500), "and so does a day")
+    check(ns.fellBefore(d, "Shadowfang Keep", "Baron Silverlaine") and not ns.fellBefore(d, "Shadowfang Keep", "Fenrus the Devourer"), "a boss from your own runs is no first try")
+    local x = {boss = "Boss", last = 29}
+    check(ns.riseWipe(d, x) == 0, "a pull under 30 seconds adds nothing"); x.last = 30
+    for i = 1, 6 do ns.riseWipe(d, x) end
+    check(x.rise == 3 and ns.riseHeld(d, "Raid", x, T0) == 3 and ns.risePay(d, "Raid", x, T0) == 3 and ns.riseHeld(d, "Raid", x, T0) == 0 and ns.risePay(d, "Raid", x, T0) == 0 and ns.riseHeld(d, "Raid", x, T0 + 86400) == 3, "three at most, once a day for each boss")
+    -- The list of a zone.
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Rumor = {rank = "Inner Council", online = true}}
+    local function hear(who, f, now) f.schema, f.version, f.by, f.at = "udl.zone-rares", 1, who, f.at or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, now or T0) end
+    local many = {}; for i = 1, 21 do many[i] = "Rare " .. i end
+    check(not hear("Morth", {map = 1440, names = {"A rare"}}) and not hear("Rumor", {map = 0, names = {"A rare"}}) and not hear("Rumor", {map = 1440, names = many}) and not hear("Rumor", {map = 1440, names = {("x"):rep(61)}}), "only Inner Council, only a sound list")
+    check(ns.trophyOf(d, 1440) == nil and ns.trophyTake(d, 1440, T0) == nil, "no list, no trophy")
+    ns.rareSeen(d, 1440, "Akkrilus"); ns.rareSeen(d, 1440, "akkrilus"); ns.rareSeen(d, 1440, "Mist Howler"); check(#ns.rareWaiting(d, 1440) == 2, "names wait once")
+    ns.rareKilled(d, 1440, "Akkrilus", T0 - 50)
+    check(hear("Rumor", {map = 1440, names = {"Mist Howler", "Akkrilus", "Akkrilus"}}) and ns.trophyOf(d, 1440).of == 2 and ns.trophyOf(d, 1440).n == 1 and #ns.rareWaiting(d, 1440) == 0, "a kill from before the list counts")
+    check(ns.trophyTake(d, 1440, T0) == nil, "not all yet"); ns.rareKilled(d, 1440, "Mist Howler", T0)
+    check(ns.trophyTake(d, 1440, T0) == 10 and ns.trophyTake(d, 1440, T0) == nil, "all dead pays once")
+    hear("Rumor", {map = 1440, names = {"Akkrilus"}, at = T0 + 1}, T0 + 1); check(ns.trophyTake(d, 1440, T0 + 99999999) == nil and ns.trophyOf(d, 1440).done, "a new list never pays the zone again")
+    hear("Rumor", {map = 1440, names = {}, at = T0 + 2}, T0 + 2); check(ns.trophyOf(d, 1440).done == T0 and ns.trophyOf(d, 1441) == nil, "the trophy stays without a list")
+
+    -- The game's side.
+    local vdb = e.UDLBlackLedgerCharDB
+    local keep = {pve = vdb.pve, runs = vdb.runs, ghost = vdb.ghost, alert = G.alert, inst = e.game.inInstance, kind = G.instanceKind, mates = G.groupGuildmates, combat = G.inCombat, ue = e.UnitExists, un = e.UnitName, ud = e.UnitIsDead, udg = e.UnitIsDeadOrGhost,
+        uc = e.UnitClassification, up = e.UnitIsPlayer, tap = e.UnitIsTapDenied, zones = G.ldZones, spot = G.myMapSpot, zone = G.zoneName, level = G.mdLevel, rites = vdb.rites, pull = G.bpPull, time = e.time, ready = G.serverNow, count = vdb.souls}
+    local said = {}
+    G.alert = function(key, text) if key == "medal" or key == "riseagain" or key == "zonetrophy" then said[#said+1] = key .. ": " .. tostring(text) end return true end
+    vdb.pve, vdb.runs, vdb.ghost, G.inCombat, vdb.rites, G.bpPull = {}, nil, {}, nil, nil, nil
+    G.instanceKind = function() return "party" end
+    G.groupGuildmates = function() return {"Morth"} end
+    G.mdLevel = function() return 24 end
+    local now = e.time()
+    local function held() return ns.souls(vdb).held end
+    local place = "Shadowfang Keep"
+    local nth = 0
+    local function start(with) nth = nth + 1; return ns.runStart(vdb, now - 1500 - nth * 0.001, place, "party", with or {"Morth"}) end
+    local function pull(secs, won, boss) G.bpPull = {boss = boss or "Test boss", at = now - secs}; return G.bpPullEnd(won, now) end
+    start(); local s0 = held()
+    pull(60, true); check(held() == s0 + 3 and said[1] == "medal: First try: Test boss died on the first pull. 3 Souls", "First try pays 3 Souls: " .. tostring(said[1]))
+    start(); pull(60, true); check(held() == s0 + 3 and #said == 1, "once for each boss")
+    start(); vdb.runs.active.with = {}; G.groupGuildmates = function() return {} end
+    pull(60, true, "Alone boss"); check(held() == s0 + 3 and #said == 1, "not without a guildmate"); G.groupGuildmates = function() return {"Morth"} end
+    -- Rise again.
+    start(); pull(20, false, "Hard boss"); check(G.mdRise() == 0, "short pull"); pull(40, false, "Hard boss"); pull(50, false, "Hard boss")
+    local rows = {}; G.mdTrackRows(function(r) rows[#rows+1] = r[1] end); check(rows[1] == "This boss holds 2 Souls for you", "the tracker says it: " .. tostring(rows[1]))
+    pull(90, true, "Hard boss"); check(held() == s0 + 5 and said[2] == "riseagain: Hard boss is dead. It held 2 Souls for you" and #said == 2, "it pays on the kill, and never First try too")
+    start(); pull(40, false, "Hard boss"); check(G.mdRise() == 0, "nothing more today"); pull(40, true, "Hard boss"); check(held() == s0 + 5 and #said == 2, "once a day")
+    -- Counting goes on with the Wipe breather off, and no vote opens.
+    vdb.ui.features = vdb.ui.features or {}
+    local was = {b = ns.FEATURE_BY.breather and G.featureOn("breather")}
+    ns.setFeature(vdb.ui, "breather", false); start(); for i = 1, 5 do pull(40, false, "Third boss") end
+    check(ns.pullTotal(vdb, place, "Third boss").n == 5 and not (G.gp and G.gp.breath and G.gp.breath.boss == "Third boss") and G.mdRise() == 3, "counted with the breather off")
+    ns.setFeature(vdb.ui, "riseagain", false); check(G.mdRise() == 0, "off means gone"); pull(40, true, "Third boss"); check(held() == s0 + 5, "and nothing paid")
+    ns.setFeature(vdb.ui, "riseagain", true); ns.setFeature(vdb.ui, "breather", was.b)
+    -- Nobody fell.
+    local dead = {}
+    e.UnitExists = function(u) return u == "player" or u == "party1" or u == "party2" end
+    e.UnitIsDeadOrGhost = function(u) return dead[u] == true end
+    local run2 = start(); ns.runBoss(vdb, final, now - 5); G.mdBoss(final); check(run2.mdClear, "the end boss is a clear"); run2.mdClear = now - 5
+    G.mdTick(); check(held() == s0 + 7 and said[#said] == "medal: Nobody fell: Shadowfang Keep cleared with no deaths. 2 Souls", "Nobody fell pays 2: " .. tostring(said[#said])); G.mdTick(); check(held() == s0 + 7, "once")
+    run2 = start(); ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(held() == s0 + 7 and ns.medals(vdb).n.fell == 2, "a second clear shows and pays nothing")
+    ns.pvePart(vdb, "paid").medalfell = nil
+    run2 = start(); dead.party2 = true; G.mdTick(); dead.party2 = nil; ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(ns.medals(vdb).n.fell == 2, "one who fell and got up again still fell")
+    run2 = start(); e.UnitIsDeadOrGhost = function() return nil end; ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(ns.medals(vdb).n.fell == 2, "a game that does not say gives no medal")
+    e.UnitIsDeadOrGhost = function() return false end
+    run2 = start(); ns.rites(vdb).hand = ns.riteNewHand("m-1", "Vigil", {"chain"}, place, {"Vigil", "Morth"}, now); ns.rites(vdb).hand.live = true
+    ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(ns.medals(vdb).n.fell == 3 and held() == s0 + 7 and said[#said]:find("The Unbroken Chain pays for it", 1, true), "with the Bone Card it shows and pays nothing"); ns.rites(vdb).hand = nil
+    -- New best.
+    vdb.ghost[place] = {[final] = {s = 2000, by = "Morth", at = now}}
+    run2 = start(); ns.runs(vdb).list = {}; ns.runBoss(vdb, final, now); G.mdBoss(final); G.mdBoss(final)
+    check(held() == s0 + 9 and ns.medals(vdb).n.best == 1 and said[#said]:find("New best: Shadowfang Keep in 25:00, 8:20 ahead", 1, true), "New best pays 2, once a run: " .. tostring(said[#said]))
+    G.mdLevel = function() return 60 end; run2 = start(); ns.runBoss(vdb, final, now); G.mdBoss(final); check(held() == s0 + 9 and ns.medals(vdb).n.best == 2, "far above it the medal shows and pays nothing"); G.mdLevel = function() return 24 end
+    ns.setFeature(vdb.ui, "medals", false); local n = #said; start(); ns.runBoss(vdb, final, now); G.mdBoss(final); check(#said == n and ns.medalLine(vdb) == "Medals: First try 1, Nobody fell 3, New best 2." and G.mdSoulLine(), "off means quiet, records stay"); ns.setFeature(vdb.ui, "medals", true)
+    vdb.runs.active = nil
+    -- A rare in the open world.
+    G.instanceKind = function() return nil end
+    local t = {name = "Akkrilus", class = "rare", dead = false, denied = false}
+    e.UnitExists = function(u) return u == "target" and t.name ~= nil end; e.UnitName = function(u) if u == "target" then return t.name end return keep.un(u) end
+    e.UnitClassification = function() return t.class end; e.UnitIsDead = function() return t.dead end; e.UnitIsPlayer = function() return false end; e.UnitIsTapDenied = function() return t.denied end
+    G.ldZones = function() return {{map = 1440, name = "Ashenvale"}} end; G.myMapSpot = function() return 1440, .5, .5 end; G.zoneName = function() return "Ashenvale" end
+    local function fight(name, class, denied, combat)
+        t.name, t.class, t.denied, t.dead, G.ztCombat, G.inCombat = name, class, denied, false, nil, combat
+        G.ztWatch(); t.dead, G.inCombat = true, nil; G.ztWatch()
+    end
+    local function kills() local c = 0; for _ in pairs((ns.pvePart(vdb, "rarekills")["1440"] or {})) do c = c + 1 end return c end
+    fight("Akkrilus", "rare", true, true); check(kills() == 0, "someone else's kill"); fight("Akkrilus", "rare", false, false); check(kills() == 0, "you did not fight")
+    fight("A wolf", "normal", false, true); check(kills() == 0, "not a rare"); t.dead = true; t.name = "Corpse"; t.class = "rare"; G.ztFight = nil; G.inCombat = true; G.ztWatch(); check(kills() == 0, "a corpse you find")
+    fight("Akkrilus", "rare", false, true); check(kills() == 1 and #ns.rareWaiting(vdb, 1440) == 1, "your kill counts")
+    ns.pvePart(vdb, "rarelist")["1440"] = {names = {"Akkrilus", "Mist Howler"}, by = "Rumor", at = now}
+    n = held(); fight("Mist Howler", "rareelite", false, true); check(held() == n + 10 and said[#said] == "zonetrophy: Zone trophy: every rare in Ashenvale is dead. 10 Souls", "the trophy: " .. tostring(said[#said]))
+    fight("Mist Howler", "rareelite", false, true); check(held() == n + 10, "once for each zone")
+    check(G.ztText(1440):find("Trophy: ", 1, true) and G.ztClick(1440) and G.ztClick(1413) == nil and G.ztText(1413) == "", "the Guild Map row")
+    G.ztBox(1440); check(G.boxIs("zonerares"), "the box of a zone"); ns.setFeature(vdb.ui, "chartworld", false); G.pveShut(); check(not G.boxIs("zonerares"), "leaves with its switch"); ns.setFeature(vdb.ui, "chartworld", true)
+    local ok = pcall(G.ztPost, 1440, {"X"}); check(not ok, "a Squire confirms no list")
+    vdb.pve, vdb.runs, vdb.ghost, G.alert, e.game.inInstance, G.instanceKind, G.groupGuildmates, G.inCombat = keep.pve, keep.runs, keep.ghost, keep.alert, keep.inst, keep.kind, keep.mates, keep.combat
+    e.UnitExists, e.UnitName, e.UnitIsDead, e.UnitIsDeadOrGhost, e.UnitClassification, e.UnitIsPlayer, e.UnitIsTapDenied = keep.ue, keep.un, keep.ud, keep.udg, keep.uc, keep.up, keep.tap
+    G.ldZones, G.myMapSpot, G.zoneName, G.mdLevel, vdb.rites, G.bpPull, G.ztFight, G.ztCombat = keep.zones, keep.spot, keep.zone, keep.level, keep.rites, keep.pull, nil, nil
+
+    -- Inner Council's side, and practice for an Officer.
+    local R, re = rumor.ns.panelEnv.G, rumor.env
+    local rdb = re.UDLBlackLedgerCharDB
+    local before = {pve = rdb.pve, held = rumor.ns.souls(rdb).held}
+    rdb.pve = {}
+    rumor.ns.rareSeen(rdb, 1440, "Akkrilus")
+    R.ztBox(1440); check(R.boxIs("zonerares") and #R.ztDraft == 0, "a draft first")
+    R.ztDraft[1] = "Akkrilus"; R.boxFill(); check(#rumor.ns.rareList(rdb, 1440) == 0, "nothing goes out before Confirm list")
+    R.ztPost(1440, R.ztDraft); check(rumor.ns.rareList(rdb, 1440)[1] == "Akkrilus", "confirmed"); R.boxHide()
+    rdb.pve = before.pve
+    local slash = re.SlashCmdList.UDLBLACKLEDGER
+    if not R.practiceShown() then R.practiceSwitch() end
+    slash("practice officer")
+    for _, w in ipairs({{"medals", 4, "practiceMedals"}, {"riseagain", 5, "practiceRiseAgain"}, {"trophy", 4, "practiceTrophy"}}) do for i = 1, w[2] do local walked, why = R[w[3]](); check(walked, w[1] .. " step " .. i .. ": " .. tostring(why)) end end
+    local pd = R.state(); check(rumor.ns.trophyOf(pd, 1421) and rumor.ns.trophyOf(pd, 1421).done and rumor.ns.medals(pd).n.first == 1 and rumor.ns.medals(pd).n.fell == 2 and rumor.ns.medals(pd).n.best == 1, "the practice walks reach their end")
+    slash("practice end")
+    check(rumor.ns.souls(re.UDLBlackLedgerCharDB).held == before.held and not next(rumor.ns.medals(re.UDLBlackLedgerCharDB).n) and not rumor.ns.trophyOf(re.UDLBlackLedgerCharDB, 1421), "practice pays and keeps nothing")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

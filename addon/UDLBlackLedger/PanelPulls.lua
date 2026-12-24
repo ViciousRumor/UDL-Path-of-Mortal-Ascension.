@@ -158,7 +158,7 @@ function G.bpGroupFights()
     return false
 end
 function G.bpPullStart(boss)
-    if G.practice or not (db and ns.runs(db).active) or not G.bpOn("breather") or db.ui.pullWay == "target" then return end
+    if G.practice or not (db and ns.runs(db).active) or not G.bpCounts() or db.ui.pullWay == "target" then return end
     G.bpPull = {boss = G.readable(boss) and tostring(boss or "Boss") or "Boss", at = time(), game = true}
     G.bpSeen = nil
     return G.bpPull
@@ -166,12 +166,12 @@ end
 function G.bpPullEnd(won, now)
     local p, run = G.bpPull, db and ns.runs(db).active
     G.bpPull, G.bpSeen = nil, nil
-    if not (p and run and G.bpOn("breather")) then return end
+    if not (p and run and G.bpCounts()) then return end
     now = now or time()
     local x = ns.pullDone(db, run, p.boss, now - p.at, won, now)
     -- Right after a boss fight the game may still hide the names of your group, so a round that cannot start is tried again.
     G.bpDue = nil
-    if ns.breathDue(db, x) and not G.bpRound(x.boss, x.wipes) then G.bpDue = {boss = x.boss, wipes = x.wipes, at = now} end
+    if G.bpOn("breather") and ns.breathDue(db, x) and not G.bpRound(x.boss, x.wipes) then G.bpDue = {boss = x.boss, wipes = x.wipes, at = now} end
     G.groupDraw()
     return x
 end
@@ -179,7 +179,7 @@ end
 function G.bpWatch(now)
     local run, p = ns.runs(db).active, G.bpPull
     if not run then G.bpPull, G.bpSeen = nil, nil return end
-    if G.practice or not G.bpOn("breather") then return end
+    if G.practice or not G.bpCounts() then return end
     if p then
         if G.inCombat or G.bpGroupFights() then p.idle = nil return end
         p.idle = p.idle or now
@@ -358,7 +358,7 @@ function G.bpTick()
     end
     -- The tracker drops a hold that is over by itself, so the words on the screen are looked at too.
     if next(b.holds) or G.holdFrame and G.holdFrame:IsShown() then G.bpDraw() end
-    if not G.bpOn("breather") then return end
+    if not G.bpCounts() then return end
     pcall(G.bpWatch, now)
     local due = G.bpDue
     if due and (now - due.at > 30 or G.bpPull) then G.bpDue = nil

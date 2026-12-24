@@ -1981,6 +1981,10 @@ G.slash = {
             "/bl practice court - four steps: raised bosses, a full dungeon, a first raid kill, its lines",
             "/bl practice bossrite - two steps: the sample scene, and the lines of part 2",
             "/bl practice phylactery - five steps: put in, enter, the end boss dies, it pays, one that breaks",
+            "/bl medals - your medals, on Souls of the Slain",
+            "/bl practice medals - four steps: a first try, nobody fell, with a Bone Card, a new best",
+            "/bl practice riseagain - five steps: a wipe, a short pull, more wipes, the kill, once a day",
+            "/bl practice trophy - four steps: a zone's rares, one dead, all dead, Inner Council's list",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2826,3 +2830,47 @@ ns.addTest({key = "addons", about = "Settings, Features: every other addon, whet
     G.settingsGoto("Other addons")
     return G.addonCheckLine():gsub("^%s+", "")
 end})
+-- Medals, Rise again and Zone trophies (0.192.0, Medals.lua and PanelMedals.lua).
+do local function mdLoad()
+G.oldMdPullEnd = G.bpPullEnd
+function G.bpPullEnd(won, now)
+    local x = G.oldMdPullEnd(won, now)
+    if x then pcall(G.mdPull, x, won) end
+    return x
+end
+G.oldMdDungeonBoss = G.onDungeonBoss
+function G.onDungeonBoss(name)
+    pcall(G.mdBoss, name)
+    return G.oldMdDungeonBoss(name)
+end
+G.oldMdFinishRun = G.finishRun
+function G.finishRun()
+    pcall(G.mdRunEnds)
+    return G.oldMdFinishRun()
+end
+G.oldMdRareHeard = G.onRareHeard
+function G.onRareHeard(name)
+    pcall(G.ztCalled, name)
+    return G.oldMdRareHeard(name)
+end
+G.slash.medals = function()
+    local ok, msg = G.pveDo(function()
+        assert(G.mdOn("medals"), G.pveOffLine("medals"))
+        G.openView("souls")
+        return ns.medalLine(db)
+    end)
+    return ok and msg or nil
+end
+ns.addTest({key = "medals", about = "Medals: a first try, a dungeon with no deaths and a new best", run = function()
+    G.alert("medal", "Sample: First try: Baron Rivendare died on the first pull. 3 Souls", {force = true})
+    return "A sample banner shows. Nothing is paid"
+end})
+ns.addTest({key = "riseagain", about = "Rise again: a boss dies after two wipes", run = function()
+    G.alert("riseagain", "Sample: Baron Rivendare is dead. It held 2 Souls for you", {force = true})
+    return "A sample line shows. Nothing is paid"
+end})
+ns.addTest({key = "trophies", about = "Zone trophies: every rare in a zone is dead", run = function()
+    G.alert("zonetrophy", "Sample: Zone trophy: every rare in Ashenvale is dead. 10 Souls", {force = true})
+    return "A sample banner shows. Nothing is paid"
+end})
+end mdLoad() end

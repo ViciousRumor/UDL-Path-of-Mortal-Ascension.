@@ -2279,6 +2279,7 @@ function G.refreshSouls()
     local rows = {"Every kill takes a soul. The addon's own tally, never Favor.", ""}
     rows[#rows+1] = ("You have %s. Earned: %d this week, %d in all. Spent or lost: %d."):format(ns.plural(s.held, "Soul"), ns.earnedSince(s, now - 7 * 86400), s.earned, s.spent)
     rows[#rows+1] = (ns.comboText(s, now) or "No kill combo now") .. ". A death or 15 minutes without a kill ends it."
+    rows[#rows+1] = G.mdSoulLine()
     -- 0.88.0: the Crown of Bones, the Phylactery and the Grave Ledger.
     local relics = G.relicSoulsLines and G.relicSoulsLines() or {}
     if #relics > 0 then rows[#rows+1] = ""; for _, l in ipairs(relics) do rows[#rows+1] = l end end
@@ -6306,7 +6307,7 @@ G.baseRefresh = refresh
 G.speed = {}
 G.pagesWait = true   -- 0.170.2: a page nobody sees is not drawn. The tests that read closed screens turn it off.
 G.speedClock = _G.debugprofilestop
-G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "phylTick", "ntTick", "ldTick", "ulTick", "cwTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
+G.SCANS = {"undoTick", "floodTick", "outsideTick", "intelScan", "sightTick", "seenTick", "glTick", "huntTick", "pveTick", "mdTick", "phylTick", "ntTick", "ldTick", "ulTick", "cwTick", "rsTick", "bpTick", "bbTick", "rpAuto", "msTick", "rrTick", "campTick", "fightScan", "soulTick", "warfrontTick", "warTickUi", "groundsTick", "crownTick", "bondTick", "riteTick", "myrkulTick", "gamesTick", "questTick", "kyTick", "muTick", "ezTick", "groupTick", "likelyTick", "gatherTick", "fillTick", "unTickNow", "jobTick", "bmTick", "riseTick", "skTick", "vwTick", "qpTick", "rdTick", "ltTick", "lnTick", "leadTick", "ftTick", "capTickNow", "leftTick", "tallyTick", "adTick", "talkTick", "playTick", "battleTick", "bfTick", "pfTick", "gtTick", "vcTick", "mkTick"}
 function ns.huntHook() G.huntDraw() end
 function ns.cityHook(...) G.cityHeard(...) end
 function G.redraw()

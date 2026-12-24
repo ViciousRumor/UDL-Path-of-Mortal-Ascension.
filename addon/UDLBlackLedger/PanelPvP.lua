@@ -2003,7 +2003,7 @@ function G.refreshDuels()
     if not any then rows[#rows+1] = "  None. Knights and Inner Council start one below." end
     rows[#rows+1] = ""
     rows[#rows+1] = "Battle drills and duel nights are Calendar events. Attendance is taken there."
-    rows[#rows+1] = "Only duels between guildmates count. Earns Souls. Favor only through a War Oath."
+    rows[#rows+1] = "Only duels between guildmates count. Favor only through a War Oath."
     G.dgDetails(table.concat(rows, "\n"))
     local org = G.reviewer()
     for _, w in ipairs(G.dgOrgWidgets or {}) do w:SetShown(org) end
