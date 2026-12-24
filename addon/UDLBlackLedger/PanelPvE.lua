@@ -1195,7 +1195,7 @@ end
 
 -- Your dungeon group (0.145.0, Group.lua): Group pace, First run bonus and What went wrong. ------------------------------
 
-function G.groupOn() return G.featureOn("breather") or G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() or G.featureOn("resist") end
+function G.groupOn() return G.featureOn("learnrun") or G.featureOn("breather") or G.featureOn("grouppace") or G.featureOn("timecheck") or G.featureOn("firstrun") or G.featureOn("whatwrong") or G.ltOn() or G.rlOn() or G.featureOn("resist") end
 
 -- How many are in the group, you included, and which guildmates in it run the Black Ledger.
 function G.groupSize()
@@ -1239,7 +1239,7 @@ end
 
 -- What the group said. A pick or a vote keeps its number and forgets its sender at once.
 function G.groupHeard(text, sender)
-    local loot = G.bpGroupHeard(text, sender) or G.rlGroupHeard(text, sender) or G.rrGroupHeard(text, sender) or G.ltHeard(text, sender)
+    local loot = G.bpGroupHeard(text, sender) or G.rlGroupHeard(text, sender) or G.cwGroupHeard(text, sender) or G.rrGroupHeard(text, sender) or G.ltHeard(text, sender)
     if loot then return loot end
     local r = ns.groupRead(text)
     if not (r and db and me) then return nil end
@@ -1408,7 +1408,7 @@ function G.groupFrameMake()
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -5)
     f.line:SetWidth(300)
     f.buttons = {}
-    for i = 1, 14 do
+    for i = 1, 18 do
         local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         b:SetHeight(20)
         b:SetScript("OnClick", function(self)
@@ -1477,8 +1477,11 @@ function G.groupFill()
             put(rows + 1, 2, 2, "First time as " .. G.firstRole(), function() return G.firstTick("role") end, false, kind == "role")
             rows = rows + 1
         end
+        local mine = rows
+        rows = rows + G.cwRows()
         local before = rows
         rows = G.ltFill(put, rows)
+        G.cwFill(put, mine)
         if rows > before and (pace or stay) then f.title:SetText("Pace, time and loot rule") end
     end
     for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
@@ -1567,7 +1570,7 @@ function G.groupRows(out, max)
     pcall(G.seatFill, out, max)
     pcall(G.fillRows, out, max)
     pcall(G.unRows, out, max)
-    if not G.groupSample then for _, part in ipairs({"rsTrackRows", "bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
+    if not G.groupSample then for _, part in ipairs({"cwTrackRows", "rsTrackRows", "bpTrackRows", "rrTrackRows", "rlTrackRows", "rpTrackRows"}) do pcall(G[part], function(r) if #out < max then out[#out+1] = r end end) end end
     if G.groupSample then for _, r in ipairs(G.groupSample) do if #out < max then out[#out+1] = r end end return out end
     if not (db and G.groupOn()) or G.groupSize() < 2 then return out end
     local b, a = G.gp, ns.runs(db).active
@@ -1595,6 +1598,7 @@ function G.groupLine(what)
     if what == "bphold" then return G.pveDo(G.bpHold) end
     if what == "bpnow" then return G.bpOpen() end
     if what == "rswho" then return G.pveDo(G.rsWhoBox) end
+    if tostring(what):find("^cw%a+$") then return G.pveDo(G.cwTrackClick, what) end
     if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then
@@ -2096,7 +2100,7 @@ function G.onFill(a)
         local line = ("%s needs %s for %s"):format(a.by, a.role == "Any" and "one more" or "a " .. a.role, a.place)
         G.alert("fillask", line .. ". Accept or ignore it on Dungeons and raids", {subject = a.by .. a.place})
         local note = G.fillAskNote(ns.fillBook(db).asks[a.by:lower()] or a)
-        G.askOne({key = "fill", title = "Raid fill-in", line = note and (line .. ". " .. note) or line,
+        G.askOne({key = "fill", title = G.cwFillName(a.place), line = note and (line .. ". " .. note) or line,
             buttons = {{"Accept", function() return G.fillAccept(a.by) end}, {"Ignore", function() return G.fillIgnore(a.by) end}}})
     elseif a.kind == "stop" then G.askDone("fill")
     elseif a.kind == "yes" then G.alert("fillyes", ("%s will fill in for %s. Invite them"):format(a.by, a.place), {subject = a.by}) end
@@ -2116,7 +2120,7 @@ function G.fillLeft(gone, place)
     if n > 0 then
         local line = ("%s left. %d online can fill in"):format(who, n)
         G.alert("fillneeded", line .. ". See Dungeons and raids", {subject = who})
-        if sure > 0 then G.askOne({key = "fill", title = "Raid fill-in", line = line, buttons = {{("Ask %d of them"):format(sure), G.fillAsk}, {"Show them", function() G.openView("runs"); return "They are listed on Dungeons and raids" end}}}) end
+        if sure > 0 then G.askOne({key = "fill", title = G.cwFillName(place), line = line, buttons = {{("Ask %d of them"):format(sure), G.fillAsk}, {"Show them", function() G.openView("runs"); return "They are listed on Dungeons and raids" end}}}) end
     end
     G.fillDraw()
     return n
@@ -2164,7 +2168,7 @@ function G.fillRows(out, max)
         if a.joined then add(("You told %s you will come"):format(a.by), "gold")
         else
             add(("%s needs %s: %s"):format(a.by, a.role == "Any" and "one more" or "a " .. a.role, a.place), "gold", "yes:" .. a.by, "Accept")
-            add("  " .. (note or "Not now?"), note and "red" or nil, "no:" .. a.by, "Ignore")
+            add("  " .. (note or "Not now?"), note and not a.next and "red" or nil, "no:" .. a.by, "Ignore")
         end
     end
     local m = g.mine
@@ -2190,7 +2194,7 @@ function G.fillRunRows(rows, go)
         rows[#rows+1] = "\226\128\162 " .. line
         go[line] = function() status:SetText(safeText(G.fillClick(what))); refresh() end
     end
-    rows[#rows+1] = "Raid fill-ins (select a line):"
+    rows[#rows+1] = (G.cwFillIsDungeon() and "Dungeon" or "Raid") .. " fill-ins (select a line):"
     for _, r in ipairs(list) do
         local what = r[3] and tostring(r[3]):gsub("^fill:", "")
         if what then put(r[4] .. ": " .. r[1]:gsub("^%s+", ""), what) else rows[#rows+1] = "  " .. safeText(r[1]) end

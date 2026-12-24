@@ -1935,6 +1935,12 @@ G.slash = {
             "/bl shop who - gear in your bags that your class cannot use, and the guildmates online who can",
             "/bl practice wanted - six steps: mark an item, the guild's lists, runs without it, the longest wait, a roll",
             "/bl practice whouse, /bl practice helping, /bl practice mastery, /bl practice playtime - each in one to three steps",
+            "/bl tonight, /bl rolecall, /bl goodpair, /bl learnrun - the boxes of Looking for group. /bl rolecall tank, heal or no",
+            "/bl staygo - the boss you came for and whether you stay. /bl wordthanks - thank one person after a run",
+            "/bl practice tonight, /bl practice rolecall - three dungeons to vote on, and who would tank or heal",
+            "/bl practice learnrun, /bl practice goodpair - a learning run in five steps, and a pair in three",
+            "/bl practice staygo, /bl practice dungeonfill - what your group marks, and a healer who left",
+            "/bl practice wordthanks - three steps: thanking, being thanked, and twice in a day",
             "/bl practice cityraid - six steps through a City raid: the raid, kills, the tenth, and once a week",
             "/bl practice frames - four steps through portrait frames: a mark, your pick, a guildmate's, none",
             "/bl practice golayer - four steps through Go to that layer: a sighting, your ask, the invite, being asked",
@@ -2436,3 +2442,114 @@ ns.addTest({key = "mastery", about = "Dungeon mastery: the alert when a dungeon 
     G.alert("mastery", "Sample: Dungeon mastery: Deadmines is now Skull, 5 clears", {force = true})
     return "A sample. The guild's clears are untouched"
 end})
+
+-- Better groups (0.187.0, Crew.lua and PanelCrew.lua).
+do
+    local env = ns.panelEnv
+    local place = {}
+    for i, b in ipairs({{ns.PICK_KEY, "Tonight's pick", "cwPickBox"}, {"rolecall", "Role call", "cwRoleBox"}, {"learnrun", "Learning run", "cwLearnBox"}, {"rolecall", "Good pair", "cwPairBox"}}) do
+        place[i] = env.action(env.views.lfg, (i - 1) * 124, 120, b[2], function() G[b[3]]() end, 124)
+        place[i].cwKey = b[1]
+    end
+    G.cwButtons = place
+    local function told(what) return function(rest) local ok, msg = G.pveDo(G.cwCmd, what, rest) return ok and (msg or what) or nil end end
+    for _, w in ipairs({"tonight", "rolecall", "goodpair", "learnrun", "staygo", "wordthanks"}) do G.slash[w] = G.slash[w] or told(w) end
+end
+G.oldCwLfg = G.refreshLfg
+function G.refreshLfg() G.oldCwLfg(); G.cwScreen() end
+G.oldCwCapRows = G.capRows
+function G.capRows(max)
+    local out = G.oldCwCapRows(max)
+    local ok, more = pcall(G.cwLfgRows, max - #out)
+    for _, r in ipairs(ok and more or {}) do out[#out+1] = r end
+    return out
+end
+G.oldCwCapClick = G.capLineClick
+function G.capLineClick(what) return G.cwLfgClick(what) or G.oldCwCapClick(what) end
+-- The last boss of a learning run, and the run that is over.
+G.oldCwBossDown = G.groupBossDown
+function G.groupBossDown(name) G.oldCwBossDown(name); pcall(G.cwLearnDone, name) end
+G.oldCwRunOver = G.rpRunOver
+function G.rpRunOver(recap) pcall(G.cwRunOver, recap); return G.oldCwRunOver(recap) end
+-- Thanks of Daily tasks, counted by kind.
+G.oldCwSocial = ns.receiveSocial
+function ns.receiveSocial(d, json, record, sender, who, list)
+    local kind, what = G.oldCwSocial(d, json, record, sender, who, list)
+    if kind == "thanks" and d == ns.pveDb() then pcall(G.cwThanked, sender, record.reason) end
+    return kind, what
+end
+G.oldCwRosterDetail = ns.rosterDetail
+function ns.rosterDetail(row)
+    local more, d = G.oldCwRosterDetail(row), ns.pveDb()
+    local line = d and G.cwOn("wordthanks") and ns.thanksLine(d, row.name)
+    if line then more[#more+1] = line end
+    return more
+end
+-- Raid fill-ins, for a dungeon.
+function ns.fillExtra(place) return G.cwNextBoss(place), G.cwLeader() end
+G.oldCwFillLeads = G.fillLeads
+function G.fillLeads() return G.cwAsking == true or G.oldCwFillLeads() end
+G.oldCwFillPlace = G.fillPlace
+function G.fillPlace()
+    if G.practice and G.practice.fillPlace then return G.oldCwFillPlace() end
+    return G.cwDungeonRun() or G.oldCwFillPlace()
+end
+G.oldCwFillWho = G.fillWho
+function G.fillWho() return G.cwFillWho(G.oldCwFillWho) end
+G.oldCwFillAsk = G.fillAsk
+function G.fillAsk() return G.cwFillAsk(G.oldCwFillAsk) end
+G.oldCwFillOpen = G.fillOpen
+function G.fillOpen(place, role)
+    place = place or G.fillPlace()
+    if place and ns.fillDungeon(place) then return G.cwAsLead(G.oldCwFillOpen, place, role) end
+    return G.oldCwFillOpen(place, role)
+end
+G.oldCwFillInvite = G.fillInvite
+function G.fillInvite(name)
+    assert(not G.cwFillIsDungeon() or G.practice or G.oldCwFillLeads(), "Your group's leader invites, and was told too")
+    return G.oldCwFillInvite(name)
+end
+G.oldCwFillAccept = G.fillAccept
+function G.fillAccept(by)
+    local a = ns.fillBook(ns.pveDb()).asks[tostring(by or ""):lower()]
+    local msg = G.oldCwFillAccept(by)
+    if a and a.lead and not ns.sameName(a.lead, a.by) and not G.practice then
+        local r = ns.decode(ns.buildFill(ns.shortName(ns.panelEnv.me), "yes", a.place, a.role, a.id, time()))
+        r.lead = true
+        ns.panelEnv.courier.post(ns.toJson(r), {[a.lead] = true}, "Dungeon fill-in answer")
+    end
+    return msg
+end
+G.oldCwFillNote = G.fillAskNote
+function G.fillAskNote(a) return a.next and ns.fillAbout(a.next, a.from, a.to) or G.oldCwFillNote(a) end
+G.oldCwFillRows = G.fillRows
+function G.fillRows(out, max)
+    local from = #out + 1
+    G.oldCwFillRows(out, max)
+    pcall(G.cwFillRows, out, max, from)
+    return out
+end
+ns.addTest({key = "bettergroups", about = "Better groups: sample lines on the Looking for group tracker for 20 seconds. Nothing is sent", run = function()
+    G.cwSample = {{"Stratholme: 3 votes tonight", "gold", "cwpick:", "Vote"}, {"Need healer: level 60", "red", "cwrole:", "Answer"}, {"Bone learns healer in Stratholme", nil, "cwlearn:", "Help"}, {"Good pair: you and Morth", "gold", "cwpair:", "Answer"}}
+    G.cwDraw()
+    G.alert("tonightpick", "Sample: Bone starts Stratholme, the dungeon you voted for", {force = true})
+    G.alert("learnrun", "Sample: Bone learns healer in Stratholme. You have done it: teach them?", {force = true})
+    G.alert("goodpair", "Sample: You and Morth finished 3 runs as tank and healer. Be a pair?", {force = true})
+    C_Timer.After(20, function() G.cwSample = nil; G.cwDraw() end)
+    return "The Looking for group tracker shows samples for 20 seconds. Nothing is sent"
+end})
+ns.addTest({key = "wordthanks", about = "Word of thanks: the box after a run. Nothing is sent", run = function()
+    G.alert("wordthanks", "Sample: Run over: Stratholme. Thank one person who made it better", {force = true})
+    G.pveBox({key = "wordthanks", title = "Word of thanks", line = "Sample run. Thank one person. Only they see who sent it", rows = function()
+        local out = {}
+        for i, n in ipairs({"Bone", "Morth"}) do
+            local b = {}
+            for j, t in ipairs(ns.THANKS) do b[j] = {t.name, function() return "This is a sample. Nobody is told" end, true} end
+            out[i] = {text = n, buttons = b}
+        end
+        return out
+    end})
+    return "The box shows a sample. Nothing is sent"
+end})
+-- With 0.186.0 this switch covers Time to play too, and its line names both.
+if ns.TONIGHT and ns.TONIGHT == ns.PICK_KEY then ns.FEATURE_BY[ns.PICK_KEY].line = "Tonight's pick: three dungeons, one tap votes. Time to play: what suits the time you have" end

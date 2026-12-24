@@ -292,7 +292,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1596,7 +1596,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 66 and checkLines[57]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[59]:find("Panel files: 14 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[59]:find("Panel files: 15 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[60]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
@@ -12259,7 +12259,7 @@ do
         e.UnitIsDeadOrGhost = function() return dead end
         e.UnitAffectingCombat = function() return combat end
         for _, k in ipairs({"grouppace", "firstrun", "whatwrong", "souls"}) do ns.setFeature(cd.ui, k, true) end
-        ns.setFeature(cd.ui, "timecheck", false); ns.setFeature(cd.ui, "holdpull", false); ns.setFeature(cd.ui, "helpinghand", false); ns.setFeature(cd.ui, "wantedgear", false)
+        ns.setFeature(cd.ui, "timecheck", false); ns.setFeature(cd.ui, "holdpull", false); ns.setFeature(cd.ui, "helpinghand", false); ns.setFeature(cd.ui, "wantedgear", false); ns.setFeature(cd.ui, "wordthanks", false)
         cd.ui.groupAskOff = nil
         c.ns.panel.groupReset()
     end
@@ -13066,7 +13066,7 @@ do
     ns.setFeature(vdb.ui, "firstrun", false); ns.setFeature(vdb.ui, "lootrule", false)
     VP.groupReset()
     local f = VP.paceMaybe("ready")
-    check(f and f.title:GetText() == "How fast, and how long can you stay?" and f.buttons[1]:GetText() == "Slow" and f.buttons[4]:GetText() == "30 min" and f.buttons[7]:GetText() == "No limit" and not f.buttons[8]:IsShown(), "one box asks for the pace and the time")
+    check(f and f.title:GetText() == "How fast, and how long can you stay?" and f.buttons[1]:GetText() == "Slow" and f.buttons[4]:GetText() == "30 min" and f.buttons[7]:GetText() == "No limit" and f.buttons[8]:GetText() == "Stay to the end" and not f.buttons[10]:IsShown(), "one box asks for the pace and the time")
     check(VP.paceMaybe("ready") == nil, "and it asks once")
     f.buttons[4]:GetScript("OnClick")(f.buttons[4])
     check(f:IsShown() and VP.gp.stay == 1, "it waits for the other answer")
@@ -18041,6 +18041,179 @@ do
     RG.pveDo(RG.rsWhisper, {name = "Test Boots", link = "[Test Boots]"}, {name = "Morth", full = "Morth"}); RG.pveDo(RG.rsWhisper, {name = "Test Boots", link = "[Test Boots]"}, {name = "Morth", full = "Morth"}); check(#whispers == 1 and whispers[1] == "WHISPER Morth I found [Test Boots] and cannot use it. Do you want it?", "one whisper by a click: " .. table.concat(whispers, " / "))
     RG.rsTold = nil; e.game.inInstance, e.game.kind = true, "party"; RG.pveDo(RG.rsWhisper, {name = "Test Boots"}, {name = "Morth"}); check(#whispers == 1 and RG.rsHeld(), "held inside"); e.game.inInstance, e.game.kind = false, nil
     RG.alert = keep; rdb.runs, rdb.pve, e.C_QuestLog, e.SendChatMessage, RG.rsCache, RG.rsDirty = kr, kp, kq, kw, nil, nil
+end
+do
+    -- 0.187.0: better groups.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    for _, c in pairs(clients) do c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "wordthanks", true) end   -- an older test turns it off
+    local crew = {}
+    for i, n in ipairs({"Vigil", "Morth", "Bone", "Rumor", "Grave"}) do crew[n] = {rank = n == "Rumor" and "Inner Council" or "Squire", online = true, level = 60, class = i == 2 and "Paladin" or "Mage", classFile = i == 2 and "PALADIN" or "MAGE"} end
+    crew.Low = {rank = "Recruit", online = true, level = 24, class = "Priest", classFile = "PRIEST"}
+    local d = {ui = {}, events = {}, signups = {}, guildRuns = {}}
+    local function hear(who, schema, f, now, me) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or now or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, me or "Vigil", crew, now or T0) end
+    -- Role call.
+    local r = ns.roleRanges(d, crew, T0); check(#r == 1 and ns.rangeLine(r[1]) == "Level 60, 5 online: short of a tank and a healer", #r .. " ranges: " .. ns.rangeLine(r[1]))
+    check(hear("Morth", "udl.role-call", {tank = true, heal = true, ends = T0 + 3600}) == "pve" and ns.roleRanges(d, crew, T0)[1].short == 1, "one member can only do one of the two")
+    hear("Bone", "udl.role-call", {heal = true, ends = T0 + 3600}); r = ns.roleRanges(d, crew, T0); check(r[1].short == 0 and ns.rangeNeeds(r[1]) == "tank and healer are there" and #ns.roleCalls(d, T0) == 2, "both are there")
+    check(hear("Grave", "udl.role-call", {tank = true, ends = T0 + 3 * 86400}) == nil and hear("Grave", "udl.role-call", {tank = true, ends = T0 - 5}) == nil, "it never lasts longer than a day")
+    check(#ns.roleCalls(d, T0 + 3601) == 0, "gone at the reset")
+    check(ns.levelRange(60) == 60 and select(2, ns.levelRange(24)) == 29, "ten levels at a time")
+    -- Good pair: three finished runs, counted once each.
+    local final = ns.DUNGEON_BOSSES.Stratholme.final or ns.DUNGEON_BOSSES.Stratholme.wings[1].final
+    local function run(i, boss, more) local g = {place = "Stratholme", by = "Morth", start = T0 - i * 86400, seen = T0, bosses = {boss}, with = {"Vigil"}, roles = {vigil = "Healer", morth = "Tank", bone = "Damage"}, reporters = {Morth = true}}; for k, v in pairs(more or {}) do g[k] = v end; d.guildRuns[#d.guildRuns+1] = g end
+    run(1, final); run(2, final); run(3, "Timmy the Cruel"); check(ns.pairScan(d, "Vigil") == 2 and #ns.pairMine(d, "Vigil") == 0, "two finished, one not")
+    run(4, final); check(ns.pairScan(d, "Vigil") == 1 and ns.pairScan(d, "Vigil") == 0, "each run once")
+    local p = ns.pairMine(d, "Vigil"); check(#p == 1 and p[1].name == "Morth" and p[1].role == "Healer" and p[1].state == "offer" and p[1].runs == 3, "the pair is offered")
+    hear("Vigil", "udl.good-pair", {with = "Morth", role = "Healer", yes = true, runs = 3}); check(ns.pairMine(d, "Vigil")[1].state == "asked" and #ns.goodPairs(d) == 0, "one yes is not a pair")
+    check(ns.pairMine(d, "Morth")[1].state == "asks", "the other is asked"); hear("Morth", "udl.good-pair", {with = "Vigil", role = "Tank", yes = true, runs = 3, at = T0 + 1}); check(#ns.goodPairs(d) == 1 and ns.goodPairs(d)[1].tank == "Morth", "both agreed")
+    hear("Morth", "udl.good-pair", {with = "Vigil", role = "Tank", yes = false, runs = 3, at = T0 + 2}); check(#ns.goodPairs(d) == 0 and ns.pairMine(d, "Vigil")[1].state == "no", "one stops it")
+    hear("Morth", "udl.good-pair", {with = "Vigil", role = "Tank", yes = true, runs = 3, at = T0 + 3}); check(#ns.goodPairs(d) == 0, "and the old yes of the other no longer counts"); hear("Vigil", "udl.good-pair", {with = "Morth", role = "Healer", yes = true, runs = 3, at = T0 + 4}); check(#ns.goodPairs(d) == 1, "until both say yes again")
+    check(hear("Bone", "udl.good-pair", {with = "Bone", role = "Tank", yes = true}) == nil and hear("Bone", "udl.good-pair", {with = "Vigil", role = "Damage", yes = true}) == nil, "not with yourself, and only a tank and a healer")
+    -- Learning run.
+    check(hear("Bone", "udl.learn-run", {role = "Tank", place = "Stratholme", ends = T0 + 3600}) == "pve" and hear("Bone", "udl.learn-run", {role = "Cook", place = "x", ends = T0 + 60, at = T0 + 1}) == nil, "a run to learn")
+    local x = ns.learnOf(d, "bone", T0); check(ns.learnLine(x) == "Bone learns tank in Stratholme" and ns.learnTeacher(x) == nil, ns.learnLine(x))
+    check(hear("Morth", "udl.learn-join", {to = "Bone", of = 5, how = "teach"}) == nil and hear("Bone", "udl.learn-join", {to = "Bone", of = T0, how = "teach"}) == nil, "only this run, and not yourself")
+    hear("Vigil", "udl.learn-join", {to = "Bone", of = T0, how = "join"}); check(ns.learnIn(d, {"Bone", "Vigil"}, nil, T0) == nil, "no teacher, no learning run")
+    hear("Morth", "udl.learn-join", {to = "Bone", of = T0, how = "teach", runs = 4}); check(#ns.learnHelpers(x) == 2 and ns.learnHelpers(x)[1].who == "Morth", "who teaches comes first")
+    check(ns.learnIn(d, {"Bone", "Morth"}, "Stratholme", T0) == x and ns.learnIn(d, {"Bone", "Morth"}, "Scholomance", T0) == nil and ns.learnIn(d, {"Vigil", "Morth"}, nil, T0) == nil, "both are here, in the right place")
+    hear("Morth", "udl.learn-join", {to = "Bone", of = T0, how = "out", at = T0 + 1}); check(ns.learnTeacher(x) == nil, "taken back")
+    hear("Bone", "udl.learn-run", {off = true, at = T0 + 5}); check(ns.learnOf(d, "Bone", T0) == nil and hear("Bone", "udl.learn-run", {off = true, at = T0 + 6}) == nil, "stopped")
+    check(ns.pveNum(d, "learnSouls") == 10 and ns.pvePay(d, {key = "learnrun", souls = "learnSouls", per = "day"}, T0, "day") == 10 and ns.pvePay(d, {key = "learnrun", souls = "learnSouls", per = "day"}, T0 + 60, "day") == 0, "10 Souls, once a day")
+    -- Stay or go.
+    local g = ns.goRead(ns.goText(7, false, "Excavation Site: Wetlands", "A|B~C")); check(g and g.token == 7 and g.stay == false and g.place == "Excavation Site: Wetlands" and g.boss == "A BC", tostring(g and g.boss))
+    check(ns.goRead("SG:7:1:x") == nil and ns.goRead("P:1:2") == nil and ns.slowRead(ns.slowText(9)) == 9 and ns.slowRead("SL:x:1") == nil, "nothing else is read")
+    check(ns.goLine({{name = "Bone", stay = false, boss = "Timmy the Cruel"}, {name = "Morth", stay = true, boss = ""}}) == "Bone leaves after Timmy the Cruel" and ns.goLine({{name = "a", stay = true, boss = ""}, {name = "b", stay = true, boss = "x"}}) == "2 stay to the end", "one line")
+    -- Dungeon fill-in.
+    check(ns.fillDungeon("Stratholme") == "Stratholme" and ns.fillDungeon("Molten Core") == nil, "a dungeon or a raid")
+    local ask = ns.decode(ns.buildFill("Bone", "ask", "Stratholme", "Healer", nil, T0)); check(ask and ask.role == "Healer", "still an ordinary ask")
+    ask.next, ask.from, ask.to, ask.lead = "Malor the Zealous", 58, 60, "Morth"
+    local fd = {ui = {}}; ns.receiveFill(fd, ask, "Bone", crew, T0); local a = ns.fillBook(fd).asks.bone; check(a and a.next == "Malor the Zealous" and a.lead == "Morth" and a.from == 58, "it says the next boss, the level and who leads")
+    check(ns.fillAbout(a.next, a.from, a.to) == "Next boss: Malor the Zealous. Level 58 to 60" and ns.fillAbout() == nil, "in one line")
+    ns.fillBook(fd).mine = {place = "Stratholme", needs = {}, gone = {{role = "Healer"}}, asked = {}, yes = {}, at = T0}
+    local yes = ns.decode(ns.buildFill("Grave", "yes", "Stratholme", "Healer", ask.id, T0)); yes.lead = true; ns.receiveFill(fd, yes, "Grave", crew, T0); check(ns.fillBook(fd).mine.asked.grave ~= nil, "a yes reaches the leader who did not ask")
+    local l = ns.fillDungeonList({}, crew, {place = "Stratholme", needs = {"Healer"}, group = {bone = true}, me = "Vigil"}); check(#l == 1 and l[1].name == "Morth" and ns.fillLine(l[1]) == "Morth, level 60 Paladin", #l .. " can heal at that level")
+    -- Tonight's pick.
+    local three = ns.tonight(d, crew, 60, T0); check(#three == 3 and three[1].votes == 0 and three[1].fit == 5, "three that suit"); check(ns.tonight(d, crew, 60, T0)[1].place == three[1].place, "the same for everyone")
+    hear("Bone", "udl.tonight-vote", {place = three[3].place, ends = T0 + 3600}); hear("Morth", "udl.tonight-vote", {place = three[3].place, ends = T0 + 3600}); local t = ns.tonight(d, crew, 60, T0); check(t[1].place == three[3].place and t[1].votes == 2 and ns.pickBy(d, "bone", T0) == t[1].place, "votes lead")
+    check(hear("Vigil", "udl.tonight-vote", {place = "Nowhere", ends = T0 + 60}) == nil, "a real dungeon"); hear("Bone", "udl.tonight-vote", {place = "", ends = T0 + 3600, at = T0 + 1}); check(ns.tonight(d, crew, 60, T0)[1].votes == 1 and ns.pickBy(d, "Bone", T0) == nil, "taken back")
+    for _, y in ipairs(ns.tonight(d, crew, 24, T0)) do check(y.from <= 24 and y.to >= 24, y.place .. " suits level 24") end
+    -- Word of thanks.
+    check(ns.thanksGot(d, "Morth", "Taught well", T0).key == "taught" and ns.thanksGot(d, "Morth", "Kept it fun", T0 + 60) == nil and ns.thanksGot(d, "Morth", "a favor", T0 + 90000) == nil and ns.thanksGot(d, "Morth", "Kept it fun", T0 + 90000).key == "fun", "the same two count once a day")
+    hear("Bone", "udl.thanks-count", {alive = 0, taught = 2, fun = 1}); check(ns.thanksLine(d, "Bone") == "Thanked: taught well 2, kept it fun 1" and ns.thanksLine(d, "Morth") == nil and hear("Bone", "udl.thanks-count", {alive = -1, taught = 0, fun = 0, at = T0 + 1}) == nil, tostring(ns.thanksLine(d, "Bone")))
+    local json = ns.toJson({schema = "udl.thanks-count", alive = 1, taught = 0, fun = 0}); check(not json:find("Morth", 1, true), "the counts name nobody")
+
+    -- On screen, in practice.
+    local G, PE, rns = PVE.open(rumor)
+    local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice officer")
+    local function pdb() return PE.db end
+    local function rows() local out = {}; for _, q in ipairs(G.cwLfgRows(20)) do out[#out+1] = q[1] .. " [" .. tostring(q[4]) .. "]" end return table.concat(out, "\n") end
+    local function track() local out = {}; G.cwTrackRows(function(q) out[#out+1] = q[1] .. " [" .. tostring(q[4]) .. "]" end) return table.concat(out, "\n") end
+    local function strip() local out = {}; for _, b in ipairs(G.cwButtons) do if b:IsShown() then out[#out+1] = b:GetText() end end return table.concat(out, ",") end
+    local me = PE.me
+    check(rows() == "" and track() == "", "nothing said, nothing shown: " .. rows() .. track())
+    G.openView("lfg"); check(strip() == "Tonight's pick,Role call,Learning run,Good pair", strip())
+    -- Tonight's pick.
+    PVE.step(G.practiceTonight, "three dungeons that suit who is online"); PVE.has(PVE.box(rumor), "Tonight's pick"); local first = G.cwTonight()[1].place
+    check(PVE.press(rumor, "Start group") and G.boxIs("tonight"), "no start without votes"); check(PVE.press(rumor, "Vote", first) and rns.pickBy(pdb(), me, G.serverNow()) == first, "one tap votes")
+    PVE.step(G.practiceTonight, first .. " leads"); PVE.has(PVE.box(rumor), first .. ": 3 votes"); PVE.has(rows(), first .. ": 3 votes tonight [See]"); check(G.capLineClick("cwpick:"):find("open"), "a click on the line opens it")
+    check(PVE.press(rumor, "Start group") and not G.boxIs("tonight") and rns.pvePart(pdb(), "pickstarts")[first].who == me, "the winner starts a group")
+    PVE.step(G.practiceTonight, "You voted for it, so you are told"); G.cwVote(first); check(rns.pickBy(pdb(), me, G.serverNow()) == nil, "a second tap takes it back")
+    -- Role call.
+    PVE.step(G.practiceRoleCall, "short of a tank and a healer"); PVE.has(PVE.box(rumor), "[Would tank]\n[Would heal]\n[Not tonight]"); PVE.press(rumor, "Would tank"); PVE.has(PVE.box(rumor), "short of a healer")
+    PVE.step(G.practiceRoleCall, "would heal"); PVE.has(PVE.box(rumor), "tank and healer are there"); PVE.has(PVE.box(rumor), "[Whisper]\n[Invite]"); PVE.has(rows(), "Tank and healer: level 60 [Answer]"); PVE.press(rumor, "Not tonight"); check(#rns.roleCalls(pdb(), G.serverNow()) == 1, "taken back")
+    -- Good pair.
+    PVE.step(G.practicePair, "Select Agree"); PVE.has(PVE.box(rumor), "[Agree]\n[Not now]"); PVE.has(rows(), "Good pair: you and "); PVE.press(rumor, "Agree"); PVE.has(PVE.box(rumor), "Waiting for ")
+    PVE.step(G.practicePair, "agrees too"); PVE.has(PVE.box(rumor), " are a good pair, 3 runs\n[Whisper]\n[Stop]"); check(#rns.goodPairs(pdb()) == 1, "the guild sees it"); PVE.step(G.practicePair, "no reason is given"); check(#rns.goodPairs(pdb()) == 0, "one can stop it"); PVE.lacks(PVE.box(rumor), "[Stop]")
+    -- Learning run.
+    PVE.step(G.practiceLearn, "select Learn healer"); PVE.has(PVE.box(rumor), "Where: Stratholme\n[Back]\n[Next]"); PVE.press(rumor, "Learn healer"); PVE.has(PVE.box(rumor), "You learn healer: Stratholme"); PVE.has(rows(), "You learn healer: nobody yet")
+    PVE.step(G.practiceLearn, "will teach you"); PVE.has(PVE.box(rumor), " teaches, 4 runs as healer\n[Whisper]\n[Invite]")
+    PVE.step(G.practiceLearn, "two agreed to go slow"); PVE.has(track(), "Go slow: 2 of 3 agreed [Agree]"); G.groupLine("cwslow"); PVE.has(track(), "Go slow: 3 of 3 agreed [See]"); check(G.gp.mine == 1 or not G.featureOn("grouppace"), "agreeing picks the slow pace")
+    PVE.step(G.practiceLearn, "10 Souls for each of you")
+    PVE.step(G.practiceLearn, "Select I can teach"); PVE.has(PVE.cal(rumor), " learns tank. Nobody teaches yet\n[I can teach]"); PVE.calPress(rumor, "I can teach"); PE.refresh(); PVE.has(PVE.cal(rumor), "teaches\n[Not teaching]")
+    -- Stay or go.
+    PVE.step(G.practiceStayGo, "Select Pick my boss"); local f = G.groupFrame; local text = {}; for _, b in ipairs(f.buttons) do if b:IsShown() then text[#text+1] = b:GetText() end end
+    text = table.concat(text, ","); PVE.has(text, "Stay to the end,Pick my boss"); check(f.kind == "pace" and text:find("^Slow,Steady,Fast,") ~= nil, text)
+    PVE.step(G.practiceStayGo, "leaves after Timmy the Cruel"); check(not f:IsShown(), "the pace box makes room"); PVE.has(PVE.box(rumor), "[Stay to the end]\n[Leave after my boss]"); PVE.has(PVE.box(rumor), "leaves after Timmy the Cruel")
+    check(PVE.press(rumor, "I came for it", "Malor the Zealous") and G.gp.go.boss == "Malor the Zealous" and G.gp.go.stay and not G.boxIs("staygo") and f:IsShown(), "one tap, and the pace box is back"); PVE.has(track(), "leaves after Timmy the Cruel [Change]")
+    PVE.step(G.practiceStayGo, "the group is over"); check(track() == "", "gone with the group: " .. track())
+    -- Dungeon fill-in.
+    PVE.step(G.practiceDungeonFill, "left your group in Stratholme"); check(G.groupFrame.title:GetText() == "Dungeon fill-in", tostring(G.groupFrame.title:GetText()))
+    local function fills() local out = {}; G.fillRows(out, 20); local s = {}; for _, q in ipairs(out) do s[#s+1] = tostring(q[1]) end return table.concat(s, "\n") end
+    PVE.has(fills(), "Next boss: "); PVE.has(fills(), "Level 58 to 60"); PVE.lacks(fills(), "cannot leave"); PVE.step(G.practiceDungeonFill, "Press Invite"); PVE.step(G.practiceDungeonFill, "step outside"); PVE.lacks(fills(), "Level 58"); PVE.has(fills(), "Messages cannot leave the dungeon\n  One member must step outside to ask"); check(not pcall(G.fillAsk), "no ask from inside"); for _, q in ipairs(G.fillRows({}, 20)) do check(q[4] ~= "Ask all", "no button that cannot work") end
+    PVE.step(G.practiceDungeonFill, "Press Accept or Ignore"); PVE.has(fills(), "Next boss: Malor the Zealous. Level 58 to 60"); G.cwHeldNow = nil
+    -- Word of thanks.
+    PVE.step(G.practiceThanks, "Thank one person"); PVE.has(PVE.box(rumor), "[Kept us alive]\n[Taught well]\n[Kept it fun]"); PVE.has(track(), "Thank one person: Stratholme [Thank]"); check(PVE.press(rumor, "Taught well") and not G.boxIs("wordthanks") and track() == "", "one person, once"); check(not pcall(G.cwThanksBox), "and no second box")
+    PVE.step(G.practiceThanks, "not who sent it"); PVE.has(table.concat(rns.rosterDetail({name = me, rank = "Officer"}) or {}, "\n"), "Thanked: kept us alive 1"); PVE.step(G.practiceThanks, "does not count"); PVE.has(rns.thanksLine(pdb(), me), "Thanked: kept us alive 1"); PVE.lacks(rns.thanksLine(pdb(), me), "kept it fun")
+
+    -- Off leaves nothing on screen.
+    local now = G.serverNow()
+    G.practiceHear("Mournel", "udl.learn-run", {role = "Tank", place = "Scholomance", ends = now + 3600, at = now + 5}); G.practiceHear("Mournel", "udl.role-call", {tank = true, ends = now + 3600}); G.practiceHear("Mournel", "udl.tonight-vote", {place = first, ends = now + 3600})
+    local on = rows(); PVE.has(on, "learns tank in Scholomance"); PVE.has(on, "votes tonight"); PVE.has(on, "level 60")
+    for key, w in pairs({learnrun = {"Learning run", "learns tank", "cwLearnBox"}, rolecall = {"Role call", "level 60", "cwRoleBox"}, [rns.PICK_KEY] = {"Tonight's pick", "tonight", "cwPickBox"}}) do
+        rns.setFeature(pdb().ui, key, false); G.refreshLfg(); PVE.lacks(strip(), w[1]); PVE.lacks(rows(), w[2]); local ok, why = pcall(G[w[3]]); check(not ok and tostring(why):find("is off in Settings", 1, true), key .. ": " .. tostring(why)); rns.setFeature(pdb().ui, key, true)
+    end
+    rns.setFeature(pdb().ui, "rolecall", false); G.refreshLfg(); PVE.lacks(strip(), "Good pair"); check(not pcall(G.cwPairBox), "nor the pair"); rns.setFeature(pdb().ui, "rolecall", true)
+    rns.pvePart(pdb(), "thankrun").now = {place = "Stratholme", who = {"Mournel"}, at = rumor.env.time()}; PVE.has(track(), "Thank one person"); rns.setFeature(pdb().ui, "wordthanks", false); check(track() == "" and not pcall(G.cwThanksBox), "no thanks"); PVE.lacks(table.concat(rns.rosterDetail({name = me, rank = "Officer"}) or {}, "\n"), "Thanked:"); check(rns.thanksLine(pdb(), me) ~= nil, "off deletes nothing"); rns.setFeature(pdb().ui, "wordthanks", true); G.cwRunLeft()
+    G.practiceStayGo(); G.practiceStayGo(); PVE.has(track(), "[Mark]"); rns.setFeature(pdb().ui, "grouppace", false); PVE.lacks(track(), "to the end"); PVE.lacks(track(), "[Mark]"); check(not pcall(G.cwGoBox), "no Stay or go"); rns.setFeature(pdb().ui, "grouppace", true); G.cwRunLeft()
+    G.openView("calendar"); PVE.has(PVE.cal(rumor), "New to your role here?\n[Learn healer]"); rns.setFeature(pdb().ui, "learnrun", false); PE.refresh(); PVE.lacks(PVE.cal(rumor), "New to your role here?"); rns.setFeature(pdb().ui, "learnrun", true)
+    PVE.close(rumor)
+
+    -- In the real game: a dungeon group of five loses its healer.
+    local e, RP = rumor.env, rumor.ns.panelEnv
+    local RG, rdb = RP.G, e.UDLBlackLedgerCharDB
+    local keep, was = {}, {runs = rdb.runs, fillin = rdb.fillin, pve = rdb.pve, gp = RG.gp, inside = e.game.inInstance, kind = e.game.kind, courier = RP.courier, roster = RP.roster}
+    for _, k in ipairs({"cwParty", "groupSize", "groupMates", "oldCwFillLeads", "groupSay", "askOne", "alert", "holdGuild", "instanceKind", "groupNames", "readable"}) do keep[k] = RG[k] end
+    local said, asked, alerts, posts, leads, n = {}, {}, {}, {}, true, 5
+    RG.groupSay = function(kind, text) said[kind] = text end
+    RG.askOne = function(q) asked[#asked+1] = q.title .. ": " .. q.line end
+    RG.alert = function(key, text) alerts[#alerts+1] = key .. ": " .. text end
+    RG.oldCwFillLeads = function() return leads end
+    RG.groupSize = function() return n end
+    RG.holdGuild = function() return e.game.inInstance end
+    RG.instanceKind = function() return e.game.inInstance and "party" or nil end
+    RP.courier = setmetatable({post = function(j, to) posts[#posts+1] = {j, to} end, broadcast = function(j) posts[#posts+1] = {j} end}, {__index = was.courier})
+    local my = rns.shortName(RP.me)
+    local five = {[rns.lowName(my)] = {name = my, role = "Tank"}, krag = {name = "Krag", role = "Healer"}, a = {name = "A", role = "Damage"}, b = {name = "B", role = "Damage"}, c = {name = "C", role = "Damage"}}
+    RG.cwParty = function() local out = {}; for k, v in pairs(five) do out[k] = v end return out, n end
+    RP.roster = {[RP.me] = was.roster[RP.me] or {rank = "Squire", online = true, level = 60, class = "Mage"}, Heal = {rank = "Squire", online = true, level = 60, class = "Priest", classFile = "PRIEST"}, Small = {rank = "Squire", online = true, level = 12, class = "Priest", classFile = "PRIEST"}}
+    local status = rns.addonStatus; rns.addonStatus = function() return "ok" end
+    e.game.inInstance, e.game.kind, RG.gp = true, "party", nil
+    rdb.runs = {list = {}, active = {place = "Stratholme", kind = "party", start = e.time() - 900, bosses = {{name = "Timmy the Cruel", at = 60}}, deaths = 0, loot = {}, with = {}}}
+    rdb.fillin, rdb.pve = nil, {}
+    RG.cwSeen, RG.cwFull, RG.cwLast = nil, nil, nil
+    RG.cwFillTick(); check(rns.fillBook(rdb).mine == nil and RG.cwLast.down["Timmy the Cruel"], "a full group needs nobody")
+    five.krag, n = nil, 4; RG.cwFillTick()
+    check(asked[1] == "Dungeon fill-in: Krag left. 1 online can fill in", tostring(asked[1])); check(rns.fillNeeds(rns.fillBook(rdb).mine)[1] == "Healer", "the role that is missing")
+    local function lines() local out = {}; for _, q in ipairs(RG.fillRows({}, 20)) do out[#out+1] = q[1] end return table.concat(out, "\n") end
+    PVE.has(lines(), "Next boss: "); PVE.lacks(lines(), "Timmy the Cruel"); PVE.has(lines(), "One member must step outside to ask"); PVE.lacks(lines(), "Small", "too low for this dungeon")
+    local fine, why = pcall(RG.fillAsk); check(not fine and tostring(why):find("step outside", 1, true) and #posts == 0, "nothing is sent from inside: " .. tostring(why))
+    -- Outside the run itself is over, but the group still has its dungeon and what is down.
+    local boss = RG.cwNextBoss("Stratholme"); e.game.inInstance, rdb.runs.active = false, nil; RG.cwFillTick(); check(RG.cwNextBoss("Stratholme") == boss and RG.fillPlace() == "Stratholme", "one step outside, it still knows the next boss: " .. tostring(RG.cwNextBoss("Stratholme")))
+    leads = false; fine, why = pcall(RG.fillAsk); check(fine and #posts == 1 and posts[1][2].Heal, "any member may ask: " .. tostring(why)); PVE.has(posts[1] and posts[1][1], '"next":"' .. boss .. '"'); PVE.has(posts[1] and posts[1][1], '"from":58'); check(said.fill and rns.fillSaid(nil, said.fill), "and the group hears that they were asked")
+    fine, why = pcall(RG.fillInvite, "Heal"); check(not fine and tostring(why):find("leader invites", 1, true), "but only the leader invites")
+    RG.cwGroupHeard("SF:12:1", "Bone"); rns.fillBook(rdb).mine.askedAt = nil; fine, why = pcall(RG.fillAsk); check(not fine and tostring(why):find("Bone asked them just now", 1, true), "nobody asks twice: " .. tostring(why)); PVE.has(lines(), "Bone asked them")
+    e.game.inInstance, rdb.runs.active, n = true, {place = "Stratholme", kind = "party", start = e.time(), bosses = {}, deaths = 0, loot = {}, with = {}}, 4; RG.cwFillTick(); check(RG.cwNextBoss("Stratholme") == boss, "back inside, the same bosses are down")
+    five.heal, n = {name = "Heal", role = "Healer"}, 5; RG.cwFillTick(); check(rns.fillBook(rdb).mine == nil, "taken again, the search ends")
+    five.heal, n = nil, 4; RG.cwFillTick(); check(rns.fillBook(rdb).mine ~= nil and #asked == 1, "a member who does not lead sees the list, and no box"); rns.fillBook(rdb).mine = nil
+    five.heal, n = {name = "Heal", role = "Healer"}, 5; RG.cwFillTick(); RG.cwRemember("Stratholme"); RG.cwLast.over = true; rdb.runs.active.bosses = {{name = RG.cwFinal("Stratholme"), at = 9}}; five.heal, n = nil, 4; RG.cwFillTick(); check(rns.fillBook(rdb).mine == nil, "after the last boss nobody is missed")
+    -- After the run: one thanks, to one member alone.
+    posts, alerts = {}, {}
+    RG.boxHide(); RG.groupFrame:Hide(); e.game.inInstance, rdb.runs.active, RG.inCombat, rdb.ui.groupAskOff = false, nil, nil, nil
+    RG.cwRunOver({place = "Stratholme", kind = "party", bosses = {{name = "Timmy the Cruel"}}, with = {"Heal", "Stranger", my}}); local run = RG.cwThankRun(); check(run and #run.who == 1 and run.who[1] == "Heal", "guildmates from the run, not you and not a stranger")
+    RG.cwThanksTick(); check(not run.asked, "not in the same moment"); run.at = run.at - 10; RG.cwThanksTick(); check(run.asked and RG.boxIs("wordthanks") and #alerts == 1, "then it asks once"); PVE.press(rumor, "Kept us alive", "Heal")
+    check(#posts == 1 and posts[1][2] and posts[1][2].Heal and posts[1][1]:find('"udl.thanks"', 1, true) and RG.cwThankRun() == nil, "one whisper, to them alone")
+    posts, alerts = {}, {}; local j = rns.buildThanks("Heal", RP.me, "Kept it fun", e.time()); rns.receiveSocial(rdb, j, rns.decode(j), "Heal", RP.me, RP.roster)
+    check(#alerts == 1 and alerts[1] == "wordthanks: Heal thanks you: Kept it fun", tostring(alerts[1])); check(#posts == 1 and posts[1][1]:find('"udl.thanks-count"', 1, true) and not posts[1][1]:find("Heal", 1, true), "the guild hears a number and no name")
+    rns.receiveSocial(rdb, j, rns.decode(j), "Heal", RP.me, RP.roster); check(#posts == 1, "once a day for the same two")
+    rns.setFeature(rdb.ui, "wordthanks", false); RG.cwRunOver({place = "Stratholme", kind = "party", bosses = {{name = "x"}}, with = {"Heal"}}); rns.setFeature(rdb.ui, "wordthanks", true); check(RG.cwThankRun() == nil, "off asks nothing")
+    -- A new member hears what was said before they came.
+    said, n = {}, 2; RG.gp = nil; RG.cwGoSay(false, "Timmy the Cruel"); check(rns.goRead(said.go).boss == "Timmy the Cruel", "your group hears it"); said = {}; RG.cwGroupTick(); n = 3; RG.cwGroupTick(); check(said.go == nil, "a moment first"); RG.gp.cwAgain = 1; RG.cwGroupTick(); check(said.go ~= nil and RG.gp.cwAgain == nil, "then again for who came")
+    RG.boxHide(); RG.groupReset(); RG.cwSeen, RG.cwFull, RG.cwLast = nil, nil, nil
+    rns.addonStatus = status
+    for k, f in pairs(keep) do RG[k] = f end
+    rdb.runs, rdb.fillin, rdb.pve, RG.gp, e.game.inInstance, e.game.kind, RP.courier, RP.roster = was.runs, was.fillin, was.pve, was.gp, was.inside, was.kind, was.courier, was.roster
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
