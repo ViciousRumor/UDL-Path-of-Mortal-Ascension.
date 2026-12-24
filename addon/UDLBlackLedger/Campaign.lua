@@ -184,6 +184,9 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local history = type(record.history) == "table" and record.history or {}
         local decider = #history > 0 and history[#history].reviewer or (record.authorization and record.authorization.reviewer)
         if senderRank ~= "Inner Council" or not ns.sameName(decider, sender) then return nil, "only Inner Council runs campaigns" end
+        for _, key in ipairs({"createdAt", "leader", "start", "end"}) do
+            if type(record[key]) ~= "string" then return nil, "invalid campaign" end
+        end
         if not (VALID_CAMPAIGN[record.campaign] and STATE_INDEX[record.status] and #history == STATE_INDEX[record.status] - 1) then
             return nil, "invalid campaign"
         end
@@ -214,7 +217,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
         if not (ns.sameName(a.leader, me) or myRank == "Inner Council") then return nil, "not for this character" end
         local key = assignmentKey(a)
-        local deed = deeds[key] or {assignment = minified:match('"assignment":(%b{})'), character = a.character,
+        local deed = deeds[key] or {assignment = ns.jsonPart(minified, "assignment"), character = a.character,
             questId = a.questId, campaign = a.campaign, leader = a.leader, operationCreatedAt = a.operationCreatedAt}
         if deed.status == "Verified" then return "campaign-petition", key end
         deed.petition, deed.testimony, deed.status, deed.judgment = minified, nil, "Petitioned", nil

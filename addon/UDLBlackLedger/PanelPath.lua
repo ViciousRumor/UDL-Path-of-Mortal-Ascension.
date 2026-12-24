@@ -2211,7 +2211,7 @@ function G.whisperRows(wdb, brief)
     local w, now = ns.whispers(wdb), G.serverNow()
     local rows = {}
     for i, wsp in ipairs(w.list) do
-        rows[#rows+1] = ns.whisperLine(wsp) .. ((brief or wsp.done) and "" or (" %d Souls"):format(ns.whisperPay(wdb, wsp)))
+        rows[#rows+1] = ns.whisperLine(wsp) .. ((brief or wsp.done) and "" or ((ns.whisperLine(wsp):find("%d$") and "," or "") .. " %d Souls"):format(ns.whisperPay(wdb, wsp)))
     end
     return rows
 end

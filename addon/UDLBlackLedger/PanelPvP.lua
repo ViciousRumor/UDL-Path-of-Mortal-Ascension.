@@ -8794,10 +8794,14 @@ end
 function G.kindNext()
     repeat G.kind = G.kind % #ns.EVENT_KINDS + 1 until ns.EVENT_KINDS[G.kind] ~= ns.HUNT_KIND or G.huntOn()
     local box = UDLBlackLedgerEventPlace
-    if G.huntForm() then box:SetText(ns.HUNT_ANY) elseif G.huntPlaced(box:GetText()) then box:SetText("") end
+    if G.huntForm() then box:SetText(ns.HUNT_ANY)
+    elseif G.freeKind() then if box:GetText() == "" then box:SetText(ns.HUNT_ANY) end
+    elseif G.huntPlaced(box:GetText()) then box:SetText("") end
     G.placePick:SetText(box:GetText() ~= "" and box:GetText() or G.PLACE_PROMPT)
     refresh()
 end
+-- 0.202.0: these kinds need no place, so Where starts as anywhere.
+function G.freeKind() return ns.BRING_KINDS[ns.EVENT_KINDS[G.kind]] == true end
 function G.huntForm() return ns.EVENT_KINDS[G.kind] == ns.HUNT_KIND end
 function G.huntPlaced(place)
     if place == ns.HUNT_ANY or place == G.zoneName() then return true end

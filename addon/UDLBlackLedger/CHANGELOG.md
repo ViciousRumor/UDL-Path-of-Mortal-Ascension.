@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.202.0
+- Records from other members: one dated more than a day ahead is refused, so a wrong PC clock can no longer lock a guild setting.
+- Your PC's clock an hour or more off is said once at login.
+- Damaged records no longer stop Watch, Examinations, the Roster Book or Campaign screens from opening.
+- Words with { or } in a Path, a note or evidence no longer spoil the record.
+- The ? stands on the title's line, where nothing covers it. Five screens gained the icon they lacked.
+- Home's tiles, titles and empty screens say less, and what they say fits.
+- Inner Council: the reference on a decision is optional. Left empty, it names the member, the date and who decided.
+- New event: Other, Drill and Duel night need no place. Other asks for a title.
+- Looking for group: Take and Arrived show only when there is an escort to take or end.
+
 ## 0.201.0
 - The Hunted: an enemy death told by several members of a group lowers their rank once, not once for each member.
 - Hover a tracker's button to read its whole line, when the tracker is too narrow for it.

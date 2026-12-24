@@ -146,7 +146,7 @@ end
 
 pathHeading = label(views.path, 0, "GameFontNormalLarge")
 pathDetails = label(views.path, -26)
-label(views.path, -66):SetText("Paste a Council-approved Path, or use the local inbox and /reload.")
+label(views.path, -66):SetText("Your Path comes by itself. Paste an approved one here only if it did not.")
 pathInput = editor(views.path, "UDLBlackLedgerPathInput", -93, 48)
 
 questHeading = label(views.quests, 0, "GameFontNormalLarge")
@@ -211,7 +211,7 @@ councilHeading = label(views.council, 0, "GameFontNormalLarge")
 councilDetails = scrollText(views.council, "UDLBlackLedgerCouncilScroll", -26, -180, "TOPRIGHT")
 referenceLabel = views.council:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 referenceLabel:SetPoint("TOPLEFT", 0, -196)
-referenceLabel:SetText("Black Ledger reference")
+referenceLabel:SetText("Reference (optional)")
 referenceInput = field(views.council, 170, -192, 200, 200)
 ns.docks.labels.councilNoteLabel = label(views.council, -222)
 ns.docks.labels.councilNoteLabel:SetText("Decision notes for the member")
@@ -230,7 +230,7 @@ deedsHeading = label(views.deeds, 0, "GameFontNormalLarge")
 deedsDetails = scrollText(views.deeds, "UDLBlackLedgerDeedsScroll", -26, -180, "TOPRIGHT")
 deedRefLabel = views.deeds:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 deedRefLabel:SetPoint("TOPLEFT", 0, -196)
-deedRefLabel:SetText("Black Ledger reference")
+deedRefLabel:SetText("Reference (optional)")
 deedReference = field(views.deeds, 170, -192, 200, 200)
 ns.docks.labels.deedNoteLabel = label(views.deeds, -222)
 ns.docks.labels.deedNoteLabel:SetText("Judgment notes for the member")
@@ -246,7 +246,7 @@ ranksHeading = label(views.ranks, 0, "GameFontNormalLarge")
 ranksDetails = scrollText(views.ranks, "UDLBlackLedgerRanksScroll", -26, -150, "TOPRIGHT")
 rankRefLabel = views.ranks:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 rankRefLabel:SetPoint("TOPLEFT", 0, -166)
-rankRefLabel:SetText("Black Ledger reference")
+rankRefLabel:SetText("Reference (optional)")
 rankReference = field(views.ranks, 170, -162, 200, 200)
 rankMentorLabel = views.ranks:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 rankMentorLabel:SetPoint("TOPLEFT", 0, -196)
@@ -267,7 +267,7 @@ trialsHeading = label(views.trials, 0, "GameFontNormalLarge")
 trialsDetails = scrollText(views.trials, "UDLBlackLedgerTrialsScroll", -26, -180, "TOPRIGHT")
 trialRefLabel = views.trials:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 trialRefLabel:SetPoint("TOPLEFT", 0, -196)
-trialRefLabel:SetText("Black Ledger reference")
+trialRefLabel:SetText("Reference (optional)")
 trialReference = field(views.trials, 170, -192, 200, 200)
 ns.docks.labels.trialNoteLabel = label(views.trials, -222)
 ns.docks.labels.trialNoteLabel:SetText("Notes for the Squire")
@@ -323,7 +323,7 @@ editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
 cdeedsHeading = label(views.cdeeds, 0, "GameFontNormalLarge")
 cdeedsDetails = scrollText(views.cdeeds, "UDLBlackLedgerCDeedsScroll", -26, -180, "TOPRIGHT")
 do
-    local refLabel = small(views.cdeeds, 0, -196, "Black Ledger reference")
+    local refLabel = small(views.cdeeds, 0, -196, "Reference (optional)")
     local refField = field(views.cdeeds, 150, -192, 200, 200, "UDLBlackLedgerCDeedReference")
     local noteLabel = label(views.cdeeds, -222)
     noteLabel:SetText("Judgment notes")
@@ -335,7 +335,7 @@ end
 witnessHeading = label(views.witness, 0, "GameFontNormalLarge")
 witnessDetails = scrollText(views.witness, "UDLBlackLedgerWitnessScroll", -26, -180, "TOPRIGHT")
 do
-    local refLabel = small(views.witness, 0, -196, "Testimony reference")
+    local refLabel = small(views.witness, 0, -196, "Reference (optional)")
     local refField = field(views.witness, 150, -192, 200, 200, "UDLBlackLedgerWitnessReference")
     local noteLabel = label(views.witness, -222)
     noteLabel:SetText("What you observed")
@@ -359,7 +359,7 @@ examChecks = {original = false, objectives = false, duplicate = false}
 examHeading = label(views.examine, 0, "GameFontNormalLarge")
 examDetails = scrollText(views.examine, "UDLBlackLedgerExamScroll", -26, -180, "TOPRIGHT")
 do
-    local refLabel = small(views.examine, 0, -196, "Examination reference")
+    local refLabel = small(views.examine, 0, -196, "Reference (optional)")
     local refField = field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
     local noteLabel = label(views.examine, -222)
     noteLabel:SetText("What you examined and found")
@@ -511,7 +511,7 @@ editor(views.postevent, "UDLBlackLedgerEventNotes", -170, 60)
 G.KIND_COLORS = {["Guild hunt"] = {.93, .74, .38}, Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Sermon = {.78, .58, .92}, Other = {.8, .8, .8}}
 function G.refreshCalendar()
     G.postHeading:SetText("New event on the Calendar")
-    G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
+    G.postHelp:SetText("For anything that is no dungeon, raid or battleground, set Kind to Other and give it a title.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     G.huntFormDraw()
@@ -596,7 +596,7 @@ function G.refreshCalendar()
         G.paint(c, cell.date == G.calDay)
         if not cell.inMonth and cell.date ~= G.calDay then
             c.background:SetVertexColor(t.card[1] * .55, t.card[2] * .55, t.card[3] * .55, 1)
-            c.day:SetTextColor(.45, .42, .38)
+            c.day:SetTextColor(.60, .56, .51)
         else
             c.day:SetTextColor(.92, .88, .82)
         end
@@ -670,7 +670,7 @@ function G.refreshCalendar()
     G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, G.guestName, cv.guest, cv.bring, cv.here}, 64)
     if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, 72) end end
     G.postHeading:SetText("New event on the Calendar")
-    G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
+    G.postHelp:SetText("For anything that is no dungeon, raid or battleground, set Kind to Other and give it a title.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     if G.placePick then
@@ -1286,7 +1286,7 @@ function refresh()
     local approvedPath = path and (safeText(path.character) .. " - " .. safeText(path.rank)) or "No approved Path loaded"
     pathHeading:SetText(approvedPath)
     pathDetails:SetText(path and (#path.quests .. " assigned quests - Confirm approval in your guild records.")
-        or "Copy the approval from The Mortal’s Path after Inner Council has reviewed it.")
+        or "Your Path shows here by itself once Inner Council seals it.")
     local heading = quest and safeText(quest.name) or "Import your approved Path first"
     questHeading:SetText(heading)
     evidenceHeading:SetText(heading)
@@ -1455,7 +1455,7 @@ G.TABS = {
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
 }
 -- An icon for each screen, from the game's own icons.
-G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc_Book_08", evidence = "INV_Letter_15",
+G.ICONS = {warfront = "Ability_Warrior_BattleShout", myrecord = "INV_Misc_Note_05", rosterbook = "INV_Misc_Book_05", souls = "Spell_Shadow_SoulGem", intel = "INV_Misc_Spyglass_03", plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc_Book_08", evidence = "INV_Letter_15",
     judgments = "Spell_Holy_SealOfWisdom", favor = "INV_Misc_Coin_02", readiness = "Spell_Holy_Righteousness",
     epic = "INV_Sword_39", chronicle = "INV_Misc_Book_11", campaign = "INV_Misc_Map_01", mentornotes = "INV_Misc_Note_02",
     myactivities = "INV_Misc_Book_07", calendar = "INV_Misc_PocketWatch_01", postevent = "INV_Letter_03",
@@ -3100,6 +3100,13 @@ function G.refreshLfg()
         lines[#lines+1] = ("Escort needed: %s, %s to %s, level %d. %s"):format(e.by, e.from, e.to, e.level, n > 0 and (n .. " escorting") or "Nobody yet")
     end
     G.esList:SetText(#lines > 0 and table.concat(lines, "\n") or "No escort requests.")
+    -- 0.202.0: Take and Arrived show only when there is an escort to take, or one of yours to end.
+    local take = false
+    for _, e in ipairs(ns.openEscorts(db, time())) do
+        if not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)] then take = true end
+    end
+    G.esWidgets[7]:SetShown(take)
+    G.esWidgets[8]:SetShown(G.myEscort() ~= nil)
 end
 
 -- War Chronicle (Guild tab).
@@ -5054,7 +5061,7 @@ action(views.membernotes, 104, 150, "Propose warning", function()
     assert(myRank() == "Inner Council", "Only Inner Council records conduct warnings")
     local name = G.memberName()
     assert(name and roster[name], "Type the name of a guild member")
-    local json = ns.buildConductWarning({member = name, reason = G.noteText:GetText(), reference = G.noteRef:GetText(), by = me})
+    local json = ns.buildConductWarning({member = name, reason = G.noteText:GetText(), reference = G.refText(G.noteRef, name), by = me})
     propose(json, {[ns.shortName(name)] = true}, "Conduct warning")
     G.noteText:SetText(""); G.noteRef:SetText("")
     refresh()
@@ -5141,7 +5148,7 @@ end
 
 -- Post Event's Where list: Forever's dungeons, raids and battlegrounds are the only choices.
 -- Choosing one sets the kind and group size, which can still be changed before posting.
-G.PLACE_PROMPT = "Choose a dungeon, raid or battleground"
+G.PLACE_PROMPT = "Choose where"
 UDLBlackLedgerEventPlace:Hide()
 G.placePick = CreateFrame("Button", "UDLBlackLedgerPlacePick", views.postevent, "UIPanelButtonTemplate")
 G.placePick:SetSize(336, 22)
@@ -5416,7 +5423,7 @@ G.councilSend = function()
     assert(row, "No Path selected")
     -- The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
     local json = ns.buildDecision(row.entry.plan, nil, {outcome = outcomes[outcomeIndex],
-        reference = referenceInput:GetText(), notes = decisionNotes:GetText(), reviewer = me})
+        reference = G.refText(referenceInput, ns.decode(row.entry.plan).character), notes = decisionNotes:GetText(), reviewer = me})
     local draft = ns.decode(row.entry.plan)
     local members = {[ns.shortName(draft.character)] = true}
     if type(draft.mentor) == "string" then members[draft.mentor] = true end
@@ -5467,7 +5474,7 @@ action(views.deeds, 296, 130, "Send judgment", function()
     assert(row.entry.status ~= "Verified", "This deed is already verified")
     if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
-        reference = deedReference:GetText(), notes = deedNotes:GetText(), reviewer = me,
+        reference = G.refText(deedReference, row.entry.character), notes = deedNotes:GetText(), reviewer = me,
         picks = ns.pathPicked(db, ns.decode(row.entry.json).draftId)})
     deedNotes:SetText("")
     if ns.needsSeals(ns.decode(json)) then
@@ -5509,7 +5516,7 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     db.creditsIssued = db.creditsIssued or {}
     assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
-    local json = ns.buildCredit(row.entry.judgment, {reference = deedReference:GetText(), reviewer = me,
+    local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me,
         picks = ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)})
     row.entry.creditProposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
@@ -5529,7 +5536,7 @@ views.ranks.admit = action(views.ranks, 288, 160, "Admit as Initiate", function(
     assert(myRank() == "Inner Council", "Only Inner Council admits Recruits")
     local row = rankRows()[rankIndex]
     assert(row and row.rank == "Recruit", "Choose a Recruit")
-    sendRankRecord(ns.buildAdmission({character = row.name, reviewer = me, reference = rankReference:GetText()}), row.name)
+    sendRankRecord(ns.buildAdmission({character = row.name, reviewer = me, reference = G.refText(rankReference, row.name)}), row.name)
     return safeText(row.name) .. " admitted. Now change their guild rank to Initiate."
 end)
 views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function()
@@ -5541,7 +5548,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     assert(rankConfirmed, "Confirm the listed items in the Black Ledger first")
     local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
-        reference = rankReference:GetText()}), row.name, mentor)
+        reference = G.refText(rankReference, row.name)}), row.name, mentor)
     return safeText(row.name) .. " promoted to " .. ns.NEXT_RANK[row.rank] .. ". Now change their guild rank in the roster."
 end)
 
@@ -5609,7 +5616,7 @@ action(views.trials, 296, 130, "Send to Squire", function()
     local offered = row.entry.status == "Offered"
     assert(row.entry.status ~= "Verified", "This Epic Quest is already verified")
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
-    local input = {outcome = choices[trialOutcome], reviewer = me, reference = trialReference:GetText(), notes = trialNotes:GetText()}
+    local input = {outcome = choices[trialOutcome], reviewer = me, reference = G.refText(trialReference, row.entry.character), notes = trialNotes:GetText()}
     local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
     local members = {[ns.shortName(row.entry.character)] = true}
     if row.entry.mentor then members[row.entry.mentor] = true end
@@ -5634,7 +5641,7 @@ views.trials.credit = action(views.trials, 430, 170, "Authorize 100 Favor", func
     db.creditsIssued = db.creditsIssued or {}
     assert(not row.entry.credit and not db.creditsIssued["epic|" .. row.draftId], "The Epic Quest's Favor was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
-    local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = trialReference:GetText()})
+    local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = G.refText(trialReference, row.entry.character)})
     row.entry.creditProposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Epic Favor")
     trialReference:SetText("")
@@ -5777,7 +5784,7 @@ views.operations.prepare = action(views.operations, 348, 150, "Prepare campaign"
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council prepares campaigns")
     local json = ns.buildOperation({campaign = ns.CAMPAIGNS[newCampaign], start = UDLBlackLedgerOpStart:GetText(), ["end"] = UDLBlackLedgerOpEnd:GetText(),
-        leader = UDLBlackLedgerOpLeader:GetText(), objectives = UDLBlackLedgerOpObjectives:GetText(), reviewer = me, reference = UDLBlackLedgerOpReference:GetText()})
+        leader = UDLBlackLedgerOpLeader:GetText(), objectives = UDLBlackLedgerOpObjectives:GetText(), reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local everyone = {}
     for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
@@ -5799,7 +5806,7 @@ views.operations.advance = action(views.operations, 348, 136, "Advance", functio
     assert(myRank() == "Inner Council", "Only Inner Council advances campaigns")
     local row = opRow()
     assert(row, "Choose a campaign")
-    local json, state = ns.advanceOperation(row.op.json, {reviewer = me, reference = UDLBlackLedgerOpReference:GetText()})
+    local json, state = ns.advanceOperation(row.op.json, {reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local everyone = {}
     for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
@@ -5817,7 +5824,7 @@ views.operations.assign = action(views.operations, 488, 100, "Assign", function(
     local rank = memberRank(member)
     assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
     local questId = ns.campaignQuests(row.op.campaign, rank)[campaignQuestIndex]
-    local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = UDLBlackLedgerOpReference:GetText()})
+    local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
     local record = ns.decode(json)
     ns.receiveCampaign(db, json, record, me, me, roster)
     local to = councilOthers()
@@ -5838,7 +5845,7 @@ action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     assert(row.deed.status ~= "Verified", "This campaign deed is already verified")
     local outcomes = {"Verified", "Revision required", "Rejected"}
     local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
-        reference = UDLBlackLedgerCDeedReference:GetText(), notes = UDLBlackLedgerCDeedNotes:GetText()})
+        reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character), notes = UDLBlackLedgerCDeedNotes:GetText()})
     local members = {[ns.shortName(row.deed.character)] = true, [row.deed.leader] = true}
     UDLBlackLedgerCDeedNotes:SetText("")
     if ns.needsSeals(ns.decode(json)) then
@@ -5861,7 +5868,7 @@ views.cdeeds.credit = action(views.cdeeds, 500, 210, "Authorize Campaign Favor",
     db.creditsIssued = db.creditsIssued or {}
     assert(not row.deed.credit and not db.creditsIssued["campaign|" .. row.key], "This Campaign Favor was already authorized")
     assert(not row.deed.creditProposed, "This Campaign Favor is already awaiting seals")
-    local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = UDLBlackLedgerCDeedReference:GetText()})
+    local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character)})
     row.deed.creditProposed = true
     propose(json, {[ns.shortName(row.deed.character)] = true}, "Campaign Favor")
     UDLBlackLedgerCDeedReference:SetText("")
@@ -5876,7 +5883,7 @@ action(views.witness, 348, 140, "Send testimony", function()
     local row = witnessRow()
     assert(row, "No petition selected")
     local json = ns.buildCampaignWitness(row.deed.petition, {reviewer = me, outcome = ns.TESTIMONY[witnessOutcome],
-        observations = UDLBlackLedgerWitnessNotes:GetText(), reference = UDLBlackLedgerWitnessReference:GetText()})
+        observations = UDLBlackLedgerWitnessNotes:GetText(), reference = G.refText(UDLBlackLedgerWitnessReference, "Testimony")})
     row.deed.testimony = json
     courier.post(json, ns.recipientsFor({schema = "udl.campaign-witness"}, roster), "Testimony")
     UDLBlackLedgerWitnessNotes:SetText(""); UDLBlackLedgerWitnessReference:SetText("")
@@ -5921,7 +5928,7 @@ action(views.examine, 308, 160, "Send examination", function()
     local row = examRow()
     assert(row, "No deed selected")
     local recommendation = ns.RECOMMENDATIONS[examRecommendation]
-    local json = ns.buildExamination(row.entry.json, {knight = me, recommendation = recommendation, reference = UDLBlackLedgerExamReference:GetText(),
+    local json = ns.buildExamination(row.entry.json, {knight = me, recommendation = recommendation, reference = G.refText(UDLBlackLedgerExamReference, row.entry.character),
         observations = UDLBlackLedgerExamNotes:GetText(), checks = examChecks})
     local to = ns.recipientsFor({schema = "udl.knight-examination"}, roster)
     assert(next(to), "No Inner Council members found in the guild roster")
@@ -6017,6 +6024,8 @@ views.postevent.size = action(views.postevent, 154, 150, "Group size", function(
 action(views.postevent, 308, 120, "Post event", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(UDLBlackLedgerEventPlace:GetText() ~= "", "Choose where the event is from the Where list")
+    assert(ns.EVENT_KINDS[G.kind] ~= "Other" or UDLBlackLedgerEventPlace:GetText() ~= ns.HUNT_ANY or UDLBlackLedgerEventTitle:GetText():find("%S"),
+        "Give the event a title, so members know what it is")
     local when = UDLBlackLedgerEventDate:GetText():gsub("%s", "") .. " " .. UDLBlackLedgerEventTime:GetText():gsub("%s", "")
     local hunt = G.huntFields(when) or {}
     local json = ns.buildEvent({organizer = me, kind = ns.EVENT_KINDS[G.kind], place = UDLBlackLedgerEventPlace:GetText(),
@@ -6238,7 +6247,7 @@ action(views.council, 466, 150, "Share Mentor note", function()
     assert(row and row.entry.note, "This Path has no Mentor note")
     local share = ns.noteShare(row.entry)
     assert(not share.approved and not share.proposed, "Sharing this note is already approved or awaiting seals")
-    local json = ns.buildNoteApproval(row.entry.note, me, referenceInput:GetText())
+    local json = ns.buildNoteApproval(row.entry.note, me, G.refText(referenceInput, row.entry.character))
     share.proposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Note sharing")
     referenceInput:SetText("")
@@ -6519,9 +6528,9 @@ G.headerIconButton:SetScript("OnLeave", function() if GameTooltip then GameToolt
 G.headerTitle = G.header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 G.headerTitle:SetTextColor(.93, .87, .78)
 detailTexts.headings[#detailTexts.headings+1] = {fs = G.headerTitle, size = 16, obj = "GameFontNormalLarge", color = {.93, .87, .78}}
-G.headerTitle:SetPoint("TOPLEFT", G.headerIcon, "TOPRIGHT", 10, -1)
+G.headerTitle:SetPoint("TOPLEFT", G.headerIcon, "TOPRIGHT", 10, 2)
 G.headerCaption = G.header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-G.headerCaption:SetPoint("TOPLEFT", G.headerTitle, "BOTTOMLEFT", 0, -4)
+G.headerCaption:SetPoint("TOPLEFT", G.headerTitle, "BOTTOMLEFT", 0, -2)
 G.headerCaption:SetTextColor(.62, .55, .48)
 G.back = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
 G.back:SetSize(80, 22)
@@ -7063,7 +7072,7 @@ ns.shape("handbook", {line = "The Sovereign Archive: the guild's rules and guide
 ns.shape("recruitment", {line = "Lines that call the living to the guild, and who may post them"})
 ns.shape("bonegames", {line = "Guessing games: prophecies staked with Souls, and the weekly Draft of guildmates"})
 ns.shape("saga", {line = "The guild's story, written from what its members did, and the epithets they earned"})
-ns.shape("postevent", {line = "Post a dungeon, raid or battleground to the Calendar", section = "Calendar", main = G.mergeBack("postevent")})
+ns.shape("postevent", {line = "Post a dungeon, raid, battleground or anything else to the Calendar", section = "Calendar", main = G.mergeBack("postevent")})
 ns.shape("warchronicle", {line = "The week's fighting as a story to share", main = G.mergeBack("warchronicle")})
 ns.shape("words", {line = "What every name in the Black Ledger means, in one line", main = G.mergeBack("words")})
 -- 0.119.0: overhaul stage 4, the PvE tab on the frame.
@@ -7126,7 +7135,8 @@ ns.shape("deeds", {line = "Deed evidence members sent, to judge and authorize Fa
         run = function() showView("cdeeds") end}})
 ns.shape("cdeeds", {line = "Evidence from Grand Campaign stages, to judge and authorize Favor", main = G.mergeBack("cdeeds")})
 ns.shape("ranks", {line = "Admit new members and promote, each with three seals"})
-ns.shape("trials", {line = "Squires' Epic Quests, to approve and judge"})
+ns.shape("trials", {line = "Squires' Epic Quests, to approve and judge",
+    empty = function() if #trialRows() == 0 then return "No Epic Quest waits. A Squire's shows here when they send it" end end})
 ns.shape("operations", {line = "Prepare a Grand Campaign and assign its stages"})
 ns.shape("seals", {line = "Every approval that waits for your seal, in one list"})
 ns.shape("rosterbook", {line = "Guild history, inactive members, bans and birthdays"})
@@ -7608,9 +7618,13 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
                 if record.schema == "udl.ascension-plan" then db.myPlan = {json = json, draftId = record.draftId, delivery = delivery} end
             end
         end
-        local message = ("Inbox: %d new records, %d invalid. Confirm decisions in guild records."):format(imported, unreadable)
-        status:SetText(message)
-        if imported + unreadable > 0 then G.notice("records", "Black Ledger: " .. message) end
+        -- 0.202.0: said only when something came in.
+        if imported + unreadable > 0 then
+            local message = ("%d new record%s came in%s."):format(imported, imported == 1 and "" or "s", unreadable > 0 and (", " .. unreadable .. " could not be read") or "")
+            status:SetText(message)
+            G.notice("records", "Black Ledger: " .. message)
+        end
+        C_Timer.After(40, function() pcall(G.clockWarn) end)
         self:UnregisterEvent("PLAYER_LOGIN")
         return
     end

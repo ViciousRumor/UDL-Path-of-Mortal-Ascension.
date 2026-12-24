@@ -202,6 +202,9 @@ function ns.receiveRosterLog(db, record, sender, me, roster)
     if not council(roster, sender) then return nil, "only Inner Council shares the Roster Book" end
     if not council(roster, me) then return nil, "the Roster Book is for Inner Council" end
     if not ns.sameName(record.by or "", sender) then return nil, "a Council member shares only what they saw" end
+    for _, key in ipairs({"from", "to"}) do
+        if type(record[key]) == "table" then return nil, "not a Roster Book line" end
+    end
     local entry = ns.bookAdd(ns.rosterBook(db), {kind = record.kind, name = record.name, at = record.at, from = record.from, to = record.to, by = sender})
     return "roster-log", entry
 end

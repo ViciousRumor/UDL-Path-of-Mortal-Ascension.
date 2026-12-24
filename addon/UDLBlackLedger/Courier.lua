@@ -112,6 +112,10 @@ function ns.newCourier(db, env, onReceive)
         for key, partial in pairs(courier.partial) do
             if now - partial.started > PARTIAL then courier.partial[key] = nil end
         end
+        -- 0.202.0: a guild message's parts all arrive within minutes, so its name is forgotten after an hour.
+        for key, at in pairs(courier.heard) do
+            if now - at > 3600 then courier.heard[key] = nil end
+        end
         for key, at in pairs(db.seen) do
             if now - at > EXPIRE then db.seen[key] = nil end
         end
@@ -235,7 +239,7 @@ function ns.newCourier(db, env, onReceive)
             if not partial.got[part] then partial.got[part] = body; partial.count = partial.count + 1 end
             if partial.count < parts then return end
             courier.partial[key] = nil
-            courier.heard[key] = true
+            courier.heard[key] = env.now()
             pcall(onReceive, table.concat(partial.got, "", 1, parts), from)
             return
         end

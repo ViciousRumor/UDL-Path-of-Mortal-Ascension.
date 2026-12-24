@@ -129,6 +129,9 @@ end
 function ns.receiveChronicle(db, json, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
     local myRank = roster[me] and roster[me].rank
+    if type(record.week) ~= "string" or not record.week:match("^%d%d%d%d%-W%d%d$") or type(record.character) ~= "string" then
+        return nil, "not a Progress Report's week"
+    end
     if record.schema == "udl.chronicle" then
         if not (ns.sameName(record.character, sender) and AUTHORS[record.rank] and type(record.text) == "string"
             and type(record.week) == "string" and record.week:match("^%d%d%d%d%-W%d%d$")) then
@@ -145,7 +148,7 @@ function ns.receiveChronicle(db, json, record, sender, me, roster)
         -- forwards the earlier comments to the member, so the member also accepts them from Inner Council.
         local fromAuthor = READERS[senderRank] and ns.sameName(record.author, sender)
         local forwarded = mine and senderRank == "Inner Council"
-        if not ((fromAuthor or forwarded) and type(record.text) == "string" and type(record.id) == "string"
+        if not ((fromAuthor or forwarded) and type(record.text) == "string" and type(record.id) == "string" and type(record.commentedAt) == "string"
             and READERS[roster[ns.shortName(record.author)] and roster[ns.shortName(record.author)].rank]) then
             return nil, "not a Knight's or Inner Council member's own comment"
         end

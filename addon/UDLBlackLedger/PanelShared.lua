@@ -3548,26 +3548,26 @@ function G.homeTileData()
     local st = ns.dailyStatus(db, now)
     local done = 0
     for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
-    d.daily = {value = ("%d of 3 done"):format(done), label = ("daily tasks - streak %d day%s"):format(st.streak, st.streak == 1 and "" or "s"),
+    d.daily = {value = ("%d of 3 done"):format(done), label = ("daily tasks, streak %d"):format(st.streak),
         open = cards.daily and cards.daily:IsShown() and "daily" or nil}
     local kills = ns.warTotals(db, now - 7 * 86400).kills
     local runs = 0
     for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end
     d.week = {value = ("%d kill%s - %d run%s"):format(kills, kills == 1 and "" or "s", runs, runs == 1 and "" or "s"),
-        label = ("this week - %d / %d guildmates online"):format(online, total), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
+        label = ("this week, %d of %d online"):format(online, total), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
     local snow = G.serverNow()
     if G.featureOn("whispers") then
         local kept, all = ns.whisperCount(db)
         local w = ns.whispers(db)
         d.whispers = {value = all == 0 and "Myrkul is silent" or ("%d of %d whispers kept"):format(kept, all),
-            label = ("streak %d day%s - ends in %s"):format(w.streak, w.streak == 1 and "" or "s", G.spanText(G.toMidnight(snow))),
+            label = ("streak %d, ends in %s"):format(w.streak, G.spanText(G.toMidnight(snow))),
             open = cards.whispers and cards.whispers:IsShown() and "whispers" or nil}
     end
     if G.featureOn("omens") then
         local from, to = G.omenWindow(snow)
         local om = ns.omensBetween(db, from, to, 1)[1]
         d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "No omen yet",
-            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "the guild needs more sightings",
+            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "needs more sightings",
             open = cards.intel and cards.intel:IsShown() and "intel" or nil}
     end
     return d
@@ -3859,7 +3859,16 @@ function G.layout()
     G.find:SetShown(G.featureOn("find"))
     if not G.featureOn("find") then G.findPanel:Hide() end
     pcall(G.layoutRecent, rail, railY)
-    for _, b in pairs(G.helpButtons) do b:SetShown(G.featureOn("help")) end
+    for _, b in pairs(G.helpButtons) do
+        -- 0.202.0: on the title's line, where no button or text of the screen can cover it.
+        if not b.onTitle then
+            b.onTitle = true
+            b:SetSize(20, 20)
+            b:ClearAllPoints()
+            b:SetPoint("TOPRIGHT", G.header, "TOPRIGHT", -2, 2)
+        end
+        b:SetShown(G.featureOn("help"))
+    end
     G.tabRule:ClearAllPoints()
     G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96 + up)
     G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96 + up)
