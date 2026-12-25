@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.206.0"] = "Wars, Duel Grounds and Battlegrounds show one form at a time and only what can act",
     ["0.205.0"] = "Questions with buttons where you had to type, and shorter Souls and Season screens",
     ["0.204.0"] = "Fewer empty screens, plainer words, one set of Favor targets and a darker red",
     ["0.203.0"] = "Smaller buttons, more room on every screen, and lists to pick from",
@@ -284,7 +285,7 @@ ns.BUTTON_HELP = {
     ["Black List"] = "Adds or removes a top target for the season. Inner Council.",
     ["Post in General"] = "Says the war line in General chat.",
     ["Map heat"] = "Shades the map by how much fighting each ground saw.",
-    ["Pick grounds"] = "Chooses the grounds the guild holds this season.",
+    ["Pick grounds"] = "Chooses the three grounds the guild holds this week.",
     ["Next title"] = "Shows the next season title.", ["Set season"] = "Sets the season's goal. Inner Council.",
     ["Season-end notice"] = "Puts the drafted notice in Post a notice, to edit and post.",
     ["Thank avenger"] = "Thanks the guildmate who avenged you with Souls.",
@@ -353,6 +354,7 @@ ns.BUTTON_HELP = {
     ["Offer a pact"] = "Asks the guildmate you target to fight beside you. Both gain while you do.",
     ["Accept pact"] = "Swears the pact a guildmate offered you.",
     ["Break pact"] = "Ends your pact. It asks first.",
+    ["Close form"] = "Shuts the boxes and clears them.",
     ["Layer"] = "Asks the member who saw this enemy for a group invite.",
     ["On: one enemy"] = "Switches between a bounty on one enemy and one on a whole guild.",
     ["Anywhere"] = "Inner Council: only kills in the zone you stand in count, or anywhere.",

@@ -2516,10 +2516,14 @@ G.blName = G.bottomField(views.wars, "UDLBlackLedgerBlackName", 40, 72, 140, "Na
 G.blReason = G.bottomField(views.wars, "UDLBlackLedgerBlackReason", 246, 72, 350, "Reason")
 G.blReason.label:SetPoint("BOTTOMLEFT", views.wars, "BOTTOMLEFT", 192, 76)
 G.warGoal = "kills"
+G.formNow = {}   -- 0.206.0: which form is open on Wars and Duel Grounds
+G.blackOpen = action(views.wars, 352, 100, "Black List", function() return G.formOpen("wars", "black") end)
+G.warsCancel = action(views.wars, 0, 90, "Close form", function() G.formEnd("wars"); refresh(); return "" end)
 G.warCouncilButtons = {
     G.warGuild, G.warGuild.label, G.warCount, G.warCount.label, G.warGrievance, G.warGrievance.label,
     G.blName, G.blName.label, G.blReason, G.blReason.label,
     action(views.wars, 228, 100, "Declare war", function()
+        if G.formNow.wars ~= "war" and G.warGuild:GetText() == "" then return G.formOpen("wars", "war") end
         local json = ns.buildWarDeclare(me, G.warGuild:GetText(), G.warGrievance:GetText(), G.warGoal, G.warCount:GetText(), nil, time())
         return G.proposeWar(json, "War on <" .. G.warGuild:GetText() .. ">")
     end, 30),
@@ -2528,6 +2532,7 @@ G.warCouncilButtons = {
         refresh()
     end, 30),
     action(views.wars, 486, 70, "Truce", function()
+        if G.formNow.wars ~= "truce" and G.warGuild:GetText() == "" then return G.formOpen("wars", "truce") end
         local w = ns.warOn(db, G.warGuild:GetText())
         assert(w, "Type the guild of an active war")
         return G.proposeWar(ns.buildWarTruce(me, w.id, time()), "Truce with <" .. w.guild .. ">")
@@ -2661,16 +2666,20 @@ G.heatButton = action(views.grounds, 0, 130, "Map heat: off", function() db.ui.m
 G.groundPickField = G.bottomField(views.grounds, "UDLBlackLedgerGroundPick", 60, 44, 380, "Grounds")
 G.groundCouncil = {G.groundPickField, G.groundPickField.label,
     action(views.grounds, 134, 130, "Pick grounds", function()
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
         local zones = {}
         for part in tostring(G.groundPickField:GetText()):gmatch("[^,]+") do zones[#zones+1] = part end
+        if #zones == 0 then return G.groundsPress() end
+        return G.groundsSend(zones)
+    end)}
+function G.groundsSend(zones)
+        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
         local json = ns.buildGroundsPick(me, zones, time())
         local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, time())
         assert(kind, tostring(why))
         courier.broadcast(json)
         refresh()
         return "This week's grounds are picked."
-    end)}
+end
 -- Presence, week's end and season's end. Runs each second; works once a minute.
 G.posLast = nil
 ns.groundHitHook = G.groundHit
@@ -2911,11 +2920,12 @@ function G.refreshBattlegrounds()
             table.concat(ns.warbandCheck(w), ", "), w.record.won, w.record.lost)
         if i == G.wbSel then lines[#lines+1] = "    " .. table.concat(names, ", ") end
     end
-    G.wbList:SetText(#lines > 0 and table.concat(lines, "\n") or "No warbands. Name one and select New warband.")
+    G.wbList:SetText(#lines > 0 and table.concat(lines, "\n") or "No warbands yet. Name one below and members join it.")
     G.wbRoleBtn:SetText("Role: " .. G.wbRoleNow())
     G.wbSizeBtn:SetText("Size: " .. ns.WARBAND_SIZES[G.wbSize])
     G.wbBgBtn:SetText("For: " .. ns.WARBAND_BGS[G.wbBg])
     local leads = mine and ns.sameName(mine.leader, me)
+    G.formBands()
     G.wbInvite:SetShown(leads and true or false); G.wbReady:SetShown(leads and true or false); G.wbSave:SetShown(leads and true or false)
 end
 G.wbList = views.battlegrounds:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -2992,8 +3002,10 @@ G.dgWinB = action(views.duels, 494, 110, "Won: second", function()
 end, 30)
 G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace, G.dgPlace.label, G.dgNote, G.dgNote.label, G.dgFormatBtn, G.dgBestBtn, G.dgWinA, G.dgWinB,
     action(views.duels, 0, 130, "New tournament", function()
+        if G.formNow.duels ~= "cup" and G.dgName:GetText() == "" then return G.formOpen("duels", "cup") end
         G.tourneySend(ns.buildTourney(me, G.dgName:GetText(), G.dgFormat, G.dgBest, G.dgRule:GetText(), G.dgPlace:GetText(), time()))
-        return "Tournament posted. Fighters sign up with Join."
+        G.formEnd("duels"); refresh()
+        return "Tournament posted. Fighters sign up here"
     end, 30),
     action(views.duels, 292, 84, "Start", function()
         local t = G.myTourney(true); assert(t, "You run no tournament")
@@ -3001,6 +3013,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
         return "The bracket is drawn."
     end, 30),
     action(views.duels, 466, 130, "Send drill note", function()
+        if G.formNow.duels ~= "drill" and G.dgNote:GetText() == "" then return G.formOpen("duels", "drill") end
         local note = G.dgNote:GetText():gsub("^%s+", ""):gsub("%s+$", "")
         assert(note ~= "" and #note <= 200, "Write the note, up to 200 letters")
         local e, who = G.lastDrill()
@@ -3009,7 +3022,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
         local to = {}
         for _, n in ipairs(who) do to[n] = true end
         courier.post(ns.buildFightNote(me, "Drill note from " .. me .. ": " .. note), to, "Drill note")
-        G.dgNote:SetText("")
+        G.formEnd("duels"); refresh()
         return "Drill note sent to " .. #who .. "."
     end, 64)}
 G.dgAskBtn = action(views.duels, 0, 110, "Against: Anyone", function()
@@ -3025,11 +3038,12 @@ action(views.duels, 114, 130, "Looking for a duel", function()
     refresh()
     return "Online guildmates see you want a duel for 30 minutes."
 end)
-action(views.duels, 248, 70, "Sign up", function()
+G.dgCancel = action(views.duels, 396, 90, "Close form", function() G.formEnd("duels"); refresh(); return "" end)
+G.dgJoin = action(views.duels, 248, 70, "Sign up", function()
     local t = G.myTourney(false); assert(t and t.state == "Sign-ups", "No tournament is taking sign-ups")
     G.tourneySend(ns.buildTourneyMove(me, t.id, "join")); return "You are signed up for " .. t.name .. "."
 end)
-action(views.duels, 322, 70, "Sign out", function()
+G.dgQuit = action(views.duels, 322, 70, "Sign out", function()
     local t = G.myTourney(false); assert(t and t.state == "Sign-ups", "No tournament is taking sign-ups")
     G.tourneySend(ns.buildTourneyMove(me, t.id, "leave")); return "Signed out of " .. t.name .. "."
 end)

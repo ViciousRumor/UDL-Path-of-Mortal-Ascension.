@@ -1684,6 +1684,7 @@ function G.proposeWar(json, what)
     local ok, why = ns.checkWarRecord(db, ns.decode(json), time())
     assert(ok, tostring(why))
     G.propose(json, {}, what)
+    G.formEnd("wars")
     refresh()
     return what .. " proposed. It takes effect once the Arch Lich and two Officers have sealed it under Seals."
 end
@@ -2031,6 +2032,7 @@ function G.refreshDuels()
     G.dgDetails(table.concat(rows, "\n"))
     local org = G.reviewer()
     for _, w in ipairs(G.dgOrgWidgets or {}) do w:SetShown(org) end
+    G.formDuels(org)
     G.dgFormatBtn:SetText(G.dgFormat == "single" and "1 loss out" or "2 losses out")
     G.dgBestBtn:SetText("Best of " .. G.dgBest)
     G.dgAskBtn:SetText("Against: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))
@@ -4882,7 +4884,8 @@ function G.battleShow(council)
     if G.blPostButton then G.blPostButton:SetShown(council and not mode and db.ui.blacklistGeneral == true) end
     G.battleModeButton:SetShown(council and G.battleOn())
     G.battleModeButton:SetText(mode and "Back to wars" or "Guild battles")
-    if not mode then return end
+    G.blackOpen:Hide(); G.warsCancel:Hide()
+    if not mode then G.formWars(council) return end
     local f = G.battleForm
     -- An empty start shows how to write one: tomorrow evening.
     if G.battleWhenBox:GetText() == "" then G.battleWhenBox:SetText(ns.shiftDay(G.realmNow(), 1):sub(1, 10) .. " 20:00") end

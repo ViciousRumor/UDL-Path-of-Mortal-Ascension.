@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.206.0
+- Wars shows one form at a time. Declare war, Truce and Black List each open their own boxes, and Close form shuts them.
+- Duel Grounds shows only what can act: sign up, sign out, start and the winner buttons appear when a tournament needs them.
+- Battlegrounds shows the new warband boxes only while you are in no warband.
+- Pick grounds asks for the three zones from a list. Typing them still works.
+
 ## 0.205.0
 - A Blood Pact offer, a request to join the Wardens and a Bone Deck hand ask with buttons. No command to type.
 - Wardens pick their watch from a list, and Officers approve Wardens and set the rally point on the War Room.

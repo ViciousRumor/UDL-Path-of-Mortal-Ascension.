@@ -4617,3 +4617,64 @@ function G.pactPress()
     G.pickList("Offer a Blood Pact", "A shared streak, and 60 seconds to avenge your partner. They choose too", names, nil, function(name) G.warPressDo(G.pactOffer, name) end)
     return ""
 end
+
+-- 0.206.0: a form opens from its button and closes again, so a screen shows one at a time and only what can act.
+-- G.formNow: {wars = "war" or "black", duels = "cup" or "drill"}.
+function G.formOpen(view, which) G.formNow[view] = which; refresh(); return "" end
+-- Closing clears the boxes, so a hidden name can never be sent.
+function G.formEnd(view)
+    G.formNow[view] = nil
+    for _, box in ipairs(view == "wars" and {G.warGuild, G.warCount, G.warGrievance, G.blName, G.blReason} or {G.dgName, G.dgRule, G.dgPlace, G.dgNote}) do box:SetText("") end
+end
+function G.formWars(council)
+    if not council then return end
+    local now, b = G.formNow.wars, G.warCouncilButtons
+    local truce = false
+    for _, w in pairs(db.wars or {}) do if type(w) == "table" and w.status == "Active" then truce = true end end
+    for i = 1, 6 do b[i]:SetShown(now == "war" or now == "truce" and i <= 2) end
+    for i = 7, 10 do b[i]:SetShown(now == "black") end
+    b[11]:SetShown(now == nil or now == "war"); b[12]:SetShown(now == "war"); b[13]:SetShown(truce and (now == nil or now == "truce"))
+    if now == "war" and G.warGoal == "open" then b[3]:Hide(); b[4]:Hide() end
+    b[14]:SetShown(now == "black"); b[15]:SetShown(now == "black" and #ns.blacklistNow(db, time()) > 0)
+    G.blackOpen:SetShown(now == nil); G.warsCancel:SetShown(now ~= nil)
+    if now then G.battleModeButton:Hide(); G.warMineButton:Hide(); G.warWeekButton:Hide() else G.warMineButton:Show(); G.warWeekButton:Show() end
+end
+function G.formDuels(org)
+    local now, w = G.formNow.duels, G.dgOrgWidgets
+    local mine, any = G.myTourney(true), G.myTourney(false)
+    local signing, joined = any and any.state == "Sign-ups", false
+    for _, f in ipairs(signing and any.fighters or {}) do joined = joined or ns.sameName(type(f) == "table" and f.name or f, me) end
+    G.dgJoin:SetShown(signing and not joined or false); G.dgQuit:SetShown(joined)
+    G.dgCancel:SetShown(org and now ~= nil)
+    if not org then return end
+    local match = G.openMatch(mine)
+    for i = 1, 6 do w[i]:SetShown(now == "cup") end
+    for i = 7, 8 do w[i]:SetShown(now == "drill") end
+    for i = 9, 10 do w[i]:SetShown(now == "cup") end
+    w[11]:SetShown(match ~= nil); w[12]:SetShown(match ~= nil)
+    w[13]:SetShown(now ~= "drill" and mine == nil)
+    w[14]:SetShown(mine ~= nil and mine.state == "Sign-ups")
+    w[15]:SetShown(now == "drill" or now == nil and G.lastDrill() ~= nil)
+end
+function G.formBands()
+    local w, list, mine = G.wbWidgets, ns.openWarbands(db), ns.warbandOf(db, me)
+    for i = 2, 6 do w[i]:SetShown(mine == nil) end
+    w[7]:SetShown(#list > 1); w[8]:SetShown(mine == nil and #list > 0)
+    w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil)
+end
+-- The week's three grounds, one list after the other.
+function G.groundsPress(got)
+    got = got or {}
+    local left = {}
+    for _, z in ipairs(ns.GROUND_ZONES) do
+        local had = false
+        for _, g in ipairs(got) do had = had or g == z end
+        if not had then left[#left+1] = z end
+    end
+    G.pickList(("Ground %d of 3"):format(#got + 1), #got > 0 and "Picked: " .. table.concat(got, ", ") or "The three zones the guild holds this week", left, nil, function(z)
+        got[#got+1] = z
+        if #got < 3 then C_Timer.After(0, function() G.groundsPress(got) end) return end
+        G.warPressDo(G.groundsSend, got)
+    end)
+    return ""
+end
