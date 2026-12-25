@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.229.0
+- Leftovers from the full check. No new features.
+- Restore from a backup: its buttons share one look and stand side by side.
+- The rank tile on Home opens My guild record for a Knight or Officer.
+- The Sacrifice button is named on the Dungeon bosses tracker everywhere.
+- Menu rows in a small window: the caption stays off the row's border.
+- Mastery: one member raises a place once a day. Last words: the member who holds the most gives one up first.
+- Sealed records that arrive out of order all land, not only the first.
+
 ## 0.228.0
 - Fixes from a full check of the addon by many checkers. No new features.
 - Records from other members: wrong kinds of values and dates are refused. A restore from the guild needs your own ask and two Inner Council senders.

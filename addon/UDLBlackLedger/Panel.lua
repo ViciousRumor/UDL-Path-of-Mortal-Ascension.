@@ -5865,13 +5865,26 @@ G.exportArea:SetPoint("TOPLEFT", 14, -58)
 G.exportArea:SetPoint("BOTTOMRIGHT", -14, 44)
 G.exportBox = editor(G.exportArea, "UDLBlackLedgerExportBox", 0, 0)
 G.exportNext = action(G.exportPop, 14, 120, "Next part", function() G.showExport(G.exportPart % #G.exportParts + 1, G.exportCustom) end, 6)
-action(G.exportPop, 138, 120, "Select all", function() G.exportBox:SetFocus(); G.exportBox:HighlightText() end, 6)
+G.exportSelect = action(G.exportPop, 138, 120, "Select all", function() G.exportBox:SetFocus(); G.exportBox:HighlightText() end, 6)
 -- In restore mode the same window takes a pasted backup instead.
 G.restoreButton = action(G.exportPop, 262, 140, "Restore this part", function() return G.restorePart() end, 6)
 G.restoreButton:Hide()
 G.useSetupButton = action(G.exportPop, 262, 140, "Use this setup", function() return G.usePastedSetup() end, 6)
 G.useSetupButton:Hide()
-action(G.exportPop, 406, 120, "Close", function() G.exportPop:Hide() end, 6)
+G.exportClose = action(G.exportPop, 406, 120, "Close", function() G.exportPop:Hide() end, 6)
+-- 0.229.0: the buttons of this window share one look and stand side by side from the left, with no hole.
+function G.exportRow()
+    local x = 14
+    for _, b in ipairs({G.exportNext, G.exportSelect, G.restoreButton, G.useSetupButton, G.exportClose}) do
+        pcall(G.skin, b)
+        if b:IsShown() then
+            pcall(G.paintSkin, b)
+            b:ClearAllPoints()
+            b:SetPoint("BOTTOMLEFT", G.exportPop, "BOTTOMLEFT", x, 11)
+            x = x + (tonumber((b:GetWidth())) or 120) + 4
+        end
+    end
+end
 views.chronicle.fold = foldAction(views.chronicle, 258)
 views.chronicles.fold = foldAction(views.chronicles, 536)
 views.mentornotes.fold = foldAction(views.mentornotes, 124)

@@ -20718,9 +20718,11 @@ end
         clock = now
         -- Dungeon mastery rises ten at a time.
         local far = {ui = {}}
-        local function mastery(n) return ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = "Bone", at = now, list = {"Deadmines~" .. n .. "~5"}})), "Bone", "Rumor", crew, now) end
+        local function mastery(n, who, at) who, at = who or "Bone", at or now; return ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = who, at = at, list = {"Deadmines~" .. n .. "~5"}})), who, "Rumor", crew, at) end
         mastery(9999); check(ns.masteryBook(far).Deadmines.n == ns.MASTERY_STEP, "one report raises a mastery count by " .. ns.MASTERY_STEP .. " at most: " .. ns.masteryBook(far).Deadmines.n)
-        mastery(12); check(ns.masteryBook(far).Deadmines.n == 12, "a true count close by is taken whole")
+        mastery(9999); check(ns.masteryBook(far).Deadmines.n == ns.MASTERY_STEP, "the same member raises a place once a day")
+        mastery(12, "Ghoul"); check(ns.masteryBook(far).Deadmines.n == 12, "a true count close by from another member is taken whole")
+        mastery(13, "Bone", now + 86400); check(ns.masteryBook(far).Deadmines.n == 13, "and the first member is heard again the next day")
         -- A warband takes only its own roles.
         local wd = {}
         local wj = ns.buildWarband("Morth", "Wolves", "Any", 10, now + 3600, now)
@@ -20908,6 +20910,34 @@ end
         for i, k in ipairs(keys) do if (G.counts[k] or 0) > 0 and k ~= "calendar" and i > roster then waitingFirst = false end end
         check(roster > 0 and waitingFirst and (cal == 0 or cal > roster or (G.counts.calendar or 0) > 0) and type(G.homeLeftOut) == "number", "waiting rows, then the Guild Roster, then pins: " .. table.concat(keys, " "))
         ui.pins = pins; G.layout()
+    end
+    -- 0.229.0: leftovers from the full check.
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local now = clock
+        -- The last word: with none of their own, the member who holds the most gives one up.
+        local ld, roster = {}, {Hoard = {rank = "Knight"}, Good = {rank = "Knight"}, Late = {rank = "Knight"}}
+        for i = 1, ns.LASTWORD_KEEP - 1 do ns.lastWords(ld).all["Hoard-" .. (now - 500 + i)] = {id = "Hoard-" .. (now - 500 + i), by = "Hoard", enemy = "Foe", stake = 5, at = now - 500 + i} end
+        ns.receiveLastWord(ld, ns.decode(ns.buildLastWord("stake", "Good", {enemy = "Foe", stake = 5}, now - 900)), "Good", roster, now - 900, "Rumor")
+        ns.receiveLastWord(ld, ns.decode(ns.buildLastWord("stake", "Late", {enemy = "Foe", stake = 5}, now)), "Late", roster, now, "Rumor")
+        local n = 0
+        for _ in pairs(ns.lastWords(ld).all) do n = n + 1 end
+        check(n == ns.LASTWORD_KEEP and ns.lastWords(ld).all["Good-" .. (now - 900)] ~= nil and ns.lastWords(ld).all["Hoard-" .. (now - 499)] == nil,
+            "over the limit the member who holds the most last words gives up their oldest: " .. n)
+        -- The backup window: one look, no hole.
+        G.openRestore()
+        local l1, l2 = G.exportSelect:GetLeft(), G.restoreButton:GetLeft()
+        check(not G.exportNext:IsShown() and G.restoreButton:IsShown(), "the restore window shows Restore and no Next part")
+        check(select(4, G.exportSelect:GetPoint(1)) == 14 and select(4, G.restoreButton:GetPoint(1)) == 138 and select(4, G.exportClose:GetPoint(1)) == 282, "and stand side by side from the left")
+        G.exportPop:Hide()
+        -- The Sacrifice button is named on its own tracker.
+        local found
+        for _, w in ipairs(ns.WORDS) do if w[1] == "Sacrifice button" then found = w[2] end end
+        check(found and found:find("Dungeon bosses tracker", 1, true), "the Sacrifice button's words name the Dungeon bosses tracker")
+        -- The rank tile on Home opens something for every rank.
+        local d = G.homeTileData()
+        check(d.you and (d.you.open or d.you.want == "myrecord"), "the rank tile on Home leads somewhere: " .. tostring(d.you and d.you.open))
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

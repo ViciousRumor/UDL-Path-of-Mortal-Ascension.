@@ -159,6 +159,9 @@ function ns.receiveSeal(db, record, sender, me, roster)
         return kind, why
     end
     entry.done, entry.held = true, nil
+    -- 0.229.0: tried again until nothing more lands, so a chain that arrived out of order is not left waiting.
+    for _ = 1, 4 do
+    local landed = false
     for otherKey, other in pairs(db.seals) do
         if other.held and not other.done and otherKey ~= key then
             local otherOk, otherInner = pcall(ns.decode, other.json)
@@ -168,9 +171,11 @@ function ns.receiveSeal(db, record, sender, me, roster)
                 for name in pairs(other.sealers) do if ns.sameName(name, otherReviewer) then otherMaker = name end end
             end
             if otherMaker and ns.receive(db, other.json, otherMaker, me, roster, true) then
-                other.done, other.held = true, nil
+                other.done, other.held, landed = true, nil, true
             end
         end
+    end
+    if not landed then break end
     end
     return kind, why
 end

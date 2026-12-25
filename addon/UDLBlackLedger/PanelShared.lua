@@ -1273,6 +1273,7 @@ function G.copySetup()
     G.showExport(1, {title = function() return "Your setup as text" end,
         help = function() return "Press Ctrl+C. Paste it with Paste a setup on an alt, or send it to a guildmate. Your look and records are not in it." end})
     G.exportNext:Hide()
+    G.exportRow()
     return "Your setup is selected: press Ctrl+C."
 end
 
@@ -1282,6 +1283,7 @@ function G.openPasteSetup()
         help = function() return "Paste a setup (Ctrl+V), then select Use this setup. Save setup first to keep yours." end})
     G.exportNext:Hide()
     G.useSetupButton:Show()
+    G.exportRow()
 end
 
 function G.usePastedSetup()
@@ -2227,8 +2229,10 @@ function G.fitRow(item, height)
     local showCaption = item.withCaption and height >= 30
     item.caption:SetShown(showCaption and true or false)
     if showCaption then
-        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, 0)
-        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, -3)
+        -- 0.229.0: in a low row the two lines sit closer, so the caption stays off the row's border.
+        local low = height < 36
+        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, low and 2 or 0)
+        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, low and -1 or -3)
         item.caption:SetPoint("RIGHT", -40, 0)
     else
         item.label:SetPoint("LEFT", item.icon, "RIGHT", 8, 0)
@@ -3625,7 +3629,8 @@ function G.homeTileData()
     local path = db and db.path
     d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
         label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and m.rank ~= (m.seat or m.rankName) and ("UDL rank: " .. m.rank) or "your guild rank"),
-        open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan") or nil}
+        open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan")
+            or (G.canReach("myrecord") and "myrecord") or nil, want = "myrecord"}
     local fav = path and ns.favorSummary(db)
     if fav and fav.target then
         d.you.value = ("%d / %d Favor"):format(fav.total, fav.target.total)
