@@ -203,6 +203,7 @@ ns.WORDS = {
     {"Soft Reserve", "You reserve an item before the raid. Only those who reserved it roll for it", "Calendar"},
     {"DKP", "Raid points for coming and for bosses, spent on raid items. Not Favor, not gold", "Calendar"},
     {"Loot Council", "The Officers in the raid vote in private on who gets an item. You see the winner and why", "Calendar"},
+    {"Souls roll", "You pay Souls to roll on a raid item. The highest roll wins and only the winner pays", "Calendar"},
     {"Raid loot book", "Who got what, when and why. A correction is a new line, and the old one stays", "Calendar"},
     {"Right size tonight", "A raid of the right size and dungeon groups for the rest. The leader moves anyone, then confirms", "Calendar"},
     {"Fair bench", "Who signed up and sat out is offered a place first next time. Choosing to sit out does not count", "Calendar"},
@@ -348,7 +349,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Raid loot book", "Sermon", "Your own time"},
+    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Souls roll", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War missions", "Hold, Strike, Scout", "Trespass", "War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},

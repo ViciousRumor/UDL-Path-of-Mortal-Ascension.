@@ -9,6 +9,7 @@ ns.RAID_RULES = {
     {key = "srb", name = "Soft Reserve with bonus", line = "reservers roll, with a bonus for each raid missed"},
     {key = "dkp", name = "DKP", line = "raid points for coming and for bosses, spent on items"},
     {key = "lc", name = "Loot Council", line = "the Officers in the raid vote in private"},
+    {key = "souls", name = "Souls roll", line = "pay Souls to roll, and the highest roll wins. Only the winner pays"},
 }
 ns.RAID_RULE_BY = {}
 for i, r in ipairs(ns.RAID_RULES) do r.i = i; ns.RAID_RULE_BY[r.key] = r end
@@ -16,6 +17,9 @@ ns.RAID_EARLY, ns.RAID_LATE = 60, 600   -- minutes before and after its start in
 
 ns.addPveSet({key = "sr-items", name = "Soft Reserve: items each", line = "How many items a member may reserve for one raid", choices = {1, 2, 3, 4, 5}, default = 1, feature = "raidloot"})
 ns.addPveSet({key = "sr-bonus", name = "Soft Reserve: bonus", line = "Added to a roll for each past raid you reserved the item and did not get it", choices = {5, 10, 15, 20, 25, 50}, default = 10, feature = "raidloot"})
+ns.addPveSet({key = "roll-souls", name = "Souls roll: an item", line = "Souls a member pays to roll on a raid item. Only the winner pays", choices = {0, 25, 50, 75, 100, 150, 200}, default = 100, feature = "raidloot"})
+ns.addPveSet({key = "roll-top", name = "Souls roll: a top item", line = "Souls for an item the leader marks as a top item", choices = {0, 50, 100, 150, 200, 250, 300, 400, 500}, default = 250, feature = "raidloot"})
+ns.ROLL_HOLD = 12 * 3600     -- Souls paid for a roll return after this long with no word of who won
 ns.addPveSet({key = "dkp-come", name = "DKP: for attending", line = "Raid points for each member at the raid", choices = {5, 10, 15, 20, 25, 50, 100}, default = 10, feature = "raidloot"})
 ns.addPveSet({key = "dkp-boss", name = "DKP: for a boss", line = "Raid points for each member when a boss is down", choices = {0, 1, 2, 5, 10, 20, 25, 50}, default = 5, feature = "raidloot"})
 ns.addPveSet({key = "dkp-item", name = "DKP: price of an item", line = "Raid points an item costs. It can be changed for one item as it is given", choices = {5, 10, 20, 25, 30, 40, 50, 75, 100}, default = 20, feature = "raidloot"})
@@ -44,6 +48,9 @@ ns.addPveRecord("udl.raid-rule", {feature = "raidloot", council = true, keep = 6
     local same = old and old.rule == r.rule and old.n == n and old.bonus == bonus
     local new = {rule = r.rule, n = n, bonus = bonus, by = ctx.who, at = r.at, when = r.when, late = late or nil, title = r.title:sub(1, 100),
         place = tostring(r.place or ""):sub(1, 80), starts = starts, org = r.org, log = old and old.log or {}}
+    -- 0.231.0: a Souls roll keeps the two prices of the day it was picked.
+    local function price(v) v = tonumber(v); return v and v >= 0 and v <= 10000 and math.floor(v) or nil end
+    new.price, new.top = price(r.price), price(r.top)
     if old and not same then new.log[#new.log+1] = {rule = old.rule, n = old.n, by = old.by, when = old.when} end
     rules[r.event] = new
     return r.event, same and "known" or late and "late" or old and "changed" or "new"
@@ -305,7 +312,7 @@ function ns.raidRank(db, up, there)
         open = #names == 0
     end
     if open or not isRule(up.rule) then
-        for k, yes in pairs(up.need) do if yes and here[k] then names[#names+1] = here[k] end end
+        for k, yes in pairs(up.need) do if yes and here[k] and (up.rule ~= "souls" or (up.paid or {})[k]) then names[#names+1] = here[k] end end
         if open then for k in pairs(up.rolls) do if up.need[k] == nil and here[k] then names[#names+1] = here[k] end end end
     end
     local votes = {}
@@ -319,6 +326,11 @@ function ns.raidRank(db, up, there)
             row.score = roll and roll + bonus or nil
             row.note = roll and (bonus > 0 and ("rolled %d and %d bonus"):format(roll, bonus) or ("rolled %d"):format(roll)) or bonus > 0 and ("no roll yet, %d bonus"):format(bonus) or "no roll yet"
             row.why = (open and "Nobody reserved it, " or "Reserved it, ") .. row.note
+        elseif up.rule == "souls" then
+            -- Only a roll made after paying counts.
+            row.score = up.rolls[k]
+            row.note = up.rolls[k] and ("paid, rolled %d"):format(up.rolls[k]) or "paid, no roll yet"
+            row.why = ("Paid %d Souls, %s"):format(up.price or 0, up.rolls[k] and "rolled " .. up.rolls[k] or "no roll read")
         elseif up.rule == "dkp" then
             row.score = ns.dkp(db, n) + (up.rolls[k] or 0) / 1000
             row.note = ns.plural(ns.dkp(db, n), "point") .. (up.rolls[k] and (", rolled %d"):format(up.rolls[k]) or "")
@@ -338,11 +350,21 @@ end
 function ns.raidItemText(kind, token, a, b, c)
     if kind == "up" then return ("RI:%d:%s:%d:%s"):format(token, a, b or 0, c):sub(1, 250) end
     if kind == "need" then return ("RN:%d:%d"):format(token, a and 1 or 0) end
+    -- 0.231.0, Souls roll. Older versions do not know these lines and ignore them.
+    if kind == "upsouls" then return ("RS:%d:%d:%d:%s"):format(token, a and 1 or 0, b or 0, c):sub(1, 250) end
+    if kind == "paid" then return ("RP:%d"):format(token) end
+    if kind == "won" then return ("RW:%d:%s"):format(token, tostring(a)):sub(1, 250) end
     return ("RX:%d"):format(token)
 end
 function ns.raidItemRead(text)
     local token, rule, id, item = text:match("^RI:(%d+):(%a+):(%d+):(.+)$")
     if token then return ns.RAID_RULE_BY[rule] and {kind = "up", token = tonumber(token), rule = rule, id = tonumber(id) > 0 and tonumber(id) or nil, item = item} or nil end
+    local st, top, sid, sitem = text:match("^RS:(%d+):([01]):(%d+):(.+)$")
+    if st then return {kind = "up", token = tonumber(st), rule = "souls", top = top == "1", id = tonumber(sid) > 0 and tonumber(sid) or nil, item = sitem} end
+    local pt = text:match("^RP:(%d+)$")
+    if pt then return {kind = "paid", token = tonumber(pt)} end
+    local wt, won = text:match("^RW:(%d+):(.+)$")
+    if wt then return {kind = "won", token = tonumber(wt), who = won} end
     local t2, yes = text:match("^RN:(%d+):([01])$")
     if t2 then return {kind = "need", token = tonumber(t2), yes = yes == "1"} end
     local t3 = text:match("^RX:(%d+)$")
@@ -367,7 +389,7 @@ function ns.dkpRead(text)
     if not who or why == "" then return nil end
     return who, tonumber(pts), why
 end
-ns.PRACTICE_RAIDLOOT = {"rule", "reserve", "start", "item", "give", "council", "vote", "points", "fix"}
+ns.PRACTICE_RAIDLOOT = {"rule", "reserve", "start", "item", "give", "council", "vote", "souls", "points", "fix"}
 
 ns.addFeature({key = "raidloot", name = "Raid loot rules", line = "One loot rule for each raid, reserves, raid points, private votes and a loot book", group = "PvE", head = "Raid night", guild = true})
 ns.addAlert({key = "raidrule", name = "A raid's loot rule is set or changed", feature = "raidloot", group = "PvE", sound = "rush", cooldown = 0})

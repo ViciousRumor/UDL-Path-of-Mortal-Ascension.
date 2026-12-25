@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.231.0
+- Souls roll: a fifth raid loot rule. A member pays Souls to roll on an item, and the highest roll wins.
+- Only the winner pays. Everyone else gets the Souls back when the item is given or taken down.
+- 100 Souls for an item, 250 for one the leader marks as a top item. Inner Council can change both.
+- Only a roll made after paying counts. Inner Council puts items up under this rule.
+- Souls held with no word of a winner return after 12 hours. The loot book settles them too.
+- Practice: /bl practice raidloot has a Souls roll step.
+
 ## 0.230.1
 - Fixes from the check of 0.230.0.
 - The day's top follows the server's day only. A PC clock on another day gave no top at all.
