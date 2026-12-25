@@ -10340,6 +10340,7 @@ do
     -- A row too wide packs and narrows; wide again, it goes back where it was drawn. Off, it stays as drawn.
     rumor.env.geometry = true
     ui.menu, ui.width, ui.height = "bar", 736, 484
+    local formWars = RP.formWars; RP.formWars = function() end   -- every button of the row, whatever form is open
     RP.layout(); RP.openView("wars")
     local truce
     for _, x in ipairs(rawget(re.views.wars, "kids")) do if x.text == "Truce" then truce = x end end
@@ -10356,6 +10357,7 @@ do
     ui.menu, ui.width = "bar", 736
     RP.layout()
     check(truce.points[1][4] == 486, "with Rows that fit off the row stays as drawn")
+    RP.formWars = formWars
     ns.setFeature(ui, "fitrows", true)
     rumor.env.geometry = nil
     -- A new install opens Compact.
@@ -12698,7 +12700,7 @@ do
         c.ns.panel.battleMode, c.ns.panel.battleSel, c.ns.panel.battleTickAt, c.ns.panel.battleSendAt = nil, nil, nil, nil
     end
     RP.openView("wars")
-    check(RP.battleModeButton.shown and not RP.battleWriteButton.shown and RP.warGoalButton.shown, "Inner Council has a Guild battles button on Wars")
+    check(RP.battleModeButton.shown and not RP.battleWriteButton.shown and RP.warCouncilButtons[11].shown, "Inner Council has a Guild battles button on Wars")
     RP.battleModeButton.scripts.OnClick(RP.battleModeButton)
     check(RP.battleWriteButton.shown and not RP.warGoalButton.shown and RP.battleWhenBox.shown, "it swaps the war form for the battle form")
     RP.battleSpot()
@@ -20315,6 +20317,27 @@ end
         G.openView("souls"); pe.refresh(); G.openView("season"); pe.refresh(); G.openView("lfg"); pe.refresh(); G.openView("worldpvp"); pe.refresh()
         check(G.lfgNote.label:GetText() == "Note" and G.kosHint:GetText() == "Enemy name", "each box says what goes in it")
         check(V.unfinLine({place = "Deadmines", left = {1, 2}, total = 2}) == "Deadmines: not run yet, 2 bosses", "a dungeon never entered is not run yet")
+    end
+    -- 0.206.0: one form at a time, and only buttons that can act.
+    do
+        local pe, G = rumor.ns.panelEnv, rumor.ns.panelEnv.G
+        if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+        G.formEnd("wars"); G.openView("wars"); pe.refresh()
+        local b = G.warCouncilButtons
+        check(b[11]:IsShown() and G.blackOpen:IsShown() and not G.warGuild:IsShown() and not b[14]:IsShown() and not G.warsCancel:IsShown(), "Wars starts with no form")
+        b[11].scripts.OnClick(b[11])
+        check(G.formNow.wars == "war" and G.warGuild:IsShown() and not G.blName:IsShown() and G.warsCancel:IsShown() and not G.battleModeButton:IsShown(), "Declare war opens its own boxes")
+        G.warGuild:SetText("Hidden Guild")
+        G.warsCancel.scripts.OnClick(G.warsCancel)
+        check(G.formNow.wars == nil and G.warGuild:GetText() == "" and not G.warGuild:IsShown(), "Cancel closes the form and clears it")
+        G.blackOpen.scripts.OnClick(G.blackOpen)
+        check(G.blName:IsShown() and b[14]:IsShown() and not G.warGuild:IsShown(), "the Black List has its own form")
+        G.formEnd("wars")
+        G.formEnd("duels"); G.openView("duels"); pe.refresh()
+        check(G.dgWinA:IsShown() == (G.openMatch(G.myTourney(true)) ~= nil) and not G.dgName:IsShown() and not G.dgCancel:IsShown(), "no winner buttons without a match")
+        G.openView("battlegrounds"); pe.refresh()
+        check(G.wbName:IsShown() == (rumor.ns.warbandOf(pe.db, "Rumor") == nil), "a member in a warband sees no new warband form")
+        G.groundsPress(); check(G.boxIs("pick"), "the grounds are picked from a list"); G.boxHide("pick")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
