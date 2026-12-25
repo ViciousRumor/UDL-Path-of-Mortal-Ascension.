@@ -250,6 +250,9 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
     if record.schema == "udl.week-stats" then
         if not ns.sameName(record.character, sender) then return nil, "a member shares only their own numbers" end
         if type(record.week) ~= "string" or type(record.stats) ~= "table" then return nil, "invalid summary" end
+        -- 0.228.0: only this week and last week are taken, so a made-up week can never push the real ones out.
+        if record.week ~= ns.weekKey(now) and record.week ~= ns.weekKey(now - 7 * 86400) and record.week ~= ns.weekKey(now + 86400) then return nil, "not this week or last week" end
+        for w in pairs(db.board) do if type(w) ~= "string" or w > ns.weekKey(now + 86400) then db.board[w] = nil end end
         local stats = {}
         for _, b in ipairs(ns.BOARD) do stats[b.key] = math.max(0, math.min(100000, math.floor(tonumber(record.stats[b.key]) or 0))) end
         stats.wins = math.max(0, math.floor(tonumber(record.stats.wins) or 0))

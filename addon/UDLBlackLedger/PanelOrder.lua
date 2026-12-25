@@ -1476,7 +1476,7 @@ function G.buildSettings()
     G.settingRow("The Path", true)
     G.settingChoice("Tile click", "Opens the quest", function() ui().tileClick = ui().tileClick ~= "pick" and "pick" or nil end,
         function() return "What a click on a tile in Plan my Path does. A right-click always picks", ui().tileClick == "pick" and "Picks at once" or "Opens the quest" end)
-    G.settingChoice("Sacrifice", "Target the dead boss", function() ui().sacrificeTarget = ui().sacrificeTarget == false and nil or false end,
+    G.settingChoice("Sacrifice", "Target the dead boss", function() if ui().sacrificeTarget == false then ui().sacrificeTarget = nil else ui().sacrificeTarget = false end end,
         function() return "When the Sacrifice button lights up in a dungeon", ui().sacrificeTarget == false and "When the boss falls" or "Target the dead boss" end)
     G.settingChoice("Favor on tiles", "Off", function() ui().tileFavor = not ui().tileFavor or nil end,
         function() return "Show each quest's Favor on its tile too", G.switchWord(ui().tileFavor) end)
@@ -1523,9 +1523,9 @@ function G.buildSettings()
             local locked = s and G.trackerOpt(G.trackerUi(), s, "locked")
             return "My Path tracker: " .. (locked and "locked in place" or "movable"), locked and "Unlock it" or "Lock it"
         end)
-    G.settingChoice("Alert: a section opens", "On", function() ui().pathGateAlert = ui().pathGateAlert == false and nil or false end,
+    G.settingChoice("Alert: a section opens", "On", function() if ui().pathGateAlert == false then ui().pathGateAlert = nil else ui().pathGateAlert = false end end,
         function() return "Tell me when a row of Sworn Oaths opens", G.switchWord(ui().pathGateAlert ~= false) end)
-    G.settingChoice("Alert: a deed is verified", "On", function() ui().pathVerifiedAlert = ui().pathVerifiedAlert == false and nil or false end,
+    G.settingChoice("Alert: a deed is verified", "On", function() if ui().pathVerifiedAlert == false then ui().pathVerifiedAlert = nil else ui().pathVerifiedAlert = false end end,
         function() return "Tell me when Inner Council verifies a deed", G.switchWord(ui().pathVerifiedAlert ~= false) end)
     for i, branch in ipairs(ns.TREE_BRANCHES) do
         local short = branch.name:gsub("^The Branch of ", "")

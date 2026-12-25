@@ -1,5 +1,5 @@
 -- The Black Ledger: every name it uses, in one plain line (0.86.1).
--- Shown on Guild, Words and names; found by Search; and listed under the ? of each screen that uses them.
+-- Shown on Handbook, Words and names; found by Search; and listed under the ? of each screen that uses them.
 local _, ns = ...
 
 -- {term, what it means, where it lives}
@@ -15,7 +15,7 @@ ns.WORDS = {
     {"Off, Quiet, Full", "Three levels for a tracker or alert. Quiet is a chat line, or a tracker out of combat only", "The gear"},
     {"Start small", "A new member sees only the Path, Calendar, Roster and Notices. Each other part is one switch away", "Settings"},
     {"Report from the game log", "The weekly Progress Report is filled in from your game log. You add one line", "Progress Report"},
-    {"Sacrifice button", "On the Dungeon bosses tracker. Grey with a reason, lit when ready, then Add your screenshot", "Trackers"},
+    {"Sacrifice button", "On the Current run tracker. Grey with a reason, lit when ready, then Add your screenshot", "Trackers"},
     {"Prepare for Ascension", "The ready check on Plan my Path. It lists what your Path still needs before it is sent", "Plan my Path"},
     {"Save my plan", "A Recruit's button in Plan my Path. The plan stays on this character. Proof opens at Initiate", "Settings"},
     {"Branch icons", "The icon on each branch tab of Plan my Path. Change one in Settings, The Path, or reset all three", "Settings"},
@@ -140,10 +140,10 @@ ns.WORDS = {
     -- Bonds (0.89.0)
     {"Call to Arms", "One key asks guildmates for help where you are", "World PvP"},
     {"Right rescuer", "A Call to Arms reaches guildmates who can win the fight first, nearest first", "World PvP"},
-    {"Blood Pact", "Sworn pairs: two members who fight side by side", "My record"},
-    {"Pact streak", "Kills by either partner with the other within 40 yards", "My record"},
-    {"Vow of Vengeance", "60 seconds to kill the enemy who killed your pact partner", "My record"},
-    {"Sworn, Blooded, Bonded, Unbroken", "A pact's levels at 0, 2, 4 and 8 weeks. Unbroken is also its prestige mark", "My record"},
+    {"Blood Pact", "Sworn pairs: two members who fight side by side", "My guild record"},
+    {"Pact streak", "Kills by either partner with the other within 40 yards", "My guild record"},
+    {"Vow of Vengeance", "60 seconds to kill the enemy who killed your pact partner", "My guild record"},
+    {"Sworn, Blooded, Bonded, Unbroken", "A pact's levels at 0, 2, 4 and 8 weeks. Unbroken is also its prestige mark", "My guild record"},
     {"Wardens of the Veil", "Guild protectors: members who stand watches and hear Calls to Arms first", "World PvP"},
     {"Watch", "The hours a Warden has promised to answer calls", "World PvP"},
     {"Save", "A Warden arrives and the attacker dies or flees within 3 minutes", "World PvP"},
@@ -217,7 +217,7 @@ ns.WORDS = {
     {"Last pull", "The raid's end time, one warning when one more pull fits, and one line at the end", "Calendar"},
     {"Boss notebook", "One line from each member who killed a boss. The three most agreed lines stand on its card", "Dungeons and raids"},
     {"What kills us", "What killed members on a boss, read from their own death recaps. Counts only, no names", "Dungeons and raids"},
-    {"Boss quiz", "Three questions made from our boss cards. All three right pays Souls, once for each boss", "Dungeons and raids"},
+    {"Boss quiz", "Three questions made from our boss cards. All three right pays Souls, once for each boss, a few a day", "Dungeons and raids"},
     {"Hold the pull", "A healer's key. HOLD stands large on the tank's screen until the healer presses it again", "Dungeons and raids"},
     {"Getting closer", "How many pulls you had on a boss, how long the last one was and the longest. Never the boss's health", "Dungeons and raids"},
     {"Wipe breather", "After many wipes on one boss, one private vote: keep going, change the plan, another boss or stop", "Dungeons and raids"},
@@ -262,7 +262,7 @@ ns.WORDS = {
     {"First kills", "The guild's first kill of each raid boss: who was there, how many pulls and a line from each", "Saga Book"},
     {"Boss rite", "A short scene a group speaks before a boss, one click for each line", "Current run tracker"},
     {"Souls leaderboard", "Each member's Souls held now and earned in all, for those who run the Black Ledger", "Leaderboard"},
-    {"Medals", "A banner for a first try, a dungeon with no deaths or a new best time. Souls of the Slain counts them", "Souls of the Slain"},
+    {"Medals", "With a guildmate: a banner for a first try, a dungeon with no deaths or a new best time", "Souls of the Slain"},
     {"First try", "A medal. A boss died on the first pull your group made on it. Pays once for each boss", "Souls of the Slain"},
     {"Nobody fell", "A medal. A dungeon was cleared with no deaths. Pays once a day", "Souls of the Slain"},
     {"New best", "A medal. Your group beat the guild's Ghost run time to the end boss", "Souls of the Slain"},
@@ -310,7 +310,7 @@ ns.WORDS = {
     -- The muster (0.95.0)
     {"Rare call", "A rare or world boss a guildmate saw in your zone. Zone only: layers are hidden", "Looking for group"},
     {"Catch-up", "Kill on Sight names and gank marks you missed while offline, asked from guildmates at login", "Enemy intelligence"},
-    {"Blood Moon", "A 1 hour guild PvP event an Officer starts, at most once a day. Each kill pays 1 Soul more", "War Room"},
+    {"Blood Moon", "A 1 hour guild PvP event an Officer starts, at most once a day. Each kill pays 1 Soul more, up to 10", "War Room"},
     {"Nameplate mark", "An icon over a marked enemy. Pick icon, size, place, tint and glow for each kind in Settings", "Enemy intelligence"},
     {"Nearby enemies", "The tracker of enemies around you, with race, guild, likely spec, range and guild history", "Enemy intelligence"},
     -- Bone Games and the Saga Book (0.92.0)

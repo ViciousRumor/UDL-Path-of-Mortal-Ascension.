@@ -45,10 +45,21 @@ function ns.receiveGhost(db, record, sender, roster, now)
     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own runs" end
     if type(record.place) ~= "string" or record.place == "" or #record.place > 60 or type(record.bosses) ~= "table" or type(record.secs) ~= "table"
         or #record.bosses ~= #record.secs or #record.bosses == 0 or #record.bosses > ns.GHOST_BOSSES then return nil, "invalid times" end
+    for i, name in ipairs(record.bosses) do   -- 0.228.0: checked before any place is dropped or made
+        local s = tonumber(record.secs[i])
+        if type(name) ~= "string" or name == "" or #name > 60 or not s or s ~= math.floor(s) or s < ns.GHOST_MIN or s > ns.GHOST_MAX then return nil, "invalid times" end
+    end
     local g = ns.ghosts(db)
     local n = 0
-    for _ in pairs(g) do n = n + 1 end
-    if not g[record.place] and n >= ns.GHOST_PLACES then return nil, "too many places" end
+    for p, t in pairs(g) do if type(t) ~= "table" or next(t) == nil then g[p] = nil else n = n + 1 end end
+    -- 0.228.0: a full list makes room for a dungeon the addon knows by dropping a place it does not know.
+    if not g[record.place] and n >= ns.GHOST_PLACES then
+        local known = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[ns.placeKey and ns.placeKey(record.place) or record.place]
+        local drop
+        if known then for p in pairs(g) do if not (ns.DUNGEON_BOSSES[ns.placeKey and ns.placeKey(p) or p]) and (not drop or p < drop) then drop = p end end end
+        if not drop then return nil, "too many places" end
+        g[drop] = nil
+    end
     local place = g[record.place] or {}
     g[record.place] = place
     local new, who = 0, short(sender)

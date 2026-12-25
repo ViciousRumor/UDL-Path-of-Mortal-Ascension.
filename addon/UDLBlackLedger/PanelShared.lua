@@ -944,6 +944,32 @@ function G.featureCardHide(c)
     G.featureHid[c] = true
 end
 
+-- 0.228.0: why a screen cannot be opened, in words the member can act on.
+function G.starterShut(key)
+    if not (G.featureOn("starter") and G.featureHid and G.featureHid[key]) then return false end
+    for _, f in ipairs(ns.FEATURES) do
+        if not G.featureOn(f.key) then for _, c in ipairs(f.cards or {}) do if c == key then return false end end end
+    end
+    return true
+end
+function G.shutLine(key)
+    local title = G.titles[key] or "That screen"
+    for _, f in ipairs(ns.FEATURES) do
+        if not G.featureOn(f.key) then
+            for _, c in ipairs(f.cards or {}) do
+                if c == key then return ("%s is off. Turn on %s in Settings, Feature switches"):format(title, f.name) end
+            end
+        end
+    end
+    if G.starterShut(key) then return title .. " is hidden by Start small. Turn Start small off in Settings, Feature switches" end
+    return title .. " is not open to you yet"
+end
+-- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
+function G.canReach(key) return cards[key] ~= nil and (cards[key]:IsShown() or G.starterShut(key)) end
+function G.reach(key)
+    if G.canReach(key) then showView(key) else status:SetText(G.shutLine(key)) end
+end
+
 function G.featureCardsBack()
     for c in pairs(G.featureHid or {}) do cards[c]:SetShown(true) end
     G.featureHid = nil
@@ -991,7 +1017,7 @@ function G.shareAsk()
     if not f then
         f = CreateFrame("Frame", "UDLBlackLedgerShareAsk", UIParent)
         f:SetSize(420, 96)
-        f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -176)   -- 0.228.0: clear of the folded window
         if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
         f:EnableMouse(true)
         f.bg = f:CreateTexture(nil, "BACKGROUND")
@@ -1188,7 +1214,7 @@ function G.foldOffer(force)
     if not f then
         f = CreateFrame("Frame", "UDLBlackLedgerFoldAsk", UIParent)
         f:SetSize(440, 96)
-        f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -176)
         if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
         f:EnableMouse(true)
         f.bg = f:CreateTexture(nil, "BACKGROUND")
@@ -2431,7 +2457,7 @@ function G.fightTick(now)
     local week = ns.resetWeekStart(now)
     if G.featureOn("warchronicle") and db.chronicleWeek ~= week then
         db.chronicleWeek = week
-        G.notice("guild", "Black Ledger: this week's War Chronicle is written. Guild tab, War Chronicle.")
+        G.notice("guild", "Black Ledger: this week's War Chronicle is written. Guild News, War Chronicle.")
     end
     local realm = G.realmNow()
     for _, e in ipairs(ns.upcomingEvents and ns.upcomingEvents(db, realm) or {}) do
@@ -2738,7 +2764,7 @@ function G.bannerArrow()
     if not G.bfArrow then
         local f = CreateFrame("Frame", "UDLBlackLedgerBannerArrow", UIParent)
         f:SetSize(44, 44)
-        f:SetPoint("TOP", UIParent, "TOP", 0, -150)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -176)
         f.tex = f:CreateTexture(nil, "OVERLAY")
         f.tex:SetAllPoints(f)
         f.tex:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
@@ -2767,8 +2793,12 @@ end
 -- Can the addon tell? Only while friendly nameplates are on, so a guildmate in sight is noticed.
 function G.lyCanTell()
     if db.ui.layerManual then return false end
-    local ok, v = pcall(GetCVar or error, "nameplateShowFriends")
-    return ok and G.readable(v) and tostring(v) == "1"
+    -- 0.228.0: this client names the setting nameplateShowFriendlyPlayers. The older name is read after it.
+    for _, cvar in ipairs({"nameplateShowFriendlyPlayers", "nameplateShowFriends"}) do
+        local ok, v = pcall(GetCVar or error, cvar)
+        if ok and G.readable(v) and tostring(v) == "1" then return true end
+    end
+    return false
 end
 
 -- I cannot see you: asks the guildmate for an invite. Joining their group puts you on their layer.
@@ -2835,14 +2865,32 @@ function G.layerLines()
     return out
 end
 
+-- 0.228.0: your skills by name with their rank, from C_SkillInfo on this client and the older functions elsewhere.
+function G.skillLines()
+    local out = {}
+    pcall(function()
+        local api = C_SkillInfo
+        if api and api.GetNumSkillLines and api.GetSkillLineInfo then
+            for i = 1, tonumber(G.readableOr(api.GetNumSkillLines())) or 0 do
+                local info = api.GetSkillLineInfo(i)
+                if type(info) == "table" and G.readable(info.name) and type(info.name) == "string" and not info.isHeader then
+                    out[info.name] = G.readable(info.rank) and tonumber(info.rank) or 0
+                end
+            end
+        elseif GetNumSkillLines and GetSkillLineInfo then
+            for i = 1, GetNumSkillLines() or 0 do
+                local name, header, _, rank = GetSkillLineInfo(i)
+                if G.readable(name) and type(name) == "string" and not header then out[name] = G.readable(rank) and tonumber(rank) or 0 end
+            end
+        end
+    end)
+    return out
+end
 -- The War Camp.
 function G.campSkills()
     local skills = {}
     pcall(function()
-        for i = 1, (GetNumSkillLines and GetNumSkillLines()) or 0 do
-            local name, header = GetSkillLineInfo(i)
-            if G.readable(name) and type(name) == "string" and not header then skills[name] = true; G.can.campSkills = true end
-        end
+        for name in pairs(G.skillLines()) do skills[name] = true; G.can.campSkills = true end
     end)
     return skills
 end
@@ -3136,8 +3184,9 @@ function G.altTag(author)
 end
 
 function G.hookRosterExtras()
-    if ChatFrame_AddMessageEventFilter then
-        for _, ev in ipairs(G.CHAT_TAG_EVENTS) do ChatFrame_AddMessageEventFilter(ev, G.chatFilter) end
+    local addFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+    if addFilter then
+        for _, ev in ipairs(G.CHAT_TAG_EVENTS) do addFilter(ev, G.chatFilter) end
     end
     -- The guild window's Members tab from LibGuildRoster, when that library is installed.
     local lib = LibStub and LibStub("LibGuildRoster-1.0", true)
@@ -3416,7 +3465,7 @@ function G.skinInput(b)
     b.udlParts = parts
     b.udlAt = b:CreateTexture(nil, "BACKGROUND")
     b.udlAt:SetPoint("TOPLEFT", -6, 1)
-    b.udlAt:SetPoint("BOTTOMRIGHT", 2, -1)
+    b.udlAt:SetPoint("BOTTOMRIGHT", 0, -1)   -- 0.228.0: was 2 past the box
     G.inputs = G.inputs or {}
     G.inputs[#G.inputs+1] = b
     if UDLFontChat and b.SetFontObject then b:SetFontObject(UDLFontChat) end
@@ -3587,31 +3636,31 @@ function G.homeTileData()
     local board = ns.leaderboard(db, me, wk, now, db.ui.standings)
     local g = board.goal
     d.goal = {value = ("%d / %d %s"):format(g.total, g.target, g.name), label = "guild goal this week", bar = math.min(1, g.total / math.max(1, g.target)),
-        open = cards.standings and cards.standings:IsShown() and "standings" or nil}
+        open = G.canReach("standings") and "standings" or nil, want = "standings"}
     local st = ns.dailyStatus(db, now)
     local done = 0
     for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
     d.daily = {value = ("%d of 3 done"):format(done), label = ("daily tasks, streak %d"):format(st.streak),
-        open = cards.daily and cards.daily:IsShown() and "daily" or nil}
+        open = G.canReach("daily") and "daily" or nil, want = "daily"}
     local kills = ns.warTotals(db, now - 7 * 86400).kills
     local runs = 0
     for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end
     d.week = {value = ("%d kill%s - %d run%s"):format(kills, kills == 1 and "" or "s", runs, runs == 1 and "" or "s"),
-        label = ("guild this week, %d online"):format(online), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
+        label = ("guild this week, %d online"):format(online), open = G.canReach("worldpvp") and "worldpvp" or nil, want = "worldpvp"}
     local snow = G.serverNow()
     if G.featureOn("whispers") then
         local kept, all = ns.whisperCount(db)
         local w = ns.whispers(db)
         d.whispers = {value = all == 0 and "Myrkul is silent" or ("%d of %d whispers kept"):format(kept, all),
             label = ("streak %d, ends in %s"):format(w.streak, G.spanText(G.toMidnight(snow))),
-            open = cards.whispers and cards.whispers:IsShown() and "whispers" or nil}
+            open = G.canReach("whispers") and "whispers" or nil, want = "whispers"}
     end
     if G.featureOn("omens") then
         local from, to = G.omenWindow(snow)
         local om = ns.omensBetween(db, from, to, 1)[1]
         d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "No omen yet",
             label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "enemy forecast",
-            open = cards.intel and cards.intel:IsShown() and "intel" or nil}
+            open = G.canReach("intel") and "intel" or nil, want = "intel"}
     end
     return d
 end
@@ -3714,8 +3763,12 @@ function G.moveOpenCard(step)
             local list = G.tabCards(tab)
             for i, k in ipairs(list) do
                 if k == key then
-                    local j = math.max(1, math.min(#list, i + step))
-                    list[i], list[j] = list[j], list[i]
+                    -- 0.228.0: past the screens this menu does not show, and no word of a move that did not happen.
+                    local j = i + step
+                    while list[j] and (ns.mergeHost(db.ui, list[j]) or not (cards[list[j]] and cards[list[j]]:IsShown() and not db.ui.hidden[list[j]])) do j = j + step end
+                    if not list[j] then status:SetText(G.titles[key] .. " is already " .. (step < 0 and "first." or "last.")); return end
+                    table.remove(list, i)
+                    table.insert(list, j, key)
                     db.ui.order[tabKey] = list
                     G.layout()
                     status:SetText(G.titles[key] .. " moved " .. (step < 0 and "up." or "down."))
@@ -4013,6 +4066,8 @@ function G.layout()
             end
             local n = ns.mergeCount(ui, key, counts)
             cards[key].badge:SetText(n > 0 and tostring(n) or "")
+            -- 0.228.0: a name keeps the room of a count only while there is a count, so fewer names are cut short.
+            cards[key].label:SetPoint("RIGHT", n > 0 and -34 or -8, 0)
             if seen(tab.key) then G.paintRow(cards[key], G.nav.view == key or ns.mergeHost(ui, G.nav.view) == key) end
         end
     end
@@ -4060,7 +4115,7 @@ function G.layout()
         G.settingsMark()
     end
     -- The right side.
-    local left = sideOff and sideX or (sideX + sideWidth + 18)
+    local left = sideOff and (sideX + 10) or (sideX + sideWidth + 18)   -- 0.228.0: Home stands clear of the menu line
     local open = G.nav.view
     local rowsTop = -48
     -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
@@ -4133,17 +4188,20 @@ function G.layout()
     rowsFor(0, 0)
     local homeTop = G.drawHomeTiles(G.tabFrames.home, rowsTop)
     local homeKeys, listed = {}, {}
-    -- The Guild Roster is always on Home, for every member.
-    if cards.roster and cards.roster:IsShown() then homeKeys[1] = "roster"; listed.roster = true end
-    for _, key in ipairs(ui.pins) do
-        if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
-    end
+    -- 0.228.0: what waits for you comes first, so a small window leaves out the least of it. Then the Guild Roster,
+    -- then your pins.
     for _, key in ipairs(order) do
         if (counts[key] or 0) > 0 and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
+    end
+    if cards.roster and cards.roster:IsShown() and not listed.roster then homeKeys[#homeKeys+1] = "roster"; listed.roster = true end
+    for _, key in ipairs(ui.pins) do
+        if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
     end
     local shownRows = 0
     -- 0.165.0: Run setup stands at the foot of Home, so nothing else is drawn there.
     local foot = G.runSetupButton:IsShown() and 32 or 0
+    -- The rows shrink, and take one more column, until all of them fit under the tiles.
+    rowsFor(#homeKeys, homeTop + foot)
     for i, key in ipairs(homeKeys) do
         local b = G.homeButtons[i]
         if not b then
@@ -4160,6 +4218,7 @@ function G.layout()
         b.badge:SetText(n > 0 and tostring(n) or "")
         if placeRow(b, i, G.tabFrames.home, homeTop, foot) then shownRows = i end
     end
+    G.homeLeftOut = #homeKeys - shownRows
     for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
     local used = -rowsTop + homeTop + math.ceil(shownRows / cols) * (listHeight + 6)
     G.homeHint:ClearAllPoints()
@@ -4173,10 +4232,15 @@ function G.layout()
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
     G.homeNews:SetText("")
     G.homeNews:Hide()
-    G.homeHint:SetText(G.altLine() .. (#homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
+    G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. " did not fit. Make the window taller, or open them from the menu. ") or "")
+        .. (#homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
         or "Pin or unpin screens from each screen's header."))
     G.homeRoom = contentHeight - used - 8 - foot
     G.homeHint:SetShown(G.homeRoom >= 28)
+    -- 0.228.0: with no room for the hint, the bottom line says that rows were left out.
+    if G.homeLeftOut > 0 and G.homeRoom < 28 and (status:GetText() or "") == "" then
+        status:SetText(ns.plural(G.homeLeftOut, "more row") .. " did not fit on Home. Make the window taller, or open them from the menu.")
+    end
     G.drawHomeNews(G.tabFrames.home, contentHeight)
     end
     -- An open screen: its header, then the screen below.
@@ -4204,11 +4268,17 @@ function G.layout()
         body:ClearAllPoints()
         body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - (G.headerTwo and 64 or 40) + (G.headSame(open) and 22 or 0))
         body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
+        -- 0.228.0: the empty page stays under the header, also where the body moved up.
+        if G.emptyState then
+            G.emptyState:ClearAllPoints()
+            G.emptyState:SetPoint("TOPLEFT", body, "TOPLEFT", 0, G.headSame(open) and -22 or 0)
+            G.emptyState:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
+        end
     end
     G.bodyPlace()
     body:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
-    if open then pcall(G.fitView, open) end
+    if open then pcall(G.fitView, open); pcall(G.footFit, open) end   -- 0.228.0
     if G.updateMinimapButton then G.updateMinimapButton() end
 end
 
@@ -4501,7 +4571,7 @@ function G.settingsFit()
         end
         -- 0.170.3: a folded group's cards are made when it opens.
         if not s.waits or (G.pagesWait and not s.host:IsShown()) then
-        elseif s.rows > 1 and G.lookNow().cards then
+        elseif s.rows > 1 and (s.cardFrom or s.rows) > 1 and G.lookNow().cards then   -- 0.228.0: no empty card when every row has its own
             s.waits = nil
             local c = G.lookCard(s.host, 1)
             c.at:ClearAllPoints()
@@ -5152,7 +5222,7 @@ function G.bossLoot(boss)
     G.can.atlas = "shared"
     local names = {}
     for _, id in ipairs(ids) do
-        local got, name = pcall(GetItemInfo or error, id)
+        local got, name = pcall(C_Item and C_Item.GetItemInfo or GetItemInfo or error, id)
         if got and G.readable(name) and type(name) == "string" then names[#names+1] = name end
     end
     return names
@@ -5200,7 +5270,7 @@ function G.linkMake(kind, rest)
         text = ns.linkText("Run", ns.shortName(me), assert(place, "Name the dungeon"))
     end
     assert(text, "Links: /bl link oath and a name, /bl link bounty, /bl link run and a dungeon")
-    if ChatFrame_OpenChat then ChatFrame_OpenChat(text) else print("|cffbb9a6eBlack Ledger:|r " .. text) end
+    if not G.openChat(text) then print("|cffbb9a6eBlack Ledger:|r " .. text) end
     return "The link is in your chat box. Send it to the guild, your group or a whisper"
 end
 
@@ -5818,7 +5888,7 @@ function G.gameCheck()
             or G.can.combatLog and "available" or "not checked yet"),
         "Enemy names: " .. (G.can.enemyNames == false and "hidden by the game" or G.can.enemyNames and "shown"
             or "not checked yet (target an enemy player to check)"),
-        "Battleground scoreboard: " .. (type(GetBattlefieldScore) == "function" and "the game can report it" or "not reported by the game")
+        "Battleground scoreboard: " .. ((type(GetBattlefieldScore) == "function" or (C_PvP and type(C_PvP.GetScoreInfo) == "function")) and "the game can report it" or "not reported by the game")
             .. ". Recaps: " .. count("recap", "", "finish a battleground to check"),
     }
 end
@@ -5878,7 +5948,7 @@ end
 
 function G.onHello(sender)
     if courier and courier.hello then courier.hello(sender); pcall(courier.pump) end
-    local newer = ns.newestVersion(db, G.myVersion)
+    local newer = ns.newestVersion(db, G.myVersion, roster)
     if newer and G.warnedVersion ~= newer then
         G.warnedVersion = newer
         G.notice("records", ("Black Ledger: guildmates use version %s. Yours is %s. Update the addon so everyone's records stay readable."):format(newer, tostring(G.myVersion)))
@@ -6287,7 +6357,7 @@ function G.eightRun()
     local now = G.whatNow()
     if not G.featureOn("whatnow") then bad.first[1] = "What to do now is off in Settings, Feature switches"
     elseif not now or tostring(now.text or "") == "" then bad.first[1] = "Home says nothing to do"
-    elseif now.view and not (cards[now.view] and cards[now.view]:IsShown()) then bad.first[1] = "Home leads to a screen you do not have" end
+    elseif now.view and not G.canReach(now.view) then bad.first[1] = "Home leads to a screen you do not have" end
     local screens, titles, shown = {}, {}, {}
     local back = G.eachScreen(function(key)
         shown[#shown+1], titles[#titles+1] = key, G.titles[key]
@@ -6637,12 +6707,12 @@ function G.sideNeed()
                 local c = cards[key]
                 if c and c:IsShown() and not ns.mergeHost(db.ui, key) and c.label and c.label.GetStringWidth then
                     local w = c.label:GetStringWidth()
-                    if type(w) == "number" then most = math.max(most, w + 36 + ((G.counts and (G.counts[key] or 0) > 0) and 24 or 0)) end
+                    if type(w) == "number" then most = math.max(most, w + 44 + ((G.counts and (G.counts[key] or 0) > 0) and 26 or 0)) end
                 end
             end
         end
     end
-    return math.min(176, math.ceil(most))
+    return math.min(G.nav.view == "settings" and 176 or 186, math.ceil(most))   -- 0.228.0: was 176 for both
 end
 
 function G.homeHintTall()

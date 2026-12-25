@@ -210,10 +210,12 @@ local function signer(record)
     local r = type(record) == "table" and (record.review or record.authorization) or nil
     return type(r) == "table" and r.reviewer or nil
 end
+ns.RECOVER_WAIT = 3600   -- seconds an asked recovery stays open
 local ORDER = {["udl.ascension-council-review"] = 1, ["udl.deed-review"] = 2, ["udl.favor-credit"] = 3}
 
--- The member's side. A record is restored once two different Inner Council members have sent it, or
--- once the officer who signed it sends it, so no single officer can write a member's records alone.
+-- The member's side. A record is restored once two different Inner Council members have sent it, so no single
+-- officer can write a member's records alone. 0.228.0: the officer who signed a record no longer restores it alone when
+-- the record is one that needs seals, and a bundle nobody asked for is refused.
 -- Returns "recover-bundle" and how many records were restored by this bundle.
 function ns.receiveRecoverBundle(db, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
@@ -221,6 +223,8 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     if not ns.sameName(record.character, me) then return nil, "not for this character" end
     if type(record.records) ~= "table" then return nil, "invalid bundle" end
     db.recovery = type(db.recovery) == "table" and db.recovery or {}
+    local asked = tonumber(db.recovery.askedAt)
+    if not asked or (time and time() or asked) - asked > ns.RECOVER_WAIT then return nil, "this character did not ask for its records" end
     db.recovery.seen = db.recovery.seen or {}
     db.recovery.applied = db.recovery.applied or {}
     local ready = {}
@@ -233,7 +237,7 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
             if ok and type(inner) == "table" and ORDER[inner.schema] then
                 local count, bySigner = 0, ns.sameName(signer(inner), sender)
                 for _ in pairs(seen) do count = count + 1 end
-                if count >= 2 or bySigner then ready[#ready+1] = {json = json, record = inner} end
+                if count >= 2 or (bySigner and not ns.needsSeals(inner)) then ready[#ready+1] = {json = json, record = inner} end
             end
         end
     end

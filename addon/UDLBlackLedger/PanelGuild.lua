@@ -384,8 +384,10 @@ function G.blizzardOn(y, m, d)
     local out, seen = {}, {}
     local ok, n = pcall(C_Calendar.GetNumDayEvents, offset, d)
     for i = 1, (ok and n or 0) do
-        local e = C_Calendar.GetDayEvent(offset, d, i)
-        if e and e.title and not seen[e.title] and e.calendarType ~= "GUILD_ANNOUNCEMENT" then
+        -- 0.228.0: inside dungeons and raids the game may hide these values. A hidden one is skipped.
+        local got, e = pcall(C_Calendar.GetDayEvent, offset, d, i)
+        if got and type(e) == "table" and G.readable(e.title) and type(e.title) == "string" and G.readable(e.calendarType)
+            and not seen[e.title] and e.calendarType ~= "GUILD_ANNOUNCEMENT" then
             seen[e.title] = true
             out[#out+1] = e.title
         end
@@ -431,7 +433,9 @@ function G.signUp(status, event)
     local e = event or G.selectedEvent()
     assert(e, "Choose a day with a guild event, or move to one with Event >")
     assert(not e.cancelled, "This event was cancelled")
-    local json = ns.buildSignup(e, me, ns.SIGNUP_ROLES[G.signRole()], status, "")
+    local mine = db.signups and db.signups[e.id] and db.signups[e.id][tostring(me):lower()]
+    local since = mine and mine.status == "Coming" and (mine.since or mine.signedAt) or nil
+    local json = ns.buildSignup(e, me, ns.SIGNUP_ROLES[G.signRole()], status, "", nil, since)
     ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
@@ -1192,14 +1196,16 @@ function G.onGameHeard(kind, r, own)
     if kind == "game-prophecy" then
         if G.featureOn("oracle") and not own then G.alert("oracle", "The Oracle of Bones asks: " .. r.text .. " Stake Souls on the Bone Games screen", {subject = r.id}) end
     elseif kind == "game-seal" then
-        if r.souls ~= nil and G.featureOn("oracle") then
+        -- 0.228.0: a stake already made is settled whether the Oracle is on or off. Only the alert waits on the switch.
+        if r.souls ~= nil then
+            local on = G.featureOn("oracle")
             if r.won then
                 G.returnSouls(r.staked)
                 G.addSouls(r.souls - r.staked)
-                G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.souls), {subject = r.p.id})
+                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.souls), {subject = r.p.id}) end
                 local rec = ns.games(db).seer[mine]
                 if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
-            else
+            elseif on then
                 G.alert("oraclepaid", ("The bones said %s. Your %d Souls are gone"):format(r.p.result == "yes" and "Yes" or "No", r.staked), {subject = r.p.id})
             end
         end
@@ -1571,7 +1577,9 @@ function G.questShareNext()
     local push = QuestLogPushQuest
     if C_QuestLog and C_QuestLog.SetSelectedQuest and push then
         pcall(C_QuestLog.SetSelectedQuest, q.id)
-        pcall(push)
+        -- 0.228.0: the game's own windows name the quest's place in the log when they share it.
+        local index = C_QuestLog.GetLogIndexForQuestID and select(2, pcall(C_QuestLog.GetLogIndexForQuestID, q.id))
+        if type(index) == "number" then pcall(push, index) else pcall(push) end
         G.questShared = (G.questShared or 0) + 1
     end
 end
@@ -1740,7 +1748,7 @@ function G.onBloodMoon()
     if G.nav and G.nav.view == "warroom" and frame:IsShown() then pcall(refresh) end
     if not (m and G.featureOn("bloodmoon")) or m.told then return end
     m.told = true
-    G.alert("bloodmoon", ("The Blood Moon rises. 1 hour of war in the open world, started by %s. Each kill pays %d Soul more"):format(m.by, ns.BLOODMOON_SOULS), {subject = "moon" .. m.at})
+    G.alert("bloodmoon", ("The Blood Moon rises. 1 hour of war in the open world, started by %s. Each kill pays %d Soul more, up to %d"):format(m.by, ns.BLOODMOON_SOULS, ns.BLOODMOON_SOULS_MAX), {subject = "moon" .. m.at})
 end
 
 -- The enemy tooltip line and the nameplate marks.
@@ -2643,6 +2651,9 @@ function G.refreshRecruit(rank)
             c.count:SetText(#full .. " / 255" .. (nights and " with guild nights" or ""))
             c.tag:SetText(own and "your wording" or i == 0 and "from the Calendar" or (text == "" and "blank: write your message" or "guild wording"))
             if own then c.tag:SetTextColor(1, .82, 0) else c.tag:SetTextColor(.62, .56, .5) end
+            -- 0.228.0: the title box ends before the letter count, however narrow the card.
+            local taken = (tonumber((c.count:GetStringWidth())) or 60) + (tonumber((c.tag:GetStringWidth())) or 90) + 12 + 8
+            c.title:SetWidth(math.max(80, math.min(240, width - (i == 0 and 10 or 30) - taken - 10)))
             local ownTitle = db.myRecruitTitle and db.myRecruitTitle[i] ~= nil
             c.reset:SetShown(own or ownTitle)
             c.propose:SetShown(council and i > 0)
@@ -2708,7 +2719,7 @@ function G.drawHomeTiles(parent, rowsTop)
             t.barFill:SetPoint("BOTTOMLEFT", t.barBg, "BOTTOMLEFT", 0, 0)
             t.barFill:SetHeight(4)
             t.key = spec.key
-            t:SetScript("OnClick", function(self) if type(self.open) == "string" then showView(self.open) end end)
+            t:SetScript("OnClick", function(self) if type(self.open) == "string" then showView(self.open) elseif self.want then status:SetText(G.shutLine(self.want)) end end)
             G.homeTiles[i] = t
         end
     end
@@ -2732,7 +2743,7 @@ function G.drawHomeTiles(parent, rowsTop)
         local d = data[t.key]
         t.value:SetText(d.value)
         t.label:SetText(d.label)
-        t.open = d.open or false
+        t.open, t.want = d.open or false, d.want
         G.paint(t, false)
         t.barBg:SetShown(d.bar ~= nil)
         t.barFill:SetShown(d.bar ~= nil and d.bar > 0)
@@ -2997,7 +3008,8 @@ function refreshRoster()
     for _ in pairs(roster) do G.rosterRead = G.rosterRead + 1 end
     G.addSelf(roster)
     if db then
-        local ch = ns.rosterChanges(db, roster, time())
+        -- 0.228.0: a roster the game has not filled yet is not compared, so the first full one never reads as everyone joining.
+        local ch = G.rosterRead > 0 and ns.rosterChanges(db, roster, time()) or {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
         local function cls(name) local m = roster[name]; return m and (m.classFile or m.class) or nil end
         local function shown(name) local m = roster[name]; return m and m.display or name end
         for _, name in ipairs(ch.joined) do
@@ -4697,6 +4709,10 @@ function G.boxHint(box, text)
     if not box or box.udlHint then return end
     local h = box:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
     h:SetPoint("LEFT", box, "LEFT", 4, 0)
+    -- 0.228.0: a hint longer than its box is cut at the box's edge.
+    h:SetPoint("RIGHT", box, "RIGHT", -2, 0)
+    h:SetJustifyH("LEFT")
+    if h.SetWordWrap then h:SetWordWrap(false) end
     h:SetText(text)
     box.udlHint = h
     box:HookScript("OnTextChanged", function(self) h:SetShown((self:GetText() or "") == "") end)

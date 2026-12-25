@@ -1669,9 +1669,9 @@ do
     G3.openTab("guild")
     ghoul.click("Calendar")
     ghoul.ns.panelEnv.G.moveRight.scripts.OnClick(ghoul.ns.panelEnv.G.moveRight)
-    check(gui3.order.guild and gui3.order.guild[7] == "calendar", "a screen moves down its tab's list")
+    check(gui3.order.guild and gui3.order.guild[8] == "calendar" and gui3.order.guild[7] == "roster", "a screen moves down its tab's list, past a screen this member does not have")
     ghoul.ns.panelEnv.G.moveLeft.scripts.OnClick(ghoul.ns.panelEnv.G.moveLeft)
-    check(gui3.order.guild[6] == "calendar", "and back up")
+    check(gui3.order.guild[7] == "calendar" and gui3.order.guild[8] == "roster", "and back up")
     ghoul.ns.panelEnv.G.moveRight.scripts.OnClick(ghoul.ns.panelEnv.G.moveRight)
     ghoul.ns.panelEnv.G.hideCard.scripts.OnClick(ghoul.ns.panelEnv.G.hideCard)
     check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
@@ -6406,7 +6406,7 @@ do
     local pick = vns.whatNow({counts = {bounties = 2, seals = 1}, titles = {seals = "Seals"}})
     check(pick.text == "1 waiting on Seals" and pick.view == "seals", "what is waiting comes first, most pressing first")
     pick = vns.whatNow({counts = {seals = 1}, shown = function() return false end, rank = "Recruit", steps = {{text = "Read the handbook", done = true}, {text = "Open the Guild Map"}}})
-    check(pick.text == "First step: Open the Guild Map" and pick.view == nil, "a Recruit is given their next first step")
+    check(pick.text == "First step: Open the Guild Map" and pick.view == "firststeps", "a Recruit is given their next first step, and the press opens First Steps")
     pick = vns.whatNow({counts = {}, rank = "Squire", oath = "The First Harvest", hasPath = true})
     check(pick.text == "Your next Oath: The First Harvest" and pick.view == "quests", "then the next Oath on your Path")
     pick = vns.whatNow({counts = {}, rank = "Initiate"})
@@ -6922,7 +6922,9 @@ do
     morth.env.game.kills = morth.env.game.kills + 1
     morth.event("PLAYER_PVP_KILLS_CHANGED")
     network()
-    check(mHeard("lastword: You killed Lastprey for Vigil: 20 Souls") == 1 and vns.souls(mdb).held >= mPot + 20, "Morth kills the enemy in the open world and takes the 20 Souls")
+    check(mHeard("lastword: You killed Lastprey for Vigil: 20 Souls") == 0, "the stake is not paid at the kill")
+    clock = clock + vns.LASTWORD_WAIT + 1; MP.pfTickAt = nil; MP.pfTick(); network()
+    check(mHeard("lastword: You killed Lastprey for Vigil: 20 Souls") == 1 and vns.souls(mdb).held >= mPot + 20, "ten seconds later Morth takes the 20 Souls")
     check(heard("lastword: Morth killed Lastprey for you and took your 20 Souls") == 1 and vs.held == 80 and vns.lastWordMine(vdb, "Vigil") == nil, "Vigil is told, and the Souls do not return")
     check(rHeard("lastword: Morth killed Lastprey for Vigil and took the 20 Souls") == 1, "the guild hears who avenged whom")
     check(not def.only(vdb), "the tracker clears")
@@ -11853,9 +11855,10 @@ do
     env.UDLBlackLedgerFrame:SetSize(736, 484)
     VP.refreshWorldPvp()
     check(not VP.posters[1].shown and anyText(vigil, "I. "), "a small window lists the wanted as lines")
-    env.UDLBlackLedgerFrame:SetSize(wide, high)
+    env.UDLBlackLedgerFrame:SetSize(860, 680)
     VP.refreshWorldPvp()
     check(VP.posters[1].shown, "a larger one shows the posters")
+    env.UDLBlackLedgerFrame:SetSize(wide, high)
     -- Marks count 1 to 3.
     VP.mkSample, VP.mkSampleN = "strikes", 3
     VP.muTargetMark()
@@ -12357,6 +12360,9 @@ do
     MP.wipeVote(3); BP.wipeVote(3)
     each(function(G, c) c.env.sent = {} end)
     each(function(G, c) c.env.game.kind, c.env.game.inInstance = "none", false; clock = clock + 1; ns.runs(c.env.UDLBlackLedgerCharDB).active.start = clock - 900; G.trackRun() end)
+    check(ns.runs(vdb).active ~= nil, "a ghost outside the door is still in the run")
+    dead = false
+    VP.trackRun()
     check(VP.gp.left and not VP.gp.told, "the run ends with the votes still held")
     clock = clock + 11
     combat = true; VP.groupPump(); check(#env.sent == 0 or not env.sent[1][2]:find("^V"), "nothing is sent in a fight")
@@ -18134,7 +18140,7 @@ do
     PVE.step(G.practiceDungeonFill, "left your group in Stratholme"); check(G.groupFrame.title:GetText() == "Dungeon fill-in", tostring(G.groupFrame.title:GetText()))
     local function fills() local out = {}; G.fillRows(out, 20); local s = {}; for _, q in ipairs(out) do s[#s+1] = tostring(q[1]) end return table.concat(s, "\n") end
     PVE.has(fills(), "Next boss: "); PVE.has(fills(), "Level 58 to 60"); PVE.lacks(fills(), "cannot leave"); PVE.step(G.practiceDungeonFill, "Press Invite"); PVE.step(G.practiceDungeonFill, "step outside"); PVE.lacks(fills(), "Level 58"); PVE.has(fills(), "Messages cannot leave the dungeon\n  One member must step outside to ask"); check(not pcall(G.fillAsk), "no ask from inside"); for _, q in ipairs(G.fillRows({}, 20)) do check(q[4] ~= "Ask all", "no button that cannot work") end
-    PVE.step(G.practiceDungeonFill, "Press Accept or Ignore"); PVE.has(fills(), "Next boss: Malor the Zealous. Level 58 to 60"); G.cwHeldNow = nil
+    PVE.step(G.practiceDungeonFill, "Press Accept or Not now"); PVE.has(fills(), "Next boss: Malor the Zealous. Level 58 to 60"); G.cwHeldNow = nil
     -- Word of thanks.
     PVE.step(G.practiceThanks, "Thank one person"); PVE.has(PVE.box(rumor), "[Kept us alive]\n[Taught well]\n[Kept it fun]"); PVE.has(track(), "Thank one person: Stratholme [Thank]"); check(PVE.press(rumor, "Taught well") and not G.boxIs("wordthanks") and track() == "", "one person, once"); check(not pcall(G.cwThanksBox), "and no second box")
     PVE.step(G.practiceThanks, "not who sent it"); PVE.has(table.concat(rns.rosterDetail({name = me, rank = "Officer"}) or {}, "\n"), "Thanked: kept us alive 1"); PVE.step(G.practiceThanks, "does not count"); PVE.has(rns.thanksLine(pdb(), me), "Thanked: kept us alive 1"); PVE.lacks(rns.thanksLine(pdb(), me), "kept it fun")
@@ -20648,6 +20654,260 @@ end
         check(found["My title"] and found["My frame"] and found["Map heat"] and #G.settingSections > 40, "Settings is built whole, with your title and frame")
         G.openView("guildnotices")
         check(G.tabOf.guildnotices == "guild", "Guild Notices stands in Guild")
+    end
+    -- 0.228.0: fixes from the full check.
+    do
+        local ns, G = rumor.ns, rumor.ns.panelEnv.G
+        local db = rumor.env.UDLBlackLedgerCharDB
+        -- Words from other members show as words.
+        local clean = G.cleanLine("|Hplayer:Bob|h[Bob]|h says |TInterface\\Icons\\x:0|t hi\nthere |cffa335ee|Hitem:123:0:0|h[Sword]|h|r")
+        check(not clean:find("|Hplayer") and not clean:find("|T") and not clean:find("\n") and clean:find("|Hitem:123:0:0|h%[Sword%]|h"),
+            "a member's line keeps item links and loses pictures, other links and line breaks: " .. clean)
+        check(#G.cleanLine(("x"):rep(900)) <= 400, "a member's line is at most 400 letters")
+        -- Records with the wrong kind of value are refused before anything reads them.
+        check(ns.recordTyped({schema = "x", enemy = "Foe", zone = "Duskwood"}) and not ns.recordTyped({schema = "x", enemy = {}})
+            and not ns.recordTyped({schema = "x", zone = 12}), "a record's names and places must be text")
+        -- A boss marked by hand has to be one of the dungeon's bosses.
+        local place
+        for key, def in pairs(ns.DUNGEON_BOSSES) do if def.final then place = key break end end
+        check(place and ns.handBossOK(place, ns.DUNGEON_BOSSES[place].final, 0) and not ns.handBossOK(place, "A critter", 99) and not ns.handBossOK(place, "Boss 2", 0)
+            and not ns.handBossOK(place, "", 0), "a hand-marked boss is a real boss of that dungeon")
+        check(ns.handBossOK("A place nobody listed", "Someone", 0) and not ns.handBossOK("A place nobody listed", "Someone", ns.RITE_HAND_BOSSES),
+            "an unlisted dungeon takes at most " .. ns.RITE_HAND_BOSSES .. " hand-marked bosses")
+        -- A version notice needs Inner Council or two members.
+        local hall = {hellos = {a = {character = "Bone", addon = "9.0.0"}}}
+        local roster = {Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}, Rumor = {rank = "Inner Council"}}
+        check(ns.newestVersion(hall, "0.228.0", roster) == nil, "one member's version number alone raises no notice")
+        hall.hellos.b = {character = "Ghoul", addon = "9.0.0"}
+        check(ns.newestVersion(hall, "0.228.0", roster) == "9.0.0", "two members with a newer version raise the notice")
+        hall.hellos = {a = {character = "Rumor", addon = "0.229.0"}, b = {character = "Bone", addon = "junk<>"}}
+        check(ns.newestVersion(hall, "0.228.0", roster) == "0.229.0", "Inner Council's newer version raises the notice, and a badly shaped one is ignored")
+        -- A run that goes on after everyone left is one run.
+        local runs = {runs = nil}
+        local list = ns.runs(runs).list
+        list[1] = {place = "Deadmines", start = 1000, minutes = 20, bosses = {"Rhahk'Zor"}}
+        check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Sneed"}) == list[1], "back inside within two hours, new bosses: the same run")
+        check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + ns.RUN_AGAIN, {"Sneed"}) == nil, "after two hours it is a new run")
+        check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Rhahk'Zor"}) == nil, "the same boss again means a new run")
+        -- The whisper count stands before the text.
+        check(ns.whisperLine({slot = "hard", text = "Five souls before midnight", need = 5, have = 2}):find("2 of 5: Five souls before midnight$"),
+            "a whisper's count comes before its text")
+        -- Short names in the Settings list.
+        for long, short in pairs(G.SECTION_SHORT) do check(#short <= 20, "short Settings name fits: " .. short) end
+        -- Steps open a screen that only Start small hides, and say why for the rest.
+        check(type(G.shutLine("warroom")) == "string" and #G.shutLine("warroom") > 10, "a shut screen says why")
+        check(ns.RECOVER_WAIT == 3600 and ns.ARMS_GAP == 30 and ns.CALL_GAP == 2 and ns.MASTERY_STEP == 10 and ns.LASTWORD_WAIT == 10, "the new waits and steps")
+    end
+    -- 0.228.0: more of the fixes from the full check (pure records).
+    do
+        local ns = rumor.ns
+        local crew = {Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}, Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}}
+        local now = clock
+        -- A date written as text is checked as a date, and a date key holds a date.
+        check(ns.recordDated({at = tostring(now + 90000)}, now) == false and ns.recordDated({setAt = "z"}, now) == false
+            and ns.recordDated({at = {}}, now) == false and ns.recordDated({createdAt = ""}, now) and ns.recordDated({startsAt = "2027-01-01 20:00", at = now}, now)
+            and ns.recordDated({signedAt = ns.timestamp(now), at = "older"}, now), "a date in a record is a date, also when written as text")
+        local kind, why = ns.receive({}, '{"schema":"udl.soul","by":"Bone","enemy":true,"at":' .. now .. '}', "Bone", "Rumor", crew, false)
+        check(kind == nil and why == "unreadable", "a record with a wrong kind of value never reaches a receiver: " .. tostring(why))
+        -- One call to arms a member in half a minute.
+        local d = {}
+        local function call(by, at) local j = ns.buildCall(by, "Duskwood", nil, at); return select(2, ns.receiveCommunity(d, j, ns.decode(j), by, "Rumor", crew)) end
+        check(call("Bone", now) == "Bone" and call("Bone", now + 1) == nil and call("Ghoul", now + 2) == "Ghoul", "a second call from one member within " .. ns.ARMS_GAP .. " seconds is not heard, another member's is")
+        clock = clock + ns.ARMS_GAP
+        check(call("Bone", now + 40) == "Bone", "and after that time it is heard again")
+        clock = now
+        -- Dungeon mastery rises ten at a time.
+        local far = {ui = {}}
+        local function mastery(n) return ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = "Bone", at = now, list = {"Deadmines~" .. n .. "~5"}})), "Bone", "Rumor", crew, now) end
+        mastery(9999); check(ns.masteryBook(far).Deadmines.n == ns.MASTERY_STEP, "one report raises a mastery count by " .. ns.MASTERY_STEP .. " at most: " .. ns.masteryBook(far).Deadmines.n)
+        mastery(12); check(ns.masteryBook(far).Deadmines.n == 12, "a true count close by is taken whole")
+        -- A warband takes only its own roles.
+        local wd = {}
+        local wj = ns.buildWarband("Morth", "Wolves", "Any", 10, now + 3600, now)
+        ns.receiveWarband(wd, ns.decode(wj), "Morth", crew, now)
+        local id = ns.decode(wj).id
+        local move = ns.decode(ns.buildWarbandMove("Bone", id, "join", "Healer", now)); move.role = true
+        ns.receiveWarband(wd, move, "Bone", crew, now)
+        check(ns.warbands(wd)[id].members[2].role == "Damage", "a join with a made-up role sits as Damage")
+        -- The week board takes this week and last week only.
+        local sd = {}
+        local function week(w) local r = ns.decode(ns.buildWeekStats("Bone", {}, now)); r.week = w; return ns.receiveSocial(sd, "", r, "Bone", "Rumor", crew, now) end
+        check(week("9999-W01") == nil and week(ns.weekKey(now)) ~= nil and week(ns.weekKey(now - 7 * 86400)) ~= nil and sd.board["9999-W01"] == nil, "a made-up week is refused")
+        -- The Long Night counts time away up to its end.
+        local h = {at = now, seen = now + 60, broken = {}, kills = 0, souls = 0, cards = {"night"}}
+        local okVow, out = pcall(ns.vowTick, h, {}, now + ns.VOW_NIGHT + 5000)
+        check(okVow and (out[1] == "night" or ns.VOW_NIGHT - 60 <= ns.VOW_AWAY), "coming back after the night still counts the time away: " .. tostring(okVow and out[1] or out))
+        -- The newer item links.
+        local name, q = ns.lootFromMessage("You receive loot: |cnIQ4:|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r.")
+        check(name == "Thunderfury" and q == 4 and ns.lootFromMessage("You receive loot: |cffa335ee|Hitem:1:0|h[Old]|h|r.") == "Old", "loot is read from both kinds of item link")
+        -- Two reports of one run: the fuller one brings its own time and deaths.
+        local rd = {ui = {}}
+        ns.receiveRun(rd, {by = "Bone", place = "Deadmines", kind = "party", minutes = 30, deaths = 4, bosses = {"Sneed"}, with = {"Vigil"}, start = now - 4000}, "Bone", crew, now)
+        ns.receiveRun(rd, {by = "Vigil", place = "Deadmines", kind = "party", minutes = 50, deaths = 1, bosses = {"Sneed", "Gilnid", 7}, with = {"Bone"}, start = now - 3990}, "Vigil", crew, now)
+        local g = rd.guildRuns[1]
+        check(#rd.guildRuns == 1 and #g.bosses == 2 and g.minutes == 50 and g.deaths == 1, "the report with more bosses brings its time and deaths, and only names")
+        -- The last word: over the limit a member's own oldest goes first.
+        local ld = {}
+        local roster = {}
+        for i = 1, ns.LASTWORD_KEEP do roster["M" .. i] = {rank = "Knight"}; ns.receiveLastWord(ld, ns.decode(ns.buildLastWord("stake", "M" .. i, {enemy = "Foe", stake = 5}, now - 1000 + i)), "M" .. i, roster, now, "Rumor") end
+        for i = 1, 3 do ns.receiveLastWord(ld, ns.decode(ns.buildLastWord("stake", "M9", {enemy = "Foe", stake = 5}, now + i)), "M9", roster, now + i, "Rumor") end
+        local n, firstKept = 0, ns.lastWords(ld).all["M1-" .. (now - 999)]
+        for _ in pairs(ns.lastWords(ld).all) do n = n + 1 end
+        check(n <= ns.LASTWORD_KEEP + 1 and firstKept ~= nil, "one member's new last words push out their own, not another member's: " .. n)
+        -- A full Ghost list makes room for a known dungeon.
+        local gd = {}
+        for i = 1, ns.GHOST_PLACES do ns.ghosts(gd)[("Nowhere %02d"):format(i)] = {X = {s = 300, who = "Bone"}} end
+        local gk = ns.receiveGhost(gd, ns.decode(ns.buildGhost("Bone", "Deadmines", {{"Sneed", 300}}, now)), "Bone", crew, now)
+        local gk2 = ns.receiveGhost(gd, ns.decode(ns.buildGhost("Bone", "Nowhere 99", {{"X", 300}}, now)), "Bone", crew, now)
+        check(gk == "ghost" and ns.ghosts(gd).Deadmines and not ns.ghosts(gd)["Nowhere 01"] and gk2 == nil, "a full list of best times drops an unknown place for a known dungeon")
+    end
+    -- 0.228.0: more of the fixes from the full check (records and screens).
+    do
+        local ns, G = rumor.ns, rumor.ns.panelEnv.G
+        local crew = {Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}, Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Hollow = {rank = "Inner Council"}}
+        local now = clock
+        -- Recovery: only when asked, and no officer alone restores a sealed record.
+        local bundle = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":[' .. ns.quote('{"schema":"udl.deed-review","status":"Verified","review":{"reviewer":"Rumor"}}') .. ']}'
+        local vd = {}
+        local kind, why = ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
+        check(kind == nil and why == "this character did not ask for its records", "a recovery nobody asked for is refused: " .. tostring(why))
+        vd.recovery = {askedAt = now - ns.RECOVER_WAIT - 1}
+        check(ns.receive(vd, bundle, "Rumor", "Vigil", crew, false) == nil, "and so is one that comes an hour after the ask")
+        vd.recovery = {askedAt = now}
+        local k2, n2 = ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
+        check(k2 == "recover-bundle" and n2 == 0 and next(vd.recovery.applied) == nil, "the officer who signed a judgment does not restore it alone")
+        ns.receive(vd, bundle, "Hollow", "Vigil", crew, false)
+        check(next(vd.recovery.applied) ~= nil, "a second Inner Council member's copy lets it through to the usual checks")
+        -- The Blooding: the newest open one counts, for 30 days.
+        local bd = {}
+        local function blood(at) local r = ns.decode(ns.buildBlooding("Morth", {"Bone"}, "", at)); ns.receiveBlooding(bd, r, "Morth", crew, at); return r.id end
+        local old, new = blood(now - 40 * 86400), blood(now - 86400)
+        local b, role = ns.myBlooding(bd, "Bone", now)
+        check(b and b.id == new and role == "recruit" and select(2, ns.myBlooding(bd, "Morth", now)) == "leader", "the newest Blooding is yours")
+        bd.bloodings[new] = nil
+        check(ns.myBlooding(bd, "Bone", now) == nil, "one begun more than " .. ns.BLOODING_DAYS .. " days ago no longer holds anyone")
+        new = blood(now - 100)
+        ns.receiveBlooding(bd, ns.decode(ns.buildRite("Bone", new, "Bone", "blood", "claim", now - 50)), "Bone", crew, now)
+        local again = ns.myBloodingRecords(bd, "Bone", now)
+        check(#again == 1 and again[1]:find('"kind":"claim"', 1, true) and #ns.myBloodingRecords(bd, "Morth", now) == 1 and #ns.myBloodingRecords(bd, "Vigil", now) == 0,
+            "a Recruit says an unsigned claim again, the Knight the Blooding itself")
+        -- The Calendar: a change of role keeps your place in line.
+        local cd = {}
+        local ev = ns.buildEvent({organizer = "Morth", kind = "Raid", title = "MC", place = "Molten Core", startsAt = "2027-01-01 20:00", size = 20, notes = "", clock = now})
+        ns.receiveCalendar(cd, ev, ns.decode(ev), "Morth", "Rumor", crew)
+        local e = ns.decode(ev)
+        local function sign(who, role, at, since) local j = ns.buildSignup(e, who, role, "Coming", "", at, since); ns.receiveCalendar(cd, j, ns.decode(j), who, "Rumor", crew) end
+        sign("Bone", "Damage", now); sign("Ghoul", "Damage", now + 60)
+        sign("Bone", "Healer", now + 120, ns.timestamp(now))
+        local first = ns.eventRoster(cd, e)
+        local list = cd.signups[e.id]
+        check(list.bone.role == "Healer" and list.bone.since == ns.timestamp(now), "a new role keeps the first Coming time")
+        -- Most of the guild "joining" at once is no news.
+        local rd, big = {knownMembers = {}, memberState = {}}, {}
+        for i = 1, 30 do big["Member" .. i] = {rank = "Recruit", level = 10} end
+        check(#ns.rosterChanges(rd, big, now).joined == 0, "a roster that arrives whole is not thirty new members")
+        big.Late = {rank = "Recruit", level = 10}
+        check(ns.rosterChanges(rd, big, now).joined[1] == "Late", "one who joins after that is")
+        -- A whisper row shows what it would pay.
+        local wd = {whispers = {day = "d2", lastDone = "d1", bonusDay = "d1", streak = 2, best = 2, kept = 2, list = {}}}
+        local okW, would = pcall(ns.whisperWould, wd, {slot = "easy"})
+        check(okW and would == ns.whisperPay(wd, {slot = "easy"}) + 1, "the first whisper of a day shows the streak it will pay: " .. tostring(would))
+        -- A rank record for a rank already held changes nothing.
+        local md = {udlRank = "Initiate", rankEntry = "2026-01-01", members = {bone = {rank = "Initiate", entry = "2026-01-01"}}, path = {id = "kept"}}
+        ns.receiveRank(md, ns.decode(ns.buildAdmission({character = "Bone", reviewer = "Rumor", reference = "BL-2", admittedOn = "2026-06-01", now = now})), "Rumor", "Bone", crew)
+        check(md.members.bone.entry == "2026-06-01" and md.rankEntry == "2026-06-01" and md.path and md.path.id == "kept", "a second admission with a later day moves the day and leaves the Path alone")
+        ns.receiveRank(md, ns.decode(ns.buildAdmission({character = "Bone", reviewer = "Rumor", reference = "BL-3", admittedOn = "2026-03-01", now = now})), "Rumor", "Bone", crew)
+        check(md.members.bone.entry == "2026-06-01" and md.path.id == "kept", "and one with an earlier day changes nothing")
+        -- Pulls and wipes stay with a run that goes on.
+        local pd = {ui = {}}
+        ns.runs(pd).list[1] = {place = "Deadmines", start = now - 3000, minutes = 20, bosses = {"Rhahk'Zor"}}
+        local pulls = ns.pullsHere(pd, {place = "Deadmines", start = now - 3000, bosses = {}})
+        pulls[1] = {boss = "Sneed"}
+        check(ns.pullsHere(pd, {place = "Deadmines", start = now - 900, bosses = {}})[1] ~= nil, "pulls are kept when the same run goes on")
+        check(ns.pullsHere(pd, {place = "Stratholme", start = now - 800, bosses = {}})[1] == nil, "and cleared in another dungeon")
+        -- Lines from this client's item links.
+        local line = G.cleanLine("Loot: |cnIQ4:|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r")
+        check(not line:find("cnIQ", 1, true) or line:find("|cnIQ4:", 1, true), "a newer item link keeps its colour code whole: " .. line)
+        -- /bl reset gives the size of a new install.
+        local ui = rumor.env.UDLBlackLedgerCharDB.ui
+        local w0, h0 = ui.width, ui.height
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("reset")
+        check(ui.width == 736 and ui.height == 484, "/bl reset opens at 736 by 484")
+        ui.width, ui.height = 860, 680; rumor.env.UDLBlackLedgerFrame:SetSize(860, 680)
+        ui.width, ui.height = w0, h0
+    end
+    -- 0.228.0: more of the fixes from the full check (the game's calls and the screens).
+    do
+        local ns, G, e = rumor.ns, rumor.ns.panelEnv.G, rumor.env
+        local db = e.UDLBlackLedgerCharDB
+        if not e.UDLBlackLedgerFrame.shown then e.SlashCmdList.UDLBLACKLEDGER() end
+        -- The game's newer calls come first, the older ones stay as a fallback.
+        local keep = {cu = e.ChatFrameUtil, oc = e.ChatFrame_OpenChat, pi = e.C_PartyInfo, rc = e.DoReadyCheck, si = e.C_SkillInfo, pvp = e.C_PvP, cvar = e.GetCVar, n = e.GetNumSkillLines, l = e.GetSkillLineInfo}
+        local said
+        e.ChatFrameUtil, e.ChatFrame_OpenChat = {OpenChat = function(t) said = "new " .. t end}, function(t) said = "old " .. t end
+        check(G.openChat("/w Bone ") == true and said == "new /w Bone ", "a whisper opens through the newer call")
+        e.ChatFrameUtil = nil; G.openChat("x"); check(said == "old x", "and through the older one where that is all there is")
+        e.ChatFrame_OpenChat = nil; check(G.openChat("x") == false, "with neither, it says so")
+        local ready = 0
+        e.C_PartyInfo = {DoReadyCheck = function() ready = ready + 1 end}; e.DoReadyCheck = nil
+        G.gameReadyCheck(); check(ready == 1, "a ready check goes through C_PartyInfo")
+        e.C_PartyInfo = nil; check(not pcall(G.gameReadyCheck), "and says so where the game has none")
+        e.C_SkillInfo = {GetNumSkillLines = function() return 3 end, GetSkillLineInfo = function(i) return ({{name = "Professions", isHeader = true}, {name = "Mining", rank = 150}, {name = "Cooking", rank = 1}})[i] end}
+        local sk = G.skillLines(); check(sk.Mining == 150 and sk.Cooking == 1 and sk.Professions == nil and G.campSkills().Mining == true, "skills are read from C_SkillInfo, headers left out")
+        e.C_SkillInfo = nil; e.GetNumSkillLines = function() return 1 end; e.GetSkillLineInfo = function() return "Herbalism", false, nil, 75 end
+        check(G.skillLines().Herbalism == 75, "and from the older calls elsewhere")
+        e.C_PvP = {GetScoreInfo = function(i) return ({{name = "Rumor-Forever", killingBlows = 3, honorableKills = 9, deaths = 1, honorGained = 200, faction = 0}})[i] end}
+        local rows = G.readScoreboard(); check(rows and #rows == 1 and rows[1].name == "Rumor" and rows[1].kb == 3 and rows[1].deaths == 1, "the scoreboard is read from C_PvP.GetScoreInfo")
+        local okLayer = db.ui.layerManual; db.ui.layerManual = nil
+        e.GetCVar = function(n) return n == "nameplateShowFriendlyPlayers" and "1" or "0" end; check(G.lyCanTell() == true, "friendly nameplates are found under the setting's new name")
+        e.GetCVar = function(n) return n == "nameplateShowFriends" and "1" or "0" end; check(G.lyCanTell() == true, "and under the old one")
+        e.GetCVar = function() return "0" end; check(G.lyCanTell() == false, "off is off")
+        db.ui.layerManual = okLayer
+        e.ChatFrameUtil, e.ChatFrame_OpenChat, e.C_PartyInfo, e.DoReadyCheck, e.C_SkillInfo, e.C_PvP, e.GetCVar, e.GetNumSkillLines, e.GetSkillLineInfo = keep.cu, keep.oc, keep.pi, keep.rc, keep.si, keep.pvp, keep.cvar, keep.n, keep.l
+        -- A switch that is on by default goes off and comes back on.
+        G.openTab("settings")
+        local ui = db.ui
+        for _, s in ipairs({{"Sacrifice", "sacrificeTarget"}, {"Alert: a section opens", "pathGateAlert"}, {"Alert: a deed is verified", "pathVerifiedAlert"}}) do
+            local b = G.choiceButtons and G.choiceButtons[s[1]]
+            local okB = b ~= nil
+            if okB then b.scripts.OnClick(b); okB = ui[s[2]] == false; b.scripts.OnClick(b); okB = okB and ui[s[2]] == nil end
+            check(okB, s[1] .. " turns off and on again")
+        end
+        -- An admission that waits for seals is not recorded twice.
+        db.seals = db.seals or {}
+        db.seals.testwait = {json = "{}", schema = "udl.admission", subject = "Bone", sealers = {}, receivedAt = clock}
+        check(G.rankWaiting("Bone") == true and G.rankWaiting("Ghoul") == false, "a rank record that waits for seals is known")
+        db.seals.testwait.held = "later"; check(G.rankWaiting("Bone") == false, "one set aside is not waiting"); db.seals.testwait = nil
+        -- The pop-ups open clear of the folded window, and the camping card is wide enough.
+        check(ns.PLAN_PAGE_LEAST == 236, "the ready check knows the height it needs")
+        local f = G.campMake and G.campMake(); check(f and f.width == 384, "the camping card is 384 wide: " .. tostring(f and f.width))
+        -- A run does not end while you are dead outside.
+        local dead, inst, runs = e.UnitIsDeadOrGhost, {e.game.inInstance, e.game.kind, e.game.instanceName}, db.runs
+        db.runs = nil
+        e.game.inInstance, e.game.kind, e.game.instanceName = true, "party", "Deadmines"; G.trackRun()
+        local a = ns.runs(db).active
+        e.game.inInstance, e.game.kind = false, nil
+        e.UnitIsDeadOrGhost = function(u) return u == "player" end; G.trackRun()
+        check(a and ns.runs(db).active == a, "released outside the door, the run goes on")
+        e.UnitIsDeadOrGhost = function() return false end; G.trackRun()
+        check(ns.runs(db).active == nil, "alive outside, it ends")
+        e.UnitIsDeadOrGhost, e.game.inInstance, e.game.kind, e.game.instanceName, db.runs = dead, inst[1], inst[2], inst[3], runs
+    end
+    do
+        -- Home: what waits comes before the Guild Roster and the pins.
+        local G, e = ghoul.ns.panelEnv.G, ghoul.env
+        if not e.UDLBlackLedgerFrame.shown then e.SlashCmdList.UDLBLACKLEDGER() end
+        local ui = e.UDLBlackLedgerCharDB.ui
+        local pins = ui.pins; ui.pins = {"calendar"}
+        local was = G.counts
+        G.openTab("home")
+        local keys = {}
+        for _, b in ipairs(G.homeButtons) do if b.shown then keys[#keys+1] = b.key end end
+        local roster, cal, waitingFirst = 0, 0, true
+        for i, k in ipairs(keys) do if k == "roster" then roster = i elseif k == "calendar" then cal = i end end
+        for i, k in ipairs(keys) do if (G.counts[k] or 0) > 0 and k ~= "calendar" and i > roster then waitingFirst = false end end
+        check(roster > 0 and waitingFirst and (cal == 0 or cal > roster or (G.counts.calendar or 0) > 0) and type(G.homeLeftOut) == "number", "waiting rows, then the Guild Roster, then pins: " .. table.concat(keys, " "))
+        ui.pins = pins; G.layout()
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

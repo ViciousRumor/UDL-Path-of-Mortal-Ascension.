@@ -59,8 +59,9 @@ function ns.receiveBlooding(db, record, sender, roster, now)
         return "rite-claim", record.id
     elseif record.kind == "sign" then
         if not ns.sameName(b.knight, sender) then return nil, "only the leading Knight signs" end
+        local had = b.rites[recruit][record.rite] ~= nil   -- 0.228.0: a signature heard again is no news
         b.rites[recruit][record.rite] = tonumber(record.at) or now
-        return "rite-sign", {id = record.id, recruit = recruit, rite = record.rite, done = ns.blooded(b, recruit)}
+        return "rite-sign", {id = record.id, recruit = recruit, rite = record.rite, done = not had and ns.blooded(b, recruit)}
     end
     return nil, "invalid rite"
 end
@@ -69,16 +70,48 @@ function ns.blooded(b, recruit)
     return true
 end
 -- The Blooding this character is in, as a Recruit, Knight or Shepherd.
-function ns.myBlooding(db, me)
+-- 0.228.0: a Blooding stays open for 30 days. The newest one counts, so an old one never blocks a new one.
+ns.BLOODING_DAYS = 30
+function ns.myBlooding(db, me, now)
+    now = now or time()
+    local best, bestRole
     for _, b in pairs(ns.bloodings(db)) do
-        local open = false
-        for _, r in ipairs(b.recruits) do if not ns.blooded(b, r) then open = true end end
+        local open = (tonumber(b.at) or 0) + ns.BLOODING_DAYS * 86400 > now
         if open then
-            if ns.sameName(b.knight, me) or ns.sameName(b.shepherd or "", me) then return b, "leader" end
-            for _, r in ipairs(b.recruits) do if ns.sameName(r, me) then return b, "recruit" end end
+            open = false
+            for _, r in ipairs(b.recruits) do if not ns.blooded(b, r) then open = true end end
+        end
+        local role
+        if open then
+            if ns.sameName(b.knight, me) or ns.sameName(b.shepherd or "", me) then role = "leader" end
+            for _, r in ipairs(b.recruits) do if ns.sameName(r, me) then role = role or "recruit" end end
+        end
+        if role and (not best or (tonumber(b.at) or 0) > (tonumber(best.at) or 0)
+            or ((tonumber(b.at) or 0) == (tonumber(best.at) or 0) and tostring(b.id) > tostring(best.id))) then
+            best, bestRole = b, role
         end
     end
-    return nil
+    return best, bestRole
+end
+-- What this character says again when someone comes online: the Blooding it leads and its signatures,
+-- or its own claims. So a Knight who was offline or in a dungeon still hears a Recruit's step.
+function ns.myBloodingRecords(db, me, now)
+    local out = {}
+    local b, role = ns.myBlooding(db, me, now)
+    if not b then return out end
+    if role == "leader" and ns.sameName(b.knight, me) then
+        local ok, json = pcall(ns.buildBlooding, me, b.recruits, b.shepherd, b.at)
+        if ok and json:find(ns.quote(b.id), 1, true) then out[#out+1] = json end
+        for _, r in ipairs(b.recruits) do
+            for rite, at in pairs(b.rites[r] or {}) do out[#out+1] = ns.buildRite(me, b.id, r, rite, "sign", tonumber(at) or now or time()) end
+        end
+    elseif role == "recruit" then
+        local mine = ns.shortName(me)
+        for rite, at in pairs(b.claims[mine] or {}) do
+            if not (b.rites[mine] and b.rites[mine][rite]) then out[#out+1] = ns.buildRite(me, b.id, me, rite, "claim", tonumber(at) or now or time()) end
+        end
+    end
+    return out
 end
 function ns.bloodingLines(b)
     local out = {("Led by %s%s"):format(b.knight, b.shepherd and (", helper Squire " .. b.shepherd) or "")}

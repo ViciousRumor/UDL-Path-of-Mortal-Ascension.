@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.228.0"] = "Fixes from a full check of the addon",
     ["0.227.0"] = "Directions that lead to the right place",
     ["0.226.0"] = "Search results on one line, and Order screens without empty forms",
     ["0.225.0"] = "Guild Roster is in the Guild menu",
@@ -54,17 +55,17 @@ function ns.whatNow(ctx)
     end
     if ctx.rank == "Recruit" then
         for _, s in ipairs(ctx.steps or {}) do
-            if not s.done then return {text = "First step: " .. s.text, view = shown("firststeps") and "firststeps" or nil} end
+            if not s.done then return {text = "First step: " .. s.text, view = "firststeps"} end
         end
     end
-    if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = shown("quests") and "quests" or nil} end
+    if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = "quests"} end
     if not ctx.hasPath and (ctx.rank == "Initiate" or ctx.rank == "Squire") and shown("plan") then
         return {text = "Plan your Path and send it to Inner Council", view = "plan"}
     end
     for _, t in ipairs(ctx.tasks or {}) do
-        if not t.done then return {text = "Daily task: " .. t.text, view = shown("daily") and "daily" or nil} end
+        if not t.done then return {text = "Daily task: " .. t.text, view = "daily"} end
     end
-    return {text = "Nothing is waiting. See who is up for a group", view = shown("lfg") and "lfg" or nil}
+    return {text = "Nothing is waiting. See who is up for a group", view = "lfg"}
 end
 
 -- The login line ---------------------------------------------------------------------------------------
@@ -372,7 +373,7 @@ ns.BUTTON_HELP = {
     ["Start alone"] = "Your own 30 minutes begin now.",
     ["Start with group"] = "Your group is asked to start The Reaping with you.",
     ["Stop early"] = "Ends The Reaping now. Your score so far counts.",
-    ["Offer a pact"] = "Asks the guildmate you target to fight beside you. Both gain while you do.",
+    ["Offer a pact"] = "Pick an online guildmate to fight beside you. Both gain while you do.",
     ["Accept pact"] = "Swears the pact a guildmate offered you.",
     ["Break pact"] = "Ends your pact. It asks first.",
     ["Close form"] = "Shuts the boxes and clears them.",

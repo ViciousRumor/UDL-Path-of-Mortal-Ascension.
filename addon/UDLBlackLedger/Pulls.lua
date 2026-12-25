@@ -61,7 +61,11 @@ end
 function ns.pullClock(secs) return ("%d:%02d"):format(math.floor(secs / 60), math.floor(secs % 60)) end
 function ns.pullsHere(db, run)
     local x = ns.pvePart(db, "closer")
-    if run and (x.run ~= run.start or x.place ~= run.place) then for k in pairs(x) do x[k] = nil end x.run, x.place, x.list = run.start, run.place, {} end
+    if run and (x.run ~= run.start or x.place ~= run.place) then
+        -- 0.228.0: the same run, left and entered again, keeps its pulls and wipes.
+        if x.place == run.place and x.list and ns.runContinues and ns.runContinues(db, run.place, run.start, run.bosses) then x.run = run.start
+        else for k in pairs(x) do x[k] = nil end x.run, x.place, x.list = run.start, run.place, {} end
+    end
     x.list = x.list or {}
     return x.list
 end

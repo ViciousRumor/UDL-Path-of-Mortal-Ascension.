@@ -244,5 +244,5 @@ ns.PRACTICE_BOSSBOOK = {"kill", "agree", "deaths", "quiz"}
 
 ns.addFeature({key = "bossnotes", name = "Boss notebook", line = "One tip from each member after a kill. The best three show on the boss card", group = "PvE", head = "Bosses"})
 ns.addFeature({key = "whatkills", name = "What kills us", line = "What killed members on each boss, from their own death recap. No names", group = "PvE", head = "Bosses"})
-ns.addFeature({key = "bossquiz", name = "Boss quiz", line = "Three questions from the boss cards. Souls once for each boss", group = "PvE", head = "Bosses"})
+ns.addFeature({key = "bossquiz", name = "Boss quiz", line = "Three questions from the boss cards. Souls once for each boss, a few a day", group = "PvE", head = "Bosses"})
 ns.addAlert({key = "bossnote", name = "Your first kill of a boss, with its note box", feature = "bossnotes", group = "PvE", sound = "rush", cooldown = 0})

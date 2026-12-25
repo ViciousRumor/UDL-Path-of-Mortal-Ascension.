@@ -9,5 +9,7 @@ local cr = ns.crown(db); cr.holder, cr.since = "Morth", now - 2300
 ns.souls(db).held, ns.souls(db).earned = 1214, 20212
 for _, e in ipairs({{"Samplefoe", "ROGUE", "Undead", 60}, {"Samplemagess", "MAGE", "Night Elf", 58}}) do ns.noteEnemy(G.nearby, {name = e[1], class = e[2], level = e[4], source = "nameplate", guild = "Sample Guild of Heroes"}, now).race = e[3] end
 G.intelList = ns.intelNearby(G.nearby, db, now, G.intelLevel("player"))
+-- 0.228.0: Start small hides most screens, so it is off here and every screen is measured.
+ns.setFeature(ui, "starter", false); pcall(pe.refresh); G.layout()
 G.counts = {seals = 2, reviews = 1}
 G.trackerUi().trackersOff = true

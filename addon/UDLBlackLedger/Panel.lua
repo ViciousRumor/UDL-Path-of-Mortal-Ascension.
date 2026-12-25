@@ -257,8 +257,23 @@ rankRefLabel:SetText("Reference (optional)")
 rankReference = field(views.ranks, 170, -162, 200, 200)
 rankMentorLabel = views.ranks:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 rankMentorLabel:SetPoint("TOPLEFT", 0, -196)
-rankMentorLabel:SetText("Knight Mentor for the new Squire")
-rankMentor = field(views.ranks, 220, -192, 150)
+rankMentorLabel:SetText("New Squire's Mentor")
+rankMentor = field(views.ranks, 170, -192, 200)
+-- 0.228.0: the reference rows stand just above the buttons, and the list takes all the room above them.
+function G.ranksPlace(withMentor)
+    local v, area = views.ranks, _G.UDLBlackLedgerRanksScroll
+    local ref = withMentor and 66 or 40
+    rankRefLabel:ClearAllPoints(); rankRefLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, ref + 4)
+    rankReference:ClearAllPoints(); rankReference:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 170, ref)
+    rankMentorLabel:ClearAllPoints(); rankMentorLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, 44)
+    rankMentor:ClearAllPoints(); rankMentor:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 170, 40)
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -26)
+        area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, ref + 28)
+    end
+end
+G.ranksPlace(false)
 
 -- Epic Quest (Squire and Mentor) and Epic Trials (Inner Council) ----------------------------------
 epicIndexSel, trialIndex, trialOutcome = 1, 1, 1
@@ -315,7 +330,7 @@ end
 -- Inner Council: prepare, advance and assign.
 opsHeading = label(views.operations, 0, "UDLFontNormalLarge")
 opsDetails = scrollText(views.operations, "UDLBlackLedgerOpsScroll", -26, -132, "TOPRIGHT")
-small(views.operations, 0, -142, "Reference")
+G.opRefLabel = small(views.operations, 0, -142, "Reference")
 field(views.operations, 70, -138, 292, 200, "UDLBlackLedgerOpReference")
 G.opNew = {small(views.operations, 372, -142, "Leader")}
 field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpLeader")
@@ -327,18 +342,36 @@ G.opOld = small(views.operations, 372, -142, "Member")
 field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpMember")
 G.opNew[4] = label(views.operations, -192)
 G.opNew[4]:SetText("Campaign objectives")
+-- 0.228.0: a running campaign has no objectives box, so its one row stands above the buttons and the list takes the rest.
+function G.opsPlace(isNew)
+    local v, area = views.operations, _G.UDLBlackLedgerOpsScroll
+    local function at(x, px, top, low)
+        x:ClearAllPoints()
+        if isNew then x:SetPoint("TOPLEFT", v, "TOPLEFT", px, top) else x:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", px, low) end
+    end
+    at(G.opRefLabel, 0, -142, 44); at(_G.UDLBlackLedgerOpReference, 70, -138, 40)
+    at(G.opOld, 372, -142, 44); at(_G.UDLBlackLedgerOpMember, 426, -138, 40)
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -26)
+        if isNew then area:SetPoint("BOTTOMRIGHT", v, "TOPRIGHT", -26, -132) else area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 68) end
+    end
+end
 editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
 -- Inner Council: campaign deeds.
 cdeedsHeading = label(views.cdeeds, 0, "UDLFontNormalLarge")
 cdeedsDetails = scrollText(views.cdeeds, "UDLBlackLedgerCDeedsScroll", -26, -180, "TOPRIGHT")
 do
-    local refLabel = small(views.cdeeds, 0, -196, "Reference (optional)")
-    local refField = field(views.cdeeds, 150, -192, 200, 200, "UDLBlackLedgerCDeedReference")
+    -- 0.228.0: the same label size and box place as Deeds, Epic Trials and Ranks.
+    local refLabel = views.cdeeds:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+    refLabel:SetPoint("TOPLEFT", 0, -196)
+    refLabel:SetText("Reference (optional)")
+    local refField = field(views.cdeeds, 170, -192, 200, 200, "UDLBlackLedgerCDeedReference")
     local noteLabel = label(views.cdeeds, -222)
     noteLabel:SetText("Judgment notes")
     editor(views.cdeeds, "UDLBlackLedgerCDeedNotes", -242, 48)
     ns.docks.note(views.cdeeds, _G.UDLBlackLedgerCDeedsScroll, -180, _G.UDLBlackLedgerCDeedNotesScroll, -242,
-        {{refLabel, 0, -196}, {refField, 150, -192}, {noteLabel, 0, -222, true}})
+        {{refLabel, 0, -196}, {refField, 170, -192}, {noteLabel, 0, -222, true}})
 end
 -- Appointed Knight: testimony.
 witnessHeading = label(views.witness, 0, "UDLFontNormalLarge")
@@ -565,6 +598,9 @@ function G.refreshCalendar()
     G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
     G.calCancelled:ClearAllPoints(); G.calCancelled:SetPoint("RIGHT", G.calToday, "LEFT", -8, 0)
     G.calCancelled.label:SetText(db.ui.showCancelled == true and "Hide cancelled" or "Show cancelled")
+    -- 0.228.0: in a narrow window the two short buttons give the month's name its room.
+    local short = width < 520 and 64 or 94
+    G.calToday:SetWidth(short); G.calFold:SetWidth(short)
     G.calFold:ClearAllPoints(); G.calFold:SetPoint("RIGHT", G.calCancelled, "LEFT", -8, 0)
     for _, b in ipairs({G.calPrev, G.calNext, G.calToday, G.calCancelled, G.calFold}) do G.paint(b, false) end
     for i, w in ipairs(G.calWeekdays) do
@@ -871,7 +907,10 @@ function G.onIntelCast(unit, a, b)
     if not (unit == "target" or unit == "focus" or unit == "mouseover" or unit:find("^nameplate")) then return end
     if not (UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
     local spellID = tonumber(b) or tonumber(a)
-    local spellName = GetSpellInfo and spellID and select(2, pcall(GetSpellInfo, spellID)) or nil
+    local spellName
+    if C_Spell and C_Spell.GetSpellName and spellID then spellName = select(2, pcall(C_Spell.GetSpellName, spellID)) end
+    if not spellName and GetSpellInfo and spellID then spellName = select(2, pcall(GetSpellInfo, spellID)) end
+    if not G.readable(spellName) then spellName = nil end
     if not ns.isStealthSpell(spellID, spellName) then return end
     local e = G.intelSee(unit, "cast")
     if not e then return end
@@ -976,6 +1015,18 @@ function G.soulKill(victim)
     -- The lines join the kill announcement.
     return tier, gain, lines
 end
+-- 0.228.0: the game's newer names come first. The older ones stay as a fallback, since the game may not load them.
+function G.openChat(text)
+    local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+    if not open then return false end
+    open(text)
+    return true
+end
+function G.gameReadyCheck()
+    local go = (C_PartyInfo and C_PartyInfo.DoReadyCheck) or DoReadyCheck
+    assert(go, "No ready check here")
+    go()
+end
 -- The heartbeat: faster as more enemies show near you. Its own volume, Off, Soft, Medium or Loud.
 G.HEART_FILES = {soft = "heartbeat-soft", medium = "heartbeat", loud = "heartbeat-loud"}
 
@@ -987,6 +1038,8 @@ function G.trackRun()
     local place = GetInstanceInfo and GetInstanceInfo() or G.zoneName()
     local active = ns.runs(db).active
     local inRun = inside and (kind == "party" or kind == "raid")
+    -- 0.228.0: a death and the run back as a ghost do not end the run. It ends when you leave alive.
+    if active and not inRun and UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
     if active and (not inRun or active.place ~= place) then G.finishRun() end
     if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
     if inRun then ns.runRanks(db, G.groupRanks()) end
@@ -1203,8 +1256,21 @@ G.SERVICE_KINDS = {
 -- Chat notices, each kind of which a member may turn off; some ring a sound too.
 G.NOTICE_KINDS = {"records", "seals", "events", "bounties", "sightings", "guild", "calls"}
 G.NOTICE_NAMES = {records = "Records", seals = "Seals", events = "Events", bounties = "Bounties", sightings = "Sightings", guild = "Guild notices", calls = "Calls to arms"}
+-- 0.228.0: a line that carries a member's words shows as words. Pictures, links other than items, and line breaks that a
+-- changed addon could send are taken out. The addon's own colors and item links stay.
+function G.cleanLine(text)
+    text = tostring(text or ""):gsub("[%c]", " ")
+    text = text:gsub("|[Tt][^|]*|t", ""):gsub("|[Aa][^|]*|a", ""):gsub("|[Kk][^|]*|k", ""):gsub("|n", " ")
+    text = text:gsub("|H(item:[%d:%-]*)|h(%b[])|h", "\1%1\2%2\3"):gsub("|H[^|]*|h", ""):gsub("|h", "")
+    text = text:gsub("|(cn[%w_]+:)", "\4%1"):gsub("|(c%x%x%x%x%x%x%x%x)", "\4%1"):gsub("|r", "\5"):gsub("||", "\6"):gsub("|", "")
+    text = text:gsub("%z", "")
+    text = text:gsub("\1", "|H"):gsub("\2", "|h"):gsub("\3", "|h"):gsub("\4", "|"):gsub("\5", "|r"):gsub("\6", "||")
+    if #text > 400 then text = text:sub(1, 400) end
+    return text
+end
 function G.notice(kind, text)
     if not G.guildOK() then return end
+    text = G.cleanLine(text)
     local ui = db and db.ui
     if ui and ui.notices[kind] == false then return end
     if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
@@ -1308,7 +1374,7 @@ function refresh()
     local judgment = id and db.judgments[id]
     local approvedPath = path and (safeText(path.character) .. " - " .. safeText(path.rank)) or "No approved Path loaded"
     pathHeading:SetText(approvedPath)
-    pathDetails:SetText(path and (#path.quests .. " assigned quests - Confirm approval in your guild records.")
+    pathDetails:SetText(path and (#path.quests .. " quests, approved by Inner Council. Quest journal shows each one, Readiness what is left.")
         or "Your Path shows here by itself once Inner Council seals it.")
     G.pathForm(path)
     local heading = quest and safeText(quest.name) or "No approved Path yet. Plan yours, and Inner Council seals it"
@@ -1365,6 +1431,7 @@ G.alertLast = {}
 function G.alert(key, text, opt)
     opt = opt or {}
     if not (db and db.ui) then return nil end
+    text = G.cleanLine(text)
     local def = ns.ALERT_BY[key]
     -- 0.200.0: on the Quiet profile, a member who picked PvP reads these in chat. Any other quiet profile says nothing.
     local hush = def and def.group == "PvP" and db.ui.pvpQuiet and not opt.force
@@ -1901,13 +1968,21 @@ G.HANDBOOK_LAYOUT = {
         return ok and out or body
     end,
 }
+G.HANDBOOK_NUMBERS = ">About these numbers (a Black Ledger note, not the handbook's text) // They are the handbook's numbers for the older fixed Path // A Path planned in the Black Ledger has 15 Mandatory picks, worth 10 Favor each for an Initiate and 15 for a Squire // Sworn Oaths bring the rest: 350 Favor for an Initiate, 500 for a Squire, or 600 with the Epic Quest // Plan my Path and Readiness (Path tab) show your own numbers"
 G.HANDBOOK_NOTES = {
+    -- 0.228.0: the handbook keeps its words. These notes say what a Path planned in the addon needs.
+    ["path-03"] = G.HANDBOOK_NUMBERS,
+    ["path-05"] = G.HANDBOOK_NUMBERS,
+    ["path-06"] = G.HANDBOOK_NUMBERS,
+    ["path-07"] = G.HANDBOOK_NUMBERS,
+    ["path-08"] = G.HANDBOOK_NUMBERS,
+    ["path-21"] = G.HANDBOOK_NUMBERS,
     ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Guild tab, Guild Roster) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
     ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Guild tab, Guild Roster) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
     -- A note whose text starts with ">" is shown at the end of the section, beneath what it explains.
     ["path-01"] = ">About the Seven Sacred Objectives (a Black Ledger note, not the handbook's text) // The seven purposes the guild serves, and the reasons behind its quests, campaigns and Decrees // They are not ranks, scores or point totals. Nothing here is tracked on its own // Favor comes only from verified quests // The Legacy: the guild's own traditions, history and roleplay // The Inheritance: the game's Legacy Challenges. One earns Favor only when it finishes a quest or Oath on your Path // In-game Legacy Points never count toward Favor",
-    ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text) // The eleven things a Squire must have done before being Knighted // A checklist for the Mentor and Inner Council. Nothing is ticked here // A Squire tracks their own progress on Readiness (Path tab) // Select this note to open it",
-    ["path-04"] = "About the Inheritance (a Black Ledger note, not the handbook's text) // A Legacy Challenge is something the game records about your character, like level 60, a profession skill or a PvP rank // It earns Favor only when it completes a quest or Oath on your Path, once Inner Council verifies it // In-game Legacy Points never count toward Favor // Totals stay 180 Favor for Initiates and 500 for Squires",
+    ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text) // The eleven things a Squire must have done before being Knighted // A checklist for the Mentor and Inner Council. Nothing is ticked here // A Squire tracks their own progress on Readiness (Path tab) // The Favor numbers in the list are the older fixed Path's. A planned Path needs 500 Favor, or 600 with the Epic Quest // Select this note to open it",
+    ["path-04"] = "About the Inheritance (a Black Ledger note, not the handbook's text) // A Legacy Challenge is something the game records about your character, like level 60, a profession skill or a PvP rank // It earns Favor only when it completes a quest or Oath on your Path, once Inner Council verifies it // In-game Legacy Points never count toward Favor // A Path planned here needs 350 Favor for an Initiate and 500 for a Squire, or 600 with the Epic Quest",
     ["path-09"] = "About the Sacred Orders (a Black Ledger note, not the handbook's text) // An Order is the area a Squire focuses on. It is not a rank // It gives no authority and changes no guild rank // Each Squire picks one with their Knight Mentor during The Master's Burden // The Order shapes the Epic Quest the Mentor designs (each Epic Quest in section X belongs to an Order) // Every Squire still needs basic skill in both PvP and PvE before Knighthood",
     ["path-11"] = "About the Board (a Black Ledger note, not the handbook's text) // A Decree is a guild assignment a Knight posts when the guild needs something done // The Knight picks its classification (the kind of work) // The Knight sets the Favor for Initiates and Squires before it begins, and says how completion is verified // Write a Decree (Order tab) fills in the Blank Decree, ready to post",
     ["path-12"] = "About the Grand Campaigns (a Black Ledger note, not the handbook's text) // A guild-wide operation around one theme, from PvP to crafting to the guild's traditions // Inner Council prepares it, sets its dates and appoints a Knight to lead it // Stages: Prepared, Scheduled, Active, Under Review, Concluded // Initiates and Squires are assigned campaign quests and send their evidence // The appointed Knight testifies. Inner Council judges and authorizes Campaign Favor // Campaign Favor is kept apart from Path Favor // The six campaigns follow",
@@ -2055,7 +2130,12 @@ function G.refreshLfg()
     local list = ns.lfgList(db, time(), me)
     G.lfgHeading:SetText("Looking for group - " .. #list .. " ready")
     G.lfgHelp:SetText("Choose what you are up for, then select I'm ready. Online guild members see you for 30 minutes.\nSelect someone below to whisper them.")
+    -- 0.228.0: the list starts under the help text, however many lines that takes.
+    local lfgTop = math.min(-70, -26 - (tonumber(G.lfgHelp.GetStringHeight and G.lfgHelp:GetStringHeight()) or 28) - 8)
     for i, b in ipairs(G.lfgRows) do
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", views.lfg, "TOPLEFT", 0, lfgTop - (i - 1) * 24)
+        b:SetPoint("RIGHT", views.lfg, "RIGHT", 0, 0)
         local e = list[i]
         if e then
             local m = roster[e.name] or {}
@@ -2063,7 +2143,7 @@ function G.refreshLfg()
             b.text:SetText(("%s - %s%s - %d min left"):format(safeText(m.display or e.name), e.kind, e.note ~= "" and (" - " .. safeText(e.note)) or "", left))
             b.name = e.name
             b:SetScript("OnClick", function(self)
-                if ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. self.name .. " ") end
+                G.openChat("/w " .. self.name .. " ")
                 status:SetText("Whisper " .. self.name .. " in the chat box.")
             end)
             b:Show()
@@ -2990,7 +3070,7 @@ G.wbInvite = action(views.battlegrounds, 242, 90, "Invite all", function()
     end
     return sent > 0 and ("Invited " .. sent .. ".") or "Everyone is in your group."
 end)
-G.wbReady = action(views.battlegrounds, 336, 90, "Ready check", function() assert(DoReadyCheck, "No ready check here"); DoReadyCheck(); return "Ready check sent." end)
+G.wbReady = action(views.battlegrounds, 336, 90, "Ready check", function() G.gameReadyCheck(); return "Ready check sent." end)
 G.wbSave = action(views.battlegrounds, 430, 60, "Save", function()
     local w = ns.warbandOf(db, me); assert(w, "You are in no warband")
     ns.saveWarband(db, w)
@@ -4143,7 +4223,7 @@ function G.refreshLfg()
                 math.max(1, math.floor((e.expires - time()) / 60))))
             b.name = e.name
             b:SetScript("OnClick", function(self)
-                if ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. self.name .. " ") end
+                G.openChat("/w " .. self.name .. " ")
                 status:SetText("Whisper " .. self.name .. " in the chat box.")
             end)
             b:Show()
@@ -4262,7 +4342,7 @@ ns.addTest({key = "muster", about = "Sample rare call, sign-up on Looking for gr
     G.openView("lfg")
     G.alert("rare", "Sample: Rare elite: Prince Nazjak, seen by Morth in Arathi Highlands. A box offers its waypoint", {force = true})
     G.alert("premade", "Sample: " .. ns.premadeLine(sdb.premades["Morth-1"], now, me) .. ". Looking for group has Sign up", {force = true})
-    G.alert("bloodmoon", "Sample: The Blood Moon rises. 1 hour of war in the open world, started by Rumor. Each kill pays 1 Soul more", {force = true})
+    G.alert("bloodmoon", "Sample: The Blood Moon rises. 1 hour of war in the open world, started by Rumor. Each kill pays 1 Soul more, up to 10", {force = true})
     G.alert("catchup", "Sample: While you were away: 2 new Kill on Sight names, 5 gank marks. Enemy intelligence shows them", {force = true})
     G.welcomeAlert(true)
     if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
@@ -4290,7 +4370,7 @@ G.once(function()
     local f = CreateFrame("Frame")
     for _, ev in ipairs({"CORPSE_IN_RANGE", "CORPSE_OUT_OF_RANGE", "PLAYER_UNGHOST"}) do pcall(f.RegisterEvent, f, ev) end
     f:SetScript("OnEvent", function(_, event)
-        if event == "PLAYER_UNGHOST" then pcall(G.riseTick) return end
+        if event == "PLAYER_UNGHOST" then pcall(G.riseTick); pcall(G.trackRun) return end   -- 0.228.0: a run ends once you live again outside
         G.riseReach, G.riseSeen = event == "CORPSE_IN_RANGE", true
         pcall(G.riseTick)
     end)
@@ -4680,6 +4760,8 @@ function G.finishRun()
     G.oldGtFinishRun()
     local kept = ns.runs(db).list[1]
     if not (place and kept and kept.place == place and kept.start == start and #splits > 0 and G.featureOn("ghostrun")) then return end
+    -- 0.228.0: a run left and entered again starts its clock anew, so its times are no guild bests.
+    if ns.runContinues(db, place, start, kept.bosses) then return end
     local now = G.serverNow()
     local json = ns.keepMyGhost(db, me, place, splits, now)
     local _, info = ns.receiveGhost(db, ns.decode(json), me, roster, now)
@@ -4778,6 +4860,8 @@ G.vwOldKill = G.soulKill
 function G.soulKill(victim)
     local level = victim and G.intelLevel("target") or nil
     local tier, gain, lines = G.vwOldKill(victim)
+    -- 0.228.0: a kill that pays nothing, because this enemy paid you five times today, adds nothing to a hand either.
+    if ns.soulsShut then return tier, gain, lines end
     local ok, line = pcall(G.vwKill, level, gain)
     if ok and line and type(lines) == "table" then lines[#lines+1] = line end
     return tier, gain, lines
@@ -5100,7 +5184,7 @@ G.once(function()
     l:SetPoint("BOTTOMLEFT", views.membernotes, "BOTTOMLEFT", 0, 132)
     l:SetText("A note, or what a warning is for")
 end)
-G.noteRef = G.bottomField(views.membernotes, "UDLBlackLedgerNoteReference", 80, 38, 220, "Reference")
+G.noteRef = G.bottomField(views.membernotes, "UDLBlackLedgerNoteReference", 80, 40, 220, "Reference")
 action(views.membernotes, 0, 100, "Add note", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council writes member notes")
@@ -5587,14 +5671,24 @@ views.ranks.admit = action(views.ranks, 288, 160, "Admit as Initiate", function(
     assert(myRank() == "Inner Council", "Only Inner Council admits Recruits")
     local row = rankRows()[rankIndex]
     assert(row and row.rank == "Recruit", "Choose a Recruit")
+    assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
     sendRankRecord(ns.buildAdmission({character = row.name, reviewer = me, reference = G.refText(rankReference, row.name)}), row.name)
     return safeText(row.name) .. " admitted. Now change their guild rank to Initiate."
 end)
+-- 0.228.0: true while an admission or promotion of this member still waits for seals, so it is not recorded twice.
+function G.rankWaiting(name)
+    for _, row in ipairs(ns.pendingSeals(db)) do
+        local e = row.entry
+        if (e.schema == "udl.admission" or e.schema == "udl.promotion") and ns.sameName(e.subject or "", name) then return true end
+    end
+    return false
+end
 views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council promotes")
     local row = rankRows()[rankIndex]
     assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
+    assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
     assert(ns.councilReadiness(db, row.name, row.rank).ready, "The list above shows a requirement that is not met yet")
     assert(rankConfirmed, "Read the list above, then select I checked this")
     local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
@@ -6709,8 +6803,7 @@ function G.drawWhatDo(parent, top)
             r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
             r.hl:SetVertexColor(.83, .72, .55, .10)
             r:SetScript("OnClick", function(self)
-                if self.open and cards[self.open] and cards[self.open]:IsShown() then showView(self.open)
-                elseif self.open then status:SetText((G.titles[self.open] or "That screen") .. " is not open to you yet") end
+                if self.open then G.reach(self.open) end
             end)
             G.whatDoRows[i] = r
         end
@@ -6853,7 +6946,37 @@ G.SETTING_GROUPS = {
     {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "After a run", "Leader calls"}},
     {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
 }
-G.SECTION_SHORT = {["Nearby enemies card"] = "Nearby enemies", ["Guild switches and amounts"] = "Guild switches", ["Claimed Grounds and seasons"] = "Claimed Grounds", ["Crown, Phylactery and Wraith Walk"] = "The Crown", ["Pacts, Wardens and the Lure"] = "Pacts and Wardens"}
+-- 0.228.0: a list that keeps room for buttons takes that room when the member has no button there.
+G.FOOT_LISTS = {readiness = {"UDLBlackLedgerReadinessScroll", 48}, firststeps = {"UDLBlackLedgerStepsScroll", 48},
+    grounds = {"UDLBlackLedgerGroundsScroll", 72}, season = {"UDLBlackLedgerSeasonScroll", 72}, runs = {"UDLBlackLedgerRunsScroll", 40},
+    recruitment = {"UDLBlackLedgerRecruitScroll", 40}}
+function G.footFit(key)
+    local spec, view = G.FOOT_LISTS[key], views[key]
+    local area = spec and _G[spec[1]]
+    if not (view and area) then return end
+    local vb, used, most = view.GetBottom and view:GetBottom(), false, nil
+    local function look(x)
+        if x == area or not (x.IsShown and x:IsShown() and x.GetObjectType) then return end
+        local kind = x:GetObjectType()
+        if kind == "FontString" and (x:GetText() or "") == "" then return end
+        if kind == "Texture" or kind == "MaskTexture" or kind == "Line" then return end
+        local b, t = x.GetBottom and x:GetBottom(), x.GetTop and x:GetTop()
+        if vb and b and t then
+            if b - vb < spec[2] and t - vb < spec[2] + 40 then used = true; most = math.max(most or 0, t - vb) end
+        else
+            local p, rel, _, _, py = x:GetPoint(1)
+            if type(p) == "string" and p:find("^BOTTOM") and (rel == view or rel == nil) and type(py) == "number" and py < spec[2] then used = true end
+        end
+    end
+    for _, x in ipairs({view:GetChildren()}) do look(x) end
+    for _, x in ipairs({view:GetRegions()}) do look(x) end
+    -- The list ends 8 above the highest thing under it.
+    local foot = used and (most and math.min(spec[2], math.ceil(most) + 8) or spec[2]) or 8
+    if area.udlFoot ~= foot then area.udlFoot = foot; area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot) end
+end
+ns.PLAN_PAGE_LEAST = 236   -- 0.228.0: the height the plan ready check needs
+G.SECTION_SHORT = {["Nearby enemies card"] = "Nearby enemies", ["Guild switches and amounts"] = "Guild switches", ["Claimed Grounds and seasons"] = "Claimed Grounds", ["Crown, Phylactery and Wraith Walk"] = "The Crown", ["Pacts, Wardens and the Lure"] = "Pacts and Wardens",
+    ["Dungeons and groups"] = "Dungeons, groups", ["Maps and war fronts"] = "Maps, war fronts", ["Your dungeon group"] = "Your group"}   -- 0.228.0
 G.SECTION_ICONS = {["Other addons"] = "INV_Misc_Gear_06", Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
@@ -6873,12 +6996,14 @@ G.SHARED_KEYS = {"leadCalls", "scale", "opacity", "textSize", "palette", "theme"
     "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards", "skinRed"}
 G.buildSettings()
 function G.bigAlert(text, color)
-    text = tostring(text):gsub("^Black Ledger: ", "")
+    text = G.cleanLine(tostring(text):gsub("^Black Ledger: ", ""))
     -- 0.132.0: a banner in the place and size the member chose. The first choice is the game's own warning line.
     if G.ownBanner(text, color) then return end
-    if RaidNotice_AddMessage and RaidWarningFrame then
-        RaidNotice_AddMessage(RaidWarningFrame, text, color and {r = color[1], g = color[2], b = color[3]}
-            or (ChatTypeInfo and ChatTypeInfo.RAID_WARNING) or {r = .95, g = .30, b = .25})
+    local tint = color and {r = color[1], g = color[2], b = color[3]} or (ChatTypeInfo and ChatTypeInfo.RAID_WARNING) or {r = .95, g = .30, b = .25}
+    if RaidWarningUtil and RaidWarningUtil.AddMessage then
+        RaidWarningUtil.AddMessage(text, tint)
+    elseif RaidNotice_AddMessage and RaidWarningFrame then
+        RaidNotice_AddMessage(RaidWarningFrame, text, tint)
     elseif UIErrorsFrame then
         UIErrorsFrame:AddMessage(text, color and color[1] or .95, color and color[2] or .30, color and color[3] or .25)
     end
@@ -6898,8 +7023,7 @@ function G.drawWhatDo(parent, top)
         r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.hl:SetVertexColor(.83, .72, .55, .10)
         r:SetScript("OnClick", function(self)
-                if self.open and cards[self.open] and cards[self.open]:IsShown() then showView(self.open)
-                elseif self.open then status:SetText((G.titles[self.open] or "That screen") .. " is not open to you yet") end
+                if self.open then G.reach(self.open) end
             end)
         G.ezNowRow = r
     end
@@ -7144,7 +7268,7 @@ ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and 
     end})
 ns.shape("bonedeck", {line = "Dungeon rule cards: pick up to five, run by them, and take more Souls", section = "Bone Deck"})
 ns.shape("firststeps", {line = "Your first week in the guild, one step at a time"})
-ns.shape("path", {line = "Your approved Path: what is done, what is next, and what the next rank needs"})
+ns.shape("path", {line = "Your approved Path. Quest journal shows each quest, and Readiness what is left"})
 ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council", section = "The Path"})
 ns.shape("readiness", {line = "What is left before your next rank", empty = function(d) return G.noPathEmpty(d, "readiness") end})
 ns.shape("quests", {line = "Every quest on your Path, with what to do and what proof it needs", empty = function(d) return G.noPathEmpty(d) end})
@@ -7467,6 +7591,7 @@ afterReceive = function(kind, reason)
             pcall(G.leftCatchUp)
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end
+            for _, json in ipairs(ns.myBloodingRecords(db, me, time())) do courier.broadcast(json) end
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end
             if db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
             if db.bountyRule and db.bountyRule.json and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.bountyRule.json) end

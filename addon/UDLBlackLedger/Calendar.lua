@@ -58,14 +58,16 @@ function ns.cancelEvent(eventJson, by, clock)
         ends = e.ends, from = e.from, to = e.to, count = e.count})
 end
 
-function ns.buildSignup(event, character, role, status, note, clock)
+-- 0.228.0: since is when this member first said Coming. It keeps their place when they only change role.
+function ns.buildSignup(event, character, role, status, note, clock, since)
     assert(ROLES[role], "Choose a role")
     assert(STATUS[status], "Choose Coming, Tentative or Declined")
     note = trim(note)
     assert(#note <= 120, "Keep the note short")
     return "{" .. table.concat({'"schema":"udl.event-signup"', '"version":1', '"eventId":' .. ns.quote(event.id),
         '"character":' .. ns.quote(character), '"role":' .. ns.quote(role), '"status":' .. ns.quote(status),
-        '"note":' .. ns.quote(note), '"signedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"note":' .. ns.quote(note), '"signedAt":' .. ns.quote(ns.timestamp(clock))}, ",")
+        .. (status == "Coming" and type(since) == "string" and ',"comingSince":' .. ns.quote(since) or "") .. "}"
 end
 
 function ns.buildCalendarSync(by, clock)
@@ -109,8 +111,16 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         local key = tostring(record.character):lower()
         local old = list[key]
         if old and old.signedAt >= record.signedAt then return "signup", record.eventId end
+        local since
+        if record.status == "Coming" then
+            -- 0.228.0: a place already held in the line is kept, whatever the new record says.
+            if old and old.status == "Coming" then since = old.since or old.signedAt
+            elseif type(record.comingSince) == "string" and #record.comingSince <= 30 and record.comingSince <= record.signedAt then
+                since = record.comingSince
+            end
+        end
         list[key] = {json = ns.minify(json), character = record.character, role = record.role, status = record.status,
-            note = record.note, signedAt = record.signedAt}
+            note = record.note, signedAt = record.signedAt, since = since}
         db.signups[record.eventId] = list
         return "signup", record.eventId
     end
@@ -178,7 +188,8 @@ function ns.eventRoster(db, event)
         list[#list+1] = s
     end
     local order = function(a, b)
-        if a.signedAt ~= b.signedAt then return a.signedAt < b.signedAt end
+        local x, y = a.since or a.signedAt, b.since or b.signedAt
+        if x ~= y then return x < y end
         return tostring(a.character) < tostring(b.character)
     end
     table.sort(coming, order); table.sort(tentative, order); table.sort(declined, order)

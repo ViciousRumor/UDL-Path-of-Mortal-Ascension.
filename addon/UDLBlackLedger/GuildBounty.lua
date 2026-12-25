@@ -164,9 +164,13 @@ local function wait(db, id, json, sender)
     db.guildBountyWait = type(db.guildBountyWait) == "table" and db.guildBountyWait or {}
     local w = db.guildBountyWait
     local n = 0
-    for _ in pairs(w) do n = n + 1 end
+    -- 0.228.0: a claim waits an hour for its bounty, then makes room.
+    local clock = time and time() or 0
+    for k, list in pairs(w) do
+        if type(list) ~= "table" or not list.at or clock - list.at > 3600 then w[k] = nil else n = n + 1 end
+    end
     if not w[id] and n >= 10 then return nil, "too many wait" end
-    w[id] = w[id] or {}
+    w[id] = w[id] or {at = clock}
     if #w[id] < 40 then w[id][#w[id]+1] = {json = ns.minify(json), sender = sender} end
     return "guild-bounty-waiting", id
 end

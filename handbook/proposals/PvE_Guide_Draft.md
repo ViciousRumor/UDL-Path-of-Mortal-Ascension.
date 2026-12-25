@@ -59,11 +59,11 @@ Don't know a word? Select it.
 - The leader picks up to 5 cards on the Bone Deck screen and locks the hand inside, before the first boss.
 - If messages are held inside dungeons, the hand locks at the door instead. Everyone accepts there, then goes in.
 - Everyone in the party accepts. Type /bl rite accept.
-- Each boss pays 2 Souls, times the cards kept. Three hands a day pay, at your level and with a guildmate.
+- Each boss pays 2 Souls, and each card kept adds 25% or 50%. Three hands a day pay, at your level and with a guildmate.
 - Breaking a card only loses that card's bonus. The run goes on.
 - Your addon reports your own deaths and potions. The party reports No Rest.
 - The finished hand is kept as a Rite Record.
-- Weekly Rite: every Tuesday the whole guild gets the same dungeon and the same 3 cards.
+- Weekly Rite: every week the whole guild gets the same dungeon and the same 3 cards.
 - The best party of the week is Rite Champion, named on Home.
 - Souls and marks only. Never Favor.
 
@@ -81,6 +81,7 @@ Don't know a word? Select it.
 - First try: a boss dies on the first pull your group made on it. A few Souls, once for each boss.
 - Nobody fell: a dungeon cleared with no deaths. A few Souls, once a day.
 - New best: your group beats the guild's Ghost run time to the end boss.
+- Medals need a guildmate in your group. They pay no Souls in a dungeon far below your level.
 - Rise again: each wipe on a boss adds a Soul for that boss, 3 at most. You get them when it dies.
 - Zone trophies: Guild Map, Show zones, Rares. Kill every rare on a zone's list, on any days you like.
 
@@ -104,7 +105,7 @@ Don't know a word? Select it.
 - Last pull: a raid can have an end time. You are warned once when one more pull fits.
 - Boss notebook: after your first kill of a boss, add one line. The three most agreed lines stand on its card.
 - What kills us: the card shows what killed members on that boss. Counts only, no names.
-- Boss quiz: three questions from the boss cards. All three right pays Souls, once for each boss.
+- Boss quiz: three questions from the boss cards. All three right pays Souls, once for each boss, a few a day.
 - Attunement night: Dungeons and raids names the run that moves the most members on their keys and attunements.
 - Who can open it: under a dungeon's boss cards stand its locked doors and who in your group opens them.
 - Class quest help: a class quest that needs a group lists who online has the level. Select Ask.

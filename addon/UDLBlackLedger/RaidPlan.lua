@@ -138,7 +138,7 @@ function ns.willSit(db, event, name) local x = (ns.pvePart(db, "outs")[event] or
 function ns.signList(db, event)
     local out = {}
     for _, s in pairs(db.signups and db.signups[event.id] or {}) do
-        if s.status == "Coming" then out[#out+1] = {name = s.character, role = s.role, at = s.signedAt, owed = ns.benchOwed(db, s.character, event.startsAt), will = ns.willSit(db, event.id, s.character)} end
+        if s.status == "Coming" then out[#out+1] = {name = s.character, role = s.role, at = s.since or s.signedAt, owed = ns.benchOwed(db, s.character, event.startsAt), will = ns.willSit(db, event.id, s.character)} end
     end
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.name < b.name end)
     return out

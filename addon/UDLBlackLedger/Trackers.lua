@@ -1054,6 +1054,21 @@ local function makeTracker(def)
         self.placedAt = ""
         G.trackerUsed(def.key)
     end)
+    -- 0.228.0: a line too long for the tracker can be read in full by pointing at the tracker.
+    f:SetScript("OnEnter", function(self)
+        local cut = {}
+        for _, fs in ipairs(self.lines or {}) do
+            local wide = fs:IsShown() and tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or 0) or 0
+            if wide > (tonumber((fs:GetWidth())) or 0) + 1 then cut[#cut+1] = fs:GetText() end
+        end
+        if #cut == 0 or not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(tostring(self.title and self.title:GetText() or "Tracker"))
+        for _, line in ipairs(cut) do GameTooltip:AddLine(line, .90, .86, .79, true) end
+        GameTooltip:Show()
+        self.cutTip = true
+    end)
+    f:SetScript("OnLeave", function(self) if self.cutTip then self.cutTip = nil; if GameTooltip then GameTooltip:Hide() end end end)
     -- Clicking the title opens the screen it follows.
     f:SetScript("OnMouseUp", function(self, button)
         G.trackerUsed(def.key)
@@ -1467,7 +1482,7 @@ function G.layoutBarBuild()
     if G.layoutBar then return G.layoutBar end
     local bar = CreateFrame("Frame", "UDLBlackLedgerLayoutBar", UIParent)
     bar:SetSize(430, 34)
-    bar:SetPoint("TOP", UIParent, "TOP", 0, -110)
+    bar:SetPoint("TOP", UIParent, "TOP", 0, -80)   -- 0.228.0: above the folded window, was -110
     bar:SetFrameStrata("DIALOG")
     bar:SetClampedToScreen(true)
     bar:SetMovable(true)
@@ -2064,7 +2079,7 @@ G.slash = {
     reset = function()
         local db = G.state()
         if not (db and db.ui) then return end
-        db.ui.width, db.ui.height, db.ui.scale, db.ui.point = 860, 680, 1, nil
+        db.ui.width, db.ui.height, db.ui.scale, db.ui.point = 736, 484, 1, nil   -- 0.228.0: the size a new install opens at
         G.resetTrackers()
         if G.layout then G.layout() end
         print("|cffbb9a6eBlack Ledger:|r window and trackers reset.")

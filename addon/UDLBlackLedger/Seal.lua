@@ -134,7 +134,7 @@ function ns.receiveSeal(db, record, sender, me, roster)
     if (db.sealsPrunedAt or 0) + 86400 < time() then
         db.sealsPrunedAt = time()
         for k, e in pairs(db.seals) do
-            if e.done and (e.receivedAt or 0) + 30 * 86400 < time() then db.seals[k] = nil end
+            if (e.done or e.held) and (e.receivedAt or 0) + 30 * 86400 < time() then db.seals[k] = nil end
         end
     end
     local key = fingerprint(record.record)
@@ -151,8 +151,28 @@ function ns.receiveSeal(db, record, sender, me, roster)
     local maker
     for name in pairs(entry.sealers) do if ns.sameName(name, reviewer) then maker = name end end
     if not maker then return "seal", key end
-    entry.done = true
-    return ns.receive(db, record.record, maker, me, roster, true)
+    -- 0.228.0: a record counts as done only once it was taken. One refused for now (a Favor credit
+    -- that arrived before its deed was verified here) is tried again after the next one lands.
+    local kind, why = ns.receive(db, record.record, maker, me, roster, true)
+    if not kind then
+        entry.held = why
+        return kind, why
+    end
+    entry.done, entry.held = true, nil
+    for otherKey, other in pairs(db.seals) do
+        if other.held and not other.done and otherKey ~= key then
+            local otherOk, otherInner = pcall(ns.decode, other.json)
+            local otherMaker
+            if otherOk and type(otherInner) == "table" then
+                local otherReviewer = ns.reviewerOf(otherInner)
+                for name in pairs(other.sealers) do if ns.sameName(name, otherReviewer) then otherMaker = name end end
+            end
+            if otherMaker and ns.receive(db, other.json, otherMaker, me, roster, true) then
+                other.done, other.held = true, nil
+            end
+        end
+    end
+    return kind, why
 end
 
 -- This Inner Council member proposes or seals a record. Returns the seal to post, its recipients,
@@ -177,7 +197,7 @@ end
 function ns.pathSealLine(db, character)
     for _, entry in pairs(db.seals or {}) do
         local ok, r = pcall(ns.decode, entry.json)
-        if ok and not entry.done and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
+        if ok and not entry.done and not entry.held and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
             local arch, officers = ns.sealCount(entry)
             return ("Arch Lich %d of %d, Officers %d of %d"):format(math.min(arch, ns.SEALS.archLich), ns.SEALS.archLich,
                 math.min(officers, ns.SEALS.officers), ns.SEALS.officers), arch + officers
@@ -189,7 +209,7 @@ end
 function ns.pendingSeals(db)
     local rows = {}
     for key, entry in pairs(db.seals or {}) do
-        if not entry.done then rows[#rows+1] = {key = key, entry = entry} end
+        if not entry.done and not entry.held then rows[#rows+1] = {key = key, entry = entry} end
     end
     table.sort(rows, function(a, b)
         if (a.entry.receivedAt or 0) ~= (b.entry.receivedAt or 0) then return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0) end

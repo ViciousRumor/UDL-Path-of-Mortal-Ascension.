@@ -26,8 +26,7 @@ function G.cwAt(old) return math.max(G.serverNow(), old and old.at + 1 or 0) end
 function G.cwOnline(name) local m = ns.rosterMember(roster, name); return m ~= nil and m.online == true end
 function G.cwSay(name)
     if G.practice then return "In the real game this opens a whisper to " .. safeText(name) end
-    assert(ChatFrame_OpenChat, "This game client cannot open a whisper from an addon")
-    ChatFrame_OpenChat("/w " .. name .. " ")
+    assert(G.openChat("/w " .. name .. " "), "This game client cannot open a whisper from an addon")
     return "Whisper " .. safeText(name) .. " in the chat box"
 end
 function G.cwInvite(name)
@@ -943,7 +942,7 @@ function G.practiceDungeonFill()
         local r = ns.decode(ns.buildFill(mate, "ask", place, "Healer", nil, time()))
         r.next, r.from, r.to, r.lead = "Malor the Zealous", 58, 60, mate
         G.onFill(select(2, ns.receiveFill(db, r, mate, roster, time())))
-        line = mate .. " asks you. You read the role, the next boss and the level. Press Accept or Ignore"
+        line = mate .. " asks you. You read the role, the next boss and the level. Press Accept or Not now"
     end
     G.fillDraw()
     return G.practiceTold("dungeonfill", n, #ns.PRACTICE_DUNGEONFILL, line)

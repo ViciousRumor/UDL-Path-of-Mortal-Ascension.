@@ -888,8 +888,11 @@ function G.planPageFrame()
         if type(message) == "string" then status:SetText(safeText(message)) end
     end)
     pcall(G.skin, f.back); pcall(G.skin, f.main)
+    -- 0.228.0: the next step has its own line above the buttons, so a long one never runs under them.
     f.step = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-    f.step:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 14)
+    f.step:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 40)
+    f.step:SetPoint("RIGHT", f, "RIGHT", -12, 0)
+    if f.step.SetWordWrap then f.step:SetWordWrap(false) end
     f.step:SetJustifyH("LEFT")
     f.step:SetTextColor(U.text[1], U.text[2], U.text[3])
     G.planPage = f
@@ -942,6 +945,13 @@ function G.planPageDraw()
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", G.planCardEdge, "TOPLEFT", 0, 0)
     f:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", 0, 0)
+    -- 0.228.0: in a small window the page also covers the numbers and the Mentor row, so its lines never overlap.
+    local tall = tonumber(f.GetHeight and f:GetHeight()) or 0
+    if tall > 0 and tall < ns.PLAN_PAGE_LEAST then
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -24)
+        f:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", 0, 0)
+    end
     if f.SetFrameLevel then f:SetFrameLevel((electiveArea.GetFrameLevel and electiveArea:GetFrameLevel() or 1) + 30) end
     local width = math.max(300, electiveArea:GetWidth() + 26)
     local colL = math.floor((width - 36) * .53)
@@ -1230,7 +1240,7 @@ function G.drawPlanTiles()
     end
     local pad = 8
     local inner = width - pad * 2
-    text("tileTop", pad, 6, inner - 250, "LEFT", ("Oaths: %d Favor   |cffc4b398%s|r"):format(oathFavor, ns.TREE_BRANCHES[pi].kinds), U.text)
+    local tileTop = text("tileTop", pad, 6, inner - 250, "LEFT", ("Oaths: %d Favor   |cffc4b398%s|r"):format(oathFavor, ns.TREE_BRANCHES[pi].kinds), U.text)
     local keys = progress and {"verified", "path", "off"} or {"path", "open", "locked"}
     local kx = width - pad
     for i = #keys, 1, -1 do
@@ -1252,6 +1262,7 @@ function G.drawPlanTiles()
         G.tileIcon(sw, st.icon, keys[i] == "path" and U.text or keys[i] == "verified" and U.gold or U.muted)
         kx = kx - 12
     end
+    tileTop:SetWidth(math.max(40, kx - pad - 4))   -- 0.228.0: the line ends where the key begins
     local y, used = 26, 0
     local cols, gap, tileH = 4, 4, G.TILE_SIZES[db.ui.tileSize or "Medium"] or 34
     local tileW = math.floor((inner - gap * (cols - 1)) / cols)
@@ -1779,9 +1790,19 @@ function refreshPlan()
     -- the key lines ran into the Mentor field).
     local y = 26 + cellH + (planSummary:IsShown() and (2 + math.ceil(tonumber(planSummary:GetStringHeight()) or 0)) or 0) + 6
     if planRank == "Squire" then
-        mentorLabel:ClearAllPoints(); mentorLabel:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 4))
-        mentorInput:ClearAllPoints(); mentorInput:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 160, -y)
-        y = y + 26
+        -- 0.228.0: in a small, narrow window the Mentor box stands beside the heading, so the quests get its line.
+        local viewW = tonumber((views.plan:GetWidth())) or 0
+        local beside = tight and viewW > 0 and viewW < 520 and viewW >= 380
+        mentorLabel:SetShown(not beside)
+        if mentorInput.udlHint then mentorInput.udlHint:SetText(beside and "Your Knight Mentor" or "Pick a name") end
+        mentorInput:ClearAllPoints()
+        if beside then
+            mentorInput:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", -30, 2)
+        else
+            mentorLabel:ClearAllPoints(); mentorLabel:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 4))
+            mentorInput:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 160, -y)
+            y = y + 26
+        end
     end
     local legendExtra = G.placeKindLegend(y)
     G.kindLegendHead:SetShown(not tight)
@@ -2204,7 +2225,7 @@ function G.whisperRows(wdb, brief)
     local w, now = ns.whispers(wdb), G.serverNow()
     local rows = {}
     for i, wsp in ipairs(w.list) do
-        rows[#rows+1] = ns.whisperLine(wsp) .. ((brief or wsp.done) and "" or ((ns.whisperLine(wsp):find("%d$") and "," or "") .. " %d Souls"):format(ns.whisperPay(wdb, wsp)))
+        rows[#rows+1] = ns.whisperLine(wsp) .. ((brief or wsp.done) and "" or ((ns.whisperLine(wsp):find("%d$") and "," or "") .. " %d Souls"):format(ns.whisperWould(wdb, wsp)))
     end
     return rows
 end
@@ -2281,13 +2302,31 @@ function G.onBannerHeard(kind)
     end
 end
 
+-- 0.228.0: the stake is paid a few seconds after the kill, and only to the one avenger every addon agrees on.
+-- Two guildmates who share the kill both claim it, and the earlier claim keeps it.
 function G.lwClaim(rec)
+    if not G.soulsOn() then return end   -- with Souls off the stake stays for a guildmate who can take it
     pcall(G.lwSend, "claim", {id = rec.id})
     if not (rec.claim and ns.sameName(rec.claim.by, me)) then return end
-    rec.paidMe = true
-    G.addSouls(rec.stake)
-    G.alert("lastword", ("You killed %s for %s: %d Souls from their last word"):format(rec.enemy, rec.by, rec.stake), {subject = rec.id .. "mine"})
+    if G.practice or not (C_Timer and C_Timer.After) then rec.payAt = 0; return G.lwPayDue() end
+    rec.payAt = G.serverNow() + ns.LASTWORD_WAIT
+    C_Timer.After(ns.LASTWORD_WAIT + 1, function() pcall(G.lwPayDue) end)
     G.lwDraw()
+end
+function G.lwPayDue()
+    if not db then return end
+    local now = G.serverNow()
+    for _, rec in pairs(ns.lastWords(db).all) do
+        if rec.payAt and not rec.paidMe and now >= rec.payAt then
+            rec.payAt = nil
+            if rec.claim and ns.sameName(rec.claim.by, me) then
+                rec.paidMe = true
+                ns.unrested(G.addSouls, rec.stake)
+                G.alert("lastword", ("You killed %s for %s: %d Souls from their last word"):format(rec.enemy, rec.by, rec.stake), {subject = rec.id .. "mine"})
+                G.lwDraw()
+            end
+        end
+    end
 end
 
 function G.onGhostHeard(info)
@@ -2450,6 +2489,11 @@ function G.showExport(i, custom)
         G.exportHelp:SetText("The text is selected: press Ctrl+C, then paste it into the guild's Discord channel. "
             .. (n > 1 and "Then select Next part." or ""))
     end
+    -- 0.228.0: the text box starts under the help text, however many lines that takes.
+    local helpTall = tonumber(G.exportHelp.GetStringHeight and G.exportHelp:GetStringHeight()) or 24
+    G.exportArea:ClearAllPoints()
+    G.exportArea:SetPoint("TOPLEFT", 14, -math.max(58, 12 + 18 + 6 + helpTall + 8))
+    G.exportArea:SetPoint("BOTTOMRIGHT", -14, 44)
     G.exportBox:SetText(G.exportParts[i])
     G.exportNext:SetShown(n > 1)
     G.exportPop:Show()
@@ -2545,10 +2589,7 @@ function startObserver()
         lifetimeKills = function() return GetPVPLifetimeStats and safely(GetPVPLifetimeStats) end,
         skills = function()
             local skills = {}
-            for i = 1, (GetNumSkillLines and safely(GetNumSkillLines)) or 0 do
-                local name, header, _, rank = safely(GetSkillLineInfo, i)
-                if name and not header and type(rank) == "number" then skills[name] = rank end
-            end
+            for name, rank in pairs(G.skillLines and G.skillLines() or {}) do skills[name] = rank end
             return skills
         end,
     })
@@ -2628,8 +2669,10 @@ function G.askRecovery()
         if m.rank == "Inner Council" and m.online and not ns.sameName(name, me) then to[name] = true; n = n + 1 end
     end
     assert(n > 0, "No Inner Council member is online. Try again when two are, so they can confirm your records.")
+    db.recovery = type(db.recovery) == "table" and db.recovery or {}
+    db.recovery.askedAt = time()
     courier.post(ns.buildRecoverRequest(me, time()), to, "Recovery request")
-    return ("Asked %d Inner Council member%s online for your official records. A record is restored once two of them send it, or the officer who signed it."):format(n, n == 1 and "" or "s")
+    return ("Asked %d Inner Council member%s online for your official records. A record is restored once two of them send it."):format(n, n == 1 and "" or "s")
 end
 
 function G.setMain(name)

@@ -192,6 +192,19 @@ function ns.receiveRank(db, record, sender, me, roster)
     db.members = db.members or {}
     local key = record.character:lower()
     local member = db.members[key] or {}
+    -- 0.228.0: a rank record for a rank the member already holds or has passed changes nothing,
+    -- so a second record of the same promotion can never clear the Path of the new rank.
+    local ORDER = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 5}
+    local held = ORDER[member.rank] or 0
+    if ns.sameName(record.character, me) then held = math.max(held, ORDER[db.udlRank] or 0) end
+    local want = ORDER[rank] or 0
+    -- The same rank with a later day is a member who came back: the day is kept, the Path is not touched.
+    if held == want and tostring(entryDay) > tostring(member.entry or "") and member.entry then
+        member.entry = entryDay
+        db.members[key] = member
+        if ns.sameName(record.character, me) then db.rankEntry = entryDay end
+    end
+    if held == want or (held > want and tostring(entryDay) <= tostring(member.entry or db.rankEntry or "")) then return record.schema == "udl.admission" and "admission" or "promotion", key end
     member.rank, member.entry = rank, entryDay
     member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
     db.members[key] = member

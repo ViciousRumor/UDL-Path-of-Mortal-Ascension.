@@ -46,6 +46,27 @@ function ns.runBoss(db, name, now)
     return true
 end
 
+-- 0.228.0: the same run, left and entered again. The last visit to this place ended under two hours before, with a boss
+-- down, its end boss standing, and none of its bosses killed again in this visit. bosses: names, or {name = ..} rows.
+ns.RUN_AGAIN = 7200
+function ns.runContinues(db, place, start, bosses)
+    start = tonumber(start) or 0
+    for _, last in ipairs(ns.runs(db).list) do
+        if last.place == place and last.start ~= start then
+            local ended = (last.start or 0) + (last.minutes or 0) * 60
+            if start < (last.start or 0) then return nil end
+            if start - ended >= ns.RUN_AGAIN then return nil end
+            local had = {}
+            for _, b in ipairs(last.bosses) do
+                if ns.isFinalBoss and ns.isFinalBoss(place, b) then return nil end
+                had[b] = true
+            end
+            for _, b in ipairs(bosses or {}) do if had[type(b) == "table" and b.name or b] then return nil end end
+            if #(last.bosses or {}) > 0 then return last end   -- a visit with no boss is looked past
+        end
+    end
+    return nil
+end
 function ns.runDeath(db)
     local a = ns.runs(db).active
     if a then a.deaths = a.deaths + 1 end
@@ -64,7 +85,12 @@ function ns.lootFromMessage(text)
     text = tostring(text or "")
     if not (text:find("^You receive loot") or text:find("^You receive item")) then return nil end
     local color, name = text:match("|cff(%x%x%x%x%x%x)|Hitem:[^|]+|h%[(.-)%]|h|r")
-    if not name then return nil end
+    if not name then
+        -- 0.228.0: the newer links carry the quality as a number.
+        local q, newer = text:match("|cnIQ(%d+):|Hitem:[^|]+|h%[(.-)%]|h|r")
+        if newer then return newer, tonumber(q) or 0 end
+        return nil
+    end
     return name, QUALITY[color:lower()] or 0
 end
 
@@ -75,8 +101,11 @@ function ns.runEnd(db, now)
     r.active = nil
     if not a or now - a.start < MIN_SECONDS then return nil end
     local recap = {place = a.place, kind = a.kind, start = a.start, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
-        bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with, role = a.role}
+        bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with, role = a.role, fell = a.mdFell or nil}
     for _, b in ipairs(a.bosses) do recap.bosses[#recap.bosses+1] = b.name end
+    -- 0.228.0: a death in an earlier visit of the same run is carried on.
+    local before = ns.runContinues(db, a.place, a.start, a.bosses)
+    if before and ((before.deaths or 0) > 0 or before.fell) then recap.fell = true end
     -- Your best: the fastest run of this place with as many bosses. A first clear is not a best yet.
     if #recap.bosses > 0 then
         local prior
@@ -141,20 +170,23 @@ function ns.receiveRun(db, record, sender, roster, now)
     -- Several members of one group report the same run: keep one, with everyone who reported it.
     local start = tonumber(record.start) or 0
     if not (start >= 0 and start <= (tonumber(now) or 0) + 86400) then start = 0 end
+    local bosses, with = {}, {}
+    for i, b in ipairs(record.bosses) do if i <= 30 and type(b) == "string" then bosses[#bosses+1] = b:sub(1, 60) end end
+    local minutes = math.max(1, math.floor(tonumber(record.minutes) or 1))
+    local deaths = math.max(0, math.floor(tonumber(record.deaths) or 0))
     for _, g in ipairs(db.guildRuns) do
         if g.place == record.place and math.abs((g.start or 0) - start) < 600 then
             g.reporters = g.reporters or {}
             g.reporters[ns.shortName(sender)] = true
             noteRole(g, sender, record.role)
-            if #record.bosses > #g.bosses then g.bosses = record.bosses end
+            -- 0.228.0: the report with more bosses brings its own time and deaths, so no record mixes two.
+            if #bosses > #g.bosses then g.bosses, g.minutes, g.deaths = bosses, minutes, deaths end
             return "run", record.place
         end
     end
-    local bosses, with = {}, {}
-    for i, b in ipairs(record.bosses) do if i <= 30 and type(b) == "string" then bosses[#bosses+1] = b:sub(1, 60) end end
     for i, n in ipairs(record.with) do if i <= 40 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
     table.insert(db.guildRuns, 1, {place = record.place:sub(1, 60), kind = tostring(record.kind or ""), by = ns.shortName(sender),
-        minutes = math.max(1, math.floor(tonumber(record.minutes) or 1)), deaths = math.max(0, math.floor(tonumber(record.deaths) or 0)),
+        minutes = minutes, deaths = deaths,
         bosses = bosses, with = with, start = start, seen = now, reporters = {[ns.shortName(sender)] = true}})
     noteRole(db.guildRuns[1], sender, record.role)
     while #db.guildRuns > 100 do table.remove(db.guildRuns) end

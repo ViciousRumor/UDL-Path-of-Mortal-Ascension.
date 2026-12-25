@@ -198,6 +198,7 @@ end
 ns.LASTWORD_MIN, ns.LASTWORD_MAX = 5, 50
 ns.LASTWORD_SECONDS = 86400
 ns.LASTWORD_KEEP = 40
+ns.LASTWORD_WAIT = 10   -- 0.228.0: seconds before a last word pays, so a kill reported twice pays once
 
 function ns.lastWords(db)
     db.lastWords = type(db.lastWords) == "table" and db.lastWords or {}
@@ -241,9 +242,14 @@ function ns.receiveLastWord(db, record, sender, roster, now, me)
         for _, r in pairs(lw.all) do if r.by == by and r.at < at then r.ended = true end end
         rec = {id = id, by = by, enemy = enemy, stake = stake, at = at}
         lw.all[id] = rec
-        local n, oldest = 0, nil
-        for _, r in pairs(lw.all) do n = n + 1; if not oldest or r.at < oldest.at then oldest = r end end
-        if n > ns.LASTWORD_KEEP and oldest then lw.all[oldest.id] = nil end
+        -- 0.228.0: over the limit, this member's own oldest word goes first, so one member cannot push out another's.
+        local n, oldest, own = 0, nil, nil
+        for _, r in pairs(lw.all) do
+            n = n + 1
+            if not oldest or r.at < oldest.at then oldest = r end
+            if r ~= rec and r.by == by and (not own or r.at < own.at) then own = r end
+        end
+        if n > ns.LASTWORD_KEEP and (own or oldest) then lw.all[(own or oldest).id] = nil end
         return "lastword-stake", rec
     end
     if not rec then return nil, "unknown last word" end
