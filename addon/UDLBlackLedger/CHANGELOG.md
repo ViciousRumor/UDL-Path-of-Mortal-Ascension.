@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.216.0
+- Settings: the list at the left lights up only the section you are in, and follows as you scroll.
+- Handbook: one pair of section buttons, "< Section" and "Section >", shown in a section only. The Find box says what to type.
+- Roster Book: the list you are on is the dimmed button. Ban, Unban and the reason show when there is a name, or on the ban list.
+- Ranks: "All confirmed" is now "I checked this".
+- Wars: the two Show buttons wait for a war.
+- Looking for group: hints in the escort and note boxes, and no line for "no escort requests".
+- Guild Roster: the heading says how many have the addon, and the key button says "Key filter: off".
+- Bounties: the empty screen says who places them.
+
 ## 0.215.0
 - Settings: every row of buttons starts and ends in the same columns, in each section and from one section to the next.
 - Trackers: no hole where Reset is hidden. Show tracker and Choices keep their columns.

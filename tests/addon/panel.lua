@@ -842,7 +842,7 @@ for i = 1, 5 do
     if heading then break end
     rumor.click("Next")
 end
-rumor.click("All confirmed: no")
+rumor.click("I checked this: no")
 rumor.click("Record promotion")
 check(not (vigil.env.UDLBlackLedgerCharDB.udlRank == "Knight"), "no promotion while requirements are outstanding")
 
@@ -1841,7 +1841,7 @@ do
     open(rumor)
     rumor.ns.panel.openTab("order")
     rumor.click("Guild Roster")
-    check(anyText(rumor, "Black Ledger: 7 of") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Online - Orgrimmar | test", 1, true),
+    check(anyText(rumor, " - 7 of ") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Online - Orgrimmar | test", 1, true),
         "the roster shows who has the Black Ledger and which version")
     -- Mains and alts: Bone names Ghoul as its main; Ghoul confirms.
     local BP, GP = bone.ns.panel, ghoul.ns.panel
@@ -2525,7 +2525,7 @@ do
         check(link and link.count.text == ">", "each handbook section in the contents can be selected")
         link.scripts.OnClick(link)
         check(VP.hbIndex == 3, "selecting a section opens it")
-        check(VP.hbBack.shown and VP.hbNext.shown and VP.hbNext.text == "Next >" and not anyText(vigil, "Next: IV"),
+        check(VP.hbBack.shown and VP.hbNext.shown and VP.hbNext.text == "Section >" and not anyText(vigil, "Next: IV"),
             "a section has < Back and Next > buttons")
         VP.hbNext.scripts.OnClick(VP.hbNext)
         check(VP.hbIndex == 4, "Next opens the next section")
@@ -2602,10 +2602,10 @@ do
         VP.hbIndex = 4; VP.refreshHandbook()
         VP.goBack()
         check(VP.hbIndex == 0 and VP.nav.view == "handbook", "Back from a section returns to the contents")
-        vigil.click("Contents")
+        VP.hbIndex = 0; VP.refreshHandbook()
     end
     check(anyText(vigil, "The Sovereign Archive - 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
-    vigil.click("Section >")
+    VP.hbIndex = 1; VP.refreshHandbook(); check(vigil.button("Contents").shown, "a section has Contents")
     check(anyText(vigil, "Since 1994") and vdb.handbookRead[1], "a section opens and counts as read")
     vigil.env.UDLBlackLedgerHandbookFind:SetText("Sacred Orders")
     vigil.click("Find")
@@ -14014,7 +14014,7 @@ do
     -- The list on the left.
     local function links() local out = {}; for _, b in ipairs(VP.settingLinks) do if b:IsShown() then out[#out+1] = b.label:GetText() end end return table.concat(out, "|") end
     VP.layout()
-    check(links():find("- PvP|Nearby enemies card|Nameplate marks", 1, true) and links():find("+ Trackers", 1, true), "the list on the left opens and folds with them: " .. links())
+    check(links():find("- PvP|Nearby enemies|Nameplate marks", 1, true) and links():find("+ Trackers", 1, true), "the list on the left opens and folds with them: " .. links())
     VP.settingLinks[1].scripts.OnClick(VP.settingLinks[1])
     check(VP.settingsAllOpen() and VP.settingLinks[1].label:GetText() == "Fold all" and by.Trackers.host:IsShown() and not by.Trackers.label:IsShown(), "Open all, and a group of one has no second heading")
     VP.settingLinks[1].scripts.OnClick(VP.settingLinks[1])
@@ -20500,6 +20500,32 @@ end
             end
         end
         check(not bad, "Settings buttons start in one column: " .. tostring(bad))
+    end
+    -- 0.216.0: the menus say where you are, and buttons with nothing to do stay away.
+    do
+        local pe, G = rumor.ns.panelEnv, rumor.ns.panelEnv.G
+        local function lit()
+            local n, name = 0, nil
+            for _, b in ipairs(G.settingLinks) do if b.shown and b.bar and b.bar.shown then n, name = n + 1, b.label.text end end
+            return n, name
+        end
+        G.settingsGoto("Look")
+        local n, name = lit()
+        check(n == 1 and name == "Look", "Settings lights the open section only: " .. n .. " " .. tostring(name))
+        for _, b in ipairs(G.settingLinks) do if b.shown and b.label.text == "Behavior" then b.scripts.OnClick(b) break end end
+        n, name = lit()
+        check(n == 1 and name == "Behavior", "and the one you pick: " .. n .. " " .. tostring(name))
+        G.openView("rosterbook"); G.bookName:SetText(""); G.bookSet("log")
+        check(not G.bookBan.shown and not G.bookUnban.shown and not G.bookReason.shown, "no Ban without a name")
+        G.bookSet("bans"); check(G.bookBan.shown and G.bookReason.shown, "the ban list has Ban")
+        G.bookSet("log"); G.bookName:SetText("Nobodyhere"); G.refreshRosterBook()
+        check(G.bookBan.shown and not G.bookUnban.shown, "a typed name can be banned")
+        G.bookName:SetText("")
+        G.openView("handbook"); G.hbIndex = 0; G.refreshHandbook()
+        check(not G.hbContents.shown and not G.hbBack.shown, "the contents show no section buttons")
+        G.hbIndex = 2; G.refreshHandbook()
+        check(G.hbContents.shown and G.hbBack.shown and G.hbNext.shown, "a section has all three")
+        G.hbIndex = 0
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

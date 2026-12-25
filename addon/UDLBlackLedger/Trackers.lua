@@ -3025,3 +3025,7 @@ end
 G.boxHint(G.seasonName, "The season's name"); G.boxHint(G.seasonCount, "Number")
 G.boxHint(G.blRecruits, "Name, name"); G.boxHint(G.blShepherd, "A Squire")
 G.boxHint(G.bookName, "Member's name"); G.boxHint(G.tipField, "One tip against this class")
+
+-- 0.216.0: what goes in the box, shown while it is empty.
+G.boxHint(G.hbFind, "A word to find"); G.boxHint(G.bookReason, "Why they are banned")
+G.boxHint(G.esFrom, "Where you are"); G.boxHint(G.esTo, "Where to"); G.boxHint(G.lfgNote, "Level, role or place")

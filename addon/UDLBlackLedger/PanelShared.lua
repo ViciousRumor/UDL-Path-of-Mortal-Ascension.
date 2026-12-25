@@ -786,7 +786,7 @@ function G.refreshRosterRows(rank, filter)
         if st then have = have + 1; if cmp < 0 then older = older + 1 end end
         total = total + 1
     end
-    G.rosterHeading:SetText(("Guild roster - %d shown - Black Ledger: %d of %d%s"):format(#rows, have, total,
+    G.rosterHeading:SetText(("%d members shown - %d of %d have the addon%s"):format(#rows, have, total,
         older > 0 and (", " .. older .. " on older versions") or ""))
     G.rosterDrawn = true
     G.drawRoster(rows, rank)
@@ -1414,7 +1414,7 @@ function G.settingsGoto(text)
     if ns.PVE_HEAD_ICONS[text] then G.headSet(text, true) end
     G.openTab("settings")
     G.settingsPlace()
-    for _, s in ipairs(G.settingSections or {}) do if s.text == text then G.settingsScrollTo(s.y) end end
+    for _, s in ipairs(G.settingSections or {}) do if s.text == text then G.settingsScrollTo(s.y); G.settingsMark(s) end end
 end
 
 function G.findSearch(text)
@@ -4009,7 +4009,7 @@ function G.layout()
         local list = G.settingsSideItems()
         for i, item in ipairs(list) do
             local b = G.settingLinks[i]
-            G.paintRow(b, item.open)
+            G.paintRow(b, false)
             placeSide(b, i)
             b:SetPoint("TOPLEFT", G.settingsSide(), "TOPLEFT", 0, -(i - 1) * (rowHeight + 2))
             b:SetWidth(sideWidth - 20)
@@ -4022,6 +4022,8 @@ function G.layout()
         end
         for i = #list + 1, #G.settingLinks do G.settingLinks[i]:Hide() end
         G.settingsSide():SetSize(sideWidth - 20, #list * (rowHeight + 2))
+        G.settingsMarked = nil
+        G.settingsMark()
     end
     -- The right side.
     local left = sideOff and sideX or (sideX + sideWidth + 18)
@@ -6696,6 +6698,35 @@ function G.settingsPlace()
     G.settingsContent:SetHeight(y + 16)
     pcall(G.settingsRowCards)
 end
+-- 0.216.0: the list lights up the section you chose, or the one at the top of the page after you scroll.
+function G.settingsMark(pick)
+    local now = pick
+    if not now then
+        local top = (tonumber(G.settingsAt) or 0) + 40
+        for i, g in ipairs(G.SETTING_GROUPS) do
+            local h, open = G.settingHeads and G.settingHeads[i], G.settingGroupOpen(g.key)
+            local list = open and G.settingGroupList(g) or {}
+            if open and h and h.y and h.y <= top then now = g end
+            if #list > 1 then for _, s in ipairs(list) do if s.y and s.y <= top then now = s end end end
+        end
+    end
+    if now == G.settingsMarked then return end
+    G.settingsMarked = now
+    for i, b in ipairs(G.settingLinks) do
+        if b.item and b:IsShown() then
+            local on = now ~= nil and (b.item.section or b.item.group) == now
+            G.paintRow(b, on)
+            -- The list follows, so the lit name is in view.
+            local area = on and G.settingsSide():GetParent()
+            local tall, step = area and tonumber((area:GetHeight())), (tonumber((b:GetHeight())) or 28) + 2
+            if tall and tall > step then
+                local at = tonumber((area:GetVerticalScroll())) or 0
+                if (i - 1) * step < at then area:SetVerticalScroll((i - 1) * step)
+                elseif i * step > at + tall then area:SetVerticalScroll(math.ceil(i * step - tall)) end
+            end
+        end
+    end
+end
 function G.settingsScrollTo(y)
     if not (G.settingsScroll and G.settingsScroll.SetVerticalScroll) then return end
     G.settingsAt = math.max(0, y or 0)
@@ -6727,7 +6758,7 @@ function G.settingsSideItems()
             if G.settingsToggle(g.key) then G.settingsScrollTo(G.settingHeads[i].y) end
         end}
         local list = open and G.settingGroupList(g) or {}
-        if #list > 1 then for _, s in ipairs(list) do out[#out+1] = {text = G.SECTION_SHORT[s.text] or s.text, section = s, run = function() G.settingsScrollTo(s.y) end} end end
+        if #list > 1 then for _, s in ipairs(list) do out[#out+1] = {text = G.SECTION_SHORT[s.text] or s.text, section = s, run = function() G.settingsScrollTo(s.y); G.settingsMark(s) end} end end
     end
     return out
 end

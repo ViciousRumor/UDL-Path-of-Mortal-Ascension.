@@ -933,7 +933,7 @@ end
 function G.kyRosterFilter(rows)
     local w = G.featureOn("attuneroster") and ns.ATTUNEMENTS[G.kyFilter or 0]
     views.roster.keys:SetShown(G.featureOn("attuneroster"))
-    views.roster.keys:SetText(w and ("Has: " .. w.name) or "Keys: everyone")
+    views.roster.keys:SetText(w and ("Has: " .. w.name) or "Key filter: off")
     if not w then return rows end
     local out = {}
     local members = ns.keyBook(db).members

@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.216.0"] = "menus and buttons that show where you are",
     ["0.215.0"] = "Settings buttons stand in straight columns",
     ["0.214.0"] = "Feature switches stand in groups by name, and Settings buttons say what they do",
     ["0.213.0"] = "Messages say what to do next, and boxes say what to type",
@@ -369,7 +370,7 @@ ns.BUTTON_HELP = {
     ["Paste a Path"] = "Opens a box for a Path that did not come by itself.",
     ["Pick Epic"] = "Opens the list of Epic Quests.",
     ["worldpvp|Show"] = "Switches between this week and all time.",
-    ["All confirmed"] = "Says you checked every item in the list above.",
+    ["I checked this"] = "Says you checked every item in the list above.",
     ["This week"] = "Chooses an earlier week's Rite.",
     ["Last week"] = "Chooses an earlier week's Rite.",
     ["Layer"] = "Asks the member who saw this enemy for a group invite.",
@@ -391,7 +392,7 @@ ns.BUTTON_HELP = {
     ["Earlier"] = "Shows earlier lines.", ["Later"] = "Shows later lines.",
     ["Search"] = "Finds the words in the box in the Saga Book.",
     ["Pin line"] = "Keeps the chosen line under Your pinned lines.", ["Copy lines"] = "Shows these lines in a box to copy out.",
-    ["Keys"] = "Lists everyone, or only members with a key or attunement.",
+    ["Key filter"] = "Lists everyone, or only members with a key or attunement.",
     ["Add note"] = "Adds the note in the box to this member's record.",
     ["Propose warning"] = "Proposes a warning. It needs three seals.",
     ["Withdraw my last note"] = "Takes back the last note you wrote.",

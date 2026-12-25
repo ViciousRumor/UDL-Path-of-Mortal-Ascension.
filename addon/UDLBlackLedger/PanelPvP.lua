@@ -1676,6 +1676,7 @@ function G.refreshWars()
     G.warsDetails(table.concat(rows, "\n"))
     for _, b in ipairs(G.warCouncilButtons or {}) do b:SetShown(council) end
     if G.warGoalButton then G.warGoalButton:SetText("Goal: " .. ns.WAR_GOALS[G.warGoal or "kills"]) end
+    for _, b in ipairs({G.warMineButton, G.warWeekButton}) do b:SetShown(#wars > 0) end
     if G.warMineButton then G.warMineButton:SetText(G.warView.mine and "Show: mine" or "Show: everyone") end
     if G.warWeekButton then G.warWeekButton:SetText(G.warView.week and "Show: this week" or "Show: whole war") end
     G.battleShow(council)
