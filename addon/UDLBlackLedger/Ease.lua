@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.230.1"] = "Souls balance fixes",
     ["0.230.0"] = "Souls balance: at most 50 a day",
     ["0.229.0"] = "Leftovers from the full check",
     ["0.228.0"] = "Fixes from a full check of the addon",
@@ -273,7 +274,7 @@ ns.BUTTON_HELP = {
     ["Raise the Banner"] = "Knights and Inner Council: calls every member to you for 30 minutes.",
     ["Lower the Banner"] = "Ends your Banner. Inner Council may lower any Banner.",
     ["Replay fight"] = "Plays the newest kept fight on the world map. Press again for the one before it.",
-    ["Last word"] = "Stakes Souls on your last killer. A guildmate who kills them takes the stake.",
+    ["Last word"] = "Stakes 5 to 25 Souls on your last killer, once a day. Whoever kills them takes it.",
     ["Post sign-up"] = "Posts a battleground sign-up from the box: a battleground, then minutes.",
     ["Escort needed"] = "Asks for an escort to the place in the box.",
     ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",

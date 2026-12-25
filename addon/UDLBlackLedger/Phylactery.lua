@@ -272,7 +272,7 @@ function ns.phylPay(db, account, main, now)
     p.paid[low(main)] = now
     if account then account.phylPaid = now end
     ns.returnSouls(s, n.stake)
-    ns.earnSouls(s, bonus, now)
+    bonus = ns.earnSouls(s, bonus, now)   -- 0.230.1: what the day's top let through is what is said
     p.last = {how = "paid", stake = n.stake, bonus = bonus, at = now, id = n.id}
     for k, w in pairs(n.words) do if w.word == "ok" then p.last.with = n.mates[k] end end
     return p.last

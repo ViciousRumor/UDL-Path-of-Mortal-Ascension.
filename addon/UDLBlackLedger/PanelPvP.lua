@@ -1981,7 +1981,7 @@ function G.shieldCheck(victim)
     local x = ns.shieldFor(victim, me, time(), ns.pveNum(db, "shieldminutes"))
     if not x then return end
     local souls = G.soulsOn() and not ns.soulsShut and ns.shieldPay(db, victim, #x.names, G.serverNow()) or 0
-    souls = ns.earnSouls(ns.souls(db), ns.soulRoom(ns.souls(db), "bonus", ns.killBest(db, victim, G.killAt(victim), souls), ns.soulMost("bonusday"), G.serverNow()))
+    souls = ns.earnSouls(ns.souls(db), ns.soulRoom(ns.souls(db), "bonus", ns.killBest(db, victim, G.killAt(victim), souls), ns.soulMost("bonusday"), G.serverNow()), G.serverNow())
     local who = #x.names <= 2 and table.concat(x.names, " and ") or ("%s and %d more"):format(x.names[1], #x.names - 1)
     G.alert("shield", ("Shield of the Fallen: you avenged %s%s"):format(who, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = x.names[1]})
     -- The War Oaths ask for a kill within 2 minutes, so only that earns the mark.
@@ -2174,10 +2174,11 @@ end
 
 -- Bonus Souls for killing a ladder enemy: by their tier before the kill.
 function G.huntedBonus(victim, tier)
-    if not (tier and tier > 0 and G.soulsOn()) then return nil end
+    if not (tier and tier > 0 and G.soulsOn()) or ns.soulsShut then return nil end   -- 0.230.1: a kill that pays nothing uses no bonus room
     local bonus = ns.huntedSouls(tier)
     local s = ns.souls(db)
-    ns.earnSouls(s, ns.soulRoom(s, "bonus", bonus, ns.soulMost("bonusday"), G.serverNow()))
+    bonus = ns.earnSouls(s, ns.soulRoom(s, "bonus", bonus, ns.soulMost("bonusday"), G.serverNow()), G.serverNow())
+    if bonus <= 0 then return nil end
     return ("%s %s slain: %d bonus Souls"):format(ns.tierName(tier), victim, bonus)
 end
 
@@ -2261,7 +2262,7 @@ function G.crownHook(x, sender)
         local w = ns.wraith(db)
         w.assists = w.assists + 1
         local pays = G.soulsOn() and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
-        if pays then ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow())) end
+        if pays then ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) end
         G.alert("wraithassist", ns.crownText(x) .. (pays and (": %d Souls"):format(ns.WRAITH_SOULS) or ""), {subject = x.enemy})
         if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
         return
@@ -2469,29 +2470,44 @@ function G.addSoulsOnce(n)
     local ok, err = pcall(G.addSouls, n)
     ns.soulsShut = shut
     if not ok then error(err, 0) end
+    return err
 end
 function G.addSouls(n)
     if not (G.soulsOn() and n and n > 0) then return end
-    local s = ns.souls(db)
-    local most, before = ns.soulMost("soulsday"), ns.soulRoomUsed(s, "all", G.serverNow())
-    ns.earnSouls(s, n, G.serverNow())
-    if most > 0 and before < most and ns.soulRoomUsed(s, "all", G.serverNow()) >= most then
-        pcall(G.alert, "soulsday", ("Today's Souls are earned: %d. More come tomorrow"):format(most), {subject = "day" .. ns.dayKey(G.serverNow())})
-    end
+    local got = ns.earnSouls(ns.souls(db), n, G.serverNow())
+    pcall(G.soulsDayCheck)
     if G.drawTracker then pcall(G.drawTracker, "souls") end
+    return got
+end
+-- 0.230.1: said once, whichever payment reaches the day's top.
+function G.soulsDayCheck()
+    local s, most = ns.souls(db), ns.soulMost("soulsday")
+    if most <= 0 or ns.soulRoomUsed(s, "all") < most or s.room.told then return end
+    s.room.told = true
+    G.alert("soulsday", ("Today's Souls are earned: %d. More come tomorrow"):format(most), {subject = "day" .. s.room.day})
+end
+-- The day is full, or this kind of earning is ("kills", "bonus", "runs"). A reward that comes once waits for tomorrow.
+function G.soulsFull(key)
+    if not G.soulsOn() then return false end
+    local s = ns.souls(db)
+    local function full(k, set) local most = ns.soulMost(set); return most > 0 and ns.soulRoomUsed(s, k) >= most end
+    return full("all", "soulsday") or key ~= nil and full(key, key .. "day") or false
+end
+function G.soulsTodayLine()
+    local s = ns.souls(db)
+    local function part(k, set) local most = ns.soulMost(set); return most > 0 and ("%d of %d"):format(ns.soulRoomUsed(s, k), most) or "no limit" end
+    return ("Today: %s Souls. Kills %s, kill bonuses %s, dungeons %s."):format(part("all", "soulsday"), part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
 end
 -- 0.230.0: kill bonuses share one top for the day, and so does what dungeons pay. Returns what was paid.
 function G.addBonusSouls(n, once)
     if not (G.soulsOn() and n and n > 0) or (ns.soulsShut and not once) then return 0 end
     n = ns.soulRoom(ns.souls(db), "bonus", n, ns.soulMost("bonusday"), G.serverNow())
-    if once then G.addSoulsOnce(n) else G.addSouls(n) end
-    return n
+    return (once and G.addSoulsOnce(n) or not once and G.addSouls(n)) or 0
 end
 function G.addRunSouls(n)
     if not (G.soulsOn() and n and n > 0) then return 0 end
     n = ns.soulRoom(ns.souls(db), "runs", n, ns.soulMost("runsday"), G.serverNow())
-    G.addSouls(n)
-    return n
+    return G.addSouls(n) or 0
 end
 -- A stake of yours that comes back.
 function G.returnSouls(n)
@@ -3544,9 +3560,10 @@ function G.lwLeave(text)
     assert(not mine, mine and ("Your last word on " .. mine.enemy .. " still stands. /bl lastword end takes it back") or "")
     local s = ns.souls(db)
     assert(s.held >= stake, ("You have %s"):format(ns.plural(s.held, "Soul")))
-    -- 0.230.0: one last word a day. Checked last, so a refused try costs nothing.
-    assert(ns.soulTimes(s, "lastword", 1, now), "One last word a day. Leave the next one tomorrow")
+    -- 0.230.0: one last word a day. Counted only once it is left, so a refused try costs nothing (0.230.1).
+    assert(ns.soulTimesUsed(s, "lastword", now) < 1, "One last word a day. Leave the next one tomorrow")
     local _, rec = G.lwSend("stake", {enemy = enemy, stake = stake})
+    ns.soulTimes(s, "lastword", 1, now)
     ns.spendSouls(s, stake)
     rec.mine, rec.session = true, G.lwSession
     db.ui.lastWordStake = stake

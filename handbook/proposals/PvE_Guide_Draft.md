@@ -60,6 +60,7 @@ Don't know a word? Select it.
 - If messages are held inside dungeons, the hand locks at the door instead. Everyone accepts there, then goes in.
 - Everyone in the party accepts. Type /bl rite accept.
 - Each boss pays 2 Souls, and each card kept adds 25% or 50%. Three hands a day pay, at your level and with a guildmate.
+- Dungeons give 25 Souls a day at most. Everything together gives 50.
 - Breaking a card only loses that card's bonus. The run goes on.
 - Your addon reports your own deaths and potions. The party reports No Rest.
 - The finished hand is kept as a Rite Record.
@@ -141,7 +142,7 @@ Don't know a word? Select it.
 - Raid fill-ins: when someone leaves your raid, the leader sees who can join, by role and raid ID, with one Ask all.
 - When a guild group is short, its leader can offer the open seat in LFG with one click.
 - After a run, mark strangers Good company or Avoid. Nobody you mark is told.
-- First run bonus: tick First time here before the final boss. Everyone in the group with the addon earns 10 Souls, and 5 for each other newcomer.
+- First run bonus: tick First time here before the final boss. Everyone in the group with the addon earns 10 Souls, and 5 for each other newcomer, in two runs a day.
 - What went wrong: after a wipe, vote for one cause. The top answer shows with 3 votes or more, never who voted.
 - Hold the pull: one key for healers. HOLD stands on the tank's screen until the healer presses again, 2 minutes at most.
 - Getting closer: Current run counts your pulls on a boss and shows the longest one.

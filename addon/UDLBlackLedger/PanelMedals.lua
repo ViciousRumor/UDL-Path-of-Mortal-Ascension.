@@ -170,6 +170,7 @@ function G.rareSlain(name, map)
     if frame and frame:IsShown() then refresh() end
 end
 function G.ztCheck(map)
+    if G.soulsFull() then return nil end   -- 0.230.1: a trophy that comes once waits for a day with room
     local souls = ns.trophyTake(db, map, G.serverNow())
     if not souls then return nil end
     if not G.soulsOn() then souls = 0 end

@@ -214,20 +214,31 @@ end
 -- One total (0.191.0): what you earn goes in, what you spend goes out. Dying takes nothing.
 -- 0.230.0: what a member earns in one day has a top, and so has each kind of earning. most 0: no limit.
 -- How much of n still fits under most today, and counts it.
+-- 0.230.1: the day is the server's, whatever time a caller passes, and it only moves forward. A PC clock on
+-- another day once gave two days that wiped each other.
+local function today() return ns.dayKey(GetServerTime and GetServerTime() or time()) end
+local function room(s)
+    local day = today()
+    if type(s.room) ~= "table" or type(s.room.n) ~= "table" or type(s.room.day) ~= "string" or day > s.room.day then s.room = {day = day, n = {}} end
+    return s.room
+end
 function ns.soulRoom(s, key, n, most, now)
     n = math.floor(tonumber(n) or 0)
     if n <= 0 then return 0 end
-    most = tonumber(most) or 0
+    most = math.floor(tonumber(most) or 0)
     if most <= 0 then return n end
-    local day = ns.dayKey(now or time())
-    if type(s.room) ~= "table" or s.room.day ~= day then s.room = {day = day, n = {}} end
+    room(s)
     local used = s.room.n[key] or 0
     local fit = math.max(0, math.min(n, most - used))
     s.room.n[key] = used + fit
     return fit
 end
 function ns.soulRoomUsed(s, key, now)
-    return type(s.room) == "table" and s.room.day == ns.dayKey(now or time()) and s.room.n[key] or 0
+    return type(s.room) == "table" and type(s.room.n) == "table" and s.room.day == today() and s.room.n[key] or 0
+end
+-- Times a daily key was used today, without counting one more.
+function ns.soulTimesUsed(s, key, now)
+    return type(s.times) == "table" and s.times.day == ns.dayKey(now) and s.times.n[tostring(key):lower()] or 0
 end
 -- The guild's number for a limit. Outside the panel there is no ledger, so no limit.
 function ns.soulMost(key)

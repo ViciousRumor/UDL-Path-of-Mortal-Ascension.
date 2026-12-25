@@ -233,6 +233,7 @@ function G.bbQuizPay(place, boss, right, of)
     if right < of then return "All three right pays Souls. Try again any time" end
     if ns.quizDone(db, place, boss) then return "You were already paid for this boss" end
     if ns.pvePaid(db, ns.QUIZ_PAY, G.serverNow()) >= ns.pveNum(db, "quizday") then return "Today's quizzes are paid. Come back tomorrow" end
+    if G.soulsFull("runs") then return "Today's Souls are earned. Answer again tomorrow for the Souls" end
     local souls = ns.pvePay(db, ns.QUIZ_PAY, G.serverNow(), ns.bossKey(place, boss))
     if souls <= 0 or not G.soulsOn() then return "All three right" end
     ns.pvePart(db, "quiz")[ns.bossKey(place, boss)] = G.serverNow()

@@ -19762,7 +19762,7 @@ do
     harm("Aone", "Bone", 30); check(pay("Aone") == 5 and (ns.marks(d).counts.shield or 0) == marks + 1, "one guildmate: 5 Souls, and the mark inside 2 minutes")
     harm("Atwo", "Bone", 500); harm("Atwo", "Morth", 300); check(pay("Atwo") == 10 and ns.marks(d).counts.shield == marks + 1, "two guildmates: 10, and after 2 minutes no mark for the War Oaths")
     for i, n in ipairs({"Bone", "Morth", "Rumor", "Grave", "Ghoul", "Hollow"}) do harm("Asix", n, i * 60) end
-    check(pay("Asix") == 20, "six guildmates: 20 at most")
+    check(pay("Asix") == 15, "six guildmates: 15 at most")
     harm("Aself", "Vigil", 10); check(pay("Aself") == 0, "never your own death"); harm("Aself", "Bone", 60); harm("Aself", "Vigil", 5); check(pay("Aself") == 5, "your own death hides nobody else's")
     harm("Asame", "Bone", 60); harm("Asame", "Bone", 20); check(pay("Asame") == 5, "one guildmate killed twice is one")
     harm("Aone", "Morth", 10); check(pay("Aone") == 0 and ns.marks(d).counts.shield > marks + 1, "the same enemy pays once a day, and the mark still counts")
@@ -19890,7 +19890,7 @@ do
     local keep = {hunted = PG.miAwake}
     check(ns.BOUNTY_SOULS == 5 and ns.BOUNTY_SOULS_MORE == 5 and ns.BOUNTY_SOULS_MAX == 20, "the automatic bounty pays like Shield")
     check(ns.huntedSouls(1) == 2 and ns.huntedSouls(2) == 3 and ns.huntedSouls(3) == 5 and ns.huntedSouls(4) == 10 and ns.huntedSouls(5) == 20, "The Hunted: 2, 3, 5, 10, 20")
-    for k, v in pairs({blacksouls = 20, crownday = 15, cardsmost = 20, cardsday = 1, escortsouls = 5, escortday = 2, capsouls = 5, deckday = 3, newcomermost = 20}) do
+    for k, v in pairs({blacksouls = 10, crownday = 15, cardsmost = 20, cardsday = 1, escortsouls = 5, escortday = 2, capsouls = 5, deckday = 3, newcomermost = 20}) do
         check(ns.pveNum(d, k) == v, k); local has = false
         for _, c in ipairs(ns.PVE_SET_BY[k].choices) do has = has or c == v end
         check(has and ns.FEATURE_BY[ns.PVE_SET_BY[k].feature], "a choice and a switch: " .. k)
@@ -19940,7 +19940,7 @@ do
     s.times = nil
     local function black(e) return got(function() G.warHit({kind = "blacklist", by = "Vigil", enemy = e}) end) end
     ns.setFeature(d.ui, "blacklist", true)
-    check(black("Listfoe") == 20 and black("Listfoe") == 0 and black("Listother") == 20, "20, once a day for each")
+    check(black("Listfoe") == 10 and black("Listfoe") == 0 and black("Listother") == 10, "10, once a day for each")
     -- Whispers: the streak once a day.
     local w = {whispers = {day = 9, streak = 5, lastDone = 9, list = {{slot = "easy", on = "kill", text = "a"}, {slot = "hard", on = "seen", text = "b"}}}}
     local a, b = ns.whisperEvent(w, "kill", {}, now)[1], ns.whisperEvent(w, "seen", {}, now)[1]
@@ -20961,7 +20961,8 @@ end
         -- The room under a top.
         local s = {}
         check(ns.soulRoom(s, "x", 10, 15, now) == 10 and ns.soulRoom(s, "x", 10, 15, now) == 5 and ns.soulRoom(s, "x", 10, 15, now) == 0, "what fits under a top is paid, the rest is not")
-        check(ns.soulRoom(s, "x", 10, 15, now + 86400) == 10, "the next day starts again")
+        s.room.day = "2000-01-01"
+        check(ns.soulRoom(s, "x", 10, 15, now) == 10, "the next day starts again")
         check(ns.soulRoom(s, "y", 500, 0, now) == 500, "0 is no limit")
         -- The whole day.
         local keep = {}
@@ -21010,6 +21011,45 @@ end
         check(sd.run == 0, "dying with Souls switched off ends the combo all the same")
         ns.setFeature(db.ui, "souls", was ~= false)
         sd.run, sd.runAt = run, runAt
+    end
+    -- 0.230.1: what the check of 0.230.0 found.
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = rumor.env.UDLBlackLedgerCharDB
+        local now = G.serverNow()
+        -- One clock: a caller's own time cannot open a second day or wipe the first.
+        local s = {}
+        ns.soulRoom(s, "all", 40, 50, now)
+        check(ns.soulRoom(s, "all", 40, 50, now + 86400) == 10 and ns.soulRoom(s, "all", 40, 50, now - 86400) == 0, "the day's room is the server's day, whatever time a caller passes")
+        s.room.day = "2999-01-01"
+        check(ns.soulRoom(s, "all", 5, 50, now) == 0, "and a day never goes back")
+        check(ns.soulRoom({}, "all", 3, 0.5, now) == 3, "a top that is no whole number is no top, never half a Soul")
+        check(ns.soulTimesUsed({}, "x", now) == 0, "a daily count can be read without using it")
+        -- With the tops on.
+        local keep = {}
+        for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do keep[k] = ns.PVE_SET_BY[k].default; ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].real end
+        local sd = ns.souls(db)
+        local room, shut, on = sd.room, ns.soulsShut, db.ui.features.souls
+        ns.soulsShut = nil
+        ns.setFeature(db.ui, "souls", true)
+        sd.room = nil
+        check(G.soulsTodayLine() == "Today: 0 of 50 Souls. Kills 0 of 25, kill bonuses 0 of 15, dungeons 0 of 25.", "the Souls screen says what today gave and may give: " .. G.soulsTodayLine())
+        check(not G.soulsFull() and not G.soulsFull("runs"), "an empty day has room")
+        check(G.addRunSouls(20) == 20 and G.addRunSouls(20) == 5 and G.soulsFull("runs") and not G.soulsFull(), "dungeons are full at 25, the day is not")
+        check(G.addSouls(20) == 20 and G.addSouls(20) == 5 and G.soulsFull(), "a payment says what it paid, and the day is full at 50")
+        check(sd.room.told == true, "the member is told once that the day is full")
+        local ship = ns.soulsShut
+        ns.soulsShut = true
+        local used = ns.soulRoomUsed(sd, "bonus")
+        check(G.huntedBonus("Foe", 5) == nil and ns.soulRoomUsed(sd, "bonus") == used, "a Hunted kill that pays nothing uses no bonus room")
+        ns.soulsShut = ship
+        for k, v in pairs(keep) do ns.PVE_SET_BY[k].default = v end
+        sd.room, ns.soulsShut = room, shut
+        ns.setFeature(db.ui, "souls", on ~= false)
+        check(G.soulsTodayLine():find("no limit", 1, true), "with no top the line says no limit")
+        -- Amounts that fit under the bonus top.
+        check(ns.PVE_SET_BY.blacksouls.default == 10 and ns.PVE_SET_BY.shieldmost.default == 15, "a Black List kill pays 10 and the Shield 15 at most, inside the 15 a day")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
