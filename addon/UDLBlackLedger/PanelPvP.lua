@@ -2679,7 +2679,7 @@ function G.wardenCmd(rest)
         return word == "approve" and (name .. " is a Warden of the Veil.") or (name .. " is off the Wardens.")
     end
     G.openView("worldpvp")
-    return "Wardens: /bl warden join, leave. Officers: /bl warden approve Name, remove Name. Watches: /bl watch"
+    return "Join, leave, approve and set a watch on the War Room, under Wardens of the Veil"
 end
 
 function G.watchSendNow(w)
@@ -3026,7 +3026,7 @@ function G.lureLines(compact)
         out[#out+1] = ns.lureLine(l, now)
         if l.reports and l.reports[1] and not compact then out[#out+1] = "  Last: " .. ns.lureReportLine(l.reports[1]) end
     end
-    if #open == 0 then out[#out+1] = "No Lure is open. /bl lure open starts one where you stand" end
+    if #open == 0 then out[#out+1] = "No Lure is open. The War Room starts one where you stand" end
     if not compact then
         for _, s in ipairs(ns.lureSpots(b, 2)) do out[#out+1] = "  " .. ns.lureSpotLine(s) end
     end

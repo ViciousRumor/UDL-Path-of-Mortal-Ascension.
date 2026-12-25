@@ -1201,7 +1201,7 @@ function G.gtCmd(word, rest)
         local list = G.rpList()
         for i, r in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. ns.replayTitle(r, i, #list)) end
         if #list == 0 then return "No fight is kept yet. A fight is two or more guild kills or deaths in one zone of the open world" end
-        return "/bl replay 1 plays the newest. /bl replay pause, next, stop"
+        return "Select a fight on the Battle replay tracker to play it"
     end
     return G.rpPlay(tonumber(sub) or G.rp.sel or 1)
 end
@@ -1923,7 +1923,7 @@ function G.gatherCmd(rest)
     if tonumber(word) then return G.gather(assert(needs[tonumber(word)], "There is no number " .. word).id) end
     assert(#needs > 0, "No elite quest that another online member needs")
     for i, e in ipairs(needs) do if i <= 5 then print("|cffbb9a6eBlack Ledger:|r " .. i .. ". " .. ns.eliteLine(e) .. ".") end end
-    return "Type /bl gather and a number to ask them"
+    return "Gather on Dungeons and raids asks them"
 end
 
 -- Practice: be asked, gather, hear answers, meet a stranger, and pass their name on.
@@ -2272,7 +2272,7 @@ function G.fillCmd(rest)
     if not ns.fillBook(db).mine then return G.fillOpen() end
     local list = G.fillWho()
     for i, r in ipairs(list) do if i <= 8 then print("|cffbb9a6eBlack Ledger:|r " .. ns.fillLine(r) .. ".") end end
-    return #list == 0 and "Nobody online can fill in" or "Type /bl fill ask to ask them all"
+    return #list == 0 and "Nobody online can fill in" or "Ask all on Dungeons and raids asks them"
 end
 
 -- The game test: a raid ID read from the game's own list, not only the raid's name.
@@ -2591,7 +2591,7 @@ function G.unCmd(rest)
     end
     if #list == 0 then return "Nothing left unfinished at your level" end
     for i, s in ipairs(list) do if i <= 8 then print("|cffbb9a6eBlack Ledger:|r " .. i .. ". " .. ns.unfinLine(s) .. ".") end end
-    return "Type /bl unfinished ask and a number to ask who needs it too"
+    return "Ask on Dungeons and raids asks who needs it too"
 end
 -- Practice: a guildmate needs the same dungeon, says yes, asks you, and you tick an old one.
 function G.practiceUnfin()
@@ -2831,7 +2831,7 @@ function G.capCmd(rest)
     assert(G.capOn(), "Past the cap is off in Settings, Feature switches")
     for _, r in ipairs(G.capRows(20)) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
     local capped, have = G.capMe()
-    return capped and "/bl capped ask and a name asks them to queue" or have and "You still need rank points" or "Type /bl capped tick when you reach the weekly cap"
+    return capped and "Looking for group asks a guildmate to queue" or have and "You still need rank points" or "Tick I am capped on Looking for group when you reach the weekly cap"
 end
 function G.practiceCap()
     local P = G.practice

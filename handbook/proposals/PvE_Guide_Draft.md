@@ -19,7 +19,7 @@ Don't know a word? Select it.
 - Looking for group shows who is up for a run right now.
 - The Calendar lists dungeon and raid events. Sign up there.
 - Daily tasks gives three small tasks a day.
-- Rare calls: a rare or world boss a guildmate sees in your zone comes as an alert. /bl rare sets a waypoint.
+- Rare calls: a rare or world boss a guildmate sees in your zone comes as an alert, with a button for its waypoint.
 - Group quests: in a group, a tracker lists every quest, who has it and who lacks it. Share all shares yours in one press.
 - A guildmate on one of your quests shows on the same tracker, with Invite.
 - Before you go: with Questie installed, you are told which quests for the dungeon you lack and who gives them.

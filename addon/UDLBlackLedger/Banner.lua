@@ -171,7 +171,7 @@ function ns.campWhen(c, now)
 end
 -- mine: the indexes this member could bring by profession, {index = true}.
 function ns.campLines(c, now, compact, mine)
-    if not c then return {"No War Camp is planned. /bl camp plan 60 plans one for an hour from now."} end
+    if not c then return {"No War Camp is planned. The War Room plans one."} end
     local out = {("War Camp at %s, %s. Planned by %s. %d of %d pieces covered."):format(c.place ~= "" and c.place or "the rally point", ns.campWhen(c, now), c.by,
         ns.campCovered(c), #c.pieces)}
     for i, p in ipairs(c.pieces) do

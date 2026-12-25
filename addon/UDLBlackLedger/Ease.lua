@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.211.0"] = "Messages name the button to press, and a rare in your zone offers its waypoint",
     ["0.210.0"] = "New fonts: Metamorphous titles, and Alegreya Sans for text and buttons",
     ["0.209.0"] = "The alert list says in plain words what each alert is about",
     ["0.208.0"] = "Home and Settings say it plainer, and every Show button names what you see now",
