@@ -70,7 +70,7 @@ function ns.stayLine(db, picks, place)
     if not usual then return "Time: No usual time yet" end
     local over = ns.stayShort(picks, usual)
     if over == 0 then return "Time: This run fits" end
-    return ("Time: Too long for %d member%s"):format(over, over == 1 and "" or "s"), true
+    return ("Time: %d member%s cannot stay that long"):format(over, over == 1 and "" or "s"), true
 end
 function ns.stayText(token, stay) return ("H:%d:%d"):format(token, stay) end
 

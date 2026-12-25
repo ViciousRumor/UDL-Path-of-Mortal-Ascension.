@@ -4909,13 +4909,13 @@ end
 -- The War tracker's first line while a battle is near, being fought or just over.
 function G.battleTrack()
     if not (db and G.battleOn()) then return nil end
-    if G.battleSample then return {"<Silver Oath>: our count, we 12, they 9", "gold"} end
+    if G.battleSample then return {"<Silver Oath>: us 12, them 9. Our count", "gold"} end
     local now = G.serverNow()
     for _, b in ipairs(ns.battleList(db)) do
         local s = ns.battleState(b, now)
         if s == "Now" or s == "Late" or (s == "Final" and now < ns.battleEnds(b) + 1800) then
             local us, them = ns.battleScore(b)
-            return {("<%s>: %s, we %d, they %d"):format(b.guild, s == "Late" and "late reports" or "our count", us, them), "gold"}
+            return {("<%s>: us %d, them %d. %s"):format(b.guild, us, them, s == "Late" and "Late reports" or "Our count"), "gold"}
         elseif s == "Accepted" and b.start - now <= 3600 then
             return {("<%s>: battle in %d min. Send a scout first"):format(b.guild, math.ceil((b.start - now) / 60)), "gold"}
         end
@@ -5960,7 +5960,7 @@ function G.helpedClick()
 end
 function G.helpedRows()
     local k = G.killNow()
-    return k and {{"Killed " .. k.name .. ". Helped someone?", "gold", "helped", "Send"}} or {}
+    return k and {{"Killed " .. k.name .. ". Did it save someone?", "gold", "helped", "Send"}} or {}
 end
 function G.killRows()
     if not G.meetOn() or not G.kills or #G.kills == 0 then return {} end
@@ -6704,7 +6704,7 @@ function G.skRows(max)
     if yards then add(("%d yards in a straight line. An estimate"):format(math.floor(yards + .5))) end
     local joins, short = ns.strikeJoins(s, now)
     if leads then
-        if s.land > now then add(short > 0 and ("%d min short for the slowest"):format(short) or #joins .. " said they are in", short > 0 and "red" or nil, "skadd", "+5 min") end
+        if s.land > now then add(short > 0 and ("The slowest is %d min late"):format(short) or #joins .. " said they are in", short > 0 and "red" or nil, "skadd", "+5 min") end
         for _, j in ipairs(joins) do add(ns.strikeJoinLine(j), j.late and "red" or nil) end
     elseif #joins > 0 then
         local n = 0

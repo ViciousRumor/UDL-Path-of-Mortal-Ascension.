@@ -4815,7 +4815,7 @@ do
     check(#vns.lureTick(ldb, t0 + 100) == 0, "the Snap lasts 90 seconds")
     local reports = vns.lureTick(ldb, t0 + 110)
     check(reports[1] and reports[1].grade == "Messy" and reports[1].bit == 2 and reports[1].fell == 1 and reports[1].close == 11 and not lure.bite, "some fled: a Messy Lure, and the Lure is set again")
-    check(vns.lureReportLine(reports[1]) == "Messy Lure at Tarren Mill: 2 bit, 1 fell, first in 11 s. Bait lived", "the Lure report: " .. vns.lureReportLine(reports[1]))
+    check(vns.lureReportLine(reports[1]) == "Messy Lure at Tarren Mill: 2 took the bait, 1 killed, first in 11 s. Bait lived", "the Lure report: " .. vns.lureReportLine(reports[1]))
     lsend("Vigil", "lure-bite", {id = lure.id, enemy = "Thrask"}, t0 + 200)
     lev("kill", "Thrask", "Bone", t0 + 210)
     check(vns.lureTick(ldb, t0 + 300)[1].grade == "Clean", "every biter died: a Clean Lure")
@@ -12802,7 +12802,7 @@ do
     check(VP.battleTrack() == nil and VP.battleHere() == nil and not pcall(VP.battleCmd, ""), "off, nothing shows or counts")
     ns.setFeature(vdb.ui, "guildbattles", true)
     VP.alert = vAlert
-    check(ns.TEST_BY.guildbattle.run():find("20 seconds", 1, true) and VP.battleTrack()[1]:find("our count", 1, true), "/bl test guildbattle shows samples")
+    check(ns.TEST_BY.guildbattle.run():find("20 seconds", 1, true) and VP.battleTrack()[1]:find("Our count", 1, true), "/bl test guildbattle shows samples")
     VP.battleSample = nil
     for _, c in ipairs(all) do
         local k, cd, g = keep[c], c.env.UDLBlackLedgerCharDB, c.env.game
@@ -13042,8 +13042,8 @@ do
     check(ns.usualTime(d, "The Deadmines") == 50, "the usual time is the middle one of the guild's runs")
     check(ns.stayLine(d, {[1] = 2, [2] = 4}, "Deadmines") == "Time: This run fits", "an hour is enough for 50 minutes")
     local line, over = ns.stayLine(d, {[1] = 1, [2] = 4, [3] = 3}, "Deadmines")
-    check(line == "Time: Too long for 1 member" and over == true, "too long for one, and nobody is named")
-    check(ns.stayLine(d, {[1] = 1, [2] = 1}, "Deadmines") == "Time: Too long for 2 members" and ns.stayLine(d, {[1] = 1}, "Deadmines") == "Time: waiting for the others" and ns.stayLine(d, {}, "Deadmines") == "Time: not picked", "one pick alone is not shown")
+    check(line == "Time: 1 member cannot stay that long" and over == true, "too long for one, and nobody is named")
+    check(ns.stayLine(d, {[1] = 1, [2] = 1}, "Deadmines") == "Time: 2 members cannot stay that long" and ns.stayLine(d, {[1] = 1}, "Deadmines") == "Time: waiting for the others" and ns.stayLine(d, {}, "Deadmines") == "Time: not picked", "one pick alone is not shown")
     check(#ns.STAYS == 4 and ns.STAYS[1].name == "30 min" and ns.STAYS[4].minutes == nil and ns.groupRead(ns.stayText(77, 3)).kind == "stay" and ns.groupRead("H:1:9") == nil, "30 minutes, 1 hour, 2 hours or no limit")
     check(not ns.stayText(77, 3):find("Vigil", 1, true), "a pick travels without a name")
     -- One box asks both.
@@ -13070,7 +13070,7 @@ do
     local function rowOf(start) for _, r in ipairs(VP.groupRows({}, 12)) do if r[1]:find(start, 1, true) then return r end end end
     check(rowOf("Time: ")[1] == "Time: checked at the dungeon", "with no dungeon chosen it is checked at the dungeon")
     ns.runStart(vdb, clock, "Deadmines", "party", {"Morth"})
-    check(rowOf("Time: ")[1] == "Time: Too long for 1 member" and rowOf("Time: ")[2] == "red" and rowOf("Time: ")[3] == "pace", "the Current run tracker has the line")
+    check(rowOf("Time: ")[1] == "Time: 1 member cannot stay that long" and rowOf("Time: ")[2] == "red" and rowOf("Time: ")[3] == "pace", "the Current run tracker has the line")
     check(VP.stayPick("1 hour"):find("You can stay: 1 hour", 1, true) and rowOf("Time: ")[1] == "Time: This run fits" and not pcall(VP.stayPick, "forever"), "a new pick replaces the old one, /bl stay too")
     ns.setFeature(vdb.ui, "grouppace", false)
     VP.groupAsk("pace", true)
@@ -13081,7 +13081,7 @@ do
     ns.setFeature(vdb.ui, "timecheck", true); ns.setFeature(vdb.ui, "firstrun", true)
     VP.groupFrame:Hide(); VP.groupReset()
     ns.runs(vdb).active = wasActive
-    check(ns.TEST_BY.timecheck.run():find("samples", 1, true) and rowOf("Time: ")[1]:find("Too long", 1, true), "/bl test timecheck shows samples")
+    check(ns.TEST_BY.timecheck.run():find("samples", 1, true) and rowOf("Time: ")[1]:find("cannot stay that long", 1, true), "/bl test timecheck shows samples")
     VP.groupSample = nil; VP.groupFrame:Hide()
     VP.groupMates, env.IsInGroup, env.game.party, vdb.guildRuns = wasMates, wasInGroup, keepParty, keepRuns
 
@@ -13173,7 +13173,7 @@ do
     check(select(2, RP.practiceSlash("run")):find("how long you can stay", 1, true), "practice run asks for the time too")
     RP.stayPick(4)
     local found
-    for _, r in ipairs(RP.groupRows({}, 12)) do if r[1] == "Time: Too long for 1 member" then found = true end end
+    for _, r in ipairs(RP.groupRows({}, 12)) do if r[1] == "Time: 1 member cannot stay that long" then found = true end end
     check(found, "and shows Too long for 1 member")
     re.SlashCmdList.UDLBLACKLEDGER("practice reset"); re.SlashCmdList.UDLBLACKLEDGER("practice end")
     check(not (re.UDLBlackLedgerCharDB.unfinished and re.UDLBlackLedgerCharDB.unfinished.mine), "practice leaves no record")
@@ -20585,6 +20585,12 @@ end
         local p = {SetText = function(s, t) s.t = t end, SetAlpha = function(s, a) s.a = a end}
         G.piecePaint(p, "Emblem", false); check(p.t == "Emblem" and p.a < 1, "off is dim")
         G.piecePaint(p, "Emblem", true); check(p.a == 1, "on is not")
+    end
+    -- 0.222.0: tracker lines in plain words.
+    do
+        local ns = vigil.ns
+        check(ns.groundLine({zone = "Ashenvale", status = "Slipping", net = -5, members = 1}) == "Ashenvale: Slipping, 5 kills behind, 1 member", "a ground says how far behind it is")
+        check(ns.groundLine({zone = "Ashenvale", status = "Holding", net = 1, members = 3}):find("1 kill ahead", 1, true) and ns.groundLine({zone = "A", status = "Contested", net = 0, members = 0}):find("even", 1, true), "ahead, or even")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

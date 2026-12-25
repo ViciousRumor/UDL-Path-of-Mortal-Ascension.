@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.222.0
+- Claimed Grounds: a ground says how many kills ahead or behind it is, in place of "net".
+- War tracker: a battle reads us 12, them 9. The Banner: the slowest is so many minutes late. The Lure: how many took the bait and were killed.
+- Current run: how many members cannot stay that long. World PvP: Did it save someone?
+- Options + on a screen: Move up, Move down and Hide screen. Alert and tracker choices: How it shows.
+
 ## 0.221.0
 - Settings, Trackers: each tracker is a name and a switch. Locking them and hiding them in combat or instances are switches too.
 - Settings, War Room: each panel has a switch, Up and Down.
