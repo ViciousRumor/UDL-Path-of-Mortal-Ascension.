@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.209.0"] = "The alert list says in plain words what each alert is about",
     ["0.208.0"] = "Home and Settings say it plainer, and every Show button names what you see now",
     ["0.207.0"] = "My Path starts with planning, the Epic Quest is a list, and no button opens a blank screen",
     ["0.206.0"] = "Wars, Duel Grounds and Battlegrounds show one form at a time and only what can act",

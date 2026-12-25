@@ -2474,7 +2474,7 @@ function G.pactMine() return ns.pactOf(db, me) end
 function G.pactOffer(name)
     assert(G.featureOn("pacts"), "Blood Pacts are off in Settings, Feature switches.")
     name = G.rosterName(name)
-    assert(name, "Name a guild member, like /bl pact Morth")
+    assert(name, "No guild member by that name. Offer a pact on My guild record")
     assert(not ns.sameName(name, me), "A pact needs a partner")
     local wait = ns.pactWait(db, me, time())
     assert(not wait, wait and ("You broke a pact. You may swear again in %s."):format(ns.plural(math.ceil(wait / 86400), "day")) or "")
@@ -2990,7 +2990,7 @@ function G.lureCmd(rest)
     word, arg = word:lower(), arg:lower()
     local l, role = G.lureMine()
     if word == "open" then
-        assert(not l, "You are in a Lure. /bl lure leave first")
+        assert(not l, "You are in a Lure already")
         local map, x, y = G.myMapSpot()
         local _, info = G.bondSend("lure-open", {zone = G.zoneName(), spot = G.lureSpotHere(), bait = ns.lureBait(arg).key, map = map, x = x and x * 10000, y = y and y * 10000})
         local s = ns.lureSpot(db, info.zone, info.spot)
@@ -2998,7 +2998,7 @@ function G.lureCmd(rest)
     elseif word == "join" or word == "bait" or word == "snare" then
         local open = ns.luresOpen(db, time())
         local target = l or open[1]
-        assert(target, "No Lure is open. /bl lure open starts one")
+        assert(target, "No Lure is open. Start one on the War Room")
         local want = (word == "bait" or arg == "bait") and "bait" or "snare"
         G.bondSend("lure-join", {id = target.id, role = want})
         local bt = ns.lureBait(target.baitType)
