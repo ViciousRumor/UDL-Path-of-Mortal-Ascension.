@@ -91,7 +91,7 @@ ns.STARTER_GROUPS = {PvP = true, PvE = true, ["Guild life"] = true, Guild = true
 -- On whatever a member picks in setup: they suit every kind of play (0.200.0).
 ns.STARTER_FREE = {reaping = true, whispers = true, leftout = true}
 ns.STARTER_TABS = {guild = "Guild", pvp = "PvP", pve = "PvE"}   -- each tab's group in setup
-ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true}
+ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true, memberrecord = true, evaluation = true}
 -- A screen under Start small: kept, opened by a switch the member turned on, or on the tab of a group setup chose.
 -- open: screen -> true. chosen: ui.setupGroups.
 function ns.starterShows(tab, key, open, chosen)

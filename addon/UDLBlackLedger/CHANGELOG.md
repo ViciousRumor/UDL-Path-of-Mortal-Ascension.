@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.225.0
+- Guild Roster is in the Guild menu, after the Calendar. It was in Order.
+- Member Record and Mentor Evaluation, the tabs over the Roster, moved with it.
+
 ## 0.224.0
 - Settings, Alerts: the section Alerts is called Screen messages, so Alert center, Screen messages and Notices say what they are.
 - Notices: each kind is a name and a switch, with its sound, color and Try it beside it.
