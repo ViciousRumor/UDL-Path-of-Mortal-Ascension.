@@ -4262,6 +4262,90 @@ function G.settingRow(text, heading)
     return f, G.settingRows
 end
 
+-- 0.215.0: the pieces of a row that show, left to right. A hidden button leaves no hole.
+function G.settingShown(row)
+    local all = G.settingParts[row]
+    if not all then return nil end
+    local out = {}
+    for _, p in ipairs(all) do if p.x:IsShown() ~= false then out[#out+1] = p end end
+    table.sort(out, function(a, b) return a.px < b.px end)
+    return out
+end
+-- Rows of many pieces under each other are a table: every column is as wide as its widest piece, and the last ends at the edge.
+function G.settingTables(room)
+    local out, run = {}, {}
+    local function close()
+        local rows = run
+        run = {}
+        if #rows < 2 then return end
+        local need, lead, kinds = {}, 4, {}
+        for _, r in ipairs(rows) do
+            if r.words then lead = 84 end
+            for i, p in ipairs(r.parts) do
+                local kind, w = p.x:GetObjectType(), p.w
+                if kind == "Button" and p.w > 30 then
+                    p.x.udlWide = math.max(p.x.udlWide or 0, G.wordsWidth(p.x) + 16)
+                    w, kinds[i] = p.x.udlWide - 4, true
+                elseif kind == "EditBox" then w = 40 end
+                need[i] = math.max(need[i] or 0, w)
+            end
+        end
+        local sum, buttons, most = -4, 0, 0
+        for i, w in ipairs(need) do sum = sum + w + 4; if kinds[i] then buttons = buttons + 1; most = math.max(most, w) end end
+        if buttons == 0 then return end
+        if #need == buttons and most * buttons + (buttons - 1) * 4 <= room - 8 - lead then
+            for i in ipairs(need) do need[i] = most end
+            sum = most * buttons + (buttons - 1) * 4
+        end
+        local spare = room - 8 - lead - sum
+        if spare < 0 and lead > 60 then lead, spare = 60, spare + lead - 60 end
+        if spare < -6 * buttons then return end
+        local add, x, xs, ws = math.floor(spare / buttons), nil, {}, {}
+        x = room - 8 - sum - add * buttons
+        for i, w in ipairs(need) do
+            ws[i] = kinds[i] and w + add or w
+            xs[i], x = x, x + ws[i] + 4
+        end
+        for _, r in ipairs(rows) do out[r.row] = {xs = xs, ws = ws} end
+    end
+    for _, s in ipairs(G.settingSections or {}) do
+        for k = 0, s.rows - 1 do
+            local row = s.row + k
+            local parts, f = G.settingShown(row), G.settingLabels[row]
+            local words = f and (f:GetText() or "") ~= ""
+            if k == s.cardFrom then close() end
+            if parts and #parts > 0 and (#parts >= 4 or not words) then run[#run+1] = {row = row, parts = parts, words = words} else close() end
+        end
+        close()
+    end
+    return out
+end
+-- One width for each block of rows: its single buttons fill it, pairs share it, and a third stands one column further left.
+function G.settingsEven()
+    local even = {}
+    for _, s in ipairs(G.settingSections or {}) do
+        local cut = s.cardFrom or s.rows
+        for _, block in ipairs({{0, cut - 1}, {cut, s.rows - 1}}) do
+            local one, half = 120, 0
+            for k = block[1], block[2] do
+                local parts, need, plain = G.settingShown(s.row + k), 0, true
+                for _, p in ipairs(parts or {}) do
+                    if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false
+                    else p.x.udlWide = math.max(p.x.udlWide or 0, G.wordsWidth(p.x) + 16); need = math.max(need, p.x.udlWide) end
+                end
+                if plain and parts and #parts == 1 and not parts[1].x.udlNarrow then one = math.max(one, math.min(220, need))
+                elseif plain and parts and (#parts == 2 or #parts == 3) then half = math.max(half, need) end
+            end
+            local w = math.max(one, math.ceil(half) * 2 + 4)
+            -- Three widths for the plain rows, so sections under each other line up too.
+            if block[1] == 0 then w = w <= 148 and 148 or w <= 184 and 184 or w <= 220 and 220 or w
+            elseif half > 0 then w = math.ceil(half) * 2 + 4 end
+            for k = block[1], block[2] do even[s.row + k] = w end
+        end
+    end
+    return even
+end
+
 -- 0.141.0: Settings fits its page. Buttons past the right edge move left together, switches line up at the right, and
 -- a label wraps to two lines before its first button. Each section sits on its own card.
 function G.settingsFit()
@@ -4284,22 +4368,11 @@ function G.settingsFit()
             end
         end
     end
-    local even = {}
-    for _, s in ipairs(G.settingSections or {}) do
-        local w = 120
-        for row = s.row, s.row + s.rows - 1 do
-            local parts, need, plain = G.settingParts[row], -4, true
-            for _, p in ipairs(parts or {}) do
-                if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false
-                else p.x.udlWide = math.max(p.x.udlWide or 0, G.wordsWidth(p.x) + 16); need = math.max(need, p.x.udlWide) end
-            end
-            if plain and parts and #parts <= 3 then w = math.max(w, math.min(220, #parts * (need + 4) - 4)) end
-        end
-        even[s.host] = w
-    end
+    local even, tables = G.settingsEven(), G.settingTables(room)
     for row = 1, G.settingRows do
         local host, top = G.settingHost(row)
-        local parts, first, last = G.settingParts[row], room, 0
+        local parts, first, last = G.settingShown(row), room, 0
+        local col = even[row]
         local from = math.huge
         for _, p in ipairs(parts or {}) do
             last, from = math.max(last, p.px + (p.x.udlSwitch and p.x:GetWidth() or p.w)), math.min(from, p.px)
@@ -4338,25 +4411,35 @@ function G.settingsFit()
         end
         local cursor = lead
         -- 0.182.1: buttons alone on a row fill the same room at the right edge, all of one width.
-        local evenAt, evenW
+        local evenAt, evenW, pairAt, boxW
+        local tab = tables[row]
         if parts and #parts > 0 and not lone then
             local most, plain = 0, true
             for _, p in ipairs(parts) do
                 if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false else most = math.max(most, G.wordsWidth(p.x) + 12) end
             end
             local n = #parts
-            local span = math.max(n == 1 and parts[1].x.udlNarrow and 130 or n <= 3 and (even[host] or 220) or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
+            local span = math.max(n == 1 and parts[1].x.udlNarrow and 130 or n <= 2 and col or (n == 3 or lead > 4 and (math.floor((col - 4) / 2) + 4) * n - 4 <= room - 8 - lead) and (math.floor((col - 4) / 2) + 4) * n - 4 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
             if plain and span <= room - 8 - lead then
                 table.sort(parts, function(a, b) return a.px < b.px end)
                 evenAt, evenW = room - 8 - span, math.floor((span - (n - 1) * 4) / n)
             end
+            -- 0.215.0: a button with a box beside it starts where the other rows start.
+            if not plain and n == 2 and parts[1].x:GetObjectType() == "Button" and parts[2].x:GetObjectType() == "EditBox" then
+                pairAt = room - 8 - math.max(col, G.wordsWidth(parts[1].x) + 76)
+            elseif not plain and n == 2 and parts[1].x:GetObjectType() == "EditBox" and parts[2].x:GetObjectType() == "Button" then
+                boxW = math.max(math.floor((col - 4) / 2), G.wordsWidth(parts[2].x) + 12)
+            end
         end
         for i, p in ipairs(parts or {}) do
             local px, w = p.px + shift, p.w
-            if evenAt then px, w = evenAt + (i - 1) * (evenW + 4), evenW
+            if tab then px, w = tab.xs[i], tab.ws[i]
+            elseif evenAt then px, w = evenAt + (i - 1) * (evenW + 4), evenW
+            elseif boxW then px, w = i == 1 and math.max(lead, room - 16 - boxW - p.w) or room - 8 - boxW, i == 1 and math.min(p.w, room - 16 - boxW - lead) or boxW
+            elseif pairAt then px, w = i == 1 and pairAt or room - 68, i == 1 and room - 80 - pairAt or 60
             elseif squeeze and spare >= 0 then px, w = cursor, math.floor(needs[i] + spare * p.w / total); cursor = px + w + 4
             elseif squeeze then px, w = lead + (p.px - from) * squeeze, p.w * squeeze end
-            if evenAt or squeeze or p.squeezed then p.squeezed = evenAt ~= nil or squeeze ~= nil; p.x:SetWidth(w) end
+            if tab or evenAt or pairAt or boxW or squeeze or p.squeezed then p.squeezed = (tab or evenAt or pairAt or boxW or squeeze) ~= nil; p.x:SetWidth(w) end
             if p.at ~= px then p.at = px; p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", host, "TOPLEFT", px, p.py) end
             first = math.min(first, px)
         end

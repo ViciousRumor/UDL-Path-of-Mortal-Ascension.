@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.215.0
+- Settings: every row of buttons starts and ends in the same columns, in each section and from one section to the next.
+- Trackers: no hole where Reset is hidden. Show tracker and Choices keep their columns.
+
 ## 0.214.0
 - Settings, Feature switches: five parts, PvP, Dungeons and raids, The guild, Getting around and Other addons, each by name.
 - The switches say what they do in one line that fits its row. 49 of them ran into the next row.

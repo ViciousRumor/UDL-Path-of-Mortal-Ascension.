@@ -11469,7 +11469,7 @@ do
     local room, over, under = VP.settingsScroll:GetWidth(), {}, {}
     for row, parts in pairs(VP.settingParts) do
         local first = math.huge
-        for _, p in ipairs(parts) do
+        for _, p in ipairs(VP.settingShown(row)) do
             if p.at + p.x:GetWidth() > room then over[#over+1] = row end
             if p.at < 0 then over[#over+1] = -row end
             first = math.min(first, p.at)
@@ -15843,7 +15843,7 @@ do
     local function worst()
         local room, over = G.settingsScroll:GetWidth(), 0
         for row = 1, G.settingRows do
-            for _, p in ipairs(G.settingParts[row] or {}) do over = math.max(over, (p.at or p.px) + p.x:GetWidth() - room) end
+            for _, p in ipairs(G.settingShown(row) or {}) do over = math.max(over, (p.at or p.px) + p.x:GetWidth() - room) end
         end
         return over, room
     end
@@ -20480,6 +20480,26 @@ end
         local long
         for _, f in ipairs(vigil.ns.FEATURES) do if #(f.line or "") > 84 then long = (long or "") .. f.key .. " " end end
         check(not long, "a switch's line fits its row: " .. tostring(long))
+    end
+    -- 0.215.0: every row of one or two buttons in a block starts and ends at the same place.
+    do
+        local pe, G = vigil.ns.panelEnv, vigil.ns.panelEnv.G
+        G.openTab("settings"); G.refreshSettings()
+        local bad
+        for _, s in ipairs(G.settingSections) do
+            local cut, left, right = s.cardFrom or s.rows, {}, nil
+            for k = 0, s.rows - 1 do
+                local parts, plain = G.settingShown(s.row + k), true
+                for _, p in ipairs(parts or {}) do if p.x:GetObjectType() ~= "Button" or p.x.udlNarrow or p.x.udlSwitch and p.x.udlSwitch.on then plain = false end end
+                local f = G.settingLabels[s.row + k]
+                if parts and #parts > 0 and #parts <= 2 and plain and f and (f:GetText() or "") ~= "" and parts[1].at then
+                    local b = k < cut and 1 or 2
+                    left[b] = left[b] or parts[1].at
+                    if left[b] ~= parts[1].at then bad = (bad or "") .. s.text .. " row " .. k .. "; " end
+                end
+            end
+        end
+        check(not bad, "Settings buttons start in one column: " .. tostring(bad))
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

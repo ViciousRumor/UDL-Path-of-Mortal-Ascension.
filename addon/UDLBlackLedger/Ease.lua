@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.215.0"] = "Settings buttons stand in straight columns",
     ["0.214.0"] = "Feature switches stand in groups by name, and Settings buttons say what they do",
     ["0.213.0"] = "Messages say what to do next, and boxes say what to type",
     ["0.212.0"] = "Clearer buttons on Enemy intelligence, Place Bounty, Polls and Duel Grounds",
