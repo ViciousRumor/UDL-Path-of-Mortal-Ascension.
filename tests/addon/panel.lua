@@ -9951,7 +9951,7 @@ do
     RP.mentorFull = nil
     re.refreshMentor()
     local mv = re.views.mentor
-    check(re.mentorHeading.text:find("My Squire (", 1, true) and mv.full.shown and mv.full.text == "Open the full tree" and mv.send.text == "Send note"
+    check(re.mentorHeading.text:find("My Squire", 1, true) and mv.full.shown and mv.full.text == "Open the full tree" and mv.send.text == "Send note"
         and mv.consent.text == "Let my Squire read this note", "the Mentor's screen reads My Squire, with the three buttons on one row")
     mv.full.scripts.OnClick(mv.full)
     check(RP.mentorFull and mv.full.text == "Back to the summary", "Open the full tree lists every quest, and goes back")
@@ -20562,6 +20562,18 @@ end
         check(n > 25, "the on and off settings are switches: " .. n)
         local b = G.choiceButtons["Map heat"]; local was = b.text; b.scripts.OnClick(b)
         check(b.text ~= was, "a click turns it over"); b.scripts.OnClick(b); check(b.text == was, "and back")
+    end
+    -- 0.220.0: an empty box with a list opens it, and one thing is not counted.
+    do
+        local G = rumor.ns.panelEnv.G
+        local box = rumor.env.UDLBlackLedgerOpLeader
+        local was, menu = box:GetText(), G.memberMenu
+        box:SetText(""); menu:Hide()
+        check(box.udlHint and box.udlHint.text == "Pick a name" and rumor.env.UDLBlackLedgerOpStart.udlHint.text == "Pick a day", "the boxes say what to pick")
+        box.scripts.OnMouseUp(box); check(menu.shown, "a click in the empty box opens its list")
+        menu:Hide(); box:SetText("Morth"); box.scripts.OnMouseUp(box); check(not menu.shown, "a filled box is left alone")
+        box:SetText(was or "")
+        check(G.ofCount(1, 1) == "" and G.ofCount(2, 5) == " (2 of 5)", "one is not counted")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

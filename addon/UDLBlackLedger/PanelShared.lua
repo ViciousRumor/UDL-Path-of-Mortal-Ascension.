@@ -807,7 +807,7 @@ function G.refresh()
     G.activity = math.max(1, math.min(G.activity, #given))
     G.steps("activities", #given)
     local current = given[G.activity]
-    G.activityHeading:SetText(current and ("Recruit activities" .. (" (%d of %d)"):format(G.activity, #given)) or "No Recruit activities yet")
+    G.activityHeading:SetText(current and ("Recruit activities" .. G.ofCount(G.activity, #given)) or "No Recruit activities yet")
     G.activityDetails(current and G.describeActivity(current.a) or "Give a Recruit a voluntary activity. Recruits earn no Favor. The activity helps them learn the guild.")
     local template = ns.RECRUIT_TEMPLATES[G.template]
     views.activities.template:SetText(template and ("Template: " .. template.name) or "Template: your own")
@@ -817,7 +817,7 @@ function G.refresh()
     G.myActivity = math.max(1, math.min(G.myActivity, #mine))
     G.steps("myactivities", #mine)
     local my = mine[G.myActivity]
-    G.myHeading:SetText(my and ("Your activity" .. (" (%d of %d)"):format(G.myActivity, #mine)) or "No activities yet")
+    G.myHeading:SetText(my and ("Your activity" .. G.ofCount(G.myActivity, #mine)) or "No activities yet")
     G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
 
     G.refreshRecruit(rank)
@@ -4537,6 +4537,8 @@ function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
 function G.cycle(list, value) for i, v in ipairs(list) do if v == value then return list[i % #list + 1] end end return list[1] end
 
+-- "2 of 5" beside a heading, only when there is more than one.
+function G.ofCount(at, all) return (tonumber(all) or 0) > 1 and (" (%d of %d)"):format(at, all) or "" end
 function G.onOff(v) return v and "on" or "off" end
 -- A setting that is only on or off shows one word, drawn as a switch. Its line says what it does.
 function G.colorWord(key)

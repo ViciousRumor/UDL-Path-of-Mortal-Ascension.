@@ -1884,7 +1884,7 @@ function refreshEpic()
         return
     end
     epicHeading:SetText((row.own and "Your Epic Quest" or (safeText(row.character) .. "'s Epic Quest (as Mentor)"))
-        .. (#rows > 1 and (" (%d of %d)"):format(epicIndexSel, #rows) or ""))
+        .. (#rows > 1 and G.ofCount(epicIndexSel, #rows) or ""))
     epicDetails(describeEpic(row, not row.own and G.epicFramework(row) or nil))
 end
 
@@ -1936,7 +1936,7 @@ function refreshWitness()
     G.steps("witness", #rows)
     local row = rows[witnessIndex]
     views.witness.outcome:SetText("Testimony: " .. ns.TESTIMONY[witnessOutcome])
-    witnessHeading:SetText(row and ("Testify" .. (" (%d of %d)"):format(witnessIndex, #rows)) or "No deeds to witness")
+    witnessHeading:SetText(row and ("Testify" .. G.ofCount(witnessIndex, #rows)) or "No deeds to witness")
     witnessDetails(row and describeCampaignDeed(row.deed) or "Deeds of members in campaigns you lead arrive here.")
 end
 
@@ -1951,7 +1951,7 @@ function refreshMyCampaign()
     end
     lines[#lines+1] = ("\nCampaign Favor (separate from Oath Favor): %d"):format(ns.campaignFavor(db, me))
     if row then lines[#lines+1] = "\n" .. describeCampaignDeed(row.deed) end
-    myCampaignHeading:SetText(row and ("Your campaign quest" .. (" (%d of %d)"):format(myCampaignIndex, #rows)) or "Grand Campaigns")
+    myCampaignHeading:SetText(row and ("Your campaign quest" .. G.ofCount(myCampaignIndex, #rows)) or "Grand Campaigns")
     myCampaignDetails(table.concat(lines, "\n"))
 end
 
@@ -1962,7 +1962,7 @@ function refreshMentorNotes()
     noteIndex = math.max(1, math.min(noteIndex, #rows))
     G.steps("mentornotes", #rows)
     local row = rows[noteIndex]
-    notesHeading:SetText(row and ("Mentor note" .. (" (%d of %d)"):format(noteIndex, #rows)) or "No Mentor notes shared")
+    notesHeading:SetText(row and ("Mentor note" .. G.ofCount(noteIndex, #rows)) or "No Mentor notes shared")
     local folded = row and foldSet("mentor-notes")[row.id]
     if row then setFold(views.mentornotes.fold, "mentor-notes", folded and {} or {row.id}, folded and {row.id} or {})
     else views.mentornotes.fold:SetShown(false) end
@@ -2385,6 +2385,14 @@ function G.fillMemberMenu(box, kind)
     G.memberArea:SetVerticalScroll(0)
 end
 
+-- 0.220.0: an empty box with a list says so, and a click in it opens the list. Typing still works.
+function G.pickBox(box, text)
+    if G.pickWait then G.pickWait[#G.pickWait+1] = {box, text} else G.boxHint(box, text) end
+    box:HookScript("OnMouseUp", function(self)
+        if (self:GetText() or "") == "" and self.picker and self.picker:IsShown() then self.picker:GetScript("OnClick")(self.picker) end
+    end)
+end
+
 function G.attachMemberPicker(box, kind)
     local b = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
     b:SetSize(24, 20)
@@ -2402,6 +2410,7 @@ function G.attachMemberPicker(box, kind)
         G.memberMenu:Show()
     end)
     box.picker = b
+    G.pickBox(box, "Pick a name")
     return b
 end
 
@@ -2412,6 +2421,7 @@ function G.attachDatePicker(box)
     b:SetText("v")
     b:SetScript("OnClick", function(self) G.openDateMenu(box, box) end)
     box.picker = b
+    G.pickBox(box, "Pick a day")
     return b
 end
 

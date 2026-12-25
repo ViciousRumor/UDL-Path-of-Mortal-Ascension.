@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.220.0
+- Boxes with a list: an empty one says Pick a name or Pick a day, and a click in it opens the list. Typing still works.
+- Headings leave out (1 of 1). The count shows when there is more than one.
+- Seals: the seat list line says what it does. Campaigns: the campaign button says Campaign. Judgments: the page says they arrive by themselves.
+- Campaigns: a new campaign shows only its leader, days and objectives; a running one shows the member to assign.
+- Guild questions: the empty box says Your question.
+
 ## 0.219.0
 - Settings: every setting that is only on or off is the same small switch, as in Feature switches. The line beside it says what it does.
 - Dungeons and raids: the button that said Mark not needed says Do not count this boss, and Count this boss again.

@@ -183,7 +183,7 @@ G.answerArea = _G.UDLBlackLedgerAnswerScroll
 
 judgmentHeading = label(views.judgments, 0, "UDLFontNormalLarge")
 judgmentDetails = scrollText(views.judgments, "UDLBlackLedgerJudgmentFeedbackScroll", -48, -149, "TOPRIGHT")
-label(views.judgments, -160):SetText("Paste the judgment returned by Inner Council.")
+label(views.judgments, -160):SetText("Only if it did not arrive: paste the judgment here.")
 judgmentInput = editor(views.judgments, "UDLBlackLedgerJudgmentInput", -182, 48)
 
 -- Plan my Path ----------------------------------------------------------------------------------
@@ -317,15 +317,16 @@ opsHeading = label(views.operations, 0, "UDLFontNormalLarge")
 opsDetails = scrollText(views.operations, "UDLBlackLedgerOpsScroll", -26, -132, "TOPRIGHT")
 small(views.operations, 0, -142, "Reference")
 field(views.operations, 70, -138, 292, 200, "UDLBlackLedgerOpReference")
-small(views.operations, 372, -142, "Leader")
+G.opNew = {small(views.operations, 372, -142, "Leader")}
 field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpLeader")
-small(views.operations, 0, -168, "Start")
+G.opNew[2] = small(views.operations, 0, -168, "Start")
 field(views.operations, 70, -164, 100, 10, "UDLBlackLedgerOpStart")
-small(views.operations, 206, -168, "End")
+G.opNew[3] = small(views.operations, 206, -168, "End")
 field(views.operations, 236, -164, 100, 10, "UDLBlackLedgerOpEnd")
-small(views.operations, 372, -168, "Member")
-field(views.operations, 426, -164, 140, 100, "UDLBlackLedgerOpMember")
-label(views.operations, -192):SetText("Campaign objectives (new campaigns)")
+G.opOld = small(views.operations, 372, -142, "Member")
+field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpMember")
+G.opNew[4] = label(views.operations, -192)
+G.opNew[4]:SetText("Campaign objectives")
 editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
 -- Inner Council: campaign deeds.
 cdeedsHeading = label(views.cdeeds, 0, "UDLFontNormalLarge")
@@ -1332,7 +1333,7 @@ function refresh()
     end
     questDetails(table.concat(rows, "\n"))
     judgmentDetails(judgment and safeText(judgment.status) .. " - " .. safeText(judgment.reference) ..
-        "\n\nCouncil feedback\n" .. safeText(judgment.notes) or "No imported judgment for this quest.")
+        "\n\nCouncil feedback\n" .. safeText(judgment.notes) or "No judgment yet for this quest. It shows here by itself when Inner Council sends it.")
     local key = id and path.id .. "/" .. id
     if key then
         local code = G.proofCode(id) or "?"

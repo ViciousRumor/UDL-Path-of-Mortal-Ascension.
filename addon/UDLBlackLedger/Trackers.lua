@@ -3032,3 +3032,8 @@ G.boxHint(G.esFrom, "Where you are"); G.boxHint(G.esTo, "Where to"); G.boxHint(G
 
 -- 0.217.0
 G.boxHint(G.birthdayField, "Month-day, 03-14"); G.boxHint(G.sgField or G.sgFind, "A name or word")
+
+-- 0.220.0: the boxes with a list, unless one already has a better hint.
+for _, p in ipairs(G.pickWait or {}) do G.boxHint(p[1], p[2]) end
+G.pickWait = nil
+G.boxHint(G.askBox, "Your question")
