@@ -1261,17 +1261,17 @@ function G.buildSettings()
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
     G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers() end, function() return "Put every tracker back in its first place and size", nil end)
 
-    G.settingRow("Alerts", true)
+    G.settingRow("Screen messages", true)
     G.settingBanner("kills", "Kill announcements", "On", function() ui().killAnnounce = ui().killAnnounce == false end,
-        function() return "On-screen killing blows and kill streaks", G.switchWord(ui().killAnnounce ~= false) end)
+        function() return "Killing blows and kill streaks", G.switchWord(ui().killAnnounce ~= false) end)
     G.settingChoice("Auto proof", "On", function() ui().autoProof = ui().autoProof == false end,
         function() return "Screenshot with a proof stamp when the Black Ledger sees a deed done", G.switchWord(ui().autoProof ~= false) end)
     G.settingBanner("runs", "Run recaps", "On", function() ui().runAlerts = ui().runAlerts == false end,
-        function() return "On-screen recap when a dungeon or raid run ends", G.switchWord(ui().runAlerts ~= false) end)
+        function() return "A recap when a dungeon or raid run ends", G.switchWord(ui().runAlerts ~= false) end)
     G.settingBanner("matches", "Battleground recaps", "On", function() ui().bgAlerts = ui().bgAlerts == false end,
-        function() return "On-screen recap when a battleground ends", G.switchWord(ui().bgAlerts ~= false) end)
+        function() return "A recap when a battleground ends", G.switchWord(ui().bgAlerts ~= false) end)
     G.settingBanner("wanted", "Wanted alerts", "On", function() ui().wantedAlerts = ui().wantedAlerts == false end,
-        function() return "On-screen warning when a wanted enemy is near", G.switchWord(ui().wantedAlerts ~= false) end)
+        function() return "A warning when a wanted enemy is near", G.switchWord(ui().wantedAlerts ~= false) end)
     G.settingBanner("revenge", "Revenge alerts", "On", function() ui().revengeAlerts = ui().revengeAlerts == false end,
         function() return "Warning when an enemy who killed you in the last hour is near", G.switchWord(ui().revengeAlerts ~= false) end)
     G.settingChoice("Welcome back", "Off", function() ui().welcomeBack = ui().welcomeBack ~= true end,
@@ -1279,7 +1279,7 @@ function G.buildSettings()
     G.settingChoice("Last session", "On", function() ui().sessionSummary = ui().sessionSummary == false end,
         function() return "At login, a line on what you did last time", G.switchWord(ui().sessionSummary ~= false) end)
     G.settingBanner("calls", "Calls to arms", "On", function() ui().callAlerts = ui().callAlerts == false end,
-        function() return "On-screen alert when a guildmate calls for help", G.switchWord(ui().callAlerts ~= false) end)
+        function() return "An alert when a guildmate calls for help", G.switchWord(ui().callAlerts ~= false) end)
 
     G.settingBanner("hunger", "Hunger banner", nil, nil, function() return "The color when Myrkul's Hunger begins" end)
     G.settingBanner("defend", "Defend banner", nil, nil, function() return "The color when a keep or outpost of ours is attacked" end)
@@ -1530,17 +1530,16 @@ function G.buildSettings()
         function() return "Close the window when a fight starts", G.switchWord(ui().hideInCombat) end)
     G.settingChoice("Login", "Off", function() ui().openOnLogin = not ui().openOnLogin end,
         function() return "Open when you log in, if something waits", G.switchWord(ui().openOnLogin) end)
-    G.minimapToggle = G.settingChoice("Minimap button", "Hide minimap button", function() ui().minimapHidden = not ui().minimapHidden end,
-        function() return "Minimap button: " .. (ui().minimapHidden and "hidden" or "shown"),
-            ui().minimapHidden and "Show minimap button" or "Hide minimap button" end)
+    G.minimapToggle = G.settingChoice("Minimap button", "On", function() ui().minimapHidden = not ui().minimapHidden end,
+        function() return "A button beside the minimap that opens the Black Ledger", G.switchWord(not ui().minimapHidden) end)
 
     G.settingChoice("Tooltips", "On", function() ui().tooltips = ui().tooltips == false end,
         function() return "Guild rank and main in player tooltips", G.switchWord(ui().tooltips ~= false) end)
 
     G.settingChoice("Undo time", "10 seconds", function() ui().undoTime = G.cycle(ns.UNDO_TIMES, ns.undoSeconds(ui())) end,
         function() return "Undo: how long you can take back what you send or remove", ns.undoSeconds(ui()) .. " seconds" end)
-    G.settingChoice("Undo and chat", "Chat lines: go at once", function() ui().undoChat = not ui().undoChat or nil end,
-        function() return "Undo for guild, party and raid lines", "Chat lines: " .. (ui().undoChat and "wait" or "go at once") end)
+    G.settingChoice("Undo and chat", "Off", function() ui().undoChat = not ui().undoChat or nil end,
+        function() return "Undo for guild, party and raid lines. They wait first", G.switchWord(ui().undoChat) end)
     G.settingChoice("Flood limit", "8 lines a minute", function() ui().floodLimit = G.cycle(ns.FLOOD_LIMITS, ns.floodLimit(ui())) end,
         function() return "Chat lines from the Black Ledger. The rest wait in /bl more", ns.floodLimit(ui()) .. " lines a minute" end)
     G.settingRow("Notices", true)
@@ -1550,17 +1549,17 @@ function G.buildSettings()
         function() return "No notices in dungeons, raids, battlegrounds", G.switchWord(ui().quietInInstances) end)
     G.settingChoice("Big alerts", "Off", function() ui().bigAlerts = not ui().bigAlerts end,
         function() return "Flash important notices mid-screen", G.switchWord(ui().bigAlerts) end)
-    G.settingRow("Each kind of notice: on or off, its sound, and its color as a big alert.")
+    G.settingRow("Each kind of notice: its sound, and its color when it flashes mid-screen.")
     G.noticeButtons = {}
     for _, kind in ipairs(G.NOTICE_KINDS) do
-        local _, row = G.settingRow("")
-        G.noticeButtons[kind] = G.settingButton(row, 4, 168, G.NOTICE_NAMES[kind] .. ": on", function()
+        local _, row = G.settingRow(G.NOTICE_NAMES[kind])
+        G.noticeButtons[kind] = G.settingButton(row, 110, 76, "On", function()
             ui().notices[kind] = ui().notices[kind] == false
         end)
         -- Records are chat lines only, so they have no sound or color.
         if kind ~= "records" then
-            local bSnd = G.settingButton(row, 176, 130, "Its own sound", function() local s = ns.lookSoundNext(ui(), kind); if s then G.playSound(s) end end)
-            local bCol = G.settingButton(row, 308, 130, "The game's own", function() ns.lookColorNext(ui(), kind) end)
+            local bSnd = G.settingButton(row, 190, 122, "Its own sound", function() local s = ns.lookSoundNext(ui(), kind); if s then G.playSound(s) end end)
+            local bCol = G.settingButton(row, 314, 122, "The game's own", function() ns.lookColorNext(ui(), kind) end)
             local bTry = G.settingButton(row, 440, 60, "Try it", function() G.tryNotice(kind) end)
             local bReset = G.settingButton(row, 502, 60, "Reset", function() if ui().looks then ui().looks[kind] = nil end end)
             G.settingRefresh[#G.settingRefresh+1] = function()
@@ -1573,7 +1572,7 @@ function G.buildSettings()
         end
     end
     G.settingRefresh[#G.settingRefresh+1] = function()
-        for kind, nb in pairs(G.noticeButtons) do nb:SetText(G.NOTICE_NAMES[kind] .. (ui().notices[kind] == false and ": off" or ": on")) end
+        for kind, nb in pairs(G.noticeButtons) do local w = G.switchWord(ui().notices[kind] ~= false); nb:SetText(w); G.switchPaint(nb, w) end
     end
 
     G.settingRow("Icons", true)
@@ -1588,17 +1587,17 @@ function G.buildSettings()
     G.settingRow("Guild Map", true)
     G.settingChoice("Share my place", "On", function() G.shareAnswer(db.shareLocation == false) end,
         function() return "Share my place on the Guild Map with the guild", G.switchWord(db.shareLocation ~= false) end)
-    G.settingChoice("Dots", "Dot size: Medium", function() ui().dotSize = G.cycle({"Small", "Medium", "Large"}, ui().dotSize) end,
-        function() return "Size of the dots", "Dot size: " .. ui().dotSize end)
-    G.settingChoice("Names", "Names: on mouse-over", function() ui().mapNames = not ui().mapNames end,
-        function() return "Names beside the dots", ui().mapNames and "Names: always" or "Names: on mouse-over" end)
+    G.settingChoice("Dots", "Medium", function() ui().dotSize = G.cycle({"Small", "Medium", "Large"}, ui().dotSize) end,
+        function() return "Size of the dots", ui().dotSize end)
+    G.settingChoice("Names", "On mouse-over", function() ui().mapNames = not ui().mapNames end,
+        function() return "Names beside the dots", ui().mapNames and "Always" or "On mouse-over" end)
     G.settingChoice("PvP", "Off", function() ui().pauseInPvP = not ui().pauseInPvP end,
         function() return "Stop sharing in battlegrounds and when PvP-flagged", G.switchWord(ui().pauseInPvP) end)
     G.skSettings()
 
     G.settingRow("Calendar", true)
-    G.settingChoice("Reminders", "Remind: 15 min before", function() ui().reminder = G.cycle({0, 15, 30, 60}, ui().reminder) end,
-        function() return "Remind me before events I signed up for", ui().reminder == 0 and "Remind: off" or ("Remind: " .. ui().reminder .. " min before") end)
+    G.settingChoice("Reminders", "15 min before", function() ui().reminder = G.cycle({0, 15, 30, 60}, ui().reminder) end,
+        function() return "Remind me before events I signed up for", ui().reminder == 0 and "Never" or (ui().reminder .. " min before") end)
 
     G.settingRow("Characters", true)
     G.settingChoice("Shared", "Off", function()

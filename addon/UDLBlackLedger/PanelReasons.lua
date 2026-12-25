@@ -470,7 +470,7 @@ function G.rsStandRows(rows)
     local week = ns.resetWeekStart(G.rsNow())
     local best, last = ns.bestHelpers(db, week, 3), ns.bestHelpers(db, week - ns.WEEK, 3)
     rows[#rows+1] = "Helping hand this week:"
-    if #best == 0 then rows[#rows+1] = "  nobody yet" end
+    if #best == 0 then rows[#rows+1] = "  Nobody yet" end
     for i, h in ipairs(best) do rows[#rows+1] = ("  %d. %s - %d"):format(i, safeText(h.name), h.n) end
     if #last > 0 then rows[#rows+1] = "  Thanks for last week: " .. safeText(ns.helperWords(last)) end
     rows[#rows+1] = ""

@@ -878,7 +878,7 @@ function G.refreshStandings()
     pcall(G.rsStandRows, rows)
     for _, c in ipairs(board.categories) do
         rows[#rows+1] = c.name .. " this week:"
-        if #c.top == 0 then rows[#rows+1] = "  nobody yet" end
+        if #c.top == 0 then rows[#rows+1] = "  Nobody yet" end
         for i, r in ipairs(c.top) do rows[#rows+1] = ("  %d. %s - %d"):format(i, safeText(r.name), r.value) end
         if db.ui.standings then
             rows[#rows+1] = c.mine and ("  You: %d of %d (%d)"):format(c.mine, c.count, c.myValue) or ("  You: %d so far"):format(c.myValue)
@@ -887,7 +887,7 @@ function G.refreshStandings()
     end
     for _, b in ipairs({{"Bounties claimed", s.bounties}, {"Guild events attended (60 days)", s.attendance}, {"Path progress (Oath Favor)", s.path}}) do
         rows[#rows+1] = b[1] .. ":"
-        if #b[2] == 0 then rows[#rows+1] = "  nobody yet" end
+        if #b[2] == 0 then rows[#rows+1] = "  Nobody yet" end
         for i, r in ipairs(b[2]) do if i <= 5 then rows[#rows+1] = ("  %d. %s - %s"):format(i, safeText(r.name), safeText(r.text)) end end
         rows[#rows+1] = ""
     end

@@ -150,7 +150,7 @@ function G.reapStand(rows)
     for _, x in ipairs(ns.reapBoard(db, now)) do
         if #add <= 5 and roster[x.by] then add[#add+1] = ("  %d. %s - %d"):format(#add, safeText(x.by), x.score) end
     end
-    if #add == 1 then add[2] = "  nobody yet" end
+    if #add == 1 then add[2] = "  Nobody yet" end
     local week = ns.reapWeek(db, now)
     add[#add+1] = "  " .. (week > 0 and ("You this week: %d%s. "):format(week, db.ui.standings and "" or ", not shared") or "") .. G.reapBest()
     add[#add+1] = "\226\128\162 Open The Reaping"

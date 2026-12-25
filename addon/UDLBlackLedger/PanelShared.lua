@@ -2304,8 +2304,8 @@ end
 
 -- The line for /blackledger check.
 function G.undoCheckLine()
-    if not db.ui.undoChat then return "Undo and chat: chat lines go at once. Settings, Behavior can make them wait." end
-    return ("Undo and chat: %d chat line%s waited, then went. If one never showed in chat, set Chat lines back to go at once."):format(G.undoChatSent or 0, G.undoChatSent == 1 and "" or "s")
+    if not db.ui.undoChat then return "Undo and chat: chat lines go at once. Settings, Behavior has a switch that makes them wait." end
+    return ("Undo and chat: %d chat line%s waited, then went. If one never showed in chat, turn Undo for guild, party and raid lines off."):format(G.undoChatSent or 0, G.undoChatSent == 1 and "" or "s")
 end
 
 -- The undo time is over, or another action took its place: what waited goes.
@@ -4298,7 +4298,8 @@ function G.settingTables(room)
             if r.words then lead = 84 end
             for i, p in ipairs(r.parts) do
                 local kind, w = p.x:GetObjectType(), p.w
-                if kind == "Button" and p.w > 30 then
+                if p.x.udlSwitch and p.x.udlSwitch.on then w = G.wordsWidth(p.x) + 50   -- 0.224.0: the word and its track
+                elseif kind == "Button" and p.w > 30 then
                     p.x.udlWide = math.max(p.x.udlWide or 0, G.wordsWidth(p.x) + 16)
                     w, kinds[i] = p.x.udlWide - 4, true
                 elseif kind == "EditBox" then w = 40 end
@@ -4408,7 +4409,8 @@ function G.settingsFit()
                     local fs = p.x.GetFontString and p.x:GetFontString()
                     local tw = fs and fs.GetStringWidth and fs:GetStringWidth()
                     if type(tw) ~= "number" or tw <= 0 then tw = #tostring(p.x:GetText() or "") * 6 end
-                    needs[i] = tw + 8
+                    -- 0.224.0: a switch keeps the room its track takes beside the word.
+                    needs[i] = tw + (p.x.udlSwitch and p.x.udlSwitch.on and 53 or 8)
                 -- 0.170.1: a picture has no words to ask for, and keeps its width.
                 else needs[i] = kind == "EditBox" and 40 or p.w end
                 words, total = words + needs[i] + 4, total + p.w

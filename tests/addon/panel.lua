@@ -1493,7 +1493,7 @@ ghoul.click("Lock window")
 check(gui.locked and G2.grip.shown == false, "a locked window has no resize grip")
 ghoul.click("Unlock window")
 -- Turning off event notices silences them; others still arrive.
-ghoul.click("Events: on")
+ghoul.ns.panelEnv.G.noticeButtons.events.scripts.OnClick(ghoul.ns.panelEnv.G.noticeButtons.events)
 local before = #ghoul.env.printed
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.ns.panel.openTab("guild")
@@ -1577,7 +1577,7 @@ check(ghoul.env.UDLBlackLedgerFrame.shown ~= wasShown, "clicking it opens or clo
 if not ghoul.env.UDLBlackLedgerFrame.shown then mm.scripts.OnClick(mm, "LeftButton") end
 mm.scripts.OnClick(mm, "RightButton")
 check(G2.nav.view == "settings", "right-clicking it opens Settings")
-ghoul.click("Hide minimap button")
+ghoul.ns.panelEnv.G.choiceButtons["Minimap button"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Minimap button"])
 check(not mm.shown, "the minimap button can be hidden")
 check(type(ghoul.env.UDLBlackLedger_Toggle) == "function" and ghoul.env.BINDING_NAME_UDLBLACKLEDGER_TOGGLE, "a key binding can open it")
 
@@ -4062,9 +4062,9 @@ do
     check(not ns.warRoomText(vdb.ui, VP.warCtx()):find("Zone pressure", 1, true) and anyText(vigil, "Myrkul's Hunger"), "a hidden panel leaves the War Room")
     l.hidden.pressure = nil
     ns.moveWarPanel(vdb.ui, "pressure", 1)
-    vigil.click("Size: full")
-    check(l.compact == true and vigil.button("Size: compact"), "compact size")
-    vigil.click("Size: compact")
+    vigil.click("Panels: full")
+    check(l.compact == true and vigil.button("Panels: compact"), "compact size")
+    vigil.click("Panels: compact")
     ns.setFeature(vdb.ui, "pressure", false)
     VP.apply()
     check(not anyText(vigil, "Hillsbrad Foothills: 1 seen"), "switching zone pressure off removes its panel")
@@ -20597,6 +20597,18 @@ end
         local ns = vigil.ns
         for _, h in pairs(ns.HELP) do for _, line in ipairs(h) do check(not line:find("net kills", 1, true) and not line:find("Read receipts", 1, true), "help in plain words: " .. line) end end
         check(#ns.helpFor("nosuchscreen", "A line") == 2, "a screen without its own help promises no Souls")
+    end
+    -- 0.224.0: Settings rows that say what each button is.
+    do
+        local G = vigil.ns.panelEnv.G
+        G.refreshSettings()
+        for kind, b in pairs(G.noticeButtons) do check(b.text == "On" or b.text == "Off", "a notice is a name and a switch: " .. kind .. " " .. tostring(b.text)) end
+        local names = {}
+        for _, s in ipairs(G.settingSections) do check(not names[s.text], "each Settings section has its own name: " .. s.text); names[s.text] = true end
+        for _, g in ipairs(G.SETTING_GROUPS) do
+            for _, s in ipairs(g.sections) do check(#g.sections == 1 or s ~= g.name or g.key == "window", "a section is not named like its group: " .. s) end
+        end
+        check(not G.choiceButtons["Dots"].text:find(":", 1, true), "the button is the choice alone")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
