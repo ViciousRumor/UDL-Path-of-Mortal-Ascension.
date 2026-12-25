@@ -799,7 +799,7 @@ function G.refresh()
     local filter = ns.ROSTER_FILTERS[G.filter]
     views.roster.filter:SetText("Show: " .. filter)
     G.tallyButton:SetShown(G.tallyOn() and G.tallySeesAll())
-    G.tallyButton:SetText(G.tallyColumns() and "Where they are" or "Favor, Souls")
+    G.tallyButton:SetText(G.tallyColumns() and "Show where they are" or "Show Favor, Souls")
     views.roster.group:SetText(db.ui.rosterFlat == true and "One list" or "Grouped by rank")
     if views.roster:IsShown() or not (G.rosterDrawn or G.pagesWait) then G.refreshRosterRows(rank, filter) end
 
@@ -4545,6 +4545,11 @@ function G.colorWord(key)
     local c = ns.pickOf(ns.ALERT_COLORS, key)
     return "Color: " .. (c and c.key ~= "game" and c.name or "game's")
 end
+-- One of many pieces on a row: its name, dim while it is off.
+function G.piecePaint(b, name, on)
+    b:SetText(name)
+    b:SetAlpha(on and 1 or .4)
+end
 function G.switchWord(v) return v and "On" or "Off" end
 
 -- The guild, rank and realm exactly as the game reports them to addons.
@@ -4814,8 +4819,8 @@ function G.buildAlertCenter(ui)
         G.settingLabels[dnd]:SetText(on and ("Do not disturb until " .. date("%H:%M", ui().dndUntil)) or "Do not disturb: off")
         dndB:SetText(on and "Unmute" or "Mute for one hour")
     end
-    G.settingChoice("Quiet hours", "Off", function() ui().quietHours = (tonumber(ui().quietHours) or 1) % #ns.QUIET_HOURS + 1 end,
-        function() return "Alerts stay silent at these hours, every day", ns.QUIET_HOURS[tonumber(ui().quietHours) or 1][3] end)
+    G.settingChoice("Quiet hours", "No quiet hours", function() ui().quietHours = (tonumber(ui().quietHours) or 1) % #ns.QUIET_HOURS + 1 end,
+        function() return "Alerts stay silent at these hours, every day", (tonumber(ui().quietHours) or 1) == 1 and "No quiet hours" or ns.QUIET_HOURS[tonumber(ui().quietHours)][3] end)
     G.settingChoice("Hold in combat", "Off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
         function() return "Alerts go to chat only in combat", G.switchWord(ui().alertHoldCombat == true) end)
     G.settingChoice("Hold in instances", "Off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
@@ -4832,8 +4837,9 @@ function G.buildAlertCenter(ui)
     G.settingChoice("Alerts you changed", "Reset every alert", function() print("|cffbb9a6eBlack Ledger:|r " .. G.resetAlerts()) end,
         function() local n = ns.alertsChanged(ui()); return n == 0 and (ui().bannerPlace and "The banner is where you put it" or "Every alert has its first look") or (n .. (n == 1 and " alert" or " alerts") .. " changed by you"), nil end)
     G.settingRefresh[#G.settingRefresh+1] = function()
-        bPlace:SetText((ns.pickOf(ns.BANNER_PLACES, ui().bannerPlace) or ns.BANNER_PLACES[1]).name)
-        bSize:SetText((ns.pickOf(ns.BANNER_SIZES, ui().bannerSize) or ns.BANNER_SIZES[2]).name)
+        local p = ns.pickOf(ns.BANNER_PLACES, ui().bannerPlace)
+        bPlace:SetText("Place: " .. (p and p.key ~= "game" and p.name or "game's"))
+        bSize:SetText("Size: " .. (ns.pickOf(ns.BANNER_SIZES, ui().bannerSize) or ns.BANNER_SIZES[2]).name)
     end
     G.settingRow("Each alert: Off, Quiet or Full. Choices has its sound, banner, color and the rest.")
     G.settingCardsFrom()
@@ -6833,8 +6839,8 @@ function G.settingsRowCards()
                     n = n + 1
                     local c = G.lookCard(host, n)
                     c.at:ClearAllPoints()
-                    c.at:SetPoint("TOPLEFT", host, "TOPLEFT", 1, -(s.top + k * 30 + 4))
-                    c.at:SetSize(room - 2, 27)
+                    c.at:SetPoint("TOPLEFT", host, "TOPLEFT", 1, -(s.top + k * 30 + 1))
+                    c.at:SetSize(room - 2, 28)
                 end
             end
         end

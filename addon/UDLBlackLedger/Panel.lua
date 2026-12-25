@@ -4051,7 +4051,7 @@ function ns.rosterDetail(row)
     if new then table.insert(more, 1, new) end
     return more
 end
-G.tallyButton = action(views.roster, 552, 110, "Favor, Souls", function()
+G.tallyButton = action(views.roster, 552, 110, "Show Favor, Souls", function()
     db.ui.rosterTally = not db.ui.rosterTally or nil
     refresh()
 end)

@@ -1668,12 +1668,12 @@ do
     -- Hide and reorder screens from a screen's header.
     G3.openTab("guild")
     ghoul.click("Calendar")
-    ghoul.click("Down")
+    ghoul.ns.panelEnv.G.moveRight.scripts.OnClick(ghoul.ns.panelEnv.G.moveRight)
     check(gui3.order.guild and gui3.order.guild[7] == "calendar", "a screen moves down its tab's list")
-    ghoul.click("Up")
+    ghoul.ns.panelEnv.G.moveLeft.scripts.OnClick(ghoul.ns.panelEnv.G.moveLeft)
     check(gui3.order.guild[6] == "calendar", "and back up")
-    ghoul.click("Down")
-    ghoul.click("Hide")
+    ghoul.ns.panelEnv.G.moveRight.scripts.OnClick(ghoul.ns.panelEnv.G.moveRight)
+    ghoul.ns.panelEnv.G.hideCard.scripts.OnClick(ghoul.ns.panelEnv.G.hideCard)
     check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
     G3.openTab("settings")
     check(anyText(ghoul, "Hidden screens: 1"), "Settings counts hidden screens")
@@ -8220,7 +8220,7 @@ do
     local daily = vigil.env.UDLBlackLedgerTracker_daily
     check(daily and daily.shown and not (vigil.env.UDLBlackLedgerTracker_wanted and vigil.env.UDLBlackLedgerTracker_wanted.shown), "the Daily tasks tracker shows by default, the others when chosen")
     VG.openTab("settings")
-    vigil.click("Show tracker")      -- the first hidden tracker in the list: Guild goal
+    VG.trackerSwitches.goal.scripts.OnClick(VG.trackerSwitches.goal)      -- the first hidden tracker in the list: Guild goal
     check(vigil.env.UDLBlackLedgerTracker_goal and vigil.env.UDLBlackLedgerTracker_goal.shown, "Settings shows a tracker")
     local before = daily.height
     daily.minButton.scripts.OnClick(daily.minButton)
@@ -8295,7 +8295,7 @@ do
     vigil.click("Size +"); vigil.click("Fade -"); vigil.click("Larger"); vigil.click("Wider")
     check(math.abs(vui.trackerScale - 1.1) < 1e-9 and math.abs(vui.trackerAlpha - .75) < 1e-9 and vui.trackerText == 13 and vui.trackerWidth == 250
         and daily.width == 250, "trackers take their size, opacity, text size and width from Settings")
-    vigil.click("Trackers in combat: shown")
+    vigil.ns.panelEnv.G.choiceButtons["Trackers in combat"].scripts.OnClick(vigil.ns.panelEnv.G.choiceButtons["Trackers in combat"])
     vigil.event("PLAYER_REGEN_DISABLED")
     check(not daily.shown, "trackers can hide while you fight")
     vigil.event("PLAYER_REGEN_ENABLED")
@@ -15005,7 +15005,7 @@ do
     check(gear.souls == 1 and gear.fights == 1 and not gear.phylactery and not gear.ferry, "a screen's gear lists each once")
     VP.refreshSettings()
     local row
-    for _, fs in pairs(VP.settingLabels) do if fs.text == "Asking to join: shown in Guild fights" then row = fs end end
+    for _, fs in pairs(VP.settingLabels) do if fs.text == "Asking to join, part of Guild fights" then row = fs end end
     check(row, "Settings says where a merged tracker is")
     check(VP.lookCmd("ferry") == "Asking to join is in the Guild fights tracker: its choices are open" and VP.trackerMenu.key == "fights", "/bl look finds it")
     VP.trackerMenu:Hide()
@@ -20574,6 +20574,17 @@ end
         menu:Hide(); box:SetText("Morth"); box.scripts.OnMouseUp(box); check(not menu.shown, "a filled box is left alone")
         box:SetText(was or "")
         check(G.ofCount(1, 1) == "" and G.ofCount(2, 5) == " (2 of 5)", "one is not counted")
+    end
+    -- 0.221.0: trackers and War Room panels are switches, and a piece that is off is dim.
+    do
+        local G = vigil.ns.panelEnv.G
+        local b = G.trackerSwitches.goal; local was = b.text
+        check(was == "On" or was == "Off", "a tracker has a switch"); b.scripts.OnClick(b)
+        check(b.text ~= was, "and it turns over"); b.scripts.OnClick(b); check(b.text == was, "and back")
+        check(G.choiceButtons["Quiet hours"].text ~= "Off", "quiet hours are a list, not a switch")
+        local p = {SetText = function(s, t) s.t = t end, SetAlpha = function(s, a) s.a = a end}
+        G.piecePaint(p, "Emblem", false); check(p.t == "Emblem" and p.a < 1, "off is dim")
+        G.piecePaint(p, "Emblem", true); check(p.a == 1, "on is not")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

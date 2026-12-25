@@ -1552,32 +1552,33 @@ function G.buildWarRoomSettings(ui)
     G.settingChoice("Panel size", "Full", function() local l = ns.warLayout(ui()); l.compact = not l.compact end,
         function() return "Compact shows two lines per panel", ns.warLayout(ui()).compact and "Compact" or "Full" end)
     local tileButtons = {}
-    local _, rTiles = G.settingRow("Numbers on top")
+    local _, rTiles = G.settingRow("Numbers on top, dim when off")
     for i, t in ipairs(ns.WAR_TILES) do
         tileButtons[i] = G.settingButton(rTiles, 160 + (i - 1) * 91, 88, t.short, function() ns.warTileFlip(ui(), t.key) end)
     end
     G.settingRefresh[#G.settingRefresh+1] = function()
         local off = ns.warLayout(ui()).tilesOff or {}
-        for i, t in ipairs(ns.WAR_TILES) do tileButtons[i]:SetText(off[t.key] and ("No " .. t.short:lower()) or t.short) end
+        for i, t in ipairs(ns.WAR_TILES) do G.piecePaint(tileButtons[i], t.short, not off[t.key]) end
     end
     local rowsOf = {}
     for i = 1, #ns.WAR_PANELS do
         local _, row = G.settingRow("")
         rowsOf[i] = row
-        local show = G.settingButton(row, 300, 90, "Shown", function()
+        local show = G.settingButton(row, 300, 90, "On", function()
             local l = ns.warLayout(ui()); local k = l.order[i]; l.hidden[k] = not l.hidden[k] or nil
         end)
-        G.settingButton(row, 394, 60, "Earlier", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], -1) end)
-        G.settingButton(row, 458, 60, "Later", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], 1) end)
+        G.settingButton(row, 394, 60, "Up", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], -1) end)
+        G.settingButton(row, 458, 60, "Down", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], 1) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local l = ns.warLayout(ui())
             local p = ns.WAR_PANEL_BY[l.order[i]]
             G.settingLabels[row]:SetText(i .. ". " .. (p and p.title or ""))
-            show:SetText(p and l.hidden[p.key] and "Hidden" or "Shown")
+            local word = G.switchWord(not (p and l.hidden[p.key]))
+            show:SetText(word); G.switchPaint(show, word)
         end
     end
-    G.settingChoice("My K/D", "Shown", function() ui().hideKD = not ui().hideKD end,
-        function() return "Your kill-to-death ratio, on your own World PvP screen only", ui().hideKD and "Hidden" or "Shown" end)
+    G.settingChoice("My K/D", "On", function() ui().hideKD = not ui().hideKD end,
+        function() return "Your kill-to-death ratio, on your own World PvP screen only", G.switchWord(not ui().hideKD) end)
 end
 
 function G.warData()
@@ -4097,7 +4098,7 @@ function G.buildSightSettings(ui)
     G.settingRow("Login splash", true)
     local function sp() return ns.splashConf(ui()) end
     G.settingChoice("Login splash", "Once a day", function() sp().when = ns.cycleNext(ns.SPLASH_WHEN, sp().when, "key") end,
-        function() return "A short splash when this character logs in", ns.splashPick(ns.SPLASH_WHEN, sp().when).name end)
+        function() return "A short splash when this character logs in", sp().when == "off" and "Never" or ns.splashPick(ns.SPLASH_WHEN, sp().when).name end)
     G.settingChoice("Splash time", "8 seconds", function() sp().seconds = ns.cycleNext(ns.SPLASH_SECONDS, sp().seconds) end,
         function() return "It fades by itself, or on a click", sp().seconds .. " seconds" end)
     G.settingChoice("Splash size", "Normal", function() sp().size = ns.cycleNext(ns.SPLASH_SIZES, sp().size, "key") end,
@@ -4112,7 +4113,7 @@ function G.buildSightSettings(ui)
     local lineButtons, rLines = {}, nil
     for i, p in ipairs(ns.SPLASH_PIECES) do
         local col = (i - 1) % 6
-        if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or "") end
+        if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or i == 7 and "Dim: off" or "") end
         lineButtons[i] = G.settingButton(rLines, 100 + col * 77, 75, p.name, function() ns.splashPieceFlip(ui(), p.key) end)
     end
     G.settingChoice("Splash rows", "Cards", function() local c = ns.splashConf(ui()); c.cards = c.cards == false end,
@@ -4122,12 +4123,12 @@ function G.buildSightSettings(ui)
     local _, rShow = G.settingRow("See it now")
     G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
     G.settingRefresh[#G.settingRefresh+1] = function()
-        for i, p in ipairs(ns.SPLASH_PIECES) do lineButtons[i]:SetText(ns.splashPieceOn(ui(), p.key) and p.name or ("No " .. p.name:lower())) end
+        for i, p in ipairs(ns.SPLASH_PIECES) do G.piecePaint(lineButtons[i], p.name, ns.splashPieceOn(ui(), p.key)) end
     end
 
     G.settingRow("Nearby enemies card", true)
     local cardButtons = {}
-    local _, rCard1 = G.settingRow("Card pieces")
+    local _, rCard1 = G.settingRow("Pieces, dim if off")
     local _, rCard2 = G.settingRow("Range and spec need the game's answer")
     for i, p in ipairs(ns.CARD_PIECES) do
         local row, slot = i <= 5 and rCard1 or rCard2, i <= 5 and i or i - 5
@@ -4135,7 +4136,7 @@ function G.buildSightSettings(ui)
         cardButtons[i] = G.settingButton(row, x, 88, p.name, function() ns.cardPieceFlip(ui(), p.key); if G.drawTracker then pcall(G.drawTracker, "nearby") end end)
     end
     G.settingRefresh[#G.settingRefresh+1] = function()
-        for i, p in ipairs(ns.CARD_PIECES) do cardButtons[i]:SetText(ns.cardPieceOn(ui(), p.key) and p.name or ("No " .. p.name:lower())) end
+        for i, p in ipairs(ns.CARD_PIECES) do G.piecePaint(cardButtons[i], p.name, ns.cardPieceOn(ui(), p.key)) end
     end
 
     G.settingRow("Nameplate marks", true)
