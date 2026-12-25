@@ -4,7 +4,7 @@
 ## Author: Vicious Rumor
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension.
-## Version: 0.231.0
+## Version: 0.232.0
 ## IconTexture: Interface\AddOns\UDLBlackLedger\Media\Emblem64
 ## SavedVariables: UDLBlackLedgerAccountDB
 ## SavedVariablesPerCharacter: UDLBlackLedgerCharDB, UDLBlackLedgerPracticeDB
@@ -133,6 +133,7 @@ Search.lua
 Undo.lua
 Eight.lua
 Skin.lua
+Modern.lua
 PanelStart.lua
 PanelShared.lua
 PanelPath.lua
@@ -155,5 +156,6 @@ PanelBoss.lua
 PanelOrder.lua
 PanelCouncil.lua
 PanelFrame.lua
+PanelModern.lua
 Panel.lua
 Trackers.lua

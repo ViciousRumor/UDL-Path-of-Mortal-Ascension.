@@ -304,12 +304,16 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
     end
     local c = {env = env, ns = ns, name = player}
+    -- 0.232.0: the older checks were written for the Rounded skin, so they keep it. Modern has its own checks, and the
+    -- drawing and fit tools (PAGESWAIT) show the real default. SKIN=Rounded picks one for them.
+    ns.SKIN_REAL = ns.SKIN_DEFAULT
+    ns.SKIN_DEFAULT = os.getenv("SKIN") or (PAGESWAIT and ns.SKIN_DEFAULT or "Rounded")
     -- 0.230.0: the older checks earn many Souls in one test day, so the day's tops are off for them. Their own checks turn them on.
     for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do ns.PVE_SET_BY[k].real, ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].default, 0 end
     -- The checks read screens that are not open. As in the game (PAGESWAIT), a page waits until it is seen.
@@ -9157,7 +9161,7 @@ do
         "Rounded is the default: 14, 10 and 8 corners with a shadow")
     local b = ns.skinOf({skin = "Glass"}, false)
     check(b.name == "Bone" and b.window == 0 and not b.art and not b.shadow, "with the switch off the look is Bone, square")
-    check(#ns.SKIN_ORDER == 5, "five skins")
+    check(#ns.SKIN_ORDER == 6, "six skins")
     for _, name in ipairs(ns.SKIN_ORDER) do
         local k = ns.SKINS[name]
         check(k and #k.line <= 110 and not k.line:find("%.$") and ns.skinOf({skin = name}, true).name == name, name .. " is a skin with one line")
@@ -9216,7 +9220,7 @@ do
     slash("skin")
     check(ui.skin == "Flat", "/bl skin alone steps to the next skin")
     slash("skin nothing")
-    check(ui.skin == "Flat" and tostring(env.printed[#env.printed]):find("Skins: Rounded, Bone, Flat, Glass, Minimal", 1, true), "an unknown name lists the skins")
+    check(ui.skin == "Flat" and tostring(env.printed[#env.printed]):find("Skins: Modern, Rounded, Bone, Flat, Glass, Minimal", 1, true), "an unknown name lists the skins")
     slash("skin glass")
     check(L.fill.parts[1].shown and L.fill.alpha < 1, "Glass is see-through art")
     -- The switch.
@@ -21111,6 +21115,78 @@ end
         check(G.rlPrice("none") == 100 and G.rlPrice("none", true) == 250, "with no rule on file the guild's settings give the price")
         s.held, s.spent, s.earned, db.raidHold, G.rl = held, spent, earned, hold, rl
         ns.setFeature(db.ui, "souls", on ~= false)
+    end
+    -- 0.232.0: the Modern skin, step 1 of the final look: the window shell.
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = ns.panelEnv.db
+        local frame = rumor.env.UDLBlackLedgerFrame
+        local D, C = ns.MODERN, ns.MODERN_COLORS
+        check(ns.SKIN_REAL == "Modern" and ns.SKIN_ORDER[1] == "Modern" and ns.SKINS.Modern.window == 16, "Modern is the first skin and the default")
+        check(#ns.SKIN_ORDER == 6 and ns.SKINS.Rounded and ns.SKINS.Bone, "the older skins stay, so the owner can go back")
+        check(D.width == 736 and D.height <= 500, "the window is 736 wide and never taller than 500")
+        -- The palette of the design.
+        local function hex(c) return ("%02X%02X%02X"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
+        local want = {ground = "0D0C0B", panel = "1C1916", control = "25211C", divider = "413326", border = "82603C", text = "E8D9C1", muted = "C4B398", gold = "D8C5A7", crimson = "6B0301", soft = "341210"}
+        for k, v in pairs(want) do check(hex(C[k]) == v, "the UDL colour " .. k .. " is " .. v .. ": " .. hex(C[k])) end
+        -- The edge: gold at the two corners, dark in the middle.
+        local r0 = {ns.modernRamp(0)}; local r5 = {ns.modernRamp(.5)}; local r1 = {ns.modernRamp(1)}
+        check(hex(r0) == "D8C5A7" and hex(r5) == "413326" and hex(r1) == "D8C5A7" and hex({ns.modernRamp(.16)}) == "82603C", "the edge runs gold, bronze, dark, bronze, gold")
+        check(ns.modernEdgeAt(0, 0, 736, 484) == 0 and ns.modernEdgeAt(736, 484, 736, 484) == 1, "from the top left corner to the bottom right")
+        -- The tabs share the row.
+        check(ns.modernTabWidth(8, 736) == 85 and ns.modernTabWidth(8, 736) * 8 + 4 * 7 <= 736 - 24 and ns.modernTabWidth(0, 736) == 0, "eight tabs fit the row evenly")
+        -- Home's list.
+        local hl = ns.modernHomeList({"plan", "gone", "roster"}, function(k) return k ~= "gone" end)
+        check(#hl == 3 and hl[1].key == "home" and hl[2].key == "plan" and hl[2].view and hl[3].key == "roster", "Home's list is Home, then the pinned screens the member can open")
+        -- The art is there, each file whole.
+        for _, f in ipairs({"Top", "Bottom", "CornerTL", "CornerTR", "CornerBR", "EdgeRing", "RampH", "RampV", "Rule", "Tab", "TabEdge", "TabOn", "Round", "RoundEdge", "RowOn", "Ring", "Emblem128", "Emblem256", "Icons"}) do
+            local h = io.open("addon/UDLBlackLedger/Media/Modern/" .. f .. ".tga", "rb")
+            local head = h and h:read(18)
+            local size = h and h:seek("end")
+            if h then h:close() end
+            local w, ht = head and head:byte(13) + head:byte(14) * 256, head and head:byte(15) + head:byte(16) * 256
+            check(head and head:byte(3) == 2 and head:byte(17) == 32 and size == 18 + w * ht * 4, "art " .. f .. " is a whole 32-bit picture")
+        end
+        for name in pairs({home = 1, mypath = 1, guild = 1, pvp = 1, pve = 1, order = 1, council = 1, settings = 1}) do check(ns.modernIcon(name) ~= nil, "tab " .. name .. " has an icon") end
+        -- Put on: one size, the tabs in a row, the old bar and footer gone.
+        local skin, w0, h0, menu = db.ui.skin, db.ui.width, db.ui.height, db.ui.menu
+        check(not G.modernOn(), "the older checks run on the Rounded skin")
+        local skinsOn = ns.featureOn(db.ui, "skins")
+        ns.setFeature(db.ui, "skins", true)
+        if not G.nav then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+        db.ui.skin = "Modern"; G.lookRedraw(); G.layout()
+        local M = G.modern
+        check(G.modernOn() and M and M.on, "Modern is on")
+        check(frame:GetWidth() == 736 and frame:GetHeight() == 484 and db.ui.width == w0 and db.ui.height == h0, "the window takes the design's size, and the member's own size is kept for the other skins")
+        check(M.ring.shown and M.rule.shown and M.close.shown and M.gear.shown and M.edge.top.shown and M.tl.shown, "the ring, the rule, the round buttons, the edge and the wash are drawn")
+        check(not G.close.shown and not G.minimize.shown and not G.footBar.shown and not G.motto.shown and not frame.bannerFill.shown, "no red title bar, no footer, no square buttons")
+        check(frame.emblem.texturePath:find("Modern\\Emblem128", 1, true), "the approved emblem sits in the ring")
+        check(G.find.hint.text == "Go to anything", "the search says Go to anything")
+        local shownTabs, y = 0, nil
+        for _, tab in ipairs(G.TABS) do
+            local b = G.tabButtons[tab.key]
+            if b.shown then shownTabs = shownTabs + 1; check(b:GetHeight() == 24 and b.mFill and b.mIcon.shown, "tab " .. tab.title .. " is 24 tall with its icon") end
+        end
+        check(shownTabs >= 2, "tabs are shown: " .. shownTabs)
+        check(not G.sideLine.shown and not G.sideTitle.shown and not G.tabRule.shown, "the list has no heading and no line beside it")
+        -- Help explains the open screen.
+        ns.panelEnv.showView("roster"); G.layout()
+        local status = ns.panelEnv.status
+        status:SetText("")
+        M.help:GetScript("OnClick")(M.help)
+        check((status.text or "") ~= "", "Help says what the open screen is for: " .. tostring(status.text))
+        check(rumor.ns.panelEnv.cards.roster.mOn and rumor.ns.panelEnv.cards.roster.mOn.shown, "the open screen's row has the crimson fade")
+        M.gear:GetScript("OnClick")(M.gear)
+        check(G.nav.tab == "settings", "the round Settings button opens Settings")
+        -- And off again: everything back.
+        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
+        check(not G.modernOn() and not M.ring.shown and not M.edge.top.shown and G.close.shown and G.footBar.shown and frame.bannerFill.shown, "another skin puts the old window back")
+        check(frame:GetWidth() == w0 and frame.emblem.texturePath:find("Media\\Emblem64", 1, true) and G.find.hint.text == "Search", "its size, emblem and search too")
+        ns.setFeature(db.ui, "skins", false); G.lookRedraw(); G.layout()
+        check(not G.modernOn() and G.lookNow().name == "Bone", "with Skins off the window is the square one")
+        ns.setFeature(db.ui, "skins", skinsOn)
+        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

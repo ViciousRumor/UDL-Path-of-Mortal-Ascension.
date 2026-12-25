@@ -115,7 +115,11 @@ for i in items:
         pic = art(i["path"]) if "UDLBlackLedger" in i["path"] else None
         if pic:
             u = [v if v is not None else d for v, d in zip((i["coord"] + [0, 1, 0, 1])[:4], (0, 1, 0, 1))]
-            part = pic.resize((w, h), Image.BILINEAR, box=(u[0] * pic.width, u[2] * pic.height, u[1] * pic.width, u[3] * pic.height)) if u[1] > u[0] and u[3] > u[2] else pic.resize((w, h))
+            # A piece cut from one column or one row of the picture is stretched from it.
+            bx = [u[0] * pic.width, u[2] * pic.height, u[1] * pic.width, u[3] * pic.height]
+            if u[1] == u[0]: bx[0], bx[2] = max(0, bx[0] - .5), min(pic.width, bx[0] + .5)
+            if u[3] == u[2]: bx[1], bx[3] = max(0, bx[1] - .5), min(pic.height, bx[1] + .5)
+            part = pic.resize((w, h), Image.BILINEAR, box=tuple(bx)) if bx[2] > bx[0] and bx[3] > bx[1] else pic.resize((w, h))
             part = ImageChops.multiply(part, Image.new("RGBA", (w, h), c))
         elif i["path"] == "solid" or "WHITE8" in i["path"]: part = Image.new("RGBA", (w, h), c)
         else:
