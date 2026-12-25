@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.217.0
+- Every screen: a heading that only repeats the title is not shown, and the screen moves up into its room.
+- Whispers of Myrkul: the chosen whisper has the same tick box as the others.
+- Start small: the screen you are on is on the menu while you are on it.
+- War Season: the goal's number is called "Amount". Hints in the birthday and Saga Book boxes.
+
 ## 0.216.0
 - Settings: the list at the left lights up only the section you are in, and follows as you scroll.
 - Handbook: one pair of section buttons, "< Section" and "Section >", shown in a section only. The Find box says what to type.

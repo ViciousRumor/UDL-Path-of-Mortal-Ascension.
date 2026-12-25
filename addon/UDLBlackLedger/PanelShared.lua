@@ -89,7 +89,9 @@ function richParse(value, book)
         elseif stripped:match("^%s*$") then seg = {kind = "gap"}
         elseif stripped:match("^%s*%[x%] ") then seg = {kind = "check", done = true, text = stripped:gsub("^%s*%[x%] ", "")}
         elseif stripped:match("^%s*%[%s*%] ") then seg = {kind = "check", done = false, text = stripped:gsub("^%s*%[%s*%] ", "")}
-        elseif stripped:match("^> ") then seg = {kind = "chosen", text = stripped:sub(3)}
+        elseif stripped:match("^> ") then 
+            local box = stripped:match("^> %[([%sx]*)%] ")
+            seg = {kind = "chosen", text = (stripped:sub(3):gsub("^%[[%sx]*%] ", "")), tick = box and (box == "x" and "x" or "o") or nil}
         elseif stripped:match("^%s*• ") then seg = {kind = "bullet", text = stripped:gsub("^%s*• ", ""), deep = stripped:match("^%s%s%s%s") ~= nil}
         elseif book and stripped:match("^@@note ") then seg = {kind = "note", text = (stripped:sub(8):gsub(" // ", "\n• "))}
         elseif book and stripped:match("^@@cols ") then seg = {kind = "cols", text = stripped:sub(8)}
@@ -426,7 +428,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.go = r.go or false
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
-                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
+                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or 4
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
                 local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or 6
@@ -484,10 +486,10 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.num:SetText(k == "num" and seg.num and (seg.num .. ".") or "")
                 r.num:SetTextColor(.91, .76, .48)
                 r.icon:ClearAllPoints()
-                if k == "check" then
+                if k == "check" or seg.tick then
                     r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
                     r.icon:SetSize(16, 16)
-                    r.icon:SetTexture(seg.done and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
+                    r.icon:SetTexture((seg.done or seg.tick == "x") and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
                     r.icon:Show()
                 else r.icon:Hide() end
                 r:ClearAllPoints()
@@ -959,6 +961,9 @@ function G.applyFeatureCards()
     end
     -- Start small: the Guild, PvP and PvE tabs keep Calendar and Notices, any screen whose switch is on, and what setup chose.
     if G.featureOn("starter") then
+        -- 0.217.0: the screen you are on is on the menu while you are on it.
+        local at = G.nav and G.nav.view
+        if at then open[at] = true; if ns.MERGES[at] then open[ns.MERGES[at]] = true end end
         for _, tab in ipairs(G.TABS) do
             for _, c in ipairs(tab.cards or {}) do
                 if cards[c] and not ns.starterShows(tab.key, c, open, db.ui.setupGroups) then G.featureCardHide(c) end
@@ -4168,7 +4173,7 @@ function G.layout()
     pcall(G.shapeDraw, open)
     function G.bodyPlace()
         body:ClearAllPoints()
-        body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - (G.headerTwo and 64 or 40))
+        body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - (G.headerTwo and 64 or 40) + (G.headSame(open) and 22 or 0))
         body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
     end
     G.bodyPlace()
@@ -7022,4 +7027,39 @@ function G.cardLine(card, list, x, y, width, places)
         end
     end
     return #lines * 25, col
+end
+
+-- 0.217.0: a heading that only repeats the page's title is not shown, and the screen moves up into its room.
+-- Not where something else stands on the heading's line.
+function G.headAlone(key, view)
+    for _, list in ipairs({{view:GetChildren()}, {view:GetRegions()}}) do
+        for _, x in ipairs(list) do
+            local kind = x:GetObjectType()
+            if x ~= view.udlHead and x ~= G.helpButtons[key] and x:IsShown() and (kind == "Button" or kind == "EditBox" or kind == "FontString") then
+                local p, to, _, _, y = x:GetPoint(1)
+                if type(p) == "string" and p:find("^TOP") and (to == nil or to == view) and (tonumber(y) or 0) > -20 then return false end
+            end
+        end
+    end
+    return true
+end
+function G.headSame(key)
+    local view = key and views[key]
+    local head = view and view.udlHead
+    -- The War Room draws its tiles in the place of its heading.
+    if not head or key == "warroom" then return false end
+    -- A screen that put its own heading away has something else in that place.
+    if not head:IsShown() and not view.udlHeadOff then return false end
+    local function plain(s) return (tostring(s or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")) end
+    local text = plain(head:GetText())
+    local same = (text == plain(G.titles[key]) or text == plain(G.headerTitle:GetText())) and G.headAlone(key, view)
+    head:SetShown(not same)
+    view.udlHeadOff = same
+    return same
+end
+function ns.headChanged(view)
+    local open = G.nav and G.nav.view
+    if not (open and views[open] == view and G.bodyPlace) then return end
+    local same = G.headSame(open)
+    if same ~= G.headWas then G.headWas = same; G.bodyPlace() end
 end

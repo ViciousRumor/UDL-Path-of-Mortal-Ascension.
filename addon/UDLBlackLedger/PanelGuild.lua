@@ -479,7 +479,7 @@ function G.refreshNotices()
     local today = G.today()
     local council = myRank() == "Inner Council"
     local rows = ns.guildNotices(db, today)
-    G.noticeHeading:SetText("Guild notices - " .. #rows)
+    G.noticeHeading:SetText("Guild notices" .. (#rows > 0 and " - " .. #rows or ""))
     local lines = {}
     if #rows == 0 then lines[1] = "No notices. Officers and the Arch Lich post them under Council, Post Notice." end
     local reading = G.nav and G.nav.view == "guildnotices"

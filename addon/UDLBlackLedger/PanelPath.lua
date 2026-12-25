@@ -2212,7 +2212,7 @@ end
 function G.refreshWhispers()
     local wdb, now = G.myrkulDb(), G.serverNow()
     local w = ns.whispers(wdb)
-    G.whHeading:SetText(G.myrkulSampleDb and "Whispers of Myrkul (daily contracts): sample" or "Whispers of Myrkul (daily contracts)")
+    G.whHeading:SetText(G.myrkulSampleDb and "Whispers of Myrkul: sample" or "Whispers of Myrkul")
     local rows, go = {}, {}
     if not G.featureOn("whispers") then rows[#rows+1] = "The Whispers of Myrkul are switched off. Settings, Feature switches turns them on."; rows[#rows+1] = "" end
     rows[#rows+1] = ("Devotion streak: %d day%s. Best %d. Whispers kept: %d."):format(w.streak, w.streak == 1 and "" or "s", math.max(w.bestStreak or 0, w.streak), w.done)
