@@ -16,7 +16,7 @@ Draft for the owner, December 18, 2026 (Simplify tab, row 9). For the Black Ledg
 2. Do the quests on your approved Path. (Opens: My Path)
 3. Send proof for each deed. (Opens: Deed evidence)
 4. Read what Inner Council decided. (Opens: Judgments)
-5. Serve 30 days and earn 180 Favor to become a Squire. (Opens: Readiness)
+5. Serve 30 days and earn 350 Favor to become a Squire. (Opens: Readiness)
 
 ## Squire
 

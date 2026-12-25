@@ -269,7 +269,7 @@ end
 
 -- The one line above the petition: what goes with it at send, and a warning when no proof was captured.
 function G.evidenceSendLine(questId)
-    if not questId then return "Petition to copy" end
+    if not questId then return "Proof to copy" end
     local parts = {}
     if G.featureOn("fulllog") then
         local n = #ns.logLines(db, questId, db.path and db.path.storedAt or 0)
@@ -278,7 +278,7 @@ function G.evidenceSendLine(questId)
     if G.featureOn("nocapture") and not G.hasCapture(questId) then
         parts[#parts+1] = ns.hueText("bad", "e07060") .. "No proof captured. You may still send.|r"
     end
-    return #parts > 0 and table.concat(parts, " ") or "Petition to copy"
+    return #parts > 0 and table.concat(parts, " ") or "Proof to copy"
 end
 
 function G.captureProof(questId, source)
@@ -884,7 +884,7 @@ function G.planPageFrame()
     f.main:SetScript("OnClick", function(self)
         if not self.run then return end
         local ok, message = pcall(G.undoRun, self:GetText(), self.run)
-        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        if not ok then message = ns.plainError(message) end
         if type(message) == "string" then status:SetText(safeText(message)) end
     end)
     pcall(G.skin, f.back); pcall(G.skin, f.main)
@@ -1946,8 +1946,8 @@ function refreshWitness()
     G.steps("witness", #rows)
     local row = rows[witnessIndex]
     views.witness.outcome:SetText("Testimony: " .. ns.TESTIMONY[witnessOutcome])
-    witnessHeading:SetText(row and ("Testify" .. (" (%d of %d)"):format(witnessIndex, #rows)) or "No petitions to witness")
-    witnessDetails(row and describeCampaignDeed(row.deed) or "Petitions from members in campaigns you lead arrive here.")
+    witnessHeading:SetText(row and ("Testify" .. (" (%d of %d)"):format(witnessIndex, #rows)) or "No deeds to witness")
+    witnessDetails(row and describeCampaignDeed(row.deed) or "Deeds of members in campaigns you lead arrive here.")
 end
 
 function refreshMyCampaign()
@@ -2685,7 +2685,7 @@ end
 
 -- Send evidence: one function for the page's button and the main button. The draft goes once it is sent.
 function G.sendEvidence()
-    assert(current(), "Import your approved Path first")
+    assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
     local treeOpen, why = G.gateFor(current())
@@ -2765,6 +2765,6 @@ end
 function G.toggleByHand()
     G.byHandOpen = not G.byHandOpen
     G.drawDeedPage(current())
-    return G.byHandOpen and "The website route is open: copy the petition, and paste the judgment you get back."
+    return G.byHandOpen and "The website route is open: copy your proof, and paste the judgment you get back."
         or "The website route is folded away. The courier carries your evidence."
 end

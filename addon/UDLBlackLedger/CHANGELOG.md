@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.204.0
+- The guild's red is a shade darker on buttons, the title bar and the footer. The emblem is as it was.
+- Favor targets agree everywhere: 350 for an Initiate, 500 for a Squire, 600 with the Epic Quest.
+- A screen with nothing to work on shows no boxes or buttons that do nothing.
+- The Calendar's answer buttons show only when an event is chosen.
+- Recruits no longer see the five screens that wait for an approved Path.
+- War Room lines that asked for a typed command are selected instead: open or join a Lure, join the Wardens, plan a War Camp, start a Blood Moon.
+- Plainer words: proof in place of petition, and a clear line when pasted text is not a record.
+
 ## 0.203.0
 - Kind, Group size, Tips for, warband size and battleground, duel class and Campaign open a list to pick from.
 - An approval or a Verified needs no written notes. A refusal or a change still says what must change.

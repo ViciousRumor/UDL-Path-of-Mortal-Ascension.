@@ -2392,7 +2392,7 @@ function G.recruitButton(parent, text, width, fn)
     b:SetText(text)
     b:SetScript("OnClick", function()
         local ok, message = pcall(G.undoRun, text, fn)
-        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        if not ok then message = ns.plainError(message) end
         status:SetText(safeText(message or ""))
         refresh()
     end)
@@ -4489,5 +4489,75 @@ function G.steps(key, n)
     end
     local changed
     for _, b in ipairs(view.udlSteps) do if b:IsShown() ~= (n > 1) then b:SetShown(n > 1); changed = true end end
+    if view.udlGone and n > 0 then G.emptyBack(key); changed = true end
+    view.udlCount = n
     if changed and G.nav and G.nav.view == key then pcall(G.fitView, key) end
+end
+
+-- 0.204.0: with nothing to work on, a screen shows its heading and what it is for, and no box or button that does nothing.
+function G.emptyBack(key)
+    for _, x in ipairs(views[key].udlGone or {}) do x:Show() end
+    views[key].udlGone = nil
+end
+function G.emptyForms()
+    for key, keep in pairs(G.EMPTY_KEEP) do
+        local view = views[key]
+        if view and view.udlCount == 0 then
+            local gone = view.udlGone or {}
+            view.udlGone = gone
+            local heading = keep[1] and ns.panelEnv[keep[1]] or view.heading or key == "myactivities" and G.myHeading
+            for _, list in ipairs({{view:GetChildren()}, {view:GetRegions()}}) do
+                for _, x in ipairs(list) do
+                    if x:IsShown() and x ~= heading and x ~= _G[keep[2]] and x ~= G.helpButtons[key] then x:Hide(); gone[#gone+1] = x end
+                end
+            end
+        end
+    end
+    local deaths = 0
+    for _, d in ipairs(ns.warRecord(db).deaths or {}) do if d.pvp then deaths = deaths + 1 end end
+    for i, w in ipairs(G.rvAskWidgets) do if deaths < (i == 5 and 2 or 1) then w:Hide() end end
+end
+-- The Calendar's button rows stand on each other, so a row with nothing in it takes no room from the day's text.
+function G.calFootAt(used)
+    local at = G.calFootN * 32
+    if used then G.calFootN = G.calFootN + 1 end
+    return at
+end
+
+-- 0.204.0: a War Room line that told the member to type a command does it when selected instead.
+function G.warPressDo(fn, ...)
+    local ok, msg = pcall(fn, ...)
+    status:SetText(safeText(ok and tostring(msg or "") or ns.plainError(msg)))
+    refresh()
+end
+function G.warPress(key, rows)
+    if type(rows) ~= "table" or G.bondSampleDb or G.muSample then return rows end
+    local out, first = {}, type(rows[1]) == "string" and rows[1] or ""
+    for i, row in ipairs(rows) do out[i] = row end
+    local function row(text, tip, act) return {text, right = ">", tip = tip, act = act} end
+    if key == "lure" and first:find("^No Lure is open") then
+        out[1] = row("No Lure is open. Open one where you stand", "You pick the bait. The guild is told where", function()
+            local names, tips = {}, {}
+            for _, b in ipairs(ns.LURE_BAITS) do names[#names+1] = b.name; tips[#tips+1] = b.name .. ": " .. b.tip end
+            G.pickList("Open a Lure", "What the Bait plays. The guild is told where you stand", names, nil, function(_, i) G.warPressDo(G.lureCmd, "open " .. ns.LURE_BAITS[i].key) end)
+        end)
+    elseif key == "lure" and ns.luresOpen(db, time())[1] and not G.lureMine() then
+        table.insert(out, 2, row("Join it as a Snare", "You hide near the spot and strike when it bites", function() G.warPressDo(G.lureCmd, "join") end))
+    elseif key == "wardens" and not G.wardenMine() then
+        local asked = false
+        for _, n in ipairs(ns.wardenAsks(db)) do asked = asked or ns.sameName(n, me) end
+        out[#out+1] = asked and "You asked to join. An Officer approves" or row("Ask to join the Wardens", "Wardens hear Calls to Arms first. An Officer approves", function() G.warPressDo(G.wardenCmd, "join") end)
+    elseif key == "warcamp" and first:find("^No War Camp is planned") then
+        out[1] = row("No War Camp is planned. Plan one", "A guild campfire at the rally point, or where you stand", function()
+            local mins = {30, 60, 120, 240}
+            G.pickList("Plan a War Camp", "When it starts. The guild is told, and members say what they bring", {"In 30 minutes", "In 1 hour", "In 2 hours", "In 4 hours"}, nil,
+                function(_, i) G.warPressDo(G.campPlan, tostring(mins[i])) end)
+        end)
+    elseif key == "bloodmoon" and first:find("^No Blood Moon") and ns.huntedSeat(roster, me) then
+        out[1] = row("No Blood Moon. Start one", "1 hour of war for the whole guild, at most once a day", function()
+            G.pickList("Blood Moon", "1 hour of war for the whole guild, at most once a day. The guild is told now", {"Start it now", "Not now"}, nil,
+                function(_, i) if i == 1 then G.warPressDo(G.bloodMoonStart) end end)
+        end)
+    end
+    return out
 end

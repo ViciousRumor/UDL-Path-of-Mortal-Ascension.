@@ -168,7 +168,7 @@ evidenceInput = editor(views.evidence, "UDLBlackLedgerEvidenceInput", -52, -138,
     if petitionOutput and petitionOutput:GetText() ~= "" then petitionOutput:SetText("") end
 end)
 G.sendLine = label(views.evidence, -153)
-G.sendLine:SetText("Petition to copy")
+G.sendLine:SetText("Proof to copy")
 petitionOutput = editor(views.evidence, "UDLBlackLedgerPetitionOutput", -174, 48)
 -- The deed page (0.127.0): Inner Council's answer where the petition box was. The website route folds under By hand.
 G.answerDetails = scrollText(views.evidence, "UDLBlackLedgerAnswerScroll", -174, 48)
@@ -495,6 +495,11 @@ G.calText = label(G.calContent, 0)
 detailTexts[#detailTexts+1] = G.calText
 G.calText:Hide()
 G.calRows = {}
+-- 0.204.0: the heading and the text a screen keeps while it has nothing to work on (G.emptyForms, PanelGuild.lua).
+G.EMPTY_KEEP = {council = {"councilHeading", "UDLBlackLedgerCouncilScroll"}, deeds = {"deedsHeading", "UDLBlackLedgerDeedsScroll"},
+    cdeeds = {"cdeedsHeading", "UDLBlackLedgerCDeedsScroll"}, examine = {"examHeading", "UDLBlackLedgerExamScroll"},
+    orderexams = {false, "UDLBlackLedgerOrderExamScroll"}, ordermentor = {false, "UDLBlackLedgerOrderMentorScroll"},
+    myactivities = {false, "UDLBlackLedgerMyActivityScroll"}}
 G.postHeading = label(views.postevent, 0, "GameFontNormalLarge")
 G.postHelp = label(views.postevent, -24)
 small(views.postevent, 0, -72, "Where")
@@ -656,10 +661,14 @@ function G.refreshCalendar()
     views.calendar.role:SetText("Role: " .. ns.SIGNUP_ROLES[G.signRole()])
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
+    G.calFootN = 0
     -- The buttons sit centered at the bottom, one row for answering, one for the guild's events.
     local cv = views.calendar
-    G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, 0)
-    G.centerRow(cv, {cv.newEvent, cv.ask, cv.attend, cv.cancel}, 32)
+    -- 0.204.0: with no event there is nothing to answer, and with one nothing to step through.
+    cv.prev:SetShown(#events > 1); cv.next:SetShown(#events > 1)
+    for _, b in ipairs({cv.role, cv.coming, cv.tentative, cv.decline}) do b:SetShown(selected ~= nil) end
+    G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, G.calFootAt(selected ~= nil))
+    G.centerRow(cv, {cv.newEvent, cv.ask, cv.attend, cv.cancel}, G.calFootAt(true))
     local on = selected and G.bmOn() and G.bmIsOn(selected) or false
     cv.bring:SetShown(on and not ns.sameName(selected.organizer, me) and not G.bmThere(selected))
     cv.here:SetShown(on)
@@ -667,8 +676,12 @@ function G.refreshCalendar()
     cv.sermon:SetShown(G.sermonMay(selected))
     local guest = G.guestMay(selected) and not cv.bring:IsShown()
     cv.guest:SetShown(guest); G.guestName:SetShown(guest)
-    G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, G.guestName, cv.guest, cv.bring, cv.here}, 64)
-    if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, 72) end end
+    local upper = false
+    for _, b in ipairs({cv.invite, cv.fill, cv.sermon, cv.guest, cv.bring, cv.here}) do upper = upper or b:IsShown() end
+    local top = G.calFootAt(upper)
+    G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, G.guestName, cv.guest, cv.bring, cv.here}, top)
+    G.calArea:SetPoint("BOTTOMRIGHT", cv, "BOTTOMRIGHT", -26, 8 + 30 * G.calFootN)
+    if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, top + 8) end end
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("For anything that is no dungeon, raid or battleground, set Kind to Other and give it a title.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
@@ -1274,7 +1287,7 @@ function refresh()
     local hasCampaign = next(db.campaigns or {}) ~= nil
     cards.campaign:SetShown((rankNow == "Initiate" or rankNow == "Squire") and (hasCampaign or #deedRowsWhere(function(d) return ns.sameName(d.character, me) end) > 0))
     cards.epic:SetShown(#epicRows() > 0)
-    local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council")
+    local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council" or myRank() == "Recruit")   -- 0.204.0: a Recruit has no Path yet
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
     cards.mentor:SetShown(#entries("asMentor") > 0)
     cards.plan:SetShown(myRank() ~= "Knight" and myRank() ~= "Inner Council")
@@ -1287,7 +1300,7 @@ function refresh()
     pathHeading:SetText(approvedPath)
     pathDetails:SetText(path and (#path.quests .. " assigned quests - Confirm approval in your guild records.")
         or "Your Path shows here by itself once Inner Council seals it.")
-    local heading = quest and safeText(quest.name) or "Import your approved Path first"
+    local heading = quest and safeText(quest.name) or "No approved Path yet. Plan yours, and Inner Council seals it"
     questHeading:SetText(heading)
     evidenceHeading:SetText(heading)
     judgmentHeading:SetText(heading)
@@ -1321,16 +1334,16 @@ function refresh()
         if G.attachLogButton then G.attachLogButton:SetShown(not G.featureOn("fulllog")) end
     else
         views.evidence.codeLabel:SetText("Describe your proof: what you did, where and when")
-        G.sendLine:SetText("Petition to copy")
+        G.sendLine:SetText("Proof to copy")
     end
     if evidenceKey ~= key then
         evidenceKey = key
         evidenceInput:SetText(evidenceDrafts[key] or (G.featureOn("deedpage") and db.evidenceDrafts and db.evidenceDrafts[key]) or "")
         petitionOutput:SetText("")
     end
-    cards.quests.caption:SetText(path and (#path.quests .. " assigned quests") or "Browse assigned quests")
+    cards.quests.caption:SetText(path and (#path.quests .. " assigned quests") or "Your quests, and the proof each needs")
     cards.judgments.caption:SetText(id and G.featureOn("deedstates") and G.deedStateOf(id)
-        or judgment and safeText(judgment.status) or "Read Council feedback")
+        or judgment and safeText(judgment.status) or "What Inner Council decided")
     if G.drawDeedPage then G.drawDeedPage(id) end
     views.judgments.revise:SetShown(judgment and judgment.status == "Revision required" or false)
 end
@@ -1482,8 +1495,8 @@ for _, tab in ipairs(G.TABS) do
 end
 -- accent: the bronze of borders, rules and the open tab; banner: the tint over the banner.
 G.THEMES = {
-    -- The approved new look (December 13, 2026): near-black, the Knight's Codex crimson (#6B0301) and antique gold.
-    ["Knight's Codex"] = {card = {.09, .065, .063}, active = {.42, .012, .004}, border = {.23, .16, .13}, activeBorder = {.85, .71, .42},
+    -- The approved new look (December 13, 2026): near-black, the guild's crimson (#5A0301) and antique gold.
+    ["Knight's Codex"] = {card = {.09, .065, .063}, active = {.353, .012, .004}, border = {.23, .16, .13}, activeBorder = {.85, .71, .42},
         background = {.055, .043, .043}, rule = {.85, .71, .42}, accent = {.85, .71, .42}, banner = {1, .92, .88}},
     ["Undead Lords"] = {card = {.10, .085, .075}, active = {.30, .03, .03}, border = {.24, .18, .15}, activeBorder = {.73, .64, .57},
         background = {.055, .05, .045}, rule = {.73, .64, .57}, accent = {.73, .64, .57}, banner = {1, 1, 1}},
@@ -1511,10 +1524,10 @@ function card(key, title, caption)
 end
 
 card("plan", "Plan my Path", "Send it to Inner Council")
-card("path", "My Path", "Load Council approval")
-card("quests", "Quest journal", "Browse assigned quests")
-card("evidence", "Deed evidence", "Prepare a petition")
-card("judgments", "Judgments", "Read Council feedback")
+card("path", "My Path", "Your approved Path and what is next")
+card("quests", "Quest journal", "Your quests, and the proof each needs")
+card("evidence", "Deed evidence", "Send proof of a quest you did")
+card("judgments", "Judgments", "What Inner Council decided")
 card("favor", "Favor ledger", "Your authorized Favor")
 card("readiness", "Readiness", "Your Path to the next rank")
 card("epic", "Epic Quest", "The Squire's capstone")
@@ -1610,17 +1623,17 @@ action(views.quests, 282, 110, "Read the rule", function()
     G.openHandbook(G.ruleSection(q))
 end)
 action(views.quests, 148, 130, "Prepare evidence", function()
-    assert(current(), "Import your approved Path first")
+    assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     showView("evidence")
     evidenceInput:SetFocus()
 end)
 -- Once a Path is approved, it can float on screen as the My Path tracker, with every tracker option.
 G.captureButton = action(views.quests, 516, 116, "Capture Proof", function()
-    assert(current(), "Import your approved Path first")
+    assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     return G.captureProof(current(), "button")
 end)
 G.trackPathButton = action(views.quests, 396, 116, "Track my Path", function()
-    assert(db.path, "Import your approved Path first")
+    assert(db.path, "No approved Path yet. Plan yours, and Inner Council seals it")
     local ui = G.trackerUi()
     local on = not (ui and ui.trackers.path and ui.trackers.path.shown)
     G.setTracker("path", on)
@@ -1634,7 +1647,7 @@ G.trackPathButton:SetScript("OnShow", function(self)
 end)
 
 G.attachLogButton = action(views.evidence, 156, 150, "Attach game log", function()
-    assert(current(), "Import your approved Path first")
+    assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local lines = ns.logLines(db, current(), db.path.storedAt or 0)
     assert(#lines > 0, "Your game log has nothing for this quest since your Path was approved")
     local text = evidenceInput:GetText():gsub("%s+$", "")
@@ -1647,7 +1660,7 @@ end)
 G.sendButton = action(views.evidence, 0, 150, "Send evidence", function() return G.sendEvidence() end)
 
 action(views.evidence, 466, 80, "Say code", function()
-    assert(current(), "Import your approved Path first")
+    assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. current()]
     assert(code, "Open the quest's evidence first")
     SendChatMessage("Black Ledger evidence code " .. code, "SAY")
@@ -1665,7 +1678,7 @@ G.pasteJudgmentButton:ClearAllPoints()
 G.pasteJudgmentButton:SetPoint("TOPRIGHT", views.evidence, "TOPRIGHT", -88, -148)
 G.pasteJudgmentButton:SetHeight(22)
 action(views.evidence, 312, 150, "Cite attendance", function()
-    assert(current(), "Import your approved Path first")
+    assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
     assert(#attended > 0, "No guild event attendance is recorded for you yet")
     G.citeIndex = (G.citeIndex or 0) % #attended + 1
@@ -5146,7 +5159,7 @@ action(views.myrecord, 124, 120, "Clear birthday", function() return G.setBirthd
 _G.BINDING_NAME_UDLBLACKLEDGER_CALL = "Call guildmates to arms"
 function _G.UDLBlackLedger_CallToArms()
     local ok, message = pcall(G.callToArms)
-    status:SetText(tostring(ok and message or tostring(message):match(":%d+: (.*)$") or message))
+    status:SetText(tostring(ok and message or ns.plainError(message)))
     if ok then print("Black Ledger: " .. message) end
 end
 
@@ -5329,7 +5342,7 @@ G.attachDatePicker(UDLBlackLedgerOpStart)
 G.attachDatePicker(UDLBlackLedgerOpEnd)
 
 action(views.judgments, 0, 136, "Import judgment", function()
-    assert(current(), "Import your approved Path first")
+    assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local pasted = ns.decode(judgmentInput:GetText())
     assert(ns.unsealedImportAllowed(pasted), ns.UNSEALED_IMPORT)
     local id, judgment = ns.judgment(db.path, pasted)
@@ -5884,7 +5897,7 @@ views.witness.outcome = action(views.witness, 124, 220, "Testimony", function() 
 action(views.witness, 348, 140, "Send testimony", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = witnessRow()
-    assert(row, "No petition selected")
+    assert(row, "No deed selected")
     local json = ns.buildCampaignWitness(row.deed.petition, {reviewer = me, outcome = ns.TESTIMONY[witnessOutcome],
         observations = UDLBlackLedgerWitnessNotes:GetText(), reference = G.refText(UDLBlackLedgerWitnessReference, "Testimony")})
     row.deed.testimony = json
@@ -6341,6 +6354,7 @@ function G.redraw()
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
     end
+    if db then pcall(G.emptyForms) end
     if G.nav and db and db.ui then G.layout() end
 end
 refresh = function()
@@ -6970,7 +6984,7 @@ _G.BINDING_NAME_UDLBLACKLEDGER_PROOF = "Capture proof for your current Oath"
 _G.BINDING_NAME_UDLBLACKLEDGER_PHYLACTERY = "Open the Phylactery"
 function _G.UDLBlackLedger_CaptureProof()
     local ok, msg = pcall(function() return G.captureProof(db and db.path and current() or nil, "key") end)
-    if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or (msg:match(":%d+: (.*)$") or msg))) end
+    if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or ns.plainError(msg))) end
 end
 function _G.UDLBlackLedger_Phylactery() G.slash.phylactery("") end
 -- 0.105.0: the one search has one key, and /bl search.

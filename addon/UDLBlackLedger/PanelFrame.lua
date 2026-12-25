@@ -223,7 +223,7 @@ function G.shapeBuild()
     m:SetScript("OnClick", function(self)
         if not self.run then return end
         local ok, message = pcall(G.undoRun, self.label and self.label.GetText and self.label:GetText() or self:GetText(), self.run)
-        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        if not ok then message = ns.plainError(message) end
         status:SetText(safeText(type(message) == "string" and message or ""))
     end)
     m:Hide()
@@ -266,7 +266,7 @@ function G.shapeBuild()
     e.button:SetScript("OnClick", function(self)
         if not self.run then return end
         local ok, message = pcall(G.undoRun, self.label and self.label.GetText and self.label:GetText() or self:GetText(), self.run)
-        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        if not ok then message = ns.plainError(message) end
         status:SetText(safeText(type(message) == "string" and message or ""))
     end)
     e:Hide()

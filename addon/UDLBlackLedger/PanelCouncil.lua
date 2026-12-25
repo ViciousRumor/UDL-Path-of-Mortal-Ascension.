@@ -236,7 +236,7 @@ function refreshCampaignDeeds()
     views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
     cdeedsHeading:SetText(row and ("Campaign deed" .. (" (%d of %d)"):format(cdeedIndex, #rows)) or "No campaign deeds")
     local count = G.featureOn("deedqueue") and (G.councilCountLine() .. "\n\n") or ""
-    cdeedsDetails(count .. (row and describeCampaignDeed(row.deed) or "Members' campaign petitions, with the appointed Knight's testimony, arrive here automatically."))
+    cdeedsDetails(count .. (row and describeCampaignDeed(row.deed) or "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads."))
 end
 
 function refreshSeals()

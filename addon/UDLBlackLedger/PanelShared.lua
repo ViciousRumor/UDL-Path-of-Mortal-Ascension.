@@ -1896,7 +1896,7 @@ function G.paintWindow()
     local bg, rule, tint = t.background or {.07, .06, .06}, t.accent, t.banner
     frame.ledgerBg:SetVertexColor(bg[1], bg[2], bg[3], db.ui.opacity)
     frame.banner:SetVertexColor(math.min(1, tint[1]), math.min(1, tint[2]), math.min(1, tint[3]), 1)
-    -- The banner and the footer keep the guild's crimson (#6B0301) whatever theme is chosen.
+    -- The banner and the footer keep the guild's crimson (#5A0301) whatever theme is chosen.
     local band = G.THEMES["Knight's Codex"].active
     local look = G.lookNow()
     frame.bannerFill:SetVertexColor(band[1], band[2], band[3], 1)
@@ -2188,7 +2188,7 @@ function action(parent, x, width, name, callback, raise)
     item:SetScript("OnClick", function()
         local ok, message = pcall(G.undoRun, name, callback)
         if not ok then
-            message = tostring(message):match(":%d+: (.*)$") or tostring(message)
+            message = ns.plainError(message)
         end
         status:SetText(safeText(message or ""))
     end)

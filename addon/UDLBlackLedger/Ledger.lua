@@ -75,7 +75,7 @@ function ns.judgment(path, row)
         and nonempty(review.reviewer, 4000) and nonempty(review.notes, 4000)
         and nonempty(review.recordedAt, 40), "Missing Council judgment details")
     for key, value in pairs(ns.petition(path, p.questId, p.evidence)) do
-        assert(p[key] == value, "Judgment belongs to a different petition or Path")
+        assert(p[key] == value, "That judgment is for another deed or Path")
     end
     return p.questId, {status=row.status, reference=review.reference, notes=review.notes, recordedAt=review.recordedAt}
 end
