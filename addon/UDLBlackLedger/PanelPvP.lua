@@ -2062,13 +2062,13 @@ function G.buildFightSettings(ui)
     G.gbSettings()
     G.dangerSettings()
     G.settingChoice("Group invites", "All at once", function() ui().inviteOne = not ui().inviteOne end,
-        function() return "If the game lets addons invite only one at a time, invite one per click", ui().inviteOne and "One at a time" or "All at once" end)
+        function() return "Invites to a group, all at once or one for each click", ui().inviteOne and "One at a time" or "All at once" end)
     G.settingChoice("Duel record", "Private", function() ui().duelPublic = not ui().duelPublic end,
         function() return "Your practice duel record", ui().duelPublic and "Shown to the guild" or "Private" end)
     G.settingChoice("Named in the Chronicle", "Yes", function()
         ui().chronicleOut = not ui().chronicleOut
         if courier and G.guildOK() then local j = ns.buildOptOut(me, ui().chronicleOut); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
-    end, function() return "Whether the War Chronicle may name you", ui().chronicleOut and "No" or "Yes" end)
+    end, function() return "May the War Chronicle name you", ui().chronicleOut and "No" or "Yes" end)
     local _, saved = G.settingRow("Saved warbands")
     G.settingButton(saved, 300, 160, "Call the last one", function()
         local last

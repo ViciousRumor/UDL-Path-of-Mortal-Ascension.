@@ -552,10 +552,10 @@ ns.PRACTICE_HEAD = {"hold", "set", "soon"}
 ns.PRACTICE_REPDRIVE = {"pick", "share"}
 ns.PRACTICE_DAYONE = {"set", "ready", "open"}
 
-ns.addFeature({key = "tiercrew", name = "Tier 0.5 crew", line = "Who is on which step of the Tier 0.5 chain, and Class quest help: class quests that need a group", group = "PvE", head = "Quests and unlocks"})
-ns.addFeature({key = "spelunker", name = "Spelunker run", line = "Dungeons members still need for the Legacy Challenges, and the run that helps the most", group = "PvE", head = "Quests and unlocks"})
+ns.addFeature({key = "tiercrew", name = "Tier 0.5 crew", line = "Who is on which Tier 0.5 step, and class quests that need a group", group = "PvE", head = "Quests and unlocks"})
+ns.addFeature({key = "spelunker", name = "Spelunker run", line = "Dungeons members still need for the Legacy Challenges", group = "PvE", head = "Quests and unlocks"})
 ns.addFeature({key = "headturn", name = "Head turn-in", line = "Set a time to turn in a boss head on the Calendar. The buff does not work in raids", group = "PvE", head = "Quests and unlocks"})
-ns.addFeature({key = "repdrive", name = "Reputation drive", line = "One reputation for the guild: who shared that they need it, and the runs that raise it", group = "PvE", head = "Quests and unlocks", guild = true})
+ns.addFeature({key = "repdrive", name = "Reputation drive", line = "One reputation for the guild: who needs it, and the runs that raise it", group = "PvE", head = "Quests and unlocks", guild = true})
 ns.addAlert({key = "questhelp", name = "A guildmate asks for help with a quest, with its box, or answers you", feature = "tiercrew", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "headturn", name = "You hold a boss head, with its box, or one is turned in soon", feature = "headturn", group = "PvE", sound = "horn", cooldown = 0})
 ns.addAlert({key = "repdrive", name = "Inner Council picks a reputation for the guild", feature = "repdrive", group = "PvE", cooldown = 0})

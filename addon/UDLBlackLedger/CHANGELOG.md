@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.214.0
+- Settings, Feature switches: five parts, PvP, Dungeons and raids, The guild, Getting around and Other addons, each by name.
+- The switches say what they do in one line that fits its row. 49 of them ran into the next row.
+- Alert center: Chat only: on or off, for combat and for dungeons and raids.
+- Settings, Window: Show emblem only and Show when folded say what the button does.
+
 ## 0.213.0
 - A refused press says what to do next, like "Select a deed in the list first".
 - Held guild messages say why and when to try again.

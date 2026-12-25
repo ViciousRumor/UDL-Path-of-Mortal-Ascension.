@@ -3,7 +3,7 @@ local _, ns = ...
 -- PvP goals for one member (0.193.0): War missions, Trespass and the Match goal. Only the rules are here, nothing of the game.
 -- All of it stays on this character: nothing is sent to the guild. Each reward is paid once by ns.pvePay, by the server's day.
 
-ns.addFeature({key = "warmissions", name = "War missions", line = "Pick 1 of 3 missions each day on the War Room: Hold, Strike or Scout. 10 Souls when it is done", group = "PvP"})
+ns.addFeature({key = "warmissions", name = "War missions", line = "Pick 1 of 3 missions each day on the War Room for 10 Souls", group = "PvP"})
 ns.addFeature({key = "trespass", name = "Trespass", line = "Walk into 3 enemy towns, flagged, and live 2 minutes in each. 2, 4 and 8 Souls", group = "PvP", trackers = {"war"}})
 ns.addFeature({key = "matchgoal", name = "Match goal", line = "Pick a goal before a battleground. 3 Souls when you meet it and stay to the end", group = "PvP"})
 ns.addAlert({key = "warmission", name = "War mission done", feature = "warmissions", group = "PvP", sound = "legendary", cooldown = 0})

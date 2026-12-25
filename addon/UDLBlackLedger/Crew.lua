@@ -427,15 +427,15 @@ ns.PRACTICE_DUNGEONFILL = {"left", "yes", "inside", "asked"}
 ns.PRACTICE_TONIGHT = {"three", "votes", "started"}
 ns.PRACTICE_THANKS = {"after", "thanked", "again"}
 
-ns.FEATURE_BY.learnrun.line = "Learning run: a slow run with a practiced member. Raid buddy: one to ask on a first raid"
-ns.FEATURE_BY.grouppace.line = "Group pace shows only the slowest pick. Stay or go: who came for which boss, and who stays"
-ns.FEATURE_BY.fillins.line = "Raid fill-ins and Dungeon fill-in: who can take an empty place, by role and level, and one Ask all"
-ns.addFeature({key = "rolecall", name = "Role call", line = "Role call: say you would tank or heal tonight. Good pair: a tank and healer who run well together", group = "PvE", head = "Dungeons and groups"})
+ns.FEATURE_BY.learnrun.line = "A slow run with a practiced member, and one to ask on your first raid"
+ns.FEATURE_BY.grouppace.line = "How fast the group goes, by its slowest pick, and who stays for which boss"
+ns.FEATURE_BY.fillins.line = "Who can take an empty place, by role and level, with one Ask all"
+ns.addFeature({key = "rolecall", name = "Role call", line = "Say you would tank or heal tonight, and see a tank and healer who play well", group = "PvE", head = "Dungeons and groups"})
 ns.addFeature({key = "wordthanks", name = "Word of thanks", line = "After a run, thank one person. The Guild Roster shows the counts, never who sent it", group = "PvE", head = "Dungeons and groups"})
 -- 0.186.0 may have made this switch for Time to play. Then the two share it.
 ns.PICK_KEY = "tonightpick"
 for _, f in ipairs(ns.FEATURES) do if f.name == "Tonight's pick" then ns.PICK_KEY = f.key end end
-ns.addFeature({key = ns.PICK_KEY, name = "Tonight's pick", line = "Three dungeons that suit who is online. One tap votes, and the winner starts a group", group = "PvE", head = "Dungeons and groups"})
+ns.addFeature({key = ns.PICK_KEY, name = "Tonight's pick", line = "Three dungeons that suit who is online. One tap votes for a group start", group = "PvE", head = "Dungeons and groups"})
 ns.PVE_RECORDS["udl.tonight-vote"].feature, ns.PVE_RECORDS["udl.tonight-start"].feature = ns.PICK_KEY, ns.PICK_KEY
 ns.addAlert({key = "goodpair", name = "A tank or healer you run well with: be a pair, or they agreed", feature = "rolecall", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "learnrun", name = "A learning run needs you, a member helps with yours, or it paid", feature = "learnrun", group = "PvE", sound = "rush", cooldown = 0})
