@@ -20,7 +20,7 @@ ns.addPveSet({key = "reap-kill", name = "The Reaping: an honorable kill", line =
 ns.addPveSet({key = "reap-rare", name = "The Reaping: a rare", line = "Points for a rare. Each rare counts once in a Reaping", choices = {0, 1, 2, 3, 5}, default = 3, feature = "reaping"})
 ns.addPveSet({key = "reap-boss", name = "The Reaping: a dungeon boss", line = "Points for a dungeon boss. Each boss counts once in a Reaping", choices = {0, 1, 2, 3, 5}, default = 3, feature = "reaping"})
 ns.addPveSet({key = "reap-same", name = "The Reaping: the same enemy", line = "How often one enemy player counts in a Reaping", choices = {1, 2, 3, 5}, default = 2, feature = "reaping"})
-ns.addPveSet({key = "reap-souls", name = "The Reaping: Souls", line = "For beating your own best score", choices = {0, 2, 3, 5, 10}, default = 5, feature = "reaping"})
+ns.addPveSet({key = "reap-souls", name = "The Reaping: Souls", line = "For beating your own best score", choices = {0, 2, 3, 5, 10}, default = 10, feature = "reaping"})
 ns.addPveSet({key = "reap-day", name = "The Reaping: paid each day", line = "How often a new best pays one member in a day", choices = {1, 2, 3}, default = 1, feature = "reaping"})
 ns.addPveSet({key = "reap-floor", name = "The Reaping: lowest score that pays", line = "A new best below this still counts, but pays nothing", choices = {1, 3, 5, 8, 10}, default = 5, feature = "reaping"})
 ns.REAP_PAY = {key = "reaping", souls = "reap-souls", limit = "reap-day", per = "day"}

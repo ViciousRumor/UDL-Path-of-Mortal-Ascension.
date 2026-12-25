@@ -6,6 +6,7 @@ local _, ns = ...
 -- hand is kept as a Rite Record. Every Tuesday one dungeon and three cards are the Weekly Rite for the whole
 -- guild, picked from the week's number so every addon agrees. Souls and prestige marks only. Never Favor.
 
+ns.RITE_BOSSES_MOST = 40       -- no place has more bosses, so a record that says more is cut to this
 ns.RITE_BOSS_SOULS = 2        -- Souls for each boss before the cards
 ns.RITE_HAND_MAX = 5          -- cards in one hand
 ns.RITE_ACCEPT = 300          -- seconds the party has to accept a hand
@@ -328,7 +329,7 @@ function ns.receiveRite(db, record, sender, roster, now, me)
     end
     if kind == "record" then
         local rec = {id = id, leader = tostring(record.leader or by):sub(1, 40), place = tostring(record.place or ""):sub(1, 60), cards = {}, kept = {}, with = {},
-            minutes = math.max(1, math.floor(tonumber(record.minutes) or 1)), bosses = math.max(0, math.floor(tonumber(record.bosses) or 0)),
+            minutes = math.max(1, math.floor(tonumber(record.minutes) or 1)), bosses = math.max(0, math.min(ns.RITE_BOSSES_MOST, math.floor(tonumber(record.bosses) or 0))),
             deaths = math.max(0, math.floor(tonumber(record.deaths) or 0)), start = tonumber(record.start) or now, at = now,
             week = tonumber(record.week), replay = tonumber(record.replay) == 1 or nil, cleared = tonumber(record.cleared) == 1 or nil}
         if not ns.sameName(rec.leader, sender) then return nil, "only the leader sends a Rite Record" end

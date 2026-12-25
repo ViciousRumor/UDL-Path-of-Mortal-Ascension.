@@ -45,6 +45,10 @@ function ns.vowWorth(db, h, now) return math.min(ns.pveNum(db, "cardsmost"), ns.
 local function set(key, name, line, choices, default, feature)
     ns.addPveSet({key = key, name = name, line = line, choices = choices, default = default, feature = feature})
 end
+set("soulsday", "Souls: most in a day", "From everything together. 0 is no limit", {0, 25, 50, 75, 100, 150}, 50, "souls")
+set("killsday", "Souls: most from kills", "From the souls of enemies in a day. 0 is no limit", {0, 10, 15, 25, 40, 50}, 25, "souls")
+set("bonusday", "Souls: most from kill bonuses", "Black List, Hunted, Shield, bounty and the like in a day", {0, 5, 10, 15, 25, 40}, 15, "souls")
+set("runsday", "Souls: most from dungeons", "Bone Deck, medals, quiz and helping in a day. 0 is no limit", {0, 10, 15, 25, 40, 50}, 25, "souls")
 set("blacksouls", "Black List: Souls", "For a kill, once a day for each enemy", {0, 5, 10, 20, 30, 50}, 20, "blacklist")
 set("crownday", "Crown of Bones: Souls a day", "One for each active minute in danger", {0, 5, 10, 15, 30, 60}, 15, "crown")
 set("cardsmost", "PvP cards: at most", "The most one hand pays", {5, 10, 20, 30, 50}, 20, "pvpcards")

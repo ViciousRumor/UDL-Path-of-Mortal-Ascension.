@@ -701,7 +701,7 @@ ns.HELP = {
     bonedeck = {"The leader picks up to 5 Bone Cards and locks the hand inside, before the first boss, or at the door.", "Everyone accepts. A broken card only loses its own bonus. The run goes on.", "Each boss pays 2 Souls, and more for each card kept. Never Favor."},
     omens = {"A forecast of how busy a zone will be, from 6 weeks of guild sightings.", "Quiet, Restless, Stirring or Bloodtide. Too few sightings give no forecast.", "A kill in a forecast Bloodtide pays 2 more Souls. Never Favor."},
     whispers = {"Three contracts a day, written from the gaps in your own record.", "They complete themselves and end at midnight. Refuse one a day.", "Each pays Souls, more with a streak. Never Favor."},
-    bonegames = {"The Oracle: stake 5 to 20 Souls on Yes or No. The quieter side pays more, double at most.", "The Draft: on Monday and Tuesday pick 5 guildmates, never yourself.", "Souls and prestige marks only. Never gold, never Favor."},
+    bonegames = {"The Oracle: stake 5 to 20 Souls on Yes or No. The quieter side pays more, half more at most.", "The Draft: on Monday and Tuesday pick 5 guildmates, never yourself.", "Souls and prestige marks only. Never gold, never Favor."},
     saga = {"One line for each notable moment, written by the addon.", "Read a guild night or your week. Copy the lines to share.", "Epithets are earned from play and can be lost. No Souls."},
     weeklyrite = {"Each week the guild shares one dungeon and three cards.", "Every party that runs it lands on one board. The best is Rite Champion.", "Past weeks can be replayed. Replays never rank."},
     lure = {"One Bait, up to 9 Snares. The bite starts a 90 second Snap.", "Clean: every biter died. Messy: some fled. Eaten: only the Bait died.", "Earns Souls and Spider of the Dead. Never Favor."},
@@ -909,6 +909,7 @@ ns.addAlert({key = "banner", name = "The Banner raised or lowered", feature = "b
 ns.addAlert({key = "ghostrun", name = "Ghost run: ahead or behind at a boss", feature = "ghostrun", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "replay", name = "A fight kept for Battle replay", feature = "replay", group = "PvP", sound = "rush", cooldown = 60})
 ns.addAlert({key = "oathfind", name = "An Oath that fits your week", feature = "oathfind", group = "Guild life", sound = "rush", cooldown = 0})
+ns.addAlert({key = "soulsday", name = "Today's Souls are all earned", feature = "souls", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "lastword", name = "The last word left, avenged or returned", feature = "lastword", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "warcamp", name = "War Camp planned, starting or struck", feature = "warcamp", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "rare", name = "Rare spawn calls", feature = "rarecalls", group = "Guild life", sound = "rush", cooldown = 0})

@@ -802,7 +802,7 @@ function G.onHonorKillGained(gain)
     local name, class, guild = G.enemyIn((G.killUnit or "target"))
     local victim = name and UnitIsDeadOrGhost and UnitIsDeadOrGhost((G.killUnit or "target")) and name or nil
     -- The same dead target counts once; a second kill credited soon after is someone else.
-    if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
+    if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 90 then victim = nil end
     if victim then G.lastVictim, G.lastVictimAt = victim, time() end
     -- The same enemy pays Souls five times a day. After that the kill still counts for everything but Souls.
     ns.soulsShut = victim and not ns.soulTimes(ns.souls(db), "foe|" .. victim, ns.SOUL_SAME, G.serverNow()) or nil
@@ -936,7 +936,7 @@ G.revenantAlerted = {}
 function G.soulKill(victim)
     if not G.soulsOn() then return end
     local s, now = ns.souls(db), time()
-    local v = victim and G.soulVictim("target") or {}
+    local v = victim and G.soulVictim(G.killUnit or "target") or {}
     local first, firstRank = ns.codexAdd(s, v.race, v.class, v.rank)
     local revenant = victim and ns.revenantOf(db, victim) or nil
     local h = ns.hungerNow(G.serverNow())
@@ -944,7 +944,8 @@ function G.soulKill(victim)
     local score, tier = ns.soulScore({rank = v.rank, level = v.level, myLevel = G.intelLevel("player"), enemies = math.max(1, G.nearCount(20)),
         allies = #G.groupGuildmates(), firstOfKind = first, revenant = revenant ~= nil, hunger = fed, luck = math.random(0, 15)})
     s.tiers[tier.key] = (s.tiers[tier.key] or 0) + 1
-    local gain = victim and ns.soulCombo(s, tier, now) or ns.soulUnseen(s, tier, now)
+    -- 0.230.0: a kill that pays nothing (the same enemy a sixth time) no longer raises the combo.
+    local gain = victim and not ns.soulsShut and ns.soulCombo(s, tier, now) or ns.soulUnseen(s, tier, now)
     -- Myrkul's Tithe: kills on a ground UDL held last week pay 25% of the soul's worth more. It adds to the combo.
     if G.featureOn("grounds") and ns.titheOn(db, G.zoneName(), now) then
         gain = gain + math.floor(tier.value * ns.TITHE + 0.5)
@@ -961,6 +962,7 @@ function G.soulKill(victim)
             if db.ui.oddsSound ~= false then G.soulSound("rush") end
         end
     end
+    if not ns.soulsShut then gain = ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), now) end
     ns.earnSouls(s, gain, now)
     if tier.key == "legendary" then G.markEarned(ns.earnMark(db, "soulreaper", now)) end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
@@ -4273,7 +4275,7 @@ function G.onHonorKillGained(gain)
     local m = G.featureOn("bloodmoon") and not G.instanceKind() and ns.bloodMoonNow(db, G.serverNow())
     if m and (m.mine or 0) < ns.BLOODMOON_SOULS_MAX then
         m.mine = (m.mine or 0) + ns.BLOODMOON_SOULS
-        G.addSoulsOnce(ns.BLOODMOON_SOULS)
+        G.addBonusSouls(ns.BLOODMOON_SOULS, true)
     end
     if m and G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
 end
@@ -4602,7 +4604,7 @@ function G.relicSoulsLines()
     if not G.featureOn("lastword") then return rows end
     local lines = G.lastWordLines()
     if #lines == 0 then
-        rows[#rows+1] = "The last word (a charge to avenge you): stake 5 to 50 Souls on your killer with Last word."
+        rows[#rows+1] = "The last word (a charge to avenge you): stake 5 to 25 Souls on your killer with Last word."
     else
         for _, l in ipairs(lines) do rows[#rows+1] = "The last word: " .. l[1] end
     end
@@ -4858,7 +4860,7 @@ end})
 -- 0.166.0: a hand of PvP cards hears of each kill and what it paid.
 G.vwOldKill = G.soulKill
 function G.soulKill(victim)
-    local level = victim and G.intelLevel("target") or nil
+    local level = victim and G.intelLevel(G.killUnit or "target") or nil
     local tier, gain, lines = G.vwOldKill(victim)
     -- 0.228.0: a kill that pays nothing, because this enemy paid you five times today, adds nothing to a hand either.
     if ns.soulsShut then return tier, gain, lines end

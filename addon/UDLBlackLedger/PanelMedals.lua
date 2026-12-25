@@ -15,7 +15,7 @@ function G.mdAward(kind, run, text, id, note)
     x.n[kind] = (x.n[kind] or 0) + 1
     local souls = 0
     if not note and G.soulsOn() and ns.medalWorth(run.place, G.mdLevel()) then souls = ns.pvePay(db, ns.MEDAL_PAY[kind], now, id) end
-    if souls > 0 then G.addSouls(souls) end
+    if souls > 0 then souls = G.addRunSouls(souls) end
     G.alert("medal", ("%s: %s%s"):format(ns.MEDAL_BY[kind].name, safeText(text), souls > 0 and ". " .. ns.plural(souls, "Soul") or note and ". " .. note or ""),
         {subject = kind .. tostring(run.start) .. tostring(id or "")})
     if frame and frame:IsShown() then refresh() end
@@ -36,7 +36,7 @@ function G.mdPull(x, won)
         local souls = G.mdOn("riseagain") and G.soulsOn() and G.mdMates(run) and ns.medalWorth(run.place, G.mdLevel()) and ns.risePay(db, run.place, x, now) or 0
         x.rise = nil
         if souls > 0 then
-            G.addSouls(souls)
+            souls = G.addRunSouls(souls)
             G.alert("riseagain", ("%s is dead. It held %s for you"):format(safeText(x.boss), ns.plural(souls, "Soul")), {subject = id .. now})
         end
         return souls

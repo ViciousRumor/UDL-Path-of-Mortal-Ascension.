@@ -186,7 +186,7 @@ end
 function G.riteReward(rec)
     local why = rec.souls > 0 and G.riteUnpaid(rec) or nil
     if why then rec.souls = 0 end
-    G.addSouls(rec.souls)
+    rec.souls = G.addRunSouls(rec.souls)
     pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
     G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or ""), {subject = rec.id})
     if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
@@ -1338,10 +1338,12 @@ function G.firstPayAll()
     local function pay(name, tick, mine)
         if ns.placeKey(tick.place) ~= d.place or not (mine or d.with[name:lower()]) then return end
         if not ns.firstOK(db, name, tick, d.start - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
+        -- 0.230.0: the bonus pays in two runs a day.
+        if d.paid == nil and not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
         n = n + 1
-        local souls = G.soulsOn() and ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
-        G.addSouls(souls)
+        local souls = G.soulsOn() and not d.unpaid and ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
+        souls = G.addRunSouls(souls)
         G.alert("firstrun", (mine and "Your first run is done" or "A member finished their first run with you") .. (souls > 0 and ": " .. ns.plural(souls, "Soul") or ""), {subject = tostring(d.paid) .. name})
     end
     if b.myFirst then pay(ns.shortName(me), b.myFirst, true) end

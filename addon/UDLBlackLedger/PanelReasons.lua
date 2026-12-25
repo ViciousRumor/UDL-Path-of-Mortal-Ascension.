@@ -436,7 +436,7 @@ function G.rsBoss(name)
     if G.soulsOn() and ns.runBest(db, a.start, "help", ns.pveNum(db, "helpsouls"), true) > 0 then
         souls = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))
     end
-    G.addSouls(souls)
+    souls = G.addRunSouls(souls)
     G.alert("helping", ("You helped %s finish %s%s"):format(table.concat(h.who, " and "), place, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = place .. a.start})
     local wait = ns.pvePart(db, "helpout")
     wait[#wait+1] = {place = place, who = h.who, start = math.floor(a.start), at = now}

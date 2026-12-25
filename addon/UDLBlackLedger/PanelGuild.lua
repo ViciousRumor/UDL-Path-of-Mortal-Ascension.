@@ -1134,6 +1134,9 @@ function G.oraclePost(kind, subject, days)
         closes = ns.mondayStart(ns.mondayWeek(now) + 1)
         if closes - now < 12 * 3600 then closes = closes + 7 * 86400 end
     end
+    local open = 0
+    for _, q in pairs(ns.games(db).oracle) do if not q.result and q.closes > now then open = open + 1 end end
+    assert(open < ns.ORACLE_OPEN, ("%d prophecies are open. Seal one first"):format(ns.ORACLE_OPEN))
     local _, p = G.gameSend("prophecy", {id = ns.shortName(me) .. "-" .. now, type = kind, subject = subject, closes = closes})
     return "The Oracle asks: " .. p.text
 end
