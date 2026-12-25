@@ -244,7 +244,7 @@ end
 function G.riteBoss()
     local hand = ns.rites(db).hand
     assert(ns.riteLive(hand) and hand.mine, "Only the leader of a running Rite marks a boss")
-    assert(db.ui.riteBossByHand, "Settings, Boss kills must be set to Leader marks")
+    assert(db.ui.riteBossByHand, "Set Boss kills to Leader marks in Settings first")
     local a = ns.runs(db).active
     assert(a, "You are not in a run")
     local name = G.readableOr(UnitName and UnitName("target")) or ("Boss " .. (#a.bosses + 1))
@@ -1028,7 +1028,7 @@ function G.gtDb() return G.gtSample or db end
 -- Inner Council clears one boss time for the whole guild: /bl ghost clear Stratholme, Baron.
 function G.ghostClear(text)
     assert(G.council(), "Only Inner Council clears a guild time")
-    assert(courier and G.guildOK(), "Guild messages are not ready")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local placeText, bossText = tostring(text or ""):match("^(.-),%s*(.+)$")
     assert(placeText and bossText ~= "", "Type /bl ghost clear, the place, a comma and the boss")
     local place = assert(G.ghostPlace(placeText), "No guild times for that place")

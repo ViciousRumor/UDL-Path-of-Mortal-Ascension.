@@ -225,7 +225,7 @@ function refreshChronicles()
     G.chronList:UpdateScrollChildRect()
     if not row then
         chroniclesHeading:SetText("Progress Reports")
-        chroniclesDetails("No Progress Reports yet.\n• Recruits, Initiates and Squires send one each week\n• Newest week first, on the left\n• Select one to read it, see its game log and comment\n• Inner Council feedback needs the seals of the Arch Lich and two Officers\n• A mark means you have not commented yet")
+        chroniclesDetails("No Progress Reports yet.\n• Recruits, Initiates and Squires send one each week\n• Select one on the left to read and comment")
         return
     end
     local c = row.entry
@@ -509,7 +509,7 @@ function G.refreshBlooding()
 end
 
 function G.esSend(json)
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local k, why = ns.receiveEscort(db, ns.decode(json), me, roster, me, time())
     assert(k, tostring(why))
     courier.broadcast(json)
@@ -1141,7 +1141,7 @@ function G.proposeOrderReview(view)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council reviews Knights' work")
     local row, _, st = G.orderRow(view)
-    assert(row, "Nothing selected")
+    assert(row, "Select a line in the list first")
     local v = views[view]
     local verdict = ns.ORDER_VERDICTS[st.verdict]
     local json = ns.buildOrderReview({kind = view == "orderexams" and "examination" or "mentor", key = row.key, member = row.member,

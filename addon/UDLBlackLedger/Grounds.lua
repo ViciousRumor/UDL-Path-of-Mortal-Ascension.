@@ -77,7 +77,7 @@ function ns.buildGroundsPick(by, zones, now)
     local seen = {}
     for i, z in ipairs(zones) do
         local named = ns.groundNamed(z)
-        assert(named, "Not a ground: " .. tostring(z))
+        assert(named, "The guild cannot claim " .. tostring(z) .. ". Pick a zone from the list")
         assert(not seen[named], named .. " is picked twice")
         seen[named] = true
         zones[i] = named

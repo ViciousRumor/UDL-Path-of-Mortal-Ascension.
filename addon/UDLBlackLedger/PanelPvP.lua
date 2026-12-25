@@ -1738,7 +1738,7 @@ end
 
 -- Tag a kill the game showed without a guild name, for a war.
 function G.tagKill(enemy, guild)
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local json = ns.buildWarTag(me, enemy, guild, G.zoneName(), time())
     local kind, why = ns.receiveWarTag(db, ns.decode(json), me, roster, time())
     assert(kind, tostring(why))
@@ -1991,7 +1991,7 @@ end
 function G.wbSelected() return ns.openWarbands(db)[G.wbSel] end
 
 function G.wbSend(json)
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local k, why = ns.receiveWarband(db, ns.decode(json), me, roster, time())
     assert(k, tostring(why))
     courier.broadcast(json)
@@ -2046,7 +2046,7 @@ function G.refreshDuels()
 end
 
 function G.tourneySend(json)
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local k, why = ns.receiveTourney(db, ns.decode(json), me, roster, time())
     assert(k, tostring(why))
     courier.broadcast(json)
@@ -2406,13 +2406,13 @@ function G.wraithSay(extra)
     assert(G.featureOn("wraith"), "The Wraith Walk is off in Settings, Feature switches.")
     local walk = G.wraithWalk
     if extra == "rejoin" or extra == "hold" then
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now.")
+        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
         local text = extra == "rejoin" and "Rejoining the fight" or "Holding back"
         courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
         return text .. ", told to the guild."
     end
     assert(walk, "You are not walking as a Wraith.")
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now.")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local text = ns.wraithWords(walk, G.zoneName(), time(), extra)
     courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
     return "Wraith word sent: " .. text
@@ -3213,7 +3213,7 @@ function G.bannerSend(kind)
     assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
     assert(G.featureOn("banner"), "The Banner is off in Settings, Feature switches.")
     assert(not G.instanceKind(), "The Banner is for the open world")
-    assert(G.guildOK(), "Guild messages are not ready")
+    assert(G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local now = G.serverNow()
     local json = ns.buildBanner(kind, me, now)
     local k, why = ns.receiveBanner(db, json, ns.decode(json), me, roster, now)
@@ -3279,7 +3279,7 @@ end
 function G.campSend(kind, t)
     assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
     assert(G.featureOn("warcamp"), "The War Camp is off in Settings, Feature switches.")
-    assert(G.guildOK(), "Guild messages are not ready")
+    assert(G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local now = G.serverNow()
     local json = ns.buildCamp(kind, me, t, now)
     local k, why = ns.receiveCamp(db, json, ns.decode(json), me, roster, now)
@@ -3444,7 +3444,7 @@ end
 
 function G.lwSend(kind, t)
     assert(courier and not G.pfSample, "Not ready yet. Try again in a moment.")
-    assert(G.guildOK(), "Guild messages are not ready")
+    assert(G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local now = G.serverNow()
     local json = ns.buildLastWord(kind, me, t, now)
     local k, rec = ns.receiveLastWord(db, ns.decode(json), me, roster, now, me)
@@ -5247,7 +5247,7 @@ function G.bmAsk(e)
     assert(G.practice or G.groupSize() <= 1, "Leave your group first, then you can be invited")
     local b, now = ns.bringBook(db), G.serverNow()
     assert(not (b.mine and now - b.mine.at < ns.BRING_GAP), "You asked a moment ago")
-    assert(G.practice or (courier and G.guildOK()), "Guild messages are not allowed right now")
+    assert(G.practice or (courier and G.guildOK()), "Guild messages are held right now. Try again outside, or after the fight")
     b.mine = {event = e.id, at = now, full = {}}
     courier.broadcast(ns.buildBring(me, "ask", e.id, now))
     G.bmDraw()
@@ -6608,7 +6608,7 @@ function G.skSend(kind, s)
     assert(courier and not G.skSample, "Sample: nothing is sent")
     assert(G.skOn(), "Strike together is off in Settings, Feature switches")
     assert(not G.instanceKind(), "A strike is for the open world")
-    assert(G.practice or G.guildOK(), "Guild messages are not ready")
+    assert(G.practice or G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local now = G.serverNow()
     local json = ns.buildStrike(kind, me, s, now)
     local k, why = ns.receiveStrike(db, json, ns.decode(json), me, roster, now)
@@ -8624,7 +8624,7 @@ function G.glAsk(name)
     assert(G.practice or G.groupSize() <= 1, "Leave your group first, then you can be invited")
     local b, now = ns.bringBook(db), G.serverNow()
     assert(not (b.mine and now - b.mine.at < ns.BRING_GAP), "You asked a moment ago")
-    assert(courier and (G.practice or G.guildOK()), "Guild messages are not allowed right now")
+    assert(courier and (G.practice or G.guildOK()), "Guild messages are held right now. Try again outside, or after the fight")
     b.mine = {event = "layer:" .. e.name, layer = e.name, who = ns.shortName(who), at = now, full = {}}
     courier.post(ns.buildBring(me, "ask", b.mine.event, now, who), {[who] = true}, "Go to that layer")
     G.bmDraw()

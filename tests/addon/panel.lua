@@ -535,7 +535,7 @@ end
 -- does the Squire's Mentor Notes screen show it.
 check(not vigil.button("Mentor Notes").shown, "the Squire has no Mentor Notes before any is shared")
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-rumor.click("Inner Council")
+rumor.click("Path approvals")
 do
     -- A received Path at a glance: the same cells as Plan my Path, and the totals left out of the text below.
     local labels = {}
@@ -1053,7 +1053,7 @@ check(anyText(bone, "Campaign Favor (separate from Oath Favor): 10"), "Bone's ca
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()
 morth.env.SlashCmdList.UDLBLACKLEDGER()
-check(not morth.button("Deeds").shown and not morth.button("Inner Council").shown and not morth.button("Ranks").shown
+check(not morth.button("Deeds").shown and not morth.button("Path approvals").shown and not morth.button("Ranks").shown
     and not morth.button("Campaigns").shown and not morth.button("Campaign Deeds").shown,
     "a Knight has no Deeds, Inner Council or Ranks screen")
 check(rumor.button("Deeds").shown, "Inner Council has the Deeds screen")
@@ -20451,6 +20451,16 @@ end
         pe.db.ui.gankMap = was
         G.refreshPolls(); G.gbPlaceDraw()
         check(G.pollOptions.udlHint and G.revengeVictim.udlHint, "empty boxes say what goes in them")
+    end
+    -- 0.213.0: an empty box says what to type, and a refused press says what to do next.
+    do
+        local pe, G = vigil.ns.panelEnv, vigil.ns.panelEnv.G
+        for _, b in ipairs({G.refBoxes[1], G.refBoxes[4], G.noteRef, G.seasonName, G.seasonCount, G.blRecruits, G.bookName, G.tipField}) do
+            check(b and b.udlHint, "an empty box says what to type")
+        end
+        check(G.titles.council == "Path approvals", "the Paths screen is named for what it does")
+        local ok, why = pcall(vigil.ns.buildClaim or function() error("x: The guild cannot claim") end, "Vigil", {"Nowhere"})
+        check(not ok and tostring(why) ~= "", "a zone the guild cannot claim is refused")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
