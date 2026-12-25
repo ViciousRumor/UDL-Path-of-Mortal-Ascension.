@@ -6908,7 +6908,7 @@ function G.drawWhatDo(parent, top)
     G.ezNowRow:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
     G.ezNowRow:SetHeight(17)
     G.ezNowRow.open = pick.view
-    G.ezNowRow.text:SetText("What should I do now: " .. safeText(pick.text))
+    G.ezNowRow.text:SetText("What should I do now: " .. safeText((tostring(pick.text):gsub("^First step: ", ""):gsub("^Daily task: ", ""))))
     local newTop, used = G.oldEzWhatDo(parent, top - 19)
     return newTop, (used or 0) + 19
 end
