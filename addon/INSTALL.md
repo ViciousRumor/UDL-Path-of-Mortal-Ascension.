@@ -1,4 +1,4 @@
-# The Black Ledger 0.224.0
+# The Black Ledger 0.225.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -510,19 +510,19 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 
 ## Guild Roster (Knights and Inner Council)
 
-- **Member Record** (Order tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
+- **Member Record** (Guild tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
 - **Fill from the Ledger** brings in what your Black Ledger already knows about the member.
 - **Save entry** adds a dated entry, signed by you, to the member's history, listed beneath the form. Select one to read and copy it.
 - Earlier entries are never changed.
 
-- **Mentor Evaluation** (Order tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
+- **Mentor Evaluation** (Guild tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
 - Choose the review (initial, periodic, pre-Epic or final), add any unresolved concerns and notes, then **Save entry**.
 - Saved entries are kept on your character. Neither form awards Favor or decides a promotion.
 
 - **Write a Decree** (Order tab, Knights and Inner Council) fills in the Board of Unfinished Deaths' Blank Decree as a form: classification, reward size (which fills in the Favor, still editable), eligible ranks, quest name, sacred objectives, dates, roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit.
 - The draft is kept on your character. **Copy to post** gives the finished Decree to paste, and **Clear** starts a new one.
 
-- **Guild Roster** is open to every guild member, from Home and from the Order tab.
+- **Guild Roster** is open to every guild member, from Home and from the Guild tab.
 - It is a table under a header for each rank (Inner Council first), with columns for name (in class colour, with the surname the roster shows), level, class, rank or seat, where they are (online members first, in green, offline members with days away) and their Black Ledger version.
 - Select a rank's header to fold or unfold it, and select a member to see more beneath them.
 - Long cells are cut off. Hover a member to read them in full.

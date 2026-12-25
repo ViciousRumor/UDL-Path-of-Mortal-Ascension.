@@ -1839,7 +1839,7 @@ do
     HP.sendHello()
     network()
     open(rumor)
-    rumor.ns.panel.openTab("order")
+    rumor.ns.panel.openTab("guild")
     rumor.click("Guild Roster")
     check(anyText(rumor, " - 7 of ") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Online - Orgrimmar | test", 1, true),
         "the roster shows who has the Black Ledger and which version")
@@ -2833,7 +2833,7 @@ do
 end
 do
     -- Member Record and Mentor Evaluation: the handbook's fill-in forms, saved as dated entries.
-    rumor.ns.panel.openTab("order")
+    rumor.ns.panel.openTab("guild")
     check(rumor.button("Member Record").shown and rumor.button("Mentor Evaluation").shown and not vigil.button("Member Record").shown,
         "Knights and Inner Council keep Member Records and Mentor Evaluations")
     rumor.click("Member Record")
@@ -2852,7 +2852,7 @@ do
     check(RF.entryButtons[1] and RF.entryButtons[1].shown and RF.listHeading.text:find("Saved entries for Vigil %(1%)"), "saved records are listed beneath the form")
     RF.entryButtons[1].scripts.OnClick(RF.entryButtons[1])
     check(rumor.env.UDLBlackLedgerExportBox.text:find("Black Ledger record: Vigil", 1, true), "a saved record opens to read and copy")
-    rumor.ns.panel.openTab("order")
+    rumor.ns.panel.openTab("guild")
     rumor.click("Mentor Evaluation")
     local EF = rumor.ns.panel.FORMS.evaluation
     EF.widgets.character:SetText("Vigil")
@@ -10194,7 +10194,7 @@ do
     check(ns.MERGES.examine == "orderexams" and ns.MERGES.mentor == "ordermentor" and ns.MERGES.memberrecord == "roster" and ns.MERGES.evaluation == "roster",
         "the four Order merges of Take stock")
     -- Inner Council: Member Record and Mentor Evaluation are tabs on the Guild Roster.
-    RP.openTab("order"); RP.openView("roster")
+    RP.openTab("guild"); RP.openView("roster")
     check(cards.memberrecord.offMenu and cards.evaluation.offMenu and not cards.roster.offMenu, "Member Record and Mentor Evaluation leave the menu")
     local names = {}
     for _, b in ipairs(RP.groupTabs) do if b.shown then names[#names+1] = b.label.text end end
@@ -20609,6 +20609,15 @@ end
             for _, s in ipairs(g.sections) do check(#g.sections == 1 or s ~= g.name or g.key == "window", "a section is not named like its group: " .. s) end
         end
         check(not G.choiceButtons["Dots"].text:find(":", 1, true), "the button is the choice alone")
+    end
+    -- 0.225.0: Guild Roster stands in the Guild menu, with its two tabs.
+    do
+        local G = vigil.ns.panelEnv.G
+        check(G.tabOf.roster == "guild" and G.tabOf.memberrecord == "guild" and G.tabOf.evaluation == "guild" and G.tabOf.decree == "order", "the roster and its tabs are in the Guild menu")
+        for _, key in ipairs({"roster", "memberrecord", "evaluation"}) do
+            check(vigil.ns.starterShows("guild", key), "Start small keeps it, and it is never offered to fold away: " .. key)
+        end
+        G.openView("roster"); check(G.nav.tab == "guild", "opening it lights Guild")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

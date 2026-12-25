@@ -1464,15 +1464,15 @@ G.TABS = {
     {key = "home", title = "Home", icon = "INV_Misc_Book_09", caption = "Pinned screens and anything waiting for you"},
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}},
-    {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the Guild Map and recruitment",
-        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
+    {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the roster, the Guild Map and recruitment",
+        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "memberrecord", "evaluation", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
         cards = {"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs", "bonedeck"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
-        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
+        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "activities", "decree"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
         cards = {"seals", "watch", "membernotes", "rosterbook", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
@@ -1901,8 +1901,8 @@ G.HANDBOOK_LAYOUT = {
     end,
 }
 G.HANDBOOK_NOTES = {
-    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Order tab) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
-    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Order tab) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
+    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Guild tab, Guild Roster) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
+    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Guild tab, Guild Roster) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
     -- A note whose text starts with ">" is shown at the end of the section, beneath what it explains.
     ["path-01"] = ">About the Seven Sacred Objectives (a Black Ledger note, not the handbook's text) // The seven purposes the guild serves, and the reasons behind its quests, campaigns and Decrees // They are not ranks, scores or point totals. Nothing here is tracked on its own // Favor comes only from verified quests // The Legacy: the guild's own traditions, history and roleplay // The Inheritance: the game's Legacy Challenges. One earns Favor only when it finishes a quest or Oath on your Path // In-game Legacy Points never count toward Favor",
     ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text) // The eleven things a Squire must have done before being Knighted // A checklist for the Mentor and Inner Council. Nothing is ticked here // A Squire tracks their own progress on Readiness (Path tab) // Select this note to open it",
@@ -7213,7 +7213,7 @@ ns.addTest({key = "counciltab", about = "Council tab: opens the Roster Book with
     if cards.rosterbook:IsShown() then showView("rosterbook") end
     return #merged > 0 and ("Merged for you: " .. table.concat(merged, ", ")) or "No Council screen is merged for you: each one you have keeps its menu row"
 end})
-ns.addTest({key = "ordertab", about = "Order tab: opens the Roster with its tabs, and says which Order screens are merged for you", run = function()
+ns.addTest({key = "ordertab", about = "Opens the Roster with its tabs, and says which screens of Knights are merged for you", run = function()
     local merged = {}
     for _, key in ipairs({"examine", "mentor", "memberrecord", "evaluation"}) do
         if cards[key]:IsShown() and ns.mergeHost(db.ui, key) then merged[#merged+1] = G.titles[key] .. " in " .. G.titles[ns.MERGES[key]] end
@@ -7729,7 +7729,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if not G.nav then
         -- Reopen where this character left off; otherwise Home if something waits, else their Path.
         local ui = db.ui
-        if ui.view and (ui.view == "settings" or views[ui.view]) then G.nav = {tab = ui.tab or G.tabOf[ui.view] or "home", view = ui.view}
+        if ui.view and (ui.view == "settings" or views[ui.view]) then G.nav = {tab = G.tabOf[ui.view] or ui.tab or "home", view = ui.view}
         elseif ui.tab then G.nav = {tab = ui.tab}
         else G.nav = {tab = "home"} end
         activeView = G.nav.view
