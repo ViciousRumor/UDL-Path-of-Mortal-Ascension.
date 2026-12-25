@@ -6,7 +6,7 @@ local _, ns = ...
 ns.addFeature({key = "handsfree", name = "Hands-free", line = "Missions, goals and The Reaping run by themselves, and questions wait in one list. On for new members", group = "Getting around", default = false})
 ns.HANDS_KEEP, ns.HANDS_MOST = 1800, 8   -- seconds a question waits, and how many wait at most
 -- These still open by themselves: a guildmate waits for the answer, or your own click asked.
-ns.HANDS_POP = {fill = true, unfin = true, queue = true, bringme = true, mercy = true, queuemate = true, pvpcards = true, leftsample = true, reaping = true}
+ns.HANDS_POP = {fill = true, unfin = true, queue = true, bringme = true, mercy = true, queuemate = true, pvpcards = true, leftsample = true, reaping = true, ritehand = true}
 ns.PRACTICE_HANDS = {"mission", "goal", "reaping", "list", "open"}
 
 -- Fewer clicks (0.199.0): every line on Waiting for you opens what it names, and the last pace goes out by itself.

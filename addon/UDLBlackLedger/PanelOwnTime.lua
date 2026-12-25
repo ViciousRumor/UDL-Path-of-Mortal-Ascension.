@@ -81,7 +81,7 @@ function G.reapHeard(text, sender)
         return "reap"
     end
     local line = by .. " starts The Reaping with the group"
-    G.alert("reapask", line .. ". /bl reap join", {subject = by .. start})
+    G.alert("reapask", line, {subject = by .. start})
     if ns.alertConf(db.ui, "reapask").on and not G.inCombat then
         G.askOne({key = "reaping", title = "The Reaping", line = line, buttons = {{"Join", function() return G.reapJoin() end}, {"Not now", function() G.reapAsk = nil; return "You sit this one out" end}}})
     end

@@ -277,12 +277,14 @@ function G.onRiteHeard(kind, info, sender)
     local r = ns.rites(db)
     if kind == "rite-hand" then
         if not G.featureOn("bonedeck") then pcall(G.riteDecline); return end
-        G.alert("ritehand", ("%s asks you to accept a Bone Deck hand. %s. Type /bl rite accept"):format(info.leader, ns.riteHandLine(info)), {subject = info.id})
+        G.handAsk(info)
     elseif kind == "rite-live" then
+        G.askDone("ritehand")
         G.alert("ritehand", "The hand is locked. The Rite has begun. " .. ns.riteHandLine(info), {subject = info.id .. "live"})
     elseif kind == "rite-decline" then
         G.alert("ritehand", info.by .. " declined the hand. No Rite this run", {subject = info.hand.id .. "no"})
     elseif kind == "rite-drop" then
+        G.askDone("ritehand")
         G.alert("ritehand", info.by .. " dropped the hand. No Rite this run", {subject = info.hand.id .. "no"})
     elseif kind == "rite-break" then
         G.riteBreakAlert(info.hand, info.card, info.why)

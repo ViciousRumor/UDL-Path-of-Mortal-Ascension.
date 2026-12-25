@@ -2436,7 +2436,7 @@ end
 function G.guideOnce()
     if db.ui.guideShown or not G.featureOn("guide") then return end
     db.ui.guideShown = true
-    G.alert("pvpguide", "New to PvP here? Type /bl guide for the five things to do", {subject = "once"})
+    G.alert("pvpguide", "New to PvP here? The War Room has a PvP guide: five things to do", {subject = "once"})
 end
 
 -- Bone Deck and Weekly Rite (0.90.0, Rites.lua). ------------------------------------------------------------
@@ -3124,6 +3124,8 @@ function G.refreshMyRecord()
     local r = ns.myRecord(db, nil, time())
     local mine = roster[me] or {}
     G.recordHeading:SetText("My guild record")
+    G.pactButton:SetShown(G.featureOn("pacts"))
+    G.pactButton:SetText(G.pactWord())
     local rows = {("%s, %s."):format(safeText(me or "?"), safeText(tostring(mine.rankName or mine.rank or "no guild rank")))}
     for _, l in ipairs(G.sagaAbout(me or "", true)) do rows[#rows+1] = l end
     rows[#rows+1] = "In the guild, as your Black Ledger first saw you: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet") .. "."
@@ -3142,7 +3144,7 @@ function G.refreshMyRecord()
         local board = G.pactBoardLines(5)
         if #board > 0 then rows[#rows+1] = "  Pact board, longest unbroken first:" end
         for _, l in ipairs(board) do rows[#rows+1] = "    " .. safeText(l) end
-        rows[#rows+1] = "  /bl pact Name offers one. /bl pact accept. /bl pact break waits 7 days. Earns Souls and Unbroken. Never Favor."
+        rows[#rows+1] = "  Breaking one waits 7 days. Earns Souls and Unbroken. Never Favor."
         rows[#rows+1] = ""
     end
     local bd = ns.birthdayOf(db, me or "")

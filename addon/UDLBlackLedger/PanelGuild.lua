@@ -4547,6 +4547,10 @@ function G.warPress(key, rows)
         local asked = false
         for _, n in ipairs(ns.wardenAsks(db)) do asked = asked or ns.sameName(n, me) end
         out[#out+1] = asked and "You asked to join. An Officer approves" or row("Ask to join the Wardens", "Wardens hear Calls to Arms first. An Officer approves", function() G.warPressDo(G.wardenCmd, "join") end)
+    elseif key == "wardens" then
+        out[#out+1] = row("Your watch: " .. ns.watchText(G.wardenMine().hours, G.watchShift()), "Select to set when you hear Calls to Arms first", function() G.watchPick() end)
+    elseif key == "crown" and ns.huntedSeat(roster, me) then
+        out[#out+1] = row(db.rally and "Move the guild rally point here" or "Set the guild rally point here", "The place where you stand. Every member sees it", function() G.warPressDo(G.setRally) end)
     elseif key == "warcamp" and first:find("^No War Camp is planned") then
         out[1] = row("No War Camp is planned. Plan one", "A guild campfire at the rally point, or where you stand", function()
             local mins = {30, 60, 120, 240}
@@ -4559,5 +4563,57 @@ function G.warPress(key, rows)
                 function(_, i) if i == 1 then G.warPressDo(G.bloodMoonStart) end end)
         end)
     end
+    if key == "wardens" and ns.huntedSeat(roster, me) then
+        for _, n in ipairs(ns.wardenAsks(db)) do
+            if not ns.sameName(n, me) then out[#out+1] = row("Approve " .. n, "They asked to join the Wardens", function() G.warPressDo(G.wardenCmd, "approve " .. n) end) end
+        end
+    end
     return out
+end
+
+-- 0.205.0: what a member had to answer by typing is a question with buttons. It can wait, like every question.
+function G.pactAsk(by)
+    G.alert("pactoffer", by .. " offers you a Blood Pact", {subject = by})
+    if not ns.alertConf(db.ui, "pactoffer").on or G.pactMine() then return end
+    G.askOne({key = "pact", title = "Blood Pact", line = by .. " offers you a Blood Pact: a shared streak, and 60 seconds to avenge each other",
+        buttons = {{"Accept", function() G.askDone("pact"); return G.pactAccept(by) end}, {"Not now", function() G.askDone("pact"); return "The offer stays on My guild record" end}}})
+end
+function G.wardenAsk(by)
+    G.alert("wardenask", by .. " asks to join the Wardens of the Veil", {subject = by})
+    if not ns.alertConf(db.ui, "wardenask").on then return end
+    G.askOne({key = "warden", title = "Wardens of the Veil", line = by .. " asks to join the Wardens",
+        buttons = {{"Approve", function() G.askDone("warden"); return G.wardenCmd("approve " .. by) end}, {"Not now", function() G.askDone("warden"); return "The War Room keeps the request" end}}})
+end
+function G.watchPick()
+    local names = {"Weekday evenings", "Weekend evenings", "Every evening", "Weekend afternoons", "Now, for 2 hours", "Clear my watches"}
+    local cmds = {"weekdays evening", "weekends evening", "daily evening", "weekends afternoon", "now", "off"}
+    G.pickList("Your watch", "When you hear Calls to Arms first, on your own clock. Each pick is added to the ones before", names, nil,
+        function(_, i) G.warPressDo(G.watchCmd, cmds[i]) end)
+end
+function G.handAsk(info)
+    G.alert("ritehand", ("%s asks you to accept a Bone Deck hand. %s"):format(info.leader, ns.riteHandLine(info)), {subject = info.id})
+    if not ns.alertConf(db.ui, "ritehand").on or G.inCombat then return end
+    G.askOne({key = "ritehand", title = "Bone Deck", line = ns.riteHandLine(info),
+        buttons = {{"Accept", function() G.askDone("ritehand"); return G.riteAccept() end}, {"Decline", function() G.askDone("ritehand"); return G.riteDecline() end}}})
+end
+-- My guild record: one button for the pact, whatever it needs next.
+function G.pactWord()
+    if G.pactMine() then return "Break pact" end
+    return #ns.pactOffers(db, me, time()) > 0 and "Accept pact" or "Offer a pact"
+end
+function G.pactPress()
+    assert(G.featureOn("pacts"), "Blood Pacts are off in Settings, Feature switches")
+    local _, partner = G.pactMine()
+    if partner then
+        G.pickList("Break the pact", "You and " .. partner .. " lose the streak, and you wait 7 days to swear again", {"Break it", "Keep it"}, nil,
+            function(_, i) if i == 1 then G.warPressDo(G.pactBreak) end end)
+        return ""
+    end
+    if #ns.pactOffers(db, me, time()) > 0 then return G.pactAccept() end
+    local names = {}
+    for name, m in pairs(roster or {}) do if m.online and not ns.sameName(name, me) then names[#names+1] = name end end
+    assert(#names > 0, "No guildmate is online to swear with")
+    table.sort(names)
+    G.pickList("Offer a Blood Pact", "A shared streak, and 60 seconds to avenge your partner. They choose too", names, nil, function(name) G.warPressDo(G.pactOffer, name) end)
+    return ""
 end

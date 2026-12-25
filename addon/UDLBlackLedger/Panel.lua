@@ -2032,7 +2032,7 @@ G.lfgRows = G.rowList(views.lfg, -70, 10)
 G.lfgMine = label(views.lfg, -320)
 -- 0.125.0: your own line sits just above the escort list, so a short window keeps it in view.
 G.lfgMine:ClearAllPoints()
-G.lfgMine:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 2, 112)
+G.lfgMine:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 2, 84)
 G.lfgMine:SetPoint("RIGHT", views.lfg, "RIGHT", -4, 0)
 function G.refreshLfg()
     local list = ns.lfgList(db, time(), me)
@@ -2076,6 +2076,8 @@ G.lfgNote:SetSize(240, 20)
 G.lfgNote:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 162, 9)
 G.lfgNote:SetAutoFocus(false)
 G.lfgNote:SetMaxLetters(80)
+G.lfgNote.label = small(views.lfg, 0, 0, "Note")
+G.lfgNote.label:ClearAllPoints(); G.lfgNote.label:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 126, 13)
 G.lfgNote:SetScript("OnEscapePressed", G.lfgNote.ClearFocus)
 G.lfgReady = action(views.lfg, 412, 120, "I'm ready", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -2143,6 +2145,10 @@ G.kosName = CreateFrame("EditBox", "UDLBlackLedgerKosName", views.worldpvp, "Inp
 G.kosName:SetSize(150, 20)
 G.kosName:SetPoint("BOTTOMLEFT", views.worldpvp, "BOTTOMLEFT", 6, 42)
 G.kosName:SetAutoFocus(false)
+G.kosHint = G.kosName:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+G.kosHint:SetPoint("LEFT", G.kosName, "LEFT", 4, 0)
+G.kosHint:SetText("Enemy name")
+G.kosName:SetScript("OnTextChanged", function(self) G.kosHint:SetShown((self:GetText() or "") == "") end)
 G.kosName:SetScript("OnEscapePressed", G.kosName.ClearFocus)
 G.kosAdd = action(views.worldpvp, 162, 130, "Kill on sight", function() return G.setKos(true) end, 36)
 G.kosRemove = action(views.worldpvp, 296, 130, "Take off list", function() return G.setKos(false) end, 36)
@@ -2285,11 +2291,11 @@ function G.refreshSouls()
     -- 0.88.0: the Crown of Bones, the Phylactery and the Grave Ledger.
     local relics = G.relicSoulsLines and G.relicSoulsLines() or {}
     if #relics > 0 then rows[#rows+1] = ""; for _, l in ipairs(relics) do rows[#rows+1] = l end end
-    rows[#rows+1] = ("Best Bloodrush: %s. Cheated Death: %d. Revenants slain: %d. Hungers fed: %d."):format(
-        s.bestRush >= 2 and (ns.rushName(s.bestRush) .. " (" .. s.bestRush .. ")") or "none yet", s.cheated, s.revenants, s.hungerWins)
+    if s.bestRush >= 2 or s.cheated + s.revenants + s.hungerWins > 0 then rows[#rows+1] = ("Best Bloodrush: %s. Cheated Death: %d. Revenants slain: %d. Hungers fed: %d."):format(
+        s.bestRush >= 2 and (ns.rushName(s.bestRush) .. " (" .. s.bestRush .. ")") or "none yet", s.cheated, s.revenants, s.hungerWins) end
     local tiers = {}
-    for _, t in ipairs(ns.SOUL_TIERS) do tiers[#tiers+1] = t.name .. " " .. (s.tiers[t.key] or 0) end
-    rows[#rows+1] = "Souls taken: " .. table.concat(tiers, ", ") .. "."
+    for _, t in ipairs(ns.SOUL_TIERS) do if (s.tiers[t.key] or 0) > 0 then tiers[#tiers+1] = t.name .. " " .. s.tiers[t.key] end end
+    if #tiers > 0 then rows[#rows+1] = "Souls taken: " .. table.concat(tiers, ", ") .. "." end
     rows[#rows+1] = ""
     local h = ns.hungerNow(G.serverNow())
     if h then
@@ -3071,18 +3077,18 @@ G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.labe
 
 -- Escort duty on Looking for group.
 G.esList = views.lfg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-G.esList:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 2, 94)
+G.esList:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 2, 66)
 G.esList:SetPoint("RIGHT", views.lfg, "RIGHT", -4, 0)
 G.esList:SetJustifyH("LEFT")
-G.esFrom = G.bottomField(views.lfg, "UDLBlackLedgerEscortFrom", 40, 68, 150, "From")
-G.esTo = G.bottomField(views.lfg, "UDLBlackLedgerEscortTo", 224, 68, 150, "To")
-G.esTo.label:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 198, 72)
+G.esFrom = G.bottomField(views.lfg, "UDLBlackLedgerEscortFrom", 40, 40, 110, "From")
+G.esTo = G.bottomField(views.lfg, "UDLBlackLedgerEscortTo", 224, 40, 110, "To")
+G.esTo.label:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 198, 44)
 G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
     action(views.lfg, 380, 110, "Escort needed", function()
         G.esSend(ns.buildEscort(me, G.esFrom:GetText(), G.esTo:GetText(), UnitLevel and UnitLevel("player") or 0, time()))
         G.esFrom:SetText(""); G.esTo:SetText("")
         return "Guildmates see you need an escort."
-    end, 34),
+    end, 31),
     action(views.lfg, 494, 70, "Take", function()
         for _, e in ipairs(ns.openEscorts(db, time())) do
             if not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)] then
@@ -3091,7 +3097,7 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
             end
         end
         error("No escort to take")
-    end, 34),
+    end, 31),
     action(views.lfg, 568, 80, "Arrived", function()
         local e = G.myEscort(); assert(e, "You asked for no escort")
         local inGroup, list = {}, {}
@@ -3102,7 +3108,7 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
         for _, d in ipairs(ns.warRecord(db).deaths) do if d.at >= e.at then deaths = deaths + 1 end end
         G.esSend(ns.buildEscortMove(me, e.id, "arrived", list, deaths))
         return "Arrived. Your escorts are thanked with Souls."
-    end, 34)}
+    end, 31)}
 G.oldRefreshLfg = G.refreshLfg
 function G.refreshLfg()
     if G.oldRefreshLfg then G.oldRefreshLfg() end
@@ -3286,15 +3292,16 @@ function G.relicSoulsLines()
         out[#out+1] = G.crownBanner()
         local c = ns.crown(G.crownDb())
         for _, l in ipairs(ns.crownWeek(G.crownDb(), now)) do out[#out+1] = "  " .. safeText(l) end
-        out[#out+1] = ("  Your reign: %s, %s of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), ns.plural(math.floor(c.mine.glory or 0), "minute"))
+        if (c.mine.reign or 0) + (c.mine.glory or 0) > 0 then out[#out+1] = ("  Your reign: %s, %s of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), ns.plural(math.floor(c.mine.glory or 0), "minute")) end
         local r = db.rally
         out[#out+1] = r and ("  Guild rally point: %s, set by %s"):format(safeText(r.zone ~= "" and r.zone or "map " .. r.map), safeText(r.by))
-            or "  Guild rally point: not set. The Arch Lich or an Officer sets it with /bl rally."
+            or "  Guild rally point: not set. An Officer sets it on the War Room."
     end
     if G.featureOn("phylactery") then for _, l in ipairs(G.phylLines()) do out[#out+1] = l end end
     if G.featureOn("wraith") then
         local w = ns.wraith(db)
-        out[#out+1] = ns.graveLine(db, now) .. (". Wraith assists: %d of %d for Restless Dead"):format(w.assists, ns.RESTLESS)
+        local n = ns.wraithNight(db, now)
+        if w.assists > 0 or n.minutes >= 1 or next(n.deaths) then out[#out+1] = ns.graveLine(db, now) .. (". Wraith assists: %d of %d for Restless Dead"):format(w.assists, ns.RESTLESS) end
     end
     return out
 end
@@ -3408,7 +3415,7 @@ ns.addTest({key = "guide", about = "The PvP guide on the Handbook screen, with e
     G.openGuide()
     G.guideAll = true
     refresh()
-    G.alert("pvpguide", "Sample: New to PvP here? Type /bl guide for the five things to do", {force = true})
+    G.alert("pvpguide", "Sample: New to PvP here? The War Room has a PvP guide: five things to do", {force = true})
     return "Handbook shown with the PvP guide"
 end})
 
@@ -3573,7 +3580,7 @@ ns.addTest({key = "rite", about = "A sample Bone Deck hand with a broken card, a
     G.riteSampleDb = {}
     ns.riteSample(G.riteSampleDb, time(), "You")
     refresh()
-    G.alert("ritehand", "Sample: Morth asks you to accept a Bone Deck hand. Type /bl rite accept", {force = true})
+    G.alert("ritehand", "Sample: Morth asks you to accept a Bone Deck hand", {force = true})
     G.alert("ritebroken", "Sample: Empty Flasks is broken: Morth used a potion", {force = true})
     G.alert("ritecoin", "Sample: Myrkul's Coin shows The Unbroken Chain (No deaths)", {force = true})
     G.alert("riterecord", "Sample: Rite Record: Scarlet Monastery, 4 cards, The Unbroken Chain and No Rest kept, 7 bosses, 31 min, 25 Souls", {force = true})
@@ -5156,6 +5163,7 @@ G.recordDetails = scrollText(views.myrecord, "UDLBlackLedgerMyRecordScroll", -26
 G.birthdayField = G.bottomField(views.myrecord, "UDLBlackLedgerBirthday", 80, 38, 90, "Birthday")
 action(views.myrecord, 0, 120, "Save birthday", function() local msg = G.setBirthday(G.birthdayField:GetText()); G.birthdayField:SetText(""); return msg end)
 action(views.myrecord, 124, 120, "Clear birthday", function() return G.setBirthday(nil, true) end)
+G.pactButton = action(views.myrecord, 248, 120, "Offer a pact", function() return G.pactPress() end)
 _G.BINDING_NAME_UDLBLACKLEDGER_CALL = "Call guildmates to arms"
 function _G.UDLBlackLedger_CallToArms()
     local ok, message = pcall(G.callToArms)
