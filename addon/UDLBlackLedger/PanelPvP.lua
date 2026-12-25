@@ -75,8 +75,282 @@ function G.refreshBounties()
     for _, line in ipairs(G.outsideLines(10)) do lines[#lines+1] = line end
     G.gbButtons(selected)
     G.gbPlaceDraw()
+    -- 0.234.0, Modern: the board is a row of wanted cards, the open one's facts stand under them, and Place Bounty is
+    -- one form on a panel. The older skins keep their list and their places.
+    local okCards, cardsHigh = pcall(G.bountyCards, rows, today)
+    if G.modernOn() then
+        local ok, said = pcall(G.bountyModernLines, selected, today)
+        if ok then lines = said end
+        if okCards and (cardsHigh or 0) > 0 then G.bountyHeading:SetText("") end
+    end
+    pcall(G.placeBountyLay, rule)
     G.bountyDetails(table.concat(lines, "\n"))
     views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
+end
+
+-- 0.234.0, Modern: what a bounty's card and its facts say of its state. short: for the card.
+function G.bountyState(b, today, short)
+    local c = b.claim and b.claims and b.claims[b.claim]
+    if b.guildwide then
+        local now = G.serverNow()
+        if b.status ~= "Open" then return b.status == "Withdrawn" and "Withdrawn" or "Removed by " .. safeText(b.closed.by), "Closed" end
+        if ns.gbOpen(b, now) then return "Open until " .. b.expiresOn, "Guild bounty" end
+        return #ns.gbTaken(b) >= b.shares and "Every kill claimed" or "Expired", "Closed"
+    end
+    if b.status == "Withdrawn" then return "Withdrawn", "Closed" end
+    if b.status == "Removed" then return "Removed by " .. safeText(b.closedBy or "Inner Council"), "Closed" end
+    if c and b.auto then return "Claimed by " .. safeText(c.hunter), "Claimed" end
+    if c then
+        if short then return "Claimed by " .. safeText(c.hunter), b.paid and "Paid" or "Claimed" end
+        return "Claimed by " .. safeText(c.hunter) .. (c.source == "honorable kill" and ", honorable kill" or "")
+            .. (b.paid and ", paid" or ", not yet paid" .. G.lateText(b)), b.paid and "Paid" or "Claimed"
+    end
+    if b.auto then return "Open until claimed", "Automatic" end
+    if b.expiresOn < today then return "Expired", "Closed" end
+    return "Open until " .. b.expiresOn, "Wanted"
+end
+
+-- The board's cards: three to a row, the page that holds the open bounty. A card opens its bounty, as < Bounty and
+-- Bounty > do. Returns how high the row is, 0 where there is none.
+function G.bountyCards(rows, today)
+    local v = views.bounties
+    local on = G.modernOn() and #rows > 0
+    local per = 3
+    if v.prev then v.prev:SetShown(not on or #rows > per); v.next:SetShown(not on or #rows > per) end
+    if not (on or v.mCards) then return 0 end
+    v.mCards = v.mCards or {}
+    local C = ns.MODERN_COLORS
+    local W = tonumber(v:GetWidth()) or 0
+    if W < 300 then W = 549 end
+    local gap, pad = 8, 8
+    local w = math.floor((W - gap * (per - 1)) / per)
+    -- The cards follow the member's text size a little way, so three still stand side by side.
+    local ts = G.clamp(db.ui.textSize or 12, 10, 14)
+    local first = math.floor((G.bounty - 1) / per) * per
+    local tall, laid = 0, {}
+    for i = 1, per do
+        local b, c = on and rows[first + i] or nil, v.mCards[i]
+        if b and not c then
+            c = CreateFrame("Button", nil, v)
+            c.fill = ns.skinBox(c, c, "BACKGROUND", 1, "Fill")
+            c.edge = ns.skinBox(c, c, "BACKGROUND", 2, "Edge")
+            c.cap = c:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+            c.nth = c:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+            c.name = c:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
+            c.by = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+            c.state = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+            c.gold = c:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
+            c.hl = c:CreateTexture(nil, "HIGHLIGHT")
+            c.hl:SetPoint("TOPLEFT", 4, -4); c.hl:SetPoint("BOTTOMRIGHT", -4, 4)
+            c.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            c.hl:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], .06)
+            c:SetScript("OnClick", function(self) if self.index then G.bounty = self.index; refresh() end end)
+            v.mCards[i] = c
+        end
+        if c then
+            c:SetShown(b ~= nil)
+            c.fill:SetShown(b ~= nil); c.edge:SetShown(b ~= nil)
+        end
+        if b then
+            local picked = first + i == G.bounty
+            local state, cap = G.bountyState(b, today, true)
+            c.index = first + i
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", v, "TOPLEFT", (i - 1) * (w + gap), 0)
+            c:SetWidth(w)
+            G.face(c.cap, math.max(8, ts - 2), false); G.face(c.nth, math.max(8, ts - 2), false)
+            G.face(c.name, ts + 4, true); G.face(c.by, ts + 1, false); G.face(c.state, ts + 1, false); G.face(c.gold, ts + 5, true)
+            c.cap:SetText(cap:upper())
+            c.nth:SetText(#rows > per and ("%d of %d"):format(first + i, #rows) or "")
+            c.name:SetText(safeText(b.target))
+            c.by:SetText("Placed by " .. safeText(b.placer))
+            c.state:SetText(state)
+            c.gold:SetText(b.auto and G.autoPays(b) or (b.gold .. " gold"))
+            local fill, edge = picked and C.soft or C.panel, picked and C.gold or C.divider
+            c.fill:Fit(G.lookNow().card); c.edge:Fit(G.lookNow().card)
+            c.fill:SetColor(fill[1], fill[2], fill[3], 1); c.edge:SetColor(edge[1], edge[2], edge[3], 1)
+            c.cap:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); c.nth:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            c.name:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+            c.by:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            c.state:SetTextColor(C.text[1], C.text[2], C.text[3])
+            c.gold:SetTextColor(C.text[1], C.text[2], C.text[3])
+            c.cap:ClearAllPoints(); c.cap:SetPoint("TOPLEFT", c, "TOPLEFT", pad + 2, -pad)
+            c.nth:ClearAllPoints(); c.nth:SetPoint("TOPRIGHT", c, "TOPRIGHT", -pad - 2, -pad)
+            local y = pad + math.ceil(tonumber((c.cap:GetStringHeight())) or 10) + 4
+            for _, fs in ipairs({c.name, c.by, c.state, c.gold}) do
+                fs:ClearAllPoints()
+                fs:SetPoint("TOP", c, "TOP", 0, -y)
+                fs:SetWidth(w - pad * 2)
+                fs:SetJustifyH("CENTER")
+                y = y + math.ceil(tonumber((fs:GetStringHeight())) or 12) + (fs == c.state and 4 or 2)
+            end
+            tall = math.max(tall, y + pad - 2)
+            laid[#laid+1] = c
+        end
+    end
+    for _, c in ipairs(laid) do c:SetHeight(tall) end
+    -- The facts of the open bounty start under the cards.
+    local area = _G.UDLBlackLedgerBountyScroll
+    if area then
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, on and -(tall + 8) or -26)
+        area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 40)
+    end
+    return on and tall or 0
+end
+
+-- Under the cards: the open bounty, the hunters, who may place, and the outside bounties. The same facts as the
+-- older skins' page, each under its own heading.
+function G.bountyModernLines(selected, today)
+    local lines = {}
+    if selected then
+        lines[#lines+1] = safeText(selected.target) .. ":"
+        if selected.guildwide then
+            local more = G.gbMore(selected)
+            lines[#lines+1] = "  " .. (selected.reason ~= "" and safeText(selected.reason) or "No reason given")
+            lines[#lines+1] = "  " .. ns.gbShort(selected) .. ". " .. (G.bountyState(selected, today))
+            for i = 2, #more do lines[#lines+1] = more[i] end
+        else
+            lines[#lines+1] = "  " .. (selected.reason ~= "" and safeText(selected.reason) or "No reason given")
+            if selected.auto then
+                lines[#lines+1] = "  " .. G.autoPays(selected) .. ". " .. (G.bountyState(selected, today))
+            else
+                lines[#lines+1] = ("  %d gold, placed by %s"):format(selected.gold, safeText(selected.placer))
+                lines[#lines+1] = "  " .. (G.bountyState(selected, today))
+            end
+            if selected.revenge then
+                local c = selected.claim and selected.claims and selected.claims[selected.claim]
+                lines[#lines+1] = ("  Revenge bonus: %dg more if %s makes the kill%s"):format(selected.revenge, safeText(selected.victim or "?"),
+                    c and ns.sameName(c.hunter, selected.victim or "") and ". Owed: the victim took their revenge" or "")
+            end
+            local seen = db.sightings and db.sightings[ns.bountyName(selected.target)]
+            if seen then lines[#lines+1] = "  Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. safeText(seen.at) end
+            for _, c in pairs(selected.claims or {}) do
+                local ok, named = ns.claimWitnessed(c)
+                lines[#lines+1] = "  Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. safeText(c.killedAt)
+                lines[#lines+1] = named > 0 and ("  %d of %d named witnesses confirmed for %s"):format(ok, named, safeText(c.hunter))
+                    or ("  No witnesses named for " .. safeText(c.hunter))
+            end
+            if selected.auto then
+                for _, l in ipairs(G.autoBountyMore(selected)) do
+                    -- Two facts in one long line stand on a row each.
+                    local one, two = l:match("^(.-%.) (.+)$")
+                    if one and #l > 90 then lines[#lines+1] = "  " .. one; l = two end
+                    lines[#lines+1] = "  " .. (l:gsub("^%s+", ""))
+                end
+            end
+        end
+        lines[#lines+1] = ""
+    end
+    local hunters = ns.hunters(db)
+    if #hunters > 0 then
+        lines[#lines+1] = "Hunters:"
+        for _, h in ipairs(hunters) do lines[#lines+1] = ("• %s, %d claimed, %d gold paid"):format(safeText(h.name), h.claims, h.gold) end
+        lines[#lines+1] = ""
+    end
+    lines[#lines+1] = "Who may place:"
+    lines[#lines+1] = "  " .. G.bountyRuleLine
+    for _, line in ipairs(G.outsideLines(10)) do lines[#lines+1] = line end
+    return lines
+end
+
+-- Place Bounty in Modern: one line of help, then the form on a panel that reaches down to the buttons. Each box
+-- starts on the same edge, and the reason has the room that is left.
+function G.placeBountyLay(rule)
+    local on = G.modernOn()
+    local v = views.placebounty
+    if not (on or v.mLaid) then return end
+    v.mLaid = on
+    local target, gold, why = _G.UDLBlackLedgerBountyTarget, _G.UDLBlackLedgerBountyGold, _G.UDLBlackLedgerBountyReasonScroll
+    if not (target and gold and why and G.placeGoldLabel and G.placeWhyLabel) then return end
+    -- Each piece is placed afresh, so the row fitting (G.fitView) takes this place as its drawn place.
+    local function at(x, px, py, w)
+        x:ClearAllPoints(); x:SetPoint("TOPLEFT", v, "TOPLEFT", px, py)
+        if w then x:SetWidth(w) end
+        x.udlFit, x.udlFitSet = nil, nil
+    end
+    if not on then
+        at(G.placeWho, 0, -52); at(target, 110, -48, 440)
+        at(G.placeGoldLabel, 0, -78); at(gold, 110, -74, 90)
+        at(G.revengeLabel, 214, -78); at(G.revengeGold, 314, -74, 60); at(G.revengeFor, 382, -78); at(G.revengeVictim, 446, -74, 104)
+        at(G.placeWhyLabel, 0, -104)
+        if UDLFontHighlight then G.placeWhyLabel:SetFontObject(UDLFontHighlight) end
+        why:ClearAllPoints()
+        why:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -124); why:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 60)
+        if v.mBox then v.mBox.fill:SetShown(false); v.mBox.edge:SetShown(false); v.mNote:Hide() end
+        return
+    end
+    local C = ns.MODERN_COLORS
+    if UDLFontHighlightSmall then G.placeWhyLabel:SetFontObject(UDLFontHighlightSmall) end
+    if not v.mBox then
+        -- Drawn on the screen itself, so the boxes and the labels stand over it.
+        local b = v:CreateTexture(nil, "BACKGROUND")
+        b.fill = ns.skinBox(v, b, "BACKGROUND", -2, "Fill")
+        b.edge = ns.skinBox(v, b, "BACKGROUND", -1, "Edge")
+        v.mBox = b
+        v.mNote = v:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        v.mNote:SetJustifyH("LEFT")
+    end
+    local W, H = tonumber(v:GetWidth()) or 0, tonumber(v:GetHeight()) or 0
+    if W < 300 then W = 549 end
+    if H < 200 then H = 340 end
+    local whole = G.gbOnNow() and G.placeGuild or false
+    if whole then
+        local n = ns.gbShares(db.ui)
+        G.placeHelp:SetText(("Gold on a whole enemy guild, split over %d kills. At least %d gold."):format(n, ns.gbLeast(n)))
+        v.mNote:SetText("The same enemy counts once an hour. Grey kills never count. You mail each hunter yourself.")
+    else
+        G.placeHelp:SetText((rule.open and "Any member" or "Knights and Inner Council") .. " may place a bounty. You mail the gold yourself.")
+        v.mNote:SetText("The hunter claims it by a sacrifice to Myrkul within two minutes of the kill.")
+    end
+    G.placeHelp:SetWidth(W)
+    local pad, right = 12, W - 12
+    local function wide(fs) return G.modernWide(fs) end
+    local function high(fs) return math.ceil(tonumber((fs:GetStringHeight())) or 12) end
+    local top = high(G.placeHelp) + 8
+    local col = pad + math.max(wide(G.placeWho), wide(G.placeGoldLabel), wide(G.placeWhyLabel)) + 12
+    local step = math.max(28, high(G.placeWho) + 12)
+    local y = -(top + 10)
+    at(G.placeWho, pad, y - 4); at(target, col, y, right - col)
+    y = y - step
+    at(G.placeGoldLabel, pad, y - 4); at(gold, col, y, 90)
+    if not whole then
+        local wl, wf = wide(G.revengeLabel), wide(G.revengeFor)
+        local x = col + 90 + 16
+        if x + wl + 12 + 60 + 10 + wf + 12 + 80 > right then
+            -- No room beside the gold: the revenge bonus has a line of its own.
+            y = y - step
+            col = math.max(col, pad + wl + 12)
+            x = pad
+            at(G.revengeLabel, x, y - 4); x = col
+        else
+            at(G.revengeLabel, x, y - 4); x = x + wl + 12
+        end
+        at(G.revengeGold, x, y, 60); x = x + 60 + 10
+        at(G.revengeFor, x, y - 4); x = x + wf + 12
+        at(G.revengeVictim, x, y, math.max(60, right - x))
+    end
+    y = y - step
+    at(G.placeWhyLabel, pad, y - 4)
+    -- The note stands over the buttons where the reason still keeps three lines.
+    local foot = 40
+    v.mNote:SetWidth(W - pad * 2)
+    local noteH = high(v.mNote)
+    local note = H + y - (foot + 10 + noteH + 8) >= 48
+    v.mNote:SetShown(note)
+    v.mNote:ClearAllPoints()
+    v.mNote:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", pad, foot + 9)
+    v.mNote:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -pad, foot + 9)
+    v.mNote:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    why:ClearAllPoints()
+    why:SetPoint("TOPLEFT", v, "TOPLEFT", col - 5, y)
+    why:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, foot + 10 + (note and noteH + 8 or 0))
+    local b = v.mBox
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", v, "TOPLEFT", 0, -top)
+    b:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", 0, foot)
+    b.fill:Fit(G.lookNow().card); b.edge:Fit(G.lookNow().card)
+    b.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); b.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    b.fill:SetShown(true); b.edge:SetShown(true)
 end
 
 function G.registerBountyEvents(f)

@@ -390,7 +390,7 @@ function G.ldGuildMap(text, link)
     if not G.ldZonesOpen then
         G.ldCampRows(rows, go)
         G.ldWeekRows(rows, go, true)
-        if #rows > 0 and text and text:sub(1, 1) ~= "\n" then rows[#rows+1] = "Sharing their place:" end
+        if #rows > 0 and text and text:sub(1, 1) ~= "\n" and not G.modernOn() then rows[#rows+1] = "Sharing their place:" end
         return G.ldDraw(G.mapDetails, rows, go, text, link)
     end
     G.ldWeekRows(rows, go)

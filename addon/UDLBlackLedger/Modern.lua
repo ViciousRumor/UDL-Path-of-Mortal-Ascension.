@@ -85,6 +85,8 @@ end
 -- 0.233.0: the one main action of each screen, which Modern draws in crimson. The words a button starts with.
 -- A screen not named here has no main action: its buttons are all dark. "@main" is the header's own main button.
 ns.MODERN_MAIN = {
+    -- 0.235.0: the Guild screens that had none
+    daily = "Thank", postevent = "Post event", handbook = "Find", news = {"Say welcome", "Welcome in guild chat", "Announce in guild chat"},
     -- 0.234.0: the Path screens that had none
     myrecord = "Save birthday", campaign = "Send campaign evidence", myactivities = "Send report", readiness = "Open", epic = "Send",
     plan = "Prepare for Ascension", path = "Start planning", quests = "Prepare evidence", evidence = "Send",

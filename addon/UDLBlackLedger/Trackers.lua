@@ -2527,7 +2527,7 @@ do
     for _, w in ipairs({"tonight", "rolecall", "goodpair", "learnrun", "staygo", "wordthanks"}) do G.slash[w] = G.slash[w] or told(w) end
 end
 G.oldCwLfg = G.refreshLfg
-function G.refreshLfg() G.oldCwLfg(); G.cwScreen() end
+function G.refreshLfg() G.oldCwLfg(); G.cwScreen(); if G.lfgModern then G.lfgModern() end end
 G.oldCwCapRows = G.capRows
 function G.capRows(max)
     local out = G.oldCwCapRows(max)

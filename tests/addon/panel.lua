@@ -21311,5 +21311,39 @@ end
         db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
     end
+    -- 0.235.0: Modern, the Guild screens. Each opens under Modern and under Rounded with no error, and the screens
+    -- that gained a main action name it.
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = ns.panelEnv.db
+        local pe = ns.panelEnv
+        for _, key in ipairs({"daily", "postevent", "handbook", "news"}) do check(ns.MODERN_MAIN[key] ~= nil, "the Guild screen names its one main action: " .. key) end
+        check(ns.modernMain("news", "Announce in guild chat") and ns.modernMain("news", "Say welcome to Bone"), "Guild News names each of its three actions")
+        for _, name in ipairs({"modernNews", "dailyModern", "askModern", "calModern", "postModern", "noticesModern", "pollsModern", "lfgModern", "recruitModernTop", "bountyCards", "placeBountyLay"}) do
+            check(type(G[name]) == "function", "the Guild screen has its Modern layout: " .. name)
+        end
+        local skinsOn = ns.featureOn(db.ui, "skins")
+        local skin = db.ui.skin
+        ns.setFeature(db.ui, "skins", true)
+        local frame = rumor.env.UDLBlackLedgerFrame
+        local wasOpen = frame:IsShown()
+        if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+        local screens = {"calendar", "postevent", "bounties", "placebounty", "daily", "guildmap", "news", "warchronicle", "guildnotices", "polls", "ask", "handbook", "words", "standings", "lfg", "recruitment"}
+        for _, look in ipairs({"Modern", "Rounded", "Modern"}) do
+            db.ui.skin = look; G.lookRedraw(); G.layout()
+            for _, key in ipairs(screens) do
+                if pe.views[key] and pe.cards[key] then
+                    local ok, err = pcall(pe.showView, key)
+                    check(ok, "the screen opens under " .. look .. ": " .. key .. " " .. tostring(err))
+                    local ok2, err2 = pcall(G.refresh)
+                    check(ok2, "and redraws under " .. look .. ": " .. key .. " " .. tostring(err2))
+                end
+            end
+        end
+        ns.setFeature(db.ui, "skins", skinsOn)
+        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        if not wasOpen then frame:Hide() end
+    end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
