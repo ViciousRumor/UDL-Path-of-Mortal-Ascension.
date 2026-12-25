@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.217.0"] = "each screen says its name once",
     ["0.216.0"] = "menus and buttons that show where you are",
     ["0.215.0"] = "Settings buttons stand in straight columns",
     ["0.214.0"] = "Feature switches stand in groups by name, and Settings buttons say what they do",

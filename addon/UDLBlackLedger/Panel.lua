@@ -86,6 +86,12 @@ function label(parent, y, font)
         item:SetTextColor(.92, .88, .82)
     end
     item:SetPoint("TOPLEFT", 0, y)
+    -- 0.217.0: a screen's own heading. The page hides it while it only repeats the title above it.
+    if font == "UDLFontNormalLarge" and y == 0 and not parent.udlHead then
+        parent.udlHead = item
+        local set = item.SetText
+        item.SetText = function(self, ...) set(self, ...); ns.headChanged(parent) end
+    end
     item:SetPoint("TOPRIGHT", 0, y)
     item:SetJustifyH("LEFT")
     item:SetJustifyV("TOP")
@@ -2702,7 +2708,7 @@ G.ssDetails = scrollText(views.season, "UDLBlackLedgerSeasonScroll", -26, 72)
 G.seasonGoal = "grounds"
 action(views.season, 0, 110, "Next title", function() return G.nextTitle() end)
 G.seasonName = G.bottomField(views.season, "UDLBlackLedgerSeasonName", 48, 44, 210, "Name")
-G.seasonCount = G.bottomField(views.season, "UDLBlackLedgerSeasonCount", 316, 44, 44, "Goal")
+G.seasonCount = G.bottomField(views.season, "UDLBlackLedgerSeasonCount", 316, 44, 44, "Amount")
 G.seasonCount.label:SetPoint("BOTTOMLEFT", views.season, "BOTTOMLEFT", 280, 48)
 G.seasonGoalButton = action(views.season, 114, 180, "Goal: Grounds held", function()
     G.seasonGoal = ({grounds = "wars", wars = "blacklist", blacklist = "kills", kills = "grounds"})[G.seasonGoal]

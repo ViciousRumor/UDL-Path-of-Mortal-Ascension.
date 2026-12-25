@@ -5410,7 +5410,7 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then slash(vigil, "") end
     VP.openTab("mypath")
     vigil.click("Whispers of Myrkul")
-    check(anyText(vigil, "Whispers of Myrkul (daily contracts)") and anyText(vigil, "Devotion streak: 1 day. Best 1. Whispers kept: 1.")
+    check(anyText(vigil, "Whispers of Myrkul") and anyText(vigil, "Devotion streak: 1 day. Best 1. Whispers kept: 1.")
         and anyText(vigil, "Hard: You have never slain a Druid. Do it before midnight. 8 Souls") and anyText(vigil, "You may refuse one whisper a day. Another takes its place."),
         "the Whispers screen shows the streak and today's three")
     VP.wh.sel = 2
@@ -5419,7 +5419,7 @@ do
     check(tostring(slash(vigil, "whispers refuse 2")) and vw.refusedOn == vw.day and vw.list[2].text ~= "You have never slain a Druid. Do it before midnight." and not VP.whRefuse.shown,
         "/bl whispers refuse 2 swaps it, once a day")
     slash(vigil, "test whispers")
-    check(anyText(vigil, "Whispers of Myrkul (daily contracts): sample") and anyText(vigil, "You have never slain a Druid in Ashenvale") and #vw.list == 3 and vw.streak == 1,
+    check(anyText(vigil, "Whispers of Myrkul: sample") and anyText(vigil, "You have never slain a Druid in Ashenvale") and #vw.list == 3 and vw.streak == 1,
         "/bl test whispers shows sample contracts and leaves yours alone")
     VP.openView("runs")
     check(VP.myrkulSampleDb == nil, "leaving the screen drops the sample")
@@ -20526,6 +20526,17 @@ end
         G.hbIndex = 2; G.refreshHandbook()
         check(G.hbContents.shown and G.hbBack.shown and G.hbNext.shown, "a section has all three")
         G.hbIndex = 0
+    end
+    -- 0.217.0: a heading that repeats the title is hidden, and comes back when it says more.
+    do
+        local pe, G = vigil.ns.panelEnv, vigil.ns.panelEnv.G
+        G.openView("whispers")
+        check(not G.whHeading.shown, "Whispers says its name once")
+        G.whHeading:SetText("Whispers of Myrkul: sample"); check(G.whHeading.shown, "a sample still says so")
+        G.whHeading:SetText("Whispers of Myrkul"); check(not G.whHeading.shown, "and goes again")
+        G.openView("worldpvp"); check(G.wpHeading.shown, "a heading with buttons beside it stays")
+        local s = pe.richParse("> [  ] Easy: one\n> [x] Hard: two\n> Plain")
+        check(s[1].tick == "o" and s[1].text == "Easy: one" and s[2].tick == "x" and s[3].tick == nil and s[3].text == "Plain", "a chosen row keeps its tick box")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
