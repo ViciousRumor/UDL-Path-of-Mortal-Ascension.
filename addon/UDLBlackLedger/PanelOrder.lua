@@ -1366,7 +1366,7 @@ function G.buildSettings()
         G.refreshMiniBar()
     end, function()
         return "Folded window: " .. ((ui().miniStyle or "name") == "emblem" and "the emblem only" or "the emblem and its name"),
-            (ui().miniStyle or "name") == "emblem" and "Show the name too" or "Emblem only"
+            (ui().miniStyle or "name") == "emblem" and "Show the name too" or "Show emblem only"
     end)
     local _, rm = G.settingRow("Folded window size")
     G.settingButton(rm, 300, 90, "Size -", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) - 0.1, 0.6, 2); G.refreshMiniBar() end)
@@ -1377,7 +1377,7 @@ function G.buildSettings()
         G.refreshMiniBar()
     end, function()
         return "Folded window shows: " .. (ui().miniOnly and "only when the window is folded" or "always, even with the window open"),
-            ui().miniOnly and "Show it always" or "Only when folded"
+            ui().miniOnly and "Show it always" or "Show when folded"
     end)
     G.settingChoice("Window size", "Compact window", function()
         assert(G.featureOn("winsize"), "Window sizes is off in Settings, Feature switches")
@@ -1534,7 +1534,7 @@ function G.buildSettings()
     G.settingChoice("Undo and chat", "Chat lines: go at once", function() ui().undoChat = not ui().undoChat or nil end,
         function() return "Undo for guild, party and raid lines", "Chat lines: " .. (ui().undoChat and "wait" or "go at once") end)
     G.settingChoice("Flood limit", "8 lines a minute", function() ui().floodLimit = G.cycle(ns.FLOOD_LIMITS, ns.floodLimit(ui())) end,
-        function() return "Flood limit: the rest wait in /bl more", ns.floodLimit(ui()) .. " lines a minute" end)
+        function() return "Chat lines from the Black Ledger. The rest wait in /bl more", ns.floodLimit(ui()) .. " lines a minute" end)
     G.settingRow("Notices", true)
     G.soundButton = G.settingChoice("Sounds", "Sounds: on", function() ui().sounds = not ui().sounds end,
         function() return "Sounds with notices", "Sounds: " .. G.onOff(ui().sounds) end)

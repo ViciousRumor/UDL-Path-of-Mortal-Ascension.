@@ -4463,12 +4463,28 @@ function G.whereText()
             .. (w.normalized and w.realm and w.normalized ~= w.realm and (" (game name: " .. w.normalized .. ")") or "")
 end
 
+-- 0.214.0: the switches stand in five parts, by name, so one can be found without the search box.
+function G.switchOrder()
+    local out = {}
+    for _, f in ipairs(ns.FEATURES) do
+        if not f.practice and not f.head then f.udlPart = ns.SWITCH_PARTS[f.group] or "Getting around"; out[#out+1] = f end
+    end
+    table.sort(out, function(a, b)
+        local x, y = ns.SWITCH_ORDER[a.udlPart], ns.SWITCH_ORDER[b.udlPart]
+        if x ~= y then return x < y end
+        return a.name:lower() == b.name:lower() and a.key < b.key or a.name:lower() < b.name:lower()
+    end)
+    return out
+end
+
 -- Feature switches, profiles and the alert center (Features.lua).
 function G.buildFoundationSettings(ui)
     G.settingRow("Feature switches", true)
-    G.settingRow("A module switched off leaves the menus, trackers and alerts. Duties still reach Waiting for you.")
+    G.settingRow("What you switch off leaves the menus, trackers and alerts")
     G.settingCardsFrom()
-    for _, f in ipairs(ns.FEATURES) do
+    local at
+    for _, f in ipairs(G.switchOrder()) do
+        if at ~= f.udlPart then at = f.udlPart; G.settingRow("|cffd8c5a7" .. at .. "|r") end
         if not f.practice and not f.head then G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
             function()
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
@@ -4692,10 +4708,10 @@ function G.buildAlertCenter(ui)
     end
     G.settingChoice("Quiet hours", "Off", function() ui().quietHours = (tonumber(ui().quietHours) or 1) % #ns.QUIET_HOURS + 1 end,
         function() return "Alerts stay silent at these hours, every day", ns.QUIET_HOURS[tonumber(ui().quietHours) or 1][3] end)
-    G.settingChoice("Hold in combat", "Hold: off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
-        function() return "In combat, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldCombat == true) end)
-    G.settingChoice("Hold in instances", "Hold: off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
-        function() return "In dungeons and raids, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldInstance == true) end)
+    G.settingChoice("Hold in combat", "Chat only: off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
+        function() return "Alerts in combat", "Chat only: " .. G.onOff(ui().alertHoldCombat == true) end)
+    G.settingChoice("Hold in instances", "Chat only: off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
+        function() return "Alerts in dungeons and raids", "Chat only: " .. G.onOff(ui().alertHoldInstance == true) end)
     -- 0.132.0: where the banner sits and its size, a sample, and one Reset for every alert.
     local _, rBan = G.settingRow("Alert banner")
     local bPlace = G.settingButton(rBan, 186, 140, "The game's own", function() ui().bannerPlace = ns.nextPick(ns.BANNER_PLACES, ui().bannerPlace or "game") end)

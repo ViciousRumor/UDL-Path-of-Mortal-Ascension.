@@ -20462,5 +20462,24 @@ end
         local ok, why = pcall(vigil.ns.buildClaim or function() error("x: The guild cannot claim") end, "Vigil", {"Nowhere"})
         check(not ok and tostring(why) ~= "", "a zone the guild cannot claim is refused")
     end
+    -- 0.214.0: the feature switches stand in five parts, by name.
+    do
+        local G, V = vigil.ns.panelEnv.G, vigil.ns
+        local seen, last, name, fine, n = {}, nil, "", true, 0
+        for _, f in ipairs(G.switchOrder()) do
+            n = n + 1
+            if f.udlPart ~= last then fine = fine and not seen[f.udlPart]; seen[f.udlPart], last, name = true, f.udlPart, "" end
+            fine = fine and name <= f.name:lower(); name = f.name:lower()
+        end
+        local want = 0
+        for _, f in ipairs(V.FEATURES) do if not f.practice and not f.head then want = want + 1 end end
+        check(fine and seen["PvP"] and seen["Dungeons and raids"] and seen["The guild"] and seen["Getting around"], "each part stands once, its switches by name")
+        check(n == want, "and no switch is lost")
+    end
+    do
+        local long
+        for _, f in ipairs(vigil.ns.FEATURES) do if #(f.line or "") > 84 then long = (long or "") .. f.key .. " " end end
+        check(not long, "a switch's line fits its row: " .. tostring(long))
+    end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

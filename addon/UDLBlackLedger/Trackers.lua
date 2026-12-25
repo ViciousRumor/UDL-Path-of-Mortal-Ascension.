@@ -2608,7 +2608,7 @@ ns.addTest({key = "wordthanks", about = "Word of thanks: the box after a run. No
     return "The box shows a sample. Nothing is sent"
 end})
 -- With 0.186.0 this switch covers Time to play too, and its line names both.
-if ns.TONIGHT and ns.TONIGHT == ns.PICK_KEY then ns.FEATURE_BY[ns.PICK_KEY].line = "Tonight's pick: three dungeons, one tap votes. Time to play: what suits the time you have" end
+if ns.TONIGHT and ns.TONIGHT == ns.PICK_KEY then ns.FEATURE_BY[ns.PICK_KEY].line = "Three dungeons to vote on, and what fits the time you have" end
 -- Quests and unlocks (0.188.0).
 G.oldUlLeft = G.rpLeftRows
 function G.rpLeftRows(rows, go)

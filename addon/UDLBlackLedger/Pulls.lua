@@ -117,7 +117,7 @@ end
 ns.PRACTICE_HOLD = {"heal", "go", "tank", "clear", "inside"}
 ns.PRACTICE_BREATHER = {"pull", "wipe", "further", "vote", "kill"}
 
-ns.addFeature({key = "holdpull", name = "Hold the pull", line = "One key for healers. HOLD shows large to the tank until you press it again, 2 minutes at most", group = "PvE", head = "Raid night"})
-ns.addFeature({key = "breather", name = "Wipe breather", line = "Getting closer: your pulls on a boss and the longest. After many wipes, one private vote: what now", group = "PvE", head = "Raid night"})
+ns.addFeature({key = "holdpull", name = "Hold the pull", line = "One key for healers shows HOLD large to the tank, 2 minutes at most", group = "PvE", head = "Raid night"})
+ns.addFeature({key = "breather", name = "Wipe breather", line = "Your pulls on a boss and the longest one. After many wipes, a private vote", group = "PvE", head = "Raid night"})
 ns.addAlert({key = "hold", name = "Hold the pull: HOLD on the tank's screen", feature = "holdpull", group = "PvE", sound = "horn", cooldown = 0, banner = false})
 ns.addAlert({key = "breather", name = "What now: the vote after many wipes, and its answer", feature = "breather", group = "PvE", sound = "rush", cooldown = 0})
