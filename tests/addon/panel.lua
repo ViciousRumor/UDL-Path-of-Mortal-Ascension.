@@ -6373,10 +6373,10 @@ do
     -- The welcome and the sample.
     check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has a tour and three first Oaths")
     VP.openView("firststeps")
-    check(anyText(vigil, "A short tour of the Black Ledger") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
+    check(anyText(vigil, "Where things are") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
     vns.setFeature(vdb.ui, "welcome", false)
     VP.openView("firststeps")
-    check(not anyText(vigil, "A short tour of the Black Ledger"), "the welcome hides with its switch")
+    check(not anyText(vigil, "Where things are"), "the welcome hides with its switch")
     vns.setFeature(vdb.ui, "welcome", true)
     slash(vigil, "test muster")
     check(anyText(vigil, "Warsong Gulch") and heard("Sample: ") >= 4, "/bl test muster shows a sample premade and alerts")
@@ -6444,7 +6444,7 @@ do
     -- The guided tour.
     vdb.ui.tourOffered, vdb.ui.tourDone = nil, nil
     VP.tour = nil
-    check(VP.tourOffer() == true and VP.ezBar.shown and anyText(vigil, "New here? The tour walks each of your screens once"), "the tour is offered once above the window")
+    check(VP.tourOffer() == true and VP.ezBar.shown and anyText(vigil, "New here? The tour shows each of your screens once"), "the tour is offered once above the window")
     check(VP.tourOffer() == nil, "and not offered again")
     VP.ezBar.next.scripts.OnClick(VP.ezBar.next)
     local keys = VP.tourList()
@@ -10582,11 +10582,11 @@ do
     local keepTrackers = {}
     for k, v in pairs(vdb.ui.trackers or {}) do keepTrackers[k] = v and v.shown end
     local f = VP.setupAsk(true)
-    check(f and f.shown and f.title.text:find("1 of 3", 1, true) and f.buttons[1].text == "PvP" and f.buttons[4].text == "All of it", "Run setup opens step 1 with four answers")
+    check(f and f.shown and f.title.text:find("1 of 2", 1, true) and f.buttons[1].text == "PvP" and f.buttons[4].text == "All of it", "Run setup opens step 1 with four answers")
     f.buttons[2].scripts.OnClick(f.buttons[2])
-    check(f.title.text:find("2 of 3", 1, true) and f.buttons[3].text == "Everything" and not f.buttons[4].shown, "step 2 asks how much on screen")
+    check(f.title.text:find("2 of 2", 1, true) and f.buttons[3].text == "Everything" and not f.buttons[4].shown, "step 2 asks how much on screen")
     f.buttons[1].scripts.OnClick(f.buttons[1])
-    check(f.title.text:find("3 of 3", 1, true) and f.line.text:find("Dungeons and raids, Quiet", 1, true) and f.buttons[1].text == "Done", "step 3 says what was set")
+    check(f.title.text:find("Setup is done", 1, true) and f.line.text:find("Dungeons and raids, Quiet", 1, true) and f.buttons[1].text == "Done", "step 3 says what was set")
     f.buttons[1].scripts.OnClick(f.buttons[1])
     check(not f.shown and vdb.ui.setup.amount == "quiet", "Done closes it and the answers are kept")
     check(VP.setupAsk() == nil, "it does not ask again by itself")
@@ -10692,11 +10692,11 @@ do
     check(f.title.text:find("start with the guild setup", 1, true) and f.buttons[1].text == "Guild setup" and f.buttons[2].text == "Choose my own" and not f.buttons[3].shown,
         "with a guild setup, setup offers it first")
     f.buttons[2].scripts.OnClick(f.buttons[2])
-    check(f.title.text:find("1 of 3", 1, true), "Choose my own goes to the two questions")
+    check(f.title.text:find("1 of 2", 1, true), "Choose my own goes to the two questions")
     f.close.scripts.OnClick(f.close)
     f = VP.setupAsk(true)
     f.buttons[1].scripts.OnClick(f.buttons[1])
-    check(f.title.text:find("3 of 3", 1, true) and f.line.text:find("guild setup is in use", 1, true) and vdb.ui.setup.guild, "Guild setup puts it in use")
+    check(f.title.text:find("Setup is done", 1, true) and f.line.text:find("guild setup is in use", 1, true) and vdb.ui.setup.guild, "Guild setup puts it in use")
     f.buttons[1].scripts.OnClick(f.buttons[1])
     -- Settings backups: ten at most, once a day, restore keeps the settings you had.
     local db = {ui = {width = 700, features = {souls = false}}}
@@ -20537,6 +20537,19 @@ end
         G.openView("worldpvp"); check(G.wpHeading.shown, "a heading with buttons beside it stays")
         local s = pe.richParse("> [  ] Easy: one\n> [x] Hard: two\n> Plain")
         check(s[1].tick == "o" and s[1].text == "Easy: one" and s[2].tick == "x" and s[3].tick == nil and s[3].text == "Plain", "a chosen row keeps its tick box")
+    end
+    -- 0.218.0: the first five minutes. The steps come first, and the tour waits for the setup.
+    do
+        local G = ghoul.ns.panelEnv.G
+        local tour, state, ask = G.tour, G.setupState, ghoul.db and ghoul.db.ui.setupAsk
+        G.tour = {offer = true}
+        G.setupAsk(true); check(not (G.ezBar and G.ezBar.shown), "the tour waits for the setup")
+        G.setupState.step = 1; G.setupPick("dungeons"); check(G.setupFrame.title.text:find("2 of 2", 1, true), "two questions")
+        G.setupState = nil; G.setupFrame:Hide(); G.tourDraw(); check(G.ezBar.shown, "then the tour is offered")
+        G.tour = tour; G.setupState = state; G.tourDraw()
+        local said; local old = G.stepsDetails; G.stepsDetails = function(t) said = t end; G.refreshSteps(); G.stepsDetails = old
+        local a, b = said:find("[  ]", 1, true) or said:find("[x]", 1, true), said:find("Where things are", 1, true)
+        check(a and (not b or a < b), "the steps stand above the rest")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

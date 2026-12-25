@@ -1027,8 +1027,8 @@ end
 function G.setupFrameMake()
     if G.setupFrame then return G.setupFrame end
     local f = CreateFrame("Frame", "UDLBlackLedgerSetup", UIParent)
-    f:SetSize(440, 104)
-    f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+    f:SetSize(500, 96)
+    f:SetPoint("TOP", UIParent, "TOP", 0, -176)
     if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
     f:EnableMouse(true)
     f.bg = f:CreateTexture(nil, "BACKGROUND")
@@ -1039,7 +1039,7 @@ function G.setupFrameMake()
     f.title:SetPoint("TOP", 0, -10)
     f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
-    f.line:SetWidth(410)
+    f.line:SetWidth(476)
     f.buttons = {}
     for i = 1, 4 do
         local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -1064,15 +1064,15 @@ function G.setupDraw()
         f.line:SetText(("Inner Council (%s) set a start for new members. Choose my own asks two questions"):format(safeText(db.guildSetup.author)))
         list = {{key = "guild", name = "Guild setup"}, {key = "own", name = "Choose my own"}}
     elseif st.step == 1 then
-        f.title:SetText("Setup, 1 of 3: what do you do most?")
+        f.title:SetText("Setup, 1 of 2: what do you do most?")
         f.line:SetText(db.ui.setupAsk == "again" and "Closed again, the recommended setup turns on. You can change any of it later" or "Your answer picks your screens and trackers. You can change any of it later")
         list = ns.SETUP_FOCUS
     elseif st.step == 2 then
-        f.title:SetText("Setup, 2 of 3: how much do you want on screen?")
-        f.line:SetText("Quiet: one tracker. Normal: what you chose. Everything: every screen your rank has")
+        f.title:SetText("Setup, 2 of 2: how much do you want on screen?")
+        f.line:SetText("Quiet: few screens. Normal: those and what you chose. Everything: every screen your rank has")
         list = ns.SETUP_AMOUNT
     else
-        f.title:SetText("Setup, 3 of 3: done")
+        f.title:SetText("Setup is done")
         f.line:SetText(st.done or "")
         list = {{key = "done", name = "Done"}}
     end
@@ -1081,7 +1081,14 @@ function G.setupDraw()
         b.pick = it and it.key
         if it then b:SetText(it.name) end
         b:SetShown(it ~= nil)
+        -- The answers share the window's width.
+        local n = math.max(2, #list)
+        local w = math.floor((476 - (n - 1) * 4) / n)
+        b:SetWidth(w)
+        b:ClearAllPoints()
+        b:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", #list == 1 and math.floor((500 - w) / 2) or 12 + (i - 1) * (w + 4), 10)
     end
+    pcall(G.tourDraw)
     pcall(G.lookPanel, f, f.bg)
     for _, b in ipairs(f.buttons) do pcall(G.skin, b) end
     f:Show()
@@ -1112,8 +1119,8 @@ function G.setupPick(key)
     elseif st.step == 2 then
         local focus, amount, p = ns.applySetup(db.ui, st.focus, key, G.allTrackerKeys())
         st.step = 3
-        st.done = ("%s, %s. %s. Run setup on Home asks again"):format(focus.name, amount.name,
-            key == "everything" and "Every screen your rank has shows" or "Start small is on: Settings turns it off")
+        st.done = ("Your pick: %s, %s. %s"):format(focus.name, amount.name,
+            key == "everything" and "Every screen your rank has is on the menu" or "The menu starts short. Run setup on Home adds more")
         if G.drawTrackers then G.drawTrackers() end
         if frame and frame:IsShown() then refresh() end
     else
@@ -1136,6 +1143,7 @@ end
 -- turns on (0.199.0). Before, most features stayed off for good. A setup you opened yourself just closes.
 function G.setupClose()
     if G.setupFrame then G.setupFrame:Hide() end
+    pcall(G.tourDraw)   -- the tour waited for the setup
     local st = G.setupState
     G.setupState = nil
     if not (db and db.ui) then return end
@@ -4961,7 +4969,7 @@ function G.tourBar()
     bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)
     bar.text:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
     bar.text:SetJustifyH("LEFT")
-    if bar.text.SetWordWrap then bar.text:SetWordWrap(false) end
+    if bar.text.SetWordWrap then bar.text:SetWordWrap(true) end
     G.stripLook(bar, bg, .10, .08, .07)
     G.ezBar = bar
     return bar
@@ -4969,20 +4977,27 @@ end
 
 function G.tourDraw()
     local t = G.tour
-    if not t then if G.ezBar then G.ezBar:Hide() end return end
+    -- One thing at a time: the offer waits until the setup window is closed.
+    if not t or t.offer and G.setupFrame and G.setupFrame:IsShown() then if G.ezBar then G.ezBar:Hide() end return end
     local bar = G.tourBar()
     local lift = (G.practiceBar and G.practiceBar:IsShown()) and 28 or 2
     bar:ClearAllPoints()
     bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, lift)
     bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, lift)
     if t.offer then
-        bar.text:SetText("New here? The tour walks each of your screens once, with three facts on each.")
+        bar.text:SetText("New here? The tour shows each of your screens once, with three facts on each.")
         bar.next:SetText("Start tour")
     else
         local key = t.keys[t.at]
         bar.text:SetText(("Tour %d of %d: %s. %s"):format(t.at, #t.keys, safeText(G.titles[key] or key), safeText(table.concat(G.helpLines(key) or {}, " "))))
         bar.next:SetText(t.at >= #t.keys and "Finish" or "Next screen")
     end
+    -- The bar is as tall as its words, so no fact is cut.
+    local room = (tonumber((frame:GetWidth())) or 736) - 48 - 216
+    bar.text:SetWidth(room)
+    local tall = tonumber((bar.text:GetStringHeight())) or 0
+    if tall <= 14 then tall = math.ceil((tonumber((bar.text:GetStringWidth())) or 0) / room) * 13 end
+    bar:SetHeight(math.max(24, math.min(64, tall + 10)))
     bar:Show()
 end
 

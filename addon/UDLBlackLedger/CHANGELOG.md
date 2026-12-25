@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.218.0
+- First Steps: the six steps stand at the top. They were below the page's edge.
+- Setup: two questions, called 1 of 2 and 2 of 2. The answers share the window's width, and the last page says plainly what you get.
+- The tour waits until the setup window is closed, and its bar grows so all three facts can be read.
+- Home: "What should I do now" says the step without a second label.
+
 ## 0.217.0
 - Every screen: a heading that only repeats the title is not shown, and the screen moves up into its room.
 - Whispers of Myrkul: the chosen whisper has the same tick box as the others.

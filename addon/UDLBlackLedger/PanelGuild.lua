@@ -1759,7 +1759,7 @@ end
 -- The welcome: a Recruit's tour, Mentor and first three Oaths at the top of First Steps.
 function G.welcomeRows(lines)
     if not G.featureOn("welcome") then return end
-    lines[#lines+1] = "Welcome. A short tour of the Black Ledger."
+    lines[#lines+1] = "Where things are:"
     for _, l in ipairs(ns.WELCOME_TOUR) do lines[#lines+1] = "  " .. l end
     local mentor = db.mentor
     local knights = {}
@@ -1851,12 +1851,14 @@ end
 
 function G.refreshSteps()
     local rows, done, all = ns.firstSteps(db, me)
-    G.stepsHeading:SetText(("Welcome to <Undead Lords> - %d of %d first steps"):format(done, all))
+    G.stepsHeading:SetText(("%d of %d first steps done"):format(done, all))
     local lines = {"Recruits earn no Favor. These steps help you find your way. Each ticks itself when the Black Ledger sees it done.", ""}
+    -- 0.218.0: the steps come first. They stood under the week and the tour, below the page's edge.
+    for _, r in ipairs(rows) do lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text end
+    lines[#lines+1] = ""
     pcall(G.weekSteps, lines)
     pcall(G.welcomeRows, lines)
-    for _, r in ipairs(rows) do lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text end
-    lines[#lines+1] = "\nWhen you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
+    lines[#lines+1] = "When you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
     G.stepsDetails(table.concat(lines, "\n"))
 end
 
