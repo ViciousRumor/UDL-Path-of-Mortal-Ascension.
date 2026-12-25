@@ -1177,7 +1177,7 @@ function G.makePoster(i, parent)
     p.edge:SetPoint("TOPLEFT", -1, 1); p.edge:SetPoint("BOTTOMRIGHT", 1, -1)
     p.edge:SetVertexColor(.66, .54, .31, 1)
     local function text()
-        local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local fs = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         fs:SetJustifyH("CENTER")
         if fs.SetWordWrap then fs:SetWordWrap(false) end
         return fs
@@ -2324,7 +2324,7 @@ function G.crownPlates()
             local name = UnitExists and UnitExists(unit) and G.enemyIn(unit)
             local mark = thief and name and ns.sameName(name, thief)
             if mark and not plate.udlCrown then
-                plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
                 plate.udlCrown:SetPoint("BOTTOM", plate, "TOP", 0, 2)
                 plate.udlCrown:SetText("Crown-thief")
                 plate.udlCrown:SetTextColor(1, .82, .2)
@@ -3627,7 +3627,7 @@ function G.mkCount(parent, tex, n)
     local t = parent.udlCount
     if not n or n < 1 then if t then t:Hide() end return end
     if not t then
-        t = parent:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+        t = parent:CreateFontString(nil, "OVERLAY", "UDLFontNumber")
         parent.udlCount = t
     end
     t:ClearAllPoints()
@@ -3918,16 +3918,16 @@ function G.spMake()
     f.emblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
     f.emblem:SetSize(44, 44)
     f.emblem:SetPoint("TOPLEFT", 12, -12)
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
     f.title:SetTextColor(.86, .79, .69)
-    f.sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.sub = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
     f.sub:SetPoint("TOPLEFT", 66, -36)
     f.sub:SetTextColor(ns.UDL.muted[1], ns.UDL.muted[2], ns.UDL.muted[3])
     f.rows = {}
     for i = 1, #ns.SPLASH_PIECES - 1 do
         local r = CreateFrame("Button", nil, f)
         r:SetHeight(18)
-        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         r.text:SetPoint("LEFT", 0, 0)
         r.text:SetPoint("RIGHT", 0, 0)
         r.text:SetJustifyH("LEFT")
@@ -5434,7 +5434,7 @@ function G.leadMake(name)
     f:SetFrameStrata("HIGH")
     f:EnableMouse(false)
     f.icon = f:CreateTexture(nil, "ARTWORK")
-    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.text = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
     return f
 end
 -- down: so many lines lower than a call. tint: the color of a kind that is no leader call.
@@ -6150,13 +6150,13 @@ function G.wrRow(i)
     local r = G.wrRows[i]
     if r then return r end
     r = CreateFrame("Button", nil, G.wrHost)
-    r.left = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.left = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
     r.left:SetPoint("TOPLEFT", 0, -3)
     r.left:SetJustifyH("LEFT")
     r.left:SetJustifyV("TOP")
-    r.right = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    r.right = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
     r.right:SetJustifyH("RIGHT")
-    r.chip = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    r.chip = r:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
     r.chip:SetPoint("TOPRIGHT", -8, -5)
     r.hl = r:CreateTexture(nil, "HIGHLIGHT")
     r.hl:SetAllPoints(r)
@@ -6215,7 +6215,7 @@ end
 function G.wrTile(i)
     local t = G.wrTiles[i]
     if t then return t end
-    t = {n = G.wrHost:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"), name = G.wrHost:CreateFontString(nil, "OVERLAY", "GameFontHighlight")}
+    t = {n = G.wrHost:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge"), name = G.wrHost:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")}
     G.wrTiles[i] = t
     return t
 end
@@ -6242,7 +6242,7 @@ function G.wrDraw()
         local t, x = G.wrTile(i), 2 + (i - 1) * (w + gap)
         local ok, n = pcall(def.value, ctx)
         for _, fs in ipairs({t.n, t.name}) do fs:ClearAllPoints(); fs:Show() end
-        G.face(t.n, 21, true); G.face(t.name, look.size - 1)
+        G.face(t.n, 21); G.face(t.name, look.size - 1)
         t.n:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 7)
         t.name:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 30)
         t.n:SetText(ok and tostring(n) or "?"); t.n:SetTextColor(U.gold[1], U.gold[2], U.gold[3])
@@ -6322,12 +6322,12 @@ function G.spCards(f, lines, rgb)
             r.text:SetText(ns.streamText(line.text))
             r.text:Hide()
             if not r.head then
-                r.head = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                r.head = r:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
                 r.head:SetPoint("LEFT", 10, 0)
                 r.head:SetWidth(colon - 14)
                 r.head:SetJustifyH("LEFT")
                 if r.head.SetWordWrap then r.head:SetWordWrap(false) end
-                r.body = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                r.body = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
                 r.body:SetPoint("LEFT", colon, 0)
                 r.body:SetWidth(wide - 24 - colon - 10)
                 r.body:SetJustifyH("LEFT")
@@ -6366,7 +6366,7 @@ function G.spPlain(f)
     if f.lookCards then G.lookCardsHide(f, 1) end
     if f.go then f.go:Hide(); f.shut:Hide() end
     f.sub:Hide()
-    if GameFontNormalLarge then f.title:SetFontObject(GameFontNormalLarge) end
+    if UDLFontNormalLarge then f.title:SetFontObject(UDLFontNormalLarge) end
     f.title:SetTextColor(.86, .79, .69)
     for _, r in ipairs(f.rows) do
         r:SetHeight(18)
@@ -7310,14 +7310,14 @@ function G.cardMake(name, place, width, rows)
     f.bg:SetAllPoints(f)
     f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
     f.bg:SetVertexColor(.051, .047, .043, .96)
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOPLEFT", 10, -9)
-    f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetWidth(width - 20)
     f.line:SetJustifyH("LEFT")
     f.rows = {}
     for i = 1, rows do
-        local r = {text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")}
+        local r = {text = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")}
         r.text:SetJustifyH("LEFT")
         r.text:SetWordWrap(false)
         r.text:SetWidth(width - 92)
@@ -9108,7 +9108,7 @@ function G.frameStrip()
         for i, f in ipairs(ns.FRAMES) do
             local p = G.framePic(w, 44)
             p:SetPoint("TOPLEFT", w, "TOPLEFT", 25 + (i - 1) % 7 * 74, -14 - math.floor((i - 1) / 7) * 82)
-            p.name = w:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            p.name = w:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             p.name:SetPoint("TOP", p, "BOTTOM", 0, -6)
             p.name:SetText(f.name)
             w.pics[i] = p

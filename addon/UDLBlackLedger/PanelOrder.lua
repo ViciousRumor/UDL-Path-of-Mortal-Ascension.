@@ -100,15 +100,15 @@ function G.chronRow(i)
     local row = G.chronRows[i]
     if row then return row end
     row = CreateFrame("Button", nil, G.chronContent)
-    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.name = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     row.name:SetPoint("TOPLEFT", 8, -3)
     row.name:SetPoint("RIGHT", row, "RIGHT", -34, 0)
     row.name:SetJustifyH("LEFT")
-    row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.sub = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     row.sub:SetPoint("TOPLEFT", 8, -17)
     row.sub:SetPoint("RIGHT", row, "RIGHT", -34, 0)
     row.sub:SetJustifyH("LEFT")
-    row.count = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.count = row:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
     row.count:SetPoint("RIGHT", -8, 0)
     for _, fs in ipairs({row.name, row.sub}) do
         if fs.SetWordWrap then fs:SetWordWrap(false) end
@@ -271,10 +271,10 @@ function G.buildService()
         t.icon:SetPoint("LEFT", 10, 0)
         t.icon:SetTexture(G.ICON .. kind.icon)
         t.icon:SetTexCoord(.08, .92, .08, .92)
-        t.value = t:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        t.value = t:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
         t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 10, 2)
         t.value:SetTextColor(1, .82, 0)
-        t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        t.label = t:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 10, 1)
         t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
         t.label:SetJustifyH("LEFT")
@@ -679,7 +679,7 @@ function G.buildDecree()
     if G.decreeBuilt then return end
     G.decreeBuilt = true
     local v = views.decree
-    G.decreeHeading = label(v, 0, "GameFontNormalLarge")
+    G.decreeHeading = label(v, 0, "UDLFontNormalLarge")
     -- What a Decree is, above the form.
     G.decreeIntro = label(v, -26)
     G.decreeIntro:SetText("A Decree is an assignment a Knight posts on the Board of Unfinished Deaths (handbook section XI).\n• It says what to do, the Favor it is worth and how completion is checked\n• For example: a strike on enemies, supplies gathered, a dungeon cleared, recruits found\n• Set the reward before it begins. Select Copy to post, then paste it where the guild posts assignments")
@@ -691,7 +691,7 @@ function G.buildDecree()
     local c = G.decreeContent
     G.decreeRows = {}
     local function row(labelText, build, height)
-        local l = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local l = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         l:SetText(labelText)
         l:SetTextColor(.90, .80, .62)
         G.decreeRows[#G.decreeRows+1] = {label = l, build = build, height = height or 26}
@@ -826,7 +826,7 @@ function G.buildForm(key)
     if f.built then return end
     f.built = true
     local v = views[key]
-    f.heading = label(v, 0, "GameFontNormalLarge")
+    f.heading = label(v, 0, "UDLFontNormalLarge")
     f.introText = label(v, -26)
     f.introText:SetText(f.intro)
     f.introText:SetTextColor(.80, .76, .70)
@@ -837,7 +837,7 @@ function G.buildForm(key)
     f.widgets, f.calcs, f.cycles, f.rowList = {}, {}, {}, {}
     local c = f.content
     for i, spec in ipairs(f.rows) do
-        local l = c:CreateFontString(nil, "OVERLAY", spec[3] == "heading" and "GameFontNormal" or "GameFontHighlightSmall")
+        local l = c:CreateFontString(nil, "OVERLAY", spec[3] == "heading" and "UDLFontNormal" or "UDLFontHighlightSmall")
         l:SetText(spec[1])
         l:SetTextColor(.90, .80, .62)
         local built = {}
@@ -846,7 +846,7 @@ function G.buildForm(key)
             local field, kind, extra, none = fieldSpec[1], fieldSpec[2], fieldSpec[3], fieldSpec[4]
             local w
             if kind == "calc" then
-                w = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                w = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
                 w:SetJustifyH("LEFT")
                 w.formKind = "calc"
                 f.calcs[field] = w
@@ -870,7 +870,7 @@ function G.buildForm(key)
                 bg:SetVertexColor(.10, .08, .09, 1)
                 if multi then w = CreateFrame("EditBox", name, c) else w = CreateFrame("EditBox", name, c, "InputBoxTemplate") end
                 w:SetAutoFocus(false)
-                w:SetFontObject(ChatFontNormal)
+                w:SetFontObject(UDLFontChat)
                 if multi then w:SetMultiLine(true) else w:SetHeight(20); bg:Hide() end
                 w:SetScript("OnEscapePressed", w.ClearFocus)
                 if not multi then w:SetScript("OnEnterPressed", w.ClearFocus) end
@@ -891,7 +891,7 @@ function G.buildForm(key)
         end
         f.rowList[i] = {label = l, build = built, height = spec[3] == "heading" and 24 or height, heading = spec[3] == "heading"}
     end
-    f.listHeading = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.listHeading = c:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.listHeading:SetTextColor(.90, .80, .62)
     f.listHeading:SetJustifyH("LEFT")
     f.entryButtons = {}
@@ -1003,7 +1003,7 @@ function G.refreshForm(key)
         if not b then
             b = CreateFrame("Button", nil, f.content)
             b:SetHeight(20)
-            b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            b.text = b:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             b.text:SetPoint("LEFT", 6, 0); b.text:SetPoint("RIGHT", -4, 0)
             b.text:SetJustifyH("LEFT")
             b.hl = b:CreateTexture(nil, "HIGHLIGHT")

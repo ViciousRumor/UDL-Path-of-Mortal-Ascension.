@@ -280,7 +280,7 @@ function G.bpFill(f, b, put, w)
     local row, n = 0, 0
     local function head(text)
         n = n + 1
-        f.heads[n] = f.heads[n] or f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.heads[n] = f.heads[n] or f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.heads[n]:ClearAllPoints()
         f.heads[n]:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -46 - row * 24)
         f.heads[n]:SetText(text)

@@ -33,12 +33,12 @@ function editor(parent, name, top, bottom, bottomPoint, onChange)
     local box = CreateFrame("EditBox", name, area)
     box:SetSize(1, 1)
     box:SetMultiLine(true)
-    box:SetFontObject(ChatFontNormal)
+    box:SetFontObject(UDLFontChat)
     box:SetAutoFocus(false)
     box:SetScript("OnEscapePressed", box.ClearFocus)
     area:SetScrollChild(box)
     local measure = parent:CreateFontString(nil, "OVERLAY")
-    measure:SetFontObject(ChatFontNormal)
+    measure:SetFontObject(UDLFontChat)
     measure:Hide()
     local function resize()
         local width = math.max(1, area:GetWidth() - 4)
@@ -332,10 +332,10 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         local r = rows[i]
         if r then return r end
         r = CreateFrame("Button", nil, content)
-        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         r.text:SetJustifyH("LEFT")
         r.text:SetJustifyV("TOP")
-        r.count = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        r.count = r:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         r.count:SetPoint("TOPRIGHT", -6, -4)
         r.count:SetTextColor(.85, .75, .55)
         r.band = r:CreateTexture(nil, "BACKGROUND")
@@ -344,9 +344,9 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         r.mark = r:CreateTexture(nil, "ARTWORK")
         r.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.icon = r:CreateTexture(nil, "ARTWORK")
-        r.num = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        r.c2 = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        r.c3 = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.num = r:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+        r.c2 = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        r.c3 = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         for _, fs in ipairs({r.c2, r.c3}) do fs:SetJustifyH("LEFT"); fs:SetJustifyV("TOP") end
         r.hl = r:CreateTexture(nil, "HIGHLIGHT")
         r.hl:SetAllPoints(r)
@@ -615,7 +615,7 @@ function G.rosterRow(i)
     row = CreateFrame("Button", nil, G.rosterContent)
     row.cells = {}
     for k, col in ipairs(G.ROSTER_COLUMNS) do
-        local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         fs:SetJustifyH("LEFT")
         -- One line per cell: text that does not fit is cut off.
         if fs.SetWordWrap then fs:SetWordWrap(false) end
@@ -623,7 +623,7 @@ function G.rosterRow(i)
         if fs.SetMaxLines then fs:SetMaxLines(1) end
         row.cells[col[1]] = fs
     end
-    row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.detail = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     row.detail:SetJustifyH("LEFT")
     row.detail:SetJustifyV("TOP")
     row.band = row:CreateTexture(nil, "BACKGROUND")
@@ -825,10 +825,10 @@ function G.serviceRow(i)
     local row = G.serviceRows[i]
     if row then return row end
     row = CreateFrame("Button", nil, G.serviceContent)
-    row.left = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.left = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     row.left:SetPoint("LEFT", 6, 0)
     row.left:SetJustifyH("LEFT")
-    row.right = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.right = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     row.right:SetPoint("RIGHT", -6, 0)
     row.right:SetJustifyH("RIGHT")
     for _, fs in ipairs({row.left, row.right}) do
@@ -993,10 +993,10 @@ function G.shareAsk()
         f.bg:SetAllPoints(f)
         f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
         f.bg:SetVertexColor(.051, .047, .043, .96)
-        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         f.title:SetPoint("TOP", 0, -10)
         f.title:SetText("Share your place on the Guild Map?")
-        f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
         f.line:SetWidth(390)
         f.line:SetText("Guild members see your dot on their map. Asked once. Settings, Guild Map changes it later")
@@ -1030,9 +1030,9 @@ function G.setupFrameMake()
     f.bg:SetAllPoints(f)
     f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
     f.bg:SetVertexColor(.051, .047, .043, .96)
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOP", 0, -10)
-    f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
     f.line:SetWidth(410)
     f.buttons = {}
@@ -1182,9 +1182,9 @@ function G.foldOffer(force)
         f.bg:SetAllPoints(f)
         f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
         f.bg:SetVertexColor(.051, .047, .043, .96)
-        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         f.title:SetPoint("TOP", 0, -10)
-        f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
         f.line:SetWidth(410)
         f.yes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -1240,7 +1240,7 @@ end
 function G.openPasteSetup()
     G.exportParts = {""}
     G.showExport(1, {title = function() return "Paste a setup" end,
-        help = function() return "Paste a setup (Ctrl+V), then select Use this setup. Save current setup first to keep yours." end})
+        help = function() return "Paste a setup (Ctrl+V), then select Use this setup. Save setup first to keep yours." end})
     G.exportNext:Hide()
     G.useSetupButton:Show()
 end
@@ -1439,7 +1439,7 @@ function G.refreshFind()
             r = CreateFrame("Button", nil, G.findPanel)
             r:SetSize(236, 18)
             r:SetPoint("TOPLEFT", G.findPanel, "TOPLEFT", 2, -2 - (i - 1) * 18)
-            r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             r.text:SetPoint("LEFT", 4, 0)
             r.text:SetPoint("RIGHT", -4, 0)
             r.text:SetJustifyH("LEFT")
@@ -1466,7 +1466,7 @@ function G.layoutRecent(rail, y)
             if not r then
                 r = CreateFrame("Button", nil, frame)
                 r:SetSize(116, 16)
-                r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
                 r.text:SetPoint("LEFT", 2, 0)
                 r.text:SetPoint("RIGHT", -2, 0)
                 r.text:SetJustifyH("LEFT")
@@ -2015,9 +2015,9 @@ function G.pickIcon(group, key, anchor)
         p.preview = p:CreateTexture(nil, "ARTWORK")
         p.preview:SetSize(30, 30)
         p.preview:SetPoint("TOPLEFT", 10, -8)
-        p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        p.title = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         p.title:SetPoint("TOPLEFT", 48, -8)
-        p.now = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        p.now = p:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         p.now:SetPoint("TOPLEFT", 48, -25)
         p.back = G.menuButton(p, "<", 26, function() G.iconStep(-1) end)
         p.back:SetPoint("TOPRIGHT", p, "TOPRIGHT", -38, -10)
@@ -2112,7 +2112,7 @@ function G.styledButton(parent)
     item.badgeBg:SetPoint("TOPRIGHT", -4, -4)
     item.badgeBg:SetSize(20, 14)
     item.badgeBg:Hide()
-    item.badge = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    item.badge = item:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     item.badge:SetPoint("CENTER", item.badgeBg, "CENTER", 0, 0)
     item.badge:SetTextColor(.95, .90, .82)
     local setBadge = item.badge.SetText
@@ -2136,14 +2136,14 @@ function G.listRow(parent, iconName, withCaption)
     item.bar:SetPoint("BOTTOMLEFT", 0, 0)
     item.bar:SetWidth(3)
     item.bar:Hide()
-    item.label = item:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    item.label = item:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     item.label:SetJustifyH("LEFT")
     -- One line only: a long name is shortened with "..." rather than wrapping over the row below.
     if item.label.SetWordWrap then item.label:SetWordWrap(false) end
     if item.label.SetMaxLines then item.label:SetMaxLines(1) end
     item.titleText = item.label
-    detailTexts.headings[#detailTexts.headings+1] = {fs = item.label, size = 12, obj = "GameFontNormal"}
-    item.caption = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    detailTexts.headings[#detailTexts.headings+1] = {fs = item.label, size = 12, obj = "UDLFontNormal"}
+    item.caption = item:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     item.caption:SetJustifyH("LEFT")
     if item.caption.SetWordWrap then item.caption:SetWordWrap(false) end
     item.caption:SetTextColor(.62, .55, .48)
@@ -2708,7 +2708,7 @@ function G.bannerArrow()
         f.tex = f:CreateTexture(nil, "OVERLAY")
         f.tex:SetAllPoints(f)
         f.tex:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
-        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.text = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.text:SetPoint("TOP", f, "BOTTOM", 0, 2)
         G.bfArrow = f
     end
@@ -2911,11 +2911,11 @@ function G.stCover()
         c.bg:SetAllPoints(c)
         c.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
         c.bg:SetVertexColor(.067, .063, .055, 1)
-        c.text = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        c.text = c:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
         c.text:SetPoint("CENTER", 0, 10)
         c.text:SetTextColor(.86, .79, .69)
         c.text:SetText("Streamer mode: this screen is hidden")
-        c.sub = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        c.sub = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         c.sub:SetPoint("TOP", c.text, "BOTTOM", 0, -8)
         c.sub:SetText("Turn it off with your key, /bl streamer or Settings, Feature switches.")
         if c.EnableMouse then c:EnableMouse(true) end
@@ -2978,7 +2978,7 @@ end
 function G.stBadge()
     if not ns.stream.on then if G.stBadgeText then G.stBadgeText:Hide() end return end
     if not G.stBadgeText then
-        G.stBadgeText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        G.stBadgeText = frame:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         G.stBadgeText:SetPoint("TOP", frame, "TOP", 0, -4)
         G.stBadgeText:SetTextColor(1, .45, .40)
         G.stBadgeText:SetText("STREAMER MODE")
@@ -3150,7 +3150,7 @@ function G.refreshMyRecord()
     local bd = ns.birthdayOf(db, me or "")
     views.myrecord.clearDay:SetShown(bd ~= nil)
     rows[#rows+1] = "Birthday: " .. (bd and ns.birthdayText(bd) or "not shared") .. "."
-    rows[#rows+1] = "Month and day only, like 03-14. Shared with the guild so we can wish you well. Clear it any time."
+    rows[#rows+1] = "Month and day only, like 03-14. The guild sees it."
     G.recordDetails(table.concat(rows, "\n"))
 end
 
@@ -3232,7 +3232,7 @@ function G.decreeBox(parent, key, multi, height)
     if multi then box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent)
     else box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent, "InputBoxTemplate") end
     box:SetAutoFocus(false)
-    box:SetFontObject(ChatFontNormal)
+    box:SetFontObject(UDLFontChat)
     if multi then box:SetMultiLine(true) else box:SetHeight(20) end
     box:SetScript("OnEscapePressed", box.ClearFocus)
     if not multi then box:SetScript("OnEnterPressed", box.ClearFocus) end
@@ -3254,7 +3254,7 @@ end
 function G.squareButton(parent, text, width)
     local b = G.styledButton(parent)
     b:SetSize(width or 24, 22)
-    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.label = b:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     b.label:SetPoint("CENTER")
     b.label:SetText(text)
     b.label:SetTextColor(.86, .79, .69)
@@ -3286,7 +3286,7 @@ function G.refreshMiniBar()
     G.miniBar.bg:SetVertexColor(bgc[1], bgc[2], bgc[3], .95)
     G.miniBar.edge:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
     local head = G.fontFiles and G.fontFiles()
-    if head then G.miniBar.text:SetFont(head, 14, "") elseif GameFontNormal then G.miniBar.text:SetFontObject(GameFontNormal) end
+    if head then G.miniBar.text:SetFont(head, 14, "") elseif UDLFontNormal then G.miniBar.text:SetFontObject(UDLFontNormal) end
     G.miniBar.text:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
     local p = db.ui.miniPoint
     if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
@@ -3385,6 +3385,7 @@ function G.skinInput(b)
     b.udlAt:SetPoint("BOTTOMRIGHT", 2, -1)
     G.inputs = G.inputs or {}
     G.inputs[#G.inputs+1] = b
+    if UDLFontChat and b.SetFontObject then b:SetFontObject(UDLFontChat) end
     b:HookScript("OnShow", G.paintInput)
     G.paintInput(b)
 end
@@ -3503,8 +3504,11 @@ function G.paintSkin(b)
     b.udlBorder:SetAlpha((art or switch) and 0 or (look.edge > 0 and 1 or 0))
     b.udlFill:SetAlpha((art or switch) and 0 or 1)
     -- Light words on the dark face. The game's yellow stays with the Bone skin.
-    local font = look.name ~= "Bone" and GameFontHighlight or GameFontNormal
-    if font and b.SetNormalFontObject and b.udlFont ~= font then b.udlFont = font; b:SetNormalFontObject(font) end
+    local font = look.name ~= "Bone" and UDLFontHighlight or UDLFontNormal
+    if font and b.SetNormalFontObject and b.udlFont ~= font then b.udlFont = font; b:SetNormalFontObject(font)
+        if b.SetHighlightFontObject and UDLFontHighlight then b:SetHighlightFontObject(UDLFontHighlight) end
+        if b.SetDisabledFontObject and UDLFontDisable then b:SetDisabledFontObject(UDLFontDisable) end
+    end
 end
 
 -- Every game button inside the window, wherever it was made.
@@ -3611,6 +3615,7 @@ function G.defaults()
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
     ui.hidden, ui.order, ui.reminded = ui.hidden or {}, ui.order or {}, ui.reminded or {}
     ui.fonts, ui.emblem, ui.dotSize = ui.fonts or "Guild", ui.emblem or "Large", ui.dotSize or "Medium"
+    G.fontObjects()
     -- 0.200.0: one role. The one picked for groups wins, then the one picked for sign-ups.
     if not ui.groupRole and ui.defaultRole ~= "Damage" then ui.groupRole = ui.defaultRole end
     ui.reminder, ui.defaultRole = ui.reminder or 15, ui.groupRole or "Damage"
@@ -3700,7 +3705,33 @@ function G.fontFiles()
     local set = db and db.ui and db.ui.fonts or "Guild"
     if set == "Game" then return nil, nil end
     local f = G.FONT_SETS[set] or G.FONT_SETS.Guild
+    if not f.head and G.fontMissing() then f = G.FONT_SETS.Website end
     return f.head or G.FONT_HEAD, f.text or G.FONT_TEXT
+end
+
+-- The game finds new font files only when it starts. Until then the websites' fonts stand in.
+function G.fontMissing()
+    if G.noFont == nil then
+        local o = _G.UDLFontNormal
+        if not (o and o.SetFont) then return false end
+        local ok, found = pcall(o.SetFont, o, G.FONT_HEAD, 12, "")
+        local ok2, found2 = pcall(o.SetFont, o, G.FONT_TEXT, 12, "")
+        G.noFont = not ok or not ok2 or found == false or found2 == false
+    end
+    return G.noFont
+end
+
+-- 0.210.0: every small text, button and box in the member's font. A style keeps the game's size, one step larger in
+-- a font of its own, and everything drawn with it follows.
+function G.fontObjects()
+    local _, text = G.fontFiles()
+    for name, from in pairs(G.FONT_OBJECTS) do
+        local o, game = _G[name], _G[from]
+        if o and o.SetFont and game and game.GetFont then
+            local file, size, flags = game:GetFont()
+            if file then pcall(o.SetFont, o, text or file, math.floor((size or 12) + .5) + (text and 1 or 0), flags or "") end
+        end
+    end
 end
 
 function G.applyFonts()
@@ -3708,20 +3739,21 @@ function G.applyFonts()
     local key = tostring(ui.fonts) .. ui.textSize
     if G.appliedText == key then return end
     G.appliedText = key
+    G.fontObjects()
     local guild = ui.fonts ~= "Game"
     local headFile, textFile = G.fontFiles()
     for _, t in ipairs(detailTexts) do
         if guild then
             t:SetFont(textFile, ui.textSize + 2, "")
         else
-            if GameFontHighlight then t:SetFontObject(GameFontHighlight) end
+            if UDLFontHighlight then t:SetFontObject(UDLFontHighlight) end
             local font, _, flags = t:GetFont()
             if font then t:SetFont(font, ui.textSize, flags) end
         end
     end
     -- Section headings on screens that are not open now: drawn again when they open, in the new font until then.
     for fs, px in pairs(G.paneHeads or {}) do
-        if guild then fs:SetFont(headFile, px, "") elseif GameFontNormal then fs:SetFontObject(GameFontNormal) end
+        if guild then fs:SetFont(headFile, px, "") elseif UDLFontNormal then fs:SetFontObject(UDLFontNormal) end
     end
     for fs, d in pairs(G.cardFaces or {}) do G.face(fs, d[1], d[2]) end
     for _, h in ipairs(detailTexts.headings) do
@@ -3888,9 +3920,9 @@ function G.layout()
     status:ClearAllPoints()
     status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", rail and 152 or 14, 24)
     status:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
-    -- In the website's text face (Crimson Pro) when the guild's fonts are chosen, as on The Path mockup.
+    -- In the text face when the guild's fonts are chosen, as on The Path mockup.
     local _, textFace = G.fontFiles()
-    if textFace then G.bannerSub:SetFont(textFace, 15, "") elseif GameFontHighlight then G.bannerSub:SetFontObject(GameFontHighlight) end
+    if textFace then G.bannerSub:SetFont(textFace, 15, "") elseif UDLFontHighlight then G.bannerSub:SetFontObject(UDLFontHighlight) end
     -- The list of screens grows a little with the window; with the side menu it sits just right of it.
     local sideX = rail and (10 + railW + 8) or 10
     local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
@@ -4161,15 +4193,15 @@ function G.drawJourney(parent, y, width)
             c.edge:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
             c.edge:SetHeight(2)
             c.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
-            c.tier = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            c.tier = c:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
             c.tier:SetPoint("TOP", c, "TOP", 0, -4)
             c.tier:SetText(step.tier)
-            c.name = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            c.name = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
             c.name:SetPoint("BOTTOM", c, "BOTTOM", 0, 5)
             c.name:SetText(step.name)
             if i == 1 then c:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
             else
-                local a = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                local a = parent:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
                 a:SetPoint("LEFT", j.chips[i - 1], "RIGHT", 4, 0)
                 a:SetText(">")
                 j.arrows[i - 1] = a
@@ -4177,7 +4209,7 @@ function G.drawJourney(parent, y, width)
             end
             j.chips[i] = c
         end
-        j.caption = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        j.caption = parent:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         j.caption:SetPoint("TOPLEFT", j.chips[1], "BOTTOMLEFT", 0, -6)
         j.caption:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
         j.caption:SetJustifyH("LEFT")
@@ -4213,17 +4245,17 @@ function G.settingRow(text, heading)
     end
     local host, first, section = G.settingHost(G.settingRows)
     section.rows = section.rows + 1
-    local f = host:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
+    local f = host:CreateFontString(nil, "OVERLAY", heading and "UDLFontNormalLarge" or "UDLFontHighlight")
     f:SetPoint("TOPLEFT", host, "TOPLEFT", 4, -10 - (G.settingRows - first) * 30)
     f:SetText(text)
     G.appliedText = nil
     if heading then
-        detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 15, obj = "GameFontNormalLarge", color = {.86, .79, .69}}
+        detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 15, obj = "UDLFontNormalLarge", color = {.86, .79, .69}}
         f:SetTextColor(.86, .79, .69)
         section.label = f
     else
         -- One size, so two lines fit a row whatever the text size.
-        detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 12, obj = "GameFontHighlight", body = true, color = {.92, .88, .82}}
+        detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 12, obj = "UDLFontHighlight", body = true, color = {.92, .88, .82}}
         f:SetTextColor(.92, .88, .82)
     end
     G.settingLabels[G.settingRows] = f
@@ -4453,9 +4485,9 @@ function G.buildFoundationSettings(ui)
         G.settingButton(pr, 150 + (i - 1) * 104, 100, p.name, function() print("|cffbb9a6eBlack Ledger:|r " .. G.useProfile(p.key)) end)
     end
     local _, pc = G.settingRow("Your own profiles")
-    G.settingButton(pc, 150, 150, "Save current setup", function() local ok, msg = pcall(G.saveProfile); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
-    G.settingButton(pc, 304, 120, "Next profile", function() print("|cffbb9a6eBlack Ledger:|r " .. G.nextProfile()) end)
-    G.settingButton(pc, 428, 130, "Clear my profiles", function() local l = G.customProfiles(); for i = #l, 1, -1 do l[i] = nil end end)
+    G.settingButton(pc, 150, 120, "Save setup", function() local ok, msg = pcall(G.saveProfile); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
+    G.settingButton(pc, 274, 130, "Next profile", function() print("|cffbb9a6eBlack Ledger:|r " .. G.nextProfile()) end)
+    G.settingButton(pc, 408, 130, "Clear my profiles", function() local l = G.customProfiles(); for i = #l, 1, -1 do l[i] = nil end end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local cur
         for _, p in ipairs(G.profileList()) do if p.key == ui().profile then cur = p.name end end
@@ -4534,7 +4566,7 @@ function G.ownBanner(text, color)
         f:SetSize(700, 60)
         f:SetFrameStrata("HIGH")
         f:EnableMouse(false)
-        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        f.text = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
         f.text:SetPoint("CENTER")
         f.text:SetWidth(700)
         G.bannerFrame = f
@@ -4599,12 +4631,12 @@ function G.showAlertOptions(key, anchor)
         m.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
         m.bg:SetAllPoints(m)
         m.bg:SetVertexColor(.06, .05, .05, .96)
-        m.title = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        m.title = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         m.title:SetPoint("TOPLEFT", 10, -8)
         m.rows = {}
         local y = -30
         for i, r in ipairs(G.alertMenuRows()) do
-            local fs = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            local fs = m:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             fs:SetPoint("TOPLEFT", 10, y - 4)
             fs:SetText(r[1])
             local b = G.menuButton(m, "", 150, function() G.alertMenuRows()[i][3](ns.alertConf(db.ui, m.key), m.key); changed() end)
@@ -4612,7 +4644,7 @@ function G.showAlertOptions(key, anchor)
             m.rows[i] = b
             y = y - 24
         end
-        m.preview = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        m.preview = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         m.preview:SetPoint("TOP", m, "TOP", 0, y - 4)
         y = y - 26
         m.try = G.menuButton(m, "Try it", 110, function() G.tryAlert(m.key) end)
@@ -4819,7 +4851,7 @@ function G.tourBar()
     bar.next:SetSize(100, 20)
     bar.next:SetPoint("RIGHT", bar.skip, "LEFT", -4, 0)
     bar.next:SetScript("OnClick", function() local ok, msg = pcall(G.tourNext); status:SetText(safeText(tostring(msg or ""))) end)
-    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bar.text = bar:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)
     bar.text:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
     bar.text:SetJustifyH("LEFT")
@@ -5283,7 +5315,7 @@ function G.showPractice()
         local bg = bar:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
         bg:SetColorTexture(.35, .05, .05, .9)
-        bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        bar.text = bar:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)   -- clear of the emblem at the window's corner
         bar.stop = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
         bar.stop:SetSize(120, 20)
@@ -6609,7 +6641,7 @@ function G.face(fs, size, head)
     G.cardFaces[fs] = {size, head and true or false}
     if h then fs:SetFont(head and h or t, size, "")
     else
-        local plain = head and GameFontNormal or GameFontHighlight
+        local plain = head and UDLFontNormal or UDLFontHighlight
         if plain then fs:SetFontObject(plain) end
         local file = fs:GetFont()
         if file then fs:SetFont(file, size, "") end

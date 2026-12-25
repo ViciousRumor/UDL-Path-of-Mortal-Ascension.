@@ -1,4 +1,4 @@
-# The Black Ledger 0.209.0
+# The Black Ledger 0.210.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -64,7 +64,7 @@
 - **Window**
   - Scale (60 to 200%), background opacity, lock, reset.
   - The **_** button beside **X** folds the window into a small bar showing how much waits. Select the bar to open it again.
-- **Look**: text size (9 to 22), theme (Knight's Codex, Undead Lords, Crimson, Bone, Shadow), fonts (the guild's Cinzel and Crimson Pro, the game's, Arial Narrow, Friz Quadrata, or gothic Morpheus headings), the menu down the side or across the top, compact lists, and the emblem's size on Home.
+- **Look**: text size (9 to 22), theme (Knight's Codex, Undead Lords, Crimson, Bone, Shadow), fonts (Metamorphous with Alegreya Sans, the websites' Cinzel and Crimson Pro, the game's, Arial Narrow, Friz Quadrata, or gothic Morpheus headings), the menu down the side or across the top, compact lists, and the emblem's size on Home.
 
 **Key bindings** (Esc, Options, Keybindings, AddOns, The Black Ledger): open or close the window, call to arms, show or hide the trackers, open World PvP.
 
@@ -134,7 +134,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
   - Anything waiting for you still shows on Home.
 - **Settings** is a scrolling page in sections, listed on the left. Choose one to jump to it:
   - *Window*: scale, background opacity, lock position and size, reset.
-  - *Look*: text size. Theme (it also tints the banner and the bronze frame). The guild's fonts (Cinzel and Crimson Pro, as on the websites) or the game's. Compact lists. The emblem on Home (large, small or hidden). Showing hidden screens.
+  - *Look*: text size. Theme (it also tints the banner and the bronze frame). The guild's fonts (Metamorphous and Alegreya Sans), the websites' (Cinzel and Crimson Pro) or the game's. Compact lists. The emblem on Home (large, small or hidden). Showing hidden screens.
   - *Behavior*: hide the window in combat (it reopens after), open it at login when something waits, show or hide the minimap button.
   - *Notices*: sounds. Quiet inside dungeons, raids and battlegrounds. Big alerts that flash important notices (seals, events, bounties, sightings) mid-screen. And each kind of chat notice on or off.
   - *Guild Map*: dot size, names always beside the dots or only on mouse-over, and pausing your own sharing in battlegrounds and while PvP-flagged.
@@ -648,7 +648,7 @@ The Black Ledger works alongside other addons through the shared libraries they 
 
 ## Install
 
-- The addon includes two fonts, Cinzel and Crimson Pro, under the SIL Open Font License (see `Fonts/OFL.txt`), and three shared libraries in `Libs/`: LibStub (public domain), CallbackHandler-1.0 (BSD, from Ace3) and HereBeDragons (BSD).
+- The addon includes four fonts, Metamorphous, Alegreya Sans, Cinzel and Crimson Pro, under the SIL Open Font License (see `Fonts/OFL.txt`), and three shared libraries in `Libs/`: LibStub (public domain), CallbackHandler-1.0 (BSD, from Ace3) and HereBeDragons (BSD).
 - See `Libs/README.md`.
 
 - Close World of Warcraft: Forever.

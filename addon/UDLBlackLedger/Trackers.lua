@@ -852,10 +852,10 @@ local function rowCard(f, i)
     c.dot = f:CreateTexture(nil, "OVERLAY")
     c.dot:SetTexture(ns.SKIN_ART .. "Dot")
     c.dot:SetSize(8, 8)
-    c.sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    c.sub = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     c.sub:SetJustifyH("LEFT")
     if c.sub.SetWordWrap then c.sub:SetWordWrap(false) end
-    c.chip = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    c.chip = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
     f.cards[i] = c
     return c
 end
@@ -922,7 +922,7 @@ end
 local function countPill(f, n, base)
     if not f.count and n == 0 then return end
     if not f.count then
-        f.count = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.count = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.count:SetPoint("TOPRIGHT", base - 12, -5)
     end
     f.count:SetText(tostring(n))
@@ -936,7 +936,7 @@ end
 
 -- A line's text, and its button. A tracker starts with ten; one with others merged into it adds more as it needs them.
 local function lineText(f, i)
-    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local fs = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     fs:SetJustifyH("LEFT")
     if fs.SetWordWrap then fs:SetWordWrap(false) end
     f.lines[i] = fs
@@ -982,7 +982,7 @@ local function makeTracker(def)
     f.bar:SetTexture(WHITE)
     f.bar:SetPoint("TOPLEFT", 1, -1); f.bar:SetPoint("TOPRIGHT", -1, -1)
     f.bar:SetHeight(20)
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
     f.title:SetPoint("TOPLEFT", 8, -4)
     f.title:SetPoint("TOPRIGHT", -66, -4)
     f.title:SetJustifyH("LEFT")
@@ -991,7 +991,7 @@ local function makeTracker(def)
         local b = CreateFrame("Button", nil, f)
         b:SetSize(20, 20)
         b:SetPoint("TOPRIGHT", f, "TOPRIGHT", x, 0)
-        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text = b:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         b.text:SetPoint("CENTER")
         b.text:SetText(label)
         b.tip = tip
@@ -1391,7 +1391,7 @@ function G.drawTracker(key)
         if f.actionButton.SetAlpha then f.actionButton:SetAlpha(off and .5 or 1) end
         if stated and stated.hint then
             if not f.actionHint then
-                f.actionHint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                f.actionHint = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
                 f.actionHint:SetJustifyH("CENTER")
             end
             f.actionHint:ClearAllPoints()
@@ -1485,7 +1485,7 @@ function G.layoutBarBuild()
     bar.edge:SetPoint("TOPLEFT", 0, 0)
     bar.edge:SetPoint("TOPRIGHT", 0, 0)
     bar.edge:SetVertexColor(.72, .58, .30, 1)
-    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    bar.text = bar:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     bar.text:SetPoint("LEFT", 10, 0)
     bar.text:SetText("Layout mode: drag any tracker")
     local function button(name, text, width, x, fn)
@@ -1683,13 +1683,13 @@ local function trackerMenuMake()
     m.bg:SetTexture(WHITE)
     m.bg:SetAllPoints(m)
     m.bg:SetVertexColor(.06, .05, .05, .96)
-    m.title = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    m.title = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     m.title:SetPoint("TOPLEFT", 10, -8)
     m.rows, m.parts = {}, {}
     local function saved() return G.trackerUi().trackers[m.key] end
     local y = -30
     for _, st in ipairs(G.TRACKER_STEPS) do
-        local fs = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local fs = m:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         fs:SetPoint("TOPLEFT", 10, y - 4)
         local function step(by)
             return function()
@@ -1755,7 +1755,7 @@ local function trackerMenuMake()
     m.close:SetPoint("TOPLEFT", 280, y)
     m.height = 30 - y
     -- The lines, on the right.
-    m.partsTitle = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    m.partsTitle = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     m.partsTitle:SetPoint("TOPLEFT", 346, -8)
     m.partsTitle:SetText("Select a line to show or hide it")
     for i = 1, LINES do
@@ -2245,10 +2245,10 @@ do
     local options = CreateFrame("Frame", "UDLBlackLedgerOptions", UIParent)
     options.name = "Black Ledger"
     options:Hide()
-    local title = options:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local title = options:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
     title:SetText("The Black Ledger")
-    local note = options:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local note = options:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
     note:SetPoint("TOPLEFT", 16, -44)
     note:SetText("Every option is in the Black Ledger's own Settings: the window, the look, trackers, alerts and notices.")
     local open = CreateFrame("Button", nil, options, "UIPanelButtonTemplate")

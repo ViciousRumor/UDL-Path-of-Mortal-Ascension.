@@ -49,7 +49,7 @@ AFTER = function(c, G, ns, pe, env)
                     press[#press+1] = {w = f, seen = f.kind ~= "Button" or said(f) ~= "" or rawget(f, "texs") ~= nil or rawget(f, "regs") ~= nil, l = cl, r = cr, b = cb, t = ct, up = up, clip = clip, full = t - b}
                     if f.kind == "Button" and said(f) ~= "" then
                         local need = TEXTWIDTH(f, f.text)
-                        if need > r - l - 2 and TEXTWIDTH({fontObject = "GameFontNormal"}, f.text) > r - l - 2 then say("label wider than its button", name(f) .. (" %d in %d"):format(need, r - l)) end
+                        if need > r - l - 2 and TEXTWIDTH({fontObject = "UDLFontNormal"}, f.text) > r - l - 2 then say("label wider than its button", name(f) .. (" %d in %d"):format(need, r - l)) end
                     end
                 end
             end

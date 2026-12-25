@@ -8,7 +8,7 @@ republish or sell it, in whole or in part, without written permission from the c
 The Undead Lords' name, shield emblem and artwork (Media/) are the guild's own and may not be reused.
 
 Parts of this addon are made by others and keep their own licenses:
-- Fonts/Cinzel-SemiBold.ttf and Fonts/CrimsonPro-Regular.ttf: SIL Open Font License 1.1 (Fonts/OFL.txt).
+- Fonts/ (Metamorphous, Alegreya Sans, Cinzel and Crimson Pro): SIL Open Font License 1.1 (Fonts/OFL.txt).
 - Libs/LibStub: public domain.
 - Libs/CallbackHandler-1.0: BSD license, Ace3 Development Team (Libs/CallbackHandler-1.0/LICENSE.txt).
 - Libs/HereBeDragons: BSD license, Hendrik "nevcairiel" Leppkes.
