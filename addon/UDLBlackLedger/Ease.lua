@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.221.0"] = "trackers and panels are switches too",
     ["0.220.0"] = "empty boxes that say what to pick",
     ["0.219.0"] = "every on or off setting is the same switch",
     ["0.218.0"] = "a clearer first five minutes",
@@ -284,7 +285,7 @@ ns.BUTTON_HELP = {
     ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
     ["Add guest"] = "Gives a player outside the guild a seat in the role you picked. Again takes it back.",
     ["Sermon"] = "Its organizer picks a scene, gives 2 to 5 members a part and starts it.",
-    ["Favor, Souls"] = "Inner Council and Mentors: shows each member's Favor and Souls in place of where they are.",
+    ["Show where they are"] = "Shows where each member is in place of their Favor and Souls.", ["Show Favor, Souls"] = "Inner Council and Mentors: shows each member's Favor and Souls in place of where they are.",
     ["Spare"] = "Marks your target as spared for 1 day. A reason typed in the box is used, or choose one.",
     ["Try a call"] = "Shows Attack on your own screen, as you set it.",
     ["Bring me there"] = "Asks members already at this event for a group invite.",

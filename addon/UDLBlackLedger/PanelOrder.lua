@@ -1207,7 +1207,7 @@ function G.buildSettings()
             and (": " .. db.recovery.restored .. " records restored so far") or ""))
     end
     G.settingRow("Trackers", true)
-    G.settingRow("Small windows outside the main one. Drag the title to move one. - minimizes it, x hides it, right-click opens its screen.")
+    G.settingRow("Small windows outside the main one. Drag the title to move one. The line folds it, the x hides it, and a right-click opens its screen.")
     local _, tb = G.settingRow("Every tracker")
     G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], true) end end end)
     G.settingButton(tb, 236, 84, "Hide all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], false) end end end)
@@ -1218,15 +1218,17 @@ function G.buildSettings()
         local def = {key = pair[1], title = pair[2]}
         -- 0.133.0: each tracker's own choices and Reset, beside its Show button.
         local label, row = G.settingRow(def.title)
-        local bShow = G.settingButton(row, 362, 110, "Show tracker", function() G.setTracker(def.key, not G.trackerShown(def.key)) end)
+        local bShow = G.settingButton(row, 362, 110, "Off", function() G.setTracker(def.key, not G.trackerShown(def.key)) end)
+        G.trackerSwitches = G.trackerSwitches or {}
+        G.trackerSwitches[def.key] = bShow
         local bLook
         bLook = G.settingButton(row, 474, 80, "Choices", function() G.showTrackerOptions(ns.trackerHost(ui(), def.key) or def.key, bLook) end)
         local bReset = G.settingButton(row, 300, 60, "Reset", function() G.resetTracker(def.key) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local s = G.trackerUi().trackers[def.key]
             local host, on = ns.trackerHost(ui(), def.key), G.trackerShown(def.key)
-            label:SetText(host and ("%s: %s in %s"):format(def.title, on and "shown" or "hidden", G.TRACKER_BY[host].title) or def.title .. " tracker: " .. (on and "shown" or "hidden"))
-            bShow:SetText((on and "Hide" or "Show") .. (host and " this part" or " tracker"))
+            label:SetText(def.title .. (host and ", part of " .. G.TRACKER_BY[host].title or ""))
+            bShow:SetText(G.switchWord(on)); G.switchPaint(bShow, G.switchWord(on))
             bShow:SetShown(host ~= "run")
             bReset:SetShown(not host and ns.trackerChanged(s))
         end
@@ -1249,12 +1251,12 @@ function G.buildSettings()
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr4]:SetText(("Tracker width: %d"):format(G.trackerUi().trackerWidth)) end
     G.settingChoice("Tracker rows", "Cards", function() local u = G.trackerUi(); G.clearTrackerOpt("cards"); u.trackerCards = not u.trackerCards; G.drawTrackers() end,
         function() return "Names in a tracker: each on its own card, or plain lines", G.trackerUi().trackerCards and "Cards" or "Lines" end)
-    G.settingChoice("Lock trackers", "Lock trackers", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = not u.trackerLocked end,
-        function() return "Trackers: " .. (G.trackerUi().trackerLocked and "locked in place" or "movable"), G.trackerUi().trackerLocked and "Unlock trackers" or "Lock trackers" end)
-    G.settingChoice("Combat", "Trackers in combat: shown", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
-        function() return "Hide trackers while you fight", "Trackers in combat: " .. (G.trackerUi().trackerHideCombat and "hidden" or "shown") end)
-    G.settingChoice("Instances", "Trackers in instances: shown", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
-        function() return "Hide trackers in dungeons, raids and battlegrounds (Current run stays)", "Trackers in instances: " .. (G.trackerUi().trackerHideInstance and "hidden" or "shown") end)
+    G.settingChoice("Lock trackers", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = not u.trackerLocked end,
+        function() return "Lock the trackers in place", G.switchWord(G.trackerUi().trackerLocked) end)
+    G.settingChoice("Trackers in combat", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
+        function() return "Hide trackers while you fight", G.switchWord(G.trackerUi().trackerHideCombat) end)
+    G.settingChoice("Trackers in instances", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
+        function() return "Hide trackers in dungeons, raids and battlegrounds (Current run stays)", G.switchWord(G.trackerUi().trackerHideInstance) end)
     G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
     G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers() end, function() return "Put every tracker back in its first place and size", nil end)

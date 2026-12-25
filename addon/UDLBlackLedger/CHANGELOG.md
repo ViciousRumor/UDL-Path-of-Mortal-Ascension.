@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.221.0
+- Settings, Trackers: each tracker is a name and a switch. Locking them and hiding them in combat or instances are switches too.
+- Settings, War Room: each panel has a switch, Up and Down.
+- Login splash, enemy card and War Room numbers: a piece that is off is dim, and keeps its name.
+- Alert center: quiet hours no longer look like an on or off switch. The banner's buttons say Place and Size.
+- Roster: the last button says Show Favor, Souls or Show where they are.
+
 ## 0.220.0
 - Boxes with a list: an empty one says Pick a name or Pick a day, and a click in it opens the list. Typing still works.
 - Headings leave out (1 of 1). The count shows when there is more than one.
