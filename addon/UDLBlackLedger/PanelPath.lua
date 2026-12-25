@@ -2165,7 +2165,7 @@ function G.myrkulKill(victim, class, zone, pack)
     if G.inInstance() then return nil end
     pcall(G.whisperEvent, "kill", {enemy = victim, class = class, zone = zone, pack = pack})
     if G.featureOn("omens") and zone ~= "" and ns.omenAt(db, zone, G.serverNow()).level >= 4 then
-        G.addSouls(ns.OMEN_KILL_SOULS)
+        G.addBonusSouls(ns.OMEN_KILL_SOULS)
         return ("Bloodtide kill: %d bonus Souls"):format(ns.OMEN_KILL_SOULS)
     end
 end
@@ -2321,8 +2321,11 @@ function G.lwPayDue()
             rec.payAt = nil
             if rec.claim and ns.sameName(rec.claim.by, me) then
                 rec.paidMe = true
-                ns.unrested(G.addSouls, rec.stake)
-                G.alert("lastword", ("You killed %s for %s: %d Souls from their last word"):format(rec.enemy, rec.by, rec.stake), {subject = rec.id .. "mine"})
+                -- 0.230.0: two last words a day pay you, and none above the top stake.
+                local pay = ns.soulTimes(ns.souls(db), "lastwordpaid", ns.LASTWORD_PAID, now) and math.min(ns.LASTWORD_MAX, tonumber(rec.stake) or 0) or 0
+                ns.unrested(G.addSouls, pay)
+                G.alert("lastword", pay > 0 and ("You killed %s for %s: %d Souls from their last word"):format(rec.enemy, rec.by, pay)
+                    or ("You killed %s for %s. Two last words a day pay Souls"):format(rec.enemy, rec.by), {subject = rec.id .. "mine"})
                 G.lwDraw()
             end
         end

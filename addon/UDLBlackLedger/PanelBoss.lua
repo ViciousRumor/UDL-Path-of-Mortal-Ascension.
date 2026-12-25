@@ -236,7 +236,7 @@ function G.bbQuizPay(place, boss, right, of)
     local souls = ns.pvePay(db, ns.QUIZ_PAY, G.serverNow(), ns.bossKey(place, boss))
     if souls <= 0 or not G.soulsOn() then return "All three right" end
     ns.pvePart(db, "quiz")[ns.bossKey(place, boss)] = G.serverNow()
-    G.addSouls(souls)
+    souls = G.addRunSouls(souls)
     return "All three right: " .. ns.plural(souls, "Soul") .. ". Once for each boss"
 end
 

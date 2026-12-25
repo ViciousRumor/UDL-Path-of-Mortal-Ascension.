@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.230.0"] = "Souls balance: at most 50 a day",
     ["0.229.0"] = "Leftovers from the full check",
     ["0.228.0"] = "Fixes from a full check of the addon",
     ["0.227.0"] = "Directions that lead to the right place",

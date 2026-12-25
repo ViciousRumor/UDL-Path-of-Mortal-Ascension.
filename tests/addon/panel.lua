@@ -310,6 +310,8 @@ local function newClient(player)
         chunk("UDLBlackLedger", ns)
     end
     local c = {env = env, ns = ns, name = player}
+    -- 0.230.0: the older checks earn many Souls in one test day, so the day's tops are off for them. Their own checks turn them on.
+    for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do ns.PVE_SET_BY[k].real, ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].default, 0 end
     -- The checks read screens that are not open. As in the game (PAGESWAIT), a page waits until it is seen.
     if not PAGESWAIT then ns.panel.pagesWait = false end
     local frame = env.UDLBlackLedgerFrame
@@ -5574,13 +5576,13 @@ do
     -- The Oracle: Inner Council asks, members stake Souls, the quieter side pays more.
     check(send(s, "Vigil", "prophecy", {id = "p1", type = "bane", subject = "Kethrak", closes = mon + 86400}, mon) == nil, "only Inner Council posts a prophecy")
     local k, p = send(s, "Rumor", "prophecy", {id = "p1", type = "bane", subject = "Kethrak", closes = mon + 5 * 86400}, mon)
-    check(k == "game-prophecy" and p.text == "Will Kethrak fall this week?" and vns.oracleMult(p, "yes") == 200, "a prophecy opens at even odds: " .. tostring(p and p.text))
-    check(send(s, "Morth", "stake", {id = "p1", side = "yes", souls = 500, mult = 200}, mon + 5) == nil and send(s, "Morth", "stake", {id = "p1", side = "yes", souls = 20, mult = 200}, mon + 5) == "game-stake",
+    check(k == "game-prophecy" and p.text == "Will Kethrak fall this week?" and vns.oracleMult(p, "yes") == 150, "a prophecy opens at even odds: " .. tostring(p and p.text))
+    check(send(s, "Morth", "stake", {id = "p1", side = "yes", souls = 500, mult = 150}, mon + 5) == nil and send(s, "Morth", "stake", {id = "p1", side = "yes", souls = 20, mult = 150}, mon + 5) == "game-stake",
         "a stake is 5 to 20 Souls")
-    check(vns.oracleMult(p, "no") == 200 and vns.oracleMult(p, "yes") < 200 and vns.oracleMult(p, "yes") >= 120, "the quieter side pays more, between x1.2 and x2")
-    check(send(s, "Vigil", "stake", {id = "p1", side = "no", souls = 10, mult = 9999}, mon + 6) == "game-stake" and p.stakes.Vigil.mult == 200, "odds are fixed when you stake and never above x2")
-    check(send(s, "Vigil", "stake", {id = "p1", side = "yes", souls = 10, mult = 200}, mon + 7) == "game-none", "one stake each")
-    check(send(s, "Bone", "stake", {id = "p1", side = "yes", souls = 10, mult = 200}, mon + 86400 + 1) == nil, "stakes close after a day")
+    check(vns.oracleMult(p, "no") == 150 and vns.oracleMult(p, "yes") < 150 and vns.oracleMult(p, "yes") >= 120, "the quieter side pays more, between x1.2 and x1.5")
+    check(send(s, "Vigil", "stake", {id = "p1", side = "no", souls = 10, mult = 9999}, mon + 6) == "game-stake" and p.stakes.Vigil.mult == 150, "odds are fixed when you stake and never above x1.5")
+    check(send(s, "Vigil", "stake", {id = "p1", side = "yes", souls = 10, mult = 150}, mon + 7) == "game-none", "one stake each")
+    check(send(s, "Bone", "stake", {id = "p1", side = "yes", souls = 10, mult = 150}, mon + 86400 + 1) == nil, "stakes close after a day")
     check(vns.oracleAnswer(s, p, mon + 100) == nil, "an open prophecy has no answer yet")
     vns.oracleNoteKill(s, "Kethrak", mon + 200)
     check(vns.oracleAnswer(s, p, mon + 300) == "yes", "the kill answers it")
@@ -5615,15 +5617,15 @@ do
     check(#open == 1 and open[1].text == "Will Kethrak fall this week?" and open[1].closes == vns.mondayStart(week2 + 1) and heard("oracle: The Oracle of Bones asks: Will Kethrak fall this week?"),
         "Inner Council posts a prophecy with /bl oracle bane Name and the guild is told")
     VP.openView("bonegames")
-    check(VP.nav.view == "bonegames" and anyText(vigil, "Oracle of Bones (prophecies staked with Souls)") and anyText(vigil, "Will Kethrak fall this week? Yes 0, No 0 Souls. Yes pays x2.0, No x2.0. Stakes close in 24 h")
+    check(VP.nav.view == "bonegames" and anyText(vigil, "Oracle of Bones (prophecies staked with Souls)") and anyText(vigil, "Will Kethrak fall this week? Yes 0, No 0 Souls. Yes pays x1.5, No x1.5. Stakes close in 24 h")
         and anyText(vigil, "Myrkul's Draft (weekly league of guildmates)") and VP.bnYes.shown and VP.bnNo.shown and VP.bnSouls.shown and VP.bnSouls.text == "Stake: 10"
         and VP.bnDraft.shown and not VP.bnPost.shown and not VP.bnSealYes.shown, "the Bone Games screen shows the prophecy, the stakes and the Draft")
     press(VP.bnSouls)
     check(VP.bnSouls.text == "Stake: 20", "the stake button steps through 5, 10 and 20")
     press(VP.bnYes); network()
-    check(vns.souls(vdb).held == 20 and open[1].stakes.Vigil and open[1].stakes.Vigil.souls == 20 and vns.oracleOpen(rdb, gnow)[1].stakes.Vigil.mult == 200,
+    check(vns.souls(vdb).held == 20 and open[1].stakes.Vigil and open[1].stakes.Vigil.souls == 20 and vns.oracleOpen(rdb, gnow)[1].stakes.Vigil.mult == 150,
         "a stake leaves your total at once and the guild hears it")
-    check(not VP.bnYes.shown and anyText(vigil, "Your stake: 20 Souls on Yes. A right answer pays 40."), "one stake each, shown under the prophecy")
+    check(not VP.bnYes.shown and anyText(vigil, "Your stake: 20 Souls on Yes. A right answer pays 30."), "one stake each, shown under the prophecy")
     check(tostring(slash(morth, "oracle stake no 50")):find("", 1, true) and vns.oracleOpen(mdb, gnow)[1].stakes.Morth == nil, "you cannot stake more Souls than you have")
     RP.openView("bonegames")
     check(RP.bnPost.shown and not RP.bnSealYes.shown and not RP.bnSealNo.shown, "Inner Council sees Post question; the Ledger seals a Bane prophecy itself")
@@ -5632,7 +5634,7 @@ do
     for _, d in ipairs({rdb, vdb}) do vns.noteWarEvent(d, {kind = "kill", enemy = "Kethrak", zone = "Hillsbrad Foothills", at = gnow + 5}, "Morth", gnow + 5) end
     RP.gamesTickAt = nil; RP.gamesTick(); network()
     check(#vns.oracleOpen(mdb, gnow) == 1, "an addon that did not hear the kill ignores the seal; its stake would come back later")
-    check(#vns.oracleOpen(vdb, gnow) == 0 and vns.souls(vdb).held == 60 and heard("oraclepaid: The bones said Yes. Your 20 Souls return as 40") and vns.games(vdb).seer.Vigil.right == 1,
+    check(#vns.oracleOpen(vdb, gnow) == 0 and vns.souls(vdb).held == 50 and heard("oraclepaid: The bones said Yes. Your 20 Souls return as 30") and vns.games(vdb).seer.Vigil.right == 1,
         "when the Bane falls an Inner Council addon seals it and the right side is paid")
     check(#vns.sagaSearch(vdb, "Kethrak") >= 1, "the Scribe writes the answer")
     vns.games(vdb).seer.Vigil.right = vns.SEER_MARK - 1
@@ -5641,14 +5643,14 @@ do
     slash(rumor, "oracle ask will the guild hold tarren mill tonight"); network()
     check(vns.oracleOpen(vdb, gnow)[1] and vns.oracleOpen(vdb, gnow)[1].text == "will the guild hold tarren mill tonight?", "a question in Inner Council's own words is a prophecy too")
     slash(vigil, "oracle stake no 5"); network()
-    check(vns.souls(vdb).held == 55, "/bl oracle stake no 5 stakes it")
+    check(vns.souls(vdb).held == 45, "/bl oracle stake no 5 stakes it")
     slash(rumor, "oracle seal no"); network()
-    check(vns.oracleOpen(vdb, gnow)[1] ~= nil and vns.souls(vdb).held == 55, "a question cannot be sealed while stakes are open")
+    check(vns.oracleOpen(vdb, gnow)[1] ~= nil and vns.souls(vdb).held == 45, "a question cannot be sealed while stakes are open")
     gnow = gnow + 86400 + 60
     RP.openView("bonegames")
     check(RP.bnSealYes.shown and RP.bnSealNo.shown, "once stakes close, Seal Yes and Seal No show for a question")
     slash(rumor, "oracle seal no"); network()
-    check(vns.souls(vdb).held == 55 + 10 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
+    check(vns.souls(vdb).held == 45 + 8 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
     -- A prophecy nobody seals gives the stake back.
     gnow = gnow + 60
     slash(rumor, "oracle ask will it rain"); network()
@@ -6852,7 +6854,7 @@ do
     -- The last word: the records.
     local w = {}
     local function word(kind, who, t, at, sender) local j = vns.buildLastWord(kind, who, t, at or now); return vns.receiveLastWord(w, vns.decode(j), sender or who, roster, now, "Vigil") end
-    check(word("stake", "Bone", {enemy = "Gankor", stake = 4}) == nil and word("stake", "Bone", {enemy = "Gankor", stake = 51}) == nil, "the stake is 5 to 50 Souls")
+    check(word("stake", "Bone", {enemy = "Gankor", stake = 4}) == nil and word("stake", "Bone", {enemy = "Gankor", stake = 26}) == nil, "the stake is 5 to 25 Souls")
     check(word("stake", "Stranger", {enemy = "Gankor", stake = 20}) == nil, "a stranger leaves no last word")
     local k, rec = word("stake", "Bone", {enemy = "Gankor", stake = 20}, now - 3600)
     check(k == "lastword-stake" and rec.id == "Bone-" .. (now - 3600) and vns.lastWordOpen(rec, now), "a member stakes Souls on an enemy")
@@ -6932,6 +6934,7 @@ do
 
     -- Unclaimed Souls return: taken back, and at the next login.
     later()
+    vs.times = nil                                    -- 0.230.0: one last word a day, so this is the next day
     slash(vigil, "lastword 10 Nobody")
     network()
     check(vs.held == 70 and vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "a second last word names the enemy by hand")
@@ -6939,6 +6942,7 @@ do
     network()
     check(vs.held == 80 and heard("lastword: Nobody killed Nobody for you in time. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
     later()
+    vs.times = nil
     slash(vigil, "lastword 10 Latefoe")
     network()
     local late = vns.lastWordMine(vdb, "Vigil")
@@ -6953,6 +6957,7 @@ do
     check(vs.held == 80 and vns.lastWordMine(vdb, "Vigil") == nil and not vns.lastWordOn(mdb, "Latefoe", MP.serverNow(), "Morth"), "a minute later the unclaimed Souls return")
     -- A claim made while the owner was away reaches them on that ask.
     later()
+    vs.times = nil
     slash(vigil, "lastword 10 Awayfoe")
     network()
     local away = vns.lastWordMine(vdb, "Vigil")
@@ -6972,6 +6977,7 @@ do
     vns.lastWords(vdb).all[fakeId] = nil
     -- The avenger was away when the Souls came back: their kill is heard later and the stake goes to them.
     later()
+    vs.times = nil
     slash(vigil, "lastword 10 Latekill")
     network()
     local lk = vns.lastWordMine(vdb, "Vigil")
@@ -6993,7 +6999,7 @@ do
     later()
     slash(rumor, "lastword 5 Relayfoe")
     local rs = vns.souls(rdb)
-    if not vns.lastWordMine(rdb, "Rumor") then rs.held = rs.held + 50; slash(rumor, "lastword 5 Relayfoe") end
+    if not vns.lastWordMine(rdb, "Rumor") then rs.held = rs.held + 50; rs.times = nil; slash(rumor, "lastword 5 Relayfoe") end
     network()
     local rrec = vns.lastWordMine(rdb, "Rumor")
     check(rrec and vns.lastWords(vdb).all[rrec.id], "Rumor leaves a last word")
@@ -19594,10 +19600,10 @@ do
     end
     o = run(T0 + 2000, 11); check(not o.beat and o.souls == 0, "the same score is no new best"); PVE.has(ns.reapWords(o), "Your best is 11")
     check(ns.reapGoal(d, T0 + 2100) == 12, "what to reach")
-    o = run(T0 + 2200, 12); check(o.beat and o.souls == 5 and ns.reaping(d).best == 12, "a new best pays 5, also when stopped early"); PVE.has(ns.reapWords(o), "12 points, a new best. 5 Souls for you")
+    o = run(T0 + 2200, 12); check(o.beat and o.souls == 10 and ns.reaping(d).best == 12, "a new best pays 10, also when stopped early"); PVE.has(ns.reapWords(o), "12 points, a new best. 10 Souls for you")
     o = run(T0 + 2400, 13); check(o.beat and o.souls == 0 and ns.reapGoal(d, T0 + 2500) == nil, "once a day")
     o = run(T0 + 2600, 0); check(o.score == 0 and ns.reaping(d).best == 13, "an empty one changes nothing"); PVE.has(ns.reapWords(o), "Nothing counted, and your best stands")
-    o = run(T0 + 86400 + 2600, 14); check(o.souls == 5, "the next day pays again")
+    o = run(T0 + 86400 + 2600, 14); check(o.souls == 10, "the next day pays again")
     -- Starting again does not bring a quest back on the same day.
     ns.reapStart(d, T0 + 90000); check(ns.reapDeed(d, "quest", 77, T0 + 90001) == 1, "a quest"); ns.reapEnd(d, T0 + 90002, true)
     ns.reapStart(d, T0 + 90003); check(ns.reapDeed(d, "quest", 77, T0 + 90004) == 0, "not again in the next Reaping"); ns.reapEnd(d, T0 + 90005, true)
@@ -19605,7 +19611,7 @@ do
     d = {ui = {}}
     run(T0, 1); check(ns.reaping(d).best == 1 and ns.reapGoal(d, T0) == 5, "from 5 points on")
     o = run(T0 + 200, 2); check(o.beat and o.souls == 0 and ns.pvePaid(d, ns.REAP_PAY, T0 + 300) == 0, "a new best below that pays nothing and uses up nothing")
-    o = run(T0 + 400, 5); check(o.souls == 5, "5 points pay")
+    o = run(T0 + 400, 5); check(o.souls == 10, "5 points pay")
     d = {ui = {}}; run(T0, 5); o = run(T0 + 200, 9, false); check(o.beat and o.souls == 0 and ns.pvePaid(d, ns.REAP_PAY, T0 + 300) == 0, "Souls are off: nothing is paid")
     -- Inner Council changes the numbers.
     ns.pvePart(d, "set")["reap-quest"] = {v = 5, by = "Rumor", at = T0}; ns.pvePart(d, "set")["reap-same"] = {v = 1, by = "Rumor", at = T0}
@@ -19712,7 +19718,7 @@ do
     ns.setFeature(PE.db.ui, "reaping", true); check(G.reapNow().score == 9, "the record stays")
     clock = clock + 1800; said = {}; local had = s.held; G.ownTick(); check(not G.reapNow() and s.held == had, "the end pays nothing the first time"); PVE.has(table.concat(said, "\n"), "reaping|The Reaping is over: 9 points. This is your best to beat")
     G.reapGo(); for i = 1, 10 do ns.reapDeed(PE.db, "quest", "z" .. i, clock) end
-    said, had = {}, s.held; PVE.has(G.reapStop(), "10 points, a new best. 5 Souls for you"); check(s.held == had + 5 and #said == 1, "stopped early, and paid once")
+    said, had = {}, s.held; PVE.has(G.reapStop(), "10 points, a new best. 10 Souls for you"); check(s.held == had + 10 and #said == 1, "stopped early, and paid once")
     check(not pcall(G.reapStop), "nothing to stop")
     -- Sharing: only by choice, only outside, and taken back.
     local posts, oldPost = {}, G.pvePost
@@ -19730,7 +19736,7 @@ do
     G.reapAsk = nil; G.groupHeard(ns.reapText(clock - 500), "Duskhelm"); G.groupHeard(ns.reapText(clock), "Stranger"); check(not G.reapAsk and not pcall(G.reapJoin), "not when it is old, not from a stranger")
     G.reapBox(); PVE.has(PVE.box(rumor), "[Start with group]"); G.boxHide(); P.party = nil
     -- Practice walks.
-    PVE.step(G.practiceReaping, "Duskhelm starts one"); PVE.step(G.practiceReaping, "your score is 11. The third kill"); PVE.step(G.practiceReaping, "11 points are your best now"); PVE.step(G.practiceReaping, "beat your best of 11 and pay 5 Souls"); PVE.step(G.practiceReaping, "the Leaderboard shows")
+    PVE.step(G.practiceReaping, "Duskhelm starts one"); PVE.step(G.practiceReaping, "your score is 11. The third kill"); PVE.step(G.practiceReaping, "11 points are your best now"); PVE.step(G.practiceReaping, "beat your best of 11 and pay 10 Souls"); PVE.step(G.practiceReaping, "the Leaderboard shows")
     PVE.step(G.practiceRested, "you come back after days away"); check(G.spFrame:IsShown(), "the splash"); PVE.step(G.practiceRested, "2 Souls were paid and you got 3"); PVE.step(G.practiceRested, "the first hour is over"); check(not G.restLive(), "over")
     PVE.has(tostring(G.reapCmd("")), ""); check(G.boxIs("reaping"), "/bl reap opens the box"); G.boxHide()
     G.serverNow, G.alert = realServer, oldAlert
@@ -20938,6 +20944,72 @@ end
         -- The rank tile on Home opens something for every rank.
         local d = G.homeTileData()
         check(d.you and (d.you.open or d.you.want == "myrecord"), "the rank tile on Home leads somewhere: " .. tostring(d.you and d.you.open))
+    end
+    -- 0.230.0: Souls balance. A day has a top, and so has each kind of earning.
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = rumor.env.UDLBlackLedgerCharDB
+        local now = G.serverNow()
+        check(ns.PVE_SET_BY.soulsday.real == 50 and ns.PVE_SET_BY.killsday.real == 25 and ns.PVE_SET_BY.bonusday.real == 15 and ns.PVE_SET_BY.runsday.real == 25,
+            "the day's tops are 50 in all, 25 from kills, 15 from kill bonuses and 25 from dungeons")
+        for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do
+            local def, has = ns.PVE_SET_BY[k], false
+            for _, c in ipairs(def.choices) do has = has or c == def.real end
+            check(has and def.choices[1] == 0 and #def.name <= 40, "Inner Council can change it or lift it: " .. k)
+        end
+        -- The room under a top.
+        local s = {}
+        check(ns.soulRoom(s, "x", 10, 15, now) == 10 and ns.soulRoom(s, "x", 10, 15, now) == 5 and ns.soulRoom(s, "x", 10, 15, now) == 0, "what fits under a top is paid, the rest is not")
+        check(ns.soulRoom(s, "x", 10, 15, now + 86400) == 10, "the next day starts again")
+        check(ns.soulRoom(s, "y", 500, 0, now) == 500, "0 is no limit")
+        -- The whole day.
+        local keep = {}
+        for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do keep[k] = ns.PVE_SET_BY[k].default; ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].real end
+        local sd = ns.souls(db)
+        local room, shut, on = sd.room, ns.soulsShut, db.ui.features.souls
+        ns.soulsShut = nil
+        ns.setFeature(db.ui, "souls", true)
+        sd.room = nil
+        local e0 = sd.earned
+        G.addSouls(30); G.addSouls(30); G.addSouls(30)
+        check(sd.earned - e0 == 50, "a member earns 50 Souls in a day at most: " .. (sd.earned - e0))
+        sd.room = nil
+        e0 = sd.earned
+        local a, b = G.addBonusSouls(10), G.addBonusSouls(10)
+        check(a == 10 and b == 5 and G.addBonusSouls(10, true) == 0 and sd.earned - e0 == 15, "kill bonuses pay 15 a day together: " .. (sd.earned - e0))
+        local r1, r2 = G.addRunSouls(20), G.addRunSouls(20)
+        check(r1 == 20 and r2 == 5 and sd.earned - e0 == 40, "dungeons pay 25 a day: " .. (sd.earned - e0))
+        G.addSouls(30)
+        check(sd.earned - e0 == 50, "and all of it stops at the day's 50: " .. (sd.earned - e0))
+        local h0 = sd.held
+        G.returnSouls(10)
+        check(sd.held == h0 + 10, "a stake that comes back is no earning and always returns")
+        ns.spendSouls(sd, 10)
+        for k, v in pairs(keep) do ns.PVE_SET_BY[k].default = v end
+        sd.room, ns.soulsShut = room, shut
+        ns.setFeature(db.ui, "souls", on ~= false)
+        -- A kill that pays nothing does not raise the combo.
+        local c = {run = 0}
+        local tier = ns.SOUL_TIERS[1]
+        check(ns.soulCombo(c, tier, now) == 1 and ns.soulCombo(c, tier, now + 1) == 2 and ns.soulUnseen(c, tier, now + 2) == 1 and c.run == 2, "the combo grows with paid kills only")
+        -- Numbers.
+        check(ns.LASTWORD_MAX == 25 and ns.LASTWORD_PAID == 2, "a last word stakes 25 at most and two a day pay the avenger")
+        check(ns.ORACLE_MULT_MAX == 1.5 and ns.ORACLE_OPEN == 3, "the Oracle pays half more at most and holds 3 open prophecies")
+        check(ns.PVE_SET_BY["reap-souls"].default == 10, "the Reaping pays 10")
+        check(ns.FIRST_RUNS_DAY == 2, "the first run bonus pays in two runs a day")
+        -- A record that claims more bosses than any place has is cut.
+        local rd = {}
+        local k, rec = ns.receiveRite and ns.receiveRite(rd, {kind = "record", id = "x-1", leader = "Rumor", place = "Stratholme", bosses = 5000, minutes = 30, start = now - 1800, kept = {}}, "Rumor", {Rumor = {rank = "Officer"}}, now, "Rumor")
+        check(ns.RITE_BOSSES_MOST == 40 and (rec == nil or type(rec) ~= "table" or (rec.bosses or 0) <= 40), "a Rite Record cannot claim more than 40 bosses")
+        -- Death ends the combo with Souls off as well.
+        local was, run, runAt = db.ui.features.souls, sd.run, sd.runAt
+        sd.run, sd.runAt = 4, now
+        ns.setFeature(db.ui, "souls", false)
+        G.soulDeath()
+        check(sd.run == 0, "dying with Souls switched off ends the combo all the same")
+        ns.setFeature(db.ui, "souls", was ~= false)
+        sd.run, sd.runAt = run, runAt
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

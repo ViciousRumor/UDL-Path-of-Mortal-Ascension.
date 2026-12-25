@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.230.0
+- Souls balance. Souls will buy raid rolls, so a day has a top.
+- A member earns 50 Souls a day at most: 25 from kills, 15 from kill bonuses, 25 from dungeons. Inner Council can change each.
+- Last word: 25 at most, one a day, two a day pay the avenger. Oracle: half more at most, 3 open prophecies.
+- A vow pays once a day for each enemy. The first run bonus pays in two runs a day. The Reaping pays 10.
+- Fixed: a kill that paid nothing raised the combo. Souls off before a death kept the combo.
+- Fixed: a Rite Record could claim any number of bosses. Pet kills read the wrong enemy.
+
 ## 0.229.0
 - Leftovers from the full check. No new features.
 - Restore from a backup: its buttons share one look and stand side by side.

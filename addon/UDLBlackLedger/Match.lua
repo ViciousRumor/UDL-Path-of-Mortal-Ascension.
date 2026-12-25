@@ -5,7 +5,7 @@ local _, ns = ...
 -- or boss. Matching never verifies. Inner Council still judges.
 -- Oaths that find you: one suggestion a day, at most, of an approved Oath at your rank that fits what you did
 -- this week. The member still swears it in Plan my Path.
--- The last word: a member stakes 5 to 50 of their own Souls on the enemy who killed them. A guildmate who
+-- The last word: a member stakes 5 to 25 of their own Souls on the enemy who killed them. A guildmate who
 -- kills that enemy in the open world takes the stake. It ends in 24 hours or when the member logs in, and
 -- unclaimed Souls return. Souls only, never Favor or gold.
 
@@ -195,7 +195,8 @@ function ns.oathFindToday(db, rank, now, day, skip, done)
 end
 
 -- The last word ----------------------------------------------------------------------------------------
-ns.LASTWORD_MIN, ns.LASTWORD_MAX = 5, 50
+ns.LASTWORD_MIN, ns.LASTWORD_MAX = 5, 25
+ns.LASTWORD_PAID = 2        -- last words a day that pay the one who avenged them
 ns.LASTWORD_SECONDS = 86400
 ns.LASTWORD_KEEP = 40
 ns.LASTWORD_WAIT = 10   -- 0.228.0: seconds before a last word pays, so a kill reported twice pays once
@@ -233,7 +234,7 @@ function ns.receiveLastWord(db, record, sender, roster, now, me)
     local rec = lw.all[id]
     if record.kind == "stake" then
         local stake, enemy = tonumber(record.stake), short(record.enemy)
-        if not stake or stake ~= math.floor(stake) or stake < ns.LASTWORD_MIN or stake > ns.LASTWORD_MAX then return nil, "the stake is 5 to 50 Souls" end
+        if not stake or stake ~= math.floor(stake) or stake < ns.LASTWORD_MIN or stake > ns.LASTWORD_MAX then return nil, "the stake is 5 to 25 Souls" end
         if enemy == "" or #enemy > 40 then return nil, "no enemy" end
         if id ~= by .. "-" .. at then return nil, "invalid last word" end
         if at > now + 300 or at < now - ns.LASTWORD_SECONDS then return "lastword-old", rec end

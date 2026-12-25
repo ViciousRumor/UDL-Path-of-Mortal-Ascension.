@@ -98,6 +98,7 @@ end
 
 -- First run bonus ------------------------------------------------------------------------------------------------
 ns.FIRST_SOULS = 10
+ns.FIRST_RUNS_DAY = 2         -- runs a day in which the first run bonus pays (0.230.0)
 ns.FIRST_WINDOW = 1800     -- a tick held inside the dungeon still pays this long after the final boss
 ns.GROUP_ROLES = {"Tank", "Healer", "Damage"}
 local ROLE_LETTER = {Tank = "T", Healer = "H", Damage = "D"}

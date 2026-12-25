@@ -212,10 +212,34 @@ function ns.codexCounts(s)
 end
 
 -- One total (0.191.0): what you earn goes in, what you spend goes out. Dying takes nothing.
+-- 0.230.0: what a member earns in one day has a top, and so has each kind of earning. most 0: no limit.
+-- How much of n still fits under most today, and counts it.
+function ns.soulRoom(s, key, n, most, now)
+    n = math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    most = tonumber(most) or 0
+    if most <= 0 then return n end
+    local day = ns.dayKey(now or time())
+    if type(s.room) ~= "table" or s.room.day ~= day then s.room = {day = day, n = {}} end
+    local used = s.room.n[key] or 0
+    local fit = math.max(0, math.min(n, most - used))
+    s.room.n[key] = used + fit
+    return fit
+end
+function ns.soulRoomUsed(s, key, now)
+    return type(s.room) == "table" and s.room.day == ns.dayKey(now or time()) and s.room.n[key] or 0
+end
+-- The guild's number for a limit. Outside the panel there is no ledger, so no limit.
+function ns.soulMost(key)
+    local d = ns.pveDb and ns.pveDb()
+    return d and ns.PVE_SET_BY and ns.PVE_SET_BY[key] and ns.pveNum(d, key) or 0
+end
 function ns.earnSouls(s, n, now)
     n = ns.soulsShut and 0 or math.floor(tonumber(n) or 0)
     if n <= 0 then return 0 end
     now = now or time()
+    n = ns.soulRoom(s, "all", n, ns.soulMost("soulsday"), now)
+    if n <= 0 then return 0 end
     s.held, s.earned, s.untold = s.held + n, s.earned + n, (tonumber(s.untold) or 0) + n
     local hour = now - now % 3600
     if s.log[1] and s.log[1].at == hour then s.log[1].amount = s.log[1].amount + n

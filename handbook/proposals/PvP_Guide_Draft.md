@@ -18,11 +18,12 @@ Don't know a word? Select it.
 
 - A kill counts when you have the enemy targeted.
 - Each kill gives Souls, 5 times a day at most for the same enemy. Rarer race and class pairs are worth more.
+- You earn 50 Souls a day at most from everything together. Kills give 25 of them at most, kill bonuses 15 and dungeons 25.
 - Kills within a minute of each other build a Bloodrush. Six in a row reach the top step.
 - Outnumbered kills are worth more. It adds to your combo.
 - One kill pays only the largest of Shield of the Fallen, an automatic bounty and a vow.
 - Whispers of Myrkul: three daily contracts written from your own record, on the Path tab. Each gives Souls.
-- Oracle of Bones: stake Souls on a Yes or No prophecy, on the Bone Games screen. A right answer pays at most double.
+- Oracle of Bones: stake Souls on a Yes or No prophecy, on the Bone Games screen. A right answer pays at most half more.
 - Myrkul's Draft: on Monday and Tuesday pick 5 guildmates. What they do all week scores for you.
 - Saga Book: your best moments are written into it, line by line. Lead a kind of play and you earn an epithet, like the Undaunted.
 
@@ -52,7 +53,7 @@ Don't know a word? Select it.
 - A bounty enemy in sight raises an alert. With Big alerts on, it and Kill on Sight alerts flash mid-screen.
 - Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Alert center has the volume. Choices on each alert has its sound, banner color and voice line.
 - Streamer mode: one switch or one key hides member names, notes, evidence and Council screens while you stream.
-- The last word: stake 5 to 50 Souls on your killer. The guildmate who kills them in the open world takes the stake.
+- The last word: stake 5 to 25 Souls on your killer, once a day. The guildmate who kills them in the open world takes the stake.
 - Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
 - Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
 - Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count.
