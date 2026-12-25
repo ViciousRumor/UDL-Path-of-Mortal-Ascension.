@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.224.0
+- Settings, Alerts: the section Alerts is called Screen messages, so Alert center, Screen messages and Notices say what they are.
+- Notices: each kind is a name and a switch, with its sound, color and Try it beside it.
+- Nameplate marks: On and Off are switches, and the number says Size.
+- The minimap button and the undo for chat lines are switches. Guild Map and Calendar buttons say the choice alone.
+- War Room: Size is called Panels.
+
 ## 0.223.0
 - Alerts: a last word says who to kill and for whom. A War Camp is called off. A member is ready for the next rank.
 - A war or battle score reads us 12, them 9 everywhere.

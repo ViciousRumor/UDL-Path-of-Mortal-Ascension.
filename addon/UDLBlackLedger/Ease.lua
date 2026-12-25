@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.224.0"] = "Settings rows that say what each button is",
     ["0.223.0"] = "alerts, questions and help in plain words",
     ["0.222.0"] = "tracker lines in plain words",
     ["0.221.0"] = "trackers and panels are switches too",
@@ -282,7 +283,7 @@ ns.BUTTON_HELP = {
     ["Heartbeat"] = "Chooses how loud the heartbeat is while enemies are near.",
     ["Phylactery"] = "Wager up to 20 Souls on one run beside a guildmate. It shows the rules first.",
     ["Open Overlord"] = "Opens the Overlord addon when it is installed.",
-    ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
+    ["Size"] = "Chooses the size.", ["Panels"] = "Full panels, or compact ones that take less room.", ["Layout"] = "Chooses which War Room panels show and in what order.",
     ["Show: whole war"] = "Counts the war from its first day, or this week only.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
     ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
     ["Add guest"] = "Gives a player outside the guild a seat in the role you picked. Again takes it back.",
