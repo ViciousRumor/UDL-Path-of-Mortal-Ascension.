@@ -1212,10 +1212,10 @@ function G.buildSettings()
         local def = {key = pair[1], title = pair[2]}
         -- 0.133.0: each tracker's own choices and Reset, beside its Show button.
         local label, row = G.settingRow(def.title)
-        local bShow = G.settingButton(row, 300, 110, "Show tracker", function() G.setTracker(def.key, not G.trackerShown(def.key)) end)
+        local bShow = G.settingButton(row, 362, 110, "Show tracker", function() G.setTracker(def.key, not G.trackerShown(def.key)) end)
         local bLook
-        bLook = G.settingButton(row, 412, 80, "Choices", function() G.showTrackerOptions(ns.trackerHost(ui(), def.key) or def.key, bLook) end)
-        local bReset = G.settingButton(row, 494, 60, "Reset", function() G.resetTracker(def.key) end)
+        bLook = G.settingButton(row, 474, 80, "Choices", function() G.showTrackerOptions(ns.trackerHost(ui(), def.key) or def.key, bLook) end)
+        local bReset = G.settingButton(row, 300, 60, "Reset", function() G.resetTracker(def.key) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local s = G.trackerUi().trackers[def.key]
             local host, on = ns.trackerHost(ui(), def.key), G.trackerShown(def.key)
