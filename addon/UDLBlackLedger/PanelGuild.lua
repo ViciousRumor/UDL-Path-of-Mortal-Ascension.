@@ -812,6 +812,7 @@ function G.refreshPolls()
     G.pollIndex = math.max(1, math.min(G.pollIndex, math.max(1, #list)))
     local p = list[G.pollIndex]
     local council = myRank() == "Inner Council"
+    for _, b in ipairs(G.pollSteps) do b:SetShown(#list > 1) end
     G.pollHeading:SetText(p and ("Poll %d of %d"):format(G.pollIndex, #list) .. (p.closed and "" or G.pollMine(p) and ". Select another answer to change yours" or ". Select your answer") or "No polls")
     local rows = {}
     if not p then rows[1] = "No polls yet.\n• Officers and the Arch Lich ask the guild here\n• Every member may vote\n• Polls are advice. Inner Council decides" end
@@ -2506,6 +2507,7 @@ function G.buildRecruitRights()
     c.name:SetMaxLetters(40)
     c.name:SetScript("OnEscapePressed", c.name.ClearFocus)
     c.name:SetScript("OnEnterPressed", c.name.ClearFocus)
+    G.boxHint(c.name, "Member's name")
     c.member = G.recruitButton(c, "Change for this member", 170, function() return G.recruitRightsSet("member", c.name:GetText()) end)
     c.member:SetPoint("LEFT", c.name, "RIGHT", 6, 0)
     G.rr = c
@@ -3602,6 +3604,7 @@ function G.adCardMake()
     c.text:SetMaxLetters(ns.NIGHTS_MAX)
     c.text:SetScript("OnEscapePressed", c.text.ClearFocus)
     c.text:SetScript("OnEnterPressed", c.text.ClearFocus)
+    G.boxHint(c.text, "Days and time")
     c.save = G.recruitButton(c, "Save text", 74, function() return G.nightsSet(ns.adBook(db).nights.on, c.text:GetText()) end)
     c.save:SetPoint("LEFT", c.text, "RIGHT", 6, 0)
     c.wait = G.recruitButton(c, "Wait: 15 min", 96, function() return G.adWaitNext() end)
@@ -4676,5 +4679,42 @@ function G.groundsPress(got)
         if #got < 3 then C_Timer.After(0, function() G.groundsPress(got) end) return end
         G.warPressDo(G.groundsSend, got)
     end)
+    return ""
+end
+
+-- 0.207.0: a word inside an empty box says what goes in it.
+function G.boxHint(box, text)
+    if not box or box.udlHint then return end
+    local h = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    h:SetPoint("LEFT", box, "LEFT", 4, 0)
+    h:SetText(text)
+    box.udlHint = h
+    box:HookScript("OnTextChanged", function(self) h:SetShown((self:GetText() or "") == "") end)
+    h:SetShown((box:GetText() or "") == "")
+end
+-- My Path before one is approved: planning first. The paste box opens from its button.
+function G.pathForm(path)
+    local open = G.pathOpen or (pathInput:GetText() or "") ~= ""
+    _G.UDLBlackLedgerPathInputScroll:SetShown(open)
+    G.pathPasteNote:SetShown(open)
+    views.path.importPath:SetShown(open)
+    views.path.pastePath:SetText(open and "Close box" or "Paste a Path")
+    views.path.startPlan:SetShown(not path and not open and cards.plan and cards.plan:IsShown() or false)
+    if not path and cards.plan and cards.plan:IsShown() then
+        pathHeading:SetText("No approved Path yet")
+        pathDetails:SetText("Plan yours and send it. Once Inner Council seals it, it shows here by itself.")
+    end
+end
+-- The Epic Quest is one list, on the planner and on the Mentor's screen.
+function G.epicTake(i, row)
+    if row then G.epicChoices[row.draftId] = epicIds()[i] or false else epicIndex = i end
+end
+function G.epicList(row)
+    local names, now = {"Not chosen"}, 0
+    for i, id in ipairs(epicIds()) do
+        names[#names+1] = ns.catalog[id].name
+        if row and G.epicFramework(row) == id or not row and epicIndex == i then now = i end
+    end
+    G.pickList("Epic Quest", row and "Choose it with the Squire" or "Choose it with your Mentor", names, names[now + 1], function(_, i) G.epicTake(i - 1, row) end)
     return ""
 end

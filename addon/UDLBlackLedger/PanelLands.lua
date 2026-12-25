@@ -175,7 +175,7 @@ function G.ldWeekRows(rows, go, only)
         if not only or i == mine then
             local w = G.ldWeek(i)
             local paid = w and i == mine and G.ldPaidLine()
-            local text = "Levels " .. ns.rangeText(i) .. ": " .. (w and w.name .. (w.by and ", picked by " .. w.by or "") or "none yet. Inner Council picks one") .. (i == mine and ". Your levels" or "") .. (paid and ". " .. paid or "")
+            local text = "Levels " .. ns.rangeText(i) .. (i == mine and " (yours)" or "") .. ": " .. (w and w.name .. (w.by and ", picked by " .. w.by or "") or "none yet. Inner Council picks one") .. (paid and ". " .. paid or "")
             local see = w and w.map and {function() G.pveDo(G.ldGoZone, w) end, "Go there", "Marks the middle of the zone on your map"} or nil
             if G.pveIC() and not only then
                 see = see or {function() G.pveDo(function() return "The map has no place for it yet" end) end, "Go there", "Marks the middle of the zone on your map"}
@@ -682,7 +682,7 @@ function G.practiceZoneWeek()
     if not P then return false, step end
     P.ldLevel = 24
     local w, line = G.ldMyWeek(), nil
-    if step == "week" then line = G.pveIC() and "one zone for each level range. Select Change to pick another" or "one zone for each level range. Yours says Your levels, as if you were level 24"
+    if step == "week" then line = G.pveIC() and "one zone for each level range. Select Change to pick another" or "one zone for each level range. Yours says yours, as if you were level 24"
     else
         P.ldQuests = (P.ldQuests or 0) + 1
         local souls = w and G.ldQuest("practice" .. P.ldQuests, w.map, w.name) or 0

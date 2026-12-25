@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.207.0
+- Fixed: two lines of the daily list opened an empty window. They open Home now.
+- My Path without an approved Path starts with Start planning. The paste box opens from Paste a Path.
+- Pick Epic opens a list of the Epic Quests, on the planner and on the Mentor's screen.
+- Readiness no longer shows 0 / 0 before a Path is approved.
+- Claimed Grounds, Enemy intelligence, Polls and My guild record leave out lines and buttons with nothing behind them.
+- The boxes on Recruitment say what goes in them.
+
 ## 0.206.0
 - Wars shows one form at a time. Declare war, Truce and Black List each open their own boxes, and Close form shuts them.
 - Duel Grounds shows only what can act: sign up, sign out, start and the winner buttons appear when a tournament needs them.

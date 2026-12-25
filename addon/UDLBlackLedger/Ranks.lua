@@ -117,8 +117,8 @@ function ns.readiness(input)
         end
         favor = favor + ((input.credited and input.credited[id]) or 0)
     end
-    add(("Mandatory quests verified: %d / %d"):format(mv, mandatory), input.quests and mv == mandatory)
-    add(("Sworn Oaths verified: %d / %d"):format(ov, oaths), input.quests and ov == oaths)
+    add(input.quests and ("Mandatory quests verified: %d / %d"):format(mv, mandatory) or "Mandatory quests verified: needs an approved Path", input.quests and mv == mandatory)
+    add(input.quests and ("Sworn Oaths verified: %d / %d"):format(ov, oaths) or "Sworn Oaths verified: needs an approved Path", input.quests and ov == oaths)
     add(("Oath Favor authorized: %d / %d"):format(favor, target.oathFavor), favor >= target.oathFavor)
     if rank == "Squire" then
         add("Epic Quest verified by Inner Council", input.epicVerified, input.epicVerified and "Verified" or "Not yet verified")
