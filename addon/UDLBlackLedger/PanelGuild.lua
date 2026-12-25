@@ -2690,6 +2690,10 @@ end
 function G.drawHomeTiles(parent, rowsTop)
     if not (db and me) then return 0 end
     local whatDo
+    -- 0.233.0: Modern opens Home with the next step on one wide card. Its line is not said twice.
+    local modern, hero = G.modernOn(), 0
+    G.heroOn = modern
+    if modern then rowsTop, hero = G.modernHero(parent, rowsTop) elseif G.mHero then G.mHero:Hide() end
     rowsTop, whatDo = G.drawWhatDo(parent, rowsTop)
     if not G.homeTiles then
         G.homeTiles = {}
@@ -2747,6 +2751,18 @@ function G.drawHomeTiles(parent, rowsTop)
         t.value:SetText(d.value)
         t.label:SetText(d.label)
         t.open, t.want = d.open or false, d.want
+        -- Modern: no icon, so the words have the whole tile.
+        if t.mWas ~= modern then
+            t.mWas = modern
+            t.icon:SetShown(not modern)
+            t.value:ClearAllPoints(); t.label:ClearAllPoints()
+            if modern then
+                t.value:SetPoint("TOPLEFT", t, "TOPLEFT", 10, -8); t.label:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 10, 9)
+            else
+                t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 8, 0); t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 8, 0)
+            end
+            t.value:SetPoint("RIGHT", t, "RIGHT", -6, 0); t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+        end
         G.paint(t, false)
         t.barBg:SetShown(d.bar ~= nil)
         t.barFill:SetShown(d.bar ~= nil and d.bar > 0)
@@ -2757,7 +2773,13 @@ function G.drawHomeTiles(parent, rowsTop)
         end
         t:Show()
     end
-    return rowsUsed * 52 + 6 + whatDo
+    -- Modern: the next guild event under the tiles.
+    local event = 0
+    if modern then
+        local _, used = G.modernEvent(parent, rowsTop - rowsUsed * 52, G.runSetupButton:IsShown() and 32 or 0)
+        event = used
+    elseif G.mEvent then G.mEvent:Hide() end
+    return rowsUsed * 52 + 6 + whatDo + hero + event
 end
 
 function G.drawHomeNews(parent, contentHeight)

@@ -277,6 +277,9 @@ end
 -- line. A second line comes only for a screen's tabs, its main button or its open options. True when it is there.
 function G.headerFit()
     local W = G.header:GetWidth()
+    -- 0.233.0: Modern has no icon in the header, and the title in capitals.
+    local modern = G.modernOn()
+    if modern then G.headerTitle:SetText((tostring(G.headerTitle:GetText() or ""):upper())) end
     local function wordsOf(b) local w = b.label and b.label.GetStringWidth and b.label:GetStringWidth(); return type(w) == "number" and w > 0 and w or #tostring(b.label and b.label:GetText() or "") * 6 end
     local H, tool = G.header, {G.pin, G.hideCard, G.moveRight, G.moveLeft}
     local function at(b, point, x, y, w, h) b:ClearAllPoints(); b:SetPoint(point, H, point, x, y); if w then b:SetWidth(w) end; if h then b:SetHeight(h) end end
@@ -286,10 +289,10 @@ function G.headerFit()
     local tools = G.pin:IsShown()
     -- The title's line, from the right.
     local x = 0
-    if G.helpButtons and G.nav and G.helpButtons[G.nav.view] and G.featureOn("help") then x = 22 end
+    if G.helpButtons and G.nav and G.helpButtons[G.nav.view] and G.featureOn("help") and not modern then x = 22 end   -- Modern has Help in the title bar
     if G.gear:IsShown() then at(G.gear, "TOPRIGHT", -x, 3); G.gear:SetSize(20, 20); x = x + 24 end
     if G.toolsToggle:IsShown() then at(G.toolsToggle, "TOPRIGHT", -x, 3, 66, 20); x = x + 70 end
-    local function space() return (type(W) == "number" and W > 0 and W or 999) - x - 50 - (G.headerTitle.GetStringWidth and tonumber((G.headerTitle:GetStringWidth())) or 0) end
+    local function space() return (type(W) == "number" and W > 0 and W or 999) - x - (modern and 6 or 50) - (G.headerTitle.GetStringWidth and tonumber((G.headerTitle:GetStringWidth())) or 0) end
     local room = space()
     -- "Claimed Grounds: War fronts" is "War fronts" in a small window.
     local short = tostring(G.headerTitle:GetText() or ""):match(": (.+)$")
@@ -297,12 +300,15 @@ function G.headerFit()
     G.back:SetText(room >= 66 and "< Back" or "<")
     at(G.back, "TOPRIGHT", -x, 3, room >= 66 and 58 or 24, 20)
     -- The main button alone stands beside Back where there is room.
+    local used = x + G.back:GetWidth() + 4
     if #left == 1 and left[1] == G.mainButton and not tools and room - 66 >= G.mainButton:GetWidth() then
         at(G.mainButton, "TOPRIGHT", -x - 62, 3, nil, 20)
         left = {}
+        used = used + G.mainButton:GetWidth() + 4
     elseif G.mainButton:IsShown() then G.mainButton:SetHeight(22) end
     G.headerTwo = #left > 0 or tools
-    H:SetHeight(G.headerTwo and 58 or 34)
+    G.headerHigh = modern and (G.modernHeader(W, used) + (G.headerTwo and ns.MODERN_HEAD.tools or 0)) or nil
+    H:SetHeight(G.headerHigh or (G.headerTwo and 58 or 34))
     if not G.headerTwo or type(W) ~= "number" or W < 200 then return G.headerTwo end
     -- 0.222.0: the words say what they act on, and shorten only when there is no room.
     G.moveLeft:SetText("Move up"); G.moveRight:SetText("Move down"); G.hideCard:SetText("Hide screen")

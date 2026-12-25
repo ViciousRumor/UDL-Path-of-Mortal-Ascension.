@@ -1378,7 +1378,7 @@ function G.buildSettings()
     G.settingButton(r2, 394, 90, "Opacity +", function() ui().opacity = G.clamp(ui().opacity + 0.1, 0.3, 1) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r2]:SetText(("Background opacity: %d%%"):format(math.floor(ui().opacity * 100 + 0.5))) end
     G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
-        function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. ". Drag the corner to resize", ui().locked and "Unlock window" or "Lock window" end)
+        function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. (G.modernOn() and ". The Modern skin has one size" or ". Drag the corner to resize"), ui().locked and "Unlock window" or "Lock window" end)
     G.settingChoice("Folded window", "Change", function()
         ui().miniStyle = G.cycle(G.MINI_STYLES, ui().miniStyle or "name")
         G.refreshMiniBar()
@@ -1412,6 +1412,7 @@ function G.buildSettings()
     end, function()
         if not G.featureOn("winsize") then return "Window size: Window sizes is off in Feature switches", "Compact window" end
         local name = G.windowSizeName(ui())
+        if G.modernOn() then return ("Window size: %d by %d in the Modern skin. Other skins use yours"):format(ns.MODERN.width, ns.MODERN.height), name == "Compact" and "Standard window" or "Compact window" end
         return ("Window size: %d by %d, %s"):format(ui().width or 860, ui().height or 680, name), name == "Compact" and "Standard window" or "Compact window"
     end)
     G.settingChoice("Size and place", "Reset window", function()

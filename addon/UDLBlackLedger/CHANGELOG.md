@@ -1,5 +1,21 @@
 # The Black Ledger: changes
 
+## 0.233.0
+- The final look, step 2: bigger cards and the right button colors, in the Modern skin.
+- A screen's title and its plain line share one row, with no icon. The screen below starts higher and is wider.
+- Cards, rows and fields wear the design's colors. The older skins keep their themes.
+- One main action on a screen is crimson with a faint glow. Every other button is dark with a bronze edge.
+- The open tab has the same faint glow.
+- Home opens with your next step on one wide card, with one button that opens it.
+- Home's tiles have no icons, so their words have the whole tile. Its lines stand in two columns.
+- Home shows the next guild event with Sign up, where there is room.
+- Home's list on the left holds your pinned screens and the Guild Roster.
+- The practice and tour strips stand clear of the round corners.
+- The Settings list ends on a whole row. The note about Home's rows leaves when you open another screen.
+- A count on a tab is a small round mark inside it. Every tab has the same width.
+- Going back to an older skin puts all of its parts back at once: the list's heading, the open tab's fill, the Settings headings.
+- Corner size no longer breaks Modern's corners. A skin shared across characters gives way to Modern once too.
+
 ## 0.232.0
 - The final look, step 1 of 7: a new skin named Modern, and it is the default.
 - The window: 736 wide and 484 tall, round corners, a thin gold edge, a soft crimson wash behind the emblem.

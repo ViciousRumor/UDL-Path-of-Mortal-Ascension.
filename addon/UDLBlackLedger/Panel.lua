@@ -6824,16 +6824,30 @@ function G.drawWhatDo(parent, top)
             end)
             G.whatDoRows[i] = r
         end
-        r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top - (i - 1) * 17)
-        r:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
         r:SetHeight(17)
         r.open = G.whatDoKey(line.opens)
         r.text:SetText(i .. ". " .. safeText(line.text))
         r:Show()
     end
+    -- 0.233.0: Modern sets the lines in two columns where every one of them fits half the width, so Home holds more.
+    local half = math.floor((tonumber(parent:GetWidth()) or 552) / 2)
+    local two = G.heroOn and #lines > 2
+    for i = 1, #lines do if two and G.modernWide(G.whatDoRows[i].text) > half - 14 then two = false end end
+    local rowsOf = two and math.ceil(#lines / 2) or #lines
+    for i = 1, #lines do
+        local r = G.whatDoRows[i]
+        r:ClearAllPoints()
+        if two then
+            local col = i > rowsOf and 1 or 0
+            r:SetPoint("TOPLEFT", parent, "TOPLEFT", col * half, top - (i - 1 - col * rowsOf) * 17)
+            r:SetWidth(half - 4)
+        else
+            r:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top - (i - 1) * 17)
+            r:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+        end
+    end
     for i = #lines + 1, #G.whatDoRows do G.whatDoRows[i]:Hide() end
-    local used = #lines > 0 and (#lines * 17 + 6) or 0
+    local used = #lines > 0 and (rowsOf * 17 + 6) or 0
     local gap = (bannerUsed > 0 and used == 0) and 6 or 0
     return top - used - gap, used + bannerUsed + gap
 end
@@ -7027,7 +7041,7 @@ function G.bigAlert(text, color)
 end
 G.oldEzWhatDo = G.drawWhatDo
 function G.drawWhatDo(parent, top)
-    local pick = G.whatNow()
+    local pick = not G.heroOn and G.whatNow() or nil
     if pick and not G.ezNowRow then
         local r = CreateFrame("Button", nil, parent)
         r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontNormal")

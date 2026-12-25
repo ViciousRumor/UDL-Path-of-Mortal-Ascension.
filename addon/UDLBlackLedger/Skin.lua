@@ -7,7 +7,7 @@ ns.SKIN_ART = "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\"
 ns.SKIN_ORDER = {"Modern", "Rounded", "Bone", "Flat", "Glass", "Minimal"}
 ns.SKINS = {
     -- 0.232.0: the final look. Its window shell is drawn by PanelModern.lua.
-    Modern = {line = "The final look: a gold edge, a soft crimson wash and round corners", window = 16, card = 9, button = 7, shadow = true, fill = 1, edge = .6},
+    Modern = {line = "Gold edge, crimson wash, round corners", window = 16, card = 9, button = 7, shadow = true, fill = 1, edge = .6},
     Rounded = {line = "Round corners and a soft shadow", window = 14, card = 10, button = 8, shadow = true, fill = 1, edge = .6},
     Bone = {line = "The square look the Black Ledger began with", window = 0, card = 0, button = 0, shadow = false, fill = 1, edge = 1},
     Flat = {line = "Square, with no border lines", window = 0, card = 0, button = 0, shadow = false, fill = 1, edge = 0},
@@ -97,7 +97,7 @@ function ns.skinOf(ui, on)
     local scale = (tonumber(ui.skinCorner) or 100) / 100
     local function size(v) v = math.floor(v * scale + .5); return v >= 2 and v or 0 end
     local s = {name = name, line = base.line, fill = base.fill, edge = base.edge,
-        window = size(base.window), card = size(base.card), button = size(base.button)}
+        window = name == "Modern" and base.window or size(base.window), card = size(base.card), button = size(base.button)}
     s.art = s.window > 0
     if ui.skinShadow == nil then s.shadow = base.shadow else s.shadow = ui.skinShadow and true or false end
     if not s.art then s.shadow = false end

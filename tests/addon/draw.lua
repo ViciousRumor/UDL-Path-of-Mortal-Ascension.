@@ -79,6 +79,7 @@ local G, ns, pe, env = c.ns.panel, c.ns, c.ns.panelEnv, c.env
 env.SlashCmdList.UDLBLACKLEDGER()
 if rank then pcall(env.SlashCmdList.UDLBLACKLEDGER, "practice " .. rank) end
 env.geometry = true
+G.lookCached = nil   -- the look was worked out before the harness chose its skin
 if extra and extra ~= "" then assert(loadstring("local c, G, ns, pe, env = ...\n" .. extra))(c, G, ns, pe, env) end
 if screen ~= "" then G.openView(screen) end
 for _ = 1, 3 do for _, t in ipairs(env.tickers) do pcall(t) end end
