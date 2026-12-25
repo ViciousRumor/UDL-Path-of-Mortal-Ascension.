@@ -1349,7 +1349,7 @@ function G.oracleCmd(rest)
     if word == "" then G.openView("bonegames"); return "Bone Games opened" end
     if word == "stake" then
         local side, souls = arg:match("^(%a+)%s*(%d*)$")
-        assert(side == "yes" or side == "no", "Type /bl oracle stake yes 10")
+        assert(side == "yes" or side == "no", "Say yes or no after stake, then how many Souls")
         return G.oracleStake(G.bnSelected(), side, tonumber(souls) or ns.ORACLE_STAKES[G.bnState.stake])
     elseif word == "seal" then
         assert(arg == "yes" or arg == "no", "Type /bl oracle seal yes or no")
@@ -1652,7 +1652,11 @@ function G.onRareHeard(name)
     local r = ns.rares(db)[name]
     if not r or ns.sameName(r.by, me) or not G.featureOn("rarecalls") then return end
     if r.zone ~= G.zoneName() then return end
-    G.alert("rare", ("%s: %s, seen by %s in %s. Type /bl rare for a waypoint"):format(ns.RARE_KINDS[r.kind], name, r.by, r.zone), {subject = name})
+    G.alert("rare", ("%s: %s, seen by %s in %s"):format(ns.RARE_KINDS[r.kind], name, r.by, r.zone), {subject = name})
+    if r.pin and ns.alertConf(db.ui, "rare").on then
+        G.askOne({key = "rareway", title = name .. " is up", line = ("Seen by %s in %s"):format(r.by, r.zone),
+            buttons = {{"Set waypoint", function() G.askDone("rareway"); return G.rareCmd() end}, {"Ignore", function() G.askDone("rareway"); return "Ignored" end}}})
+    end
 end
 
 function G.rareCmd()
@@ -1818,7 +1822,7 @@ function G.muCmd(word, rest)
     if word == "bloodmoon" then
         if tostring(rest or ""):match("^%s*start") then return G.bloodMoonStart() end
         for _, l in ipairs(ns.bloodMoonLines(db, G.serverNow())) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
-        return "Officers start one with /bl bloodmoon start"
+        return "Officers start one on the War Room"
     end
     if word == "catchup" then
         local n = G.catchAsk(true)
@@ -1838,7 +1842,7 @@ function G.muCmd(word, rest)
     local list = ns.premadeList(db, G.serverNow())
     for _, p in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. ns.premadeLine(p, G.serverNow(), me)) end
     G.openView("lfg")
-    return #list == 0 and "No sign-ups. Post one with /bl premade Warsong Gulch 20" or (#list .. " sign-up" .. (#list == 1 and "" or "s"))
+    return #list == 0 and "No sign-ups. Post sign-up on this screen makes one" or (#list .. " sign-up" .. (#list == 1 and "" or "s"))
 end
 
 function G.refreshSteps()

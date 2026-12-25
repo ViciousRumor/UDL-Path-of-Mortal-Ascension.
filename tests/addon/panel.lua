@@ -20303,7 +20303,7 @@ end
         G.openView("reviews"); pe.refresh()
         check(true, "both screens draw")
         -- The War Room's lines do what they used to ask a member to type.
-        local list = {{"lure", "No Lure is open. /bl lure open starts one where you stand"}, {"warcamp", "No War Camp is planned. /bl camp plan 60"}}
+        local list = {{"lure", "No Lure is open. The War Room starts one where you stand"}, {"warcamp", "No War Camp is planned. The War Room plans one"}}
         for _, x in ipairs(list) do
             local got = G.warPress(x[1], {x[2]})
             check(type(got[1]) == "table" and got[1].act and not got[1][1]:find("/bl", 1, true), x[1] .. ": the line can be selected")
@@ -20412,6 +20412,30 @@ end
         check(env.UDLFontNormal:GetFont():find("CrimsonPro", 1, true), "before the game restarts the older fonts stand in")
         G.noFont, G.appliedText, ui.fonts = nil, nil, was; G.applyFonts()
         check(G.fontMissing() == false, "and the new files are found")
+    end
+    -- 0.211.0: a rare in your zone offers its waypoint, and shown lines name a screen, not a command.
+    do
+        local pe, G, V = vigil.ns.panelEnv, vigil.ns.panelEnv.G, vigil.ns
+        local asked, went
+        local keepAsk, keepGo, keepZone = G.askOne, G.waypointTo, G.zoneName
+        G.askOne = function(q) asked = q; return true end
+        G.waypointTo = function(p) went = p end
+        G.zoneName = function() return "Test Vale" end
+        local all = V.rares(pe.db)
+        all["Test Rare"] = {kind = "rareelite", by = "Morth", zone = "Test Vale", at = G.serverNow(), pin = {map = 1, x = .5, y = .5}}
+        G.onRareHeard("Test Rare")
+        check(asked and asked.key == "rareway" and asked.buttons[1][1] == "Set waypoint", "a rare in your zone offers its waypoint")
+        if asked then asked.buttons[1][2]() end
+        check(went == all["Test Rare"].pin, "and one click sets it")
+        asked = nil; all["Test Rare"].zone = "Elsewhere"; G.onRareHeard("Test Rare")
+        check(asked == nil, "a rare in another zone asks nothing")
+        local conf = V.alertConf(pe.db.ui, "rare"); local on = conf.on
+        all["Test Rare"].zone, conf.on = "Test Vale", false; G.onRareHeard("Test Rare")
+        check(asked == nil, "nor with the alert off")
+        conf.on = on
+        all["Test Rare"] = nil
+        G.askOne, G.waypointTo, G.zoneName = keepAsk, keepGo, keepZone
+        check(not V.campLines(nil, 0)[1]:find("/bl", 1, true), "no command stands in the War Camp line")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

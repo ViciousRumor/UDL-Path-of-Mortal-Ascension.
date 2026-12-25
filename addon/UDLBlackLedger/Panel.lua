@@ -1053,9 +1053,9 @@ function G.refreshGuildMap()
     table.sort(places)
     if #places > 0 then lines[#lines+1] = "\nInside dungeons and raids, where the game hides positions:" end
     for _, place in ipairs(places) do lines[#lines+1] = "  In " .. safeText(place) .. ": " .. table.concat(inside[place], ", ") end
-    lines[#lines+1] = "\nGuild members appear on the world map, the zone map, the minimap and battleground maps, as class icons or dots (Settings)."
-        .. " Click a member to set a waypoint, a TomTom arrow when TomTom is installed. The Guild on the map window lists them beside the map."
-        .. " Only members running the Black Ledger and sharing appear. Turning sharing off removes your dot from everyone's maps."
+    lines[#lines+1] = "\nMembers who share their place show on every map: world, zone, minimap and battlegrounds."
+        .. "\nSelect a member on the map to set a waypoint."
+        .. "\nTurn off Share my location and your dot leaves everyone's maps."
     G.mapDetails(table.concat(lines, "\n"))
 end
 
@@ -4252,7 +4252,7 @@ ns.addTest({key = "muster", about = "Sample rare call, sign-up on Looking for gr
     sdb.bloodMoon = {by = "Rumor", at = now - 1500, kills = {Morth = 4, Bone = 2, Vigil = 1}, seen = {}}
     G.muSample = sdb
     G.openView("lfg")
-    G.alert("rare", "Sample: Rare elite: Prince Nazjak, seen by Morth in Arathi Highlands. Type /bl rare for a waypoint", {force = true})
+    G.alert("rare", "Sample: Rare elite: Prince Nazjak, seen by Morth in Arathi Highlands. A box offers its waypoint", {force = true})
     G.alert("premade", "Sample: " .. ns.premadeLine(sdb.premades["Morth-1"], now, me) .. ". Looking for group has Sign up", {force = true})
     G.alert("bloodmoon", "Sample: The Blood Moon rises. 1 hour of war in the open world, started by Rumor. Each kill pays 1 Soul more", {force = true})
     G.alert("catchup", "Sample: While you were away: 2 new Kill on Sight names, 5 gank marks. Enemy intelligence shows them", {force = true})
