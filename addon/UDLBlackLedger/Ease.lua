@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.212.0"] = "Clearer buttons on Enemy intelligence, Place Bounty, Polls and Duel Grounds",
     ["0.211.0"] = "Messages name the button to press, and a rare in your zone offers its waypoint",
     ["0.210.0"] = "New fonts: Metamorphous titles, and Alegreya Sans for text and buttons",
     ["0.209.0"] = "The alert list says in plain words what each alert is about",
@@ -266,7 +267,7 @@ ns.BUTTON_HELP = {
     ["Call to arms"] = "Asks guildmates for help where you stand.", ["Call to Arms"] = "Asks guildmates for help where you stand.",
     ["Place a bounty"] = "Opens Place a bounty with this enemy named.",
     ["Kill announcements"] = "Turns your kill lines in guild chat on or off.",
-    ["Map"] = "Chooses how far back the map marks go.", ["Map marks"] = "Shows or hides gank marks on the world map.",
+    ["Marks"] = "Chooses how far back the gank marks go.", ["Gank marks"] = "Shows or hides gank marks on the world map.",
     ["Heartbeat"] = "Chooses how loud the heartbeat is while enemies are near.",
     ["Phylactery"] = "Wager up to 20 Souls on one run beside a guildmate. It shows the rules first.",
     ["Open Overlord"] = "Opens the Overlord addon when it is installed.",
@@ -297,7 +298,7 @@ ns.BUTTON_HELP = {
     ["Next death"] = "Shows your next death.", ["Ask for review"] = "Asks your Mentor or a Knight how to avoid this death.",
     ["Next request"] = "Shows the next review request.", ["Answer"] = "Sends your answer from the box.",
     ["Tips for"] = "Chooses the enemy class the tips are for.", ["Post tip"] = "Shares the tip in the box with the guild.",
-    ["Next warband"] = "Shows the next warband.", ["Placing"] = "Stops placing marks.", ["Place a mark"] = "Lets you place a mark by selecting the map.", ["Mark this zone"] = "Marks the zone you stand in.",
+    ["Next warband"] = "Shows the next warband.", ["Placing"] = "Stops placing marks.", ["Place a mark"] = "Lets you place a mark by selecting the map.", ["Warn me here"] = "Warns you 15 minutes before many enemies are expected in this zone.", ["Stop warning here"] = "Stops the early warning for this zone.",
     ["New warband"] = "Makes a battleground group with role slots.",
     ["For"] = "Chooses the battleground, or what you are up for.",
     ["Join"] = "Signs you up for this warband.", ["Leave"] = "Takes you off this warband.",

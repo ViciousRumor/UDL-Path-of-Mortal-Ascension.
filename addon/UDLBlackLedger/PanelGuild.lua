@@ -808,12 +808,13 @@ function G.bottomField(parent, name, x, y, width, labelText)
 end
 
 function G.refreshPolls()
+    G.boxHint(G.pollQuestion, "What do you ask the guild?"); G.boxHint(G.pollOptions, "Two to six, with commas between")
     local list = ns.polls(db)
     G.pollIndex = math.max(1, math.min(G.pollIndex, math.max(1, #list)))
     local p = list[G.pollIndex]
     local council = myRank() == "Inner Council"
     for _, b in ipairs(G.pollSteps) do b:SetShown(#list > 1) end
-    G.pollHeading:SetText(p and ("Poll %d of %d"):format(G.pollIndex, #list) .. (p.closed and "" or G.pollMine(p) and ". Select another answer to change yours" or ". Select your answer") or "No polls")
+    G.pollHeading:SetText(p and ("Poll %d of %d"):format(G.pollIndex, #list) .. (p.closed and "" or G.pollMine(p) and ". Select another answer to change yours" or ". Select your answer") or "Polls")
     local rows = {}
     if not p then rows[1] = "No polls yet.\n• Officers and the Arch Lich ask the guild here\n• Every member may vote\n• Polls are advice. Inner Council decides" end
     if p then

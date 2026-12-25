@@ -517,7 +517,7 @@ editor(views.postevent, "UDLBlackLedgerEventNotes", -170, 60)
 G.KIND_COLORS = {["Guild hunt"] = {.93, .74, .38}, Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Sermon = {.78, .58, .92}, Other = {.8, .8, .8}}
 function G.refreshCalendar()
     G.postHeading:SetText("New event on the Calendar")
-    G.postHelp:SetText("For anything that is no dungeon, raid or battleground, set Kind to Other and give it a title.\nDay and time are realm time. Title is optional.")
+    G.postHelp:SetText("A meeting or anything else: set Kind to Other and type a title. Other kinds need no title.\nDay and time are realm time.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     G.huntFormDraw()
@@ -684,7 +684,7 @@ function G.refreshCalendar()
     G.calArea:SetPoint("BOTTOMRIGHT", cv, "BOTTOMRIGHT", -26, 8 + 30 * G.calFootN)
     if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, top + 8) end end
     G.postHeading:SetText("New event on the Calendar")
-    G.postHelp:SetText("For anything that is no dungeon, raid or battleground, set Kind to Other and give it a title.\nDay and time are realm time. Title is optional.")
+    G.postHelp:SetText("A meeting or anything else: set Kind to Other and type a title. Other kinds need no title.\nDay and time are realm time.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     if G.placePick then
@@ -711,8 +711,8 @@ small(views.placebounty, 0, -78, "Gold pledged")
 field(views.placebounty, 110, -74, 90, 6, "UDLBlackLedgerBountyGold")
 G.revengeLabel = small(views.placebounty, 214, -78, "Revenge bonus")
 G.revengeGold = field(views.placebounty, 314, -74, 60, 6, "UDLBlackLedgerBountyRevenge")
-G.revengeFor = small(views.placebounty, 384, -78, "for")
-G.revengeVictim = field(views.placebounty, 410, -74, 140, 30, "UDLBlackLedgerBountyVictim")
+G.revengeFor = small(views.placebounty, 382, -78, "if killed by")
+G.revengeVictim = field(views.placebounty, 446, -74, 104, 30, "UDLBlackLedgerBountyVictim")
 label(views.placebounty, -104):SetText("Why (optional)")
 editor(views.placebounty, "UDLBlackLedgerBountyReason", -124, 60)
 G.bountyEvents = {PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
@@ -1560,8 +1560,8 @@ card("memberrecord", "Member Record", "The Black Ledger record of an Initiate or
 card("evaluation", "Mentor Evaluation", "Score a Squire or Initiate")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
-card("orderexams", "Examinations", "Every Knight's examinations, to approve or suggest")
-card("ordermentor", "Mentors", "Every Mentor's Squires, to approve or suggest")
+card("orderexams", "Exam reviews", "Every Knight's examinations, to approve or suggest")
+card("ordermentor", "Mentor reviews", "Every Mentor's Squires, to approve or suggest")
 card("guildnotices", "Guild Notices", "From Inner Council")
 card("postnotice", "Post Notice", "Tell the whole guild")
 card("news", "Guild News", "What happened lately")
@@ -2276,13 +2276,13 @@ function G.refreshIntel()
         local id = G.tipLinks and G.tipLinks[text]
         return id and function() G.tipClick(id) end or nil
     end)
-    G.intelWindowButton:SetText("Map: " .. win.label)
+    G.intelWindowButton:SetText("Marks: " .. win.label)
 end
-G.intelWindowButton = action(views.intel, 0, 130, "Map: 24 hours", function()
+G.intelWindowButton = action(views.intel, 0, 130, "Marks: 24 hours", function()
     db.ui.gankWindow = (db.ui.gankWindow or 1) % #ns.GANK_WINDOWS + 1
     refresh()
 end)
-action(views.intel, 134, 130, "Map marks", function()
+G.gankMapButton = action(views.intel, 134, 130, "Gank marks: on", function()
     db.ui.gankMap = db.ui.gankMap == false
     refresh()
     return "Gank marks on the maps: " .. (db.ui.gankMap == false and "off" or "on") .. "."
@@ -2853,10 +2853,11 @@ function G.refreshIntel()
     if G.oldRefreshIntel then G.oldRefreshIntel() end
     local on = G.featureOn("matchups")
     G.mClassButton:SetText("Tips for: " .. ns.ENEMY_CLASSES[G.mClass])
+    G.gankMapButton:SetText("Gank marks: " .. (db.ui.gankMap == false and "off" or "on"))
     G.pinButton:SetText(G.pinMode and "Placing: on" or "Place a mark")
     G.pinButton:SetShown(on and G.reviewer())
     G.omenMarkButton:SetShown(G.featureOn("omens"))
-    G.omenMarkButton:SetText(ns.omens(db).marked[G.zoneName()] and "Unmark this zone" or "Mark this zone")
+    G.omenMarkButton:SetText(ns.omens(db).marked[G.zoneName()] and "Stop warning here" or "Warn me here")
     G.mClassButton:SetShown(on); G.postTip:SetShown(on); G.tipField:SetShown(on); G.tipField.label:SetShown(on)
     local area = _G.UDLBlackLedgerIntelScroll
     if area then
@@ -3623,7 +3624,7 @@ ns.addTest({key = "weeklyrite", about = "The Weekly Rite with a sample board and
     G.alert("ritechampion", "Sample: Your party is Rite Champion", {force = true})
     return "Bone Deck shown with a sample Weekly Rite board"
 end})
-G.omenMarkButton = action(views.intel, 362, 118, "Mark this zone", function() return G.omenMark() end)
+G.omenMarkButton = action(views.intel, 362, 118, "Warn me here", function() return G.omenMark() end)
 
 G.whHeading = label(views.whispers, 0, "UDLFontNormalLarge")
 G.whDetails = scrollText(views.whispers, "UDLBlackLedgerWhispersScroll", -26, 40)
@@ -6114,12 +6115,12 @@ views.bounties.gbZone = action(views.bounties, 490, 100, "This zone only", funct
 views.bounties.gbClose = action(views.bounties, 594, 66, "Close it", function() return G.gbClose(G.boardRows()[G.bounty]) end)
 views.bounties.rule = action(views.bounties, 490, 170, "Placing: Knights and up", function() return G.setBountyRule(not ns.bountyRule(db).open) end)
 views.placebounty.days = action(views.placebounty, 0, 130, "Lasts", function() G.days = G.days % #ns.BOUNTY_DAYS + 1; refresh() end)
-views.placebounty.whole = action(views.placebounty, 278, 150, "On: one enemy", function() G.placeGuild = not G.placeGuild; refresh() end)
-views.placebounty.where = action(views.placebounty, 432, 180, "Anywhere", function()
+views.placebounty.whole = action(views.placebounty, 134, 150, "On: one enemy", function() G.placeGuild = not G.placeGuild; refresh() end)
+views.placebounty.where = action(views.placebounty, 288, 180, "Anywhere", function()
     G.placeZone = not G.placeZone and G.zoneName() ~= "" and G.zoneName() or nil
     refresh()
 end)
-action(views.placebounty, 134, 140, "Place bounty", function()
+action(views.placebounty, 472, 140, "Place bounty", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     if G.placeGuild and G.gbOnNow() then
         local said = G.gbPlace(UDLBlackLedgerBountyTarget:GetText(), UDLBlackLedgerBountyGold:GetText(), UDLBlackLedgerBountyReason:GetText(), ns.BOUNTY_DAYS[G.days])

@@ -2097,7 +2097,7 @@ function G.omenRows()
     for z in pairs(o.marked) do marked[#marked+1] = safeText(z) end
     table.sort(marked)
     rows[#rows+1] = #marked > 0 and ("  Warned 15 minutes before a Bloodtide in: " .. table.concat(marked, ", ") .. ".")
-        or "  Mark a zone to be warned 15 minutes before a Bloodtide, 6 or more enemies an hour."
+        or "  Warn me here tells you 15 minutes before a Bloodtide, 6 or more enemies."
     return rows
 end
 

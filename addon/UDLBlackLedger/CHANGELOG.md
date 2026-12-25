@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.212.0
+- Enemy intelligence: Warn me here, Gank marks: on, and Marks: 24 hours replace three buttons that all said mark or map.
+- Place Bounty: the button is last, and the revenge bonus says who must make the kill.
+- New event says when a title is needed. Polls say how to write the choices.
+- Exam reviews and Mentor reviews: Inner Council's two screens no longer share a name with the Knights' screens.
+- Duel Grounds: the list fills the space, so its last line is not cut.
+
 ## 0.211.0
 - A rare a guildmate sees in your zone offers Set waypoint. No command to type.
 - A dozen messages name the button or screen to use. The commands still work.
