@@ -508,7 +508,8 @@ G.calRows = {}
 G.EMPTY_KEEP = {council = {"councilHeading", "UDLBlackLedgerCouncilScroll"}, deeds = {"deedsHeading", "UDLBlackLedgerDeedsScroll"},
     cdeeds = {"cdeedsHeading", "UDLBlackLedgerCDeedsScroll"}, examine = {"examHeading", "UDLBlackLedgerExamScroll"},
     orderexams = {false, "UDLBlackLedgerOrderExamScroll"}, ordermentor = {false, "UDLBlackLedgerOrderMentorScroll"},
-    myactivities = {false, "UDLBlackLedgerMyActivityScroll"}}
+    myactivities = {false, "UDLBlackLedgerMyActivityScroll"},
+    mentor = {"mentorHeading", "UDLBlackLedgerMentorScroll"}, witness = {"witnessHeading", "UDLBlackLedgerWitnessScroll"}}
 G.postHeading = label(views.postevent, 0, "UDLFontNormalLarge")
 G.postHelp = label(views.postevent, -24)
 small(views.postevent, 0, -72, "Where")
@@ -6503,13 +6504,16 @@ G.find.hint:SetPoint("LEFT", 2, 0)
 G.find.hint:SetText("Search")
 G.findRows = {}
 G.findPanel = CreateFrame("Frame", nil, frame)
-G.findPanel:SetSize(240, 10)
+G.findPanel:SetSize(380, 10)
 G.findPanel:SetPoint("TOPLEFT", G.find, "BOTTOMLEFT", -6, -2)
 G.findPanel:SetFrameStrata("DIALOG")
 G.findPanel.bg = G.findPanel:CreateTexture(nil, "BACKGROUND")
 G.findPanel.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
 G.findPanel.bg:SetAllPoints(G.findPanel)
 G.findPanel.bg:SetVertexColor(.05, .04, .04, .96)
+G.findNone = G.findPanel:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
+G.findNone:SetPoint("LEFT", 6, 0)
+G.findNone:SetText("Nothing found. Try fewer letters")
 G.findPanel:Hide()
 G.find:SetScript("OnTextChanged", function(self) self.hint:SetShown(self:GetText() == ""); pcall(G.refreshFind) end)
 G.find:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); G.findPanel:Hide() end)
@@ -7094,7 +7098,7 @@ ns.shape("chronicles", {line = "Members' Progress Reports, to read and comment o
 ns.shape("witness", {line = "Testify as the leader of a Grand Campaign stage. Inner Council judges"})
 ns.shape("roster", {line = "Every member, their rank and progress. Select one for their record", section = "Roster"})
 ns.shape("activities", {line = "Give Recruits an activity, and review what they did. It earns no Favor"})
-ns.shape("decree", {line = "The Board of Unfinished Deaths: name the enemy the guild answers next"})
+ns.shape("decree", {line = "The Board of Unfinished Deaths: an assignment for the guild, and its Favor"})
 ns.shape("memberrecord", {line = "The Black Ledger record of an Initiate or Squire", main = G.mergeBack("memberrecord")})
 ns.shape("evaluation", {line = "Score a Squire or Initiate from their record", main = G.mergeBack("evaluation")})
 -- 0.120.0: overhaul stage 4, the Guild tab on the frame. Three screens merge into their hosts.

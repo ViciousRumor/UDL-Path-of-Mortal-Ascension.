@@ -1441,26 +1441,47 @@ function G.findSearch(text)
     return out
 end
 
+-- The whole line of a result, and what selecting it does.
+function G.findTip(r)
+    GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(safeText(r.item.label or r.item.text), 1, 1, 1, true)
+    GameTooltip:AddLine(ns.SEARCH_TOGGLE[r.item.kind] and "Select to change it here" or "Select to open it", .8, .7, .5)
+    GameTooltip:Show()
+end
 function G.refreshFind()
     local text = G.find:GetText()
     G.findResults = G.findSearch(text)
     local n = #G.findResults
-    if n == 0 then G.findPanel:Hide(); return end
+    local typed = #(tostring(text or ""):gsub("%s", ""))
+    G.findNone:SetShown(n == 0 and typed > 1)
+    if n == 0 then
+        for _, r in ipairs(G.findRows) do r:Hide() end
+        G.findPanel:SetHeight(22)
+        G.findPanel:SetShown(typed > 1)
+        return
+    end
     for i, it in ipairs(G.findResults) do
         local r = G.findRows[i]
         if not r then
             r = CreateFrame("Button", nil, G.findPanel)
-            r:SetSize(236, 18)
+            r:SetSize(376, 18)
             r:SetPoint("TOPLEFT", G.findPanel, "TOPLEFT", 2, -2 - (i - 1) * 18)
             r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             r.text:SetPoint("LEFT", 4, 0)
-            r.text:SetPoint("RIGHT", -4, 0)
+            r.text:SetPoint("RIGHT", -88, 0)
             r.text:SetJustifyH("LEFT")
+            if r.text.SetWordWrap then r.text:SetWordWrap(false) end
+            r.kind = r:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
+            r.kind:SetPoint("RIGHT", -4, 0)
+            r.kind:SetJustifyH("RIGHT")
             r:SetScript("OnClick", function(self) if self.item then G.findGo(self.item) end end)
+            r:SetScript("OnEnter", function(self) if self.item then G.findTip(self) end end)
+            r:SetScript("OnLeave", function() GameTooltip:Hide() end)
             G.findRows[i] = r
         end
         r.item = it
-        r.text:SetText(it.kind .. ": " .. safeText(it.label or it.text))
+        r.text:SetText(safeText(it.label or it.text))
+        r.kind:SetText(ns.SEARCH_KINDS[it.kind] or it.kind)
         r:Show()
     end
     for i = n + 1, #G.findRows do G.findRows[i]:Hide() end
