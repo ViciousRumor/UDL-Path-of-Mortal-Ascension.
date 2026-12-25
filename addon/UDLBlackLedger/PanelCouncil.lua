@@ -126,6 +126,7 @@ end
 
 function refreshReadiness()
     local rank = (db.path and db.path.rank) or db.udlRank or myRank()
+    if G.readyBanner or G.modernOn() then pcall(G.readinessModern) end   -- the older skins, and no rank: the plain page
     if rank ~= "Initiate" and rank ~= "Squire" then
         readinessHeading:SetText("Promotion Readiness")
         readinessDetails("Readiness applies to Initiates and Squires.")
@@ -137,6 +138,7 @@ function refreshReadiness()
     if room > 100 and (tonumber((readinessHeading:GetStringWidth())) or 0) > room then
         readinessHeading:SetText("Readiness - " .. (rank == "Initiate" and "Initiate to Squire" or "Squire to Knighthood"))
     end
+    if G.modernOn() then return G.readinessModern(ns.myReadiness(db, rank), rank, G.conductText(me)) end
     local entry = db.rankEntry and ("Rank entry: " .. db.rankEntry .. "\n\n") or ""
     readinessDetails(entry .. describeReadiness(ns.myReadiness(db, rank)) .. G.conductText(me))
 end

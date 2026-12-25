@@ -388,6 +388,7 @@ function G.shapeDraw(open)
         e.button:SetShown(bLabel ~= nil)
     end
     e:SetShown(text ~= nil)
+    pcall(G.modernEmpty, e, text ~= nil)
 end
 
 -- A ? on a screen with no guide section says its facts in the message line.

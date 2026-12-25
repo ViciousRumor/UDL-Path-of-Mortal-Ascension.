@@ -105,7 +105,7 @@ function ns.readiness(input)
     add("Path approved by Inner Council", input.quests ~= nil, input.quests and "Approved Path on file" or "No approved Path")
     local met = ns.serviceMet(rank, input.entry)
     add("Minimum service: " .. (rank == "Initiate" and "30 days" or "three months"), met and met <= today,
-        met and (met <= today and ("served since " .. met) or ("earliest possible on " .. met)) or "The day they reached this rank is unknown")
+        met and (met <= today and ("served since " .. met) or ("earliest possible on " .. met)) or "The day this rank was reached is unknown")
     local mandatory, oaths, mv, ov, favor = 0, 0, 0, 0, 0
     for _, id in ipairs(input.quests or {}) do
         local quest = ns.catalog[id]

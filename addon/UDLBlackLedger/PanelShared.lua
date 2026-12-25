@@ -385,6 +385,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         -- 0.141.0: with a round skin each section is a card, its heading in gold and its count in a pill.
         local cards = G.lookNow and G.lookNow().cards
         local theme, n, open = cards and G.theme(), 0, nil
+        local modern = cards and G.modernOn and G.modernOn() or false   -- 0.234.0: the page in the Modern skin
         local function close(at)
             if not open then return end
             local c = G.lookCard(content, n)
@@ -448,9 +449,15 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     G.paneHeads[r.text] = (size or 12) - 1
                 end
                 r.text:SetText((k == "header" or k == "quest") and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
+                -- Modern: a section's heading in capitals. A folded one keeps its plus.
+                if modern and k == "header" then r.text:SetText((folds[seg.text] and "+ " or "") .. string.upper(seg.text)) end
                 local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
                     or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
+                if modern and (k == "check" or k == "chosen") then
+                    local p = (k == "check" and seg.done) and ns.MODERN_COLORS.muted or (k == "chosen" and ns.MODERN_COLORS.gold or ns.MODERN_COLORS.text)
+                    r.text:SetTextColor(p[1], p[2], p[3])
+                end
                 r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and (r.goText or ">")) or "")
                 local pill = cards and k == "header" and (seg.count or 0) > 0
                 r.count:ClearAllPoints()
@@ -467,6 +474,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.text:SetTextColor(theme.accent[1], theme.accent[2], theme.accent[3])
                 elseif k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
                 elseif k == "note" then r.band:SetVertexColor(.42, .30, .14, .28)
+                elseif k == "chosen" and modern then r.band:SetVertexColor(ns.MODERN_COLORS.soft[1], ns.MODERN_COLORS.soft[2], ns.MODERN_COLORS.soft[3], .9)
                 elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
                 elseif k == "bullet" or k == "check" or k == "indent" or k == "num" then
                     stripe = not stripe
@@ -475,7 +483,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.mark:ClearAllPoints()
                 if k == "chosen" or k == "note" then
                     r.mark:SetPoint("TOPLEFT", 0, 0); r.mark:SetPoint("BOTTOMLEFT", 0, 0); r.mark:SetWidth(3)
-                    if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
+                    if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) elseif modern then r.mark:SetVertexColor(ns.MODERN_COLORS.gold[1], ns.MODERN_COLORS.gold[2], ns.MODERN_COLORS.gold[3], 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
                     r.mark:Show()
                 elseif k == "bullet" then
                     r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, -8); r.mark:SetSize(4, 4)
@@ -490,6 +498,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
                     r.icon:SetSize(16, 16)
                     r.icon:SetTexture((seg.done or seg.tick == "x") and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
+                    -- Modern: the same marks as everywhere. A gold check is done, a ring is not done yet.
+                    G.modernMark(r.icon, modern and ((seg.done or seg.tick == "x") and "check" or "ring") or nil)
                     r.icon:Show()
                 else r.icon:Hide() end
                 r:ClearAllPoints()
@@ -509,7 +519,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                             fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, -4)
                             fs:SetWidth(w)
                             if type(font) == "string" then fs:SetFont(font, (size or 12) - (k == "thead" and 1 or 0), flags) end
-                            fs:SetText(v)
+                            fs:SetText((modern and k == "thead") and string.upper(v) or v)
                             if k == "thead" then fs:SetTextColor(.73, .64, .57)
                             elseif c == 1 then fs:SetTextColor(.91, .76, .48)
                             elseif c == 3 and v:match("^%d") then fs:SetTextColor(1, .82, 0)
@@ -527,13 +537,29 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 else
                     r.c2:SetText(""); r.c2:Hide(); r.c3:SetText(""); r.c3:Hide()
                 end
+                -- Modern: a faint line under each row in place of the stripes.
+                local line = modern and (k == "bullet" or k == "check" or k == "indent" or k == "num" or k == "trow" or k == "thead")
+                if line then
+                    if not r.rule then
+                        r.rule = r:CreateTexture(nil, "BORDER")
+                        r.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+                        r.rule:SetHeight(1)
+                        r.rule:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 8, 0)
+                        r.rule:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -9, 0)
+                    end
+                    local d = ns.MODERN_COLORS.divider
+                    r.rule:SetVertexColor(d[1], d[2], d[3], k == "thead" and 1 or .55)
+                    r.band:SetVertexColor(0, 0, 0, 0)
+                end
+                if r.rule then r.rule:SetShown(line and true or false) end
                 local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
                 r:SetHeight(h)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
             end
         end
-        if open then y = y + 4; close(y) end
+        -- 0.234.0: in Modern the last card reaches the foot of its page, so no empty band stands under it.
+        if open then y = y + 4; if modern then y = math.max(y, (tonumber(area:GetHeight()) or 0) - 10) end; close(y) end
         if content.lookCards then G.lookCardsHide(content, n + 1) end
         for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
         content:SetHeight(math.max(1, area:GetHeight(), y + 8))
@@ -818,7 +844,34 @@ function G.refresh()
     G.steps("myactivities", #mine)
     local my = mine[G.myActivity]
     G.myHeading:SetText(my and ("Your activity" .. G.ofCount(G.myActivity, #mine)) or "No activities yet")
-    G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
+    if my and G.modernOn() then
+        -- 0.234.0: Modern lists every activity, the open one marked. A line opens its activity, as Previous and Next do.
+        local lines, at = {"Activities:"}, {}
+        for i, r in ipairs(mine) do
+            local line = safeText(r.a.title) .. "  |cffc4b398From " .. safeText(r.a.knight) .. "|r"
+            while at[line] do line = line .. "|r" end   -- two activities of one name from one Knight keep their own rows
+            at[line] = {i, r.a.ack and "Done" or r.a.report and "Reported" or "To do"}
+            -- The check means done: the Knight acknowledged it. A report that waits keeps the ring.
+            lines[#lines+1] = (i == G.myActivity and "> " or "") .. (r.a.ack and "[x] " or "[ ] ") .. line
+        end
+        local a = my.a
+        lines[#lines+1] = ""
+        lines[#lines+1] = "What to do:"
+        lines[#lines+1] = "• " .. safeText(a.objectives):gsub("%s*\n+%s*", "\n• ")
+        if a.proof and a.proof ~= "" then lines[#lines+1] = "• Proof: " .. safeText(a.proof) end
+        lines[#lines+1] = "• " .. (a.report and ("Your report: " .. safeText(a.report)) or "No report yet. Send report tells the Knight")
+        if a.ack then lines[#lines+1] = "• Acknowledged by " .. safeText(a.ackBy) .. (a.ackNote and a.ackNote ~= "" and (": " .. safeText(a.ackNote)) or "") end
+        lines[#lines+1] = "• Given " .. safeText(tostring(a.assignedAt or ""):sub(1, 10)) .. ". No Favor"
+        local todo = 0
+        for _, r in ipairs(mine) do if not r.a.report then todo = todo + 1 end end
+        G.myHeading:SetText(("%d activit%s, %d to do"):format(#mine, #mine == 1 and "y" or "ies", todo))
+        G.myDetails(table.concat(lines, "\n"), function(text)
+            local hit = at[text]
+            if hit then return function() G.myActivity = hit[1]; refresh() end, hit[2], "Shows this activity" end
+        end)
+    else
+        G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
+    end
 
     G.refreshRecruit(rank)
 end
@@ -1804,7 +1857,9 @@ function G.lookApply()
     local m = G.mainButton
     if m then
         local radius = look.art and look.button or 0
-        G.lookBox(m, m.fill, m.edge, radius)
+        -- 0.234.0: Modern paints this button itself (G.modernMainPaint). The round red box of the other skins stood
+        -- over that, so the header's button was crimson on every screen.
+        G.lookBox(m, m.fill, m.edge, look.name == "Modern" and 0 or radius)
         for _, b in ipairs(G.groupTabs or {}) do G.lookBox(b, b.fill, b.edge, radius) end
         for _, a in ipairs(G.editorAreas or {}) do if not G.pagesWait or a:IsVisible() ~= false then G.lookBox(a, a.udlFill, a.udlEdge, radius, "BACKGROUND") end end
         local a = db and G.featureOn("skins") and ns.skinAccent(db.ui) or {.79, .64, .30}
@@ -3209,12 +3264,59 @@ end
 
 function G.bookSet(mode) G.bookMode = mode; G.bookName:SetText(""); refresh(); return G.BOOK_MODES[mode] .. "." end
 
+-- 0.234.0: My guild record in the Modern skin, as cards: rank history, your other characters, the Blood Pact, your birthday.
+-- The same facts as the older skins' page, one to a row.
+function G.myRecordModern(r, mine, bd)
+    local rows = {"Rank history:"}
+    rows[#rows+1] = ("• %s, your rank now"):format(safeText(tostring(mine.rankName or mine.rank or "no guild rank")))
+    for _, c in ipairs(r.ranks) do rows[#rows+1] = ("• %s, was %s. Changed %s"):format(safeText(c.to), safeText(c.from), date("%d %b %Y", c.at)) end
+    rows[#rows+1] = "• First seen in the guild by your Black Ledger: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet")
+    for _, l in ipairs(G.sagaAbout(me or "", true)) do rows[#rows+1] = "• " .. l end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "My other characters:"
+    local alts = ns.altsOf(db, me or "")
+    local main = ns.mainOf(db, me or "")
+    if not ns.sameName(main, me or "") then rows[#rows+1] = "• Alt of " .. safeText(main) end
+    for _, a in ipairs(alts) do rows[#rows+1] = "• " .. safeText(a) .. ", your alt" end
+    if #alts == 0 and ns.sameName(main, me or "") then rows[#rows+1] = "• None recorded" end
+    rows[#rows+1] = ""
+    if G.featureOn("pacts") then
+        rows[#rows+1] = "Blood Pact:"
+        for _, l in ipairs(G.pactLines()) do rows[#rows+1] = "• " .. safeText(l) end
+        local board = G.pactBoardLines(5)
+        if #board > 0 then rows[#rows+1] = "  Pact board, longest unbroken first" end
+        for _, l in ipairs(board) do rows[#rows+1] = "• " .. safeText(l) end
+        rows[#rows+1] = "  Breaking one waits 7 days. Earns Souls and Unbroken. Never Favor."
+        rows[#rows+1] = ""
+    end
+    rows[#rows+1] = "Birthday:"
+    rows[#rows+1] = "• " .. (bd and (ns.birthdayText(bd) .. ". The guild sees the month and day only") or "Not shared. Type the month and day, like 03-14")
+    G.recordDetails(table.concat(rows, "\n"))
+end
+
+-- Modern: the birthday box stands on the buttons' line, and the page takes the room of the heading and the second line.
+function G.myRecordFoot(on)
+    local view, area = views.myrecord, _G.UDLBlackLedgerMyRecordScroll
+    if (view.mRow or false) == on then return end
+    view.mRow = on
+    local box = G.birthdayField
+    local function put(x, px, py) x:ClearAllPoints(); x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, py) end
+    put(box.label, 0, on and 12 or 42); put(box, on and 58 or 80, on and 8 or 38)
+    put(view.saveDay, on and 156 or 0, 5); put(view.clearDay, on and 280 or 124, 5); put(G.pactButton, on and 404 or 248, 5)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, on and -6 or -26)
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, on and 40 or 72)
+end
+
 function G.refreshMyRecord()
     local r = ns.myRecord(db, nil, time())
     local mine = roster[me] or {}
     G.recordHeading:SetText("My guild record")
     G.pactButton:SetShown(G.featureOn("pacts"))
     G.pactButton:SetText(G.pactWord())
+    local bd = ns.birthdayOf(db, me or "")
+    views.myrecord.clearDay:SetShown(bd ~= nil)
+    G.myRecordFoot(G.modernOn())
+    if G.modernOn() then G.recordHeading:SetText(""); return G.myRecordModern(r, mine, bd) end
     local rows = {("%s, %s."):format(safeText(me or "?"), safeText(tostring(mine.rankName or mine.rank or "no guild rank")))}
     for _, l in ipairs(G.sagaAbout(me or "", true)) do rows[#rows+1] = l end
     rows[#rows+1] = "In the guild, as your Black Ledger first saw you: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet") .. "."
@@ -3236,8 +3338,6 @@ function G.refreshMyRecord()
         rows[#rows+1] = "  Breaking one waits 7 days. Earns Souls and Unbroken. Never Favor."
         rows[#rows+1] = ""
     end
-    local bd = ns.birthdayOf(db, me or "")
-    views.myrecord.clearDay:SetShown(bd ~= nil)
     rows[#rows+1] = "Birthday: " .. (bd and ns.birthdayText(bd) or "not shared") .. "."
     rows[#rows+1] = "Month and day only, like 03-14. The guild sees it."
     G.recordDetails(table.concat(rows, "\n"))
@@ -4312,6 +4412,11 @@ function G.layout()
         status:SetText(G.homeNote)
     end
     G.drawHomeNews(G.tabFrames.home, contentHeight)
+    end
+    -- 0.234.0: the note left the line only while Home was open, so it stayed on every other screen. It leaves here.
+    if G.homeNote and (open or G.nav.tab ~= "home") then
+        if status:GetText() == G.homeNote then status:SetText("") end
+        G.homeNote = nil
     end
     -- An open screen: its header, then the screen below.
     G.header:SetShown(open ~= nil)

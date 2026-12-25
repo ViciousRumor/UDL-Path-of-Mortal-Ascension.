@@ -6,7 +6,7 @@ local addonName, ns = ...
 -- (tools/build-modern-art.py). Only calls the addon already uses: SetTexture, SetTexCoord and SetVertexColor.
 ns.MODERN_ART = "Interface\\AddOns\\UDLBlackLedger\\Media\\Modern\\"
 ns.MODERN = {
-    width = 736, height = 484,   -- never taller than 500
+    width = 736, height = 500,   -- never taller than 500. 0.234.0: all of it, so each screen holds more
     corner = 16,
     strip = 20,                  -- how far the practice and tour strips stand in from the round corners
     glow = .42,                  -- how strong the crimson glow is (0.233.0)
@@ -26,7 +26,8 @@ ns.MODERN_COLORS = {
     muted = {.769, .702, .596}, gold = {.847, .773, .655}, crimson = {.420, .012, .004}, soft = {.204, .071, .063},
 }
 -- The icons of Media\Modern\Icons, four to a row.
-ns.MODERN_ICONS = {home = 0, mypath = 1, guild = 2, pvp = 3, pve = 4, order = 5, council = 6, settings = 7, search = 8, close = 9, calendar = 10, help = 11}
+ns.MODERN_ICONS = {home = 0, mypath = 1, guild = 2, pvp = 3, pve = 4, order = 5, council = 6, settings = 7, search = 8, close = 9, calendar = 10, help = 11,
+    check = 12, ring = 13, lock = 14, plus = 15}   -- the three marks, and the ring for not done yet (0.234.0)
 function ns.modernIcon(name)
     local i = ns.MODERN_ICONS[name]
     if not i then return nil end
@@ -84,8 +85,10 @@ end
 -- 0.233.0: the one main action of each screen, which Modern draws in crimson. The words a button starts with.
 -- A screen not named here has no main action: its buttons are all dark. "@main" is the header's own main button.
 ns.MODERN_MAIN = {
-    plan = "Prepare for Ascension", path = "Start planning", quests = "Prepare evidence", evidence = "Send evidence",
-    judgments = "Import judgment", chronicle = "Publish",
+    -- 0.234.0: the Path screens that had none
+    myrecord = "Save birthday", campaign = "Send campaign evidence", myactivities = "Send report", readiness = "Open", epic = "Send",
+    plan = "Prepare for Ascension", path = "Start planning", quests = "Prepare evidence", evidence = "Send",
+    judgments = {"Update evidence", "Import judgment"}, chronicle = "Publish",
     calendar = "New event", guildnotices = "@main", postnotice = "Post notice", polls = "Post poll", ask = "Ask",
     lfg = "I'm ready", guildmap = "Call to Arms", bonegames = "Post question", warchronicle = "Send to guild",
     bonedeck = "Draw 3",
@@ -100,5 +103,7 @@ ns.MODERN_MAIN = {
 function ns.modernMain(key, words)
     local want = ns.MODERN_MAIN[key]
     if not want or want == "@main" or type(words) ~= "string" then return false end
-    return words:sub(1, #want) == want
+    -- 0.234.0: a screen may name two, the first that shows wins ({"Update evidence", "Import judgment"}).
+    for _, w in ipairs(type(want) == "table" and want or {want}) do if words:sub(1, #w) == w then return true end end
+    return false
 end

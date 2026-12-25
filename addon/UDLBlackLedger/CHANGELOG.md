@@ -1,5 +1,21 @@
 # The Black Ledger: changes
 
+## 0.234.0
+- The final look, step 3: the Path screens, in the Modern skin.
+- The list on the left has a row for every screen, as the approved pictures show. The Merged screens switch still folds them if you turn it on.
+- The window is 500 tall, the most the design allows.
+- The same three marks everywhere: a check is done or yours, a plus is click to add, a lock is locked. A ring is not done yet.
+- A section's heading is in capitals. A faint line stands under each row. The last card reaches the foot of its page.
+- A locked screen is a card with a lock, the way to open it, and one crimson button.
+- Plan my Path shows four rows of quests. The Mentor box stands beside the heading. Your next step is a bar with the one crimson button.
+- My Path lists the quests of your approved Path, with three figures on top. A line opens its quest in the Quest journal.
+- First Steps has a bar for the week and its steps in one card. A step not done yet opens the screen it names.
+- My Activities lists every activity in one card. Mentor Notes lists every note.
+- Readiness opens with how many steps are left. Favor ledger has each figure in its own card.
+- Quest journal's six buttons stand in two even rows. Progress Report and Grand Campaign fill the room above their box.
+- Fixed: Home's note stayed on the bottom line of every screen.
+- Fixed: the header's button was crimson on every screen, so Deed evidence had two crimson buttons.
+
 ## 0.233.0
 - The final look, step 2: bigger cards and the right button colors, in the Modern skin.
 - A screen's title and its plain line share one row, with no icon. The screen below starts higher and is wider.

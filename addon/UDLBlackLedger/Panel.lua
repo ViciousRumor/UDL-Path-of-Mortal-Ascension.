@@ -2,6 +2,12 @@ local addonName, ns = ...
 -- The panel, last of the panel files (0.103.0): everything that runs as the addon loads, in its first order.
 -- Widgets, screens, buttons, switches, alerts, tests and events are made here. PanelStart.lua explains the files.
 setfenv(1, ns.panelEnv)
+-- 0.234.0: constants of the Modern Path screens. The screen files hold functions only.
+G.PLAN_MODERN = {tab = 36, strip = 20, band = 26, foot = 62, head = 15, cells = 23}
+G.PLAN_WIDTHS = {planSend = 190, prepare = 190, clear = 86, savePlan = 110, treeMode = 140, guide = 170, epicNext = 100}
+G.EPIC_STAGES = {"You and your Mentor choose and customize it", "Inner Council approves it", "You send your final offering", "Inner Council judges it"}
+G.NOTE_MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+G.STEP_VIEWS = {handbook = "handbook", event = "calendar", map = "guildmap", activity = "myactivities", report = "chronicle", notices = "guildnotices"}
 -- shared: db
 selected = 1
 -- shared: activeView
@@ -183,7 +189,8 @@ G.answerArea = _G.UDLBlackLedgerAnswerScroll
 
 judgmentHeading = label(views.judgments, 0, "UDLFontNormalLarge")
 judgmentDetails = scrollText(views.judgments, "UDLBlackLedgerJudgmentFeedbackScroll", -48, -149, "TOPRIGHT")
-label(views.judgments, -160):SetText("Only if it did not arrive: paste the judgment here.")
+G.judgmentPasteNote = label(views.judgments, -160)
+G.judgmentPasteNote:SetText("Only if it did not arrive: paste the judgment here.")
 judgmentInput = editor(views.judgments, "UDLBlackLedgerJudgmentInput", -182, 48)
 
 -- Plan my Path ----------------------------------------------------------------------------------
@@ -1380,6 +1387,7 @@ function refresh()
     pathDetails:SetText(path and (#path.quests .. " quests, approved by Inner Council. Quest journal shows each one, Readiness what is left.")
         or "Your Path shows here by itself once Inner Council seals it.")
     G.pathForm(path)
+    pcall(G.pathListDraw, path)
     local heading = quest and safeText(quest.name) or "No approved Path yet. Plan yours, and Inner Council seals it"
     questHeading:SetText(heading)
     evidenceHeading:SetText(heading)
@@ -1404,6 +1412,10 @@ function refresh()
     questDetails(table.concat(rows, "\n"))
     judgmentDetails(judgment and safeText(judgment.status) .. " - " .. safeText(judgment.reference) ..
         "\n\nCouncil feedback\n" .. safeText(judgment.notes) or "No judgment yet for this quest. It shows here by itself when Inner Council sends it.")
+    if G.modernOn() then
+        local page, onLine = G.judgmentPage(id, judgment)
+        if page then judgmentDetails(page, onLine) end
+    end
     local key = id and path.id .. "/" .. id
     if key then
         local code = G.proofCode(id) or "?"
@@ -1697,21 +1709,22 @@ views.path.importPath = action(views.path, 238, 170, "Import approved Path", fun
     return "Path loaded. Confirm the approval in your guild records."
 end)
 
-action(views.quests, 0, 70, "Previous", function()
+G.questButtons = {}
+G.questButtons[1] = action(views.quests, 0, 70, "Previous", function()
     selected = math.max(1, selected - 1)
     refresh()
 end)
-action(views.quests, 74, 70, "Next", function()
+G.questButtons[2] = action(views.quests, 74, 70, "Next", function()
     if db.path then selected = math.min(#db.path.quests, selected + 1) end
     refresh()
 end)
-action(views.quests, 282, 110, "Read the rule", function()
+G.questButtons[4] = action(views.quests, 282, 110, "Read the rule", function()
     local id = current()
     local q = id and ns.catalog[id]
     assert(q, "Choose a quest first")
     G.openHandbook(G.ruleSection(q))
 end)
-action(views.quests, 148, 130, "Prepare evidence", function()
+G.questButtons[3] = action(views.quests, 148, 130, "Prepare evidence", function()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     showView("evidence")
     evidenceInput:SetFocus()
@@ -1729,6 +1742,72 @@ G.trackPathButton = action(views.quests, 396, 116, "Track my Path", function()
     G.trackPathButton:SetText(on and "Stop tracking" or "Track my Path")
     return on and "My Path is on screen. Select o on it to change its look." or "My Path tracker hidden."
 end)
+-- Modern: the journal's buttons stand in equal columns from the page's left edge to its right edge, and the page
+-- ends just above them. The quest's place and code stand on the name's line when both fit there.
+function G.questFoot()
+    local view, area = views.quests, _G.UDLBlackLedgerQuestScroll
+    if not (view and area and G.modernOn()) then return end
+    local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or view:GetWidth()
+    if type(W) ~= "number" or W <= 0 then return end
+    view.udlModernFoot = true
+    local list, widest, lines = {}, 0, nil
+    G.questButtons[5], G.questButtons[6] = G.trackPathButton, G.captureButton
+    for _, b in ipairs(G.questButtons) do
+        if b:IsShown() then list[#list+1] = b; widest = math.max(widest, G.wordsWidth(b) + 14) end
+    end
+    local left, gap = 5, 4   -- the page's cards stand 5 in and end 32 before the right edge
+    local room = W - 32 - left
+    local per, col
+    for _, n in ipairs({#list, math.ceil(#list / 2)}) do
+        local c = n > 0 and math.floor((room - gap * (n - 1)) / n)
+        if not per and c and widest <= c then per, col = n, c end
+    end
+    if per then
+        lines = math.ceil(#list / per)
+        for i, b in ipairs(list) do
+            local at, line = (i - 1) % per, math.ceil(i / per)
+            local x, y = left + at * (col + gap), 5 + (lines - line) * 26
+            local w = at == per - 1 and room - at * (col + gap) or col
+            b:ClearAllPoints()
+            b:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", x, y)
+            b:SetSize(w, 22)
+            b.udlFitSet = {x, y, w}
+        end
+    end
+    local one = false
+    if (questMeta:GetText() or "") ~= "" then
+        local hw, mw = questHeading:GetStringWidth(), questMeta:GetStringWidth()
+        one = type(hw) == "number" and type(mw) == "number" and hw > 0 and mw > 0 and hw + mw + 16 <= room
+    end
+    questMeta:ClearAllPoints()
+    questMeta:SetPoint("TOPLEFT", 0, one and -4 or -27)
+    questMeta:SetPoint("TOPRIGHT", one and -32 or 0, one and -4 or -27)
+    questMeta:SetJustifyH(one and "RIGHT" or "LEFT")
+    local top = one and -28 or -53
+    local foot = lines and (5 + lines * 26 + 2) or select(5, area:GetPoint(2))
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
+    area.udlLift = nil
+end
+G.questFitOld = G.fitView
+G.fitView = function(key)
+    -- Under another skin everything stands where it always stood.
+    local view, area = views.quests, _G.UDLBlackLedgerQuestScroll
+    if key == "quests" and view.udlModernFoot and not G.modernOn() and area then
+        view.udlModernFoot = nil
+        questMeta:ClearAllPoints()
+        questMeta:SetPoint("TOPLEFT", 0, -27)
+        questMeta:SetPoint("TOPRIGHT", 0, -27)
+        questMeta:SetJustifyH("LEFT")
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -53)
+        area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 49)
+        area.udlLift = nil
+    end
+    G.questFitOld(key)
+    if key == "quests" then G.questFoot() end
+end
 G.trackPathButton:SetScript("OnShow", function(self)
     local ui = G.trackerUi()
     self:SetText(ui and ui.trackers.path and ui.trackers.path.shown and "Stop tracking" or "Track my Path")
@@ -5282,7 +5361,7 @@ end)
 G.recordHeading = label(views.myrecord, 0, "UDLFontNormalLarge")
 G.recordDetails = scrollText(views.myrecord, "UDLBlackLedgerMyRecordScroll", -26, 72)
 G.birthdayField = G.bottomField(views.myrecord, "UDLBlackLedgerBirthday", 80, 38, 90, "Birthday")
-action(views.myrecord, 0, 120, "Save birthday", function() local msg = G.setBirthday(G.birthdayField:GetText()); G.birthdayField:SetText(""); return msg end)
+views.myrecord.saveDay = action(views.myrecord, 0, 120, "Save birthday", function() local msg = G.setBirthday(G.birthdayField:GetText()); G.birthdayField:SetText(""); return msg end)
 views.myrecord.clearDay = action(views.myrecord, 124, 120, "Clear birthday", function() return G.setBirthday(nil, true) end)
 G.pactButton = action(views.myrecord, 248, 120, "Offer a pact", function() return G.pactPress() end)
 _G.BINDING_NAME_UDLBLACKLEDGER_CALL = "Call guildmates to arms"
@@ -5702,8 +5781,8 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
 end)
 
 -- Epic Quest actions (Mentor and Squire)
-action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; epicEditor:SetText(""); refresh() end)
-action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; epicEditor:SetText(""); refresh() end)
+views.epic.prev = action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; epicEditor:SetText(""); refresh() end)
+views.epic.next = action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; epicEditor:SetText(""); refresh() end)
 views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = epicRows()[epicIndexSel]
@@ -7299,10 +7378,10 @@ ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and 
     end})
 ns.shape("bonedeck", {line = "Dungeon rule cards: pick up to five, run by them, and take more Souls", section = "Bone Deck"})
 ns.shape("firststeps", {line = "Your first week in the guild, one step at a time"})
-ns.shape("path", {line = "Your approved Path. Quest journal shows each quest, and Readiness what is left"})
-ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council", section = "The Path"})
+ns.shape("path", {line = "The Path that Inner Council approved for you"})
+ns.shape("plan", {line = "Pick your quests, then send your Path to Inner Council", section = "The Path"})
 ns.shape("readiness", {line = "What is left before your next rank", empty = function(d) return G.noPathEmpty(d, "readiness") end})
-ns.shape("quests", {line = "Every quest on your Path, with what to do and what proof it needs", empty = function(d) return G.noPathEmpty(d) end})
+ns.shape("quests", {line = "Each quest on your Path, and the proof it needs", empty = function(d) return G.noPathEmpty(d) end})
 -- With Deed page on, the main button follows the deed's state (G.evidenceMain).
 ns.shape("evidence", {line = "Send proof of a deed to Inner Council, and read the answer", empty = function(d) return G.noPathEmpty(d) end,
     main = {label = function()

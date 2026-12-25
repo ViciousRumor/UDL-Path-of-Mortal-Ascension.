@@ -16,6 +16,105 @@ function epicIds()
     return ns.questsFor("Squire", "Epic")
 end
 
+-- 0.234.0: Readiness in the Modern skin. One card says how far it is, one lists the requirements with what is left
+-- at the right edge, one what Inner Council confirms. The same facts as the older skins show.
+function G.readinessModern(result, rank, extra)
+    local view, C = views.readiness, ns.MODERN_COLORS
+    local b = G.readyBanner
+    if not b then
+        b = CreateFrame("Frame", nil, view)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(18, 18)
+        b.small = b:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        b.big = b:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
+        for _, f in ipairs({b.small, b.big}) do f:SetJustifyH("LEFT") end
+        b.open = CreateFrame("Button", nil, b, "UIPanelButtonTemplate")
+        b.open:SetScript("OnClick", function(self) showView(self.to) end)
+        if G.skin then pcall(G.skin, b.open) end
+        G.readyBanner = b
+    end
+    local area = _G.UDLBlackLedgerReadinessScroll
+    if not result then
+        b:Hide()
+        if view.lookCards then G.lookCardsHide(view, 1) end
+        readinessHeading:Show()
+        if b.kept then   -- back where the page stood before the card
+            area:ClearAllPoints()
+            for _, p in ipairs(b.kept) do area:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+            b.kept = nil
+            area.udlFoot = nil   -- the foot is fitted afresh: the kept anchors are from before it was
+        end
+        return
+    end
+    if not b.kept then
+        b.kept = {}
+        for i = 1, area:GetNumPoints() do b.kept[i] = {area:GetPoint(i)} end
+    end
+    area:ClearAllPoints()
+    readinessHeading:Hide()
+    local left, first = 0, nil
+    for _, gate in ipairs(result.gates) do
+        if not gate.ok then left = left + 1; first = first or gate end
+    end
+    -- The card names a step the member can work on. Time served is named only when nothing else is left.
+    for _, gate in ipairs(result.gates) do
+        if not gate.ok and not tostring(gate.name):find("^Minimum service") then first = gate break end
+    end
+    local route = rank == "Initiate" and "Tier 2 Initiate to Tier 3 Squire" or "Tier 3 Squire to Knighthood"
+    b.small:SetText(result.ready and ("Every recorded requirement is met, " .. route) or ("%d step%s left, %s"):format(left, left == 1 and "" or "s", route))
+    b.big:SetText(result.ready and "Inner Council renders the final judgment" or safeText(first.name))
+    b.small:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    b.big:SetTextColor(C.text[1], C.text[2], C.text[3])
+    G.modernMark(b.icon, result.ready and "check" or "ring", C.gold)
+    -- The one button leads to where the work is done: the Quest journal with a Path, the planner without one.
+    local to = db.path and "quests" or (cards.plan and cards.plan:IsShown() and "plan") or nil
+    b.open.to = to
+    b.open:SetShown(to ~= nil and not result.ready)
+    b.open:SetText(to == "plan" and "Open Plan my Path" or "Open Quest journal")
+    local bw = b.open:IsShown() and (G.modernWide(b.open:GetFontString() or b.small) + 28) or 0
+    if bw > 0 then bw = math.max(bw, 130) end
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
+    b:SetPoint("RIGHT", view, "RIGHT", -32, 0)
+    local room = math.max(60, (tonumber(view:GetWidth()) or 520) - 32 - 40 - (bw > 0 and bw + 16 or 8))
+    b.small:ClearAllPoints(); b.small:SetPoint("TOPLEFT", b, "TOPLEFT", 40, -7); b.small:SetWidth(room)
+    b.big:ClearAllPoints(); b.big:SetPoint("TOPLEFT", b.small, "BOTTOMLEFT", 0, -2); b.big:SetWidth(room)
+    local h = math.max(44, 7 + math.ceil(tonumber(b.small:GetStringHeight()) or 11) + 2 + math.ceil(tonumber(b.big:GetStringHeight()) or 13) + 8)
+    b:SetHeight(h)
+    b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 12, 0)
+    b.open:ClearAllPoints(); b.open:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.open:SetSize(math.max(bw, 1), 24)
+    b:Show()
+    local c = G.lookCard(view, 1)
+    c.at:ClearAllPoints(); c.at:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0); c.at:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+    c.edge:SetColor(C.border[1], C.border[2], C.border[3], 1)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(h + 8))
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 4)   -- no buttons stand under it
+    local soft = ("|cff%02x%02x%02x"):format(C.muted[1] * 255, C.muted[2] * 255, C.muted[3] * 255)
+    local rows, at = {"Requirements:"}, {}
+    for _, gate in ipairs(result.gates) do
+        local name, detail, right = safeText(gate.name), gate.detail and safeText(gate.detail) or nil, gate.ok and "Done" or "Not yet"
+        local head, have, need = name:match("^(.-): (%d+) / (%d+)$")
+        if head then
+            name, detail = head, have .. " of " .. need
+            if not gate.ok then right = (tonumber(need) - tonumber(have)) .. " to go" end
+        elseif name:match(": needs an approved Path$") then
+            name, detail = name:match("^(.-): (.*)$")
+        end
+        local line = name .. (detail and ("  " .. soft .. detail .. "|r") or "")
+        rows[#rows+1] = (gate.ok and "[x] " or "[ ] ") .. line
+        at[line] = right
+    end
+    rows[#rows+1] = "\nInner Council confirms in the Black Ledger:"
+    for _, item in ipairs(result.confirm) do rows[#rows+1] = "  • " .. safeText(item) end
+    rows[#rows+1] = "\nThe minimum time in a rank is the earliest a promotion could happen, not a promotion date. "
+        .. "Promotion comes only when every requirement is met and Inner Council decides, which may take longer."
+    if db.rankEntry then rows[#rows+1] = "Rank entry: " .. db.rankEntry end
+    readinessDetails(table.concat(rows, "\n") .. (extra or ""), function(text, seg)
+        if at[text] and type(seg) == "table" then seg.right = at[text] end
+        return nil
+    end)
+end
+
 function describeReadiness(result, entry)
     local rows = {}
     for _, gate in ipairs(result.gates) do
@@ -89,7 +188,7 @@ function describeEpic(row, framework)
         lines[#lines+1] = "Evidence Inner Council needs: " .. safeText(c.evidence)
     else
         lines[#lines+1] = row.own and "You and your Mentor choose your Epic Quest. Your Mentor customizes it. Inner Council then approves it."
-            or "Choose the Epic Quest with your Squire (< Epic / Epic >), then write each chapter's objective below, one line per chapter."
+            or "Choose the Epic Quest with your Squire (Pick Epic), then write each chapter's objective below, one line per chapter."
         if not row.own then
             local q = ns.catalog[framework or ""]
             lines[#lines+1] = "Epic Quest: " .. (q and safeText(q.name) or "none chosen yet")
@@ -273,7 +372,7 @@ function G.evidenceSendLine(questId)
     local parts = {}
     if G.featureOn("fulllog") then
         local n = #ns.logLines(db, questId, db.path and db.path.storedAt or 0)
-        parts[#parts+1] = n > 0 and ("At send: %d game log line%s go with it."):format(n, n == 1 and "" or "s") or "At send: no game log lines yet."
+        parts[#parts+1] = n > 0 and ("At send: %d game log line%s with it."):format(n, n == 1 and " goes" or "s go") or "At send: no game log lines yet."
     end
     if G.featureOn("nocapture") and not G.hasCapture(questId) then
         parts[#parts+1] = ns.hueText("bad", "e07060") .. "No proof captured. You may still send.|r"
@@ -809,7 +908,26 @@ function G.tilePaint(n, key)
     n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
     n.bg:SetVertexColor(U[st.ground][1], U[st.ground][2], U[st.ground][3], 1)
     n.name:SetTextColor(U[st.text][1], U[st.text][2], U[st.text][3])
+    if G.modernOn() then
+        -- 0.235.0: Modern uses the design's marks and palette. The edge is the state's own, not the member's color.
+        local mark = G.planMark(key, G.treeProgress())
+        n.edge:SetVertexColor(U[st.edge][1], U[st.edge][2], U[st.edge][3], 1)
+        n.state:SetShown(mark ~= nil)
+        if mark then G.modernMark(n.state, mark, (mark == "check" or mark == "ring") and U.gold or U.muted) end
+        return
+    end
     G.tileIcon(n.state, st.icon, key == "path" and U.text or key == "verified" and U.gold or U.muted)
+end
+
+-- 0.235.0: the mark of a tile in the Modern skin. A check is on your Path while you plan, and verified once it is
+-- approved. A plus is click to add. A lock is locked. A ring is on your Path and not verified yet.
+function G.planMark(key, progress)
+    if key == "locked" then return "lock" end
+    if key == "open" then return "plus" end
+    if key == "verified" then return "check" end
+    if key == "path" then return progress and "ring" or "check" end
+    if key == "sent" then return "ring" end
+    return nil
 end
 
 -- A tile opens its quest on a card. With Tile click set to pick at once, or on the full tree, it picks as before.
@@ -1160,16 +1278,19 @@ function G.drawPlanTiles()
     for k in pairs(G.treeDecor) do G.treeDecor[k]:Hide() end
     for k in pairs(G.treeLabels) do G.treeLabels[k]:Hide() end
     for k in pairs(G.treeLabelHelp) do G.treeLabelHelp[k]:Hide() end
+    -- 0.235.0: Modern stands the tabs on the card, keeps one line above the tiles still, and scrolls only the tiles.
+    local modern, PM = G.modernOn(), G.PLAN_MODERN
     -- The branch tabs, above the card. Each names its branch, says it plainly and counts its Favor.
-    local top = (G.planTreeTop or 60) - 38
-    local tabW = math.floor((width + 26 - 8) / 3)
+    local top = (G.planTreeTop or 60) - (modern and (PM.tab + 4 + PM.strip) or 38)
+    local tabW = math.floor((width + 33 - 8) / 3)   -- 0.234.0: the three tabs end where the card under them ends
     for i, branch in ipairs(ns.TREE_BRANCHES) do
         local b = G.planTab(i)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", views.plan, "TOPLEFT", (i - 1) * (tabW + 4), -top)
         b:SetWidth(tabW)
+        b:SetHeight(modern and PM.tab or 34)
         local on = i == pi
-        local edge, fill = on and U.gold or U.divider, on and U.panel or U.ground
+        local edge, fill = on and U.gold or U.divider, on and (modern and U.soft or U.panel) or U.ground
         b.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
         b.fill:SetVertexColor(fill[1], fill[2], fill[3], 1)
         G.setIcon(b.icon, G.branchIcon(i))
@@ -1177,7 +1298,7 @@ function G.drawPlanTiles()
         b.favor:SetText(G.branchFavor(rank, i, progress) .. " Favor")
         b.name:SetText(branch.name)
         local nw, fw = tonumber((b.name:GetStringWidth())) or 0, tonumber((b.favor:GetStringWidth())) or 0
-        local slim = nw + fw + 46 > tabW
+        local slim = modern or nw + fw + 46 > tabW
         if slim then b.name:SetText((branch.name:gsub("^The Branch of ", ""))) end
         b.favor:ClearAllPoints()
         b.favor:SetPoint(slim and "TOPRIGHT" or "RIGHT", -8, slim and -5 or 0)
@@ -1201,7 +1322,7 @@ function G.drawPlanTiles()
         G.planCard:SetPoint("BOTTOMRIGHT", G.planCardEdge, "BOTTOMRIGHT", -1, 1)
     end
     G.planCardEdge:ClearAllPoints()
-    G.planCardEdge:SetPoint("TOPLEFT", electiveArea, "TOPLEFT", -3, 4)
+    G.planCardEdge:SetPoint("TOPLEFT", electiveArea, "TOPLEFT", -3, 4 + (modern and PM.strip or 0))
     G.planCardEdge:SetPoint("BOTTOMRIGHT", electiveArea, "BOTTOMRIGHT", 26, -2)
     G.planCardEdge:SetVertexColor(U.gold[1], U.gold[2], U.gold[3], 1)
     G.planCard:SetVertexColor(U.panel[1], U.panel[2], U.panel[3], 1)
@@ -1240,10 +1361,12 @@ function G.drawPlanTiles()
     end
     local pad = 8
     local inner = width - pad * 2
-    local tileTop = text("tileTop", pad, 6, inner - 250, "LEFT", ("Oaths: %d Favor   |cffc4b398%s|r"):format(oathFavor, ns.TREE_BRANCHES[pi].kinds), U.text)
+    local topLine = ("Oaths: %d Favor   |cffc4b398%s|r"):format(oathFavor, ns.TREE_BRANCHES[pi].kinds)
+    local tileTop = not modern and text("tileTop", pad, 6, inner - 250, "LEFT", topLine, U.text)
     local keys = progress and {"verified", "path", "off"} or {"path", "open", "locked"}
     local kx = width - pad
-    for i = #keys, 1, -1 do
+    G.planStripLine, G.planKeys = topLine, progress and {"verified", "path", "locked"} or {"path", "open", "locked"}
+    for i = modern and 0 or #keys, 1, -1 do
         local st = G.TILE_STATES[keys[i]]
         local lab = G.treeLabel("tileKey" .. i)
         lab:ClearAllPoints()
@@ -1262,15 +1385,17 @@ function G.drawPlanTiles()
         G.tileIcon(sw, st.icon, keys[i] == "path" and U.text or keys[i] == "verified" and U.gold or U.muted)
         kx = kx - 12
     end
-    tileTop:SetWidth(math.max(40, kx - pad - 4))   -- 0.228.0: the line ends where the key begins
-    local y, used = 26, 0
+    if tileTop then tileTop:SetWidth(math.max(40, kx - pad - 4)) end   -- 0.228.0: the line ends where the key begins
+    local y, used = modern and 2 or 26, 0
     local cols, gap, tileH = 4, 4, G.TILE_SIZES[db.ui.tileSize or "Medium"] or 34
+    if modern then tileH = tileH - 4 end   -- the design's tile is 30 high at Medium
     local tileW = math.floor((inner - gap * (cols - 1)) / cols)
     if tileW < 112 then cols = 3; tileW = math.floor((inner - gap * 2) / 3) end   -- 0.165.0: names keep their room
     local short = ns.TREE_BRANCHES[pi].name:gsub("^The Branch of ", "")
     local function header(key, title, state, locked)
         text(key, pad, y, inner, "LEFT", title, U.gold)
         local st = text(key .. "s", pad, y, inner, "RIGHT", state, locked and U.muted or U.gold)
+        if modern then y = y + PM.head; return st end
         local rule = G.treeTexture(key .. "rule", "ARTWORK")
         rule:SetTexture("Interface\\Buttons\\WHITE8X8")
         if rule.SetTexCoord then rule:SetTexCoord(0, 1, 0, 1) end
@@ -1292,8 +1417,11 @@ function G.drawPlanTiles()
         n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", pad + col * (tileW + gap), -(y + row * (tileH + gap)))
         n:SetSize(tileW, tileH)
         n.name:ClearAllPoints()
-        n.name:SetPoint("LEFT", 18, 0)
+        n.name:SetPoint("LEFT", modern and 21 or 18, 0)
         n.name:SetPoint("RIGHT", tileW < 140 and -3 or -18, 0)
+        n.state:ClearAllPoints()
+        n.state:SetPoint("LEFT", modern and 6 or 4, 0)
+        n.state:SetSize(modern and 12 or 11, modern and 12 or 11)
         n.name:SetText(safeText(q.name) .. (db.ui.tileFavor and ("  " .. (q.category == "Mandatory" and ns.questFavor(id, true) or q.favor)) or ""))
         n.mandatory = q.category == "Mandatory" and not flags.final
         G.tilePaint(n, key)
@@ -1366,13 +1494,14 @@ function G.drawPlanTiles()
         G.planNext:SetJustifyH("LEFT")
     end
     G.planNext:ClearAllPoints()
+    G.planNext:SetWidth(0)
     G.planNext:SetPoint("BOTTOMLEFT", G.planSend, "TOPLEFT", 2, 4)
     G.planNext:SetText("|cffc4b398Your next step:|r " .. G.planNextStep(rank, progress))
     G.planNext:SetTextColor(U.text[1], U.text[2], U.text[3])
     G.planNext:Show()
     -- Planning, the Path goes through the ready check: Prepare for Ascension stands where Send stood.
     if views.plan.prepare then
-        if G.planSend:GetPoint() then
+        if G.planSend:GetPoint() and not modern then
             views.plan.prepare:ClearAllPoints()
             views.plan.prepare:SetPoint(G.planSend:GetPoint())
         end
@@ -1623,6 +1752,8 @@ end
 function G.fitPlanTree()
     local top, tallest = G.planTreeTop, G.planTreeTallest
     if not top or not tallest then return end
+    if G.featureOn("pathtiles") and G.modernOn() then return G.planModernFoot(top) end
+    if G.planModernWas then G.planModernOff() end
     local foot = G.featureOn("pathtiles") and 66 or 48
     local room = (tonumber(views.plan:GetHeight()) or 0) - top - foot
     G.planTreeFitted = room > 0 and tallest + 4 < room
@@ -1647,7 +1778,140 @@ function G.fitPlanTree()
     if G.nav and G.nav.view == "plan" then pcall(G.fitView, "plan") end
 end
 
-function G.drawPlanCells(cells) return G.drawCells(G.planCells, views.plan, cells) end
+-- 0.235.0: the foot of the planner in the Modern skin, as on the approved picture. Under the card stands the next
+-- step with the one main button on its right. Under that, the key to the three marks on the left and the other
+-- buttons on the right. Clear and Show my Path stand on the card's top line. The card always reaches the next step.
+function G.planModernFoot(top)
+    local U, PM, v = ns.UDL, G.PLAN_MODERN, views.plan
+    local W = tonumber(v:GetWidth()) or 0
+    if W < 300 then W = 552 end
+    G.planModernWas, G.planTreeFitted = true, false
+    electiveArea:ClearAllPoints()
+    electiveArea:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -top)
+    electiveArea:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, PM.foot)
+    local function wide(b)
+        local fs = b.GetFontString and b:GetFontString()
+        local w = fs and fs.GetStringWidth and fs:GetStringWidth()
+        if type(w) ~= "number" or w <= 0 then w = #tostring(b:GetText() or "") * 6 end
+        return math.floor(w + 22)
+    end
+    local function put(b, point, x, y, high)
+        b:ClearAllPoints()
+        b:SetSize(wide(b), high)
+        b:SetPoint(point, v, point, x, y)
+        return b:GetWidth()
+    end
+    -- The band of the next step, and the main button on its right.
+    if not G.planBand then
+        -- Drawn on the screen itself, as the card is, so the words and the button stand over it.
+        local f = {edge = v:CreateTexture(nil, "BACKGROUND"), fill = v:CreateTexture(nil, "BORDER")}
+        f.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+        f.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+        f.fill:SetPoint("TOPLEFT", f.edge, "TOPLEFT", 1, -1)
+        f.fill:SetPoint("BOTTOMRIGHT", f.edge, "BOTTOMRIGHT", -1, 1)
+        function f:Hide() self.edge:Hide(); self.fill:Hide() end
+        G.planBand = f
+        -- The key to the marks, and the still line on the card.
+        local k = CreateFrame("Frame", nil, v)
+        k.marks = {}
+        for i = 1, 3 do
+            local m = k:CreateTexture(nil, "ARTWORK")
+            m:SetSize(12, 12)
+            m.text = k:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+            m.text:SetPoint("LEFT", m, "RIGHT", 4, 0)
+            k.marks[i] = m
+        end
+        G.planKey = k
+        local s = CreateFrame("Frame", nil, v)
+        s.line = s:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+        s.line:SetPoint("LEFT", 0, 0)
+        s.line:SetJustifyH("LEFT")
+        if s.line.SetWordWrap then s.line:SetWordWrap(false) end
+        G.planStrip = s
+    end
+    local band, key, strip = G.planBand, G.planKey, G.planStrip
+    band.edge:ClearAllPoints()
+    band.edge:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, 30)
+    band.edge:SetPoint("TOPRIGHT", v, "BOTTOMRIGHT", 0, 30 + PM.band)
+    band.edge:SetVertexColor(U.border[1], U.border[2], U.border[3], 1)
+    band.fill:SetVertexColor(U.panel[1], U.panel[2], U.panel[3], 1)
+    band.edge:Show(); band.fill:Show()
+    local mainW = 0
+    for _, b in ipairs({v.prepare, G.planSend}) do
+        if b then
+            local w = put(b, "BOTTOMRIGHT", -3, 32, 22)
+            if b:IsShown() then mainW = w end
+        end
+    end
+    if G.planNext then
+        G.planNext:ClearAllPoints()
+        G.planNext:SetPoint("LEFT", band.edge, "LEFT", 10, 0)
+        G.planNext:SetWidth(math.max(40, W - 10 - mainW - 12))
+        if G.planNext.SetWordWrap then G.planNext:SetWordWrap(false) end
+    end
+    -- The last line: the other buttons from the right, the key from the left.
+    local x = 0
+    for _, name in ipairs({"guide", "epicNext", "savePlan"}) do
+        local b = v[name]
+        if b then
+            local w = put(b, "BOTTOMRIGHT", -x, 4, 22)
+            if b:IsShown() then x = x + w + 4 end
+        end
+    end
+    key:ClearAllPoints()
+    key:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, 4)
+    key:SetSize(math.max(40, W - x - 4), 22)
+    local kx = 2
+    for i, m in ipairs(key.marks) do
+        local name = (G.planKeys or {})[i]
+        local st = name and G.TILE_STATES[name]
+        local mark = st and G.planMark(name, G.treeProgress())
+        m:SetShown(mark ~= nil)
+        m.text:SetShown(mark ~= nil)
+        if mark then
+            m:ClearAllPoints()
+            m:SetPoint("LEFT", key, "LEFT", kx, 0)
+            G.modernMark(m, mark, (mark == "check" or mark == "ring") and U.gold or U.muted)
+            m.text:SetText(name == "open" and "Click to add" or st.say)
+            m.text:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
+            local w = tonumber(m.text.GetStringWidth and m.text:GetStringWidth() or nil) or 0
+            if w < 10 then w = #m.text:GetText() * 6 end
+            kx = kx + 16 + math.ceil(w) + 14
+        end
+    end
+    key:Show()
+    -- The card's top line: Clear and Show my Path at its right, this branch's Oath Favor and kinds of deed at its left.
+    local stripY = -(top - 4 - PM.strip) - 3
+    local sx = 4
+    for _, name in ipairs({"clear", "treeMode"}) do
+        local b = v[name]
+        if b then
+            local w = put(b, "TOPRIGHT", -sx, stripY, 18)
+            if b:IsShown() then sx = sx + w + 4 end
+        end
+    end
+    strip:ClearAllPoints()
+    strip:SetPoint("TOPLEFT", v, "TOPLEFT", 11, stripY)
+    strip:SetSize(math.max(40, W - 11 - sx - 4), 18)
+    strip.line:SetWidth(math.max(40, W - 11 - sx - 4))
+    strip.line:SetText(G.planStripLine or "")
+    strip.line:SetTextColor(U.text[1], U.text[2], U.text[3])
+    strip:Show()
+    if G.nav and G.nav.view == "plan" then pcall(G.fitView, "plan") end
+end
+
+-- Back in an older skin: the Modern pieces hide and the buttons get their own widths back.
+function G.planModernOff()
+    G.planModernWas = nil
+    for _, f in ipairs({G.planBand, G.planKey, G.planStrip}) do f:Hide() end
+    if G.planNext and G.planNext.SetWordWrap then G.planNext:SetWordWrap(true) end
+    for name, w in pairs(G.PLAN_WIDTHS) do
+        local b = name == "planSend" and G.planSend or views.plan[name]
+        if b then b:SetSize(w, 28) end
+    end
+end
+
+function G.drawPlanCells(cells, top) return G.drawCells(G.planCells, views.plan, cells, top) end
 
 -- Strongest branch (owner decision, December 17, 2026): the branch holding most of a Path's Oath Favor, as a short name.
 -- It shows Inner Council and the Mentor where a member wants to serve. It changes no rule.
@@ -1700,7 +1964,9 @@ function G.showReviewCells(store, view, entry)
     end
 end
 
-function G.drawCells(store, parent, cells)
+function G.drawCells(store, parent, cells, top)
+    local modern = G.modernOn()
+    top = top or 26
     local width = tonumber(parent:GetWidth()) or 0
     if width < 300 then width = 600 end
     local colW, tallest = math.floor(width / #cells), 0
@@ -1717,22 +1983,109 @@ function G.drawCells(store, parent, cells)
             store[i] = c
         end
         local x = (i - 1) * colW
-        c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -26); c.label:SetWidth(colW - 10)
+        c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -top); c.label:SetWidth(colW - 10)
         c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -1); c.value:SetWidth(colW - 10)
         c.sub:ClearAllPoints(); c.sub:SetPoint("TOPLEFT", c.value, "BOTTOMLEFT", 0, -1); c.sub:SetWidth(colW - 10)
         -- Met says so in words too (0.137.0): the color alone was the only sign.
         c.label:SetText(spec[1] .. (spec[4] == true and ", met" or "")); c.value:SetText(spec[2]); c.sub:SetText(spec[3])
         local color = spec[4] == "epic" and G.CELL_EPIC or spec[4] and ns.hueRgb("good", G.CELL_GREEN) or G.CELL_GOLD
         c.value:SetTextColor(color[1], color[2], color[3])
+        -- 0.234.0: Modern keeps to the palette. A figure is in the text color, and gold once its target is met.
+        local MC = ns.MODERN_COLORS
+        if modern then
+            local v = spec[4] and MC.gold or MC.text
+            c.value:SetTextColor(v[1], v[2], v[3]); c.label:SetTextColor(MC.muted[1], MC.muted[2], MC.muted[3]); c.sub:SetTextColor(MC.muted[1], MC.muted[2], MC.muted[3])
+            c.mTint = true
+        elseif c.mTint then
+            c.mTint = nil; c.label:SetTextColor(.73, .64, .57); c.sub:SetTextColor(.78, .76, .72)
+        end
         for _, f in ipairs({c.label, c.value, c.sub}) do f:Show() end
         local h = 0
         for _, f in ipairs({c.label, c.value, c.sub}) do h = h + math.ceil(tonumber(f:GetStringHeight()) or 0) + 1 end
+        -- 0.234.0: Modern sets the small line beside the figure where both fit, so a cell is two lines high.
+        local vw, sw = G.modernWide(c.value), G.modernWide(c.sub)
+        if modern and (spec[3] == "" or vw + 8 + sw <= colW - 10) then
+            c.value:SetWidth(vw + 2)
+            c.sub:ClearAllPoints(); c.sub:SetPoint("BOTTOMLEFT", c.value, "BOTTOMRIGHT", 6, 2); c.sub:SetWidth(math.max(1, colW - 18 - vw))
+            h = h - (math.ceil(tonumber(c.sub:GetStringHeight()) or 0) + 1)
+        end
         tallest = math.max(tallest, h)
     end
     for i = #cells + 1, #store do
         for _, f in ipairs({store[i].label, store[i].value, store[i].sub}) do f:Hide() end
     end
-    return math.max(tallest, 40)
+    return math.max(tallest, modern and 30 or 40)
+end
+
+-- 0.234.0: My Path in the Modern skin lists the quests of the approved Path. A check is verified, a ring is not yet.
+-- A line opens its quest in the Quest journal. The older skins keep their two lines.
+function G.pathListDraw(path)
+    local on = G.modernOn() and path ~= nil and not (G.pathOpen or (pathInput:GetText() or "") ~= "")
+    if not (on or G.pathList) then return end
+    if not G.pathList then
+        G.pathList = scrollText(views.path, "UDLBlackLedgerPathListScroll", -46, 48)
+        G.pathCells = {}
+        -- 0.235.0: the Path's tracker has its button here too. The same switch as on the Quest journal.
+        G.pathTrack = action(views.path, 238, 116, "Track my Path", function()
+            assert(db.path, "No approved Path yet. Plan yours, and Inner Council seals it")
+            local ui = G.trackerUi()
+            local show = not (ui and ui.trackers.path and ui.trackers.path.shown)
+            G.setTracker("path", show)
+            G.pathTrack:SetText(show and "Stop tracking" or "Track my Path")
+            return show and "My Path is on screen. Select o on it to change its look." or "My Path tracker hidden."
+        end)
+        if G.skin then pcall(G.skin, G.pathTrack) end
+    end
+    local area = _G.UDLBlackLedgerPathListScroll
+    area:SetShown(on)
+    pathDetails:SetShown(not on)
+    pathHeading:SetShown(not on)
+    G.pathTrack:SetShown(on)
+    if not on then
+        for _, c in ipairs(G.pathCells) do c.label:Hide(); c.value:Hide(); c.sub:Hide() end
+        return
+    end
+    local ui = G.trackerUi and G.trackerUi()
+    G.pathTrack:SetText(ui and ui.trackers.path and ui.trackers.path.shown and "Stop tracking" or "Track my Path")
+    -- 0.235.0: how far the Path is, in the cells of Plan my Path and the Favor ledger. The list stands under them.
+    -- The member and rank stand in the list's heading, so the nine quests of a Squire fit without scrolling.
+    local top, sum = 0, ns.favorSummary(db)
+    if sum then
+        top = G.drawCells(G.pathCells, views.path, {
+            {"Mandatory", ("%d / %d"):format(sum.mandatoryVerified, sum.mandatoryCount), "verified", sum.mandatoryVerified >= sum.mandatoryCount},
+            {"Sworn Oaths", ("%d / %d"):format(sum.oathVerified, sum.oathCount), "verified", sum.oathVerified >= sum.oathCount},
+            {"Oath Favor", ("%d / %d"):format(sum.oathFavor, sum.target.oathFavor), "authorized", sum.oathFavor >= sum.target.oathFavor},
+        }) + 6
+        local w = tonumber(views.path:GetWidth()) or 0
+        if w < 300 then w = 600 end
+        for i, c in ipairs(G.pathCells) do
+            c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", views.path, "TOPLEFT", (i - 1) * math.floor(w / 3), 0)
+        end
+    end
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.path, "TOPLEFT", 3, -top)
+    area:SetPoint("BOTTOMRIGHT", views.path, "BOTTOMRIGHT", -26, 38)
+    local m = ns.MODERN_COLORS.muted
+    local soft = ("|cff%02x%02x%02x"):format(m[1] * 255, m[2] * 255, m[3] * 255)
+    local rows, at, done = {"Quests of " .. safeText(path.character) .. ", " .. safeText(path.rank) .. ":"}, {}, 0
+    for i, id in ipairs(path.quests) do
+        local q = ns.catalog[id]
+        local j = db.judgments[id]
+        local ok = (db.credits and db.credits[id] ~= nil) or (j and j.status == "Verified") or false
+        -- The name, then its kind in the quiet color. Its Favor stands at the right edge.
+        local kind = q and (q.category == "Elective" and "Sworn Oath" or q.category) or nil
+        local line = safeText(q and q.name or id) .. (kind and ("  " .. soft .. safeText(kind) .. (q.activity and (", " .. safeText(q.activity)) or "") .. "|r") or "")
+        rows[#rows + 1] = (ok and "[x] " or "[ ] ") .. line
+        at[line] = {i, tostring(q and q.favor or 0) .. " Favor"}
+        if ok then done = done + 1 end
+    end
+    G.pathList(table.concat(rows, "\n"), function(text, seg)
+        local row = at[text]
+        if not row then return nil end
+        if type(seg) == "table" then seg.right = row[2] end
+        return function() selected = row[1]; showView("quests") end, "Open", "Opens this quest in the Quest journal"
+    end)
+    return done
 end
 
 function refreshPlan()
@@ -1756,11 +2109,14 @@ function refreshPlan()
     }
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
-        cells[#cells+1] = {"Epic Quest", epic and "Proposed" or "Not chosen", epic and safeText(epic.name) or "Choose with your Mentor", epic and "epic" or false}
+        cells[#cells+1] = {"Epic Quest", epic and "Proposed" or "Not chosen", epic and safeText(epic.name) or (G.modernOn() and "" or "Choose with your Mentor"), epic and "epic" or false}
     end
     cells[#cells+1] = {"Oath Favor", ("%d / %d"):format(pickedFavor + oathsFavor, target.oathFavor),
-        planRank == "Squire" and ("%d with the Epic Quest"):format(target.total) or "Mandatory and Oaths", pickedFavor + oathsFavor >= target.oathFavor}
-    local cellH = G.drawPlanCells(cells)
+        planRank == "Squire" and (G.modernOn() and "%d with Epic" or "%d with the Epic Quest"):format(target.total) or "Mandatory and Oaths", pickedFavor + oathsFavor >= target.oathFavor}
+    -- 0.235.0: Modern starts the cells right under the heading, so the tiles get the room.
+    local mTiles = G.featureOn("pathtiles") and G.modernOn()
+    local cellsTop = mTiles and G.PLAN_MODERN.cells or 26
+    local cellH = G.drawPlanCells(cells, cellsTop)
     -- 0.143.0: in a small window the tiles need the room. The next step at the bottom says what is missing, each branch's
     -- tab names its kinds of deed, and a tile's tooltip explains its own.
     local tiles = G.featureOn("pathtiles")
@@ -1778,8 +2134,8 @@ function refreshPlan()
     local oathHint = G.oathHintLine and G.oathHintLine()
     if oathHint then extra[#extra+1] = oathHint end
     planSummary:ClearAllPoints()
-    planSummary:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(26 + cellH + 2))
-    planSummary:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", 0, -(26 + cellH + 2))
+    planSummary:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(cellsTop + cellH + 2))
+    planSummary:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", 0, -(cellsTop + cellH + 2))
     planSummary:SetText(table.concat(extra, "\n"))
     planSummary:SetShown(#extra > 0)
     mentorLabel:SetShown(planRank == "Squire")
@@ -1788,11 +2144,11 @@ function refreshPlan()
     pcall(G.drawKindLegend)
     -- Each row starts below the one above it, however many lines the summary has (owner report, December 16, 2026:
     -- the key lines ran into the Mentor field).
-    local y = 26 + cellH + (planSummary:IsShown() and (2 + math.ceil(tonumber(planSummary:GetStringHeight()) or 0)) or 0) + 6
+    local y = cellsTop + cellH + (planSummary:IsShown() and (2 + math.ceil(tonumber(planSummary:GetStringHeight()) or 0)) or 0) + (mTiles and 3 or 6)
     if planRank == "Squire" then
         -- 0.228.0: in a small, narrow window the Mentor box stands beside the heading, so the quests get its line.
         local viewW = tonumber((views.plan:GetWidth())) or 0
-        local beside = tight and viewW > 0 and viewW < 520 and viewW >= 380
+        local beside = (tight and viewW > 0 and viewW < 520 and viewW >= 380) or G.modernOn()   -- 0.234.0: always in Modern
         mentorLabel:SetShown(not beside)
         if mentorInput.udlHint then mentorInput.udlHint:SetText(beside and "Your Knight Mentor" or "Pick a name") end
         mentorInput:ClearAllPoints()
@@ -1810,6 +2166,7 @@ function refreshPlan()
     if tight then legendExtra = -18 end
     -- The compact planner keeps 38 for its branch tabs and 18 under the tiles for the next step.
     G.planTreeTop = y + 20 + legendExtra + (tiles and 42 or 0)
+    if mTiles then G.planTreeTop = y + (tight and 0 or 20 + legendExtra) + G.PLAN_MODERN.tab + 4 + G.PLAN_MODERN.strip end
     electiveArea:ClearAllPoints()
     electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -G.planTreeTop)
     electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
@@ -1838,11 +2195,119 @@ function G.noPathEmpty(d, screen)
     return "Your Path begins when you are an Initiate"
 end
 
+-- The Favor ledger in the Modern skin: each figure in a card of its own, the quests in one card that reaches the foot,
+-- and the one rule under it. The words and figures are the same as in the older skins. Returns true when it drew the list.
+function G.favorModern(on, cells)
+    local view = views.favor
+    local F = G.favorLook
+    on = on and G.modernOn()
+    if not on then
+        if F then
+            F.head:Hide(); F.state:Hide(); F.rule:Hide(); F.note:Hide()
+            G.lookCardsHide(view, 1)
+        end
+        return false
+    end
+    local C = ns.MODERN_COLORS
+    if not F then
+        F = {head = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall"), state = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall"),
+            note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall"), rule = view:CreateTexture(nil, "BORDER")}
+        F.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        F.rule:SetHeight(1)
+        F.head:SetText("QUEST"); F.state:SetText("STATE")
+        F.note:SetJustifyH("LEFT")
+        F.note:SetText("Only Favor that Inner Council authorized counts.")
+        G.favorLook = F
+    end
+    local width = tonumber(view:GetWidth()) or 0
+    if width < 300 then width = 552 end
+    -- The figures: the number first, what it counts under it.
+    local gap, tallest = 8, 0
+    local colW = math.floor((width + gap) / #cells)
+    local boxes = {}
+    -- The small line stands beside the number where every card has the room, else beside the name, else under it.
+    local inner, where = colW - gap - 20, "value"
+    for i = 1, #cells do
+        local c = G.favorCells[i]
+        c.label:SetWidth(0)
+        local vw, lw, sw = G.modernWide(c.value), G.modernWide(c.label), G.modernWide(c.sub)
+        if cells[i][3] ~= "" and vw + 8 + sw > inner then
+            if where == "value" then where = "label" end
+            if lw + 8 + sw > inner then where = "under" end
+        end
+    end
+    for i = 1, #cells do
+        local c, box = G.favorCells[i], G.lookCard(view, i + 1)
+        local vw, lw = G.modernWide(c.value), G.modernWide(c.label)
+        c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", box.at, "TOPLEFT", 10, -6); c.value:SetWidth(vw + 2)
+        c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", c.value, "BOTTOMLEFT", 0, -1); c.label:SetWidth(where == "label" and lw + 2 or inner)
+        c.sub:ClearAllPoints()
+        if where == "value" then c.sub:SetPoint("BOTTOMLEFT", c.value, "BOTTOMRIGHT", 6, 2); c.sub:SetWidth(math.max(1, inner - vw - 8))
+        elseif where == "label" then c.sub:SetPoint("BOTTOMLEFT", c.label, "BOTTOMRIGHT", 6, 0); c.sub:SetWidth(math.max(1, inner - lw - 8))
+        else c.sub:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -1); c.sub:SetWidth(inner) end
+        local h = 6 + math.ceil(tonumber(c.value:GetStringHeight()) or 0) + 1 + math.ceil(tonumber(c.label:GetStringHeight()) or 0) + 7
+        if where == "under" then h = h + 1 + math.ceil(tonumber(c.sub:GetStringHeight()) or 0) end
+        tallest = math.max(tallest, h)
+        boxes[i] = box
+    end
+    for i, box in ipairs(boxes) do
+        local x = (i - 1) * colW
+        box.at:ClearAllPoints()
+        box.at:SetPoint("TOPLEFT", view, "TOPLEFT", x, -26)
+        box.at:SetPoint("BOTTOMRIGHT", view, "TOPLEFT", x + colW - gap, -(26 + tallest))
+    end
+    G.lookCardsHide(view, #cells + 2)
+    -- The rule stands under the list, the list fills what is between.
+    F.note:SetWidth(width)
+    F.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local noteH = math.ceil(tonumber(F.note:GetStringHeight()) or 12)
+    F.note:ClearAllPoints()
+    F.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, 4)
+    F.note:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 4)
+    local top, foot = 26 + tallest + gap, 4 + noteH + 6
+    local card = G.lookCard(view, 1)
+    card.at:ClearAllPoints()
+    card.at:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
+    card.at:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, foot)
+    for _, f in ipairs({F.head, F.state}) do f:ClearAllPoints(); f:SetTextColor(C.muted[1], C.muted[2], C.muted[3]) end
+    F.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 30, -8)
+    F.state:SetPoint("TOPRIGHT", card.at, "TOPRIGHT", -34, -8)
+    local headH = math.ceil(tonumber(F.head:GetStringHeight()) or 12)
+    F.rule:ClearAllPoints()
+    F.rule:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -(8 + headH + 5))
+    F.rule:SetPoint("TOPRIGHT", card.at, "TOPRIGHT", -10, -(8 + headH + 5))
+    F.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    F.head:Show(); F.state:Show(); F.rule:Show(); F.note:Show()
+    local area = _G.UDLBlackLedgerFavorScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 6, -(top + 8 + headH + 7))
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot + 5)
+    -- One line a quest: a check where its Favor is authorized, a ring where not yet, and its state at the right.
+    local rows, states = {}, {}
+    for _, id in ipairs(db.path.quests) do
+        local quest = ns.catalog[id]
+        local judgment, credit = db.judgments[id], db.credits and db.credits[id]
+        local state = credit and ("Verified, " .. credit.favor .. " Favor authorized")
+            or judgment and (judgment.status == "Verified" and "Verified, Favor not yet authorized" or judgment.status)
+            or (db.sentPetitions and db.sentPetitions[id] and "Evidence sent") or "Not started"
+        state = safeText(state)
+        if G.featureOn("deedstates") then state = ns.deedChip(G.deedStateOf(id)) .. (credit and (" " .. credit.favor .. " Favor") or "") end
+        local name = safeText(quest.name)
+        rows[#rows + 1] = (credit and "[x] " or "[ ] ") .. name
+        states[name] = state
+    end
+    favorDetails(table.concat(rows, "\n"), function(text, seg)
+        if states[text] and seg then seg.right = states[text] end   -- words at the right, no click
+    end)
+    return true
+end
+
 function refreshFavor()
     local summary = ns.favorSummary(db)
     if not summary then
         favorHeading:SetText("No approved Path")
         for _, c in ipairs(G.favorCells) do c.label:Hide(); c.value:Hide(); c.sub:Hide() end
+        G.favorModern(false)
         local area = _G.UDLBlackLedgerFavorScroll
         area:ClearAllPoints()
         area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 3, -26)
@@ -1858,14 +2323,15 @@ function refreshFavor()
         {"Sworn Oaths", ("%d / %d"):format(summary.oath, t.oath), ("%d of %d verified"):format(summary.oathVerified, summary.oathCount), summary.oath >= t.oath},
     }
     local epic = t.epic > 0 and (db.epicCredit and 100 or 0) or 0
-    if t.epic > 0 then cells[#cells+1] = {"Epic Quest", ("%d / %d"):format(epic, t.epic), epic > 0 and "Authorized" or "Not yet authorized", epic > 0 and "epic" or false} end
+    if t.epic > 0 then cells[#cells+1] = {"Epic Quest", ("%d / %d"):format(epic, t.epic), epic > 0 and "Authorized" or (G.modernOn() and "not yet" or "Not yet authorized"), epic > 0 and "epic" or false} end
     cells[#cells+1] = {"Oath Favor", ("%d / %d"):format(summary.oathFavor, t.oathFavor),
         t.epic > 0 and ("Path %d / %d"):format(summary.oathFavor + epic, t.total) or "Authorized Favor only", summary.oathFavor >= t.oathFavor}
     local cellH = G.drawCells(G.favorCells, views.favor, cells)
     local area = _G.UDLBlackLedgerFavorScroll
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 3, -(26 + cellH + 6))
-    area:SetPoint("BOTTOMRIGHT", views.favor, "BOTTOMRIGHT", -26, 48)
+    area:SetPoint("BOTTOMRIGHT", views.favor, "BOTTOMRIGHT", -26, G.modernOn() and 4 or 48)   -- no buttons stand under it
+    if G.favorModern(true, cells) then return end
     local rows = {"Only Favor that Inner Council authorized counts."}
     for _, id in ipairs(db.path.quests) do
         local quest = ns.catalog[id]
@@ -1878,6 +2344,81 @@ function refreshFavor()
         rows[#rows+1] = "  " .. safeText(quest.name) .. ": " .. state
     end
     favorDetails(table.concat(rows, "\n"))
+end
+
+-- The Epic Quest in the Modern skin, for a Squire's own and where there is none: the four stages in one card that
+-- reaches down to what stands under it, then the chapters once the Mentor has written them. A Mentor's page stays as it is.
+-- Previous and Next show only where there is more than one Epic Quest. Returns true when it drew the page.
+function G.epicModern(row, epic, mentorMode, squireMode, count)
+    local view, L, area = views.epic, G.epicLook, _G.UDLBlackLedgerEpicScroll
+    local modern = G.modernOn()
+    if view.prev then view.prev:SetShown(not modern or count > 1); view.next:SetShown(not modern or count > 1) end
+    if not modern or mentorMode then
+        if L then
+            L.head:Hide(); L.note:Hide(); L.rule:Hide()
+            G.lookCardsHide(view, 1)
+            area:ClearAllPoints()
+            area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
+            area:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -26, -170)
+        end
+        return false
+    end
+    local C = ns.MODERN_COLORS
+    if not L then
+        L = {head = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall"), note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall"),
+            rule = view:CreateTexture(nil, "BORDER")}
+        L.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        L.rule:SetHeight(1)
+        L.note:SetJustifyH("LEFT")
+        G.epicLook = L
+    end
+    local width = tonumber(view:GetWidth()) or 0
+    if width < 300 then width = 552 end
+    L.note:SetWidth(width)
+    L.note:SetText(row and "" or "Squires see their Epic Quest here once their Path is approved. Mentors see their Squires'.")
+    L.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local noteH = row and 0 or math.ceil(tonumber(L.note:GetStringHeight()) or 12) + 6
+    local foot = (count > 1 and 48 or 4) + noteH
+    L.note:ClearAllPoints()
+    L.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, foot - noteH)
+    L.note:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, foot - noteH)
+    local card = G.lookCard(view, 1)
+    card.at:ClearAllPoints()
+    card.at:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -26)
+    -- With a box to write in under it, the card ends above that box's line.
+    if squireMode then card.at:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", 0, -204)
+    else card.at:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, foot) end
+    L.head:ClearAllPoints()
+    L.head:SetText(epic.customization and "YOUR CHAPTERS" or "THE FOUR STAGES")
+    L.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -8)
+    L.head:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local headH = math.ceil(tonumber(L.head:GetStringHeight()) or 12)
+    L.rule:ClearAllPoints()
+    L.rule:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -(8 + headH + 5))
+    L.rule:SetPoint("TOPRIGHT", card.at, "TOPRIGHT", -10, -(8 + headH + 5))
+    L.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    L.head:Show(); L.rule:Show(); L.note:SetShown(not row)
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 6, -(26 + 8 + headH + 7))
+    if squireMode then area:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -26, -199)
+    else area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot + 5) end
+    local lines = {}
+    if not row then
+        for _, stage in ipairs(G.EPIC_STAGES) do lines[#lines + 1] = "• " .. stage end
+        epicDetails(table.concat(lines, "\n"))
+        return true
+    end
+    -- Once the Mentor has written the chapters, the card holds them, as the older skins list them.
+    if epic.customization then
+        epicDetails(describeEpic(row))
+        return true
+    end
+    for _, stage in ipairs(G.EPIC_STAGES) do lines[#lines + 1] = "[ ] " .. stage end
+    -- What the older skins say in a sentence is the first two stages here.
+    local rest = describeEpic(row):gsub("^You and your Mentor choose your Epic Quest%. Your Mentor customizes it%. Inner Council then approves it%.\n?", "")
+    if rest ~= "" then lines[#lines + 1] = ""; lines[#lines + 1] = rest end
+    epicDetails(table.concat(lines, "\n"))
+    return true
 end
 
 function refreshEpic()
@@ -1898,15 +2439,39 @@ function refreshEpic()
     epicPrompt:SetText(mentorMode and "Chapters (one line each: \"Revelation: ...\"), then Benefit and Evidence"
         or squireMode and "Your evidence for the final offering" or "")
     epicEditor:SetShown((mentorMode or squireMode) and true or false)
+    -- The box around the text went on standing empty where there was nothing to write (every skin).
+    _G.UDLBlackLedgerEpicEditorScroll:SetShown((mentorMode or squireMode) and true or false)
     if mentorMode and epicEditor:GetText() == "" then epicEditor:SetText(epicTemplate()) end
+    local drawn = G.epicModern(row, epic, mentorMode, squireMode, #rows)
     if not row then
         epicHeading:SetText("No Epic Quest")
-        epicDetails("Squires see their Epic Quest here once their Path is approved. Mentors see their Squires'.")
+        if not drawn then epicDetails("Squires see their Epic Quest here once their Path is approved. Mentors see their Squires'.") end
         return
     end
     epicHeading:SetText((row.own and "Your Epic Quest" or (safeText(row.character) .. "'s Epic Quest (as Mentor)"))
         .. (#rows > 1 and G.ofCount(epicIndexSel, #rows) or ""))
-    epicDetails(describeEpic(row, not row.own and G.epicFramework(row) or nil))
+    if not drawn then epicDetails(describeEpic(row, not row.own and G.epicFramework(row) or nil)) end
+end
+
+-- 0.234.0, Modern: one panel behind a screen's page, from under its heading down to its note box, so the page
+-- uses all the room above the box. Other skins: hidden.
+function G.pageBack(view, area)
+    local on = G.modernOn()
+    local b = view.pageBack
+    if not (on or b) then return end
+    if not b then
+        b = CreateFrame("Frame", nil, view)
+        b:SetPoint("TOPLEFT", area, "TOPLEFT", -3, 3)
+        b:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, -3)
+        if b.SetFrameLevel and view.GetFrameLevel then b:SetFrameLevel(view:GetFrameLevel()) end
+        b.fill = ns.skinBox(b, b, "BACKGROUND", 1, "Fill")
+        b.edge = ns.skinBox(b, b, "BACKGROUND", 2, "Edge")
+        view.pageBack = b
+    end
+    local p, d = ns.MODERN_COLORS.panel, ns.MODERN_COLORS.divider
+    b.fill:Fit(G.lookNow().card); b.edge:Fit(G.lookNow().card)
+    b.fill:SetColor(p[1], p[2], p[3], 1); b.edge:SetColor(d[1], d[2], d[3], 1)
+    b.fill:SetShown(on); b.edge:SetShown(on)
 end
 
 function refreshChronicle()
@@ -1936,6 +2501,20 @@ function refreshChronicle()
     if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end
     if current and current.delivery then lines[#lines+1] = "Published. " .. deliveryText(current.delivery) .. "\n" end
     lines[#lines+1] = "Knights and Inner Council read your Progress Report. Their feedback appears here once Inner Council shares it."
+    -- 0.234.0, Modern: the same facts as short rows on one panel that reaches down to the text box.
+    local modern = G.modernOn()
+    G.pageBack(views.chronicle, _G.UDLBlackLedgerChronicleScroll)
+    if modern then
+        chronicleHeading:SetText("Week " .. week)
+        lines = {"One report a week. Publishing again this week replaces it."}
+        local sent = current and current.delivery and deliveryText(current.delivery) or ""
+        lines[#lines+1] = (current and current.delivery) and ("[x] Published this week" .. (sent ~= "" and (". " .. sent) or "")) or "[ ] Not published this week"
+        if db.chronicleLog and db.chronicleLog ~= "" then
+            lines[#lines+1] = "This week's game log goes with it"
+            for line in safeText(db.chronicleLog):gmatch("[^\n]+") do lines[#lines+1] = "• " .. line end
+        end
+        lines[#lines+1] = "Knights and Inner Council read it. Their feedback shows here once shared."
+    end
     local allShown, allHidden = {}, {}
     for _, row in ipairs(ns.myChronicles(db, me)) do
         local c = row.entry
@@ -1972,8 +2551,85 @@ function refreshMyCampaign()
     end
     lines[#lines+1] = ("\nCampaign Favor (separate from Oath Favor): %d"):format(ns.campaignFavor(db, me))
     if row then lines[#lines+1] = "\n" .. describeCampaignDeed(row.deed) end
+    -- 0.234.0, Modern: the campaigns, then every quest given to you as a row with its mark, then the open one,
+    -- on one panel that reaches down to the text box.
+    G.pageBack(views.campaign, _G.UDLBlackLedgerMyCampaignScroll)
+    if G.modernOn() then
+        lines = {}
+        for _, op in pairs(db.campaigns or {}) do
+            if op.status ~= "Concluded" then lines[#lines+1] = "• " .. safeText(op.campaign) .. ", " .. op.status .. ", " .. (op.start or "") .. " to " .. (op["end"] or "") .. ", led by " .. safeText(op.leader) end
+        end
+        table.sort(lines)
+        table.insert(lines, 1, ("Campaign Favor: %d. It is separate from Oath Favor."):format(ns.campaignFavor(db, me)))
+        if not row then lines[#lines+1] = "[ ] No campaign quest yet. Inner Council gives them once a campaign is scheduled." end
+        for i, r in ipairs(rows) do
+            local quest = ns.catalog[r.deed.questId]
+            local state = r.deed.status or (r.deed.testimony and "Testimony given") or (r.deed.petition and "Evidence sent") or "To do"
+            lines[#lines+1] = (i == myCampaignIndex and #rows > 1 and "> " or "") .. (r.deed.status == "Verified" and "[x] " or "[ ] ")
+                .. safeText(quest and quest.name or r.deed.questId) .. ", " .. (quest and quest.favor or 0) .. " Campaign Favor, " .. safeText(state)
+        end
+        if row then
+            local deed, quest = row.deed, ns.catalog[row.deed.questId]
+            lines[#lines+1] = safeText(deed.campaign) .. ", appointed Knight " .. safeText(deed.leader)
+            if quest then for _, o in ipairs(quest.objectives) do lines[#lines+1] = "• " .. safeText(o) end end
+            local okP, p = pcall(ns.decode, deed.petition or "")
+            if okP and p.evidence then lines[#lines+1] = "Evidence: " .. safeText(p.evidence) end
+            local okT, t = pcall(ns.decode, deed.testimony or "")
+            if okT and t.outcome then lines[#lines+1] = "Testimony (" .. safeText(t.reviewer) .. "): " .. safeText(t.outcome) .. ", " .. safeText(t.observations) end
+            if deed.status then lines[#lines+1] = "Status: " .. safeText(deed.status) .. (deed.credit and ", Favor authorized" or "") end
+        end
+        lines[#lines+1] = "Your evidence goes to Inner Council and the appointed Knight."
+    end
     myCampaignHeading:SetText(row and ("Your campaign quest" .. G.ofCount(myCampaignIndex, #rows)) or "Grand Campaigns")
     myCampaignDetails(table.concat(lines, "\n"))
+end
+
+-- 0.234.0: Mentor Notes in the Modern skin is one list of every note, newest first, each with its own Hide or Show.
+-- The older skins keep one note at a time.
+function G.noteDay(at)
+    local m, d = tostring(at or ""):match("^%d%d%d%d%-(%d%d)%-(%d%d)")
+    local month = m and G.NOTE_MONTHS[tonumber(m)]
+    return month and (month .. " " .. tonumber(d)) or safeText(at)
+end
+function G.mentorNotesModern(rows)
+    local view, area = views.mentornotes, _G.UDLBlackLedgerMentorNotesScroll
+    local on = G.modernOn() and #rows > 0
+    if not (on or view.mCard) then return false end
+    if not view.mCard then
+        view.mCard = {fill = ns.skinBox(view, area, "BACKGROUND", 1, "Fill"), edge = ns.skinBox(view, area, "BACKGROUND", 2, "Edge")}
+        view.mFoot = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        view.mFoot:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 3, 4)
+        view.mFoot:SetText("Hide folds a note on your screen only. It does not delete it.")
+    end
+    local p, d, m = ns.MODERN_COLORS.panel, ns.MODERN_COLORS.divider, ns.MODERN_COLORS.muted
+    view.mCard.fill:Fit(G.lookNow().card, 4); view.mCard.edge:Fit(G.lookNow().card, 4)
+    view.mCard.fill:SetColor(p[1], p[2], p[3], 1); view.mCard.edge:SetColor(d[1], d[2], d[3], 1)
+    view.mCard.fill:SetShown(on); view.mCard.edge:SetShown(on)
+    view.mFoot:SetTextColor(m[1], m[2], m[3]); view.mFoot:SetShown(on)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", on and 7 or 3, on and -8 or -26)
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", on and -6 or -26, on and 26 or 40)
+    if not on then return false end
+    local set, lines, at = foldSet("mentor-notes"), {}, {}
+    for _, row in ipairs(rows) do
+        local folded = set[row.id] and true or false
+        local line = "|cffe8d9c1" .. G.noteDay(row.note.recordedAt) .. ", " .. safeText(row.note.mentor) .. "|r  "
+            .. (folded and "Note folded" or safeText(row.note.text))
+        while at[line] do line = line .. " " end
+        at[line] = {id = row.id, folded = folded}
+        at["• " .. line] = at[line]   -- the page asks again with the line as written
+        lines[#lines + 1] = "• " .. line
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "Notes are advice. Inner Council decides your Path."
+    notesHeading:SetText("")
+    view.fold:SetShown(false)
+    notesDetails(table.concat(lines, "\n"), function(text)
+        local hit = at[text]
+        if not hit then return nil end
+        return nil, nil, nil, {text = hit.folded and "Show" or "Hide", tip = hit.folded and "Shows this note again" or "Folds this note on your screen only",
+            run = function() set[hit.id] = (not hit.folded) or nil; refresh() end}
+    end)
+    return true
 end
 
 function refreshMentorNotes()
@@ -1981,7 +2637,9 @@ function refreshMentorNotes()
     for id, n in pairs(db.mentorNotes or {}) do rows[#rows+1] = {id = id, note = n} end
     table.sort(rows, function(a, b) return tostring(a.note.recordedAt) > tostring(b.note.recordedAt) end)
     noteIndex = math.max(1, math.min(noteIndex, #rows))
-    G.steps("mentornotes", #rows)
+    local list = G.modernOn() and #rows > 0
+    G.steps("mentornotes", list and 1 or #rows)
+    if G.mentorNotesModern(rows) then return end
     local row = rows[noteIndex]
     notesHeading:SetText(row and ("Mentor note" .. G.ofCount(noteIndex, #rows)) or "No Mentor notes shared")
     local folded = row and foldSet("mentor-notes")[row.id]
@@ -2788,6 +3446,21 @@ function G.answerText(id)
         rows[#rows+1] = "No answer yet. Send your evidence first."
     end
     if credit then rows[#rows+1] = credit.favor .. " Favor authorized by Inner Council." end
+    if G.modernOn() then
+        -- 0.234.0: Modern draws two panels, the proofs of this quest and the answer. A check is a saved capture.
+        table.remove(rows, 2)
+        local out = {"Your proofs:"}
+        local proofs = ns.proofsFor(db, id)
+        if #proofs == 0 then out[#out+1] = "  None yet. Capture Proof takes a screenshot with a proof stamp." end
+        for i, r in ipairs(proofs) do
+            if i > 8 then break end
+            out[#out+1] = (r.state == "Captured" and "[x] " or "[ ] ") .. ("%s, %s, %s"):format(date("%d %b %H:%M", r.at), safeText(r.file), ns.proofStatus(db, r))
+        end
+        out[#out+1] = ""
+        out[#out+1] = "Inner Council's answer:"
+        for _, row in ipairs(rows) do out[#out+1] = "  " .. row end
+        rows = out
+    end
     return table.concat(rows, "\n")
 end
 
@@ -2809,7 +3482,88 @@ function G.drawDeedPage(id)
     -- The page's own Send button steps aside when the main button sends.
     local label = G.evidenceMain()
     G.sendButton:SetShown(not (label == "Send evidence" or label == "Send again"))
+    pcall(G.modernDeedLay)
     if G.nav and G.nav.view == "evidence" then pcall(G.shapeDraw, "evidence") end
+end
+
+-- 0.234.0: Deed evidence and Judgments in the Modern skin. The description box is shorter and the answer has the room,
+-- By hand ends on the box's edge, and on Judgments the list has the room and the paste box is three lines.
+-- The older skins keep their places.
+function G.modernDeedLay()
+    local on = G.modernOn()
+    if not (on or G.deedLaid) then return end
+    G.deedLaid = on
+    local ev, ju = views.evidence, views.judgments
+    local up, edge = on and 42 or 0, on and -26 or 0
+    local function span(area, parent, top, bottom, point)
+        if not area then return end
+        area:SetPoint("TOPLEFT", parent, "TOPLEFT", 3, top)
+        area:SetPoint("BOTTOMRIGHT", parent, point or "BOTTOMRIGHT", -26, bottom)
+    end
+    span(_G.UDLBlackLedgerEvidenceInputScroll, ev, -52, -138 + up, "TOPRIGHT")
+    span(_G.UDLBlackLedgerPetitionOutputScroll, ev, -174 + up - (on and 14 or 0), 48)   -- room for the line above on two lines
+    span(G.answerArea, ev, -174 + up, 48)
+    G.sendLine:SetPoint("TOPLEFT", ev, "TOPLEFT", 0, -153 + up)
+    -- Both small buttons are as wide as their words need, so the line beside them keeps its room.
+    local handW, pasteW = on and 70 or 84, on and 106 or 120
+    G.byHandButton:SetWidth(handW); G.pasteJudgmentButton:SetWidth(pasteW)
+    local room = G.featureOn("byhand") and (G.byHandOpen and -(handW + pasteW + 12) or -(handW + 8)) or 0
+    G.sendLine:SetPoint("TOPRIGHT", ev, "TOPRIGHT", room + edge, -153 + up)
+    G.byHandButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", edge, -148 + up)
+    G.pasteJudgmentButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", -(handW + 4) + edge, -148 + up)
+    if on then
+        -- The list has the room: the paste box is one line high, for the rare judgment that did not arrive.
+        span(_G.UDLBlackLedgerJudgmentFeedbackScroll, ju, -30, 100)
+        G.judgmentPasteNote:ClearAllPoints()
+        G.judgmentPasteNote:SetPoint("BOTTOMLEFT", ju, "BOTTOMLEFT", 0, 80)
+        local box = _G.UDLBlackLedgerJudgmentInputScroll
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", ju, "BOTTOMLEFT", 3, 76)
+        box:SetPoint("BOTTOMRIGHT", ju, "BOTTOMRIGHT", -26, 48)
+    else
+        span(_G.UDLBlackLedgerJudgmentFeedbackScroll, ju, -48, -149, "TOPRIGHT")
+        G.judgmentPasteNote:ClearAllPoints()
+        G.judgmentPasteNote:SetPoint("TOPLEFT", 0, -160)
+        _G.UDLBlackLedgerJudgmentInputScroll:ClearAllPoints()
+        span(_G.UDLBlackLedgerJudgmentInputScroll, ju, -182, 48)
+    end
+end
+
+-- 0.234.0: Judgments in the Modern skin: the answer for the open quest, then every quest that has an answer.
+-- A check is Verified, a ring is not. A line opens that quest's answer. Returns nil in the older skins.
+function G.judgmentPage(id, judgment)
+    local path = db and db.path
+    if not (G.modernOn() and path and id) then return nil end
+    local rows, at = {}, {}
+    if judgment then
+        rows[#rows+1] = "Council feedback:"
+        rows[#rows+1] = "  " .. safeText(judgment.status) .. " - " .. safeText(judgment.reference)
+        for line in (safeText(judgment.notes or "") .. "\n"):gmatch("([^\n]*)\n") do
+            if line:find("%S") then rows[#rows+1] = "  " .. line end
+        end
+    else
+        rows[#rows+1] = "No judgment yet for this quest. It shows here by itself when Inner Council sends it."
+    end
+    local list = {}
+    for i, questId in ipairs(path.quests) do
+        local j = db.judgments[questId]
+        if j then
+            local q = ns.catalog[questId]
+            local line = safeText(q and q.name or questId) .. ", " .. safeText(j.status)
+            list[#list+1] = (j.status == "Verified" and "[x] " or "[ ] ") .. line
+            at[line] = i
+        end
+    end
+    if #list > 0 then
+        rows[#rows+1] = ""
+        rows[#rows+1] = "All judgments:"
+        for _, line in ipairs(list) do rows[#rows+1] = line end
+    end
+    return table.concat(rows, "\n"), function(text)
+        local i = at[text]
+        if not i or i == selected then return nil end
+        return function() selected = i; showView("judgments") end, "Read", "Shows what Inner Council said about this quest"
+    end
 end
 
 function G.toggleByHand()

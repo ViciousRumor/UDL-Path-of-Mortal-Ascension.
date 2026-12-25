@@ -21133,7 +21133,7 @@ end
         -- The edge: gold at the two corners, dark in the middle.
         local r0 = {ns.modernRamp(0)}; local r5 = {ns.modernRamp(.5)}; local r1 = {ns.modernRamp(1)}
         check(hex(r0) == "D8C5A7" and hex(r5) == "413326" and hex(r1) == "D8C5A7" and hex({ns.modernRamp(.16)}) == "82603C", "the edge runs gold, bronze, dark, bronze, gold")
-        check(ns.modernEdgeAt(0, 0, 736, 484) == 0 and ns.modernEdgeAt(736, 484, 736, 484) == 1, "from the top left corner to the bottom right")
+        check(ns.modernEdgeAt(0, 0, 736, 500) == 0 and ns.modernEdgeAt(736, 500, 736, 500) == 1, "from the top left corner to the bottom right")
         -- The tabs share the row.
         check(ns.modernTabWidth(8, 736) == 85 and ns.modernTabWidth(8, 736) * 8 + 4 * 7 <= 736 - 24 and ns.modernTabWidth(0, 736) == 0, "eight tabs fit the row evenly")
         -- Home's list.
@@ -21158,7 +21158,7 @@ end
         db.ui.skin = "Modern"; G.lookRedraw(); G.layout()
         local M = G.modern
         check(G.modernOn() and M and M.on, "Modern is on")
-        check(frame:GetWidth() == 736 and frame:GetHeight() == 484 and db.ui.width == w0 and db.ui.height == h0, "the window takes the design's size, and the member's own size is kept for the other skins")
+        check(frame:GetWidth() == 736 and frame:GetHeight() == 500 and db.ui.width == w0 and db.ui.height == h0, "the window takes the design's size, and the member's own size is kept for the other skins")
         check(M.ring.shown and M.rule.shown and M.close.shown and M.gear.shown and M.edge.top.shown and M.tl.shown, "the ring, the rule, the round buttons, the edge and the wash are drawn")
         check(not G.close.shown and not G.minimize.shown and not G.footBar.shown and not G.motto.shown and not frame.bannerFill.shown, "no red title bar, no footer, no square buttons")
         check(frame.emblem.texturePath:find("Modern\\Emblem128", 1, true), "the approved emblem sits in the ring")
@@ -21246,6 +21246,67 @@ end
         G.openTab("home"); G.layout()
         check(not hero.shown and G.overview.home.title.text == "Welcome to the Black Ledger" and G.overview.home.icon.shown, "and Home as it was")
         for _, tile in ipairs(G.homeTiles) do if tile.shown then check(tile.icon.shown, "a tile has its icon back") end end
+        ns.setFeature(db.ui, "skins", skinsOn)
+        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        if not wasOpen then frame:Hide() end
+    end
+    -- 0.234.0: Modern, the Path screens: every screen has its own row, the three marks, the window 500 tall, and the
+    -- two leftovers of 0.233.0 (Home's note on every screen, the header's button crimson on every screen).
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = ns.panelEnv.db
+        local pe = ns.panelEnv
+        check(ns.MODERN.height == 500 and ns.MODERN.width == 736, "the Modern window uses the whole 500 the design allows")
+        for _, name in ipairs({"check", "ring", "lock", "plus"}) do check(ns.modernIcon(name) ~= nil, "the mark has its picture: " .. name) end
+        for _, key in ipairs({"myrecord", "campaign", "myactivities", "readiness", "epic"}) do check(ns.MODERN_MAIN[key] ~= nil, "the screen names its one main action: " .. key) end
+        -- The list has a row for every screen in Modern, unless the member set the switch.
+        local ui = {skin = "Modern", features = {}}
+        check(ns.featureOn(ui, "merges") == false and ns.mergeHost(ui, "plan") == nil, "Modern lists every screen: Plan my Path is not folded into My Path")
+        ui.features.merges = true
+        check(ns.featureOn(ui, "merges") == true and ns.MERGES.plan == "path", "the switch still folds them when the member turns it on")
+        ui = {skin = "Rounded", features = {}}
+        check(ns.featureOn(ui, "merges") == true, "another skin folds them as before")
+        local skin = db.ui.skin
+        local skinsOn = ns.featureOn(db.ui, "skins")
+        ns.setFeature(db.ui, "skins", true)
+        local frame = rumor.env.UDLBlackLedgerFrame
+        local wasOpen = frame:IsShown()
+        if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+        db.ui.skin = "Modern"; G.lookRedraw(); G.openTab("home"); G.layout()
+        check(frame:GetHeight() == 500, "the window is 500 tall")
+        -- Home's note leaves the bottom line when another screen opens.
+        G.homeNote = "The list on the left is your pinned screens. Pin a screen from its Options."
+        pe.status:SetText(G.homeNote)
+        pe.showView("roster"); G.layout()
+        check(G.homeNote == nil and (pe.status:GetText() or "") ~= "The list on the left is your pinned screens. Pin a screen from its Options.", "Home's note leaves the line on another screen")
+        -- A mark on a texture, and off again.
+        local tex = frame:CreateTexture(nil, "ARTWORK")
+        G.modernMark(tex, "check")
+        check(tex.mMark == "check", "a check is drawn from the Modern icons")
+        G.modernMark(tex, nil)
+        check(tex.mMark == nil, "and the texture is the older skins' own again")
+        -- The locked card's button is the one crimson button while it shows, and never while it is hidden.
+        local e = G.emptyState
+        G.modernEmpty(e, true)
+        check(e.button.udlMain == true, "a locked screen's one button is the main action")
+        G.modernEmpty(e, false)
+        check(e.button.udlMain == nil, "and not once the card is away")
+        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
+        G.modernEmpty(e, true)
+        check(e.button.udlMain == nil, "nor in another skin")
+        -- A screen may name two main actions: the first that shows wins.
+        check(type(ns.MODERN_MAIN.judgments) == "table" and ns.modernMain("judgments", "Update evidence") and ns.modernMain("judgments", "Import judgment"), "Judgments names Update evidence first, then Import judgment")
+        check(not ns.modernMain("judgments", "Paste"), "and no other button")
+        -- With the Skins switch off the look is not Modern, so merged screens keep their old default.
+        local kept = db.ui.features and db.ui.features.merges
+        if db.ui.features then db.ui.features.merges = nil end
+        db.ui.skin = "Modern"
+        ns.setFeature(db.ui, "skins", true)
+        check(ns.featureOn(db.ui, "merges") == false, "Modern lists every screen when the member never set the switch")
+        ns.setFeature(db.ui, "skins", false)
+        check(ns.featureOn(db.ui, "merges") == true, "with Skins off the merged screens stay merged")
+        if db.ui.features then db.ui.features.merges = kept end
         ns.setFeature(db.ui, "skins", skinsOn)
         db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end

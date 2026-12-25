@@ -548,19 +548,24 @@ function G.modernMainOf(open)
         if b.udlBorder then pcall(G.paintSkin, b) end
     end
     if not (view and want) or head then return end
-    local found
+    -- 0.234.0: a locked screen has one action, the button on its card.
+    if G.emptyState and G.emptyState:IsShown() then return end
+    local found, phrase
     local function walk(f, depth)
         if found or depth > 6 or not f.GetChildren then return end
         for _, k in ipairs({f:GetChildren()}) do
             if found then return end
             if k.IsShown and k:IsShown() then
                 local words = k.GetText and k.udlBorder and k:GetText()
-                if words and ns.modernMain(open, words) then found = k return end
+                if type(words) == "string" and words:sub(1, #phrase) == phrase then found = k return end
                 walk(k, depth + 1)
             end
         end
     end
-    walk(view, 0)
+    for _, w in ipairs(type(want) == "table" and want or {want}) do
+        phrase = w
+        if not found then walk(view, 0) end
+    end
     -- Where the action stands in the header (a merged screen), that button is the one.
     if not found and G.mainButton:IsShown() and ns.modernMain(open, G.mainButton.label:GetText()) then
         G.mainButton.udlMain = true
@@ -618,5 +623,47 @@ function G.modernBadge(item, on)
         bg:SetTexture("Interface\\Buttons\\WHITE8X8")
         bg:SetSize(20, 14)
         item.badgeBg:SetVertexColor(.53, .02, .02, 1)   -- as G.styledButton made it
+    end
+end
+
+-- 0.234.0: one of the three marks on a texture: "check" is done or yours, "plus" is click to add, "lock" is locked,
+-- and "ring" is not done yet. With no name the texture is the older skins' own again.
+function G.modernMark(tex, name, color)
+    if not name then
+        if tex.mMark then tex.mMark = nil; tex:SetTexCoord(0, 1, 0, 1); tex:SetVertexColor(1, 1, 1, 1) end
+        return
+    end
+    tex.mMark = name
+    tex:SetTexture(ns.MODERN_ART .. "Icons")
+    tex:SetTexCoord(ns.modernIcon(name))
+    local c = color or (name == "check" and ns.MODERN_COLORS.gold) or (name == "plus" and ns.MODERN_COLORS.text) or ns.MODERN_COLORS.border
+    tex:SetVertexColor(c[1], c[2], c[3], 1)
+end
+
+-- The empty state: a card with a lock over the words, and its one button in crimson.
+function G.modernEmpty(e, shown)
+    local on = G.modernOn()
+    local main = (on and shown) or nil
+    if e.button.udlMain ~= main then
+        e.button.udlMain = main
+        if e.button.udlBorder then pcall(G.paintSkin, e.button) end
+    end
+    if not (on or e.mCard) then return end
+    if not e.mCard then
+        e.mCard = {fill = ns.skinBox(e, e, "BACKGROUND", 1, "Fill"), edge = ns.skinBox(e, e, "BACKGROUND", 2, "Edge")}
+        e.mLock = e:CreateTexture(nil, "ARTWORK")
+        e.mLock:SetSize(22, 22)
+        e.mLock:SetPoint("BOTTOM", e.text, "TOP", 0, 8)
+    end
+    local p, d = ns.MODERN_COLORS.panel, ns.MODERN_COLORS.divider
+    e.mCard.fill:Fit(G.lookNow().card); e.mCard.edge:Fit(G.lookNow().card)
+    e.mCard.fill:SetColor(p[1], p[2], p[3], 1); e.mCard.edge:SetColor(d[1], d[2], d[3], 1)
+    e.mCard.fill:SetShown(on); e.mCard.edge:SetShown(on)
+    -- The lock stands only where there is a way to open the screen (the card's button). "No news yet" is not locked.
+    e.mLock:SetShown(on and e.button:IsShown())
+    e.bg:SetAlpha(on and 0 or 1)
+    if on then
+        G.modernMark(e.mLock, "lock")
+        e.text:SetTextColor(ns.MODERN_COLORS.text[1], ns.MODERN_COLORS.text[2], ns.MODERN_COLORS.text[3])
     end
 end

@@ -15,6 +15,11 @@ const ICONS = [
   ['close', '<path d="M5 5l14 14M19 5L5 19" stroke-width="2.5"/>'],
   ['calendar', '<rect x="4" y="5" width="16" height="15"/><path d="M4 10h16M8 3v4M16 3v4"/>'],
   ['help', '<path d="M8.5 9a3.5 3.5 0 1 1 5.2 3c-1 .6-1.7 1.3-1.7 2.5" stroke-width="2.4"/><circle cx="12" cy="18.5" r=".6" stroke-width="2.4"/>'],
+  // 0.234.0: the three marks. Check is done or yours, plus is click to add, lock is locked. The ring is not done yet.
+  ['check', '<circle cx="12" cy="12" r="9.5" fill="#fff" stroke="none"/><path d="M7.5 12.5l3.2 3.2 5.8-7" stroke="#000" stroke-width="2.4"/>'],
+  ['ring', '<circle cx="12" cy="12" r="8.5"/>'],
+  ['lock', '<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>'],
+  ['plus', '<path d="M12 6v12M6 12h12"/>'],
 ];
 (async () => {
   const cells = ICONS.map(([, d], i) => `<svg style="position:absolute;left:${(i % 4) * 32}px;top:${Math.floor(i / 4) * 32}px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`).join('');
