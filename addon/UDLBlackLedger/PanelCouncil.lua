@@ -163,7 +163,7 @@ function refreshRanks()
         ranksDetails("A Recruit.\n• Inner Council admits Recruits as Initiates with no requirements\n• Admitting records today as the Initiate's entry date\n• Then change their guild rank to Initiate")
     else
         local member = db.members and db.members[row.name:lower()]
-        local entry = member and member.entry and ("Rank entry: " .. member.entry .. "\n\n") or "Rank entry not recorded in this addon.\n\n"
+        local entry = member and member.entry and ("Rank entry: " .. member.entry .. "\n\n") or "The day they reached this rank is not recorded here.\n\n"
         ranksDetails(entry .. describeReadiness(ns.councilReadiness(db, row.name, row.rank)))
     end
 end
@@ -407,7 +407,7 @@ function G.seatText()
         lines[1] = ("Sealed seat list (%s): Arch Lich %s. Officers %s. Only those on it hold seats. The Guild Master always holds the Arch Lich's."):format(
             safeText(list.recordedAt:sub(1, 10)), safeText(list.archLich), safeText(table.concat(officers, ", ")))
     else
-        lines[1] = "Officer seats come from guild rank names for now. Propose seat list locks them to names, so a renamed rank gives nobody a seat."
+        lines[1] = "Officer seats come from guild rank names for now. Propose seat list ties them to named members, so changing a rank gives nobody a seat."
     end
     for name, m in pairs(roster) do
         if m.unlisted and not m.duplicate then lines[#lines+1] = safeText(name) .. " holds the " .. m.unlisted .. " rank but is not on the sealed list: no seat." end
@@ -466,7 +466,7 @@ function G.lnRows(open)
     if not G.lnOn() then return rows, go end
     local list, none = G.lnList()
     if not open then
-        local text = #list == 0 and "One person deep: no place leans on one member" or ("One person deep: %d place%s lean%s on one member. Select to see"):format(#list, #list == 1 and "" or "s", #list == 1 and "s" or "")
+        local text = #list == 0 and "Nothing in the guild depends on a single member" or ("%d thing%s in the guild depend%s on a single member. Select to see"):format(#list, #list == 1 and "" or "s", #list == 1 and "s" or "")
         rows[1] = "\226\128\162 " .. text
         go[text] = function() G.bookSet("deep") end
         return rows, go

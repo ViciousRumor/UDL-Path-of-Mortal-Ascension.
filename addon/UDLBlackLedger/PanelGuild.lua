@@ -481,7 +481,7 @@ function G.refreshNotices()
     local rows = ns.guildNotices(db, today)
     G.noticeHeading:SetText("Guild notices" .. (#rows > 0 and " - " .. #rows or ""))
     local lines = {}
-    if #rows == 0 then lines[1] = "No notices. Officers and the Arch Lich post them under Council, Post Notice." end
+    if #rows == 0 then lines[1] = council and "No notices yet. Post notice, above, sends one to the whole guild." or "No notices yet. What Inner Council posts shows here." end
     local reading = G.nav and G.nav.view == "guildnotices"
     for _, n in ipairs(rows) do
         local reads = db.noticeReads and db.noticeReads[n.id]
@@ -2518,7 +2518,7 @@ function G.buildRecruitRights()
     c.name:SetScript("OnEscapePressed", c.name.ClearFocus)
     c.name:SetScript("OnEnterPressed", c.name.ClearFocus)
     G.boxHint(c.name, "Member's name")
-    c.member = G.recruitButton(c, "Change for this member", 170, function() return G.recruitRightsSet("member", c.name:GetText()) end)
+    c.member = G.recruitButton(c, "Allow or stop this member", 170, function() return G.recruitRightsSet("member", c.name:GetText()) end)
     c.member:SetPoint("LEFT", c.name, "RIGHT", 6, 0)
     G.rr = c
 end
@@ -3642,7 +3642,7 @@ function G.adCardDraw(rank, width)
     c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, 0)
     G.paint(c, false)
     local nights = ns.nightsOn(db)
-    c.head:SetText(("GUILD NIGHTS: %s   WAIT: %d MIN"):format(nights and safeText(nights) or "OFF", ns.adWait(db)))
+    c.head:SetText(council and "GUILD NIGHTS, AND THE WAIT BETWEEN ADS" or ("GUILD NIGHTS: %s   WAIT: %d MIN"):format(nights and safeText(nights) or "OFF", ns.adWait(db)))
     for _, w in ipairs({c.switch, c.text, c.save, c.wait}) do w:SetShown(council) end
     c.switch:SetText("Guild nights: " .. (b.nights.on and "on" or "off"))
     c.wait:SetText(("Wait: %d min"):format(ns.adWait(db)))

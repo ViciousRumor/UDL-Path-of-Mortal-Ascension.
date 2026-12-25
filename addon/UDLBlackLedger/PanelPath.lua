@@ -1909,7 +1909,7 @@ function refreshChronicle()
     local auto = G.featureOn("autoreport")
     if auto and not (current and current.delivery) then db.chronicleLog = ns.weekLogSummary(db) end
     if G.chronicleHint then
-        G.chronicleHint:SetText(auto and "Your week is filled in from the game log. Add one line and publish"
+        G.chronicleHint:SetText(auto and "Your own line for this week, then Publish"
             or "This week's report: what you did, who you helped, what comes next")
     end
     if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end

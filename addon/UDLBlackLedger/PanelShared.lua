@@ -1218,7 +1218,7 @@ function G.foldOffer(force)
     local all = #list + #trackers
     f.title:SetText(("Fold away %s %s?"):format(G.foldCount(#list, #trackers),
         #trackers == 0 and "you never opened this month" or #list == 0 and "with nothing new this month" or "you did not use this month"))
-    f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Folded screens brings them back")
+    f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Profiles brings them back")
     pcall(G.lookPanel, f, f.bg)
     pcall(G.skin, f.yes); pcall(G.skin, f.no)
     f:Show()
@@ -1238,7 +1238,7 @@ function G.foldAnswer(yes)
     if G.foldFrame then G.foldFrame:Hide() end
     G.foldList, G.foldTrackerList = nil, nil
     if frame:IsShown() then G.apply() end
-    return yes and (G.foldCount(#list, #trackers) .. " folded away. Settings, Folded screens brings them back") or "Nothing folded. Asked again in a month"
+    return yes and (G.foldCount(#list, #trackers) .. " folded away. Settings, Profiles brings them back") or "Nothing folded. Asked again in a month"
 end
 
 -- Copy this setup as text, or paste one from an alt or a guildmate.
@@ -3731,7 +3731,7 @@ function G.hideOpenCard()
     if not key or key == "settings" then return end
     db.ui.hidden[key] = true
     G.goBack()
-    status:SetText(G.titles[key] .. " is hidden. Settings, Show hidden screens brings it back.")
+    status:SetText(G.titles[key] .. " is hidden. Settings, Look brings it back.")
 end
 
 -- The heading and text font files for the chosen set; nil for the game's fonts.
@@ -4703,7 +4703,7 @@ function G.resetAlerts()
     if G.featureOn("setupbackups") then ns.backupSettings(db, time()) end
     ns.resetAlert(db.ui)
     if G.alertMenu and G.alertMenu:IsShown() then G.alertMenuDraw() end
-    return "Every alert has its first look again." .. (G.featureOn("setupbackups") and " Settings, Restore settings brings yours back." or "")
+    return "Every alert has its first look again." .. (G.featureOn("setupbackups") and " Settings, Profiles brings yours back." or "")
 end
 
 -- The banner in the member's own place and size. False: the game's own warning line is used.
@@ -6074,10 +6074,10 @@ function G.checkLines()
     out[#out+1] = can.combatEnemy and "  Combat start: seen with an enemy player targeted. The Bait's bite calls the Snares by itself."
         or "  Combat start: not seen yet with an enemy player targeted. Until then the Bait can press the bite key or type /bl lure bite."
     out[#out+1] = can.rangeChecked and "  Group range: readable. A pact partner in your group counts within 40 yards."
-        or "  Group range: not read yet. Group with a guildmate and check again. Settings, Bond range can use the zone instead."
+        or "  Group range: not read yet. Group with a guildmate and check again. Settings, Pacts, Wardens and the Lure can use the zone instead."
     -- 0.90.0: the Bone Deck counts boss kills and, for Empty Flasks, the potions in your bags.
     out[#out+1] = (can.bossEvents or 0) > 0 and ("  Boss kills: %d seen this session. A Rite counts bosses by itself."):format(can.bossEvents)
-        or "  Boss kills: none seen yet. Kill a dungeon boss and check again. Settings, Boss kills lets the leader mark each boss."
+        or "  Boss kills: none seen yet. Kill a dungeon boss and check again. Settings, Bone Deck lets the leader mark each boss."
     local potions = G.potionCount()
     out[#out+1] = potions and ("  Bag counts: readable, %d potions and healthstones now. Empty Flasks checks itself."):format(potions)
         or "  Bag counts: not readable. Empty Flasks is witnessed by the party."

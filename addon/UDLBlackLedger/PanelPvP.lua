@@ -1879,8 +1879,12 @@ function G.buildGroundSettings(ui)
         function() return "A red tint on the maps where the fighting is", G.switchWord(ui().mapHeat == true) end)
     G.settingChoice("Minutes on a ground", "Needs PvP flag", function() ui().groundsZoneOnly = not ui().groundsZoneOnly end,
         function() return "If the game hides your PvP flag, count your minutes from the zone alone", ui().groundsZoneOnly and "Zone alone" or "Needs PvP flag" end)
+end
+
+-- 0.227.0: your title and frame stand with the Roster, where they show.
+function G.rosterMine(ui)
     G.settingChoice("My title", "None", function() G.nextTitle() end,
-        function() return "Shown in guild tooltips. Pick from the marks you hold", ui().markTitle or "None" end)
+        function() return "Your title, in guild tooltips. Pick from the marks you hold", ui().markTitle or "None" end)
     G.settingChoice("My frame", "None", function() status:SetText(safeText((tostring(select(2, pcall(G.framePick))):gsub("^.-:%d+: ", "")))) end,
         function() return G.frameText() end)
 end
@@ -9075,7 +9079,7 @@ function G.framePick()
     return f and "Frame: " .. f.name or #ns.framesHeld(db) == 0 and "Earn a prestige mark to unlock a frame" or "Frame: None"
 end
 function G.frameText()
-    return ("Around your picture on the roster record. Marks unlocked %d of %d"):format(#ns.framesHeld(db), #ns.FRAMES), (ns.myFrame(db) or {name = "None"}).name
+    return ("The frame around your picture on the Roster. Unlocked %d of %d"):format(#ns.framesHeld(db), #ns.FRAMES), (ns.myFrame(db) or {name = "None"}).name
 end
 -- Your title and your frame, told to the guild together: when you pick one, and on the first login of a day.
 function G.titleSend()
@@ -9136,7 +9140,7 @@ function G.practiceFrames()
         line = "you hold City Raider, which unlocks the Siege frame. Your roster record has your picture, with no frame yet"
     elseif step == "pick" then
         for _ = 1, #ns.FRAMES do if (ns.myFrame(db) or {}).key == "siege" then break end G.framePick() end
-        line = "you picked Siege in Settings, My frame. The guild sees it on your roster record"
+        line = "you picked Siege in Settings, Roster. The guild sees it on your roster record"
     elseif step == "mate" then
         ns.receiveTitle(db, ns.decode(ns.buildTitle(mate, "Crownbearer", "crown")), mate, roster)
         line = mate .. " wears the Crown frame. Select a name on the Roster to see its record"

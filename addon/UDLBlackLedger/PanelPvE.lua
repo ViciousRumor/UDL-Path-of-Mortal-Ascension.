@@ -122,7 +122,7 @@ function G.riteLock()
     else
         assert(a, "Lock the hand inside the dungeon, at the entrance")
         assert(#a.bosses == 0, "The hand locks before the first boss")
-        assert(G.chatLocked() ~= true, "Messages are held in here. Leave, set Settings, Hand locks to At the door, and lock before you go in")
+        assert(G.chatLocked() ~= true, "Messages are held in here. Leave, choose At the door in Settings, Bone Deck, and lock before you go in")
     end
     assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"), "Only the party leader locks the hand")
     local mates = G.groupGuildmates()
@@ -309,7 +309,7 @@ function G.riteTick()
     local dropped = ns.riteExpire(db, now)
     if dropped then
         G.alert("ritehand", dropped.live and "The Rite ran out of time. No Rite Record" or (dropped.door or not G.riteInside()) and "The hand was not accepted in time. No Rite this run"
-            or "The hand was not accepted in time. If this keeps happening, set Settings, Hand locks to At the door", {subject = dropped.id .. "late"})
+            or "The hand was not accepted in time. If this keeps happening, choose At the door in Settings, Bone Deck", {subject = dropped.id .. "late"})
         G.riteDraw()
     end
     local hand = r.hand
@@ -318,7 +318,7 @@ function G.riteTick()
         G.can.instLocked = true
         if not db.ui.riteAtDoor and db.ui.riteDoorTold ~= true then
             db.ui.riteAtDoor, db.ui.riteDoorTold = true, true
-            G.notice("records", "Black Ledger: messages are held inside this instance. Bone Deck hands now lock at the door. Settings, Hand locks changes it back.")
+            G.notice("records", "Black Ledger: messages are held inside this instance. Bone Deck hands now lock at the door. Settings, Bone Deck changes it back.")
         end
     end
     -- A door hand meets its dungeon on the way in, and closes once the party is out.

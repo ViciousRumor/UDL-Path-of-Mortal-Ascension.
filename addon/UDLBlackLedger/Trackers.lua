@@ -2503,7 +2503,7 @@ end})
 do
     local env = ns.panelEnv
     local place = {}
-    for i, b in ipairs({{ns.PICK_KEY, "Tonight's pick", "cwPickBox"}, {"rolecall", "Role call", "cwRoleBox"}, {"learnrun", "Learning run", "cwLearnBox"}, {"rolecall", "Good pair", "cwPairBox"}}) do
+    for i, b in ipairs({{ns.PICK_KEY, "Dungeon vote", "cwPickBox"}, {"rolecall", "Tank or heal", "cwRoleBox"}, {"learnrun", "Learn a role", "cwLearnBox"}, {"rolecall", "Run as a pair", "cwPairBox"}}) do
         place[i] = env.action(env.views.lfg, (i - 1) * 124, 120, b[2], function() G[b[3]]() end, 96)
         place[i].cwKey = b[1]
     end

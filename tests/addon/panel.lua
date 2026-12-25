@@ -9414,7 +9414,7 @@ do
     VP.openView("chronicle")
     -- A week already published keeps the log it was published with.
     local sent = db.chronicles and db.chronicles[ns.chronicleKey("Vigil", ns.chronicleWeek())]
-    check(VP.chronicleHint.text == "Your week is filled in from the game log. Add one line and publish"
+    check(VP.chronicleHint.text == "Your own line for this week, then Publish"
         and ((sent and sent.delivery) or db.chronicleLog == ns.weekLogSummary(db)), "the Progress Report is filled in from the game log")
     db.chronicleLog = nil
     local keptWeek = sent
@@ -15454,7 +15454,7 @@ do
     local RG, rdb = rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB
     RG.lnSample = {{key = "raid", line = "Raids: 1 member led in the last 60 days", ad = "A line. Whisper me."}}
     RG.openView("rosterbook")
-    check(anyText(rumor, "One person deep: 1 place leans on one member. Select to see"), "a line on the Roster Book")
+    check(anyText(rumor, "1 thing in the guild depends on a single member. Select to see"), "a line on the Roster Book")
     slash(rumor, "deep"); check(RG.bookMode == "deep" and anyText(rumor, "Raids: 1 member led in the last 60 days"), "and the list")
     local own, title = rdb.myRecruit, rdb.myRecruitTitle
     rdb.myRecruit, rdb.myRecruitTitle = nil, nil
@@ -18105,7 +18105,7 @@ do
     local function strip() local out = {}; for _, b in ipairs(G.cwButtons) do if b:IsShown() then out[#out+1] = b:GetText() end end return table.concat(out, ",") end
     local me = PE.me
     check(rows() == "" and track() == "", "nothing said, nothing shown: " .. rows() .. track())
-    G.openView("lfg"); check(strip() == "Tonight's pick,Role call,Learning run,Good pair", strip())
+    G.openView("lfg"); check(strip() == "Dungeon vote,Tank or heal,Learn a role,Run as a pair", strip())
     -- Tonight's pick.
     PVE.step(G.practiceTonight, "three dungeons that suit who is online"); PVE.has(PVE.box(rumor), "Tonight's pick"); local first = G.cwTonight()[1].place
     check(PVE.press(rumor, "Start group") and G.boxIs("tonight"), "no start without votes"); check(PVE.press(rumor, "Vote", first) and rns.pickBy(pdb(), me, G.serverNow()) == first, "one tap votes")
@@ -18143,10 +18143,10 @@ do
     local now = G.serverNow()
     G.practiceHear("Mournel", "udl.learn-run", {role = "Tank", place = "Scholomance", ends = now + 3600, at = now + 5}); G.practiceHear("Mournel", "udl.role-call", {tank = true, ends = now + 3600}); G.practiceHear("Mournel", "udl.tonight-vote", {place = first, ends = now + 3600})
     local on = rows(); PVE.has(on, "learns tank in Scholomance"); PVE.has(on, "votes tonight"); PVE.has(on, "level 60")
-    for key, w in pairs({learnrun = {"Learning run", "learns tank", "cwLearnBox"}, rolecall = {"Role call", "level 60", "cwRoleBox"}, [rns.PICK_KEY] = {"Tonight's pick", "tonight", "cwPickBox"}}) do
+    for key, w in pairs({learnrun = {"Learn a role", "learns tank", "cwLearnBox"}, rolecall = {"Tank or heal", "level 60", "cwRoleBox"}, [rns.PICK_KEY] = {"Dungeon vote", "tonight", "cwPickBox"}}) do
         rns.setFeature(pdb().ui, key, false); G.refreshLfg(); PVE.lacks(strip(), w[1]); PVE.lacks(rows(), w[2]); local ok, why = pcall(G[w[3]]); check(not ok and tostring(why):find("is off in Settings", 1, true), key .. ": " .. tostring(why)); rns.setFeature(pdb().ui, key, true)
     end
-    rns.setFeature(pdb().ui, "rolecall", false); G.refreshLfg(); PVE.lacks(strip(), "Good pair"); check(not pcall(G.cwPairBox), "nor the pair"); rns.setFeature(pdb().ui, "rolecall", true)
+    rns.setFeature(pdb().ui, "rolecall", false); G.refreshLfg(); PVE.lacks(strip(), "Run as a pair"); check(not pcall(G.cwPairBox), "nor the pair"); rns.setFeature(pdb().ui, "rolecall", true)
     rns.pvePart(pdb(), "thankrun").now = {place = "Stratholme", who = {"Mournel"}, at = rumor.env.time()}; PVE.has(track(), "Thank one person"); rns.setFeature(pdb().ui, "wordthanks", false); check(track() == "" and not pcall(G.cwThanksBox), "no thanks"); PVE.lacks(table.concat(rns.rosterDetail({name = me, rank = "Officer"}) or {}, "\n"), "Thanked:"); check(rns.thanksLine(pdb(), me) ~= nil, "off deletes nothing"); rns.setFeature(pdb().ui, "wordthanks", true); G.cwRunLeft()
     G.practiceStayGo(); G.practiceStayGo(); PVE.has(track(), "[Mark]"); rns.setFeature(pdb().ui, "grouppace", false); PVE.lacks(track(), "to the end"); PVE.lacks(track(), "[Mark]"); check(not pcall(G.cwGoBox), "no Stay or go"); rns.setFeature(pdb().ui, "grouppace", true); G.cwRunLeft()
     G.openView("calendar"); PVE.has(PVE.cal(rumor), "New to your role here?\n[Learn healer]"); rns.setFeature(pdb().ui, "learnrun", false); PE.refresh(); PVE.lacks(PVE.cal(rumor), "New to your role here?"); rns.setFeature(pdb().ui, "learnrun", true)
@@ -20629,6 +20629,25 @@ end
         G.find:SetText("war horn"); G.refreshFind()
         check(not G.findNone:IsShown() and G.findRows[1].kind:GetText() ~= "" and not G.findRows[1].text:GetText():find("^Word: "), "a result says what it is at its right side")
         G.find:SetText(""); G.refreshFind(); check(not G.findPanel:IsShown(), "and closes when empty")
+    end
+    -- 0.227.0: every line that says "Settings, X" names a section that is on the Settings menu.
+    do
+        local G, have, bad = rumor.ns.panelEnv.G, {}, {}
+        for _, g in ipairs(G.SETTING_GROUPS) do have[#have+1] = g.name; for _, s in ipairs(g.sections) do have[#have+1] = s end end
+        for file in io.popen("ls addon/UDLBlackLedger/*.lua"):lines() do
+            local f = io.open(file); local text = f:read("*a"); f:close()
+            for name in text:gmatch("Settings, (%u[^\"\n]*)") do
+                local ok = false
+                for _, s in ipairs(have) do if name:sub(1, #s) == s then ok = true end end
+                if not ok then bad[#bad+1] = file:match("[^/]+$") .. ": " .. name:sub(1, 40) end
+            end
+        end
+        check(#bad == 0, "every Settings direction names a real section: " .. table.concat(bad, " | "))
+        local found = {}
+        for text in pairs(G.choiceButtons) do found[text] = true end
+        check(found["My title"] and found["My frame"] and found["Map heat"] and #G.settingSections > 40, "Settings is built whole, with your title and frame")
+        G.openView("guildnotices")
+        check(G.tabOf.guildnotices == "guild", "Guild Notices stands in Guild")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

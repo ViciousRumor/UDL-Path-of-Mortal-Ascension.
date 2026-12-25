@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.227.0"] = "Directions that lead to the right place",
     ["0.226.0"] = "Search results on one line, and Order screens without empty forms",
     ["0.225.0"] = "Guild Roster is in the Guild menu",
     ["0.224.0"] = "Settings rows that say what each button is",
@@ -350,10 +351,10 @@ ns.BUTTON_HELP = {
     ["Tell the leader"] = "Sends your resistances to the raid's leader alone.",
     ["Browse"] = "Pick a dungeon, a boss and an item from AtlasLoot.",
     ["Whisper"] = "Tells this guildmate about the item. Nothing is sent before you select it.",
-    ["Tonight's pick"] = "Three dungeons that suit you and who is online. One tap votes.",
-    ["Role call"] = "Say you would tank or heal tonight, and see which levels are short.",
-    ["Learning run"] = "Learn a role on a slow run with one practiced member.",
-    ["Good pair"] = "A tank and a healer who run well together, and who agreed to it.",
+    ["Dungeon vote"] = "Three dungeons that suit you and who is online. One tap votes.",
+    ["Tank or heal"] = "Say you would tank or heal tonight, and see which levels are short.",
+    ["Learn a role"] = "Learn a role on a slow run with one practiced member.",
+    ["Run as a pair"] = "A tank and a healer who run well together, and who agreed to it.",
     ["Reputation"] = "The guild's reputation drive: your standing, your choice to share it, and its runs.",
     ["Show zones"] = "The zones the guild has charted, and the Zone of the week.",
     ["Show members"] = "Back to the members who share their place.",
