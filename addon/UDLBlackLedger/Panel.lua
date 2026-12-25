@@ -2179,7 +2179,7 @@ function _G.UDLBlackLedger_QuickBounty()
     print("|cffbb9a6eBlack Ledger:|r " .. msg .. ".")
 end
 _G.BINDING_NAME_UDLBLACKLEDGER_QUICKBOUNTY = "Quick bounty on your target"
-G.wpAllTime = action(views.worldpvp, 0, 150, "Show: all told", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
+G.wpAllTime = action(views.worldpvp, 0, 150, "Show: this week", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
 G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
@@ -2386,7 +2386,7 @@ G.heartButton = action(views.souls, 134, 150, "Heartbeat: Soft", function() retu
 -- War fronts screen: Overlord's front, keeps and outposts, when Overlord is installed.
 G.wfHeading = label(views.warfront, 0, "GameFontNormalLarge")
 G.wfDetails = scrollText(views.warfront, "UDLBlackLedgerWarfrontScroll", -26, 40)
-action(views.warfront, 0, 150, "Open Overlord", function()
+G.wfOpen = action(views.warfront, 0, 150, "Open Overlord", function()
     local O = _G.Overlord
     assert(ns.warfrontReady(O), "Overlord is not running")
     -- Overlord's own window toggle (Overlord.UI:Toggle in Overlord Forever 2.9).
@@ -2515,7 +2515,7 @@ G.warView = {mine = false, week = false}
 views.wars:HookScript("OnHide", function() G.warSample = nil end)
 -- The member's own view: everyone or only you, this week or the whole war.
 G.warMineButton = action(views.wars, 0, 120, "Show: everyone", function() G.warView.mine = not G.warView.mine; refresh() end)
-G.warWeekButton = action(views.wars, 124, 100, "Whole war", function() G.warView.week = not G.warView.week; refresh() end)
+G.warWeekButton = action(views.wars, 124, 100, "Show: whole war", function() G.warView.week = not G.warView.week; refresh() end)
 -- Inner Council: declare, truce and the Black List. Each goes out as a proposal for seals.
 G.warGuild = G.bottomField(views.wars, "UDLBlackLedgerWarGuild", 40, 98, 140, "Guild")
 G.warCount = G.bottomField(views.wars, "UDLBlackLedgerWarCount", 226, 98, 44, "Kills")
@@ -3587,7 +3587,7 @@ G.bdMain = action(views.bonedeck, 100, 130, "Lock the hand", function()
     return G.riteAccept()
 end)
 G.bdWeekly = action(views.bonedeck, 234, 150, "Take the Weekly Rite", function() return G.riteTakeWeekly(ns.riteWeek(time()) - G.bd.back) end)
-G.bdWeek = action(views.bonedeck, 388, 100, "Week: this", function()
+G.bdWeek = action(views.bonedeck, 388, 100, "This week", function()
     -- This week, then each kept week that has a board.
     local now, r = time(), ns.rites(G.riteDb())
     local nextBack = 0
@@ -5148,7 +5148,7 @@ G.bookMode = "log"
 G.BOOK_MODES = {log = "Guild log", inactive = "Inactive members", bans = "Ban list", birthdays = "Birthdays", deep = "One person deep"}
 action(views.rosterbook, 0, 64, "Log", function() return G.bookSet("log") end)
 action(views.rosterbook, 68, 74, "Inactive", function() return G.bookSet("inactive") end)
-action(views.rosterbook, 146, 56, "Bans", function() return G.bookSet("bans") end)
+action(views.rosterbook, 146, 56, "Ban list", function() return G.bookSet("bans") end)
 action(views.rosterbook, 206, 84, "Birthdays", function() return G.bookSet("birthdays") end)
 action(views.rosterbook, 300, 56, "Ban", function()
     assert(myRank() == "Inner Council", "Only Inner Council keeps the ban list")
@@ -5568,7 +5568,7 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
 end)
 action(views.ranks, 0, 64, "Previous", function() rankIndex = rankIndex - 1; rankConfirmed = false; refresh() end)
 action(views.ranks, 68, 52, "Next", function() rankIndex = rankIndex + 1; rankConfirmed = false; refresh() end)
-views.ranks.confirm = action(views.ranks, 124, 160, "Confirmed: no", function()
+views.ranks.confirm = action(views.ranks, 124, 160, "All confirmed: no", function()
     rankConfirmed = not rankConfirmed
     refresh()
     return rankConfirmed and "You confirmed the listed items in the Black Ledger." or ""
@@ -5587,7 +5587,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     local row = rankRows()[rankIndex]
     assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
     assert(ns.councilReadiness(db, row.name, row.rank).ready, "Not every recorded requirement is met")
-    assert(rankConfirmed, "Read the listed items, then select Confirmed")
+    assert(rankConfirmed, "Read the listed items, then select All confirmed")
     local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
         reference = G.refText(rankReference, row.name)}), row.name, mentor)

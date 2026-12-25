@@ -1326,7 +1326,7 @@ function G.refreshWorldPvp()
         rows[#rows+1] = ""
     end
     if shown == 0 then
-        rows[#rows+1] = (all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"
+        rows[#rows+1] = (all and "Most Wanted, all time" or "Most Wanted this week") .. ": the enemies who killed guild members most"
         for i, e in ipairs(wanted) do
             if i > G.wantedCount() then break end
             rows[#rows+1] = ("  %s. %s%s: killed %d of us, we killed %d"):format(G.ROMAN[i], safeText(e.name), e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.weKilled)
@@ -1346,12 +1346,12 @@ function G.refreshWorldPvp()
     -- Private K/D: shown only here, on your own screen, never sent and never shown to anyone else.
     if G.featureOn("kd") and not db.ui.hideKD then
         local k = ns.kdStats(db, now)
-        rows[#rows+1] = "  Your K/D, seen only by you: " .. ns.kdRatio(k.kills, k.deaths) .. " all told"
+        rows[#rows+1] = "  Your K/D, seen only by you: " .. ns.kdRatio(k.kills, k.deaths) .. " all time"
         for i, b in ipairs(k.weeks) do if i > 3 then break end; rows[#rows+1] = "    Week " .. ns.kdLine(b) end
         for i, b in ipairs(k.zones) do if i > 3 then break end; rows[#rows+1] = "    " .. ns.kdLine(b) end
         for i, b in ipairs(k.classes) do if i > 3 then break end; rows[#rows+1] = "    " .. ns.kdLine(b) end
     end
-    -- Rivals: who killed you most, and whom you killed most, all told.
+    -- Rivals: who killed you most, and whom you killed most, all time.
     local function rivalLine(title, list, verb)
         if #list == 0 then return end
         local parts = {}
@@ -1410,7 +1410,7 @@ function G.refreshWorldPvp()
     G.kosAdd:SetShown((ns.kosHandOK(db, myRank()))); G.kosRemove:SetShown(myRank() == "Inner Council"); G.kosName:SetShown(true)
     G.kosRow()
     if G.wpBounty then G.wpBounty:SetShown(ns.canPlaceBounty(db, myRank())) end
-    G.wpAllTime:SetText(all and "Show: this week" or "Show: all told")
+    G.wpAllTime:SetText(all and "Show: all time" or "Show: this week")
 end
 
 function G.setKos(add)
@@ -1477,6 +1477,7 @@ end
 function G.refreshWarfront()
     local O, guild = _G.Overlord, G.myGuild()
     G.wfHeading:SetText("War fronts")
+    G.wfOpen:SetShown(ns.warfrontReady(O) and true or false)
     local rows = {}
     if not ns.warfrontReady(O) then
         rows[#rows+1] = "Overlord is not running. Install Overlord Forever to see its war fronts, keeps and outposts here."
@@ -1676,7 +1677,7 @@ function G.refreshWars()
     for _, b in ipairs(G.warCouncilButtons or {}) do b:SetShown(council) end
     if G.warGoalButton then G.warGoalButton:SetText("Goal: " .. ns.WAR_GOALS[G.warGoal or "kills"]) end
     if G.warMineButton then G.warMineButton:SetText(G.warView.mine and "Show: mine" or "Show: everyone") end
-    if G.warWeekButton then G.warWeekButton:SetText(G.warView.week and "This week" or "Whole war") end
+    if G.warWeekButton then G.warWeekButton:SetText(G.warView.week and "Show: this week" or "Show: whole war") end
     G.battleShow(council)
 end
 

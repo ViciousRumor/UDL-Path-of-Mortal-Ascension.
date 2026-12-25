@@ -150,7 +150,7 @@ function refreshRanks()
     views.ranks.admit:SetShown(row and row.rank == "Recruit" or false)
     views.ranks.promote:SetShown(row and row.rank ~= "Recruit" or false)
     views.ranks.confirm:SetShown(row and row.rank ~= "Recruit" or false)
-    views.ranks.confirm:SetText(rankConfirmed and "Confirmed: yes" or "Confirmed: no")
+    views.ranks.confirm:SetText(rankConfirmed and "All confirmed: yes" or "All confirmed: no")
     rankMentorLabel:SetShown(row and row.rank == "Initiate" or false)
     rankMentor:SetShown(row and row.rank == "Initiate" or false)
     if not row then

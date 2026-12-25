@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.208.0"] = "Home and Settings say it plainer, and every Show button names what you see now",
     ["0.207.0"] = "My Path starts with planning, the Epic Quest is a list, and no button opens a blank screen",
     ["0.206.0"] = "Wars, Duel Grounds and Battlegrounds show one form at a time and only what can act",
     ["0.205.0"] = "Questions with buttons where you had to type, and shorter Souls and Season screens",
@@ -39,7 +40,7 @@ function ns.whatNow(ctx)
     end
     if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = shown("quests") and "quests" or nil} end
     if not ctx.hasPath and (ctx.rank == "Initiate" or ctx.rank == "Squire") and shown("plan") then
-        return {text = "Plan your Path with your next Oaths", view = "plan"}
+        return {text = "Plan your Path and send it to Inner Council", view = "plan"}
     end
     for _, t in ipairs(ctx.tasks or {}) do
         if not t.done then return {text = "Daily task: " .. t.text, view = shown("daily") and "daily" or nil} end
@@ -267,7 +268,7 @@ ns.BUTTON_HELP = {
     ["Phylactery"] = "Wager up to 20 Souls on one run beside a guildmate. It shows the rules first.",
     ["Open Overlord"] = "Opens the Overlord addon when it is installed.",
     ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
-    ["Whole war"] = "Shows the war from its first day.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
+    ["Show: whole war"] = "Counts the war from its first day, or this week only.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
     ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
     ["Add guest"] = "Gives a player outside the guild a seat in the role you picked. Again takes it back.",
     ["Sermon"] = "Its organizer picks a scene, gives 2 to 5 members a part and starts it.",
@@ -360,6 +361,10 @@ ns.BUTTON_HELP = {
     ["Close box"] = "Shuts the paste box.",
     ["Paste a Path"] = "Opens a box for a Path that did not come by itself.",
     ["Pick Epic"] = "Opens the list of Epic Quests.",
+    ["worldpvp|Show"] = "Switches between this week and all time.",
+    ["All confirmed"] = "Says you checked every item in the list above.",
+    ["This week"] = "Chooses an earlier week's Rite.",
+    ["Last week"] = "Chooses an earlier week's Rite.",
     ["Layer"] = "Asks the member who saw this enemy for a group invite.",
     ["On: one enemy"] = "Switches between a bounty on one enemy and one on a whole guild.",
     ["Anywhere"] = "Inner Council: only kills in the zone you stand in count, or anywhere.",
@@ -384,7 +389,7 @@ ns.BUTTON_HELP = {
     ["Propose warning"] = "Proposes a warning. It needs three seals.",
     ["Withdraw my last note"] = "Takes back the last note you wrote.",
     ["Log"] = "Shows the Roster Book's log.", ["Inactive"] = "Lists members away the longest.",
-    ["Bans"] = "Lists banned players.", ["Birthdays"] = "Lists members' birthdays.",
+    ["Ban list"] = "Lists banned players.", ["Birthdays"] = "Lists members' birthdays.",
     ["Ban"] = "Bans the named player with your reason.", ["Unban"] = "Lifts the named player's ban.",
     ["Export"] = "Shows the Roster Book as text to copy out.",
     ["Save birthday"] = "Saves the day and month in the box.", ["Clear birthday"] = "Removes your birthday.",
