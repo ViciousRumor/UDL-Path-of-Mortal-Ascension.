@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.219.0
+- Settings: every setting that is only on or off is the same small switch, as in Feature switches. The line beside it says what it does.
+- Dungeons and raids: the button that said Mark not needed says Do not count this boss, and Count this boss again.
+- World PvP: the heading beside Top 3, Top 5 and Top 10 says Most Wanted.
+
 ## 0.218.0
 - First Steps: the six steps stand at the top. They were below the page's edge.
 - Setup: two questions, called 1 of 2 and 2 of 2. The answers share the window's width, and the last page says plainly what you get.

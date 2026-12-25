@@ -1695,8 +1695,8 @@ function G.groupSettings()
         function() return "For event sign-ups, Warbands, and groups where the game gives you none", db.ui.defaultRole end)
     G.settingChoice("Raid fill-ins from level", "58", function() db.ui.fillLevel = ns.cycleNext(ns.FILL_LEVELS, db.ui.fillLevel or 58) end,
         function() return "The least level of a guildmate you are shown", tostring(db.ui.fillLevel or 58) end)
-    G.settingChoice("Asked for invites at events", "Yes", function() G.bmAskable() end,
-        function() return "At a guild event, members may ask you to bring them there", db.ui.bringOff and "No" or "Yes" end)
+    G.settingChoice("Asked for invites at events", "On", function() G.bmAskable() end,
+        function() return "At a guild event, members may ask you to bring them there", G.switchWord(not db.ui.bringOff) end)
 end
 
 -- Elite quest groups (0.146.0, Gather.lua). --------------------------------------------------------------------------------
