@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.232.0
+- The final look, step 1 of 7: a new skin named Modern, and it is the default.
+- The window: 736 wide and 484 tall, round corners, a thin gold edge, a soft crimson wash behind the emblem.
+- No red title bar and no footer. The emblem sits in a round gold ring.
+- The title bar: the name, Go to anything, Help, Settings and Close.
+- One row of tabs under it, each with its icon. A tab still hides when your rank has no screen in it.
+- The list of screens: names only, the open one with a crimson fade and a gold bar. On Home it is your pinned screens.
+- The older skins stay in Settings, Look. Pick one to go back.
+- The screens themselves follow in the next steps.
+
 ## 0.231.0
 - Souls roll: a fifth raid loot rule. A member pays Souls to roll on an item, and the highest roll wins.
 - Only the winner pays. Everyone else gets the Souls back when the item is given or taken down.

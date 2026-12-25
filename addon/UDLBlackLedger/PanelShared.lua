@@ -1950,6 +1950,7 @@ function G.paintRow(item, active)
     if item.titleText then
         if active then item.titleText:SetTextColor(.97, .90, .78) else item.titleText:SetTextColor(.80, .73, .64) end
     end
+    if G.modernOn() then G.modernRow(item, active) end
 end
 
 -- The window's own colors for the chosen theme.
@@ -2219,7 +2220,7 @@ end
 -- Size a row: icon at the left, the title beside it, the caption under the title.
 function G.fitRow(item, height)
     if item.fitWas == height then return end   -- 0.170.3
-    item.fitWas = height
+    item.fitWas, item.mLaid = height, nil
     local iconSize = math.min(height - 6, item.withCaption and 30 or 18)
     item.icon:ClearAllPoints()
     item.icon:SetPoint("LEFT", 8, 0)
@@ -3407,7 +3408,7 @@ function G.settingsSide()
     local list = CreateFrame("Frame", nil, area)
     list:SetSize(120, 100)
     area:SetScrollChild(list)
-    G.settingsSideList = list
+    G.settingsSideList, G.settingsSideArea = list, area
     return list
 end
 
@@ -3698,6 +3699,8 @@ function G.defaults()
     if not ui.themeChosen then ui.theme = "Knight's Codex" end
     ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Knight's Codex"
     ui.menu = ui.menu or "side"
+    -- 0.232.0: the Modern skin is the default. A skin saved before it existed gives way once. Any skin can be picked again.
+    if not ui.modernSeen then ui.modernSeen = true; if ns.SKIN_DEFAULT == "Modern" then ui.skin = nil end end
     ui.minimapAngle = ui.minimapAngle or 225
     if ui.sounds == nil then ui.sounds = true end
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
@@ -3891,8 +3894,11 @@ function G.layout()
         width, height = frame:GetWidth(), frame:GetHeight()
     else
         width, height = ui.width, ui.height
+        -- 0.232.0: the Modern skin has one size, as designed.
+        if G.modernOn() then width, height = ns.MODERN.width, ns.MODERN.height end
         frame:SetSize(width, height)
     end
+    local modern = G.modernOn()
     local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
     frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
     body:SetShown(G.nav.view ~= nil)
@@ -3910,6 +3916,7 @@ function G.layout()
     for _, b in ipairs(G.inputs or {}) do if b.udlLook ~= lookNow or b.udlTheme ~= themeNow then G.paintInput(b) end end
     -- The banner picture keeps its shape: as the window widens, less of its height shows.
     local barH, up = G.titleBar()
+    if modern then up = 100 - ns.MODERN.top end
     local frac = math.min(1, (1024 / 128) / ((width - 2) / barH))
     frame.banner:SetTexCoord(0, 1, (1 - frac) / 2, (1 + frac) / 2)
     G.applyFonts()
@@ -3921,8 +3928,8 @@ function G.layout()
     -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
     local x, compact = 10, ui.compact
     -- 0.125.0: a third place for the tabs, in the title bar, as on the overhaul's 736 by 484 frame.
-    local bar = ui.menu == "bar" and G.featureOn("winsize")
-    local rail = ui.menu ~= "top" and not bar
+    local bar = ui.menu == "bar" and G.featureOn("winsize") and not modern
+    local rail = ui.menu ~= "top" and not bar and not modern   -- Modern: the tabs in one row under the title bar
     local railW, railY = 120, ((rail and G.featureOn("find")) and -92 or -66) + up
     local barTabs = {}
     -- 0.165.0: tabs across the top drop their icons when they would run into the Search box.
@@ -4025,7 +4032,8 @@ function G.layout()
     local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
     G.side:SetShown(not sideOff)
     G.sideLine:SetShown(not sideOff)
-    local top, bottom = ((rail or bar) and -66 or -100) + up, 52
+    local top, bottom = ((rail or bar) and -66 or -100) + up, modern and ns.MODERN.foot or 52
+    if modern then sideWidth = math.max(ns.MODERN.listWidth, G.sideNeed() - 26) end
     -- With the tabs in the title bar, Find a screen heads the list of screens.
     local sideTop = (bar and G.featureOn("find")) and (top - 26) or top
     G.side:ClearAllPoints()
@@ -4042,15 +4050,17 @@ function G.layout()
     G.setIconOf(G.sideIcon, "tab", currentTab.key, currentTab.icon)
     G.sideTitle:SetText(currentTab.title)
     G.sideTitle:SetWidth(math.max(40, sideWidth - 42))
-    local rowHeight = compact and 22 or 28
+    local rowHeight = modern and ns.MODERN.rowHeight or (compact and 22 or 28)
+    -- Modern: no name over the list, the tab row says which tab is open.
+    local sideHead = modern and 0 or 38
     local sideRows = 0
     for _, key in ipairs(currentTab.cards and G.tabCards(currentTab) or {}) do if cards[key]:IsShown() and not ns.mergeHost(ui, key) and not ui.hidden[key] then sideRows = sideRows + 1 end end
-    if sideRows > 0 then rowHeight = math.max(16, math.min(rowHeight, math.floor((height + sideTop - bottom - 38) / sideRows) - 2)) end
+    if sideRows > 0 then rowHeight = math.max(16, math.min(rowHeight, math.floor((height + sideTop - bottom - sideHead) / sideRows) - 2)) end
     -- 0.170.3: a tab that is not open, and Home while a screen is, wait until they are. Every way there lays the window out.
     local function seen(key) return not G.pagesWait or key == currentTab.key end
     local function placeSide(item, index)
         item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, -38 - (index - 1) * (rowHeight + 2))
+        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, -sideHead - (index - 1) * (rowHeight + 2))
         item:SetSize(sideWidth, rowHeight)
         G.fitRow(item, rowHeight)
     end
@@ -4078,21 +4088,30 @@ function G.layout()
     end
     -- Home's list: every tab and how much waits there.
     local homeIndex = 0
-    for _, tab in ipairs(G.TABS) do
-        if tab.cards and G.tabButtons[tab.key]:IsShown() and seen("home") then
+    -- Modern: Home, then the member's pinned screens. The tabs are in their row already.
+    local homeList = {}
+    if modern then
+        homeList = ns.modernHomeList(ui.pins, function(key) return cards[key] ~= nil and cards[key]:IsShown() and not ui.hidden[key] end)
+    else
+        for _, tab in ipairs(G.TABS) do if tab.cards and G.tabButtons[tab.key]:IsShown() then homeList[#homeList+1] = {key = tab.key, tab = tab} end end
+    end
+    for _, it in ipairs(homeList) do
+        local tab = it.tab
+        if seen("home") then
             homeIndex = homeIndex + 1
             local b = G.homeSide[homeIndex]
             if not b then
                 b = G.listRow(G.sideFrames.home)
-                b:SetScript("OnClick", function(self) G.openTab(self.tabKey) end)
+                b:SetScript("OnClick", function(self) if self.viewKey then showView(self.viewKey) else G.openTab(self.tabKey) end end)
                 G.homeSide[homeIndex] = b
                 G.appliedText = nil
             end
-            b.tabKey = tab.key
-            G.setIconOf(b.icon, "tab", tab.key, tab.icon)
-            b.label:SetText(tab.title)
-            b.badge:SetText(G.tabButtons[tab.key].badge:GetText())
-            G.paintRow(b, false)
+            b.tabKey, b.viewKey = tab and tab.key or "home", it.view and it.key or nil
+            if tab then G.setIconOf(b.icon, "tab", tab.key, tab.icon) end
+            b.label:SetText(tab and tab.title or it.view and G.titles[it.key] or "Home")
+            b.badge:SetText(tab and G.tabButtons[tab.key].badge:GetText() or it.view and (counts[it.key] or 0) > 0 and tostring(counts[it.key]) or "")
+            b.mLaid = nil
+            G.paintRow(b, it.key == "home" and modern)
             placeSide(b, homeIndex)
             b:Show()
         end
@@ -4116,11 +4135,12 @@ function G.layout()
         end
         for i = #list + 1, #G.settingLinks do G.settingLinks[i]:Hide() end
         G.settingsSide():SetSize(sideWidth - 20, #list * (rowHeight + 2))
+        G.settingsSideArea:SetPoint("TOPLEFT", G.sideFrames.settings, "TOPLEFT", 0, -sideHead)
         G.settingsMarked = nil
         G.settingsMark()
     end
     -- The right side.
-    local left = sideOff and (sideX + 10) or (sideX + sideWidth + 18)   -- 0.228.0: Home stands clear of the menu line
+    local left = sideOff and (sideX + 10) or (sideX + sideWidth + (modern and ns.MODERN.gap or 18))   -- 0.228.0: Home stands clear of the menu line
     local open = G.nav.view
     local rowsTop = -48
     -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
@@ -4237,14 +4257,14 @@ function G.layout()
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
     G.homeNews:SetText("")
     G.homeNews:Hide()
-    G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. " did not fit. Make the window taller, or open them from the menu. ") or "")
+    G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. (modern and " did not fit. Open them from their tab. " or " did not fit. Make the window taller, or open them from the menu. ")) or "")
         .. (#homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
         or "Pin or unpin screens from each screen's header."))
     G.homeRoom = contentHeight - used - 8 - foot
     G.homeHint:SetShown(G.homeRoom >= 28)
     -- 0.228.0: with no room for the hint, the bottom line says that rows were left out.
     if G.homeLeftOut > 0 and G.homeRoom < 28 and (status:GetText() or "") == "" then
-        status:SetText(ns.plural(G.homeLeftOut, "more row") .. " did not fit on Home. Make the window taller, or open them from the menu.")
+        status:SetText(ns.plural(G.homeLeftOut, "more row") .. (modern and " did not fit on Home. Open them from their tab." or " did not fit on Home. Make the window taller, or open them from the menu."))
     end
     G.drawHomeNews(G.tabFrames.home, contentHeight)
     end
@@ -4284,6 +4304,9 @@ function G.layout()
     body:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
     if open then pcall(G.fitView, open); pcall(G.footFit, open) end   -- 0.228.0
+    -- 0.232.0: the Modern skin's shell, or everything back as it was under another skin.
+    local ok, why = pcall(G.modernShell, width, height)
+    if not ok and not G.modernFailed then G.modernFailed = true; print("Black Ledger: the Modern skin did not draw. Pick another in Settings, Look. " .. tostring(why)) end
     if G.updateMinimapButton then G.updateMinimapButton() end
 end
 

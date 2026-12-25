@@ -4,15 +4,17 @@ local addonName, ns = ...
 -- Bone is the old square look and needs no art. The others draw each panel from one small picture
 -- cut into nine pieces (Media\Skin), so a panel of any size keeps round corners.
 ns.SKIN_ART = "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\"
-ns.SKIN_ORDER = {"Rounded", "Bone", "Flat", "Glass", "Minimal"}
+ns.SKIN_ORDER = {"Modern", "Rounded", "Bone", "Flat", "Glass", "Minimal"}
 ns.SKINS = {
+    -- 0.232.0: the final look. Its window shell is drawn by PanelModern.lua.
+    Modern = {line = "The final look: a gold edge, a soft crimson wash and round corners", window = 16, card = 9, button = 7, shadow = true, fill = 1, edge = .6},
     Rounded = {line = "Round corners and a soft shadow", window = 14, card = 10, button = 8, shadow = true, fill = 1, edge = .6},
     Bone = {line = "The square look the Black Ledger began with", window = 0, card = 0, button = 0, shadow = false, fill = 1, edge = 1},
     Flat = {line = "Square, with no border lines", window = 0, card = 0, button = 0, shadow = false, fill = 1, edge = 0},
     Glass = {line = "See-through, with round corners and a deep shadow", window = 16, card = 12, button = 8, shadow = true, fill = .86, edge = .9},
     Minimal = {line = "Small corners, a faint border and no shadow", window = 6, card = 4, button = 4, shadow = false, fill = 1, edge = .3},
 }
-ns.SKIN_DEFAULT = "Rounded"
+ns.SKIN_DEFAULT = "Modern"
 -- One accent color marks the chosen tab, the main button and live values. Theme: the theme's own.
 -- The UDL colours (the overhaul plan, from editions/unified.css). A screen moved onto the frame uses these and no others.
 ns.UDL = {
@@ -117,11 +119,12 @@ end
 
 -- A box of nine pieces. region: what it covers (a frame or one of its textures).
 ns.skinBoxMethods = {}
-function ns.skinBox(owner, region, layer, sub, art, cut)
-    local box = {parts = {}, region = region or owner, cut = cut or .25, alpha = 1, shown = false}
+-- dir: the folder of the picture, Media\\Skin unless given.
+function ns.skinBox(owner, region, layer, sub, art, cut, dir)
+    local box = {parts = {}, region = region or owner, cut = cut or .25, alpha = 1, shown = false, dir = dir or ns.SKIN_ART, art = art}
     for i = 1, 9 do
         local t = owner:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
-        t:SetTexture(ns.SKIN_ART .. art)
+        t:SetTexture(box.dir .. art)
         t:Hide()
         box.parts[i] = t
     end
@@ -196,7 +199,7 @@ end
 function ns.skinBoxMethods:Art(name)
     if self.art == name then return end
     self.art = name
-    for i = 1, 9 do self.parts[i]:SetTexture(ns.SKIN_ART .. name) end
+    for i = 1, 9 do self.parts[i]:SetTexture(self.dir .. name) end
 end
 
 -- The box follows a flat texture: its color, and whether it is shown. The flat one is left in place,
