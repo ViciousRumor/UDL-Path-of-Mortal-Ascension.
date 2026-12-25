@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.223.0
+- Alerts: a last word says who to kill and for whom. A War Camp is called off. A member is ready for the next rank.
+- A war or battle score reads us 12, them 9 everywhere.
+- Questions: the button that turns one down says Not now. Nothing is sent when you choose it.
+- The ? help: no net kills, the three seals are named, and a screen without its own help no longer promises Souls.
+
 ## 0.222.0
 - Claimed Grounds: a ground says how many kills ahead or behind it is, in place of "net".
 - War tracker: a battle reads us 12, them 9. The Banner: the slowest is so many minutes late. The Lure: how many took the bait and were killed.

@@ -272,7 +272,7 @@ function ns.warGoalText(w)
     return "Open until truce"
 end
 function ns.warLine(w)
-    return ("<%s>: we %d, they %d. %s"):format(w.guild, w.us.total, w.them.total, ns.warGoalText(w))
+    return ("<%s>: us %d, them %d. %s"):format(w.guild, w.us.total, w.them.total, ns.warGoalText(w))
 end
 function ns.topOf(map, n)
     local out = {}

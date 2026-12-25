@@ -299,7 +299,7 @@ function ns.lastWordLine(rec, now, me)
     if ns.sameName(rec.by, me) then
         return ("Your last word: %d Souls on %s. %s."):format(rec.stake, rec.enemy, ns.lastWordLeft(rec, now))
     end
-    return ("Avenge %s on %s. %d Souls. %s."):format(rec.by, rec.enemy, rec.stake, ns.lastWordLeft(rec, now))
+    return ("Kill %s for %s. %d Souls. %s."):format(rec.enemy, rec.by, rec.stake, ns.lastWordLeft(rec, now))
 end
 -- Parse "20 Gankor", "Gankor 20", "20" or "Gankor".
 function ns.lastWordArgs(text, defaultStake)

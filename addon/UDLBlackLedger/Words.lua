@@ -39,7 +39,7 @@ ns.WORDS = {
     {"Tracker choices", "Each tracker's size, color, lines and more, seen live as you change them, with Undo and Reset", "Settings, Trackers"},
     {"Alert choices", "Each alert's sound, banner, color, chat line and seconds, with Try it and Reset", "Settings, Alert center"},
     {"Settings backups", "Your settings kept once a day, ten copies. Restore settings puts one back and keeps the ones you had", "Settings"},
-    {"Rank ready alert", "Inner Council hears once when an Initiate or Squire meets every gate for the next rank", "Settings"},
+    {"Rank ready alert", "Inner Council hears once when an Initiate or Squire is ready for the next rank", "Settings"},
     {"First-time setup", "Two questions on a new install: what you do most, and Quiet, Normal or Everything on screen", "Settings"},
     {"Council deed count", "How many deeds and campaign deeds wait for Inner Council, on Deeds and Campaign Deeds", "Settings"},
     {"Proof strength", "Witnessed: a guildmate confirmed it. Matched proof: shared records agree. Log only. Picture only", "Settings"},

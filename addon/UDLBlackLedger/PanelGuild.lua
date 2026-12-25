@@ -1253,7 +1253,7 @@ function G.gamesTick()
     if G.featureOn("epithets") then
         for _, c in ipairs(ns.epithetChanges(db, now)) do
             if ns.sameName(c.name, ns.shortName(me)) then G.alert("epithet", ("The Saga Book names you %s"):format(c.epithet), {subject = c.key .. week})
-            elseif c.was and ns.sameName(c.was, ns.shortName(me)) then G.alert("epithet", ("%s is called %s now. The name has left you"):format(c.name, c.epithet), {subject = c.key .. week})
+            elseif c.was and ns.sameName(c.was, ns.shortName(me)) then G.alert("epithet", ("Your name %s has passed to %s"):format(c.epithet, c.name), {subject = c.key .. week})
             else G.alert("epithet", ("%s is now called %s"):format(c.name, c.epithet), {subject = c.key .. c.name}) end
         end
     end
@@ -1659,7 +1659,7 @@ function G.onRareHeard(name)
     G.alert("rare", ("%s: %s, seen by %s in %s"):format(ns.RARE_KINDS[r.kind], name, r.by, r.zone), {subject = name})
     if r.pin and ns.alertConf(db.ui, "rare").on then
         G.askOne({key = "rareway", title = name .. " is up", line = ("Seen by %s in %s"):format(r.by, r.zone),
-            buttons = {{"Set waypoint", function() G.askDone("rareway"); return G.rareCmd() end}, {"Ignore", function() G.askDone("rareway"); return "Ignored" end}}})
+            buttons = {{"Set waypoint", function() G.askDone("rareway"); return G.rareCmd() end}, {"Not now", function() G.askDone("rareway"); return "No waypoint set" end}}})
     end
 end
 

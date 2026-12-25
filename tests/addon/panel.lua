@@ -6753,7 +6753,7 @@ do
     check(#vns.myCampRecords(vdb, "Vigil", VP.serverNow()) == 2 and #vns.myCampRecords(mdb, "Morth", MP.serverNow()) == 1, "each member re-sends their own part")
     slash(morth, "camp strike")
     network()
-    check(vns.campNow(vdb, VP.serverNow()) == nil and heard("is struck") == 1 and not cdef.only(vdb), "a struck camp is gone")
+    check(vns.campNow(vdb, VP.serverNow()) == nil and heard("is called off") == 1 and not cdef.only(vdb), "a struck camp is gone")
 
     -- The check and the sample.
     local lines, found = VP.checkLines(), 0
@@ -6856,7 +6856,7 @@ do
     check(word("stake", "Stranger", {enemy = "Gankor", stake = 20}) == nil, "a stranger leaves no last word")
     local k, rec = word("stake", "Bone", {enemy = "Gankor", stake = 20}, now - 3600)
     check(k == "lastword-stake" and rec.id == "Bone-" .. (now - 3600) and vns.lastWordOpen(rec, now), "a member stakes Souls on an enemy")
-    check(vns.lastWordLine(rec, now, "Vigil") == "Avenge Bone on Gankor. 20 Souls. 23 h left." and vns.lastWordLine(rec, now, "Bone") == "Your last word: 20 Souls on Gankor. 23 h left.", "one line says who, on whom, the stake and the time left")
+    check(vns.lastWordLine(rec, now, "Vigil") == "Kill Gankor for Bone. 20 Souls. 23 h left." and vns.lastWordLine(rec, now, "Bone") == "Your last word: 20 Souls on Gankor. 23 h left.", "one line says who, on whom, the stake and the time left")
     check(vns.lastWordOn(w, "gankor", now, "Vigil") == rec and vns.lastWordOn(w, "Gankor", now, "Bone") == nil, "it is found by the enemy's name, never for its owner")
     check(not vns.lastWordOpen(rec, rec.at + vns.LASTWORD_SECONDS), "it lasts 24 hours")
     check(word("claim", "Bone", {id = rec.id}) == nil, "nobody avenges themselves")
@@ -6899,7 +6899,7 @@ do
     slash(vigil, "lastword 20")
     network()
     local mine = vns.lastWordMine(vdb, VP.me or "Vigil")
-    check(vs.held == 80 and vns.lastWordOn(mdb, "Lastprey", MP.serverNow(), "Morth") and mHeard("lastword: Vigil's last word: avenge me on Lastprey. 20 Souls") == 1, "Vigil's stake leaves the total and reaches the guild with one alert")
+    check(vs.held == 80 and vns.lastWordOn(mdb, "Lastprey", MP.serverNow(), "Morth") and mHeard("lastword: Vigil's last word: kill Lastprey for me. 20 Souls") == 1, "Vigil's stake leaves the total and reaches the guild with one alert")
     check(heard("lastword: Vigil's last word") == 0, "its owner gets no alert for it")
     local def = tracker("lastword")
     check(def.only(vdb) and def.lines(vdb)[1][1]:find("Your last word: 20 Souls on Lastprey", 1, true), "the last word tracker shows it")
@@ -6922,9 +6922,9 @@ do
     morth.env.game.kills = morth.env.game.kills + 1
     morth.event("PLAYER_PVP_KILLS_CHANGED")
     network()
-    check(mHeard("lastword: You avenged Vigil on Lastprey: 20 Souls") == 1 and vns.souls(mdb).held >= mPot + 20, "Morth kills the enemy in the open world and takes the 20 Souls")
-    check(heard("lastword: Morth avenged you on Lastprey and took your 20 Souls") == 1 and vs.held == 80 and vns.lastWordMine(vdb, "Vigil") == nil, "Vigil is told, and the Souls do not return")
-    check(rHeard("lastword: Morth avenged Vigil on Lastprey and took the 20 Souls") == 1, "the guild hears who avenged whom")
+    check(mHeard("lastword: You killed Lastprey for Vigil: 20 Souls") == 1 and vns.souls(mdb).held >= mPot + 20, "Morth kills the enemy in the open world and takes the 20 Souls")
+    check(heard("lastword: Morth killed Lastprey for you and took your 20 Souls") == 1 and vs.held == 80 and vns.lastWordMine(vdb, "Vigil") == nil, "Vigil is told, and the Souls do not return")
+    check(rHeard("lastword: Morth killed Lastprey for Vigil and took the 20 Souls") == 1, "the guild hears who avenged whom")
     check(not def.only(vdb), "the tracker clears")
     morth.env.game.target, morth.env.game.targetDead = nil, nil
 
@@ -6935,7 +6935,7 @@ do
     check(vs.held == 70 and vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "a second last word names the enemy by hand")
     slash(vigil, "lastword end")
     network()
-    check(vs.held == 80 and heard("lastword: No one avenged you on Nobody. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
+    check(vs.held == 80 and heard("lastword: Nobody killed Nobody for you in time. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
     later()
     slash(vigil, "lastword 10 Latefoe")
     network()
@@ -6961,7 +6961,7 @@ do
     VP.lwAskedAt, VP.pfTickAt = nil, nil
     VP.pfTick()
     network()
-    check(heard("lastword: Morth avenged you on Awayfoe and took your 10 Souls") == 1 and vs.held == 70, "an avenger from while you were away is heard at login, and the Souls stay gone")
+    check(heard("lastword: Morth killed Awayfoe for you and took your 10 Souls") == 1 and vs.held == 70, "an avenger from while you were away is heard at login, and the Souls stay gone")
     -- 0.102.0: a forged last word in your name is never paid back.
     local fakeId = "Vigil-" .. (vigil.env.time() - 50)
     vns.lastWords(vdb).all[fakeId] = {id = fakeId, by = "Vigil", enemy = "Fakefoe", stake = 50, at = vigil.env.time() - 50}
@@ -6982,7 +6982,7 @@ do
     MP.lwRetold, MP.pfTickAt = nil, nil
     MP.pfTick()
     network()
-    check(vs.held == bankedStaked and heard("lastword: Morth avenged you on Latekill and took your 10 Souls") == 1 and not lk.back, "at the avenger's next login the kill is told again and the stake goes to them")
+    check(vs.held == bankedStaked and heard("lastword: Morth killed Latekill for you and took your 10 Souls") == 1 and not lk.back, "at the avenger's next login the kill is told again and the stake goes to them")
     MP.lwRetold, MP.pfTickAt = nil, nil
     MP.pfTick()
     network()
@@ -7018,7 +7018,7 @@ do
     VP.pfCheckLines(out)
     check(#out == 1 and out[1]:find("The last word", 1, true), "/blackledger check has a last word line")
     slash(vigil, "test proof")
-    check(VP.pfSample and anyText(vigil, "Avenge Morth on Gankor. 20 Souls") and #VP.lastWordLines() == 1, "/bl test proof shows a sample last word")
+    check(VP.pfSample and anyText(vigil, "Kill Gankor for Morth. 20 Souls") and #VP.lastWordLines() == 1, "/bl test proof shows a sample last word")
     VP.openView("home")
     check(anyText(vigil, "Oath for you: You killed 12 Mages this week. Swear Bane of Casters? 10 Favor."), "and a sample Oath on Home")
     VP.pfSample = nil
@@ -10715,7 +10715,7 @@ do
     RP.alert = function(key, text) if key == "rankready" then alerts[#alerts+1] = text end end
     rdb.rankReadyNoted = {}
     local n = RP.rankReadyTick()
-    check(n > 0 and #alerts == n and alerts[1]:find("meets every gate for", 1, true), "Inner Council hears when a member is ready for the next rank")
+    check(n > 0 and #alerts == n and alerts[1]:find("is ready for", 1, true), "Inner Council hears when a member is ready for the next rank")
     check(RP.rankReadyTick() == 0, "and hears it once")
     check(VP.rankReadyTick() == 0, "a Squire's addon never sends it")
     rumor.ns.councilReadiness, RP.alert = keepReady, keepAlert
@@ -12695,7 +12695,7 @@ do
     check(ns.battleState(acc, 8650) == "Late" and ns.battleState(acc, 8800) == "Final", "all reported, the score is final")
     acc.tally.vigil.done = nil
     check(ns.battleState(acc, 8800) == "Late" and ns.battleState(acc, 9600) == "Final", "it waits 15 minutes at most")
-    check(ns.battleResult(acc) == "Victory over <Silver Oath> at Hillsbrad Foothills: we 2, they 1. This is our count" and ns.battleLines(acc, 9600)[2]:find("This is our count", 1, true), "the result says it is our count")
+    check(ns.battleResult(acc) == "Victory over <Silver Oath> at Hillsbrad Foothills: us 2, them 1. This is our count" and ns.battleLines(acc, 9600)[2]:find("This is our count", 1, true), "the result says it is our count")
     check(ns.battleChronicle(d, 8000, 9000, 9600)[1]:find("Victory over <Silver Oath>", 1, true) and #ns.battleChronicle(d, 8000, 8500, 9600) == 0, "the War Chronicle has the battles of its week")
     acc.res = "9:4:6"
     check(ns.battleScore(acc) == 9, "a member who was away takes the count that rests on more reports")
@@ -12771,7 +12771,7 @@ do
     MP.battleTickAt = nil
     clock = clock + 6; MP.battleTick(); network()
     clock = clock + 6; VP.battleTick(); RP.battleTick(); GP.battleTick()
-    check(ns.battleState(vdb.guildBattles[id], clock) == "Final" and heard[#heard] == "battleover: Victory over <Silver Oath> at Hillsbrad Foothills: we 2, they 1. This is our count", "then the final score: " .. tostring(heard[#heard]))
+    check(ns.battleState(vdb.guildBattles[id], clock) == "Final" and heard[#heard] == "battleover: Victory over <Silver Oath> at Hillsbrad Foothills: us 2, them 1. This is our count", "then the final score: " .. tostring(heard[#heard]))
     check(tostring(rdb.guildBattles[id].res):find("^2:1:%d+$") ~= nil, "Inner Council keeps it to pass on")
     local nHeard = #heard
     clock = clock + 6; VP.battleTick()
@@ -14838,7 +14838,7 @@ do
     VP.layout()
     local function split(kind, text) return table.concat({ns.splashSplit({kind = kind, text = text})}, " | ") end
     check(split("waiting", "Waiting for you: 2 Seals") == "Waiting for you | 2 Seals" and split("waiting", "Nothing is waiting for you") == "Waiting for you | Nothing right now", "a heading and its fact")
-    check(split("next", "Next: Your next Oath: Bane of Casters") == "Next step | Your next Oath: Bane of Casters" and split("news", "War with <A>: we 1, they 2") == "News | War with <A>: we 1, they 2", "a fact keeps its own words")
+    check(split("next", "Next: Your next Oath: Bane of Casters") == "Next step | Your next Oath: Bane of Casters" and split("news", "War with <A>: us 1, them 2") == "News | War with <A>: us 1, them 2", "a fact keeps its own words")
     for _, p in ipairs(ns.SPLASH_PIECES) do check(ns.splashSplit({kind = p.key, text = "x"}) ~= nil, "every line has a heading: " .. p.key) end
     check(VP.runTest("splash"), "the sample splash shows")
     local f = VP.spFrame
@@ -20591,6 +20591,12 @@ end
         local ns = vigil.ns
         check(ns.groundLine({zone = "Ashenvale", status = "Slipping", net = -5, members = 1}) == "Ashenvale: Slipping, 5 kills behind, 1 member", "a ground says how far behind it is")
         check(ns.groundLine({zone = "Ashenvale", status = "Holding", net = 1, members = 3}):find("1 kill ahead", 1, true) and ns.groundLine({zone = "A", status = "Contested", net = 0, members = 0}):find("even", 1, true), "ahead, or even")
+    end
+    -- 0.223.0: alerts, questions and help in plain words.
+    do
+        local ns = vigil.ns
+        for _, h in pairs(ns.HELP) do for _, line in ipairs(h) do check(not line:find("net kills", 1, true) and not line:find("Read receipts", 1, true), "help in plain words: " .. line) end end
+        check(#ns.helpFor("nosuchscreen", "A line") == 2, "a screen without its own help promises no Souls")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

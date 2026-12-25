@@ -1307,7 +1307,7 @@ function G.rankReadyTick()
             if ok and r and r.ready and not db.rankReadyNoted[noteKey] then
                 db.rankReadyNoted[noteKey] = time()
                 n = n + 1
-                G.alert("rankready", ("%s meets every gate for %s. Open Council, Ranks"):format(safeText(row.name), tostring(r.next or "the next rank")), {subject = noteKey})
+                G.alert("rankready", ("%s is ready for %s. Open Council, Ranks"):format(safeText(row.name), tostring(r.next or "the next rank")), {subject = noteKey})
             end
         end
     end
@@ -2834,7 +2834,7 @@ function G.onCampHeard(kind)
     if kind == "camp-plan" then
         G.alert("warcamp", ("%s planned a War Camp at %s, %s. Tick the piece you bring on the War Camp tracker"):format(c.by, c.place, ns.campWhen(c, G.serverNow())), {subject = c.id})
     elseif kind == "camp-strike" then
-        G.alert("warcamp", ("The War Camp at %s is struck"):format(c.place), {subject = c.id .. "x"})
+        G.alert("warcamp", ("The War Camp at %s is called off"):format(c.place), {subject = c.id .. "x"})
     end
 end
 
@@ -2857,7 +2857,7 @@ function G.onLastWordHeard(kind, rec, sender)
     end
     if not G.featureOn("lastword") then return end
     if kind == "lastword-stake" and not ns.sameName(rec.by, me) and ns.lastWordOpen(rec, G.serverNow()) then
-        G.alert("lastword", ("%s's last word: avenge me on %s. %d Souls to whoever kills them in the open world"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id})
+        G.alert("lastword", ("%s's last word: kill %s for me. %d Souls to whoever does it in the open world"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id})
     elseif kind == "lastword-claim" then
         if ns.sameName(rec.by, me) then
             if rec.back and rec.mine then
@@ -2865,10 +2865,10 @@ function G.onLastWordHeard(kind, rec, sender)
                 local s = ns.souls(db)
                 ns.spendSouls(s, math.min(s.held, rec.stake))
                 rec.back = nil
-                G.alert("lastword", ("%s avenged you on %s and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
+                G.alert("lastword", ("%s killed %s for you and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
             else pcall(G.lwSettle) end
         elseif not ns.sameName(rec.claim.by, me) then
-            G.alert("lastword", ("%s avenged %s on %s and took the %d Souls"):format(rec.claim.by, rec.by, rec.enemy, rec.stake), {subject = rec.id .. "claim"})
+            G.alert("lastword", ("%s killed %s for %s and took the %d Souls"):format(rec.claim.by, rec.enemy, rec.by, rec.stake), {subject = rec.id .. "claim"})
         end
     end
     G.lwDraw()

@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.223.0"] = "alerts, questions and help in plain words",
     ["0.222.0"] = "tracker lines in plain words",
     ["0.221.0"] = "trackers and panels are switches too",
     ["0.220.0"] = "empty boxes that say what to pick",
