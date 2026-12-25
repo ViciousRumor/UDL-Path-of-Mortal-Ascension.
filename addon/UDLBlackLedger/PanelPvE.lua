@@ -511,7 +511,7 @@ function G.refreshBoneDeck()
     G.bdWeekly:SetShown(not r.hand and G.featureOn("weeklyrite") and w ~= nil)
     G.bdWeekly:SetText(G.bd.back == 0 and "Take the Weekly Rite" or "Replay this Rite")
     G.bdWeek:SetShown(G.featureOn("weeklyrite"))
-    G.bdWeek:SetText(G.bd.back == 0 and "Week: this" or ("Week: %d ago"):format(G.bd.back))
+    G.bdWeek:SetText(G.bd.back == 0 and "This week" or G.bd.back == 1 and "Last week" or ("%d weeks ago"):format(G.bd.back))
     local open = live and G.riteWitnessed(r.hand) or {}
     G.bdReport:SetShown(#open > 0)
     if #open > 0 then G.bdReport:SetText("Broken: " .. ns.riteCard(open[1]).name) end

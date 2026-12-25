@@ -142,7 +142,9 @@ function ns.unfinPick(db, list, me, online)
     local best, mates
     for _, s in ipairs(list) do
         local with = ns.unfinMates(db, s, me, online)
-        if not best or #with > #mates then best, mates = s, with end
+        -- 0.208.0: a dungeon nobody began is not unfinished, unless a guildmate online needs it too.
+        local begun = s.finished or #s.left < s.total
+        if (begun or #with > 0) and (not best or #with > #mates) then best, mates = s, with end
     end
     return best, mates
 end

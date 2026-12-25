@@ -830,7 +830,7 @@ for i = 1, 5 do
     if heading then break end
     rumor.click("Next")
 end
-rumor.click("Confirmed: no")
+rumor.click("All confirmed: no")
 rumor.click("Record promotion")
 check(not (vigil.env.UDLBlackLedgerCharDB.udlRank == "Knight"), "no promotion while requirements are outstanding")
 
@@ -1471,7 +1471,7 @@ local hint = rawget(G2.homeHint, "point")
 check(G2.homeEmblem.width >= 80, "and is large enough to see")
 check(G2.homeButtons[1] and G2.homeButtons[1].key == "roster" and G2.homeButtons[1].shown, "the Guild Roster is on Home for everyone")
 check(#G2.homeTiles == 6 and G2.homeTiles[1].label.text == "guild goal this week" and G2.homeTiles[1].barBg.shown
-    and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("^this week, %d+ of %d+ online$"),
+    and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("^guild this week, %d+ online$"),
     "Home shows tiles for the guild goal (with its bar), daily tasks, your Path and your week")
 check(G2.homeTiles[1].open == "standings" and G2.homeTiles[2].open == "daily", "the tiles open their screens")
 local newsHead
@@ -20355,6 +20355,21 @@ end
         G.epicList(); check(G.boxIs("pick"), "the Epic Quest is a list"); G.boxHide("pick")
         G.epicTake(2); check(pe.epicIndex == 2, "one pick sets it"); pe.epicIndex = before
         G.openView("polls"); pe.refresh(); check(G.pollSteps[1]:IsShown() == (#vigil.ns.polls(pe.db) > 1), "poll arrows only with two polls")
+    end
+    -- 0.208.0: plainer words, and buttons that name what is shown now.
+    do
+        local pe, G, V = vigil.ns.panelEnv, vigil.ns.panelEnv.G, vigil.ns
+        local ui, was = pe.db.ui, pe.db.ui.wantedAllTime
+        G.openView("worldpvp"); ui.wantedAllTime = nil; pe.refresh(); check(G.wpAllTime:GetText() == "Show: this week", "World PvP shows this week")
+        ui.wantedAllTime = true; pe.refresh(); check(G.wpAllTime:GetText() == "Show: all time", "then all time"); ui.wantedAllTime = was
+        local fresh = {place = "A", left = {1, 2}, total = 2}
+        local begun = {place = "B", left = {1}, total = 2}
+        local oldMates = V.unfinMates
+        V.unfinMates = function() return {} end
+        check(V.unfinPick(pe.db, {fresh}, "Vigil") == nil and V.unfinPick(pe.db, {fresh, begun}, "Vigil") == begun, "Home names a dungeon you began")
+        V.unfinMates = function() return {"Morth"} end
+        check(V.unfinPick(pe.db, {fresh}, "Vigil") == fresh, "or one a guildmate online needs too")
+        V.unfinMates = oldMates
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

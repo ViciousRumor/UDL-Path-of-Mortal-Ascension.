@@ -750,7 +750,7 @@ function G.refreshDecree()
     G.decreeHeading:SetText("Write a Decree")
     ui.class:SetText(G.DECREE_CLASSES[d.class] or G.DECREE_CLASSES[1])
     local t = G.DECREE_TIERS[d.tier] or G.DECREE_TIERS[2]
-    ui.tier:SetText(t[1] .. " (" .. t[2] .. " / " .. t[3] .. " Favor)")
+    ui.tier:SetText(t[2] == t[3] and ("%s, %d Favor"):format(t[1], t[2]) or ("%s, Initiate %d, Squire %d Favor"):format(t[1], t[2], t[3]))
     ui.ranks:SetText("Eligible: " .. G.DECREE_RANKS[d.ranks or 1])
     for _, key in ipairs(G.DECREE_FIELDS) do
         local box = ui[key]
@@ -1608,8 +1608,11 @@ function G.buildSettings()
     G.mainBox:SetAutoFocus(false)
     G.settingButton(mainRow, 432, 88, "Set main", function() G.setMain(G.mainBox:GetText()) end)
     G.settingRefresh[#G.settingRefresh+1] = function() mainLabel:SetText(G.mainText()) end
-    G.settingChoice("Clear main", "This is my main", function() G.setMain(nil) end,
-        function() return "Is this character your main? Clear the main above", nil end)
+    local clearMain
+    clearMain = G.settingChoice("Clear main", "This is my main", function() G.setMain(nil) end, function()
+        clearMain:SetShown(db.myMain ~= nil)
+        return db.myMain and "This is no alt after all" or "This character counts as your main", nil
+    end)
     local altLabel, altRow = G.settingRow("Alts")
     G.confirmAltButton = G.settingButton(altRow, 300, 110, "Confirm alt", function() G.answerAlt(true) end)
     G.refuseAltButton = G.settingButton(altRow, 414, 106, "Refuse alt", function() G.answerAlt(false) end)
@@ -1620,8 +1623,12 @@ function G.buildSettings()
         G.refuseAltButton:SetShown(#claims > 0)
         if claims[1] then G.confirmAltButton:SetText("Confirm " .. claims[1]); G.refuseAltButton:SetText("Refuse " .. claims[1]) end
     end
-    G.settingChoice("Release alts", "Release my alts", function() db.myAlts = {}; pcall(G.sendHello) end,
-        function() return "Stop counting your confirmed alts as yours", nil end)
+    local releaseAlts
+    releaseAlts = G.settingChoice("Release alts", "Release my alts", function() db.myAlts = {}; pcall(G.sendHello) end, function()
+        local any = next(db.myAlts or {}) ~= nil
+        releaseAlts:SetShown(any)
+        return any and "Stop counting your confirmed alts as yours" or "An alt names you as its main, then you confirm it here", nil
+    end)
     -- Practice Ledger: Inner Council tests every rank alone. Hidden from everyone else.
     local practiceHead = G.settingRow("Practice", true)
     local practiceSection = G.settingSections[#G.settingSections]

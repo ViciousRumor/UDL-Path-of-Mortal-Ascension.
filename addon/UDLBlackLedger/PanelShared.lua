@@ -3537,7 +3537,7 @@ function G.homeTileData()
     local d = {}
     local path = db and db.path
     d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
-        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and ("UDL rank: " .. m.rank) or "Your rank"),
+        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and m.rank ~= (m.seat or m.rankName) and ("UDL rank: " .. m.rank) or "your guild rank"),
         open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan") or nil}
     local fav = path and ns.favorSummary(db)
     if fav and fav.target then
@@ -3559,7 +3559,7 @@ function G.homeTileData()
     local runs = 0
     for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end
     d.week = {value = ("%d kill%s - %d run%s"):format(kills, kills == 1 and "" or "s", runs, runs == 1 and "" or "s"),
-        label = ("this week, %d of %d online"):format(online, total), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
+        label = ("guild this week, %d online"):format(online), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
     local snow = G.serverNow()
     if G.featureOn("whispers") then
         local kept, all = ns.whisperCount(db)
@@ -3572,7 +3572,7 @@ function G.homeTileData()
         local from, to = G.omenWindow(snow)
         local om = ns.omensBetween(db, from, to, 1)[1]
         d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "No omen yet",
-            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "needs more sightings",
+            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "enemy forecast",
             open = cards.intel and cards.intel:IsShown() and "intel" or nil}
     end
     return d
@@ -5713,7 +5713,7 @@ function G.answerAlt(yes)
 end
 
 function G.mainText()
-    if not db.myMain then return "Main character: this one (an alt? name its main)" end
+    if not db.myMain then return "Is this an alt? Name its main character" end
     local confirmed = ns.sameName(ns.mainOf(db, me), db.myMain)
     return "Main character: " .. db.myMain .. (confirmed and " (confirmed)" or " (waiting for " .. db.myMain .. " to confirm)")
 end

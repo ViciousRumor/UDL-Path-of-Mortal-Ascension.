@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.208.0
+- Home no longer calls a dungeon you never entered unfinished, unless a guildmate online needs it too.
+- Home's rank and forecast tiles say what they are.
+- Every Show button names what you see now: this week, all time or the whole war.
+- Bans is Ban list, beside Ban and Unban. Confirmed is All confirmed. A Decree shows one Favor number when both ranks earn the same.
+- Settings hides This is my main and Release my alts until they can do something.
+- Open Overlord shows only with Overlord running.
+
 ## 0.207.0
 - Fixed: two lines of the daily list opened an empty window. They open Home now.
 - My Path without an approved Path starts with Start planning. The paste box opens from Paste a Path.
