@@ -428,7 +428,7 @@ function G.searchFlip(it)
     end
     refresh()
     pcall(G.refreshFind)
-    status:SetText(safeText(it.text .. " changed. Select it again for the next level."))
+    status:SetText(safeText(it.kind == "Switch" and (it.text .. (ns.featureOn(db.ui, it.key) and " is on." or " is off.")) or it.text .. " changed. Select it again for the next level."))
     return it.key
 end
 

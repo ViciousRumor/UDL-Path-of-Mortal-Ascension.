@@ -51,6 +51,9 @@ end
 
 -- Switches, trackers and alerts, each with its state, to change in the result.
 -- ui: the member's settings. trackers: the tracker list. shown: tracker key -> shown.
+-- What each result is, in plain words at its right side.
+ns.SEARCH_KINDS = {Do = "do it", Screen = "screen", Setting = "settings", Switch = "switch", Tracker = "tracker", Alert = "alert", Word = "meaning",
+    Oath = "War Oath", Member = "member", Guide = "guide", Dungeon = "dungeon", Enemy = "enemy"}
 ns.SEARCH_TOGGLE = {Switch = true, Tracker = true, Alert = true}
 function ns.searchToggles(ui, trackers, shown)
     local items = {}
@@ -62,12 +65,12 @@ function ns.searchToggles(ui, trackers, shown)
     for _, t in ipairs(trackers or {}) do
         local on = shown and shown[t.key] and true or false
         if not ns.trackerHost(ui, t.key) then items[#items+1] = {text = tostring(t.title) .. " tracker", kind = "Tracker", key = t.key, on = on, rank = 61, section = "Trackers",
-            label = tostring(t.title) .. " tracker: " .. ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key])} end
+            label = tostring(t.title) .. ": " .. ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key])} end
     end
     for _, a in ipairs(ns.ALERTS or {}) do
         local on = ns.alertConf(ui, a.key).on and true or false
         items[#items+1] = {text = a.name, kind = "Alert", key = a.key, on = on, rank = 62, section = "Alert center",
-            label = a.name .. " alert: " .. ns.alertLevel(ui, a.key)}
+            label = a.name .. ": " .. ns.alertLevel(ui, a.key)}
     end
     return items
 end

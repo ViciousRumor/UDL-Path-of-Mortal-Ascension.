@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.226.0"] = "Search results on one line, and Order screens without empty forms",
     ["0.225.0"] = "Guild Roster is in the Guild menu",
     ["0.224.0"] = "Settings rows that say what each button is",
     ["0.223.0"] = "alerts, questions and help in plain words",

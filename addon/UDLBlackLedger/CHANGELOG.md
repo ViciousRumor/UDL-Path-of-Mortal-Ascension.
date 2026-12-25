@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.226.0
+- Search: each result is one line, with what it is at its right side. Point at one for the whole text.
+- Search says when nothing is found.
+- Mentor and Campaign Witness show no form while there is nothing to answer. The Blooding shows Sign next step only when a step is left.
+- Write a Decree: plainer field names, examples in the boxes, and its ? says that nothing is sent.
+
 ## 0.225.0
 - Guild Roster is in the Guild menu, after the Calendar. It was in Order.
 - Member Record and Mentor Evaluation, the tabs over the Roster, moved with it.

@@ -505,7 +505,12 @@ function G.refreshBlooding()
     rows[#rows+1] = "Deaths during a Blooding stay off the Recruit's record. Recruits earn Souls and the Bloodsworn mark, never Favor."
     G.blDetails(table.concat(rows, "\n"))
     local knight = myRank() == "Knight" or myRank() == "Inner Council"
-    for _, w in ipairs(G.blWidgets) do w:SetShown(knight) end
+    -- Sign next step stands while a Blooding you lead has a step left.
+    local mine = false
+    for _, b in pairs(ns.bloodings(db)) do
+        if ns.sameName(b.knight, me) then for _, r in ipairs(b.recruits) do if not ns.blooded(b, r) then mine = true end end end
+    end
+    for i, w in ipairs(G.blWidgets) do w:SetShown(knight and (i ~= 6 or mine)) end
 end
 
 function G.esSend(json)
@@ -714,7 +719,7 @@ function G.buildDecree()
         return t[1] .. ": " .. t[2] .. " / " .. t[3] .. " Favor"
     end)
     ui.ranks = G.recruitButton(c, "", 170, function()
-        local d = G.decreeDraft(); d.ranks = d.ranks % #G.DECREE_RANKS + 1; return "Eligible: " .. G.DECREE_RANKS[d.ranks]
+        local d = G.decreeDraft(); d.ranks = d.ranks % #G.DECREE_RANKS + 1; return "For " .. G.DECREE_RANKS[d.ranks]
     end)
     ui.sacredPick = G.recruitButton(c, "Add", 50, function()
         local d = G.decreeDraft()
@@ -728,9 +733,13 @@ function G.buildDecree()
     ui.intro = G.decreeBox(c, "intro", true, 54)
     ui.objectives = G.decreeBox(c, "objectives", true, 84)
     ui.squireObjectives = G.decreeBox(c, "squireObjectives", true, 54)
+    G.boxHint(ui.name, "Such as Raid on Tarren Mill")
+    G.boxHint(ui.sacred, "Add puts in the next one")
+    G.boxHint(ui.verify, "How the guild checks it was done")
+    G.boxHint(ui.benefit, "What the guild gains")
     G.attachDatePicker(ui.start)
     G.attachDatePicker(ui.finish)
-    row("Classification", {ui.class}); row("Reward and who may do it", {ui.tier, ui.ranks})
+    row("Kind", {ui.class}); row("Reward", {ui.tier}); row("Who may do it", {ui.ranks})
     row("Quest name", {ui.name}); row("Issued by", {ui.issuedBy})
     row("Sacred objectives", {ui.sacred, ui.sacredPick})
     row("Dates (start and end)", {ui.start, ui.finish})
@@ -738,7 +747,7 @@ function G.buildDecree()
     row("Roleplay introduction", {ui.intro}, 62)
     row("Primary objectives, one per line", {ui.objectives}, 92)
     row("Additional Squire objectives, one per line", {ui.squireObjectives}, 62)
-    row("Verification", {ui.verify}); row("Expected benefit", {ui.benefit})
+    row("How it is checked", {ui.verify}); row("Expected benefit", {ui.benefit})
     action(v, 0, 140, "Copy to post", function() return G.exportDecree() end)
     action(v, 144, 110, "Clear", function()
         db.decreeDraft = nil
@@ -757,7 +766,7 @@ function G.refreshDecree()
     ui.class:SetText(G.DECREE_CLASSES[d.class] or G.DECREE_CLASSES[1])
     local t = G.DECREE_TIERS[d.tier] or G.DECREE_TIERS[2]
     ui.tier:SetText(t[2] == t[3] and ("%s, %d Favor"):format(t[1], t[2]) or ("%s, Initiate %d, Squire %d Favor"):format(t[1], t[2], t[3]))
-    ui.ranks:SetText("Eligible: " .. G.DECREE_RANKS[d.ranks or 1])
+    ui.ranks:SetText(G.DECREE_RANKS[d.ranks or 1])
     for _, key in ipairs(G.DECREE_FIELDS) do
         local box = ui[key]
         if box and not box:HasFocus() and box:GetText() ~= (d[key] or "") then box:SetText(d[key] or "") end

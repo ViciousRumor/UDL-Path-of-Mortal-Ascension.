@@ -8850,15 +8850,15 @@ do
     VP.findGo(kinds("souls tracker").Tracker)
     check(VP.shapeTrackersShown().souls == false, "selecting a tracker result turns the tracker off")
     VP.findGo(kinds("souls tracker").Tracker)
-    check(kinds("souls tracker").Tracker.label == "Souls tracker: Quiet", "again makes it Quiet")
+    check(kinds("souls tracker").Tracker.label == "Souls: Quiet", "again makes it Quiet")
     VP.findGo(kinds("souls tracker").Tracker)
-    check(VP.shapeTrackersShown().souls == true and kinds("souls tracker").Tracker.label == "Souls tracker: Full", "and back to Full")
+    check(VP.shapeTrackersShown().souls == true and kinds("souls tracker").Tracker.label == "Souls: Full", "and back to Full")
     local a = kinds("war horn").Alert
-    check(a and a.key == "warhorn" and a.label == "A guild war begins or ends (War horn) alert: Full", "an alert is found with its state")
+    check(a and a.key == "warhorn" and a.label == "A guild war begins or ends (War horn): Full", "an alert is found with its state")
     VP.findGo(a)
     check(ns.alertConf(VP.state().ui, "warhorn").on == false, "selecting an alert result turns it off")
     VP.findGo(kinds("war horn").Alert)
-    check(kinds("war horn").Alert.label == "A guild war begins or ends (War horn) alert: Quiet", "again makes it Quiet")
+    check(kinds("war horn").Alert.label == "A guild war begins or ends (War horn): Quiet", "again makes it Quiet")
     VP.findGo(kinds("war horn").Alert)
     check(ns.alertLevel(VP.state().ui, "warhorn") == "Full", "and Full again")
     -- Oaths.
@@ -20618,6 +20618,17 @@ end
             check(vigil.ns.starterShows("guild", key), "Start small keeps it, and it is never offered to fold away: " .. key)
         end
         G.openView("roster"); check(G.nav.tab == "guild", "opening it lights Guild")
+    end
+    -- 0.226.0: search results on one line; Order screens without forms that do nothing.
+    do
+        local G = morth.ns.panelEnv.G
+        G.openView("mentor")
+        check(not G.nav or #morth.ns.panelEnv.entries("asMentor") > 0 or not morth.ns.panelEnv.views.mentor.send:IsShown(), "no Squire: no note to write")
+        G.find:SetText("zzqqxx"); G.refreshFind()
+        check(G.findPanel:IsShown() and G.findNone:IsShown(), "search says when nothing is found")
+        G.find:SetText("war horn"); G.refreshFind()
+        check(not G.findNone:IsShown() and G.findRows[1].kind:GetText() ~= "" and not G.findRows[1].text:GetText():find("^Word: "), "a result says what it is at its right side")
+        G.find:SetText(""); G.refreshFind(); check(not G.findPanel:IsShown(), "and closes when empty")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
