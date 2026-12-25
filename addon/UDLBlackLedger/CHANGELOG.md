@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.227.0
+- Lines that say where to find a setting name a section that is on the Settings menu. A test checks every one.
+- My title and My frame moved from Claimed Grounds to Settings, Roster, where they show.
+- Guild Notices, empty: says where the Post notice button is. It pointed at the Council menu.
+- Looking for group: the four buttons say what they do: Dungeon vote, Tank or heal, Learn a role, Run as a pair.
+- Plainer lines on Recruitment, Ranks, Seals, the Roster Book and the Progress Report.
+
 ## 0.226.0
 - Search: each result is one line, with what it is at its right side. Point at one for the whole text.
 - Search says when nothing is found.

@@ -682,7 +682,7 @@ function G.refreshRosterBook()
         end
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "Shared only among Inner Council. The game gives no join dates, so the book starts from what Council addons saw."
+    rows[#rows+1] = "Shared only among Inner Council. The game gives no join dates, so the book starts from what Officers' Black Ledgers saw."
     G.bookDetails(table.concat(rows, "\n"), function(line) return go[line] end)
 end
 
@@ -1347,6 +1347,7 @@ function G.buildSettings()
     G.settingChoice("Guild shouts", "On", function() ui().soulShouts = ui().soulShouts == false end,
         function() return "Send and show the guild's great kills, Revenants and close calls", G.switchWord(ui().soulShouts ~= false) end)
     G.settingRow("Roster", true)
+    G.rosterMine(ui)
     G.tallySettings()
     G.settingChoice("Alt tags in chat", "On", function() ui().chatTags = ui().chatTags == false end,
         function() return "Show (alt of Name) before an alt's words in guild, group and whispers", G.switchWord(ui().chatTags ~= false) end)

@@ -4357,7 +4357,7 @@ ns.addTest({key = "cityraid", about = "City raid: progress on the Alliance leade
 end})
 ns.addTest({key = "portraitframes", about = "Portrait frames: every frame side by side for 20 seconds", run = function()
     G.frameStrip()
-    return "Every frame shows for 20 seconds. Pick yours in Settings, My frame"
+    return "Every frame shows for 20 seconds. Pick yours in Settings, Roster"
 end})
 ns.addTest({key = "golayer", about = "Go to that layer: an ask and an answer on the Same layer tracker", run = function()
     G.bmSample = {{"Morth asks to come to your layer", "gold", "invite:Morth", "Invite"}, {"Asked Vigil for an invite to their layer", nil, "stop:", "Stop"}}
@@ -4599,11 +4599,11 @@ end})
 ns.addTest({key = "backups", about = "Settings backups: how many are kept, and the newest", run = function()
     local list = db.settingsBackups or {}
     return #list == 0 and "No settings backups yet. One is kept each day at login, ten at most"
-        or ("%s. Newest %s. Settings, Your setup restores one"):format(ns.plural(#list, "settings backup"), date("%d %b %H:%M", list[1].at))
+        or ("%s. Newest %s. Settings, Profiles restores one"):format(ns.plural(#list, "settings backup"), date("%d %b %H:%M", list[1].at))
 end})
 ns.addTest({key = "foldaway", about = "Fold away: the monthly question opens with a sample screen and tracker. Yours stay", run = function()
     G.foldOffer(true)
-    return "The fold away question is open. Keep them closes it. Settings, Folded screens brings folded ones back"
+    return "The fold away question is open. Keep them closes it. Settings, Profiles brings folded ones back"
 end})
 ns.addTest({key = "setupcopy", about = "Your setup as text: the copy window opens with your setup selected", run = function()
     return G.copySetup()
@@ -7292,7 +7292,7 @@ ns.addTest({key = "pathreview", about = "Compact Path review: your own sent Path
     for line in G.describePlanBranches({plan = db.myPlan.json, asCouncil = true}, false):gmatch("[^\n]+") do print("|cffbb9a6eBlack Ledger:|r " .. line) end
     return "That is your Path as Inner Council reads it. Nothing was sent"
 end})
-ns.addTest({key = "pathset", about = "Path settings: each choice under Settings, The Path said in chat", run = function()
+ns.addTest({key = "pathset", about = "Path settings: each choice under Settings, The Path, said in chat", run = function()
     local u, s = db.ui, G.trackerUi().trackers.path
     print("|cffbb9a6eBlack Ledger:|r Tile size " .. (u.tileSize or "Medium") .. ". Sacrifice sound " .. (u.sacrificeSound or "Quest bell")
         .. ". Hotkey " .. (G.sacrificeKey() or "not set"))

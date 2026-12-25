@@ -122,7 +122,7 @@ Don't know a word? Select it.
 
 - Favor moves you toward your next rank. It comes only from quests and Oaths that Inner Council verifies.
 - Souls and prestige marks are glory. They never count as Favor.
-- Portrait frame: prestige marks unlock a frame around your picture on the Roster. Pick it in Settings, My frame.
+- Portrait frame: prestige marks unlock a frame around your picture on the Roster. Pick it in Settings, Roster.
 - No evidence. No verification. No Favor.
 
 ## War Oaths
