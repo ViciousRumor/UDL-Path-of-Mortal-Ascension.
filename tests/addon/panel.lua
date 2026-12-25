@@ -8840,11 +8840,11 @@ do
     VP.findGo(kinds("souls tracker").Tracker)
     check(VP.shapeTrackersShown().souls == true and kinds("souls tracker").Tracker.label == "Souls tracker: Full", "and back to Full")
     local a = kinds("war horn").Alert
-    check(a and a.key == "warhorn" and a.label == "War horn alert: Full", "an alert is found with its state")
+    check(a and a.key == "warhorn" and a.label == "A guild war begins or ends (War horn) alert: Full", "an alert is found with its state")
     VP.findGo(a)
     check(ns.alertConf(VP.state().ui, "warhorn").on == false, "selecting an alert result turns it off")
     VP.findGo(kinds("war horn").Alert)
-    check(kinds("war horn").Alert.label == "War horn alert: Quiet", "again makes it Quiet")
+    check(kinds("war horn").Alert.label == "A guild war begins or ends (War horn) alert: Quiet", "again makes it Quiet")
     VP.findGo(kinds("war horn").Alert)
     check(ns.alertLevel(VP.state().ui, "warhorn") == "Full", "and Full again")
     -- Oaths.
@@ -10734,7 +10734,7 @@ do
     VP.playSound = function(s) played[#played+1] = s end
     env.RaidNotice_AddMessage = function(_, text, color) big[#big+1] = {text, color} end
     local m = VP.showAlertOptions("warhorn")
-    check(m.shown and m.title.text == "War horn" and m.rows[2].text == "Its own: Horn" and not m.reset.shown, "an alert's choices open with its first look and no Reset")
+    check(m.shown and m.title.text == "A guild war begins or ends (War horn)" and m.rows[2].text == "Its own: Horn" and not m.reset.shown, "an alert's choices open with its first look and no Reset")
     m.rows[2].scripts.OnClick(m.rows[2]); m.rows[2].scripts.OnClick(m.rows[2])
     check(m.rows[2].text == "Rush" and played[#played] == "rush" and m.rows[3].text == "Off" and m.reset.shown, "a chosen sound plays as you choose it, in place of Myrkul's line")
     m.rows[5].scripts.OnClick(m.rows[5]); m.rows[5].scripts.OnClick(m.rows[5])
@@ -20370,6 +20370,15 @@ end
         V.unfinMates = function() return {"Morth"} end
         check(V.unfinPick(pe.db, {fresh}, "Vigil") == fresh, "or one a guildmate online needs too")
         V.unfinMates = oldMates
+    end
+    -- 0.209.0: every alert says what it is about, and the list has one heading for the guild.
+    do
+        local seen = {}
+        for _, a in ipairs(vigil.ns.ALERTS) do
+            check(#a.name <= 90 and a.group ~= "Guild", a.key .. ": a short name in a known group")
+            check(not seen[a.name], a.key .. " has its own name"); seen[a.name] = true
+        end
+        check(vigil.ns.ALERT_BY.skull.name:find("Ossuary", 1, true) and vigil.ns.ALERT_BY.warhorn.name:find("War horn", 1, true), "the themed names stay beside the plain ones")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

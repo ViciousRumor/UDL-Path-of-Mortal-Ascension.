@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.209.0
+- The alert list in Settings says in plain words what each alert is about. The themed names stand beside them.
+- The two guild headings of that list are one.
+- Messages about pacts and Lures name the screen to use, not a command.
+
 ## 0.208.0
 - Home no longer calls a dungeon you never entered unfinished, unless a guildmate online needs it too.
 - Home's rank and forecast tiles say what they are.
