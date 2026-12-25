@@ -102,7 +102,7 @@ function G.mdSoulLine()
         local any = next(ns.medals(db).n)
         return any and ns.medalLine(db) or nil
     end
-    return ns.medalLine(db)
+    return next(ns.medals(db).n) and ns.medalLine(db) or nil
 end
 function G.mdRise()   -- the boss in front of you, or the last one pulled in this run
     local run = ns.runs(db).active

@@ -305,7 +305,7 @@ function G.phylLines()
     local p, n, out = ns.phylactery(db), G.phylNow(), {}
     local left = G.phylNext() - G.serverNow()
     out[1] = "Phylactery: " .. (n and G.phylState(n) or left > 0 and "ready in " .. ns.phylClock(left) or ("wager up to %d Souls on one run beside a guildmate"):format(ns.PHYL_MAX))
-    out[2] = ("  Paid %d times. Broke %d times, %d Souls lost."):format(p.won, p.broken, p.lostSouls)
+    if p.won + p.broken > 0 then out[2] = ("  Paid %d times. Broke %d times, %d Souls lost."):format(p.won, p.broken, p.lostSouls) end
     if p.last then out[3] = "  Last one: " .. safeText(ns.phylLastLine(p.last)) .. "." end
     return out
 end

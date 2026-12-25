@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.205.0
+- A Blood Pact offer, a request to join the Wardens and a Bone Deck hand ask with buttons. No command to type.
+- Wardens pick their watch from a list, and Officers approve Wardens and set the rally point on the War Room.
+- My guild record has one button to offer, accept or break a Blood Pact.
+- Souls of the Slain leaves out counts that are still zero. War Season lists locked frames and marks under their own headings.
+- The boxes on Looking for group and World PvP say what goes in them.
+- A dungeon you never entered says not run yet.
+
 ## 0.204.0
 - The guild's red is a shade darker on buttons, the title bar and the footer. The emblem is as it was.
 - Favor targets agree everywhere: 350 for an Initiate, 500 for a Squire, 600 with the Epic Quest.

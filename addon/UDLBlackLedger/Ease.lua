@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.205.0"] = "Questions with buttons where you had to type, and shorter Souls and Season screens",
     ["0.204.0"] = "Fewer empty screens, plainer words, one set of Favor targets and a darker red",
     ["0.203.0"] = "Smaller buttons, more room on every screen, and lists to pick from",
     ["0.202.0"] = "Clearer words, and broken records from others can no longer stop a screen",
@@ -349,6 +350,9 @@ ns.BUTTON_HELP = {
     ["Start alone"] = "Your own 30 minutes begin now.",
     ["Start with group"] = "Your group is asked to start The Reaping with you.",
     ["Stop early"] = "Ends The Reaping now. Your score so far counts.",
+    ["Offer a pact"] = "Asks the guildmate you target to fight beside you. Both gain while you do.",
+    ["Accept pact"] = "Swears the pact a guildmate offered you.",
+    ["Break pact"] = "Ends your pact. It asks first.",
     ["Layer"] = "Asks the member who saw this enemy for a group invite.",
     ["On: one enemy"] = "Switches between a bounty on one enemy and one on a whole guild.",
     ["Anywhere"] = "Inner Council: only kills in the zone you stand in count, or anywhere.",

@@ -93,6 +93,7 @@ function ns.unfinList(db, level, all)
     return out
 end
 function ns.unfinLine(s)
+    if not s.finished and #s.left == s.total then return ("%s: not run yet, %d bosses"):format(s.place, s.total) end
     if not s.finished then return ("%s: never finished, %d of %d bosses left"):format(s.place, #s.left, s.total) end
     return #s.left == 1 and ("%s: %s is left"):format(s.place, s.left[1]) or ("%s: %d bosses left"):format(s.place, #s.left)
 end

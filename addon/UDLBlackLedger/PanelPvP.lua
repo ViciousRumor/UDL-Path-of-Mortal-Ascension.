@@ -1912,13 +1912,20 @@ function G.refreshSeason()
     local t = ns.warTotals(db, cur.start)
     rows[#rows+1] = ("  %s, %s earned"):format(ns.plural(t.kills, "kill"), ns.plural(ns.earnedSince(ns.souls(db), cur.start), "Soul"))
     rows[#rows+1] = "  Title: " .. (db.ui.markTitle or "none")
-    for _, l in ipairs(G.frameRows()) do rows[#rows+1] = l end
+    -- 0.205.0: your frame and marks first. What is still locked stands under its own headings.
+    local frames = G.frameRows()
+    if frames[1] then rows[#rows+1] = frames[1] end
     local lines = ns.markLines(db, cur.n)
     if #lines == 0 then rows[#rows+1] = "  No marks yet." end
     for _, l in ipairs(lines) do rows[#rows+1] = "  " .. l end
     local left = {}
     for _, def in ipairs(ns.MARKS) do if (ns.marks(db).counts[def.key] or 0) == 0 then left[#left+1] = def.name end end
-    if #left > 0 then rows[#rows+1] = "  Still to earn: " .. table.concat(left, ", ") end
+    for i = 2, #frames do rows[#rows+1] = frames[i] end
+    if #left > 0 then
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Marks still to earn:"
+        for i = 1, #left, 4 do rows[#rows+1] = "  " .. table.concat(left, ", ", i, math.min(i + 3, #left)) end
+    end
     rows[#rows+1] = ""
     rows[#rows+1] = "Past seasons:"
     local past = 0
@@ -2470,7 +2477,7 @@ function G.pactOffer(name)
     assert(not wait, wait and ("You broke a pact. You may swear again in %s."):format(ns.plural(math.ceil(wait / 86400), "day")) or "")
     assert(not G.pactMine(), "You have a Blood Pact. One pact at a time.")
     local k = G.bondSend("pact", {to = name, since = time()})
-    return k == "bond-pact" and ("You and %s are sworn. Blood Pact begun."):format(name) or ("Blood Pact offered to %s. They type /bl pact accept."):format(name)
+    return k == "bond-pact" and ("You and %s are sworn. Blood Pact begun."):format(name) or ("Blood Pact offered to %s. Their Black Ledger asks them."):format(name)
 end
 
 function G.pactAccept(name)
@@ -2502,8 +2509,8 @@ function G.pactLines(compact)
         if nxt and not compact then out[#out+1] = ("%s at %d weeks"):format(nxt.name, nxt.weeks) end
     else
         local offers = ns.pactOffers(b, who, now)
-        if #offers > 0 then out[#out+1] = ("%s offers you a Blood Pact. Type /bl pact accept"):format(table.concat(offers, ", "))
-        else out[#out+1] = "No Blood Pact. Type /bl pact Name to offer one" end
+        if #offers > 0 then out[#out+1] = ("%s offers you a Blood Pact"):format(table.concat(offers, ", "))
+        else out[#out+1] = compact and "No Blood Pact. Offer one on My guild record" or "No Blood Pact yet" end
         local wait = ns.pactWait(b, who, now)
         if wait then out[#out+1] = ("You broke a pact. Swear again in %s"):format(ns.plural(math.ceil(wait / 86400), "day")) end
     end
@@ -2600,7 +2607,7 @@ end
 function G.onBondHeard(kind, r, own)
     local now = time()
     if kind == "bond-offer" then
-        if G.featureOn("pacts") and ns.sameName(r.to, me) then G.alert("pactoffer", ("%s offers you a Blood Pact. Type /bl pact accept"):format(r.by), {subject = r.by}) end
+        if G.featureOn("pacts") and ns.sameName(r.to, me) then G.pactAsk(r.by) end
     elseif kind == "bond-pact" then
         if G.featureOn("pacts") and r.new and (ns.sameName(r.a, me) or ns.sameName(r.b, me)) then
             G.alert("pactoffer", ("Blood Pact sworn: %s and %s"):format(r.a, r.b), {subject = r.a .. r.b})
@@ -2609,11 +2616,12 @@ function G.onBondHeard(kind, r, own)
         if G.featureOn("pacts") and ns.sameName(r.partner, me) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now}) end
     elseif kind == "bond-warden-ask" then
         if G.featureOn("wardens") and not own and ns.huntedSeat(roster, me) then
-            G.alert("wardenask", ("%s asks to join the Wardens of the Veil. /bl warden approve %s"):format(r.by, r.by), {subject = r.by})
+            G.wardenAsk(r.by)
         end
     elseif kind == "bond-warden-seal" then
         if G.featureOn("wardens") and ns.sameName(r.member, me) then
-            G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set a watch with /bl watch"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now})
+            G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set your watch on the War Room"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now})
+            if r.ok and G.handsOn() then G.handsAdd("watch", "Set your Warden watch", function() G.watchPick(); return true end) end
         end
     elseif kind == "bond-arrive" then
         if G.featureOn("wardens") then
@@ -2629,7 +2637,7 @@ function G.onBondHeard(kind, r, own)
         pcall(G.bondHook, {kind = "save", warden = r.warden, caller = r.caller, how = r.how, secs = r.secs})
     elseif kind == "bond-lure-open" then
         if G.featureOn("lure") and not own then
-            G.alert("lureopen", ("%s opened a Lure at %s. /bl lure join"):format(r.leader, r.spot ~= "" and r.spot or r.zone), {subject = r.id})
+            G.alert("lureopen", ("%s opened a Lure at %s. Join it on the War Room"):format(r.leader, r.spot ~= "" and r.spot or r.zone), {subject = r.id})
         end
     elseif kind == "bond-lure-bite" then
         if G.featureOn("lure") and r.fresh and ns.lureRole(r.lure, me) == "snare" then
@@ -2679,7 +2687,7 @@ end
 function G.watchCmd(rest)
     assert(G.featureOn("wardens"), "The Wardens of the Veil are off in Settings, Feature switches.")
     local w = G.wardenMine()
-    assert(w, "Only Wardens stand watches. Type /bl warden join")
+    assert(w, "Only Wardens stand watches. Ask to join on the War Room")
     local text = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if text == "" then return "Your watch: " .. ns.watchText(w.hours, G.watchShift()) .. ". Set it like /bl watch weekdays evening. /bl watch now, /bl watch off" end
     if text == "now" then
@@ -2720,11 +2728,11 @@ function G.wardenLines(compact)
     if compact then return out end
     for _, w in ipairs(ns.wardenBoard(b, 5)) do out[#out+1] = ns.wardenLine(w) end
     local mine = not G.bondSampleDb and G.wardenMine()
-    if mine then out[#out+1] = "Your watch: " .. ns.watchText(mine.hours, G.watchShift()) .. ". Change it with /bl watch"
-    elseif not G.bondSampleDb then out[#out+1] = "Wardens answer Calls to Arms first. Join with /bl warden join" end
+    if mine then out[#out+1] = "Your watch: " .. ns.watchText(mine.hours, G.watchShift()) .. ". Change it on the War Room"
+    elseif not G.bondSampleDb then out[#out+1] = "Wardens answer Calls to Arms first. Ask to join on the War Room" end
     if G.bondSampleDb or ns.huntedSeat(roster, me) then
         local asks = ns.wardenAsks(b)
-        if #asks > 0 then out[#out+1] = "Asking to join: " .. table.concat(asks, ", ") .. ". /bl warden approve Name" end
+        if #asks > 0 then out[#out+1] = "Asking to join: " .. table.concat(asks, ", ") .. ". Approve on the War Room" end
     end
     return out
 end
@@ -9075,9 +9083,9 @@ function G.frameRows()
     if not G.framesOn() then return {} end
     local held, has, locked = {}, {}, {}
     for _, f in ipairs(ns.framesHeld(db)) do held[#held+1] = f.name; has[f.key] = true end
-    for _, f in ipairs(ns.FRAMES) do if not has[f.key] then locked[#locked+1] = f.name .. " (" .. f.how .. ")" end end
+    for _, f in ipairs(ns.FRAMES) do if not has[f.key] then locked[#locked+1] = f.name .. ": " .. f.how end end
     local out = {"  Portrait frame: " .. (ns.myFrame(db) or {name = "none"}).name .. (#held > 0 and ". Unlocked: " .. table.concat(held, ", ") or "")}
-    if #locked > 0 then out[2] = "  Frames still locked: " .. table.concat(locked, ", ") end
+    if #locked > 0 then out[2] = ""; out[3] = "Frames still locked:"; for _, l in ipairs(locked) do out[#out+1] = "  " .. l end end
     return out
 end
 -- Every frame side by side for a while, for /bl test portraitframes.

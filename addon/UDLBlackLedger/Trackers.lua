@@ -2504,7 +2504,7 @@ do
     local env = ns.panelEnv
     local place = {}
     for i, b in ipairs({{ns.PICK_KEY, "Tonight's pick", "cwPickBox"}, {"rolecall", "Role call", "cwRoleBox"}, {"learnrun", "Learning run", "cwLearnBox"}, {"rolecall", "Good pair", "cwPairBox"}}) do
-        place[i] = env.action(env.views.lfg, (i - 1) * 124, 120, b[2], function() G[b[3]]() end, 124)
+        place[i] = env.action(env.views.lfg, (i - 1) * 124, 120, b[2], function() G[b[3]]() end, 96)
         place[i].cwKey = b[1]
     end
     G.cwButtons = place
@@ -2999,7 +2999,7 @@ end
 G.slash.reap = function(rest) local ok, msg = G.pveDo(G.reapCmd, rest) return not ok and msg or nil end
 ns.addTest({key = "reaping", about = "The Reaping: the box, and how a group start and a new best show", run = function()
     G.pveDo(G.reapBox)
-    G.alert("reapask", "Sample: Morth starts The Reaping with the group. /bl reap join", {force = true})
+    G.alert("reapask", "Sample: Morth starts The Reaping with the group", {force = true})
     G.alert("reaping", "Sample: The Reaping is over: 14 points, a new best. 5 Souls for you", {force = true})
     return "The box is open, with two sample alerts. Nothing is sent"
 end})

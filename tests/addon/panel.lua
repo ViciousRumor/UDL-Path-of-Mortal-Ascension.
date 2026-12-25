@@ -17081,7 +17081,7 @@ do
     step(RG.practiceFrames, "you picked Siege"); check(rec(PE.me).pic.key == "siege" and rec(PE.me).pic.glow:IsShown() and select(2, RG.frameText()) == "Siege", "my frame on my record")
     check(PE.db.frames[PE.me] == "siege", "and the guild heard it")
     step(RG.practiceFrames, "wears the Crown frame"); local gr = rec("Graveth"); check(gr and gr.pic.key == "crown", "a guildmate's frame")
-    check(table.concat(RG.frameRows(), "\n"):find("Portrait frame: Siege. Unlocked: Siege\n  Frames still locked: Bronze (any Bronze mark)", 1, true), "War Season lists them")
+    check(table.concat(RG.frameRows(), "\n"):find("Portrait frame: Siege. Unlocked: Siege\n\nFrames still locked:\n  Bronze: any Bronze mark", 1, true), "War Season lists them")
     step(RG.practiceFrames, "None is a choice"); check(rec(PE.me).pic.key == nil and PE.db.frames[PE.me] == nil, "none again")
     PE.db.ui.features = PE.db.ui.features or {}; PE.db.ui.features.portraitframes = false; PE.refresh(); check(not rec(PE.me).pic:IsShown() and not pcall(RG.framePick), "switched off: no picture"); PE.db.ui.features.portraitframes = nil
     RG.rosterOpen = {}; PE.refresh(); check(not (rec(PE.me).pic and rec(PE.me).pic:IsShown()), "a closed record has no picture")
@@ -20299,6 +20299,22 @@ end
         local w = G.warPress("wardens", {"No Warden is on watch now"})
         check(w[2] and (type(w[2]) == "string" or w[2].act), "joining the Wardens is a line too")
         G.openView("warroom"); pe.refresh()
+    end
+    -- 0.205.0: typed answers are questions with buttons; screens skip what is zero.
+    do
+        local pe, G, V = vigil.ns.panelEnv, vigil.ns.panelEnv.G, vigil.ns
+        local asked, oldAsk = {}, G.askOne
+        G.askOne = function(q) asked[#asked+1] = q; return true end
+        G.pactAsk("Morth"); G.wardenAsk("Bone"); G.handAsk({leader = "Morth", id = "x", cards = {}, size = 5, dungeon = "Deadmines"})
+        G.askOne = oldAsk
+        check(#asked == 3, "a pact, a Warden and a hand each ask with buttons, " .. #asked)
+        for _, q in ipairs(asked) do check(#q.buttons == 2 and not q.line:find("/bl", 1, true), q.key .. ": two answers and no command") end
+        check(G.pactWord() == "Offer a pact" or G.pactWord() == "Accept pact" or G.pactWord() == "Break pact", "the pact button says what is next")
+        G.watchPick(); check(G.boxIs("pick"), "a watch is picked from a list"); G.boxHide("pick")
+        G.openView("myrecord"); pe.refresh(); check(G.pactButton:IsShown(), "My guild record has the pact button")
+        G.openView("souls"); pe.refresh(); G.openView("season"); pe.refresh(); G.openView("lfg"); pe.refresh(); G.openView("worldpvp"); pe.refresh()
+        check(G.lfgNote.label:GetText() == "Note" and G.kosHint:GetText() == "Enemy name", "each box says what goes in it")
+        check(V.unfinLine({place = "Deadmines", left = {1, 2}, total = 2}) == "Deadmines: not run yet, 2 bosses", "a dungeon never entered is not run yet")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

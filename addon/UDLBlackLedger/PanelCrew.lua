@@ -731,7 +731,7 @@ function G.cwScreen()
     for _, b in ipairs(G.cwButtons) do local on = G.cwOn(b.cwKey); b:SetShown(on); any = any or on end
     local high = tonumber(views.lfg:GetHeight()) or 0
     if not any or high < 200 then return end
-    local fit, used = math.max(2, math.floor((high - 70 - 166) / 24)), 0
+    local fit, used = math.max(2, math.floor((high - 70 - 138) / 24)), 0
     for i, b in ipairs(G.lfgRows) do if b:IsShown() then used = i end end
     if used <= fit then return end
     for i = fit + 1, used do G.lfgRows[i]:Hide() end
