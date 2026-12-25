@@ -1661,10 +1661,10 @@ do
     -- Compact lists.
     G3.openTab("guild")
     local fullHeight = ghoul.button("Calendar").height
-    G3.openTab("settings"); ghoul.click("Compact lists: off")
+    G3.openTab("settings"); ghoul.ns.panelEnv.G.choiceButtons["Lists"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Lists"])
     G3.openTab("guild")
     check(ghoul.button("Calendar").height < fullHeight, "compact lists have shorter rows")
-    G3.openTab("settings"); ghoul.click("Compact lists: on")
+    G3.openTab("settings"); ghoul.ns.panelEnv.G.choiceButtons["Lists"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Lists"])
     -- Hide and reorder screens from a screen's header.
     G3.openTab("guild")
     ghoul.click("Calendar")
@@ -1689,15 +1689,15 @@ do
     check(gui3.emblem == "Hidden" and not G3.homeEmblem.shown, "or none")
     G3.openTab("settings"); ghoul.click("Emblem: Hidden")
     -- Hide in combat.
-    ghoul.click("Hide in combat: off")
+    ghoul.ns.panelEnv.G.choiceButtons["Combat"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Combat"])
     ghoul.event("PLAYER_REGEN_DISABLED")
     check(not ghoul.env.UDLBlackLedgerFrame.shown, "the window closes when a fight starts")
     ghoul.event("PLAYER_REGEN_ENABLED")
     check(ghoul.env.UDLBlackLedgerFrame.shown, "and reopens after")
     -- Quiet in instances, and big alerts.
     gui3.notices.events = nil
-    ghoul.click("Big alerts: off")
-    ghoul.click("Quiet in instances: off")
+    ghoul.ns.panelEnv.G.choiceButtons["Big alerts"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Big alerts"])
+    ghoul.ns.panelEnv.G.choiceButtons["Quiet"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Quiet"])
     ghoul.env.game.inInstance = true
     ghoul.env.alerts = {}  -- 0.88.0: the Crown of Bones may have raised alerts from earlier kills
     local printed = #ghoul.env.printed
@@ -1707,7 +1707,7 @@ do
     G3.notice("seals", "Black Ledger: an approval awaits your seal.")
     check(#ghoul.env.printed == printed + 1 and ghoul.env.alerts[#ghoul.env.alerts] == "an approval awaits your seal.", "a big alert flashes mid-screen")
     -- Open on login when something waits.
-    ghoul.click("Open on login: off")
+    ghoul.ns.panelEnv.G.choiceButtons["Login"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Login"])
     ghoul.env.SlashCmdList.UDLBLACKLEDGER()
     G3.loginCheck()
     check(ghoul.env.UDLBlackLedgerFrame.shown and G3.nav.tab == "home", "the window opens on Home at login when something waits")
@@ -1736,7 +1736,7 @@ do
     ghoul.env.C_DateAndTime.GetCurrentCalendarTime = realTime
     -- Settings shared across this account's characters.
     G3.openTab("settings")
-    ghoul.click("Same on all characters: off")
+    ghoul.ns.panelEnv.G.choiceButtons["Shared"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Shared"])
     ghoul.click("Scale -")
     local account = ghoul.env.UDLBlackLedgerAccountDB
     check(account.shared and math.abs(account.ui.scale - gui3.scale) < 1e-9, "settings are saved for every character")
@@ -7755,14 +7755,14 @@ do
     rumor.click("Boss: Rethilgore")
     check(rumor.ns.panel.bossNameButton.text == "Boss: Razorclaw the Butcher", "the next boss is picked")
     clock = clock + 60
-    rumor.click("Mark not needed")
+    rumor.click("Do not count this boss")
     network()
     check(not vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher") and not rumor.ns.bossNeeded(rdb, SFK, "Razorclaw the Butcher"),
         "the mark reaches the guild")
     local told = false
     for _, line in ipairs(vigil.env.printed) do if line:find("Rumor marked Razorclaw the Butcher in Shadowfang Keep not needed", 1, true) then told = true end end
     check(told, "members are told")
-    check(rumor.ns.panel.bossMarkButton.text == "Mark needed", "the button now offers to count the boss again")
+    check(rumor.ns.panel.bossMarkButton.text == "Count this boss again", "the button now offers to count the boss again")
     vigil.click("Dungeons and raids")
     check(anyText(vigil, "Marked not needed by Knights and Inner Council") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
         "the Runs screen lists the boss marked not needed")
@@ -7804,7 +7804,7 @@ do
     -- The Officer can undo it.
     clock = clock + 60
     rumor.click("Dungeons and raids")
-    rumor.click("Mark needed")
+    rumor.click("Count this boss again")
     network()
     check(vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher"), "Inner Council can count the boss again")
 end
@@ -7990,7 +7990,7 @@ do
     morth.click("Class: Hunter")
     check(morth.ns.panel.bossNameButton.text == "Class: Rogue", "the Knight picks a class")
     clock = clock + 60
-    morth.click("Mark not needed")
+    morth.click("Do not count this boss")
     check(morth.ns.huntProgress(morth.env.UDLBlackLedgerCharDB, "Dwarf", "Squire").total == 10, "the Knight's own addon follows the mark at once")
     network()      -- guild messages wait until the Knight leaves: the group hears by whisper at once
     local d = vigil.ns.huntProgress(vdb, "Dwarf", "Squire")
@@ -8368,7 +8368,7 @@ do
     rumor.event("GUILD_ROSTER_UPDATE")
     check(#rumor.env.printed == before, "Welcome back is off by default")
     rumor.ns.panel.openTab("settings")
-    rumor.click("Welcome back: off")
+    rumor.ns.panelEnv.G.choiceButtons["Welcome back"].scripts.OnClick(rumor.ns.panelEnv.G.choiceButtons["Welcome back"])
     check(rdb.ui.welcomeBack == true, "Settings turns it on")
     rdb.awayMemo = {Vigil = 12}
     rumor.event("GUILD_ROSTER_UPDATE")
@@ -11492,7 +11492,7 @@ do
     VP.switchPaint(sw, "On")
     -- Cards.
     local function cardsWord()
-        for _, parts in pairs(VP.settingParts) do for _, p in ipairs(parts) do if p.x.text == "Cards: off" then return true end end end
+        return VP.choiceButtons["Section cards"].text == "Off"
     end
     local host = VP.settingsContent
     local carded = 0
@@ -20550,6 +20550,18 @@ end
         local said; local old = G.stepsDetails; G.stepsDetails = function(t) said = t end; G.refreshSteps(); G.stepsDetails = old
         local a, b = said:find("[  ]", 1, true) or said:find("[x]", 1, true), said:find("Where things are", 1, true)
         check(a and (not b or a < b), "the steps stand above the rest")
+    end
+    -- 0.219.0: a setting that is only on or off is one switch, and its line says what it does.
+    do
+        local G = vigil.ns.panelEnv.G
+        local n = 0
+        for name, b in pairs(G.choiceButtons) do
+            check(not tostring(b.text):find(": o[nf]f?$") or name == "Reminders" or name == "Heartbeat", "one word on the switch: " .. name .. " " .. tostring(b.text))
+            if b.text == "On" or b.text == "Off" then n = n + 1 end
+        end
+        check(n > 25, "the on and off settings are switches: " .. n)
+        local b = G.choiceButtons["Map heat"]; local was = b.text; b.scripts.OnClick(b)
+        check(b.text ~= was, "a click turns it over"); b.scripts.OnClick(b); check(b.text == was, "and back")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -3521,7 +3521,7 @@ function G.refreshRuns()
         local isHunt = place:find(ns.HUNT_PREFIX, 1, true) == 1
         G.bossPlaceButton:SetText(isHunt and place or ("Dungeon: " .. place))
         G.bossNameButton:SetText((isHunt and "Class: " or "Boss: ") .. (boss or "none"))
-        G.bossMarkButton:SetText(boss and not ns.bossNeeded(db, place, boss) and "Mark needed" or "Mark not needed")
+        G.bossMarkButton:SetText(boss and not ns.bossNeeded(db, place, boss) and "Count this boss again" or "Do not count this boss")
     end
     rows[#rows+1] = "Your recent runs:"
     if #r.list == 0 then rows[#rows+1] = "  None yet. Enter a dungeon or raid: the run is recapped when you leave." end
@@ -3567,7 +3567,7 @@ end
 G.bossPick = {place = 1, boss = 1}
 G.bossPlaceButton = action(views.runs, 0, 250, "Dungeon", function() G.bossPick.place, G.bossPick.boss = G.bossPick.place + 1, 1; refresh() end)
 G.bossNameButton = action(views.runs, 254, 250, "Boss", function() G.bossPick.boss = G.bossPick.boss + 1; refresh() end)
-G.bossMarkButton = action(views.runs, 508, 150, "Mark not needed", function() return G.markBoss() end)
+G.bossMarkButton = action(views.runs, 508, 150, "Do not count this boss", function() return G.markBoss() end)
 G.RITE_PLACE_CARDS = {hourglass = true, bare = true, reverse = true}
 -- Home: last week's Rite Champion, until the next reset.
 function G.riteBannerLine()

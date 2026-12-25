@@ -1309,7 +1309,7 @@ function G.refreshWorldPvp()
     local all = db.ui.wantedAllTime
     ns.kosSettle(db)
     local wanted = ns.mostWanted(db, now, all, 10)
-    G.wpHeading:SetText("World PvP")
+    G.wpHeading:SetText("Most Wanted")
     local shown = G.drawPosters(wanted)
     -- One Most Wanted list at a time: the posters. Text only when there is nobody to show.
     local rows = {}
@@ -1326,7 +1326,7 @@ function G.refreshWorldPvp()
         rows[#rows+1] = ""
     end
     if shown == 0 then
-        rows[#rows+1] = (all and "Most Wanted, all time" or "Most Wanted this week") .. ": the enemies who killed guild members most"
+        rows[#rows+1] = (all and "All time" or "This week") .. ": the enemies who killed guild members most"
         for i, e in ipairs(wanted) do
             if i > G.wantedCount() then break end
             rows[#rows+1] = ("  %s. %s%s: killed %d of us, we killed %d"):format(G.ROMAN[i], safeText(e.name), e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.weKilled)
@@ -1750,8 +1750,8 @@ end
 
 function G.buildWarSettings(ui)
     G.settingRow("Wars", true)
-    G.settingChoice("Untagged kills", "Ask me: on", function() ui().warTagAsk = ui().warTagAsk == false end,
-        function() return "When the game shows no guild name, the War window offers to tag your kill", "Ask me: " .. G.onOff(ui().warTagAsk ~= false) end)
+    G.settingChoice("Untagged kills", "On", function() ui().warTagAsk = ui().warTagAsk == false end,
+        function() return "When the game shows no guild name, the War window offers to tag your kill", G.switchWord(ui().warTagAsk ~= false) end)
     G.settingChoice("Black List in General", "Off", function()
         assert(myRank() == "Inner Council", "Inner Council only")
         ui().blacklistGeneral = not ui().blacklistGeneral
@@ -1871,11 +1871,11 @@ end
 
 function G.buildGroundSettings(ui)
     G.settingRow("Claimed Grounds and seasons", true)
-    G.settingChoice("Ground banners", "Banners: on", function() ui().groundBanners = ui().groundBanners == false end,
-        function() return "UDL's banner on the maps for grounds held last week", "Banners: " .. G.onOff(ui().groundBanners ~= false) end)
+    G.settingChoice("Ground banners", "On", function() ui().groundBanners = ui().groundBanners == false end,
+        function() return "UDL's banner on the maps for grounds held last week", G.switchWord(ui().groundBanners ~= false) end)
     G.rdSettings()
-    G.settingChoice("Map heat", "Heat: off", function() ui().mapHeat = not ui().mapHeat end,
-        function() return "A red tint on the maps where the fighting is", "Heat: " .. G.onOff(ui().mapHeat == true) end)
+    G.settingChoice("Map heat", "Off", function() ui().mapHeat = not ui().mapHeat end,
+        function() return "A red tint on the maps where the fighting is", G.switchWord(ui().mapHeat == true) end)
     G.settingChoice("Minutes on a ground", "Needs PvP flag", function() ui().groundsZoneOnly = not ui().groundsZoneOnly end,
         function() return "If the game hides your PvP flag, count your minutes from the zone alone", ui().groundsZoneOnly and "Zone alone" or "Needs PvP flag" end)
     G.settingChoice("My title", "None", function() G.nextTitle() end,
@@ -1979,8 +1979,8 @@ end
 
 function G.buildValorSettings(ui)
     G.settingRow("Valor and reviews", true)
-    G.settingChoice("Outnumbered sound", "Sound: on", function() ui().oddsSound = ui().oddsSound == false end,
-        function() return "The sound on an outnumbered kill", "Sound: " .. G.onOff(ui().oddsSound ~= false) end)
+    G.settingChoice("Outnumbered sound", "On", function() ui().oddsSound = ui().oddsSound == false end,
+        function() return "The sound on an outnumbered kill", G.switchWord(ui().oddsSound ~= false) end)
     G.settingChoice("Tips line", "On every enemy", function()
         local nextOf = {every = "kos", kos = "off", off = "every"}
         local v = nextOf[ui().tipLine or "every"]
@@ -2066,10 +2066,10 @@ function G.buildFightSettings(ui)
         function() return "Invites to a group, all at once or one for each click", ui().inviteOne and "One at a time" or "All at once" end)
     G.settingChoice("Duel record", "Private", function() ui().duelPublic = not ui().duelPublic end,
         function() return "Your practice duel record", ui().duelPublic and "Shown to the guild" or "Private" end)
-    G.settingChoice("Named in the Chronicle", "Yes", function()
+    G.settingChoice("Named in the Chronicle", "On", function()
         ui().chronicleOut = not ui().chronicleOut
         if courier and G.guildOK() then local j = ns.buildOptOut(me, ui().chronicleOut); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
-    end, function() return "May the War Chronicle name you", ui().chronicleOut and "No" or "Yes" end)
+    end, function() return "The War Chronicle may name you", G.switchWord(not ui().chronicleOut) end)
     local _, saved = G.settingRow("Saved warbands")
     G.settingButton(saved, 300, 160, "Call the last one", function()
         local last
@@ -2197,10 +2197,10 @@ function G.buildHuntedSettings(ui)
         function() return "Tell me when an enemy rises to this tier or higher", "From: " .. ns.tierName(ui().huntedRiseFrom or 2) end)
     G.settingChoice("Near alerts", "Near: Hunted", step("huntedNearFrom"),
         function() return "Warn me when a ladder enemy of this tier is near", "Near: " .. ns.tierName(ui().huntedNearFrom or 2) end)
-    G.settingChoice("Ladder sightings", "Share: on", function() ui().huntedShare = ui().huntedShare == false end,
-        function() return "Tell the guild where you saw a ladder enemy, for traits", "Share: " .. G.onOff(ui().huntedShare ~= false) end)
-    G.settingChoice("Battlegrounds", "Count: off", function() ui().huntedBg = not ui().huntedBg or nil end,
-        function() return "Count battleground kills and deaths on the ladder", "Count: " .. G.onOff(ui().huntedBg == true) end)
+    G.settingChoice("Ladder sightings", "On", function() ui().huntedShare = ui().huntedShare == false end,
+        function() return "Tell the guild where you saw a ladder enemy, for traits", G.switchWord(ui().huntedShare ~= false) end)
+    G.settingChoice("Battlegrounds", "Off", function() ui().huntedBg = not ui().huntedBg or nil end,
+        function() return "Count battleground kills and deaths on the ladder", G.switchWord(ui().huntedBg == true) end)
 end
 
 -- Catch-up on login: ask the online Arch Lich and Officers for their ladder, once a session.
@@ -2423,14 +2423,14 @@ function G.buildCrownSettings(ui)
     G.settingRow("Crown, Phylactery and Wraith Walk", true)
     G.settingChoice("Crown place", "Map and distance", function() ui().crownZoneOnly = not ui().crownZoneOnly or nil end,
         function() return "Where the Crown is shown. Zone only if positions are not shared", ui().crownZoneOnly and "Zone only" or "Map and distance" end)
-    G.settingChoice("Crown status", "Share: on", function() ui().crownShare = ui().crownShare == false end,
-        function() return "While you hold the Crown, tell the guild your zone every 5 minutes", "Share: " .. G.onOff(ui().crownShare ~= false) end)
+    G.settingChoice("Crown status", "On", function() ui().crownShare = ui().crownShare == false end,
+        function() return "While you hold the Crown, tell the guild your zone every 5 minutes", G.switchWord(ui().crownShare ~= false) end)
     G.settingChoice("Phylactery Souls", "20 Souls", function() ui().phylStake = (tonumber(ui().phylStake) or ns.PHYL_MAX) % ns.PHYL_MAX + 5; G.phylPick = nil end,
         function() return "How many Souls the Phylactery offers to hold at first", ns.plural(tonumber(ui().phylStake) or ns.PHYL_MAX, "Soul") end)
     G.settingChoice("Wraith eyes", "Nameplates too", function() ui().wraithPlates = ui().wraithPlates ~= false and false or nil end,
         function() return "What a Wraith sees. Target and mouseover only if ghosts see no nameplates", ui().wraithPlates == false and "Target and mouseover" or "Nameplates too" end)
-    G.settingChoice("Wraith sightings", "Share: on", function() ui().wraithShare = ui().wraithShare == false end,
-        function() return "Tell the guild every enemy you see as a Wraith, with a pale map mark", "Share: " .. G.onOff(ui().wraithShare ~= false) end)
+    G.settingChoice("Wraith sightings", "On", function() ui().wraithShare = ui().wraithShare == false end,
+        function() return "Tell the guild every enemy you see as a Wraith, with a pale map mark", G.switchWord(ui().wraithShare ~= false) end)
     G.riseSettings()
 end
 
@@ -3100,8 +3100,8 @@ function G.buildBondSettings(ui)
     G.settingRow("Pacts, Wardens and the Lure", true)
     G.settingChoice("Bond range", "40 yards", function() ui().bondZoneOnly = not ui().bondZoneOnly or nil end,
         function() return "How near a pact partner, a call or a bite must be. Same zone if positions are not shared", ui().bondZoneOnly and "Same zone" or "40 yards" end)
-    G.settingChoice("Wardens first", "First: on", function() ui().wardenFirst = ui().wardenFirst == false end,
-        function() return "Wardens on watch hear a Call to Arms first. Everyone hears it after 30 seconds if none arrives", "First: " .. G.onOff(ui().wardenFirst ~= false) end)
+    G.settingChoice("Wardens first", "On", function() ui().wardenFirst = ui().wardenFirst == false end,
+        function() return "Wardens on watch hear a Call to Arms first. Everyone hears it after 30 seconds if none arrives", G.switchWord(ui().wardenFirst ~= false) end)
     G.settingChoice("Lure bite", "Automatic", function() ui().lureKeyOnly = not ui().lureKeyOnly or nil end,
         function() return "How the Bait calls the Snares. Key only if combat with an enemy is not seen", ui().lureKeyOnly and "Key only" or "Automatic" end)
 end
@@ -5610,9 +5610,9 @@ function G.leadSettings()
     G.settingChoice("Try a call", "Try a call", function() G.leadShow("attack", "Attack"); G.playSound(ns.alertSound(db.ui, "leadercall") or "horn") end,
         function() return "Its sound is set in the Alert center, Leader calls", "Try a call" end)
     G.settingChoice("Assistants may call", "No", function() conf().allow = not conf().allow or nil end,
-        function() return "While you lead a raid, assistants may call too", conf().allow and "Yes" or "No" end)
+        function() return "While you lead a raid, assistants may call too", G.switchWord(conf().allow) end)
     G.settingChoice("Offer each call in group chat", "No", function() conf().post = not conf().post or nil end,
-        function() return "A Post button after each call, for members without the addon", conf().post and "Yes" or "No" end)
+        function() return "A Post button after each call, for members without the addon", G.switchWord(conf().post) end)
     -- Your own calls: a box each, and their icon.
     G.leadBoxes = {}
     for i = 1, ns.CALL_OWN do
@@ -6532,8 +6532,8 @@ end
 function G.riseSettings()
     G.settingChoice("Rise together", "10 seconds", function() db.ui.riseSecs = G.cycle(ns.RISE_SECS, tonumber(db.ui.riseSecs) or 10) end,
         function() return "How long your countdown is, so everyone resurrects together", (tonumber(db.ui.riseSecs) or 10) .. " seconds" end)
-    G.settingChoice("Tell the living", "Tell me: on", function() db.ui.riseLiving = db.ui.riseLiving == false end,
-        function() return "Hear when guildmates near you are about to rise", "Tell me: " .. G.onOff(db.ui.riseLiving ~= false) end)
+    G.settingChoice("Tell the living", "On", function() db.ui.riseLiving = db.ui.riseLiving == false end,
+        function() return "Hear when guildmates near you are about to rise", G.switchWord(db.ui.riseLiving ~= false) end)
 end
 function G.practiceRise()
     local P = G.practice
@@ -7278,8 +7278,8 @@ function G.rdCmd(rest)
     return "/bl blind and a road's name puts a pin on it"
 end
 function G.rdSettings()
-    G.settingChoice("Blind spots", "Marks: on", function() db.ui.roadMarks = db.ui.roadMarks == false; pcall(G.mapTick) end,
-        function() return "Roads into this week's grounds on the maps. Gold when a member is near", "Marks: " .. G.onOff(db.ui.roadMarks ~= false) end)
+    G.settingChoice("Blind spots", "On", function() db.ui.roadMarks = db.ui.roadMarks == false; pcall(G.mapTick) end,
+        function() return "Roads into this week's grounds on the maps. Gold when a member is near", G.switchWord(db.ui.roadMarks ~= false) end)
 end
 function G.practiceRoads()
     if not G.practice then return false, "Practice is off. Type /bl practice first." end
@@ -7954,12 +7954,12 @@ function G.trackSay(name)
     return ok
 end
 function G.sightSettings()
-    G.settingChoice("Share enemies you see", "Yes", function() db.ui.sightsMute = not db.ui.sightsMute and true or nil end,
-        function() return "Tells the guild which enemy players you see in the open world, a few names at a time", db.ui.sightsMute and "No" or "Yes" end)
+    G.settingChoice("Share enemies you see", "On", function() db.ui.sightsMute = not db.ui.sightsMute and true or nil end,
+        function() return "Tells the guild which enemy players you see in the open world, a few names at a time", G.switchWord(not db.ui.sightsMute) end)
     G.settingChoice("Layer button", "Under 15 min", function() db.ui.layerAge = ns.cycleNext(ns.LAYER_AGES, ns.layerMinutes(db.ui)); refresh() end,
         function() return "How old a sighting may be to have Layer beside it. Layer asks who saw the enemy for an invite", "Under " .. ns.layerMinutes(db.ui) .. " min" end)
-    G.settingChoice("Asks for your layer", "Yes", function() G.glAskable(db.ui.layerAskOff == true) end,
-        function() return "Members may ask you for an invite to the layer where you saw an enemy", db.ui.layerAskOff and "No" or "Yes" end)
+    G.settingChoice("Asks for your layer", "On", function() G.glAskable(db.ui.layerAskOff == true) end,
+        function() return "Members may ask you for an invite to the layer where you saw an enemy", G.switchWord(not db.ui.layerAskOff) end)
 end
 function G.sightCheckLine()
     local n = 0

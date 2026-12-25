@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.219.0"] = "every on or off setting is the same switch",
     ["0.218.0"] = "a clearer first five minutes",
     ["0.217.0"] = "each screen says its name once",
     ["0.216.0"] = "menus and buttons that show where you are",
@@ -322,7 +323,7 @@ ns.BUTTON_HELP = {
     ["Recruitment line"] = "Makes a short line for recruiting.", ["Send to guild"] = "Sends this week's chronicle to the guild.",
     ["PvP guide"] = "Opens the PvP guide in the handbook.",
     ["Dungeon"] = "Moves to the next dungeon.", ["Boss"] = "Moves to the next boss.",
-    ["Mark not needed"] = "Marks this boss as not needed for the sacrifice.",
+    ["Do not count this boss"] = "The sacrifice opens without this boss dead.", ["Count this boss again"] = "The sacrifice needs this boss dead again.",
     ["Save card"] = "Saves the boss card from the box. The Arch Lich and Officers.",
     ["Take the cards"] = "Starts your hand of PvP cards. Your own kills count from now.",
     ["End the hand"] = "Ends your hand and pays the cards you kept.", ["Offer"] = "Offers these cards to guildmates in your group.",

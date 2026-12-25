@@ -4509,6 +4509,8 @@ end
 function G.settingChoice(text, buttonText, fn, show)
     local label, row = G.settingRow(text)
     local b = G.settingButton(row, 300, 220, buttonText, fn)
+    G.choiceButtons = G.choiceButtons or {}
+    G.choiceButtons[text] = b
     G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t); G.switchPaint(b, t) end end
     return b
 end
@@ -4521,8 +4523,8 @@ function G.settingBanner(kind, text, buttonText, fn, show)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local l, t = show()
         label:SetText(l)
-        if b and t then b:SetText(t) end
-        bColor:SetText((ns.pickOf(ns.ALERT_COLORS, ns.lookOf(db.ui, kind).color) or ns.ALERT_COLORS[1]).name)
+        if b and t then b:SetText(t); G.switchPaint(b, t) end
+        bColor:SetText(G.colorWord(ns.lookOf(db.ui, kind).color))
         bColor:SetShown(ns.featureOn(db.ui, "alertlook"))
     end
     return b
@@ -4536,6 +4538,12 @@ function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 function G.cycle(list, value) for i, v in ipairs(list) do if v == value then return list[i % #list + 1] end end return list[1] end
 
 function G.onOff(v) return v and "on" or "off" end
+-- A setting that is only on or off shows one word, drawn as a switch. Its line says what it does.
+function G.colorWord(key)
+    local c = ns.pickOf(ns.ALERT_COLORS, key)
+    return "Color: " .. (c and c.key ~= "game" and c.name or "game's")
+end
+function G.switchWord(v) return v and "On" or "Off" end
 
 -- The guild, rank and realm exactly as the game reports them to addons.
 function G.whereAmI()
@@ -4806,10 +4814,10 @@ function G.buildAlertCenter(ui)
     end
     G.settingChoice("Quiet hours", "Off", function() ui().quietHours = (tonumber(ui().quietHours) or 1) % #ns.QUIET_HOURS + 1 end,
         function() return "Alerts stay silent at these hours, every day", ns.QUIET_HOURS[tonumber(ui().quietHours) or 1][3] end)
-    G.settingChoice("Hold in combat", "Chat only: off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
-        function() return "Alerts in combat", "Chat only: " .. G.onOff(ui().alertHoldCombat == true) end)
-    G.settingChoice("Hold in instances", "Chat only: off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
-        function() return "Alerts in dungeons and raids", "Chat only: " .. G.onOff(ui().alertHoldInstance == true) end)
+    G.settingChoice("Hold in combat", "Off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
+        function() return "Alerts go to chat only in combat", G.switchWord(ui().alertHoldCombat == true) end)
+    G.settingChoice("Hold in instances", "Off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
+        function() return "Alerts go to chat only in dungeons and raids", G.switchWord(ui().alertHoldInstance == true) end)
     -- 0.132.0: where the banner sits and its size, a sample, and one Reset for every alert.
     local _, rBan = G.settingRow("Alert banner")
     local bPlace = G.settingButton(rBan, 186, 140, "The game's own", function() ui().bannerPlace = ns.nextPick(ns.BANNER_PLACES, ui().bannerPlace or "game") end)
@@ -4841,8 +4849,8 @@ function G.buildAlertCenter(ui)
         end
     end
     G.settingRow("Myrkul speaks", true)
-    G.settingChoice("Myrkul speaks", "Voice: on", function() ns.setFeature(ui(), "myrkulvoice", not G.featureOn("myrkulvoice")) end,
-        function() return "Each alert plays Myrkul's line in place of its sound", "Voice: " .. G.onOff(G.featureOn("myrkulvoice")) end)
+    G.settingChoice("Myrkul speaks", "On", function() ns.setFeature(ui(), "myrkulvoice", not G.featureOn("myrkulvoice")) end,
+        function() return "Each alert plays Myrkul's line in place of its sound", G.switchWord(G.featureOn("myrkulvoice")) end)
     G.settingChoice("Voice volume", "Normal", function() ns.voiceVolumeNext(ui()); pcall(G.vcSay, "kill", true) end,
         function() local v = ns.voiceVolume(ui()); return v.key == "loud" and "Loud plays at the game's Master volume" or "Normal and Soft follow the game's Dialog volume", v.name end)
     for _, core in ipairs(ns.VOICE_CORE) do
