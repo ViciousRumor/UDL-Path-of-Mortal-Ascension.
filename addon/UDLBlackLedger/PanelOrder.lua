@@ -600,6 +600,12 @@ function G.refreshRosterBook()
     local book = ns.rosterBook(db)
     local exact, typed = G.bookTyped()
     local rows, go = {}, {}
+    -- 0.216.0: the list you are on is the dimmed button. Ban and its reason wait for a name or the ban list.
+    local banned = (exact or typed or "") ~= "" and ns.banOf(book, exact or typed)
+    local may = exact ~= nil or (typed or "") ~= "" or G.bookMode == "bans"
+    for mode, b in pairs(G.bookButtons) do b:SetEnabled(exact ~= nil or mode ~= G.bookMode) end
+    G.bookBan:SetShown(may and not banned); G.bookUnban:SetShown(banned and true or false)
+    G.bookReason:SetShown(may and not banned); G.bookReason.label:SetShown(may and not banned)
     if exact then
         local m, b = roster[exact], book.members[ns.rosterKey(exact)] or {}
         G.bookHeading:SetText(safeText(exact))

@@ -717,6 +717,7 @@ function G.refreshHandbook()
     if G.hbIndex < 0 then G.guideKind = G.hbIndex == -2 and "pve" or "pvp"; return G.refreshGuide() end
     if G.guideAllButton then G.guideAllButton:Hide() end
     local inSection = G.hbIndex > 0
+    G.hbContents:SetShown(inSection)
     G.hbBack:SetShown(inSection)
     G.hbNext:SetShown(inSection and G.hbIndex < #list)
     local area = UDLBlackLedgerHandbookScroll
@@ -783,6 +784,7 @@ end
 -- A page written for the addon, shown in the Handbook beside the Sovereign Archive (0.112.0).
 function G.refreshHandbookPage(page)
     if G.guideAllButton then G.guideAllButton:Hide() end
+    G.hbContents:SetShown(true)
     G.hbBack:SetShown(true)
     G.hbNext:SetShown(false)
     local area = UDLBlackLedgerHandbookScroll
@@ -1082,6 +1084,7 @@ function G.guideText()
 end
 
 function G.refreshGuide()
+    G.hbContents:SetShown(true)
     G.hbBack:Hide(); G.hbNext:Hide()
     G.guideAllButton:Show()
     G.guideAllButton:SetText(G.guideAll and "Fold all" or "Open all")
@@ -4645,7 +4648,7 @@ function G.formWars(council)
     if now == "war" and G.warGoal == "open" then b[3]:Hide(); b[4]:Hide() end
     b[14]:SetShown(now == "black"); b[15]:SetShown(now == "black" and #ns.blacklistNow(db, time()) > 0)
     G.blackOpen:SetShown(now == nil); G.warsCancel:SetShown(now ~= nil)
-    if now then G.battleModeButton:Hide(); G.warMineButton:Hide(); G.warWeekButton:Hide() else G.warMineButton:Show(); G.warWeekButton:Show() end
+    if now then G.battleModeButton:Hide(); G.warMineButton:Hide(); G.warWeekButton:Hide() else G.warMineButton:SetShown(truce or G.warSample ~= nil); G.warWeekButton:SetShown(truce or G.warSample ~= nil) end
 end
 function G.formDuels(org)
     local now, w = G.formNow.duels, G.dgOrgWidgets

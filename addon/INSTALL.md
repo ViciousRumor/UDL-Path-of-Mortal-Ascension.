@@ -1,4 +1,4 @@
-# The Black Ledger 0.215.0
+# The Black Ledger 0.216.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -409,7 +409,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 ## The handbook
 
 - **Handbook** (under Guild) is the Sovereign Archive, the guild's working text with Inner Council's amendments, in all 22 sections.
-- Select any section in the contents to open it, **< Back** under the section's title opens the section before (from the first section, the contents) and **Next >** beside it the one after. **Contents** (or the header's **< Back**) returns to the list. **Contents**, **< Section** and **Section >** move through it. Type a word and select **Find** for the next section that has it.
+- Select any section in the contents to open it, **< Section** under the section's title opens the section before (from the first section, the contents) and **Section >** beside it the one after. **Contents** (or the header's **< Back**) returns to the list. **Contents**, **< Section** and **Section >** move through it. Type a word and select **Find** for the next section that has it.
 - On the **Quest journal**, **Read the rule** opens the section behind the chosen quest.
 - The text comes from the Archive (`tools/build-addon-handbook.py` copies it), so the two never differ.
 

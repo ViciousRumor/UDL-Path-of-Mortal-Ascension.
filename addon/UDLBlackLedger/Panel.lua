@@ -1904,23 +1904,21 @@ G.HANDBOOK_NOTES = {
     ["path-11"] = "About the Board (a Black Ledger note, not the handbook's text) // A Decree is a guild assignment a Knight posts when the guild needs something done // The Knight picks its classification (the kind of work) // The Knight sets the Favor for Initiates and Squires before it begins, and says how completion is verified // Write a Decree (Order tab) fills in the Blank Decree, ready to post",
     ["path-12"] = "About the Grand Campaigns (a Black Ledger note, not the handbook's text) // A guild-wide operation around one theme, from PvP to crafting to the guild's traditions // Inner Council prepares it, sets its dates and appoints a Knight to lead it // Stages: Prepared, Scheduled, Active, Under Review, Concluded // Initiates and Squires are assigned campaign quests and send their evidence // The appointed Knight testifies. Inner Council judges and authorizes Campaign Favor // Campaign Favor is kept apart from Path Favor // The six campaigns follow",
 }
--- In a section, < Back opens the section before (from the first, the contents) and Next > the one after;
+-- In a section, < Section opens the section before (from the first, the contents) and Section > the one after;
 -- Contents at the bottom returns to the list. The text starts below the buttons.
 G.hbBack = CreateFrame("Button", "UDLBlackLedgerHandbookBack", views.handbook, "UIPanelButtonTemplate")
 G.hbBack:SetSize(80, 22)
 G.hbBack:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -26)
-G.hbBack:SetText("< Back")
+G.hbBack:SetText("< Section")
 G.hbBack:SetScript("OnClick", function() G.hbIndex = math.max(0, G.hbIndex - 1); refresh() end)
 G.hbBack:Hide()
 G.hbNext = CreateFrame("Button", "UDLBlackLedgerHandbookNext", views.handbook, "UIPanelButtonTemplate")
 G.hbNext:SetSize(80, 22)
 G.hbNext:SetPoint("LEFT", G.hbBack, "RIGHT", 4, 0)
-G.hbNext:SetText("Next >")
+G.hbNext:SetText("Section >")
 G.hbNext:SetScript("OnClick", function() G.hbIndex = G.hbIndex + 1; refresh() end)
 G.hbNext:Hide()
-action(views.handbook, 0, 90, "Contents", function() G.hbIndex = 0; refresh() end)
-action(views.handbook, 94, 90, "< Section", function() G.hbIndex = math.max(0, G.hbIndex - 1); refresh() end)
-action(views.handbook, 188, 100, "Section >", function() G.hbIndex = math.max(0, G.hbIndex) + 1; refresh() end)
+G.hbContents = action(views.handbook, 0, 90, "Contents", function() G.hbIndex = 0; refresh() end)
 action(views.handbook, 442, 70, "Find", function() return G.findInHandbook() end)
 
 -- Polls: advisory questions to the guild.
@@ -3148,7 +3146,7 @@ function G.refreshLfg()
         for _ in pairs(e.escorts) do n = n + 1 end
         lines[#lines+1] = ("Escort needed: %s, %s to %s, level %d. %s"):format(e.by, e.from, e.to, e.level, n > 0 and (n .. " escorting") or "Nobody yet")
     end
-    G.esList:SetText(#lines > 0 and table.concat(lines, "\n") or "No escort requests.")
+    G.esList:SetText(#lines > 0 and table.concat(lines, "\n") or "")
     -- 0.202.0: Take and Arrived show only when there is an escort to take, or one of yours to end.
     local take = false
     for _, e in ipairs(ns.openEscorts(db, time())) do
@@ -4051,7 +4049,7 @@ G.tallyButton = action(views.roster, 552, 110, "Favor, Souls", function()
     refresh()
 end)
 ns.tallyHook = function(d) return d ~= db or G.tallySeesAll() end
-views.roster.keys = action(views.roster, 338, 210, "Keys: everyone", function()
+views.roster.keys = action(views.roster, 338, 210, "Key filter: off", function()
     G.kyFilter = ((G.kyFilter or 0) + 1) % (#ns.ATTUNEMENTS + 1)
     refresh()
 end)
@@ -5148,11 +5146,12 @@ G.bookDetails = scrollText(views.rosterbook, "UDLBlackLedgerRosterBookScroll", -
 G.bookReason = G.bottomField(views.rosterbook, "UDLBlackLedgerBanReason", 80, 38, 260, "Ban reason")
 G.bookMode = "log"
 G.BOOK_MODES = {log = "Guild log", inactive = "Inactive members", bans = "Ban list", birthdays = "Birthdays", deep = "One person deep"}
-action(views.rosterbook, 0, 64, "Log", function() return G.bookSet("log") end)
-action(views.rosterbook, 68, 74, "Inactive", function() return G.bookSet("inactive") end)
-action(views.rosterbook, 146, 56, "Ban list", function() return G.bookSet("bans") end)
-action(views.rosterbook, 206, 84, "Birthdays", function() return G.bookSet("birthdays") end)
-action(views.rosterbook, 300, 56, "Ban", function()
+G.bookButtons = {}
+G.bookButtons.log = action(views.rosterbook, 0, 64, "Log", function() return G.bookSet("log") end)
+G.bookButtons.inactive = action(views.rosterbook, 68, 74, "Inactive", function() return G.bookSet("inactive") end)
+G.bookButtons.bans = action(views.rosterbook, 146, 56, "Ban list", function() return G.bookSet("bans") end)
+G.bookButtons.birthdays = action(views.rosterbook, 206, 84, "Birthdays", function() return G.bookSet("birthdays") end)
+G.bookBan = action(views.rosterbook, 300, 56, "Ban", function()
     assert(myRank() == "Inner Council", "Only Inner Council keeps the ban list")
     local exact, typed = G.bookTyped()
     local name = exact or typed
@@ -5164,7 +5163,7 @@ action(views.rosterbook, 300, 56, "Ban", function()
     refresh()
     return safeText(name) .. " is on the ban list. Inner Council is warned if they rejoin."
 end)
-action(views.rosterbook, 360, 64, "Unban", function()
+G.bookUnban = action(views.rosterbook, 360, 64, "Unban", function()
     assert(myRank() == "Inner Council", "Only Inner Council keeps the ban list")
     local exact, typed = G.bookTyped()
     local name = exact or typed
@@ -5570,7 +5569,7 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
 end)
 action(views.ranks, 0, 64, "Previous", function() rankIndex = rankIndex - 1; rankConfirmed = false; refresh() end)
 action(views.ranks, 68, 52, "Next", function() rankIndex = rankIndex + 1; rankConfirmed = false; refresh() end)
-views.ranks.confirm = action(views.ranks, 124, 160, "All confirmed: no", function()
+views.ranks.confirm = action(views.ranks, 124, 160, "I checked this: no", function()
     rankConfirmed = not rankConfirmed
     refresh()
     return rankConfirmed and "You confirmed the listed items in the Black Ledger." or ""
@@ -5589,7 +5588,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     local row = rankRows()[rankIndex]
     assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
     assert(ns.councilReadiness(db, row.name, row.rank).ready, "The list above shows a requirement that is not met yet")
-    assert(rankConfirmed, "Read the listed items, then select All confirmed")
+    assert(rankConfirmed, "Read the list above, then select I checked this")
     local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
         reference = G.refText(rankReference, row.name)}), row.name, mentor)
@@ -6827,7 +6826,7 @@ G.settingsScroll:SetPoint("BOTTOMRIGHT", views.settings, "BOTTOMRIGHT", -26, 0)
 G.settingsContent = CreateFrame("Frame", nil, G.settingsScroll)
 G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
-G.settingsScroll:HookScript("OnVerticalScroll", function(_, at) G.settingsAt = tonumber(at) or 0; pcall(G.settingsRowCards) end)
+G.settingsScroll:HookScript("OnVerticalScroll", function(_, at) G.settingsAt = tonumber(at) or 0; pcall(G.settingsRowCards); pcall(G.settingsMark) end)
 G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows, G.settingHeads = 0, {}
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
@@ -6843,7 +6842,7 @@ G.SETTING_GROUPS = {
     {key = "groups", name = "Dungeons", icon = "INV_Misc_Head_Dragon_01", sections = {"Your dungeon group", "After a run", "Leader calls"}},
     {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
 }
-G.SECTION_SHORT = {["Guild switches and amounts"] = "Guild switches", ["Claimed Grounds and seasons"] = "Claimed Grounds", ["Crown, Phylactery and Wraith Walk"] = "The Crown", ["Pacts, Wardens and the Lure"] = "Pacts and Wardens"}
+G.SECTION_SHORT = {["Nearby enemies card"] = "Nearby enemies", ["Guild switches and amounts"] = "Guild switches", ["Claimed Grounds and seasons"] = "Claimed Grounds", ["Crown, Phylactery and Wraith Walk"] = "The Crown", ["Pacts, Wardens and the Lure"] = "Pacts and Wardens"}
 G.SECTION_ICONS = {["Other addons"] = "INV_Misc_Gear_06", Icons = "INV_Misc_Gem_Pearl_04", ["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
@@ -7064,7 +7063,7 @@ ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt
         if cards.placebounty:IsShown() then
             return "No bounty is open. Mark an enemy for death and the guild hunts them", "Place bounty", function() showView("placebounty") end
         end
-        return "No bounty is open. An enemy marked for death shows here"
+        return "No bounty is open. Knights and Inner Council place them here"
     end})
 ns.shape("souls", {line = "Souls taken from enemy kills: rarity, kill combos, Myrkul's Hunger and guild fights", section = "Souls of the Slain"})
 ns.shape("battlegrounds", {line = "Your recap after every match"})
