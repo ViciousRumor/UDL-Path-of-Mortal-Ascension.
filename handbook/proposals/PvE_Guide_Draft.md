@@ -100,7 +100,9 @@ Don't know a word? Select it.
 ## Before the pull
 
 - Elite quest groups: the elite quests online members need, with Gather. One click asks them, and they may ignore it.
-- Raid loot rules: a raid on the Calendar names its loot rule before you sign up. The four are Soft Reserve, Soft Reserve with bonus, DKP and Loot Council.
+- Raid loot rules: a raid on the Calendar names its loot rule before you sign up. The five are Soft Reserve, Soft Reserve with bonus, DKP, Loot Council and Souls roll.
+- Souls roll: when an item is up, press Pay and roll in its box. The highest roll wins. Only the winner pays, the rest get their Souls back.
+- A Souls roll costs 100 Souls, or 250 for a top item. Inner Council can change both.
 - Soft Reserve: open the raid on the Calendar, select Reserve and name an item. It closes when the raid starts.
 - Boss plan: a raid's leader marks flasks, resistances and jobs for each boss. A ready check tells you what the next boss needs.
 - Last pull: a raid can have an end time. You are warned once when one more pull fits.

@@ -17302,7 +17302,8 @@ do
     PVE.step(G.practiceRaidLoot, "Two Officers voted"); PVE.has(PVE.box(rumor), "Members never see votes"); PVE.has(PVE.box(rumor), ": 2 votes")
     PVE.press(rumor, "Give"); PVE.has(PVE.box(rumor), "Practice Ring", "a reason is asked first"); check(G.rl ~= nil, "nothing given without a reason")
     PVE.fill(rumor, "Why", "Best upgrade"); PVE.press(rumor, "Vote"); PVE.press(rumor, "Give"); check(rns.raidLines(pdb())[1].l.why == "Best upgrade", "the reason is in the book")
-    PVE.step(G.practiceRaidLoot, "Raid points are not Favor"); PVE.has(PVE.box(rumor), "10 raid points")
+    PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "Souls to roll"); check(PVE.press(rumor, "Pay and roll") and pdb().raidHold ~= nil, "practice: Pay and roll holds practice Souls")
+    PVE.step(G.practiceRaidLoot, "Raid points are not Favor"); check(pdb().raidHold == nil, "practice: the Souls return when the rule changes"); PVE.has(PVE.box(rumor), "10 raid points")
     -- Points by a click.
     check(PVE.calPress(rumor, "Give points") or (PE.refresh() or PVE.calPress(rumor, "Give points")), "Give points"); PVE.has(PVE.box(rumor), "Attending: given to 4 members")
     PVE.fill(rumor, "Boss", "Onyxia"); check(PVE.press(rumor, "Give"), "a boss"); check(rns.dkp(pdb(), PE.me) == 15 and not pcall(G.rlBoss, "EV-practice-raid", "onyxia"), "once for a boss: " .. rns.dkp(pdb(), PE.me))
@@ -21050,6 +21051,66 @@ end
         check(G.soulsTodayLine():find("no limit", 1, true), "with no top the line says no limit")
         -- Amounts that fit under the bonus top.
         check(ns.PVE_SET_BY.blacksouls.default == 10 and ns.PVE_SET_BY.shieldmost.default == 15, "a Black List kill pays 10 and the Shield 15 at most, inside the 15 a day")
+    end
+    -- 0.231.0: Souls roll. A member pays Souls to roll on a raid item. Only the winner pays.
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = rumor.env.UDLBlackLedgerCharDB
+        local low = ns.lowName
+        local me = "Rumor"
+        check(ns.RAID_RULE_BY.souls and ns.RAID_RULE_BY.souls.name == "Souls roll" and #ns.RAID_RULES == 5, "Souls roll is the fifth raid loot rule")
+        check(ns.PVE_SET_BY["roll-souls"].default == 100 and ns.PVE_SET_BY["roll-top"].default == 250, "a roll costs 100 Souls, or 250 for a top item")
+        -- The lines older versions ignore.
+        local up = ns.raidItemRead(ns.raidItemText("upsouls", 77, true, 0, "Helm of Ash"))
+        check(up.kind == "up" and up.rule == "souls" and up.top == true and up.token == 77 and up.item == "Helm of Ash", "an item under a Souls roll says whether it is a top item")
+        check(ns.raidItemRead(ns.raidItemText("paid", 77)).kind == "paid" and ns.raidItemRead(ns.raidItemText("won", 77, "Vigil")).who == "Vigil", "paying and winning have their own lines")
+        check(ns.raidItemRead(ns.raidItemText("up", 77, "sr", 0, "Helm")).rule == "sr" and ns.raidItemRead(ns.raidItemText("over", 77)).kind == "over", "the older lines read as before")
+        -- Ranking: only those who paid, by their roll.
+        local rank = ns.raidRank(db, {rule = "souls", event = "none", item = "Helm", price = 100, need = {vigil = true, morth = true}, rolls = {vigil = 90, morth = 40}, votes = {}, paid = {morth = true}}, {"Vigil", "Morth"})
+        check(#rank == 1 and rank[1].who == "Morth" and rank[1].why == "Paid 100 Souls, rolled 40", "only a member who paid is ranked: " .. tostring(rank[1] and rank[1].why))
+        -- Paying, winning and losing.
+        local s = ns.souls(db)
+        local held, spent, earned, hold, rl, on = s.held, s.spent, s.earned, db.raidHold, G.rl, db.ui.features.souls
+        ns.setFeature(db.ui, "souls", true)
+        db.raidHold = nil
+        s.held = 300
+        G.rlNew(501, "souls", "Helm of Ash", nil, "EV-x", "Grave")
+        G.rl.price = 100
+        G.rlRolled(me, 99)
+        check(G.rl.rolls[low(me)] == nil, "a roll before paying is no roll")
+        local ok, said = pcall(G.rlPayRoll)
+        check(s.held == 200 and db.raidHold and db.raidHold.token == 501 and db.raidHold.price == 100 and G.rl.paid[low(me)], "paying takes the Souls at once and holds them: " .. tostring(said))
+        pcall(G.rlPayRoll)
+        check(s.held == 200, "paying twice for one item takes them once")
+        G.rlRolled(me, 61)
+        check(G.rl.rolls[low(me)] == 61, "the roll after paying counts")
+        local e0 = s.earned
+        G.rlSettle(501, "Vigil")
+        check(s.held == 300 and db.raidHold == nil and s.earned == e0, "a member who did not win gets the Souls back, and they are no new earning")
+        G.rlNew(502, "souls", "Blade of Ash", nil, "EV-x", "Grave")
+        G.rl.price = 250
+        pcall(G.rlPayRoll)
+        G.rlSettle(502, me)
+        check(s.held == 50 and db.raidHold == nil, "the winner's Souls stay spent: " .. s.held)
+        G.rlNew(503, "souls", "Ring of Ash", nil, "EV-x", "Grave")
+        G.rl.price = 100
+        local ok2, why = pcall(G.rlPayRoll)
+        check(not ok2 and tostring(why):find("It costs 100 Souls. You have 50", 1, true) and db.raidHold == nil, "too few Souls: no roll, nothing held: " .. tostring(why))
+        -- An item taken down, and Souls nobody settled.
+        s.held = 100
+        pcall(G.rlPayRoll)
+        G.rlSettle(503, nil)
+        check(s.held == 100, "an item taken down returns the Souls")
+        pcall(G.rlPayRoll)
+        db.raidHold.at = G.serverNow() - ns.ROLL_HOLD - 5
+        G.rlHoldAt = nil
+        G.rlHoldTick()
+        check(s.held == 100 and db.raidHold == nil, "with no word of a winner for half a day the Souls return")
+        -- The price is the one kept with the raid's rule.
+        check(G.rlPrice("none") == 100 and G.rlPrice("none", true) == 250, "with no rule on file the guild's settings give the price")
+        s.held, s.spent, s.earned, db.raidHold, G.rl = held, spent, earned, hold, rl
+        ns.setFeature(db.ui, "souls", on ~= false)
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
