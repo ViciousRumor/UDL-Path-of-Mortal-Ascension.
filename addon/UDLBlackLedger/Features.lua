@@ -656,7 +656,7 @@ ns.HELP = {
     epic = {"The Squire's capstone quest.", "Your Mentor shapes it, Inner Council approves it.", "Worth 100 Favor when judged."},
     chronicle = {"Your weekly Progress Report.", "Knights read it and may comment.", "Write a few lines on what you did."},
     campaign = {"Your Grand Campaign stages.", "Campaign Favor is separate from Path Favor.", "The appointed Knight testifies for each stage."},
-    council = {"Paths waiting for Inner Council.", "Approval needs three seals.", "One member may ask for revision."},
+    council = {"Paths waiting for Inner Council.", "Approval needs three seals: the Arch Lich and two Officers.", "One member may ask for revision."},
     deeds = {"Evidence waiting for judgment.", "Verify, ask for revision or reject.", "Favor needs three seals."},
     ranks = {"Admit Recruits and promote members.", "Readiness shows what each one has met.", "Guild ranks still change by hand in the roster."},
     trials = {"Epic Quests to approve and judge.", "Approval and judgment both need seals.", "Worth 100 Favor."},
@@ -684,21 +684,21 @@ ns.HELP = {
     orderexams = {"Every Knight's examinations.", "Approve or suggest changes.", "Inner Council only."},
     ordermentor = {"Every Mentor's Squires.", "Approve or suggest changes.", "Inner Council only."},
     guildnotices = {"Notices from Inner Council.", "Mark each one read.", "The newest is first."},
-    postnotice = {"Tell the whole guild.", "Members see it on Home.", "Read receipts come back."},
+    postnotice = {"Tell the whole guild.", "Members see it on Home.", "You see who has read it."},
     news = {"What happened in the guild lately.", "Joins, promotions, deeds and more.", "Say welcome with one button."},
     handbook = {"The Sovereign Archive, the guild's working text.", "22 sections with Inner Council amendments.", "The original stays as history."},
     polls = {"Advisory votes from Officers.", "Your alts count as you.", "Results advise. Inner Council decides."},
     standings = {"This week's best and the guild goal.", "Opt in to be shown.", "Bounties and attendance too."},
     daily = {"Three small tasks a day.", "Thank a guildmate for help.", "They earn no Favor."},
     lfg = {"Who is up for a run right now.", "Post what you want to do.", "Escort requests live here too."},
-    grounds = {"Three grounds a week: kill there, don't die there.", "Held with 10 net kills and 3 members.", "Earns Souls. Favor only through a War Oath."},
+    grounds = {"Three grounds a week: kill there, don't die there.", "Held with 10 more kills than deaths, by 3 members or more.", "Earns Souls. Favor only through a War Oath."},
     season = {"Four game weeks with one guild goal.", "Your record and marks are seen only by you.", "Marks are glory. Never Favor."},
     reviews = {"Ask your Mentor or a Knight about a death.", "Only the two of you see it.", "A review may add a matchup tip."},
     duels = {"Duels with guildmates count. Strangers never do.", "Your practice record is yours alone.", "Knights and Inner Council run tournaments."},
     hunted = {"Enemies climb by killing us and fall by dying to us.", "Only 3 Warlords and 1 Bane at a time.", "Earns Souls and Nemesis Breaker. Never Favor."},
     pacts = {"Two members swear a Blood Pact. Both must accept. One pact at a time.", "Kills with your partner within 40 yards build the Pact streak. A death ends it.", "Earns Souls and Unbroken. Never Favor."},
     wardens = {"Wardens stand watches. Calls to Arms reach those on watch first.", "A save is the attacker dead or gone within 3 minutes of a Warden arriving. A fled save needs you within 40 yards.", "The Arch Lich or an Officer approves who joins. Earns Souls and Keeper of the Veil."},
-    bonedeck = {"The leader picks up to 5 Bone Cards and locks the hand inside, before the first boss, or at the door.", "Everyone accepts. A broken card only loses its own bonus. The run goes on.", "Each boss pays 2 Souls, times the cards kept. Never Favor."},
+    bonedeck = {"The leader picks up to 5 Bone Cards and locks the hand inside, before the first boss, or at the door.", "Everyone accepts. A broken card only loses its own bonus. The run goes on.", "Each boss pays 2 Souls, and more for each card kept. Never Favor."},
     omens = {"A forecast of how busy a zone will be, from 6 weeks of guild sightings.", "Quiet, Restless, Stirring or Bloodtide. Too few sightings give no forecast.", "A kill in a forecast Bloodtide pays 2 more Souls. Never Favor."},
     whispers = {"Three contracts a day, written from the gaps in your own record.", "They complete themselves and end at midnight. Refuse one a day.", "Each pays Souls, more with a streak. Never Favor."},
     bonegames = {"The Oracle: stake 5 to 20 Souls on Yes or No. The quieter side pays more, double at most.", "The Draft: on Monday and Tuesday pick 5 guildmates, never yourself.", "Souls and prestige marks only. Never gold, never Favor."},
@@ -716,7 +716,7 @@ ns.HELP = {
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
     intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
     souls = {"Every honorable kill takes a soul.", "One total. Dying takes nothing.", "Souls never count as Favor."},
-    warfront = {"Overlord's fronts, keeps and outposts.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
+    warfront = {"Fronts, keeps and outposts from the Overlord addon.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
     battlegrounds = {"Your recap after every match.", "Warbands fill a group by role.", "Guild group wins feed the guild group Oaths."},
     runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game.", "Keys, attunements, lockouts and boss cards are at the top."},
     ask = {"Ask the guild anything.", "Answer others.", "Good answers get thanks."},
@@ -730,7 +730,7 @@ ns.HELP = {
 function ns.helpFor(key, caption)
     local h = ns.HELP[key]
     if h then return h end
-    return {caption and tostring(caption) or "", "Earns Souls. Favor only through a War Oath.", "Turn it off in Settings, Feature switches."}
+    return {caption and tostring(caption) or "", "Turn it off in Settings, Feature switches."}
 end
 
 -- /bl test: sample alerts and screens for each feature. {key, about, run(G)}.

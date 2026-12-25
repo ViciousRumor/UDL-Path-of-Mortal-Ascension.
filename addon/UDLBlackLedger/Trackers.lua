@@ -527,7 +527,7 @@ G.TRACKERS = {
         G.tpTrack(out)
         out[#out+1] = G.battleTrack()
         for _, w in ipairs(not G.featureOn("wars") and {} or G.warSample and G.warSample.wars or ns.activeWars(db)) do
-            out[#out+1] = {("<%s> we %d, they %d"):format(w.guild, w.us.total, w.them.total), "gold"}
+            out[#out+1] = {("<%s> us %d, them %d"):format(w.guild, w.us.total, w.them.total), "gold"}
             if w.goal == "kills" then out[#out+1] = {ns.goalBar(w) .. " " .. ns.warGoalText(w)} end
             for _, u in ipairs(G.untagged or {}) do
                 if #out >= LINES then break end

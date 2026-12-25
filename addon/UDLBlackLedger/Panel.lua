@@ -3986,7 +3986,7 @@ ns.addTest({key = "fillins", about = "Raid fill-ins: who can come, on the Curren
         {"Morth, Priest: same raid ID, record 20 min old"}, {"Hollow, Shaman: Locked, ask which raid, record 2 hours old", nil, "fill:say:Hollow", "Whisper"}}
     G.fillDraw()
     G.alert("fillneeded", "Sample: Krag left. 3 online can fill in. See Dungeons and raids", {force = true})
-    G.askOne({key = "fill", title = "Raid fill-in", line = "Sample: Morth needs a Healer for Molten Core", buttons = {{"Accept", function() return "This is a sample" end}, {"Ignore", function() return "This is a sample" end}}})
+    G.askOne({key = "fill", title = "Raid fill-in", line = "Sample: Morth needs a Healer for Molten Core", buttons = {{"Accept", function() return "This is a sample" end}, {"Not now", function() return "This is a sample" end}}})
     C_Timer.After(20, function() G.fillSample = nil; G.askDone("fill"); G.fillDraw() end)
     return "The Current run tracker and Dungeons and raids show samples for 20 seconds"
 end})
@@ -4591,8 +4591,8 @@ ns.addTest({key = "alertlook", about = "Alert choices: the War horn alert's own 
     G.tryAlert("warhorn")
     return "The War horn alert's choices are open. Try it sends a sample, Reset puts its first look back"
 end})
-ns.addTest({key = "rankready", about = "Rank ready: a sample alert that a member meets every gate for the next rank", run = function()
-    G.alert("rankready", "Sample: Mournel meets every gate for Squire. Open Council, Ranks", {force = true})
+ns.addTest({key = "rankready", about = "Rank ready: a sample alert that a member is ready for the next rank", run = function()
+    G.alert("rankready", "Sample: Mournel is ready for Squire. Open Council, Ranks", {force = true})
     return "A sample rank ready alert went out. Inner Council hears it once for each member and rank"
 end})
 ns.addTest({key = "backups", about = "Settings backups: how many are kept, and the newest", run = function()
@@ -4643,7 +4643,7 @@ ns.addTest({key = "proof", about = "A sample matched log line, an Oath suggestio
     print("|cffbb9a6eBlack Ledger:|r Sample: [BL-LOG 5f3a001] Boss defeated: Baron Rivendare - Stratholme - with UDL: Bone, Morth")
     print("|cffbb9a6eBlack Ledger:|r Sample: " .. ns.matchLine("5f3a001", {"Bone", "Morth"}))
     G.alert("oathfind", "Sample: " .. ns.oathFindLine(G.pfSample.oath) .. " Plan my Path shows it", {force = true})
-    G.alert("lastword", "Sample: Morth's last word: avenge me on Gankor. 20 Souls to whoever kills them in the open world", {force = true})
+    G.alert("lastword", "Sample: Morth's last word: kill Gankor for me. 20 Souls to whoever does it in the open world", {force = true})
     if G.drawTracker then pcall(G.drawTracker, "lastword") end
     return "Souls of the Slain and the last word tracker show a sample charge. Home shows a sample Oath. Chat shows a matched log line"
 end})
@@ -5001,7 +5001,7 @@ end
 ns.addTest({key = "splash", about = "The login splash with sample lines", run = function()
     G.spSample = {guild = "Undead Lords", name = me, rank = "Squire", favor = 240, target = 380, youView = "favor",
         waiting = {{"Seals", 2, "seals"}, {"Reviews", 1, "reviews"}}, step = {text = "Your next Oath: Bane of Casters", view = "quests"},
-        news = {text = "War with <Sample Guild>: we 12, they 9", view = "wars"},
+        news = {text = "War with <Sample Guild>: us 12, them 9", view = "wars"},
         away = {kos = 2, marks = 5, bounties = 1, events = 0}, council = {n = 3, parts = {"2 Seals", "1 Petitions"}},
         event = {title = "Molten Core", time = "20:00", more = 1}, oath = {text = "Oath closest to done: The Answered Call, 4 of 5"},
         whispers = {kept = 1, all = 3}, omens = {text = "Stranglethorn Vale, 9 PM: Bloodtide. Expect 6 to 9 enemies"},

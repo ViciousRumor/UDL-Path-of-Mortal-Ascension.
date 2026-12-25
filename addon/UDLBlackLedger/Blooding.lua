@@ -165,9 +165,9 @@ function ns.chronicleFacts(db, week, now, optedOut)
     local function named(n) return optedOut and optedOut[short(n):lower()] and "a member" or n end
     local f = {week = week}
     f.wars = {}
-    for _, w in ipairs(ns.activeWars and ns.activeWars(db) or {}) do f.wars[#f.wars+1] = ("<%s>: we %d, they %d"):format(w.guild, w.us.total, w.them.total) end
+    for _, w in ipairs(ns.activeWars and ns.activeWars(db) or {}) do f.wars[#f.wars+1] = ("<%s>: us %d, them %d"):format(w.guild, w.us.total, w.them.total) end
     for _, h in ipairs(db.warHistory or {}) do
-        if (h.endedAt or 0) >= week then f.wars[#f.wars+1] = ("<%s> ended in %s, we %d, they %d"):format(h.guild, h.outcome, h.us, h.them) end
+        if (h.endedAt or 0) >= week then f.wars[#f.wars+1] = ("<%s> ended in %s, us %d, them %d"):format(h.guild, h.outcome, h.us, h.them) end
     end
     local g = ns.grounds and ns.grounds(db) or {weeks = {}, held = {}}
     f.held = g.held[tostring(week - ns.WEEK)] or {}

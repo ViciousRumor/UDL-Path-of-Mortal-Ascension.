@@ -2128,7 +2128,7 @@ function G.onFill(a)
         G.alert("fillask", line .. ". Accept or ignore it on Dungeons and raids", {subject = a.by .. a.place})
         local note = G.fillAskNote(ns.fillBook(db).asks[a.by:lower()] or a)
         G.askOne({key = "fill", title = G.cwFillName(a.place), line = note and (line .. ". " .. note) or line,
-            buttons = {{"Accept", function() return G.fillAccept(a.by) end}, {"Ignore", function() return G.fillIgnore(a.by) end}}})
+            buttons = {{"Accept", function() return G.fillAccept(a.by) end}, {"Not now", function() return G.fillIgnore(a.by) end}}})
     elseif a.kind == "stop" then G.askDone("fill")
     elseif a.kind == "yes" then G.alert("fillyes", ("%s will fill in for %s. Invite them"):format(a.by, a.place), {subject = a.by}) end
     G.fillDraw()
@@ -2195,7 +2195,7 @@ function G.fillRows(out, max)
         if a.joined then add(("You told %s you will come"):format(a.by), "gold")
         else
             add(("%s needs %s: %s"):format(a.by, a.role == "Any" and "one more" or "a " .. a.role, a.place), "gold", "yes:" .. a.by, "Accept")
-            add("  " .. (note or "Not now?"), note and not a.next and "red" or nil, "no:" .. a.by, "Ignore")
+            add("  " .. (note or "Cannot come?"), note and not a.next and "red" or nil, "no:" .. a.by, "Not now")
         end
     end
     local m = g.mine
@@ -2492,7 +2492,7 @@ function G.onUnfinAsk(a)
     if a.kind == "ask" then
         local line = ("%s goes to %s. You need it too"):format(a.by, a.place)
         G.alert("unfinask", line .. ". Answer on Dungeons and raids", {subject = a.by .. a.place})
-        G.askOne({key = "unfin", title = "Unfinished business", line = line, buttons = {{"I will come", function() return G.unYes(a.by) end}, {"Ignore", function() return G.unNo(a.by) end}}})
+        G.askOne({key = "unfin", title = "Unfinished business", line = line, buttons = {{"I will come", function() return G.unYes(a.by) end}, {"Not now", function() return G.unNo(a.by) end}}})
     elseif a.kind == "stop" then G.askDone("unfin")
     elseif a.kind == "yes" then G.alert("unfinyes", ("%s will come to %s. Invite them"):format(a.by, a.place), {subject = a.by}) end
     G.unDraw()
@@ -2523,7 +2523,7 @@ function G.unRows(out, max)
     for _, a in pairs(b.asks) do
         if not group[a.by:lower()] then
             if a.joined then add(("You told %s you will come"):format(a.by), "gold")
-            else add(("%s goes to %s"):format(a.by, a.place), "gold", "yes:" .. a.by, "Come"); add("  Not now?", nil, "no:" .. a.by, "Ignore") end
+            else add(("%s goes to %s"):format(a.by, a.place), "gold", "yes:" .. a.by, "Come"); add("  Cannot come?", nil, "no:" .. a.by, "Not now") end
         end
     end
     local m = b.mine

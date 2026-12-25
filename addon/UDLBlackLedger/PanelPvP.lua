@@ -1669,7 +1669,7 @@ function G.refreshWars()
     if #history == 0 then rows[#rows+1] = "  No wars yet." end
     for i, h in ipairs(history) do
         if i > 8 then break end
-        rows[#rows+1] = ("  <%s>: %s, we %d, they %d. %s"):format(safeText(h.guild), h.outcome, h.us, h.them, date("%d %b %Y", h.endedAt))
+        rows[#rows+1] = ("  <%s>: %s, us %d, them %d. %s"):format(safeText(h.guild), h.outcome, h.us, h.them, date("%d %b %Y", h.endedAt))
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
@@ -1702,7 +1702,7 @@ function G.warHit(h)
             G.markEarned(ns.earnMark(db, "executioner", time(), h.enemy))
         end
     elseif h.kind == "warkill" then
-        G.alert("warkill", ("%s killed %s. War on <%s>: we %d, they %d"):format(h.by, h.enemy, h.guild, h.us, h.them), {subject = h.guild})
+        G.alert("warkill", ("%s killed %s. War on <%s>: us %d, them %d"):format(h.by, h.enemy, h.guild, h.us, h.them), {subject = h.guild})
     end
     if G.drawTracker then pcall(G.drawTracker, "war") end
 end
@@ -1770,7 +1770,7 @@ function G.refreshGrounds()
     G.grHeading:SetText("Claimed Grounds" .. (G.groundSample and " (sample)" or ""))
     local rows = {("Week of %s. %s"):format(date("%d %b", week), pick and pick.auto and "The addon chose the 3 busiest zones." or
         ("Picked by " .. safeText(pick and pick.by or "?") .. "."))}
-    rows[#rows+1] = ("Held at week's end: %d net kills and %d members."):format(ns.GROUND_HOLD.kills, ns.GROUND_HOLD.members)
+    rows[#rows+1] = ("Held at week's end: %d more kills than deaths, by %d members."):format(ns.GROUND_HOLD.kills, ns.GROUND_HOLD.members)
     rows[#rows+1] = ""
     rows[#rows+1] = "This week:"
     local go = {}
@@ -3370,7 +3370,7 @@ function G.bfCmd(word, rest)
     end
     if sub == "plan" then return G.campPlan(arg) end
     if sub == "bring" or sub == "drop" then return G.campToggle(arg) end
-    if sub == "strike" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); G.campSend("strike", {id = c.id}); return "The War Camp is struck" end
+    if sub == "strike" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); G.campSend("strike", {id = c.id}); return "The War Camp is called off" end
     if sub == "go" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); assert(c.pin and G.waypointTo(c.pin), "The camp has no place on the map"); return "Waypoint set to the War Camp" end
     local c = ns.campNow(db, G.serverNow())
     for _, l in ipairs(ns.campLines(c, G.serverNow(), false, G.campMine(c))) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
@@ -3463,7 +3463,7 @@ function G.lwSettle(force)
     local s = ns.souls(db)
     if rec.claim then
         rec.settled, rec.ended = true, true
-        G.alert("lastword", ("%s avenged you on %s and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
+        G.alert("lastword", ("%s killed %s for you and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
         G.lwDraw()
         return "paid"
     end
@@ -3478,7 +3478,7 @@ function G.lwSettle(force)
         -- Paid back. Kept so that a kill from before this moment, heard later from the avenger, takes it again.
         rec.back, rec.endedAt = true, now
         ns.returnSouls(s, rec.stake)
-        G.alert("lastword", ("No one avenged you on %s. Your %d Souls return"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"})
+        G.alert("lastword", ("Nobody killed %s for you in time. Your %d Souls return"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"})
         G.lwDraw()
         return "back"
     end
@@ -3885,7 +3885,7 @@ function G.spInfo()
     local wars = ns.activeWars(db)
     local crown = ns.crown and ns.crown(db)
     if wars[1] and G.featureOn("wars") then
-        info.news = {text = ("War with <%s>: we %d, they %d"):format(wars[1].guild, wars[1].us.total, wars[1].them.total), view = "wars"}
+        info.news = {text = ("War with <%s>: us %d, them %d"):format(wars[1].guild, wars[1].us.total, wars[1].them.total), view = "wars"}
     elseif crown and crown.holder and G.featureOn("crown") then
         info.news = {text = ns.shortName(crown.holder) .. " holds the Crown of Bones", view = "warroom"}
     elseif crown and crown.thief and G.featureOn("crown") then
@@ -5313,7 +5313,7 @@ function G.onBring(r)
             local line = ("%s asks to be brought to %s"):format(r.by, e.title)
             G.alert("bringask", line .. ". The Same layer tracker has Invite", {subject = "bring" .. r.by})
             G.askOne({key = "bringme", title = "Bring me there", line = line, buttons = {{"Invite", function() return G.bmInvite(r.by) end},
-                {"Ignore", function() return G.bmIgnore(r.by) end}, {"Never ask me", function() return G.bmAskable(false) end}}})
+                {"Not now", function() return G.bmIgnore(r.by) end}, {"Never ask me", function() return G.bmAskable(false) end}}})
         end
     elseif r.kind == "sent" and r.mine then G.alert(layer and "layeranswer" or "bringsent", r.by .. " sent you an invite. Accept it in the game's box", {subject = r.by})
     elseif r.kind == "full" then G.alert(layer and "layeranswer" or "bringfull", ns.bringLine(b.mine), {subject = r.by})
@@ -8656,7 +8656,7 @@ function G.glHeard(r, b)
     local line = ("%s asks to come to your layer. You saw %s"):format(r.by, a.layer)
     G.alert("layerask", line .. ". The Same layer tracker has Invite", {subject = "layer" .. r.by})
     G.askOne({key = "bringme", title = "Go to that layer", line = line, buttons = {{"Invite", function() return G.bmInvite(r.by) end},
-        {"Ignore", function() return G.bmIgnore(r.by) end}, {"Never ask me", function() return G.glAskable(false) end}}})
+        {"Not now", function() return G.bmIgnore(r.by) end}, {"Never ask me", function() return G.glAskable(false) end}}})
     return true
 end
 function G.glAskable(on)

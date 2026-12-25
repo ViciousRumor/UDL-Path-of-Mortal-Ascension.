@@ -444,7 +444,7 @@ function G.lnTick()
         if not told[x.key] then
             -- Told once for each place, and one at a time.
             told[x.key] = now
-            G.alert("onedeep", "One person deep: " .. x.line .. ". See the Roster Book")
+            G.alert("onedeep", "One person deep, the guild leans on one member: " .. x.line .. ". See the Roster Book")
             return
         end
     end

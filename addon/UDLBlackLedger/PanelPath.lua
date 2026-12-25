@@ -2286,7 +2286,7 @@ function G.lwClaim(rec)
     if not (rec.claim and ns.sameName(rec.claim.by, me)) then return end
     rec.paidMe = true
     G.addSouls(rec.stake)
-    G.alert("lastword", ("You avenged %s on %s: %d Souls from their last word"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id .. "mine"})
+    G.alert("lastword", ("You killed %s for %s: %d Souls from their last word"):format(rec.enemy, rec.by, rec.stake), {subject = rec.id .. "mine"})
     G.lwDraw()
 end
 
