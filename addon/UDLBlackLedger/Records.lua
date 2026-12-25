@@ -96,7 +96,7 @@ function ns.checkPlan(draft)
     for _, key in ipairs({"draftId", "character", "createdAt"}) do
         assert(nonempty(draft[key], 200), "Path draft is missing " .. key)
     end
-    if draft.rank == "Squire" then assert(nonempty(draft.mentor, 100), "A Squire Path names the assigned Mentor") end
+    if draft.rank == "Squire" then assert(nonempty(draft.mentor, 100), "Choose your Knight Mentor first. A Squire's Path names one") end
     local seen = {}
     local function ids(value, category)
         assert(type(value) == "table", "Path draft is missing its quests")

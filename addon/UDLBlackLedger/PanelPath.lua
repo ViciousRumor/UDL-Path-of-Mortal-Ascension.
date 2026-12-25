@@ -2626,7 +2626,7 @@ function G.setMain(name)
     name = name and tostring(name):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%-.*$", "") or ""
     if name == "" then db.myMain = nil
     else
-        assert(not ns.sameName(name, me), "That is this character")
+        assert(not ns.sameName(name, me), "You are on that character now. Type another one")
         local found
         for member in pairs(roster) do if ns.sameName(member, name) then found = member end end
         assert(found, name .. " is not in the guild roster")

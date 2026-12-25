@@ -37,7 +37,7 @@ Draft for the owner, December 18, 2026 (Simplify tab, row 9). For the Black Ledg
 ## Inner Council
 
 1. See what is waiting for a seal. (Opens: Seals)
-2. Approve or return Paths. (Opens: Inner Council)
+2. Approve or return Paths. (Opens: Path approvals)
 3. Judge deed evidence. (Opens: Deeds)
 4. Admit Recruits and promote members. (Opens: Ranks)
 5. No evidence. No verification. No Favor. (Opens: Handbook)

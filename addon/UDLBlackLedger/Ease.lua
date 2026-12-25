@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.213.0"] = "Messages say what to do next, and boxes say what to type",
     ["0.212.0"] = "Clearer buttons on Enemy intelligence, Place Bounty, Polls and Duel Grounds",
     ["0.211.0"] = "Messages name the button to press, and a rare in your zone offers its waypoint",
     ["0.210.0"] = "New fonts: Metamorphous titles, and Alegreya Sans for text and buttons",

@@ -270,6 +270,7 @@ trialRefLabel = views.trials:CreateFontString(nil, "OVERLAY", "UDLFontHighlight"
 trialRefLabel:SetPoint("TOPLEFT", 0, -196)
 trialRefLabel:SetText("Reference (optional)")
 trialReference = field(views.trials, 170, -192, 200, 200)
+G.refBoxes = {deedReference, rankReference, epicReference, trialReference}
 ns.docks.labels.trialNoteLabel = label(views.trials, -222)
 ns.docks.labels.trialNoteLabel:SetText("Notes for the Squire")
 trialNotes = editor(views.trials, "UDLBlackLedgerTrialNotes", -242, 48)
@@ -1535,7 +1536,7 @@ card("readiness", "Readiness", "Your Path to the next rank")
 card("epic", "Epic Quest", "The Squire's capstone")
 card("chronicle", "Progress Report", "Your weekly report")
 card("campaign", "Grand Campaign", "Your campaign quests")
-card("council", "Inner Council", "Review Paths")
+card("council", "Path approvals", "Paths members sent, to approve")
 card("deeds", "Deeds", "Judge evidence")
 card("ranks", "Ranks", "Admit and promote")
 card("trials", "Epic Trials", "Approve and judge")
@@ -2682,7 +2683,7 @@ G.groundCouncil = {G.groundPickField, G.groundPickField.label,
         return G.groundsSend(zones)
     end)}
 function G.groundsSend(zones)
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
         local json = ns.buildGroundsPick(me, zones, time())
         local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, time())
         assert(kind, tostring(why))
@@ -2711,7 +2712,7 @@ G.seasonGoalButton = action(views.season, 114, 180, "Goal: Grounds held", functi
 end)
 G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCount.label, G.seasonGoalButton,
     action(views.season, 298, 110, "Set season", function()
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
         local json = ns.buildSeasonSet(me, ns.season(time()).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), time())
         local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, time())
         assert(kind, tostring(why))
@@ -2762,7 +2763,7 @@ end})
 G.avengeThank = action(views.souls, 288, 130, "Thank avenger", function()
     local a = db.avengers and db.avengers[1]
     assert(a and not a.thanked, "Nobody to thank")
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     a.thanked = true
     local json = ns.buildThanks(me, a.by, "Avenged me against " .. a.enemy, time())
     ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
@@ -2791,7 +2792,7 @@ G.rvTip.label:SetPoint("BOTTOMLEFT", views.reviews, "BOTTOMLEFT", 374, 48)
 G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.label,
     action(views.reviews, 0, 110, "Next death", function() G.rv.death = G.rv.death + 1; if G.rv.death > 5 then G.rv.death = 1 end; refresh() end),
     action(views.reviews, 114, 140, "Ask for review", function()
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
         local deaths = {}
         for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
         local d = deaths[G.rv.death]
@@ -2811,9 +2812,9 @@ G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.l
 G.rvAnswerWidgets = {G.rvAnswer, G.rvAnswer.label, G.rvTip, G.rvTip.label,
     action(views.reviews, 0, 110, "Next request", function() G.rv.ask = G.rv.ask + 1; if G.rv.ask > #G.inboxList() then G.rv.ask = 1 end; refresh() end),
     action(views.reviews, 114, 100, "Answer", function()
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
         local v = G.inboxList()[G.rv.ask]
-        assert(v, "Nothing to answer")
+        assert(v, "There is no request to answer")
         local json = ns.buildReviewAnswer(me, v, G.rvAnswer:GetText(), G.rvTip:GetText(), time())
         courier.post(json, {[v.by] = true}, "Death Review answer")
         v.answered = true
@@ -2837,7 +2838,7 @@ G.mClass = 1
 G.tipField = G.bottomField(views.intel, "UDLBlackLedgerTip", 34, 42, 330, "Tip")
 G.mClassButton = action(views.intel, 370, 110, "Tips for: Warrior", function() G.pickList("Tips for", "The enemy class the tips are for", ns.ENEMY_CLASSES, ns.ENEMY_CLASSES[G.mClass], function(_, i) G.mClass = i end) end, 34)
 G.postTip = action(views.intel, 484, 80, "Post tip", function()
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local json = ns.buildTip(me, ns.ENEMY_CLASSES[G.mClass], G.tipField:GetText(), time())
     local k, why = ns.receiveTip(db, ns.decode(json), me, roster, time())
     assert(k, tostring(why))
@@ -3042,7 +3043,7 @@ G.dgAskBtn = action(views.duels, 0, 110, "Against: Anyone", function()
     G.pickList("Against", "The class you want to duel", list, list[G.dgAskClass], function(_, i) G.dgAskClass = i end)
 end)
 action(views.duels, 114, 130, "Looking for a duel", function()
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local json = ns.buildDuelAsk(me, G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1], ns.DUEL_ASK_MINUTES, time())
     ns.receiveDuelAsk(db, ns.decode(json), me, roster, time())
     courier.broadcast(json)
@@ -3067,7 +3068,7 @@ G.blShepherd = G.bottomField(views.blooding, "UDLBlackLedgerBloodShepherd", 360,
 G.blShepherd.label:SetPoint("BOTTOMLEFT", views.blooding, "BOTTOMLEFT", 296, 48)
 G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.label,
     action(views.blooding, 0, 160, "Begin the Blooding", function()
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
         local list = {}
         for part in tostring(G.blRecruits:GetText()):gmatch("[^,%s]+") do list[#list+1] = part end
         local json = ns.buildBlooding(me, list, G.blShepherd:GetText(), time())
@@ -3079,7 +3080,7 @@ G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.labe
         return "The Blooding begins."
     end),
     action(views.blooding, 164, 120, "Sign next step", function()
-        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
         for _, b in pairs(ns.bloodings(db)) do
             if ns.sameName(b.knight, me) then
                 for _, r in ipairs(b.recruits) do
@@ -3184,7 +3185,7 @@ action(views.warchronicle, 308, 140, "Recruitment line", function()
     G.showExport(1)
 end)
 G.wcSend = action(views.warchronicle, 452, 130, "Send to guild", function()
-    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
     local json = ns.buildWarChronicle(me, ns.resetWeekStart(time()), G.wcVoice or "proclamation", G.wcHeadline:GetText())
     local k, why = ns.receiveWarChronicle(db, ns.decode(json), me, roster)
     assert(k, tostring(why))
@@ -5463,7 +5464,7 @@ G.councilSend = function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
     local row = entries("asCouncil")[councilIndex]
-    assert(row, "No Path selected")
+    assert(row, "Select a Path in the list first")
     -- The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
     local json = ns.buildDecision(row.entry.plan, nil, {outcome = outcomes[outcomeIndex],
         reference = G.refText(referenceInput, ns.decode(row.entry.plan).character), notes = decisionNotes:GetText(), reviewer = me})
@@ -5513,7 +5514,7 @@ action(views.deeds, 296, 130, "Send judgment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
     local row = petitionRows()[deedIndex]
-    assert(row, "No deed selected")
+    assert(row, "Select a deed in the list first")
     assert(row.entry.status ~= "Verified", "This deed is already verified")
     if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
@@ -5536,7 +5537,7 @@ views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function(
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council asks witnesses")
     local row = petitionRows()[deedIndex]
-    assert(row, "No deed selected")
+    assert(row, "Select a deed in the list first")
     local okP, p = pcall(ns.decode, row.entry.json or "")
     local asked = 0
     for _, item in ipairs(okP and ns.parseLogLines(p.evidence) or {}) do
@@ -5587,7 +5588,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     assert(myRank() == "Inner Council", "Only Inner Council promotes")
     local row = rankRows()[rankIndex]
     assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
-    assert(ns.councilReadiness(db, row.name, row.rank).ready, "Not every recorded requirement is met")
+    assert(ns.councilReadiness(db, row.name, row.rank).ready, "The list above shows a requirement that is not met yet")
     assert(rankConfirmed, "Read the listed items, then select All confirmed")
     local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
@@ -5649,7 +5650,7 @@ action(views.trials, 296, 130, "Send to Squire", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
     local row = trialRows()[trialIndex]
-    assert(row, "No Epic Quest selected")
+    assert(row, "Select an Epic Quest first")
     local offered = row.entry.status == "Offered"
     assert(row.entry.status ~= "Verified", "This Epic Quest is already verified")
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
@@ -5778,7 +5779,7 @@ views.mentornotes.fold = foldAction(views.mentornotes, 124)
 views.chronicles.comment = action(views.chronicles, 248, 130, "Add comment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = chronicleRows()[chronicleIndex]
-    assert(row, "No Progress Report selected")
+    assert(row, "Select a report on the left first")
     local json = ns.buildChronicleComment({character = row.entry.character, week = row.entry.week, author = me, text = commentEditor:GetText()})
     ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
     local to = ns.chronicleReaders(roster, me)
@@ -5792,7 +5793,7 @@ views.chronicles.share = action(views.chronicles, 382, 150, "Share feedback", fu
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council shares feedback")
     local row = chronicleRows()[chronicleIndex]
-    assert(row, "No Progress Report selected")
+    assert(row, "Select a report on the left first")
     local shared = not row.entry.shared
     local json = ns.buildChronicleShare({character = row.entry.character, week = row.entry.week, shared = shared, by = me})
     local member = ns.shortName(row.entry.character)
@@ -5877,7 +5878,7 @@ action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council judges campaign deeds")
     local row = cdeedRow()
-    assert(row, "No campaign deed selected")
+    assert(row, "Select a campaign deed first")
     assert(row.deed.status ~= "Verified", "This campaign deed is already verified")
     local outcomes = {"Verified", "Revision required", "Rejected"}
     local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
@@ -5917,7 +5918,7 @@ views.witness.outcome = action(views.witness, 124, 220, "Testimony", function() 
 action(views.witness, 348, 140, "Send testimony", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = witnessRow()
-    assert(row, "No deed selected")
+    assert(row, "Select a deed in the list first")
     local json = ns.buildCampaignWitness(row.deed.petition, {reviewer = me, outcome = ns.TESTIMONY[witnessOutcome],
         observations = UDLBlackLedgerWitnessNotes:GetText(), reference = G.refText(UDLBlackLedgerWitnessReference, "Testimony")})
     row.deed.testimony = json
@@ -5962,7 +5963,7 @@ action(views.examine, 308, 160, "Send examination", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Knight", "Knights examine deed evidence")
     local row = examRow()
-    assert(row, "No deed selected")
+    assert(row, "Select a deed in the list first")
     local recommendation = ns.RECOMMENDATIONS[examRecommendation]
     local json = ns.buildExamination(row.entry.json, {knight = me, recommendation = recommendation, reference = G.refText(UDLBlackLedgerExamReference, row.entry.character),
         observations = UDLBlackLedgerExamNotes:GetText(), checks = examChecks})
@@ -6253,7 +6254,7 @@ action(views.seals, 0, 64, "Previous", function() sealIndex = sealIndex - 1; ref
 action(views.seals, 68, 52, "Next", function() sealIndex = sealIndex + 1; refresh() end)
 views.seals.seal = action(views.seals, 124, 120, "Seal", function()
     local row = ns.pendingSeals(db)[sealIndex]
-    assert(row, "Nothing selected")
+    assert(row, "Select a line in the list first")
     local msg = G.sealRow(row)
     refresh()
     return msg
@@ -6297,7 +6298,7 @@ action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; r
 views.mentor.send = action(views.mentor, 148, 230, "Send note to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = entries("asMentor")[mentorIndex]
-    assert(row, "No Squire Path selected")
+    assert(row, "Select a Squire first")
     local json = ns.buildMentorNote(row.entry.plan, me, mentorNote:GetText())
     row.entry.myNote = json
     row.entry.noteDelivery = courier.post(json, ns.recipientsFor({schema = "udl.ascension-mentor-note"}, roster), "Mentor note")

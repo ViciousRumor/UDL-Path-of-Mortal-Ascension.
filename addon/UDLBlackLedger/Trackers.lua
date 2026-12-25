@@ -3017,3 +3017,11 @@ ns.addTest({key = "fewerclicks", about = "Fewer clicks: what waits for you now, 
     for _, r in ipairs(rows) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
     return ("%s. Last pace: %s. Last battleground: %s"):format(ns.plural(#rows, "line"), ns.PACES[tonumber(db.ui.lastPace) or 0] or "none yet", b.last or "none yet")
 end})
+-- 0.213.0: each empty box says what to type.
+for _, b in ipairs({G.refBoxes[1], G.refBoxes[2], G.refBoxes[3], G.refBoxes[4], _G.UDLBlackLedgerOpReference, _G.UDLBlackLedgerCDeedReference,
+    _G.UDLBlackLedgerWitnessReference, _G.UDLBlackLedgerExamReference, _G.UDLBlackLedgerRecruitReference, G.noteRef}) do
+    G.boxHint(b, "A link or date to find it later")
+end
+G.boxHint(G.seasonName, "The season's name"); G.boxHint(G.seasonCount, "Number")
+G.boxHint(G.blRecruits, "Name, name"); G.boxHint(G.blShepherd, "A Squire")
+G.boxHint(G.bookName, "Member's name"); G.boxHint(G.tipField, "One tip against this class")

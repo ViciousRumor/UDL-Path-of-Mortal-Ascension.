@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.213.0
+- A refused press says what to do next, like "Select a deed in the list first".
+- Held guild messages say why and when to try again.
+- Reference, Season, Blooding, Roster Book and Tip boxes say what to type.
+- Council menu: the screen named Inner Council is now Path approvals.
+- Progress Reports: the empty page is two short lines, not cut off.
+
 ## 0.212.0
 - Enemy intelligence: Warn me here, Gank marks: on, and Marks: 24 hours replace three buttons that all said mark or map.
 - Place Bounty: the button is last, and the revenge bonus says who must make the kill.
