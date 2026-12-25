@@ -39,12 +39,12 @@ function refreshMentor()
     mentorIndex = math.max(1, math.min(mentorIndex, #rows))
     G.steps("mentor", #rows)
     local row = rows[mentorIndex]
-    mentorHeading:SetText(row and (safeText(row.entry.character) .. (" (%d of %d)"):format(mentorIndex, #rows)) or "No Squire Paths received")
+    mentorHeading:SetText(row and (safeText(row.entry.character) .. G.ofCount(mentorIndex, #rows)) or "No Squire Paths received")
     local rv = row and ns.orderReview(db, "mentor", row.key, me)
     G.showReviewCells(G.mentorCells, views.mentor, row and row.entry)
     local compact = G.featureOn("pathreview")
     if compact then
-        mentorHeading:SetText(row and ("My Squire (%d of %d): %s"):format(mentorIndex, #rows, safeText(row.entry.character)) or "My Squire: no Paths received")
+        mentorHeading:SetText(row and ("My Squire%s: %s"):format(G.ofCount(mentorIndex, #rows), safeText(row.entry.character)) or "My Squire: no Paths received")
     end
     mentorNoteLabel:SetText(compact and "YOUR NOTE TO INNER COUNCIL (advice only, it approves nothing)" or "Note for Inner Council (advice only, it approves nothing)")
     views.mentor.full:SetShown(compact and row ~= nil)
@@ -251,7 +251,7 @@ function refreshExamine()
     views.examine.objectives:SetText(mark(examChecks.objectives) .. "Objectives met")
     views.examine.duplicate:SetText(mark(examChecks.duplicate) .. "No duplicate")
     examHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
-        .. (" (%d of %d)"):format(examIndex, #rows)) or "No deeds to examine")
+        .. G.ofCount(examIndex, #rows)) or "No deeds to examine")
     local text = row and describePetition({json = row.entry.json, questId = row.entry.questId, character = row.entry.character,
         pathApproved = true}):gsub("^([^\n]*)\nApproved Path on file%.", "%1") or
         "Deed evidence from Initiates and Squires arrives here. Examine it and recommend. Inner Council alone judges."
@@ -730,7 +730,7 @@ function G.buildDecree()
     ui.squireObjectives = G.decreeBox(c, "squireObjectives", true, 54)
     G.attachDatePicker(ui.start)
     G.attachDatePicker(ui.finish)
-    row("Classification", {ui.class}); row("Reward size", {ui.tier, ui.ranks})
+    row("Classification", {ui.class}); row("Reward and who may do it", {ui.tier, ui.ranks})
     row("Quest name", {ui.name}); row("Issued by", {ui.issuedBy})
     row("Sacred objectives", {ui.sacred, ui.sacredPick})
     row("Dates (start and end)", {ui.start, ui.finish})
@@ -1121,7 +1121,7 @@ function G.refreshOrderReview(view)
     local lines = {}
     if view == "orderexams" then
         local e, quest = row.exam, ns.catalog[row.entry.questId]
-        v.heading:SetText(safeText(row.knight) .. " examined " .. safeText(row.member) .. (" (%d of %d)"):format(st.index, n))
+        v.heading:SetText(safeText(row.knight) .. " examined " .. safeText(row.member) .. G.ofCount(st.index, n))
         lines[#lines+1] = safeText(row.member) .. " - " .. safeText(row.entry.rank) .. (quest and (" - " .. safeText(quest.name)) or "")
         lines[#lines+1] = "Recommendation: " .. safeText(e.recommendation)
         local c = e.checks or {}
@@ -1131,7 +1131,7 @@ function G.refreshOrderReview(view)
         lines[#lines+1] = "Reference: " .. safeText(e.examiner.reference)
         if row.entry.status then lines[#lines+1] = "Deed judgment: " .. safeText(row.entry.status) end
     else
-        v.heading:SetText(safeText(row.member) .. " - Mentor " .. safeText(row.knight) .. (" (%d of %d)"):format(st.index, n))
+        v.heading:SetText(safeText(row.member) .. " - Mentor " .. safeText(row.knight) .. G.ofCount(st.index, n))
         lines[#lines+1] = describePlan(row.entry)
         local okN, note = pcall(ns.decode, row.entry.note or "")
         lines[#lines+1] = "\nMentor's note: " .. ((okN and type(note) == "table" and type(note.note) == "table") and safeText(note.note.text) or "none sent yet")

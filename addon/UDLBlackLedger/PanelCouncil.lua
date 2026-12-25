@@ -90,10 +90,10 @@ function refreshCouncil()
     G.steps("council", #rows)
     local row = rows[councilIndex]
     councilHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
-        .. (" (%d of %d)"):format(councilIndex, #rows)) or "No Paths received")
+        .. G.ofCount(councilIndex, #rows)) or "No Paths received")
     local compact = G.featureOn("pathreview")
     if compact then
-        councilHeading:SetText(row and ("Paths to seal (%d of %d): %s, %s"):format(councilIndex, #rows, safeText(row.entry.character), safeText(row.entry.rank))
+        councilHeading:SetText(row and ("Paths to seal%s: %s, %s"):format(G.ofCount(councilIndex, #rows), safeText(row.entry.character), safeText(row.entry.rank))
             or "Paths to seal: none")
     end
     ns.docks.labels.councilNoteLabel:SetText(compact and "Reason, for the member" or "Decision notes for the member")
@@ -116,7 +116,7 @@ function refreshDeeds()
     G.steps("deeds", #rows)
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
-        .. (" (%d of %d)"):format(deedIndex, #rows)) or "No deeds received")
+        .. G.ofCount(deedIndex, #rows)) or "No deeds received")
     local count = G.featureOn("deedqueue") and (G.councilCountLine() .. "\n\n") or ""
     deedsDetails(count .. (row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online."))
     views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
@@ -158,7 +158,7 @@ function refreshRanks()
         ranksDetails("Members with those guild ranks appear here.")
         return
     end
-    ranksHeading:SetText(safeText(row.name) .. " - " .. row.rank .. (" (%d of %d)"):format(rankIndex, #rows))
+    ranksHeading:SetText(safeText(row.name) .. " - " .. row.rank .. G.ofCount(rankIndex, #rows))
     if row.rank == "Recruit" then
         ranksDetails("A Recruit.\n• Inner Council admits Recruits as Initiates with no requirements\n• Admitting records today as the Initiate's entry date\n• Then change their guild rank to Initiate")
     else
@@ -183,7 +183,7 @@ function refreshTrials()
         trialsDetails("Customized Epic Quests from Mentors, and Squires' final offerings, arrive here automatically.")
         return
     end
-    trialsHeading:SetText(safeText(row.entry.character) .. "'s Epic Quest" .. (" (%d of %d)"):format(trialIndex, #rows))
+    trialsHeading:SetText(safeText(row.entry.character) .. "'s Epic Quest" .. G.ofCount(trialIndex, #rows))
     local text = describeEpic({draftId = row.draftId, own = false})
     if row.entry.petition then
         local okP, p = pcall(ns.decode, row.entry.petition)
@@ -204,9 +204,13 @@ function refreshOperations()
     views.operations.advance:SetShown(not isNew)
     views.operations.assign:SetShown(not isNew)
     views.operations.quest:SetShown(not isNew)
+    -- 0.220.0: a new campaign has a leader, two days and its objectives. A running one has the member to assign.
+    for _, w in ipairs(G.opNew) do w:SetShown(isNew) end
+    for _, w in ipairs({UDLBlackLedgerOpLeader, UDLBlackLedgerOpStart, UDLBlackLedgerOpEnd, _G.UDLBlackLedgerOpObjectivesScroll}) do w:SetShown(isNew) end
+    G.opOld:SetShown(not isNew); UDLBlackLedgerOpMember:SetShown(not isNew)
     if isNew then
-        opsHeading:SetText("New Grand Campaign" .. (" (%d of %d)"):format(opIndex, total))
-        views.operations.campaignName:SetText(ns.CAMPAIGNS[newCampaign])
+        opsHeading:SetText("New Grand Campaign" .. G.ofCount(opIndex, total))
+        views.operations.campaignName:SetText("Campaign: " .. ns.CAMPAIGNS[newCampaign])
         opsDetails("• Choose the campaign\n• Pick its first and last day, and the Knight who leads it\n• Describe its objectives. The reference is optional\n• Select Prepare campaign. It is sent to the whole guild")
         return
     end
@@ -220,9 +224,9 @@ function refreshOperations()
     views.operations.quest:SetText(quest and ("Quest: " .. quest.name) or "Quest: enter a member")
     local assigned = 0
     for _, deed in pairs(db.campaignDeeds or {}) do if deed.operationCreatedAt == row.key then assigned = assigned + 1 end end
-    opsHeading:SetText(safeText(op.campaign) .. (" (%d of %d)"):format(opIndex, total))
-    opsDetails(("Status: %s - %s to %s - appointed Knight %s\n%d quest(s) assigned.\n\n%s"):format(op.status, op.start or "?",
-        op["end"] or "?", safeText(op.leader), assigned, safeText(op.objectives or ""))
+    opsHeading:SetText(safeText(op.campaign) .. G.ofCount(opIndex, total))
+    opsDetails(("Status: %s - %s to %s - led by %s\n%s assigned.\n\n%s"):format(op.status, op.start or "?",
+        op["end"] or "?", safeText(op.leader), ns.plural(assigned, "quest"), safeText(op.objectives or ""))
         .. (quest and ("\n\nTo assign: " .. safeText(quest.name) .. " - " .. quest.favor .. " Campaign Favor") or ""))
 end
 
@@ -234,7 +238,7 @@ function refreshCampaignDeeds()
     local outcomes = {"Verified", "Revision required", "Rejected"}
     views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
     views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
-    cdeedsHeading:SetText(row and ("Campaign deed" .. (" (%d of %d)"):format(cdeedIndex, #rows)) or "No campaign deeds")
+    cdeedsHeading:SetText(row and ("Campaign deed" .. G.ofCount(cdeedIndex, #rows)) or "No campaign deeds")
     local count = G.featureOn("deedqueue") and (G.councilCountLine() .. "\n\n") or ""
     cdeedsDetails(count .. (row and describeCampaignDeed(row.deed) or "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads."))
 end
@@ -245,7 +249,7 @@ function refreshSeals()
     G.steps("seals", #rows)
     local row = rows[sealIndex]
     local seat = roster[me] and roster[me].seat
-    sealHeading:SetText(row and ("Awaiting seals" .. (" (%d of %d)"):format(sealIndex, #rows)) or "Nothing awaiting seals")
+    sealHeading:SetText(row and ("Awaiting seals" .. G.ofCount(sealIndex, #rows)) or "Nothing awaiting seals")
     sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or ""))
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))
@@ -403,7 +407,7 @@ function G.seatText()
         lines[1] = ("Sealed seat list (%s): Arch Lich %s. Officers %s. Only those on it hold seats. The Guild Master always holds the Arch Lich's."):format(
             safeText(list.recordedAt:sub(1, 10)), safeText(list.archLich), safeText(table.concat(officers, ", ")))
     else
-        lines[1] = "No sealed seat list yet: seats come from guild rank names. Propose seat list fixes the seats so renaming a rank cannot create one."
+        lines[1] = "Officer seats come from guild rank names for now. Propose seat list locks them to names, so a renamed rank gives nobody a seat."
     end
     for name, m in pairs(roster) do
         if m.unlisted and not m.duplicate then lines[#lines+1] = safeText(name) .. " holds the " .. m.unlisted .. " rank but is not on the sealed list: no seat." end
