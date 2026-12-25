@@ -51,17 +51,19 @@ end
 swap("function methods:SetWidth(v) self.width = v; rawset(self, \"sizedW\", true) end", "function methods:SetWidth(v) self.width = v; rawset(self, \"sizedW\", (v or 0) > 0 or nil) end")
 KEEP = {}
 for _, k in ipairs({"SetAlpha", "SetTexCoord", "SetJustifyH", "SetJustifyV", "SetDrawLayer", "SetFrameLevel", "SetFrameStrata", "SetTextColor", "SetColorTexture", "SetScale", "SetSpacing", "SetWordWrap", "SetMaxLines", "SetTextInsets", "Disable", "Enable", "SetEnabled", "SetGradient", "SetBlendMode", "SetNormalFontObject"}) do KEEP[k] = true end
-local OBJ = {GameFontHighlight = 12, GameFontNormal = 12, GameFontHighlightSmall = 10, GameFontNormalSmall = 10, GameFontNormalLarge = 16, GameFontNormalHuge = 20, GameFontDisable = 12, GameFontDisableSmall = 10, GameFontHighlightLarge = 16}
+OBJ = {GameFontHighlight = 12, GameFontNormal = 12, GameFontHighlightSmall = 10, GameFontNormalSmall = 10, GameFontNormalLarge = 16, GameFontNormalHuge = 20, GameFontDisable = 12, GameFontDisableSmall = 10, GameFontHighlightLarge = 16}
+for k, v in pairs({Normal = 12, NormalSmall = 10, NormalLarge = 16, Highlight = 12, HighlightSmall = 10, Disable = 12, DisableSmall = 10, Chat = 14, Number = 16}) do OBJ["UDLFont" .. k] = v end
 function FONTOF(w)
     local p, s = rawget(w, "fontPath"), rawget(w, "fontSize")
     if p then return {p, s} end
     local o = rawget(w, "fontObject")
     if type(o) == "table" then o = o.name end
+    if tostring(o):find("^UDLFont") or w.kind == "Button" then return {"Alegreya", (OBJ[o] or 12) + 1, o} end
     return {"game", OBJ[o] or 12, o}
 end
 function TEXTWIDTH(w, text)
     local f = FONTOF(w)
-    local t = WIDE[f[1]:match("Cinzel") or f[1]:match("Crimson") or "game"]
+    local t = WIDE[f[1]:match("Cinzel") or f[1]:match("Crimson") or f[1]:match("Metamorphous") or f[1]:match("Alegreya") or "game"]
     text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("||", "|")
     local most = 0
     for line in (text .. "\n"):gmatch("(.-)\n") do

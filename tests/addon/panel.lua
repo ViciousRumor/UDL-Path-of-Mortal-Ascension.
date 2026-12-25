@@ -268,6 +268,18 @@ local function newClient(player)
     env.GameFontHighlight = {name = "GameFontHighlight"}
     env.GameFontNormal, env.GameFontNormalLarge = {name = "GameFontNormal"}, {name = "GameFontNormalLarge"}
     env.GameFontHighlightSmall = {name = "GameFontHighlightSmall"}
+    -- The addon's own text styles (Fonts.xml), and the game's they start from.
+    local function style(name, size)
+        local o = env[name] or {name = name}
+        o.file, o.size, o.flags = "Fonts\\FRIZQT__.TTF", size, ""
+        function o:SetFont(file, px, flags) self.file, self.size, self.flags = file, px, flags end
+        function o:GetFont() return self.file, self.size, self.flags end
+        env[name] = o
+    end
+    for name, size in pairs({Normal = 12, NormalSmall = 10, NormalLarge = 16, Highlight = 12, HighlightSmall = 10, Disable = 12, DisableSmall = 10}) do
+        style("GameFont" .. name, size); style("UDLFont" .. name, size)
+    end
+    style("ChatFontNormal", 14); style("UDLFontChat", 14); style("NumberFontNormalLarge", 16); style("UDLFontNumber", 16)
     env.GetBuildInfo = function() return "1.60.1", "69977", "Nov 4 2026", 16001 end
     env.C_AddOns = {GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end}
     env.UnitExists = function(unit) return unit == "target" and env.game.target ~= nil end
@@ -1637,10 +1649,12 @@ do
             if w.kind == "FontString" and type(fp) == "string" and fp:find(needle, 1, true) then return w end
         end
     end
-    check(fontOf(ghoul, "CrimsonPro") and fontOf(ghoul, "Cinzel"), "the guild's fonts are used by default")
+    check(fontOf(ghoul, "AlegreyaSans") and fontOf(ghoul, "Metamorphous"), "the guild's fonts are used by default")
     G3.openTab("settings")
     ghoul.click("Next font")
-    check(gui3.fonts == "Game" and not fontOf(ghoul, "Cinzel"), "a member may switch to the game's fonts")
+    check(gui3.fonts == "Website" and fontOf(ghoul, "CrimsonPro") and fontOf(ghoul, "Cinzel"), "the websites' fonts are a choice")
+    ghoul.click("Next font")
+    check(gui3.fonts == "Game" and not fontOf(ghoul, "Cinzel") and not fontOf(ghoul, "Metamorphous"), "a member may switch to the game's fonts")
     ghoul.click("Next font")
     check(gui3.fonts == "Clean" and fontOf(ghoul, "ARIALN"), "and to other fonts")
     gui3.fonts = "Guild"; ghoul.ns.panel.appliedText = nil
@@ -14875,10 +14889,10 @@ do
     VP.openView("warroom"); VP.runTest("splash"); VP.spHide()
     ui.fonts = "Game"; VP.applyFonts()
     local left = 0
-    for fs in pairs(VP.cardFaces) do local p = tostring(rawget(fs, "fontPath")); if p:find("Cinzel", 1, true) or p:find("CrimsonPro", 1, true) then left = left + 1 end end
+    for fs in pairs(VP.cardFaces) do local p = tostring(rawget(fs, "fontPath")); if p:find("Metamorphous", 1, true) or p:find("AlegreyaSans", 1, true) then left = left + 1 end end
     check(next(VP.cardFaces) and left == 0, "the game's fonts reach every card: " .. left)
     ui.fonts = was; VP.applyFonts()
-    check(tostring(rawget(VP.wrTiles[1].n, "fontPath")):find("Cinzel", 1, true), "and the guild's come back")
+    check(tostring(rawget(VP.wrTiles[1].n, "fontPath")):find("AlegreyaSans", 1, true), "and the guild's come back")
 end
 do
     -- 0.162.0: eight PvP trackers inside the ones they belong with, and the profiles in the kept trackers.
@@ -20379,6 +20393,25 @@ end
             check(not seen[a.name], a.key .. " has its own name"); seen[a.name] = true
         end
         check(vigil.ns.ALERT_BY.skull.name:find("Ossuary", 1, true) and vigil.ns.ALERT_BY.warhorn.name:find("War horn", 1, true), "the themed names stay beside the plain ones")
+    end
+    -- 0.210.0: every text style of the addon follows the member's fonts, and the game's own styles are never touched.
+    do
+        local env, pe = vigil.env, vigil.ns.panelEnv
+        local G, ui = pe.G, pe.db.ui
+        local was = ui.fonts
+        ui.fonts = "Guild"; G.applyFonts()
+        for name, from in pairs(G.FONT_OBJECTS) do
+            local file, size = env[name]:GetFont()
+            local gfile, gsize = env[from]:GetFont()
+            check(file == G.FONT_TEXT and size == gsize + 1, name .. " is in the guild's text font")
+            check(not gfile:find("UDLBlackLedger", 1, true), from .. " stays the game's")
+        end
+        ui.fonts = "Game"; G.applyFonts()
+        check(env.UDLFontNormal:GetFont() == env.GameFontNormal:GetFont(), "the game's fonts reach the small text too")
+        ui.fonts = "Guild"; G.noFont = true; G.applyFonts()
+        check(env.UDLFontNormal:GetFont():find("CrimsonPro", 1, true), "before the game restarts the older fonts stand in")
+        G.noFont, G.appliedText, ui.fonts = nil, nil, was; G.applyFonts()
+        check(G.fontMissing() == false, "and the new files are found")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

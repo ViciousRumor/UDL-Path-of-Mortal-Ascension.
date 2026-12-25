@@ -49,4 +49,4 @@ Open it with `/blackledger`, the minimap button or a key binding. `/blackledger 
 
 The Black Ledger is new to the live game: please report anything that misbehaves to an Officer, with the output of `/blackledger check`.
 
-**Credits:** Cinzel and Crimson Pro fonts (SIL Open Font License). LibStub, CallbackHandler-1.0 (Ace3) and HereBeDragons by Nevcairiel (BSD).
+**Credits:** Metamorphous, Alegreya Sans, Cinzel and Crimson Pro fonts (SIL Open Font License). LibStub, CallbackHandler-1.0 (Ace3) and HereBeDragons by Nevcairiel (BSD).

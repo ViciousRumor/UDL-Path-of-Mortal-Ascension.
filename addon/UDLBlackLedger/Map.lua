@@ -176,7 +176,7 @@ function ns.newMapPainter(gm, api)
             d:SetScript("OnLeave", function() if api.GameTooltip then api.GameTooltip:Hide() end end)
             -- A click on a member's pin sets a waypoint to them (TomTom when installed).
             d:SetScript("OnMouseUp", function(self) if self.pin and api.onPinClick then api.onPinClick(self.pin) end end)
-            d.nameText = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            d.nameText = d:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             d.nameText:SetPoint("LEFT", d, "RIGHT", 2, 0)
             set.dots[i] = d
         end

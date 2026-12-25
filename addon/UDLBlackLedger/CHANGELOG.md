@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.210.0
+- New fonts: Metamorphous for titles, Alegreya Sans for text, buttons and boxes. The game's plain font is gone from the addon's own windows.
+- Settings, Look, Fonts: the websites' Cinzel and Crimson Pro are still a choice, beside the game's and three more.
+- Restart the game fully. New font files are found only when the game starts.
+
 ## 0.209.0
 - The alert list in Settings says in plain words what each alert is about. The themed names stand beside them.
 - The two guild headings of that list are one.

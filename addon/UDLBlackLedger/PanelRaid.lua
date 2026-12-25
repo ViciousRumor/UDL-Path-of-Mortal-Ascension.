@@ -170,9 +170,9 @@ function G.boxMake()
     f.bg:SetAllPoints(f)
     f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
     f.bg:SetVertexColor(.051, .047, .043, .96)
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOPLEFT", 12, -10)
-    f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetPoint("TOPLEFT", 12, -27)
     f.line:SetWidth(366)
     f.line:SetJustifyH("LEFT")
@@ -197,7 +197,7 @@ function G.boxRow(i)
     local r = f.rows[i]
     if r then return r end
     r = {btn = {}}
-    r.fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.fs = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     r.fs:SetJustifyH("LEFT")
     if r.fs.SetWordWrap then r.fs:SetWordWrap(false) end
     f.rows[i] = r

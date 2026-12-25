@@ -7,6 +7,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDON = os.path.join(ROOT, "addon/UDLBlackLedger")
 FONTS = {"Cinzel": ADDON + "/Fonts/Cinzel-SemiBold.ttf", "Crimson": ADDON + "/Fonts/CrimsonPro-Regular.ttf",
+         "Metamorphous": ADDON + "/Fonts/Metamorphous-Regular.ttf", "Alegreya": ADDON + "/Fonts/AlegreyaSans-Medium.ttf",
          "game": "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"}
 WHO = {"recruit": "Bone", "squire": "Vigil", "knight": "Morth", "officer": "Rumor", "archlich": "Grave"}
 
@@ -17,7 +18,7 @@ ap.add_argument("--practice", default="")
 a = ap.parse_args()
 
 def family(path):
-    return "Cinzel" if "Cinzel" in path else "Crimson" if "Crimson" in path else "game"
+    return next((k for k in FONTS if k in path), "game")
 
 with tempfile.TemporaryDirectory() as tmp:
     wide = os.path.join(tmp, "wide.lua")
@@ -125,11 +126,11 @@ for i in items:
         words(i, i["text"], i["size"], family(i["font"]), rgba(i["color"], i["alpha"]), i["h"], i["v"], i["wrap"])
     elif i["what"] == "words":
         if i["switch"]: i["box"][2] -= 44
-        words(i, i["text"], 12, "game", ((255, 255, 255) if i["light"] else (255, 209, 0)) + (int(255 * i["alpha"]),), "RIGHT" if i["switch"] else "CENTER", "MIDDLE", False)
+        words(i, i["text"], 13, "Alegreya", ((255, 255, 255) if i["light"] else (255, 209, 0)) + (int(255 * i["alpha"]),), "RIGHT" if i["switch"] else "CENTER", "MIDDLE", False)
     elif i["what"] == "EditBox" and "InputBox" in i["template"]:
         if not i["skinned"]:
             part = Image.new("RGBA", (w, max(1, h)), (8, 8, 8, 200)); ImageDraw.Draw(part).rectangle((0, 0, w - 1, h - 1), outline=(120, 120, 120, 255)); paste(part, x0, y0, i.get("clip"))
-        if i["text"]: words(i, i["text"], 12, "game", (255, 255, 255, 255), "LEFT", "MIDDLE", False)
+        if i["text"]: words(i, i["text"], 14, "Alegreya", (255, 255, 255, 255), "LEFT", "MIDDLE", False)
     elif i["what"] == "CheckButton":
         part = Image.new("RGBA", (w, max(1, h)), (20, 18, 16, 255)); d = ImageDraw.Draw(part); d.rectangle((0, 0, w - 1, h - 1), outline=(150, 130, 90, 255))
         if i["checked"]: d.line((w * .2, h * .5, w * .45, h * .8, w * .85, h * .15), fill=(255, 210, 60, 255), width=3)
