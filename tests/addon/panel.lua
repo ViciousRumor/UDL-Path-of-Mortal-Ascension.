@@ -9440,7 +9440,7 @@ do
     end
     check(VP.TRACKER_BY.nearby ~= nil and VP.TRACKER_BY.intelalert ~= nil, "nearby enemies are kept")
     -- The accent colors are the UDL palette only.
-    check(#ns.ACCENT_ORDER == 4 and ns.ACCENTS.Crimson[1] == .420 and ns.ACCENTS.Blue == nil, "accent colors come from the UDL palette only")
+    check(#ns.ACCENT_ORDER == 4 and ns.ACCENTS.Crimson[1] == .353 and ns.ACCENTS.Blue == nil, "accent colors come from the UDL palette only")
 end
 -- 0.113.0: the Path tab on the frame, and the compact planner.
 do
@@ -9582,7 +9582,7 @@ do
     VP.openView("path"); VP.openView("plan")
     check(VP.planTabs[1].shown and VP.treeNodes[1].tile, "and on again, the tabs return")
     check(ns.TEST_BY.planner.run():find("Plan my Path is open", 1, true), "/bl test planner runs")
-    check(ns.UDL.crimson[1] == .420 and ns.UDL.gold[3] == .655, "the UDL colours are named once")
+    check(ns.UDL.crimson[1] == .353 and ns.UDL.gold[3] == .655, "the UDL colours are named once")
 end
 
 -- 0.114.0: a quest open on its card, and the ready check before a Path is sent.
@@ -20262,6 +20262,43 @@ end
         G.steps("seals", 1); for _, b in ipairs(vigil.ns.panelEnv.views.seals.udlSteps) do if b:IsShown() then shown = shown + 1 end end
         check(#vigil.ns.panelEnv.views.seals.udlSteps == 2 and shown == 0, "one to look at needs no Previous and Next")
         G.steps("seals", 2); check(vigil.ns.panelEnv.views.seals.udlSteps[1]:IsShown(), "two do")
+    end
+    -- 0.204.0: no dead forms, one set of Favor targets, plain errors.
+    do
+        local V, pe, G = vigil.ns, vigil.ns.panelEnv, vigil.ns.panelEnv.G
+        check(V.plainError("Panel.lua:12: Expected JSON value"):find("^That text is not a whole") and V.plainError("Panel.lua:12: Choose a role") == "Choose a role", "text that is no record gets plain words")
+        local r = V.readiness({rank = "Squire"})
+        local said = ""
+        for _, g in ipairs(r.gates or r) do said = said .. "|" .. tostring(g.name) end
+        check(said:find("Oath Favor authorized: 0 / 500", 1, true), "Readiness without a Path asks for what a new Path needs: " .. said)
+        check(V.recordTotals({rank = "Initiate"}).target == 350 and V.recordTotals({rank = "Squire"}).target == 500 and V.recordTotals({rank = "Squire", epicFavor = "100"}).target == 600, "the Member Record asks for the same")
+        check(V.recordTotals({rank = "Squire", mandatoryFavor = "320", epicFavor = "100"}).target == 500, "a Path from the older list keeps its total")
+        local view, box = pe.views.myactivities, vigil.env.UDLBlackLedgerActivityReport
+        G.steps("myactivities", 0); G.emptyForms()
+        local left = 0
+        for _, x in ipairs({view:GetChildren()}) do if x:IsShown() and x ~= G.helpButtons.myactivities then left = left + 1 end end
+        check(left == 1 and G.myHeading:IsShown(), "nothing to report: only the heading and its text, " .. left)
+        G.steps("myactivities", 1)
+        check(#{view:GetChildren()} > 2 and view.udlGone == nil, "with an activity the form is back")
+        G.steps("myactivities", 0)
+        G.openView("calendar"); pe.refresh()
+        local cv = pe.views.calendar
+        local some = #(G.calEvents and G.calEvents() or {}) > 0 or G.selectedEvent() ~= nil
+        check(cv.coming:IsShown() == some and cv.newEvent:IsShown(), "the Calendar's answers show only with an event")
+        G.openView("reviews"); pe.refresh()
+        check(true, "both screens draw")
+        -- The War Room's lines do what they used to ask a member to type.
+        local list = {{"lure", "No Lure is open. /bl lure open starts one where you stand"}, {"warcamp", "No War Camp is planned. /bl camp plan 60"}}
+        for _, x in ipairs(list) do
+            local got = G.warPress(x[1], {x[2]})
+            check(type(got[1]) == "table" and got[1].act and not got[1][1]:find("/bl", 1, true), x[1] .. ": the line can be selected")
+            got[1].act()
+            check(G.boxIs("pick"), x[1] .. ": it asks first"); G.boxHide("pick")
+        end
+        check(#G.warPress("bloodmoon", {"No Blood Moon. An Officer starts one"}) == 1 and type(G.warPress("bloodmoon", {"No Blood Moon. An Officer starts one"})[1]) == "string", "a Squire gets no Blood Moon button")
+        local w = G.warPress("wardens", {"No Warden is on watch now"})
+        check(w[2] and (type(w[2]) == "string" or w[2].act), "joining the Wardens is a line too")
+        G.openView("warroom"); pe.refresh()
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

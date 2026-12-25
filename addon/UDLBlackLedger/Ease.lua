@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.204.0"] = "Fewer empty screens, plainer words, one set of Favor targets and a darker red",
     ["0.203.0"] = "Smaller buttons, more room on every screen, and lists to pick from",
     ["0.202.0"] = "Clearer words, and broken records from others can no longer stop a screen",
     ["0.201.0"] = "One enemy death lowers a Hunted rank once, and a button shows its whole line",
@@ -222,7 +223,7 @@ ns.BUTTON_HELP = {
     ["Use this setup"] = "Puts the pasted setup in use on this character.",
     ["Run setup"] = "Asks the first-time setup questions again.",
     ["Seal all waiting"] = "Seals every record still waiting on your seal.",
-    ["By hand"] = "Opens or folds the website route: copy the petition, paste the judgment.",
+    ["By hand"] = "Opens or folds the website route: copy your proof, paste the judgment.",
     ["Paste judgment"] = "Opens the box to paste a judgment you got back by hand.",
     ["Cite attendance"] = "Adds an event you attended to this evidence.",
     ["Post notice"] = "Posts the notice in the box to the guild.",

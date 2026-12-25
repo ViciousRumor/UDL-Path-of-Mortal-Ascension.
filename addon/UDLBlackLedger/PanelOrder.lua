@@ -1104,6 +1104,7 @@ end
 function G.refreshOrderReview(view)
     local v = views[view]
     local row, n, st = G.orderRow(view)
+    G.steps(view, n)
     v.verdict:SetText(st.verdict == 1 and "Verdict: Approve" or "Verdict: Suggestion")
     if not row then
         v.heading:SetText(view == "orderexams" and "No Knight examinations yet" or "No Squires with Mentors yet")

@@ -51,10 +51,16 @@ function ns.challengeTotal(fields)
 end
 
 -- Totals the form works out itself: Favor against the rank's target, and challenges across all areas.
+-- More Mandatory Favor than the picks give means a Path from the older fixed list, which keeps its own total.
+function ns.recordTarget(target, fields)
+    if not target then return nil end
+    if (num(fields.mandatoryFavor) or 0) > target.mandatory then return ns.PATH_TARGETS[fields.rank].total end
+    return target.oathFavor + ((num(fields.epicFavor) or 0) > 0 and target.epic or 0)
+end
 function ns.recordTotals(fields)
-    local target = ns.PATH_TARGETS[fields.rank or ""]
+    local target = ns.PICK_TARGETS[fields.rank or ""]
     local favor = (num(fields.mandatoryFavor) or 0) + (num(fields.electiveFavor) or 0) + (num(fields.epicFavor) or 0)
-    return {favor = favor, target = target and target.total or nil, challenges = ns.challengeTotal(fields)}
+    return {favor = favor, target = ns.recordTarget(target, fields), challenges = ns.challengeTotal(fields)}
 end
 
 -- What this character's Black Ledger already knows about a member, to start a Member Record.

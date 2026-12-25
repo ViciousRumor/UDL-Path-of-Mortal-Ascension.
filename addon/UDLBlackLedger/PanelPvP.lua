@@ -1208,7 +1208,7 @@ function G.layoutPoster(p, small)
         fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
         fs:SetTextColor(r, g, b)
     end
-    font(p.title, sizes.title, true, .42, .01, .004)
+    font(p.title, sizes.title, true, .353, .012, .004)
     font(p.sub, sizes.sub, true, .35, .23, .13)
     font(p.name, sizes.name, true, .16, .09, .06)
     font(p.who, sizes.who, false, .16, .09, .06)
@@ -6247,7 +6247,7 @@ function G.wrDraw()
     for _, p in ipairs(ns.warPanelsShown(ui)) do
         local col = cols[2] and cols[2].y < cols[1].y and cols[2] or cols[1]
         local ok, rows = pcall(p.rows or p.lines, ctx, compact)
-        if not ok then rows = {"Could not read this panel."} end
+        if not ok then rows = {"Could not read this panel."} else rows = G.warPress(p.key, rows) end
         local top, limit = col.y, compact and 2 or 6
         used = used + 1
         local at = top + 5

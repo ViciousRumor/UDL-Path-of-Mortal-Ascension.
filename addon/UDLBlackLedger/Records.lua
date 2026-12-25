@@ -762,3 +762,12 @@ function ns.pathPicked(db, draftId)
     local ok, draft = pcall(ns.decode, entry.plan)
     return ok and type(draft) == "table" and draft.mandatoryPicks == true or false
 end
+
+-- 0.204.0: an error as a member reads it: without the file it came from, and with words for text that is no record.
+local NO_RECORD = {"^Expected ", "^Unterminated ", "^Invalid string", "^Invalid control", "^Invalid Unicode", "^Invalid number", "^Invalid or duplicate", "^Incomplete Unicode",
+    "^Unexpected data", "^Record nesting", "^Record exceeds"}
+function ns.plainError(message)
+    message = tostring(message):match(":%d+: (.*)$") or tostring(message)
+    for _, p in ipairs(NO_RECORD) do if message:find(p) then return "That text is not a whole Black Ledger record. Copy all of it, then paste it again" end end
+    return message
+end

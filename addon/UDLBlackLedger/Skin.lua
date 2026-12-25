@@ -24,7 +24,7 @@ ns.UDL = {
     text = {.910, .851, .757},      -- E8D9C1: text
     muted = {.769, .702, .596},     -- C4B398: muted text
     gold = {.847, .773, .655},      -- D8C5A7: headings and gold accents
-    crimson = {.420, .012, .004},   -- 6B0301: the title bar, main buttons, items on or picked
+    crimson = {.353, .012, .004},   -- 5A0301 (0.204.0, a shade under the emblem): the title bar, main buttons, items on or picked
     soft = {.204, .071, .063},      -- 341210: the soft crimson highlight
 }
 -- Color blind palettes (0.137.0, overhaul stage 7). Three roles carry a meaning: good, warn (careful) and bad (danger).
@@ -71,8 +71,8 @@ function ns.paletteSample()
     return ns.hueText("good", "7fd17f") .. "good|r, " .. ns.hueText("warn", "ffb840") .. "careful|r, " .. ns.hueText("bad", "ff7366") .. "danger|r"
 end
 ns.ACCENT_ORDER = {"Theme", "Gold", "Bone", "Crimson"}
--- UDL colours only (the overhaul plan, December 20): heading gold D8C5A7, text bone E8D9C1, banner crimson 6B0301.
-ns.ACCENTS = {Gold = {.847, .773, .655}, Bone = {.910, .851, .757}, Crimson = {.420, .012, .004}}
+-- UDL colours only (the overhaul plan, December 20): heading gold D8C5A7, text bone E8D9C1, banner crimson 5A0301.
+ns.ACCENTS = {Gold = {.847, .773, .655}, Bone = {.910, .851, .757}, Crimson = {.353, .012, .004}}
 
 -- One icon set, drawn at one weight: the cells of Media\Skin\Icons, four to a row.
 ns.SKIN_ICONS = {close = 0, minimize = 1, gear = 2, help = 3, sliders = 4, list = 5, left = 6, right = 7, search = 8, lock = 9}

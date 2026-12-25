@@ -97,7 +97,7 @@ local CONFIRM = {
 -- It never promotes anyone; Inner Council confirms the listed items and decides.
 function ns.readiness(input)
     local rank = input.rank
-    local target = ns.pathTarget(rank, input.picks)
+    local target = ns.pathTarget(rank, input.picks or not input.quests)   -- no Path yet: what a new one needs
     assert(target, "Readiness is for Initiates and Squires")
     local gates = {}
     local function add(name, ok, detail) gates[#gates+1] = {name = name, ok = ok and true or false, detail = detail} end
