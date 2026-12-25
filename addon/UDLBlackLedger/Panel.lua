@@ -802,7 +802,7 @@ function G.onHonorKillGained(gain)
     local name, class, guild = G.enemyIn((G.killUnit or "target"))
     local victim = name and UnitIsDeadOrGhost and UnitIsDeadOrGhost((G.killUnit or "target")) and name or nil
     -- The same dead target counts once; a second kill credited soon after is someone else.
-    if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 90 then victim = nil end
+    if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
     if victim then G.lastVictim, G.lastVictimAt = victim, time() end
     -- The same enemy pays Souls five times a day. After that the kill still counts for everything but Souls.
     ns.soulsShut = victim and not ns.soulTimes(ns.souls(db), "foe|" .. victim, ns.SOUL_SAME, G.serverNow()) or nil
@@ -962,8 +962,9 @@ function G.soulKill(victim)
             if db.ui.oddsSound ~= false then G.soulSound("rush") end
         end
     end
-    if not ns.soulsShut then gain = ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), now) end
-    ns.earnSouls(s, gain, now)
+    if not ns.soulsShut then gain = ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), G.serverNow()) end
+    gain = ns.earnSouls(s, gain, G.serverNow())   -- 0.230.1: what was paid is what is shown and counted
+    pcall(G.soulsDayCheck)
     if tier.key == "legendary" then G.markEarned(ns.earnMark(db, "soulreaper", now)) end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
         tier = tier.key, score = score, gain = gain})
@@ -2385,6 +2386,7 @@ function G.refreshSouls()
     G.soulsHeading:SetText("Souls of the Slain")
     local rows = {"Every kill takes a soul. The addon's own tally, never Favor.", ""}
     rows[#rows+1] = ("You have %s. Earned: %d this week, %d in all. Spent or lost: %d."):format(ns.plural(s.held, "Soul"), ns.earnedSince(s, now - 7 * 86400), s.earned, s.spent)
+    rows[#rows+1] = G.soulsTodayLine()
     rows[#rows+1] = (ns.comboText(s, now) or "No kill combo now") .. ". A death or 15 minutes without a kill ends it."
     rows[#rows+1] = G.mdSoulLine()
     -- 0.88.0: the Crown of Bones, the Phylactery and the Grave Ledger.

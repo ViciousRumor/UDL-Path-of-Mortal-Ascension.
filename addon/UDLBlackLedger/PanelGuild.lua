@@ -1135,8 +1135,8 @@ function G.oraclePost(kind, subject, days)
         if closes - now < 12 * 3600 then closes = closes + 7 * 86400 end
     end
     local open = 0
-    for _, q in pairs(ns.games(db).oracle) do if not q.result and q.closes > now then open = open + 1 end end
-    assert(open < ns.ORACLE_OPEN, ("%d prophecies are open. Seal one first"):format(ns.ORACLE_OPEN))
+    for _, q in pairs(ns.games(db).oracle) do if not q.result and now <= ns.oracleStakeBy(q) then open = open + 1 end end
+    assert(open < ns.ORACLE_OPEN, ("%d prophecies take stakes now. Wait for one to close"):format(ns.ORACLE_OPEN))
     local _, p = G.gameSend("prophecy", {id = ns.shortName(me) .. "-" .. now, type = kind, subject = subject, closes = closes})
     return "The Oracle asks: " .. p.text
 end
@@ -1305,7 +1305,7 @@ function G.refreshBoneGames()
             rows[#rows+1] = (i == G.bnState.sel and "> " or "  ") .. line
             go[line] = function() G.bnState.sel = i; refresh() end
             local s = p.stakes[mine]
-            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * s.mult / 100 + 0.5)) end
+            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * math.min(ns.ORACLE_MULT_MAX * 100, s.mult) / 100 + 0.5)) end
         end
         for _, p in ipairs(ns.oracleDone(gdb, 4)) do rows[#rows+1] = "  Answered: " .. safeText(ns.oracleLine(p, now)) end
         local seer = ns.seerOf(gdb)

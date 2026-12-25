@@ -133,7 +133,7 @@ ns.addFeature({key = "blacklist", name = "Black List", line = "The enemies Inner
 ns.addFeature({key = "grounds", name = "Claimed Grounds", line = "Three grounds a week to hold, map banners and the held ground bonus", group = "PvP", cards = {"grounds"}, trackers = {"grounds"}})
 ns.addFeature({key = "season", name = "War Seasons", line = "Four-week seasons, a guild goal, prestige marks and the season-end notice", group = "PvP", cards = {"season"}})
 ns.addFeature({key = "outnumbered", name = "Outnumbered glory", line = "More Souls for kills against the odds", group = "PvP"})
-ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge guildmates within 10 minutes. 5 Souls for one, up to 20. The fallen get 2", group = "PvP"})
+ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge guildmates within 10 minutes. 5 Souls for one, up to 15. The fallen get 2", group = "PvP"})
 ns.SWITCH_PARTS = {PvP = "PvP", PvE = "Dungeons and raids", Guild = "The guild", ["Guild life"] = "The guild", Order = "The guild", ["Other addons"] = "Other addons"}
 ns.SWITCH_ORDER = {PvP = 1, ["Dungeons and raids"] = 2, ["The guild"] = 3, ["Getting around"] = 4, ["Other addons"] = 5}
 ns.addFeature({key = "revengestreak", name = "Revenge streak", line = "Revenants slain in a row, told to the guild at 3, 5 and 10", group = "PvP"})
@@ -715,7 +715,7 @@ ns.HELP = {
     warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
     intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
-    souls = {"Every honorable kill takes a soul.", "One total. Dying takes nothing.", "Souls never count as Favor."},
+    souls = {"Every honorable kill takes a soul.", "One total, 50 a day at most. Dying takes nothing.", "Souls never count as Favor."},
     warfront = {"Fronts, keeps and outposts from the Overlord addon.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
     battlegrounds = {"Your recap after every match.", "Warbands fill a group by role.", "Guild group wins feed the guild group Oaths."},
     runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game.", "Keys, attunements, lockouts and boss cards are at the top."},

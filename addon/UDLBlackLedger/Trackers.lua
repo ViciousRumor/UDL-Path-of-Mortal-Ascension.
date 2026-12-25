@@ -3015,7 +3015,7 @@ G.slash.reap = function(rest) local ok, msg = G.pveDo(G.reapCmd, rest) return no
 ns.addTest({key = "reaping", about = "The Reaping: the box, and how a group start and a new best show", run = function()
     G.pveDo(G.reapBox)
     G.alert("reapask", "Sample: Morth starts The Reaping with the group", {force = true})
-    G.alert("reaping", "Sample: The Reaping is over: 14 points, a new best. 5 Souls for you", {force = true})
+    G.alert("reaping", "Sample: The Reaping is over: 14 points, a new best. 10 Souls for you", {force = true})
     return "The box is open, with two sample alerts. Nothing is sent"
 end})
 ns.addTest({key = "restedsouls", about = "Rested Souls: the line of the login splash", run = function()

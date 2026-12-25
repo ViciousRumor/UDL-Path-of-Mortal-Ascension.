@@ -323,7 +323,7 @@ function G.practicePhyl()
     local mate = ns.sameName(me, "Duskhelm") and "Mournel" or "Duskhelm"
     local function make(stake)
         local s = ns.souls(db)
-        if s.held < stake then ns.earnSouls(s, stake - s.held) end
+        s.held = math.max(s.held, stake)   -- practice Souls, outside the day's top
         p.now, p.paidAt, p.paid = nil, nil, {}
         return ns.phylMake(db, stake, {mate}, now, ns.shortName(me) .. "-" .. now .. "-" .. n, 0)
     end

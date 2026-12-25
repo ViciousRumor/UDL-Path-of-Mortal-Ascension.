@@ -2306,6 +2306,8 @@ end
 -- Two guildmates who share the kill both claim it, and the earlier claim keeps it.
 function G.lwClaim(rec)
     if not G.soulsOn() then return end   -- with Souls off the stake stays for a guildmate who can take it
+    -- 0.230.1: so it does when it could pay you nothing today.
+    if G.soulsFull() or ns.soulTimesUsed(ns.souls(db), "lastwordpaid", G.serverNow()) >= ns.LASTWORD_PAID then return end
     pcall(G.lwSend, "claim", {id = rec.id})
     if not (rec.claim and ns.sameName(rec.claim.by, me)) then return end
     if G.practice or not (C_Timer and C_Timer.After) then rec.payAt = 0; return G.lwPayDue() end
@@ -2322,7 +2324,7 @@ function G.lwPayDue()
             if rec.claim and ns.sameName(rec.claim.by, me) then
                 rec.paidMe = true
                 -- 0.230.0: two last words a day pay you, and none above the top stake.
-                local pay = ns.soulTimes(ns.souls(db), "lastwordpaid", ns.LASTWORD_PAID, now) and math.min(ns.LASTWORD_MAX, tonumber(rec.stake) or 0) or 0
+                local pay = ns.soulTimes(ns.souls(db), "lastwordpaid", ns.LASTWORD_PAID, now) and (tonumber(rec.stake) or 0) or 0
                 ns.unrested(G.addSouls, pay)
                 G.alert("lastword", pay > 0 and ("You killed %s for %s: %d Souls from their last word"):format(rec.enemy, rec.by, pay)
                     or ("You killed %s for %s. Two last words a day pay Souls"):format(rec.enemy, rec.by), {subject = rec.id .. "mine"})

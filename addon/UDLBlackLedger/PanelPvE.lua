@@ -1322,7 +1322,7 @@ function G.firstTick(kind)
     G.groupSay("first", ns.firstText(tick))
     G.groupDraw()
     if tick.kind == "none" then return "Taken off" end
-    return ("Ticked: first time %s. %d Souls for each member when the final boss falls"):format(kind == "here" and "here" or "as " .. tick.role, ns.FIRST_SOULS)
+    return ("Ticked: first time %s. %d Souls for each member when the final boss falls, in two runs a day"):format(kind == "here" and "here" or "as " .. tick.role, ns.FIRST_SOULS)
 end
 function G.firstHeard(name, tick)
     if not G.inGuild(name) and not (G.practice and G.practice.party) then return end

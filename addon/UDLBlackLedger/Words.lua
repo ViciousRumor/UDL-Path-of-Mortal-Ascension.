@@ -59,7 +59,7 @@ ns.WORDS = {
     {"Favor", "Progress toward your next rank. Only from quests and Oaths Inner Council judges", "Path"},
     {"War Oath", "A Sworn Oath for PvP deeds. Earns Favor when Inner Council verifies it", "Path"},
     {"Seals", "An approval by the Arch Lich and two Officers", "Council"},
-    {"Souls", "The guild's currency, from kills, dungeons, groups and events. Dying takes none. Never Favor", "Souls of the Slain"},
+    {"Souls", "The guild's currency, from kills, dungeons, groups and events. 50 a day at most. Never Favor", "Souls of the Slain"},
     {"Prestige mark", "A title earned for a deed, like Executioner. Glory only, never Favor", "War Season"},
     {"Bronze, Silver, Gold", "The steps of a mark as you repeat its deed", "War Season"},
     -- Souls
@@ -300,7 +300,7 @@ ns.WORDS = {
     {"Login splash", "A small window at login: you, what waits, your next step and a tip. Turned off, one chat line instead", "Settings"},
     {"Myrkul speaks", "One recorded voice for the guild. Each alert plays his line in place of its sound", "Settings"},
     {"Streamer mode", "One switch and one key. Member names read as numbers, and notes, evidence and Council screens are hidden", "Settings"},
-    {"The last word", "A charge to avenge you: Souls staked on your killer for 24 hours", "Souls of the Slain"},
+    {"The last word", "A charge to avenge you: 5 to 25 Souls staked on your killer for 24 hours, once a day", "Souls of the Slain"},
     -- Ease (0.96.0)
     {"What should I do now", "One line on Home that picks your next Oath or task. An Oath suggestion may follow it, once a day", "Home"},
     {"Guided tour", "A bar above the window that walks each screen once. /bl tour starts it", "Home"},

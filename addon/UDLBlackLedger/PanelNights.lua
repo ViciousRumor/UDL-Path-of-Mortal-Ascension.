@@ -38,7 +38,7 @@ function G.ntMinutes(secs) local m = math.max(1, math.ceil(secs / 60)); return m
 function G.ntClock(e, to) return (to and e.ends or e.startsAt):sub(12, 16) end
 -- Souls for one thing, within its weekly limit. What to say of them.
 function G.ntPay(def, id)
-    if not G.soulsOn() then return "" end
+    if not G.soulsOn() or G.soulsFull() then return "" end
     local souls = ns.pvePay(db, def, G.serverNow(), id)
     if souls <= 0 then return "" end
     G.addSouls(souls)
@@ -272,7 +272,7 @@ function G.ntBingoCheck()
         for _ in pairs(b.paid) do n = n + 1 end
         for _, i in ipairs((select(3, ns.bingoState(db, week)))) do
             local paid, souls = "", ns.pveNum(db, "bingo-souls")
-            if mine[i] and not b.paid[i] and G.soulsOn() and souls > 0 and n < ns.pveNum(db, "bingo-lines") then
+            if mine[i] and not b.paid[i] and G.soulsOn() and not G.soulsFull() and souls > 0 and n < ns.pveNum(db, "bingo-lines") then
                 b.paid[i], n = true, n + 1
                 G.addSouls(souls)
                 paid = ". " .. ns.plural(souls, "Soul") .. " for you"

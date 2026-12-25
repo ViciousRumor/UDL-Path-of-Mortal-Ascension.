@@ -38,7 +38,7 @@ Don't know a word? Select it.
 - Premade check: says when 5 or more enemies from one earlier battleground are back together. It is a guess.
 - Right rescuer: your call reaches the guildmates who can win the fight first, nearest first. Press I'm coming to answer one.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
-- Shield of the Fallen: kill an enemy who killed guildmates in the last 10 minutes. 5 Souls for one, 5 more for each other one, up to 20. The fallen get 2, once a day.
+- Shield of the Fallen: kill an enemy who killed guildmates in the last 10 minutes. 5 Souls for one, 5 more for each other one, up to 15. Kill bonuses give 15 a day at most. The fallen get 2, once a day.
 - Warbands: guild battleground groups with role slots and a waiting list. For a quick one, sign up on Looking for group. Its leader invites everyone signed.
 - Debt of Mercy: spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses.
 - Past the cap: at the weekly rank cap, see who still needs rank points, and earn bonus Souls for a battleground beside them.

@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.230.1
+- Fixes from the check of 0.230.0.
+- The day's top follows the server's day only. A PC clock on another day gave no top at all.
+- The Souls screen says what today gave and may still give. The alert comes whichever payment fills the day.
+- A reward that comes once (quiz, zone trophy, bingo line, race night) waits for a day with room.
+- Last word: a refused try costs nothing, and one that would pay you nothing stays for a guildmate.
+- Black List pays 10 and the Shield 15 at most, so both fit under the 15 a day for kill bonuses.
+- Shown numbers are what was paid. The Oracle counts only prophecies that still take stakes.
+
 ## 0.230.0
 - Souls balance. Souls will buy raid rolls, so a day has a top.
 - A member earns 50 Souls a day at most: 25 from kills, 15 from kill bonuses, 25 from dungeons. Inner Council can change each.
