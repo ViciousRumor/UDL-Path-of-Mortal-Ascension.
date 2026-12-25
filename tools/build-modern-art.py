@@ -135,6 +135,11 @@ def main():
         on[..., i] = (CRIMSON[i] + (SOFT[i] - CRIMSON[i]) * y / 24) / 255
     on[..., 3] = cov(d, s)
     save("TabOn.tga", on)
+    # The faint glow around a crimson button and the open tab: 5 out, corners of 7, drawn white and tinted.
+    s = 12 / 32
+    x, y = grid(64, 64, -5, -5, 19, 19)
+    d = np.maximum(rounded(x, y, 14, 14, 7), 0)
+    save("Glow.tga", white(np.exp(-d * d / 12.5) * np.clip(5 - d, 0, 1)))
     # Round buttons and the search pill, 28 tall.
     s = 28 / 64
     x, y = grid(64, 64, 0, 0, 28, 28)

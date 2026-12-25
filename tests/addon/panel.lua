@@ -21188,5 +21188,67 @@ end
         ns.setFeature(db.ui, "skins", skinsOn)
         db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
     end
+    -- 0.233.0: Modern, bigger cards: a one line header, the design's colors on every card, dark buttons with one
+    -- crimson one, a faint glow, and Home with the next step on a wide card.
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = ns.panelEnv.db
+        local pe = ns.panelEnv
+        check(ns.MODERN.glow > 0 and ns.MODERN.glow <= .5, "the glow is there and faint: " .. ns.MODERN.glow)
+        check(ns.modernHead(100, 200, 320) == "beside" and ns.modernHead(100, 200, 300) == "below", "a screen's line sits beside its title where it fits, under it where not")
+        check(ns.MODERN_HEAD.one < 34 and ns.MODERN_HEAD.two <= 40, "the header is lower than before, so the screen has more room")
+        local hl = ns.modernHomeList({"plan"}, function() return true end, "roster")
+        check(#hl == 3 and hl[3].key == "roster", "the Guild Roster closes Home's list")
+        hl = ns.modernHomeList({"roster", "plan"}, function() return true end, "roster")
+        check(#hl == 3 and hl[2].key == "roster", "and is not listed twice when pinned")
+        local h = io.open("addon/UDLBlackLedger/Media/Modern/Glow.tga", "rb")
+        check(h and h:seek("end") == 18 + 64 * 64 * 4, "the glow's picture is whole")
+        if h then h:close() end
+        local skin = db.ui.skin
+        local skinsOn = ns.featureOn(db.ui, "skins")
+        ns.setFeature(db.ui, "skins", true)
+        local frame = rumor.env.UDLBlackLedgerFrame
+        local wasOpen = frame:IsShown()
+        if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+        local old = G.theme()
+        db.ui.skin = "Modern"; G.lookRedraw(); G.openTab("home"); G.layout()
+        check(G.modernOn(), "Modern is on")
+        local t = G.theme()
+        check(t ~= old and t.card[1] == ns.MODERN_THEME.card[1] and t.border[1] == ns.MODERN_THEME.border[1], "cards wear the design's colors, whatever theme was picked")
+        -- Home: the next step card, the lines in two columns, tiles without icons.
+        local hero = G.mHero
+        check(hero and hero.shown and hero:GetHeight() == ns.MODERN.hero, "Home opens with the next step card")
+        check(hero.kicker.text:find("RUMOR", 1, true), "it names the member: " .. tostring(hero.kicker.text))
+        local pick = G.whatNow()
+        check((pick ~= nil) == (hero.open ~= nil) and hero.go.shown == (pick ~= nil), "its button is there only when there is a step")
+        if pick then check(hero.go.udlMain == true and hero.words.text ~= "", "the step's button is the crimson one") end
+        check(not (G.ezNowRow and G.ezNowRow.shown), "the step is not said twice")
+        local tiles = 0
+        for _, tile in ipairs(G.homeTiles) do if tile.shown then tiles = tiles + 1; check(not tile.icon.shown, "a tile has no icon in Modern") end end
+        check(tiles >= 3, "tiles shown: " .. tiles)
+        check(G.overview.home.title.text == "HOME" and not G.overview.home.icon.shown, "Home's heading is one line")
+        -- A screen: no icon, the title in capitals, the body higher.
+        pe.showView("roster"); G.layout()
+        check(not G.headerIcon.shown and G.headerTitle.text == G.headerTitle.text:upper(), "a screen's title is in capitals with no icon: " .. tostring(G.headerTitle.text))
+        check(G.headerHigh and G.headerHigh <= 40 + ns.MODERN_HEAD.tools, "the header is " .. tostring(G.headerHigh) .. " high")
+        -- One crimson button on a screen, the rest dark.
+        check(ns.modernMain("calendar", "New event") and not ns.modernMain("calendar", "Ask the guild") and not ns.modernMain("roster", "Show: All"), "a screen's main action is named, and a screen without one has none")
+        check(ns.modernMain("ranks", "Admit as Initiate") and not ns.modernMain("guildnotices", "Post notice"), "by the words it starts with")
+        check(G.mainButton.udlMain ~= true and G.mMainNow == nil, "the Guild Roster has no crimson button")
+        pe.showView("calendar"); G.layout()
+        check(G.modernFailed == nil, "the shell draws on a screen with a main action")
+        pe.showView("roster"); G.layout()
+        check(G.mMainNow == nil and G.mainButton.udlMain ~= true, "leaving the screen takes the mark off")
+        -- Back to another skin.
+        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
+        check(G.headerIcon.shown and G.headerHigh == nil and G.theme().card[1] ~= ns.MODERN_THEME.card[1], "another skin has its icon, header and theme back")
+        G.openTab("home"); G.layout()
+        check(not hero.shown and G.overview.home.title.text == "Welcome to the Black Ledger" and G.overview.home.icon.shown, "and Home as it was")
+        for _, tile in ipairs(G.homeTiles) do if tile.shown then check(tile.icon.shown, "a tile has its icon back") end end
+        ns.setFeature(db.ui, "skins", skinsOn)
+        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        if not wasOpen then frame:Hide() end
+    end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

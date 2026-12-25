@@ -8,6 +8,9 @@ ns.MODERN_ART = "Interface\\AddOns\\UDLBlackLedger\\Media\\Modern\\"
 ns.MODERN = {
     width = 736, height = 484,   -- never taller than 500
     corner = 16,
+    strip = 20,                  -- how far the practice and tour strips stand in from the round corners
+    glow = .42,                  -- how strong the crimson glow is (0.233.0)
+    hero = 66,                   -- Home's next step card
     bar = 62,                    -- the title bar
     tabsTop = 69, tabHeight = 24, tabGap = 4, tabPad = 12,
     top = 101,                   -- where the list of screens and the open screen begin
@@ -61,8 +64,41 @@ function ns.modernTabWidth(count, width)
 end
 
 -- Home's list on the left: Home, then the member's pinned screens that they can open.
-function ns.modernHomeList(pins, canOpen)
-    local out = {{key = "home"}}
-    for _, key in ipairs(pins or {}) do if canOpen(key) then out[#out+1] = {key = key, view = true} end end
+function ns.modernHomeList(pins, canOpen, last)
+    local out, seen = {{key = "home"}}, {}
+    for _, key in ipairs(pins or {}) do if canOpen(key) and not seen[key] then seen[key] = true; out[#out+1] = {key = key, view = true} end end
+    -- 0.233.0: one screen closes the list where the member did not pin it (the Guild Roster).
+    if last and not seen[last] and canOpen(last) then out[#out+1] = {key = last, view = true} end
     return out
+end
+
+-- 0.233.0: the cards, rows and fields of every screen in the design's colors. The older skins keep their themes.
+ns.MODERN_THEME = {card = {.110, .098, .086}, active = {.204, .071, .063}, border = {.255, .200, .149}, activeBorder = {.847, .773, .655},
+    background = {.051, .047, .043}, rule = {.847, .773, .655}, accent = {.847, .773, .655}, banner = {1, 1, 1}}
+-- A screen's header: the title and its line on one row where they fit, on two where they do not.
+ns.MODERN_HEAD = {one = 24, two = 38, tools = 24}
+function ns.modernHead(titleWidth, lineWidth, room)
+    return (titleWidth + 10 + lineWidth <= room) and "beside" or "below"
+end
+
+-- 0.233.0: the one main action of each screen, which Modern draws in crimson. The words a button starts with.
+-- A screen not named here has no main action: its buttons are all dark. "@main" is the header's own main button.
+ns.MODERN_MAIN = {
+    plan = "Prepare for Ascension", path = "Start planning", quests = "Prepare evidence", evidence = "Send evidence",
+    judgments = "Import judgment", chronicle = "Publish",
+    calendar = "New event", guildnotices = "@main", postnotice = "Post notice", polls = "Post poll", ask = "Ask",
+    lfg = "I'm ready", guildmap = "Call to Arms", bonegames = "Post question", warchronicle = "Send to guild",
+    bonedeck = "Draw 3",
+    worldpvp = "Call to arms", warroom = "Call to arms", bounties = "@main", placebounty = "Place bounty",
+    battlegrounds = "New warband", wars = "Declare war", grounds = "Pick grounds", duels = "Looking for a duel",
+    season = "Set season", blooding = "Begin the Blooding",
+    activities = "Give activity", decree = "Copy to post", memberrecord = "Save entry", evaluation = "Save entry",
+    membernotes = "Add note",
+    ranks = "Admit as", trials = "Send to", operations = "Prepare campaign", seals = "Propose seat list",
+}
+-- True when a button with these words is the screen's main action.
+function ns.modernMain(key, words)
+    local want = ns.MODERN_MAIN[key]
+    if not want or want == "@main" or type(words) ~= "string" then return false end
+    return words:sub(1, #want) == want
 end

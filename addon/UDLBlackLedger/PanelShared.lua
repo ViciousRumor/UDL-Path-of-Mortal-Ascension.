@@ -1581,12 +1581,13 @@ function G.once(fn) fn() end
 
 function G.theme()
     if G.themePass then return G.themePass end   -- set for the length of one redraw (0.170.2)
-    local base = G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"]
+    local modern = G.modernOn and db and db.ui and G.modernOn()
+    local base = modern and ns.MODERN_THEME or G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"]
     -- The member's own accent color, where they chose one: the chosen tab, the main button and live values.
     local accent = db and db.ui and G.featureOn and G.featureOn("skins") and ns.skinAccent(db.ui)
     if not accent then return base end
     G.themeMix = G.themeMix or {}
-    local key = tostring(db.ui.theme) .. "|" .. tostring(db.ui.accent)
+    local key = (modern and "Modern" or tostring(db.ui.theme)) .. "|" .. tostring(db.ui.accent)
     if not G.themeMix[key] then G.themeMix[key] = setmetatable({accent = accent, activeBorder = accent, rule = accent}, {__index = base}) end
     return G.themeMix[key]
 end
@@ -1950,7 +1951,7 @@ function G.paintRow(item, active)
     if item.titleText then
         if active then item.titleText:SetTextColor(.97, .90, .78) else item.titleText:SetTextColor(.80, .73, .64) end
     end
-    if G.modernOn() then G.modernRow(item, active) end
+    if G.modernOn() and not item.mPlain then G.modernRow(item, active) end
 end
 
 -- The window's own colors for the chosen theme.
@@ -3566,12 +3567,20 @@ function G.paintSkin(b)
     local look, U = G.lookNow(), ns.UDL
     local art = look.art and look.button > 0
     local switch = b.udlSwitch and b.udlSwitch.on or false
-    if b.udlLook == look and b.udlTheme == t and b.udlWas == switch then return end
+    local main = b.udlMain == true
+    if b.udlLook == look and b.udlTheme == t and b.udlWas == switch and b.udlMainWas == main then return end
     if b:IsVisible() == false then b.udlLook = nil return end   -- its OnShow paints it
-    b.udlLook, b.udlTheme, b.udlWas = look, t, switch
+    b.udlLook, b.udlTheme, b.udlWas, b.udlMainWas = look, t, switch, main
     -- 0.160.0: every button with words wears the emblem's red with a bronze edge, not only the ones under a screen.
     local red = look.red
-    if red then
+    -- 0.233.0: in Modern one main button on a screen is crimson. The others are dark with a bronze edge.
+    local modern = look.name == "Modern"
+    if modern then red = main end
+    if modern and not red then
+        local M = ns.MODERN_COLORS
+        b.udlBorder:SetVertexColor(M.border[1], M.border[2], M.border[3], 1)
+        b.udlFill:SetVertexColor(M.control[1], M.control[2], M.control[3], 1)
+    elseif red then
         local k = .8 + .7 * look.edge
         b.udlBorder:SetVertexColor(math.min(1, U.border[1] * k), math.min(1, U.border[2] * k), math.min(1, U.border[3] * k), 1)
         b.udlFill:SetVertexColor(U.crimson[1], U.crimson[2], U.crimson[3], 1)
@@ -3586,9 +3595,32 @@ function G.paintSkin(b)
         b.udlBox:Fit(look.button)
         local k = .7 + .6 * look.edge
         if red then b.udlBox:SetColor(1, 1, 1, 1)
+        elseif modern then b.udlBox:SetColor(ns.MODERN_COLORS.border[1], ns.MODERN_COLORS.border[2], ns.MODERN_COLORS.border[3], 1)
         else b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1) end
     end
-    if b.udlBox then b.udlBox:SetShown(art and not switch) end
+    if b.udlBox then b.udlBox:SetShown(art and not switch and not (modern and not red)) end
+    -- 0.233.0: Modern's dark button: the control color with a bronze edge, corners of 7.
+    local dark = modern and not red and art and not switch
+    if dark and not b.udlDark then
+        b.udlDark = ns.skinBox(b, b, "BACKGROUND", 0, "Tab", .5, ns.MODERN_ART)
+        b.udlDarkEdge = ns.skinBox(b, b, "BACKGROUND", 1, "TabEdge", .5, ns.MODERN_ART)
+    end
+    if b.udlDark then
+        if dark then
+            local M = ns.MODERN_COLORS
+            b.udlDark:Lay(12); b.udlDarkEdge:Lay(12)
+            b.udlDark:SetColor(M.control[1], M.control[2], M.control[3], 1)
+            b.udlDarkEdge:SetColor(M.border[1], M.border[2], M.border[3], 1)
+        end
+        b.udlDark:SetShown(dark); b.udlDarkEdge:SetShown(dark)
+    end
+    -- A faint crimson glow around the main button, as the design shows it.
+    local glow = modern and red and art and not switch
+    if glow and not b.udlGlow then b.udlGlow = ns.skinBox(b, b, "BACKGROUND", -2, "Glow", .5, ns.MODERN_ART) end
+    if b.udlGlow then
+        if glow then b.udlGlow:Lay(12, 5); b.udlGlow:SetColor(ns.MODERN_COLORS.crimson[1], ns.MODERN_COLORS.crimson[2], ns.MODERN_COLORS.crimson[3], ns.MODERN.glow) end
+        b.udlGlow:SetShown(glow)
+    end
     b.udlBorder:SetAlpha((art or switch) and 0 or (look.edge > 0 and 1 or 0))
     b.udlFill:SetAlpha((art or switch) and 0 or 1)
     -- Light words on the dark face. The game's yellow stays with the Bone skin.
@@ -4091,7 +4123,7 @@ function G.layout()
     -- Modern: Home, then the member's pinned screens. The tabs are in their row already.
     local homeList = {}
     if modern then
-        homeList = ns.modernHomeList(ui.pins, function(key) return cards[key] ~= nil and cards[key]:IsShown() and not ui.hidden[key] end)
+        homeList = ns.modernHomeList(ui.pins, function(key) return cards[key] ~= nil and cards[key]:IsShown() and not ui.hidden[key] end, "roster")
     else
         for _, tab in ipairs(G.TABS) do if tab.cards and G.tabButtons[tab.key]:IsShown() then homeList[#homeList+1] = {key = tab.key, tab = tab} end end
     end
@@ -4111,8 +4143,8 @@ function G.layout()
             b.label:SetText(tab and tab.title or it.view and G.titles[it.key] or "Home")
             b.badge:SetText(tab and G.tabButtons[tab.key].badge:GetText() or it.view and (counts[it.key] or 0) > 0 and tostring(counts[it.key]) or "")
             b.mLaid = nil
+            placeSide(b, homeIndex)   -- placed first, so a new row's name is not moved after it is painted
             G.paintRow(b, it.key == "home" and modern)
-            placeSide(b, homeIndex)
             b:Show()
         end
     end
@@ -4136,13 +4168,16 @@ function G.layout()
         for i = #list + 1, #G.settingLinks do G.settingLinks[i]:Hide() end
         G.settingsSide():SetSize(sideWidth - 20, #list * (rowHeight + 2))
         G.settingsSideArea:SetPoint("TOPLEFT", G.sideFrames.settings, "TOPLEFT", 0, -sideHead)
+        -- 0.233.0: the list ends on a whole row, so its last row is never cut in half.
+        local high = tonumber(G.sideFrames.settings:GetHeight()) or 0
+        G.settingsSideArea:SetPoint("BOTTOMRIGHT", G.sideFrames.settings, "BOTTOMRIGHT", -20, high > sideHead and ((high - sideHead) % (rowHeight + 2)) or 0)
         G.settingsMarked = nil
         G.settingsMark()
     end
     -- The right side.
     local left = sideOff and (sideX + 10) or (sideX + sideWidth + (modern and ns.MODERN.gap or 18))   -- 0.228.0: Home stands clear of the menu line
     local open = G.nav.view
-    local rowsTop = -48
+    local rowsTop = modern and -30 or -48   -- Modern: a one line heading (0.233.0)
     -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
     local listHeight = compact and 32 or 44
     local contentHeight = height + top - bottom
@@ -4207,6 +4242,7 @@ function G.layout()
                 (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
         end
     end
+    if modern then pcall(G.modernOverview) end
     -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
     -- anything waiting, then Guild News.
     if not G.pagesWait or (not open and G.nav.tab == "home") then
@@ -4218,8 +4254,9 @@ function G.layout()
     for _, key in ipairs(order) do
         if (counts[key] or 0) > 0 and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
     end
-    if cards.roster and cards.roster:IsShown() and not listed.roster then homeKeys[#homeKeys+1] = "roster"; listed.roster = true end
-    for _, key in ipairs(ui.pins) do
+    -- 0.233.0: in Modern the Guild Roster and the pins are in the list on the left, so only what waits takes a row here.
+    if not modern and cards.roster and cards.roster:IsShown() and not listed.roster then homeKeys[#homeKeys+1] = "roster"; listed.roster = true end
+    for _, key in ipairs(modern and {} or ui.pins) do
         if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
     end
     local shownRows = 0
@@ -4251,20 +4288,28 @@ function G.layout()
     -- The emblem shows only where it covers no row or text: the corner below Home's rows.
     local room = contentHeight - used - 50
     local size = math.min(ui.emblem == "Small" and 100 or 150, math.floor(room))
-    if ui.emblem == "Hidden" then size = 0 end
+    if ui.emblem == "Hidden" or modern then size = 0 end   -- Modern has the emblem in its ring
     G.homeEmblem:SetShown(size >= 80)
     if size >= 80 then G.homeEmblem:SetSize(size, size) end
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
     G.homeNews:SetText("")
     G.homeNews:Hide()
-    G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. (modern and " did not fit. Open them from their tab. " or " did not fit. Make the window taller, or open them from the menu. ")) or "")
-        .. (#homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
+    G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. (modern and (" did not fit. Find " .. (G.homeLeftOut == 1 and "it under its tab. " or "them under their tabs. ")) or " did not fit. Make the window taller, or open them from the menu. ")) or "")
+        .. (modern and "The list on the left is your pinned screens. Pin a screen from its Options."
+        or #homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
         or "Pin or unpin screens from each screen's header."))
     G.homeRoom = contentHeight - used - 8 - foot
     G.homeHint:SetShown(G.homeRoom >= 28)
     -- 0.228.0: with no room for the hint, the bottom line says that rows were left out.
-    if G.homeLeftOut > 0 and G.homeRoom < 28 and (status:GetText() or "") == "" then
-        status:SetText(ns.plural(G.homeLeftOut, "more row") .. (modern and " did not fit on Home. Open them from their tab." or " did not fit on Home. Make the window taller, or open them from the menu."))
+    -- 0.233.0: the note is Home's own. It leaves the bottom line when another screen opens.
+    if G.homeNote and status:GetText() == G.homeNote and (open or G.nav.tab ~= "home" or G.homeLeftOut == 0) then status:SetText("") end
+    if G.homeLeftOut > 0 and G.homeRoom < 28 and (status:GetText() or "") == "" and not open and G.nav.tab == "home" then
+        G.homeNote = ns.plural(G.homeLeftOut, "more row") .. (modern and " did not fit on Home. Find " .. (G.homeLeftOut == 1 and "it under its tab." or "them under their tabs.") or " did not fit on Home. Make the window taller, or open them from the menu.")
+        status:SetText(G.homeNote)
+    elseif modern and G.homeRoom < 28 and (status:GetText() or "") == "" and not open and G.nav.tab == "home" then
+        -- Modern, with no room for the hint: the bottom line says what the list on the left is.
+        G.homeNote = "The list on the left is your pinned screens. Pin a screen from its Options."
+        status:SetText(G.homeNote)
     end
     G.drawHomeNews(G.tabFrames.home, contentHeight)
     end
@@ -4291,7 +4336,7 @@ function G.layout()
     pcall(G.shapeDraw, open)
     function G.bodyPlace()
         body:ClearAllPoints()
-        body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - (G.headerTwo and 64 or 40) + (G.headSame(open) and 22 or 0))
+        body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - (G.headerHigh and (G.headerHigh + 6) or (G.headerTwo and 64 or 40)) + (G.headSame(open) and 22 or 0))
         body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
         -- 0.228.0: the empty page stays under the header, also where the body moved up.
         if G.emptyState then
@@ -5011,6 +5056,8 @@ end
 function G.loadShared()
     local account = G.account()
     if not (account.shared and account.ui and db and db.ui) then return end
+    -- 0.233.0: the skin shared across characters gives way to Modern once too. Any skin can be picked again.
+    if not account.modernSeen then account.modernSeen = true; if ns.SKIN_DEFAULT == "Modern" then account.ui.skin = nil; db.ui.skin = nil end end
     for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil then db.ui[key] = account.ui[key] end end
 end
 
@@ -5118,9 +5165,11 @@ function G.tourDraw()
     if not t or t.offer and G.setupFrame and G.setupFrame:IsShown() then if G.ezBar then G.ezBar:Hide() end return end
     local bar = G.tourBar()
     local lift = (G.practiceBar and G.practiceBar:IsShown()) and 28 or 2
+    -- Modern: clear of the window's round corners.
+    local inset = G.modernOn() and ns.MODERN.strip or 0
     bar:ClearAllPoints()
-    bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, lift)
-    bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, lift)
+    bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", inset, lift)
+    bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -inset, lift)
     if t.offer then
         bar.text:SetText("New here? The tour shows each of your screens once, with three facts on each.")
         bar.next:SetText("Start tour")
@@ -6822,6 +6871,7 @@ function G.settingsPlace()
             h.caption:ClearAllPoints(); h.caption:SetPoint("LEFT", 230, 0); h.caption:SetPoint("RIGHT", -8, 0)
             h:SetScript("OnClick", function() G.settingsToggle(group.key) end)
             G.settingHeads[i] = h
+            h.mPlain = true   -- a heading inside the Settings screen, not a row of the list on the left
         end
         local open, names = G.settingGroupOpen(group.key), {}
         for _, s in ipairs(list) do names[#names+1] = s.text end

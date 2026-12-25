@@ -63,7 +63,7 @@ function G.modernHelp()
     end
     if key then return G.helpSay(key) end
     for _, tab in ipairs(G.TABS) do
-        if tab.key == G.nav.tab then status:SetText(tab.title .. ": " .. tab.caption .. ". Open a screen from the list on the left") end
+        if tab.key == G.nav.tab then status:SetText(tab.title .. ": " .. tab.caption .. (tab.key == "home" and ". Pin a screen from its Options to list it on the left" or ". Open a screen from the list on the left")) end
     end
 end
 
@@ -170,18 +170,31 @@ function G.modernSwap(on)
     for _, x in ipairs({G.footBar, G.footRule, G.motto, G.version, G.bannerSub, G.close, G.minimize}) do x:SetShown(not on) end
     G.appliedText, G.find.udlLook = nil, nil
     G.find.hint:SetText(on and "Go to anything" or "Search")
+    G.sideIcon:SetShown(not on); G.sideTitle:SetShown(not on)
+    if not on then G.find.hint:SetTextColor(.5, .5, .5) end
     if on then return end
+    if G.practiceBar then G.modernStrip(G.practiceBar, 0) end
+    G.mainButton.udlMain = nil
+    G.modernMainPaint(G.mainButton, true, true)
+    if G.mMainNow then local b = G.mMainNow; G.mMainNow = nil; b.udlMain = nil; if b.udlBorder then pcall(G.paintSkin, b) end end
+    G.modernHeaderOff()
+    G.modernOverviewOff()
+    if G.mHero then G.mHero:Hide() end
+    if G.mEvent then G.mEvent:Hide() end
     G.bannerTitle:ClearAllPoints()
     G.bannerTitle:SetPoint("LEFT", frame.emblem, "RIGHT", 12, 0)
     G.find:SetHeight(20)
     for _, p in ipairs(G.find.udlParts or {}) do p:SetAlpha(1) end
     for _, b in pairs(G.tabButtons) do
-        if b.mFill then b.mFill:SetShown(false); b.mEdge:SetShown(false); b.mIcon:Hide() end
+        if b.mFill then b.mFill:SetShown(false); b.mEdge:SetShown(false); b.mIcon:Hide(); b.mGlow:SetShown(false) end
         b.lookWas = nil
+        b.background:SetAlpha(1); b.border:SetAlpha(1)
         b.badgeBg:ClearAllPoints(); b.badgeBg:SetPoint("TOPRIGHT", -4, -4)
     end
+    for _, b in pairs(G.tabButtons) do G.modernBadge(b, false) end
     for _, list in ipairs({cards, G.homeSide, G.settingLinks}) do
         for _, item in pairs(list) do
+            if item.badgeBg then G.modernBadge(item, false) end
             if item.mOn then item.mOn:Hide() end
             if item.icon then item.icon:SetAlpha(1) end
             item.fitWas, item.mLaid = nil, nil
@@ -193,10 +206,11 @@ end
 function G.modernTab(b, key, active)
     local C = ns.MODERN_COLORS
     if not b.mFill then
+        b.mGlow = ns.skinBox(b, b, "BORDER", 1, "Glow", .5, ns.MODERN_ART)
         b.mFill = ns.skinBox(b, b, "BORDER", 2, "Tab", .5, ns.MODERN_ART)
         b.mEdge = ns.skinBox(b, b, "BORDER", 3, "TabEdge", .5, ns.MODERN_ART)
         b.mIcon = G.modernTex(b, "ARTWORK", 0, "Icons")
-        b.mIcon:SetTexCoord(ns.modernIcon(key))
+        if ns.modernIcon(key) then b.mIcon:SetTexCoord(ns.modernIcon(key)) end
         b.mIcon:SetSize(13, 13)
     end
     b.mFill:Art(active and "TabOn" or "Tab")
@@ -205,6 +219,9 @@ function G.modernTab(b, key, active)
     local line = active and C.gold or C.divider
     b.mEdge:SetColor(line[1], line[2], line[3], 1)
     b.mFill:SetShown(true); b.mEdge:SetShown(true); b.mIcon:Show()
+    -- The open tab has the design's faint crimson glow.
+    if active then b.mGlow:Lay(12, 5); b.mGlow:SetColor(C.crimson[1], C.crimson[2], C.crimson[3], ns.MODERN.glow) end
+    b.mGlow:SetShown(active and true or false)
     b.background:SetAlpha(0); b.border:SetAlpha(0)
     if b.lookFill then b.lookFill:SetShown(false); b.lookEdge:SetShown(false) end
     b.icon:Hide()
@@ -216,11 +233,14 @@ function G.modernTab(b, key, active)
     if head then b.title:SetFont(head, 11, "") end
     local tw = b.title.GetStringWidth and b.title:GetStringWidth()
     if type(tw) ~= "number" or tw <= 0 then tw = #tostring(b.title:GetText() or "") * 7 end
-    local x = math.max(4, math.floor((b:GetWidth() - (13 + 5 + tw)) / 2))
+    local count = b.badge.GetText and b.badge:GetText() or ""
+    local badge = (count ~= nil and count ~= "") and 20 or 0
+    G.modernBadge(b, true)
+    local x = math.max(4, math.floor((b:GetWidth() - badge - (13 + 5 + tw)) / 2))
     b.mIcon:ClearAllPoints(); b.mIcon:SetPoint("LEFT", b, "LEFT", x, 0)
     b.title:ClearAllPoints(); b.title:SetPoint("LEFT", b, "LEFT", x + 18, 0)
-    -- What waits in a tab sits on its corner, off its name.
-    b.badgeBg:ClearAllPoints(); b.badgeBg:SetPoint("TOPRIGHT", 3, 6)
+    -- What waits in a tab sits inside its right end, clear of the rule above.
+    b.badgeBg:ClearAllPoints(); b.badgeBg:SetPoint("RIGHT", b, "RIGHT", -4, 0)
 end
 
 -- One row of the list of screens: its name only. The open one has the crimson fade and the gold bar.
@@ -236,9 +256,10 @@ function G.modernRow(item, active)
     if item.icon then item.icon:SetAlpha(0) end
     local label = item.label
     if not label then return end
-    if not item.mLaid then
-        item.mLaid = true
-        local count = item.badge and item.badge.GetText and item.badge:GetText() or ""
+    local count = item.badge and item.badge.GetText and item.badge:GetText() or ""
+    if item.badgeBg then G.modernBadge(item, true) end
+    if item.mLaid ~= ((count ~= nil and count ~= "") and 2 or 1) then
+        item.mLaid = (count ~= nil and count ~= "") and 2 or 1
         label:ClearAllPoints()
         label:SetPoint("LEFT", item, "LEFT", 8, 0)
         label:SetPoint("RIGHT", item, "RIGHT", (count ~= nil and count ~= "") and -34 or -8, 0)
@@ -254,7 +275,12 @@ function G.modernShell(width, height)
     local on = G.modernOn()
     if not on and not G.modern then return end
     local M = G.modern or G.modernBuild()
-    if M.on ~= on then M.on = on; G.modernSwap(on) end
+    if M.on ~= on then
+        G.modernSwap(on)
+        M.on = on
+        -- Leaving: fonts, fields and rows are laid out once more, now that the older skin's parts are back.
+        if not on and not G.modernLeaving then G.modernLeaving = true; pcall(G.layout); G.modernLeaving = nil end
+    end
     if not on then return end
     local C, D = ns.MODERN_COLORS, ns.MODERN
     G.modernLay(M, width, height)
@@ -305,17 +331,292 @@ function G.modernShell(width, height)
         local b = G.tabButtons[tab.key]
         if b:IsShown() then row[#row+1] = {b, tab.key} end
     end
-    local w, x = ns.modernTabWidth(#row, width), D.tabPad
+    -- Every tab the same width. Pixels left over are shared between the two ends of the row.
+    local w = ns.modernTabWidth(#row, width)
+    local x = D.tabPad + math.floor((width - 2 * D.tabPad - (#row * w + math.max(0, #row - 1) * D.tabGap)) / 2)
     for i, it in ipairs(row) do
         local b = it[1]
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -D.tabsTop)
-        b:SetSize(i == #row and (width - D.tabPad - x) or w, D.tabHeight)
+        b:SetSize(w, D.tabHeight)
         x = x + w + D.tabGap
         G.modernTab(b, it[2], G.nav.tab == it[2])
     end
+    pcall(G.modernMainOf, G.nav.view)
+    if G.practiceBar then G.modernStrip(G.practiceBar, D.strip) end
     -- One message line at the foot.
     status:ClearAllPoints()
     status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 8)
     status:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
+end
+
+-- 0.233.0: a screen's header in Modern. No icon. The title, and its one plain line beside it where there is
+-- room, under it where there is not, so the screen below starts higher. Returns the height of that part.
+function G.modernWide(fs)
+    local w = fs.GetStringWidth and fs:GetStringWidth()
+    if type(w) ~= "number" or w <= 0 then w = #tostring(fs:GetText() or "") * 7 end
+    return math.ceil(w)
+end
+function G.modernHeader(W, used)
+    local H, title, line = G.header, G.headerTitle, G.headerCaption
+    local C = ns.MODERN_COLORS
+    G.headerIcon:Hide(); G.headerIconButton:Hide()
+    title:ClearAllPoints()
+    title:SetPoint("TOPLEFT", H, "TOPLEFT", 0, -1)
+    line:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    if line.SetWordWrap then line:SetWordWrap(false) end
+    local room = (type(W) == "number" and W > 0 and W or 552) - (used or 0) - 8
+    local how = (line:GetText() or "") == "" and "beside" or ns.modernHead(G.modernWide(title), G.modernWide(line), room)
+    line:ClearAllPoints()
+    if how == "beside" then line:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 1)
+    else line:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2) end
+    G.modernHeadHow = how
+    return how == "beside" and ns.MODERN_HEAD.one or ns.MODERN_HEAD.two
+end
+-- Another skin: the icon and the two lines beside it, as before.
+function G.modernHeaderOff()
+    G.headerIcon:Show(); G.headerIconButton:Show()
+    G.headerTitle:ClearAllPoints()
+    G.headerTitle:SetPoint("TOPLEFT", G.headerIcon, "TOPRIGHT", 10, 2)
+    G.headerCaption:ClearAllPoints()
+    G.headerCaption:SetPoint("TOPLEFT", G.headerTitle, "BOTTOMLEFT", 0, -2)
+    G.headerCaption:SetTextColor(.62, .55, .48)
+    G.headerHigh, G.modernHeadHow = nil, nil
+end
+
+-- 0.233.0: Home's first card. The next step in large words, the Favor on the open Path in the ring, and one
+-- crimson button that opens it. The same pick as "What should I do now" (G.whatNow), so nothing new is decided here.
+function G.modernHero(parent, top)
+    local C, D = ns.MODERN_COLORS, ns.MODERN
+    local h = G.mHero
+    if not h then
+        h = G.styledButton(parent)
+        h.ring = G.modernTex(h, "ARTWORK", 0, "Ring")
+        h.ring:SetSize(50, 50)
+        h.ring:SetPoint("LEFT", h, "LEFT", 10, 0)
+        h.num = h:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
+        h.num:SetPoint("CENTER", h.ring, "CENTER", 0, 0)
+        h.kicker = h:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        h.words = h:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
+        h.line = h:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        for _, fs in ipairs({h.kicker, h.words, h.line}) do
+            fs:SetJustifyH("LEFT")
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+        end
+        h.go = action(h, 0, 96, "Open", function() if h.open then G.reach(h.open) end end)
+        h.go.udlMain = true
+        h.go:SetHeight(22)
+        h:SetScript("OnClick", function(self) if self.open then G.reach(self.open) end end)
+        G.skinAll(h)
+        G.mHero = h
+        G.appliedText = nil
+    end
+    local pick = G.whatNow()
+    local fav = db.path and ns.favorSummary(db)
+    local ring = fav and fav.target and true or false
+    h:ClearAllPoints()
+    h:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
+    h:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    h:SetHeight(D.hero)
+    G.paint(h, false)
+    h.ring:SetShown(ring); h.num:SetShown(ring)
+    if ring then h.num:SetText(tostring(fav.total)); h.num:SetTextColor(C.text[1], C.text[2], C.text[3]) end
+    local x = ring and 72 or 14
+    h.open = pick and pick.view or nil
+    h.go:SetShown(h.open ~= nil)
+    h.go:ClearAllPoints()
+    h.go:SetPoint("RIGHT", h, "RIGHT", -12, 0)
+    local right = h.open and -120 or -12
+    h.kicker:ClearAllPoints(); h.kicker:SetPoint("TOPLEFT", h, "TOPLEFT", x, -9); h.kicker:SetPoint("RIGHT", h, "RIGHT", right, 0)
+    h.words:ClearAllPoints(); h.words:SetPoint("TOPLEFT", h.kicker, "BOTTOMLEFT", 0, -3); h.words:SetPoint("RIGHT", h, "RIGHT", right, 0)
+    h.line:ClearAllPoints(); h.line:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", x, 9); h.line:SetPoint("RIGHT", h, "RIGHT", right, 0)
+    local name = safeText(tostring(me or ""):match("^[^%-]+") or "")
+    h.kicker:SetText(pick and ("YOUR NEXT STEP, " .. name:upper()) or ("NOTHING WAITS FOR YOU, " .. name:upper()))
+    h.kicker:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local words = pick and safeText((tostring(pick.text):gsub("^First step: ", ""):gsub("^Daily task: ", ""))) or "You are up to date"
+    h.words:SetText(words)
+    h.words:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+    -- Words too long for one line go in the text face, which is narrower, so nothing is cut short.
+    local room = (tonumber(parent:GetWidth()) or 552) - x + right
+    h.words:SetFontObject(G.modernWide(h.words) > room and UDLFontHighlight or UDLFontNormalLarge)
+    local rank = db.path and safeText(db.path.rank or "") or ""
+    h.line:SetText(ring and (("%d of %d Favor"):format(fav.total, fav.target.total) .. (rank ~= "" and (" on the " .. rank .. " Path") or ""))
+        or (pick and "Select Open, or this card, to go there." or "Open a tab above to look around."))
+    h.line:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    h:Show()
+    return top - D.hero - 6, D.hero + 6
+end
+
+-- 0.233.0: the next guild event on Home, with Sign up on it. The same sign up as the Calendar's (G.signUp).
+function G.modernEvent(parent, top, foot)
+    local C = ns.MODERN_COLORS
+    local e = cards.calendar and cards.calendar:IsShown() and G.featureOn("calendar") ~= false and ns.nextEvent(db, G.realmNow()) or nil
+    local r = G.mEvent
+    -- No room under the tiles: the Calendar has it.
+    local high = tonumber(parent:GetHeight()) or 0
+    if e and high > 0 and -top + 32 > high - (foot or 0) then e = nil end
+    if not e then if r then r:Hide() end return top, 0 end
+    if not r then
+        r = G.styledButton(parent)
+        r.icon = G.modernTex(r, "ARTWORK", 0, "Icons")
+        r.icon:SetTexCoord(ns.modernIcon("calendar"))
+        r.icon:SetSize(14, 14)
+        r.icon:SetPoint("LEFT", r, "LEFT", 10, 0)
+        r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        r.text:SetPoint("LEFT", r, "LEFT", 32, 0)
+        r.text:SetJustifyH("LEFT")
+        if r.text.SetWordWrap then r.text:SetWordWrap(false) end
+        r.go = action(r, 0, 84, "Sign up", function() return G.signUp("Coming", r.event) end)
+        r.go:SetHeight(22)
+        r:SetScript("OnClick", function() showView("calendar") end)
+        G.skinAll(r)
+        G.mEvent = r
+        G.appliedText = nil
+    end
+    r.event = e
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
+    r:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    r:SetHeight(32)
+    G.paint(r, false)
+    G.modernTint(r.icon, C.muted)
+    local coming, mine = 0, false
+    for name, s in pairs(db.signups and db.signups[e.id] or {}) do
+        if type(s) == "table" and s.status == "Coming" then
+            coming = coming + 1
+            if name == tostring(me):lower() then mine = true end
+        end
+    end
+    r.go:SetShown(not mine)
+    r.go:ClearAllPoints()
+    r.go:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+    r.text:SetPoint("RIGHT", r, "RIGHT", mine and -10 or -100, 0)
+    local day = tostring(e.startsAt):match("^%d+%-(%d+%-%d+)") or ""
+    r.text:SetText(("Next event: %s at %s, %s. %s"):format(day, ns.clock12(e.startsAt), safeText(e.title or "Guild event"),
+        mine and "You are signed up." or (coming .. " signed up.")))
+    r.text:SetTextColor(C.text[1], C.text[2], C.text[3])
+    r:Show()
+    return top - 38, 38
+end
+
+-- 0.233.0: a tab's own page in Modern. No icon, its name in capitals and its line beside it.
+function G.modernOverview()
+    local C = ns.MODERN_COLORS
+    for _, tab in ipairs(G.TABS) do
+        local o = G.overview and G.overview[tab.key]
+        if o and o.title then
+            o.icon:Hide()
+            o.title:SetText(tostring(tab.title):upper())
+            o.title:ClearAllPoints()
+            o.title:SetPoint("TOPLEFT", G.tabFrames[tab.key], "TOPLEFT", 0, -1)
+            o.caption:ClearAllPoints()
+            o.caption:SetPoint("BOTTOMLEFT", o.title, "BOTTOMRIGHT", 10, 1)
+            o.caption:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            if o.caption.SetWordWrap then o.caption:SetWordWrap(false) end
+            -- A line too long for the row says only what the tab is for.
+            local room = (tonumber(G.tabFrames[tab.key]:GetWidth()) or 552) - G.modernWide(o.title) - 12
+            if G.modernWide(o.caption) > room then o.caption:SetText(tab.caption) end
+        end
+    end
+end
+function G.modernOverviewOff()
+    for _, tab in ipairs(G.TABS) do
+        local o = G.overview and G.overview[tab.key]
+        if o and o.title then
+            o.icon:Show()
+            o.title:SetText(tab.key == "home" and "Welcome to the Black Ledger" or tab.title)
+            o.title:ClearAllPoints()
+            o.title:SetPoint("TOPLEFT", o.icon, "TOPRIGHT", 10, -1)
+            o.caption:ClearAllPoints()
+            o.caption:SetPoint("TOPLEFT", o.title, "BOTTOMLEFT", 0, -4)
+            o.caption:SetTextColor(.62, .55, .48)
+        end
+    end
+end
+
+-- 0.233.0: one crimson button on the open screen (ns.MODERN_MAIN). The first shown button with those words.
+function G.modernMainOf(open)
+    local view = open and views[open]
+    local want = open and ns.MODERN_MAIN[open]
+    local head = want == "@main"
+    G.mainButton.udlMain = head
+    G.modernMainPaint(G.mainButton, head)
+    if G.mMainNow and G.mMainNow ~= G.mainButton then
+        local b = G.mMainNow
+        G.mMainNow = nil
+        b.udlMain = nil
+        if b.udlBorder then pcall(G.paintSkin, b) end
+    end
+    if not (view and want) or head then return end
+    local found
+    local function walk(f, depth)
+        if found or depth > 6 or not f.GetChildren then return end
+        for _, k in ipairs({f:GetChildren()}) do
+            if found then return end
+            if k.IsShown and k:IsShown() then
+                local words = k.GetText and k.udlBorder and k:GetText()
+                if words and ns.modernMain(open, words) then found = k return end
+                walk(k, depth + 1)
+            end
+        end
+    end
+    walk(view, 0)
+    -- Where the action stands in the header (a merged screen), that button is the one.
+    if not found and G.mainButton:IsShown() and ns.modernMain(open, G.mainButton.label:GetText()) then
+        G.mainButton.udlMain = true
+        G.modernMainPaint(G.mainButton, true)
+        return
+    end
+    if not found then return end
+    found.udlMain = true
+    G.mMainNow = found
+    pcall(G.paintSkin, found)
+end
+-- The header's main button has its own fill, so it is painted here: crimson with the glow, or dark.
+function G.modernMainPaint(m, on, off)
+    local C = ns.MODERN_COLORS
+    if off then
+        -- Another skin: its own square face and gold edge.
+        m.fill:SetAlpha(1); m.edge:SetAlpha(1)
+        if m.mFill then m.mFill:SetShown(false); m.mEdge:SetShown(false); m.mGlow:SetShown(false) end
+        return
+    end
+    if not m.mFill then
+        m.mGlow = ns.skinBox(m, m, "BACKGROUND", -2, "Glow", .5, ns.MODERN_ART)
+        m.mFill = ns.skinBox(m, m, "BACKGROUND", 0, "Tab", .5, ns.MODERN_ART)
+        m.mEdge = ns.skinBox(m, m, "BACKGROUND", 1, "TabEdge", .5, ns.MODERN_ART)
+    end
+    m.fill:SetAlpha(0); m.edge:SetAlpha(0)
+    m.mFill:Art(on and "TabOn" or "Tab")
+    m.mFill:Lay(12); m.mEdge:Lay(12); m.mGlow:Lay(12, 5)
+    if on then m.mFill:SetColor(1, 1, 1, 1) else m.mFill:SetColor(C.control[1], C.control[2], C.control[3], 1) end
+    local line = on and C.gold or C.border
+    m.mEdge:SetColor(line[1], line[2], line[3], 1)
+    m.mGlow:SetColor(C.crimson[1], C.crimson[2], C.crimson[3], ns.MODERN.glow)
+    m.mFill:SetShown(true); m.mEdge:SetShown(true); m.mGlow:SetShown(on and true or false)
+end
+
+-- The practice strip stands in from the window's round corners in Modern, and at its edges in another skin.
+function G.modernStrip(bar, inset)
+    if bar.mInset == inset then return end
+    bar.mInset = inset
+    bar:ClearAllPoints()
+    bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", inset, 2)
+    bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -inset, 2)
+end
+
+-- 0.233.0: a count is a small round crimson mark in Modern, and the square one in another skin.
+function G.modernBadge(item, on)
+    local bg = item.badgeBg
+    if not bg or item.mBadge == on then return end
+    item.mBadge = on
+    if on then
+        bg:SetTexture(ns.MODERN_ART .. "Round")
+        bg:SetSize(18, 18)
+        bg:SetVertexColor(ns.MODERN_COLORS.crimson[1], ns.MODERN_COLORS.crimson[2], ns.MODERN_COLORS.crimson[3], 1)
+    else
+        bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        bg:SetSize(20, 14)
+        item.badgeBg:SetVertexColor(.53, .02, .02, 1)   -- as G.styledButton made it
+    end
 end
