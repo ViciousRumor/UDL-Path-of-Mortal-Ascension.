@@ -76,8 +76,9 @@ Don't know a word? Select it.
 - The Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.
-- Guild bounty: gold on a whole enemy guild, split over 10 kills. Any open world kill of its members takes a share.
-- Quick bounty: a key puts a bounty on your target, with the gold you chose in Settings. /bl undo takes it back for 10 seconds.
+- To claim a bounty kill, press Sacrifice to Myrkul on the Bounty kill tracker or type /bl sacrifice within two minutes.
+- Guild bounty: gold on a whole enemy guild, split over the kills the placer chose. Any open world kill of its members takes a share.
+- Quick bounty: a key puts a bounty on your target, with the gold you chose in Settings. /bl undo takes it back for a few seconds.
 - Camping card: one enemy kills you twice in 5 minutes, and a card offers a Call to arms or a pledge.
 - Guild sightings: Enemy intelligence lists every enemy the guild saw in 30 minutes. Select one to track it with a map pin.
 - Go to that layer: Layer beside a fresh sighting asks who saw the enemy for an invite. A group may not always move you.
@@ -92,6 +93,7 @@ Don't know a word? Select it.
 - Crown of Bones: one Crown for the whole guild. A kill claims it when nobody holds it.
 - An enemy who kills the holder steals it. Kill that Crown-thief to win it back.
 - Phylactery: wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, it pays half more.
+- Only the stake comes back if someone in the group is more than 5 levels above the dungeon.
 - Dying or leaving a Phylactery run loses the wager. It can pay once every 12 hours.
 - PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. 20 a hand, one paid hand a day. A broken card costs nothing.
 - Queue partner: say on Looking for group which battleground you wait alone for, and queue as two. It starts from your last one.
@@ -141,7 +143,7 @@ Don't know a word? Select it.
 - Home's first line says what to do now. /bl tour walks each screen once.
 - Point at any bottom-row button for one line on what it does.
 - /bl link puts an Oath, a bounty or your run in chat as a link.
-- Every name is on Guild, Words and names, in one line.
+- Every name is on Handbook, Words and names, in one line.
 - Settings, Profiles sets trackers and alerts in one click. Feature switches turns any part off.
 
 ## Good to know

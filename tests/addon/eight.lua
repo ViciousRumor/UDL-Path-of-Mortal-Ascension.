@@ -104,7 +104,7 @@ for _, r in ipairs(RANKS) do if next(only) == nil or only[r[1]] then
     check(env.UDLBlackLedgerFrame.shown and G.nav.tab == "home" and not G.nav.view, who .. ": the window opens on Home")
     local now = G.whatNow()
     check(now and #now.text > 10, who .. ": Home says what to do now")
-    check(not (now and now.view) or pe.cards[now.view]:IsShown(), who .. ": and it leads to a screen they have")
+    check(not (now and now.view) or G.canReach(now.view), who .. ": and it leads to a screen they have or can open: " .. tostring(now and now.view))
     -- The two questions come by themselves: the Guild Map, then First-time setup.
     env.UDLBlackLedgerFrame:Hide()
     local lines = #env.printed

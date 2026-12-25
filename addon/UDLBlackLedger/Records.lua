@@ -278,6 +278,15 @@ function ns.plannedOathFavor(rank, electiveFavor, picks)
     return favor
 end
 
+-- 0.228.0: true when the decision kept here is newer than this one, so one that arrives late never replaces it.
+local function keptIsNewer(keptJson, record)
+    if type(keptJson) ~= "string" then return false end
+    local ok, kept = pcall(ns.decode, keptJson)
+    local a = ok and type(kept) == "table" and type(kept.review) == "table" and kept.review.recordedAt
+    local b = type(record.review) == "table" and record.review.recordedAt
+    return type(a) == "string" and type(b) == "string" and a > b
+end
+
 local function petitionKey(p)
     return (tostring(p.character):lower() .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId))
 end
@@ -396,6 +405,16 @@ function ns.recipientsFor(record, roster)
     return names
 end
 
+-- 0.228.0: words in a record are words. One wrong kind of value in a kept record could stop a screen from opening for
+-- everyone who heard it, so it is refused at the door.
+ns.TEXT_KEYS = {"enemy", "zone", "role", "by", "place", "boss", "name", "kind", "title", "text", "why", "class", "character", "schema"}
+function ns.recordTyped(record)
+    for _, key in ipairs(ns.TEXT_KEYS) do
+        local v = record[key]
+        if v ~= nil and type(v) ~= "string" then return false end
+    end
+    return true
+end
 -- Decide whether to keep a record another character sent. The game confirms the sender's name;
 -- the guild roster gives the sender's rank. A record is kept only when its author is the sender
 -- and it is meant for this character. Returns kind, key on success, or nil and the reason.
@@ -407,10 +426,20 @@ ns.MADE_KEYS = {at = true, t = true, sent = true, since = true, changed = true, 
 function ns.recordDated(record, now)
     local limit = now + ns.DATE_AHEAD
     local iso = ns.timestamp(limit)
+    -- A decision's own date decides which one is kept, so it cannot lie ahead either.
+    for _, part in ipairs({record.review, record.authorization}) do
+        if type(part) == "table" and type(part.recordedAt) == "string" and part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT") and part.recordedAt > iso then return false end
+    end
     for key, v in pairs(record) do
         if type(key) == "string" and (ns.MADE_KEYS[key] or key:find("%l+At$")) then
-            if type(v) == "number" and (v < 0 or v > limit) then return false end
-            if type(v) == "string" and v:find("^%d%d%d%d%-%d%d%-%d%dT") and v > iso then return false end
+            -- 0.228.0: a number written as text is checked as a number, and a date key ending in At holds a date or nothing.
+            if type(v) == "string" and tonumber(v) then v = tonumber(v) end
+            if type(v) == "number" and (v ~= v or v < 0 or v > limit) then return false end
+            if type(v) == "string" then
+                if v:find("^%d%d%d%d%-%d%d%-%d%dT") then
+                    if v > iso then return false end
+                elseif key:find("%l+At$") and key ~= "startsAt" and key ~= "endsAt" and v ~= "" then return false end
+            elseif type(v) ~= "number" and (key == "at" or key:find("%l+At$")) then return false end
         end
     end
     return true
@@ -419,6 +448,7 @@ end
 function ns.receive(db, json, sender, me, roster, sealed)
     local ok, record = pcall(ns.decode, json)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
+    if not ns.recordTyped(record) then return nil, "unreadable" end
     if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
     if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
@@ -535,6 +565,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if not asCouncil and not asMentor then return nil, "not for this character" end
         local key = record.draftId
         local entry = db.received[key] or {}
+        -- 0.228.0: a Path sent again cannot take another member's entry, nor change once Inner Council approved it.
+        if entry.character and not ns.sameName(entry.character, record.character) then return nil, "that Path belongs to another member" end
+        if entry.status == "Approved" and entry.plan and entry.plan ~= ns.minify(json) then return nil, "an approved Path cannot be changed" end
         entry.plan, entry.character, entry.rank, entry.from = ns.minify(json), record.character, record.rank, sender
         entry.receivedAt = entry.receivedAt or time()
         entry.asCouncil, entry.asMentor = asCouncil or entry.asCouncil, asMentor or entry.asMentor
@@ -551,6 +584,13 @@ function ns.receive(db, json, sender, me, roster, sealed)
         end
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         local key = draft.draftId
+        -- 0.228.0: a Knight or Inner Council writes it, and the Mentor named in the Path this addon already holds.
+        if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "not written by a Knight" end
+        local held = db.received[key]
+        if held and held.plan then
+            local okPlan, plan = pcall(ns.decode, held.plan)
+            if okPlan and type(plan) == "table" and plan.mentor and not ns.sameName(plan.mentor, sender) then return nil, "not written by the assigned Mentor" end
+        end
         local entry = db.received[key] or {character=draft.character, rank=draft.rank, receivedAt=time()}
         local planText = ns.jsonPart(ns.minify(json), "draft")
         entry.plan = entry.plan or planText
@@ -568,6 +608,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         local key = draft.draftId
         if ns.sameName(draft.character, me) then
             db.decisions = db.decisions or {}
+            if db.decisions[key] and keptIsNewer(db.decisions[key].json, record) then return "decision", key end
             db.decisions[key] = {json=ns.minify(json), status=record.status, notes=record.review.notes,
                 reference=record.review.reference, from=sender, receivedAt=time()}
             if record.status == "Approved" then
@@ -583,6 +624,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
             db.received[key] = entry
         end
         if entry and (entry.asMentor or myRank == "Inner Council") then
+            if keptIsNewer(entry.decision, record) then return "decision", key end
             entry.decision, entry.status = ns.minify(json), record.status
             return "decision", key
         end
@@ -598,9 +640,14 @@ function ns.receive(db, json, sender, me, roster, sealed)
         local key = petitionKey(record)
         local entry = db.petitions[key] or {}
         if entry.status == "Verified" then return "petition", key end
+        local first = entry.from == nil
         entry.json, entry.from, entry.receivedAt = ns.minify(json), sender, time()
         entry.character, entry.rank, entry.questId, entry.draftId = record.character, record.rank, record.questId, record.draftId
-        entry.status, entry.judgment = nil, nil
+        -- 0.228.0: evidence that arrives after its own judgment keeps that judgment. New evidence clears it.
+        local judged = entry.judgment and select(2, pcall(ns.decode, entry.judgment))
+        if not (first and type(judged) == "table" and type(judged.petition) == "table" and judged.petition.evidence == record.evidence) then
+            entry.status, entry.judgment = nil, nil
+        end
         local path = db.received and db.received[record.draftId]
         entry.pathApproved = path and path.status == "Approved" or false
         if entry.pathApproved then
@@ -658,6 +705,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
             local key = petitionKey(p)
             local entry = db.petitions[key] or {json = ns.jsonPart(ns.minify(json), "petition"), character = p.character,
                 rank = p.rank, questId = p.questId, draftId = p.draftId, receivedAt = time()}
+            if keptIsNewer(entry.judgment, record) then return "judgment", key end
             entry.judgment, entry.status = ns.minify(json), record.status
             db.petitions[key] = entry
             return "judgment", key

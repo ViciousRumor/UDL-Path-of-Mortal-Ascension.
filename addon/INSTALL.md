@@ -1,4 +1,4 @@
-# The Black Ledger 0.227.0
+# The Black Ledger 0.228.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -95,7 +95,7 @@ The Black Ledger keeps your records only on your own computer. In **Settings, Re
 - **Restore** takes a backup back: paste each part and select **Restore this part**. Your current records are kept aside first, and **Undo restore** brings them back.
 - **Ask Inner Council**
   - Recovers your official records (approved Path, deed judgments and Favor) from the online Inner Council members, if you have no backup.
-  - A record comes back once two of them send it, or the officer who signed it.
+  - A record comes back once two of them send it. One officer alone cannot restore it.
 
 You can also copy the file the game writes, `WTF\Account\<account>\<realm>\<character>\SavedVariables\UDLBlackLedger.lua`, while the game is closed.
 
@@ -229,14 +229,14 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 ## Readiness, admission and promotions
 
 - **Readiness**
-  - (Initiates and Squires) shows what Inner Council's records show so far: the approved Path, minimum service (30 days for an Initiate, three months for a Squire, from your admission or promotion date), mandatory quests and Sworn Oaths verified, Oath Favor authorized (180, or 380 for a Squire) and, for a Squire, the Epic Quest.
+  - (Initiates and Squires) shows what Inner Council's records show so far: the approved Path, minimum service (30 days for an Initiate, three months for a Squire, from your admission or promotion date), mandatory quests and Sworn Oaths verified, Oath Favor authorized (350, or 500 for a Squire, 600 with the Epic Quest; a Path approved under the older fixed list keeps 180 and 500) and, for a Squire, the Epic Quest.
   - It also lists what Inner Council confirms in the Black Ledger, such as Legacy Points and conduct.
   - It never promotes anyone.
   - **The minimum time in a rank is the earliest a member could be promoted, not a promotion date:** promotion comes only when every requirement is met and Inner Council decides, which may take longer depending on the member's progress.
 - **Ranks**
   - (Officers and Arch Liches) lists every Recruit, Initiate and Squire in the guild.
   - For a Recruit, enter a reference and select **Admit as Initiate**: there are no requirements before admission, and the date becomes the Initiate's entry date.
-  - For an Initiate or Squire it shows the same readiness from Inner Council's records. Once every requirement is met, confirm the listed items (**Confirmed: yes**), enter a reference (and, for a new Squire, their Knight Mentor) and select **Record promotion**.
+  - For an Initiate or Squire it shows the same readiness from Inner Council's records. Once every requirement is met, confirm the listed items (**I checked this: yes**), enter a reference (and, for a new Squire, their Knight Mentor) and select **Record promotion**.
 - The member's addon receives the admission or promotion.
   - On promotion the finished rank's Path and Favor move to history and Favor starts again. A new Squire's Mentor is filled in for planning.
   - **Change the member's guild rank in the guild roster yourself**. The addon does not change guild ranks.
@@ -264,7 +264,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 4. **The appointed Knight > Campaign Witness** chooses **Supports completion**, **Partial observation** or **Unable to corroborate**, describes what they saw and selects **Send testimony**.
    - Only the campaign's appointed Knight can testify.
 5. **Inner Council > Campaign Deeds** reads the evidence and testimony, selects **Send campaign judgment**, and for a verified deed **Authorize Campaign Favor**, once.
-   - Campaign Favor is separate from Oath Favor and the 180 / 500 totals.
+   - Campaign Favor is separate from Oath Favor and the Path totals.
 
 ## The weekly Progress Report
 
@@ -380,7 +380,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 
 ## Guild Notices
 
-- Officers and the Arch Lich post notices for the whole guild under **Council > Post Notice**: write it and select **Post notice**.
+- Officers and the Arch Lich post notices for the whole guild with **Post notice** on **Guild Notices**: write it and select **Post notice**.
 - Members see it under **Guild > Guild Notices**, with a badge and a chat notice.
 - Opening the screen marks each new notice read, and the member's addon tells the guild so.
 - Inner Council sees each notice's *Read by N of M* and the members who have not read it yet, counting a member's alts as the member.
@@ -432,7 +432,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 ## Polls
 
 - Officers and the Arch Lich ask the guild under **Polls**: a question and two to six choices, separated by commas.
-- Every member picks a choice with **Choice >** and selects **Cast vote**, and may change it until the asker closes the poll.
+- Every member votes by selecting a choice on the poll, and may change it until the asker closes the poll.
 - Each person counts once: alts count with their main, by their latest vote.
 - Polls are advice. Inner Council decides.
 
@@ -484,7 +484,7 @@ The Leaderboard also names the **run of the week**: the run that brought the mos
 
 A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 
-- **Place a bounty (any member).**
+- **Place a bounty (Knights and Inner Council, or any member if Inner Council opens it).**
   - On **Place Bounty**, enter the enemy player's name, the gold you pledge, how long it lasts (**Lasts** 1, 3, 7, 14 or 30 days) and why, then **Place bounty**.
   - Every online guild member sees it on **Bounties** and is told in chat.
   - You cannot put a bounty on yourself or a guild member.
@@ -492,8 +492,8 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
   - When an open bounty's target is your target, mouseover or on a nameplate, your addon alerts you and tells the guild where you saw them (once every five minutes per target).
   - **Bounties** shows where the target was last seen.
 - **Claiming.**
-  - Nobody types a claim.
-  - When you land the killing blow on the target, the game's combat log tells your addon, which claims the bounty, names the guildmates in your group as witnesses and tells the guild.
+  - When you kill the target, your addon holds the kill for two minutes. Press **Sacrifice to Myrkul** on the Bounty kill tracker, or type `/bl sacrifice`, in that time.
+  - The sacrifice claims the bounty, names the guildmates in your group as witnesses and tells the guild. A kill that is not sacrificed in time claims nothing.
   - Each witness's addon confirms only if its own combat log saw that killing blow, so the board shows, for example, *1 of 2 witnesses*.
   - The first killing blow claims it. The placer cannot claim their own bounty, and a kill before the bounty was placed does not count.
 - **If the game hides the combat log.**
@@ -551,13 +551,13 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 ## Tooltips
 
 - Pointing at a guildmate shows *Undead Lords - their guild rank*, their main or alts, and their Black Ledger version.
-- Turn it off under **Settings > Behavior > Guild lines in tooltips**.
+- Turn it off under **Settings > Behavior > Tooltips**.
 
 ## Working with other addons
 
 The Black Ledger works alongside other addons through the shared libraries they bring. Nothing needs setting up; `/blackledger check` says which it found.
 
-- **Minimap button collectors and full UI replacements** (through LibDBIcon and LibDataBroker): the Black Ledger's button joins the collector or data bar like any other, and **Hide minimap button** still works.
+- **Minimap button collectors and full UI replacements** (through LibDBIcon and LibDataBroker): the Black Ledger's button joins the collector or data bar like any other, and the **Minimap button** setting still works.
 - **Maps**
   - (through HereBeDragons, now included in the addon): Guild Map dots go onto the world map and minimap through the map's own pin system rather than frames of the addon's own, which avoids "action blocked" errors when the map opens in combat, follows zoom and rotation, works on square minimaps and sits correctly beside other map addons' pins.
   - If HereBeDragons cannot place you on the minimap, the addon draws those dots itself.
@@ -580,7 +580,7 @@ The Black Ledger works alongside other addons through the shared libraries they 
 - Knights and Inner Council can open **Recruitment** (Initiates, Squires and Recruits do not see it): ten messages, blank until you or Inner Council write them, each with an editable title and its own box with buttons for **General**, **Trade**, **LFG** (Looking for Group), **Yell**, **Party** and **Raid**.
 - The message is sent from your own character.
 - General, Trade and LFG work only where you have joined that channel (Trade is in cities). Party and Raid work only while you are in one.
-- The addon waits a minute between posts to the same channel.
+- The addon waits a minute between posts to the same channel, and 15 minutes between posts to one channel in one zone from anyone in the guild.
 - You can edit any message and its title: your wording and titles stay on your character only and are what you post (marked *your wording*). **Guild wording** puts the guild's text and title back.
 - Inner Council can replace a message for the whole guild: on **Recruitment**, an Officer or the Arch Lich writes the new title and wording in the message's boxes, enters a reference at the bottom and selects **Propose for the guild**. The Arch Lich and two Officers seal it under **Seals**.
 - Each sealer's addon then announces the new lines, and members' addons adopt them once the Arch Lich and two Officers have each announced the same lines.
@@ -620,7 +620,7 @@ The Black Ledger works alongside other addons through the shared libraries they 
 
 ## Inner Council
 
-- Paths arrive under **Inner Council**, with any Mentor note.
+- Paths arrive under **Path approvals**, with any Mentor note.
 - Choose **Decision** (Approved, Revision required or Rejected), enter the Black Ledger reference and notes for the member, and select **Send decision**.
 - The member and their Mentor receive it automatically.
 - Record every decision in the official Black Ledger.
@@ -701,7 +701,7 @@ Tick each step as it passes. When something goes wrong, write down the step, who
 3. [ ] **Path.** The Squire opens **Plan my Path**, chooses Sworn Oaths, names the Knight Mentor and selects **Send to Inner Council**.
    - Inner Council and the Mentor receive it.
    - The Mentor opens **Mentor**, writes a note and selects **Send note to Inner Council**.
-   - An Officer opens **Inner Council**, chooses **Approved**, enters a reference and notes and selects **Send decision**. The others seal.
+   - An Officer opens **Path approvals**, chooses **Approved**, enters a reference and notes and selects **Send decision**. The others seal.
    - The Squire's **My Path** loads the approved Path.
    - The Squire does **not** see the Mentor's note.
 4. [ ] **Mentor note.** The Mentor selects **Let Squire read note**.
@@ -747,13 +747,13 @@ Tick each step as it passes. When something goes wrong, write down the step, who
    - One participant selects **Share my location: on** to turn it off. Their dot vanishes for everyone.
    - One participant enters a dungeon. **Guild Map** lists them under *In <dungeon>*.
    - If you can, check the dots on a battleground map with guildmates in the same battleground.
-15. [ ] **Bounty Hunter.** Any member opens **Place Bounty**, names an enemy player of the other faction, pledges a little gold and selects **Place bounty**. Everyone is told in chat.
+15. [ ] **Bounty Hunter.** A Knight or Inner Council member opens **Place Bounty**, names an enemy player of the other faction, pledges a little gold and selects **Place bounty**. Everyone is told in chat.
    - Naming a guild member is refused.
    - When anyone sees that player (target or mouseover), they get an alert and the guild learns the zone.
-   - If you can, kill that player in world PvP or a battleground with a guildmate in your group: the killer's addon claims the bounty by itself, and the guildmate's addon confirms it (the board shows *1 of 1 witnesses*).
+   - If you can, kill that player in world PvP or a battleground with a guildmate in your group: the killer presses **Sacrifice to Myrkul** on the Bounty kill tracker within two minutes, which claims the bounty, and the guildmate's addon confirms it (the board shows *1 of 1 witnesses*).
    - The placer mails the gold, then selects **Mark paid**.
    - Try **Withdraw** on a second bounty, and an Officer's **Remove** on a third.
-16. [ ] **Who has it, mains and alts.** An Officer opens **Guild Roster**: every participant shows *Black Ledger 0.22.0*.
+16. [ ] **Who has it, mains and alts.** An Officer opens **Guild Roster**: every participant shows *Black Ledger* and the version they run.
    - One participant logs in on an alt, names their main under **Settings > Characters** and selects **Set main**, then logs in on the main and selects **Confirm**.
    - The roster and the alt's tooltip show the link.
    - Pointing at any guildmate shows their guild rank in the tooltip.

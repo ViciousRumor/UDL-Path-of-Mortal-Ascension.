@@ -80,12 +80,21 @@ function ns.addonStatus(db, name, mine)
     return h.addon .. (cmp < 0 and " (older)" or cmp > 0 and " (newer)" or ""), cmp
 end
 -- The newest version anyone in the guild runs, if newer than this one.
-function ns.newestVersion(db, mine)
-    local best
+-- 0.228.0: with the roster given, a version counts when Inner Council runs it or two members run it or a newer one.
+function ns.newestVersion(db, mine, roster)
+    local newer = {}
     for _, h in pairs(db.hellos or {}) do
-        if ns.compareVersions(h.addon, mine) > 0 and (not best or ns.compareVersions(h.addon, best) > 0) then best = h.addon end
+        if type(h.addon) == "string" and h.addon:find("^%d+%.%d+%.%d+$") and ns.compareVersions(h.addon, mine) > 0 then
+            local council = roster == nil
+            for name, m in pairs(roster or {}) do if m.rank == "Inner Council" and ns.sameName(name, h.character) then council = true end end
+            newer[#newer+1] = {v = h.addon, council = council}
+        end
     end
-    return best
+    table.sort(newer, function(a, b) return ns.compareVersions(a.v, b.v) > 0 end)
+    for i, x in ipairs(newer) do
+        if x.council or i >= 2 then return x.v end
+    end
+    return nil
 end
 
 -- Guild notices ------------------------------------------------------------------------------------

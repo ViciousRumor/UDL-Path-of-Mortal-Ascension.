@@ -53,7 +53,7 @@ end
 -- ui: the member's settings. trackers: the tracker list. shown: tracker key -> shown.
 -- What each result is, in plain words at its right side.
 ns.SEARCH_KINDS = {Do = "do it", Screen = "screen", Setting = "settings", Switch = "switch", Tracker = "tracker", Alert = "alert", Word = "meaning",
-    Oath = "War Oath", Member = "member", Guide = "guide", Dungeon = "dungeon", Enemy = "enemy"}
+    Oath = "quest", Member = "member", Guide = "guide", Dungeon = "dungeon", Enemy = "enemy"}
 ns.SEARCH_TOGGLE = {Switch = true, Tracker = true, Alert = true}
 function ns.searchToggles(ui, trackers, shown)
     local items = {}

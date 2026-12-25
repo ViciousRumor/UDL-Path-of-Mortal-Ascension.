@@ -414,6 +414,12 @@ function ns.whisperPay(db, wsp)
     local w = ns.whispers(db)
     return (ns.WHISPER_SOULS[wsp.slot] or 0) + (w.bonusDay ~= w.day and math.min(ns.WHISPER_STREAK_BONUS, w.streak) or 0)
 end
+-- 0.228.0: what a whisper would pay if it were kept now. The first of a day raises the streak before it pays.
+function ns.whisperWould(db, wsp)
+    local w = ns.whispers(db)
+    local streak = w.streak + (w.lastDone ~= w.day and 1 or 0)
+    return (ns.WHISPER_SOULS[wsp.slot] or 0) + (w.bonusDay ~= w.day and math.min(ns.WHISPER_STREAK_BONUS, streak) or 0)
+end
 -- Something happened. kind: kill, seen, boss, rite, call, omen, left (a run ended with a boss down).
 -- info: class, zone, enemy, pack, place, kept. Returns the whispers this completed, each with its Souls.
 function ns.whisperEvent(db, kind, info, now)
@@ -464,8 +470,9 @@ function ns.whisperEvent(db, kind, info, now)
 end
 function ns.whisperLine(wsp)
     local need = wsp.need or 1
-    return ("%s %s: %s%s"):format(wsp.done and "[x]" or "[  ]", ns.WHISPER_SLOT_NAMES[wsp.slot] or wsp.slot, wsp.text,
-        (not wsp.done and need > 1) and (" %d of %d"):format(math.min(wsp.have or 0, need), need) or "")
+    -- 0.228.0: the count stands before the text, so a narrow tracker never cuts it off.
+    return ("%s %s%s: %s"):format(wsp.done and "[x]" or "[  ]", ns.WHISPER_SLOT_NAMES[wsp.slot] or wsp.slot,
+        (not wsp.done and need > 1) and (", %d of %d"):format(math.min(wsp.have or 0, need), need) or "", wsp.text)
 end
 function ns.whisperCount(db)
     local done, all = 0, 0

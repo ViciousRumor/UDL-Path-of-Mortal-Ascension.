@@ -153,6 +153,7 @@ function refreshRanks()
     views.ranks.confirm:SetText(rankConfirmed and "I checked this: yes" or "I checked this: no")
     rankMentorLabel:SetShown(row and row.rank == "Initiate" or false)
     rankMentor:SetShown(row and row.rank == "Initiate" or false)
+    G.ranksPlace(row and row.rank == "Initiate" or false)
     if not row then
         ranksHeading:SetText("No Recruits, Initiates or Squires")
         ranksDetails("Members with those guild ranks appear here.")
@@ -208,6 +209,7 @@ function refreshOperations()
     for _, w in ipairs(G.opNew) do w:SetShown(isNew) end
     for _, w in ipairs({UDLBlackLedgerOpLeader, UDLBlackLedgerOpStart, UDLBlackLedgerOpEnd, _G.UDLBlackLedgerOpObjectivesScroll}) do w:SetShown(isNew) end
     G.opOld:SetShown(not isNew); UDLBlackLedgerOpMember:SetShown(not isNew)
+    G.opsPlace(isNew)
     if isNew then
         opsHeading:SetText("New Grand Campaign" .. G.ofCount(opIndex, total))
         views.operations.campaignName:SetText("Campaign: " .. ns.CAMPAIGNS[newCampaign])

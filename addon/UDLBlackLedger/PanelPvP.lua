@@ -63,7 +63,7 @@ function G.refreshBounties()
     local mine = auto and selected.claim and ns.myPledge(selected, me)
     views.bounties.paid:SetShown(selected and selected.claim and not selected.paid and (ns.sameName(selected.placer, me) or (mine and not mine.paid)) or false)
     G.placeHelp:SetText((rule.open and "Inner Council has opened bounties to every member: any member" or "Knights and Inner Council")
-        .. " may put a bounty on an enemy player and pledge gold. The addon records the killing blow. You mail the gold yourself.")
+        .. " may put a bounty on an enemy player and pledge gold. The hunter claims it by a sacrifice to Myrkul within two minutes of the kill. You mail the gold yourself.")
     local council = (roster[me] and roster[me].rank) == "Inner Council"
     if views.bounties.rule then
         views.bounties.rule:SetShown(council)
@@ -93,8 +93,8 @@ function G.bountySlain(b, name, source, now)
     local k = ns.bountyKill(db, b, name, G.groupGuildmates(), source, now, GetRealZoneText and GetRealZoneText() or "")
     if not k then return end
     if b.auto then k.pays = G.autoPays(b) end
-    G.notice("bounties", b.auto and ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim the bounty: %s."):format(name, G.autoPays(b))
-        or ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold."):format(name, tostring(b.placer), b.gold))
+    G.notice("bounties", b.auto and ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim the bounty: %s. Press Sacrifice to Myrkul on the Bounty kill tracker, or type /bl sacrifice."):format(name, G.autoPays(b))
+        or ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold. Press Sacrifice to Myrkul on the Bounty kill tracker, or type /bl sacrifice."):format(name, tostring(b.placer), b.gold))
     if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty", ns.lookColor(db.ui, "runs")) end
     if G.drawTracker then pcall(G.drawTracker, "bountykill") end
 end
@@ -522,8 +522,8 @@ function G.speak(text)
     if not (C_VoiceChat and C_VoiceChat.SpeakText) then return false end
     local voices = C_VoiceChat.GetTtsVoices and C_VoiceChat.GetTtsVoices() or {}
     local voice = voices[1] and voices[1].voiceID or 0
-    local dest = Enum and Enum.VoiceTtsDestination and Enum.VoiceTtsDestination.LocalPlayback or 1
-    return pcall(C_VoiceChat.SpeakText, voice, text, dest, 0, 100) or pcall(C_VoiceChat.SpeakText, voice, text, 0, 100)
+    -- 0.228.0: this client takes the voice, the text, the rate and the volume. The old order sent volume 0.
+    return pcall(C_VoiceChat.SpeakText, voice, text, 0, 100)
 end
 
 -- Where you stand, for the gank map: map, x and y from the game, or nil.
@@ -750,8 +750,22 @@ end
 
 -- The battleground's scoreboard, read once when the match ends.
 function G.readScoreboard()
-    if not (GetNumBattlefieldScores and GetBattlefieldScore) then return nil end
     local rows = {}
+    -- 0.228.0: this client's own scoreboard call first. A value the game hides counts as 0.
+    local get = C_PvP and C_PvP.GetScoreInfo
+    if get then
+        local function num(v) return G.readable(v) and tonumber(v) or 0 end
+        for i = 1, 100 do
+            local ok, info = pcall(get, i)
+            if not ok or type(info) ~= "table" then break end
+            if G.readable(info.name) and type(info.name) == "string" and info.name ~= "" then
+                rows[#rows+1] = {name = ns.shortName(info.name), kb = num(info.killingBlows), hk = num(info.honorableKills),
+                    deaths = num(info.deaths), honor = num(info.honorGained), faction = G.readableOr(info.faction)}
+            end
+        end
+        if #rows > 0 then return rows end
+    end
+    if not (GetNumBattlefieldScores and GetBattlefieldScore) then return nil end
     for i = 1, (GetNumBattlefieldScores() or 0) do
         local ok, name, kb, hk, deaths, honor, faction = pcall(GetBattlefieldScore, i)
         if ok and G.readable(name) and name then
@@ -765,9 +779,10 @@ end
 function G.onScore()
     local winner = GetBattlefieldWinner and GetBattlefieldWinner()
     if winner == nil or G.recapDone then return end
-    G.recapDone = true
     local rows = G.readScoreboard()
+    -- 0.228.0: a scoreboard the game has not filled yet is read again at its next update.
     if not rows or #rows == 0 then return end
+    G.recapDone = true
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
     local recap = ns.battlegroundRecap(rows, me, G.zoneName(), won, time())
@@ -884,16 +899,19 @@ function G.onGearLoot(text, tries)
     text = tostring(text or "")
     local how = G.selfLoot(text)
     if not how then return end
-    local link = text:match("(|c%x+|Hitem:[^|]+|h%[.-%]|h|r)")
-    if not (link and GetItemInfo) then return end
-    local info = {pcall(GetItemInfo, link)}
+    -- 0.228.0: this client colours links as |cnIQ4: too, and keeps item facts under C_Item.
+    local link = text:match("(|c%x+|Hitem:[^|]+|h%[.-%]|h|r)") or text:match("(|cnIQ%d+:|Hitem:[^|]+|h%[.-%]|h|r)")
+    local itemInfo = C_Item and C_Item.GetItemInfo or GetItemInfo
+    if not (link and itemInfo) then return end
+    local info = {pcall(itemInfo, link)}
     local name, setID = info[2], info[17]
     if info[1] and name == nil and (tries or 0) < 3 then
         C_Timer.After(1, function() G.onGearLoot(text, (tries or 0) + 1) end)
         return
     end
     if not (G.readable(name) and tonumber(setID) and tonumber(setID) > 0) then return end
-    local setName = GetItemSetInfo and select(2, pcall(GetItemSetInfo, setID)) or nil
+    local setInfo = C_Item and C_Item.GetItemSetInfo or GetItemSetInfo
+    local setName = setInfo and select(2, pcall(setInfo, setID)) or nil
     local e = ns.gearAcquire(db, {name = name, setID = setID, setName = type(setName) == "string" and setName or nil,
         how = how, zone = G.zoneName()}, G.groupGuildmates(), time())
     if e then
@@ -2302,7 +2320,9 @@ function G.crownTick()
     local c = ns.crown(db)
     if not ns.sameName(c.holder, me) then return end
     local inside = IsInInstance and select(1, IsInInstance())
-    local pvpType = GetZonePVPInfo and select(1, GetZonePVPInfo())
+    local zoneInfo = C_PvP and C_PvP.GetZonePVPInfo or GetZonePVPInfo
+    local pvpType = zoneInfo and select(2, pcall(zoneInfo)) or nil
+    if not G.readable(pvpType) then pvpType = nil end
     local risky = ns.crownRisk(UnitIsPVP and UnitIsPVP("player") == true, IsResting and IsResting() or false, pvpType, inside)
     risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
     if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
@@ -3534,6 +3554,7 @@ function G.pfTick()
     if (G.pfTickAt or 0) > now - 5 then return end
     G.pfTickAt = now
     G.pfLoadedAt = G.pfLoadedAt or now
+    pcall(G.lwPayDue)   -- 0.228.0: a payment that is due is made even with the switch off since
     if G.featureOn("lastword") then
         local mine = ns.lastWordMine(db, me)
         if G.lwEndOwed and courier and G.guildOK() then
@@ -3676,8 +3697,9 @@ function G.mkResolve(text)
     if C_Spell and C_Spell.GetSpellTexture then local ok, t = pcall(C_Spell.GetSpellTexture, text); tex = ok and good(t) or nil end
     if not tex and GetSpellTexture then local ok, t = pcall(GetSpellTexture, text); tex = ok and good(t) or nil end
     if not tex and GetSpellInfo then local ok, _, _, t = pcall(GetSpellInfo, text); tex = ok and good(t) or nil end
-    if not tex and GetItemInfoInstant then local ok, _, _, _, _, t = pcall(GetItemInfoInstant, text); tex = ok and good(t) or nil end
-    if not tex and GetItemInfo then local ok, _, _, _, _, _, _, _, _, _, t = pcall(GetItemInfo, text); tex = ok and good(t) or nil end
+    local instant, full = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant, C_Item and C_Item.GetItemInfo or GetItemInfo
+    if not tex and instant then local ok, _, _, _, _, t = pcall(instant, text); tex = ok and good(t) or nil end
+    if not tex and full then local ok, _, _, _, _, _, _, _, _, _, t = pcall(full, text); tex = ok and good(t) or nil end
     return tex, text
 end
 
@@ -5392,7 +5414,7 @@ function G.practiceBring()
     elseif step == "asked" then
         b.mine, b.here[id] = nil, true
         hear(other, "ask")
-        line = "now you are there, and " .. other .. " asks you. Press Invite, Ignore or Never ask me"
+        line = "now you are there, and " .. other .. " asks you. Press Invite, Not now or Never ask me"
     else
         b.here[id] = true
         if not b.asks[other:lower()] or b.asks[other:lower()].answered then hear(other, "ask") end
@@ -6273,9 +6295,14 @@ function G.wrDraw()
         used = used + 1
         local at = top + 5
         at = at + G.wrPut(G.wrRow(used), {p.title, head = true, open = p.open, tip = p.openText, right = p.open and ">" or nil}, col.x + 10, at, col.w - 18, look) + 1
+        -- 0.228.0: a row you can press is never cut off, since it is the only place for that step.
+        local show, cut = {}, 0
         for i, row in ipairs(rows or {}) do
+            if i <= limit or (type(row) == "table" and row.act ~= nil) then show[#show+1] = row else cut = cut + 1 end
+        end
+        if cut > 0 then table.insert(show, math.min(limit, #show) + 1, {("%d more. %s"):format(cut, p.more or "On its screen.")}) end
+        for _, row in ipairs(show) do
             used = used + 1
-            if i > limit then at = at + G.wrPut(G.wrRow(used), {("%d more. %s"):format(#rows - limit, p.more or "On its screen.")}, col.x + 10, at, col.w - 18, look); break end
             at = at + G.wrPut(G.wrRow(used), row, col.x + 10, at, col.w - 18, look)
         end
         card(col.x, top, col.w, at + 5 - top)
@@ -8023,7 +8050,7 @@ function G.campShow(name)
 end
 function G.campHide() G.camp = nil; if G.campCard then G.campCard:Hide() end return "Closed" end
 function G.campMake()
-    local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 372, 0)
+    local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 384, 0)   -- 0.228.0: was 372, two buttons touched
     f.closed = G.campHide
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30)
     f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 100)
@@ -8559,7 +8586,7 @@ function G.practiceQuick()
         -- 0.190.2: after 10 seconds nothing is left to undo, so the practice bounty is cleared for the next steps.
         local left = false
         for _, d in pairs(P.dbs) do for id, b in pairs(d.bounties or {}) do if not b.auto and b.target == "Emberlock" then d.bounties[id], left = nil, true end end end
-        if left then line = "/bl undo works for 10 seconds. That time is over, so practice cleared the bounty" end
+        if left then line = "/bl undo works for " .. ns.undoSeconds(db.ui) .. " seconds. That time is over, so practice cleared the bounty" end
     elseif step == "spared" then
         G.practiceEnemy("emberlock"); P.enemy.targeted = true
         ok, line = pcall(function() if not G.mercyGet("Emberlock") then G.mercyGive("Emberlock", "Let me live", "Mage") end end)
@@ -8718,7 +8745,7 @@ function G.practiceLayer()
     else
         b.mine = nil
         hear(other, "ask", "layer:Stillwater", me)
-        line = "now " .. other .. " asks you, because you saw Stillwater. Press Invite, Ignore or Never ask me"
+        line = "now " .. other .. " asks you, because you saw Stillwater. Press Invite, Not now or Never ask me"
     end
     G.bmDraw()
     if frame:IsShown() then refresh() end

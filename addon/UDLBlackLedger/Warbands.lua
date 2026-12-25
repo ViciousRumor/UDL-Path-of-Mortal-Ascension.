@@ -58,7 +58,8 @@ function ns.receiveWarband(db, record, sender, roster, now)
     local function drop(list) for i = #list, 1, -1 do if ns.sameName(list[i].name, name) then table.remove(list, i) end end end
     if record.kind == "join" then
         drop(w.members); drop(w.waiting)
-        local role = record.role
+        local role = "Damage"   -- 0.228.0: only a role a warband has
+        for _, r in ipairs(ns.WARBAND_ROLES) do if r == record.role then role = r end end
         local _, _, members = seat(w)
         if members < w.size then w.members[#w.members+1] = {name = name, role = role} else w.waiting[#w.waiting+1] = {name = name, role = role} end
         return "warband-move", record.id

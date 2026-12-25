@@ -31,7 +31,7 @@ Draft for the owner, December 18, 2026 (Simplify tab, row 9). For the Black Ledg
 1. Guide your Squires and read their Paths. (Opens: Mentor)
 2. Examine evidence and recommend. (Opens: Examinations)
 3. Read your members' weekly reports. (Opens: Progress Reports)
-4. Lead Recruits and Initiates in the field. (Opens: The Blooding)
+4. Lead Recruits in the field. (Opens: The Blooding)
 5. Inner Council verifies deeds and authorizes Favor. You advise. (Opens: Service Record)
 
 ## Inner Council

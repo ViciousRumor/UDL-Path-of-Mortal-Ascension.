@@ -105,6 +105,23 @@ local ROLE_OF = {T = "Tank", H = "Healer", D = "Damage"}
 local function low(name) return ns.shortName(name):lower() end
 function ns.placeKey(place) return ns.dungeonName(place) or tostring(place or "") end
 
+-- 0.228.0: may this boss be marked by hand? A known dungeon takes only its own bosses. A place with no
+-- boss list takes at most RITE_HAND_BOSSES names, so marking can never run on without end.
+ns.RITE_HAND_BOSSES = 12
+function ns.handBossOK(place, name, marked)
+    name = tostring(name or "")
+    if name == "" then return false end
+    local def = ns.DUNGEON_BOSSES[ns.placeKey(place)]
+    if not def then return (tonumber(marked) or 0) < ns.RITE_HAND_BOSSES end
+    -- Some list entries name a fight, not a unit, so another dead target counts while marks are fewer than the bosses.
+    local count = #(def.bosses or {})
+    for _, b in ipairs(def.bosses or {}) do if b == name then return true end end
+    for _, w in ipairs(def.wings or {}) do
+        count = count + #(w.bosses or {})
+        for _, b in ipairs(w.bosses or {}) do if b == name then return true end end
+    end
+    return def.final == name or (not name:find("^Boss %d+$") and (tonumber(marked) or 0) < count)
+end
 -- The final boss of a dungeon, or of one of its wings.
 function ns.isFinalBoss(place, boss)
     local def = ns.DUNGEON_BOSSES[ns.placeKey(place)]

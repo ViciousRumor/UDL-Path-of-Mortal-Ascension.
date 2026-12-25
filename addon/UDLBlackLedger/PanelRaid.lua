@@ -126,6 +126,10 @@ function G.buildHeads(ui)
                 local on = 0
                 for _, f in ipairs(list) do if ns.featureOn(ui(), f.key) then on = on + 1 end end
                 label:SetText(("%s, %d of %d on"):format(head, on, #list))
+                -- 0.228.0: in a narrow window the count is shorter, so the heading stays on one line.
+                local wide = tonumber(label.GetUnboundedStringWidth and label:GetUnboundedStringWidth() or label:GetStringWidth()) or 0
+                local has = tonumber((label:GetWidth())) or 0
+                if has > 0 and wide > has then label:SetText(("%s, %d/%d"):format(head, on, #list)) end
                 fold:SetText(G.headOpen(head) and "Fold" or "Open")
             end
         end
@@ -339,7 +343,7 @@ function G.pveBox(spec)
     for _, x in pairs(f.inputs) do x.of = nil end
     f:ClearAllPoints()
     local at = db.ui.pveBoxAt
-    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -140) end
+    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -176) end
     f:Show()
     G.boxFill()
     return f
@@ -725,7 +729,10 @@ function G.rlLoot(text)
     if not (G.rlOn() and G.readable(text) and type(text) == "string" and G.rlTonight()) then return end
     local link, color = text:match("(|c(%x+)|Hitem:.-|h%[.-%]|h|r)")
     color = color and color:lower():sub(-6)
-    if not (link and (color == "0070dd" or color == "a335ee" or color == "ff8000")) then return end
+    local quality
+    if not link then link, quality = text:match("(|cnIQ(%d+):|Hitem:.-|h%[.-%]|h|r)") end   -- 0.228.0: the newer links
+    quality = tonumber(quality)
+    if not (link and (color == "0070dd" or color == "a335ee" or color == "ff8000" or (quality and quality >= 3 and quality <= 5))) then return end
     G.rlSeen = G.rlSeen or {}
     for i, s in ipairs(G.rlSeen) do if s == link then table.remove(G.rlSeen, i) break end end
     table.insert(G.rlSeen, 1, link)
@@ -1229,7 +1236,7 @@ function G.rpNote(e, text)
 end
 function G.rpJobButtons(e, job)
     if job == "invites" then return {{"Fill-ins", function() local msg = G.fillOpen(e.place); G.openView("runs"); return msg end, "Guildmates who could take a free place"}, {"Invite", function() return G.inviteComing(e) end, "Invites those who have a place. You need to be a raid assistant"}}
-    elseif job == "pulls" then return {{"Ready check", function() assert(DoReadyCheck, "No ready check here"); DoReadyCheck(); return "Ready check" end, "You need to be a raid assistant"}}
+    elseif job == "pulls" then return {{"Ready check", function() G.gameReadyCheck(); return "Ready check" end, "You need to be a raid assistant"}}
     elseif job == "loot" then return G.rlOn() and ns.raidRule(db, e.id) and {{"Loot book", function() G.rlBook("items") end, "Who got what, when and why"}, {"Item up", function() G.rlLeadBox(e.id) end, "Say an item dropped and see who should get it"}} or nil
     elseif job == "notes" then return {{"Write a note", function() G.rpNoteBox(e) end, "One line on what was learned"}} end
 end

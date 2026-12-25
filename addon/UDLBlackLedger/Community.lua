@@ -96,6 +96,8 @@ function ns.rosterChanges(db, roster, nowSeconds)
             end
         end
     end
+    -- 0.228.0: most of the guild "joining" at once is a roster that only now came in whole, not news.
+    if #out.joined > 20 and #out.joined * 2 > count then out.joined = {} end
     table.sort(out.joined)
     return out
 end
@@ -197,6 +199,7 @@ function ns.standings(db, today)
     }
 end
 
+ns.ARMS_GAP = 30   -- seconds between two calls to arms of one member
 -- A Recruit's first steps ----------------------------------------------------------------------------
 -- Each is found from what the addon already sees; none awards Favor.
 ns.FIRST_STEPS = {
@@ -296,7 +299,8 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
             return nil, "invalid news"
         end
         if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council announces news" end
-        local added = ns.addNews(db, {key = record.key, kind = record.kind, text = record.text, at = record.at, subject = record.subject})
+        local added = ns.addNews(db, {key = record.key, kind = record.kind, text = record.text,
+            at = type(record.at) == "string" and #record.at <= 30 and record.at or nil, subject = type(record.subject) == "string" and record.subject or nil})
         db.newsJson = db.newsJson or {}
         db.newsJson[record.key] = ns.minify(json)
         return "news", added and record.key or nil
@@ -330,7 +334,10 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         -- The game hands guild messages back to their sender: the same call again changes nothing.
         local old = db.calls[key(sender)]
         if type(old) == "table" and old.at == record.at then return "call", nil end
-        db.calls[key(sender)] = {by = record.by, zone = record.zone, mapID = record.mapID, x = record.x, y = record.y, at = record.at,
+        -- 0.228.0: one call a member in half a minute, so nobody floods the guild with them.
+        local heard = time and time() or 0
+        if type(old) == "table" and old.heardAt and heard - old.heardAt >= 0 and heard - old.heardAt < ns.ARMS_GAP then return "call", nil end
+        db.calls[key(sender)] = {heardAt = heard, by = record.by, zone = record.zone, mapID = record.mapID, x = record.x, y = record.y, at = record.at,
             enemy = (tonumber(record.enemyLevel) or 0) > 0 and tonumber(record.enemyLevel) or nil}
         return "call", sender
     elseif record.schema == "udl.call-answer" then
@@ -366,14 +373,27 @@ end
 -- What this character re-sends when someone comes online: news it announced, polls it asked, its votes.
 function ns.myCommunityRecords(db, me)
     local out = {}
-    for _, p in pairs(db.polls or {}) do if ns.sameName(p.by, me) then out[#out+1] = p.json end end
-    for _, votes in pairs(db.votes or {}) do
-        local v = votes[key(me)]
-        if v then out[#out+1] = v.json end
+    -- 0.228.0: only what is still worth hearing goes out again: open polls and those of the last 30 days,
+    -- votes on open polls, and news of the last 7 days that is still on the list. Older news is dropped here.
+    local monthAgo, weekAgo = ns.timestamp(time() - 30 * 86400), ns.timestamp(time() - 7 * 86400)
+    for _, p in pairs(db.polls or {}) do
+        if ns.sameName(p.by, me) and (not p.closed or tostring(p.postedAt or "") >= monthAgo) then out[#out+1] = p.json end
     end
-    for _, j in pairs(db.newsJson or {}) do
-        local ok, r = pcall(ns.decode, j)
-        if ok and ns.sameName(r.by, me) then out[#out+1] = j end
+    for id, votes in pairs(db.votes or {}) do
+        local v = votes[key(me)]
+        local poll = db.polls and db.polls[id]
+        if v and poll and not poll.closed then out[#out+1] = v.json end
+    end
+    local kept = {}
+    for _, n in ipairs(db.news or {}) do kept[n.key] = n end
+    for k, j in pairs(db.newsJson or {}) do
+        local n = kept[k]
+        if not n then
+            db.newsJson[k] = nil
+        elseif tostring(n.at or "") >= weekAgo then
+            local ok, r = pcall(ns.decode, j)
+            if ok and ns.sameName(r.by, me) then out[#out+1] = j end
+        end
     end
     return out
 end

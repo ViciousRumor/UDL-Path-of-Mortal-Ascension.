@@ -82,6 +82,9 @@ end
 function G.mdClear(run)
     if not run.mdClear or run.mdDone then return end
     run.mdDone = true
+    -- 0.228.0: a death in the first half of a run left and entered again still counts.
+    local before = ns.runContinues(db, run.place, run.start, run.bosses)
+    if before and ((before.deaths or 0) > 0 or before.fell) then run.mdFell = true end
     if run.mdFell or not run.mdSaw then return end
     return G.mdAward("fell", run, run.place .. " cleared with no deaths", nil, G.mdChain() and "The Unbroken Chain pays for it" or nil)
 end

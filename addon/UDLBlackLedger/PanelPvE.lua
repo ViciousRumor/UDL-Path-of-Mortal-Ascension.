@@ -247,7 +247,11 @@ function G.riteBoss()
     assert(db.ui.riteBossByHand, "Set Boss kills to Leader marks in Settings first")
     local a = ns.runs(db).active
     assert(a, "You are not in a run")
-    local name = G.readableOr(UnitName and UnitName("target")) or ("Boss " .. (#a.bosses + 1))
+    local target = G.readableOr(UnitName and UnitName("target"))
+    -- 0.228.0: the boss must lie dead in your target, and be one of this dungeon's bosses.
+    assert(not (target and UnitIsDead) or UnitIsDead("target") == true, "That boss is still alive. Mark it when it is dead")
+    local name = target or ("Boss " .. (#a.bosses + 1))
+    assert(ns.handBossOK(a.place, name, #a.bosses), target and (name .. " is not a boss of this dungeon") or "Target the dead boss, then mark it")
     assert(ns.runBoss(db, name, time()), "That boss is already down")
     pcall(G.onDungeonBoss, name)
     G.riteSay("boss", {id = hand.id, name = name})
@@ -289,7 +293,8 @@ function G.onRiteHeard(kind, info, sender)
     elseif kind == "rite-break" then
         G.riteBreakAlert(info.hand, info.card, info.why)
     elseif kind == "rite-boss" then
-        if ns.runs(db).active and ns.runBoss(db, info.name, time()) then pcall(G.onDungeonBoss, info.name) end
+        local run = ns.runs(db).active
+        if run and ns.handBossOK(run.place, info.name, #run.bosses) and ns.runBoss(db, info.name, time()) then pcall(G.onDungeonBoss, info.name) end
     elseif kind == "rite-record" then
         local rec = info.rec
         if info.mine then G.riteReward(rec)
@@ -1521,7 +1526,7 @@ function G.groupAsk(kind, force)
     f.kind, f.at = kind, time()
     f:ClearAllPoints()
     local at = db.ui.groupAskAt
-    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -160) end
+    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -176) end
     G.groupFill()
     f:Show()
     return f
@@ -2314,7 +2319,7 @@ function G.practiceFill()
     elseif step == "asked" then
         ns.fillBook(db).mine, P.fillLocks = nil, {}
         G.onFill(select(2, ns.receiveFill(db, ns.decode(ns.buildFill(mate, "ask", place, "Any", 4821, now)), mate, roster, now)))
-        line = mate .. " asks you to fill in. Press Accept or Ignore"
+        line = mate .. " asks you to fill in. Press Accept or Not now"
     else
         P.fillLocks = {{place = place, reset = reset, id = 1234}}
         record(mate, 4821)
@@ -2618,7 +2623,7 @@ function G.practiceUnfin()
     elseif step == "asked" then
         b.mine = nil
         G.onUnfinAsk(select(2, ns.receiveUnfinAsk(db, ns.decode(ns.buildUnfinAsk(mate, "ask", s.place, now)), mate, roster, now)))
-        line = mate .. " asks you to come. Press I will come or Ignore"
+        line = mate .. " asks you to come. Press I will come or Not now"
     else
         G.unOpenAt = s.place
         line = ("tick a boss of %s you did before, hide it, or keep your list private"):format(s.place)
@@ -2943,7 +2948,7 @@ function G.leftTake(name, how)
     local msg
     if how == "invite" then msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
     else
-        if ChatFrame_OpenChat and not G.practice then ChatFrame_OpenChat("/w " .. name .. " ") end
+        if not G.practice then G.openChat("/w " .. name .. " ") end
         msg = "Whisper " .. name .. " in the chat box"
     end
     local json = ns.buildLeftTake(me, name, G.serverNow())
@@ -3511,7 +3516,7 @@ function G.weekRows(max)
 end
 -- Opens the chat box with their name. You write and send it.
 function G.weekWhisper(name)
-    if ChatFrame_OpenChat and not G.practice then ChatFrame_OpenChat("/w " .. name .. " ") end
+    if not G.practice then G.openChat("/w " .. name .. " ") end
     return "Whisper " .. name .. " in the chat box"
 end
 -- First Steps, under the first line.

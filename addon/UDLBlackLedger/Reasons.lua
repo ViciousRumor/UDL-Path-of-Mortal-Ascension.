@@ -297,6 +297,7 @@ end
 
 -- Dungeon mastery ------------------------------------------------------------------------------------------------------
 -- A clear: a guild run with at least two members whose last boss fell. One run counts once, however many report it.
+ns.MASTERY_STEP = 10
 ns.MASTERY = {{name = "Bone", at = 1}, {name = "Skull", at = 5}, {name = "Grave", at = 15}, {name = "Wraith", at = 30}, {name = "Soul", at = 60}}
 function ns.masteryRank(n)
     local rank, nextOne = nil, ns.MASTERY[1]
@@ -350,7 +351,8 @@ ns.addPveRecord("udl.mastery", {feature = "mastery", heard = "rsMasteryHeard", t
             local m = list[place] or {n = 0, starts = {}}
             if n > m.n then
                 list[place], more = m, true
-                m.n = n
+                -- 0.228.0: one report raises a count by ten at most, so one wrong number cannot crown the guild.
+                m.n = math.min(n, m.n + ns.MASTERY_STEP)
                 for s in tostring(last or ""):gmatch("%d+") do if #m.starts < 15 and not starts(m, tonumber(s)) then m.starts[#m.starts+1] = tonumber(s) end end
             end
         end

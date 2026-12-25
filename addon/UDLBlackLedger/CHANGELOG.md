@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.228.0
+- Fixes from a full check of the addon by many checkers. No new features.
+- Records from other members: wrong kinds of values and dates are refused. A restore from the guild needs your own ask and two Inner Council senders.
+- A member's words in alerts show as words: no pictures, no links but item links, no line breaks.
+- Souls: a last word pays once, ten seconds after the kill. A run left and entered again is one run for best times, pulls and Nobody fell.
+- A boss marked by hand must lie dead in your target. A newer version notice needs Inner Council or two members.
+- Home lists what waits for you first. A step or tile opens a screen that only Start small hides, or says why it cannot.
+- Three Settings switches could not be turned back on: Sacrifice, and the two Path alerts.
+- Layout: Ranks, Campaigns, menu names, Recruitment, Looking for group, the restore window, pop-ups over the folded window, lists with an empty strip.
+- The game's newer calls are used first for items, spells, skills, chat, the scoreboard and ready checks.
+
 ## 0.227.0
 - Lines that say where to find a setting name a section that is on the Settings menu. A test checks every one.
 - My title and My frame moved from Claimed Grounds to Settings, Roster, where they show.

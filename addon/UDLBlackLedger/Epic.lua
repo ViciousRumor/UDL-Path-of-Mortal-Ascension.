@@ -147,6 +147,11 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         local plan = db.received and db.received[record.draftId]
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         if not (plan and plan.status == "Approved") then return nil, "no approved Squire Path on file" end
+        -- 0.228.0: only the Mentor named in the approved Path, and never over a verified Epic Quest.
+        local okPlan, held = pcall(ns.decode, plan.plan or "")
+        if okPlan and type(held) == "table" and held.mentor and not ns.sameName(held.mentor, sender) then return nil, "not from the assigned Mentor" end
+        local on = db.epics and db.epics[record.draftId]
+        if on and on.status == "Verified" then return "epic", record.draftId end
         local entry = epicEntry(db, record.draftId, record)
         entry.customization, entry.status, entry.review, entry.petition, entry.judgment = minified, "Customized", nil, nil, nil
         return "epic", record.draftId
@@ -195,9 +200,13 @@ function ns.receiveEpicPetition(db, json, record, sender, me, roster)
         return nil, "not the Squire's own Epic Quest"
     end
     if myRank ~= "Inner Council" then return nil, "not for this character" end
-    local entry = epicEntry(db, c.draftId, c)
+    -- 0.228.0: only an Epic Quest whose sealed approval this addon holds can be offered.
+    local on = db.epics and db.epics[c.draftId]
+    if not (on and on.review) then return nil, "no approved Epic Quest on file here" end
+    -- It is the Squire's own, and one that was sent back is not offered.
+    if not ns.sameName(on.character, sender) or on.status == "Revision required" or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
+    local entry = on
     if entry.status == "Verified" then return "epic", c.draftId end
     entry.petition, entry.status = ns.minify(json), "Offered"
-    entry.review = entry.review or ns.jsonPart(ns.minify(json), "review")
     return "epic", c.draftId
 end

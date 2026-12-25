@@ -76,8 +76,10 @@ function ns.vowTick(h, s, now)
     if now - h.at < ns.VOW_NIGHT then
         if s.town then broke("night", "You went to a town or inn") end
         if s.inside then broke("night", "You went inside") end
-        if now - (h.seen or now) > ns.VOW_AWAY then broke("night", "You were away") end
     end
+    -- 0.228.0: time away counts up to the end of the night, also when you come back after it.
+    local seen = h.seen or now
+    if seen < h.at + ns.VOW_NIGHT and math.min(now, h.at + ns.VOW_NIGHT) - seen > ns.VOW_AWAY then broke("night", "You were away") end
     h.seen = now
     return out
 end
