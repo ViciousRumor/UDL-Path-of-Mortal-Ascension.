@@ -349,7 +349,12 @@ ns.addPveRecord("udl.mastery", {feature = "mastery", heard = "rsMasteryHeard", t
         if i <= 40 and ns.DUNGEON_BOSSES[place or ""] and n > 0 and n <= 9999 then
             theirs[place] = n
             local m = list[place] or {n = 0, starts = {}}
-            if n > m.n then
+            -- 0.229.0: one member raises a place once a day, so the same wrong number sent again does nothing.
+            local day, who = math.floor((tonumber(ctx.now) or 0) / 86400), tostring(ctx.who or ""):lower()
+            if n > m.n and not (m.by and m.by[who] == day) then
+                m.by = m.by or {}
+                for k, d in pairs(m.by) do if d ~= day then m.by[k] = nil end end
+                m.by[who] = day
                 list[place], more = m, true
                 -- 0.228.0: one report raises a count by ten at most, so one wrong number cannot crown the guild.
                 m.n = math.min(n, m.n + ns.MASTERY_STEP)

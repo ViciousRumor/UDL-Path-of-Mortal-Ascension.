@@ -2499,6 +2499,7 @@ function G.showExport(i, custom)
     G.exportPop:Show()
     G.exportBox:SetFocus()
     G.exportBox:HighlightText()
+    G.exportRow()
 end
 
 -- Fold buttons: on this character's screen only.
@@ -2647,6 +2648,7 @@ function G.openRestore()
         help = function() return "Paste a backup part (Ctrl+V), then select Restore this part.\nA backup in several parts: restore each part in turn.\nYour current records are kept first. Undo restore brings them back." end})
     G.exportNext:Hide()
     G.restoreButton:Show()
+    G.exportRow()
 end
 
 function G.restorePart()

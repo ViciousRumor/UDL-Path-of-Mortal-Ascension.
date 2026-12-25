@@ -243,13 +243,18 @@ function ns.receiveLastWord(db, record, sender, roster, now, me)
         rec = {id = id, by = by, enemy = enemy, stake = stake, at = at}
         lw.all[id] = rec
         -- 0.228.0: over the limit, this member's own oldest word goes first, so one member cannot push out another's.
-        local n, oldest, own = 0, nil, nil
+        -- 0.229.0: with none of their own, the oldest word of the member who holds the most goes.
+        local n, own, count, most = 0, nil, {}, nil
         for _, r in pairs(lw.all) do
             n = n + 1
-            if not oldest or r.at < oldest.at then oldest = r end
+            count[r.by] = (count[r.by] or 0) + 1
             if r ~= rec and r.by == by and (not own or r.at < own.at) then own = r end
         end
-        if n > ns.LASTWORD_KEEP and (own or oldest) then lw.all[(own or oldest).id] = nil end
+        if n > ns.LASTWORD_KEEP and not own then
+            for who, c in pairs(count) do if not most or c > count[most] or (c == count[most] and who < most) then most = who end end
+            for _, r in pairs(lw.all) do if r ~= rec and r.by == most and (not own or r.at < own.at) then own = r end end
+        end
+        if n > ns.LASTWORD_KEEP and own then lw.all[own.id] = nil end
         return "lastword-stake", rec
     end
     if not rec then return nil, "unknown last word" end
