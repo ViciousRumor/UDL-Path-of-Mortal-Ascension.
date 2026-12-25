@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.234.0"] = "Modern skin: the Path screens",
     ["0.233.0"] = "Modern skin: bigger cards, more on each screen",
     ["0.232.0"] = "Modern skin, step 1: the window shell",
     ["0.231.0"] = "Souls roll: pay Souls to roll on raid loot",

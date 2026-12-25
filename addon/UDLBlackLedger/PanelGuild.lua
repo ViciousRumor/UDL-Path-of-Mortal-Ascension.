@@ -1867,10 +1867,80 @@ function G.refreshSteps()
     -- 0.218.0: the steps come first. They stood under the week and the tour, below the page's edge.
     for _, r in ipairs(rows) do lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text end
     lines[#lines+1] = ""
+    if G.modernOn() then return G.modernSteps(rows, done, all) end
     pcall(G.weekSteps, lines)
     pcall(G.welcomeRows, lines)
     lines[#lines+1] = "When you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
+    if G.stepsBar then G.modernStepsBar(false) end
     G.stepsDetails(table.concat(lines, "\n"))
+end
+
+-- 0.234.0: First Steps in the Modern skin. The count is a bar on the heading's line, the steps stand in one card,
+-- and a step not done yet opens the screen it names. The week, the tour and what comes next are cards below.
+function G.modernStepsBar(on, done, all)
+    local v = views.firststeps
+    if not G.stepsBar then
+        if not on then return end
+        local b = {}
+        b.count = v:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
+        b.count:SetPoint("TOPRIGHT", v, "TOPRIGHT", -32, -4)
+        b.track = v:CreateTexture(nil, "ARTWORK")
+        b.track:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.track:SetHeight(4)
+        b.track:SetPoint("LEFT", G.stepsHeading, "LEFT", 0, 0)
+        b.track:SetPoint("RIGHT", b.count, "LEFT", -10, 0)
+        b.fill = v:CreateTexture(nil, "OVERLAY")
+        b.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.fill:SetHeight(4)
+        b.fill:SetPoint("LEFT", b.track, "LEFT", 0, 0)
+        G.stepsBar = b
+    end
+    local b = G.stepsBar
+    b.count:SetShown(on); b.track:SetShown(on); b.fill:SetShown(on)
+    if not on then return end
+    local C = ns.MODERN_COLORS
+    b.count:SetText(("%d OF %d DONE"):format(done, all))
+    b.count:SetTextColor(C.text[1], C.text[2], C.text[3])
+    b.track:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    b.fill:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
+    -- The bar starts after the heading's own words.
+    local left = (tonumber(G.stepsHeading:GetStringWidth()) or 80) + 12
+    b.track:ClearAllPoints()
+    b.track:SetPoint("LEFT", G.stepsHeading, "LEFT", left, 0)
+    b.track:SetPoint("RIGHT", b.count, "LEFT", -10, 0)
+    local wide = math.max(1, (tonumber(v:GetWidth()) or 552) - 26 - (tonumber(b.count:GetStringWidth()) or 80) - 10 - left - 3)
+    b.fill:SetWidth(math.max(1, wide * (all > 0 and done / all or 0)))
+    b.fill:SetAlpha(done > 0 and 1 or 0)
+end
+function G.modernSteps(rows, done, all)
+    G.stepsHeading:SetText("First week")
+    G.modernStepsBar(true, done, all)
+    local lines, opens = {"Your steps:"}, {}
+    for i, r in ipairs(rows) do
+        lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text
+        local key = G.STEP_VIEWS[ns.FIRST_STEPS[i] and ns.FIRST_STEPS[i].key or ""]
+        if not r.done and key then opens[r.text] = key end
+    end
+    lines[#lines+1] = ""
+    lines[#lines+1] = "Each step ticks itself when the Black Ledger sees it done. Recruits earn no Favor."
+    lines[#lines+1] = ""
+    local more = {}
+    pcall(G.weekSteps, more)
+    pcall(G.welcomeRows, more)
+    for _, l in ipairs(more) do
+        local day = l:match("^Your first week, day (%d+)%.$")
+        if day then lines[#lines+1] = "Your first week, day " .. day .. ":"
+        elseif l:match("^  ") then lines[#lines+1] = "• " .. l:gsub("^%s+", "")
+        elseif l ~= "" and not l:match(":$") then lines[#lines+1] = "• " .. l
+        else lines[#lines+1] = l end
+    end
+    lines[#lines+1] = "When you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
+    G.stepsDetails(table.concat(lines, "\n"), function(text)
+        local key = opens[text]
+        if key and cards[key] and cards[key]:IsShown() then return function() showView(key) end, "Open", "Opens " .. tostring(G.titles[key] or "the screen this step names") end
+        -- A step whose screen is switched off says how to open it, and leads there.
+        if key and cards[key] then return function() showView("settings") end, "Locked", tostring(G.titles[key] or "This screen") .. " is switched off. Settings, Feature switches turns it on" end
+    end)
 end
 
 -- A Recruit opening the Black Ledger for the first time is welcomed on First Steps.
