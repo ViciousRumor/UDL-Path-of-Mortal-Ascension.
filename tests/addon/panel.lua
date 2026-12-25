@@ -5471,7 +5471,7 @@ do
     VP.openView("intel")
     check(anyText(vigil, "Myrkul's Omens (forecast)") and anyText(vigil, "Now: Hillsbrad Foothills, this hour: Bloodtide. Expect 6 to 10 enemies, mostly Rogues")
         and anyText(vigil, "Best hour to fight: ") and anyText(vigil, "Warned 15 minutes before a Bloodtide in: Hillsbrad Foothills.") and VP.omenMarkButton.shown
-        and VP.omenMarkButton.text == "Unmark this zone", "Enemy intelligence opens on the Omens")
+        and VP.omenMarkButton.text == "Stop warning here", "Enemy intelligence opens on the Omens")
     -- Tonight's Omens, the night attended, and the Calm before the storm.
     local nextHour = clock - clock % 3600 + 3600
     if nextHour - clock > 900 then clock = nextHour - 600 end
@@ -20436,6 +20436,21 @@ end
         all["Test Rare"] = nil
         G.askOne, G.waypointTo, G.zoneName = keepAsk, keepGo, keepZone
         check(not V.campLines(nil, 0)[1]:find("/bl", 1, true), "no command stands in the War Camp line")
+    end
+    -- 0.212.0: button order and words on six screens.
+    do
+        local pe, G = vigil.ns.panelEnv, vigil.ns.panelEnv.G
+        local v = pe.views.placebounty
+        check(G.revengeFor:GetText() == "if killed by", "the revenge bonus says who must make the kill")
+        G.openView("intel"); pe.refresh()
+        local was = pe.db.ui.gankMap
+        pe.db.ui.gankMap = false; pe.refresh()
+        check(G.gankMapButton:GetText() == "Gank marks: off", "the gank marks button says off")
+        pe.db.ui.gankMap = nil; pe.refresh()
+        check(G.gankMapButton:GetText() == "Gank marks: on", "and on")
+        pe.db.ui.gankMap = was
+        G.refreshPolls(); G.gbPlaceDraw()
+        check(G.pollOptions.udlHint and G.revengeVictim.udlHint, "empty boxes say what goes in them")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

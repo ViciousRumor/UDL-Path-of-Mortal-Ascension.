@@ -2026,7 +2026,7 @@ function G.refreshDuels()
             for _, l in ipairs(ns.tourneyLines(t)) do rows[#rows+1] = "  " .. safeText(l) end
         end
     end
-    if not any then rows[#rows+1] = "  None. Knights and Inner Council start one below." end
+    if not any then rows[#rows+1] = "  None. A Knight or Inner Council starts one." end
     rows[#rows+1] = ""
     rows[#rows+1] = "Battle drills and duel nights are Calendar events. Attendance is taken there."
     rows[#rows+1] = "Only duels between guildmates count. Favor only through a War Oath."
@@ -2034,6 +2034,9 @@ function G.refreshDuels()
     local org = G.reviewer()
     for _, w in ipairs(G.dgOrgWidgets or {}) do w:SetShown(org) end
     G.formDuels(org)
+    -- The list takes the room the forms leave.
+    local area = _G.UDLBlackLedgerDuelScroll
+    if area then area:SetPoint("BOTTOMRIGHT", views.duels, "BOTTOMRIGHT", -26, G.formNow.duels and 128 or org and 72 or 40) end
     G.dgFormatBtn:SetText(G.dgFormat == "single" and "1 loss out" or "2 losses out")
     G.dgBestBtn:SetText("Best of " .. G.dgBest)
     G.dgAskBtn:SetText("Against: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))
@@ -8265,6 +8268,7 @@ function G.gbForm(guild)
     refresh()
 end
 function G.gbPlaceDraw()
+    G.boxHint(G.revengeGold, "Gold"); G.boxHint(G.revengeVictim, "Guildmate")
     local on = G.gbOnNow()
     local whole = on and G.placeGuild or false
     local v = views.placebounty
