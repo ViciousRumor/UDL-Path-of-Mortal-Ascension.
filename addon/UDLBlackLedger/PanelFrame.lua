@@ -304,12 +304,14 @@ function G.headerFit()
     G.headerTwo = #left > 0 or tools
     H:SetHeight(G.headerTwo and 58 or 34)
     if not G.headerTwo or type(W) ~= "number" or W < 200 then return G.headerTwo end
-    local each = 66
+    -- 0.222.0: the words say what they act on, and shorten only when there is no room.
+    G.moveLeft:SetText("Move up"); G.moveRight:SetText("Move down"); G.hideCard:SetText("Hide screen")
+    local each = 80
     if G.pin:GetText() == "Pin to Home" then each = 84 end
     local function used() local n = 0; for _, b in ipairs(left) do n = n + b:GetWidth() + 4 end return n end
     local function over() return used() + (tools and (each + 4) * 4 or 0) - W end
     if over() > 0 then for _, b in ipairs(left) do b:SetWidth(math.min(b:GetWidth(), math.ceil(wordsOf(b)) + 12)) end end
-    if over() > 0 and tools then each = 60; if G.pin:GetText() == "Pin to Home" then G.pin:SetText("Pin") end end
+    if over() > 0 and tools then each = 60; G.moveLeft:SetText("Up"); G.moveRight:SetText("Down"); G.hideCard:SetText("Hide"); if G.pin:GetText() == "Pin to Home" then G.pin:SetText("Pin") end end
     if over() > 0 and tools then for _, b in ipairs(left) do b:Hide() end; left = {} end
     local px = 0
     for _, b in ipairs(left) do at(b, "BOTTOMLEFT", px, 0); px = px + b:GetWidth() + 4 end

@@ -404,7 +404,7 @@ local function lureGrade(bit, fell, baitDied)
     return "Messy"
 end
 function ns.lureReportLine(r)
-    return ("%s Lure at %s: %d bit, %d fell%s. Bait %s"):format(r.grade, r.spot ~= "" and r.spot or r.zone, r.bit, r.fell,
+    return ("%s Lure at %s: %d took the bait, %d killed%s. Bait %s"):format(r.grade, r.spot ~= "" and r.spot or r.zone, r.bit, r.fell,
         r.close and (", first in %d s"):format(r.close) or "", r.baitDied and "died" or "lived")
 end
 function ns.lureLine(l, now)

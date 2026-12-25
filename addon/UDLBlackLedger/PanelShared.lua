@@ -4718,7 +4718,7 @@ function G.alertMenuRows()
     local ui = db.ui
     local function flip(field) return function(c) c[field] = not c[field] end end
     return {
-        {"Level", function(_, key) return ns.levelsOn(ui) and ns.alertLevel(ui, key) or (ns.alertConf(ui, key).on and "On" or "Off") end,
+        {"How it shows", function(_, key) return ns.levelsOn(ui) and ns.alertLevel(ui, key) or (ns.alertConf(ui, key).on and "On" or "Off") end,
             function(_, key) ns.setAlertLevel(ui, key, ns.nextLevel(ns.alertLevel(ui, key), not ns.levelsOn(ui))) end},
         {"Sound", function(_, key) return ns.alertSoundName(ui, key) end,
             function(_, key) local s = ns.alertSoundNext(ui, key); if s then G.playSound(s) end end},

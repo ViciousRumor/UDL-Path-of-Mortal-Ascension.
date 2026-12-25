@@ -181,7 +181,7 @@ G.TRACKERS = {
         lines = function(db)
         local c = ns.campNow(G.bfSample or db, G.serverNow())
         if not c then return {} end
-        local out = {{("%s, %s. %d of %d covered"):format(c.place, ns.campWhen(c, G.serverNow()), ns.campCovered(c), #c.pieces), "gold"}}
+        local out = {{("%s, %s. %d of %d pieces covered"):format(c.place, ns.campWhen(c, G.serverNow()), ns.campCovered(c), #c.pieces), "gold"}}
         for i, p in ipairs(c.pieces) do
             local names = ns.campBringers(c, i)
             if #out < LINES then out[#out+1] = {p .. ": " .. (#names > 0 and table.concat(names, ", ") or "nobody yet"), #names == 0 and "gold" or nil, i} end
@@ -696,7 +696,7 @@ G.TRACKERS = {
             local bit, fell = 0, 0
             for _ in pairs(l.bite.biters) do bit = bit + 1 end
             for _ in pairs(l.bite.fell) do fell = fell + 1 end
-            out[#out+1] = {("%d bit, %d fell"):format(bit, fell)}
+            out[#out+1] = {("%d took the bait, %d killed"):format(bit, fell)}
         elseif l.reports and l.reports[1] then
             out[#out+1] = {"Last: " .. ns.lureReportLine(l.reports[1])}
         end
@@ -1792,7 +1792,7 @@ function G.showTrackerOptions(key, anchor)
     for i, row in ipairs(m.rows) do row:SetText(lines[i]) end
     m.color:SetText("Color: " .. (ns.pickOf(ns.ALERT_COLORS, G.trackerOpt(ui, s, "tint")) or ns.ALERT_COLORS[1]).name:gsub("^The game's own$", "the theme's"))
     m.color:SetShown(look)
-    m.level:SetText("Level: " .. ns.trackerLevel(ui, s))
+    m.level:SetText("How it shows: " .. ns.trackerLevel(ui, s))
     local own = ns.iconChoice(ui, "tracker", key)
     m.icon:SetText("Icon beside the title: " .. (own and ns.iconPlain(own) or "none"))
     m.icon:SetShown(ns.featureOn(ui, "iconlook"))
