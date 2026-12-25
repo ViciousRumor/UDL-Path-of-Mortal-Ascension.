@@ -1943,6 +1943,7 @@ end
 function refreshWitness()
     local rows = deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)
     witnessIndex = math.max(1, math.min(witnessIndex, #rows))
+    G.steps("witness", #rows)
     local row = rows[witnessIndex]
     views.witness.outcome:SetText("Testimony: " .. ns.TESTIMONY[witnessOutcome])
     witnessHeading:SetText(row and ("Testify" .. (" (%d of %d)"):format(witnessIndex, #rows)) or "No petitions to witness")
@@ -1952,6 +1953,7 @@ end
 function refreshMyCampaign()
     local rows = deedRowsWhere(function(d) return ns.sameName(d.character, me) and d.assignment ~= nil end)
     myCampaignIndex = math.max(1, math.min(myCampaignIndex, #rows))
+    G.steps("campaign", #rows)
     local row = rows[myCampaignIndex]
     local lines = {}
     for _, op in pairs(db.campaigns or {}) do
@@ -1968,6 +1970,7 @@ function refreshMentorNotes()
     for id, n in pairs(db.mentorNotes or {}) do rows[#rows+1] = {id = id, note = n} end
     table.sort(rows, function(a, b) return tostring(a.note.recordedAt) > tostring(b.note.recordedAt) end)
     noteIndex = math.max(1, math.min(noteIndex, #rows))
+    G.steps("mentornotes", #rows)
     local row = rows[noteIndex]
     notesHeading:SetText(row and ("Mentor note" .. (" (%d of %d)"):format(noteIndex, #rows)) or "No Mentor notes shared")
     local folded = row and foldSet("mentor-notes")[row.id]

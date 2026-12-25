@@ -273,38 +273,48 @@ function G.shapeBuild()
     G.emptyState = e
 end
 
--- 0.165.0: the header's one row of buttons always fits. When it is too long the tabs narrow to their words, then Back
--- becomes an arrow, then Pin gets shorter, and last the tabs give way while the screen's options are open.
+-- 0.203.0: buttons take the room their words need. Back, Options, the gear and the question mark stand on the title's
+-- line. A second line comes only for a screen's tabs, its main button or its open options. True when it is there.
 function G.headerFit()
     local W = G.header:GetWidth()
-    local function wordsOf(b) local w = b.label and b.label.GetStringWidth and b.label:GetStringWidth(); return type(w) == "number" and w > 0 and w or #tostring(b.label and b.label:GetText() or "") * 7 end
-    G.back:SetWidth(80); G.back:SetText("< Back")
-    local tool = {G.toolsToggle, G.pin, G.hideCard, G.moveRight, G.moveLeft}
-    local function even(w) for _, b in ipairs(tool) do b:SetWidth(w) end end
-    even(80)
-    if type(W) ~= "number" or W < 200 then return end
+    local function wordsOf(b) local w = b.label and b.label.GetStringWidth and b.label:GetStringWidth(); return type(w) == "number" and w > 0 and w or #tostring(b.label and b.label:GetText() or "") * 6 end
+    local H, tool = G.header, {G.pin, G.hideCard, G.moveRight, G.moveLeft}
+    local function at(b, point, x, y, w, h) b:ClearAllPoints(); b:SetPoint(point, H, point, x, y); if w then b:SetWidth(w) end; if h then b:SetHeight(h) end end
     local left = {}
     for _, b in ipairs(G.groupTabs) do if b:IsShown() then left[#left+1] = b end end
     if G.mainButton:IsShown() then left[#left+1] = G.mainButton end
     local tools = G.pin:IsShown()
-    local function right() return (G.toolsToggle:IsShown() and G.toolsToggle:GetWidth() + 32 or 28) + (tools and (G.pin:GetWidth() + 4) * 4 or 0) end
-    local function used() local x = G.back:GetWidth() + 6; for _, b in ipairs(left) do x = x + b:GetWidth() + 4 end return x end
-    local function over() return used() + right() - W end
-    if over() > 0 then for _, b in ipairs(left) do b:SetWidth(math.min(b:GetWidth(), math.ceil(wordsOf(b)) + 12)) end end
-    if over() > 0 and #left > 0 then G.back:SetWidth(28); G.back:SetText("<") end
-    if over() > 0 and tools then even(66); if G.pin:GetText() == "Pin to Home" then G.pin:SetText("Pin") end end
-    if over() > 0 and tools then
-        for _, b in ipairs(left) do b:Hide() end
+    -- The title's line, from the right.
+    local x = 0
+    if G.helpButtons and G.nav and G.helpButtons[G.nav.view] and G.featureOn("help") then x = 22 end
+    if G.gear:IsShown() then at(G.gear, "TOPRIGHT", -x, 3); G.gear:SetSize(20, 20); x = x + 24 end
+    if G.toolsToggle:IsShown() then at(G.toolsToggle, "TOPRIGHT", -x, 3, 66, 20); x = x + 70 end
+    local function space() return (type(W) == "number" and W > 0 and W or 999) - x - 50 - (G.headerTitle.GetStringWidth and tonumber((G.headerTitle:GetStringWidth())) or 0) end
+    local room = space()
+    -- "Claimed Grounds: War fronts" is "War fronts" in a small window.
+    local short = tostring(G.headerTitle:GetText() or ""):match(": (.+)$")
+    if room < 66 and short then G.headerTitle:SetText(short); room = space() end
+    G.back:SetText(room >= 66 and "< Back" or "<")
+    at(G.back, "TOPRIGHT", -x, 3, room >= 66 and 58 or 24, 20)
+    -- The main button alone stands beside Back where there is room.
+    if #left == 1 and left[1] == G.mainButton and not tools and room - 66 >= G.mainButton:GetWidth() then
+        at(G.mainButton, "TOPRIGHT", -x - 62, 3, nil, 20)
         left = {}
-        G.back:SetWidth(80); G.back:SetText("< Back")
-        if over() > 0 then G.back:SetWidth(28); G.back:SetText("<") end
-    end
-    local x = G.back:GetWidth() + 6
-    for _, b in ipairs(left) do
-        b:ClearAllPoints()
-        b:SetPoint("BOTTOMLEFT", G.header, "BOTTOMLEFT", x, 0)
-        x = x + b:GetWidth() + 4
-    end
+    elseif G.mainButton:IsShown() then G.mainButton:SetHeight(22) end
+    G.headerTwo = #left > 0 or tools
+    H:SetHeight(G.headerTwo and 58 or 34)
+    if not G.headerTwo or type(W) ~= "number" or W < 200 then return G.headerTwo end
+    local each = 66
+    if G.pin:GetText() == "Pin to Home" then each = 84 end
+    local function used() local n = 0; for _, b in ipairs(left) do n = n + b:GetWidth() + 4 end return n end
+    local function over() return used() + (tools and (each + 4) * 4 or 0) - W end
+    if over() > 0 then for _, b in ipairs(left) do b:SetWidth(math.min(b:GetWidth(), math.ceil(wordsOf(b)) + 12)) end end
+    if over() > 0 and tools then each = 60; if G.pin:GetText() == "Pin to Home" then G.pin:SetText("Pin") end end
+    if over() > 0 and tools then for _, b in ipairs(left) do b:Hide() end; left = {} end
+    local px = 0
+    for _, b in ipairs(left) do at(b, "BOTTOMLEFT", px, 0); px = px + b:GetWidth() + 4 end
+    for i, b in ipairs(tool) do at(b, "BOTTOMRIGHT", -(i - 1) * (each + 4), 0, each, 20) end
+    return G.headerTwo
 end
 
 -- Drawn with the header, each time the window is laid out. open: the open screen, or nil.
@@ -355,6 +365,7 @@ function G.shapeDraw(open)
     m:SetShown(label ~= nil)
     if G.pveGuideButton then G.pveGuideButton:SetShown(ns.pveGuide ~= nil and G.featureOn("pveguide") and not (open == "runs" and label == G.pveGuideButton:GetText())) end
     pcall(G.headerFit)
+    if G.bodyPlace then G.bodyPlace() end
     local text, bLabel, bRun
     if on then text, bLabel, bRun = G.shapeEmptyNow(open) end
     local e = G.emptyState

@@ -74,7 +74,7 @@ function ns.buildEpicReview(customizationJson, input)
         '"customization":' .. ns.minify(customizationJson),
         '"status":' .. ns.quote(input.outcome),
         '"review":' .. review("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
-            text(input.reference, 4000, "Enter the Black Ledger reference"), text(input.notes, 4000, "Write the decision notes"), input.now),
+            text(input.reference, 4000, "Enter the Black Ledger reference"), text(ns.notesFor(input.notes, input.outcome), 4000, "Write what must change, so the member knows"), input.now),
         '"authority":"Unverified manual record"', '"favorAwarded":false',
     }, ",") .. "}"
 end
@@ -102,7 +102,7 @@ function ns.buildEpicJudgment(petitionJson, input)
         '"packet":' .. ns.minify(petitionJson),
         '"status":' .. ns.quote(input.outcome),
         '"review":' .. review("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
-            text(input.reference, 4000, "Enter the Black Ledger reference"), text(input.notes, 4000, "Write the judgment notes"), input.now),
+            text(input.reference, 4000, "Enter the Black Ledger reference"), text(ns.notesFor(input.notes, input.outcome), 4000, "Write what must change, so the member knows"), input.now),
         '"favorProposed":' .. (input.outcome == "Verified" and 100 or 0), '"favorAwarded":false',
         '"authority":"Unverified manual record"',
     }, ",") .. "}"

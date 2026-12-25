@@ -140,7 +140,7 @@ function ns.buildCampaignJudgment(petitionJson, testimonyJson, input)
         '"testimony":' .. (testimonyJson and ns.minify(testimonyJson) or "null"), '"status":' .. ns.quote(outcome),
         '"review":{"role":"Inner Council","reviewer":' .. ns.quote(text(input.reviewer, 200, "Reviewer name missing"))
             .. ',"reference":' .. ns.quote(text(input.reference, 4000, "Enter the Black Ledger reference"))
-            .. ',"notes":' .. ns.quote(text(input.notes, 4000, "Write the judgment notes"))
+            .. ',"notes":' .. ns.quote(text(ns.notesFor(input.notes, input.outcome), 4000, "Write what must change, so the member knows"))
             .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
         '"favorProposed":' .. (outcome == "Verified" and p.assignment.potentialFavor or 0),
         '"favorAwarded":false', '"authority":"Unverified manual record"',

@@ -87,6 +87,7 @@ end
 function refreshCouncil()
     local rows = entries("asCouncil")
     councilIndex = math.max(1, math.min(councilIndex, #rows))
+    G.steps("council", #rows)
     local row = rows[councilIndex]
     councilHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. (" (%d of %d)"):format(councilIndex, #rows)) or "No Paths received")
@@ -112,6 +113,7 @@ end
 function refreshDeeds()
     local rows = petitionRows()
     deedIndex = math.max(1, math.min(deedIndex, #rows))
+    G.steps("deeds", #rows)
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. (" (%d of %d)"):format(deedIndex, #rows)) or "No deeds received")
@@ -143,6 +145,7 @@ function refreshRanks()
     if G.pagesWait and not views.ranks:IsShown() then return end   -- 0.170.3
     local rows = rankRows()
     rankIndex = math.max(1, math.min(rankIndex, #rows))
+    G.steps("ranks", #rows)
     local row = rows[rankIndex]
     views.ranks.admit:SetShown(row and row.rank == "Recruit" or false)
     views.ranks.promote:SetShown(row and row.rank ~= "Recruit" or false)
@@ -168,6 +171,7 @@ end
 function refreshTrials()
     local rows = trialRows()
     trialIndex = math.max(1, math.min(trialIndex, #rows))
+    G.steps("trials", #rows)
     local row = rows[trialIndex]
     local offered = row and (row.entry.status == "Offered" or row.entry.status == "Verified")
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
@@ -192,6 +196,7 @@ function refreshOperations()
     local rows = operationRows()
     local total = #rows + 1
     opIndex = math.max(1, math.min(opIndex, total))
+    G.steps("operations", total)
     local row = rows[opIndex]
     local isNew = row == nil
     views.operations.prepare:SetShown(isNew)
@@ -202,7 +207,7 @@ function refreshOperations()
     if isNew then
         opsHeading:SetText("New Grand Campaign" .. (" (%d of %d)"):format(opIndex, total))
         views.operations.campaignName:SetText(ns.CAMPAIGNS[newCampaign])
-        opsDetails("• Choose the campaign\n• Enter its dates (YYYY-MM-DD) and the appointed Knight leader\n• Describe its objectives and enter a reference\n• Select Prepare campaign. It is sent to the whole guild")
+        opsDetails("• Choose the campaign\n• Pick its first and last day, and the Knight who leads it\n• Describe its objectives. The reference is optional\n• Select Prepare campaign. It is sent to the whole guild")
         return
     end
     local op = row.op
@@ -224,6 +229,7 @@ end
 function refreshCampaignDeeds()
     local rows = deedRowsWhere(function(d) return d.petition ~= nil end)
     cdeedIndex = math.max(1, math.min(cdeedIndex, #rows))
+    G.steps("cdeeds", #rows)
     local row = rows[cdeedIndex]
     local outcomes = {"Verified", "Revision required", "Rejected"}
     views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
@@ -236,6 +242,7 @@ end
 function refreshSeals()
     local rows = ns.pendingSeals(db)
     sealIndex = math.max(1, math.min(sealIndex, #rows))
+    G.steps("seals", #rows)
     local row = rows[sealIndex]
     local seat = roster[me] and roster[me].seat
     sealHeading:SetText(row and ("Awaiting seals" .. (" (%d of %d)"):format(sealIndex, #rows)) or "Nothing awaiting seals")

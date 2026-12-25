@@ -46,6 +46,12 @@ function ns.minify(json)
     return table.concat(out)
 end
 
+-- 0.203.0: a yes explains itself. Anything else tells the member what to change.
+function ns.notesFor(notes, outcome)
+    if tostring(notes or ""):find("%S") then return notes end
+    return (outcome == "Approved" or outcome == "Verified") and outcome .. "." or ""
+end
+
 function ns.timestamp(seconds)
     return date("!%Y-%m-%dT%H:%M:%S", seconds or time()) .. ".000Z"
 end
@@ -223,9 +229,9 @@ end
 function ns.buildDecision(planJson, noteJson, input)
     local draft = ns.checkPlan(ns.decode(planJson))
     assert(OUTCOMES[input.outcome], "Choose a decision")
-    local reference, notes, reviewer = trim(input.reference), trim(input.notes), trim(input.reviewer)
+    local reference, notes, reviewer = trim(input.reference), trim(ns.notesFor(input.notes, input.outcome)), trim(input.reviewer)
     assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
-    assert(notes ~= "" and #notes <= 4000, "Write the decision notes for the member")
+    assert(notes ~= "" and #notes <= 4000, "Write what must change, so the member knows")
     assert(reviewer ~= "", "Reviewer name missing")
     if noteJson then
         assert(draft.rank == "Squire", "Only Squire Paths carry a Mentor note")
@@ -294,9 +300,9 @@ end
 function ns.buildJudgment(petitionJson, input)
     local p = ns.checkPetition(ns.decode(petitionJson))
     assert(JUDGMENTS[input.outcome], "Choose a judgment")
-    local reference, notes, reviewer = trim(input.reference), trim(input.notes), trim(input.reviewer)
+    local reference, notes, reviewer = trim(input.reference), trim(ns.notesFor(input.notes, input.outcome)), trim(input.reviewer)
     assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
-    assert(notes ~= "" and #notes <= 4000, "Write the judgment notes for the member")
+    assert(notes ~= "" and #notes <= 4000, "Write what must change, so the member knows")
     assert(reviewer ~= "", "Reviewer name missing")
     local favor = input.outcome == "Verified" and ns.questFavor(p.questId, input.picks) or 0
     return "{" .. table.concat({
