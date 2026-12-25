@@ -1773,7 +1773,6 @@ function refreshPlan()
     planSummary:SetShown(#extra > 0)
     mentorLabel:SetShown(planRank == "Squire")
     mentorInput:SetShown(planRank == "Squire")
-    views.plan.epicPrev:SetShown(planRank == "Squire")
     views.plan.epicNext:SetShown(planRank == "Squire")
     pcall(G.drawKindLegend)
     -- Each row starts below the one above it, however many lines the summary has (owner report, December 16, 2026:
@@ -1860,14 +1859,6 @@ function refreshFavor()
     favorDetails(table.concat(rows, "\n"))
 end
 
-function G.stepEpicFramework(row, step)
-    local ids, current = epicIds(), G.epicFramework(row)
-    local at = 0
-    for i, id in ipairs(ids) do if id == current then at = i end end
-    at = (at + step) % (#ids + 1)
-    G.epicChoices[row.draftId] = ids[at] or false
-end
-
 function refreshEpic()
     local rows = epicRows()
     epicIndexSel = math.max(1, math.min(epicIndexSel, #rows))
@@ -1878,8 +1869,7 @@ function refreshEpic()
     epicRefLabel:SetShown(mentorMode or false)
     epicReference:SetShown(mentorMode or false)
     views.epic.send:SetShown(mentorMode or false)
-    if views.epic.framePrev then
-        views.epic.framePrev:SetShown(mentorMode and not epic.customization or false)
+    if views.epic.frameNext then
         views.epic.frameNext:SetShown(mentorMode and not epic.customization or false)
     end
     views.epic.mark:SetShown(squireMode or false)
@@ -2101,13 +2091,13 @@ function G.omenRows()
         end
     end
     local g = o.grade
-    rows[#rows+1] = ("  Omen streak: %d night%s in a Bloodtide. Reader of Omens at %d.%s"):format(o.streak, o.streak == 1 and "" or "s", ns.OMEN_STREAK_MARK,
-        g and (" Last night: %d of %d came true."):format(g.right, g.total) or "")
+    if o.streak > 0 or g then rows[#rows+1] = ("  Omen streak: %d night%s in a Bloodtide. Reader of Omens at %d.%s"):format(o.streak, o.streak == 1 and "" or "s", ns.OMEN_STREAK_MARK,
+        g and (" Last night: %d of %d came true."):format(g.right, g.total) or "") end
     local marked = {}
     for z in pairs(o.marked) do marked[#marked+1] = safeText(z) end
     table.sort(marked)
     rows[#rows+1] = #marked > 0 and ("  Warned 15 minutes before a Bloodtide in: " .. table.concat(marked, ", ") .. ".")
-        or "  Mark a zone to be warned 15 minutes before its Bloodtide."
+        or "  Mark a zone to be warned 15 minutes before a Bloodtide, 6 or more enemies an hour."
     return rows
 end
 

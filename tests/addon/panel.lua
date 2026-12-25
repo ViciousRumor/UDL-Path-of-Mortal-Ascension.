@@ -476,7 +476,7 @@ for _, w in ipairs(vigil.env.frames) do
     if w.kind == "EditBox" and w.scripts.OnEnterPressed then mentorField = w; break end
 end
 mentorField:SetText("Morth")
-vigil.click("Epic >")
+vigil.click("Pick Epic"); vigil.pick(vigil.ns.catalog[vigil.ns.questsFor("Squire", "Epic")[1]].name)
 vigil.click("Send to Inner Council")
 check(vigil.env.UDLBlackLedgerCharDB.myPlan, "the Path is recorded as sent")
 network()
@@ -856,7 +856,7 @@ function seesText(c, needle) -- a global: the test is at its local limit
     for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and (w.text or ""):find(needle, 1, true) then return true end end
 end
 check(seesText(morth, "Epic Quest: " .. morth.ns.catalog[epics[1]].name), "the Mentor starts from the Squire's proposal")
-morth.click("Epic >")
+morth.click("Pick Epic"); morth.pick(morth.ns.catalog[epics[2]].name)
 check(seesText(morth, "Epic Quest: " .. morth.ns.catalog[epics[2]].name), "the Mentor can choose another Epic Quest")
 morth.click("Send chapters to Inner Council")
 network()
@@ -8590,8 +8590,7 @@ end
     plan[#plan+1] = "Evidence: Practice reports"
     env.UDLBlackLedgerEpicEditor:SetText(table.concat(plan, "\n"))
     fields()[6]:SetText("BL-PRACTICE-EPIC")
-    local nextEpic = G.views.epic.frameNext   -- the Epic Quest screen's own Epic >, not the planner's
-    nextEpic.scripts.OnClick(nextEpic)
+    G.epicTake(2, epicRows and epicRows()[1] or g.ns.panelEnv.epicRows()[1])
     g.click("Send chapters to Inner Council")
     ptick()
     check(off.epics and off.epics[draftId] and off.epics[draftId].status == "Customized", "the practice Officer receives the Epic Quest")
@@ -18427,8 +18426,8 @@ do
     PVE.step(RG.practiceChart, "is the first"); heard("is first to finish Durotar"); PVE.has(shown.mapDetails, "First to finish: ")
     PVE.step(RG.practiceChart, "Select Finished"); check(click("mapDetails", "Silverpine Forest: you have") == "Finished", "a click on the zone"); PVE.has(PVE.box(rumor), "Silverpine Forest\nIs its whole map uncovered? Nothing may be hidden there."); check(PVE.press(rumor, "Yes, all of it"), "yes"); heard("You are first to finish Silverpine Forest"); check(not RG.boxIs("zonedone"), "the box is gone")
     -- Zone of the week.
-    PVE.step(RG.practiceZoneWeek, "Select Change"); PVE.has(shown.mapDetails, "Levels 20 to 29: Hillsbrad Foothills. Your levels. 0 of 5 quests paid today, 1 Soul each"); check(click("mapDetails", "Levels 20 to 29", true) == "Change", "Inner Council changes it"); PVE.has(PVE.box(rumor), "Hillsbrad Foothills, levels 20 to 30\n[Pick]")
-    PVE.fill(rumor, "Zone", "tanaris"); PVE.press(rumor, "Pick", "Another zone"); PE.refresh(); PVE.has(shown.mapDetails, "Levels 20 to 29: Tanaris, picked by "); click("mapDetails", "Levels 20 to 29", true); PVE.press(rumor, "Let the addon pick"); PE.refresh(); PVE.has(shown.mapDetails, "Levels 20 to 29: Hillsbrad Foothills. Your levels")
+    PVE.step(RG.practiceZoneWeek, "Select Change"); PVE.has(shown.mapDetails, "Levels 20 to 29 (yours): Hillsbrad Foothills. 0 of 5 quests paid today, 1 Soul each"); check(click("mapDetails", "Levels 20 to 29", true) == "Change", "Inner Council changes it"); PVE.has(PVE.box(rumor), "Hillsbrad Foothills, levels 20 to 30\n[Pick]")
+    PVE.fill(rumor, "Zone", "tanaris"); PVE.press(rumor, "Pick", "Another zone"); PE.refresh(); PVE.has(shown.mapDetails, "Levels 20 to 29 (yours): Tanaris, picked by "); click("mapDetails", "Levels 20 to 29", true); PVE.press(rumor, "Let the addon pick"); PE.refresh(); PVE.has(shown.mapDetails, "Levels 20 to 29 (yours): Hillsbrad Foothills")
     PVE.step(RG.practiceZoneWeek, "It paid 1 Soul"); PVE.has(shown.mapDetails, "1 of 5 quests paid today"); check(click("mapDetails", "Levels 20 to 29") == "Go there", "a mark on the map")
     -- Guild camp.
     said = {}; PVE.step(RG.practiceCampfire, "marked a campfire"); heard("marked a campfire in Silverpine Forest"); PVE.has(shown.mapDetails, "'s campfire in Silverpine Forest, marked 1 min ago. Nobody sits there yet"); PVE.has(shown.mapDetails, "Sit there with a guildmate for a minute: 3 Souls, once a day"); check(RG.ldCampButton:GetText() == "Mark campfire", "the button")
@@ -20338,6 +20337,24 @@ end
         G.openView("battlegrounds"); pe.refresh()
         check(G.wbName:IsShown() == (rumor.ns.warbandOf(pe.db, "Rumor") == nil), "a member in a warband sees no new warband form")
         G.groundsPress(); check(G.boxIs("pick"), "the grounds are picked from a list"); G.boxHide("pick")
+    end
+    -- 0.207.0: planning first, one list for the Epic Quest, and no blank screen.
+    do
+        local pe, G = vigil.ns.panelEnv, vigil.ns.panelEnv.G
+        if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+        G.openView("home"); check(G.nav.tab == "home" and G.nav.view == nil, "home opens the Home tab")
+        G.openView("nosuchscreen"); check(G.nav.tab == "home" and G.nav.view == nil, "a screen that does not exist opens Home")
+        G.openView("path"); pe.refresh()
+        local v = pe.views.path
+        check(not v.importPath:IsShown() and v.pastePath:IsShown(), "My Path has no paste box until asked")
+        v.pastePath.scripts.OnClick(v.pastePath); check(v.importPath:IsShown() and not v.startPlan:IsShown(), "Paste a Path opens the box")
+        v.pastePath.scripts.OnClick(v.pastePath); check(not v.importPath:IsShown(), "Close shuts it")
+        local r = vigil.ns.readiness({rank = "Squire", verified = {}})
+        for _, g in ipairs(r.gates) do check(not g.name:find("0 / 0", 1, true), "no 0 / 0 without a Path") end
+        local before = pe.epicIndex
+        G.epicList(); check(G.boxIs("pick"), "the Epic Quest is a list"); G.boxHide("pick")
+        G.epicTake(2); check(pe.epicIndex == 2, "one pick sets it"); pe.epicIndex = before
+        G.openView("polls"); pe.refresh(); check(G.pollSteps[1]:IsShown() == (#vigil.ns.polls(pe.db) > 1), "poll arrows only with two polls")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

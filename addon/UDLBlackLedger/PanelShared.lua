@@ -3148,6 +3148,7 @@ function G.refreshMyRecord()
         rows[#rows+1] = ""
     end
     local bd = ns.birthdayOf(db, me or "")
+    views.myrecord.clearDay:SetShown(bd ~= nil)
     rows[#rows+1] = "Birthday: " .. (bd and ns.birthdayText(bd) or "not shared") .. "."
     rows[#rows+1] = "Month and day only, like 03-14. Shared with the guild so we can wish you well. Clear it any time."
     G.recordDetails(table.concat(rows, "\n"))
@@ -5123,6 +5124,7 @@ function G.openView(key)
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
     if not frame:IsShown() then return end
     if key == "settings" then G.openTab("settings"); return end
+    if not views[key] then G.openTab("home"); return end
     G.nav = {tab = G.tabOf[key] or "home", view = key}
     activeView = key
     G.apply()

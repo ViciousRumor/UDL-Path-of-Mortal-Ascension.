@@ -146,7 +146,8 @@ end
 
 pathHeading = label(views.path, 0, "GameFontNormalLarge")
 pathDetails = label(views.path, -26)
-label(views.path, -66):SetText("Your Path comes by itself. Paste an approved one here only if it did not.")
+G.pathPasteNote = label(views.path, -66)
+G.pathPasteNote:SetText("Your Path comes by itself. Paste an approved one here only if it did not.")
 pathInput = editor(views.path, "UDLBlackLedgerPathInput", -93, 48)
 
 questHeading = label(views.quests, 0, "GameFontNormalLarge")
@@ -1167,7 +1168,7 @@ G.KIND_ORDER = {"Legacy", "Roleplay", "PvP", "PvE", "Reconnaissance", "Guild ser
 
 -- A short tree ends where its rows end and the buttons sit right under it, so no empty space opens up
 -- between them. A tree taller than the screen keeps scrolling with the buttons at the bottom.
-G.PLAN_BUTTONS = {{"planSend", 0}, {"epicPrev", 198}, {"epicNext", 272}, {"treeMode", 346}, {"guide", 490}, {"clear", 198}, {"savePlan", 288}}
+G.PLAN_BUTTONS = {{"planSend", 0}, {"epicNext", 198}, {"treeMode", 346}, {"guide", 490}, {"clear", 198}, {"savePlan", 288}}
 
 -- Score cells: a small label, the number, and one short line under it. Used by Plan my Path and Favor.
 G.planCells, G.favorCells = {}, {}
@@ -1300,6 +1301,7 @@ function refresh()
     pathHeading:SetText(approvedPath)
     pathDetails:SetText(path and (#path.quests .. " assigned quests - Confirm approval in your guild records.")
         or "Your Path shows here by itself once Inner Council seals it.")
+    G.pathForm(path)
     local heading = quest and safeText(quest.name) or "No approved Path yet. Plan yours, and Inner Council seals it"
     questHeading:SetText(heading)
     evidenceHeading:SetText(heading)
@@ -1597,7 +1599,15 @@ card("myrecord", "My guild record", "Your rank changes, alts and birthday")
 G.once(function() for _, key in ipairs(order) do G.makeHelp(key) end end)
 G.propose = propose
 
-action(views.path, 0, 170, "Import approved Path", function()
+views.path.startPlan = action(views.path, 0, 120, "Start planning", function() showView("plan") end)
+views.path.pastePath = action(views.path, 124, 110, "Paste a Path", function()
+    local open = G.pathOpen or (pathInput:GetText() or "") ~= ""
+    G.pathOpen = not open
+    if open then pathInput:SetText("") end
+    refresh()
+    return ""
+end)
+views.path.importPath = action(views.path, 238, 170, "Import approved Path", function()
     local record = ns.decode(pathInput:GetText())
     assert(ns.unsealedImportAllowed(record), ns.UNSEALED_IMPORT)
     local path = ns.approvedPath(record, UnitName("player"))
@@ -1919,8 +1929,8 @@ G.pollDetails = scrollText(views.polls, "UDLBlackLedgerPollScroll", -26, 116)
 G.pollQuestion = G.bottomField(views.polls, "UDLBlackLedgerPollQuestion", 76, 84, 380, "Question")
 G.pollOptions = G.bottomField(views.polls, "UDLBlackLedgerPollOptions", 76, 58, 380, "Choices")
 G.pollRows = G.rowList(views.polls, -100, 6)
-action(views.polls, 0, 100, "< Poll", function() G.pollIndex = G.pollIndex - 1; refresh() end)
-action(views.polls, 104, 100, "Poll >", function() G.pollIndex = G.pollIndex + 1; refresh() end)
+G.pollSteps = {action(views.polls, 0, 100, "< Poll", function() G.pollIndex = G.pollIndex - 1; refresh() end),
+action(views.polls, 104, 100, "Poll >", function() G.pollIndex = G.pollIndex + 1; refresh() end)}
 views.polls.post = action(views.polls, 208, 100, "Post poll", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Officers and the Arch Lich ask the guild")
@@ -5176,7 +5186,7 @@ G.recordHeading = label(views.myrecord, 0, "GameFontNormalLarge")
 G.recordDetails = scrollText(views.myrecord, "UDLBlackLedgerMyRecordScroll", -26, 72)
 G.birthdayField = G.bottomField(views.myrecord, "UDLBlackLedgerBirthday", 80, 38, 90, "Birthday")
 action(views.myrecord, 0, 120, "Save birthday", function() local msg = G.setBirthday(G.birthdayField:GetText()); G.birthdayField:SetText(""); return msg end)
-action(views.myrecord, 124, 120, "Clear birthday", function() return G.setBirthday(nil, true) end)
+views.myrecord.clearDay = action(views.myrecord, 124, 120, "Clear birthday", function() return G.setBirthday(nil, true) end)
 G.pactButton = action(views.myrecord, 248, 120, "Offer a pact", function() return G.pactPress() end)
 _G.BINDING_NAME_UDLBLACKLEDGER_CALL = "Call guildmates to arms"
 function _G.UDLBlackLedger_CallToArms()
@@ -5428,10 +5438,6 @@ views.plan.clear = action(views.plan, 198, 86, "Clear", function() return G.plan
 views.plan.clear:Hide()
 views.plan.savePlan = action(views.plan, 288, 110, "Save my plan", function() return G.planSave() end)
 views.plan.savePlan:Hide()
-views.plan.epicPrev = action(views.plan, 198, 70, "< Epic", function()
-    epicIndex = epicIndex > 0 and epicIndex - 1 or #epicIds()
-    refresh()
-end)
 views.plan.treeMode = action(views.plan, 346, 140, "Show my Path", function()
     G.treePlanning = not G.treePlanning
     refresh()
@@ -5443,10 +5449,7 @@ end)
 views.plan.guide:SetScript("OnEnter", function(self) pcall(G.showPathGuide, self) end)
 views.plan:SetScript("OnSizeChanged", function() if views.plan:IsShown() then pcall(G.fitPlanTree) end end)
 views.plan.guide:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-views.plan.epicNext = action(views.plan, 272, 70, "Epic >", function()
-    epicIndex = epicIndex < #epicIds() and epicIndex + 1 or 0
-    refresh()
-end)
+views.plan.epicNext = action(views.plan, 198, 100, "Pick Epic", function() return G.epicList() end)
 
 -- Inner Council actions
 action(views.council, 0, 70, "Previous", function() councilIndex = councilIndex - 1; refresh() end)
@@ -5610,15 +5613,9 @@ views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council",
     refresh()
     return "Epic Quest sent to Inner Council for approval."
 end)
-views.epic.framePrev = action(views.epic, 378, 64, "< Epic", function()
+views.epic.frameNext = action(views.epic, 378, 100, "Pick Epic", function()
     local row = epicRows()[epicIndexSel]
-    if row and not row.own then G.stepEpicFramework(row, -1) end
-    refresh()
-end)
-views.epic.frameNext = action(views.epic, 446, 64, "Epic >", function()
-    local row = epicRows()[epicIndexSel]
-    if row and not row.own then G.stepEpicFramework(row, 1) end
-    refresh()
+    if row and not row.own then return G.epicList(row) end
 end)
 views.epic.mark = action(views.epic, 124, 250, "Mark next chapter done", function()
     db.epicDone = db.epicDone or {}
@@ -7060,7 +7057,7 @@ ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt
         if cards.placebounty:IsShown() then
             return "No bounty is open. Mark an enemy for death and the guild hunts them", "Place bounty", function() showView("placebounty") end
         end
-        return "No bounty is open. Those Inner Council allows mark enemies for death here"
+        return "No bounty is open. An enemy marked for death shows here"
     end})
 ns.shape("souls", {line = "Souls taken from enemy kills: rarity, kill combos, Myrkul's Hunger and guild fights", section = "Souls of the Slain"})
 ns.shape("battlegrounds", {line = "Your recap after every match"})

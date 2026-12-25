@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.207.0"] = "My Path starts with planning, the Epic Quest is a list, and no button opens a blank screen",
     ["0.206.0"] = "Wars, Duel Grounds and Battlegrounds show one form at a time and only what can act",
     ["0.205.0"] = "Questions with buttons where you had to type, and shorter Souls and Season screens",
     ["0.204.0"] = "Fewer empty screens, plainer words, one set of Favor targets and a darker red",
@@ -355,6 +356,10 @@ ns.BUTTON_HELP = {
     ["Accept pact"] = "Swears the pact a guildmate offered you.",
     ["Break pact"] = "Ends your pact. It asks first.",
     ["Close form"] = "Shuts the boxes and clears them.",
+    ["Start planning"] = "Opens the planner, where you pick your quests.",
+    ["Close box"] = "Shuts the paste box.",
+    ["Paste a Path"] = "Opens a box for a Path that did not come by itself.",
+    ["Pick Epic"] = "Opens the list of Epic Quests.",
     ["Layer"] = "Asks the member who saw this enemy for a group invite.",
     ["On: one enemy"] = "Switches between a bounty on one enemy and one on a whole guild.",
     ["Anywhere"] = "Inner Council: only kills in the zone you stand in count, or anywhere.",

@@ -1776,7 +1776,7 @@ function G.refreshGrounds()
         rows[#rows+1] = "  " .. color .. ns.groundLine(st) .. "|r"
         local top = {}
         for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
-        rows[#rows+1] = ("    %s, %s%s"):format(ns.plural(st.kills, "kill"), ns.plural(st.deaths, "death"), #top > 0 and (". Present: " .. table.concat(top, ", ")) or "")
+        if st.kills + st.deaths > 0 or #top > 0 then rows[#rows+1] = ("    %s, %s%s"):format(ns.plural(st.kills, "kill"), ns.plural(st.deaths, "death"), #top > 0 and (". Present: " .. table.concat(top, ", ")) or "") end
         local roads, pin = G.rdLine(st.zone)
         if roads then
             roads = pin and st.zone .. ": " .. roads or roads
