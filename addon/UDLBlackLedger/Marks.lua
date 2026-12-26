@@ -106,7 +106,7 @@ function ns.markTint(c)
 end
 -- Icon choices (0.134.0, overhaul stage 6): the same picker for the menu's tabs, each screen and each tracker.
 -- Saved as ui.icons["screen:souls"] = {icon, tex, label}. Nothing saved means the first icon, or none on a tracker.
-ns.ICON_GROUPS = {{key = "tab", name = "Menu tab", many = "Menu tabs"}, {key = "screen", name = "Screen", many = "Screens"},
+ns.ICON_GROUPS = {{key = "screen", name = "Screen", many = "Screens"},
     {key = "tracker", name = "Tracker", many = "Trackers"}}
 ns.ICON_SHEET = {"INV_Crown_01", "INV_Misc_Bone_HumanSkull_01", "INV_Misc_Bone_Skull_01", "INV_Misc_Bone_01", "INV_Misc_Bone_02",
     "INV_Misc_Head_Dragon_01", "INV_BannerPVP_01", "INV_BannerPVP_02", "INV_Banner_02", "INV_Banner_03", "INV_Sword_04", "INV_Sword_27",

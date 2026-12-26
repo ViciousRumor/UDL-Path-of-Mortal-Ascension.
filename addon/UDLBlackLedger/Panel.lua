@@ -7228,7 +7228,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"reaping", "The Reaping"}, {"guild
 -- Settings shared by every character of this account, when the member chooses: look and behavior,
 -- not pins, hidden cards or card order, which follow each character's own screens.
 G.SHARED_KEYS = {"leadCalls", "scale", "opacity", "textSize", "palette", "locked", "minimapHidden", "minimapAngle", "sounds",
-    "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
+    "notices", "fonts", "compact", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
     "dotSize", "mapNames", "pauseInPvP", "screenTools",
     "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards"}
 G.buildSettings()
@@ -7589,20 +7589,10 @@ ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says 
         or "Each switch and tracker stands alone. Settings, Feature switches, Merged parts turns the merges on"
 end})
 ns.addTest({key = "fit", about = "Fit test: opens every screen you have and names each one that does not fit", run = function()
-    if not G.featureOn("winsize") then return "Fit test is off in Settings, Feature switches" end
     local fit, bad, blind = G.fitCheck()
     if #fit == 0 and #bad == 0 then return "This test needs the game: it measures each screen as drawn" end
     for _, b in ipairs(bad) do print("|cffbb9a6eBlack Ledger:|r " .. b.title .. ": " .. b.why) end
     return ("Screens that fit: %d of %d."):format(#fit, #fit + #bad) .. (blind > 0 and (" " .. blind .. " could not be measured") or "")
-end})
-ns.addTest({key = "titlebar", about = "Title bar: the emblem at Small, Medium and Large for 2 seconds each, then yours returns", run = function()
-    if not G.featureOn("titlebar") then return "Slim title bar is off in Settings, Feature switches" end
-    local mine = db.ui.emblemSize
-    for i, size in ipairs({"Small", "Medium", "Large"}) do
-        if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After((i - 1) * 2, function() db.ui.emblemSize = size; pcall(G.layout) end) end
-    end
-    if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(6, function() db.ui.emblemSize = mine; pcall(G.layout) end) end
-    return ("The title bar is %d tall. The emblem shows at 26, 34 and 40, then returns to %s"):format(ns.MODERN.bar, mine or "Medium")
 end})
 ns.addTest({key = "pathreview", about = "Compact Path review: your own sent Path as Inner Council reads it, one branch at a time", run = function()
     if not G.featureOn("pathreview") then return "Compact Path review is off in Settings, Feature switches" end

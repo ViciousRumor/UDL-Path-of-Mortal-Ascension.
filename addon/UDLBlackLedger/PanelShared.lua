@@ -1025,11 +1025,11 @@ function showView(key, fromBack)
     end
     activeView = key
     G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
-    if db and db.ui and key ~= "settings" then ns.noteRecent(db.ui, key); ns.noteOpened(db.ui, key, time()) end
+    if db and db.ui and key ~= "settings" then ns.noteOpened(db.ui, key, time()) end
     G.apply()
 end
 
--- Foundations (Features.lua): feature switches, the alert center, profiles, Find a screen, Recently opened, the ?.
+-- Foundations (Features.lua): feature switches, the alert center, profiles, Find a screen, the ?.
 function G.featureOn(key) return ns.featureOn(db and db.ui, key) end
 
 -- 0.139.0: a screen hidden by a switch is remembered, so it comes back in the next redraw once the switch is on.
@@ -1957,10 +1957,6 @@ function G.setIconOf(texture, group, key, first)
 end
 -- The menu's icons are drawn once, so they are painted again only when a choice changed.
 function G.iconRepaint()
-    for _, tab in ipairs(G.TABS) do
-        if G.tabButtons[tab.key] and G.tabButtons[tab.key].icon then G.setIconOf(G.tabButtons[tab.key].icon, "tab", tab.key, tab.icon) end
-        if G.overview[tab.key] and G.overview[tab.key].icon then G.setIconOf(G.overview[tab.key].icon, "tab", tab.key, tab.icon) end
-    end
     for key, item in pairs(cards) do
         if item.icon then G.setIconOf(item.icon, "screen", key, G.ICONS[key] or "INV_Misc_QuestionMark") end
         if G.rows[key] and G.rows[key].icon then G.setIconOf(G.rows[key].icon, "screen", key, G.ICONS[key] or "INV_Misc_QuestionMark") end
@@ -1971,12 +1967,11 @@ function G.iconCheck()
     if G.iconSeen ~= now then G.iconSeen = now; G.iconRepaint() end
 end
 
--- The icon picker: a sheet of icons for one tab, screen or tracker, with an icon by name. The menu is the live
+-- The icon picker: a sheet of icons for one screen or tracker, with an icon by name. The menu is the live
 -- preview. The two small buttons step to the next one of its group. Undo is the icon it had when it opened.
 function G.iconTargets(group)
     local out = {}
-    if group == "tab" then for _, t in ipairs(G.TABS) do out[#out+1] = {key = t.key, name = t.title, first = t.icon} end
-    elseif group == "tracker" then for _, t in ipairs(G.TRACKERS) do if not ns.trackerHost(db.ui, t.key) then out[#out+1] = {key = t.key, name = t.title} end end
+    if group == "tracker" then for _, t in ipairs(G.TRACKERS) do if not ns.trackerHost(db.ui, t.key) then out[#out+1] = {key = t.key, name = t.title} end end
     else for _, key in ipairs(order) do
         if cards[key] and cards[key].icon then out[#out+1] = {key = key, name = G.titles[key] or key, first = G.ICONS[key]} end
     end end
@@ -2012,7 +2007,7 @@ function G.pickIconDraw()
     for _, one in ipairs(G.iconTargets(p.group)) do if one.key == p.key then t = one end end
     if not t then p:Hide() return end
     local c = ns.iconChoice(db.ui, p.group, p.key)
-    p.title:SetText(t.name .. (p.group == "tracker" and " tracker" or p.group == "tab" and " tab" or ""))
+    p.title:SetText(t.name .. (p.group == "tracker" and " tracker" or ""))
     p.now:SetText(c and ns.iconPlain(c) or t.first and "Its first icon" or "No icon")
     p.preview:SetShown(G.setIconOf(p.preview, p.group, p.key, t.first))
     p.reset:SetShown(c ~= nil)
@@ -2098,12 +2093,12 @@ function G.pickIcon(group, key, anchor)
     G.pickIconDraw()
     return p
 end
--- /bl icon and a name: a screen first, then a tab, then a tracker.
+-- /bl icon and a name: a screen first, then a tracker.
 function G.iconCmd(rest)
     local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if want == "reset" then G.resetIcons() return "Your own icons are gone" end
     if want == "" then return "Type /bl icon and a screen's or tracker's name, like /bl icon war room" end
-    for _, group in ipairs({"screen", "tab", "tracker"}) do
+    for _, group in ipairs({"screen", "tracker"}) do
         for _, t in ipairs(G.iconTargets(group)) do
             if t.key == want or t.name:lower():find(want, 1, true) then
                 local p = G.pickIcon(group, t.key)
@@ -3686,7 +3681,8 @@ function G.defaults()
     if ui.sounds == nil then ui.sounds = true end
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
     ui.hidden, ui.order, ui.reminded = ui.hidden or {}, ui.order or {}, ui.reminded or {}
-    ui.fonts, ui.emblem, ui.dotSize = ui.fonts or "Guild", ui.emblem or "Large", ui.dotSize or "Medium"
+    ui.fonts, ui.dotSize = ui.fonts or "Guild", ui.dotSize or "Medium"
+    ns.dropGone(ui)
     G.fontObjects()
     -- 0.200.0: one role. The one picked for groups wins, then the one picked for sign-ups.
     if not ui.groupRole and ui.defaultRole ~= "Damage" then ui.groupRole = ui.defaultRole end
@@ -6115,12 +6111,12 @@ function G.fitProblems(key)
 end
 
 -- Opens every screen the member has, calls fn(key) on each, and puts the window back as it was.
--- Opening a screen to measure it is not reading it: read marks, Recently opened and First steps are put back.
+-- Opening a screen to measure it is not reading it: read marks and First steps are put back.
 function G.eachScreen(fn)
     local ui = db.ui
     local keep = G.nav and {tab = G.nav.tab, view = G.nav.view} or {tab = "home"}
     local function copy(t) if type(t) ~= "table" then return t end local c = {} for k, v in pairs(t) do c[k] = copy(v) end return c end
-    local keepSeen, keepRecent, keepSteps, keepHistory = copy(ui.seen), copy(ui.recent), copy(db.firstSteps), copy(G.history)
+    local keepSeen, keepSteps, keepHistory = copy(ui.seen), copy(db.firstSteps), copy(G.history)
     local keepOpened = copy(ui.opened)
     G.measuring = true
     for _, key in ipairs(order) do
@@ -6133,7 +6129,7 @@ function G.eachScreen(fn)
     return function()
         G.nav, activeView = keep, keep.view
         pcall(G.apply)
-        ui.seen, ui.recent, db.firstSteps, G.history, ui.opened = keepSeen, keepRecent, keepSteps, keepHistory or {}, keepOpened
+        ui.seen, db.firstSteps, G.history, ui.opened = keepSeen, keepSteps, keepHistory or {}, keepOpened
     end
 end
 
