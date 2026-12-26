@@ -71,8 +71,7 @@ function G.subPane(viewKey, id)
     P:ClearAllPoints()
     P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
     P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
-    local t = G.theme and G.theme() or {}
-    local g = G.modernOn() and ns.MODERN_COLORS.ground or t.background or {.05, .05, .04}
+    local g = ns.MODERN_COLORS.ground
     P.bg:SetVertexColor(g[1], g[2], g[3], 1)
     P:Show()
     return P, fresh
@@ -237,9 +236,9 @@ end
 function G.peopleRecordDraw()
     local tab = G.subTabs("myrecord", {{"record", "Record", true}, {"skills", "Skills", G.featureOn("skilltags")}, {"concern", "Concern", G.featureOn("concerns")}}, G.recordHeading)
     if tab == "skills" then G.skillPane() elseif tab == "concern" then G.concernPane() else G.subPane("myrecord", nil) end
-    -- Modern's page starts at the top of the screen, so it steps down a line while the tab buttons stand there.
+    -- The page starts at the top of the screen, so it steps down a line while the tab buttons stand there.
     local area, tabs = _G.UDLBlackLedgerMyRecordScroll, G.featureOn("skilltags") or G.featureOn("concerns")
-    if area and G.modernOn() then area:SetPoint("TOPLEFT", views.myrecord, "TOPLEFT", 3, tabs and -28 or -6) end
+    if area then area:SetPoint("TOPLEFT", views.myrecord, "TOPLEFT", 3, tabs and -28 or -6) end
     return tab
 end
 

@@ -67,7 +67,7 @@ function G.heardSync()
     local line = db and view and G.featureOn("lastheard") and ns.heardLine(db, view, G.serverNow()) or nil
     f:SetShown(line ~= nil)
     if not line then return end
-    local C = G.modernOn() and ns.MODERN_COLORS.muted or {.80, .73, .64}
+    local C = ns.MODERN_COLORS.muted
     f:SetTextColor(C[1], C[2], C[3])
     f:SetText(line)
     local used = G.version and G.version:IsShown() and (G.version:GetText() or "") ~= "" and ((tonumber((G.version:GetStringWidth())) or 90) + 12) or 0
@@ -209,9 +209,7 @@ function G.afterPane(view)
     P.send:SetText(fight and ns.afterMine(db, G.myPid(), fight.place, fight.ended) and "Change answers" or "Send answers")
 end
 function G.afterTabs(view)
-    -- The War Room of the older skins is a full board with no room for tab buttons: there the answers are on Battlegrounds.
-    local on = G.featureOn("afterfight") and (view ~= "warroom" or G.modernOn())
-    local tab = G.subTabs(view, {{"main", view == "warroom" and "Room" or "Recap", true}, {"after", "After", on}})
+    local tab = G.subTabs(view, {{"main", view == "warroom" and "Room" or "Recap", true}, {"after", "After", G.featureOn("afterfight")}})
     if tab == "after" then G.afterPane(view) else G.subPane(view, nil) end
     return tab
 end

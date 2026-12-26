@@ -723,20 +723,10 @@ function G.cwTick()
     if G.cwOn("rolecall") and (G.cwScanned or 0) <= now - 30 then G.cwScanned = now; pcall(G.cwPairScan) end
 end
 
--- Looking for group: a button for each part, and no line of the list under them. -----------------------------------------------------------
+-- Looking for group: a button for each part. The list measures its own room (G.lfgModern). -----------------------------------------------------------
 function G.cwScreen()
     if not G.cwButtons then return end
-    local any
-    for _, b in ipairs(G.cwButtons) do local on = G.cwOn(b.cwKey); b:SetShown(on); any = any or on end
-    local high = tonumber(views.lfg:GetHeight()) or 0
-    if not any or high < 200 then return end
-    if G.modernOn() then return end   -- 0.234.0: Modern measures the room itself (G.lfgModern)
-    local fit, used = math.max(2, math.floor((high - 70 - 138) / 24)), 0
-    for i, b in ipairs(G.lfgRows) do if b:IsShown() then used = i end end
-    if used <= fit then return end
-    for i = fit + 1, used do G.lfgRows[i]:Hide() end
-    G.lfgRows[fit].text:SetText(("%d more. A taller window shows them"):format(used - fit + 1))
-    G.lfgRows[fit]:SetScript("OnClick", nil)
+    for _, b in ipairs(G.cwButtons) do b:SetShown(G.cwOn(b.cwKey)) end
 end
 
 -- Commands ---------------------------------------------------------------------------------------------------------------------------------
@@ -1055,10 +1045,6 @@ function G.needTabs()
     local tab = G.subTabs("lfg", {{"groups", "Groups", true}, {"asks", "Asks", G.needOn()}, {"vouch", "Vouches", G.featureOn("vouches")}}, G.lfgHeading)
     G.needTab = tab
     G.needTabButtons = G.subTabButtons.lfg
-    -- Beside the tab buttons the heading says only the count. The screen's title already names it.
-    if (G.needOn() or G.featureOn("vouches")) and G.lfgHeading and not G.modernOn() then
-        G.lfgHeading:SetText(((G.lfgHeading:GetText() or ""):gsub("^Looking for group %- ", "")))
-    end
     if tab == "vouch" then pcall(G.vouchPane) else G.subPane("lfg", nil) end
     return tab == "asks"
 end
@@ -1097,8 +1083,7 @@ function G.needDraw()
     P:ClearAllPoints()
     P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
     P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
-    local t = G.theme and G.theme() or {}
-    local g = G.modernOn() and ns.MODERN_COLORS.ground or t.background or {.05, .05, .04}
+    local g = ns.MODERN_COLORS.ground
     P.bg:SetVertexColor(g[1], g[2], g[3], 1)
     -- Practice: two sample asks, so one person can try the tab alone. They live in the practice records only.
     if G.practice and not G.practice.needSeeded then
