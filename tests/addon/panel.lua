@@ -2197,7 +2197,7 @@ do
     local cell13
     for _, c in ipairs(VP.calCells) do if c.date == "2026-12-13" then cell13 = c end end
     check(cell13 and cell13.lines[1].text == "Darkmoon Faire", "Blizzard's events show inside their day")
-    check(anyText(vigil, "Sunday  |cffe8dfd0December 13, 2026|r") and anyText(vigil, "In the game today") and anyText(vigil, "Guild events this day"), "choosing a day shows that day below the grid, with its sections")
+    check(anyText(vigil, "SUNDAY, DECEMBER 13, 2026") and anyText(vigil, "IN THE GAME TODAY") and anyText(vigil, "GUILD EVENTS THIS DAY"), "choosing a day shows that day below the grid, with its sections")
     check(VP.event == 0, "a day without guild events selects none")
     -- A smaller window: the month grid is laid out again and stays inside it.
     local cv = VP.views.calendar
@@ -2366,7 +2366,7 @@ do
     local cellText = {}
     for _, c in ipairs(VP.planCells) do if c.label.shown then cellText[(c.label.text:gsub(", met$", ""))] = c.value.text .. "|" .. c.sub.text end end
     check(cellText.Mandatory and cellText["Sworn Oaths"] and cellText["Epic Quest"] and cellText["Oath Favor"]
-        and cellText["Sworn Oaths"]:find(" / 275|", 1, true) and cellText["Oath Favor"]:find(" / 500|600 with the Epic Quest", 1, true),
+        and cellText["Sworn Oaths"]:find(" / 275|", 1, true) and cellText["Oath Favor"]:find(" / 500|600 with Epic", 1, true),
         "the planner shows each part of the Path in its own cell against its own target")
     check(not anyText(vigil, "Gold edge: picked Mandatory. Crimson edge"), "the colour key is no longer a paragraph above the tree")
     local key = {}
@@ -2512,13 +2512,12 @@ do
     local left = newsHas(rdb, "left")
     check(left and left.text == "Newbie left the guild.", "a member gone for two reads a minute apart has left the guild")
     open(rumor); RP.openTab("guild"); rumor.click("Guild News")
-    local NT = RP.newsTable
-    local today, whoNewbie
-    for _, r in ipairs(NT.rows) do
-        if r.shown and type(r.group) == "string" then today = r end
-        if r.shown and type(r.member) == "string" and r.cells.who.text == "Newbie" then whoNewbie = r end
+    local leftRow
+    for _, r in ipairs(RP.newsList.rows) do
+        if r.shown and r.text.text:find("Newbie", 1, true) and r.text.text:find("left the guild", 1, true) then leftRow = r end
     end
-    check(today and whoNewbie and whoNewbie.cells.kind.text ~= "", "Guild News groups by day with columns for kind and who")
+    check(leftRow and leftRow.kind.text == rumor.ns.NEWS_KINDS.left and leftRow.day.text:find("^%u%l+") and leftRow.tipWhen:find(", %d"),
+        "each item of Guild News is a row with who, what, its kind and its day")
     -- 0.29.0's first-name roster made existing members look new: the false items are removed once.
     do
         local db2 = {knownMembers = {duskhelm = true, ["duskhelm ashgrave"] = true}, news = {
@@ -2531,10 +2530,10 @@ do
     open(vigil); VP.openTab("guild"); vigil.click("Handbook")
     do
         local link
-        for _, w in ipairs(vigil.env.frames) do
-            if w.kind == "Button" and w.shown and type(rawget(w, "go")) == "function" and w.text.text:find("^III%. ") then link = w end
+        for _, w in ipairs(VP.hbDetails(nil, "rows")) do
+            if w.shown and type(rawget(w, "go")) == "function" and w.text.text:find("^III%. ") then link = w end
         end
-        check(link and link.count.text == ">", "each handbook section in the contents can be selected")
+        check(link and link.second.shown and link.second.text == "Read", "each handbook section in the contents can be selected")
         link.scripts.OnClick(link)
         check(VP.hbIndex == 3, "selecting a section opens it")
         check(VP.hbBack.shown and VP.hbNext.shown and VP.hbNext.text == "Section >" and not anyText(vigil, "Next: IV"),
@@ -2583,7 +2582,7 @@ do
         check(debt and debt.c3 == "10 Favor" and debt.c2 == "Help pay back enemies who attacked guildmates", "electives are a table of quest, task and Favor, in plain words")
         check(not anyText(vigil, "Amended December"), "no amendment notices in the handbook")
         VP.hbIndex = 11; VP.refreshHandbook()
-        check(findRow("Crimson") and findRow("Classification / Quest name") and findRow("^%- Classifications"), "the Board's run-on text is laid out as lists")
+        check(findRow("Crimson") and findRow("Classification / Quest name") and findRow("^CLASSIFICATIONS$"), "the Board's run-on text is laid out as lists")
         VP.hbIndex = 12; VP.refreshHandbook()
         check(findRow("Week 1:.*Awakening of Mortals") and findRow("Conclude with Ceremony of Inheritance") and findRow("About the Grand Campaigns"), "the Great Inheritance is a list, under a note on what a campaign is")
         VP.hbIndex = 9; VP.refreshHandbook()
@@ -2616,7 +2615,9 @@ do
         check(VP.hbIndex == 0 and VP.nav.view == "handbook", "Back from a section returns to the contents")
         VP.hbIndex = 0; VP.refreshHandbook()
     end
-    check(anyText(vigil, "The Sovereign Archive - 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
+    local sections = 0
+    for _, w in ipairs(VP.hbDetails(nil, "rows")) do if w.shown and w.text.text:find("^[IVX]+%. ") then sections = sections + 1 end end
+    check(sections == 22 and anyText(vigil, "THE SOVEREIGN ARCHIVE") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
     VP.hbIndex = 1; VP.refreshHandbook(); check(vigil.button("Contents").shown, "a section has Contents")
     check(anyText(vigil, "Since 1994") and vdb.handbookRead[1], "a section opens and counts as read")
     vigil.env.UDLBlackLedgerHandbookFind:SetText("Sacred Orders")
@@ -2661,7 +2662,7 @@ do
     bone.env.UDLBlackLedgerCharDB.welcomed = nil
     bone.env.UDLBlackLedgerFrame:Hide()
     BP.welcome()
-    check(BP.nav.view == "firststeps" and anyText(bone, "first steps"), "a Recruit is welcomed on First Steps")
+    check(BP.nav.view == "firststeps" and anyText(bone, "YOUR STEPS"), "a Recruit is welcomed on First Steps")
     check(anyText(bone, "Sign up for a guild event on the Calendar"), "the steps tick themselves")
     -- Watch, for Inner Council.
     RP.openTab("council"); rumor.click("Watch")
@@ -3024,7 +3025,12 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.openTab("guild")
     vigil.click("Daily tasks")
-    check(anyText(vigil, "Daily tasks - " .. day) and anyText(vigil, "Streak: "), "Daily tasks shows today's three tasks and the streak")
+    local onPage = {}
+    for _, r in ipairs(vigil.ns.panel.dailyDetails(nil, "rows")) do if r.shown then onPage[#onPage+1] = r.text.text end end
+    onPage = table.concat(onPage, "\n")
+    local three = sns.dailyTasks(day)
+    for _, task in ipairs(three) do check(onPage:find(task.text, 1, true), "Daily tasks shows today's task: " .. task.text) end
+    check(#three == 3 and vigil.ns.panel.dailyHeading.text == "Today" and onPage:find("Streak: ", 1, true), "Daily tasks shows today's three tasks and the streak")
     vigil.env.UDLBlackLedgerThankWho:SetText("Morth")
     vigil.env.UDLBlackLedgerThankWhy:SetText("for the Stratholme run")
     vigil.click("Thank")
@@ -3050,7 +3056,17 @@ do
     local rdb = rumor.env.UDLBlackLedgerCharDB
     check(rdb.board[week] and rdb.board[week].Vigil and rdb.board[week].Vigil.ranked == true, "each member's week is shared with the guild")
     rumor.click("Leaderboard")
-    check(anyText(rumor, "Guild goal this week") and anyText(rumor, "of 30 runs with guildmates") and anyText(rumor, "Runs with guildmates this week"),
+    local ranks, mine = {}, nil
+    for _, r in ipairs(rumor.ns.panel.standDetails(nil, "rows")) do
+        if r.shown then
+            ranks[#ranks+1] = r.text.text
+            if ranks[#ranks]:find("^%s*1%. Vigil$") and not mine then mine = r.count.text end
+        end
+    end
+    ranks = table.concat(ranks, "\n")
+    local goalLine = rumor.ns.panel.standGoal
+    check(goalLine.name.shown and goalLine.name.text == "Guild goal: 30 runs with guildmates" and goalLine.count.text:find("^%d+ OF 30$")
+        and goalLine.note.text:find("Set by Rumor", 1, true) and ranks:find("THIS WEEK", 1, true) and ranks:find("Runs with guildmates", 1, true) and tonumber(mine),
         "the Leaderboard shows the guild goal and this week's best")
     local forged = sns.buildWeekStats("Morth", {kills = 999}, clock, true)
     check(sns.receiveSocial(rdb, forged, sns.decode(forged), "Vigil", "Rumor", rumor.ns.panel.roster or {Vigil = {rank = "Squire"}}) == nil,
@@ -3148,15 +3164,25 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.openTab("pvp")
     vigil.click("World PvP")
-    local poster = vigil.ns.panel.posters and vigil.ns.panel.posters[1]
-    check(poster and poster.shown and poster.name.text == "Gutripper" and poster.count.text:find("Killed 1 of us", 1, true)
-        and not vigil.ns.panel.kosAdd.shown and not vigil.ns.panel.kosRemove.shown, "the most wanted appear as WANTED posters; a Squire neither adds to Kill on Sight nor takes off")
-    poster.bounty.scripts.OnClick(poster.bounty)
-    check(vigil.ns.panel.nav.view == "placebounty" and vigil.env.UDLBlackLedgerBountyTarget.text == "Gutripper", "a poster's Place a bounty fills in the name")
+    local first = vigil.ns.panel.views.worldpvp.mWanted.rows[1]
+    check(first and first.shown and first.whoParts.name == "Gutripper" and first.cols[2].text:find("Gutripper", 1, true) and first.cols[4].text == "1"
+        and table.concat(first.tipLines, "|"):find("Killed 1 of us", 1, true)
+        and not vigil.ns.panel.kosAdd.shown and not vigil.ns.panel.kosRemove.shown, "the most wanted stand in a table; a Squire neither adds to Kill on Sight nor takes off")
+    first.bounty.scripts.OnClick(first.bounty)
+    check(vigil.ns.panel.nav.view == "placebounty" and vigil.env.UDLBlackLedgerBountyTarget.text == "Gutripper", "a row's Bounty fills in the name")
+    -- Home draws only the rows that have room, and the window has one size. These switches make the room.
+    local nextEvent = vigil.ns.nextEvent
+    local function roomyHome(on)
+        for _, key in ipairs({"whatdo", "unfinished", "whispers", "omens"}) do vigil.ns.setFeature(vdb.ui, key, not on) end
+        vigil.ns.nextEvent = on and function() end or nextEvent
+        vigil.ns.panel.layout()
+    end
     vigil.ns.panel.openTab("home")
+    roomyHome(true)
     local onHome
     for _, r in ipairs(vigil.ns.panel.homeNewsRows) do if r.shown and tostring(r.text.text):find("^I%. Gutripper") then onHome = r end end
     check(onHome and onHome.openKey == "worldpvp", "Home lists Most Wanted, and a row opens World PvP")
+    roomyHome(false)
     vigil.ns.panel.openTab("pvp")
     vigil.click("World PvP")
     if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -3201,38 +3227,62 @@ do
     end
     local VP2 = vigil.ns.panel
     VP2.openTab("pvp"); vigil.click("World PvP")
-    check(VP2.posters[3].shown and not (VP2.posters[4] and VP2.posters[4].shown) and VP2.wantedButtons[1].chosen == true, "Top 3 shows three large posters")
+    -- How many names the table shows, and how many stand as lines below it because it had no room.
+    local wp = VP2.views.worldpvp
+    local function names()
+        local inTable, asLines = 0, 0
+        for _, r in ipairs(wp.mWanted.rows) do if r.shown then inTable = inTable + 1 end end
+        for _, r in ipairs(VP2.wpDetails(nil, "rows")) do if r.shown and r.text.text:find("killed %d+ of us, we killed %d+") then asLines = asLines + 1 end end
+        return inTable, asLines
+    end
+    local wasHigh = wp.height
+    wp.height = 900
+    VP2.refreshWorldPvp()
+    local inTable, asLines = names()
+    check(inTable == 3 and asLines == 0 and VP2.wantedButtons[1].chosen == true, "Top 3 shows three names")
     vigil.click("Top 5")
-    check(VP2.posters[5].shown and not (VP2.posters[6] and VP2.posters[6].shown) and VP2.posters[1].small and VP2.wantedButtons[2].chosen == true, "Top 5 shows five smaller posters")
+    inTable, asLines = names()
+    check(inTable == 5 and asLines == 0 and VP2.wantedButtons[2].chosen == true, "Top 5 shows five")
     vigil.click("Top 10")
-    check(VP2.posters[7].shown and VP2.posters[7].height == 168 and vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 10, "Top 10 shows up to ten, five to a row")
-    check(not anyText(vigil, "Also wanted:"), "only one Most Wanted list shows at a time")
+    local all = math.min(10, #vigil.ns.mostWanted(vdb, clock, false, 10))
+    inTable, asLines = names()
+    check(all >= 7 and inTable == all and asLines == 0 and vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 10, "Top 10 shows up to ten")
+    check(not anyText(vigil, "More of the Most Wanted"), "only one Most Wanted list shows at a time")
+    wp.height = 300
+    VP2.refreshWorldPvp()
+    inTable, asLines = names()
+    check(inTable < all and inTable + asLines == all, "in a small window the names without room stand as lines, so none is lost")
+    wp.height = wasHigh
     vigil.click("Top 3")
-    check(not VP2.posters[4].shown and not VP2.posters[1].small, "and back to the top 3")
+    inTable, asLines = names()
+    check(inTable + asLines == 3 and VP2.wantedButtons[1].chosen == true, "and back to the top 3")
     VP2.setTracker("wanted", true)
     local wt = vigil.env.UDLBlackLedgerTracker_wanted
     wt.topButton.scripts.OnClick(wt.topButton)
     check(vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 5 and wt.title.text == "Most Wanted - top 5", "the Most Wanted tracker switches between them too")
     VP2.setTracker("wanted", false)
     -- Home follows the same choice.
-    local tallUi = vigil.ns.panelEnv.db.ui
-    local wasTall = tallUi.height
-    tallUi.height = 1000; VP2.layout()   -- 0.165.0: Home draws only the rows that have room
     VP2.openTab("home")
+    roomyHome(true)
     local homeHead, fifth
     for _, r in ipairs(VP2.homeNewsRows) do
         if r.shown and r.text.text == "Most Wanted this week - top 5" then homeHead = r end
+    end
+    VP2.homeRoom = 1000   -- as if every row had room
+    VP2.drawHomeNews(VP2.tabFrames.home)
+    for _, r in ipairs(VP2.homeNewsRows) do
         if r.shown and tostring(r.text.text):find("^V%. ") then fifth = r end
     end
     check(homeHead and fifth and fifth.openKey == "worldpvp", "Home's Most Wanted follows Top 5")
-    tallUi.height = wasTall; VP2.layout()
+    roomyHome(false)
     vigil.env.UDLBlackLedgerCharDB.ui.wantedCount = 3
     -- Rivals, private notes and revenge, on Morth's own record.
     MP.openTab("pvp"); morth.click("World PvP")
     check(anyText(morth, "Killed you most: Gutripper (1 death)") and (anyText(morth, "You killed most: Gutripper") or anyText(morth, "You killed most: Gorehowl")), "your record names who killed you most and whom you killed most")
     morth.env.UDLBlackLedgerKosName:SetText("Bonecrusher: healer, runs with two rogues")
     morth.click("Private note")
-    check(morth.ns.enemyNote(mdb, "Bonecrusher") == "healer, runs with two rogues" and anyText(morth, "Your private notes (only you see these)"), "a private note is kept on the enemy")
+    check(morth.ns.enemyNote(mdb, "Bonecrusher") == "healer, runs with two rogues" and anyText(morth, "YOUR PRIVATE NOTES (ONLY YOU SEE THESE)")
+        and anyText(morth, "Bonecrusher: healer, runs with two rogues"), "a private note is kept on the enemy")
     local sentBefore = #(morth.env.sent or {})
     morth.ns.warDeath(mdb, clock - 600, "Bonecrusher", "Warrior", "Ashenvale", true)
     local before = #alerts
@@ -3294,19 +3344,21 @@ do
     env.game.zone, env.game.party = "The Barrens", {"Morth"}
     env.game.target, env.game.targetDead = "Shadowstab", false
     VP.nearby, VP.intelAlerted, VP.intelLast = {}, {}, nil
+    VP.enemyDraw()
     VP.intelScan()
     local list = VP.intelList
     check(list and list[1] and list[1].name == "Shadowstab" and list[1].band == "Low" and list[1].score == vigil.ns.threatScore({class = "ROGUE", level = 62}, {myLevel = 60}),
         "an enemy the game shows is listed and scored")
     VP.drawTracker("nearby")
     check(VP.trackerFrames.nearby.shown and trackerHas("Shadowstab") and trackerHas("Rogue 62, low"), "the Nearby enemies tracker lists them")
-    check(not (VP.trackerFrames.intelalert and VP.trackerFrames.intelalert.shown), "a low threat raises no alert")
+    check(not (VP.enemyPiece and VP.enemyPiece.shown), "a low threat raises no alert")
     check(vigil.ns.threatScore({class = "ROGUE", level = -1}, {myLevel = 60, kos = true, together = 2, killedUs = 3}) == 100, "a hidden level, Kill on Sight and company make an enemy deadly")
     check(vigil.ns.threatBand(85) == "Deadly" and vigil.ns.threatBand(65) == "High" and vigil.ns.threatBand(40) == "Medium", "threat bands")
     -- Stealth: the loudest alert, with speech when the member turns it on.
     vdb.ui.intelSpeech = true
     vigil.event("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-1", 1784)
-    check(trackerHas("STEALTH: Shadowstab just vanished near you") and VP.trackerFrames.intelalert.shown, "a stealth cast in sight raises the stealth alert")
+    local piece = VP.enemyPiece
+    check(piece and piece.shown and piece.name.text == "SHADOWSTAB IS IN STEALTH" and piece.what.text == "Rogue 62", "a stealth cast in sight raises the stealth alert")
     check(sounds >= 2 and spoken[1] and spoken[1]:find("Stealth near you", 1, true), "with a louder sound, and speech when chosen")
     vdb.ui.intelSpeech = nil
     vigil.event("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-2", 133)
@@ -3315,7 +3367,7 @@ do
     if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp"); vigil.click("Enemy intelligence")
     check(anyText(vigil, "Seen only as far as the game shows"), "the screen says plainly how far the addon can see")
-    check(anyText(vigil, "Inner Council changes it on World PvP"), "the screen sends Kill on Sight changes to World PvP, one place for them")
+    check(anyText(vigil, "KILL ON SIGHT (INNER COUNCIL CHANGES IT ON WORLD PVP)"), "the screen sends Kill on Sight changes to World PvP, one place for them")
     vigil.click("World PvP")
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
@@ -3325,12 +3377,12 @@ do
     check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "an Officer's Kill on Sight name is kept with its reason")
     check(vigil.ns.guildWar(vdb).kos.Shadowstab and not VP.kosRemove.shown, "it reaches a Squire, who has no Take off list button")
     local mw = vigil.ns.mostWanted(vdb, clock, false, 10)
-    local onPoster = false
-    for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then onPoster = true end end
-    check(onPoster, "Kill on Sight names show on the WANTED posters and Most Wanted")
+    local listed = false
+    for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then listed = true end end
+    check(listed, "Kill on Sight names show in Most Wanted")
     VP.intelAlerted = {}
     VP.intelScan()
-    check(trackerHas("Kill on Sight: Shadowstab"), "a Kill on Sight enemy raises an alert")
+    check(piece.shown and piece.name.text == "SHADOWSTAB IS NEAR" and piece.chip.shown and VP.intelLast.kind == "kos", "a Kill on Sight enemy raises an alert")
     -- A fight: combat with enemies about, a kill credited, then the after-action report.
     VP.onCombat(true)
     check(VP.fight and VP.fight.enemies.Shadowstab, "a world PvP fight begins")
@@ -3641,10 +3693,12 @@ do
     check(potNow > 0 and sv.held == potNow and sv.run == 0 and sv.rush.n == 0, "death takes nothing, and ends the combo and the Bloodrush")
     vigil.ns.panel.openTab("pvp"); vigil.click("Souls of the Slain")
     shown = texts()
-    check(shown:find("Souls of the Slain", 1, true) and shown:find("Soul Codex: 1 of 28 pairings, 1 of 14 ranks", 1, true) and shown:find("Night Elf: ", 1, true)
+    check(vigil.ns.panel.nav.view == "souls" and shown:find("SOUL CODEX", 1, true) and shown:find("1 of 28 pairings, 1 of 14 ranks", 1, true) and shown:find("Night Elf: ", 1, true)
         and shown:find("Druid 3", 1, true) and shown:find("Gnome: ", 1, true) and shown:find("Warlock ???", 1, true) and shown:find("Knight-Captain 3", 1, true),
         "the Souls screen shows the Codex, with ??? for souls still to take")
-    check(shown:find("1. Vigil, " .. onBoard(vigil, env.UDLBlackLedgerCharDB), 1, true) and shown:find("Vigil cheated death against Thornleaf", 1, true), "the soul board and the guild feed")
+    local boardSouls
+    for _, r in ipairs(VP.soulsDetails(nil, "rows")) do if r.shown and r.text.text:find("1. Vigil", 1, true) then boardSouls = r.count.text end end
+    check(boardSouls == tostring(onBoard(vigil, env.UDLBlackLedgerCharDB)) and shown:find("Vigil cheated death against Thornleaf", 1, true), "the soul board and the guild feed")
     -- Revenants: an enemy who killed a member, seen again.
     VP.nearby = {}
     played, alerts = {}, {}
@@ -3796,8 +3850,10 @@ do
     RP.bookName:SetText("")
     RP.bookSet("log")
     local function texts(c) local t = {} for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then t[#t+1] = tostring(w.text) end end return table.concat(t, "\n") end
-    local shown = texts(rumor)
-    check(shown:find("Roster Book: Guild log", 1, true) and shown:find("Ashbone joined the guild", 1, true) and shown:find("BANNED Traitor rejoined", 1, true),
+    local shown = {}
+    for _, r in ipairs(RP.views.rosterbook.lsPane.rows) do if r.shown then shown[#shown+1] = r.cols[2].text .. ": " .. r.cols[3].text end end
+    shown = table.concat(shown, "\n")
+    check(shown:find("Ashbone: Joined the guild", 1, true) and shown:find("Traitor: Banned player rejoined", 1, true),
         "the Roster Book shows the guild log")
     RP.bookName:SetText("Ashbone")
     shown = texts(rumor)
@@ -3819,7 +3875,7 @@ do
     local b = ns.birthdayOf(rdb, "Vigil")
     check(b and b.month == 3 and b.day == 14, "and the guild knows it")
     open(vigil); VP.openTab("mypath"); vigil.click("My guild record")
-    check(texts(vigil):find("Birthday: March 14.", 1, true), "My guild record shows it")
+    check(texts(vigil):find("BIRTHDAY", 1, true) and texts(vigil):find("March 14. The guild sees the month and day only", 1, true), "My guild record shows it")
     VP.setBirthday(nil, true)
     network()
     check(ns.birthdayOf(rdb, "Vigil") == nil, "and clearing it reaches the guild too")
@@ -3917,7 +3973,9 @@ do
     if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp"); vigil.click("War fronts")
     local shown = texts(vigil)
-    check(shown:find("Current front: Arathi Highlands. Alliance holds 1 points, Horde 0.", 1, true) and shown:find("Wetlands Keep (guild keep): held by Undead Lords", 1, true),
+    local keep
+    for _, r in ipairs(VP.wfDetails(nil, "rows")) do if r.shown and r.text.text:find("Wetlands Keep (guild keep)", 1, true) and r.wfHeld and r.wfHeld.shown then keep = r end end
+    check(shown:find("Current front: Arathi Highlands. Alliance holds 1 points, Horde 0.", 1, true) and keep and keep.wfHeld.text:find("^Undead Lords") and keep.wfChip.text == "Ours",
         "the War fronts screen shows the front, and who holds each site")
     if not renv.UDLBlackLedgerFrame.shown then renv.SlashCmdList.UDLBLACKLEDGER() end
     RP.openTab("pvp"); rumor.click("War fronts")
@@ -4038,7 +4096,7 @@ do
     local ns, VP, venv, vdb = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
     if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp")
-    check(VP.nav.view == "warroom" and VP.headerTitle.text == "War Room", "the PvP tab opens on the War Room")
+    check(VP.nav.view == "warroom" and VP.headerTitle.text == "WAR ROOM", "the PvP tab opens on the War Room")
     check(VP.tabOf.bounties == "pvp" and VP.tabOf.placebounty == "pvp", "Bounties and Place a bounty moved to the PvP tab")
     local now = venv.time()
     -- Pressure from a guildmate's kill report and from your own sightings.
@@ -4638,11 +4696,14 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     check(VP.runTest("crown") and anyText(vigil, "Held by Morth for 3h 0m") and VP.crownBanner():find("Held by Morth for 3h 0m, in The Barrens, ", 1, true), "the War Room's card shows the Crown and how far it is")
     vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = true
-    VP.openView("souls"); VP.runTest("crown")
-    check(anyText(vigil, "Crown of Bones: Held by Morth for 3h 0m, in Hillsbrad Foothills"), "with Crown place on zone only, it shows the holder's zone")
+    local function onPage(words)
+        for _, r in ipairs(VP.soulsDetails(nil, "rows")) do if r.shown and r:IsVisible() and r.text.text:find(words, 1, true) then return true end end
+    end
+    VP.openView("souls"); VP.runTest("crown"); VP.openView("souls")
+    check(onPage("CROWN OF BONES") and onPage("Held by Morth for 3h 0m, in Hillsbrad Foothills") and not onPage("in The Barrens, "), "with Crown place on zone only, it shows the holder's zone")
     vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = nil
     VP.openView("souls")
-    check(anyText(vigil, "Longest reign: Bone") and anyText(vigil, "Phylactery: wager up to 20 Souls on one run beside a guildmate"), "Souls of the Slain shows the Crown and the Phylactery")
+    check(onPage("Longest reign: Bone") and onPage("PHYLACTERY") and onPage("Wager up to 20 Souls on one run beside a guildmate"), "Souls of the Slain shows the Crown and the Phylactery")
     VP.openView("hunted")
     check(not VP.crownSampleDb, "the Crown sample clears on another screen")
     local s = vns.souls(vdb)
