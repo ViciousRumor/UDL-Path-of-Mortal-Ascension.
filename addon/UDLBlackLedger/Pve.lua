@@ -15,7 +15,7 @@ end
 -- The switch each box belongs to, by the box's key. With several, the box stays while one of them is on.
 ns.BOX_SWITCH = {
     zonerares = "chartworld",
-    raidrule = "raidloot", reserve = "raidloot", reserves = "raidloot", raidlead = "raidloot", raiditem = "raidloot", raidvote = "raidloot", raidpoints = "raidloot", raidbook = "raidloot",
+    raidrule = "raidloot", raidaddon = "raidloot", reserve = "raidloot", reserves = "raidloot", raidlead = "raidloot", raiditem = "raidloot", raidvote = "raidloot", raidpoints = "raidloot", raidbook = "raidloot",
     raidsize = "raidplan", raidplan = "raidplan", raidjobs = "raidplan", raidnote = "raidplan", raidnight = "raidplan", raidagain = "raidplan", ulday = "raidplan", ulready = "raidplan", ulgroups = "raidplan",
     raidbring = "learnrun", buddyask = "learnrun", learnrun = "learnrun", bossplan = "flaskcalls bossjobs resist", bossresist = "resist", bossjobs = "bossjobs", raidend = "lastpull",
     bossnotes = "bossnotes", bossquiz = "bossquiz", bossplaces = "briefings", tonight = "tonightpick", rolecall = "rolecall", goodpair = "rolecall", staygo = "grouppace", wordthanks = "wordthanks",

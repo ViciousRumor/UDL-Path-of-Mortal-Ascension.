@@ -363,6 +363,7 @@ ns.BUTTON_HELP = {
     ["Take the cards"] = "Starts your hand of PvP cards. Your own kills count from now.",
     ["End the hand"] = "Ends your hand and pays the cards you kept.", ["Offer"] = "Offers these cards to guildmates in your group.",
     ["Dismiss"] = "Closes the card. It comes back for this enemy after 10 minutes at the soonest.",
+    ["Pick"] = "Shows what you can pick, or picks the one beside it.",
     ["Pick a rule"] = "Picks how loot goes at this raid. Shown before anyone signs up.",
     ["Loot book"] = "Who got what at raids, when and why.",
     ["Item up"] = "Say an item dropped and see who should get it.",

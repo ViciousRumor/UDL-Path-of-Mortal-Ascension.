@@ -17270,6 +17270,77 @@ do
     local a, b, why = ns.dkpRead(" Vigil +10 came late "); check(a == "Vigil" and b == 10 and why == "came late" and ns.dkpRead("Vigil 10") == nil, "a name, points, a reason")
     ns.dkpCache = nil
 
+    -- 0.252.0: guild rank and materials, locked with the rule.
+    rule("Rumor", "dkp", "2027-01-14 10:00", T0, {event = "EV-x", edge = 7, mats = "bank"}); local x = ns.raidRule(d, "EV-x")
+    check(x.edge == 0 and x.mats == 0 and ns.lootExtraLine(x.edge, x.mats, x.rule) == nil, "unknown words count as none")
+    kind, info = rule("Rumor", "dkp", "2027-01-15 20:10", T0 + 1, {event = "EV-x", edge = 1, mats = 2}); x = ns.raidRule(d, "EV-x")
+    check(info.what == "late" and x.edge == 1 and x.mats == 2 and ns.raidLateLine(x) == "Changed after the start by Rumor at 20:10", "a change of rank after the start is told, and the rule was the same: " .. tostring(ns.raidLateLine(x)))
+    kind, info = rule("Rumor", "dkp", "2027-01-15 20:11", T0 + 2, {event = "EV-x", edge = 1, mats = 2}); check(info.what == "known", "the same again is no change")
+    kind, info = rule("Rumor", "dkp", "2027-01-15 20:12", T0 + 3, {event = "EV-x", edge = 1, mats = 3}); check(info.what == "late", "materials too")
+    kind, info = rule("Rumor", "dkp", "2027-01-15 20:13", T0 + 4, {event = "EV-x", edge = 1, mats = 3, n = 2}); check(info.what == "late", "and the number of items")
+    kind, info = rule("Rumor", "dkp", "2027-01-15 20:14", T0 + 5, {event = "EV-x", edge = 1, mats = 3, n = 2, bonus = 20}); check(info.what == "late", "and the bonus")
+    check(ns.lootExtraLine(1, 2, "sr") == "Rank breaks a tie. Crafting materials: guild bank" and ns.lootExtraLine(0, 3, "sr") == "Crafting materials: loot master decides" and ns.lootExtraLine(2, 0, "lc") == nil and ns.lootExtraLine(2, 0, "dkp") == "Members before guests" and ns.lootExtraLine(nil, nil, "sr") == nil, "one short line")
+    for i = 1, 2 do for j = 1, 3 do check(#ns.lootExtraLine(i, j) <= 84, "it fits") end end
+    do
+        local ranks = {Vigil = "Squire", Morth = "Knight", Bone = "Recruit", Rumor = "Inner Council", Ash = "Other"}
+        local function order(edge, key, rolls, more, none)
+            ns.raidRule(d, "EV-x").edge = edge
+            local u = {token = 9, rule = key, event = "EV-x", item = "Cloak", need = {}, rolls = rolls, votes = {}, paid = {}, price = 5}
+            for k, v in pairs(more or {}) do u[k] = v end
+            local got, even = ns.raidRank(d, u, {"Vigil", "Morth", "Bone", "Rumor", "Ash", "Zed", "Abe"}, not none and function(n) return ranks[n] end or nil)
+            local words = {}
+            for i, w in ipairs(got) do words[i] = w.who end
+            return table.concat(words, " "), even, got
+        end
+        local rolls = {vigil = 60, morth = 60, zed = 90, bone = 60}
+        local names, even, got = order(0, "sr", rolls); check(names == "Zed Bone Morth Vigil" and not even and got[1].note == "rolled 90", "no edge, as before: " .. names)
+        names = order(1, "sr", rolls, nil, true); check(names == "Zed Bone Morth Vigil", "without ranks, as before: " .. names)
+        names, even, got = order(1, "sr", {vigil = 60, morth = 60, bone = 60}); check(names == "Morth Vigil Bone" and even == false and got[1].why == "Nobody reserved it, rolled 60, higher rank at a tie" and got[1].note == "rolled 60, higher rank at a tie" and got[2].why == "Nobody reserved it, rolled 60", names .. ". " .. got[1].why)
+        names, even, got = order(1, "sr", {zed = 60, abe = 60, bone = 10}); check(names == "Abe Zed Bone" and even == true and got[1].note == "rolled 60", "two guests are even")
+        names, even = order(1, "sr", {zed = 60, ash = 60}); check(names == "Ash Zed" and even == false, "a member with a rank of another name is no guest")
+        names, even, got = order(2, "sr", rolls); check(names == "Bone Morth Vigil Zed" and even == true and got[4].note == "rolled 90, guest" and got[1].why == "Nobody reserved it, rolled 60, members before guests", names .. ". " .. got[1].why)
+        names, even, got = order(2, "sr", {bone = 40, zed = 30}); check(names == "Bone Zed" and got[1].why == "Nobody reserved it, rolled 40", "the higher roll needs no other reason")
+        names, even, got = order(2, "souls", {zed = 5}, {need = {zed = true, morth = true, abe = true}, paid = {zed = true, morth = true, abe = true}}); check(names == "Zed Abe Morth" and not even and got[2].note == "paid, no roll yet, guest", "no roll yet comes after a guest's roll: " .. names)
+        names, even, got = order(2, "lc", {}, {need = {zed = true, morth = true}, votes = {rumor = "Zed"}}); check(names == "Zed Morth" and got[1].note == "1 vote", "votes decide: " .. names)
+        names, even, got = order(1, "lc", {}, {need = {bone = true, morth = true}, votes = {rumor = "Bone", grave = "Morth"}}); check(names == "Morth Bone" and even == false and got[1].note == "1 vote, higher rank at a tie", "even votes: " .. names)
+        names, even = order(1, "lc", {}, {need = {bone = true, morth = true}}); check(names == "Bone Morth" and even == true, "without a vote rank picks nobody")
+    end
+    -- The loot addon: who may pick, and the same answer in any order.
+    do
+        local E = {id = "EV-a", organizer = "Morth", startsAt = "2027-01-15 20:00"}
+        local function pick(to, who, addon, at) return hear(who, "udl.raid-addon", {event = "EV-a", addon = addon}, to, at) end
+        local function job(to, who, at) return hear("Rumor", "udl.raid-jobs", {event = "EV-a", title = "x", place = "x", starts = E.startsAt, org = "Morth", jobs = {loot = who}}, to, at) end
+        local function says(to) local y = ns.raidAddon(to, "EV-a"); return y and y.addon or "none" end
+        local one = {events = {["EV-a"] = E}}
+        check(says(one) == "none" and pick(one, "Vigil", "Mine", T0) == nil and says(one) == "none", "a member does not pick, and there is no default")
+        check(pick(one, "Morth", "Gargul", T0 + 1) == "pve" and says(one) == "Gargul", "the organizer")
+        check(pick(one, "Rumor", "None, the Black Ledger", T0 + 2) == "pve" and says(one) == "None, the Black Ledger", "Inner Council, and the newest wins")
+        kind, info = pick(one, "Morth", "Old", T0 + 1); check(kind == "pve" and info.what == "known" and says(one) == "None, the Black Ledger", "an older one does not win")
+        job(one, "Bone", T0 + 3); check(pick(one, "Bone", "  Loot|cff00ff00  Helper\n<of the whole guild>", T0 + 4) == "pve" and says(one) == "Lootcff00ff00 Helperof t", "the Loot job, and a clean name of 24: " .. says(one))
+        check(pick(one, "Rumor", " |\n ", T0 + 5) == nil and hear("Rumor", "udl.raid-addon", {event = "EV-a", addon = {}}, one, T0 + 5) == nil and hear("Rumor", "udl.raid-addon", {event = ("x"):rep(91), addon = "Gargul"}, one, T0 + 5) == nil and hear("Rumor", "udl.raid-addon", {event = 5, addon = "Gargul"}, one, T0 + 5) == nil, "nothing else")
+        -- Every order of an event, a job and three picks gives one answer.
+        local steps = {function(to) to.events = {["EV-a"] = E} end, function(to) job(to, "Bone", T0) end, function(to) pick(to, "Morth", "A", T0 + 1) end, function(to) pick(to, "Bone", "B", T0 + 2) end, function(to) pick(to, "Vigil", "C", T0 + 3) end}
+        local tried = 0
+        local function every(left, done)
+            if #left == 0 then
+                local to = {}
+                for _, i in ipairs(done) do steps[i](to) end
+                tried = tried + 1
+                check(says(to) == "B", "order " .. table.concat(done, " ") .. ": " .. says(to))
+            end
+            for i, n2 in ipairs(left) do
+                local l2, d2 = {}, {}
+                for j, m in ipairs(left) do if j ~= i then l2[#l2+1] = m end end
+                for j, m in ipairs(done) do d2[j] = m end
+                d2[#d2+1] = n2
+                every(l2, d2)
+            end
+        end
+        every({1, 2, 3, 4, 5}, {}); check(tried == 120, "every order")
+        local a1, a2 = {events = {["EV-a"] = E}}, {events = {["EV-a"] = E}}
+        pick(a1, "Rumor", "A", T0); pick(a1, "Grave", "B", T0); pick(a2, "Grave", "B", T0); pick(a2, "Rumor", "A", T0); check(says(a1) == "B" and says(a2) == "B", "two at one second")
+    end
+
     -- On screen, in practice, as an Officer.
     local G, PE, rns = PVE.open(rumor)
     local slash = rumor.env.SlashCmdList.UDLBLACKLEDGER
@@ -17280,6 +17351,7 @@ do
     for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
     PE.refresh()
     PVE.has(PVE.cal(rumor), "Loot rule: Soft Reserve with bonus, 1 item each", "the rule shows on the event"); PVE.has(PVE.cal(rumor), "[Change]"); PVE.has(PVE.cal(rumor), "You may reserve 1 item\n[Reserve]")
+    PVE.has(PVE.cal(rumor), "Rank breaks a tie. Crafting materials: guild bank"); PVE.has(PVE.cal(rumor), "Loot addon: not picked yet\n[Pick]")
     PVE.step(G.practiceRaidLoot, "reserved Practice Blade")
     check(PVE.calPress(rumor, "Reserve"), "the Reserve button"); PVE.has(PVE.box(rumor), "Reserve for Practice raid")
     PVE.fill(rumor, "Reserve", "Practice Ring"); check(PVE.press(rumor, "Reserve"), "reserve")
@@ -17288,7 +17360,19 @@ do
     -- The pick box, before the start.
     G.rlRuleBox(pdb().events["EV-practice-raid"]); PVE.has(PVE.box(rumor), "Locked at the start"); check(PVE.press(rumor, "Pick", "DKP") and rns.raidRule(pdb(), "EV-practice-raid").rule == "dkp" and not G.boxIs("raidrule"), "picked")
     G.rlRuleBox(pdb().events["EV-practice-raid"]); PVE.press(rumor, "Pick", "Soft Reserve with bonus"); check(rns.raidRule(pdb(), "EV-practice-raid").rule == "srb" and rns.raidRule(pdb(), "EV-practice-raid").late == nil, "free before the start")
-    PVE.step(G.practiceRaidLoot, "The rule is locked"); PE.refresh(); PVE.has(PVE.cal(rumor), ". Locked"); PVE.has(PVE.cal(rumor), "[Item up]\n") ; PVE.lacks(PVE.cal(rumor), "[Change mine]")
+    -- 0.252.0: a rule keeps the words of the day it was picked, and the loot addon is picked in its box.
+    do
+        G.pveSet("loot-edge", 2); G.pveSet("loot-mats", 1); local ev = pdb().events["EV-practice-raid"]
+        G.rlRuleBox(ev); PVE.has(PVE.box(rumor), "Members before guests. Crafting materials: rolled at the end"); PVE.press(rumor, "Pick", "Soft Reserve with bonus")
+        G.pveSet("loot-edge", 0); G.pveSet("loot-mats", 0); local r1 = rns.raidRule(pdb(), ev.id); check(r1.edge == 2 and r1.mats == 1, "kept with the rule")
+        G.rlRuleBox(ev); PVE.lacks(PVE.box(rumor), "Crafting materials"); G.boxHide(); PE.refresh(); PVE.has(PVE.cal(rumor), "Members before guests. Crafting materials: rolled at the end")
+        PVE.step(G.practiceRaidLoot, "Pick the loot addon this raid uses"); check(G.boxIs("raidaddon"), "its box")
+        check(PVE.press(rumor, "Pick", "None, the Black Ledger") and not G.boxIs("raidaddon"), "picked"); PE.refresh(); PVE.has(PVE.cal(rumor), "Loot addon: None, the Black Ledger\n[Change]")
+        G.rlAddonBox(ev); PVE.fill(rumor, "LootAddon", "Some Loot Addon"); check(PVE.press(rumor, "Pick", "Another addon"), "typed"); check(rns.raidAddon(pdb(), ev.id).addon == "Some Loot Addon" and not G.boxIs("raidaddon"), "a typed name")
+        G.rlAddonBox(ev); PVE.press(rumor, "Pick", "Gargul"); PE.refresh(); PVE.has(PVE.cal(rumor), "Loot addon: Gargul\n[Change]")
+        rns.pvePart(pdb(), "addons")[ev.id] = nil
+    end
+    PVE.step(G.practiceRaidLoot, "The rule is locked"); PE.refresh(); PVE.has(PVE.cal(rumor), "Loot addon: Gargul\n[Change]") PVE.has(PVE.cal(rumor), ". Locked"); PVE.has(PVE.cal(rumor), "[Item up]\n") ; PVE.lacks(PVE.cal(rumor), "[Change mine]")
     check(not pcall(G.rlReserveAdd, "EV-practice-raid", "Late"), "no reserve after the start")
     PVE.step(G.practiceRaidLoot, "rolled 91 but did not reserve it"); PVE.has(PVE.box(rumor), "Others reserved it, so you do not roll"); PVE.lacks(PVE.box(rumor), "[Roll]")
     PVE.step(G.practiceRaidLoot, "should get it"); check(not G.boxIs("raiditem"), "the box is gone")
@@ -17303,7 +17387,7 @@ do
     PVE.step(G.practiceRaidLoot, "Two Officers voted"); PVE.has(PVE.box(rumor), "Members never see votes"); PVE.has(PVE.box(rumor), ": 2 votes")
     PVE.press(rumor, "Give"); PVE.has(PVE.box(rumor), "Practice Ring", "a reason is asked first"); check(G.rl ~= nil, "nothing given without a reason")
     PVE.fill(rumor, "Why", "Best upgrade"); PVE.press(rumor, "Vote"); PVE.press(rumor, "Give"); check(rns.raidLines(pdb())[1].l.why == "Best upgrade", "the reason is in the book")
-    PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "Souls to roll"); check(PVE.press(rumor, "Pay and roll") and pdb().raidHold ~= nil, "practice: Pay and roll holds practice Souls")
+    PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "Souls to roll"); PVE.has(PVE.box(rumor), "rolled 44, higher rank at a tie"); check(PVE.press(rumor, "Pay and roll") and pdb().raidHold ~= nil, "practice: Pay and roll holds practice Souls")
     PVE.step(G.practiceRaidLoot, "Raid points are not Favor"); check(pdb().raidHold == nil, "practice: the Souls return when the rule changes"); PVE.has(PVE.box(rumor), "10 raid points")
     -- Points by a click.
     check(PVE.calPress(rumor, "Give points") or (PE.refresh() or PVE.calPress(rumor, "Give points")), "Give points"); PVE.has(PVE.box(rumor), "Attending: given to 4 members")
@@ -17313,7 +17397,7 @@ do
     G.rlBook("lines"); PVE.press(rumor, "Correct"); PVE.fill(rumor, "Fix", "Not today"); PVE.press(rumor, "Correct"); PVE.has(PVE.box(rumor), "Correction: Not today")
     -- Off means gone, but the raid's rule still shows.
     rns.setFeature(pdb().ui, "raidloot", false); G.boxHide(); PE.refresh()
-    PVE.has(PVE.cal(rumor), "Loot rule: DKP", "off, the rule still shows"); PVE.lacks(PVE.cal(rumor), "[Change]"); PVE.lacks(PVE.cal(rumor), "raid points\n"); PVE.lacks(PVE.cal(rumor), "[Loot book]"); PVE.lacks(PVE.cal(rumor), "Changed after")
+    PVE.has(PVE.cal(rumor), "Loot rule: DKP", "off, the rule still shows"); PVE.lacks(PVE.cal(rumor), "[Change]"); PVE.lacks(PVE.cal(rumor), "Loot addon"); PVE.lacks(PVE.cal(rumor), "raid points\n"); PVE.lacks(PVE.cal(rumor), "[Loot book]"); PVE.lacks(PVE.cal(rumor), "Changed after")
     check(not pcall(G.rlCmd, "") and not G.rlTrackRows(function() error("a row") end) and G.rlGroupHeard("RI:5:srb:0:X", "Graveth") == nil and #rns.raidLines(pdb()) > 5, "nothing in the background, and the book stays")
     rns.setFeature(pdb().ui, "raidloot", true)
     -- Guild off beats member on.
@@ -17335,7 +17419,9 @@ do
     G, PE, rns = PVE.open(rumor); slash("practice knight")
     G.practiceRaidLoot(); G.openView("calendar"); for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end PE.refresh()
     PVE.lacks(PVE.cal(rumor), "[Change]\n", "a member cannot change the rule"); PVE.lacks(PVE.cal(rumor), "[Item up]"); check(not pcall(G.rlPointsBox, "EV-practice-raid"), "nor give points")
-    for _ = 1, 6 do G.practiceRaidLoot() end; PVE.has(PVE.box(rumor), "The Officers vote in private"); check(PVE.press(rumor, "I want it") and G.rl.need[rns.lowName(PE.me)] == true, "I want it"); PVE.lacks(PVE.box(rumor), "vote:"); PVE.lacks(PVE.box(rumor), "2 votes")
+    PVE.lacks(PVE.cal(rumor), "Loot addon"); check(not pcall(G.rlAddonBox, PE.db.events["EV-practice-raid"]) and not pcall(G.rlAddonPick, PE.db.events["EV-practice-raid"], "Gargul"), "a member picks no loot addon")
+    G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "you have the Loot job"); check(PVE.press(rumor, "Pick", "Gargul") and rns.raidAddon(PE.db, "EV-practice-raid").by == PE.me, "the one with the Loot job picks")
+    for _ = 1, 5 do G.practiceRaidLoot() end; PVE.has(PVE.box(rumor), "The Officers vote in private"); check(PVE.press(rumor, "I want it") and G.rl.need[rns.lowName(PE.me)] == true, "I want it"); PVE.lacks(PVE.box(rumor), "vote:"); PVE.lacks(PVE.box(rumor), "2 votes")
     PVE.close(rumor)
     check(not next(rumor.env.UDLBlackLedgerCharDB.pve and rumor.env.UDLBlackLedgerCharDB.pve.books or {}), "nothing real changed")
     slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
