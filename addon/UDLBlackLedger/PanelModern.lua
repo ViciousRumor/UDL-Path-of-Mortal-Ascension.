@@ -5,8 +5,6 @@ setfenv(1, ns.panelEnv)
 -- G.layout lays the window out. G.modernShell then draws the round frame with its gold edge and crimson wash,
 -- the title bar with the emblem in its ring, the search, Help, Settings and Close, and the row of tabs.
 
-function G.modernOn() return G.lookNow().name == "Modern" end
-
 function G.modernTex(owner, layer, sub, art)
     local t = owner:CreateTexture(nil, layer, nil, sub or 0)
     t:SetTexture(ns.MODERN_ART .. art)

@@ -715,7 +715,7 @@ function G.refreshCalendar()
     for _, b in ipairs({cv.role, cv.coming, cv.tentative, cv.decline}) do b:SetShown(selected ~= nil) end
     G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, G.calFootAt(selected ~= nil))
     -- New event stands at the top right, as the design has it, where the month's row has the room.
-    local newTop = G.calNewTop(true)
+    local newTop = G.calNewTop()
     G.centerRow(cv, newTop and {cv.ask, cv.attend, cv.cancel} or {cv.newEvent, cv.ask, cv.attend, cv.cancel}, G.calFootAt(not newTop or cv.ask:IsShown() or cv.attend:IsShown() or cv.cancel:IsShown()))
     local on = selected and G.bmOn() and G.bmIsOn(selected) or false
     cv.bring:SetShown(on and not ns.sameName(selected.organizer, me) and not G.bmThere(selected))

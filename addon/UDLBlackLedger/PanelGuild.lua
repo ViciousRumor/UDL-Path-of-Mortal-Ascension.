@@ -3644,7 +3644,6 @@ function G.drawHomeTiles(parent, rowsTop)
     local whatDo
     -- 0.233.0: Home opens with the next step on one wide card. Its line is not said twice.
     local hero
-    G.heroOn = true
     rowsTop, hero = G.modernHero(parent, rowsTop)
     rowsTop, whatDo = G.drawWhatDo(parent, rowsTop)
     if not G.homeTiles then
