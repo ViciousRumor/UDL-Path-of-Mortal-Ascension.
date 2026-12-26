@@ -24,11 +24,15 @@ local function names(list, most, long)
 end
 local function has(list, name) for i, n in ipairs(list or {}) do if ns.sameName(n, name) then return i end end end
 
+-- The organizer: from the Calendar, else from the loot rule Inner Council picked for it. nil when neither is here.
+function ns.raidOrg(db, event)
+    local e, r = db.events and db.events[event], ns.raidRule(db, event)
+    return e and e.organizer or r and r.org or nil
+end
 -- Who may lead a raid's plan: its organizer or Inner Council.
 function ns.raidLeadOf(db, event, who, rank, org)
     if rank == "Inner Council" then return true end
-    local e = db.events and db.events[event]
-    if e then return ns.sameName(e.organizer, who) end
+    org = ns.raidOrg(db, event) or org
     return org ~= nil and ns.sameName(org, who)
 end
 local function newer(old, r, ctx) return not old or r.at > old.at or r.at == old.at and ctx.who:lower() < tostring(old.by):lower() end
@@ -168,13 +172,31 @@ ns.addPveRecord("udl.raid-jobs", {feature = "raidplan", keep = 14 * 86400, heard
     if not ns.raidLeadOf(db, r.event, ctx.who, ctx.rank, r.org) then return nil, "only the raid's organizer or Inner Council hands out jobs" end
     local all = ns.pvePart(db, "jobs")
     trim(all, ctx.now)
+    -- 0.252.0: while nobody knows who the organizer is, a member's word is kept as a claim, five raids for each member. It
+    -- counts once the raid or its loot rule is here and names that member.
+    local claim = ctx.rank ~= "Inner Council" and not ns.raidOrg(db, r.event)
+    if claim then
+        local claims = ns.pvePart(db, "jobclaims")
+        all = claims[low(ctx.who)] or {}
+        claims[low(ctx.who)] = all
+        trim(all, ctx.now)
+    end
     if not newer(all[r.event], r, ctx) then return r.event, "known" end
     local list = {}
     for k, name in pairs(r.jobs) do if ns.RAID_JOB_BY[k] and type(name) == "string" and name ~= "" then list[k] = clean(name, 40) end end
     all[r.event] = {list = list, by = ctx.who, at = r.at}
-    return r.event, "new"
+    if not claim then return r.event, "new" end
+    local n, oldest = 0, nil
+    for k, x in pairs(all) do n = n + 1; if not oldest or x.at < all[oldest].at or x.at == all[oldest].at and k < oldest then oldest = k end end
+    if n > 5 then all[oldest] = nil end
+    return r.event, "claim"
 end})
-function ns.raidJobs(db, event) local j = ns.pvePart(db, "jobs")[event]; return j and j.list or {} end
+function ns.raidJobs(db, event)
+    local j, org = ns.pvePart(db, "jobs")[event], ns.raidOrg(db, event)
+    local c = org and (ns.pvePart(db, "jobclaims")[low(org)] or {})[event]
+    if c and (not j or c.at > j.at) then j = c end
+    return j and j.list or {}
+end
 function ns.raidJob(db, event, name, job) local who = ns.raidJobs(db, event)[job]; return who ~= nil and ns.sameName(who, name) end
 function ns.jobsLine(db, event)
     local jobs, out = ns.raidJobs(db, event), {}
