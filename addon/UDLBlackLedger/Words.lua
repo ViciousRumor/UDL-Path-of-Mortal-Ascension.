@@ -215,7 +215,14 @@ ns.WORDS = {
     -- 0.97.0
     {"Raid loot rules", "Inner Council picks one loot rule for a raid. It shows on the event before you sign up", "Calendar"},
     {"Soft Reserve", "You reserve an item before the raid. Only those who reserved it roll for it", "Calendar"},
-    {"DKP", "Raid points for coming and for bosses, spent on raid items. Not Favor, not gold", "Calendar"},
+    {"DKP", "A loot rule: you earn raid points for coming and for bosses, and spend them on items", "Calendar"},
+    {"Raid points", "The points of the DKP rule. Inner Council may give them another name. Not Favor, not gold", "Calendar"},
+    {"Cap and weekly loss", "The most raid points you can hold, and the part you lose each Monday. Inner Council may set both", "Calendar"},
+    {"Rank breaks a tie", "When two members are even on a raid item, the higher guild rank goes first. Inner Council may choose it", "Calendar"},
+    {"Members before guests", "On a raid item, guild members go before guests from outside. Inner Council may choose it", "Calendar"},
+    {"Crafting materials", "Where a raid's materials go: a roll at the end, the guild bank or the loot master's choice", "Calendar"},
+    {"Loot master", "The member with the Loot job in a raid. They may pick the raid's loot addon", "Calendar"},
+    {"Loot addon", "The addon a raid uses for its loot, such as Gargul. The event names it. Nothing is picked for you", "Calendar"},
     {"Loot Council", "The Officers in the raid vote in private on who gets an item. You see the winner and why", "Calendar"},
     {"Souls roll", "You pay Souls to roll on a raid item. The highest roll wins and only the winner pays", "Calendar"},
     {"Raid loot book", "Who got what, when and why. A correction is a new line, and the old one stays", "Calendar"},
@@ -275,7 +282,6 @@ ns.WORDS = {
     {"The Risen Court", "Every boss the guild kills is raised to serve Myrkul. See who is raised and who is missing", "Saga Book"},
     {"Raiser of the Court", "A prestige mark. You helped raise a boss of a dungeon whose every boss is raised", "Season"},
     {"First kills", "The guild's first kill of each raid boss: who was there, how many pulls and a line from each", "Saga Book"},
-    {"Boss rite", "A short scene a group speaks before a boss, one click for each line", "Current run tracker"},
     {"Souls leaderboard", "Each member's Souls held now and earned in all, for those who run the Black Ledger", "Leaderboard"},
     {"Medals", "With a guildmate: a banner for a first try, a dungeon with no deaths or a new best time", "Souls of the Slain"},
     {"First try", "A medal. A boss died on the first pull your group made on it. Pays once for each boss", "Souls of the Slain"},
@@ -364,7 +370,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Souls roll", "Raid loot book", "Sermon", "Your own time"},
+    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Raid points", "Cap and weekly loss", "Rank breaks a tie", "Members before guests", "Crafting materials", "Loot master", "Loot addon", "Loot Council", "Souls roll", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War missions", "Hold, Strike, Scout", "Trespass", "War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
@@ -390,7 +396,7 @@ ns.SCREEN_WORDS = {
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer of Bones", "Myrkul's Draft", "Draft Champion"},
     saga = {"The Risen Court", "First kills", "Saga Book", "Epithets"},
     standings = {"The Reaping", "Reputation drive"},
-    runs = {"Rise again", "Boss rite", "Attunement night", "Who can open it", "Class quest help", "Tier 0.5 crew", "Spelunker run", "Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
+    runs = {"Rise again", "Attunement night", "Who can open it", "Class quest help", "Tier 0.5 crew", "Spelunker run", "Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
     bonedeck = {"One Calling", "Borrowed Hands", "The Least Shall Lead", "Bone Deck", "Bone Card", "PvP cards", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Quiet night", "Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

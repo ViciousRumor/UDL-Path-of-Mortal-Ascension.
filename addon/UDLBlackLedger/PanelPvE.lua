@@ -1645,7 +1645,6 @@ function G.groupLine(what)
     if what == "bpnow" then return G.bpOpen() end
     if what == "rswho" then return G.pveDo(G.rsWhoBox) end
     if tostring(what):find("^cw%a+$") then return G.pveDo(G.cwTrackClick, what) end
-    if what == "ntrite" then return G.pveDo(G.ntRiteOpen) end
     if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then

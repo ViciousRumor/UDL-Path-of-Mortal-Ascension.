@@ -89,7 +89,9 @@ function ns.decode(source)
         if fraction then pos = pos + #fraction; number = number .. fraction end
         local exponent = source:sub(pos):match("^[eE][+-]?%d+")
         if exponent then pos = pos + #exponent; number = number .. exponent end
-        return tonumber(number)
+        number = tonumber(number)
+        assert(number and number - number == 0, "Number out of range")   -- 0.252.0: 1e999 reads as infinite
+        return number
     end
     local result = value(0)
     assert(skip() == "", "Unexpected data after record")

@@ -44,6 +44,13 @@ local low = ns.lowName
 local function isRule(r) return r == "sr" or r == "srb" end
 ns.reserveRule = isRule
 
+-- 0.252.0: what guild rank does and where materials go, in one short line, or nil. Votes decide under Loot Council.
+function ns.lootExtraLine(edge, mats, rule)
+    local out = {}
+    if (edge or 0) > 0 and not (edge == 2 and rule == "lc") then out[1] = ns.LOOT_EDGES[edge] end
+    if (mats or 0) > 0 then out[#out+1] = "Crafting materials: " .. ns.LOOT_MATS[mats]:lower() end
+    return #out > 0 and table.concat(out, ". ") or nil
+end
 function ns.raidRuleLine(r)
     local def = r and ns.RAID_RULE_BY[r.rule]
     if not def then return nil end
@@ -57,16 +64,27 @@ ns.addPveRecord("udl.raid-rule", {feature = "raidloot", council = true, keep = 6
         and ns.validWhen(r.when) and ns.validWhen(r.starts) and type(r.title) == "string" and type(r.org) == "string") then return nil, "invalid loot rule" end
     local rules = ns.pvePart(db, "rules")
     local old = rules[r.event]
+    -- 0.231.0: a Souls roll keeps the two prices of the day it was picked.
+    local function price(v) v = tonumber(v); return v and v >= 0 and v <= 10000 and math.floor(v) or nil end
+    local function word(v, words) v = tonumber(v); return v and words[v] and v or 0 end
+    if old and old.at == r.at and old.rule == r.rule and ns.sameName(old.by, ctx.who) then
+        -- 0.252.0: an older version kept this rule without these. The same record fills what is empty.
+        old.price, old.top = old.price or price(r.price), old.top or price(r.top)
+        old.edge, old.mats = old.edge or word(r.edge, ns.LOOT_EDGES), old.mats or word(r.mats, ns.LOOT_MATS)
+    end
     if old and old.at >= r.at then return r.event, "known" end
     local e = db.events and db.events[r.event]
     local starts = e and e.startsAt or r.starts
     local late = r.when >= starts
-    local same = old and old.rule == r.rule and old.n == n and old.bonus == bonus
-    local new = {rule = r.rule, n = n, bonus = bonus, by = ctx.who, at = r.at, when = r.when, late = late or nil, title = r.title:sub(1, 100),
+    local edge, mats = word(r.edge, ns.LOOT_EDGES), word(r.mats, ns.LOOT_MATS)
+    local same = old and old.rule == r.rule and old.n == n and old.bonus == bonus and (old.edge or 0) == edge and (old.mats or 0) == mats
+        and old.price == price(r.price) and old.top == price(r.top) or false
+    -- Picking the same rule again after the start changes nothing, so it does not read as a change.
+    if same then late = old.late or false end
+    local new = {rule = r.rule, n = n, bonus = bonus, by = same and old.by or ctx.who, at = r.at, when = same and old.when or r.when, late = late or nil, title = r.title:sub(1, 100),
         place = tostring(r.place or ""):sub(1, 80), starts = starts, org = r.org, log = old and old.log or {}}
-    -- 0.231.0: a Souls roll keeps the two prices of the day it was picked.
-    local function price(v) v = tonumber(v); return v and v >= 0 and v <= 10000 and math.floor(v) or nil end
     new.price, new.top = price(r.price), price(r.top)
+    new.edge, new.mats = edge, mats
     if old and not same then new.log[#new.log+1] = {rule = old.rule, n = old.n, by = old.by, when = old.when} end
     rules[r.event] = new
     return r.event, same and "known" or late and "late" or old and "changed" or "new"
@@ -76,8 +94,51 @@ function ns.raidRule(db, event) return db and type(db.pve) == "table" and db.pve
 function ns.raidLateLine(r)
     local last = r and r.log[#r.log]
     if not (r and r.late) then return nil end
-    return ("Changed after the start by %s at %s"):format(r.by, r.when:sub(12)) .. (last and ". It was " .. ns.RAID_RULE_BY[last.rule].name or "")
+    return ("Changed after the start by %s at %s"):format(r.by, r.when:sub(12)) .. (last and last.rule ~= r.rule and ". It was " .. ns.RAID_RULE_BY[last.rule].name or "")
 end
+-- Which loot addon a raid uses (0.252.0). No default. Each member's last pick is kept, and only the picks of Inner Council,
+-- the raid's organizer and the one with the Loot job count. That is read when it is shown, so an event or a job that
+-- comes later gives the same answer everywhere.
+ns.LOOT_ADDONS = {"Gargul", "None, the Black Ledger"}
+function ns.lootAddonName(x)
+    if type(x) ~= "string" then return nil end
+    x = x:sub(1, 200):gsub("[^%w %-_%.,'&%+!]", ""):gsub("%s+", " "):gsub("^ ", ""):sub(1, 24):gsub(" $", "")
+    return x:find("%w") and x or nil
+end
+function ns.raidAddonMay(db, event, who, council)
+    local e = db.events and db.events[event]
+    return council or e ~= nil and ns.sameName(e.organizer, who) or ns.raidJob(db, event, who, "loot") or false
+end
+function ns.raidAddon(db, event)
+    local best
+    for _, x in pairs(ns.pvePart(db, "addons")[event] or {}) do
+        if ns.raidAddonMay(db, event, x.by, x.council) and (not best or x.at > best.at or x.at == best.at and low(x.by) < low(best.by)) then best = x end
+    end
+    return best
+end
+ns.addPveRecord("udl.raid-addon", {feature = "raidloot", keep = 60 * 86400, heard = "rlHeard", id = function(r) return r.event end, take = function(db, r, ctx)
+    local name, at = ns.lootAddonName(r.addon), tonumber(r.at)
+    if not (type(r.event) == "string" and r.event ~= "" and #r.event <= 90 and name) then return nil, "invalid loot addon" end
+    local all = ns.pvePart(db, "addons")
+    for k, list in pairs(all) do
+        for w, x in pairs(list) do if ctx.now - x.at > 60 * 86400 then list[w] = nil end end
+        if not next(list) then all[k] = nil end
+    end
+    -- Picks for raids nobody knows yet are kept for a hundred events at most.
+    if not all[r.event] and not ns.raidAddonMay(db, r.event, ctx.who, ctx.rank == "Inner Council") then
+        local n = 0
+        for _ in pairs(all) do n = n + 1 end
+        if n >= 100 then return nil, "no such raid" end
+    end
+    all[r.event] = all[r.event] or {}
+    local list, k = all[r.event], low(ctx.who)
+    local old, council = list[k], ctx.rank == "Inner Council"
+    if old and (old.at > at or old.at == at and old.addon <= name) then return r.event, "known" end
+    list[k] = {addon = name, by = ctx.who, at = at, council = council or nil}
+    -- Kept, but it counts only once its event or its job says this member may pick.
+    if not ns.raidAddonMay(db, r.event, ctx.who, council) then return nil, "only Inner Council, the raid's organizer or the one with the Loot job picks the loot addon" end
+    return r.event, ns.raidAddon(db, r.event) == list[k] and "new" or "known"
+end})
 -- The raid with a rule that is on now: from an hour before its start until ten hours after.
 -- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then the later one.
 function ns.raidInTime(db, id, now)
@@ -169,6 +230,14 @@ end
 local function clean(x) return tostring(x or ""):gsub("[%c|]", " "):sub(1, 120) end
 local function words(x) return (type(x) == "string" or type(x) == "number") and clean(x) or nil end
 local function whole(v, least, most) v = tonumber(v); return v and v >= least and v <= most and v == math.floor(v) and v or nil end
+-- Numbers must be numbers, not text, and never without end: one such line would stop the whole book. A saved book may still
+-- hold one from an older version, so it is checked when it is read as well.
+local function num(v, least, most) return type(v) == "number" and v >= least and v <= most and v == math.floor(v) end
+local function sane(l)
+    return type(l) == "table" and KINDS[l.k] and type(l.event) == "string" and #l.event <= 90 and type(l.day) == "string" and #l.day <= 10
+        and type(l.at) == "number" and l.at >= 0 and l.at < 1e11 and (l.pts == nil or num(l.pts, -10000, 10000))
+        and (l.id == nil or num(l.id, 0, 1e9)) and (l.of == nil or num(l.of, 1, 100000)) and (l.who == nil or type(l.who) == "table") or false
+end
 -- 0.252.0: raids whose lines were refused here, by writer. Their rule or their loot job may still come, and then the lines
 -- are asked for once more. Kept in memory: the ask at login covers the rest.
 ns.raidMiss = {}
@@ -184,7 +253,7 @@ function ns.raidMissed(event)
 end
 -- A line only Inner Council may write, whatever the raid's rule.
 local function councilLine(r, key)
-    return not (r.k == "item" or r.k == "fix") or (tonumber(r.pts or 0) or 1) ~= 0 or r.k == "item" and not isRule(r.rule) or r.k == "fix" and r.ob ~= key
+    return not (r.k == "item" or r.k == "fix") or (r.pts or 0) ~= 0 or r.k == "item" and not isRule(r.rule) or r.k == "fix" and r.ob ~= key
 end
 -- A writer outside Inner Council: only what a Soft Reserve gave out, as its organizer or with its loot job. The rule kept
 -- here decides, never what the line says of itself. Gives back why not, or "gap" for a correction ahead of its line.
@@ -209,18 +278,54 @@ local function memberMay(db, r, ctx, key, n)
         if many >= 20 then return "too many loot books" end
     end
 end
+-- 0.252.0: an older version kept lines without their cap and weekly loss. The writer's own line, heard again, fills what is
+-- empty, and never changes what is there.
+local function fill(l, r)
+    if not (l and GIVES[l.k]) or l.cap and l.fade or l.k ~= r.k or l.at ~= math.floor(r.at) or l.pts ~= r.pts then return end
+    local cap, fade = l.cap, l.fade
+    l.cap, l.fade = cap or stamp(r, "cap", 10000), fade or stamp(r, "fade", 100)
+    if l.cap ~= cap or l.fade ~= fade then ns.raidBookV = (ns.raidBookV or 0) + 1 end
+end
+-- Once after the update, books with such lines are asked for again: key -> {done = checked up to here, last = the last of
+-- them}. Lines from before the version cannot lack anything. An empty list is over for good.
+ns.LOOT_STAMPED = 1798243200   -- December 26, 2026, 00:00 UTC
+function ns.raidRefill(db, me)
+    local p = ns.pve(db)
+    if p.refill == nil then
+        p.refill = {}
+        for key, b in pairs(ns.raidBooks(db)) do
+            local from, last
+            for i, l in ipairs(b.lines) do
+                if sane(l) and GIVES[l.k] and l.at >= ns.LOOT_STAMPED and not (l.cap and l.fade) then from, last = from or i, i end
+            end
+            if from and not ns.sameName(b.by, me) then p.refill[key] = {done = from - 1, last = last} end
+        end
+    end
+    return p.refill
+end
+-- The writer sent line n again: one step further, and the book leaves the list at its last such line.
+local function refilled(db, key, n)
+    local x = type(ns.pve(db).refill) == "table" and db.pve.refill[key]
+    if not x or n ~= x.done + 1 then return false end
+    x.done = n
+    if n >= x.last then db.pve.refill[key] = nil end
+    return true
+end
 -- relay: the line came from another Officer, so it only fills a number that is still empty.
 local function takeLine(db, r, ctx, relay)
-    local n, b, at, pts = whole(r.n, 1, 1e6), whole(r.b, 0, 1e14), tonumber(r.at), tonumber(r.pts)
-    if not (n and b and at and at >= 0 and at <= ctx.now + 600 and KINDS[r.k] and type(r.event) == "string" and #r.event <= 90 and type(r.day) == "string" and #r.day <= 10)
-        or pts and not (pts > -1e9 and pts < 1e9) then return nil, "invalid loot line" end
+    if not (sane(r) and num(r.n, 1, 100000) and num(r.b, 0, 1e14) and r.at <= ctx.now + 600) then return nil, "invalid loot line" end
+    local n, b = r.n, r.b
     local key = bookKey(ctx.who, b)
     local books = ns.raidBooks(db)
     local book = books[key]
-    if book and (n <= #book.lines or relay and book.wait[n]) then return key, "known" end
+    if book and (n <= #book.lines or relay and book.wait[n]) then
+        -- A passed on line may itself lack something, so only the writer's own word fills and counts as checked.
+        if not relay and ctx.rank == "Inner Council" then fill(book.lines[n], r); return key, refilled(db, key, n) and "again" or "known" end
+        return key, "known"
+    end
     local who = {}
     if r.who ~= nil then
-        if type(r.who) ~= "table" or #r.who > 80 then return nil, "invalid loot line" end
+        if #r.who > 80 then return nil, "invalid loot line" end
         for i, x in ipairs(r.who) do
             if type(x) ~= "string" then return nil, "invalid loot line" end
             who[i] = clean(x):sub(1, 40)
@@ -232,9 +337,9 @@ local function takeLine(db, r, ctx, relay)
         if why then return nil, why end
     end
     if not book then book = {by = ctx.who, b = b, lines = {}, wait = {}}; books[key] = book end
-    book.wait[n] = {k = r.k, event = r.event, day = r.day, place = (words(r.place) or ""):sub(1, 80), at = math.floor(at), who = #who > 0 and who or nil, pts = pts, item = words(r.item),
-        id = whole(r.id, 0, 1e12), to = words(r.to), why = words(r.why), boss = words(r.boss), rule = type(r.rule) == "string" and r.rule:sub(1, 10) or nil,
-        ob = type(r.ob) == "string" and r.ob:sub(1, 60) or nil, of = whole(r.of, 1, 1e6), cap = stamp(r, "cap", 10000), fade = stamp(r, "fade", 100)}
+    book.wait[n] = {k = r.k, event = r.event, day = r.day, place = (words(r.place) or ""):sub(1, 80), at = math.floor(r.at), who = #who > 0 and who or nil, pts = r.pts, item = words(r.item),
+        id = r.id, to = words(r.to), why = words(r.why), boss = words(r.boss), rule = type(r.rule) == "string" and r.rule:sub(1, 10) or nil,
+        ob = type(r.ob) == "string" and r.ob:sub(1, 60) or nil, of = r.of, cap = stamp(r, "cap", 10000), fade = stamp(r, "fade", 100)}
     local added = 0
     while book.wait[#book.lines + 1] do
         local i = #book.lines + 1
@@ -244,14 +349,15 @@ local function takeLine(db, r, ctx, relay)
     return key, added > 0 and "new" or "gap"
 end
 local function takeLines(db, list, ctx, relay)
-    local new
+    local new, again
     for _, l in ipairs(list) do
         if type(l) == "table" then
             local key, what = takeLine(db, l, ctx, relay)
             if key and what == "new" then new = true end
+            if key and what == "again" then again = db.pve.refill[key] and true or again end
         end
     end
-    return "lines", new and "new" or "known"
+    return "lines", again and "again" or new and "new" or "known"
 end
 ns.addPveRecord("udl.raid-line", {feature = "raidloot", heard = "rlLineHeard", take = takeLine})
 ns.addPveRecord("udl.raid-lines", {feature = "raidloot", heard = "rlHeard", take = function(db, r, ctx)
@@ -287,7 +393,7 @@ function ns.raidHas(have, key) return type(have) == "table" and whole(have[key],
 local function linesFrom(book, from, max)
     local out = {}
     for i = from, book and #book.lines or 0 do
-        if #out >= max then break end
+        if #out >= max or not sane(book.lines[i]) then break end   -- nobody would take that line, nor what waits behind it
         local r = {n = i, b = book.b}
         for k, v in pairs(book.lines[i]) do r[k] = v end
         out[#out+1] = r
@@ -297,13 +403,13 @@ end
 -- What to pass on for an ask: {name, b, list}, oldest book first, at most `max` lines in all.
 function ns.raidRelay(db, roster, have, max)
     local keys, out, left, books = {}, {}, max, ns.raidBooks(db)
-    for key, book in pairs(books) do if #book.lines > ns.raidHas(have, key) and not isCouncil(roster, book.by) then keys[#keys+1] = key end end
+    for key, book in pairs(books) do if #book.lines > ns.raidHas(have, key) and whole(book.b, 0, 1e14) and not isCouncil(roster, book.by) then keys[#keys+1] = key end end
     table.sort(keys, function(x, y) if books[x].b ~= books[y].b then return books[x].b < books[y].b end return x < y end)
     for _, key in ipairs(keys) do
         if left < 1 then break end
         local list = linesFrom(books[key], ns.raidHas(have, key) + 1, left)
         left = left - #list
-        out[#out+1] = {name = books[key].by, b = books[key].b, list = list}
+        if #list > 0 then out[#out+1] = {name = books[key].by, b = books[key].b, list = list} end
     end
     return out
 end
@@ -312,9 +418,14 @@ ns.addPveRecord("udl.raid-ask", {feature = "raidloot", heard = "rlAskHeard", tak
     if type(r.have) ~= "table" then return nil, "invalid ask" end
     return "ask", r.have
 end})
-function ns.raidHave(db)
+-- With a roster, a book to be checked again counts as shorter while its writer is an Officer: nobody else can fill it.
+function ns.raidHave(db, roster, me)
     local out = {}
-    for key, b in pairs(ns.raidBooks(db)) do out[key] = #b.lines end
+    local refill = roster and ns.raidRefill(db, me) or {}
+    for key, b in pairs(ns.raidBooks(db)) do
+        local x = refill[key]
+        out[key] = x and isCouncil(roster, b.by) and math.min(#b.lines, x.done) or #b.lines
+    end
     return out
 end
 -- The next line of my book, as fields for a record.
@@ -350,8 +461,10 @@ function ns.raidLines(db)
     local out, void = {}, {}
     for key, b in pairs(ns.raidBooks(db)) do
         for i, l in ipairs(b.lines) do
-            if l.k == "fix" and l.ob and l.of then void[l.ob .. "#" .. l.of] = {by = b.by, why = l.why, at = l.at} end
-            out[#out+1] = {l = l, by = b.by, key = key, n = i}
+            if sane(l) then   -- a bad line is passed over, and the lines after it keep their numbers
+                if l.k == "fix" and l.ob and l.of then void[l.ob .. "#" .. l.of] = {by = b.by, why = l.why, at = l.at} end
+                out[#out+1] = {l = l, by = b.by, key = key, n = i}
+            end
         end
     end
     local first = {}
@@ -483,7 +596,9 @@ end
 -- One item ----------------------------------------------------------------------------------------------------------
 -- up = {token, item, id, rule, event, need = {name -> true/false}, rolls = {name -> n}, votes = {officer -> name}}
 -- there: names in the raid. Returns rows best first: {who, score, note}, whether the first two are even, and who may ask.
-function ns.raidRank(db, up, there)
+-- rankOf(name): a member's guild rank, nil for a guest (0.252.0). Without it guild rank does nothing.
+local RANK_AT = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 5}
+function ns.raidRank(db, up, there, rankOf)
     local rows, here, names = {}, {}, {}
     for _, n in ipairs(there or {}) do here[low(n)] = ns.shortName(n) end
     local rule = ns.raidRule(db, up.event)
@@ -525,8 +640,34 @@ function ns.raidRank(db, up, there)
         end
         rows[#rows+1] = row
     end
-    table.sort(rows, function(a, b) if (a.score or -1) ~= (b.score or -1) then return (a.score or -1) > (b.score or -1) end return a.who < b.who end)
-    return rows, rows[2] ~= nil and rows[1].score ~= nil and rows[1].score == rows[2].score, open
+    local edge = rankOf and rule and rule.edge or 0
+    if edge > 0 then ns.raidEdge(rows, edge, up.rule, rankOf) end
+    table.sort(rows, function(a, b)
+        if (a.score ~= nil) ~= (b.score ~= nil) then return a.score ~= nil end
+        if (a.guest or false) ~= (b.guest or false) and a.score then return not a.guest end
+        if a.score ~= b.score then return a.score > b.score end
+        if a.rank ~= b.rank then return (a.rank or 0) > (b.rank or 0) end
+        return a.who < b.who
+    end)
+    return rows, rows[2] ~= nil and rows[1].score ~= nil and rows[1].score == rows[2].score and rows[1].rank == rows[2].rank and rows[1].guest == rows[2].guest, open
+end
+-- Edge 1: rank among equal scores, and the highest says why. Edge 2: guests after members, except under Loot Council.
+function ns.raidEdge(rows, edge, key, rankOf)
+    local function at(row) local r = rankOf(row.who); return r and (RANK_AT[r] or .5) or 0 end
+    for _, a in ipairs(rows) do
+        if edge == 2 and key ~= "lc" then a.guest = at(a) == 0 or nil
+        elseif edge == 1 and a.score and not (key == "lc" and a.score == 0) then a.rank = at(a) end
+    end
+    for _, a in ipairs(rows) do
+        local beats, top, over = false, true, false
+        for _, b in ipairs(rows) do
+            if a.rank and b ~= a and b.score == a.score then beats, top = beats or a.rank > b.rank, top and a.rank > b.rank end
+            over = over or b.guest and not a.guest and a.score and b.score and b.score >= a.score
+        end
+        if beats and top then a.tag = "higher rank at a tie" elseif over then a.tag = "members before guests" elseif a.guest then a.note = a.note .. ", guest" end
+        if over and key == "dkp" then a.why = "Has " .. a.note end   -- a guest here holds as many points or more
+    end
+    for _, a in ipairs(rows) do if a.tag then a.note = a.note .. ", " .. a.tag; if a.why ~= "" then a.why = a.why .. ", " .. a.tag end end end
 end
 
 -- What the group hears about an item: up, a member's answer, and that it is over. Group messages are short.
@@ -572,7 +713,7 @@ function ns.dkpRead(text)
     if not who or why == "" then return nil end
     return who, tonumber(pts), why
 end
-ns.PRACTICE_RAIDLOOT = {"rule", "reserve", "start", "item", "give", "council", "vote", "souls", "points", "fix"}
+ns.PRACTICE_RAIDLOOT = {"rule", "reserve", "addon", "start", "item", "give", "council", "vote", "souls", "points", "fix"}
 
 ns.addFeature({key = "raidloot", name = "Raid loot rules", line = "One loot rule for each raid, reserves, raid points, private votes and a loot book", group = "PvE", head = "Raid night", guild = true})
 ns.addAlert({key = "raidrule", name = "A raid's loot rule is set or changed", feature = "raidloot", group = "PvE", sound = "rush", cooldown = 0})

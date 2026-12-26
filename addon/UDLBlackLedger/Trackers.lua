@@ -1957,7 +1957,7 @@ G.slash = {
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
             "/bl raidloot - the item that is up, or the loot book. /bl raidloot and an item puts it up. /bl raidloot points",
-            "/bl practice raidloot - nine steps through a raid's loot: the rule, reserves, a roll, a vote, points, a correction",
+            "/bl practice raidloot - eleven steps through a raid's loot: the rule, reserves, the loot addon, a roll, a vote, points, a correction",
             "/bl raidplan - the next raid on the Calendar and its plan. /bl missed - what you missed, again",
             "/bl practice raidplan - six steps: 17 for 10 places, the plan, jobs, a night and a second night",
             "/bl practice missed, /bl practice buddy - what you missed at login, and a first raider's buddy in three steps",
@@ -2000,13 +2000,11 @@ G.slash = {
             "/bl practice quiet - two steps: few members online, then enough",
             "/bl bingo - this week's guild bingo card",
             "/bl court - the Risen Court in the Saga Book. /bl court first shows the first raid kills",
-            "/bl bossrite - short scenes for a group before a boss, spoken only by click",
             "/bl practice race - five steps: posted, the start, inside, both results, the winner",
             "/bl practice contest - five steps: posted, the start, your loot, your rivals, the winner",
             "/bl practice bingo - three steps: the card, your own square, a finished line",
             "/bl practice newcards - three steps: the three new Bone Cards, a locked hand, two broken cards",
             "/bl practice court - four steps: raised bosses, a full dungeon, a first raid kill, its lines",
-            "/bl practice bossrite - two steps: the sample scene, and the lines of part 2",
             "/bl practice phylactery - five steps: put in, enter, the end boss dies, it pays, one that breaks",
             "/bl medals - your medals, on Souls of the Slain",
             "/bl practice medals - four steps: a first try, nobody fell, with a Bone Card, a new best",
@@ -2782,7 +2780,7 @@ end ldLoad() end
 G.KIND_COLORS["Race night"], G.KIND_COLORS["Guild contest"] = {.52, .80, .62}, {.86, .79, .69}
 ns.nightDeed = function(key) return G.ntDeed(key) end
 ns.EVENT_PARTS = ns.EVENT_PARTS or {}
-for _, name in ipairs({"ntRaceRows", "ntContestRows", "ntRiteRows"}) do table.insert(ns.EVENT_PARTS, name) end
+for _, name in ipairs({"ntRaceRows", "ntContestRows"}) do table.insert(ns.EVENT_PARTS, name) end
 G.oldNtKindNext, G.oldNtSizePress, G.oldNtFormDraw, G.oldNtFields, G.oldNtWhen = G.kindNext, G.huntSizePress, G.huntFormDraw, G.huntFields, G.huntWhen
 function G.kindNext()
     repeat G.oldNtKindNext() until not G.ntKindOff(G.ntKind())
@@ -2844,7 +2842,6 @@ end
 G.NT_COURT, G.NT_FIRST = "The Risen Court", "First kills"
 G.slash.bingo = function() local ok, msg = G.pveDo(G.ntBingoBox) return not ok and msg or nil end
 G.slash.court = function(rest) local ok, msg = G.pveDo(G.ntOpenSaga, tostring(rest):find("first", 1, true) and G.NT_FIRST or G.NT_COURT) return ok and msg or nil end
-G.slash.bossrite = function() local ok, msg = G.pveDo(G.ntRiteOpen) return not ok and msg or nil end
 ns.addTest({key = "racenight", about = "Race night: how the start and a result show", run = function()
     G.alert("racenight", "Sample: Go! The race in The Deadmines has begun", {force = true})
     G.alert("racenight", "Sample: Race: The Deadmines goes to Morth, Vigil: cleared in 28:45", {force = true})
@@ -2863,10 +2860,6 @@ ns.addTest({key = "risencourt", about = "The Risen Court: how a raised boss show
     G.pveDo(G.ntOpenSaga, G.NT_COURT)
     G.alert("risencourt", "Sample: Bazzalan rises in Ragefire Chasm. Raised by Vigil, Morth, Bone", {force = true})
     return "A sample alert, and the page is open. Nothing is sent"
-end})
-ns.addTest({key = "bossrite", about = "Boss rite: the scenes, and which wait for approval", run = function()
-    G.pveDo(G.ntRiteOpen)
-    return "The scene is open. Nothing is said until you click, and nothing of a sample is ever sent"
 end})
 ns.addTest({key = "addons", about = "Settings, Features: every other addon, whether it runs, and what uses it", run = function()
     G.openTab("settings")
