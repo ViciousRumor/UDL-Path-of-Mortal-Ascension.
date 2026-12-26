@@ -4921,6 +4921,7 @@ function G.onCombat(starting)
     pcall(G.intelCombat, starting)
     if G.drawTrackers then pcall(G.drawTrackers) end
     if starting then
+        pcall(G.itemOff)   -- 0.252.0: an item kept open never stands over a fight
         if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
     elseif G.combatHidden then
         G.combatHidden = false
@@ -5429,7 +5430,7 @@ end
 
 -- 0.190.2: a box or question a practice character opened would act for whoever you are next, so it closes.
 function G.practiceClose()
-    if G.boxHide then G.boxHide() end
+    if G.boxHide then G.boxHide(); pcall(G.itemOff) end
     for _, key in ipairs(ns.PRACTICE_WINDOWS) do if G[key] then G[key]:Hide() end end
     G.rl, G.rlTop, G.pveWait = nil, nil, nil   -- 0.252.0: a practice item is not up for you, and a practice amount never reaches the guild
     G.askNow, G.hands = nil, nil   -- 0.197.0: a waiting question acts for whoever it was asked of
@@ -5490,6 +5491,7 @@ function G.practiceKeep(P)
     P.real.ui, P.real.onMap = keep, onMap
     P.real.memory, P.real.caches, P.real.open = {}, {}, {}
     for _, key in ipairs(ns.PRACTICE_WINDOWS) do P.real.open[key] = G[key] and G[key]:IsShown() or nil end
+    pcall(G.itemOff)   -- an item kept open belongs to a box that closes
     for _, key in ipairs(ns.PRACTICE_MEMORY) do P.real.memory[key], G[key] = G[key], ns.PRACTICE_EMPTY[key] and {} or nil end
     for _, key in ipairs(ns.PRACTICE_CACHES) do P.real.caches[key], ns[key] = ns[key], {} end
     ns.bingoKept, ns.nightRisen, ns.dkpCache = nil, nil, nil
