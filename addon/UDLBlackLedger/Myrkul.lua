@@ -176,7 +176,14 @@ function ns.omenSnapshot(db, day, from, to)
     local o = ns.omens(db)
     -- A night is kept once, and never one before the last.
     if o.night and day <= o.night.day then return o.night, false end
-    -- 0.112.0 (Decide row 138): a night you did not attend pauses the streak. It does not end it.
+    -- 0.239.0 (idea 243): a night with a forecast Bloodtide that you did not attend is a missed night.
+    -- A night with no Bloodtide forecast, or one you were not online for, is never counted as missed.
+    local was = o.night
+    if type(was) == "table" and o.streak > 0 and was.day and (o.attended or -1) < was.day then
+        local tide = false
+        for _, f in ipairs(was.list or {}) do if (f.level or 0) >= 4 then tide = true end end
+        if tide then ns.streakMiss(o, was.day, 1) end
+    end
     local list = {}
     for _, om in ipairs(ns.omensBetween(db, from, to, 6)) do
         if om.level >= 3 then list[#list+1] = {zone = om.zone, t = om.t, level = om.level} end
@@ -249,6 +256,26 @@ ns.WHISPER_DAY_MIN = 79200      -- seconds between the starts of two dealt days:
 ns.WHISPER_REFUSE_RUN = 3        -- days of refusing before Myrkul whispers something harder
 local ALL_CLASSES = {"Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"}
 
+-- 0.239.0 (idea 243): one pause a week for a streak. s: the streak's record (streak, bestStreak, pauseDay, resetDay).
+-- first: the first missed day. missed: how many in a row. One missed day is forgiven when no pause was used
+-- in the 7 days before it. Anything more resets the streak. The best streak is never touched.
+ns.STREAK_PAUSE_DAYS = 7
+function ns.streakMiss(s, first, missed)
+    s.bestStreak = math.max(tonumber(s.bestStreak) or 0, tonumber(s.streak) or 0)
+    if s.pauseDay == first then missed = missed - 1; first = first + 1 end   -- this day was already forgiven
+    if missed <= 0 then return "paused" end
+    if missed == 1 and (not s.pauseDay or first - s.pauseDay >= ns.STREAK_PAUSE_DAYS) then
+        s.pauseDay = first
+        return "paused"
+    end
+    s.streak, s.resetDay, s.resetFrom = 0, first + missed - 1, s.bestStreak
+    return "reset"
+end
+-- Days until the next pause is ready. 0: it is ready now.
+function ns.streakPauseIn(s, day)
+    if not s.pauseDay then return 0 end
+    return math.max(0, s.pauseDay + ns.STREAK_PAUSE_DAYS - day)
+end
 function ns.whispers(db)
     db.whispers = type(db.whispers) == "table" and db.whispers or {}
     local w = db.whispers
@@ -373,7 +400,17 @@ function ns.whisperDeal(db, day, now, roll, dayStart)
     if w.day and day <= w.day then return false end
     if dayStart and w.dayStart and dayStart < w.dayStart + ns.WHISPER_DAY_MIN then return false end
     w.dayStart = dayStart or w.dayStart
-    -- 0.112.0 (Decide row 138): a day missed pauses the streak. Refusing days in a row hardens the easy whisper.
+    -- 0.239.0 (idea 243): one missed day a week pauses the streak. A second one resets it. The best stays on record.
+    -- A streak from before this rule starts fresh: it is not judged on days missed under the old rule.
+    if w.kindRule ~= 1 then
+        w.kindRule = 1
+        if w.streak > 0 then w.lastDone = day - 1 end
+    elseif w.streak > 0 and w.lastDone and w.missedFor ~= w.lastDone .. ":" .. day then
+        local missed = day - w.lastDone - 1
+        w.missedFor = w.lastDone .. ":" .. day
+        if missed >= 1 then ns.streakMiss(w, w.lastDone + 1, missed) end
+    end
+    -- Refusing days in a row hardens the easy whisper.
     w.refuseRun = (w.refusedOn == (w.day or -1) and w.day == day - 1) and w.refuseRun + 1 or 0
     local gaps = ns.whisperGaps(db, now)
     local mood = ns.whisperMood(gaps)

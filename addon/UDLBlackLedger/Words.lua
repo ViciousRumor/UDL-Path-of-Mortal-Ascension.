@@ -120,7 +120,7 @@ ns.WORDS = {
     {"Where is my proof", "One line after you send proof: how long it waits, the seals so far and your usual wait", "Deed evidence"},
     {"Code square", "A small square under your proof stamp that a phone can read. It is a claim, never verification", "Deed evidence"},
     {"Ready to rise", "A member who meets every requirement for the next rank. Inner Council gets one notice and decides", "Ranks"},
-    {"Streak paused", "A missed day pauses a Devotion or Omen streak. It never resets, and your best stays on record", "Whispers of Myrkul"},
+    {"Streak paused", "One missed day a week pauses a Devotion or Omen streak. A second one resets it. Your best stays on record", "Whispers of Myrkul"},
     {"What the Ledger reads", "One page of facts: what the addon reads, never reads and shares, and how it was built", "Settings"},
     {"Last heard", "When the shared list on a screen last updated from a guildmate. It never says who", "Looking for group"},
     {"Back from a break", "After 7 days away, one private page at login: rank news, rulings, events and addon changes", "Settings"},
@@ -187,10 +187,10 @@ ns.WORDS = {
     -- Omens and Whispers (0.91.0)
     {"Myrkul's Omens", "How busy a zone will be this hour, from the guild's sightings. Under 20 sightings there is no forecast", "Enemy intelligence"},
     {"Quiet, Restless, Stirring, Bloodtide", "The four omen levels, from no enemies to 6 or more an hour. A Bloodtide kill pays 2 more Souls", "Enemy intelligence"},
-    {"Omen streak", "Nights you stood in a forecast Bloodtide. A missed night pauses it and never resets it", "Enemy intelligence"},
+    {"Omen streak", "Nights you stood in a forecast Bloodtide. One missed Bloodtide a week pauses it, a second resets it", "Enemy intelligence"},
     {"Reader of Omens", "Prestige mark for an Omen streak of 10 nights", "Enemy intelligence"},
     {"Whispers of Myrkul", "Daily contracts: three a day from your own record. They end at midnight and pay Souls", "Whispers of Myrkul"},
-    {"Devotion streak", "Days you kept at least one whisper. A missed day pauses it and never resets it", "Whispers of Myrkul"},
+    {"Devotion streak", "Days you kept at least one whisper. One missed day a week pauses it, a second resets it", "Whispers of Myrkul"},
     {"The Seventh Whisper", "A larger contract every 7 streak days. It pays 25 Souls", "Whispers of Myrkul"},
     {"Myrkul's Devoted", "Prestige mark for a Devotion streak of 30 days", "Whispers of Myrkul"},
     -- Group quests (0.93.0)

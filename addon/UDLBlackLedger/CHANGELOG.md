@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.239.0
+- Streaks: one pause a week (idea 243, the owner's choice). This changes the Devotion and Omen streak rules of 0.112.0.
+- Devotion streak: one missed day in a week pauses it. A second missed day within 7 days resets it to 0.
+- Omen streak: one missed Bloodtide in a week pauses it. A second within 7 days resets it to 0.
+- A night with no Bloodtide forecast, or one you were not online for, is never a missed night.
+- The best streak always stays on record. Marks are earned the same way.
+- A Devotion streak from before this version starts fresh. It is not judged on days missed under the old rule.
+- Whispers of Myrkul and Myrkul's Omens say where the streak stands: pause ready, pause used and when it is back, paused, or reset.
+
 ## 0.238.0
 - Comfort and trust: five additions the owner approved (ideas 243, 244, 245, 246, 248). Each has its own switch.
 - Kinder streaks (Whispers of Myrkul, Myrkul's Omens): one line says when a missed day paused a streak. It did not reset. The best stays on record.
