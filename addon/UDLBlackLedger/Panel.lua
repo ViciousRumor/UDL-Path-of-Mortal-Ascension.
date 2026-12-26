@@ -20,7 +20,7 @@ selected = 1
 -- shared: evidenceKey
 evidenceDrafts = {}
 editors = {}
-detailTexts = {headings = {}}
+detailTexts = {headings = {}, tables = {}}
 cards = {}
 order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted", "bonedeck", "whispers", "bonegames", "saga"}
 inset = 16
@@ -411,6 +411,7 @@ G.rosterContent:SetSize(1, 1)
 G.rosterArea:SetScrollChild(G.rosterContent)
 G.rosterFont = label(G.rosterContent, 0)
 detailTexts[#detailTexts+1] = G.rosterFont
+detailTexts.tables[G.rosterFont] = 14
 G.rosterFont:Hide()
 G.rosterRows, G.rosterOpen = {}, {}
 G.rosterArea:HookScript("OnVerticalScroll", function(_, at) pcall(G.rosterScrolled, at) end)
@@ -4791,7 +4792,7 @@ ns.addTest({key = "palette", about = "Color blind palette: good, careful and dan
         print("|cffbb9a6e" .. p.name .. ":|r " .. ns.paletteSample())
     end
     G.paletteSync()
-    return "Pick the one whose three words you tell apart. Settings, Look sets it, or /bl palette and its name"
+    return "Pick the one whose three words you tell apart. Settings, Text sets it, or /bl palette and its name"
 end})
 ns.addTest({key = "killevent", about = "Kill event test: sample lines for a kill the game names and one it hides. Nothing is counted", run = function()
     local t = {}
@@ -4830,9 +4831,9 @@ ns.addTest({key = "speed", about = "Speed check: every screen you can open is dr
     refresh()
     return n .. " screens drawn. " .. G.speedCmd("")
 end})
-ns.addTest({key = "iconlook", about = "Icon choices: the picker opens on the War Room screen. Select an icon, then Undo or Reset", run = function()
-    G.pickIcon("screen", "warroom")
-    return "The icon picker is open on the War Room. Its icon in the menu follows each choice"
+ns.addTest({key = "iconlook", about = "Icon choices: the picker opens on the My Path tracker. Select an icon, then Undo or Reset", run = function()
+    G.pickIcon("tracker", "path")
+    return "The icon picker is open on the My Path tracker. Its icon follows each choice"
 end})
 ns.addTest({key = "trackerlook", about = "Tracker choices: the World PvP tracker's own choices open, with the tracker showing beside them", run = function()
     G.showTrackerOptions("pvp")
@@ -7601,7 +7602,7 @@ ns.addTest({key = "titlebar", about = "Title bar: the emblem at Small, Medium an
         if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After((i - 1) * 2, function() db.ui.emblemSize = size; pcall(G.layout) end) end
     end
     if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(6, function() db.ui.emblemSize = mine; pcall(G.layout) end) end
-    return ("The title bar is %d tall. The emblem shows at 26, 34 and 40, then returns to %s"):format(G.barHeight or 42, mine or "Medium")
+    return ("The title bar is %d tall. The emblem shows at 26, 34 and 40, then returns to %s"):format(ns.MODERN.bar, mine or "Medium")
 end})
 ns.addTest({key = "pathreview", about = "Compact Path review: your own sent Path as Inner Council reads it, one branch at a time", run = function()
     if not G.featureOn("pathreview") then return "Compact Path review is off in Settings, Feature switches" end

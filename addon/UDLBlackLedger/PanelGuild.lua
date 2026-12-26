@@ -2811,6 +2811,7 @@ function G.newTable(opts)
     t.area:SetScrollChild(t.content)
     t.font = label(t.content, 0)
     detailTexts[#detailTexts+1] = t.font
+    detailTexts.tables[t.font] = opts.store == "watch" and 12 or 14
     t.font:Hide()
     t.rule = v:CreateTexture(nil, "ARTWORK")
     t.rule:SetTexture("Interface\\Buttons\\WHITE8X8")

@@ -140,7 +140,7 @@ Don't know a word? Select it.
 ## Finding your way
 
 - Type /bl and open the PvP tab. It opens on the War Room, which shows everything at a glance.
-- Type a word in Search at the top of the side menu. It finds enemies and dungeons too.
+- Type a word in Search at the top of the window. It finds enemies and dungeons too.
 - Home's first line says what to do now. /bl tour walks each screen once.
 - Point at any bottom-row button for one line on what it does.
 - /bl link puts an Oath, a bounty or your run in chat as a link.

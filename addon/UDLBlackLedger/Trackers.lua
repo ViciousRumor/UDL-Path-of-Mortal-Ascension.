@@ -1808,7 +1808,7 @@ function G.showTrackerOptions(key, anchor)
     m.title:SetText(def.title .. ": its own look")
     local lines = G.trackerOptionLines(key)
     for i, row in ipairs(m.rows) do row:SetText(lines[i]) end
-    m.color:SetText("Color: " .. (ns.pickOf(ns.ALERT_COLORS, G.trackerOpt(ui, s, "tint")) or ns.ALERT_COLORS[1]).name:gsub("^The game's own$", "the theme's"))
+    m.color:SetText("Color: " .. (ns.pickOf(ns.ALERT_COLORS, G.trackerOpt(ui, s, "tint")) or ns.ALERT_COLORS[1]).name:gsub("^The game's own$", "the usual"))
     m.color:SetShown(look)
     m.level:SetText("How it shows: " .. ns.trackerLevel(ui, s))
     local own = ns.iconChoice(ui, "tracker", key)
@@ -1855,7 +1855,7 @@ G.slash = {
             "/blackledger trackers - hide or show all trackers",
             "/blackledger tracker <daily|goal|pvp|wanted|lfg|run|waiting> - show or hide one tracker",
             "/blackledger lock - lock or unlock the trackers",
-            "/blackledger mini - fold the window into a small bar",
+            "/blackledger mini - close the window and show the status pill",
             "/blackledger scale <0.6-2> - the window's scale",
             "/blackledger reset - put the window and trackers back where they started",
             "/blackledger note <Name> <your note> - a private note on an enemy (no note removes it)",
@@ -3032,6 +3032,7 @@ ns.addTest({key = "handsfree", about = "Hands-free: a sample question on Waiting
     return "It waits on the Waiting for you tracker for a minute. /bl waiting opens it"
 end})
 ns.addTest({key = "fewerclicks", about = "Fewer clicks: what waits for you now, and your last pace and battleground", run = function()
+    local db = G.state()
     local rows, b = G.waitRows(), ns.queueBook(db)
     for _, r in ipairs(rows) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
     return ("%s. Last pace: %s. Last battleground: %s"):format(ns.plural(#rows, "line"), ns.PACES[tonumber(db.ui.lastPace) or 0] or "none yet", b.last or "none yet")

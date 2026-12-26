@@ -40,8 +40,8 @@ It is made for <Undead Lords>. Its screens follow the guild's ranks (Recruit, In
 - Post Event picks from WoW: Forever's dungeons, raids and battlegrounds. The Calendar invites those coming.
 
 ### Made to fit
-- A window with the guild's shield on the banner, tabs, a list of screens and overview pages. Badges for anything waiting. Back and Pin to Home.
-- Resizable and scalable, four themes, the guild's fonts or the game's, compact lists, hide or reorder screens, hide in combat, quiet in instances, and settings shared across your characters.
+- A window with the guild's shield in the title bar, tabs, a list of screens and overview pages. Badges for anything waiting. Back and Pin to Home.
+- Scalable, with your own accent color, the guild's fonts or the game's, compact lists, hide or reorder screens, hide in combat, quiet in instances, and settings shared across your characters.
 - Works with minimap button collectors, map addons (through HereBeDragons, included) and shared message pacing.
 
 ### Getting started

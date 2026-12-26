@@ -136,7 +136,7 @@ ns.MODERN_SETTINGS = {
 ns.PIECES = {{key = "pill", name = "Status pill"}, {key = "path", name = "My Path tracker"}, {key = "enemy", name = "Enemy alert"},
     {key = "proof", name = "One click proof"}, {key = "menu", name = "Minimap menu"}}
 ns.PIECE_FIRST = {scale = 1, alpha = .82, text = 12, locked = false, show = true}
-ns.PIECE_LINES = {pill = "Your Favor, next step and tonight. Off: only while the window is folded", path = "Your Path quests and what each still needs",
+ns.PIECE_LINES = {pill = "Your Favor, next step and tonight. Off: only while the window is closed", path = "Your Path quests and what each still needs",
     enemy = "A card when a wanted enemy is near", proof = "Asks to save the proof when a deed is done", menu = "The button by the minimap. Right-click it for the menu"}
 ns.MODERN_ROW = 28   -- one row of Settings
 ns.ENEMY_SHOWS, ns.PROOF_ASKS = 10, 60   -- seconds an enemy alert stands, and a proof question waits

@@ -6599,7 +6599,7 @@ function G.wrDraw()
         local t, x = G.wrTile(i), 2 + (i - 1) * (w + gap)
         local ok, n = pcall(def.value, ctx)
         for _, fs in ipairs({t.n, t.name}) do fs:ClearAllPoints(); fs:Show() end
-        G.face(t.n, 21); G.face(t.name, look.size - 1)
+        G.face(t.n, 21); G.face(t.name, math.min(look.size - 1, #tiles > 4 and 12 or 14))
         t.n:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 7)
         t.name:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 30)
         t.n:SetText(ok and tostring(n) or "?"); t.n:SetTextColor(U.gold[1], U.gold[2], U.gold[3])

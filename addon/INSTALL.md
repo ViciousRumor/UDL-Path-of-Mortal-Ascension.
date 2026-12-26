@@ -43,13 +43,13 @@
 
 ## Making it yours
 
-- **Home** opens with four tiles: the guild goal (with its progress bar), your daily tasks and streak, your Path's Favor, and your week (kills, runs and who is online).
+- **Home** opens with your next step, then up to five tiles: the guild goal with its progress bar, your daily tasks and streak, your rank or Path, the week's kills and runs, and the week's whispers.
 - Below them: what waits for you, the week's Most Wanted, who is looking for a group, and Guild News.
 - Select any tile or row to open its screen.
 - On **World PvP**, the most wanted are shown as WANTED posters, each with **Place a bounty**: choose **Top 3** (large posters), **Top 5** or **Top 10** (smaller posters, five to a row) at the top right.
 - The Most Wanted tracker follows the same choice, and its **#** button switches it too.
 
-- The window has the new look by default: the Knight's Codex colours (near-black, deep crimson and antique gold) with the menu down the left side.
+- The window has one look: near-black, deep crimson and antique gold, with tabs across the top and the open tab's screens on the left.
 - Everything below is in **Settings**:
 
 - **Trackers**
@@ -63,8 +63,8 @@
 - **Alerts**: turn each on-screen alert on or off: kills and streaks, run recaps, battleground recaps, wanted enemies nearby and calls to arms.
 - **Window**
   - Scale (60 to 200%), background opacity, lock, reset.
-  - The **_** button beside **X** folds the window into a small bar showing how much waits. Select the bar to open it again.
-- **Look**: text size (9 to 22), theme (Knight's Codex, Undead Lords, Crimson, Bone, Shadow), fonts (Metamorphous with Alegreya Sans, the websites' Cinzel and Crimson Pro, the game's, Arial Narrow, Friz Quadrata, or gothic Morpheus headings), the menu down the side or across the top, compact lists, and the emblem's size on Home.
+  - **X** closes the window. The status pill stays on your screen and opens it again.
+- **Look**: accent color, corner size, shadow, section cards and motion. **Text**: text size (9 to 22), fonts (Metamorphous with Alegreya Sans, the websites' Cinzel and Crimson Pro, the game's, Arial Narrow, Friz Quadrata, or gothic Morpheus headings), the color blind palette and compact lists.
 
 **Key bindings** (Esc, Options, Keybindings, AddOns, The Black Ledger): open or close the window, call to arms, show or hide the trackers, open World PvP.
 
@@ -111,17 +111,17 @@ You can also copy the file the game writes, `WTF\Account\<account>\<realm>\<char
 Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book on the minimap's edge), or a key you choose under **Key Bindings > AddOns > The Black Ledger**.
 
 - **The window**
-  - Has a banner across the top with the guild's shield, a row of **tabs** with icons beneath it, a **list on the left** of the open tab's screens, and the open screen on the right.
-  - Drag the banner to move the window. **X** closes it.
+  - Has a title bar with the guild's shield, search, help, settings and close, a row of **tabs** with icons beneath it, a **list on the left** of the open tab's screens, and the open screen on the right.
+  - Drag the title bar to move the window. **X** closes it.
 - **Details on every screen** are drawn as rows: select a section's heading to fold or unfold it (its count shows on the right). Checklists show a green mark when done.
 - **Name boxes** for a Knight Mentor, a campaign leader or member, a Recruit or a member note have a **v** button listing the right guild members. Campaign Start and End boxes open the small calendar.
-- **Home** shows four tiles (your rank or Path, guildmates online, the next guild event, and how many members have the Black Ledger, each opens its screen), your pinned screens and anything waiting for you, and the latest Guild News.
+- **Home** shows your next step, up to five tiles (the guild goal with its progress bar, your daily tasks and streak, your rank or Path, the week's kills and runs, and the week's whispers), your pinned screens and the latest Guild News.
 - **Tabs**
   - Group the screens: **Home**, **Path** (your Path, quests, deeds, Favor, Epic Quest, reports), **Guild** (Calendar with its New event form, Bounties, Guild Map, Recruitment), **Order** (Knights' screens, the roster, which is also on Home for everyone, and Recruit activities) and **Council** (Seals, Paths, Deeds, Ranks, Epic Trials, Campaigns), with **Settings** at the right end.
   - You see only the tabs with something for you.
 - Choosing a tab shows its **overview**: a row for each screen with its icon, what it holds and how much waits there.
   - Choose a row, or a screen in the list on the left, to open it.
-  - Each open screen has a header with its icon, title and a line about it.
+  - Each open screen has a header with its title and a line about it.
 - **Badges**
   - Count what is waiting for you: seals to sign, Paths and deeds to judge, examinations, testimony, events you have not answered, new bounties, Progress Reports, judgments and Mentor notes not yet read, activities to report or acknowledge.
   - They show in the lists, on tabs and on the minimap button, and clear when you deal with them or open the screen.
@@ -129,8 +129,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
   - Returns to the screen before, then to the tab's overview.
   - **Pin to Home** keeps a screen on **Home**, which also shows anything waiting for you. Home's list on the left leads to each tab.
   - The Black Ledger reopens where you left it, even after a reload.
-- **Resize** the window by dragging its bottom-right corner. The list on the left widens with it.
-- Each screen's header has **Options +**, which opens **Up** and **Down** to move the screen in its tab's list, **Pin to Home**, and **Hide** to tuck away a screen you never use (**Settings > Show hidden screens** brings them back). **Options -** folds them away again, and the Black Ledger remembers which you chose.
+- Each screen's header has **Options +**, which opens **Move up** and **Move down** to move the screen in its tab's list, **Pin to Home**, and **Hide screen** to tuck away a screen you never use (**Settings > Show hidden screens** brings them back). **Options -** folds them away again, and the Black Ledger remembers which you chose.
   - Anything waiting for you still shows on Home.
 - **Go to anything** in the title bar finds screens, actions, enemies, settings and help answers. Up and Down move, Enter opens, Escape closes. Set its key in the game's Keybindings, AddOns, as **Search the Black Ledger**.
 - **Float** at the top of a screen puts its tracker on your game screen, and takes it off again.
@@ -138,14 +137,14 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 - Your first nine pinned screens each can have a key: **Settings > Keys** lists them.
 - **Settings** has seven pages across the top (Window, Look, Text, Sound, Features, Floating pieces, Keys), and Path, PvP, Dungeons, Guild life and Your records on the left.
 - What the sections of **Settings** hold:
-  - *Window*: scale, background opacity, lock position and size, reset.
-  - *Look*: text size. Theme (it also tints the banner and the bronze frame). The guild's fonts (Metamorphous and Alegreya Sans), the websites' (Cinzel and Crimson Pro) or the game's. Compact lists. The emblem on Home (large, small or hidden). Showing hidden screens.
+  - *Window*: scale, background opacity, lock position, reset.
+  - *Look* and *Text*: accent color, corner size, shadow and motion. Text size. The guild's fonts (Metamorphous and Alegreya Sans), the websites' (Cinzel and Crimson Pro) or the game's. Compact lists. Showing hidden screens.
   - *Behavior*: hide the window in combat (it reopens after), open it at login when something waits, show or hide the minimap button.
   - *Notices*: sounds. Quiet inside dungeons, raids and battlegrounds. Big alerts that flash important notices (seals, events, bounties, sightings) mid-screen. And each kind of chat notice on or off.
   - *Guild Map*: dot size, names always beside the dots or only on mouse-over, and pausing your own sharing in battlegrounds and while PvP-flagged.
   - *Calendar*: a reminder 15, 30 or 60 minutes before events you signed up for (or none), and the role chosen first when you sign up.
   - *Characters*: **Same on all characters** keeps the look and behavior the same on every character of your account. Pins, hidden screens and their order stay with each character.
-- The guild's shield is the addon's icon: on the minimap button, on the banner, faintly in the banner's right end, and larger in the free lower-right corner of **Home**, where it steps aside when pinned screens need the room.
+- The guild's shield is the addon's icon: on the minimap button and in the title bar.
 - The minimap button: click to open or close, right-click for its menu, drag to move it around the minimap.
 
 ## Guild ranks
@@ -690,7 +689,7 @@ The Black Ledger works alongside other addons through the shared libraries they 
 - One person may play several roles on alternate characters, but the Arch Lich and the two Officers must be three different characters.
 
 - **Before you start:** one officer types `/blackledger check` after a fight and records the eight lines.
-- Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, resizing and Settings work for them, and that the banner, the tab icons, the screen icons and the bronze-framed buttons draw properly (a red question mark in place of an icon means this client lacks that icon, note which screen).
+- Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, search and Settings work for them, and that the title bar, the tab icons and the buttons draw properly (a red question mark in place of an icon means this client lacks that icon, note which screen).
 - In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**.
 - Each player types `/blackledger`.
 - The Officers and the Arch Lich open **Seals**. The screen ends with *Your seat: Officer* or *Your seat: Arch Lich*.

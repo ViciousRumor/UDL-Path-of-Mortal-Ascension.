@@ -294,6 +294,7 @@ function G.buildService()
     serviceArea:SetScrollChild(G.serviceContent)
     G.serviceFont = label(G.serviceContent, 0)
     detailTexts[#detailTexts+1] = G.serviceFont
+    detailTexts.tables[G.serviceFont] = 14
     G.serviceFont:Hide()
     G.serviceRows, G.serviceFolded = {}, {}
 end
@@ -1422,14 +1423,14 @@ function G.buildSettings()
     G.settingChoice("Color blind palette", "Standard", function() G.paletteNext() end,
         function() return "Color blind palette: " .. ns.paletteSample(), (ns.PALETTE_BY[ui().palette or "standard"] or ns.PALETTES[1]).name end)
     G.settingChoice("Lists", "Off", function() ui().compact = not ui().compact end,
-        function() return "Compact lists: more rows in the same room", G.switchWord(ui().compact) end)
+        function() return "Compact lists: lower cards on a tab's own page", G.switchWord(ui().compact) end)
 
     G.settingRow("Colors and shape", true)
     G.settingChoice("Accent color", "Next color", function()
         ui().accent = G.cycle(ns.ACCENT_ORDER, ui().accent or "Theme")
         if ui().accent == "Theme" then ui().accent = nil end
         G.lookRedraw()
-    end, function() return "Accent color: " .. (ui().accent or "the theme's own"), "Next color" end)
+    end, function() return "Accent color: " .. (ui().accent or "as designed"), "Next color" end)
     local _, rc = G.settingRow("Corner size")
     G.settingButton(rc, 300, 90, "Corners -", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) - 25, 50, 150); G.lookRedraw() end)
     G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)
@@ -1449,7 +1450,7 @@ function G.buildSettings()
         function()
             local n = 0
             for _ in pairs(ui().hidden) do n = n + 1 end
-            return ("Hidden screens: %d (Hide, Up and Down are on each screen's header)"):format(n), "Show hidden screens"
+            return ("Hidden screens: %d. Options on a screen hides or moves it"):format(n), "Show hidden screens"
         end)
 
     G.settingRow("The Path", true)

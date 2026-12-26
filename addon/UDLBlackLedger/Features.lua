@@ -163,7 +163,7 @@ ns.addFeature({key = "killevent", name = "Kill event test", line = "A test that 
 ns.addFeature({key = "undo", name = "Undo", line = "Take back what you just sent or removed, for a few seconds", group = "Getting around"})
 ns.addFeature({key = "flood", name = "Flood limit", line = "At most 8 lines a minute in chat. The rest wait in /bl more", group = "Getting around"})
 ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Pick one in Look", group = "Getting around"})
-ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each menu tab, screen and tracker", group = "Getting around"})
+ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each tracker, and for screens on a tab's own page", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies, to restore in a click", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Shows only the Path, Calendar, Roster and Notices. Off shows everything", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})

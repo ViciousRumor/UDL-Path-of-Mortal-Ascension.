@@ -1,14 +1,11 @@
--- Opens every screen of one member, then drags the window's corner through many sizes, small and large in turn, and names
--- what does not fit: a button or box past an edge, two that overlap, words over a button, words over words, and a label
--- wider than its button. Letters are as wide as in the real fonts (widths.lua). Run from the repository root:
--- lua5.1 tests/addon/fit.lua Rumor [bar, side, top or all] [screen or all] [quick or WxH]
+-- Opens every screen of one member at the window's one size, with its options closed and open, and with the smallest and the
+-- largest text, and names what does not fit: a button or box past an edge, two that overlap, words over a button, words over
+-- words, and a label wider than its button. Letters are as wide as in the real fonts (widths.lua). Run from the repository root:
+-- lua5.1 tests/addon/fit.lua Rumor [screen or all]
 -- FITWIDE=1.1 draws every letter that much wider, as another font would. It prints a line for each problem and the count.
-local WHO, MENU, ONLY, SIZE = arg[1] or "Rumor", arg[2], arg[3], arg[4]
-if MENU == "" or MENU == "all" then MENU = nil end
+local WHO, ONLY = arg[1] or "Rumor", arg[2]
 if ONLY == "" or ONLY == "all" then ONLY = nil end
-local SIZES = {{736, 484}, {1500, 1050}, {760, 640}, {1100, 760}, {736, 1050}, {860, 680}, {1500, 484}, {810, 590}, {960, 560}, {736, 485}}
-if SIZE == "quick" then SIZES = {{736, 484}, {1100, 760}, {810, 590}, {736, 1050}}
-elseif SIZE and SIZE ~= "" then local w, h = SIZE:match("(%d+)x(%d+)"); SIZES = {{tonumber(w), tonumber(h)}} end
+local PASSES = {{"as it opens", 12}, {"options open", 12, true}, {"smallest text", 9}, {"largest text", 22}}
 local PRESS = {Button = true, EditBox = true, CheckButton = true, Slider = true}
 PCALLSAID = {}
 local problems, count = {}, 0
@@ -159,35 +156,27 @@ AFTER = function(c, G, ns, pe, env)
     local keys = {}
     for _, key in ipairs(pe.order) do if pe.cards[key] and pe.cards[key]:IsShown() and pe.views[key] then keys[#keys+1] = key end end
     keys[#keys+1] = "settings"
-    local function drag(menu, name, open)
-        G.sizing = nil
-        ui.menu, ui.width, ui.height = menu, 860, 680
-        pcall(open); pcall(G.layout); settle()
-        G.sizing = true
-        for i, s in ipairs(SIZES) do
-            -- The last size is measured with the screen's options open too.
-            ui.screenTools = i == #SIZES or nil
-            frame:SetSize(s[1], s[2])
-            pcall(frame.scripts.OnSizeChanged, frame, s[1], s[2]); settle()
-            if G.sizeTick then pcall(G.sizeTick, 1) end
-            settle()
-            where = ("%s %dx%d %s"):format(menu, s[1], s[2], name)
+    local function look(name, open)
+        for _, p in ipairs(PASSES) do
+            ui.textSize, ui.screenTools = p[2], p[3]
+            pcall(G.layout); settle()   -- as Settings does when the size changes
+            pcall(open); pcall(G.layout); settle()
+            where = name .. ", " .. p[1]
             bad = {}
             measure()
         end
-        G.sizing, ui.screenTools = nil, nil
+        ui.textSize, ui.screenTools = 12, nil
     end
-    for _, menu in ipairs(MENU and {MENU} or {"bar", "side", "top"}) do
-        if not ONLY then
-            for _, tab in ipairs(G.TABS) do if tab.key ~= "settings" and G.tabButtons[tab.key].shown then drag(menu, "tab " .. tab.key, function() G.openTab(tab.key) end) end end
-        end
-        -- Settings is measured with every group open, so each of its rows is looked at.
-        for _, key in ipairs(keys) do if not ONLY or ONLY == key then if key == "settings" and G.modernOn() then
-            -- Modern has pages: each is looked at.
-            for gi, g in ipairs(ns.MODERN_SETTINGS) do for pi in ipairs(g.pills or {1}) do drag(menu, "settings " .. gi .. "." .. pi, function() G.openView("settings"); G.stGo(gi, pi); G.refreshSettings() end) end end
-        else drag(menu, key, function() if key == "settings" then for _, g in ipairs(G.SETTING_GROUPS) do G.settingGroupSet(g.key, true) end end G.openView(key) end) end end end
-        if G.lookFailed then where, bad = menu, {}; say("the look did not draw", tostring(G.lookFailed)) end
+    if not ONLY then
+        for _, tab in ipairs(G.TABS) do if tab.key ~= "settings" and G.tabButtons[tab.key].shown then look("tab " .. tab.key, function() G.openTab(tab.key) end) end end
     end
+    -- Settings has pages: each is looked at.
+    for _, key in ipairs(keys) do if not ONLY or ONLY == key then
+        if key == "settings" then
+            for gi, g in ipairs(ns.MODERN_SETTINGS) do for pi in ipairs(g.pills or {1}) do look("settings " .. gi .. "." .. pi, function() G.openView("settings"); G.stGo(gi, pi); G.refreshSettings() end) end end
+        else look(key, function() G.openView(key) end) end
+    end end
+    if G.lookFailed then where, bad = "look", {}; say("the look did not draw", tostring(G.lookFailed)) end
     for _, p in ipairs(problems) do io.write(p, "\n") end
     io.write(("%s: %d problem%s on %d screens\n"):format(WHO, count, count == 1 and "" or "s", #keys))
     os.exit(0)

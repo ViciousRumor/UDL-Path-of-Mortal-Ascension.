@@ -3810,12 +3810,14 @@ function G.applyFonts()
     local guild = ui.fonts ~= "Game"
     local headFile, textFile = G.fontFiles()
     for _, t in ipairs(detailTexts) do
+        -- A table's letters stop growing where its columns and rows would run into each other.
+        local px = math.min(ui.textSize, detailTexts.tables[t] or ui.textSize)
         if guild then
-            t:SetFont(textFile, ui.textSize + 2, "")
+            t:SetFont(textFile, px + 2, "")
         else
             if UDLFontHighlight then t:SetFontObject(UDLFontHighlight) end
             local font, _, flags = t:GetFont()
-            if font then t:SetFont(font, ui.textSize, flags) end
+            if font then t:SetFont(font, px, flags) end
         end
     end
     -- Section headings on screens that are not open now: drawn again when they open, in the new font until then.
