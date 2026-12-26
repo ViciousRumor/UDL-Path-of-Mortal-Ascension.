@@ -5419,19 +5419,24 @@ end
 -- runs in it, at the latest when it ends.
 function G.later(seconds, fn)
     local P, wait = G.practice, {fn = fn}
-    if P then P.timers = P.timers or {}; P.timers[#P.timers+1] = wait end
+    if P then
+        P.timers, P.timerN = P.timers or {}, (P.timerN or 0) + 1
+        wait.n, P.timers[wait] = P.timerN, true
+    end
     return _G.C_Timer.After(seconds, function()
         if wait.done then return end
-        if G.practice == P then wait.done = true; return fn() end
+        if P and P.timers then P.timers[wait] = nil end
+        if G.practice == P then return fn() end
         if not P then G.practice.late = G.practice.late or {}; G.practice.late[#G.practice.late+1] = fn end
     end)
 end
 function G.practiceRunOut(P)
     for _ = 1, 4 do
-        local list = P.timers
-        if not list then return end
+        local list = {}
+        for w in pairs(P.timers or {}) do list[#list+1] = w end
         P.timers = nil
-        for _, w in ipairs(list) do if not w.done then w.done = true; pcall(w.fn) end end
+        table.sort(list, function(a, b) return a.n < b.n end)
+        for _, w in ipairs(list) do w.done = true; pcall(w.fn) end
     end
 end
 -- 0.252.0: records on the guild channel come once and are never sent again, so they wait here and are read after practice.
