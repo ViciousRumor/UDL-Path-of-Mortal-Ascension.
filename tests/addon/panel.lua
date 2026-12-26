@@ -21489,8 +21489,8 @@ end
         do
             local env, RG = ns.panelEnv, rumor.env
             local keep, T = {}, G.serverNow()
-            for _, k in ipairs({"serverNow", "groupSend", "rlThere", "pveIC", "pvePost", "gp", "rl", "rlHoldAt", "rlHoldFrom", "inCombat", "practice"}) do keep[k] = G[k] end
-            local rules, roster, fighting, oldLines, oldDone, roll = ns.pvePart(db, "rules"), env.roster, RG.UnitAffectingCombat, ns.raidLines, db.raidDone, RG.RandomRoll
+            for _, k in ipairs({"serverNow", "groupSend", "rlThere", "pveIC", "pvePost", "gp", "rl", "rlHoldAt", "rlHoldFrom", "rlBookSeen", "inCombat", "practice"}) do keep[k] = G[k] end
+            local rules, roster, fighting, oldLines, oldDone, roll, oldBack = ns.pvePart(db, "rules"), env.roster, RG.UnitAffectingCombat, ns.raidLines, db.raidDone, RG.RandomRoll, db.raidBack
             local keptRules = {}; for id, x in pairs(rules) do keptRules[id] = x; end
             for id in pairs(keptRules) do rules[id] = nil end
             local clock, book, here, sent, refuse, combat = T, {}, {"Rumor", "Grave", "Hollow", "Vigil"}, {}, false, false
@@ -21506,12 +21506,12 @@ end
             local now = G.realmNow()
             local function rule(id, hours, price, org) rules[id] = {rule = "souls", n = 1, bonus = 10, price = price, top = 250, edge = 0, mats = 0, starts = ns.shiftWhen(now, hours), when = now, title = id, place = "", org = org, by = org, at = 1, log = {}} end
             rule("EV-k1", -2, 100, "Grave")
-            local function fresh() db.raidHold, G.rl, G.gp, db.raidDone, s.held, s.spent, book, sent, clock = nil, nil, nil, nil, 1000, 0, {}, {}, T end
+            local function fresh() db.raidBack, G.rlBookSeen = nil, nil; db.raidHold, G.rl, G.gp, db.raidDone, s.held, s.spent, book, sent, clock = nil, nil, nil, nil, 1000, 0, {}, {}, T end
             local function token(n, id) return n * 1000 + ns.raidMark(id or "EV-k1") end
             local function hear(who, kind, t, ...) return G.rlGroupHeard(ns.raidItemText(kind, t, ...), who) end
             local function pay() local fine, why = pcall(G.rlPayRoll); return fine, tostring(why) end
-            local function line(to, at, item) local l = {k = "item", event = "EV-k1", item = item or "Helm", to = to, at = at, rule = "souls"}; book[#book+1] = {l = l, by = "Grave", key = "grave|1", n = #book + 1}; return l end
-            local function late(l) G.rlLineHeard({what = "new", key = "grave|1", who = "Grave", record = {n = 1, k = l.k, event = l.event, item = l.item, to = l.to, at = l.at, rule = l.rule}}) end
+            local function line(to, at, item, no) local l = {k = "item", event = "EV-k1", item = item or "Helm", to = to, at = at, rule = "souls", roll = no}; book[#book+1] = {l = l, by = "Grave", key = "grave|1", n = #book + 1}; return l end
+            local function late(l) G.rlLineHeard({what = "new", key = "grave|1", who = "Grave", record = {n = 1, k = l.k, event = l.event, item = l.item, to = l.to, at = l.at, rule = l.rule, roll = l.roll}}) end
             local A, B, C = token(100001), token(100002), token(100003)
 
             -- 1. A late line for the first Helm leaves the roll for the second alone.
@@ -21560,6 +21560,29 @@ end
             pay(); G.rlOver(me); check(s.held == 900 and not db.raidHold, "the leader won"); G.rlUp("EV-k1", "Cloak"); check(s.held == 900, "and stays the payer")
             pay(); G.rl = nil; hear("Hollow", "upsouls", C, false, 0, "Cloak"); check(s.held == 800 and pay() and s.held == 800 and db.raidHold.token == C, "yours is over when another leader goes on: " .. s.held)
 
+            -- The book's line carries the number of its roll, and ends that roll alone.
+            fresh(); hear("Grave", "upsouls", B, false, 0, "Helm"); pay(); clock = T + 60; late(line(me, T + 2, nil, A)); check(s.held == 900 and db.raidHold and G.rl and G.rl.token == B, "another roll's line ends nothing, in the same seconds")
+            line("Hollow", T + 1); late(line("Vigil", T + 50, nil, B)); check(s.held == 1000 and not db.raidHold and not db.raidBack, "its own line does, before one without a number: " .. s.held)
+            fresh(); hear("Grave", "upsouls", B, false, 0, "Helm"); pay(); clock = T + 60; late(line(me, T - 90, "Old name", B)); check(s.held == 900 and not db.raidHold, "whatever its time and name")
+            -- Paid back on a guess, and the line comes later: the winner pays once, and never below 0.
+            local function guess() fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); G.rl, G.rlHoldAt, G.rlHoldFrom = nil, nil, T; clock = T + ns.ROLL_HOLD + 700; G.rlHoldTick(); check(s.held == 1000 and not db.raidHold and #db.raidBack == 1 and db.raidBack[1].token == A, "half a day without a word") end
+            guess(); late(line(me, T + 30, nil, A)); check(s.held == 900 and s.spent == 100 and #db.raidBack == 0, "the winner pays after all: " .. s.held)
+            late(book[1].l); G.rlBookSeen = nil; G.rlHoldTick(); check(s.held == 900, "only once")
+            guess(); s.held = 40; line(me, T + 30, nil, A); G.rlBookSeen = nil; G.rlHoldTick(); check(s.held == 0 and #db.raidBack == 0, "no more than there is: " .. s.held)
+            guess(); late(line(me, T + 30, nil, B)); late(line(me, T + 30)); check(s.held == 1000 and #db.raidBack == 1, "another roll's line, or one without a number, takes nothing"); late(line("Vigil", T + 30, nil, A)); check(s.held == 1000 and #db.raidBack == 0, "someone else won")
+            for i = 1, 12 do db.raidHold = {token = i, item = "Helm", price = 0, at = T, lead = "Grave"}; G.rlSettle(i, nil, true) end; check(#db.raidBack == 10 and db.raidBack[1].token == 3, "ten are kept")
+            -- The leader writes the number, and only under a Souls roll. What the book takes is checked.
+            do
+                fresh(); local wrote, post = {}, G.pvePost; G.pvePost = function(_, f) wrote[#wrote+1] = f; return {what = "new"} end
+                G.rlUp("EV-k1", "Helm"); local no = G.rl.token; G.rl.paid.vigil = true; G.rlGive("Vigil", "x"); check(wrote[1].roll == no and wrote[1].to == "Vigil", "the line has the number")
+                rules["EV-k1"].rule = "dkp"; G.rlUp("EV-k1", "Helm"); G.rlGive("Vigil", "x"); check(wrote[2].item == "Helm" and wrote[2].roll == nil, "no other rule has one"); rules["EV-k1"].rule = "souls"; G.pvePost = post
+                check(ns.rollNumber(1) == 1 and ns.rollNumber(999999999) == 999999999, "a whole number")
+                for _, bad in ipairs({0, -1, 1.5, 1000000000, "5", {}, 0/0}) do check(ns.rollNumber(bad) == nil, "not " .. tostring(bad)) end
+                local other = {pve = {}}; local f = {schema = "udl.raid-line", version = 1, by = "Grave", at = clock, n = 1, b = 5, k = "item", event = "EV-k1", day = "2027-01-15", item = "Helm", to = "Vigil", rule = "souls", roll = A}
+                local json = ns.toJson(f); ns.receivePve(other, json, ns.decode(json), "Grave", "Bone", env.roster, clock); check(oldLines(other)[1].l.roll == A, "the book keeps it")
+                other.pve.myBook = 5; check(ns.myRaidLines(other, "Grave", 1, 80)[1].roll == A, "and sends it on")
+            end
+
             -- 5. Two raids of one leader: the message says which.
             fresh(); rules["EV-k1"].price = 50; rule("EV-k2", 0, 200, "Grave"); rules["EV-k2"].starts = ns.shiftWhen(now, -1)
             hear("Grave", "upsouls", token(100004, "EV-k1"), false, 0, "Helm"); check(G.rl.event == "EV-k1" and G.rl.price == 50, "the first raid"); G.rl = nil
@@ -21578,8 +21601,8 @@ end
             check(G.rlPick(e, "sr") == "Loot rule: Soft Reserve" and #posts == 9, "another rule is sent")
 
             for id in pairs(rules) do rules[id] = nil end; for id, x in pairs(keptRules) do rules[id] = x end
-            for _, k in ipairs({"serverNow", "groupSend", "rlThere", "pveIC", "pvePost", "gp", "rl", "rlHoldAt", "rlHoldFrom", "inCombat", "practice"}) do G[k] = keep[k] end
-            env.roster, RG.UnitAffectingCombat, ns.raidLines, db.raidDone, RG.RandomRoll, db.raidHold = roster, fighting, oldLines, oldDone, roll, nil
+            for _, k in ipairs({"serverNow", "groupSend", "rlThere", "pveIC", "pvePost", "gp", "rl", "rlHoldAt", "rlHoldFrom", "rlBookSeen", "inCombat", "practice"}) do G[k] = keep[k] end
+            env.roster, RG.UnitAffectingCombat, ns.raidLines, db.raidDone, RG.RandomRoll, db.raidHold, db.raidBack = roster, fighting, oldLines, oldDone, roll, nil, oldBack
         end
         -- The price is the one kept with the raid's rule.
         check(G.rlPrice("none") == 100 and G.rlPrice("none", true) == 250, "with no rule on file the guild's settings give the price")

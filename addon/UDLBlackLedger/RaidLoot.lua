@@ -206,6 +206,7 @@ end
 -- The raid book ------------------------------------------------------------------------------------------------------
 -- Each writer has one numbered list: book key -> {by, lines}. The number shows at once when a line is missing.
 -- Lines: k = "come" {who, pts}, "boss" {boss, who, pts}, "item" {item, id, to, why, pts, rule}, "give" {who, pts, why},
+-- "item" under a Souls roll also {roll}: the number of the roll.
 -- "fix" {ob, of, why}: line `of` of book `ob` no longer counts.
 local KINDS = {come = true, boss = true, item = true, give = true, fix = true}
 local function bookKey(by, b) return low(by) .. "|" .. b end
@@ -229,6 +230,8 @@ local function stamp(r, key, most)
     return v and v >= 1 and v <= most and v == math.floor(v) and v or nil
 end
 local function clean(x) return tostring(x or ""):gsub("[%c|]", " "):sub(1, 120) end
+-- 0.252.0: an item given under a Souls roll carries the number of that roll, so its line ends that payment and no other.
+function ns.rollNumber(v) return type(v) == "number" and v >= 1 and v <= 999999999 and v == math.floor(v) and v or nil end
 local function takeLine(db, r, ctx)
     local n, b = tonumber(r.n), tonumber(r.b)
     if not (n and n >= 1 and b and KINDS[r.k] and type(r.event) == "string" and type(r.day) == "string" and #r.day <= 10) then return nil, "invalid loot line" end
@@ -252,6 +255,7 @@ local function takeLine(db, r, ctx)
     book.wait[n] = {k = r.k, event = r.event, day = r.day, place = clean(r.place):sub(1, 80), at = r.at, who = #who > 0 and who or nil, pts = tonumber(r.pts), item = r.item and clean(r.item) or nil,
         id = tonumber(r.id), to = r.to and clean(r.to) or nil, why = r.why and clean(r.why) or nil, boss = r.boss and clean(r.boss) or nil, rule = r.rule,
         ob = r.ob and tostring(r.ob) or nil, of = tonumber(r.of), cap = stamp(r, "cap", 10000), fade = stamp(r, "fade", 100)}
+    book.wait[n].roll = r.k == "item" and ns.rollNumber(r.roll) or nil
     local added = 0
     while book.wait[#book.lines + 1] do
         local i = #book.lines + 1

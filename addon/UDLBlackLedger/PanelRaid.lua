@@ -655,7 +655,8 @@ function G.rlPayRoll()
     return ("You paid %d Souls and roll"):format(up.price)
 end
 -- The item has a winner, or none: the Souls held for it stay spent or return.
-function G.rlSettle(token, winner)
+-- guess: nobody said so for sure, so the last ten such payments are kept until the book has a line with their number.
+function G.rlSettle(token, winner, guess)
     local hold = db and db.raidHold
     if not (hold and hold.token == token) then return end
     db.raidHold = nil
@@ -663,6 +664,12 @@ function G.rlSettle(token, winner)
         G.alert("raidgiven", ("You won %s. It cost %d Souls"):format(safeText(hold.item), hold.price), {subject = "hold" .. token})
     else
         G.returnSouls(hold.price)
+        if guess then
+            local back = db.raidBack or {}
+            db.raidBack = back
+            back[#back+1] = {token = token, item = hold.item, price = hold.price}
+            if #back > 10 then table.remove(back, 1) end
+        end
         G.alert("raidgiven", ("%s: your %d Souls return"):format(winner and safeText(hold.item) .. " went to " .. safeText(winner) or safeText(hold.item) .. " was taken down", hold.price), {subject = "hold" .. token})
     end
 end
@@ -675,30 +682,49 @@ function G.rlFree(up)
     local lead = tostring(hold.lead or "")
     local here = false
     for _, n in ipairs(G.rlThere()) do here = here or ns.sameName(n, lead) end
-    if not here or ns.sameName(lead, me) and not ns.sameName(up.lead or "", me) then G.rlSettle(hold.token, nil) end
+    if not here or ns.sameName(lead, me) and not ns.sameName(up.lead or "", me) then G.rlSettle(hold.token, nil, true) end
 end
 -- 0.252.0: the loot book may know the winner when the raid's own word was missed, for example after a reload.
--- With two items of one name, the oldest line since you paid is the one for your roll.
+-- A line with a roll's number ends that roll alone. One without, from an older addon, goes by name and time: with two items
+-- of one name, the oldest line since you paid.
 function G.rlHoldBook()
-    local hold = db and db.raidHold
-    if not hold then return end
-    local first
+    local hold, back = db and db.raidHold, db and db.raidBack or {}
+    if not (hold or back[1]) then return end
+    local exact, first
     for _, x in ipairs(ns.raidLines(db)) do   -- newest first
         local l = x.l
-        if not x.void and l.k == "item" and l.event == hold.event and l.at >= (tonumber(hold.at) or 0) - 5 and ns.sameItem(hold.item, hold.id, l.item, l.id) then first = l end
+        if x.void or l.k ~= "item" then   -- counts for nothing here
+        elseif l.roll then
+            if hold and l.roll == hold.token then exact = l end
+            for i = #back, 1, -1 do if back[i].token == l.roll then G.rlLate(table.remove(back, i), l.to) end end
+        elseif hold and l.event == hold.event and l.at >= (tonumber(hold.at) or 0) - 5 and ns.sameItem(hold.item, hold.id, l.item, l.id) then first = l end
     end
-    if first then G.rlSettle(hold.token, first.to) end
+    if exact then G.rlSettle(hold.token, exact.to) elseif first then G.rlSettle(hold.token, first.to, true) end
+end
+-- Souls that returned with no sure word of the winner, and now the book names you: the price is taken once, and never more
+-- than you have.
+function G.rlLate(paid, winner)
+    if not (winner and ns.sameName(ns.shortName(winner), ns.shortName(me))) then return end
+    local s = ns.souls(db)
+    local n = math.min(paid.price, s.held)
+    if n > 0 then ns.spendSouls(s, n) end
+    G.alert("raidgiven", ("You won %s. It cost %d Souls"):format(safeText(paid.item), n), {subject = "hold" .. paid.token})
 end
 -- No word of a winner for half a day: the Souls return. Not in the first ten minutes after login, as the book may still come.
 function G.rlHoldTick()
     local hold = db and db.raidHold
-    if not hold or G.practice then return end
+    if G.practice then return end
     local now = G.serverNow()
+    if not hold then
+        -- Only when the book has something new.
+        if db and db.raidBack and db.raidBack[1] and G.rlBookSeen ~= (ns.raidBookV or 0) then G.rlBookSeen = ns.raidBookV or 0; G.rlHoldBook() end
+        return
+    end
     G.rlHoldFrom = G.rlHoldFrom or now
     if (G.rlHoldAt or 0) > now - 60 then return end
     G.rlHoldAt = now
     G.rlHoldBook()
-    if db.raidHold == hold and now - (tonumber(hold.at) or 0) > ns.ROLL_HOLD and now - G.rlHoldFrom >= 600 then G.rlSettle(hold.token, nil) end
+    if db.raidHold == hold and now - (tonumber(hold.at) or 0) > ns.ROLL_HOLD and now - G.rlHoldFrom >= 600 then G.rlSettle(hold.token, nil, true) end
 end
 function G.rlRows()
     if not (G.rl and G.rl.event) then return {} end
@@ -837,7 +863,7 @@ function G.rlGive(who, why)
     local cost = up.rule == "dkp" and who and up.price or nil
     -- The Souls price goes in the reason, never in the raid points.
     if up.rule == "souls" and who and not up.paid[ns.lowName(who)] then why = "Did not pay Souls. " .. tostring(why or "") end
-    G.rlLine(up.event, {k = "item", item = up.item, id = up.id, to = who, why = why, rule = up.rule, pts = cost})
+    G.rlLine(up.event, {k = "item", item = up.item, id = up.id, to = who, why = why, rule = up.rule, pts = cost, roll = up.rule == "souls" and up.token or nil})
     local item = up.item
     G.rlOver(who)
     if not who then return "Written down: nobody wanted " .. safeText(item) end
@@ -851,7 +877,7 @@ function G.rlLineHeard(info)
     if info.own or info.what ~= "new" or not G.rlOn() then return end
     if l.k == "item" and l.to and (G.rlTonight() == l.event) then
         G.alert("raidgiven", ("%s should get %s: %s"):format(safeText(l.to), safeText(l.item), safeText(l.why or "")), {subject = info.key .. l.n})
-        if G.rl and G.rl.event == l.event and l.at >= (G.rl.from or 0) - 5 and ns.sameItem(G.rl.item, G.rl.id, l.item, l.id) then G.rl = nil; G.boxHide("raiditem"); G.groupDraw() end
+        if G.rl and (l.roll and l.roll == G.rl.token or not l.roll and G.rl.event == l.event and l.at >= (G.rl.from or 0) - 5 and ns.sameItem(G.rl.item, G.rl.id, l.item, l.id)) then G.rl = nil; G.boxHide("raiditem"); G.groupDraw() end
     elseif l.k == "come" or l.k == "boss" or l.k == "give" then
         for _, n in ipairs(l.who or {}) do if ns.sameName(n, me) then G.alert("raidpoints", ("%+d %s: %s. You have %d"):format(l.pts or 0, ns.ptsWord(db), safeText(l.boss or l.why or "attending"), ns.dkp(db, me)), {subject = info.key .. l.n}) end end
     end
@@ -949,7 +975,7 @@ function G.rlGroupHeard(text, sender)
         local hold = db.raidHold
         if hold and hold.token ~= r.token and mark and ns.sameName(hold.lead or "", ns.shortName(sender)) then
             G.rlHoldBook()
-            if db.raidHold then G.rlSettle(hold.token, nil) end
+            if db.raidHold then G.rlSettle(hold.token, nil, true) end
         end
         G.rlNew(r.token, r.rule, r.item, r.id, event, ns.shortName(sender))
         G.rl.from = G.serverNow()
