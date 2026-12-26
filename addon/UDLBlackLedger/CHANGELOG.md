@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.240.0
+- The final look, step 5: the PvP screens and the PvE screen. Look and layout only, in the Modern skin.
+- World PvP, Souls of the Slain and Battlegrounds open with three figures in a row of small cards, as the approved pictures show.
+- World PvP: your honor kills in 7 days, bounties open, names on Kill on Sight.
+- Souls of the Slain: Souls you hold, earned in 7 days, earned in all.
+- Battlegrounds: matches in 7 days, won, honorable kills.
+- The figures are the addon's own counts. Other skins draw as before.
+
 ## 0.239.0
 - Streaks: one pause a week (idea 243, the owner's choice). This changes the Devotion and Omen streak rules of 0.112.0.
 - Devotion streak: one missed day in a week pauses it. A second missed day within 7 days resets it to 0.

@@ -2332,6 +2332,9 @@ end)
 -- 0.234.0, Modern: the list is a table on one panel that reaches down to the foot of the screen. One line of facts
 -- stands above it. Rows that are not a member looking for a group keep their one line of words.
 G.LFG_HEADS = {"WHO", "WANTS", "NOTE", "LEFT"}
+-- 0.240.0: the screens with a row of three figures in Modern, and the list each one stands above.
+G.FIG_AREAS = {worldpvp = "UDLBlackLedgerWorldPvpScroll", souls = "UDLBlackLedgerSoulsScroll", battlegrounds = "UDLBlackLedgerBattlegroundsScroll"}
+G.FIG_TALL = 44
 function G.lfgModern()
     local view, rows = views.lfg, G.lfgRows
     local on, M = G.modernOn(), view.mLfg

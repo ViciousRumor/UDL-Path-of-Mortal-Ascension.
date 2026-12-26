@@ -3130,6 +3130,7 @@ G.comfortRedrawOld = G.redraw
 G.redraw = function(...)
     local a, b = G.comfortRedrawOld(...)
     pcall(G.comfortDraw)
+    pcall(G.figDraw)   -- 0.240.0
     return a, b
 end
 G.comfortLayoutOld = G.layout

@@ -1538,7 +1538,8 @@ function G.drawPosters(wanted)
     local n = math.min(count, #wanted)
     -- 0.142.0: the lists below need room. Large posters shrink first, and in a small window the names are lines instead.
     local tall = (tonumber(frame:GetHeight()) or 0) - 172   -- the window without its title, header and footer
-    local function room() return tall < 200 and 999 or tall - 108 - math.ceil(n / cols) * (posterH + gap) end
+    local drop = G.figDrop("worldpvp")   -- 0.240.0, Modern: the figures stand above the posters
+    local function room() return tall < 200 and 999 or tall - 108 - drop - math.ceil(n / cols) * (posterH + gap) end
     local least = small and 40 or 130   -- a member who chose Top 5 or 10 asked for posters, so they give way last
     if n > 0 and room() < least and not small then
         small, cols, posterH, gap = true, 5, 168, 8
@@ -1553,7 +1554,7 @@ function G.drawPosters(wanted)
             G.layoutPoster(p, small)
             local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
             p:ClearAllPoints()
-            p:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 4 + col * (posterW + gap), -32 - row * (posterH + gap))
+            p:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 4 + col * (posterW + gap), -32 - drop - row * (posterH + gap))
             p:SetSize(posterW, posterH)
             p.sub:SetText(G.ROMAN[i] .. (db.ui.wantedAllTime and " - ALL TOLD" or " - THIS WEEK"))
             local cc = RAID_CLASS_COLORS and e.class and RAID_CLASS_COLORS[tostring(e.class):upper()]
@@ -1584,7 +1585,7 @@ function G.drawPosters(wanted)
     local area = _G.UDLBlackLedgerWorldPvpScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 3, n > 0 and -(32 + rows * (posterH + gap) + 4) or -26)
+        area:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 3, n > 0 and -(32 + drop + rows * (posterH + gap) + 4) or -26 - drop)
         area:SetPoint("BOTTOMRIGHT", views.worldpvp, "BOTTOMRIGHT", -26, 72)
     end
     -- The chosen count's button is the one that can't be pressed.
@@ -9496,4 +9497,83 @@ end
 function G.plateGuild(unit)
     local ok, guild = pcall(GetGuildInfo or error, unit)
     return ok and G.readable(guild) and type(guild) == "string" and guild or nil
+end
+
+-- 0.240.0, the final look, step 5. Modern: three figures in a row of small cards at the top of World PvP, Souls of the
+-- Slain and Battlegrounds, as the approved pictures show. The number first, what it counts under it. Real figures only.
+function G.figCells(key)
+    local now = time()
+    if key == "worldpvp" then
+        local open = 0
+        for _, b in ipairs(G.boardRows()) do if b.status == "Open" then open = open + 1 end end
+        return {{ns.warTotals(db, now - 7 * 86400).kills, "your honor kills, 7 days"}, {open, "bounties open"}, {#(G.kosNames()), "on Kill on Sight"}}
+    elseif key == "souls" then
+        local s = ns.souls(db)
+        return {{s.held, "Souls you hold"}, {ns.earnedSince(s, now - 7 * 86400), "earned in 7 days"}, {s.earned, "earned in all"}}
+    elseif key == "battlegrounds" then
+        local week = ns.recapTotals(db, now - 7 * 86400)
+        return {{week.matches, "matches, 7 days"}, {week.wins, "won"}, {week.hk, "honorable kills"}}
+    end
+end
+function G.figDrop(key)
+    return G.modernOn() and G.FIG_AREAS[key] and G.FIG_TALL + 8 or 0
+end
+function G.figDraw()
+    local open = G.nav and G.nav.view
+    for key, name in pairs(G.FIG_AREAS) do
+        local view, area = views[key], _G[name]
+        local on = G.modernOn() and key == open
+        local F = view and view.figLook
+        if view and area and (on or F) then
+            if not F then
+                F = {cells = {}}
+                for i = 1, 3 do
+                    F.cells[i] = {value = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge"), label = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")}
+                end
+                view.figLook = F
+            end
+            -- Where the list starts today, before the figures take their room. Another hand may have moved it since.
+            local p, rel, rp, x, y
+            for i = 1, tonumber((area:GetNumPoints())) or 2 do
+                local a, b, c, d, e = area:GetPoint(i)
+                if a == "TOPLEFT" then p, rel, rp, x, y = a, b, c, d, e end
+            end
+            if type(y) == "number" and y ~= F.set then F.base = y end
+            local base = F.base or -26
+            local cells = on and G.figCells(key)
+            if cells then
+                local C = ns.MODERN_COLORS
+                local width = tonumber(view:GetWidth()) or 0
+                if width < 300 then width = 552 end
+                local gap = 8
+                local colW = math.floor((width + gap) / 3)
+                local top = key == "worldpvp" and -26 or base
+                for i, c in ipairs(F.cells) do
+                    local box = G.lookCard(view, 20 + i)
+                    local bx = (i - 1) * colW
+                    box.at:ClearAllPoints()
+                    box.at:SetPoint("TOPLEFT", view, "TOPLEFT", bx, top)
+                    box.at:SetPoint("BOTTOMRIGHT", view, "TOPLEFT", bx + colW - gap, top - G.FIG_TALL)
+                    c.value:SetText(tostring(cells[i][1])); c.label:SetText(cells[i][2])
+                    c.value:SetTextColor(C.gold[1], C.gold[2], C.gold[3]); c.label:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+                    c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", box.at, "TOPLEFT", 10, -6)
+                    c.label:ClearAllPoints(); c.label:SetPoint("BOTTOMLEFT", box.at, "BOTTOMLEFT", 10, 7)
+                    c.value:Show(); c.label:Show()
+                end
+                -- World PvP moves its own posters and list (G.drawPosters). The others step down here.
+                if key ~= "worldpvp" and p then
+                    F.set = base - G.FIG_TALL - 8
+                    area:SetPoint(p, rel, rp, x, F.set)
+                end
+            else
+                for i, c in ipairs(F.cells) do
+                    c.value:Hide(); c.label:Hide()
+                    local box = view.lookCards and view.lookCards[20 + i]
+                    if box then box.drop:SetShown(false); box.fill:SetShown(false); box.edge:SetShown(false) end
+                end
+                if F.set and p and y == F.set then area:SetPoint(p, rel, rp, x, base) end
+                F.set = nil
+            end
+        end
+    end
 end

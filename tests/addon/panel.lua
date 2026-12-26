@@ -21814,5 +21814,44 @@ end
         check(G.kindLine("whispers", d) == nil, "an old reset says nothing")
         for _, l in ipairs({G.kindLine("omens", od) or ""}) do check(#l <= 84, "the line fits its row") end
     end
+    -- 0.240.0: the final look, step 5. Three figures stand at the top of World PvP, Souls of the Slain and Battlegrounds in Modern.
+    do
+        local ns = rumor.ns
+        local pe = ns.panelEnv
+        local G, db = pe.G, pe.db
+        local function topOf(area)
+            for i = 1, tonumber((area:GetNumPoints())) or 2 do
+                local a, _, _, _, y = area:GetPoint(i)
+                if a == "TOPLEFT" then return y end
+            end
+        end
+        local was = db.ui.skin
+        db.ui.skin = "Modern"; G.lookCached = nil
+        ns.souls(db).held = 37
+        pe.showView("souls"); pe.refresh()
+        local F = pe.views.souls.figLook
+        check(F and F.cells[1].value:IsShown() and F.cells[1].value:GetText() == "37", "Souls of the Slain shows the Souls you hold as its first figure")
+        check(F and F.cells[1].label:GetText() == "Souls you hold", "and says what the number counts")
+        local area = rumor.env.UDLBlackLedgerSoulsScroll
+        local y1 = topOf(area)
+        pe.refresh(); pe.refresh()
+        check(topOf(area) == y1 and y1 == -26 - G.FIG_TALL - 8, "the list starts under the figures and stays there when the screen draws again: " .. tostring(topOf(area)))
+        pe.showView("battlegrounds"); pe.refresh()
+        local B = pe.views.battlegrounds.figLook
+        check(B and B.cells[2].label:GetText() == "won" and B.cells[1].value:IsShown(), "Battlegrounds shows matches, won and honorable kills")
+        pe.showView("worldpvp"); pe.refresh()
+        local W = pe.views.worldpvp.figLook
+        check(W and W.cells[3].label:GetText() == "on Kill on Sight" and W.cells[1].value:IsShown(), "World PvP shows honor kills, open bounties and Kill on Sight")
+        check(topOf(rumor.env.UDLBlackLedgerWorldPvpScroll) <= -26 - G.FIG_TALL - 8, "and its list starts under them")
+        check(G.figDrop("intel") == 0, "a screen with no figures gives them no room")
+        db.ui.skin = "Rounded"; G.lookCached = nil
+        pe.showView("souls"); pe.refresh()
+        check(not F.cells[1].value:IsShown() and topOf(area) == -26, "another skin shows no figures and the list is back where it stood")
+        pe.showView("worldpvp"); pe.refresh()
+        check(not W.cells[1].value:IsShown() and topOf(rumor.env.UDLBlackLedgerWorldPvpScroll) == -26, "the same on World PvP")
+        ns.souls(db).held = 0
+        db.ui.skin = was; G.lookCached = nil
+        pe.showView("home"); pe.refresh()
+    end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
