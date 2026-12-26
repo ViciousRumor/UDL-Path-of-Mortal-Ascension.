@@ -433,7 +433,8 @@ function ns.recordDated(record, now)
     for key, v in pairs(record) do
         if type(key) == "string" and (ns.MADE_KEYS[key] or key:find("%l+At$")) then
             -- 0.228.0: a number written as text is checked as a number, and a date key ending in At holds a date or nothing.
-            if type(v) == "string" and tonumber(v) then v = tonumber(v) end
+            -- 0.252.0: and kept as a number. Two dates of one kind can then always be compared.
+            if type(v) == "string" and tonumber(v) then v = tonumber(v); record[key] = v end
             if type(v) == "number" and (v ~= v or v < 0 or v > limit) then return false end
             if type(v) == "string" then
                 if v:find("^%d%d%d%d%-%d%d%-%d%dT") then
