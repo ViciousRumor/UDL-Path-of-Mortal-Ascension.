@@ -17341,6 +17341,99 @@ do
     slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
 end
 do
+    -- 0.252.0: the name of the points, the cap and the weekly loss.
+    local ns = vigil.ns
+    local MON = 1800230400   -- Monday 18 January 2027, 00:00 UTC
+    local WEEK = 7 * 86400
+    check(ns.weekKey(MON) == "2027-01-18" and ns.weekKey(MON - 1) == "2027-01-11", "the week turns there: " .. ns.weekKey(MON) .. " " .. ns.weekKey(MON - 1))
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Rumor = {rank = "Inner Council", online = true}, Grave = {rank = "Inner Council", online = true}}
+    local function book()
+        local d, n = {}, {}
+        return d, function(at, f, who, b)
+            who, b = who or "Rumor", b or 7
+            n[who] = (n[who] or 0) + 1
+            f.schema, f.version, f.by, f.at, f.n, f.b, f.day, f.event = "udl.raid-line", 1, who, at, n[who], b, "2027-01-15", "EV-c"
+            local kind, info = ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, at)
+            check(kind == "pve", "a line: " .. tostring(info))
+            return d.pve.books[ns.lowName(who) .. "|" .. b].lines[f.n]
+        end
+    end
+    local function give(pts, more, who) local f = {k = "give", who = {who or "Vigil"}, pts = pts, why = "x"}; for k, v in pairs(more or {}) do f[k] = v end return f end
+    local function is(d, now, want, why, who) local got = ns.dkp(d, who or "Vigil", now); check(got == want, why .. ": " .. got .. ", not " .. want) end
+    -- The name.
+    local d, line = book()
+    check(ns.ptsWord(d) == "raid points" and ns.ptsWord(d, true) == "Raid points", "the starting name")
+    ns.pvePart(d, "set")["dkp-name"] = {v = 3, by = "Rumor", at = 1}
+    check(ns.ptsWord(d) == "Bone Points" and ns.ptsWord(d, true) == "Bone Points", "the guild's own name")
+    -- The stamp: whole numbers in range, only on lines that give points.
+    check(ns.dkpStamp(d, {k = "come"}).cap == nil and ns.dkpStamp(d, {k = "come"}).fade == nil and ns.dkpLimits(d, MON) == nil, "none set, none written")
+    ns.pvePart(d, "set")["dkp-cap"] = {v = 30, by = "Rumor", at = 1}; ns.pvePart(d, "set")["dkp-fade"] = {v = 10, by = "Rumor", at = 1}
+    local f = ns.dkpStamp(d, {k = "boss"}); check(f.cap == 30 and f.fade == 10 and ns.dkpStamp(d, {k = "item"}).cap == nil and ns.dkpStamp(d, {k = "fix"}).fade == nil, "written on what gives points")
+    local text, waits = ns.dkpLimits(d, MON); check(text == "Most a member can hold: 30. Lost each week: 10%" and not waits, tostring(text))
+    local l = line(MON, give(1, {cap = 30, fade = 10})); check(l.cap == 30 and l.fade == 10, "kept")
+    for _, bad in ipairs({{0, 0}, {-5, -5}, {30.5, 10.5}, {10001, 101}, {"x", "x"}}) do l = line(MON, give(1, {cap = bad[1], fade = bad[2]})); check(l.cap == nil and l.fade == nil and l.pts == 1, "ignored: " .. tostring(bad[1])) end
+    l = line(MON, give(1, {cap = 10000, fade = 100})); check(l.cap == 10000 and l.fade == 100, "the ends count")
+    l = line(MON, {k = "item", item = "Ring", to = "Vigil", rule = "dkp", pts = 1, cap = 30, fade = 10}); check(l.cap == nil and l.fade == nil, "not on an item")
+    text, waits = ns.dkpLimits(d, MON); check(waits == true, "the newest line says another cap")
+    ns.pvePart(d, "set")["dkp-cap"].v, ns.pvePart(d, "set")["dkp-fade"].v = 0, 0
+    text, waits = ns.dkpLimits(d, MON); check(text == "Most a member can hold: no cap. Lost each week: none" and waits, "turned off, but the last line still holds: " .. tostring(text))
+    -- The cap: the total before, or the cap on that line. A cost is never capped.
+    d, line = book()
+    line(MON, give(50)); is(d, MON, 50, "no cap yet")
+    line(MON + 1, give(5, {cap = 30})); is(d, MON, 50, "a cap takes nothing away and gives nothing more")
+    line(MON + 2, give(-5, {cap = 30})); is(d, MON, 45, "a negative correction is not capped")
+    line(MON + 3, {k = "item", item = "Ring", to = "Vigil", rule = "dkp", pts = 20}); is(d, MON, 25, "an item costs")
+    line(MON + 4, give(10, {cap = 30})); is(d, MON, 30, "up to the cap")
+    line(MON + 5, give(10, {cap = 40})); is(d, MON, 40, "a higher cap from the next line")
+    line(MON + 6, give(10)); is(d, MON, 50, "no cap again")
+    line(MON + 7, {k = "fix", ob = "rumor|7", of = 1, why = "x"}); is(d, MON, 10, "a corrected line is as if never written: 5, 0, -20, -10, 0, 10")
+    -- The weekly loss.
+    d, line = book()
+    line(MON - 10, give(100)); line(MON - 9, give(-7, nil, "Morth")); is(d, MON + 9 * WEEK, 100, "lines without it lose nothing")
+    line(MON - 5, give(5, {fade = 10})); is(d, MON - 1, 105, "not before Monday"); is(d, MON, 95, "on Monday, rounded down"); is(d, MON + WEEK - 1, 95, "once a week"); is(d, MON + WEEK, 86, "and the next")
+    is(d, MON + 9 * WEEK, -7, "a total below 0 stays", "Morth"); is(d, MON + 5000 * WEEK, 9, "it ends when nothing more is lost")
+    line(MON + WEEK, give(4)); is(d, MON + WEEK, 90, "lost first, then the gain"); is(d, MON + 30 * WEEK, 90, "the newest line has no loss, so none")
+    line(MON + 2 * WEEK - 1, give(0, {fade = 50}, "Morth"), "Grave", 3); is(d, MON + 2 * WEEK, 45, "the newest line before that Monday counts for everyone")
+    line(MON + 2 * WEEK, give(1)); is(d, MON + 2 * WEEK, 46, "a line on Monday does not change that Monday"); is(d, MON + 3 * WEEK, 46, "but the next")
+    -- The same whatever order the books came in, and the cache turns with the week and the book.
+    local function both(first)
+        local e = {}
+        for _, w in ipairs(first and {"Rumor", "Grave"} or {"Grave", "Rumor"}) do
+            local from = {pve = {myBook = w == "Rumor" and 7 or 3, books = d.pve.books}}
+            local list = ns.myRaidLines(from, w, 1, 80)
+            check(ns.receivePve(e, "", ns.decode(ns.toJson({schema = "udl.raid-lines", version = 1, by = w, at = MON + 9 * WEEK, list = list})), w, "Vigil", crew, MON + 9 * WEEK) == "pve", "sent again")
+        end
+        return e
+    end
+    for _, e in ipairs({both(true), both(false)}) do for w = -1, 4 do for _, who in ipairs({"Vigil", "Morth"}) do is(e, MON + w * WEEK, ns.dkp(d, who, MON + w * WEEK), "the same on every client", who) end end end
+    ns.dkp(d, "Vigil", MON); local c = ns.dkpCache; ns.dkp(d, "Vigil", MON + 5); check(ns.dkpCache == c, "kept within a week"); ns.dkp(d, "Vigil", MON + WEEK); check(ns.dkpCache ~= c, "counted again in a new one")
+    ns.dkpCache = nil
+
+    -- On screen, with a cap and a loss set before the points step.
+    local G, PE, rns = PVE.open(rumor)
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice officer")
+    local function set(k, v) rns.pvePart(PE.db, "set")[k] = {v = v, by = "Rumor", at = 1} end
+    set("dkp-name", 3); set("dkp-cap", 20); set("dkp-fade", 10); set("dkp-come", 50); set("dkp-boss", 5)
+    local said, alert = nil, G.alert
+    for _ = 1, 8 do G.practiceRaidLoot() end
+    G.alert = function(key, words) if key == "raidpoints" then said = words end end
+    PVE.step(G.practiceRaidLoot, "Attending gave each of you Bone Points. Bone Points are not Favor")
+    G.alert = alert
+    local clock, later = rumor.env.GetServerTime, G.serverNow() + 10   -- two writers in one second go by name, so the next lines come later
+    rumor.env.GetServerTime = function() return later end
+    check(said == "+50 Bone Points: attending. You have 20", "the alert says what you have: " .. tostring(said))
+    check(rns.dkp(PE.db, PE.me) == 20, "capped"); PVE.has(PVE.box(rumor), "Most a member can hold: 20. Lost each week: 10%"); PVE.has(PVE.box(rumor), PE.me .. ": 20 Bone Points"); PVE.lacks(PVE.box(rumor), "raid points"); PVE.lacks(PVE.box(rumor), "A changed cap")
+    set("dkp-cap", 30); G.rlBook("points"); PVE.has(PVE.box(rumor), "Most a member can hold: 30. Lost each week: 10%"); PVE.has(PVE.box(rumor), "A changed cap or loss counts from the next points given")
+    G.rlPointsBox("EV-practice-raid"); PVE.has(PVE.box(rumor), "Bone Points\n"); PVE.has(PVE.box(rumor), "A changed cap or loss counts from the next points given")
+    check(G.rlBoss("EV-practice-raid", "Onyxia") == "Onyxia: 5 Bone Points each for 4 members" and rns.dkp(PE.db, PE.me) == 25, "under the cap, nothing more is said")
+    check(G.rlHand("EV-practice-raid", PE.me .. " +9 flasks") == PE.me .. ": +9 Bone Points. flasks. 1 member got less: the most is 30", "the cap is named")
+    check(rns.dkp(PE.db, PE.me) == 30 and rns.raidLines(PE.db)[1].l.cap == 30 and rns.raidLines(PE.db)[1].l.fade == 10, "written on the line")
+    for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.openView("calendar"); G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
+    PE.refresh(); PVE.has(PVE.cal(rumor), "You have 30 Bone Points")
+    rumor.env.GetServerTime = clock
+    PVE.close(rumor)
+end
+do
     -- 0.182.0: raid planning.
     local ns = vigil.ns
     local T0 = 1800000000
