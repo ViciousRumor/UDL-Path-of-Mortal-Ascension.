@@ -3077,3 +3077,50 @@ G.pveCatchUp = function(...)
     pcall(G.needCatchUp)
     return a
 end
+
+-- 0.237.0 (ideas 231, 232, 238, 239, 240, 247): each screen draws its new part after itself.
+G.peopleRecordOld = G.refreshMyRecord
+G.refreshMyRecord = function(...)
+    local a, b = G.peopleRecordOld(...)
+    pcall(G.peopleRecordDraw)
+    return a, b
+end
+G.peopleHandbookOld = G.refreshHandbook
+G.refreshHandbook = function(...)
+    local a, b = G.peopleHandbookOld(...)
+    pcall(G.peopleHandbook)
+    return a, b
+end
+G.peopleWatchOld = G.refreshWatch
+G.refreshWatch = function(...)
+    local a, b = G.peopleWatchOld(...)
+    pcall(G.watchGate)
+    return a, b
+end
+G.peopleRecruitOld = G.refreshRecruit
+G.refreshRecruit = function(...)
+    local a, b = G.peopleRecruitOld(...)
+    pcall(G.peopleRecruitDraw)
+    return a, b
+end
+G.peopleDetailOld = ns.rosterDetail
+ns.rosterDetail = function(row)
+    local more = G.peopleDetailOld(row)
+    for _, l in ipairs(G.peopleRosterLines(row.name)) do more[#more + 1] = l end
+    return more
+end
+G.peopleWarOld = G.warReceived
+G.warReceived = function(kind, reason)
+    pcall(G.peopleReceived, kind, reason)
+    if G.peopleWarOld then return G.peopleWarOld(kind, reason) end
+end
+G.peopleCatchOld = G.pveCatchUp
+G.pveCatchUp = function(...)
+    local a = G.peopleCatchOld(...)
+    pcall(G.peopleCatchUp)
+    return a
+end
+G.peopleWhatOld = G.whatDoLines
+G.whatDoLines = function(...)
+    return G.peopleWhatDo(G.peopleWhatOld(...))
+end

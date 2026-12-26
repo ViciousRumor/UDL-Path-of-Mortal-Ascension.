@@ -4,7 +4,7 @@
 ## Author: Vicious Rumor
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension.
-## Version: 0.236.0
+## Version: 0.237.0
 ## IconTexture: Interface\AddOns\UDLBlackLedger\Media\Emblem64
 ## SavedVariables: UDLBlackLedgerAccountDB
 ## SavedVariablesPerCharacter: UDLBlackLedgerCharDB, UDLBlackLedgerPracticeDB
@@ -120,6 +120,7 @@ Lands.lua
 Unlocks.lua
 Crew.lua
 Needs.lua
+People.lua
 Reasons.lua
 Pulls.lua
 BossBook.lua
@@ -152,6 +153,7 @@ PanelNights.lua
 PanelLands.lua
 PanelUnlocks.lua
 PanelCrew.lua
+PanelPeople.lua
 PanelReasons.lua
 PanelPulls.lua
 PanelBoss.lua

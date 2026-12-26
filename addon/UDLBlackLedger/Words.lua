@@ -120,6 +120,13 @@ ns.WORDS = {
     {"Where is my proof", "One line after you send proof: how long it waits, the seals so far and your usual wait", "Deed evidence"},
     {"Code square", "A small square under your proof stamp that a phone can read. It is a claim, never verification", "Deed evidence"},
     {"Ready to rise", "A member who meets every requirement for the next rank. Inner Council gets one notice and decides", "Ranks"},
+    {"Skill tags", "What a member can teach and wants to learn. The roster shows who matches you", "My guild record"},
+    {"Vouched", "Two guildmates who finished a dungeon with a member say they can tank or heal it. A claim, never proof", "Looking for group"},
+    {"Book of rulings", "Inner Council's rulings with the reason for each. Publishing one needs three seals", "Handbook"},
+    {"Duty steps", "Step lists for Knight and Council jobs. Each line opens its screen", "Handbook"},
+    {"Concern", "A private line to the Gatekeeper and Inner Council. Only they can read it", "My guild record"},
+    {"Gatekeeper", "The member Inner Council names to hear concerns. Naming one needs three seals", "Watch"},
+    {"What brought them", "Per recruiting line and event: how many joined and how many stayed 30 days. Counts only", "Recruitment"},
     {"Escort duty", "Guildmates bring a lower-level member safely somewhere", "Looking for group"},
     {"War Chronicle", "The week's fighting, written up to share", "Guild"},
     -- The Hunted

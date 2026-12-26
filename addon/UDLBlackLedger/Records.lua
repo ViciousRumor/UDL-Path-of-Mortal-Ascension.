@@ -453,6 +453,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
     if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
     if record.schema == "udl.council-seats" then return ns.receiveSeatList(db, json, record, sender, roster, sealed) end
+    if ns.PEOPLE_SEALED and ns.PEOPLE_SEALED[record.schema] then return ns.receivePeopleRecord(db, json, record, sender, me, roster, sealed) end
     if ns.WAR_SCHEMAS and ns.WAR_SCHEMAS[record.schema] then return ns.receiveWarRecord(db, json, record, sender, me, roster, sealed) end
     if record.schema == "udl.war-tag" then return ns.receiveWarTag(db, record, sender, roster, time()) end
     if record.schema == "udl.bl-seen" then return ns.receiveBlacklistSeen(db, record, sender, roster, time()) end

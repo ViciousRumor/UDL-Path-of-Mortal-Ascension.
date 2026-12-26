@@ -1,5 +1,19 @@
 # The Black Ledger: changes
 
+## 0.237.0
+- People and leadership: six additions the owner approved (ideas 231, 232, 238, 239, 240, 247). Each has its own switch.
+- Skill tags (My guild record, Skills): tick what you can teach and mark what you want to learn. Guild Roster shows who matches.
+- Vouched roles (Looking for group, Vouches): vouch that a guildmate you finished a dungeon with can tank or heal it. Two vouches count.
+- A vouch can be taken back. A vouch is a claim, never proof.
+- Book of rulings (Handbook): Inner Council's rulings with the reason for each, with a search. Publishing one needs three seals.
+- A discipline ruling that names a member cannot be written or published.
+- Duty steps (Handbook, What do I do): built, and empty until the owner approves the draft text in docs/drafts/duty-steps.md.
+- Raise a concern (My guild record, Concern): a private line to the Gatekeeper and Inner Council. The sender sees Received.
+- With none of them online the concern is held and sent later. Inner Council reads concerns on Watch.
+- Inner Council names the Gatekeeper on Watch, with three seals.
+- What brought them (Recruitment, Brought): Knights and above pick what brought a new member. Counts only: joined, and stayed 30 days.
+- New member records here are kept by the permanent player ID, with the name for display.
+
 ## 0.236.0
 - Proof and help: four additions the owner approved (ideas 235, 236, 237, 242). Each has its own switch.
 - Where is my proof (Deed evidence): after you send, one line says how long it waits, the seals so far and your usual wait. Counts only.

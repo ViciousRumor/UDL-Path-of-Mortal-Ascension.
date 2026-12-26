@@ -1049,30 +1049,18 @@ function G.needCatchUp()
 end
 
 function G.needTabs()
-    local view = views.lfg
-    if not G.needTabButtons then
-        G.needTabButtons = {}
-        for i, t in ipairs({{"groups", "Groups"}, {"asks", "Asks"}}) do
-            local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-            b:SetSize(64, 20)
-            b:SetText(t[2])
-            b.key = t[1]
-            b:SetScript("OnClick", function(self) G.needTab = self.key; refresh() end)
-            if G.skin then pcall(G.skin, b) end
-            G.needTabButtons[i] = b
-        end
+    -- 0.237.0: the tabs are the shared ones, and Vouches is the third.
+    G.subTab = G.subTab or {}
+    if G.needTab then G.subTab.lfg = G.needTab end
+    local tab = G.subTabs("lfg", {{"groups", "Groups", true}, {"asks", "Asks", G.needOn()}, {"vouch", "Vouches", G.featureOn("vouches")}}, G.lfgHeading)
+    G.needTab = tab
+    G.needTabButtons = G.subTabButtons.lfg
+    -- Beside the tab buttons the heading says only the count. The screen's title already names it.
+    if (G.needOn() or G.featureOn("vouches")) and G.lfgHeading and not G.modernOn() then
+        G.lfgHeading:SetText(((G.lfgHeading:GetText() or ""):gsub("^Looking for group %- ", "")))
     end
-    local on = G.needOn()
-    if not on then G.needTab = "groups" end
-    G.needTab = G.needTab or "groups"
-    for i, b in ipairs(G.needTabButtons) do
-        b:ClearAllPoints()
-        b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(2 - i) * 68, 2)
-        b:SetShown(on)
-        b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
-        if b.SetEnabled then b:SetEnabled(b.key ~= G.needTab) end
-    end
-    return on and G.needTab == "asks"
+    if tab == "vouch" then pcall(G.vouchPane) else G.subPane("lfg", nil) end
+    return tab == "asks"
 end
 
 function G.needDraw()

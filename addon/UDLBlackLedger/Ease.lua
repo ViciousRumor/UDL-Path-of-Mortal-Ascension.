@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.237.0"] = "People and leadership: skill tags, vouches, rulings, concerns",
     ["0.236.0"] = "Proof and help: where is my proof, code square, asks",
     ["0.235.0"] = "Modern skin: the Guild screens",
     ["0.234.0"] = "Modern skin: the Path screens",

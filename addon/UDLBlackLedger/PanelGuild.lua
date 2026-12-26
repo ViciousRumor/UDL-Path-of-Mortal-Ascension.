@@ -1189,6 +1189,13 @@ function G.refreshHandbook()
     if G.hbIndex == -2 and not (ns.pveGuide and G.featureOn("pveguide")) then G.hbIndex = 0 end
     local extra = (ns.handbookPages or {})[1]
     if G.hbIndex == -3 and not extra then G.hbIndex = 0 end
+    -- 0.237.0: -4 is the Book of rulings and -5 the Duty steps. Each is drawn after this, by G.peopleHandbook.
+    local more = G.hbMorePages and G.hbMorePages() or {}
+    if G.hbIndex < -3 then
+        local known = false
+        for _, p in ipairs(more) do if p.index == G.hbIndex then known = true end end
+        if not known then G.hbIndex = 0 else return end
+    end
     G.hbIndex = math.max(-3, math.min(G.hbIndex, #list))
     if G.hbIndex == -3 then return G.refreshHandbookPage(extra) end
     if G.hbIndex < 0 then G.guideKind = G.hbIndex == -2 and "pve" or "pvp"; return G.refreshGuide() end
@@ -1217,6 +1224,10 @@ function G.refreshHandbook()
             -- The list mark the index already uses, written by its bytes.
             rows[#rows+1] = string.char(226, 128, 162) .. " " .. extra.name
             index[extra.name] = -3
+        end
+        for _, p in ipairs(more) do
+            rows[#rows+1] = string.char(226, 128, 162) .. " " .. p.name
+            index[p.name] = p.index
         end
         for i, s in ipairs(list) do
             rows[#rows+1] = (db.handbookRead and db.handbookRead[i] and "  " or "• ") .. safeText(s.title)
@@ -3406,8 +3417,11 @@ function G.refreshWatch()
     end
     local recruits = {}
     for name, m in pairs(roster) do if m.rank == "Recruit" then recruits[#recruits+1] = {name = name} end end
-    G.watchTable.draw({
-        group("Away 14 days or more", "nobody", away, function(a) return a.days .. " days away", a.days end),
+    -- 0.237.0: concerns raised stand first. The group is there only for a reader, with the switch on.
+    local concerns = G.concernGroup and G.concernGroup() or nil
+    local away14 = group("Away 14 days or more", "nobody", away, function(a) return a.days .. " days away", a.days end)
+    local groups = {
+        away14,
         group("Paths with no new deed evidence for 21 days or more", "none", stalled,
             function(a) return a.days .. " days without evidence", a.days end),
         group("Weekly Progress Report missing last week", "none", overdue,
@@ -3417,7 +3431,9 @@ function G.refreshWatch()
             local done, all = tostring(h and h.steps or ""):match("(%d+)/(%d+)")
             return h and h.steps and ("first steps " .. h.steps) or "no Black Ledger seen", done and tonumber(done) or -1
         end),
-    }, "Select a group's header to fold it. Select a member to see more.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nDays away come from the guild roster. The rest comes from this addon's records.")
+    }
+    if concerns then table.insert(groups, 1, concerns) end
+    G.watchTable.draw(groups, "Select a group's header to fold it. Select a member to see more.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nDays away come from the guild roster. The rest comes from this addon's records.")
 end
 
 -- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
