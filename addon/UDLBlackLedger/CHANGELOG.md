@@ -1,5 +1,23 @@
 # The Black Ledger: changes
 
+## 0.244.0
+- The code of the old skins, themes, window sizes and menu places is out of the files. Five pictures went with it.
+- Looking for group: the Asks and Vouches tabs open. Before, a click on them did nothing.
+- Settings: Flood limit and Color blind palette can be switched off. Before, a click opened a list.
+- Settings: Shadow off now takes the shadow from trackers and floating pieces too.
+- The open tab of a screen has a soft crimson face with a gold line, so you see where you are.
+- A page opened by a tab has its proper buttons and boxes the first time too.
+- At large text sizes the columns of the Guild Roster, Watch and Service Record no longer run into each other.
+- The enemy alert says ?? for a level the game hides, how many of us a returning enemy killed, and the threat.
+- An automatic bounty's owner sees again how late its pledged gold is.
+- The status pill as an emblem alone shows how many things wait.
+- With What should I do now switched off, Home no longer says that nothing waits.
+- Home shows the Guild News heading only when a line of news fits under it.
+- Bounties shows no lock when no bounty is open. Place bounty stands once.
+- The count on the Council tab no longer covers its last letter.
+- Settings names with an addon note are shown in full.
+- /bl test fewerclicks works again. /bl test fit opens every screen at the window's one size.
+
 ## 0.243.0
 - The final look, step 7, the last one: the search, Settings and the floating pieces in the Modern skin.
 - Go to anything lists its matches in one panel with an icon, a fact and what each one is. Up, Down, Enter and Escape work it.

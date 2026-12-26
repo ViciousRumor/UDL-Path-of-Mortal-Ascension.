@@ -2187,8 +2187,8 @@ function G.fitRow(item, height)
     if showCaption then
         -- 0.229.0: in a low row the two lines sit closer, so the caption stays off the row's border.
         local low = height < 36
-        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, low and 2 or 0)
-        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, low and -1 or -3)
+        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, low and 1 or 0)
+        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, low and 0 or -3)
         item.caption:SetPoint("RIGHT", -40, 0)
     else
         item.label:SetPoint("LEFT", item.icon, "RIGHT", 8, 0)

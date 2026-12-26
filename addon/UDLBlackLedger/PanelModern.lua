@@ -198,9 +198,12 @@ function G.modernTab(b, key, active)
     local count = b.badge.GetText and b.badge:GetText() or ""
     local badge = (count ~= nil and count ~= "") and 20 or 0
     G.modernBadge(b)
-    local x = math.max(4, math.floor((b:GetWidth() - badge - (13 + 5 + tw)) / 2))
+    -- With little room (eight tabs, and something waits) the icon gives its place to the name, so the count covers no letter.
+    local pic = 18
+    if badge > 0 and 4 + pic + tw + badge + 4 > b:GetWidth() then pic = 0; b.mIcon:Hide() end
+    local x = math.max(4, math.floor((b:GetWidth() - badge - (pic + tw)) / 2))
     b.mIcon:ClearAllPoints(); b.mIcon:SetPoint("LEFT", b, "LEFT", x, 0)
-    b.title:ClearAllPoints(); b.title:SetPoint("LEFT", b, "LEFT", x + 18, 0)
+    b.title:ClearAllPoints(); b.title:SetPoint("LEFT", b, "LEFT", x + pic, 0)
     -- What waits in a tab sits inside its right end, clear of the rule above.
     b.badgeBg:ClearAllPoints(); b.badgeBg:SetPoint("RIGHT", b, "RIGHT", -4, 0)
 end

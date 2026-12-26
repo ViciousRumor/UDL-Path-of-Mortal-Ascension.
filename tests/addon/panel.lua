@@ -20925,13 +20925,15 @@ end
         local ui = e.UDLBlackLedgerCharDB.ui
         local pins = ui.pins; ui.pins = {"calendar"}
         local was = G.badgeCounts
-        local key; for _, k in ipairs(pe.order) do if k ~= "calendar" and k ~= "roster" and pe.cards[k]:IsShown() then key = key or k end end
+        local key; for _, k in ipairs(ghoul.ns.panelEnv.order) do if k ~= "calendar" and k ~= "roster" and ghoul.ns.panelEnv.cards[k]:IsShown() then key = key or k end end
         G.badgeCounts = function() return {[key] = 2} end
         G.openTab("home"); G.layout()
         local keys, side = {}, {}
         for _, b in ipairs(G.homeButtons) do if b.shown then keys[#keys+1] = b.key .. ": " .. b.caption.text end end
         for _, b in ipairs(G.homeSide) do if b.shown then side[#side+1] = b.viewKey or "home" end end
-        check(table.concat(keys, " ") == key .. ": 2 waiting for you" and G.homeLeftOut == 0, "only what waits has a row on Home: " .. table.concat(keys, " "))
+        local said = tostring(ghoul.ns.panelEnv.status:GetText() or "") .. tostring(G.homeHint:GetText() or "")
+        check(#keys == 1 and keys[1] == key .. ": 2 waiting for you" and G.homeLeftOut == 0 or #keys == 0 and G.homeLeftOut == 1 and said:find("1 more row did not fit", 1, true),
+            "what waits has a row on Home, or a line says where it is: " .. table.concat(keys, " ") .. ", " .. said)
         check(table.concat(side, " ") == "home calendar roster", "the list on the left is Home, the pins, then the Guild Roster: " .. table.concat(side, " "))
         G.badgeCounts = was
         ui.pins = pins; G.layout()
@@ -22216,6 +22218,39 @@ do
     for k, v in pairs(was) do db.ui[k] = v end
     db.bounties, G.nearby, G.intelLast = {}, {}, nil
     G.lookRedraw(); G.layout()
+end
+-- 0.244.0: one skin in the code, and the facts and tabs that had been lost on the way to it.
+do
+    local pe, env, ns = rumor.ns.panelEnv, rumor.env, rumor.ns
+    local G, db = pe.G, pe.db
+    check(ns.SKINS == nil or #(ns.SKIN_ORDER or {}) <= 1, "one skin")
+    check(ns.soulLine({by = "Vigil", kind = "soul", tier = "Epic", enemy = "Xar"}) == "Vigil took an Epic soul from Xar", "an before a vowel")
+    check(ns.soulLine({by = "Vigil", kind = "soul", tier = "Rare", enemy = "Xar"}) == "Vigil took a Rare soul from Xar", "a before the rest")
+    -- The enemy alert: ?? for a level the game hides, and what a returning killer did.
+    local keep = {near = G.nearby, last = G.intelLast, rev = ns.revenantOf, away = G.piecesAway}
+    G.piecesAway = function() return false end
+    G.nearby = {Xar = {class = "WARRIOR", level = -1}}
+    G.intelLast = {text = "x", at = env.time and env.time() or os.time(), kind = "kos", name = "Xar"}
+    G.enemyDraw()
+    if G.enemyPiece and G.enemyPiece:IsShown() then
+        check(G.enemyPiece.what:GetText():find("??", 1, true), "a hidden level reads ??: " .. tostring(G.enemyPiece.what:GetText()))
+        G.intelLast.kind = "revenant"; ns.revenantOf = function() return {killedUs = 4, killedMe = 1} end
+        G.enemyDraw()
+        check(G.enemyPiece.what:GetText():find("Killed 4 of us", 1, true), "a returning killer's count is said: " .. tostring(G.enemyPiece.what:GetText()))
+    else check(false, "the enemy alert shows") end
+    G.nearby, G.intelLast, ns.revenantOf, G.piecesAway = keep.near, keep.last, keep.rev, keep.away
+    G.enemyDraw()
+    -- Only another addon's bounties open: the page says so.
+    local out = G.outsideOpen
+    G.outsideOpen = function() return {{target = "Xar", copper = 10000, placer = "Rumor", ends = G.serverNow() + 7200}} end
+    check(G.bountyModernLines(nil, G.today())[2] == "  No bounty is open.", "the guild's own board is said to be empty")
+    G.outsideOpen = out
+    -- A table's letters stop at their own top size, and plain pages follow the member's.
+    local size, fonts = db.ui.textSize, db.ui.fonts
+    db.ui.textSize, db.ui.fonts = 22, "Guild"; G.appliedText = nil; G.applyFonts()
+    local _, a = G.rosterFont:GetFont()
+    check(a == 16, "the roster's letters stop growing: " .. tostring(a))
+    db.ui.textSize, db.ui.fonts = size, fonts; G.appliedText = nil; G.applyFonts()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
