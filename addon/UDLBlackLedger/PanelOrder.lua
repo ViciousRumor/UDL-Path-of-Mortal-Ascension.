@@ -1194,6 +1194,7 @@ function G.buildSettings()
     G.settingRefresh[#G.settingRefresh+1] = function()
         for i, line in ipairs(G.gameCheck()) do G.settingLabels[checkRows[i]]:SetText(safeText(line)) end
     end
+    if G.buildReadsSettings then G.buildReadsSettings() end
     G.buildFoundationSettings(ui)
     G.settingRow("Records", true)
     local _, rBack = G.settingRow("Back up")

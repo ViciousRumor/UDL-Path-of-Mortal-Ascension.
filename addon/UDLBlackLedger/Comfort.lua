@@ -1,0 +1,212 @@
+local addonName, ns = ...
+-- The Black Ledger: comfort and trust (0.238.0). Ideas 243, 244, 245, 246 and 248.
+-- Nothing here pays Souls or Favor, and nothing here is proof of anything.
+local DAY = 86400
+
+ns.addFeature({key = "kindstreaks", name = "Kinder streaks", line = "Whispers and Omens say when a missed day paused your streak", group = "Guild"})
+ns.addFeature({key = "ledgerreads", name = "What the Ledger reads", line = "One page in Settings: what it reads, never reads and shares", group = "Guild"})
+ns.addFeature({key = "lastheard", name = "Last heard", line = "One small line: when the shared list on a screen last updated", group = "Guild"})
+ns.addFeature({key = "backbreak", name = "Back from a break", line = "After 7 days away, one private page at login. Skip closes it", group = "Guild"})
+ns.addFeature({key = "afterfight", name = "After the fight", line = "Tap what went well and wrong. The group sees top answers, no names", group = "PvP"})
+
+-- 243 Kinder streaks ---------------------------------------------------------------------------------------------
+-- A streak here never resets: a missed day only pauses it (0.112.0). This says so in plain words.
+-- last: the day number the streak last grew. today: this day's number.
+function ns.streakPaused(streak, last, today)
+    streak, last, today = tonumber(streak) or 0, tonumber(last), tonumber(today)
+    if streak <= 0 or not last or not today then return 0 end
+    return math.max(0, today - last - 1)
+end
+function ns.streakLine(what, streak, best, last, today)
+    local missed = ns.streakPaused(streak, last, today)
+    if missed == 0 then return nil end
+    return ("%s streak paused at %d. %s missed. It did not reset. Best %d stays on record."):format(what, streak,
+        missed == 1 and "1 day" or (missed .. " days"), math.max(tonumber(best) or 0, streak))
+end
+
+-- 244 What the Ledger reads --------------------------------------------------------------------------------------
+ns.LEDGER_READS = {
+    {head = "It reads", lines = {
+        "Your character: name, class, level, zone and guild rank.",
+        "The guild roster the game shows: names, ranks, notes and who is online.",
+        "Your quests, kills, deaths, loot and dungeon bosses, for your own records.",
+        "Enemy players near you: nameplates, target, focus and mouseover.",
+        "Addon messages from guildmates.",
+        "Chat lines, whispers included, to spot calls, quest links and loot.",
+        "Your bags and the mailbox window: free slots, and a payment you start.",
+        "Screenshots you take for proof: the file name and time only.",
+    }},
+    {head = "It never reads", lines = {
+        "The combat log. It is never opened.",
+        "Health, power or auras during a fight.",
+        "Your gold or your bank. It never moves gold or items.",
+        "The text of your mail.",
+        "Anything outside the game: no files, no web, no account details.",
+    }},
+    {head = "It shares with guildmates", lines = {
+        "What you choose to post: events, asks, notices, bounties, tips and answers.",
+        "Your Path progress and deed evidence notes, for Knights and Inner Council to judge.",
+        "Your dot on the Guild Map, while Share my location is on.",
+        "Counts and totals for guild goals. A shared record is a claim, never proof.",
+        "Nothing is shared in practice mode.",
+    }},
+    {head = "How it was built", lines = {
+        "Written from scratch for the guild. An AI model wrote code as the owner directed.",
+        "Other addons were ideas only. None of their code was copied.",
+        "It never awards Favor, promotes or moves gold. People do, with three seals.",
+        "Every feature has a switch in Settings, Feature switches.",
+    }},
+}
+
+-- 245 Last heard -------------------------------------------------------------------------------------------------
+-- Which shared records each screen shows, by the start of the record's name. Only the time is kept, never who.
+ns.HEARD_VIEWS = {
+    lfg = {"udl.lfg", "udl.need", "udl.vouch"}, calendar = {"udl.event", "udl.calendar"}, guildnews = {"udl.news"},
+    guildnotices = {"udl.guild-notice", "udl.notice"}, polls = {"udl.poll", "udl.vote"}, questions = {"udl.question", "udl.answer"},
+    roster = {"udl.hello", "udl.skills", "udl.vouch"}, bounties = {"udl.bounty", "udl.guild-bounty"}, guildmap = {"udl.chart", "udl.zone", "udl.warfront", "udl.warcamp"},
+    leaderboard = {"udl.week-stats", "udl.totals"}, warroom = {"udl.war", "udl.kos", "udl.battle", "udl.after"}, battlegrounds = {"udl.warband", "udl.after"},
+    intel = {"udl.tip", "udl.sights", "udl.kos"}, runs = {"udl.raid", "udl.boss", "udl.learn"}, handbook = {"udl.ruling"},
+    chronicle = {"udl.chronicle", "udl.war-chronicle"}, recruitment = {"udl.recruit", "udl.ad-post", "udl.brought"}, blooding = {"udl.blooding"},
+}
+function ns.heard(db)
+    db.heard = type(db.heard) == "table" and db.heard or {}
+    return db.heard
+end
+-- A record from a guildmate was taken: note the time under its name.
+function ns.heardMark(db, schema, now)
+    if type(schema) ~= "string" or #schema > 40 or not schema:match("^udl%.[a-z%-]+$") then return end
+    ns.heard(db)[schema] = tonumber(now) or 0
+end
+function ns.heardAt(db, view)
+    local list, best = ns.HEARD_VIEWS[view], nil
+    if not list then return nil, false end
+    for schema, at in pairs(ns.heard(db)) do
+        for _, start in ipairs(list) do
+            if schema:sub(1, #start) == start and (not best or at > best) then best = at end
+        end
+    end
+    return best, true
+end
+function ns.agoText(seconds)
+    seconds = math.max(0, tonumber(seconds) or 0)
+    if seconds < 90 then return "just now" end
+    if seconds < 3600 then return math.floor(seconds / 60) .. " minutes ago" end
+    if seconds < 2 * DAY then return math.floor(seconds / 3600) .. (seconds < 7200 and " hour ago" or " hours ago") end
+    return math.floor(seconds / DAY) .. " days ago"
+end
+function ns.heardLine(db, view, now)
+    local at, shared = ns.heardAt(db, view)
+    if not shared then return nil end
+    return at and ("Last heard " .. ns.agoText(now - at)) or "Last heard: nothing yet"
+end
+-- Every record a guildmate's addon sends passes here. The sender's name is not kept.
+local oldReceive = ns.receive
+function ns.receive(db, json, sender, me, roster, sealed)
+    local kind, why = oldReceive(db, json, sender, me, roster, sealed)
+    if kind and sender ~= me and type(json) == "string" then
+        ns.heardMark(db, json:match('"schema"%s*:%s*"([^"]+)"'), GetServerTime and GetServerTime() or time())
+    end
+    return kind, why
+end
+
+-- 246 Back from a break ------------------------------------------------------------------------------------------
+ns.BREAK_DAYS = 7
+function ns.breakDays(since, now)
+    since, now = tonumber(since), tonumber(now)
+    if not since or not now or since <= 0 then return 0 end
+    return math.floor((now - since) / DAY)
+end
+-- info: {days, rank, promoted, joined, rulings, events, versions = {{version, text}}}. Returns the page's lines.
+function ns.breakLines(info)
+    local out = {{kind = "title", text = ("Back from a break: %d days away"):format(info.days)}}
+    out[#out + 1] = {text = ("Rank news: you are %s. %s, %s"):format(tostring(info.rank or "a member"),
+        ns.plural(info.promoted or 0, "promotion"), ns.plural(info.joined or 0, "new member")), view = "guildnews"}
+    out[#out + 1] = {text = (info.rulings or 0) > 0 and ("New rulings: %d. Read them in the Handbook"):format(info.rulings) or "New rulings: none", view = "handbook", ruling = true}
+    out[#out + 1] = {text = (info.events or 0) > 0 and ("Events ahead: %d%s"):format(info.events, info.nextEvent and (". Next: " .. info.nextEvent) or "") or "Events ahead: none posted", view = "calendar"}
+    local v = info.versions or {}
+    if #v == 0 then out[#out + 1] = {text = "The addon: no change since you left"} end
+    for i = 1, math.min(3, #v) do out[#out + 1] = {text = ("The addon, %s: %s"):format(v[i][1], v[i][2])} end
+    if #v > 3 then out[#out + 1] = {text = ("The addon: %d more versions. The changelog lists them"):format(#v - 3)} end
+    return out
+end
+local function versionNumber(v)
+    local a, b, c = tostring(v):match("^(%d+)%.(%d+)%.(%d+)")
+    return a and (tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c)) or 0
+end
+-- What changed in the addon after the version the member last ran. Newest first.
+function ns.breakVersions(last, now)
+    local out, from, to = {}, versionNumber(last), versionNumber(now)
+    if from == 0 then return out end
+    for v, text in pairs(ns.WHATS_NEW or {}) do
+        local n = versionNumber(v)
+        if n > from and n <= to then out[#out + 1] = {v, text, n} end
+    end
+    table.sort(out, function(a, b) return a[3] > b[3] end)
+    return out
+end
+
+-- 248 After the fight --------------------------------------------------------------------------------------------
+ns.AFTER_WELL = {"Stayed together", "Called targets", "Held the objectives", "Kept healers alive"}
+ns.AFTER_WRONG = {"Split up", "No target calls", "Lost the objectives", "Healers died first"}
+ns.AFTER_WINDOW = 2 * 3600      -- seconds after a fight in which answers are taken
+ns.AFTER_SAME = 1200            -- answers for one place within this many seconds are one fight
+ns.AFTER_KEEP = 14              -- days
+function ns.afterPart(db) return ns.pvePart(db, "after") end
+local function place(text)
+    text = type(text) == "string" and text:gsub("[%c|]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "") or ""
+    return text ~= "" and #text <= 40 and text or nil
+end
+-- One answer a member and fight. Kept by the sender's ID so a second answer replaces the first. The ID is never shown.
+ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY, heard = "afterHeard", label = "After the fight",
+    id = function(r) return tostring(r.pid) .. "|" .. tostring(r.place) .. "|" .. tostring(r.ended) end, take = function(db, r, ctx)
+    local where, pid = place(r.place), ns.idOk and ns.idOk(r.pid) and r.pid or nil
+    local well, wrong, ended = tonumber(r.well), tonumber(r.wrong), tonumber(r.ended)
+    if not where or not pid or not ended or not ns.AFTER_WELL[well or 0] or not ns.AFTER_WRONG[wrong or 0] then return nil, "invalid answer" end
+    if ended > ctx.now + 300 or ended + ns.AFTER_KEEP * DAY < ctx.now or r.at > ended + ns.AFTER_WINDOW + 3600 then return nil, "out of time" end
+    if not ns.idBind(db, pid, ctx.who, ctx.roster) then return nil, "that ID belongs to another member" end
+    local all = ns.afterPart(db)
+    for k, e in pairs(all) do if type(e) ~= "table" or (e.ended or 0) + ns.AFTER_KEEP * DAY < ctx.now then all[k] = nil end end
+    -- One answer for each member and fight: an earlier one for the same fight goes.
+    for k, e in pairs(all) do
+        if e.pid == pid and e.place == where and math.abs(e.ended - ended) <= ns.AFTER_SAME then all[k] = nil end
+    end
+    all[pid .. "|" .. where .. "|" .. ended] = {pid = pid, place = where, ended = ended, well = well, wrong = wrong}
+    return pid, "after"
+end})
+-- The answers for one fight: the same place, ended within the window of each other.
+function ns.afterTally(db, where, ended)
+    local well, wrong, n = {}, {}, 0
+    for _, e in pairs(ns.afterPart(db)) do
+        if type(e) == "table" and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then
+            n = n + 1
+            well[e.well] = (well[e.well] or 0) + 1
+            wrong[e.wrong] = (wrong[e.wrong] or 0) + 1
+        end
+    end
+    return {n = n, well = well, wrong = wrong}
+end
+-- The top answers, most chosen first. Ties go to the earlier line. At most `most`.
+function ns.afterTop(counts, names, most)
+    local list = {}
+    for i, name in ipairs(names) do if (counts[i] or 0) > 0 then list[#list + 1] = {name = name, n = counts[i], i = i} end end
+    table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.i < b.i end)
+    while #list > (most or 2) do table.remove(list) end
+    return list
+end
+-- Every fight of the last `days`, summed, for Matchup notes.
+function ns.afterWeek(db, now, days)
+    local well, wrong, n = {}, {}, 0
+    for _, e in pairs(ns.afterPart(db)) do
+        if type(e) == "table" and (e.ended or 0) + (days or 7) * DAY >= now then
+            n = n + 1
+            well[e.well] = (well[e.well] or 0) + 1
+            wrong[e.wrong] = (wrong[e.wrong] or 0) + 1
+        end
+    end
+    return {n = n, well = well, wrong = wrong}
+end
+function ns.afterMine(db, pid, where, ended)
+    for _, e in pairs(ns.afterPart(db)) do
+        if type(e) == "table" and e.pid == pid and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then return e end
+    end
+end

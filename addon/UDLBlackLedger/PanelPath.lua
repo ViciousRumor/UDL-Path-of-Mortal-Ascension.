@@ -2777,6 +2777,8 @@ function G.omenRows()
     local g = o.grade
     if o.streak > 0 or g then rows[#rows+1] = ("  Omen streak: %d night%s in a Bloodtide. Reader of Omens at %d.%s"):format(o.streak, o.streak == 1 and "" or "s", ns.OMEN_STREAK_MARK,
         g and (" Last night: %d of %d came true."):format(g.right, g.total) or "") end
+    local pausedOmen = G.kindLine and G.kindLine("omens", odb)
+    if pausedOmen then rows[#rows+1] = "  " .. pausedOmen end
     local marked = {}
     for z in pairs(o.marked) do marked[#marked+1] = safeText(z) end
     table.sort(marked)
@@ -2900,6 +2902,8 @@ function G.refreshWhispers()
     local rows, go = {}, {}
     if not G.featureOn("whispers") then rows[#rows+1] = "The Whispers of Myrkul are switched off. Settings, Feature switches turns them on."; rows[#rows+1] = "" end
     rows[#rows+1] = ("Devotion streak: %d day%s. Best %d. Whispers kept: %d."):format(w.streak, w.streak == 1 and "" or "s", math.max(w.bestStreak or 0, w.streak), w.done)
+    local paused = G.kindLine and G.kindLine("whispers", wdb)
+    if paused then rows[#rows+1] = paused end
     rows[#rows+1] = ("They end at midnight, in %s. Each pays Souls. The first adds 1 for each streak day, up to %d. Never Favor."):format(G.spanText(G.toMidnight(now)), ns.WHISPER_STREAK_BONUS)
     rows[#rows+1] = ""
     rows[#rows+1] = "Today:"
