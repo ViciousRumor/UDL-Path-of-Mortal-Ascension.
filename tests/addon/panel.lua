@@ -21848,7 +21848,7 @@ end
         pe.showView("souls"); pe.refresh()
         check(not F.cells[1].value:IsShown() and topOf(area) == -26, "another skin shows no figures and the list is back where it stood")
         pe.showView("worldpvp"); pe.refresh()
-        check(not W.cells[1].value:IsShown() and topOf(rumor.env.UDLBlackLedgerWorldPvpScroll) == -26, "the same on World PvP")
+        check(not W.cells[1].value:IsShown() and G.figDrop("worldpvp") == 0, "the same on World PvP, where the posters take no extra room")
         ns.souls(db).held = 0
         db.ui.skin = was; G.lookCached = nil
         pe.showView("home"); pe.refresh()
