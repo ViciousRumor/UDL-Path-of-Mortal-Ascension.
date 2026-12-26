@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.241.0
+- The final look, step 6: the Order screens and the Council screens. Look and layout only, in the Modern skin.
+- 15 of these screens now open with a list: one line per record, its state, and the button for the next step.
+- A button that judges opens that record with the answer chosen. You read the proof, then send it. Back to the list returns.
+- Seal it seals at once, as Seal all waiting already did.
+- Progress Reports, Deeds and the Roster Book have pills that filter the list.
+- Member Notes lists the newest notes when no name is typed. A line opens that member.
+- Watch, Service Record and every open record stand on one panel. Tall text boxes have round corners.
+- Exam reviews is now named All Examinations, in every skin.
+- Form introductions no longer start each line with a dot.
+- Other skins keep their pages.
+
 ## 0.240.0
 - The final look, step 5: the PvP screens and the PvE screen. Look and layout only, in the Modern skin.
 - World PvP, Souls of the Slain and Battlegrounds open with three figures in a row of small cards, as the approved pictures show.

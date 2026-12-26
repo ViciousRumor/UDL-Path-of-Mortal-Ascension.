@@ -3191,3 +3191,16 @@ G.refreshIntel = function()
     if not ok then error(err, 0) end
     if not ok2 then error(err2, 0) end
 end
+
+-- 0.241.0, step 6: the Order and Council lists in Modern (G.lsDraw, PanelOrder.lua). They stand before the window is laid out.
+G.lsRedrawOld = G.redraw
+G.redraw = function(...)
+    pcall(G.lsRestore)
+    return G.lsRedrawOld(...)
+end
+G.lsLayoutOld = G.layout
+G.layout = function(...)
+    local ok, why = pcall(G.lsDraw)
+    G.lsFault = not ok and why or nil
+    return G.lsLayoutOld(...)
+end

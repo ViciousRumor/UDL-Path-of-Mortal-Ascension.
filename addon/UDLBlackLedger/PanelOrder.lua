@@ -135,6 +135,7 @@ end
 
 function refreshChronicles()
     G.buildChronicles()
+    G.modernBox(G.chronListBg, .85, views.chronicles)
     local rows = chronicleRows()
     chronicleIndex = math.max(1, math.min(chronicleIndex, #rows))
     local row = rows[chronicleIndex]
@@ -158,7 +159,7 @@ function refreshChronicles()
             h.name:SetTextColor(.90, .80, .62)
             h.sub:SetText("")
             h.count:SetText("")
-            h.band:SetVertexColor(.30, .22, .16, .55)
+            G.modernBand(h.band, .30, .22, .16, .55)
             h.mark:Hide()
             h:ClearAllPoints()
             h:SetPoint("TOPLEFT", G.chronContent, "TOPLEFT", 0, -y)
@@ -184,8 +185,10 @@ function refreshChronicles()
         b.count:SetText(n > 0 and tostring(n) or "")
         b.count:SetTextColor(.85, .75, .55)
         if i == chronicleIndex then
-            b.band:SetVertexColor(.55, .38, .12, .35)
-            b.mark:SetVertexColor(1, .82, 0, 1)
+            if G.modernOn() then
+                local soft, gold = ns.MODERN_COLORS.soft, ns.MODERN_COLORS.gold
+                b.band:SetVertexColor(soft[1], soft[2], soft[3], 1); b.mark:SetVertexColor(gold[1], gold[2], gold[3], 1)
+            else b.band:SetVertexColor(.55, .38, .12, .35); b.mark:SetVertexColor(1, .82, 0, 1) end
             b.mark:Show()
         elseif not mine then
             b.band:SetVertexColor(0, 0, 0, 0)
@@ -230,6 +233,7 @@ function refreshChronicles()
     end
     local c = row.entry
     chroniclesHeading:SetText("Progress Reports - " .. safeText(c.character) .. " - " .. safeText(c.rank or "") .. " - week " .. safeText(c.week))
+    if G.modernOn() then chroniclesHeading:SetText(("%s, %s, week %s"):format(safeText(c.character), safeText(c.rank or ""), safeText(tostring(c.week):match("W(%d+)") or c.week))) end
     local lines = {safeText(c.text)}
     if c.log and c.log ~= "" then lines[#lines+1] = "\nGame log this week:\n" .. safeText(c.log) end
     lines[#lines+1] = "\nFeedback shared with " .. safeText(c.character) .. ": " .. (c.shared and "yes" or "no")
@@ -307,6 +311,11 @@ function refreshService()
     local drills = 0
     for _, e in pairs(db.events or {}) do if e.kind == "Drill" and ns.sameName(e.organizer, me) and (db.attendance or {})[e.id] then drills = drills + 1 end end
     serviceHeading:SetText("Service Record of " .. safeText(me) .. (given > 0 and (". Death Reviews given: " .. given) or "") .. (drills > 0 and (". Drills run: " .. drills) or ""))
+    if G.modernOn() then
+        -- 0.241.0: the title above already says whose screen it is.
+        local more = (given > 0 and ("Death Reviews given: " .. given .. ". ") or "") .. (drills > 0 and ("Drills run: " .. drills) or "")
+        serviceHeading:SetText(more ~= "" and more or "Service Record")
+    end
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
     local items = {examinations = {}, squires = {}, campaigns = {}, testimony = {}, comments = {}, attended = {}}
     for _, e in ipairs(r.examinations) do
@@ -332,6 +341,7 @@ function refreshService()
         t:SetPoint("TOPLEFT", views.service, "TOPLEFT", col * (tileW + 8), -30 - row * 62)
         t:SetSize(tileW, 56)
         t.value:SetText(tostring(counts[t.key] or 0))
+        G.modernPicked(t.value)
         G.paint(t, G.serviceFocus == t.key)
     end
     -- The lists.
@@ -357,7 +367,8 @@ function refreshService()
         local c = opts.color or {.92, .88, .82}
         row.left:SetTextColor(c[1], c[2], c[3])
         row.right:SetTextColor(.73, .64, .57)
-        row.band:SetVertexColor(opts.band[1], opts.band[2], opts.band[3], opts.band[4])
+        if opts.section then G.modernBand(row.band, opts.band[1], opts.band[2], opts.band[3], opts.band[4])
+        else row.band:SetVertexColor(opts.band[1], opts.band[2], opts.band[3], opts.band[4]) end
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.serviceContent, "TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", G.serviceContent, "RIGHT", 0, 0)
@@ -635,7 +646,7 @@ function G.refreshRosterBook()
         if #list == 0 then rows[#rows+1] = "  Nothing recorded yet." end
         for _, e in ipairs(list) do rows[#rows+1] = "  " .. safeText(ns.bookLine(e)) end
     else
-        G.bookHeading:SetText("Roster Book: " .. G.BOOK_MODES[G.bookMode])
+        G.bookHeading:SetText(G.modernOn() and "Roster Book" or "Roster Book: " .. G.BOOK_MODES[G.bookMode])
         local tracked = 0
         for _ in pairs(book.members) do tracked = tracked + 1 end
         local days = db.ui.inactiveDays or ns.INACTIVE_DEFAULT
@@ -693,7 +704,8 @@ function G.buildDecree()
     G.decreeHeading = label(v, 0, "UDLFontNormalLarge")
     -- What a Decree is, above the form.
     G.decreeIntro = label(v, -26)
-    G.decreeIntro:SetText("A Decree is an assignment a Knight posts on the Board of Unfinished Deaths (handbook section XI).\n• It says what to do, the Favor it is worth and how completion is checked\n• For example: a strike on enemies, supplies gathered, a dungeon cleared, recruits found\n• Set the reward before it begins. Select Copy to post, then paste it where the guild posts assignments")
+    G.decreeWords = ("A Decree is an assignment a Knight posts on the Board of Unfinished Deaths (handbook section XI).\n- It says what to do, the Favor it is worth and how completion is checked\n- For example: a strike on enemies, supplies gathered, a dungeon cleared, recruits found\n- Set the reward before it begins. Select Copy to post, then paste it where the guild posts assignments")
+    G.decreeIntro:SetText(G.decreeWords)
     G.decreeIntro:SetTextColor(.80, .76, .70)
     G.decreeArea = scrollArea(v, "UDLBlackLedgerDecreeScroll", -100, 40, "BOTTOMRIGHT")
     G.decreeContent = CreateFrame("Frame", nil, G.decreeArea)
@@ -774,6 +786,8 @@ function G.refreshDecree()
     local width = math.max(300, (tonumber(G.decreeArea:GetWidth()) or 600) - 4)
     G.decreeContent:SetWidth(width)
     local y, labelW = 4, math.floor(math.min(200, width * .4))
+    -- 0.241.0: Modern says it in one plain line. The other skins keep the longer words, without the dots.
+    G.decreeIntro:SetText(G.modernOn() and "Fill in what the guild wants done, then Copy to post. Set the reward before it begins." or G.decreeWords)
     G.formIntro(G.decreeIntro, G.decreeArea)
     for _, r in ipairs(G.decreeRows) do
         r.label:ClearAllPoints()
@@ -792,6 +806,7 @@ function G.refreshDecree()
                     w.bg:ClearAllPoints()
                     w.bg:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
                     w.bg:SetSize(each, w.boxHeight)
+                    G.modernBox(w.bg, 1, G.decreeContent)
                     w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
                     w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
                 else
@@ -843,7 +858,7 @@ function G.buildForm(key)
     local v = views[key]
     f.heading = label(v, 0, "UDLFontNormalLarge")
     f.introText = label(v, -26)
-    f.introText:SetText(f.intro)
+    f.introText:SetText((f.intro:gsub("• ", "")))   -- 0.241.0: each fact has its own line, so it needs no dot
     f.introText:SetTextColor(.80, .76, .70)
     f.area = scrollArea(v, f.scroll, -92, 40, "BOTTOMRIGHT")
     f.content = CreateFrame("Frame", nil, f.area)
@@ -990,6 +1005,7 @@ function G.refreshForm(key)
                     w.bg:ClearAllPoints()
                     w.bg:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
                     w.bg:SetSize(each, w.boxHeight)
+                    G.modernBox(w.bg, 1, f.content)
                     w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
                     w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
                 else
@@ -1708,4 +1724,444 @@ function G.buildSettings()
         if P then asButton:SetText(ns.practiceLabel(ns.practiceNext(P.as.name))) end
     end
     G.skinAll(G.settingsContent, views.settings)
+end
+
+-- 0.241.0, step 6: the lists of the Order and Council tabs in Modern ------------------------------------------------
+-- One line for each record with what can be done on it. A line opens the page the screen always had.
+
+-- What the list hid goes back before the screens draw, so each page decides again what it shows.
+function G.lsRestore()
+    for _, x in ipairs(G.lsHid or {}) do x:Show() end
+    G.lsHid = nil
+end
+function G.lsHide(x)
+    if x and x.IsShown and x:IsShown() then
+        G.lsHid = G.lsHid or {}
+        G.lsHid[#G.lsHid + 1] = x
+        x:Hide()
+    end
+end
+-- Opens the page of one line. set: what the line's button chooses on that page first.
+function G.lsOpenPage(key, set, box)
+    G.lsOpen = key
+    if set then set() end
+    refresh()
+    if box and box.SetFocus and box:IsShown() then box:SetFocus() end
+    return ""
+end
+function G.lsBackToList()
+    G.lsOpen = nil
+    refresh()
+end
+-- A button inside a list. It runs the way the screens' own buttons do (action, PanelShared.lua).
+function G.lsButton(parent, height)
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetHeight(height)
+    b:SetScript("OnClick", function(self)
+        if type(self.go) ~= "function" then return end
+        local ok, message = pcall(G.undoRun, self.undoName or self:GetText() or "", self.go)
+        if not ok then message = ns.plainError(message) end
+        status:SetText(safeText(message or ""))
+    end)
+    if G.skin then pcall(G.skin, b) end
+    return b
+end
+function G.lsFit(b, words, go, name)
+    b:SetText(words)
+    b.go, b.undoName = go, name
+    local fs = b.GetFontString and b:GetFontString()
+    local w = fs and tonumber((fs:GetStringWidth())) or 0
+    if w <= 0 then w = #words * 6.5 end
+    w = math.ceil(w) + 22
+    b:SetWidth(w)
+    b:Show()
+    return w
+end
+function G.lsPane(key)
+    local view = views[key]
+    local P = view.lsPane
+    if P then return P end
+    P = CreateFrame("Frame", nil, view)
+    P.pills, P.heads, P.rows, P.adds = {}, {}, {}, {}
+    P.line = P:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+    P.foot = P:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+    P.empty = P:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+    for _, fs in ipairs({P.line, P.foot, P.empty}) do fs:SetJustifyH("LEFT") end
+    P.empty:SetJustifyV("TOP")
+    P.at = P:CreateTexture(nil, "BACKGROUND")
+    P.fill = ns.skinBox(P, P.at, "BACKGROUND", 1, "Fill")
+    P.edge = ns.skinBox(P, P.at, "BACKGROUND", 2, "Edge")
+    P.rule = P:CreateTexture(nil, "ARTWORK")
+    P.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    P.rule:SetHeight(1)
+    P.area = scrollArea(P, "UDLBlackLedgerList_" .. key, -4, 4)
+    P.content = CreateFrame("Frame", nil, P.area)
+    P.content:SetSize(1, 1)
+    P.area:SetScrollChild(P.content)
+    view.lsPane = P
+    return P
+end
+function G.lsRow(P, i)
+    local r = P.rows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, P.content)
+    r.mark = r:CreateTexture(nil, "ARTWORK")
+    r.mark:SetSize(14, 14)
+    r.name = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+    r.sub = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+    r.sub:SetJustifyV("TOP")
+    r.chip = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+    r.chipAt = r:CreateTexture(nil, "BACKGROUND")
+    r.chipAt:SetPoint("TOPLEFT", r.chip, "TOPLEFT", -7, 3)
+    r.chipAt:SetPoint("BOTTOMRIGHT", r.chip, "BOTTOMRIGHT", 7, -3)
+    r.chipEdge = ns.skinBox(r, r.chipAt, "BORDER", 3, "EdgeSmall")
+    r.cols = {}
+    for c = 1, 5 do
+        r.cols[c] = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        if r.cols[c].SetWordWrap then r.cols[c]:SetWordWrap(false) end
+    end
+    for _, fs in ipairs({r.name, r.sub, r.chip, r.cols[1], r.cols[2], r.cols[3], r.cols[4], r.cols[5]}) do fs:SetJustifyH("LEFT") end
+    if r.name.SetWordWrap then r.name:SetWordWrap(false) end
+    r.rule = r:CreateTexture(nil, "BACKGROUND")
+    r.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.rule:SetHeight(1)
+    r.rule:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 8, 0)
+    r.rule:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -8, 0)
+    r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+    r.hl:SetAllPoints(r)
+    r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.hl:SetVertexColor(.83, .72, .55, .08)
+    r:SetScript("OnClick", function(self) if type(self.go) == "function" then self.go() end end)
+    r.acts = {G.lsButton(r, 20), G.lsButton(r, 20)}
+    P.rows[i] = r
+    return r
+end
+function G.lsInk(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
+-- The pills over a list. Returns how far down the list starts under them.
+function G.lsPills(P, spec, y)
+    local C, at = ns.MODERN_COLORS, 0
+    for i, pill in ipairs(spec.pills or {}) do
+        local b = P.pills[i]
+        if not b then b = G.lsButton(P, 20); P.pills[i] = b end
+        local w = G.lsFit(b, pill[2], pill[3])
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", P, "TOPLEFT", at, -y)
+        at = at + w + 6
+        pcall(G.paintSkin, b)
+        if b.udlDark then
+            local face, line = pill[1] == spec.part and C.soft or C.control, pill[1] == spec.part and C.gold or C.border
+            b.udlDark:SetColor(face[1], face[2], face[3], 1)
+            b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1)
+        end
+    end
+    for i = #(spec.pills or {}) + 1, #P.pills do P.pills[i]:Hide() end
+    return spec.pills and y + 28 or y
+end
+-- One line of the list. Returns its height.
+function G.lsDrawRow(r, e, W, cols)
+    local C = ns.MODERN_COLORS
+    local right = 10
+    for k = 2, 1, -1 do
+        local act, b = e.acts and e.acts[k], r.acts[k]
+        if act then
+            local w = G.lsFit(b, act[1], act[2], act[3])
+            b:ClearAllPoints()
+            b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right, -4)
+            right = right + w + 6
+        else b:Hide() end
+    end
+    r.chip:SetShown(e.chip and true or false); r.chipEdge:SetShown(e.chip and true or false)
+    if e.chip then
+        r.chip:SetText(e.chip)
+        r.chip:ClearAllPoints()
+        r.chip:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right - 7, -8)
+        right = right + G.modernWide(r.chip) + 20
+        G.lsInk(r.chip, e.done and C.muted or C.gold)
+        local line = e.done and C.divider or C.border
+        r.chipEdge:Fit(7); r.chipEdge:SetColor(line[1], line[2], line[3], 1); r.chipEdge:SetShown(true)
+    end
+    r.mark:SetShown(e.mark and true or false)
+    if e.mark then
+        G.modernMark(r.mark, e.mark, C.gold)
+        r.mark:ClearAllPoints(); r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", 10, -7)
+    end
+    r.name:SetShown(not cols); r.sub:SetShown(not cols and (e.sub or "") ~= "")
+    for c, fs in ipairs(r.cols) do
+        local cell = cols and e.cells[c]
+        fs:SetShown(cell and true or false)
+        if cell then
+            local x, x2 = cols[c], cols[c + 1]
+            fs:SetText(cell)
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", r, "TOPLEFT", 10 + math.floor((W - 20) * x), -7)
+            fs:SetWidth(math.max(30, (x2 and math.floor((W - 20) * (x2 - x)) or (W - 10 - right - math.floor((W - 20) * x))) - 6))
+            G.lsInk(fs, c == (e.who or 1) and e.tone or c == 1 and C.text or C.muted)
+        end
+    end
+    if cols then return 28 end
+    local left = e.mark and 30 or 10
+    r.name:SetText(e.name); r.sub:SetText(e.sub or "")
+    G.lsInk(r.name, e.tone or C.text); G.lsInk(r.sub, C.muted)
+    r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", r, "TOPLEFT", left, -7)
+    r.sub:ClearAllPoints()
+    if not r.sub:IsShown() then return 28 end
+    local room, nameW, subW = W - left - right - 4, G.modernWide(r.name), nil
+    r.sub:SetWidth(0)
+    subW = G.modernWide(r.sub)
+    if nameW + 10 + subW <= room then
+        r.sub:SetPoint("LEFT", r.name, "RIGHT", 10, -1)
+        return 28
+    end
+    -- Too long for one line: the words stand under the name, on as many lines as they need. Nothing is cut.
+    local wide = W - left - 14
+    r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", left, -27)
+    r.sub:SetWidth(wide)
+    local lines = math.max(1, math.ceil(subW / (wide * .94)))
+    return 32 + math.max(tonumber((r.sub:GetStringHeight())) or 0, lines * 13)
+end
+function G.lsDrawPane(key, spec)
+    local view, P, C = views[key], G.lsPane(key), ns.MODERN_COLORS
+    local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber((view:GetWidth())) or 552
+    if W < 300 then W = 552 end
+    P:ClearAllPoints()
+    P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(spec.top or 0))
+    P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, spec.bottom or 6)
+    P:Show()
+    P.whole = not spec.hide   -- the list stands in the place of the heading too
+    local y = 0
+    P.line:SetShown(spec.line and true or false)
+    if spec.line then
+        P.line:SetText(spec.line); G.lsInk(P.line, C.text)
+        P.line:ClearAllPoints(); P.line:SetPoint("TOPLEFT", P, "TOPLEFT", 0, 0)
+        y = 22
+    end
+    y = G.lsPills(P, spec, y)
+    -- Under the panel: the screen's other buttons, and one plain line beside them.
+    local at, low = 0, 0
+    for i, add in ipairs(spec.adds or {}) do
+        local b = P.adds[i]
+        if not b then b = G.lsButton(P, 24); P.adds[i] = b end
+        local w = G.lsFit(b, add[1], add[2])
+        b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", at, 0)
+        at, low = at + w + 6, 32
+    end
+    for i = #(spec.adds or {}) + 1, #P.adds do P.adds[i]:Hide() end
+    P.foot:SetShown(spec.foot and true or false)
+    if spec.foot then
+        P.foot:SetText(spec.foot); G.lsInk(P.foot, C.muted)
+        P.foot:SetWidth(W - at - (at > 0 and 6 or 0))
+        P.foot:ClearAllPoints()
+        if at > 0 then P.foot:SetPoint("LEFT", P, "BOTTOMLEFT", at + 6, 12) else P.foot:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 0, 2); low = 22 end
+    end
+    P.at:ClearAllPoints()
+    P.at:SetPoint("TOPLEFT", P, "TOPLEFT", 0, -y)
+    P.at:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", 0, low)
+    P.fill:Fit(G.lookNow().card); P.edge:Fit(G.lookNow().card)
+    P.fill:SetShown(true); P.edge:SetShown(true)
+    P.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); P.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    local cols = spec.heads and #spec.rows > 0 and spec.cols or nil
+    P.rule:SetShown(cols and true or false)
+    for i = 1, math.max(#P.heads, #(spec.heads or {})) do
+        local h = P.heads[i]
+        if not h then h = P:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall"); P.heads[i] = h end
+        local words = cols and spec.heads[i]
+        h:SetShown(words and true or false)
+        if words then
+            h:SetText(words); G.lsInk(h, C.muted)
+            h:ClearAllPoints(); h:SetPoint("TOPLEFT", P, "TOPLEFT", 10 + math.floor((W - 20) * cols[i]), -y - 9)
+        end
+    end
+    P.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    P.rule:ClearAllPoints()
+    P.rule:SetPoint("TOPLEFT", P, "TOPLEFT", 8, -y - 26); P.rule:SetPoint("TOPRIGHT", P, "TOPRIGHT", -8, -y - 26)
+    local top = y + (cols and 28 or 5)
+    P.empty:SetShown(#spec.rows == 0)
+    if #spec.rows == 0 then
+        P.empty:SetText(spec.empty or "Nothing here yet."); G.lsInk(P.empty, C.muted)
+        P.empty:SetWidth(W - 28)
+        P.empty:ClearAllPoints(); P.empty:SetPoint("TOPLEFT", P, "TOPLEFT", 14, -y - 12)
+    end
+    -- The bar of a list that fits takes no room, so its buttons reach the panel's edge.
+    local H = tonumber((P:GetHeight())) or 0
+    local tall = 0
+    local function draw(wide)
+        tall = 0
+        for i, e in ipairs(spec.rows) do
+            local r = G.lsRow(P, i)
+            r.go = e.open
+            r:EnableMouse(e.open and true or false)
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", P.content, "TOPLEFT", 0, -tall)
+            r:Show()
+            local h = G.lsDrawRow(r, e, wide, cols)
+            r:SetSize(wide, h)
+            r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+            r.rule:SetShown(i < #spec.rows)
+            tall = tall + h
+        end
+    end
+    draw(W - 2)
+    local bar = tall > (H > 0 and H - top - low - 5 or 260)
+    if bar then draw(W - 27) end
+    for i = #spec.rows + 1, #P.rows do P.rows[i]:Hide() end
+    P.content:SetSize(W - (bar and 27 or 2), math.max(1, tall))
+    P.area:ClearAllPoints()
+    P.area:SetPoint("TOPLEFT", P, "TOPLEFT", 1, -top)
+    P.area:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", bar and -26 or -1, low + 5)
+    local slider = P.area.ScrollBar or _G["UDLBlackLedgerList_" .. key .. "ScrollBar"]
+    if type(slider) == "table" and slider.SetShown then slider:SetShown(bar) end
+    P.area:UpdateScrollChildRect()
+    if P.part ~= (spec.part or 0) then P.part = spec.part or 0; P.area:SetVerticalScroll(0) end
+end
+-- After the screens drew and before the window is laid out. The open screen shows its list, or the page of one line.
+function G.lsDraw()
+    local key = G.nav and G.nav.view
+    if G.lsAt ~= key then G.lsAt, G.lsOpen = key, nil end
+    local def, view = key and G.LIST_SCREENS[key], key and views[key]
+    if view and G.LIST_PANELS[key] then return G.lsPanel(view, _G[G.LIST_PANELS[key][1]], G.LIST_PANELS[key][2], G.modernOn(), G.LIST_PANELS[key][3]) end
+    if not (def and view and db) then return end
+    local on = G.modernOn()
+    local spec = on and G.lsOpen ~= key and G[def[1]](key) or nil
+    if on and spec and spec.page then spec = nil end
+    local back = view.lsBack
+    if on and not spec and G.lsOpen == key and not back then
+        back = G.lsButton(view, 20)
+        back:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 3)
+        view.lsBack = back
+    end
+    if back then
+        back:SetShown(on and not spec and G.lsOpen == key)
+        if back:IsShown() then G.lsFit(back, "Back to the list", G.lsBackToList) end
+    end
+    -- The panel behind an open line's page.
+    local area = def[2] and _G[def[2]]
+    G.lsPanel(view, area, 3, on and not spec)
+    if not spec then if view.lsPane then view.lsPane:Hide() end return end
+    if key == "chronicles" and G.chronListBg then
+        G.lsHide(G.chronListBg)
+        if G.chronListBg.mFill then G.chronListBg.mFill:SetShown(false); G.chronListBg.mEdge:SetShown(false) end
+    end
+    if spec.hide then for _, x in ipairs(spec.hide) do G.lsHide(x) end
+    else
+        for _, list in ipairs({{view:GetChildren()}, {view:GetRegions()}}) do
+            for _, x in ipairs(list) do
+                if x ~= view.lsPane and x ~= back and x ~= G.helpButtons[key] and not (x.GetObjectType and x:GetObjectType() == "Texture") then G.lsHide(x) end
+            end
+        end
+    end
+    G.lsDrawPane(key, spec)
+end
+-- The panel behind a page's text or table. up: how far it reaches over the area, for a table's headings.
+function G.lsPanel(view, area, up, on, left)
+    if area and on then
+        local card = G.lookCard(view, 40)
+        card.at:ClearAllPoints()
+        card.at:SetPoint("TOPLEFT", area, "TOPLEFT", -(left or 3), up)
+        card.at:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, -3)
+    elseif view.lookCards and view.lookCards[40] then
+        local c = view.lookCards[40]
+        c.drop:SetShown(false); c.fill:SetShown(false); c.edge:SetShown(false)
+    end
+end
+function G.lsPill(key, part)
+    return function() G.LIST_PART[key] = part; refresh() end
+end
+-- A day in a few words, from a time.
+function G.lsAgo(at)
+    if type(at) ~= "number" or at <= 0 then return nil end
+    local days = math.floor((time() - at) / 86400)
+    if days < 0 then return nil end
+    return days == 0 and "today" or days == 1 and "yesterday" or days .. " days ago"
+end
+function G.lsTone(name) return G.classColor(roster[ns.shortName(tostring(name))] or {}) end
+function G.lsQuest(id)
+    local q = ns.catalog[id]
+    return safeText(q and q.name or id), q
+end
+
+-- The Order tab --------------------------------------------------------------------------------------------------
+function G.lsExamine(key)
+    local out = {}
+    for i, row in ipairs(examRows()) do
+        local e = row.entry
+        local function open() return G.lsOpenPage(key, function() examIndex = i end) end
+        out[i] = {name = safeText(e.character) .. ", " .. G.lsQuest(e.questId), sub = safeText(e.rank) .. (e.sent and (". You recommended: " .. safeText(e.recommendation)) or ""),
+            chip = e.sent and "Sent" or "New", done = e.sent, mark = e.sent and "check" or "ring", open = open, acts = {{e.sent and "Open" or "Examine", open}}}
+    end
+    return {rows = out, foot = "Look at the proof and recommend. Inner Council decides.",
+        empty = "No proof waits for you. Deeds from Initiates and Squires arrive here by themselves."}
+end
+function G.lsOrder(key)
+    local out, exams = {}, key == "orderexams"
+    for i, row in ipairs(exams and G.orderExamRows() or G.orderMentorRows()) do
+        local rv = ns.orderReview(db, exams and "examination" or "mentor", row.key, row.knight)
+        local function open(verdict)
+            return function()
+                return G.lsOpenPage(key, function() local st = G.orderState[key]; st.index = i; st.verdict = verdict or st.verdict end, verdict == 2 and views[key].note)
+            end
+        end
+        local sub
+        if exams then sub = G.lsQuest(row.entry.questId) .. ". " .. safeText(row.exam.recommendation)
+        else sub = safeText(row.entry.rank) .. (row.entry.note and ". The Mentor sent a note" or ". No note from the Mentor yet") end
+        out[i] = {name = safeText(row.knight) .. (exams and " examined " or " mentors ") .. safeText(row.member), sub = sub,
+            chip = rv and (rv.verdict == "Approved" and "Approved" or "Suggested") or nil, done = rv and true or false, mark = rv and "check" or "ring", open = open(),
+            acts = rv and {{"Open", open()}} or {{"Suggest", open(2)}, {"Approve", open(1)}}}
+    end
+    return {rows = out, foot = "Both need three seals. A suggestion goes back to the Knight.",
+        empty = exams and "No examinations yet. Every Knight's examination of a deed arrives here."
+            or "No Squire has a Mentor yet. Every Squire's Path arrives here with its Mentor's note."}
+end
+function G.lsMentor(key)
+    local out = {}
+    for i, row in ipairs(entries("asMentor")) do
+        local e = row.entry
+        local function open() return G.lsOpenPage(key, function() mentorIndex = i end) end
+        local ago = G.lsAgo(e.receivedAt)
+        out[i] = {name = safeText(e.character), tone = G.lsTone(e.character), sub = safeText(e.rank) .. (ago and (". Path sent " .. ago) or ""),
+            chip = e.myNote and "Note sent" or "New", done = e.myNote and true or false, open = open, acts = {{e.myNote and "Open" or "Read", open}}}
+    end
+    return {rows = out, foot = "Your note is advice. Inner Council alone approves a Path.",
+        empty = "Paths from the Squires you mentor arrive here by themselves."}
+end
+function G.lsReports(key)
+    local week, all, answer = ns.chronicleWeek(), chronicleRows(), 0
+    local part, out = G.LIST_PART[key] or "all", {}
+    for i, row in ipairs(all) do
+        local c, mine = row.entry, false
+        for _, cm in pairs(c.comments or {}) do if ns.sameName(cm.author, me) then mine = true end end
+        if not mine then answer = answer + 1 end
+        if part == "all" or part == "week" and c.week == week or part == "answer" and not mine then
+            local function open() return G.lsOpenPage(key, function() chronicleIndex = i end) end
+            local first = safeText(tostring(c.text or ""):gsub("%s+", " "))
+            out[#out + 1] = {name = ("%s, week %s"):format(safeText(c.character), safeText(tostring(c.week):match("W(%d+)") or c.week)),
+                sub = first, chip = mine and "You commented" or nil, done = mine, mark = mine and "check" or "ring", open = open, acts = {{mine and "Open" or "Read", open}}}
+        end
+    end
+    return {rows = out, part = part, pills = {{"all", "All " .. #all, G.lsPill(key, "all")}, {"week", "This week", G.lsPill(key, "week")},
+            {"answer", "No comment by you " .. answer, G.lsPill(key, "answer")}},
+        foot = "The member sees your comment once Inner Council shares the feedback.",
+        empty = #all == 0 and "No Progress Reports yet. Recruits, Initiates and Squires send one each week." or "None of these."}
+end
+function G.lsWitness(key)
+    local out = {}
+    for i, row in ipairs(deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)) do
+        local d = row.deed
+        local said = d.testimony ~= nil
+        local function open() return G.lsOpenPage(key, function() witnessIndex = i end) end
+        out[i] = {name = safeText(d.character) .. ", " .. G.lsQuest(d.questId), sub = safeText(d.campaign), chip = said and "Sent" or "New", done = said,
+            mark = said and "check" or "ring", open = open, acts = {{said and "Open" or "Testify", open}}}
+    end
+    return {rows = out, foot = "Your name goes on the record as witness.", empty = "Deeds of members in campaigns you lead arrive here."}
+end
+function G.lsActivities(key)
+    local out = {}
+    for i, row in ipairs(G.activityRows()) do
+        local a = row.a
+        local waits = a.report and not a.ack
+        local function open() return G.lsOpenPage(key, function() G.activity = i end) end
+        out[i] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(a.assignedAt):sub(1, 10),
+            chip = a.ack and "Done" or waits and "Reported" or "Not done yet", done = not waits, mark = a.ack and "check" or "ring", open = open,
+            acts = {{waits and "Check it" or "Open", open}}}
+    end
+    if #out == 0 then return {page = true, rows = out} end   -- nothing given yet: the form to give the first one
+    return {rows = out, adds = {{"Give an activity", function() return G.lsOpenPage(key) end}}, foot = "Recruits earn no Favor. An activity helps them learn the guild."}
 end
