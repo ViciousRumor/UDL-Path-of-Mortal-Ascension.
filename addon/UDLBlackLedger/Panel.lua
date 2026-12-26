@@ -1693,13 +1693,13 @@ G.questButtons[1] = action(views.quests, 0, 70, "Previous", function()
     local was = selected
     selected = math.max(1, selected - 1)
     refresh()
-    return selected == was and (db.path and "This is the first Oath" or "Build your Path first") or nil
+    return selected == was and (db.path and "This is the first quest" or "Build your Path first") or nil
 end)
 G.questButtons[2] = action(views.quests, 74, 70, "Next", function()
     local was = selected
     if db.path then selected = math.min(#db.path.quests, selected + 1) end
     refresh()
-    return selected == was and (db.path and "This is the last Oath" or "Build your Path first") or nil
+    return selected == was and (db.path and "This is the last quest" or "Build your Path first") or nil
 end)
 G.questButtons[4] = action(views.quests, 282, 110, "Read the rule", function()
     local id = current()

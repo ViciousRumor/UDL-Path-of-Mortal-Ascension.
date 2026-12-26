@@ -6,7 +6,7 @@
 - Settings: Camping card and Mailbox help say so when they are in their usual place.
 - Settings, War Room: Up is dark on the first panel and Down on the last.
 - War Room: The Lure's title no longer looks like a button that opens another screen.
-- Sworn Oaths: Previous and Next say when there is no other Oath.
+- Quest journal: Previous and Next say when there is no other quest.
 - The Undo sample says Undo is off when it is.
 
 ## 0.248.0
