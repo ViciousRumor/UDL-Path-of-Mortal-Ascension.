@@ -1383,6 +1383,7 @@ function G.drawPlanTiles()
         n.state:SetPoint("LEFT", 6, 0)
         n.state:SetSize(12, 12)
         n.name:SetText(safeText(q.name) .. (db.ui.tileFavor and ("  " .. (q.category == "Mandatory" and ns.questFavor(id, true) or q.favor)) or ""))
+        n.mandatory = q.category == "Mandatory" and not flags.final   -- the tests find a tile by it
         G.tilePaint(n, key)
         n.hint, n.lit = hint, flags.lit and true or false
         n.rowLocked, n.workLocked, n.finalTile = flags.rowLocked or false, flags.workLocked or false, flags.final or nil
