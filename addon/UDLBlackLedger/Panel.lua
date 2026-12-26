@@ -8,6 +8,12 @@ G.PLAN_WIDTHS = {planSend = 190, prepare = 190, clear = 86, savePlan = 110, tree
 G.EPIC_STAGES = {"You and your Mentor choose and customize it", "Inner Council approves it", "You send your final offering", "Inner Council judges it"}
 G.NOTE_MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
 G.STEP_VIEWS = {handbook = "handbook", event = "calendar", map = "guildmap", activity = "myactivities", report = "chronicle", notices = "guildnotices"}
+-- 0.235.0: constants of the Modern Guild screens.
+G.NEWS_MARKS = {knighting = "council", promotion = "council", promoted = "council", demoted = "council", bounty = "pve",
+    event = "calendar", anniversary = "calendar", birthday = "calendar", deed = "mypath", level60 = "mypath",
+    joined = "order", admission = "order", left = "order", notice = "guild", poll = "help"}
+G.DAILY_OPEN = {group = {"lfg", "Find one"}, grouprun = {"lfg", "Find one"}, run = {"lfg", "Find a group"}, boss = {"lfg", "Find a group"},
+    kills = {"worldpvp", "Open World PvP"}, battleground = {"battlegrounds", "Open Battlegrounds"}}
 -- shared: db
 selected = 1
 -- shared: activeView
@@ -552,15 +558,18 @@ G.EMPTY_KEEP = {council = {"councilHeading", "UDLBlackLedgerCouncilScroll"}, dee
     mentor = {"mentorHeading", "UDLBlackLedgerMentorScroll"}, witness = {"witnessHeading", "UDLBlackLedgerWitnessScroll"}}
 G.postHeading = label(views.postevent, 0, "UDLFontNormalLarge")
 G.postHelp = label(views.postevent, -24)
-small(views.postevent, 0, -72, "Where")
+-- 0.234.0: the form's labels are kept, so Modern can stand them in rows (G.postModern, PanelGuild.lua).
+G.postLabels = {}
+G.postLabels.where = small(views.postevent, 0, -72, "Where")
 field(views.postevent, 90, -68, 220, 80, "UDLBlackLedgerEventPlace")
-small(views.postevent, 0, -98, "Date")
+G.postLabels.date = small(views.postevent, 0, -98, "Date")
 field(views.postevent, 90, -94, 110, 10, "UDLBlackLedgerEventDate")
-small(views.postevent, 252, -98, "Time")
+G.postLabels.time = small(views.postevent, 252, -98, "Time")
 field(views.postevent, 250, -94, 70, 5, "UDLBlackLedgerEventTime")
-small(views.postevent, 0, -124, "Title")
+G.postLabels.title = small(views.postevent, 0, -124, "Title")
 field(views.postevent, 96, -120, 330, 100, "UDLBlackLedgerEventTitle")
-label(views.postevent, -150):SetText("Notes (optional)")
+G.postLabels.notes = label(views.postevent, -150)
+G.postLabels.notes:SetText("Notes (optional)")
 editor(views.postevent, "UDLBlackLedgerEventNotes", -170, 60)
 -- The month grid, like the game's own calendar: built the first time the Calendar opens.
 G.KIND_COLORS = {["Guild hunt"] = {.93, .74, .38}, Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Sermon = {.78, .58, .92}, Other = {.8, .8, .8}}
@@ -570,6 +579,7 @@ function G.refreshCalendar()
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     G.huntFormDraw()
+    G.postModern()
     -- The grid is drawn only while the Calendar is on screen.
     if (G.calCells or G.pagesWait) and not (views.calendar:IsShown() and frame:IsShown()) then return end
     G.buildCalendarGrid()
@@ -597,22 +607,25 @@ function G.refreshCalendar()
     if not width or width < 200 then width = 600 end
     local height = views.calendar:GetHeight()
     if not height or height < 200 then height = 420 end
-    local gap = 2
-    local cellW = math.floor((width - 6 * gap) / 7)
-    local cellH = math.floor(G.clamp((height - 46 - 102 - 96) / 6, 26, 58))
+    -- 0.234.0, Modern: the grid stands in a panel, as the design draws it (G.calModern, PanelGuild.lua).
+    local mo = G.modernOn()
+    local gap = mo and 3 or 2
+    local padX, gridTop = mo and 10 or 0, mo and 49 or 44
+    local cellW = math.floor((width - 2 * padX - 6 * gap) / 7)
+    local cellH = math.floor(G.clamp((height - 46 - 102 - 96) / 6, mo and 22 or 26, 58))
     G.calNext:ClearAllPoints(); G.calNext:SetPoint("TOPRIGHT", views.calendar, "TOPRIGHT", G.featureOn("help") and -20 or 0, 0)
     G.calPrev:ClearAllPoints(); G.calPrev:SetPoint("RIGHT", G.calNext, "LEFT", -4, 0)
     G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
     G.calCancelled:ClearAllPoints(); G.calCancelled:SetPoint("RIGHT", G.calToday, "LEFT", -8, 0)
     G.calCancelled.label:SetText(db.ui.showCancelled == true and "Hide cancelled" or "Show cancelled")
     -- 0.228.0: in a narrow window the two short buttons give the month's name its room.
-    local short = width < 520 and 64 or 94
+    local short = (mo or width < 520) and 64 or 94
     G.calToday:SetWidth(short); G.calFold:SetWidth(short)
     G.calFold:ClearAllPoints(); G.calFold:SetPoint("RIGHT", G.calCancelled, "LEFT", -8, 0)
     for _, b in ipairs({G.calPrev, G.calNext, G.calToday, G.calCancelled, G.calFold}) do G.paint(b, false) end
     for i, w in ipairs(G.calWeekdays) do
         w:ClearAllPoints()
-        w:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", (i - 1) * (cellW + gap) + 4, -28)
+        w:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", padX + (i - 1) * (cellW + gap) + 4, -28)
     end
     -- What falls on each day.
     local byDay, myId = {}, tostring(me):lower()
@@ -625,13 +638,16 @@ function G.refreshCalendar()
     local lineCount = math.max(0, math.floor((cellH - 16) / 11))
     local grid = ns.monthGrid(year, month)
     local week = G.calWeekRow(grid, byDay, height - 152 - 6 * (cellH + gap))
+    -- Modern: a last week with no day of this month takes no room, unless the chosen day is in it.
+    local weeks = 6
+    while mo and weeks > 4 and not grid[weeks * 7 - 6].inMonth and not (G.calDay >= grid[weeks * 7 - 6].date and G.calDay <= grid[weeks * 7].date) do weeks = weeks - 1 end
     for i, cell in ipairs(grid) do
         local c = G.calCells[i]
         local row, col = math.floor((i - 1) / 7), (i - 1) % 7
-        c:SetShown(not week or row == week)
+        c:SetShown((not week or row == week) and row < weeks)
         if week then row = 0 end
         c:ClearAllPoints()
-        c:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", col * (cellW + gap), -44 - row * (cellH + gap))
+        c:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", padX + col * (cellW + gap), -gridTop - row * (cellH + gap))
         c:SetSize(cellW, cellH)
         c.date = cell.date
         c.day:SetText(tostring(cell.d))
@@ -659,10 +675,12 @@ function G.refreshCalendar()
             c.day:SetTextColor(.92, .88, .82)
         end
         if cell.date == today then c.border:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1) end
+        G.calModernCell(c, cell, byDay[cell.date], myId, today)
     end
-    local gridBottom = 44 + (week and 1 or 6) * (cellH + gap)
+    local gridBottom = gridTop + (week and 1 or weeks) * (cellH + gap) + (mo and 5 - gap or 0)
+    G.calModern(cellW, gap, padX, gridBottom, week)
     G.calArea:ClearAllPoints()
-    G.calArea:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", 3, -gridBottom - 6)
+    G.calArea:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", mo and 10 or 3, -gridBottom - (mo and 12 or 6))
     G.calArea:SetPoint("BOTTOMRIGHT", views.calendar, "BOTTOMRIGHT", -26, 102)
     -- The chosen day: Blizzard's events, then the guild's events; each event opens to its details.
     local d = G.calDay
@@ -672,6 +690,11 @@ function G.refreshCalendar()
     local segs = {{text = ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. "  |cffe8dfd0" .. ns.MONTH_NAMES[m] .. " " .. dd .. ", " .. y .. "|r"
         .. (d == today and "  " .. ns.hueText("good", "8fe09a") .. "TODAY|r" or ""), color = {acc[1] * 1.2, acc[2] * 1.2, acc[3] * 1.2}, size = 4},
         {text = "Realm time " .. now:sub(12, 16) .. G.ownText(now), color = {.66, .61, .54}}}
+    -- Modern: the day in capitals in the palette's gold, the realm time beside it.
+    if mo then
+        segs = {{text = (ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.MONTH_NAMES[m] .. " " .. dd .. ", " .. y):upper() .. (d == today and "  |cffe8d9c1TODAY|r" or ""),
+            color = ns.MODERN_COLORS.gold, head = true, right = "Realm time " .. now:sub(12, 16) .. G.ownText(now)}}
+    end
     local blizzard = G.blizzardOn(y, m, dd)
     local brief = week and #(blizzard or {}) == 0   -- a short window leaves out what has nothing to say
     if not brief then segs[#segs+1] = {text = "In the game today", color = {.94, .84, .56}, band = {.42, .30, .14, .30}} end
@@ -689,6 +712,13 @@ function G.refreshCalendar()
             .. (e.cancelled and " - CANCELLED" or (" - %d/%d coming"):format(r.confirmed, e.size)),
             event = indexOf[e], where = where,
             color = e.cancelled and {.55, .55, .55} or (e == selected and {1, .82, 0}) or G.KIND_COLORS[e.kind] or G.KIND_COLORS.Other}
+        -- Modern: the time first, then the facts, in the palette. The open event is gold.
+        if mo then
+            local C = ns.MODERN_COLORS
+            segs[#segs].text = "|cff" .. (e.cancelled and "826040" or e == selected and "d8c5a7" or "e8d9c1") .. when .. G.ownText(e.startsAt) .. "|r  " .. e.kind .. ", " .. safeText(e.title)
+                .. (e.cancelled and ", cancelled" or (", %d of %d coming"):format(r.confirmed, e.size))
+            segs[#segs].color, segs[#segs].icon = e.cancelled and C.border or e == selected and C.gold or C.muted, true
+        end
         if open then
             for _, r in ipairs(G.eventRows(e)) do segs[#segs+1] = r end
             segs[#segs+1] = {text = G.eventDetails(e), detail = true}
@@ -721,7 +751,9 @@ function G.refreshCalendar()
     cv.prev:SetShown(#events > 1); cv.next:SetShown(#events > 1)
     for _, b in ipairs({cv.role, cv.coming, cv.tentative, cv.decline}) do b:SetShown(selected ~= nil) end
     G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, G.calFootAt(selected ~= nil))
-    G.centerRow(cv, {cv.newEvent, cv.ask, cv.attend, cv.cancel}, G.calFootAt(true))
+    -- Modern: New event stands at the top right, as the design has it, where the month's row has the room.
+    local newTop = G.calNewTop(mo)
+    G.centerRow(cv, newTop and {cv.ask, cv.attend, cv.cancel} or {cv.newEvent, cv.ask, cv.attend, cv.cancel}, G.calFootAt(not newTop or cv.ask:IsShown() or cv.attend:IsShown() or cv.cancel:IsShown()))
     local on = selected and G.bmOn() and G.bmIsOn(selected) or false
     cv.bring:SetShown(on and not ns.sameName(selected.organizer, me) and not G.bmThere(selected))
     cv.here:SetShown(on)
@@ -750,6 +782,7 @@ function G.refreshCalendar()
         G.timePick:SetText(G.timeLabel(UDLBlackLedgerEventTime:GetText()))
     end
     G.huntFormDraw()
+    G.postModern()
 end
 
 -- Bounty Hunter
@@ -759,13 +792,14 @@ G.bountyDetails = scrollText(views.bounties, "UDLBlackLedgerBountyScroll", -26, 
 G.placeHelp = label(views.placebounty, 0)
 G.placeWho = small(views.placebounty, 0, -52, "Enemy player")
 field(views.placebounty, 110, -48, 440, 60, "UDLBlackLedgerBountyTarget")
-small(views.placebounty, 0, -78, "Gold pledged")
+G.placeGoldLabel = small(views.placebounty, 0, -78, "Gold pledged")
 field(views.placebounty, 110, -74, 90, 6, "UDLBlackLedgerBountyGold")
 G.revengeLabel = small(views.placebounty, 214, -78, "Revenge bonus")
 G.revengeGold = field(views.placebounty, 314, -74, 60, 6, "UDLBlackLedgerBountyRevenge")
 G.revengeFor = small(views.placebounty, 382, -78, "if killed by")
 G.revengeVictim = field(views.placebounty, 446, -74, 104, 30, "UDLBlackLedgerBountyVictim")
-label(views.placebounty, -104):SetText("Why (optional)")
+G.placeWhyLabel = label(views.placebounty, -104)
+G.placeWhyLabel:SetText("Why (optional)")
 editor(views.placebounty, "UDLBlackLedgerBountyReason", -124, 60)
 G.bountyEvents = {PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
     PLAYER_PVP_KILLS_CHANGED = true, PLAYER_DEAD = true, UPDATE_BATTLEFIELD_SCORE = true, UNIT_HEALTH = true}
@@ -1123,6 +1157,34 @@ function G.refreshGuildMap()
     local places = {}
     for place in pairs(inside) do places[#places+1] = place end
     table.sort(places)
+    -- 0.234.0: Modern lists the places, each with who is there and how many. The older skins keep one line a member.
+    if G.modernOn() then
+        local at, zones, right = {}, {}, {}
+        for _, name in ipairs(names) do
+            local p = members[name]
+            if p.mapID then
+                local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
+                local zone = info and info.name or ("map " .. p.mapID)
+                if not at[zone] then at[zone] = {}; zones[#zones+1] = zone end
+                table.insert(at[zone], safeText(name))
+            end
+        end
+        table.sort(zones)
+        lines = {"Who is where:"}
+        local function row(place, list, word)
+            local text = safeText(place) .. ": " .. table.concat(list, ", ")
+            lines[#lines+1] = "\226\128\162 " .. text
+            right[text] = #list .. " " .. word
+        end
+        for _, place in ipairs(places) do row(place, inside[place], "inside") end
+        for _, zone in ipairs(zones) do row(zone, at[zone], "there") end
+        if #lines == 1 then lines[2] = "  Nobody shares their place right now" end
+        lines[#lines+1] = "On your maps:"
+        lines[#lines+1] = "\226\128\162 Dots show on the world map, zone maps, the minimap and battlegrounds."
+        lines[#lines+1] = "\226\128\162 Select a member on the map to set a waypoint."
+        lines[#lines+1] = "\226\128\162 Inside dungeons and raids the game hides positions."
+        return G.mapDetails(table.concat(lines, "\n"), function(t, seg) if seg and right[t] then seg.right = right[t] end end)
+    end
     if #places > 0 then lines[#lines+1] = "\nInside dungeons and raids, where the game hides positions:" end
     for _, place in ipairs(places) do lines[#lines+1] = "  In " .. safeText(place) .. ": " .. table.concat(inside[place], ", ") end
     lines[#lines+1] = "\nMembers who share their place show on every map: world, zone, minimap and battlegrounds."
@@ -1898,8 +1960,8 @@ G.newsDetails = scrollText(views.news, "UDLBlackLedgerNewsScroll", -26, 48)
 G.NEWS_COLORS = {joined = {.45, .85, .45}, left = {.85, .45, .40}, promoted = {1, .82, 0}, demoted = {.85, .55, .35},
     level60 = {.65, .55, 1}, knighting = {1, .82, 0}, promotion = {1, .82, 0}, admission = {.45, .85, .45}}
 G.NEWS_ROLES = {joined = "good", admission = "good", left = "bad", demoted = "warn"}
-action(views.news, 0, 80, "< News", function() G.newsIndex = G.newsIndex - 1; refresh() end)
-action(views.news, 84, 80, "News >", function() G.newsIndex = G.newsIndex + 1; refresh() end)
+views.news.prev = action(views.news, 0, 80, "< News", function() G.newsIndex = G.newsIndex - 1; refresh() end)
+views.news.next = action(views.news, 84, 80, "News >", function() G.newsIndex = G.newsIndex + 1; refresh() end)
 views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
     local item = (db.news or {})[G.newsIndex]
     assert(item and item.kind == "joined", "Choose a new member's news item")
@@ -2084,7 +2146,7 @@ G.hbNext:SetText("Section >")
 G.hbNext:SetScript("OnClick", function() G.hbIndex = G.hbIndex + 1; refresh() end)
 G.hbNext:Hide()
 G.hbContents = action(views.handbook, 0, 90, "Contents", function() G.hbIndex = 0; refresh() end)
-action(views.handbook, 442, 70, "Find", function() return G.findInHandbook() end)
+G.hbFindButton = action(views.handbook, 442, 70, "Find", function() return G.findInHandbook() end)
 
 -- Polls: advisory questions to the guild.
 G.pollIndex = 1
@@ -2177,7 +2239,7 @@ G.thankWhoLabel:SetText("Guildmate to thank")
 G.thankWhyLabel = views.daily:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
 G.thankWhyLabel:SetPoint("BOTTOMLEFT", G.thankWhy, "TOPLEFT", -4, 2)
 G.thankWhyLabel:SetText("A few words (optional)")
-action(views.daily, 214, 90, "Thank", function()
+G.thankButton = action(views.daily, 214, 90, "Thank", function()
     local who = (G.thankWho:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     assert(who ~= "", "Choose the guildmate to thank.")
     assert(not ns.sameName(who, me), "Thank someone else.")
@@ -2224,6 +2286,7 @@ function G.refreshLfg()
             local left = math.max(1, math.floor((e.expires - time()) / 60))
             b.text:SetText(("%s - %s%s - %d min left"):format(safeText(m.display or e.name), e.kind, e.note ~= "" and (" - " .. safeText(e.note)) or "", left))
             b.name = e.name
+            b.lfgEntry, b.lfgLine = e, b.text:GetText()   -- 0.234.0: Modern draws the same facts in columns
             b:SetScript("OnClick", function(self)
                 G.openChat("/w " .. self.name .. " ")
                 status:SetText("Whisper " .. self.name .. " in the chat box.")
@@ -2266,6 +2329,201 @@ G.lfgReady = action(views.lfg, 412, 120, "I'm ready", function()
     return on and db.lfgStay and "You are on the list until you join a group or log out." or on and "Online guild members can see you are ready for the next 30 minutes." or "You are off the list."
 end)
 
+-- 0.234.0, Modern: the list is a table on one panel that reaches down to the foot of the screen. One line of facts
+-- stands above it. Rows that are not a member looking for a group keep their one line of words.
+G.LFG_HEADS = {"WHO", "WANTS", "NOTE", "LEFT"}
+function G.lfgModern()
+    local view, rows = views.lfg, G.lfgRows
+    local on, M = G.modernOn(), view.mLfg
+    if not (on or M) then return end
+    if not M then
+        M = {heads = {}}
+        M.back = CreateFrame("Frame", nil, view)
+        -- The panel is painted on the screen itself, under its rows. The frame only gives it its place.
+        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill")
+        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge")
+        M.line = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        M.line:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -1)
+        M.line:SetPoint("RIGHT", view, "RIGHT", -4, 0)
+        M.line:SetJustifyH("LEFT")
+        for i, words in ipairs(G.LFG_HEADS) do
+            local h = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+            h:SetText(words)
+            M.heads[i] = h
+        end
+        M.rule = view:CreateTexture(nil, "ARTWORK")
+        M.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        M.rule:SetHeight(1)
+        view.mLfg = M
+    end
+    local C = ns.MODERN_COLORS
+    -- The row of group buttons stands right above the rows under it. Under another skin, or with an escort listed, it
+    -- stands where it always stood. The fit pass (G.fitView) takes the new place as the drawn one.
+    local cwY = 125
+    if on and (G.esList:GetText() or "") == "" then cwY = G.esFrom:IsShown() and 62 or 36 end
+    for _, b in ipairs(G.cwButtons or {}) do
+        local f = b.udlFit
+        local _, _, _, px, py = b:GetPoint(1)
+        if (M.cwY or 125) ~= cwY and type(px) == "number" then
+            if f then b:SetWidth(f[3]); px = f[1] end
+            b.udlFit, b.udlFitSet = nil, nil
+            b:ClearAllPoints()
+            b:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, cwY)
+        end
+    end
+    M.cwY = cwY
+    M.back:SetShown(on); M.line:SetShown(on); M.rule:SetShown(on)
+    M.fill:SetShown(on); M.edge:SetShown(on)
+    if not on then for _, h in ipairs(M.heads) do h:Hide() end end
+    for _, b in ipairs(rows) do
+        b.band:SetShown(not on)
+        if not b.mCols and on then
+            b.mCols = {}
+            for i = 1, 4 do
+                local t = b:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+                t:SetJustifyH(i == 4 and "RIGHT" or "LEFT")
+                if t.SetWordWrap then t:SetWordWrap(false) end
+                b.mCols[i] = t
+            end
+            b.mRule = b:CreateTexture(nil, "BACKGROUND")
+            b.mRule:SetTexture("Interface\\Buttons\\WHITE8X8")
+            b.mRule:SetHeight(1)
+            b.mRule:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 8, -1)
+            b.mRule:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -8, -1)
+        end
+        if b.mCols and not on then
+            for _, t in ipairs(b.mCols) do t:Hide() end
+            b.mRule:Hide(); b.text:Show()
+        end
+    end
+    if not on then
+        if M.placed then
+            M.placed = nil
+            G.lfgMine:ClearAllPoints()
+            G.lfgMine:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 2, 84)
+            G.lfgMine:SetPoint("RIGHT", view, "RIGHT", -4, 0)
+        end
+        return
+    end
+    -- The count the heading gave, and what a click does, on one line. The screen's name stands in the header already.
+    local head = G.lfgHeading:GetText() or ""
+    if head ~= "" then
+        local pre = head:find("sign%-up") ~= nil
+        M.count = head:gsub("^Looking for group %- ", "")
+        M.words = M.count .. (pre and ". Select a sign-up to join or leave, a member to whisper them." or ". Select a member to whisper them.")
+        G.lfgHeading:SetText(""); G.lfgHelp:SetText("")
+    end
+    M.line:SetText(M.words or "")
+    M.line:SetTextColor(C.text[1], C.text[2], C.text[3])
+    -- The foot: everything that hangs from the bottom of the screen. Your own line stands just above it.
+    local base, foot = view.GetBottom and view:GetBottom(), 31
+    if base then
+        local parts = {view:GetChildren()}
+        for _, x in ipairs({view:GetRegions()}) do parts[#parts + 1] = x end
+        for _, x in ipairs(parts) do
+            local isLabel = x.GetObjectType and x:GetObjectType() == "FontString"
+            if x ~= G.lfgMine and x ~= M.back and x ~= M.line and x.GetPoint and x.IsShown and x:IsShown() and not (isLabel and (x:GetText() or "") == "") then
+                local _, rel, rp = x:GetPoint(1)
+                local top = x.GetTop and x:GetTop()
+                if rel == view and type(rp) == "string" and rp:find("BOTTOM") and type(top) == "number" then foot = math.max(foot, top - base) end
+            end
+        end
+    end
+    M.placed = true
+    G.lfgMine:ClearAllPoints()
+    G.lfgMine:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 2, foot + 5)
+    G.lfgMine:SetPoint("RIGHT", view, "RIGHT", -4, 0)
+    local mineHigh = tonumber(G.lfgMine.GetStringHeight and G.lfgMine:GetStringHeight()) or 14
+    local lineHigh = tonumber(M.line.GetStringHeight and M.line:GetStringHeight()) or 14
+    local top, bottom = -(math.max(14, lineHigh) + 7), foot + 5 + math.max(12, mineHigh) + 5
+    M.back:ClearAllPoints()
+    M.back:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
+    M.back:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, bottom)
+    M.fill:Fit(G.lookNow().card); M.edge:Fit(G.lookNow().card)
+    M.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); M.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    -- The columns are as wide as their widest words. The note takes the rest.
+    local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber(view:GetWidth()) or 552
+    local wide, any = {0, 0, 0, 0}, false
+    local headHigh = 12
+    for i, h in ipairs(M.heads) do
+        h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        wide[i] = tonumber((h:GetStringWidth())) or 30
+        headHigh = math.max(headHigh, tonumber(h.GetStringHeight and h:GetStringHeight()) or 12)
+    end
+    local high = tonumber(view:GetHeight()) or 0
+    local rowsTop = top - 6 - headHigh - 6
+    local fit = high > 0 and math.floor((high + rowsTop - bottom - 3) / 24) or #rows
+    local used = 0
+    for i, b in ipairs(rows) do if b:IsShown() then used = i end end
+    if fit >= 1 and used > fit then
+        for i = fit + 1, used do rows[i]:Hide() end
+        rows[fit].text:SetText(("%d more not shown"):format(used - fit + 1))
+        rows[fit]:SetScript("OnClick", nil)
+    end
+    for i, b in ipairs(rows) do
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", view, "TOPLEFT", 1, rowsTop - (i - 1) * 24)
+        b:SetPoint("RIGHT", view, "RIGHT", -1, 0)
+        local e = b:IsShown() and b.lfgEntry and b.lfgLine == b.text:GetText() and b.lfgEntry or nil
+        b.mEntry = e
+        b.mRule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+        b.mRule:Show()
+        b.text:SetShown(not e)
+        for _, t in ipairs(b.mCols) do t:SetShown(e ~= nil) end
+        if e then
+            any = true
+            local m = roster[e.name] or {}
+            local cc = G.classColor(m)
+            local words = {safeText(m.display or e.name), e.kind, safeText(e.note or ""), ("%d min"):format(math.max(1, math.floor((e.expires - time()) / 60)))}
+            for k, t in ipairs(b.mCols) do
+                t:SetText(words[k])
+                if k ~= 3 then wide[k] = math.max(wide[k], tonumber((t:GetStringWidth())) or 0) end
+            end
+            b.mCols[1]:SetTextColor(cc[1], cc[2], cc[3])
+            b.mCols[2]:SetTextColor(C.text[1], C.text[2], C.text[3])
+            b.mCols[3]:SetTextColor(C.text[1], C.text[2], C.text[3])
+            b.mCols[4]:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        end
+    end
+    local x1, gap = 9, 14
+    local x2 = x1 + math.ceil(wide[1]) + gap
+    local x3 = x2 + math.ceil(wide[2]) + gap
+    local w4 = math.ceil(wide[4]) + 2
+    local places = {{x1, x2 - gap - x1}, {x2, x3 - gap - x2}, {x3, math.max(20, W - 2 - 9 - w4 - gap - x3)}}
+    for k, h in ipairs(M.heads) do
+        h:ClearAllPoints()
+        if k == 4 then h:SetPoint("TOPRIGHT", M.back, "TOPRIGHT", -10, -6) else h:SetPoint("TOPLEFT", M.back, "TOPLEFT", places[k][1] + 1, -6) end
+        h:SetShown(any)
+    end
+    M.rule:ClearAllPoints()
+    M.rule:SetPoint("TOPLEFT", M.back, "TOPLEFT", 9, top - rowsTop + 1)
+    M.rule:SetPoint("TOPRIGHT", M.back, "TOPRIGHT", -9, top - rowsTop + 1)
+    M.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    for _, b in ipairs(rows) do
+        if b.mEntry then
+            for k, t in ipairs(b.mCols) do
+                t:ClearAllPoints()
+                -- A note too long for one line goes on two smaller lines. No note is cut short.
+                if k == 3 then
+                    t:SetFontObject(UDLFontHighlight)
+                    if t.SetWordWrap then t:SetWordWrap(false) end
+                    if (tonumber((t:GetStringWidth())) or 0) > places[3][2] then
+                        t:SetFontObject(UDLFontHighlightSmall)
+                        if t.SetWordWrap then t:SetWordWrap(true) end
+                    end
+                end
+                if k == 4 then t:SetPoint("RIGHT", b, "RIGHT", -9, 0); t:SetWidth(w4)
+                else t:SetPoint("LEFT", b, "LEFT", places[k][1], 0); t:SetWidth(places[k][2]) end
+            end
+        end
+    end
+end
+G.lfgFitOld = G.fitView
+G.fitView = function(key)
+    G.lfgFitOld(key)
+    if key == "lfg" then G.lfgModern() end
+end
+
 -- Guild questions: a short question for everyone, answered in game. Questions stay for a week.
 G.askHeading = label(views.ask, 0, "UDLFontNormalLarge")
 G.askRows = G.rowList(views.ask, -30, 8)
@@ -2276,7 +2534,7 @@ G.askBox:SetPoint("BOTTOMLEFT", views.ask, "BOTTOMLEFT", 6, 42)
 G.askBox:SetAutoFocus(false)
 G.askBox:SetMaxLetters(200)
 G.askBox:SetScript("OnEscapePressed", G.askBox.ClearFocus)
-action(views.ask, 0, 140, "Ask", function()
+G.askIt = action(views.ask, 0, 140, "Ask", function()
     local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     assert(text ~= "", "Type your question in the box first.")
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -3337,6 +3595,7 @@ function G.refreshWarChronicle()
     G.wcVoiceBtn:SetText(voice == "plain" and "Voice: Plain" or "Voice: Proclamation")
     local council = myRank() == "Inner Council"
     G.wcHeadline:SetShown(council); G.wcHeadline.label:SetShown(council); G.wcSend:SetShown(council)
+    if G.pageBack then G.pageBack(views.warchronicle, _G.UDLBlackLedgerWarChronicleScroll) end   -- Modern: one panel behind the story
 end
 G.wcHeadline = G.bottomField(views.warchronicle, "UDLBlackLedgerChronicleHeadline", 64, 44, 380, "Headline")
 G.wcVoiceBtn = action(views.warchronicle, 0, 150, "Voice: Proclamation", function()
@@ -4305,6 +4564,7 @@ function G.refreshLfg()
             b.text:SetText(("%s - %s%s - %d min left"):format(safeText(m.display or e.name), e.kind, e.note ~= "" and (" - " .. safeText(e.note)) or "",
                 math.max(1, math.floor((e.expires - time()) / 60))))
             b.name = e.name
+            b.lfgEntry, b.lfgLine = e, b.text:GetText()
             b:SetScript("OnClick", function(self)
                 G.openChat("/w " .. self.name .. " ")
                 status:SetText("Whisper " .. self.name .. " in the chat box.")
@@ -4875,6 +5135,12 @@ G.oldRpChronicle = G.refreshWarChronicle
 function G.refreshWarChronicle()
     G.oldRpChronicle()
     G.rpButton:SetShown(G.featureOn("replay"))
+    -- Modern: with no headline box and no Replay fight, the story's panel reaches down to the buttons.
+    local low = G.modernOn() and myRank() ~= "Inner Council" and not G.featureOn("replay")
+    if low ~= (G.wcLow or false) then
+        G.wcLow = low
+        _G.UDLBlackLedgerWarChronicleScroll:SetPoint("BOTTOMRIGHT", views.warchronicle, "BOTTOMRIGHT", -26, low and 42 or 72)
+    end
 end
 -- The Guild Map screen lists the fight being played, and the fights kept.
 G.oldRpGuildMap = G.refreshGuildMap
@@ -6187,6 +6453,118 @@ views.guildmap.show = action(views.guildmap, 174, 150, "Show guild on maps", fun
     G.mapTick()
     refresh()
 end)
+-- 0.234.0: the Guild Map in the Modern skin. A Sharing card at the top holds the two switches, each with its fact beside it,
+-- and the page under it is the last panel, down to the buttons. The older skins keep both as buttons at the foot.
+G.oldModernGuildMap = G.refreshGuildMap
+function G.refreshGuildMap()
+    G.oldModernGuildMap()
+    local view, on = views.guildmap, G.modernOn()
+    local m = view.modernShare
+    if not (on or m) then return end
+    local area = UDLBlackLedgerGuildMapScroll
+    if not m then
+        m = {rows = {}}
+        m.head = label(view, 0)
+        for i = 1, 2 do
+            m.rows[i] = {name = label(view, 0), fact = label(view, 0), rule = view:CreateTexture(nil, "BORDER")}
+            detailTexts[#detailTexts+1] = m.rows[i].name; detailTexts[#detailTexts+1] = m.rows[i].fact
+        end
+        G.appliedText = nil; pcall(G.applyFonts)
+        view.modernShare = m
+    end
+    local buttons = {view.share, view.show}
+    local shown = {m.head}
+    for _, r in ipairs(m.rows) do shown[#shown+1] = r.name; shown[#shown+1] = r.fact; shown[#shown+1] = r.rule end
+    for _, x in ipairs(shown) do x:SetShown(on) end
+    if not on then
+        if m.on then
+            m.on = nil
+            G.lookCardsHide(view, 1)
+            for i, b in ipairs(buttons) do
+                G.switchPaint(b, b:GetText())
+                b:ClearAllPoints()
+                b:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", i == 1 and 0 or 174, 5)
+                b:SetWidth(i == 1 and 170 or 150)
+            end
+            G.mapHeading:ClearAllPoints()
+            G.mapHeading:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
+            G.mapHeading:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 0)
+            G.mapHeading:Show()
+            area:ClearAllPoints()
+            area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
+            area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
+        end
+        return
+    end
+    area:ClearAllPoints()
+    m.on = true
+    local C = ns.MODERN_COLORS
+    local sharing, paused = db.shareLocation ~= false, db.shareLocation ~= false and G.pvpPaused
+    local words = {
+        {"Share my location", paused and "Paused while you are in PvP" or sharing and "Guildmates see your dot" or "Your dot is off everyone's maps", sharing},
+        {"Show guild on maps", db.showGuildMap ~= false and "Guildmates show on your maps" or "Your maps show no guildmates", db.showGuildMap ~= false},
+    }
+    local font, size, flags = m.rows[1].name:GetFont()
+    size = tonumber(size) or 12
+    local headFont = G.fontFiles and db.ui.fonts ~= "Game" and G.fontFiles() or nil
+    if headFont then
+        m.head:SetFont(headFont, size - 1, flags)
+        G.paneHeads = G.paneHeads or {}
+        G.paneHeads[m.head] = size - 1
+    end
+    local t = G.theme()
+    m.head:SetText("SHARING")
+    m.head:SetTextColor(t.accent[1], t.accent[2], t.accent[3])
+    local headH, rowH = math.max(22, size + 10), math.max(26, size + 14)
+    local card = G.lookCard(view, 1)
+    card.at:ClearAllPoints()
+    card.at:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
+    card.at:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -32, -(headH + 2 * rowH + 4))
+    m.head:ClearAllPoints()
+    m.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -5)
+    local nameW = 0
+    for i, r in ipairs(m.rows) do
+        r.name:SetText(words[i][1]); r.name:SetWordWrap(false)
+        r.name:SetTextColor(C.text[1], C.text[2], C.text[3])
+        nameW = math.max(nameW, G.modernWide(r.name))
+    end
+    for i, r in ipairs(m.rows) do
+        local y = -(headH + (i - 1) * rowH)
+        r.name:ClearAllPoints()
+        r.name:SetPoint("LEFT", card.at, "TOPLEFT", 10, y - rowH / 2)
+        r.name:SetWidth(nameW + 2)
+        local b = buttons[i]
+        local word = G.switchWord(words[i][3])
+        b:SetText(word); G.switchPaint(b, word)
+        b:ClearAllPoints()
+        b:SetPoint("RIGHT", card.at, "TOPRIGHT", -8, y - rowH / 2)
+        r.fact:SetText(words[i][2]); r.fact:SetWordWrap(false)
+        r.fact:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        r.fact:ClearAllPoints()
+        r.fact:SetPoint("LEFT", r.name, "RIGHT", 10, 0)
+        r.fact:SetPoint("RIGHT", b, "LEFT", -8, 0)
+        -- A fact too long for its line at a large text size is left out: the name and the switch say it.
+        local room = (tonumber(view:GetWidth()) or 0) - 36 - 10 - (nameW + 2) - 10 - 8 - 76 - 8
+        r.fact:SetShown(room <= 0 or G.modernWide(r.fact) <= room)
+        r.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], .55)
+        r.rule:SetHeight(1)
+        r.rule:ClearAllPoints()
+        r.rule:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, y)
+        r.rule:SetPoint("TOPRIGHT", card.at, "TOPRIGHT", -10, y)
+        r.rule:SetShown(i > 1)
+    end
+    -- The heading says what the page already says. It stays for the zones and for a fight being played.
+    local own = (G.ldZonesOpen and G.ldZonesOn and G.ldZonesOn()) or (G.featureOn("replay") and G.rpNow and G.rpNow() ~= nil)
+    G.mapHeading:SetShown(own and true or false)
+    local top = headH + 2 * rowH + 4 + 8
+    G.mapHeading:ClearAllPoints()
+    G.mapHeading:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
+    G.mapHeading:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -top)
+    if own then top = top + math.max(22, size + 12) end
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -top)
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
+end
 
 -- Calendar actions
 -- When the window is resized, the month grid is laid out again for the new size, so it never spills
@@ -6249,13 +6627,13 @@ views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function(
     return "Asked the guild for its events. Online members send theirs."
 end, 32)
 views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kindPress() end)
-action(views.postevent, 432, 90, "Cancel", function()
+views.postevent.cancel = action(views.postevent, 432, 90, "Cancel", function()
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
     G.closePopups()
     showView("calendar")
 end)
 views.postevent.size = action(views.postevent, 154, 150, "Group size", function() G.huntSizePress() end)
-action(views.postevent, 308, 120, "Post event", function()
+views.postevent.post = action(views.postevent, 308, 120, "Post event", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(UDLBlackLedgerEventPlace:GetText() ~= "", "Choose where the event is from the Where list")
     assert(ns.EVENT_KINDS[G.kind] ~= "Other" or UDLBlackLedgerEventPlace:GetText() ~= ns.HUNT_ANY or UDLBlackLedgerEventTitle:GetText():find("%S"),
@@ -6279,8 +6657,8 @@ action(views.postevent, 308, 120, "Post event", function()
 end)
 
 -- Bounty actions
-action(views.bounties, 0, 80, "< Bounty", function() G.bounty = G.bounty - 1; refresh() end)
-action(views.bounties, 84, 80, "Bounty >", function() G.bounty = G.bounty + 1; refresh() end)
+views.bounties.prev = action(views.bounties, 0, 80, "< Bounty", function() G.bounty = G.bounty - 1; refresh() end)
+views.bounties.next = action(views.bounties, 84, 80, "Bounty >", function() G.bounty = G.bounty + 1; refresh() end)
 views.bounties.withdraw = action(views.bounties, 168, 100, "Withdraw", function() G.closeSelected("Withdrawn"); return "Bounty withdrawn." end)
 views.bounties.remove = action(views.bounties, 272, 100, "Remove", function()
     assert((roster[me] and roster[me].rank) == "Inner Council", "Only Inner Council removes a bounty")

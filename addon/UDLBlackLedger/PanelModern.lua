@@ -538,7 +538,8 @@ end
 function G.modernMainOf(open)
     local view = open and views[open]
     local want = open and ns.MODERN_MAIN[open]
-    local head = want == "@main"
+    -- 0.235.0: a locked or empty card with its own button holds the one crimson; the header button is dark then.
+    local head = want == "@main" and not (G.emptyState and G.emptyState:IsShown() and G.emptyState.button:IsShown())
     G.mainButton.udlMain = head
     G.modernMainPaint(G.mainButton, head)
     if G.mMainNow and G.mMainNow ~= G.mainButton then

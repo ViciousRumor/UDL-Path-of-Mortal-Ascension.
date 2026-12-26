@@ -280,7 +280,7 @@ function G.boxFill()
         end
     end
     local same = count * (wide + 4) <= 240
-    if line then y = y + math.max(14, (tonumber(f.line:GetStringHeight()) or 12) + 4) end
+    if line then y = y + math.max(14, (tonumber((f.line:GetStringHeight())) or 12) + 4) end
     for i, r in ipairs(list) do
         local row = G.boxRow(i)
         local btns, right = r.buttons or {}, W - 10
@@ -326,7 +326,7 @@ function G.boxFill()
         local c = r.color or {.92, .88, .82}
         row.fs:SetTextColor(c[1], c[2], c[3])
         row.fs:SetShown(r.text ~= nil)
-        y = y + math.max((#btns > 0 or r.input) and 22 or 17, r.text and (tonumber(row.fs:GetStringHeight()) or 12) + 5 or 0)
+        y = y + math.max((#btns > 0 or r.input) and 22 or 17, r.text and (tonumber((row.fs:GetStringHeight())) or 12) + 5 or 0)
     end
     for i = #list + 1, #f.rows do
         f.rows[i].fs:Hide()

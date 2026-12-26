@@ -525,7 +525,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                             elseif c == 3 and v:match("^%d") then fs:SetTextColor(1, .82, 0)
                             else fs:SetTextColor(.92, .88, .82) end
                             fs:Show()
-                            tableH = math.max(tableH, (tonumber(fs:GetStringHeight()) or 14) + 8)
+                            tableH = math.max(tableH, (tonumber((fs:GetStringHeight())) or 14) + 8)
                             x = x + w + 10
                         else
                             fs:SetText(""); fs:Hide()
@@ -552,7 +552,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.band:SetVertexColor(0, 0, 0, 0)
                 end
                 if r.rule then r.rule:SetShown(line and true or false) end
-                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
+                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber((r.text:GetStringHeight())) or 14) + 6)
                 r:SetHeight(h)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
@@ -5751,7 +5751,7 @@ function G.showPractice()
         local nextUp = ns.practiceNext(P.as.name)
         G.practiceBar.next:SetText("Play as " .. nextUp.name)
         local fs = G.practiceBar.next.GetFontString and G.practiceBar.next:GetFontString()
-        local w = fs and tonumber(fs:GetStringWidth()) or 0
+        local w = fs and tonumber((fs:GetStringWidth())) or 0
         G.practiceBar.next:SetWidth(math.max(120, math.ceil(w) + 24))
     end
     pcall(G.refreshSettings)

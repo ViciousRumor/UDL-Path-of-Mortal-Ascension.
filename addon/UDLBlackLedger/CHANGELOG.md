@@ -1,5 +1,20 @@
 # The Black Ledger: changes
 
+## 0.235.0
+- The final look, step 4: the Guild screens, in the Modern skin.
+- Calendar: the month in one panel with a dot for each event. New event is at the top right.
+- New event: one form in one panel, with Post event at the bottom right.
+- Bounties: a row of wanted cards. A click on a card opens that bounty. Place Bounty is one form in one panel.
+- Daily tasks: a bar for today, the three tasks in one card, and the thanks row in its own panel.
+- Guild Map: a Sharing card with two slide switches, then who is where, one row for each place.
+- Guild News: one panel of rows, with a mark for the kind of news and the day at the right.
+- Guild Notices: one panel of rows. A ring is not read yet, a check is read.
+- Polls: the question with a bar and percent for each answer, and a list of the other polls.
+- Guild questions: the question box on top with one Ask button, and the list reaching the foot.
+- Handbook: a search bar on top. Guides and the sections are two cards with a Read button on each row.
+- Leaderboard: the guild goal on one line with a bar. This week and Standings are one panel each.
+- Looking for group: the list is a table. Recruitment's list starts under one plain line.
+
 ## 0.234.0
 - The final look, step 3: the Path screens, in the Modern skin.
 - The list on the left has a row for every screen, as the approved pictures show. The Merged screens switch still folds them if you turn it on.

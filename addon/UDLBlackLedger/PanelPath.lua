@@ -79,7 +79,7 @@ function G.readinessModern(result, rank, extra)
     local room = math.max(60, (tonumber(view:GetWidth()) or 520) - 32 - 40 - (bw > 0 and bw + 16 or 8))
     b.small:ClearAllPoints(); b.small:SetPoint("TOPLEFT", b, "TOPLEFT", 40, -7); b.small:SetWidth(room)
     b.big:ClearAllPoints(); b.big:SetPoint("TOPLEFT", b.small, "BOTTOMLEFT", 0, -2); b.big:SetWidth(room)
-    local h = math.max(44, 7 + math.ceil(tonumber(b.small:GetStringHeight()) or 11) + 2 + math.ceil(tonumber(b.big:GetStringHeight()) or 13) + 8)
+    local h = math.max(44, 7 + math.ceil(tonumber((b.small:GetStringHeight())) or 11) + 2 + math.ceil(tonumber((b.big:GetStringHeight())) or 13) + 8)
     b:SetHeight(h)
     b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 12, 0)
     b.open:ClearAllPoints(); b.open:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.open:SetSize(math.max(bw, 1), 24)
@@ -2001,13 +2001,13 @@ function G.drawCells(store, parent, cells, top)
         end
         for _, f in ipairs({c.label, c.value, c.sub}) do f:Show() end
         local h = 0
-        for _, f in ipairs({c.label, c.value, c.sub}) do h = h + math.ceil(tonumber(f:GetStringHeight()) or 0) + 1 end
+        for _, f in ipairs({c.label, c.value, c.sub}) do h = h + math.ceil(tonumber((f:GetStringHeight())) or 0) + 1 end
         -- 0.234.0: Modern sets the small line beside the figure where both fit, so a cell is two lines high.
         local vw, sw = G.modernWide(c.value), G.modernWide(c.sub)
         if modern and (spec[3] == "" or vw + 8 + sw <= colW - 10) then
             c.value:SetWidth(vw + 2)
             c.sub:ClearAllPoints(); c.sub:SetPoint("BOTTOMLEFT", c.value, "BOTTOMRIGHT", 6, 2); c.sub:SetWidth(math.max(1, colW - 18 - vw))
-            h = h - (math.ceil(tonumber(c.sub:GetStringHeight()) or 0) + 1)
+            h = h - (math.ceil(tonumber((c.sub:GetStringHeight())) or 0) + 1)
         end
         tallest = math.max(tallest, h)
     end
@@ -2144,7 +2144,7 @@ function refreshPlan()
     pcall(G.drawKindLegend)
     -- Each row starts below the one above it, however many lines the summary has (owner report, December 16, 2026:
     -- the key lines ran into the Mentor field).
-    local y = cellsTop + cellH + (planSummary:IsShown() and (2 + math.ceil(tonumber(planSummary:GetStringHeight()) or 0)) or 0) + (mTiles and 3 or 6)
+    local y = cellsTop + cellH + (planSummary:IsShown() and (2 + math.ceil(tonumber((planSummary:GetStringHeight())) or 0)) or 0) + (mTiles and 3 or 6)
     if planRank == "Squire" then
         -- 0.228.0: in a small, narrow window the Mentor box stands beside the heading, so the quests get its line.
         local viewW = tonumber((views.plan:GetWidth())) or 0
@@ -2245,8 +2245,8 @@ function G.favorModern(on, cells)
         if where == "value" then c.sub:SetPoint("BOTTOMLEFT", c.value, "BOTTOMRIGHT", 6, 2); c.sub:SetWidth(math.max(1, inner - vw - 8))
         elseif where == "label" then c.sub:SetPoint("BOTTOMLEFT", c.label, "BOTTOMRIGHT", 6, 0); c.sub:SetWidth(math.max(1, inner - lw - 8))
         else c.sub:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -1); c.sub:SetWidth(inner) end
-        local h = 6 + math.ceil(tonumber(c.value:GetStringHeight()) or 0) + 1 + math.ceil(tonumber(c.label:GetStringHeight()) or 0) + 7
-        if where == "under" then h = h + 1 + math.ceil(tonumber(c.sub:GetStringHeight()) or 0) end
+        local h = 6 + math.ceil(tonumber((c.value:GetStringHeight())) or 0) + 1 + math.ceil(tonumber((c.label:GetStringHeight())) or 0) + 7
+        if where == "under" then h = h + 1 + math.ceil(tonumber((c.sub:GetStringHeight())) or 0) end
         tallest = math.max(tallest, h)
         boxes[i] = box
     end
@@ -2260,7 +2260,7 @@ function G.favorModern(on, cells)
     -- The rule stands under the list, the list fills what is between.
     F.note:SetWidth(width)
     F.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-    local noteH = math.ceil(tonumber(F.note:GetStringHeight()) or 12)
+    local noteH = math.ceil(tonumber((F.note:GetStringHeight())) or 12)
     F.note:ClearAllPoints()
     F.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, 4)
     F.note:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 4)
@@ -2272,7 +2272,7 @@ function G.favorModern(on, cells)
     for _, f in ipairs({F.head, F.state}) do f:ClearAllPoints(); f:SetTextColor(C.muted[1], C.muted[2], C.muted[3]) end
     F.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 30, -8)
     F.state:SetPoint("TOPRIGHT", card.at, "TOPRIGHT", -34, -8)
-    local headH = math.ceil(tonumber(F.head:GetStringHeight()) or 12)
+    local headH = math.ceil(tonumber((F.head:GetStringHeight())) or 12)
     F.rule:ClearAllPoints()
     F.rule:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -(8 + headH + 5))
     F.rule:SetPoint("TOPRIGHT", card.at, "TOPRIGHT", -10, -(8 + headH + 5))
@@ -2377,7 +2377,7 @@ function G.epicModern(row, epic, mentorMode, squireMode, count)
     L.note:SetWidth(width)
     L.note:SetText(row and "" or "Squires see their Epic Quest here once their Path is approved. Mentors see their Squires'.")
     L.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-    local noteH = row and 0 or math.ceil(tonumber(L.note:GetStringHeight()) or 12) + 6
+    local noteH = row and 0 or math.ceil(tonumber((L.note:GetStringHeight())) or 12) + 6
     local foot = (count > 1 and 48 or 4) + noteH
     L.note:ClearAllPoints()
     L.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, foot - noteH)
@@ -2392,7 +2392,7 @@ function G.epicModern(row, epic, mentorMode, squireMode, count)
     L.head:SetText(epic.customization and "YOUR CHAPTERS" or "THE FOUR STAGES")
     L.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -8)
     L.head:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-    local headH = math.ceil(tonumber(L.head:GetStringHeight()) or 12)
+    local headH = math.ceil(tonumber((L.head:GetStringHeight())) or 12)
     L.rule:ClearAllPoints()
     L.rule:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -(8 + headH + 5))
     L.rule:SetPoint("TOPRIGHT", card.at, "TOPRIGHT", -10, -(8 + headH + 5))
