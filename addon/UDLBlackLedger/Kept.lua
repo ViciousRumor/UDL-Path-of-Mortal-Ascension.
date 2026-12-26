@@ -14,8 +14,7 @@ local function bandOn(db, r, now) local w = ns.warbands(db)[r.id]; return w and 
 -- Leaving is told on after the warband closed too, or who was away would see it open.
 local function bandMoved(db, r, now)
     if r.kind == "join" then return bandOn(db, r, now) end
-    local w = ns.warbands(db)[r.id]
-    return w and now < math.max(w.startsAt or 0, w.at or 0) + 6 * 3600
+    return ns.warbands(db)[r.id] ~= nil
 end
 local function warOn(db, r) local w = ns.wars(db)[r.id]; return w and w.status == "Active" end
 ns.KEPT = {
@@ -25,7 +24,10 @@ ns.KEPT = {
         still = function(_, r, now) return tonumber(r.season) == ns.season(now).n end},
     ["udl.chronicle-optout"] = {days = 400, stay = true, key = on("optout")},
     ["udl.grounds-pick"] = {council = true, days = 7, key = function(r) return (r.auto and "groundsauto:" or "grounds:") .. tostring(r.week) end,
-        still = function(_, r, now) return tonumber(r.week) == ns.resetWeekStart(now) end},
+        still = function(db, r, now)
+            local p = ns.grounds(db).picks[tostring(r.week)]
+            return tonumber(r.week) == ns.resetWeekStart(now) and not (r.auto and p and not p.auto)
+        end},
     ["udl.guild-goal"] = {council = true, days = 8, key = function(r) return "goal:" .. tostring(r.week) end},
     ["udl.season-set"] = {council = true, days = 28, key = function(r) return "season:" .. tostring(r.season) end,
         still = function(_, r, now) return (tonumber(r.season) or 0) >= ns.season(now).n end},
@@ -160,16 +162,26 @@ function ns.receive(db, json, sender, me, roster, sealed)
     local have = book(db, "keptKnown")[key]
     if have then
         if have.f == print1(json) and r.schema ~= "udl.tourney-move" then return "kept-known", key end
-        if tonumber(r.at) and have.at and tonumber(r.at) < have.at then return "kept-known", key end
+        if tonumber(r.at) and have.at and tonumber(r.at) < have.at and r.auto ~= true then return "kept-known", key end
     end
     local kind, reason = ns.keptReceive(db, json, sender, me, roster, sealed)
     if kind and kind ~= "game-none" then
         note(db, def, key, r, json, time())
         -- Another member changed what you once set: yours is not told again.
         local mine = book(db, "kept")[key]
-        if mine and mine.f ~= print1(json) then db.kept[key] = nil end
+        if mine and mine.f ~= print1(json) and not ns.sameName(sender, me) then db.kept[key] = nil end
     end
     return kind, reason
+end
+
+-- Your sign-up or sign-out, when the bracket heard says otherwise: an older one overtook it.
+function ns.cupMove(db, me, t)
+    local mine = t.state == "Sign-ups" and book(db, "kept")["cup:" .. low(me) .. ":" .. tostring(t.id)]
+    if not mine then return nil end
+    local listed = false
+    for _, f in ipairs(t.fighters) do if ns.sameName(f, me) then listed = true end end
+    local _, _, r = rule(mine.json)
+    if r and (r.kind == "join") ~= listed then return mine.json end
 end
 
 -- For one member who comes online, once each: a campaign that goes on, and for Inner Council your bans and notes.

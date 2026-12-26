@@ -179,9 +179,11 @@ function ns.newCourier(db, env, onReceive)
         -- later: catch-ups for who comes online. They leave when nothing else waits, so a Call to Arms never waits for them.
         local into = hold and {} or courier.later and courier.slow or courier.queue
         local about = tostring(json):match('"schema"%s*:%s*"udl%.(%a+)')
+        about = about == "vote" and "poll" or about == "rite" and "blooding" or about
         if into == courier.queue then before(about) end
         for part = 1, parts do
-            into[#into+1] = {about = about, GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))}
+            -- A Call to Arms goes to the front.
+            table.insert(into, into == courier.queue and about == "call" and part or #into + 1, {about = about, GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))})
         end
         if hold then
             hold.sent = hold.sent + 1

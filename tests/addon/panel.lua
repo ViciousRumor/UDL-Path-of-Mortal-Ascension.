@@ -22538,12 +22538,20 @@ do
     post.later = true; post.broadcast(ns.buildGoal("Rumor", "kills", 5, now)); post.broadcast(ns.buildTourneyState(ns.tourneys(D("Morth"))[id])); post.later = nil
     post.broadcast(ns.buildTourneyMove("Morth", id, "start", {seed = 1})); post.flush(9)
     check(table.concat(plain, " "):find("^udl.tourney%-state .*udl.tourney%-move .*udl.guild%-goal"), "an older record leaves before what is new about it: " .. table.concat(plain, " "))
+    plain = {}; post.later = true; post.broadcast('{"schema":"udl.vote","n":1}'); post.later = nil
+    post.broadcast('{"schema":"udl.poll-close","n":1}'); post.broadcast('{"schema":"udl.call","n":1}'); post.flush(9)
+    check(table.concat(plain, " ") == "udl.call udl.vote udl.poll-close", "a call goes first, and a vote before its poll closes: " .. table.concat(plain, " "))
+    -- Your own older record heard back never forgets the newer one, and a sign-up an old state wiped is told again.
+    local me2 = {ui = {}}; ns.keep(me2, ns.buildOptOut("Morth", true), now); ns.keep(me2, ns.buildOptOut("Morth", false), now)
+    ns.receive(me2, ns.buildOptOut("Morth", true), "Morth", "Morth", crew); check(#ns.keptRecords(me2, now) == 1 and me2.kept["optout:morth:"].json:find("false", 1, true), "your own echo keeps the newer")
     -- A state from before the start undoes nothing, and a sign-up its organizer missed comes back.
     check(hear("Vigil", (ns.buildTourneyState(t):gsub('"started":true', '"started":false'):gsub('"won":%b[]', '"won":[]')), "Morth") == "tourney-known" and ns.tourneys(late)[id].state == "Done", "a started bracket stays started")
     local cup2 = ns.buildTourney("Morth", "Skull Cup", "single", 1, "", "", now + 1); local id2 = ns.decode(cup2).id
     local join = ns.buildTourneyMove("Bone", id2, "join")
     hear("Vigil", cup2, "Morth"); hear("Vigil", join, "Bone"); ns.tourneys(late)[id2].fighters = {}
     hear("Vigil", join, "Bone"); check(#ns.tourneys(late)[id2].fighters == 1, "the same sign-up counts again after it was lost")
+    ns.keep(D("Bone"), join, now); check(ns.cupMove(D("Bone"), "Bone", ns.tourneys(late)[id2]) == nil, "nothing to tell while the bracket has you")
+    ns.tourneys(late)[id2].fighters = {}; check(ns.cupMove(D("Bone"), "Bone", ns.tourneys(late)[id2]) == join, "told again when it lost you")
     -- A warband closed while a member was away closes for them too.
     local band = ns.buildWarband("Ghoul", "Bone Guard", "Any", 10, 0, now); local bid = ns.decode(band).id
     make("Ghoul", band); hear("Vigil", band, "Ghoul"); make("Ghoul", ns.buildWarbandMove("Ghoul", bid, "leave", nil, now + 1))
@@ -22553,6 +22561,12 @@ do
     local own, auto = ns.buildGroundsPick("Rumor", mineToo, now), ns.buildGroundsPick("Grave", {zones[1], zones[2], zones[3]}, now + 60, true)
     hear("Vigil", auto, "Grave"); hear("Vigil", own, "Rumor"); check(select(3, ns.groundsFor(late, now)).by == "Rumor", "a pick replaces the week's own")
     check(not hear("Vigil", (auto:gsub('"at":%d+', '"at":' .. now + 90)), "Grave") and select(3, ns.groundsFor(late, now)).by == "Rumor", "and is never replaced by it")
+    D("Crypt"); hear("Crypt", auto, "Grave"); local second = ns.buildGroundsPick("Hollow", {zones[2], zones[1], zones[3]}, now + 200, true)
+    check(not hear("Crypt", second, "Hollow") and select(3, ns.groundsFor(D("Crypt"), now)).by == "Grave", "a second seat's automatic pick changes nothing")
+    D("Morth").grounds = nil; hear("Morth", second, "Hollow"); hear("Morth", auto, "Grave"); check(select(3, ns.groundsFor(D("Morth"), now)).by == "Grave", "and the first one wins whenever it is heard")
+    -- A pact offer to a member who missed the break before it.
+    local b = ns.bonds(late); b.pairs = {["bone|ghoul"] = {a = "Bone", b = "Ghoul", since = now - 20 * 86400, streak = 0, best = 0, vows = 0}}; b.claims, b.broke = {}, {}
+    check(hear("Vigil", ns.buildBond("Bone", "pact", {to = "Vigil", since = now + 5}, now + 5), "Bone") == "bond-offer" and not ns.pactOf(late, "Ghoul"), "they are asked, and the old pact is gone")
     -- Many dungeon runs never push out what matters more.
     local busy = {ui = {}}; ns.keep(busy, ns.buildGoal("Rumor", "kills", 5, now), now)
     for i = 1, 70 do ns.keep(busy, ns.buildRun("Rumor", {place = "Deadmines", kind = "Dungeon", minutes = 40, bosses = {}, with = {"Rumor"}, start = now - i * 5000}, now), now) end
@@ -22565,8 +22579,9 @@ do
     rumor.env.C_Timer.After = function(s, fn) waits[#waits+1] = {s, fn} end
     ns.keep(pe.db, ns.buildGoal("Rumor", "kills", 12, pe.time()), pe.time())
     G.undoSettle(); pe.courier.slow, G.syncWaiting = {}, nil; G.lastSyncReply = 0; G.syncReply(); check(sent > 0, "told again"); local was = sent
-    G.syncReply(); G.syncReply(); check(sent == was and #waits == 1 and waits[1][1] == 61, "one more is due, once")
-    G.lastSyncReply = 0; waits[1][2](); check(sent > was, "and it comes")
+    local told = #waits; G.syncReply(); G.syncReply(); local due = waits[told + 1] or {}
+    check(sent == was and #waits == told + 1 and due[1] == 61, ("one more is due, once: sent %d of %d, timers %d of %d, in %s"):format(sent, was, #waits, told + 1, tostring(due[1])))
+    G.lastSyncReply = 0; pcall(due[2]); check(sent > was, "and it comes")
     pe.courier.broadcast, rumor.env.C_Timer.After = cast, after
     pe.db.kept, pe.db.keptKnown = nil, nil
 end

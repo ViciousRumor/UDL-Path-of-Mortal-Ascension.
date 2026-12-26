@@ -135,20 +135,23 @@ function ns.pactBoard(db, now, limit)
     return list
 end
 
-local function receivePact(b, db, record, by, now)
+local function receivePact(b, db, record, by, now, me)
     local to = clean(record.to, 40)
     if not to or to == "" or same(to, by) then return nil, "a pact needs a partner" end
     to = short(to)
     local mine = ns.pactOf(db, by)
     if mine and not (same(mine.a, to) or same(mine.b, to)) then
         -- They tell of a newer pact that stands: the break before it was missed here.
-        if (tonumber(record.since) or 0) > (tonumber(mine.since) or 0) and (tonumber(record.since) or 0) <= now then
+        if (tonumber(record.since) or 0) > (tonumber(mine.since) or 0) then
             local partner = same(mine.a, by) and mine.b or mine.a
             b.pairs[pairKey(mine.a, mine.b)] = nil
             b.claims[short(partner):lower()] = nil
-            return "bond-unpact", {by = by, partner = partner}
-        end
-        return nil, "one pact at a time"
+            if not (me and same(to, me)) then
+                b.claims[by:lower()] = {by = by, to = to, since = math.min(now, tonumber(record.since)), at = now}
+                return "bond-unpact", {by = by, partner = partner}
+            end
+            mine = nil   -- they ask you: the offer goes on below
+        else return nil, "one pact at a time" end
     end
     if not mine and ns.pactWait(db, by, now) then return nil, "a broken pact waits 7 days" end
     local since = tonumber(record.since)
@@ -503,7 +506,7 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     if not ns.BOND_KINDS[record.kind] then return nil, "unknown kind" end
     local b, by, kind = ns.bonds(db), short(sender), record.kind
-    if kind == "pact" then return receivePact(b, db, record, by, now) end
+    if kind == "pact" then return receivePact(b, db, record, by, now, me) end
     if kind == "unpact" then return receiveUnpact(b, db, by, math.min(now, tonumber(record.at) or now)) end
     if kind:find("^lure%-") then return receiveLure(b, db, record, by, now) end
     local seat = ns.huntedSeat and ns.huntedSeat(roster, by)

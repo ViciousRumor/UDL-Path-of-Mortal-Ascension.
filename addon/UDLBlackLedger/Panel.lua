@@ -2876,7 +2876,7 @@ function G.warReceived(kind, reason)
         courier.broadcast(reason)
         local ok, r = pcall(ns.decode, reason)
         if ok then
-            if r.schema == "udl.war-truce" then G.notice("guild", "Black Ledger: the war ends in truce.") else G.announceWar(r) end
+            if r.schema == "udl.war-truce" then G.notice("guild", "Black Ledger: the war ends in truce.") else G.announceWar(r, true) end
         end
     elseif kind == "war-declared" or kind == "blacklist-added" or kind == "blacklist-removed" then
         for _, v in pairs(db.councilVotes or {}) do
@@ -3221,7 +3221,7 @@ G.wbList:SetJustifyH("LEFT")
 G.wbName = G.bottomField(views.battlegrounds, "UDLBlackLedgerWarbandName", 44, 38, 120, "Name")
 G.wbWidgets = {G.wbList, G.wbName, G.wbName.label,
     action(views.battlegrounds, 170, 110, "New warband", function()
-        G.wbSend(ns.buildWarband(me, G.wbName:GetText(), ns.WARBAND_BGS[G.wbBg], ns.WARBAND_SIZES[G.wbSize], 0, time()))
+        G.wbSend(ns.buildWarband(me, G.wbName:GetText(), ns.WARBAND_BGS[G.wbBg], ns.WARBAND_SIZES[G.wbSize], 0, G.serverNow()))
         G.wbName:SetText("")
         return "Warband posted. Guildmates join from Battlegrounds or the War Room."
     end, 30),
@@ -3295,8 +3295,13 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
     end, 30),
     action(views.duels, 292, 84, "Start", function()
         local t = G.myTourney(true); assert(t, "You run no tournament")
-        G.tourneySend(ns.buildTourneyMove(me, t.id, "start", {seed = time()}))
-        courier.broadcast(ns.buildTourneyState(t))   -- everyone has the same bracket, whatever sign-up they missed
+        assert(G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        local json = ns.buildTourneyMove(me, t.id, "start", {seed = time()})
+        local k, why = ns.receiveTourney(db, ns.decode(json), me, roster, time())
+        assert(k, tostring(why))
+        -- The bracket first: everyone has the same one, whatever sign-up they missed. The start is for older versions.
+        courier.broadcast(ns.buildTourneyState(t)); courier.broadcast(json)
+        pcall(G.warReceived, k, why); refresh()
         return "The bracket is drawn."
     end, 30),
     action(views.duels, 466, 130, "Send drill note", function()
@@ -3476,12 +3481,15 @@ function G.warReceived(kind, reason)
     if G.oldWarReceived then G.oldWarReceived(kind, reason) end
     if kind == "warband" then
         local w = ns.warbands(db)[reason]
-        if w and not ns.sameName(w.leader, me) and time() - (tonumber(w.at) or 0) < 1800 then G.alert("warband", ("%s calls a warband: %s, %s, %d"):format(w.leader, w.name, w.bg, w.size), {subject = reason}) end
+        if w and not ns.sameName(w.leader, me) and G.serverNow() - (tonumber(w.at) or 0) < 1800 then G.alert("warband", ("%s calls a warband: %s, %s, %d"):format(w.leader, w.name, w.bg, w.size), {subject = reason}) end
     elseif kind == "duel-ask" and not ns.sameName(reason, me) then
         local a = ns.duels(db).asks[reason]
         if a then G.alert("duelask", ("%s wants to duel %s"):format(reason, a.class == "Anyone" and "anyone" or ("a " .. a.class)), {subject = reason}) end
     elseif kind == "tourney-move" then
         local t = ns.tourneys(db)[reason]
+        local again = t and ns.cupMove(db, me, t)
+        G.cupTold = G.cupTold or {}
+        if again and courier and G.guildOK() and (G.cupTold[t.id] or 0) < time() - 10 then G.cupTold[t.id] = time(); courier.broadcast(again) end
         if t then
             if t.state == "Done" and t.champion then
                 if ns.sameName(t.champion, me) then G.markEarned(ns.earnMark(db, "champion", time(), t.id)) end
@@ -3491,7 +3499,7 @@ function G.warReceived(kind, reason)
                 for _, c in ipairs(info.champions) do if c:find(t.name, 1, true) then listed = true end end
                 if not listed then info.champions[#info.champions+1] = t.champion .. " (" .. t.name .. ")" end
             end
-            local m = select(2, ns.nextMatch(db, me))
+            local m = select(2, ns.nextMatch(db, me, t))
             local round = t.rounds[#t.rounds] or {}
             local open = 0
             for _, x in ipairs(round) do if not x.bye then open = open + 1 end end

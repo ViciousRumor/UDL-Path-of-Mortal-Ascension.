@@ -246,9 +246,9 @@ function ns.receiveTourney(db, record, sender, roster, now)
     end
     return nil, "invalid move"
 end
-function ns.nextMatch(db, me)
+function ns.nextMatch(db, me, only)
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state == "Running" then
+        if t.state == "Running" and (not only or t == only) then
             for _, m in ipairs(t.rounds[#t.rounds] or {}) do
                 if not m.winner and (ns.sameName(m.a, me) or ns.sameName(m.b, me)) then return t, m end
             end

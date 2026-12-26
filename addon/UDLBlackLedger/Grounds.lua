@@ -98,6 +98,8 @@ function ns.receiveGroundsPick(db, record, sender, roster, now)
     local g = ns.grounds(db)
     local old = g.picks[tostring(record.week)]
     if record.auto == true and old and not old.auto then return nil, "a picked ground stands" end
+    -- Two seats' addons: the first of the week stands, so what was counted stays.
+    if record.auto == true and old and old.by and (old.at or 0) <= (tonumber(record.at) or 0) then return nil, "the week's grounds stand" end
     if old and not old.auto and (old.at or 0) > (tonumber(record.at) or 0) then return nil, "a later pick stands" end
     g.picks[tostring(record.week)] = {zones = {record.zones[1], record.zones[2], record.zones[3]}, by = short(sender), at = tonumber(record.at) or now,
         auto = record.auto == true or nil, sent = record.auto == true or nil}

@@ -281,8 +281,8 @@ function ns.receiveWarChronicle(db, record, sender, roster)
     db.warChronicle[tostring(record.week)] = {voice = record.voice == "plain" and "plain" or "proclamation", headline = tostring(record.headline or ""), by = short(sender)}
     return "war-chronicle", record.week
 end
-function ns.buildOptOut(me, out)
-    return '{"schema":"udl.chronicle-optout","version":1,"by":' .. ns.quote(me) .. ',"out":' .. (out and "true" or "false") .. "}"
+function ns.buildOptOut(me, out, at)
+    return '{"schema":"udl.chronicle-optout","version":1,"by":' .. ns.quote(me) .. ',"out":' .. (out and "true" or "false") .. (at and (',"at":' .. math.floor(at)) or "") .. "}"
 end
 function ns.receiveOptOut(db, record, sender, roster)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
