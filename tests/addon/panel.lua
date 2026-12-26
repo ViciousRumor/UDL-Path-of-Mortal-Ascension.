@@ -21553,6 +21553,21 @@ end
                 check(not ns.recordFinite({list = {{deep = {word}}}}), "at any depth: " .. word)
             end
             check(ns.recordFinite({who = {"Nan"}, id = "5e999", eventId = "694e12340", note = "inf", n = "12", x = "0x10"}, crew) and not ns.recordFinite({who = {"Nan"}, id = "nan"}), "a member's name, an id and written words stay")
+            -- A guest in a raid is on no roster and may be called Nan. The loot book goes on, and its numbers stay numbers.
+            for _, guest in ipairs({"Nan", "Inf", "Infinity"}) do
+                local d, seen = {}, {}
+                local crew2 = {Bone = crew.Bone, Rumor = crew.Rumor}
+                local function line(n, f)
+                    f.schema, f.version, f.by, f.at, f.n, f.b, f.event, f.day = "udl.raid-line", 1, "Rumor", now, n, 7, "EV-1", "2026-12-26"
+                    seen[#seen+1] = tostring((ns.receive(d, ns.toJson(f), "Rumor", "Bone", crew2)))
+                end
+                line(1, {k = "give", who = {"Bone", guest}, pts = 5, why = "Came"})
+                line(2, {k = "item", item = "Practice Blade", to = guest, rule = "lc"})
+                line(3, {k = "give", who = {"Bone"}, pts = 5, why = "Stayed"})
+                check(table.concat(seen, " ") == "pve pve pve" and #ns.raidLines(d) == 3 and ns.dkp(d, "Bone", now) == 10 and ns.dkp(d, guest, now) == 5, "a guest called " .. guest .. " stops no loot book")
+            end
+            check(not ns.recordFinite({schema = "udl.raid-line", pts = "nan"}) and not ns.recordFinite({schema = "udl.raid-lines", list = {{at = "inf"}}})
+                and not ns.recordFinite({schema = "udl.guild-hunt", to = "nan"}) and not ns.recordFinite({schema = "udl.race-held", who = {"Nan"}, v = {"nan"}}) and ns.recordFinite({schema = "udl.race-run", who = {"Nan"}}), "names of guests, and no number")
             check(ns.recordTyped({id = 5, noteId = {}, name = ("x"):rep(200), text = ("x"):rep(900)}) and not ns.recordTyped({name = ("x"):rep(201)})
                 and not ns.recordTyped({id = {1}}) and not ns.recordTyped({eventId = ("x"):rep(201)}), "names and ids are short, and an id is no list")
             -- Reputation: a whole standing, and a missing amount reads as 0.
