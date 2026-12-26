@@ -24,7 +24,7 @@ ns.WORDS = {
     {"Merged parts", "Trackers and switches that belong together are one. The Phylactery shows inside Souls", "Settings"},
     {"Fit test", "/bl test fit opens every screen and names any that does not fit", "Settings"},
     {"Code on the stamp", "The deed's evidence code printed on the proof stamp, so one screenshot shows both. Say code stays", "Settings"},
-    {"Whole log at send", "Send evidence attaches every game log line for the deed by itself. No line can be left out or edited", "Settings"},
+    {"Whole log at send", "Send evidence attaches every game log line for the deed. No line can be left out or edited", "Settings"},
     {"No capture warning", "A red line on Deed evidence when no proof was captured for the deed. Sending is still allowed", "Settings"},
     {"Fold away unused screens", "Once a month, asks to hide screens and trackers you do not use. Settings, Profiles brings them back", "Settings"},
     {"Your setup", "Switches, trackers and hidden screens, saved by name, copied as text, or reset to the start", "Settings"},

@@ -1854,7 +1854,7 @@ do
     open(rumor)
     rumor.ns.panel.openTab("guild")
     rumor.click("Guild Roster")
-    check(anyText(rumor, " - 7 of ") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Online - Orgrimmar | test", 1, true),
+    check(anyText(rumor, " - 7 of ") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Orgrimmar | test", 1, true),
         "the roster shows who has the Black Ledger and which version")
     -- Mains and alts: Bone names Ghoul as its main; Ghoul confirms.
     local BP, GP = bone.ns.panel, ghoul.ns.panel
@@ -22296,6 +22296,25 @@ do
     check(P.fill:Alpha() == 0 and P.edge:Alpha() == 0, "section cards off: a list has no card")
     ui.skinCorner, ui.skinCards, ui.compact = was[2], was[3], was[4]
     G.lookNow(); pe.refresh(); G.layout(); G.openTab("home")
+end
+-- 0.248.0: words are shown whole on screens, trackers and pop-ups.
+do
+    local ns, G, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv
+    local row = pe.roster.Ghoul
+    local was, on = row.zone, row.online
+    row.zone, row.online = "Stranglethorn Vale", true
+    local found
+    for _, cell in pairs(G.memberCells("Ghoul")) do if type(cell) == "table" and cell[1] == "Stranglethorn Vale" then found = true end end
+    check(found, "a guildmate online shows the zone alone")
+    row.zone = ""
+    found = nil
+    for _, cell in pairs(G.memberCells("Ghoul")) do if type(cell) == "table" and cell[1] == "Online" then found = true end end
+    check(found, "and Online when the zone is not known")
+    row.zone, row.online = was, on
+    for _, test in ipairs(ns.TESTS) do if test.key ~= "proof" and test.key ~= "reload" then pcall(test.run) end end
+    for _, test in ipairs(ns.TESTS) do if test.key == "proof" then check(pcall(test.run), "the proof sample works after any other sample") end end
+    G.pfSample = nil
+    pe.refresh(); G.openTab("home")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

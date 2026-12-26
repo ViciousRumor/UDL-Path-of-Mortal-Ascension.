@@ -109,6 +109,12 @@ test('Every screen fits, at the smallest and the largest text too',async()=>{
  for(const log of await Promise.all(['Rumor','Ghoul','Vigil','Morth'].map(run)))assert.match(log,/: 0 problems on \d+ screens/,log);
 });
 
+test('Trackers and pop-ups show their words whole, at the usual and the largest text',async()=>{
+ const {execFile}=require('node:child_process');
+ const run=([who,SIZE])=>new Promise((ok,no)=>execFile('lua5.1',['tests/addon/pieces.lua',who],{cwd:root,encoding:'utf8',env:{...process.env,SIZE}},(e,out)=>e?no(new Error(out+e.message)):ok(out)));
+ for(const log of await Promise.all([['Rumor','12'],['Rumor','22'],['Vigil','12']].map(run))){assert.match(log,/: 0 problems/,log);assert.doesNotMatch(log,/^ERR/m,log);}
+});
+
 test('The addon stays within its speed and memory budget',()=>{
  const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/budget.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Within budget\./);

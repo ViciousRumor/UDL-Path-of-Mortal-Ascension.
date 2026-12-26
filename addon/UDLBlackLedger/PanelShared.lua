@@ -4058,7 +4058,7 @@ function G.layout()
                 row.badge:SetText(n > 0 and tostring(n) or "")
                 if not placeRow(row, index, f, journeyOffset) then index = index - 1 end
                 -- 0.247.0: words too long for the card stop at their first comma.
-                if G.modernWide(row.caption) > colWidth - 80 then row.caption:SetText((fact:gsub(",.*", ""))) end
+                if G.modernWide(row.caption) > colWidth - 86 then row.caption:SetText((fact:gsub(",.*", ""))) end
             else
                 row:Hide()
             end

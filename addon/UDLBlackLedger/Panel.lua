@@ -417,7 +417,7 @@ G.rosterRows, G.rosterOpen = {}, {}
 G.rosterArea:HookScript("OnVerticalScroll", function(_, at) pcall(G.rosterScrolled, at) end)
 -- Columns: key, default share of the width, heading. Members drag a heading's right edge to resize it,
 -- select a heading to sort by it (again to reverse), and right-click a heading to reset the widths.
-G.ROSTER_COLUMNS = {{"name", .27, "Name"}, {"level", .06, "Level"}, {"class", .11, "Class"},
+G.ROSTER_COLUMNS = {{"name", .26, "Name"}, {"level", .07, "Level"}, {"class", .11, "Class"},
     {"rank", .14, "Rank"}, {"status", .28, "Where"}, {"ledger", .14, "Black Ledger"}}
 G.ROSTER_MIN = .04
 G.rosterHeads = {}
@@ -1258,7 +1258,7 @@ G.SERVICE_KINDS = {
     {key = "campaigns", title = "Campaigns led", icon = "INV_Misc_Map_01", heading = "Campaigns you lead"},
     {key = "testimony", title = "Campaign testimony", icon = "INV_Scroll_03", heading = "Campaign testimony given"},
     {key = "comments", title = "Report comments", icon = "INV_Letter_03", heading = "Progress Report comments"},
-    {key = "attended", title = "Events attended", icon = "INV_Misc_PocketWatch_01", heading = "Guild events attended (game's attendance, last 60 days)"},
+    {key = "attended", title = "Events attended", icon = "INV_Misc_PocketWatch_01", heading = "Guild events attended, last 60 days"},
 }
 
 -- Chat notices, each kind of which a member may turn off; some ring a sound too.
@@ -1626,7 +1626,7 @@ card("activities", "Recruit Activities", "Give and review")
 card("myactivities", "My Activities", "From your Knights")
 card("recruitment", "Recruitment", "Call the living")
 card("decree", "Write a Decree", "The Board of Unfinished Deaths")
-card("memberrecord", "Member Record", "The Black Ledger record of an Initiate or Squire")
+card("memberrecord", "Member Record", "The record of an Initiate or Squire")
 card("evaluation", "Mentor Evaluation", "Score a Squire or Initiate")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
@@ -1646,7 +1646,7 @@ card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
 card("duels", "Duel Grounds", "Practice duels, tournaments and battle drills")
 card("blooding", "The Blooding", "Knights lead Recruits through their first world PvP")
 card("warchronicle", "War Chronicle", "The week's fighting as a story to share")
-card("words", "Words and names", "What every name in the Black Ledger means, in one line")
+card("words", "Words and names", "What each name means, in one line")
 card("reviews", "Death Review", "Ask your Mentor or a Knight about a death. Knights answer here")
 card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
 card("hunted", "The Hunted", "The guild's most dangerous enemies, and the Ossuary")
@@ -1657,7 +1657,7 @@ card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who h
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
 card("bonedeck", "Bone Deck", "Dungeon rule cards for more Souls, and the Weekly Rite")
-card("whispers", "Whispers of Myrkul", "Three daily contracts written from your own record")
+card("whispers", "Whispers of Myrkul", "Three contracts a day, for Souls")
 card("bonegames", "Bone Games", "Prophecies staked with Souls, and the weekly Draft of guildmates")
 card("saga", "Saga Book", "The guild's story, line by line, and earned epithets")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
@@ -4935,7 +4935,9 @@ ns.addTest({key = "proof", about = "A sample matched log line, an Oath suggestio
     local now = G.serverNow()
     G.pfSample = {ui = db.ui, oath = {id = "sample", name = "Bane of Casters", favor = 10, activity = "PvP", reason = "You killed 12 Mages this week"},
         lastWords = {all = {["Morth-1"] = {id = "Morth-1", by = "Morth", enemy = "Gankor", stake = 20, at = now - 3 * 3600}}}}
+    local sample = G.pfSample
     G.openView("souls")
+    G.pfSample = sample   -- 0.248.0: a refresh on the way there could clear it after another sample
     print("|cffbb9a6eBlack Ledger:|r Sample: [BL-LOG 5f3a001] Boss defeated: Baron Rivendare - Stratholme - with UDL: Bone, Morth")
     print("|cffbb9a6eBlack Ledger:|r Sample: " .. ns.matchLine("5f3a001", {"Bone", "Morth"}))
     G.alert("oathfind", "Sample: " .. ns.oathFindLine(G.pfSample.oath) .. " Plan my Path shows it", {force = true})
@@ -7437,7 +7439,7 @@ ns.shape("witness", {line = "Testify as the leader of a Grand Campaign stage. In
 ns.shape("roster", {line = "Every member, their rank and progress. Select one for their record", section = "Roster"})
 ns.shape("activities", {line = "Give Recruits an activity, and review what they did. It earns no Favor"})
 ns.shape("decree", {line = "The Board of Unfinished Deaths: an assignment for the guild, and its Favor"})
-ns.shape("memberrecord", {line = "The Black Ledger record of an Initiate or Squire", main = G.mergeBack("memberrecord")})
+ns.shape("memberrecord", {line = "The record of an Initiate or Squire", main = G.mergeBack("memberrecord")})
 ns.shape("evaluation", {line = "Score a Squire or Initiate from their record", main = G.mergeBack("evaluation")})
 -- 0.120.0: overhaul stage 4, the Guild tab on the frame. Three screens merge into their hosts.
 ns.shape("daily", {line = "Three small tasks a day, and thanks for the members who helped you"})
@@ -7465,7 +7467,7 @@ ns.shape("bonegames", {line = "Guessing games: prophecies staked with Souls, and
 ns.shape("saga", {line = "The guild's story, written from what its members did, and the epithets they earned"})
 ns.shape("postevent", {line = "Post a dungeon, raid, battleground or anything else to the Calendar", section = "Calendar", main = G.mergeBack("postevent")})
 ns.shape("warchronicle", {line = "The week's fighting as a story to share", main = G.mergeBack("warchronicle")})
-ns.shape("words", {line = "What every name in the Black Ledger means, in one line", main = G.mergeBack("words")})
+ns.shape("words", {line = "What each name means, in one line", main = G.mergeBack("words")})
 -- 0.119.0: overhaul stage 4, the PvE tab on the frame.
 ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and boss cards", section = "Bone Deck",
     main = {label = "Dungeon guide", show = function() return ns.pveGuide ~= nil and G.featureOn("pveguide") end,
@@ -7508,7 +7510,7 @@ end})
 ns.shape("epic", {line = "The Squire's Epic Quest, written with a Mentor and judged by Inner Council"})
 ns.shape("chronicle", {line = "Your week, filled in from the game log. Add one line and publish"})
 ns.shape("campaign", {line = "The Grand Campaign quests Inner Council gave you"})
-ns.shape("whispers", {line = "Three daily contracts written from your own record"})
+ns.shape("whispers", {line = "Three contracts a day, for Souls"})
 ns.shape("mentornotes", {line = "Notes your Mentor and Inner Council shared with you", main = G.mergeBack("mentornotes")})
 ns.shape("myactivities", {line = "Activities your Knights gave you, and how each went",
     main = {label = "Mentor Notes", show = function() return ns.mergeHost(db.ui, "mentornotes") ~= nil and cards.mentornotes:IsShown() end, run = function() showView("mentornotes") end}})

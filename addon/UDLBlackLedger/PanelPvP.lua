@@ -9941,6 +9941,8 @@ function G.worldpvpModern(wanted)
     local folded = whoWide < 120
     if folded then
         rankWide = math.ceil(numWide) + 2
+        -- 0.248.0: the columns stand closer, so the longest name fits at the largest text.
+        gap, fixed = 8, fixed - 8 - (anyReward and 4 or 0)
         whoWide = W - pad - rankWide - 8 - gap - fixed - right
     end
     local x = {pad}

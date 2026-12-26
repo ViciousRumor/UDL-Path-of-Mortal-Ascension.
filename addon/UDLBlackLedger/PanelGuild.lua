@@ -123,7 +123,7 @@ function G.drawRoster(rows, viewerRank)
                     c.status:SetText(r.keyNote)
                     c.status:SetTextColor(1, .82, 0)
                 elseif r.online then
-                    c.status:SetText("Online" .. (r.zone and r.zone ~= "" and (" - " .. safeText(r.zone)) or ""))
+                    c.status:SetText(r.zone and r.zone ~= "" and safeText(r.zone) or "Online")   -- 0.248.0: the zone alone. Green is online
                     c.status:SetTextColor(ns.hue("good", .45, .85, .45))
                 else
                     local away = tonumber(r.daysAway)
@@ -3084,7 +3084,7 @@ function G.memberCells(name, issue, issueSort)
     local ledger = ns.addonStatus(db, name, G.myVersion)
     local _, cmp = ns.addonStatus(db, name, G.myVersion)
     local away = tonumber(m.daysAway)
-    local where = m.online and ("Online" .. (m.zone and m.zone ~= "" and (" - " .. safeText(m.zone)) or ""))
+    local where = m.online and (m.zone and m.zone ~= "" and safeText(m.zone) or "Online")
         or ("Offline" .. (away and away > 0 and (" - %d day%s"):format(away, away == 1 and "" or "s") or ""))
     local version = ledger and tostring(ledger):gsub(" %(.*%)$", "") or nil
     return {

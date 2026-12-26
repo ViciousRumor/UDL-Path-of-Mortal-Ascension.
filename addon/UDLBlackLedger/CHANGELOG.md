@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.248.0
+- Trackers: a line too long for its tracker goes on under itself, so every word can be read.
+- Guild Roster and Watch: a guildmate online shows the zone alone, so long zone names fit.
+- Guild Roster: the Level heading fits at the largest text.
+- World PvP: the longest names fit at the largest text.
+- Shorter lines on the cards for Member Record, Words and names, and Whispers of Myrkul, and one shorter heading on Knightly Service.
+- The proof sample in Settings works after any other sample.
+
 ## 0.247.0
 - Text size: buttons, labels, boxes and the list of screens grow and shrink one step with it, on every screen.
 - Section cards off: every list and panel stands without its card. Boxes you press keep theirs.
