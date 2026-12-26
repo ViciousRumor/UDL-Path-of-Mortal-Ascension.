@@ -2826,7 +2826,7 @@ end
 -- Send a bond: your own addon reads it first, then the guild.
 function G.bondSend(kind, fields)
     assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
-    local json = ns.buildBond(me, kind, fields, time())
+    local json = ns.buildBond(me, kind, fields, G.serverNow())
     local k, info = ns.receiveBond(db, ns.decode(json), me, roster, time(), me)
     assert(k, tostring(info))
     courier.broadcast(json)

@@ -190,7 +190,7 @@ function ns.receiveRun(db, record, sender, roster, now)
         bosses = bosses, with = with, start = start, seen = now, reporters = {[ns.shortName(sender)] = true}})
     noteRole(db.guildRuns[1], sender, record.role)
     while #db.guildRuns > 100 do table.remove(db.guildRuns) end
-    if ns.scribeLine and #bosses > 0 then pcall(ns.scribeLine, db, "run", {with = with}, sender, now) end
+    if ns.scribeLine and #bosses > 0 then pcall(ns.scribeLine, db, "run", {with = with}, sender, math.min(now, tonumber(record.start) or now)) end
     return "run", record.place
 end
 

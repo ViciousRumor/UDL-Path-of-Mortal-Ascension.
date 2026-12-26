@@ -2114,7 +2114,7 @@ G.goalSet = action(views.standings, 506, 120, "Set the goal", function()
     local target = tonumber(G.goalTarget:GetText())
     assert(target and target >= 1, "Enter the goal's number first.")
     assert(courier, "Not ready yet. Try again in a moment.")
-    local json = ns.buildGoal(me, kind, target, time())
+    local json = ns.buildGoal(me, kind, target, time(), G.serverNow())
     ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
@@ -3461,7 +3461,7 @@ action(views.warchronicle, 308, 140, "Recruitment line", function()
 end)
 G.wcSend = action(views.warchronicle, 452, 130, "Send to guild", function()
     assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
-    local json = ns.buildWarChronicle(me, ns.resetWeekStart(time()), G.wcVoice or "proclamation", G.wcHeadline:GetText(), time())
+    local json = ns.buildWarChronicle(me, ns.resetWeekStart(time()), G.wcVoice or "proclamation", G.wcHeadline:GetText(), G.serverNow())
     local k, why = ns.receiveWarChronicle(db, ns.decode(json), me, roster)
     assert(k, tostring(why))
     courier.broadcast(json)
@@ -3484,7 +3484,7 @@ function G.warReceived(kind, reason)
         if t then
             if t.state == "Done" and t.champion then
                 if ns.sameName(t.champion, me) then G.markEarned(ns.earnMark(db, "champion", time(), t.id)) end
-                local info = ns.seasonInfo(db, ns.season(time()).n)
+                local info = ns.seasonInfo(db, ns.season(tonumber(t.at) or time()).n)
                 info.champions = type(info.champions) == "table" and info.champions or {}
                 local listed = false
                 for _, c in ipairs(info.champions) do if c:find(t.name, 1, true) then listed = true end end
@@ -3495,8 +3495,9 @@ function G.warReceived(kind, reason)
             local open = 0
             for _, x in ipairs(round) do if not x.bye then open = open + 1 end end
             local stage = open == 1 and "Final" or open == 2 and "Semi-final" or ("Round " .. #t.rounds)
-            if m and not G.announced[m.id .. t.id] then
-                G.announced[m.id .. t.id] = true
+            local told = m and m.id .. t.id .. m.a .. m.b   -- with the names: a bracket put right is told again
+            if m and not G.announced[told] then
+                G.announced[told] = true
                 G.alert("tourney", ("%s: %s vs %s%s"):format(stage, m.a, m.b, t.place ~= "" and (" at " .. t.place) or ""), {subject = t.id .. m.id})
             end
         end
@@ -7763,8 +7764,10 @@ observed = {ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, ENCOUNTE
 
 -- Someone came online: tell again what this character made. At most once a minute; whoever comes meanwhile waits for the next.
 function G.syncReply()
-    if not (courier and db and me) or G.practice then return end
+    if not (courier and db and me) then return end
     local wait = 60 - (time() - G.lastSyncReply)
+    -- Not in practice, not inside an instance, not while an Undo is open or the last answer still leaves.
+    if wait <= 0 and (G.practice or G.holdGuild() or G.undoPending or courier.slow[1]) then wait = 30 end
     if wait > 0 then
         if not G.syncWaiting and C_Timer and C_Timer.After then
             G.syncWaiting = true
@@ -7773,6 +7776,24 @@ function G.syncReply()
         return
     end
     G.lastSyncReply = time()
+    courier.later = true
+    pcall(G.syncTell)
+    courier.later = nil
+end
+-- What goes to one member alone, once.
+function G.untell(who)
+    if G.practice then return end
+    for _, u in ipairs(ns.untold(db, me, who, roster, time())) do courier.post(u.json, {[ns.shortName(who)] = true}, u.label) end
+end
+-- You came online: what you made meanwhile goes to who is here already.
+function G.syncLogin()
+    if not (courier and db and me) then return end
+    G.syncReply()
+    for name, m in pairs(roster) do
+        if m.online and not ns.sameName(name, me) and ns.addonStatus(db, name) then pcall(G.untell, name) end
+    end
+end
+function G.syncTell()
     for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
     for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
     for _, json in ipairs(ns.myGuildBountyRecords(db, me, G.serverNow())) do courier.broadcast(json) end
@@ -7803,7 +7824,7 @@ function G.syncReply()
     for _, json in ipairs(ns.myPremades(db, me, G.serverNow())) do courier.broadcast(json) end
     if ns.bloodMoonNow(db, G.serverNow()) and ns.sameName(ns.bloodMoon(db).by, me) then courier.broadcast(ns.bloodMoon(db).json) end
     ns.keepOld(db, me, time())
-    for _, json in ipairs(ns.keptRecords(db, time())) do courier.broadcast(json) end
+    for _, json in ipairs(ns.keptRecords(db, time(), myRank())) do courier.broadcast(json) end
     for _, json in ipairs(ns.myTourneys(db, me, time())) do courier.broadcast(json) end
 end
 
@@ -7838,7 +7859,7 @@ afterReceive = function(kind, reason)
         if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.
         pcall(G.syncReply)
-        for _, u in ipairs(ns.untold(db, me, reason, roster, time())) do courier.post(u.json, {[ns.shortName(reason)] = true}, u.label) end
+        G.untell(reason)
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
         local e = db.events and db.events[reason]

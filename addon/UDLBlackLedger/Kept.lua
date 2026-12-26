@@ -8,17 +8,22 @@ local function low(name) return ns.shortName(tostring(name or "")):lower() end
 local function on(kind) return function(r) return kind .. ":" .. low(r.by) .. ":" .. tostring(r.id or r.week or "") end end
 
 -- days: how long it counts. key: what it is about, nil when it is not kept. The newest about one thing wins.
--- still: is it still worth sending. votes: every seat sends the same record, so the seals do the counting.
+-- council: only while you are Inner Council. still: is it still worth sending. votes: every seat sends the same record, so the seals do the counting.
+-- A warband counts until a few hours after it starts.
+local function bandOn(db, r, now) local w = ns.warbands(db)[r.id]; return w and w.open and now < math.max(w.startsAt or 0, w.at or 0) + 6 * 3600 end
 local function warOn(db, r) local w = ns.wars(db)[r.id]; return w and w.status == "Active" end
 ns.KEPT = {
-    ["udl.war-declare"] = {days = 28, votes = true, key = function(r) return "war:" .. tostring(r.id) end, still = warOn},
-    ["udl.war-truce"] = {days = 28, votes = true, key = function(r) return "war:" .. tostring(r.id) end},
-    ["udl.blacklist"] = {days = 28, votes = true, key = function(r) return "black:" .. tostring(r.season) .. ":" .. low(r.name) end},
+    ["udl.war-declare"] = {council = true, days = 28, votes = true, key = function(r) return "war:" .. tostring(r.id) end, still = warOn},
+    ["udl.war-truce"] = {council = true, days = 28, votes = true, key = function(r) return "war:" .. tostring(r.id) end},
+    ["udl.blacklist"] = {council = true, days = 28, votes = true, key = function(r) return "black:" .. tostring(r.season) .. ":" .. low(r.name) end,
+        still = function(_, r, now) return tonumber(r.season) == ns.season(now).n end},
     ["udl.chronicle-optout"] = {days = 400, stay = true, key = on("optout")},
-    ["udl.grounds-pick"] = {days = 7, key = function(r) return "grounds:" .. tostring(r.week) end},
-    ["udl.guild-goal"] = {days = 8, key = function(r) return "goal:" .. tostring(r.week) end},
-    ["udl.season-set"] = {days = 28, key = function(r) return "season:" .. tostring(r.season) end},
-    ["udl.war-chronicle"] = {days = 8, key = function(r) return "chronicle:" .. tostring(r.week) end},
+    ["udl.grounds-pick"] = {council = true, days = 7, key = function(r) return "grounds:" .. tostring(r.week) end,
+        still = function(_, r, now) return tonumber(r.week) == ns.resetWeekStart(now) end},
+    ["udl.guild-goal"] = {council = true, days = 8, key = function(r) return "goal:" .. tostring(r.week) end},
+    ["udl.season-set"] = {council = true, days = 28, key = function(r) return "season:" .. tostring(r.season) end,
+        still = function(_, r, now) return (tonumber(r.season) or 0) >= ns.season(now).n end},
+    ["udl.war-chronicle"] = {council = true, days = 8, key = function(r) return "chronicle:" .. tostring(r.week) end},
     ["udl.question"] = {days = 7, key = function(r) return "question:" .. low(r.from) .. ":" .. tostring(r.id) end},
     ["udl.answer"] = {days = 7, key = function(r) return "answer:" .. low(r.from) .. ":" .. tostring(r.id) .. ":" .. tostring(r.at) end},
     ["udl.tip"] = {days = 90, key = on("tip")},
@@ -27,14 +32,23 @@ ns.KEPT = {
         return "pin:" .. tostring(r.id)
     end},
     ["udl.birthday"] = {days = 400, stay = true, key = function(r) return "birthday:" .. low(r.by) end},
-    ["udl.road"] = {days = 200, key = function(r) return "road:" .. tostring(r.zone) .. ":" .. tostring(r.n) end},
-    ["udl.ghostclear"] = {days = 90, key = function(r) return "ghost:" .. tostring(r.place) .. ":" .. tostring(r.boss) end},
-    ["udl.crown"] = {days = 30, key = function(r) return r.kind == "rally" and "rally" or nil end},
+    ["udl.road"] = {council = true, days = 200, key = function(r) return "road:" .. tostring(r.zone) .. ":" .. tostring(r.n) end},
+    ["udl.ghostclear"] = {council = true, days = 90, key = function(r) return "ghost:" .. tostring(r.place) .. ":" .. tostring(r.boss) end},
+    ["udl.crown"] = {council = true, days = 30, key = function(r) return r.kind == "rally" and "rally" or nil end},
     ["udl.run"] = {days = 60, key = function(r) return "run:" .. low(r.by) .. ":" .. tostring(r.start) end, still = function(db, r)
         for _, g in ipairs(ns.guildRecords(db)) do if g.place == r.place then return g.minutes == r.minutes and #g.bosses == #r.bosses end end
     end},
     ["udl.bonegame"] = {days = 9, key = function(r)
         return "game:" .. tostring(r.kind) .. ":" .. low(r.by) .. ":" .. tostring(r.id or r.week) .. ":" .. tostring(r.pick or "")
+    end, still = function(db, r, now)
+        -- A prophecy heard after its stakes closed could be answered wrongly by an addon that missed the kill, and a
+        -- week's picks heard after it could crown the wrong champion. A stake without its seal comes back by itself.
+        local p = ns.games(db).oracle[tostring(r.id)]
+        if r.kind == "prophecy" then return p and not p.result and now <= ns.oracleStakeBy(p) end
+        if r.kind == "stake" then return p and not p.result end
+        if r.kind == "seal" then return p and p.type == "ask" end
+        if r.kind == "pick" then return now < ns.mondayStart((tonumber(r.week) or 0) + 1) end
+        return r.kind == "final"
     end},
     ["udl.bond"] = {days = 60, key = function(r)
         if r.kind == "pact" or r.kind == "unpact" then return "pact:" .. low(r.by) end
@@ -48,8 +62,8 @@ ns.KEPT = {
     end},
     ["udl.tourney-move"] = {days = 14, key = function(r) return (r.kind == "join" or r.kind == "leave") and "cup:" .. low(r.by) .. ":" .. tostring(r.id) or nil end,
         still = function(db, r) local t = ns.tourneys(db)[r.id]; return t and t.state == "Sign-ups" end},
-    ["udl.warband"] = {days = 7, key = on("warband"), still = function(db, r) local w = ns.warbands(db)[r.id]; return w and w.open end},
-    ["udl.warband-move"] = {days = 7, key = on("warbandmove")},
+    ["udl.warband"] = {days = 7, key = on("warband"), still = bandOn},
+    ["udl.warband-move"] = {days = 7, key = on("warbandmove"), still = bandOn},
 }
 
 local function rule(json)
@@ -87,7 +101,7 @@ function ns.keep(db, json, now)
     return true
 end
 -- What to send again now, oldest first: a record can depend on the one before it.
-function ns.keptRecords(db, now)
+function ns.keptRecords(db, now, rank)
     local kept, list, out = book(db, "kept"), {}, {}
     for key, v in pairs(kept) do
         if type(v) ~= "table" or now > (tonumber(v.till) or 0) then kept[key] = nil
@@ -97,7 +111,8 @@ function ns.keptRecords(db, now)
     for _, v in ipairs(list) do
         local def, _, r = rule(v.json)
         local ok, still = true, def ~= nil
-        if def and def.still then ok, still = pcall(def.still, db, r) end
+        if def and def.council and rank and rank ~= "Inner Council" then still = false
+        elseif def and def.still then ok, still = pcall(def.still, db, r, now) end
         if ok and still then out[#out+1] = v.json end
     end
     local known = book(db, "keptKnown")
@@ -137,7 +152,12 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if tonumber(r.at) and have.at and tonumber(r.at) < have.at then return "kept-known", key end
     end
     local kind, reason = ns.keptReceive(db, json, sender, me, roster, sealed)
-    if kind and kind ~= "game-none" then note(db, def, key, r, json, time()) end
+    if kind and kind ~= "game-none" then
+        note(db, def, key, r, json, time())
+        -- Another member changed what you once set: yours is not told again.
+        local mine = book(db, "kept")[key]
+        if mine and mine.f ~= print1(json) then db.kept[key] = nil end
+    end
     return kind, reason
 end
 

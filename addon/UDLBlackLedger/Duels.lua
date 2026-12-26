@@ -199,7 +199,7 @@ function ns.receiveTourneyState(db, record, sender, roster, now)
     end
     if old and ns.buildTourneyState(old) == ns.buildTourneyState(t) then return "tourney-known", t.id end
     all[t.id] = t
-    return old and "tourney-move" or "tourney", t.id
+    return (old or t.state ~= "Sign-ups") and "tourney-move" or "tourney", t.id
 end
 function ns.receiveTourney(db, record, sender, roster, now)
     local member = roster[sender]

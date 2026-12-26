@@ -1,7 +1,17 @@
 # The Black Ledger: changes
 
 ## 0.251.0
-- **Nobody misses it.** What you share with the guild now reaches members who were away, when they next log in.
+- **Nobody misses it.** What you share with the guild now reaches members who were away, when you are both online.
+- Wars, truces and the Black List. Before, whoever missed one of the three seals never saw them.
+- Tournaments: sign-ups, the bracket and results. Everyone has the organizer's bracket.
+- The Bone Games: prophecies, stakes, seals and Draft picks.
+- The guild goal, the season, the Claimed Grounds, the Chronicle's headline, the rally point, moved roads and cleared times.
+- Questions and answers, class tips and their marks, birthdays, warbands and guild run records.
+- Named in the Chronicle: turning it off now reaches every member.
+- The Wardens: one who left is not brought back by an old roll call.
+- Inner Council: a new seat gets the ban list and the member notes.
+- Thank avenger waits for a member who is offline.
+- Two members logging in within a minute both get what they missed.
 
 ## 0.250.0
 - Tonight's haul: your Souls, best moment and closest goal, shown while the game counts down to log out.

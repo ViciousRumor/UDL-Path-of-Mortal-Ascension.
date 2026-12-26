@@ -22455,7 +22455,7 @@ do
     crew.Grave.seat = "Arch Lich"
     for _, n in ipairs({"Vigil", "Ghoul", "Bone", "Crypt"}) do crew[n] = {rank = "Squire", online = true} end
     crew.Morth = {rank = "Knight", online = true}
-    local now = os.time()
+    local now = ns.panelEnv.time()
     local dbs = {}
     local function D(name) dbs[name] = dbs[name] or {ui = {}, judgments = {}}; return dbs[name] end
     local function hear(who, json, from) return ns.receive(D(who), json, from, who, crew) end
@@ -22476,7 +22476,15 @@ do
     -- Two seats set the same thing: the newest stands, whoever comes online later.
     make("Grave", ns.buildGoal("Grave", "kills", 99, now + 5)); comeOnline("Vigil"); comeOnline("Vigil")
     check(late.goals[ns.weekKey(now)].target == 99, "an older goal never undoes a newer one")
-    ns.receive(D("Rumor"), ns.keptRecords(D("Grave"), now)[1], "Grave", "Rumor", crew)
+    hear("Rumor", ns.keptRecords(D("Grave"), now)[1], "Grave"); check(#ns.keptRecords(D("Rumor"), now) == 0, "who was overruled stops telling the old one")
+    check(#ns.keptRecords(D("Grave"), now, "Knight") == 0, "nor does who left Inner Council")
+    -- A prophecy is told only while stakes are open, so nobody answers one they saw nothing of.
+    make("Grave", ns.buildGame("Grave", "prophecy", {id = "P1", type = "bane", subject = "Brightblade", closes = now + 4 * 86400}, now))
+    check(#ns.keptRecords(D("Grave"), now) == 2 and #ns.keptRecords(D("Grave"), now + 4 * 86400 + 60) == 1, "not after they close")
+    -- A dungeon run heard late counts in its own week, not in this one.
+    local old = now - 20 * 86400; ns.masteryBook(late)
+    hear("Vigil", ns.buildRun("Morth", {place = "Deadmines", kind = "Dungeon", minutes = 40, bosses = {"Edwin VanCleef"}, with = {"Morth", "Ghoul"}, start = old}, old + 2400), "Morth")
+    check(#late.guildRuns == 1 and not next(ns.masteryBook(late)), "and the shared mastery count has it already")
     make("Morth", ns.buildOptOut("Morth", false)); comeOnline("Vigil"); check(not late.chronicleOptOut.morth, "and turning it back on arrives too")
     local n = 0; for _, j in ipairs(ns.keptRecords(D("Morth"), now)) do if j:find("optout", 1, true) then n = n + 1 end end
     check(n == 1, "only the last answer is kept"); check(#ns.keptRecords(D("Ghoul"), now + 8 * 86400) == 0, "a question leaves after a week")
@@ -22513,6 +22521,12 @@ do
     ns.noteBan(ns.rosterBook(D("Rumor")), ns.decode(ns.buildRosterBan("Rumor", "Thief", "Took loot", false, now)))
     check(#ns.untold(D("Rumor"), "Rumor", "Hollow", crew, now) == 1 and #ns.untold(D("Rumor"), "Rumor", "Hollow", crew, now) == 0, "a ban reaches a new seat, once")
     check(#ns.untold(D("Rumor"), "Rumor", "Vigil", crew, now) == 0, "and no other member")
+    -- Catch-ups leave after everything else.
+    local out, here = {}, {}
+    local post = ns.newCourier(here, {now = function() return now end, random = function() return 7 end, roster = function() return crew end, send = function() end,
+        sendGuild = function(_, text) out[#out+1] = text:match("%u%u+$") end}, function() end)
+    post.later = true; post.broadcast("CATCHUP"); post.later = nil; post.broadcast("CALL"); post.flush(1); post.flush(1)
+    check(out[1] == "CALL" and out[2] == "CATCHUP", "a Call to Arms goes before a catch-up")
     -- In the addon itself: one answer a minute, and who comes in between waits for the next.
     local pe = rumor.ns.panelEnv
     local G, sent, waits, after = pe.G, 0, {}, rumor.env.C_Timer.After
@@ -22520,7 +22534,7 @@ do
     pe.courier.broadcast = function() sent = sent + 1 end
     rumor.env.C_Timer.After = function(s, fn) waits[#waits+1] = {s, fn} end
     ns.keep(pe.db, ns.buildGoal("Rumor", "kills", 12, pe.time()), pe.time())
-    G.lastSyncReply = 0; G.syncReply(); check(sent > 0, "told again"); local was = sent
+    G.undoSettle(); pe.courier.slow = {}; G.lastSyncReply = 0; G.syncReply(); check(sent > 0, ("told again: hold %s undo %s practice %s waits %s wait %s"):format(tostring(G.holdGuild()), tostring(G.undoPending), tostring(G.practice), #waits, waits[1] and waits[1][1] or "")); local was = sent
     G.syncReply(); G.syncReply(); check(sent == was and #waits == 1 and waits[1][1] == 61, "one more is due, once")
     G.lastSyncReply = 0; waits[1][2](); check(sent > was, "and it comes")
     pe.courier.broadcast, rumor.env.C_Timer.After = cast, after

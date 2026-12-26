@@ -384,7 +384,8 @@ end
 local receiveRun = ns.receiveRun
 function ns.receiveRun(db, record, sender, roster, now)
     local kind, what = receiveRun(db, record, sender, roster, now)
-    if kind == "run" and type(record.with) == "table" then
+    if kind == "run" and type(record.with) == "table" and now - (tonumber(record.start) or now) < 86400 then
+        -- An older run comes again for who was away. The shared count has it already.
         ns.masteryBook(db)
         local place, rank = ns.masteryAdd(db, record.place, record.bosses, #record.with, record.start)
         if rank and ns.masteryRose then pcall(ns.masteryRose, db, place, rank) end

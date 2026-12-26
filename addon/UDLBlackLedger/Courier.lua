@@ -45,7 +45,7 @@ end
 
 function ns.newCourier(db, env, onReceive)
     -- held: outbox ids that wait out the undo time (0.138.0), kept in memory only, so a reload lets them go.
-    local courier = {queue = {}, partial = {}, pending = {}, heard = {}, known = {}, held = {}}
+    local courier = {queue = {}, partial = {}, pending = {}, heard = {}, known = {}, held = {}, slow = {}}
     db.outbox = db.outbox or {}
     db.seen = db.seen or {}
 
@@ -127,6 +127,7 @@ function ns.newCourier(db, env, onReceive)
     function courier.flush(count)
         local i, sent = 1, 0
         while sent < count do
+            if not courier.queue[1] and courier.slow[1] then courier.queue[1] = table.remove(courier.slow, 1) end
             local message = courier.queue[i]
             if not message then return courier.whisperLow(count - sent) end
             local result
@@ -164,7 +165,8 @@ function ns.newCourier(db, env, onReceive)
         local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
         local parts = math.max(1, math.ceil(#json / CHUNK))
         local hold = courier.holding
-        local into = hold and {} or courier.queue
+        -- later: catch-ups for who comes online. They leave when nothing else waits, so a Call to Arms never waits for them.
+        local into = hold and {} or courier.later and courier.slow or courier.queue
         for part = 1, parts do
             into[#into+1] = {GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))}
         end

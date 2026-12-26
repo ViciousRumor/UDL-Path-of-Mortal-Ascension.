@@ -4188,6 +4188,7 @@ function startCourier()
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
     C_Timer.After(40, function() pcall(G.battleCatchUp) end)
+    C_Timer.After(45, function() pcall(G.syncLogin) end)
     C_Timer.After(50, function() pcall(G.rlAsk) end)
     C_Timer.After(60, function() pcall(G.shareWeek, true) end)
     C_Timer.After(75, function() pcall(G.titleDaily) end)

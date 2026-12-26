@@ -117,7 +117,7 @@ local function adopt(db, r, now)
             declaredAt = r.declaredAt, by = r.by, status = "Active", us = score(), them = score(), seen = {}, slain = {}}
         return "war-declared", r.id
     elseif r.schema == "udl.war-truce" then
-        return ns.endWar(db, ns.wars(db)[r.id], "Truce", now)
+        return ns.endWar(db, ns.wars(db)[r.id], "Truce", math.min(now, tonumber(r.at) or now))   -- the day it was made, however late it is heard
     elseif r.schema == "udl.blacklist" then
         local key = tostring(r.season)
         db.blacklist[key] = type(db.blacklist[key]) == "table" and db.blacklist[key] or {}
