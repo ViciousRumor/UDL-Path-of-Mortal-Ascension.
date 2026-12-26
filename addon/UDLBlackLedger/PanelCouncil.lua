@@ -253,7 +253,10 @@ function refreshSeals()
     G.steps("seals", #rows)
     local row = rows[sealIndex]
     local seat = roster[me] and roster[me].seat
-    sealHeading:SetText(row and ("Awaiting seals" .. G.ofCount(sealIndex, #rows)) or "Nothing awaiting seals")
+    -- 0.236.0 (idea 236): Seals also says how many members are ready to rise. Ranks has the names. Nothing is promoted here.
+    local rise = G.readyToRise and G.readyToRise() or 0
+    sealHeading:SetText((row and ("Awaiting seals" .. G.ofCount(sealIndex, #rows)) or "Nothing awaiting seals")
+        .. (rise > 0 and (". " .. ns.plural(rise, "member") .. " ready to rise, see Ranks") or ""))
     sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or ""))
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))

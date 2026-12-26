@@ -304,7 +304,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -21344,6 +21344,118 @@ end
         ns.setFeature(db.ui, "skins", skinsOn)
         db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
+    end
+    -- 0.236.0: proof and help (ideas 235, 236, 237, 242).
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local pe = ns.panelEnv
+        local db = pe.db
+        local now = 1800000000
+        -- 235 Where is my proof: counts only, and never a name.
+        check(ns.FEATURE_BY.proofwhere and ns.FEATURE_BY.stampsquare and ns.FEATURE_BY.needs, "each new part has its own switch")
+        local d = {sentAt = {q1 = now - 5 * 3600}, sentPetitions = {q1 = "x"}, judgments = {}, credits = {}, seals = {}}
+        local line = ns.proofWhere(d, "q1", "Rumor", now)
+        check(line == "Waiting 5 hours. Not judged yet. No usual wait known yet", "a sent deed says how long it waits: " .. tostring(line))
+        d.sentAt.q2, d.sentAt.q3 = now - 4 * 86400, now - 9 * 86400
+        d.judgments.q2 = {status = "Verified", storedAt = now - 2 * 86400}
+        d.judgments.q3 = {status = "Verified", storedAt = now - 7 * 86400}
+        check(ns.proofUsualWait(d) == 2 * 86400, "the usual wait is the middle of the member's own waits")
+        line = ns.proofWhere(d, "q1", "Rumor", now)
+        check(line == "Waiting 5 hours. Not judged yet. Your usual wait is 2 days", "and the usual wait joins the line: " .. tostring(line))
+        d.seals.f1 = {schema = "udl.favor-credit", json = '{"schema":"udl.favor-credit","character":"Rumor","questId":"q2"}', sealers = {Grave = "archLich", Morth = "officer"}}
+        line = ns.proofWhere(d, "q2", "Rumor", now)
+        check(line and line:find("Favor has 2 of 3 seals", 1, true), "a verified deed counts its seals: " .. tostring(line))
+        check(line and not line:find("Grave", 1, true) and not line:find("Morth", 1, true), "and never says who sealed")
+        check(ns.proofWhere(d, "nothing", "Rumor", now) == nil, "a deed that was not sent has no such line")
+        check(ns.proofSpan(1200) == "under an hour" and ns.proofSpan(3600) == "1 hour" and ns.proofSpan(86400 * 3) == "3 days", "the wait is said in plain words")
+        -- 236 Ready to rise: the count on Seals, for Inner Council only.
+        check(type(G.readyToRise) == "function" and type(G.rankReadyTick) == "function", "Ready to rise is the Rank ready alert, with its count on Seals")
+        -- 237 Proof stamp: the square holds the facts, or says it cannot.
+        local words = ns.stampText("Zelax", "UDL-I-0001", 1798243200, "AB12CD")
+        check(words:match("^UDL1|Zelax|UDL%-I%-0001|%d%d%d%d%d%d%d%dT%d%d%d%d%d%dZ|AB12CD|%u%u%u%u$") or words:match("^UDL1|Zelax|UDL%-I%-0001|.-|AB12CD|[%w]+$"), "the stamp's text holds who, what, when, the code and a check: " .. words)
+        check(ns.stampText("Two Words", "x", 1, "c"):find("|Two Words|", 1, true), "a name with a space stays whole")
+        local m, n = ns.stampSquare(words)
+        check(m and (n == 29 or n == 33), "the text fits a code square of 29 or 33 cells")
+        local finder = m and m[0][0] and m[0][6] and m[6][0] and m[6][6] and not m[1][1] and m[2][2] and m[3][3] and not m[7][7]
+        check(finder, "with a finder mark in its corner")
+        check(m and m[n - 8][8] == true, "and the dark cell every such square has")
+        check(ns.stampSquare(("x"):rep(79)) == nil, "a text too long for the square gives none, so the text line stands instead")
+        check(ns.stampCheck("abc") == ns.stampCheck("abc") and ns.stampCheck("abc") ~= ns.stampCheck("abd"), "the check changes when the text does")
+        G.proof = {mode = "stamp", sample = true, at = now, shown = {}, info = {questId = "UDL-I-0001", questName = "Sample deed", branch = "Sample branch", character = pe.me, rank = "Initiate", code = "AB12CD"}}
+        ns.setFeature(db.ui, "stampsquare", true)
+        check(G.stampFallback() == nil and G.stampWords() ~= nil, "with the square on, the stamp has no text line")
+        ns.setFeature(db.ui, "stampsquare", false)
+        check(G.stampFallback() == G.stampWords(), "with the square off, the same facts stand as one text line")
+        check(G.stampSync() == false, "and no square is drawn")
+        ns.setFeature(db.ui, "stampsquare", true)
+        local was = ns.stream.on
+        ns.stream.on = true
+        check(G.stampWords() == nil and G.stampFallback() == nil, "streamer mode draws neither the square nor the line")
+        ns.stream.on = was
+        G.proof = nil
+        check(G.stampSync() == false, "no stamp, no square")
+        -- 242 Ask the guild for anything.
+        local t = G.serverNow()
+        local r = {Rumor = {rank = "Inner Council", online = true}, Vigil = {rank = "Squire", online = false}, ["Two Words"] = {rank = "Initiate", online = true}}
+        local nd = {}
+        local function take(schema, f, sender, at)
+            f.schema, f.version, f.by, f.at = schema, 1, sender, at or t
+            local json = ns.toJson(f)
+            return ns.receivePve(nd, json, ns.decode(json), sender, "Rumor", r, t)
+        end
+        check(take("udl.need", {id = "a1", kind = "A craft", text = "A bag"}, "Vigil"), "a member's ask is kept")
+        check(#ns.needList(nd, t) == 1 and ns.needList(nd, t)[1].owner == "Vigil", "and stands on the list under its sender's name")
+        check(not take("udl.need", {id = "a2", kind = "Gold", text = "x"}, "Vigil"), "an unknown kind is refused")
+        check(not take("udl.need", {id = "a2", kind = "A craft", text = ("x"):rep(ns.NEED_TEXT + 1)}, "Vigil"), "a text too long is refused")
+        check(not take("udl.need", {id = "a 2", kind = "A craft", text = "x"}, "Vigil"), "a bad id is refused")
+        check(not take("udl.need", {id = "a9", kind = "A craft", text = "x"}, "Stranger"), "a stranger's ask is refused")
+        take("udl.need", {id = "a2", kind = "An item", text = "Two"}, "Vigil"); take("udl.need", {id = "a3", kind = "An item", text = "Three"}, "Vigil")
+        check(not take("udl.need", {id = "a4", kind = "An item", text = "Four"}, "Vigil"), "three open asks at most for one member")
+        check(take("udl.need", {id = "b1", kind = "An item", text = "Mine"}, "Two Words"), "a name with a space asks as any other")
+        check(not take("udl.need-close", {id = "a1"}, "Two Words"), "only its owner closes an ask")
+        check(take("udl.need-close", {id = "a1", helper = "Rumor"}, "Vigil"), "its owner closes it and names who helped")
+        check(ns.pvePart(nd, "needs")["vigil#a1"].helper == "Rumor" and #ns.needList(nd, t) == 3, "the closed ask leaves the list")
+        check(#ns.needList(nd, t + 7 * 86400 + 1) == 0, "an ask leaves after 7 days")
+        check(ns.needLeft({at = t}, t) == 7 and ns.needLeft({at = t - 6.5 * 86400}, t) == 1, "the days left are counted")
+        local relay = ns.needRelay(nd, t, "Rumor", r)
+        check(#relay == 2 and relay[1].owner == "Vigil", "asks of an offline owner are passed on, those of an online owner are not")
+        local nd2, keep = {}, nd
+        nd = nd2
+        check(take("udl.need-heard", {owner = "Vigil", id = "a2", kind = "An item", text = "Two", madeAt = t - 86400}, "Two Words"), "a passed-on ask is kept")
+        check(ns.needList(nd2, t)[1].relayed and ns.needList(nd2, t)[1].at == t - 86400, "marked as heard from a guildmate, with its first day")
+        check(not take("udl.need-heard", {owner = "Vigil", id = "old", kind = "An item", text = "Old", madeAt = t - 8 * 86400}, "Two Words"), "a passed-on ask older than 7 days is refused")
+        check(not take("udl.need-heard", {owner = "Rumor", id = "x", kind = "An item", text = "x", madeAt = t}, "Two Words"), "nobody passes on your own ask to you")
+        check(take("udl.need", {id = "a2", kind = "An item", text = "Two, from its owner"}, "Vigil", t - 86400), "the owner's own record takes the place of a passed-on one")
+        check(not ns.needList(nd2, t)[1].relayed, "and it is no longer marked as passed on")
+        nd = keep
+        -- The tab on Looking for group.
+        local frame = rumor.env.UDLBlackLedgerFrame
+        if not frame:IsShown() then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+        local starter = db.ui.features and db.ui.features.starter
+        db.ui.features = db.ui.features or {}; db.ui.features.starter = false
+        ns.setFeature(db.ui, "needs", true)
+        for _, look in ipairs({"Modern", "Rounded"}) do
+            local skin = db.ui.skin
+            db.ui.skin = look; G.lookRedraw(); G.layout()
+            G.needTab = "asks"
+            local ok, err = pcall(pe.showView, "lfg")
+            check(ok, "Looking for group opens on Asks under " .. look .. ": " .. tostring(err))
+            local ok2, shown = pcall(G.needDraw)
+            check(ok2 and shown == true, "and the Asks page draws under " .. look .. ": " .. tostring(shown))
+            db.ui.skin = skin
+        end
+        check(G.needPane and G.needPane:IsShown(), "the Asks page lies over the group list")
+        G.needTab = "groups"; pcall(G.needDraw)
+        check(not G.needPane:IsShown(), "Groups brings the group list back")
+        ns.setFeature(db.ui, "needs", false)
+        G.needTab = "asks"
+        check(G.needDraw() == false and not G.needTabButtons[1]:IsShown(), "with the switch off there is no tab and no page")
+        ns.setFeature(db.ui, "needs", true)
+        G.needTab = "groups"
+        db.ui.features.starter = starter
+        G.lookRedraw(); G.layout()
+        check(ns.modernMain("lfg", "Ask the guild") and ns.modernMain("lfg", "I'm ready"), "Looking for group names the main action of each tab")
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

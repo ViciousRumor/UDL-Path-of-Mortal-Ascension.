@@ -792,6 +792,8 @@ ns.addFeature({key = "banner", name = "The Banner", line = "A leader's Banner gi
 ns.addFeature({key = "ghostrun", name = "Ghost run", line = "Shows ahead or behind the guild's best time at each dungeon boss", group = "PvE"})
 ns.addFeature({key = "replay", name = "Battle replay", line = "Keeps the last 20 open world fights and plays one back on the world map", group = "PvP", trackers = {"replay"}})
 ns.addFeature({key = "stampcode", name = "Code on the stamp", line = "Your proof stamp shows the deed's evidence code, so one screenshot carries both", group = "General"})
+ns.addFeature({key = "proofwhere", name = "Where is my proof", line = "After you send proof, Deed evidence says how long it waits, the seals so far and the usual wait", group = "General"})
+ns.addFeature({key = "stampsquare", name = "Code square on the stamp", line = "Your proof stamp draws a code square a Knight can scan from the screenshot. A claim, not verification", group = "General"})
 ns.addFeature({key = "fulllog", name = "Whole log at send", line = "Send evidence attaches every game log line for the deed. None can be left out", group = "General"})
 ns.addFeature({key = "nocapture", name = "No capture warning", line = "Deed evidence says when no proof was captured. You may still send it", group = "General"})
 ns.addFeature({key = "rankready", name = "Rank ready alert", line = "Tells Inner Council when a member may move up a rank", group = "General"})

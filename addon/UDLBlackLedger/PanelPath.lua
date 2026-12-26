@@ -369,6 +369,11 @@ end
 -- The one line above the petition: what goes with it at send, and a warning when no proof was captured.
 function G.evidenceSendLine(questId)
     if not questId then return "Proof to copy" end
+    -- 0.236.0 (idea 235): once sent, the line says where the proof is.
+    if G.featureOn("proofwhere") then
+        local where = ns.proofWhere(db, questId, me, time())
+        if where then return where end
+    end
     local parts = {}
     if G.featureOn("fulllog") then
         local n = #ns.logLines(db, questId, db.path and db.path.storedAt or 0)
@@ -3571,4 +3576,83 @@ function G.toggleByHand()
     G.drawDeedPage(current())
     return G.byHandOpen and "The website route is open: copy your proof, and paste the judgment you get back."
         or "The website route is folded away. The courier carries your evidence."
+end
+
+
+-- The proof stamp's code square (0.236.0, idea 237). It stands under the proof stamp while the screenshot is taken,
+-- on a white ground with a quiet edge, so a phone reads it from the saved picture. The cells are bars of white
+-- texture, one for each run of dark cells. With the switch off, or a text too long for the square, the stamp
+-- carries the same facts as one text line instead (G.stampFallback).
+function G.stampWords()
+    local p = G.proof
+    local i = p and p.info
+    if not (i and p.mode == "stamp") then return nil end
+    -- Streamer mode: the square and the line both carry the member's name, so neither is drawn on a stream.
+    if ns.stream and ns.stream.on then return nil end
+    return ns.stampText(i.character or me, i.questId or "general", p.at or time(), i.code)
+end
+
+function G.stampFallback()
+    local words = G.stampWords()
+    if not words then return nil end
+    if G.featureOn("stampsquare") and ns.stampSquare(words) then return nil end
+    return words
+end
+
+function G.stampSync()
+    local host = G.trackerFrames and G.trackerFrames.proof
+    local words = G.featureOn("stampsquare") and host and host:IsShown() and G.stampWords() or nil
+    local cells, n
+    if words then cells, n = ns.stampSquare(words) end
+    local f = G.stampFrame
+    if not cells then if f then f:Hide() end return false end
+    if not f then
+        f = CreateFrame("Frame", nil, UIParent)
+        f:SetFrameStrata("HIGH")
+        f.bg = f:CreateTexture(nil, "BACKGROUND")
+        f.bg:SetAllPoints(f)
+        f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        f.bg:SetVertexColor(1, 1, 1, 1)
+        f.bars = {}
+        f.note = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        f.note:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -2)
+        f.note:SetText("A claim, not verification")
+        G.stampFrame = f
+    end
+    if f.words ~= words then
+        f.words = words
+        local cell, quiet = ns.STAMP_CELL, ns.STAMP_QUIET
+        f:SetSize((n + quiet * 2) * cell, (n + quiet * 2) * cell)
+        local used = 0
+        for r = 0, n - 1 do
+            local c = 0
+            while c < n do
+                if cells[r][c] then
+                    local run = 1
+                    while c + run < n and cells[r][c + run] do run = run + 1 end
+                    used = used + 1
+                    local bar = f.bars[used]
+                    if not bar then
+                        bar = f:CreateTexture(nil, "ARTWORK")
+                        bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+                        bar:SetVertexColor(0, 0, 0, 1)
+                        f.bars[used] = bar
+                    end
+                    bar:ClearAllPoints()
+                    bar:SetPoint("TOPLEFT", f, "TOPLEFT", (c + quiet) * cell, -(r + quiet) * cell)
+                    bar:SetSize(run * cell, cell)
+                    bar:Show()
+                    c = c + run
+                else
+                    c = c + 1
+                end
+            end
+        end
+        for i = used + 1, #f.bars do f.bars[i]:Hide() end
+        f.used = used
+    end
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", host, "BOTTOMLEFT", 0, -6)
+    f:Show()
+    return true
 end
