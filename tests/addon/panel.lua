@@ -5344,7 +5344,7 @@ do
     vns.omenSnapshot(o, 102, t0 + 604800, t0 + 604800 + 3600)
     check(o.omens.streak == 1, "a night with no Bloodtide keeps the streak")
     vns.omenSnapshot(o, 103, t0 + 604800 + 86400, t0 + 604800 + 90000)
-    check(o.omens.streak == 1, "a Bloodtide night you missed pauses it (0.112.0)")
+    check(o.omens.streak == 1, "one Bloodtide night you missed pauses it")
     o.omens.foes.Skarlok = {n = 6, at = {["Arathi Highlands|20"] = 5, ["Ashenvale|3"] = 1}}
     local fz, fh = vns.omenFoe(o, "Skarlok")
     check(fz == "Arathi Highlands" and fh == 20 and vns.omenFoe(o, "Nobody") == nil and vns.hour12(20) == "8 pm" and vns.hour12(0) == "12 am", "a ladder enemy gets a place and an hour")
@@ -5367,7 +5367,7 @@ do
     vns.whisperDeal(w, 501, clock + 86400, first)
     check(w.whispers.streak == 1 and #vns.whisperEvent(w, "kill", {class = "MAGE", zone = "Duskwood", enemy = "Foe"}, clock + 86400) >= 1 and w.whispers.streak == 2, "the next day's first whisper makes the streak 2")
     vns.whisperDeal(w, 503, clock + 3 * 86400, first)
-    check(w.whispers.streak == 2, "a day missed pauses the Devotion streak (0.112.0)")
+    check(w.whispers.streak == 2, "one day missed pauses the Devotion streak")
     -- Refusing: one a day, and three days of it hardens the easy whisper.
     local old = w.whispers.list[1].text
     local fresh1 = vns.whisperRefuse(w, 1, first, clock)
@@ -9415,7 +9415,7 @@ do
     local w = ns.whispers(sdb)
     w.day, w.streak, w.lastDone, w.bestStreak = 100, 6, 100, 6
     ns.whisperDeal(sdb, 104, 1000000, function() return 1 end)
-    check(ns.whispers(sdb).streak == 6, "three missed days pause the Devotion streak at 6")
+    check(ns.whispers(sdb).streak == 6, "a streak from before the weekly pause is not judged on days missed under the old rule")
     local o = ns.omens(sdb)
     o.streak, o.attended = 4, 10
     o.night = {day = 12, list = {{level = 5, zone = "Ashenvale"}}}
@@ -21625,7 +21625,7 @@ end
         local w = ns.whispers(d0)
         w.streak, w.bestStreak, w.lastDone, w.day = 6, 12, 100, 100
         ns.whisperDeal(d0, 104, t, math.random, nil)
-        check(ns.whispers(d0).streak == 6 and ns.whispers(d0).bestStreak == 12, "days missed never reset a Devotion streak or its best")
+        check(ns.whispers(d0).streak == 6 and ns.whispers(d0).bestStreak == 12, "a streak from before the weekly pause is kept on the first day of the new rule")
         check(G.kindLine("whispers", d0), "Whispers of Myrkul says the streak is paused")
         ns.setFeature(db.ui, "kindstreaks", false)
         check(G.kindLine("whispers", d0) == nil, "with the switch off the line is gone")
@@ -21736,6 +21736,83 @@ end
         check(type(G.afterMatchup("Matchups:")) == "string", "Matchup notes take the week's top answers")
         db.ui.features.starter = starter
         G.lookRedraw(); G.layout()
+    end
+    -- 0.239.0: one pause a week for the Devotion and Omen streaks (idea 243, the owner's choice).
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local db = ns.panelEnv.db
+        local roll = function() return 1 end
+        local function fresh(streak, last)
+            local d = {}
+            local w = ns.whispers(d)
+            w.kindRule, w.streak, w.bestStreak, w.lastDone, w.day = 1, streak, streak, last, last
+            return d, w
+        end
+        local d, w = fresh(10, 100)
+        ns.whisperDeal(d, 101, 1, roll)
+        check(w.streak == 10 and not w.pauseDay, "the next day with nothing missed leaves the streak alone")
+        ns.whisperDeal(d, 102, 2, roll)
+        check(w.streak == 10 and w.pauseDay == 101, "one missed day pauses the streak and uses the week's pause")
+        w.lastDone = 102
+        ns.whisperDeal(d, 103, 3, roll)
+        check(w.streak == 10, "kept the day after, the streak goes on")
+        ns.whisperDeal(d, 105, 4, roll)
+        check(w.streak == 0 and w.bestStreak == 10 and w.resetDay == 104, "a second missed day in the week resets it, and the best stays on record")
+        d, w = fresh(10, 100)
+        ns.whisperDeal(d, 102, 1, roll)
+        ns.whisperDeal(d, 103, 2, roll)
+        check(w.streak == 0 and w.bestStreak == 10, "two missed days in a row reset it: the pause covers one")
+        d, w = fresh(10, 100)
+        ns.whisperDeal(d, 106, 1, roll)
+        check(w.streak == 0 and w.bestStreak == 10, "a long break resets it")
+        d, w = fresh(10, 100)
+        ns.whisperDeal(d, 102, 1, roll)
+        w.lastDone = 108
+        ns.whisperDeal(d, 110, 2, roll)
+        check(w.streak == 10 and w.pauseDay == 109, "a week later the pause is ready again")
+        check(ns.streakPauseIn(w, 110) == 6 and ns.streakPauseIn(w, 116) == 0 and ns.streakPauseIn({}, 5) == 0, "the days until the next pause are counted")
+        d, w = fresh(10, 100)
+        ns.whisperDeal(d, 102, 1, roll)
+        ns.whisperDeal(d, 102, 2, roll)
+        check(w.streak == 10, "the same day is never judged twice")
+        d = {}
+        w = ns.whispers(d)
+        w.streak, w.bestStreak, w.lastDone, w.day = 25, 25, 100, 100
+        ns.whisperDeal(d, 140, 1, roll)
+        check(w.streak == 25 and w.kindRule == 1, "a streak from before the rule starts fresh and is not lost")
+        ns.whisperDeal(d, 143, 2, roll)
+        check(w.streak == 0 and w.bestStreak == 25, "and from then on the rule holds for it")
+        -- Omens: only a night with a forecast Bloodtide you were online for can be missed.
+        local od = {}
+        local o = ns.omens(od)
+        o.streak, o.bestStreak, o.attended = 4, 4, 10
+        o.night = {day = 11, list = {{level = 3, zone = "Ashenvale"}}}
+        ns.omenSnapshot(od, 12, 0, 1)
+        check(o.streak == 4 and not o.pauseDay, "a night with no Bloodtide forecast is not a missed night")
+        o.night = {day = 12, list = {{level = 4, zone = "Ashenvale"}}}
+        ns.omenSnapshot(od, 13, 0, 1)
+        check(o.streak == 4 and o.pauseDay == 12, "one missed Bloodtide pauses the Omen streak")
+        o.night = {day = 14, list = {{level = 5, zone = "Ashenvale"}}}
+        o.attended = 14
+        ns.omenSnapshot(od, 15, 0, 1)
+        check(o.streak == 4, "a Bloodtide you stood in is not missed")
+        o.night = {day = 15, list = {{level = 5, zone = "Ashenvale"}}}
+        ns.omenSnapshot(od, 16, 0, 1)
+        check(o.streak == 0 and o.bestStreak == 4, "a second missed Bloodtide in the week resets it, and the best stays")
+        -- The line on the screens
+        local today = G.localDay(G.serverNow())
+        d, w = fresh(7, today - 1)
+        check(G.kindLine("whispers", d) == "One missed day a week pauses your streak. Your pause is ready.", "the line says the pause is ready: " .. tostring(G.kindLine("whispers", d)))
+        w.pauseDay = today - 1
+        check(G.kindLine("whispers", d):find("paused your streak at 7", 1, true), "the line says a missed day paused it")
+        w.pauseDay = today - 3
+        check(G.kindLine("whispers", d) == "Pause used. Ready again in 4 days. A missed day before then resets the streak.", "the line says when the pause is back: " .. G.kindLine("whispers", d))
+        w.streak, w.resetDay = 0, today
+        check(G.kindLine("whispers", d):find("reset after a second missed day", 1, true) and G.kindLine("whispers", d):find("Best 7", 1, true), "the line says it reset and names the best")
+        w.resetDay = today - 9
+        check(G.kindLine("whispers", d) == nil, "an old reset says nothing")
+        for _, l in ipairs({G.kindLine("omens", od) or ""}) do check(#l <= 84, "the line fits its row") end
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

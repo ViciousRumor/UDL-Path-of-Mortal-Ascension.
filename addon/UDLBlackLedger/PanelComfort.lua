@@ -2,16 +2,26 @@ local addonName, ns = ...
 setfenv(1, ns.panelEnv)
 -- The Black Ledger: comfort and trust on the screens (0.238.0). Comfort.lua holds the rules.
 
--- 243 Kinder streaks: one line when a missed day paused a streak. kind: "whispers" or "omens". from: the records read.
+-- 243 Kinder streaks: one line on where the streak stands. kind: "whispers" or "omens". from: the records read.
+-- One missed day a week pauses a streak. A second one resets it. The best stays on record (Myrkul.lua, ns.streakMiss).
 function G.kindLine(kind, from)
     if not G.featureOn("kindstreaks") or not from then return nil end
     local today = G.localDay(G.serverNow())
-    if kind == "whispers" then
-        local w = ns.whispers(from)
-        return ns.streakLine("Devotion", w.streak, w.bestStreak, w.lastDone, w.day or today)
+    local s = kind == "whispers" and ns.whispers(from) or ns.omens(from)
+    local unit = kind == "whispers" and "day" or "Bloodtide"
+    local best = math.max(tonumber(s.bestStreak) or 0, s.streak)
+    if s.streak == 0 then
+        if s.resetDay and today - s.resetDay <= 7 then
+            return ("Your streak reset after a second missed %s in a week. Best %d stays on record."):format(unit, best)
+        end
+        return nil
     end
-    local o = ns.omens(from)
-    return ns.streakLine("Omen", o.streak, o.bestStreak, o.attended, today)
+    if s.pauseDay and today - s.pauseDay <= 1 then
+        return ("A missed %s paused your streak at %d. Miss another this week and it resets."):format(unit, s.streak)
+    end
+    local wait = ns.streakPauseIn(s, today)
+    if wait == 0 then return ("One missed %s a week pauses your streak. Your pause is ready."):format(unit) end
+    return ("Pause used. Ready again in %s. A missed %s before then resets the streak."):format(ns.plural(wait, "day"), unit)
 end
 
 -- 244 What the Ledger reads: one page over Settings ---------------------------------------------------------------
