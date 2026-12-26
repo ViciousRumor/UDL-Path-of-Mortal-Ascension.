@@ -18866,7 +18866,7 @@ do
         race.from = now - 1500; G.ntRaceRun({start = env.time() - 1500, place = "Deadmines", bosses = {{name = "Rhahk'Zor", at = env.time() - 100}, {name = "Edwin VanCleef", at = env.time() - 60}}}, {PE.me}, G.serverNow() - env.time()); G.ntTick()
         heard("racenight: Your race: cleared in 24:00"); check(rns.pvePart(PE.db, "races")[race.id].list[mine], "your result is kept"); PVE.has(cal(race), "1. " .. PE.me .. ": cleared in 24:00")
         local function again() local got = rns.myPve(PE.db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, PE.db.events[id:match("|(.+)$")]) end); return table.concat(got, "\n"):find('"event":"' .. race.id .. '"', 1, true) ~= nil end
-        check(again(), "and sent to those who come online"); G.practiceHear("Bonewick", "udl.race-run", {event = race.id, secs = 1725, n = 5, clear = 1, who = {"Bonewick"}})
+        check(again(), "and sent to those who come online"); G.practiceHear("Bonewick", "udl.race-run", {event = race.id, secs = 1540, n = 5, clear = 1, who = {"Bonewick"}})
         rns.pvePart(PE.db, "paid").race = nil; said = {}; local held = rns.souls(PE.db).held; race.from, race.to = now - 7200, now - rns.NIGHT_SETTLE - 1; G.ntTick(); heard("racenight: Race: The Deadmines goes to " .. PE.me .. ": cleared in 24:00. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid as before")
         said = {}; G.ntTick(); PVE.lacks(cal(race), "cleared in"); check(#said == 0 and not track():find("Race", 1, true) and again(), "over: quiet here, and the result still reaches those who were away"); PVE.lacks(row("racenight"), "stays until")
         -- The contest: its start, your loot, the result.
