@@ -461,7 +461,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 -- A section's heading in capitals. A folded one keeps its plus.
                 if cards and k == "header" then r.text:SetText((folds[seg.text] and "+ " or "") .. string.upper(seg.text)) end
                 local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
-                    or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
+                    or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and ns.MODERN_COLORS.gold) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
                 if cards and (k == "check" or k == "chosen") then
                     local p = (k == "check" and seg.done) and ns.MODERN_COLORS.muted or (k == "chosen" and ns.MODERN_COLORS.gold or ns.MODERN_COLORS.text)
@@ -531,7 +531,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                             fs:SetText((cards and k == "thead") and string.upper(v) or v)
                             if k == "thead" then fs:SetTextColor(.73, .64, .57)
                             elseif c == 1 then fs:SetTextColor(.91, .76, .48)
-                            elseif c == 3 and v:match("^%d") then fs:SetTextColor(1, .82, 0)
+                            elseif c == 3 and v:match("^%d") then fs:SetTextColor(ns.goldText())
                             else fs:SetTextColor(.92, .88, .82) end
                             fs:Show()
                             tableH = math.max(tableH, (tonumber((fs:GetStringHeight())) or 14) + 8 - near * 2)
@@ -677,7 +677,7 @@ function G.rosterRow(i)
         for k, col in ipairs(G.ROSTER_COLUMNS) do
             local text = self.cells[col[1]]:GetText()
             if text and text ~= "" then
-                if k == 1 then GameTooltip:AddLine(text) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
+                if k == 1 then GameTooltip:AddLine(text, ns.goldText()) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
             end
         end
         GameTooltip:Show()
@@ -1590,7 +1590,7 @@ end
 -- The whole line of a result, and what selecting it does.
 function G.findTip(r)
     GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(safeText(r.item.label or r.item.text), 1, 1, 1, true)
+    GameTooltip:AddLine(safeText(r.item.label or r.item.text), ns.bodyText(true))
     GameTooltip:AddLine(ns.SEARCH_TOGGLE[r.item.kind] and "Select to change it here" or "Select to open it", .8, .7, .5)
     GameTooltip:Show()
 end
@@ -2067,7 +2067,7 @@ function G.pickIcon(group, key, anchor)
             G.paintIcon(b.icon, b.choice)
             b:SetScript("OnClick", function(self) G.iconUse(self.choice) end)
             b:SetScript("OnEnter", function(self)
-                if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(ns.iconPlain(self.choice)); GameTooltip:Show() end
+                if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(ns.iconPlain(self.choice), ns.goldText()); GameTooltip:Show() end
             end)
             b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             p.cells[i] = b
@@ -2508,9 +2508,22 @@ end
 
 function G.council() return myRank() == "Inner Council" end
 
+-- One row of a list to pick from. The chosen one has a crimson band under its words, because gold and text are close.
+-- header: a heading in the list, which keeps its own color.
+function G.chosenRow(b, on, header)
+    if on and not b.chosenBand then
+        b.chosenBand = b:CreateTexture(nil, "BACKGROUND")
+        b.chosenBand:SetAllPoints(b)
+        b.chosenBand:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.chosenBand:SetVertexColor(ns.toneText("soft"))
+    end
+    if b.chosenBand then b.chosenBand:SetShown(on and true or false) end
+    if not header then b.text:SetTextColor(ns.toneText(on and "gold" or "text")) end
+end
+
 function G.questItemTooltip(tt, itemId)
     if itemId and G.questStarterNow and G.questStarterNow[itemId] and G.featureOn("queststarters") then
-        tt:AddLine("Black Ledger: starts a quest. Do not sell.", 1, .82, 0)
+        tt:AddLine("Black Ledger: starts a quest. Do not sell.", ns.hue("warn", 1, .72, .25))
     end
 end
 
@@ -4227,7 +4240,7 @@ function G.drawJourney(parent, y, width)
         elseif c.done then c.bg:SetVertexColor(.10, .08, .07, 1); c.edge:SetVertexColor(.55, .45, .25, 1)
         else c.bg:SetVertexColor(.06, .05, .05, 1); c.edge:SetVertexColor(.23, .20, .19, 1) end
         c.tier:SetTextColor(c.now and .94 or c.done and .79 or .54, c.now and .84 or c.done and .64 or .50, c.now and .54 or c.done and .29 or .45)
-        c.name:SetTextColor(c.now and 1 or c.done and .91 or .66, c.now and 1 or c.done and .87 or .61, c.now and 1 or c.done and .82 or .53)
+        c.name:SetTextColor(ns.toneText((c.now and "gold") or (c.done and "text") or "muted"))
     end
     for _, a in ipairs(j.arrows) do a:SetTextColor(.79, .64, .29) end
     j.stage = stage
@@ -5263,11 +5276,11 @@ function G.onLauncherClick(mouse)
 end
 
 function G.launcherTooltip(tt)
-    tt:AddLine("The Black Ledger")
+    tt:AddLine("The Black Ledger", ns.goldText())
     local total = 0
     for _, n in pairs(G.counts or {}) do total = total + n end
-    tt:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
-    tt:AddLine("Click to open, right-click for the menu.", .8, .8, .8)
+    tt:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", ns.bodyText())
+    tt:AddLine("Click to open, right-click for the menu.", ns.mutedText())
 end
 
 function G.libs()
