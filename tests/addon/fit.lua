@@ -69,7 +69,7 @@ AFTER = function(c, G, ns, pe, env)
                         local lines = LINES(x, x.text, xr - xl)
                         if lines > 1 and lines * FONTOF(x)[2] * 1.2 > xt - xb + 5 then say("words cut below", name(x) .. (" %d lines in %d"):format(lines, xt - xb)) end
                     end
-                    if xb and f.kind == "Button" and LINES(x, x.text, xr - xl + 3) == LINES(x, x.text, xr - xl) and (xb < b - 3 or xt > t + 3) then say("words over the edge", name(x) .. (" by %d"):format(math.max(b - xb, xt - t))) end
+                    if xb and f.kind == "Button" and (xb < b - 3 or xt > t + 3) then say("words over the edge", name(x) .. (" by %d"):format(math.max(b - xb, xt - t))) end
                     if xl and f ~= frame and r - l > 30 and (xr > r + 2 or xl < l - 2) then say("words past their box", name(x) .. (" by %d"):format(math.max(xr - r, l - xl))) end
                 end
             end
