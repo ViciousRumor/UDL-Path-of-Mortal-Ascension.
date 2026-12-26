@@ -456,7 +456,7 @@ function G.rlPick(e, key)
     assert(G.rlOn(), G.pveOffLine("raidloot"))
     assert(G.pveIC(), "Only Inner Council picks a raid's loot rule")
     local old = ns.raidRule(db, e.id)
-    local info = G.pvePost("udl.raid-rule", {event = e.id, rule = key, n = ns.pveNum(db, "sr-items"), bonus = ns.pveNum(db, "sr-bonus"), price = ns.pveNum(db, "roll-souls"), top = ns.pveNum(db, "roll-top"), when = G.realmNow(),
+    local info = G.pvePost("udl.raid-rule", {event = e.id, rule = key, n = ns.pveNum(db, "sr-items"), bonus = ns.pveNum(db, "sr-bonus"), price = ns.pveNum(db, "roll-souls"), top = ns.pveNum(db, "roll-top"), edge = ns.pveNum(db, "loot-edge"), mats = ns.pveNum(db, "loot-mats"), when = G.realmNow(),
         starts = e.startsAt, title = e.title, place = e.place, org = e.organizer, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
     G.boxHide("raidrule")
     return "Loot rule: " .. ns.RAID_RULE_BY[key].name .. (info.what == "late" and ". The raid has started, so everyone is told it changed" or "")
@@ -470,6 +470,8 @@ function G.rlRuleBox(e)
             for _, def in ipairs(ns.RAID_RULES) do
                 out[#out+1] = {text = def.name .. ": " .. def.line, buttons = {{late and "Change" or "Pick", function() return G.rlPick(e, def.key) end, true, r and r.rule == def.key, def.line}}}
             end
+            local extra = ns.lootExtraLine(ns.pveNum(db, "loot-edge"), ns.pveNum(db, "loot-mats"))
+            if extra then out[#out+1] = {text = extra, color = {.94, .84, .56}} end
             return out
         end})
 end
@@ -483,6 +485,36 @@ function G.rlRuleHeard(info)
 end
 function G.rlHeard() G.groupDraw() end
 
+-- Which loot addon the raid uses. No default: Inner Council, the organizer or the one with the Loot job picks.
+function G.rlAddonMay(event) return ns.raidAddonMay(db, event, me, G.pveIC()) end
+function G.rlAddonRow(e, out)
+    local x, may = ns.raidAddon(db, e.id), G.rlAddonMay(e.id)
+    if x or may then
+        out[#out+1] = {text = "Loot addon: " .. (x and safeText(x.addon) or "not picked yet"),
+            buttons = may and {{x and "Change" or "Pick", function() G.rlAddonBox(e) end, "Says which loot addon this raid uses. Everyone sees it here"}} or nil}
+    end
+    return out
+end
+function G.rlAddonPick(e, text)
+    assert(G.rlOn(), G.pveOffLine("raidloot"))
+    assert(G.rlAddonMay(e.id), "Inner Council, the raid's organizer or the one with the Loot job picks the loot addon")
+    local name = assert(ns.lootAddonName(text), "Type the name of the addon")
+    local old = ns.raidAddon(db, e.id)
+    local mine = (ns.pvePart(db, "addons")[e.id] or {})[ns.lowName(me)]
+    G.pvePost("udl.raid-addon", {event = e.id, addon = name, at = math.max(G.serverNow(), old and old.at + 1 or 0, mine and mine.at + 1 or 0)})
+    G.boxHide("raidaddon")
+    return "Loot addon: " .. name
+end
+function G.rlAddonBox(e)
+    assert(G.rlOn() and G.rlAddonMay(e.id), "Inner Council, the raid's organizer or the one with the Loot job picks the loot addon")
+    return G.pveBox({key = "raidaddon", title = "Loot addon: " .. safeText(e.title), line = "Shown on the event. It may change at any time", rows = function()
+        local x, out = ns.raidAddon(db, e.id), {}
+        for _, name in ipairs(ns.LOOT_ADDONS) do out[#out+1] = {text = name, buttons = {{"Pick", function() return G.rlAddonPick(e, name) end, true, x ~= nil and x.addon == name}}} end
+        out[#out+1] = {input = "LootAddon", hint = "Another addon", ok = "Pick", closes = true, fn = function() return G.rlAddonPick(e, G.boxText("LootAddon")) end}
+        return out
+    end})
+end
+
 -- What an open Calendar event says about its loot.
 function G.rlEventRows(e)
     local r, out = ns.raidRule(db, e.id), {}
@@ -491,11 +523,14 @@ function G.rlEventRows(e)
     local late = G.realmNow() >= e.startsAt
     if not r then
         if G.pveIC() then out[1] = {text = "Loot rule: not picked yet", buttons = {{"Pick a rule", function() G.rlRuleBox(e) end, "Inner Council picks one rule. It shows here before anyone signs up"}}} end
-        return out
+        return G.rlAddonRow(e, out)
     end
     out[1] = {text = "Loot rule: " .. ns.raidRuleLine(r) .. (late and ". Locked" or ""), color = {.94, .84, .56},
         buttons = G.pveIC() and {{"Change", function() G.rlRuleBox(e) end, late and "The raid has started. A change is shown to everyone" or "Free to change until the start"}} or nil}
     if r.late then out[#out+1] = {text = ns.raidLateLine(r), color = {.94, .60, .45}} end
+    local extra = ns.lootExtraLine(r.edge, r.mats, r.rule)
+    if extra then out[#out+1] = {text = extra} end
+    G.rlAddonRow(e, out)
     if ns.reserveRule(r.rule) then
         local mine, names, list, people = ns.reservesOf(db, e.id, me), {}, ns.reserveList(db, e.id), 0
         for _, x in ipairs(mine) do names[#names+1] = x.item end
@@ -627,7 +662,10 @@ function G.rlHoldTick()
 end
 function G.rlRows()
     if not (G.rl and G.rl.event) then return {} end
-    return ns.raidRank(db, G.rl, G.rlThere())
+    return ns.raidRank(db, G.rl, G.rlThere(), roster and roster[me] and function(name)
+        local m = roster[ns.shortName(name)]
+        return m and (m.rank or "Other")
+    end or nil)
 end
 function G.rlUp(event, text)
     local r = ns.raidRule(db, event)
@@ -1060,22 +1098,30 @@ function G.practiceRaidLoot()
     if step ~= "rule" and not e then P.steps.raidloot.n = 0; return false, "The practice raid is gone. Type /bl practice raidloot to start again." end
     local function rule(key)
         local old = ns.raidRule(db, id)
-        return hear(officer, "udl.raid-rule", {event = id, rule = key, n = 1, bonus = 10, when = G.realmNow(), starts = e.startsAt, title = e.title, place = e.place, org = officer, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
+        return hear(officer, "udl.raid-rule", {event = id, rule = key, n = 1, bonus = 10, edge = 1, mats = 2, when = G.realmNow(), starts = e.startsAt, title = e.title, place = e.place, org = officer, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
     end
     if step == "rule" then
         db.events, db.signups = db.events or {}, db.signups or {}
         db.events[id], db.signups[id], ns.pvePart(db, "rules")[id], ns.pvePart(db, "reserves")[id] = nil, nil, nil, nil
+        ns.pvePart(db, "addons")[id], ns.pvePart(db, "jobs")[id] = nil, nil
         G.rl = nil
         P.party = {mate, other, officer}
         local json = ns.buildEvent({id = id, organizer = officer, kind = "Raid", place = "Onyxia's Lair", title = "Practice raid", startsAt = ns.shiftWhen(G.realmNow(), 30), size = 40, notes = "Practice"})
         ns.receiveCalendar(db, json, ns.decode(json), officer, me, roster)
         e = db.events[id]
         rule("srb")
-        line = officer .. " posted a raid in 30 minutes. Its loot rule is on the Calendar: Soft Reserve with bonus"
+        line = officer .. " posted a raid in 30 minutes. Its loot rule is on the Calendar: Soft Reserve with bonus. Rank breaks a tie, and crafting materials go to the guild bank"
     elseif step == "reserve" then
         hear(mate, "udl.raid-reserve", {event = id, items = {{i = "Practice Blade"}}, when = G.realmNow()})
         line = mate .. " reserved Practice Blade. Open the raid on the Calendar and reserve something too"
+    elseif step == "addon" then
+        -- Whoever is not Inner Council has the Loot job here, so anyone can try it.
+        if not G.pveIC() then hear(officer, "udl.raid-jobs", {event = id, title = e.title, place = e.place, starts = e.startsAt, org = officer, jobs = {loot = me}}) end
+        G.rlAddonBox(e)
+        line = (G.pveIC() and "" or "you have the Loot job. ") .. "Pick the loot addon this raid uses. Everyone sees it on the event"
     elseif step == "start" then
+        G.boxHide("raidaddon")
+        if not ns.raidAddon(db, id) then hear(officer, "udl.raid-addon", {event = id, addon = "Gargul"}) end
         local at = ns.shiftWhen(G.realmNow(), -1)
         db.events[id].startsAt, ns.raidRule(db, id).starts = at, at
         for _, r in pairs(ns.pvePart(db, "reserves")[id] or {}) do r.when = ns.shiftWhen(at, -1) end
@@ -1116,10 +1162,9 @@ function G.practiceRaidLoot()
         rule("souls")
         G.rlNew(3, "souls", "Practice Helm", nil, id, officer)
         G.rl.price = G.rlPrice(id)
-        G.rl.paid[ns.lowName(mate)], G.rl.need[ns.lowName(mate)] = true, true
-        G.rlRolled(mate, 44)
+        for _, name in ipairs({mate, other}) do G.rl.paid[ns.lowName(name)], G.rl.need[ns.lowName(name)] = true, true; G.rlRolled(name, 44) end
         G.rlItemBox()
-        line = ("the rule is now Souls roll. Practice Helm is up for %d Souls. %s paid and rolled 44. Press Pay and roll. Only the winner pays"):format(G.rl.price, mate)
+        line = ("the rule is now Souls roll. Practice Helm is up for %d Souls. %s and %s rolled 44, and the higher rank stands first. Press Pay and roll. Only the winner pays"):format(G.rl.price, mate, other)
     else
         G.practiceBookN = (G.practiceBookN or 2) + 1
         hear(officer, "udl.raid-line", {n = G.practiceBookN, b = G.practiceBookB or 1, k = "fix", event = id, day = G.realmNow():sub(1, 10), ob = ns.lowName(officer) .. "|" .. ("%.0f"):format(G.practiceBookB or 1), of = G.practiceBookN - 1, why = "Wrong night"})
