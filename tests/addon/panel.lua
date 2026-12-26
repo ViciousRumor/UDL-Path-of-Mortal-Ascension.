@@ -21803,16 +21803,16 @@ end
         -- The line on the screens
         local today = G.localDay(G.serverNow())
         d, w = fresh(7, today - 1)
-        check(G.kindLine("whispers", d) == "One missed day a week pauses your Devotion streak. Your pause is ready.", "the line says the pause is ready: " .. tostring(G.kindLine("whispers", d)))
+        check(G.kindLine("whispers", d) == "One missed day a week pauses your streak. Your pause is ready.", "the line says the pause is ready: " .. tostring(G.kindLine("whispers", d)))
         w.pauseDay = today - 1
-        check(G.kindLine("whispers", d):find("paused your Devotion streak at 7", 1, true), "the line says a missed day paused it")
+        check(G.kindLine("whispers", d):find("paused your streak at 7", 1, true), "the line says a missed day paused it")
         w.pauseDay = today - 3
-        check(G.kindLine("whispers", d) == "Your pause is used. It is ready again in 4 days. Miss a day before then and the streak resets.", "the line says when the pause is back: " .. G.kindLine("whispers", d))
+        check(G.kindLine("whispers", d) == "Pause used. Ready again in 4 days. A missed day before then resets the streak.", "the line says when the pause is back: " .. G.kindLine("whispers", d))
         w.streak, w.resetDay = 0, today
         check(G.kindLine("whispers", d):find("reset after a second missed day", 1, true) and G.kindLine("whispers", d):find("Best 7", 1, true), "the line says it reset and names the best")
         w.resetDay = today - 9
         check(G.kindLine("whispers", d) == nil, "an old reset says nothing")
-        for _, l in ipairs({G.kindLine("omens", od) or ""}) do check(#l <= 110, "the line fits its row") end
+        for _, l in ipairs({G.kindLine("omens", od) or ""}) do check(#l <= 84, "the line fits its row") end
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

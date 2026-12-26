@@ -8,20 +8,20 @@ function G.kindLine(kind, from)
     if not G.featureOn("kindstreaks") or not from then return nil end
     local today = G.localDay(G.serverNow())
     local s = kind == "whispers" and ns.whispers(from) or ns.omens(from)
-    local what, unit = kind == "whispers" and "Devotion" or "Omen", kind == "whispers" and "day" or "Bloodtide"
+    local unit = kind == "whispers" and "day" or "Bloodtide"
     local best = math.max(tonumber(s.bestStreak) or 0, s.streak)
     if s.streak == 0 then
         if s.resetDay and today - s.resetDay <= 7 then
-            return ("%s streak reset after a second missed %s in a week. Best %d stays on record."):format(what, unit, best)
+            return ("Your streak reset after a second missed %s in a week. Best %d stays on record."):format(unit, best)
         end
         return nil
     end
     if s.pauseDay and today - s.pauseDay <= 1 then
-        return ("A missed %s paused your %s streak at %d. It did not reset. Miss another this week and it does."):format(unit, what, s.streak)
+        return ("A missed %s paused your streak at %d. Miss another this week and it resets."):format(unit, s.streak)
     end
     local wait = ns.streakPauseIn(s, today)
-    if wait == 0 then return ("One missed %s a week pauses your %s streak. Your pause is ready."):format(unit, what) end
-    return ("Your pause is used. It is ready again in %s. Miss a %s before then and the streak resets."):format(ns.plural(wait, "day"), unit)
+    if wait == 0 then return ("One missed %s a week pauses your streak. Your pause is ready."):format(unit) end
+    return ("Pause used. Ready again in %s. A missed %s before then resets the streak."):format(ns.plural(wait, "day"), unit)
 end
 
 -- 244 What the Ledger reads: one page over Settings ---------------------------------------------------------------
