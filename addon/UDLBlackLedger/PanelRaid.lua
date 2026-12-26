@@ -43,7 +43,7 @@ function G.pveHeard(info)
 end
 function G.pveCatchUp()
     if not courier then return end
-    for _, json in ipairs(ns.myPve(db, G.serverNow(), function(f) return G.featureOn(f) end)) do courier.broadcast(json) end
+    for _, json in ipairs(ns.myPve(db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, (db.events or {})[id:match("|(.+)$")]) end)) do courier.broadcast(json) end
 end
 
 -- Inner Council's guild switches and amounts. An amount goes out once it has stood still for five seconds.
@@ -94,8 +94,9 @@ function G.headAll(ui, head, on)
     return head .. ": " .. ns.plural(n, "switch", "switches") .. " turned " .. (on and "on" or "off")
 end
 function G.headRow(ui, f)
-    if ns.guildOff(f.key) then return G.settingTwo(f.name, "Turned off by Inner Council"), "Off" end
-    return G.settingTwo(G.addonName(f.name, f.key), f.line), ns.featureOn(ui, f.key) and "On" or "Off"
+    local stays = ns.EV_STAY[f.key] and not ns.featureOn(ui, f.key) and G.evAny(f.key) and "One on the Calendar stays until it is over"
+    if ns.guildOff(f.key) then return G.settingTwo(f.name, "Turned off by Inner Council" .. (stays and ". " .. stays or "")), "Off" end
+    return G.settingTwo(G.addonName(f.name, f.key), stays or f.line), ns.featureOn(ui, f.key) and "On" or "Off"
 end
 function G.buildHeads(ui)
     for _, head in ipairs(ns.PVE_HEADS) do
@@ -365,6 +366,11 @@ function G.pveShut()
     for _, f in ipairs(ns.FEATURES) do
         local on = G.featureOn(f.key)
         if was[f.key] and not on then went = went or {}; went[f.key] = true end
+        -- 0.252.0: a profile or a restored setup flips a switch too. Its time is kept for the events that stay.
+        if ns.EV_STAY[f.key] and db and db.ui then
+            local own, off = ns.ownOn(db.ui, f.key), type(db.ui.evOff) == "table" and db.ui.evOff[f.key]
+            if own and off or not own and not off and was[f.key] then ns.evOwn(db.ui, f.key, own, not own) end
+        end
         was[f.key] = on
     end
     if not went then return end
@@ -527,7 +533,8 @@ function G.rlEventRows(e)
     if not G.rlOn() then return r and {{text = "Loot rule: " .. ns.raidRuleLine(r), color = {.94, .84, .56}}} or out end
     local late = G.realmNow() >= e.startsAt
     if not r then
-        if G.pveIC() then out[1] = {text = "Loot rule: not picked yet", buttons = {{"Pick a rule", function() G.rlRuleBox(e) end, "Inner Council picks one rule. It shows here before anyone signs up"}}} end
+        if G.pveIC() then out[1] = {text = "Loot rule: not picked yet", buttons = {{"Pick a rule", function() G.rlRuleBox(e) end, "Inner Council picks one rule. It shows here before anyone signs up"}}}
+        elseif ns.sameName(e.organizer, me) then out[1] = {text = "Loot rule: not picked yet. Inner Council picks it"} end
         return G.rlAddonRow(e, out)
     end
     out[1] = {text = "Loot rule: " .. ns.raidRuleLine(r) .. (late and ". Locked" or ""), color = {.94, .84, .56},
@@ -1153,7 +1160,7 @@ function G.practiceRaidLoot()
     local P, step, n = G.practiceStep("raidloot", ns.PRACTICE_RAIDLOOT, G.rlOn(), "Raid loot rules")
     if not P then return false, step end
     local mate = ns.practiceMate(P.as.name)
-    local officer = ns.sameName(me, "Graveth") and "Sorrowin" or "Graveth"
+    local officer = (ns.sameName(me, "Graveth") or mate == "Graveth") and "Sorrowin" or "Graveth"   -- never the mate too
     local other = (mate == "Mournel" or ns.sameName(me, "Mournel")) and "Bonewick" or "Mournel"
     local id, line = "EV-practice-raid", nil
     local function hear(who, schema, f)
@@ -1175,6 +1182,10 @@ function G.practiceRaidLoot()
         ns.raidBookV = (ns.raidBookV or 0) + 1
         ns.pvePart(db, "addons")[id], ns.pvePart(db, "jobs")[id] = nil, nil
         G.rl = nil
+        -- A new walk starts with an empty book, and with nothing paid for the last one.
+        ns.pve(db).books, ns.pve(db).myBook, G.practiceBookN = nil, nil, nil
+        ns.raidBookV = (ns.raidBookV or 0) + 1
+        if db.raidHold then G.returnSouls(db.raidHold.price); db.raidHold = nil end
         P.party = {mate, other, officer}
         local json = ns.buildEvent({id = id, organizer = officer, kind = "Raid", place = "Onyxia's Lair", title = "Practice raid", startsAt = ns.shiftWhen(G.realmNow(), 30), size = 40, notes = "Practice"})
         ns.receiveCalendar(db, json, ns.decode(json), officer, me, roster)
@@ -1203,12 +1214,12 @@ function G.practiceRaidLoot()
         line = ("Practice Blade is up. %s reserved it and rolled 57. %s rolled 91 but did not reserve it"):format(mate, other)
     elseif step == "give" then
         local rows = G.rl and G.rlRows() or {}
-        local to = rows[1] and rows[1].who or mate
+        local to, why = rows[1] and rows[1].who or mate, rows[1] and rows[1].score and rows[1].why or "Reserved it, rolled 57"
         G.rl = nil; G.boxHide("raiditem")
         local own = ns.sameName(officer, me)
         ns.practiceBook = (ns.practiceBook or 0) + 1
         G.practiceBookN, G.practiceBookB = 1, G.serverNow() * 10 + ns.practiceBook
-        hear(officer, "udl.raid-line", {n = 1, b = G.practiceBookB, k = "item", event = id, day = G.realmNow():sub(1, 10), place = "Onyxia's Lair", item = "Practice Blade", to = to, why = "Reserved it, rolled 57", rule = "srb"})
+        hear(officer, "udl.raid-line", {n = 1, b = G.practiceBookB, k = "item", event = id, day = G.realmNow():sub(1, 10), place = "Onyxia's Lair", item = "Practice Blade", to = to, why = why, rule = "srb"})
         line = to .. " should get it. The loot book says who, when and why" .. (own and "" or ". Select Loot book on the event")
     elseif step == "council" then
         rule("lc")
@@ -1216,7 +1227,7 @@ function G.practiceRaidLoot()
     elseif step == "vote" then
         G.rlNew(2, "lc", "Practice Ring", nil, id, G.pveIC() and me or officer)
         G.rl.need[ns.lowName(mate)], G.rl.need[ns.lowName(other)] = true, true
-        G.rl.votes = {[ns.lowName(officer)] = other, lichvane = other}
+        G.rl.votes = {[ns.lowName(officer)] = other, [ns.sameName(me, "Lichvane") and "sorrowin" or "lichvane"] = other}
         if G.pveIC() then G.rlLeadBox(id); line = "Practice Ring is up. Two Officers voted. Vote, write why, and give it"
         else G.rlItemBox(); line = "Practice Ring is up. You say if you want it. Votes stay with the Officers" end
     elseif step == "points" then
@@ -1232,6 +1243,7 @@ function G.practiceRaidLoot()
         rule("souls")
         G.rlNew(3, "souls", "Practice Helm", nil, id, officer)
         G.rl.price = G.rlPrice(id)
+        ns.souls(db).held = math.max(ns.souls(db).held, G.rl.price)   -- the box says how many you have
         for _, name in ipairs({mate, other}) do G.rl.paid[ns.lowName(name)], G.rl.need[ns.lowName(name)] = true, true; G.rlRolled(name, 44) end
         G.rlItemBox()
         line = ("the rule is now Souls roll. Practice Helm is up for %d Souls. %s and %s rolled 44, and the higher rank stands first. Press Pay and roll. Only the winner pays"):format(G.rl.price, mate, other)
@@ -1239,7 +1251,7 @@ function G.practiceRaidLoot()
         G.practiceBookN = (G.practiceBookN or 2) + 1
         hear(officer, "udl.raid-line", {n = G.practiceBookN, b = G.practiceBookB or 1, k = "fix", event = id, day = G.realmNow():sub(1, 10), ob = ns.lowName(officer) .. "|" .. ("%.0f"):format(G.practiceBookB or 1), of = G.practiceBookN - 1, why = "Wrong night"})
         G.rlBook("lines")
-        line = "a correction: a new line, and the old one stays, marked. The points are gone again"
+        line = "a correction: a new line, and the old one stays, marked. The points for attending are gone again"
         P.party = nil
     end
     G.groupDraw()
@@ -1459,7 +1471,11 @@ end
 function G.rpJobButtons(e, job)
     if job == "invites" then return {{"Fill-ins", function() local msg = G.fillOpen(e.place); G.openView("runs"); return msg end, "Guildmates who could take a free place"}, {"Invite", function() return G.inviteComing(e) end, "Invites those who have a place. You need to be a raid assistant"}}
     elseif job == "pulls" then return {{"Ready check", function() G.gameReadyCheck(); return "Ready check" end, "You need to be a raid assistant"}}
-    elseif job == "loot" then return G.rlOn() and ns.raidRule(db, e.id) and {{"Loot book", function() G.rlBook("items") end, "Who got what, when and why"}, {"Item up", function() G.rlLeadBox(e.id) end, "Say an item dropped and see who should get it"}} or nil
+    elseif job == "loot" then
+        if not (G.rlOn() and ns.raidRule(db, e.id)) then return nil end
+        local b = {{"Loot book", function() G.rlBook("items") end, "Who got what, when and why"}}
+        if G.rlLeads(e.id) then b[2] = {"Item up", function() G.rlLeadBox(e.id) end, "Say an item dropped and see who should get it"} end
+        return b
     elseif job == "notes" then return {{"Write a note", function() G.rpNoteBox(e) end, "One line on what was learned"}} end
 end
 

@@ -5400,6 +5400,7 @@ end
 function G.practiceClose()
     if G.boxHide then G.boxHide() end
     if G.groupFrame then G.groupFrame:Hide() end
+    G.rl, G.rlTop, G.pveWait = nil, nil, nil   -- 0.252.0: a practice item is not up for you, and a practice amount never reaches the guild
     G.askNow, G.hands = nil, nil   -- 0.197.0: a waiting question acts for whoever it was asked of
     if G.drawTracker then pcall(G.drawTracker, "waiting") end
 end
@@ -5412,6 +5413,7 @@ function G.practiceKeep(P)
     P.real.ui, P.real.onMap = keep, onMap
     P.real.heat, P.real.replay, P.real.fightSent, P.real.weekShared, P.real.rise, P.real.huSeen = ns.heat, G.rpState, G.fightSent, G.lastWeekShared, G.rise, G.huSeen
     P.real.hands, G.hands = G.hands, nil
+    P.real.rl = G.rl
     ns.heat, G.rpState, G.fightSent, G.rise, G.huSeen = {}, ns.replayState(), nil, nil, nil
 end
 function G.practiceGiveBack(P)
@@ -5419,6 +5421,7 @@ function G.practiceGiveBack(P)
     if not keep then return end
     for _, key in ipairs(ns.PRACTICE_KEEPS) do ui[key] = keep[key] end
     ns.heat, G.rpState, G.fightSent, G.lastWeekShared, G.rise, G.huSeen = P.real.heat, P.real.replay, P.real.fightSent, P.real.weekShared, P.real.rise, P.real.huSeen
+    G.rl = P.real.rl
     -- What practice enemies and guildmates left on the screen goes with them.
     for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.members[name] = nil end end
     G.intelList, G.intelLast = nil, nil
