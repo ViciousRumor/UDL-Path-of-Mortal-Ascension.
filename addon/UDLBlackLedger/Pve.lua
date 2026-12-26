@@ -70,6 +70,33 @@ function ns.newestStay(rows, most)
     table.sort(rows, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.key < b.key end)
     for i = most + 1, #rows do rows[i].drop() end
 end
+-- What one member may fill by event or boss. part: the book. by: the entry's own "by". under: the list inside that holds the
+-- member's entry, "" for the entry itself. One bound for each, far above what a member does in the time it is kept.
+ns.PVE_MOST = {
+    ["udl.raid-plan"] = {part = "plans", by = true, most = 200}, ["udl.raid-jobs"] = {part = "jobs", by = true, most = 200},
+    ["udl.raid-night"] = {part = "nights", by = true, most = 200}, ["udl.raid-again"] = {part = "again", by = true, most = 200},
+    ["udl.boss-flask"] = {part = "flasks", by = true, most = 200}, ["udl.boss-resist"] = {part = "resists", by = true, most = 200},
+    ["udl.raid-end"] = {part = "ends", by = true, most = 200}, ["udl.boss-jobs"] = {part = "bossjobs", by = true, most = 1500},
+    ["udl.raid-out"] = {part = "outs", under = "", most = 200}, ["udl.raid-note"] = {part = "notes", under = "", most = 200},
+    ["udl.raid-help"] = {part = "helpers", under = "", most = 200}, ["udl.raid-reserve"] = {part = "reserves", under = "", most = 400},
+    ["udl.resist-mine"] = {part = "resisttold", under = "who", most = 200}, ["udl.boss-deaths"] = {part = "bossdeaths", under = "who", hide = true, most = 400},
+    ["udl.buddy-ask"] = {part = "pupils", who = true, most = 200},
+}
+function ns.pveTrim(db, schema, who)
+    local def, rows, me = ns.PVE_MOST[schema], {}, ns.lowName(who)
+    if not def then return end
+    local all = ns.pvePart(db, def.part)
+    for k, x in pairs(all) do
+        if type(x) == "table" and def.under then
+            local list, mine = def.under == "" and x or x[def.under], def.hide and ns.hideName(who) or me
+            local e = type(list) == "table" and list[mine]
+            if e then rows[#rows+1] = {at = tonumber(e.at) or 0, key = tostring(k), drop = function() list[mine] = nil; if not next(list) then all[k] = nil end end} end
+        elseif type(x) == "table" and ns.lowName((def.who and x.who or x.by) or "") == me then
+            rows[#rows+1] = {at = tonumber(x.at) or 0, key = tostring(k), drop = function() all[k] = nil end}
+        end
+    end
+    ns.newestStay(rows, def.most)
+end
 function ns.receivePve(db, json, record, sender, me, roster, now)
     local def = ns.PVE_RECORDS[record.schema]
     if record.version ~= 1 or not ns.sameName(record.by, sender) then return nil, "not the sender's own record" end
@@ -80,6 +107,7 @@ function ns.receivePve(db, json, record, sender, me, roster, now)
     local who = ns.shortName(sender)
     local key, what = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me)})
     if not key then return nil, what or "not kept" end
+    if what ~= "known" then ns.pveTrim(db, record.schema, who) end
     return "pve", {schema = record.schema, key = key, what = what, who = who, own = ns.sameName(who, me), record = record, heard = def.heard}
 end
 -- What this character made and still sends to those who come online.

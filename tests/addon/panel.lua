@@ -21426,6 +21426,40 @@ end
             for schema, f in pairs({["udl.escort"] = {from = "a", to = "b"}, ["udl.warband"] = {name = "x"}}) do check(hear(d, "Bone", schema, f) == nil, schema .. " needs an id") end
             check(hear(d, "Rumor", "udl.tourney", {name = "x"}) == nil and hear(d, "Rumor", "udl.blooding", {recruits = {"Bone"}}) == nil, "a tournament and a Blooding need an id")
             check(select(2, hear(d, "Bone", "udl.risen", {place = "Deadmines", start = 1, who = {"Bone"}, kills = {5}})) == "invalid kill", "a kill is a row")
+            -- The parts of an official record are records too, and words are words.
+            check(ns.recordParts({petition = {assignment = {}}, review = {}}) and not ns.recordParts({review = 5}) and not ns.recordParts({packet = {review = {customization = "x"}}}) and not ns.recordParts({review = {role = 5}}), "a part of a record is a record")
+            local words = {killer = {}, question = "x"}
+            check(ns.recordTyped(words) and words.killer == nil and words.question == "x" and not ns.recordTyped({killer = {1}}) and not ns.recordTyped({report = 5}), "words are words, and nothing is left out")
+            for _, schema in ipairs({"udl.deed-review", "udl.epic-review", "udl.epic-petition", "udl.campaign-operation", "udl.ascension-council-review"}) do
+                check(select(2, hear({}, "Rumor", schema, {review = 5, authorization = 5})) == "unreadable", schema .. " with a number for a part")
+            end
+            check(hear({}, "Rumor", "udl.epic-review", {review = {role = "Inner Council", reviewer = "Rumor"}, status = "Approved", customization = {character = "Bone"}}) == nil, "an Epic Quest needs its Path")
+            check(select(2, hear({}, "Bone", "udl.birthday", {month = 4.5, day = 2})) == "not a real day", "a month is whole")
+            -- What one member may fill: the newest stay, the same in any order, and nobody else's go.
+            local limits = {{"udl.raid-help", function(i) return {event = "EV" .. i, yes = true} end, function(x) return ns.pvePart(x, "helpers") end, ns.PVE_MOST["udl.raid-help"].most},
+                {"udl.raid-reserve", function(i) return {event = "EV" .. i, items = {{i = "Blade"}}, when = "2025-01-01 10:00"} end, function(x) return ns.pvePart(x, "reserves") end, ns.PVE_MOST["udl.raid-reserve"].most},
+                {"udl.boss-deaths", function(i) return {dungeon = "Deadmines", boss = "B" .. i, causes = {Fire = 1}} end, function(x) return ns.pvePart(x, "bossdeaths") end, ns.PVE_MOST["udl.boss-deaths"].most},
+                {"udl.boss-agree", function(i) return {dungeon = "Deadmines", boss = "B" .. i, who = "Rumor", of = 5, on = true} end, function(x) return ns.pvePart(x, "notebook") end, 60, "AGREE_MOST"},
+                {"udl.tip", function(i) return {id = "T" .. i, class = "Mage", text = "Kick"} end, function(x) return ns.tips(x, "Mage") end, 60, "TIPS_MOST"},
+                {"udl.review-ask", function(i) return {id = "R" .. i, to = "Rumor", question = "x"} end, function(x) return ns.reviews(x).inbox end, 60, "REVIEWS_MOST"},
+                {"udl.vote", function(i) return {pollId = "P" .. i, choice = 1, votedAt = ns.timestamp(now - i)} end, function(x) return x.votes end, 60, "VOTES_MOST", "voter"},
+                {"udl.event-signup", function(i) return {eventId = "EV" .. i, role = "Tank", status = "Coming", signedAt = ns.timestamp(now - i)} end, function(x) return x.signups end, 60, "SIGNUPS_MOST", "character"},
+                {"udl.event", function(i) return {id = "EV" .. i, kind = "Dungeon", title = "x", place = "Deadmines", startsAt = "2099-01-01 20:00", size = 5, updatedAt = ns.timestamp(now - i)} end, function(x) return x.events end, 60, "EVENTS_MOST", "organizer"}}
+            for _, l in ipairs(limits) do
+                local schema, make, read, most, name, by = unpack(l, 1, 6)
+                local was = name and ns[name]
+                if name then check(was >= 200, name .. " is far above what a member does"); ns[name] = most end
+                local up, down = {}, {}
+                local function put(x, i) local f = make(i); f.at = now - i; local k, why = hear(x, "Bone", schema, f, by); check(k, schema .. ": " .. tostring(why)) end
+                local f = make(9999); f.at = now - 9999; check(hear(up, "Ghoul", schema, f, by), schema .. " from another member")
+                for i = 1, most + 3 do put(up, i); put(down, most + 4 - i) end
+                local c, same = 0, true
+                for k in pairs(read(down)) do c = c + 1; same = same and read(up)[k] ~= nil end
+                local u = 0
+                for _ in pairs(read(up)) do u = u + 1 end
+                check(c == most and same and u == most + 1, ("%s: %d kept, %d with another member's, of %d"):format(schema, c, u, most))
+                if name then ns[name] = was end
+            end
         end
         -- A boss marked by hand has to be one of the dungeon's bosses.
         local place
@@ -22939,6 +22973,36 @@ do
     for k, v in pairs(roster) do kept[k] = v end
     for k in pairs(kept) do roster[k] = nil end
     check(not hear(hello, "Outsider-Forever") and not hear(hello, "Grave-Forever"), "before the guild list loads no whisper is read")
+    -- 0.252.0: nobody outside the guild delivers a record, whatever its kind, and none is lost for a guildmate who logs in early.
+    local iso = ns.timestamp(env.time() - 60)
+    local function records(who)
+        local q = ns.quote(who)
+        return {event = '{"schema":"udl.event","version":1,"id":"EV-str","organizer":' .. q .. ',"kind":"Dungeon","title":"x","place":"Deadmines","startsAt":"2099-01-01 20:00","size":5,"updatedAt":"' .. iso .. '"}',
+            vote = '{"schema":"udl.vote","version":1,"pollId":"PL-str","choice":1,"voter":' .. q .. ',"votedAt":"' .. iso .. '"}',
+            attendance = '{"schema":"udl.attendance","version":1,"by":' .. q .. ',"eventId":"EV-str","organizer":' .. q .. ',"title":"x","startsAt":"2025-01-01 20:00","present":["Vigil"],"takenAt":"' .. iso .. '"}'}
+    end
+    local function there(what)
+        if what == "event" then return db.events and db.events["EV-str"] ~= nil end
+        if what == "vote" then return db.votes and db.votes["PL-str"] ~= nil end
+        return db.attendance and db.attendance["EV-str"] ~= nil
+    end
+    for what, json in pairs(records("Grave")) do
+        local queued = #pe.courier.queue
+        check(not hear(json, "Grave-Forever") and not there(what) and #pe.courier.queue == queued, "too early: no " .. what .. ", and no answer, so it is sent again")
+    end
+    for k, v in pairs(kept) do roster[k] = v end
+    for what, json in pairs(records("Outsider")) do
+        local queued = #pe.courier.queue
+        check(not hear(json, "Outsider-Forever") and not there(what) and #pe.courier.queue == queued, "a stranger brings no " .. what)
+        for _, channel in ipairs({"PARTY", "RAID", "INSTANCE_CHAT"}) do check(not hear(json, "Outsider-Forever", channel) and not hear(json, "Grave-Forever", channel) and not there(what), "nor by " .. channel) end
+    end
+    check(not hear('{"schema":"udl.chronicle","version":1,"character":"Outsider","rank":"Squire","week":"2025-W50","text":"x","publishedAt":"' .. iso .. '"}', "Outsider-Forever"), "nor a chronicle line")
+    for what, json in pairs(records("Grave")) do
+        local queued = #pe.courier.queue
+        check(hear(json, "Grave-Forever") and there(what) and #pe.courier.queue == queued + 1, "sent again, the guildmate's " .. what .. " is kept and answered")
+    end
+    db.events["EV-str"], db.votes["PL-str"], db.attendance["EV-str"] = nil, nil, nil
+    for k in pairs(kept) do roster[k] = nil end
     for k, v in pairs(kept) do roster[k] = v end
     check(hear(hello, "Grave-Forever") and not hear(hello, "Outsider-Forever"), "after it loads members are, outsiders are not")
     env.GetNormalizedRealmName = realmCall
