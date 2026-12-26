@@ -30,6 +30,11 @@ ns.PTS_NAMES = {"raid points", "Guild Points", "Bone Points", "Grave Points", "l
 ns.addPveSet({key = "dkp-name", name = "DKP: name of the points", line = "What the raid points are called. They are never Favor", choices = {1, 2, 3, 4, 5}, default = 1, feature = "raidloot", names = {"Raid points", "Guild Points", "Bone Points", "Grave Points", "Loot points"}})
 ns.addPveSet({key = "dkp-cap", name = "DKP: most a member can hold", line = "Counts from the next points given. Nobody loses points they hold", choices = {0, 20, 30, 40, 50, 75, 100, 150, 200, 300}, default = 0, feature = "raidloot", words = "%s", names = {[0] = "No cap"}})
 ns.addPveSet({key = "dkp-fade", name = "DKP: points lost each week", line = "Part of the unused points lost each Monday. Counts from the next points given", choices = {0, 5, 10, 15, 20, 25, 50}, default = 0, feature = "raidloot", words = "%s%%", names = {[0] = "None"}})
+-- What the guild calls its raid points. start: at the start of a line.
+function ns.ptsWord(db, start)
+    local word = ns.PTS_NAMES[ns.pveNum(db, "dkp-name")] or ns.PTS_NAMES[1]
+    return start and word:sub(1, 1):upper() .. word:sub(2) or word
+end
 ns.LOOT_EDGES = {[0] = "No edge", "Rank breaks a tie", "Members before guests"}
 ns.addPveSet({key = "loot-edge", name = "Loot: guild rank", line = "What rank does for a raid item. Locked with the raid's loot rule", choices = {0, 1, 2}, default = 0, feature = "raidloot", names = ns.LOOT_EDGES})
 ns.LOOT_MATS = {[0] = "Not chosen", "Rolled at the end", "Guild bank", "Loot master decides"}
@@ -140,6 +145,19 @@ function ns.myRaidBook(db, me, now)
     p.myBook = p.myBook or now   -- a new file starts a new book, so its first line is never taken for an old one
     return bookKey(me, p.myBook), p.myBook
 end
+-- 0.252.0: a line that gives points carries the cap and the weekly loss of that moment, so a later change never
+-- touches the past and every member counts the same.
+local GIVES = {come = true, boss = true, give = true}
+function ns.dkpStamp(db, f)
+    if not GIVES[f.k] then return f end
+    local cap, fade = ns.pveNum(db, "dkp-cap"), ns.pveNum(db, "dkp-fade")
+    f.cap, f.fade = cap > 0 and cap or nil, fade > 0 and fade or nil
+    return f
+end
+local function stamp(r, key, most)
+    local v = GIVES[r.k] and tonumber(r[key])
+    return v and v >= 1 and v <= most and v == math.floor(v) and v or nil
+end
 local function clean(x) return tostring(x or ""):gsub("[%c|]", " "):sub(1, 120) end
 local function takeLine(db, r, ctx)
     local n, b = tonumber(r.n), tonumber(r.b)
@@ -163,7 +181,7 @@ local function takeLine(db, r, ctx)
     if n <= #book.lines then return key, "known" end
     book.wait[n] = {k = r.k, event = r.event, day = r.day, place = clean(r.place):sub(1, 80), at = r.at, who = #who > 0 and who or nil, pts = tonumber(r.pts), item = r.item and clean(r.item) or nil,
         id = tonumber(r.id), to = r.to and clean(r.to) or nil, why = r.why and clean(r.why) or nil, boss = r.boss and clean(r.boss) or nil, rule = r.rule,
-        ob = r.ob and tostring(r.ob) or nil, of = tonumber(r.of)}
+        ob = r.ob and tostring(r.ob) or nil, of = tonumber(r.of), cap = stamp(r, "cap", 10000), fade = stamp(r, "fade", 100)}
     local added = 0
     while book.wait[#book.lines + 1] do
         local i = #book.lines + 1
@@ -229,29 +247,63 @@ function ns.raidLines(db)
     table.sort(out, function(a, b) if a.l.at ~= b.l.at then return a.l.at > b.l.at end if a.key ~= b.key then return a.key < b.key end return a.n > b.n end)
     return out
 end
--- Raid points: name -> {who, pts}.
-function ns.dkpAll(db)
-    if ns.dkpCache and ns.dkpCache.v == ns.raidBookV and ns.dkpCache.db == db then return ns.dkpCache.all end
-    local all = {}
-    local function add(who, pts)
+-- Raid points: name -> {who, pts}, and the newest line that gave points. The lines are counted oldest first.
+-- A gain stops at the cap on its own line, and never takes points away. At each Monday, 00:00 UTC, a total above 0
+-- loses the part written on the newest line that gave points before it. now: server seconds, else ns.raidClock().
+local function weekOf(t) return math.floor((math.floor(t / 86400) + 3) / 7) end   -- as ns.weekKey: from Monday
+function ns.dkpAll(db, now)
+    local week = weekOf(now or ns.raidClock and ns.raidClock() or time())
+    local c = ns.dkpCache
+    if c and c.v == ns.raidBookV and c.db == db and c.week == week then return c.all, c.last end
+    local all, last, at = {}, nil, nil
+    local function add(who, pts, cap)
         local k = low(who)
-        all[k] = all[k] or {who = ns.shortName(who), pts = 0}
-        all[k].pts = all[k].pts + pts
+        local x = all[k] or {pts = 0}
+        all[k], x.who = x, ns.shortName(who)
+        local sum = x.pts + pts
+        x.pts = cap and pts > 0 and math.min(sum, math.max(x.pts, cap)) or sum
     end
-    for _, x in ipairs(ns.raidLines(db)) do
+    local function upTo(w)
+        if at and w > at and last and last.fade then
+            for _, x in pairs(all) do
+                for _ = 1, w - at do
+                    local lost = math.floor(x.pts * last.fade / 100)
+                    if not (lost > 0) then break end
+                    x.pts = x.pts - lost
+                end
+            end
+        end
+        at = at and math.max(at, w) or w
+    end
+    local lines = ns.raidLines(db)
+    table.sort(lines, function(a, b) if a.l.at ~= b.l.at then return a.l.at < b.l.at end if a.key ~= b.key then return a.key < b.key end return a.n < b.n end)
+    for _, x in ipairs(lines) do
         local l = x.l
         if not x.void and l.pts then
+            upTo(weekOf(l.at))
             if l.k == "item" then if l.to then add(l.to, -l.pts) end
-            elseif l.k ~= "fix" then for _, n in ipairs(l.who or {}) do add(n, l.pts) end end
+            elseif l.k ~= "fix" then
+                for _, n in ipairs(l.who or {}) do add(n, l.pts, l.cap) end
+                last = l
+            end
         end
     end
-    ns.dkpCache = {v = ns.raidBookV, db = db, all = all}
-    return all
+    upTo(week)
+    ns.dkpCache = {v = ns.raidBookV, db = db, week = week, all = all, last = last}
+    return all, last
 end
-function ns.dkp(db, who) local x = ns.dkpAll(db)[low(who)]; return x and x.pts or 0 end
-function ns.dkpList(db)
+function ns.dkp(db, who, now) local x = ns.dkpAll(db, now)[low(who)]; return x and x.pts or 0 end
+-- The cap and the weekly loss in words, or nil when there is none. Second: whether a change still waits for the next points.
+function ns.dkpLimits(db, now)
+    local cap, fade, _, last = ns.pveNum(db, "dkp-cap"), ns.pveNum(db, "dkp-fade"), ns.dkpAll(db, now)
+    local wasCap, wasFade, out = last and last.cap or 0, last and last.fade or 0, {}
+    if cap > 0 or wasCap > 0 then out[1] = "Most a member can hold: " .. ns.pveSay("dkp-cap", cap):lower() end
+    if fade > 0 or wasFade > 0 then out[#out+1] = "Lost each week: " .. ns.pveSay("dkp-fade", fade):lower() end
+    return out[1] and table.concat(out, ". ") or nil, last ~= nil and (cap ~= wasCap or fade ~= wasFade)
+end
+function ns.dkpList(db, now)
     local out = {}
-    for _, x in pairs(ns.dkpAll(db)) do out[#out+1] = x end
+    for _, x in pairs((ns.dkpAll(db, now))) do out[#out+1] = x end
     table.sort(out, function(a, b) if a.pts ~= b.pts then return a.pts > b.pts end return a.who < b.who end)
     return out
 end
