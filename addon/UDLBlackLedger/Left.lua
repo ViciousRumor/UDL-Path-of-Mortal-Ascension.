@@ -8,10 +8,11 @@ ns.LEFT_STEPS = {watch = {7, 14, 21, 28}, online = {2, 3, 4, 5}, after = {3, 5, 
 
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
+local BOOK = {"members", "taken", "told"}
 function ns.leftBook(db)
     db.left = type(db.left) == "table" and db.left or {}
     local b = db.left
-    for _, k in ipairs({"members", "taken", "told"}) do b[k] = type(b[k]) == "table" and b[k] or {} end
+    for _, k in ipairs(BOOK) do b[k] = type(b[k]) == "table" and b[k] or {} end
     return b                    -- mine: your own days while you are new. rule: Inner Council's days
 end
 function ns.leftRule(db) return ns.leftBook(db).rule or ns.LEFT_RULE end

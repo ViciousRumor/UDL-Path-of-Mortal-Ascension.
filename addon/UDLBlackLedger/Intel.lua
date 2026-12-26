@@ -80,15 +80,16 @@ function ns.intelNearby(state, db, now, myLevel)
     end
     local g = ns.guildWar(db)
     local w = ns.warRecord(db)
+    local ctx = {myLevel = myLevel}
     for _, e in ipairs(list) do
         local together = 0
         for _, o in ipairs(list) do if o ~= e and math.abs((o.lastSeen or 0) - (e.lastSeen or 0)) <= ns.INTEL_TOGETHER then together = together + 1 end end
         local ge, me = g.enemies[e.name], w.enemies[e.name]
         e.kos = ns.kosFind(db, e.name) ~= nil
         e.together = together
-        e.score = ns.threatScore(e, {myLevel = myLevel, kos = e.kos, together = together,
-            killedUs = ge and ge.killedUs or 0, killedMe = me and me.killedMe or 0,
-            tags = math.max(ns.tagCount(ge and ge.tags), ns.tagCount(me and me.tags))})
+        ctx.kos, ctx.together, ctx.killedUs, ctx.killedMe = e.kos, together, ge and ge.killedUs or 0, me and me.killedMe or 0
+        ctx.tags = math.max(ns.tagCount(ge and ge.tags), ns.tagCount(me and me.tags))
+        e.score = ns.threatScore(e, ctx)
         e.band = ns.threatBand(e.score)
     end
     table.sort(list, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.name < b.name end)

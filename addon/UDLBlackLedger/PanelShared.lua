@@ -761,10 +761,14 @@ function G.inGuild(name)
     local short = ns.shortName(tostring(name or ""))
     if roster[short] then return true end
     local low = short:lower()
-    for rname in pairs(roster) do
-        if (tostring(rname):match("^(%S+)") or ""):lower() == low then return true end
+    -- 0.252.0: the first names once for each roster the game sends, not the whole guild again for every stranger in a raid.
+    local kept = G.guildNames
+    if not kept or kept.of ~= roster or kept.names[low] ~= nil and roster[kept.names[low]] == nil then
+        kept = {of = roster, names = {}}
+        for rname in pairs(roster) do kept.names[(tostring(rname):match("^(%S+)") or ""):lower()] = rname end
+        G.guildNames = kept
     end
-    return false
+    return kept.names[low] ~= nil
 end
 
 -- The combat log is protected where Midnight's addon restrictions apply (WoW: Forever among them): even asking
@@ -2479,9 +2483,13 @@ end
 
 -- Seconds your clock is ahead of UTC, and your local day number.
 function G.localOffset(now)
+    -- 0.252.0: whole minutes, and it can only change as a minute begins, so one answer serves the minute.
+    local minute, kept = math.floor(now / 60), G.offsetKept
+    if kept and kept.minute == minute and kept.date == date then return kept.secs end
     local l, u = date("*t", now), date("!*t", now)
     local diff = (l.hour * 60 + l.min) - (u.hour * 60 + u.min)
     if l.yday ~= u.yday then diff = diff + ((l.year > u.year or (l.year == u.year and l.yday > u.yday)) and 1440 or -1440) end
+    G.offsetKept = {minute = minute, date = date, secs = diff * 60}
     return diff * 60
 end
 
@@ -3098,7 +3106,10 @@ end
 -- 0.101.0 (Marks.lua): the nameplate icon picker, the full enemy card and the login splash. --------------------
 -- Nameplate marks: each of the six kinds has its own icon, size, place, tint and glow.
 function G.mkFlags()
-    return {spared = G.featureOn("mercy"), crownthief = G.featureOn("crown"), blacklist = G.featureOn("blacklist"), hunted = G.featureOn("hunted"), strikes = G.featureOn("strikes")}
+    local f = G.mkFlagged or {}   -- one table, filled again at each look
+    G.mkFlagged = f
+    f.spared, f.crownthief, f.blacklist, f.hunted, f.strikes = G.featureOn("mercy"), G.featureOn("crown"), G.featureOn("blacklist"), G.featureOn("hunted"), G.featureOn("strikes")
+    return f
 end
 
 function G.memberName()

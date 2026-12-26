@@ -18,15 +18,16 @@ ns.VOW_LASTS = 6 * 3600    -- a hand ends by itself
 ns.VOW_OFFER = 300         -- an offer from your group stands this long
 
 local short = ns.shortName
+local function known(list) for i = #list, 1, -1 do if not ns.VOW_CARD_BY[list[i]] then table.remove(list, i) end end end
 function ns.vowBook(db)
     db.vows = type(db.vows) == "table" and db.vows or {}
     local b = db.vows
     b.draft = type(b.draft) == "table" and b.draft or {}
     b.done = type(b.done) == "table" and b.done or {}
     -- 0.191.0: Heavy Pot is gone with the bank. It leaves a hand or a draft of an older version.
-    for _, list in ipairs({b.draft, b.hand and b.hand.cards or {}, b.offer and b.offer.cards or {}}) do
-        for i = #list, 1, -1 do if not ns.VOW_CARD_BY[list[i]] then table.remove(list, i) end end
-    end
+    known(b.draft)
+    if b.hand then known(b.hand.cards or {}) end
+    if b.offer then known(b.offer.cards or {}) end
     if b.hand and #b.hand.cards == 0 then b.hand = nil end
     return b                                     -- hand, offer = {by, cards, at}
 end

@@ -17170,6 +17170,118 @@ function PVE.has(text, words, why) check(tostring(text):find(words, 1, true) ~= 
 function PVE.lacks(text, words, why) check(tostring(text):find(words, 1, true) == nil, (why or "not " .. words) .. ": " .. tostring(text):sub(1, 900)) end
 function PVE.step(f, words) local fine, text = f(); check(fine and tostring(text):find(words, 1, true), "practice: " .. words .. ": " .. tostring(text)) end
 do
+    -- 0.252.0: what the once a second work keeps between looks must follow its source at once.
+    local ns, env, G, E = vigil.ns, vigil.env, vigil.ns.panel, vigil.ns.panelEnv
+    local db, _, me = G.state()
+    -- The realm's clock: one answer inside a scan, a fresh one outside it and in the next scan.
+    local cal, scans, minute, asked, said = env.C_DateAndTime.GetCurrentCalendarTime, G.SCANS, 0, 0, {}
+    env.C_DateAndTime.GetCurrentCalendarTime = function() asked = asked + 1; return {year = 2026, month = 12, monthDay = 11, hour = 20, minute = minute} end
+    G.keptOne, G.keptBad = function() said[#said+1] = G.realmNow() end, function() error("a scan that fails") end
+    G.SCANS = {"keptOne", "keptOne", "keptBad"}
+    G.scanTick(); minute = 1; G.scanTick(); minute = 2
+    check(table.concat(said, ",") == "2026-12-11 20:00,2026-12-11 20:00,2026-12-11 20:01,2026-12-11 20:01" and asked == 2, "one answer for each scan: " .. table.concat(said, ",") .. " asked " .. asked)
+    check(G.realmNow() == "2026-12-11 20:02", "after a scan the clock is read again")
+    minute = 3; check(G.realmNow() == "2026-12-11 20:03", "and at every look outside one")
+    G.SCANS, G.keptOne, G.keptBad, env.C_DateAndTime.GetCurrentCalendarTime = scans, nil, nil, cal
+    -- The clock's distance from UTC: kept for a minute, new in the next.
+    local was, ahead, reads = env.date, 1, 0
+    env.date = function(f, t)
+        reads = reads + 1
+        return f == "*t" and {hour = 10 + ahead, min = 0, yday = 5, year = 2026} or f == "!*t" and {hour = 10, min = 0, yday = 5, year = 2026} or was(f, t)
+    end
+    local at = 1800000000 - 1800000000 % 60
+    check(G.localOffset(at) == 3600 and G.localOffset(at + 59) == 3600 and reads == 2, "one reading a minute: " .. reads)
+    ahead = 2
+    check(G.localOffset(at + 60) == 7200 and G.localOffset(at) == 7200, "summer time begins with a new minute")
+    env.date = was
+    check(G.localOffset(at) == os.difftime(at, os.time((function() local u = os.date("!*t", at); u.isdst = false; return u end)())), "the real clock again")
+    -- Yesterday, kept for the list of events, moves on with the day.
+    local ev = {events = {a = {id = "a", startsAt = "2026-12-10 20:00"}, b = {id = "b", startsAt = "2026-12-12 20:00"}, c = {id = "c", startsAt = "2026-12-12 19:00"}}, signups = {a = {}}}
+    local function ids(now) local t = {}; for i, e in ipairs(ns.upcomingEvents(ev, now)) do t[i] = e.id end return table.concat(t) end
+    check(ids("2026-12-11 20:00") == "acb" and ids("2026-12-11 20:00") == "acb" and ids("2026-12-11 20:01") == "cb" and ev.signups.a == nil, "an event leaves a day after it, to the minute")
+    -- The units looked at follow the group.
+    local inRaid, size = env.IsInRaid, env.GetNumGroupMembers
+    local raid, n = false, 0
+    env.IsInRaid, env.GetNumGroupMembers = function() return raid end, function() return n end
+    local alone = G.intelUnits()
+    check(#alone == 43 and alone[1] == "target" and alone[43] == "nameplate40" and G.intelUnits() == alone, "alone: " .. #alone)
+    n = 2; check(#G.intelUnits() == 45 and G.intelUnits()[45] == "party2target", "a party")
+    raid = true; check(#G.intelUnits() == 45 and G.intelUnits()[45] == "raid2target", "the party became a raid of the same size")
+    n = 40; check(#G.intelUnits() == 83 and G.intelUnits()[83] == "raid40target", "a full raid")
+    env.IsInRaid, env.GetNumGroupMembers = inRaid, size
+    check(#G.intelUnits() == 43 + size(), "and as it was")
+    -- One table serves every enemy: nothing of the last one stays on the next.
+    local enemyIn, nearby, level, fight = G.enemyIn, G.nearby, G.intelLevel, G.fight
+    G.nearby, G.fight = {}, nil
+    G.enemyIn = function(unit) if unit == "target" then return "Keptone", "MAGE", "Some Guild" end return "Kepttwo" end
+    G.intelLevel = function(unit) return unit == "target" and 60 or nil end
+    G.intelSee("target", "target"); G.intelSee("mouseover", "mouseover")
+    local one, two = G.nearby.Keptone, G.nearby.Kepttwo
+    check(one and two and one ~= two and one.class == "MAGE" and one.level == 60 and one.guild == "Some Guild" and one.source == "target", "the first enemy")
+    check(two.class == nil and two.level == nil and two.guild == nil and two.source == "mouseover", "the second has nothing of the first")
+    G.enemyIn, G.nearby, G.intelLevel, G.fight = enemyIn, nearby, level, fight
+    -- Threat is worked out for each enemy by its own record.
+    local td = {guildWar = {enemies = {Bad = {killedUs = 5, tags = {ganker = 2}}}}}
+    local list = ns.intelNearby({Bad = {name = "Bad", class = "ROGUE", level = 60, lastSeen = 100}, Good = {name = "Good", class = "ROGUE", level = 60, lastSeen = 100}}, td, 100, 60)
+    check(list[1].name == "Bad" and list[1].score == ns.threatScore({class = "ROGUE", level = 60}, {myLevel = 60, together = 1, killedUs = 5, tags = 2})
+        and list[2].score == ns.threatScore({class = "ROGUE", level = 60}, {myLevel = 60, together = 1}), "each its own score: " .. list[1].score .. " " .. list[2].score)
+    -- The first names of the guild follow the roster: a new one from the game, and a member who left.
+    local real = E.roster
+    E.roster = {["Kept Longname"] = {rank = "Squire"}}
+    check(G.inGuild("kept") and G.inGuild("Kept-Forever") and not G.inGuild("Fresh") and not G.inGuild("Longname"), "the first name counts")
+    E.roster["Kept Longname"] = nil; check(not G.inGuild("kept"), "gone")
+    E.roster = {["Fresh One"] = {rank = "Squire"}}; check(G.inGuild("fresh") and not G.inGuild("kept"), "a new roster")
+    E.roster = real; check(G.inGuild(me) and not G.inGuild("fresh"), "and the guild's own again")
+    -- Tracker settings: a list of its own for another character or a restored backup, and a tracker added later.
+    local ui = db.ui
+    local trackers = ui.trackers
+    G.trackerUi(); ui.trackers = {souls = {shown = true}}
+    G.trackerUi()
+    for i, t in ipairs(G.TRACKERS) do check(type(ui.trackers[t.key]) == "table" and ui.trackers[t.key].slot == i, "a new list is filled: " .. t.key) end
+    check(ui.trackers.souls.shown == true and ui.trackers.waiting.shown == false, "what it held stays")
+    G.TRACKERS[#G.TRACKERS+1] = {key = "keptlate", default = true}; G.trackerUi()
+    check(ui.trackers.keptlate and ui.trackers.keptlate.shown == true and ui.trackers.keptlate.slot == #G.TRACKERS, "a tracker added later")
+    G.TRACKERS[#G.TRACKERS] = nil
+    ui.trackers = trackers; G.trackerUi()
+    -- A tracker that is off and was never drawn is skipped, and shows at once when it is turned on.
+    local frames, key, shown = G.trackerFrames, "daily", trackers.daily.shown
+    G.trackerFrames, trackers[key].shown = {}, false
+    G.drawTracker(key); check(G.trackerFrames[key] == nil, "off: nothing is made")
+    trackers[key].shown = true; G.drawTracker(key); check(G.trackerFrames[key] and G.trackerFrames[key]:IsShown(), "on: it shows")
+    trackers[key].shown = false; G.drawTracker(key); check(not G.trackerFrames[key]:IsShown(), "off again: it hides")
+    G.trackerFrames, trackers[key].shown = frames, shown
+    -- Marks are worked out only while a map is open, and stand there at the first look after it opens.
+    local map, painter, rally, drew = env.WorldMapFrame, G.painter, db.rally, {}
+    local feature = G.featureOn
+    G.painter = {canvas = function() end, minimap = function() end, marks = function(k, _, marks) drew[k] = #marks end}
+    db.rally, G.featureOn = {map = 1413, x = .5, y = .5}, function() return true end
+    local open = map.shown
+    map.shown = false; G.mapTick(); check(drew["crown-world"] == 0 and drew["heat-world"] == 0, "closed: no marks")
+    map.shown = true; G.mapTick(); check(drew["crown-world"] >= 1, "open: the rally point")
+    map.shown = open
+    G.painter, db.rally, G.featureOn = painter, rally, feature
+    check(#G.NO_MARKS == 0 and next(G.NO_MARKS) == nil, "the empty list stays empty")
+    -- The Crown-thief's plate is marked, and loses its mark when there is no thief.
+    local crown, exists, plates, plate = db.crown, env.UnitExists, env.C_NamePlate, env.CreateFrame("Frame")
+    local plated, on = G.crownPlated, G.featureOn
+    env.C_NamePlate = {GetNamePlateForUnit = function(unit) return unit == "nameplate3" and plate or nil end}
+    env.UnitExists = function(unit) return unit == "nameplate3" end
+    G.enemyIn, G.featureOn = function(unit) return unit == "nameplate3" and "Thiefy" or nil end, function() return true end
+    G.crownPlated, db.crown = nil, {}
+    G.crownPlates(); check(rawget(plate, "udlCrown") == nil, "no thief, no mark")
+    ns.crown(db).thief = "Thiefy"; G.crownPlates(); check(plate.udlCrown and plate.udlCrown:IsShown(), "the thief is marked")
+    ns.crown(db).thief = nil; G.crownPlates(); check(not plate.udlCrown:IsShown(), "no thief any more: the mark goes")
+    db.crown, env.UnitExists, env.C_NamePlate, G.enemyIn, G.crownPlated, G.featureOn = crown, exists, plates, enemyIn, plated, on
+    -- A boss marked Not needed counts at once, and the books heal as before.
+    local bd = {bossRules = {}}
+    check(ns.bossNeeded(bd, "Deadmines", "Mr. Smite"), "needed"); bd.bossRules[ns.bossRuleKey("Deadmines", "Mr. Smite")] = {needed = false}
+    check(not ns.bossNeeded(bd, "Deadmines", "Mr. Smite") and ns.bossNeeded(bd, "Deadmines", "Cookie"), "not needed")
+    local b1, b2 = ns.queueBook({queue = {waits = 5}}), ns.queueBook({})
+    check(type(b1.waits) == "table" and type(b1.told) == "table" and b1.waits ~= b2.waits, "each book has its own lists")
+    local vows = ns.vowBook({vows = {draft = {"nothing"}, hand = {cards = {"nothing"}}}}); check(#vows.draft == 0 and vows.hand == nil, "an unknown card leaves")
+    local sp = ns.splashConf({splash = {when = "never heard of", size = "large"}}); check(sp.when == "day" and sp.size == "large" and sp.seconds == 8, "a wrong choice goes back, a good one stays: " .. tostring(sp.size))
+end
+do
     -- 0.181.0: the shared parts, then Raid loot rules.
     local ns = vigil.ns
     local T0 = 1800000000

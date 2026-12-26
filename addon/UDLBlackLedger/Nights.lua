@@ -44,8 +44,9 @@ local function book(db, part, e)
     b.title, b.place, b.count, b.from, b.to, b.org = e.title, e.place, e.count, e.from, e.to, e.organizer
     return b
 end
+local TRIMMED = {"races", "contests"}
 function ns.nightTrim(db, now)
-    for _, part in ipairs({"races", "contests"}) do
+    for _, part in ipairs(TRIMMED) do
         local all = ns.pvePart(db, part)
         for id, b in pairs(all) do if now > (b.to or 0) + ns.NIGHT_KEEP then all[id] = nil end end
     end

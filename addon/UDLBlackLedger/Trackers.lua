@@ -761,13 +761,18 @@ function G.trackerUi()
     ui.trackerScale, ui.trackerAlpha, ui.trackerText = ui.trackerScale or 1, ui.trackerAlpha or .85, ui.trackerText or 12
     ui.trackerWidth, ui.trackerLines, ui.trackerTint = ui.trackerWidth or 230, ui.trackerLines or LINES, ui.trackerTint or "game"
     if ui.trackerCards == nil then ui.trackerCards = true end
-    for i, t in ipairs(G.TRACKERS) do
-        local s = ui.trackers[t.key]
-        if type(s) ~= "table" then
-            s = {shown = t.default == true}
-            ui.trackers[t.key] = s
+    -- 0.252.0: every tracker is given its settings once for each list, not at every look. Nothing takes one out of a list,
+    -- and a restored backup, a setup or another character brings a list of its own.
+    if G.trackersReady ~= ui.trackers or G.trackersReadyN ~= #G.TRACKERS then
+        for i, t in ipairs(G.TRACKERS) do
+            local s = ui.trackers[t.key]
+            if type(s) ~= "table" then
+                s = {shown = t.default == true}
+                ui.trackers[t.key] = s
+            end
+            s.slot = s.slot or i
         end
-        s.slot = s.slot or i
+        G.trackersReady, G.trackersReadyN = ui.trackers, #G.TRACKERS
     end
     -- A new install starts on the Quiet profile (Decide row 142). The others stay one click away in Settings, Profiles.
     if ui.startQuiet then
@@ -1265,24 +1270,22 @@ function G.drawTracker(key)
         if not G.trackerPass then G.drawTracker(ns.trackerHost(ui, key)) end
         return
     end
+    -- 0.252.0: a tracker that is off and was never drawn has nothing to work out, unless its choices or layout mode are open.
+    if not s.shown and not f and key ~= "proof" and not G.layoutOn and not (G.trackerMenu and G.trackerMenu.key == key) then return end
     if key == "run" and ns.trackerHost(ui, "dungeon") then def = G.mergedRunDef() end
     local quiet = s.quiet and ns.levelsOn(ui)
-    local o = function(name)
-        if quiet and (name == "hideCombat" or name == "hideInstance") then return true end
-        return G.trackerOpt(ui, s, name)
-    end
     local db = G.state()
-    local away = o("hideInstance") and IsInInstance and select(1, IsInInstance()) and true or false
+    local away = (quiet or G.trackerOpt(ui, s, "hideInstance")) and IsInInstance and select(1, IsInInstance()) and true or false
     -- While its choices are open a tracker shows, so each change is seen as it is made.
     local preview = G.trackerMenu and G.trackerMenu.key == key and G.trackerMenu:IsShown() and not G.proofHiding
     local parts
     if G.MERGE_HOSTS[key] and ns.partsMerged(ui) then
         -- A hidden tracker whose choices are open draws its parts too, so its lines can be chosen.
         parts = (s.shown or preview) and G.liveParts(ui, key, db, away) or {}
-        def = G.mergedDef(key, parts, o("lines"))
+        def = G.mergedDef(key, parts, G.trackerOpt(ui, s, "lines"))
     end
     if f then f.liveDef = def end
-    local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
+    local hide = not s.shown or (G.inCombat and (quiet or G.trackerOpt(ui, s, "hideCombat"))) or (ui.trackersOff == true)
         or (parts and #parts == 0)
         or (not parts and (away and not G.INSTANCE_OK[key] or def.only and not def.only(db)))
         or (G.proofHiding and key ~= "proof")
@@ -1293,10 +1296,11 @@ function G.drawTracker(key)
     local sample = false
     if G.layoutOn or (preview and key ~= "proof") then sample, hide = hide, false end
     local mini = s.minimized and not (G.layoutOn or preview)
+    if hide then if f then f:Hide() end return end
+    local function o(name) return G.trackerOpt(ui, s, name) end
     local look = ns.featureOn(ui, "trackerlook")
     local tint = look and ns.pickOf(ns.ALERT_COLORS, o("tint"))
     tint = tint and tint.rgb
-    if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
     f.liveDef = def
     local t = G.theme()
