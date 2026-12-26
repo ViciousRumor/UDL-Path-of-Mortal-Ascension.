@@ -552,6 +552,8 @@ end
 -- The plain buttons of one panel share one width, just wide enough for the longest words among them.
 function G.stEven(s, picks)
     local wide, out = 88, {}
+    -- 0.246.0: a tracker's Choices keeps its place in the column, also on a row whose switch is put away.
+    if s.text == "Trackers" then return out, wide end
     for k = 1, s.rows - 1 do
         local row = s.row + k
         local meta, name = G.settingMeta and G.settingMeta[row], G.settingName and G.settingName[row]

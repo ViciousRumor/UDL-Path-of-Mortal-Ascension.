@@ -531,7 +531,7 @@ G.TRACKERS = {
         out[#out+1] = G.battleTrack()
         for _, w in ipairs(not G.featureOn("wars") and {} or G.warSample and G.warSample.wars or ns.activeWars(db)) do
             out[#out+1] = {("<%s> us %d, them %d"):format(w.guild, w.us.total, w.them.total), "gold"}
-            if w.goal == "kills" then out[#out+1] = {ns.goalBar(w) .. " " .. ns.warGoalText(w)} end
+            if w.goal == "kills" then out[#out+1] = {ns.warGoalText(w)} end
             for _, u in ipairs(G.untagged or {}) do
                 if #out >= LINES then break end
                 if time() - u.at < 600 then out[#out+1] = {("Tag %s for <%s>"):format(u.enemy, w.guild), "red", "tag|" .. u.enemy .. "|" .. w.guild} end
@@ -3057,6 +3057,8 @@ G.boxHint(G.birthdayField, "Month-day, 03-14"); G.boxHint(G.sgField or G.sgFind,
 for _, p in ipairs(G.pickWait or {}) do G.boxHint(p[1], p[2]) end
 G.pickWait = nil
 G.boxHint(G.askBox, "Your question")
+G.boxHint(G.groundPickField, "Three zones, with commas. Empty lists them")
+G.boxHint(G.bnField, "A guildmate to draft, or your question")
 
 -- 0.236.0 (idea 237): the code square follows the proof stamp, shown and hidden with it.
 G.stampTrackersOld = G.drawTrackers

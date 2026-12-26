@@ -211,12 +211,6 @@ function ns.seasonProgress(db, n)
     local have = ({grounds = r.grounds, wars = r.won, blacklist = r.blacklist, kills = r.kills})[s.goal] or 0
     return have, s.count
 end
-function ns.bar(have, need, width)
-    width = width or 20
-    if not need or need <= 0 then return "" end
-    local done = math.min(width, math.floor(have * width / need))
-    return "[" .. ("#"):rep(done) .. ("_"):rep(width - done) .. "]"
-end
 -- Called for each guild kill report: the season's guild kills and Black List names slain.
 function ns.seasonNoteEvent(db, record, now)
     if record.kind ~= "kill" then return end

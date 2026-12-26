@@ -203,14 +203,20 @@ function ns.battlePlace(b)
     return ("%s, %.1f, %.1f, within %d yards"):format(b.zone, b.x * 100, b.y * 100, b.radius)
 end
 -- own: the start in your own time, where it differs (0.177.0).
-function ns.battleTerms(b, own) return ("%s%s, %d minutes, %d a side"):format(b.when, own or "", b.minutes, b.team) end
+-- 0.246.0: "2026-12-28 20:00" as it is read: 28 Dec 20:00.
+function ns.battleWhen(b)
+    local m, d, at = tostring(b.when):match("^%d+%-(%d+)%-(%d+) (.+)$")
+    local name = m and ("JanFebMarAprMayJunJulAugSepOctNovDec"):sub(tonumber(m) * 3 - 2, tonumber(m) * 3) or ""
+    return name ~= "" and d .. " " .. name .. " " .. at or tostring(b.when)
+end
+function ns.battleTerms(b, own) return ("%s%s, %d minutes, %d a side"):format(ns.battleWhen(b), own or "", b.minutes, b.team) end
 function ns.battleResult(b)
     local us, them = ns.battleScore(b)
     return ("%s <%s> at %s: us %d, them %d. This is our count"):format(us > them and "Victory over" or us < them and "Defeat by" or "A draw with", b.guild, b.zone, us, them)
 end
 function ns.battleLines(b, now, own)
     local s = ns.battleState(b, now)
-    local out = {("<%s>, %s"):format(b.guild, s == "Final" and b.when or ns.battlePlace(b))}
+    local out = {("<%s>, %s"):format(b.guild, s == "Final" and ns.battleWhen(b) or ns.battlePlace(b))}
     if s == "Now" then
         local us, them = ns.battleScore(b)
         out[2] = ("Being fought. Our count: us %d, them %d"):format(us, them)

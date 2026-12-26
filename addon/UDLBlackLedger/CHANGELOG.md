@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.246.0
+- The number beside a heading counts things in a list and lines that open something, never plain words. A heading that says 0 of 3 has no second number.
+- Wanted posters on Wars: a long name stays on its poster.
+- Looking for group: no stray line on top and no empty row when nobody is listed.
+- Claimed Grounds: each zone is named once, with its roads under it.
+- Saga Book: Search stands beside its box. War Chronicle: Replay fight stands in the row with the other buttons below Inner Council.
+- Bone Games and Claimed Grounds: the empty box says what goes in it.
+- Battlegrounds says The last 7 days over the figures, not its own name again.
+- Wars shows dates such as 28 Dec 20:00. The bars made of # and _ are gone from Wars and War Season.
+- Settings: a switch that is part of another one has no row of its own. Records stands with the other plain switches. Choices is one width on every tracker.
+- /bl test fit no longer names the Calendar's month.
+
 ## 0.245.0
 - Options that did nothing any more are gone: Emblem size, Emblem on Home, Mandatory outline, and icons for Menu tabs.
 - Your practice duel record, Shown to the guild or Private, is gone. Nothing ever read it, and your duel record was never sent by it.

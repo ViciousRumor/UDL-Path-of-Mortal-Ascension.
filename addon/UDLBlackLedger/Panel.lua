@@ -2355,6 +2355,7 @@ function G.lfgModern()
     -- The columns are as wide as their widest words. The note takes the rest.
     local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber(view:GetWidth()) or 552
     local wide, any = {0, 0, 0, 0}, false
+    for _, b in ipairs(rows) do if b:IsShown() and b.lfgEntry and b.lfgLine == b.text:GetText() then any = true end end
     local headHigh = 12
     for i, h in ipairs(M.heads) do
         h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
@@ -2362,7 +2363,8 @@ function G.lfgModern()
         headHigh = math.max(headHigh, tonumber(h.GetStringHeight and h:GetStringHeight()) or 12)
     end
     local high = tonumber(view:GetHeight()) or 0
-    local rowsTop = top - 6 - headHigh - 6
+    -- 0.246.0: with nobody listed there are no heads, so no room and no line for them.
+    local rowsTop = any and top - 6 - headHigh - 6 or top - 4
     local fit = high > 0 and math.floor((high + rowsTop - bottom - 3) / 24) or #rows
     local used = 0
     for i, b in ipairs(rows) do if b:IsShown() then used = i end end
@@ -2382,7 +2384,6 @@ function G.lfgModern()
         b.text:SetShown(not e)
         for _, t in ipairs(b.mCols) do t:SetShown(e ~= nil) end
         if e then
-            any = true
             local m = roster[e.name] or {}
             local cc = G.classColor(m)
             local words = {safeText(m.display or e.name), e.kind, safeText(e.note or ""), ("%d min"):format(math.max(1, math.floor((e.expires - time()) / 60)))}
@@ -2406,6 +2407,7 @@ function G.lfgModern()
         if k == 4 then h:SetPoint("TOPRIGHT", M.back, "TOPRIGHT", -10, -6) else h:SetPoint("TOPLEFT", M.back, "TOPLEFT", places[k][1] + 1, -6) end
         h:SetShown(any)
     end
+    M.rule:SetShown(any)
     M.rule:ClearAllPoints()
     M.rule:SetPoint("TOPLEFT", M.back, "TOPLEFT", 9, top - rowsTop + 1)
     M.rule:SetPoint("TOPRIGHT", M.back, "TOPRIGHT", -9, top - rowsTop + 1)
@@ -2540,7 +2542,7 @@ function G.refreshBattlegrounds()
     local w = ns.warRecord(db)
     local week = ns.recapTotals(db, time() - 7 * 86400)
     local all = ns.recapTotals(db, 0)
-    G.bgHeading:SetText("Battlegrounds")
+    G.bgHeading:SetText("The last 7 days")
     local go = {}
     local rows = {"Your battlegrounds:",
         ("  Last 7 days: %d matches, %d won, %d killing blows, %d honorable kills, %d deaths."):format(week.matches, week.wins, week.kb, week.hk, week.deaths),
@@ -2994,7 +2996,7 @@ G.warPanel({key = "season", title = "War Season", feature = "season", open = "se
     local cur = ns.season(c.now)
     local info = ns.seasonInfo(c.db, cur.n)
     local have, need = ns.seasonProgress(c.db, cur.n)
-    return {("%s, ends %s"):format(info.name, date("%d %b", cur.ends)), have and ("%s %s %d of %d"):format(ns.SEASON_GOALS[info.goal], ns.bar(have, need, 12), have, need) or "No season goal set yet."}
+    return {("%s, ends %s"):format(info.name, date("%d %b", cur.ends)), have and ("%s: %d of %d"):format(ns.SEASON_GOALS[info.goal], have, need) or "No season goal set yet."}
 end})
 ns.addTest({key = "grounds", about = "Claimed Grounds with sample scores, never saved or sent", run = function()
     local now = time()
@@ -3945,7 +3947,7 @@ G.SAGA_MODES = {"Guild night", "My week", "Search"}
 G.sgMode = action(views.saga, 0, 150, "Show: Guild night", function() G.sg.mode = G.sg.mode % #G.SAGA_MODES + 1; G.sg.sel = 1; refresh() end)
 G.sgEarlier = action(views.saga, 154, 70, "Earlier", function() G.sg.night = G.sg.night + 1; G.sg.sel = 1; refresh() end)
 G.sgLater = action(views.saga, 228, 70, "Later", function() G.sg.night = G.sg.night - 1; G.sg.sel = 1; refresh() end)
-G.sgSearch = action(views.saga, 302, 80, "Search", function() return G.sagaFind(G.sgField:GetText()) end)
+G.sgSearch = action(views.saga, 368, 80, "Search", function() return G.sagaFind(G.sgField:GetText()) end, 34)
 G.sgPin = action(views.saga, 386, 90, "Pin line", function()
     local _, lines = G.sagaChapter()
     local l = assert(lines[G.sg.sel], "Select a line first")
@@ -5003,8 +5005,15 @@ G.oldRpChronicle = G.refreshWarChronicle
 function G.refreshWarChronicle()
     G.oldRpChronicle()
     G.rpButton:SetShown(G.featureOn("replay"))
-    -- With no headline box and no Replay fight, the story's panel reaches down to the buttons.
-    local low = myRank() ~= "Inner Council" and not G.featureOn("replay")
+    -- 0.246.0: beside the headline box. A member with no headline box has it at the end of the bottom row.
+    local row = myRank() == "Inner Council" and 39 or 5
+    if row ~= (G.wcRow or 39) then
+        G.wcRow = row
+        G.rpButton:ClearAllPoints()
+        G.rpButton:SetPoint("BOTTOMLEFT", views.warchronicle, "BOTTOMLEFT", 450, row)
+    end
+    -- With no headline box, the story's panel reaches down to the buttons.
+    local low = myRank() ~= "Inner Council"
     if low ~= (G.wcLow or false) then
         G.wcLow = low
         _G.UDLBlackLedgerWarChronicleScroll:SetPoint("BOTTOMRIGHT", views.warchronicle, "BOTTOMRIGHT", -26, low and 42 or 72)
