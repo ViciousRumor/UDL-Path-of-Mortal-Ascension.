@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.252.0"] = "Inner Council sets how raid points work, and each raid names its loot addon",
     ["0.251.0"] = "What you share now reaches members who were away",
     ["0.250.0"] = "Tonight's haul: your Souls, best moment and closest goal as you log out",
     ["0.249.0"] = "Every button in Settings says why when it refuses",
@@ -365,7 +366,7 @@ ns.BUTTON_HELP = {
     ["Pick a rule"] = "Picks how loot goes at this raid. Shown before anyone signs up.",
     ["Loot book"] = "Who got what at raids, when and why.",
     ["Item up"] = "Say an item dropped and see who should get it.",
-    ["Give points"] = "Raid points for attending and for each boss down.",
+    ["Give points"] = "Points for attending and for each boss down.",
     ["Change mine"] = "Change what you reserved. Closed once the raid starts.",
     ["Right size"] = "A raid of the right size and dungeon groups for the rest. You can move anyone.",
     ["Second night"] = "Another night for the same members, for the bosses still standing.",

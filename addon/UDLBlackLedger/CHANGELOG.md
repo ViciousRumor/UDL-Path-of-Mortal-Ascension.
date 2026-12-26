@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.252.0
+- **Raid loot is Inner Council's to set.** The new choices are in Settings, Guild switches and amounts. Until one is changed, raids work as before.
+- Name of the points: raid points, Guild Points, Bone Points, Grave Points or loot points. They are never Favor.
+- The cap, the most points a member can hold, and the part of unused points lost each Monday. There is no cap and no loss until Inner Council sets one.
+- A new cap or weekly loss counts from the next points given. The change itself takes no points from anyone. From then on, the weekly loss is a part of all your unused points.
+- Guild rank on raid items: it does nothing, it breaks a tie, or members go before guests.
+- Crafting materials: rolled at the end, to the guild bank, or the loot master decides. The raid shows what was chosen.
+- Guild rank and materials are locked with the raid's loot rule. A later change in Settings does not touch a raid that has its rule.
+- Loot addon: each raid on the Calendar can name the one it uses, such as Gargul, or the Black Ledger alone. The member with the Loot job, the organizer or Inner Council picks it. Nothing is picked for you.
+- Inner Council turns Guild contest off? A contest already on the Calendar still runs to its end, for everyone. Nobody can post a new one.
+- You turn off Race night, Guild contest or Head turn-in yourself? One you had posted or signed up for still runs to its end for you.
+- The Boss rite is gone, with its scenes, its button and its switch.
+
 ## 0.251.0
 - **Nobody misses it.** What you share with the guild now reaches members who were away, when you are both online.
 - Wars, truces and the Black List. Before, whoever missed one of the three seals never saw them.
