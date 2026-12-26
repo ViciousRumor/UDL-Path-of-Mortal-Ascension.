@@ -116,6 +116,10 @@ ns.WORDS = {
     {"Tournament", "A guild duel bracket run by a Knight or Inner Council", "Duel Grounds"},
     {"Battle drill", "A Knight's practice session, posted on the Calendar", "Calendar"},
     {"The Blooding", "A Recruit's first world PvP, led by a Knight: First Blood, The Watch, The Answer. A Squire may help", "Order"},
+    {"Asks", "Ask the guild for anything: an item, a craft or a hand. An ask stays 7 days and its owner closes it", "Looking for group"},
+    {"Where is my proof", "One line after you send proof: how long it waits, the seals so far and your usual wait", "Deed evidence"},
+    {"Code square", "A small square under your proof stamp that a phone can read. It is a claim, never verification", "Deed evidence"},
+    {"Ready to rise", "A member who meets every requirement for the next rank. Inner Council gets one notice and decides", "Ranks"},
     {"Escort duty", "Guildmates bring a lower-level member safely somewhere", "Looking for group"},
     {"War Chronicle", "The week's fighting, written up to share", "Guild"},
     -- The Hunted

@@ -1395,6 +1395,22 @@ function G.rankReadyTick()
     return n
 end
 
+-- Ready to rise (0.236.0): how many Initiates and Squires meet every requirement, for the line on Seals. Counted at
+-- most twice a minute. With the Rank ready alert switched off it is 0.
+function G.readyToRise()
+    if not (db and myRank() == "Inner Council" and G.featureOn("rankready")) then return 0 end
+    if G.riseAt and time() - G.riseAt < 30 then return G.riseN or 0 end
+    local n = 0
+    for _, row in ipairs(rankRows()) do
+        if row.rank == "Initiate" or row.rank == "Squire" then
+            local ok, r = pcall(ns.councilReadiness, db, row.name, row.rank)
+            if ok and r and r.ready then n = n + 1 end
+        end
+    end
+    G.riseAt, G.riseN = time(), n
+    return n
+end
+
 function G.resetSetup()
     ns.resetSetup(db.ui, G.allTrackerKeys())
     if G.drawTrackers then G.drawTrackers() end
@@ -3698,9 +3714,10 @@ function G.paintSkin(b)
         elseif modern then b.udlBox:SetColor(ns.MODERN_COLORS.border[1], ns.MODERN_COLORS.border[2], ns.MODERN_COLORS.border[3], 1)
         else b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1) end
     end
-    if b.udlBox then b.udlBox:SetShown(art and not switch and not (modern and not red)) end
+    if b.udlBox then b.udlBox:SetShown(art and not switch and not modern) end
     -- 0.233.0: Modern's dark button: the control color with a bronze edge, corners of 7.
-    local dark = modern and not red and art and not switch
+    -- 0.236.0 (owner request): the crimson button is drawn as the open tab is, the same face and gold line.
+    local dark = modern and art and not switch
     if dark and not b.udlDark then
         b.udlDark = ns.skinBox(b, b, "BACKGROUND", 0, "Tab", .5, ns.MODERN_ART)
         b.udlDarkEdge = ns.skinBox(b, b, "BACKGROUND", 1, "TabEdge", .5, ns.MODERN_ART)
@@ -3709,8 +3726,10 @@ function G.paintSkin(b)
         if dark then
             local M = ns.MODERN_COLORS
             b.udlDark:Lay(12); b.udlDarkEdge:Lay(12)
-            b.udlDark:SetColor(M.control[1], M.control[2], M.control[3], 1)
-            b.udlDarkEdge:SetColor(M.border[1], M.border[2], M.border[3], 1)
+            b.udlDark:Art(red and "TabOn" or "Tab")
+            if red then b.udlDark:SetColor(1, 1, 1, 1) else b.udlDark:SetColor(M.control[1], M.control[2], M.control[3], 1) end
+            local line = red and M.gold or M.border
+            b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1)
         end
         b.udlDark:SetShown(dark); b.udlDarkEdge:SetShown(dark)
     end

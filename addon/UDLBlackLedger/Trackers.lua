@@ -412,6 +412,9 @@ G.TRACKERS = {
             local out = {{"Proof for the Black Ledger", "gold"}, {i.questName}, {i.branch}, {i.character .. ", " .. i.rank},
                 {date("%Y-%m-%d %H:%M:%S", p.at)}, {"<Undead Lords>"}}
             if i.code then table.insert(out, 3, {"Evidence code " .. i.code, "gold"}) end
+            -- 0.236.0 (idea 237): with no code square, the same facts stand as one text line.
+            local line = G.stampFallback and G.stampFallback()
+            if line then out[#out + 1] = {line} end
             return out
         elseif p.mode == "saved" then
             return {{"Proof saved", "gold"}, {p.rec.file}, {"Upload it from your Screenshots folder."}, {"Post it in the proof channel in Discord."},
@@ -3052,3 +3055,25 @@ G.boxHint(G.birthdayField, "Month-day, 03-14"); G.boxHint(G.sgField or G.sgFind,
 for _, p in ipairs(G.pickWait or {}) do G.boxHint(p[1], p[2]) end
 G.pickWait = nil
 G.boxHint(G.askBox, "Your question")
+
+-- 0.236.0 (idea 237): the code square follows the proof stamp, shown and hidden with it.
+G.stampTrackersOld = G.drawTrackers
+G.drawTrackers = function(...)
+    local a, b = G.stampTrackersOld(...)
+    pcall(G.stampSync)
+    return a, b
+end
+
+-- 0.236.0 (idea 242): Looking for group has a second tab, Asks. Its page is drawn after the group list.
+G.needLfgOld = G.refreshLfg
+G.refreshLfg = function(...)
+    local a, b = G.needLfgOld(...)
+    pcall(G.needDraw)
+    return a, b
+end
+G.needCatchOld = G.pveCatchUp
+G.pveCatchUp = function(...)
+    local a = G.needCatchOld(...)
+    pcall(G.needCatchUp)
+    return a
+end

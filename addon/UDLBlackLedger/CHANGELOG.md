@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.236.0
+- Proof and help: four additions the owner approved (ideas 235, 236, 237, 242). Each has its own switch.
+- Where is my proof (Deed evidence): after you send, one line says how long it waits, the seals so far and your usual wait. Counts only.
+- Ready to rise: the Rank ready alert already tells Inner Council once. Seals now also says how many members are ready.
+- Code square (Proof tracker): your proof stamp draws a small square a phone can read. It holds who, what, when and a check.
+- With the square off, or a text too long for it, the same facts stand as one text line. A stamp is a claim, never verification.
+- Asks (Looking for group, second tab): ask the guild for an item, a craft, a hand with a quest or gear for an alt.
+- An ask stays 7 days, also while its owner is offline. Its owner closes it and may name who helped, which thanks them.
+- Modern skin: the one crimson button on a screen now has the same face and gold line as the open tab.
+
 ## 0.235.0
 - The final look, step 4: the Guild screens, in the Modern skin.
 - Calendar: the month in one panel with a dot for each event. New event is at the top right.

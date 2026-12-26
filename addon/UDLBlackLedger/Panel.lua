@@ -5046,15 +5046,36 @@ ns.addTest({key = "deedstates", about = "Deed states: the eight state words as c
     for _, st in ipairs(ns.DEED_STATES) do parts[#parts+1] = ns.deedChip(st) end
     return table.concat(parts, " ") .. " Your deeds show theirs on Deed evidence, the Favor ledger and My Path."
 end})
+ns.addTest({key = "proofwhere", about = "Where is my proof: the lines Deed evidence shows after you send, with sample times", run = function()
+    local now = time()
+    local sample = {sentAt = {a = now - 5 * 3600, b = now - 3 * 86400, c = now - 9 * 86400}, sentPetitions = {a = true},
+        judgments = {b = {status = "Verified", storedAt = now - 2 * 86400}, c = {status = "Verified", storedAt = now - 8 * 86400}},
+        credits = {}, seals = {}}
+    local parts = {}
+    parts[#parts+1] = "Sent 5 hours ago: " .. tostring(ns.proofSample(sample, "a", now, false))
+    parts[#parts+1] = "Verified, 2 seals: " .. tostring(ns.proofSample(sample, "b", now, 2))
+    return table.concat(parts, " ")
+end})
+ns.addTest({key = "needs", about = "Ask the guild: puts two sample asks on Looking for group, Asks, for 60 seconds. Nothing is sent", run = function()
+    if not G.featureOn("needs") then return "Ask the guild for anything is off in Settings, Feature switches." end
+    local all, now = ns.pvePart(db, "needs"), G.serverNow()
+    all["sample#1"] = {owner = "Sample member", kind = ns.NEED_KINDS[2], text = "Sample: a Runecloth Bag, I have the cloth", at = now - 3600}
+    all["sample#2"] = {owner = "Sample member", kind = ns.NEED_KINDS[3], text = "Sample: a hand with an elite quest", at = now - 2 * 86400}
+    C_Timer.After(60, function() all["sample#1"], all["sample#2"] = nil, nil; if G.needPane and G.needPane:IsShown() then pcall(G.needDraw) end end)
+    G.needTab = "asks"
+    G.openView("lfg")
+    return "Two sample asks stand on Looking for group, Asks, for 60 seconds. They are on this computer only."
+end})
 ns.addTest({key = "proofsend", about = "Proof at send: a sample stamp with its evidence code for 5 seconds, and what Send evidence adds", run = function()
     G.proof = {mode = "stamp", sample = true, at = time(), shown = {},
-        info = {questName = "Sample deed", branch = "Sample branch", character = me, rank = "Initiate", code = "AB12CD"}}
+        info = {questId = "UDL-I-0001", questName = "Sample deed", branch = "Sample branch", character = me, rank = "Initiate", code = "AB12CD"}}
     if G.drawTrackers then G.drawTrackers() end
     C_Timer.After(5, function()
         if G.proof and G.proof.sample then G.proof = nil; if G.drawTrackers then G.drawTrackers() end end
     end)
     local parts = {}
     parts[#parts+1] = G.featureOn("stampcode") and "The stamp shows Evidence code AB12CD." or "Code on the stamp is off."
+    parts[#parts+1] = G.featureOn("stampsquare") and "A code square stands under the stamp. Scan it with a phone to read who, what, when and a check." or "Code square on the stamp is off. The same facts stand as one text line."
     parts[#parts+1] = G.featureOn("fulllog") and "Send evidence adds every game log line for the deed." or "Whole log at send is off."
     parts[#parts+1] = G.featureOn("nocapture") and "With no capture, Deed evidence warns and still sends." or "No capture warning is off."
     return table.concat(parts, " ")

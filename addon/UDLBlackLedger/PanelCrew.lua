@@ -972,3 +972,197 @@ function G.practiceThanks()
     G.cwShown()
     return G.practiceTold("wordthanks", n, #ns.PRACTICE_THANKS, line)
 end
+
+-- Ask the guild for anything (0.236.0, idea 242): the second tab of Looking for group. The tab's page lies over the
+-- group list, so nothing of that list is moved. Needs.lua holds the rules.
+function G.needOn() return G.featureOn("needs") end
+function G.needHeard(info)
+    -- An ask someone else just passed on is not passed on again by this addon for ten minutes.
+    if type(info) == "table" and info.schema == "udl.need-heard" and not info.own then
+        G.needPassed = G.needPassed or {}
+        G.needPassed[info.key] = G.serverNow()
+    end
+    if G.needPane and G.needPane:IsShown() then pcall(G.needDraw) end
+end
+
+function G.needAsk()
+    local P = G.needPane
+    local text = (P.box:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(text ~= "", "Type what you need first.")
+    assert(#text <= ns.NEED_TEXT, "Keep it under " .. ns.NEED_TEXT .. " letters.")
+    local mine = 0
+    for _, e in ipairs(ns.needList(db, G.serverNow())) do if ns.sameName(e.owner, me) then mine = mine + 1 end end
+    assert(mine < ns.NEED_OPEN, "You have " .. ns.NEED_OPEN .. " asks up. Close one first.")
+    local id = ("%x%x"):format(G.serverNow() % 1048576, math.random(4095))
+    G.pvePost("udl.need", {id = id, kind = ns.NEED_KINDS[G.needKind or 1], text = text})
+    P.box:SetText("")
+    P.picked = me:lower() .. "#" .. id
+    G.needDraw()
+    return "Your ask is up for " .. ns.NEED_DAYS .. " days. Guildmates see it on Looking for group, Asks."
+end
+
+function G.needClose()
+    local P = G.needPane
+    local e = P.picked and ns.pvePart(db, "needs")[P.picked]
+    assert(e and ns.sameName(e.owner, me), "Select one of your own asks first.")
+    local who = (P.helper:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local helper
+    if who ~= "" then
+        assert(not ns.sameName(who, me), "Name the guildmate who helped, not yourself.")
+        for name in pairs(roster) do if ns.sameName(name, who) or name:lower() == who:lower() then helper = name end end
+        assert(helper, who .. " is not on the guild roster.")
+    end
+    G.pvePost("udl.need-close", {id = P.picked:match("#(.+)$"), helper = helper})
+    -- Closing thanks the helper: the same thanks as on Daily tasks, to that member alone.
+    -- One thanks a day to the same member, as on Daily tasks, so asks cannot be used to pile up thanks.
+    local today, again = ns.dayKey(time()), false
+    for _, x in ipairs(db.log or {}) do
+        if x.kind == "thanks" and type(x.data) == "table" and x.data.name == helper and ns.dayKey(x.t) == today then again = true end
+    end
+    if helper and courier and G.observer and not again then
+        courier.post(ns.buildThanks(me, helper, "Helped with: " .. e.text, time()), {[helper] = true}, "Thanks")
+        G.observer.add("thanks", "Thanked " .. helper, {name = helper})
+    end
+    P.helper:SetText("")
+    P.picked = nil
+    G.needDraw()
+    if helper and again then return "Closed. You have already thanked " .. helper .. " today." end
+    return helper and ("Closed. Your thanks are on their way to " .. helper .. ".") or "Closed."
+end
+
+-- Asks of owners who are offline are passed on when someone comes online, at most once in ten minutes.
+function G.needCatchUp()
+    if not (courier and db and me and G.needOn()) then return end
+    local now = G.serverNow()
+    if G.needRelayAt and now - G.needRelayAt < 600 then return end
+    G.needRelayAt = now
+    -- Each addon waits a different few seconds, and skips an ask another addon passed on in the meantime.
+    local function pass()
+        if not (courier and db and me) then return end
+        local t = G.serverNow()
+        for _, r in ipairs(ns.needRelay(db, t, me, roster)) do
+            local heard = G.needPassed and G.needPassed[ns.lowName(r.owner) .. "#" .. r.id]
+            if not (heard and t - heard < 600) then pcall(G.pvePost, "udl.need-heard", r, nil) end
+        end
+    end
+    if C_Timer and C_Timer.After and not G.practice then C_Timer.After(math.random(2, 20), pass) else pass() end
+end
+
+function G.needTabs()
+    local view = views.lfg
+    if not G.needTabButtons then
+        G.needTabButtons = {}
+        for i, t in ipairs({{"groups", "Groups"}, {"asks", "Asks"}}) do
+            local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
+            b:SetSize(64, 20)
+            b:SetText(t[2])
+            b.key = t[1]
+            b:SetScript("OnClick", function(self) G.needTab = self.key; refresh() end)
+            if G.skin then pcall(G.skin, b) end
+            G.needTabButtons[i] = b
+        end
+    end
+    local on = G.needOn()
+    if not on then G.needTab = "groups" end
+    G.needTab = G.needTab or "groups"
+    for i, b in ipairs(G.needTabButtons) do
+        b:ClearAllPoints()
+        b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(2 - i) * 68, 2)
+        b:SetShown(on)
+        b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
+        if b.SetEnabled then b:SetEnabled(b.key ~= G.needTab) end
+    end
+    return on and G.needTab == "asks"
+end
+
+function G.needDraw()
+    local view = views.lfg
+    local show = G.needTabs()
+    local P = G.needPane
+    if not show then if P then P:Hide() end return false end
+    if not P then
+        P = CreateFrame("Frame", nil, view)
+        P:EnableMouse(true)
+        P:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 10)
+        P.bg = P:CreateTexture(nil, "BACKGROUND")
+        P.bg:SetAllPoints(P)
+        P.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        P.head = P:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        P.head:SetPoint("TOPLEFT", 2, -5)
+        P.head:SetJustifyH("LEFT")
+        P.page = scrollText(P, "UDLBlackLedgerNeedScroll", -24, 64)
+        P.box = field(P, 6, 0, 300, ns.NEED_TEXT)
+        G.boxHint(P.box, "What you need, in a few words")
+        P.kind = action(P, 0, 150, "Kind", function() G.needKind = (G.needKind or 1) % #ns.NEED_KINDS + 1; G.needDraw() end)
+        P.ask = action(P, 154, 110, "Ask the guild", function() return G.needAsk() end)
+        P.whisper = action(P, 268, 90, "Whisper", function()
+            local e = P.picked and ns.pvePart(db, "needs")[P.picked]
+            assert(e, "Select an ask first.")
+            G.openChat("/w " .. e.owner .. " ")
+            return "Whisper " .. e.owner .. " in the chat box."
+        end)
+        P.helper = field(P, 338, 0, 110, 40)
+        G.boxHint(P.helper, "Who helped")
+        P.close = action(P, 0, 90, "Close ask", function() return G.needClose() end)
+        G.needPane = P
+    end
+    P:ClearAllPoints()
+    P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
+    P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
+    local t = G.theme and G.theme() or {}
+    local g = G.modernOn() and ns.MODERN_COLORS.ground or t.background or {.05, .05, .04}
+    P.bg:SetVertexColor(g[1], g[2], g[3], 1)
+    -- Practice: two sample asks, so one person can try the tab alone. They live in the practice records only.
+    if G.practice and not G.practice.needSeeded then
+        G.practice.needSeeded = true
+        local mate = ns.practiceMate and ns.practiceMate(me) or nil
+        if mate and roster[mate] then
+            local all, now = ns.pvePart(db, "needs"), G.serverNow()
+            all[mate:lower() .. "#sample1"] = {owner = mate, kind = ns.NEED_KINDS[2], text = "Sample: a Runecloth Bag, I have the cloth", at = now - 3600}
+            all[mate:lower() .. "#sample2"] = {owner = mate, kind = ns.NEED_KINDS[3], text = "Sample: a hand with the elite at the end of a quest", at = now - 2 * 86400}
+        end
+    end
+    local now = G.serverNow()
+    local list = ns.needList(db, now)
+    -- One card for each kind that has an ask. A row: the ask, then who asks and the days it has left.
+    local lines, at = {}, {}
+    for _, kind in ipairs(ns.NEED_KINDS) do
+        local head = false
+        for _, e in ipairs(list) do
+            if e.kind == kind then
+                if not head then head = true; lines[#lines + 1] = kind .. ":" end
+                -- Streamer mode: an ask is a member's own words, so it and its owner stay off the stream.
+                local line = ns.stream and ns.stream.on and "Hidden in streamer mode" or safeText(e.text)
+                while at[line] do line = line .. "|r" end
+                at[line] = e
+                lines[#lines + 1] = (P.picked == e.id and "[x] " or "[ ] ") .. line
+            end
+        end
+    end
+    if #list == 0 then lines[#lines + 1] = "Asks:"; lines[#lines + 1] = "• Nobody asks for anything right now. Type what you need below" end
+    P.page(table.concat(lines, "\n"), function(text, seg)
+        local e = at[text]
+        if not e then return end
+        local m = roster[e.owner] or {}
+        local who = ns.stream and ns.stream.on and "" or (safeText(m.display or e.owner) .. ", ")
+        if seg then seg.right = who .. ns.plural(ns.needLeft(e, now), "day") .. " left" end
+        return function() P.picked = e.id; G.needDraw() end, nil,
+            e.relayed and "Selects this ask. Its owner is offline and a guildmate passed it on" or "Selects this ask"
+    end)
+    local picked = P.picked and ns.pvePart(db, "needs")[P.picked]
+    if picked and (picked.closed or picked.at + ns.NEED_DAYS * 86400 <= now) then picked, P.picked = nil, nil end
+    local mine = picked and ns.sameName(picked.owner, me)
+    P.head:SetText(("%s. An ask stays %d days. Tick one to answer it"):format(ns.plural(#list, "ask"), ns.NEED_DAYS))
+    P.kind:SetText(ns.NEED_KINDS[G.needKind or 1])
+    -- Two rows at the foot: the box over the buttons.
+    P.box:ClearAllPoints()
+    P.box:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 6, 36)
+    P.box:SetPoint("RIGHT", P, "RIGHT", -6, 0)
+    P.whisper:SetShown(picked ~= nil and not mine)
+    P.close:SetShown(mine and true or false)
+    P.helper:SetShown(mine and true or false)
+    P.close:ClearAllPoints(); P.close:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", 0, 5)
+    P.helper:ClearAllPoints(); P.helper:SetPoint("RIGHT", P.close, "LEFT", -6, 0)
+    P:Show()
+    return true
+end

@@ -112,3 +112,74 @@ function ns.deedChip(state)
     local hex, role = ns.DEED_STATE_COLOR[state] or "c4b398", ns.DEED_STATE_ROLE[state]
     return (role and ns.hueText and ns.hueText(role, hex) or "|cff" .. hex) .. "[" .. tostring(state) .. "]|r"
 end
+
+-- Where is my proof (0.236.0, idea 235): one line on Deed evidence after proof is sent. Counts only: how long it
+-- waits, whether it is judged, how many seals the Favor has, and the usual wait. Never who has or has not sealed.
+-- All of it is read from this member's own records: the day they sent, the judgment they hold, and the seals their
+-- addon was sent for their own Favor credit.
+ns.PROOF_WAIT_MIN = 2      -- judgments needed before a usual wait is said
+
+-- The usual wait in seconds: the middle one of this member's own answered deeds. nil with fewer than two.
+function ns.proofUsualWait(db)
+    local waits = {}
+    for id, j in pairs(db.judgments or {}) do
+        local sent, got = db.sentAt and tonumber(db.sentAt[id]), type(j) == "table" and tonumber(j.storedAt)
+        if sent and got and got > sent then waits[#waits + 1] = got - sent end
+    end
+    if #waits < ns.PROOF_WAIT_MIN then return nil end
+    table.sort(waits)
+    return waits[math.ceil(#waits / 2)]
+end
+
+-- How many seals this member's Favor credit for the deed has so far, and how many it needs. nil when none arrived.
+function ns.proofSeals(db, id, me)
+    local most
+    for _, entry in pairs(db.seals or {}) do
+        if entry.schema == "udl.favor-credit" and not entry.done then
+            local ok, inner = pcall(ns.decode, entry.json)
+            if ok and type(inner) == "table" and inner.questId == id and ns.sameName(tostring(inner.character), me or "") then
+                local n = 0
+                for _ in pairs(entry.sealers or {}) do n = n + 1 end
+                most = math.max(most or 0, n)
+            end
+        end
+    end
+    return most, (ns.SEALS.archLich or 1) + (ns.SEALS.officers or 2)
+end
+
+function ns.proofSpan(seconds)
+    seconds = math.max(0, tonumber(seconds) or 0)
+    if seconds < 3600 then return "under an hour" end
+    if seconds < 2 * 86400 then return ns.plural(math.floor(seconds / 3600), "hour") end
+    return ns.plural(math.floor(seconds / 86400), "day")
+end
+
+-- The line, or nil when the deed is not waiting on Inner Council.
+function ns.proofWhere(db, id, me, now)
+    local state = ns.deedState(db, id)
+    if state ~= "Sent" and state ~= "Verified" then return nil end
+    local sent = db.sentAt and tonumber(db.sentAt[id])
+    local parts = {}
+    if state == "Sent" then
+        parts[#parts + 1] = sent and ("Waiting " .. ns.proofSpan(now - sent)) or "Waiting"
+        parts[#parts + 1] = "Not judged yet"
+    else
+        local n, need = ns.proofSeals(db, id, me)
+        parts[#parts + 1] = "Judged and verified"
+        parts[#parts + 1] = ("Favor has %d of %d seals"):format(n or 0, need)
+    end
+    local usual = ns.proofUsualWait(db)
+    parts[#parts + 1] = usual and ("Your usual wait is " .. ns.proofSpan(usual)) or "No usual wait known yet"
+    return table.concat(parts, ". ")
+end
+
+
+-- The same two lines for the sample test in Settings: sample records, never the member's own.
+function ns.proofSample(sample, id, now, seals)
+    local state = seals and "Verified" or "Sent"
+    local span = ns.proofSpan(now - sample.sentAt[id])
+    local usual = ns.proofUsualWait(sample)
+    local tail = usual and ("Your usual wait is " .. ns.proofSpan(usual)) or "No usual wait known yet"
+    if state == "Sent" then return "Waiting " .. span .. ". Not judged yet. " .. tail end
+    return "Judged and verified. Favor has " .. seals .. " of 3 seals. " .. tail
+end

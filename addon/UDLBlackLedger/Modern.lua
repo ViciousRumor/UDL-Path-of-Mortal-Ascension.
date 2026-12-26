@@ -92,7 +92,7 @@ ns.MODERN_MAIN = {
     plan = "Prepare for Ascension", path = "Start planning", quests = "Prepare evidence", evidence = "Send",
     judgments = {"Update evidence", "Import judgment"}, chronicle = "Publish",
     calendar = "New event", guildnotices = "@main", postnotice = "Post notice", polls = "Post poll", ask = "Ask",
-    lfg = "I'm ready", guildmap = "Call to Arms", bonegames = "Post question", warchronicle = "Send to guild",
+    lfg = {"Ask the guild", "I'm ready"}, guildmap = "Call to Arms", bonegames = "Post question", warchronicle = "Send to guild",
     bonedeck = "Draw 3",
     worldpvp = "Call to arms", warroom = "Call to arms", bounties = "@main", placebounty = "Place bounty",
     battlegrounds = "New warband", wars = "Declare war", grounds = "Pick grounds", duels = "Looking for a duel",
