@@ -50,7 +50,7 @@ end
 -- A width of 0 means as wide as its words.
 swap("function methods:SetWidth(v) self.width = v; rawset(self, \"sizedW\", true) end", "function methods:SetWidth(v) self.width = v; rawset(self, \"sizedW\", (v or 0) > 0 or nil) end")
 KEEP = {}
-for _, k in ipairs({"SetAlpha", "SetTexCoord", "SetJustifyH", "SetJustifyV", "SetDrawLayer", "SetFrameLevel", "SetFrameStrata", "SetTextColor", "SetColorTexture", "SetScale", "SetSpacing", "SetWordWrap", "SetMaxLines", "SetTextInsets", "Disable", "Enable", "SetEnabled", "SetGradient", "SetBlendMode", "SetNormalFontObject"}) do KEEP[k] = true end
+for _, k in ipairs({"EnableMouse", "SetAlpha", "SetTexCoord", "SetJustifyH", "SetJustifyV", "SetDrawLayer", "SetFrameLevel", "SetFrameStrata", "SetTextColor", "SetColorTexture", "SetScale", "SetSpacing", "SetWordWrap", "SetMaxLines", "SetTextInsets", "Disable", "Enable", "SetEnabled", "SetGradient", "SetBlendMode", "SetNormalFontObject"}) do KEEP[k] = true end
 OBJ = {GameFontHighlight = 12, GameFontNormal = 12, GameFontHighlightSmall = 10, GameFontNormalSmall = 10, GameFontNormalLarge = 16, GameFontNormalHuge = 20, GameFontDisable = 12, GameFontDisableSmall = 10, GameFontHighlightLarge = 16}
 for k, v in pairs({Normal = 12, NormalSmall = 10, NormalLarge = 16, Highlight = 12, HighlightSmall = 10, Disable = 12, DisableSmall = 10, Chat = 14, Number = 16}) do OBJ["UDLFont" .. k] = v end
 function FONTOF(w)

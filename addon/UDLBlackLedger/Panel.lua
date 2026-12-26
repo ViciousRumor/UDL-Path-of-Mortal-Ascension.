@@ -1690,12 +1690,16 @@ end)
 
 G.questButtons = {}
 G.questButtons[1] = action(views.quests, 0, 70, "Previous", function()
+    local was = selected
     selected = math.max(1, selected - 1)
     refresh()
+    return selected == was and (db.path and "This is the first Oath" or "Build your Path first") or nil
 end)
 G.questButtons[2] = action(views.quests, 74, 70, "Next", function()
+    local was = selected
     if db.path then selected = math.min(#db.path.quests, selected + 1) end
     refresh()
+    return selected == was and (db.path and "This is the last Oath" or "Build your Path first") or nil
 end)
 G.questButtons[4] = action(views.quests, 282, 110, "Read the rule", function()
     local id = current()
@@ -3151,7 +3155,7 @@ end)
 G.undoBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 ns.addTest({key = "undo", about = "Undo: a sample note is added and its Undo button shows. Nothing is sent", run = function()
     db.undoSample = nil
-    G.undoRun("Sample note", function() db.undoSample = {"sample"}; G.undoOn.sent = 1 end)
+    G.undoRun("Sample note", function() db.undoSample = {"sample"}; if G.undoOn then G.undoOn.sent = 1 end end)   -- 0.249.0: with Undo off there is nothing to mark
     if not G.undoPending then return "Undo is off in Settings, Feature switches" end
     return "Undo shows at the bottom right of the window. Select it, or type /bl undo"
 end})

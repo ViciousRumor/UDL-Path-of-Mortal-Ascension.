@@ -1870,14 +1870,15 @@ function G.buildWarRoomSettings(ui)
         local show = G.settingButton(row, 300, 90, "On", function()
             local l = ns.warLayout(ui()); local k = l.order[i]; l.hidden[k] = not l.hidden[k] or nil
         end)
-        G.settingButton(row, 394, 60, "Up", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], -1) end)
-        G.settingButton(row, 458, 60, "Down", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], 1) end)
+        local up = G.settingButton(row, 394, 60, "Up", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], -1) end)
+        local down = G.settingButton(row, 458, 60, "Down", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], 1) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local l = ns.warLayout(ui())
             local p = ns.WAR_PANEL_BY[l.order[i]]
             G.settingLabels[row]:SetText(i .. ". " .. (p and p.title or ""))
             local word = G.switchWord(not (p and l.hidden[p.key]))
             show:SetText(word); G.switchPaint(show, word)
+            up:SetEnabled(i > 1); down:SetEnabled(i < #ns.WAR_PANELS)
         end
     end
     G.settingChoice("My K/D", "On", function() ui().hideKD = not ui().hideKD end,
@@ -2753,7 +2754,10 @@ function G.buildCrownSettings(ui)
         function() return "While you hold the Crown, tell the guild your zone every 5 minutes", G.switchWord(ui().crownShare ~= false) end)
     G.settingChoice("Phylactery Souls", "20 Souls", function() ui().phylStake = (tonumber(ui().phylStake) or ns.PHYL_MAX) % ns.PHYL_MAX + 5; G.phylPick = nil end,
         function() return "How many Souls the Phylactery offers to hold at first", ns.plural(tonumber(ui().phylStake) or ns.PHYL_MAX, "Soul") end)
-    G.settingChoice("Wraith eyes", "Nameplates too", function() ui().wraithPlates = ui().wraithPlates ~= false and false or nil end,
+    G.settingChoice("Wraith eyes", "Nameplates too", function()
+        -- 0.249.0: the old line always gave nil, so this could never be changed.
+        if ui().wraithPlates == false then ui().wraithPlates = nil else ui().wraithPlates = false end
+    end,
         function() return "What a Wraith sees. Target and mouseover only if ghosts see no nameplates", ui().wraithPlates == false and "Target and mouseover" or "Nameplates too" end)
     G.settingChoice("Wraith sightings", "On", function() ui().wraithShare = ui().wraithShare == false end,
         function() return "Tell the guild every enemy you see as a Wraith, with a pale map mark", G.switchWord(ui().wraithShare ~= false) end)
@@ -6546,8 +6550,9 @@ function G.wrPut(r, row, x, y, width, look)
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x, -y)
     r:SetWidth(width)
-    r.open, r.tip, r.act = row.open, row.tip, row.act
-    r:EnableMouse(row.open ~= nil or row.act ~= nil)
+    -- 0.249.0: a card whose home is this screen has nothing to open, so it is no button here.
+    r.open, r.tip, r.act = row.open ~= "warroom" and row.open or nil, row.tip, row.act
+    r:EnableMouse(r.open ~= nil or r.act ~= nil)
     local head = row.head
     say(r.left, row[1], head and look.head or look.text, look.size - (head and 1 or 0), head and G.theme().accent or U.text)
     say(r.chip, row.chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
@@ -6622,7 +6627,7 @@ function G.wrDraw()
         local top, limit = col.y, compact and 2 or 6
         used = used + 1
         local at = top + 5
-        at = at + G.wrPut(G.wrRow(used), {p.title, head = true, open = p.open, tip = p.openText, right = p.open and ">" or nil}, col.x + 10, at, col.w - 18, look) + 1
+        at = at + G.wrPut(G.wrRow(used), {p.title, head = true, open = p.open, tip = p.openText, right = p.open and p.open ~= "warroom" and ">" or nil}, col.x + 10, at, col.w - 18, look) + 1
         -- 0.228.0: a row you can press is never cut off, since it is the only place for that step.
         local show, cut = {}, 0
         for i, row in ipairs(rows or {}) do
@@ -7904,7 +7909,7 @@ function G.payDraw()
     return f
 end
 function G.paySettings()
-    G.settingChoice("Mailbox help", "Beside the mail", function() db.ui.mailPayAt = nil; G.payDraw() end,
+    G.settingChoice("Mailbox help", "Beside the mail", function() assert(db.ui.mailPayAt, "It is in its usual place. Drag it where you like"); db.ui.mailPayAt = nil; G.payDraw() end,
         function() return "Bounties you owe, beside an open mailbox. Drag it where you like", db.ui.mailPayAt and "Put it back" or "Beside the mail" end)
     -- What was filled in before the change counts for nothing: Fill in again.
     G.settingChoice("Debts to one hunter", "One mail each", function() db.ui.payTogether = not db.ui.payTogether and true or nil; G.payFilled, G.paySay = nil, nil; G.payDraw() end,
@@ -8458,7 +8463,7 @@ function G.campTick()
     G.campDraw()
 end
 function G.campSettings()
-    G.settingChoice("Camping card", "Below the middle", function() db.ui.campAt = nil; if G.campCard then G.campCard:Hide() end; pcall(G.campDraw) end,
+    G.settingChoice("Camping card", "Below the middle", function() assert(db.ui.campAt, "It is in its usual place. Drag it where you like"); db.ui.campAt = nil; if G.campCard then G.campCard:Hide() end; pcall(G.campDraw) end,
         function() return "Shows when one enemy kills you twice in 5 minutes. Drag it where you like", db.ui.campAt and "Put it back" or "Below the middle" end)
 end
 function G.campCheckLine()

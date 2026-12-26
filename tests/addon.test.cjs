@@ -115,6 +115,14 @@ test('Trackers and pop-ups show their words whole, at the usual and the largest 
  for(const log of await Promise.all([['Rumor','12'],['Rumor','22'],['Vigil','12']].map(run))){assert.match(log,/: 0 problems/,log);assert.doesNotMatch(log,/^ERR/m,log);}
 });
 
+test('No screen, button, tracker or sample hides an error, with any switch off',async()=>{
+ // The addon catches its own errors, so the game would show none.
+ const {execFile}=require('node:child_process');
+ const run=([who,env])=>new Promise((ok,no)=>execFile('lua5.1',['tests/addon/errors.lua',who],{cwd:root,encoding:'utf8',env:{...process.env,...env}},(e,out)=>e?no(new Error(out+e.message)):ok(out)));
+ const rounds=[[['Rumor',{PART:'0/3'}],['Rumor',{PART:'1/3'}],['Rumor',{PART:'2/3'}]],[['Rumor',{MODE:'switches',PART:'0/3'}],['Vigil',{PLAIN:'1',PART:'1/3'}],['Morth',{PART:'0/3'}]]];
+ for(const jobs of rounds)for(const log of await Promise.all(jobs.map(run)))assert.match(log,/: 0 hidden errors/,log);
+});
+
 test('The addon stays within its speed and memory budget',()=>{
  const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/budget.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Within budget\./);

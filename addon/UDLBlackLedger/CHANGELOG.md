@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.249.0
+- Settings: a button that refuses says why at the foot of the window.
+- Settings: Wraith eyes can be changed. Before, pressing it did nothing.
+- Settings: Camping card and Mailbox help say so when they are in their usual place.
+- Settings, War Room: Up is dark on the first panel and Down on the last.
+- War Room: The Lure's title no longer looks like a button that opens another screen.
+- Sworn Oaths: Previous and Next say when there is no other Oath.
+- The Undo sample says Undo is off when it is.
+
 ## 0.248.0
 - Trackers: a line too long for its tracker goes on under itself, so every word can be read.
 - Guild Roster and Watch: a guildmate online shows the zone alone, so long zone names fit.
