@@ -11,10 +11,11 @@ ns.CAP_ASK_GAP = 120       -- before the same member may be asked again
 
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
+local BOOK = {"members", "asks", "asked"}
 function ns.capBook(db)
     db.cap = type(db.cap) == "table" and db.cap or {}
     local b = db.cap
-    for _, k in ipairs({"members", "asks", "asked"}) do b[k] = type(b[k]) == "table" and b[k] or {} end
+    for _, k in ipairs(BOOK) do b[k] = type(b[k]) == "table" and b[k] or {} end
     return b                    -- hand: the end of the week you ticked. private: not shared. bonus = {day, n}
 end
 -- When this week ends, rounded to the hour. Without the game's own answer: Tuesday, 15:00 UTC.

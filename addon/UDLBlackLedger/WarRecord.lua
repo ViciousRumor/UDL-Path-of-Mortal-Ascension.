@@ -239,8 +239,9 @@ end
 
 -- How many fair-fight tags an enemy carries in all (Giant slayer is about us, not them).
 function ns.tagCount(tags)
+    if type(tags) ~= "table" then return 0 end
     local n = 0
-    for k, v in pairs(type(tags) == "table" and tags or {}) do if k ~= "giant" then n = n + (tonumber(v) or 0) end end
+    for k, v in pairs(tags) do if k ~= "giant" then n = n + (tonumber(v) or 0) end end
     return n
 end
 

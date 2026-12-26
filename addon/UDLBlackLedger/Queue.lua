@@ -11,10 +11,11 @@ ns.QUEUE_ASK_KEEP, ns.QUEUE_ASK_GAP = 300, 120
 
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
+local BOOK = {"waits", "asks", "asked", "told"}
 function ns.queueBook(db)
     db.queue = type(db.queue) == "table" and db.queue or {}
     local b = db.queue
-    for _, k in ipairs({"waits", "asks", "asked", "told"}) do b[k] = type(b[k]) == "table" and b[k] or {} end
+    for _, k in ipairs(BOOK) do b[k] = type(b[k]) == "table" and b[k] or {} end
     return b                                     -- mine = {bg, since}, private
 end
 function ns.queueGround(name)

@@ -6,10 +6,10 @@ local _, ns = ...
 
 ns.RAID_RULES = {
     {key = "sr", name = "Soft Reserve", line = "only those who reserved an item roll"},
-    {key = "srb", name = "Soft Reserve with bonus", line = "reservers roll, with a bonus for each raid missed"},
+    {key = "srb", name = "Soft Reserve with bonus", line = "reservers roll, past tries add a bonus"},
     {key = "dkp", name = "DKP", line = "raid points for coming and for bosses, spent on items"},
     {key = "lc", name = "Loot Council", line = "the Officers in the raid vote in private"},
-    {key = "souls", name = "Souls roll", line = "pay Souls to roll, and the highest roll wins. Only the winner pays"},
+    {key = "souls", name = "Souls roll", line = "the highest roll wins, and only the winner pays Souls"},
 }
 ns.RAID_RULE_BY = {}
 for i, r in ipairs(ns.RAID_RULES) do r.i = i; ns.RAID_RULE_BY[r.key] = r end
@@ -36,9 +36,9 @@ function ns.ptsWord(db, start)
     return start and word:sub(1, 1):upper() .. word:sub(2) or word
 end
 ns.LOOT_EDGES = {[0] = "No edge", "Rank breaks a tie", "Members before guests"}
-ns.addPveSet({key = "loot-edge", name = "Loot: guild rank", line = "What rank does for a raid item. Locked with the raid's loot rule", choices = {0, 1, 2}, default = 0, feature = "raidloot", names = ns.LOOT_EDGES})
+ns.addPveSet({key = "loot-edge", name = "Loot: guild rank", line = "What rank does for a raid's items. Locked with its loot rule", choices = {0, 1, 2}, default = 0, feature = "raidloot", names = ns.LOOT_EDGES})
 ns.LOOT_MATS = {[0] = "Not chosen", "Rolled at the end", "Guild bank", "Loot master decides"}
-ns.addPveSet({key = "loot-mats", name = "Loot: crafting materials", line = "Where materials from a raid go. Shown on the raid. Locked with its loot rule", choices = {0, 1, 2, 3}, default = 0, feature = "raidloot", names = ns.LOOT_MATS})
+ns.addPveSet({key = "loot-mats", name = "Loot: crafting materials", line = "Where a raid's materials go. Locked with its loot rule", choices = {0, 1, 2, 3}, default = 0, feature = "raidloot", names = ns.LOOT_MATS})
 
 local low = ns.lowName
 local function isRule(r) return r == "sr" or r == "srb" end
@@ -51,10 +51,12 @@ function ns.lootExtraLine(edge, mats, rule)
     if (mats or 0) > 0 then out[#out+1] = "Crafting materials: " .. ns.LOOT_MATS[mats]:lower() end
     return #out > 0 and table.concat(out, ". ") or nil
 end
+-- Second and third: its name, and what it does, for a screen that shows them in two rows.
 function ns.raidRuleLine(r)
     local def = r and ns.RAID_RULE_BY[r.rule]
     if not def then return nil end
-    return def.name .. (isRule(r.rule) and (", " .. ns.plural(r.n, "item") .. " each") or "") .. ": " .. def.line
+    local name = def.name .. (isRule(r.rule) and (", " .. ns.plural(r.n, "item") .. " each") or "")
+    return name .. ": " .. def.line, name, def.line:sub(1, 1):upper() .. def.line:sub(2)
 end
 
 -- The rule of a raid. Before the start it may change freely. After, a change is marked and told to all.
@@ -140,19 +142,25 @@ ns.addPveRecord("udl.raid-addon", {feature = "raidloot", keep = 60 * 86400, hear
     return r.event, ns.raidAddon(db, r.event) == list[k] and "new" or "known"
 end})
 -- The raid with a rule that is on now: from an hour before its start until ten hours after.
--- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then the later one.
+-- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then one that has started, then
+-- the later one. mark: only a raid with this mark (ns.raidMark).
 function ns.raidInTime(db, id, now)
     local r, e = ns.raidRule(db, id), db.events and db.events[id]
     local gap = r and ns.whenToMinutes(now) - ns.whenToMinutes(r.starts)
     return r ~= nil and gap >= -ns.RAID_EARLY and gap <= ns.RAID_LATE and not (e and e.cancelled)
 end
-function ns.raidTonight(db, now, who)
-    local best, bestMine
+function ns.raidTonight(db, now, who, mark)
+    local best, bestMine, bestOn
     for id, r in pairs(ns.pvePart(db, "rules")) do
-        if ns.raidInTime(db, id, now) then
+        if ns.raidInTime(db, id, now) and (mark == nil or ns.raidMark(id) == mark) then
+            local on = now >= r.starts
             local mine = who ~= nil and (ns.sameName(r.org, who) or ns.huntSigned(db, id, who) == "Coming")
             local old = best and ns.raidRule(db, best).starts
-            if not best or mine and not bestMine or mine == bestMine and (r.starts > old or r.starts == old and id < best) then best, bestMine = id, mine end
+            local first = not best
+            if best and mine ~= bestMine then first = mine
+            elseif best and on ~= bestOn then first = on
+            elseif best then first = r.starts > old or r.starts == old and id < best end
+            if first then best, bestMine, bestOn = id, mine, on end
         end
     end
     return best, best and ns.raidRule(db, best), bestMine
@@ -205,6 +213,7 @@ end
 -- The raid book ------------------------------------------------------------------------------------------------------
 -- Each writer has one numbered list: book key -> {by, lines}. The number shows at once when a line is missing.
 -- Lines: k = "come" {who, pts}, "boss" {boss, who, pts}, "item" {item, id, to, why, pts, rule}, "give" {who, pts, why},
+-- "item" under a Souls roll also {roll}: the number of the roll.
 -- "fix" {ob, of, why}: line `of` of book `ob` no longer counts.
 local KINDS = {come = true, boss = true, item = true, give = true, fix = true}
 local function bookKey(by, b) return low(by) .. "|" .. b end
@@ -244,6 +253,8 @@ local function stamp(r, key, most)
     return v and v >= 1 and v <= most and v == math.floor(v) and v or nil
 end
 local function clean(x) return tostring(x or ""):gsub("[%c|]", " "):sub(1, 120) end
+-- 0.252.0: an item given under a Souls roll carries the number of that roll, so its line ends that payment and no other.
+function ns.rollNumber(v) return type(v) == "number" and v >= 1 and v <= 999999999 and v == math.floor(v) and v or nil end
 local function words(x) return (type(x) == "string" or type(x) == "number") and clean(x) or nil end
 local function whole(v, least, most) v = tonumber(v); return v and v >= least and v <= most and v == math.floor(v) and v or nil end
 -- Numbers must be numbers, not text, and never without end: one such line would stop the whole book. A saved book may still
@@ -357,7 +368,8 @@ local function readLine(r)
     end
     return {k = r.k, event = r.event, day = r.day, place = (words(r.place) or ""):sub(1, 80), at = math.floor(r.at), who = #who > 0 and who or nil, pts = r.pts, item = words(r.item),
         id = r.id, to = words(r.to), why = words(r.why), boss = words(r.boss), rule = type(r.rule) == "string" and r.rule:sub(1, 10) or nil,
-        ob = type(r.ob) == "string" and r.ob:sub(1, 60) or nil, of = r.of, cap = stamp(r, "cap", 10000), fade = stamp(r, "fade", 100)}
+        ob = type(r.ob) == "string" and r.ob:sub(1, 60) or nil, of = r.of, cap = stamp(r, "cap", 10000), fade = stamp(r, "fade", 100),
+        roll = r.k == "item" and ns.rollNumber(r.roll) or nil}
 end
 -- A number whose line nobody can take stays as an empty line, so the lines after it are not lost. It counts for nothing.
 local EMPTY = "none"
@@ -874,6 +886,16 @@ function ns.raidTie(rows, up)
 end
 
 -- What the group hears about an item: up, a member's answer, and that it is over. Group messages are short.
+-- 0.252.0: the number of an item also says which raid it is for: six digits by chance, then the raid's mark of three.
+-- Older versions read it as any number. Theirs has six digits and says nothing about the raid.
+ns.ROLL_MARKED = 1000000
+function ns.raidMark(event)
+    local n = 0
+    for i = 1, #event do n = (n * 31 + event:byte(i)) % 1000 end
+    return n
+end
+function ns.raidToken(event) return math.random(100000, 999999) * 1000 + ns.raidMark(event) end
+function ns.raidTokenMark(token) return token >= ns.ROLL_MARKED and token % 1000 or nil end
 function ns.raidItemText(kind, token, a, b, c)
     if kind == "up" then return ("RI:%d:%s:%d:%s"):format(token, a, b or 0, c):sub(1, 250) end
     if kind == "need" then return ("RN:%d:%d"):format(token, a and 1 or 0) end

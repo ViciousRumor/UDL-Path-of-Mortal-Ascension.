@@ -74,6 +74,8 @@ function ns.buildCalendarSync(by, clock)
     return '{"schema":"udl.calendar-sync","version":1,"by":' .. ns.quote(by) .. ',"askedAt":' .. ns.quote(ns.timestamp(clock)) .. "}"
 end
 
+-- 0.252.0: what one member may fill. The newest stay.
+ns.EVENTS_MOST, ns.SIGNUPS_MOST = 300, 500
 function ns.receiveCalendar(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
     db.events, db.signups = db.events or {}, db.signups or {}
@@ -101,6 +103,11 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
             title = record.title, place = record.place, startsAt = record.startsAt, size = record.size, notes = type(record.notes) == "string" and record.notes or nil,
             cancelled = record.cancelled == true, cancelledBy = type(record.cancelledBy) == "string" and record.cancelledBy or nil,
             updatedAt = record.updatedAt, ends = hunt and record.ends or nil, from = hunt and record.from or nil, to = hunt and record.to or nil, count = hunt and type(record.count) == "string" and #record.count <= 90 and record.count or nil}
+        local rows = {}
+        for id, e in pairs(db.events) do
+            if ns.sameName(e.organizer, record.organizer) then rows[#rows+1] = {at = tostring(e.updatedAt), key = id, drop = function() db.events[id] = nil end} end
+        end
+        ns.newestStay(rows, ns.EVENTS_MOST)
         return "event", record.id
     elseif record.schema == "udl.event-signup" then
         if not (type(record.eventId) == "string" and ROLES[record.role] and STATUS[record.status]
@@ -123,14 +130,23 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         list[key] = {json = ns.minify(json), character = record.character, role = record.role, status = record.status,
             note = type(record.note) == "string" and record.note or nil, signedAt = record.signedAt, since = since}
         db.signups[record.eventId] = list
+        local rows = {}
+        for id, l in pairs(db.signups) do
+            local s = l[key]
+            if s then rows[#rows+1] = {at = tostring(s.signedAt), key = id, drop = function() l[key] = nil; if not next(l) then db.signups[id] = nil end end} end
+        end
+        ns.newestStay(rows, ns.SIGNUPS_MOST)
         return "signup", record.eventId
     end
     return nil, "unsupported record"
 end
 
 -- Events from now on, soonest first. Events more than a day past are cleared.
+local dayOf, dayBefore
+local function soonest(a, b) if a.startsAt ~= b.startsAt then return a.startsAt < b.startsAt end return a.id < b.id end
 function ns.upcomingEvents(db, now)
-    local yesterday = ns.shiftDay(now, -1)
+    if dayOf ~= now then dayOf, dayBefore = now, ns.shiftDay(now, -1) end   -- asked every second, and new once a minute
+    local yesterday = dayBefore
     local rows = {}
     for id, e in pairs(db.events or {}) do
         if (e.ends or e.startsAt) < yesterday then
@@ -140,7 +156,7 @@ function ns.upcomingEvents(db, now)
             rows[#rows+1] = e
         end
     end
-    table.sort(rows, function(a, b) if a.startsAt ~= b.startsAt then return a.startsAt < b.startsAt end return a.id < b.id end)
+    if #rows > 1 then table.sort(rows, soonest) end
     return rows
 end
 

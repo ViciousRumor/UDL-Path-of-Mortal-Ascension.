@@ -762,6 +762,8 @@ G.can = {combatLog = nil, enemyNames = nil}
 -- The kill event test (0.136.0): its own frame, so nothing that counts kills ever hears it.
 G.KILL_PLACES = {{key = "world", name = "open world"}, {key = "battleground", name = "battleground"}, {key = "instance", name = "dungeon or raid"}}
 -- Small in-game tests (0.144.0), on a frame of their own.
+G.NO_MARKS = {}   -- never written to
+G.FILL_ROLES = {TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage"}
 G.GAME_EVENTS = {"PLAYER_TARGET_CHANGED", "UPDATE_BATTLEFIELD_SCORE", "PVP_MATCH_ACTIVE", "PVP_MATCH_COMPLETE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL", "CHAT_MSG_WHISPER"}
 G.gameFrame = CreateFrame("Frame")
 G.gameFrame:SetScript("OnEvent", function(_, event, a, b) pcall(G.onGameTest, event, a, b) end)
@@ -879,7 +881,11 @@ G.intelAlerted = {}
 function G.intelSee(unit, source)
     local name, class, guild = G.enemyIn(unit)
     if not name then return nil end
-    local e, fresh = ns.noteEnemy(G.nearby, {name = name, class = class, level = G.intelLevel(unit), guild = guild, source = source}, time())
+    -- 0.252.0: one table for every look. noteEnemy copies what it keeps.
+    local seen = G.intelSeen or {}
+    G.intelSeen = seen
+    seen.name, seen.class, seen.level, seen.guild, seen.source = name, class, G.intelLevel(unit), guild, source
+    local e, fresh = ns.noteEnemy(G.nearby, seen, time())
     -- An enemy whose target is you: the sign a fight is yours, not a mob's.
     if UnitIsUnit and G.readableOr(select(2, pcall(UnitIsUnit, unit .. "target", "player"))) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end

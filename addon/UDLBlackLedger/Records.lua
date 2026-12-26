@@ -23,7 +23,7 @@ local function nonempty(value, limit)
 end
 
 function ns.sameName(a, b)
-    return type(a) == "string" and type(b) == "string" and trim(a):lower() == trim(b):lower()
+    return type(a) == "string" and type(b) == "string" and (a == b or trim(a):lower() == trim(b):lower())
 end
 
 -- Remove whitespace outside strings. Keeps field order, so the record is unchanged.
@@ -408,12 +408,18 @@ end
 -- 0.228.0: words in a record are words. One wrong kind of value in a kept record could stop a screen from opening for
 -- everyone who heard it, so it is refused at the door.
 ns.TEXT_KEYS = {"enemy", "zone", "role", "by", "place", "boss", "name", "kind", "title", "text", "why", "class", "character", "schema"}
+ns.WORD_KEYS = {"member", "reference", "leader", "mentor", "proof", "report", "killer", "question", "nearby", "tags", "fighting", "placedOn", "log"}
 function ns.recordTyped(record)
     for _, key in ipairs(ns.TEXT_KEYS) do
         local v = record[key]
         if v ~= nil and type(v) ~= "string" then return false end
         -- 0.252.0: a name or a place is short.
         if v and #v > ns.WORD_MOST and not ns.LONG_KEYS[key] then return false end
+    end
+    -- 0.252.0: these are words or nothing. Nothing sent counts as left out.
+    for _, key in ipairs(ns.WORD_KEYS) do
+        local v = record[key]
+        if type(v) == "table" and next(v) == nil then record[key] = nil elseif v ~= nil and type(v) ~= "string" then return false end
     end
     -- 0.252.0: an id is text or a number, never a list. Nothing sent decodes to an empty list and stays allowed.
     for key, v in pairs(record) do
@@ -424,6 +430,15 @@ end
 -- 0.252.0: "nan", "inf" and "1e999" sent as text turn into numbers that cannot be compared, shown or saved. No record holds
 -- one at any depth. Written words and a member's own name may read so, and an id such as 5e999 is only an id.
 ns.WORD_MOST = 200
+-- 0.252.0: the parts of an official record are records too.
+ns.PART_KEYS = {"review", "authorization", "petition", "packet", "customization", "assignment", "draft"}
+function ns.recordParts(record)
+    for _, key in ipairs(ns.PART_KEYS) do
+        local v = record[key]
+        if v ~= nil and (type(v) ~= "table" or not ns.recordTyped(v) or not ns.recordParts(v)) then return false end
+    end
+    return true
+end
 ns.LONG_KEYS = {text = true, why = true, title = true}
 ns.FREE_KEYS = {note = true, notes = true, reason = true, question = true, report = true, proof = true, target = true, guild = true, tip = true, detail = true}
 for _, key in ipairs(ns.TEXT_KEYS) do ns.FREE_KEYS[key] = true end
@@ -473,7 +488,7 @@ end
 function ns.receive(db, json, sender, me, roster, sealed)
     local ok, record = pcall(ns.decode, json)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
-    if not ns.recordTyped(record) or not ns.recordFinite(record, roster) then return nil, "unreadable" end
+    if not ns.recordTyped(record) or not ns.recordParts(record) or not ns.recordFinite(record, roster) then return nil, "unreadable" end
     if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
     if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
@@ -606,7 +621,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if type(record.note) == "table" and ns.sameName(draft.character, me) then
             return ns.receiveSharedNote(db, json, record, sender, me, senderRank)
         end
-        if not (record.note and ns.sameName(record.note.mentor, sender) and ns.sameName(draft.mentor, sender)) then
+        if not (type(record.note) == "table" and ns.sameName(record.note.mentor, sender) and ns.sameName(draft.mentor, sender)) then
             return nil, "not written by the assigned Mentor"
         end
         if myRank ~= "Inner Council" then return nil, "not for this character" end

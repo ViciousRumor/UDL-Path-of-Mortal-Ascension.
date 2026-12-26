@@ -30,10 +30,11 @@ local short, trim = ns.shortName, ns.adTrim
 local function low(name) return short(tostring(name or "")):lower() end
 local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
 
+local BOOK = {"people", "asked", "replies", "past"}
 function ns.talkBook(db)
     db.talk = type(db.talk) == "table" and db.talk or {}
     local b = db.talk
-    for _, k in ipairs({"people", "asked", "replies", "past"}) do b[k] = type(b[k]) == "table" and b[k] or {} end
+    for _, k in ipairs(BOOK) do b[k] = type(b[k]) == "table" and b[k] or {} end
     return b
 end
 function ns.isRecruiter(db, name, m) return m ~= nil and (ns.mayRecruit(db, short(name), m.rank)) or false end

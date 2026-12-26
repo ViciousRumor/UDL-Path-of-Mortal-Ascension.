@@ -250,7 +250,13 @@ function G.calDetails(segments, keepScroll)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
         row:SetPoint("TOPRIGHT", G.calContent, "TOPRIGHT", 0, -y)
-        row.text:SetText(seg.text)
+        -- An open event's rows stand in from the left, and so does a line that wraps.
+        local text, inset = seg.text, seg.detail and not seg.band and not seg.icon and tostring(seg.text):find("^    ") and 10 or nil
+        if inset then
+            text = ("\n" .. text):gsub("\n    ", "\n"):sub(2)
+            row.text:SetPoint("TOPLEFT", inset, 0)
+        end
+        row.text:SetText(text)
         local c = seg.color or (seg.detail and {.80, .76, .70}) or {.92, .88, .82}
         row.text:SetTextColor(c[1], c[2], c[3])
         row.eventIndex, row.where = seg.event, seg.where
@@ -490,6 +496,13 @@ function G.calClick(index, where)
 end
 
 function G.realmNow()
+    -- 0.252.0: the once a second scans ask up to ten times. They are one moment, so the first answer serves them all.
+    if G.scanning and G.scanSaid then return G.scanSaid end
+    local said = G.realmRead()
+    if G.scanning then G.scanSaid = said end
+    return said
+end
+function G.realmRead()
     local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
     if t and t.year then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
     return date("%Y-%m-%d %H:%M")
@@ -4204,7 +4217,9 @@ end
 
 -- Everything that looks around once a second. One failing part never stops the next.
 function G.scanTick()
+    G.scanning, G.scanSaid = true, nil
     for _, name in ipairs(G.SCANS) do pcall(G[name]) end
+    G.scanning, G.scanSaid = nil, nil
     if G.refreshDue then G.refreshSoon(true) end
 end
 
