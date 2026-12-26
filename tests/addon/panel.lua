@@ -20960,7 +20960,7 @@ end
         check(ns.recordTyped({schema = "x", enemy = "Foe", zone = "Duskwood"}) and not ns.recordTyped({schema = "x", enemy = {}})
             and not ns.recordTyped({schema = "x", zone = 12}), "a record's names and places must be text")
         local texty = {schema = "x", at = "1000", sentAt = "2020-01-01T00:00:00Z"}
-        check(ns.recordDated(texty, 2000) and texty.at == 1000 and texty.sentAt == "2020-01-01T00:00:00Z", "a date sent as text is kept as a number")
+        check(ns.recordDated(texty, 1800000000) and texty.at == 1000 and texty.sentAt == "2020-01-01T00:00:00Z", "a date sent as text is kept as a number")
         check(not pcall(ns.decode, '{"at":1e999}') and not pcall(ns.decode, '{"at":-1e999}') and ns.decode('{"at":1e3}').at == 1000, "no infinite numbers")
         -- A boss marked by hand has to be one of the dungeon's bosses.
         local place
