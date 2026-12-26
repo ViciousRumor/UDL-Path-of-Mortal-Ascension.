@@ -1133,7 +1133,7 @@ do
     nameHead.scripts.OnClick(nameHead, "RightButton")
     check(math.abs(RPn.rosterWidths().name.w - before) < 0.001, "right-click resets the widths")
 end
-check(rumor.ns.characterName("Zelax Iceblood") == "Zelax" and rumor.ns.characterName("Zelax Iceblood-Area 52") == "Zelax-Area 52",
+check(rumor.ns.characterName("Duskhelm Ashgrave") == "Duskhelm" and rumor.ns.characterName("Duskhelm Ashgrave-Area 52") == "Duskhelm-Area 52",
     "a roster surname is not part of the character's name")
 
 -- Recruit activities: Morth gives Ghoul an activity; Ghoul reports; Morth acknowledges. No Favor.
@@ -1466,7 +1466,7 @@ check(G2.nav.view == "settings" and anyText(ghoul, "Window scale: 100%"), "Setti
 check(anyText(ghoul, "Realm: Blood Throne (game name: BloodThrone)") and anyText(ghoul, "Guild: "), "Settings shows the guild and realm as the game reports them")
 check(anyText(ghoul, "Honorable kills today: not reported by the game") and anyText(ghoul, "Boss kills: none logged yet"), "Game check shows what the game reports")
 ghoul.env.GetRealmName = function() return "" end
-ghoul.env.UnitFullName = function() return "Ghoul", "Iceblood" end
+ghoul.env.UnitFullName = function() return "Ghoul", "Ashgrave" end
 ghoul.env.GetNormalizedRealmName = function() return nil end
 G2.refreshSettings()
 check(anyText(ghoul, "Realm: the game does not report a realm name to addons"), "an empty realm name is said plainly, and a surname is never taken for a realm")
@@ -2515,11 +2515,11 @@ do
     check(today and whoNewbie and whoNewbie.cells.kind.text ~= "", "Guild News groups by day with columns for kind and who")
     -- 0.29.0's first-name roster made existing members look new: the false items are removed once.
     do
-        local db2 = {knownMembers = {zelax = true, ["zelax iceblood"] = true}, news = {
-            {key = "joined:zelax", kind = "joined", subject = "Zelax", text = "Zelax joined the guild.", at = "2026-12-12T10:00:00Z"},
+        local db2 = {knownMembers = {duskhelm = true, ["duskhelm ashgrave"] = true}, news = {
+            {key = "joined:duskhelm", kind = "joined", subject = "Duskhelm", text = "Duskhelm joined the guild.", at = "2026-12-12T10:00:00Z"},
             {key = "joined:zann", kind = "joined", subject = "Zann", text = "Zann joined the guild.", at = "2026-12-12T10:00:00Z"}}}
-        rumor.ns.rosterChanges(db2, {["Zelax Iceblood"] = {rank = "Knight"}, Zann = {rank = "Recruit"}}, 0)
-        check(#db2.news == 1 and db2.news[1].subject == "Zann" and not db2.knownMembers.zelax, "the false joined items are removed")
+        rumor.ns.rosterChanges(db2, {["Duskhelm Ashgrave"] = {rank = "Knight"}, Zann = {rank = "Recruit"}}, 0)
+        check(#db2.news == 1 and db2.news[1].subject == "Zann" and not db2.knownMembers.duskhelm, "the false joined items are removed")
     end
     -- The handbook in game.
     open(vigil); VP.openTab("guild"); vigil.click("Handbook")
@@ -2784,19 +2784,19 @@ do
     local real = rumor.env.GetGuildRosterInfo
     rumor.env.GetGuildRosterInfo = function(i)
         local name, a, b2, c, d, e, f, g, h = real(i)
-        if name and name:find("^Rumor") then name = "Rumor Iceblood-Forever" end
+        if name and name:find("^Rumor") then name = "Rumor Ashgrave-Forever" end
         return name, a, b2, c, d, e, f, g, h
     end
     local r = rumor.ns.readRoster("Rumor")
-    check(r.Rumor and r.Rumor.display == "Rumor Iceblood" and not r["Rumor Iceblood"],
+    check(r.Rumor and r.Rumor.display == "Rumor Ashgrave" and not r["Rumor Ashgrave"],
         "this character's own row is found by its first name, with the surname shown")
     rumor.env.GetGuildRosterInfo = function(i)
         local name, a, b2, c, d, e, f, g, h = real(i)
-        if name and name:find("^Morth") then name = "Syrric Mericles" elseif name and name:find("^Bone") then name = "Syrric Skysinger" end
+        if name and name:find("^Morth") then name = "Lichvane Mericles" elseif name and name:find("^Bone") then name = "Lichvane Skysinger" end
         return name, a, b2, c, d, e, f, g, h
     end
     r = rumor.ns.readRoster("Rumor")
-    check(r["Syrric Mericles"] and r["Syrric Skysinger"], "two members who share a first name both stay on the roster")
+    check(r["Lichvane Mericles"] and r["Lichvane Skysinger"], "two members who share a first name both stay on the roster")
     rumor.env.GetGuildRosterInfo = real
 end
 do
@@ -13683,7 +13683,7 @@ end
 do
     -- 0.152.0: Nobody left out (Left.lua), rule by rule.
     local ns = rumor.ns
-    local r = {Zelax = {rank = "Inner Council"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Vigil = {rank = "Squire"}, Ghoul = {rank = "Recruit"}}
+    local r = {Duskhelm = {rank = "Inner Council"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Vigil = {rank = "Squire"}, Ghoul = {rank = "Recruit"}}
     -- The new member's own count.
     local own = {}
     check(not ns.leftNote(own, "Squire", "2026-01-01"), "only Recruits and Initiates count their days")
@@ -13705,14 +13705,14 @@ do
     d.left.members.bone.days, d.left.members.bone.grouped = 5, "2026-01-03"
     check(ns.leftState(d, "Bone", "2026-01-01", "2026-01-12") == "grouped", "nor after a group with a guildmate")
     -- Who hears it.
-    check(ns.leftFor({mentor = "Vigil"}, "Vigil", "Squire") and ns.leftFor({mentor = "Vigil"}, "Morth", "Knight") and not ns.leftFor({mentor = "Vigil"}, "Zelax", "Inner Council"), "the Mentor and Knights")
-    check(ns.leftFor({}, "Zelax", "Inner Council") and not ns.leftFor({}, "Morth", "Knight"), "Inner Council when there is no Mentor")
+    check(ns.leftFor({mentor = "Vigil"}, "Vigil", "Squire") and ns.leftFor({mentor = "Vigil"}, "Morth", "Knight") and not ns.leftFor({mentor = "Vigil"}, "Duskhelm", "Inner Council"), "the Mentor and Knights")
+    check(ns.leftFor({}, "Duskhelm", "Inner Council") and not ns.leftFor({}, "Morth", "Knight"), "Inner Council when there is no Mentor")
     -- Inner Council's days: the newest change stands, whoever made it.
     local function rule(from, w, o, a, at) local j = ns.buildLeftRule(from, {watch = w, online = o, after = a}, at); return ns.receiveLeftRule(d, j, ns.decode(j), from, r) end
-    check(not rule("Morth", 21, 2, 5, 10) and not rule("Zelax", 13, 2, 5, 10) and rule("Zelax", 21, 2, 5, 10) == "newcomer-rule" and not rule("Zelax", 14, 3, 7, 9) and ns.leftRule(d).watch == 21, "Inner Council only, from the listed numbers, and never an older one")
+    check(not rule("Morth", 21, 2, 5, 10) and not rule("Duskhelm", 13, 2, 5, 10) and rule("Duskhelm", 21, 2, 5, 10) == "newcomer-rule" and not rule("Duskhelm", 14, 3, 7, 9) and ns.leftRule(d).watch == 21, "Inner Council only, from the listed numbers, and never an older one")
     -- A take is not kept by the member, nor by those who never hear of it.
     local function take(db, me, from) local j = ns.buildLeftTake(from, "Bone", 100); return ns.receiveLeftTake(db, j, ns.decode(j), from, me, r) end
-    check(take(d, "Morth", "Zelax") == "newcomer-take" and not take(d, "Morth", "Vigil") and not take({}, "Bone", "Zelax") and not take({}, "Vigil", "Zelax"), "the first take stands, and the new member never hears of it")
+    check(take(d, "Morth", "Duskhelm") == "newcomer-take" and not take(d, "Morth", "Vigil") and not take({}, "Bone", "Duskhelm") and not take({}, "Vigil", "Duskhelm"), "the first take stands, and the new member never hears of it")
 
     -- In game: Bone is new, and Rumor and Grave are Inner Council.
     local bdb, alerts, invited, said, kept = bone.env.UDLBlackLedgerCharDB, {}, {}, {}, {}
@@ -19270,7 +19270,10 @@ do
     -- Another realm.
     local m = pe.roster.Rumor; local full = m.full
     m.full = "Rumor-Forever"; check(G.otherRealm("Rumor-Elsewhere") and not G.otherRealm("Rumor-Forever") and not G.otherRealm("Rumor"), "a name alike from another realm is not the member")
-    m.full = "Rumor"; check(not G.otherRealm("Rumor-Forever"), "with no realm known nothing is refused"); m.full = full
+    m.full = "Rumor"
+    local heard, of = G.realmsHeard, G.realmOf; G.realmsHeard, G.realmOf = {forever = true}, {}
+    check(not G.otherRealm("Rumor-Forever", "WHISPER") and G.otherRealm("Rumor-Elsewhere", "WHISPER"), "where the roster shows no realm, the guild channel tells which is ours")
+    G.realmsHeard, G.realmOf = heard, of; m.full = full
     check(G.stranger("Outsider") and G.stranger("Outsider-Forever") and not G.stranger("Rumor"), "a whisper from outside the guild is not read")
     -- Souls earned lately: capped, and never dated ahead.
     local b = {}; ns.noteSoul(b, {kind = "bank", amount = 900000, at = now}, "Bone", now); check(ns.soulBoard(b, now)[1].souls == ns.SOUL_REPORT and ns.noteSoul(b, {kind = "bank", amount = 5, at = now + 5000}, "Bone", now) == nil, "a report is capped")
@@ -21372,8 +21375,8 @@ end
         -- 236 Ready to rise: the count on Seals, for Inner Council only.
         check(type(G.readyToRise) == "function" and type(G.rankReadyTick) == "function", "Ready to rise is the Rank ready alert, with its count on Seals")
         -- 237 Proof stamp: the square holds the facts, or says it cannot.
-        local words = ns.stampText("Zelax", "UDL-I-0001", 1798243200, "AB12CD")
-        check(words:match("^UDL1|Zelax|UDL%-I%-0001|%d%d%d%d%d%d%d%dT%d%d%d%d%d%dZ|AB12CD|%u%u%u%u$") or words:match("^UDL1|Zelax|UDL%-I%-0001|.-|AB12CD|[%w]+$"), "the stamp's text holds who, what, when, the code and a check: " .. words)
+        local words = ns.stampText("Duskhelm", "UDL-I-0001", 1798243200, "AB12CD")
+        check(words:match("^UDL1|Duskhelm|UDL%-I%-0001|%d%d%d%d%d%d%d%dT%d%d%d%d%d%dZ|AB12CD|%u%u%u%u$") or words:match("^UDL1|Duskhelm|UDL%-I%-0001|.-|AB12CD|[%w]+$"), "the stamp's text holds who, what, when, the code and a check: " .. words)
         check(ns.stampText("Two Words", "x", 1, "c"):find("|Two Words|", 1, true), "a name with a space stays whole")
         local m, n = ns.stampSquare(words)
         check(m and (n == 29 or n == 33), "the text fits a code square of 29 or 33 cells")
@@ -22038,5 +22041,78 @@ end
         G.practice, G.lsOpen, G.lsAt = wasPractice, nil, nil
         pe.showView("home"); pe.refresh()
     end
+-- 0.242.0: the outsider gaps.
+do
+    local ns, env = vigil.ns, vigil.env
+    local pe = ns.panelEnv
+    local G, db, roster = pe.G, pe.db, pe.roster
+    local wasPractice = G.practice; check(not wasPractice, "real records, not practice")
+    local n = 0
+    -- One whole record as a hidden message; says whether it was taken (an answer waits for its sender).
+    local function hear(json, sender, channel)
+        n = n + 1
+        local id, took = ("fa%x"):format(n), nil
+        local courier, old = pe.courier, pe.courier.onMessage
+        courier.onMessage = function(...) took = true; return old(...) end
+        local parts = math.ceil(#json / 200)
+        for i = 1, parts do
+            vigil.event("CHAT_MSG_ADDON", ns.PREFIX, (channel == "GUILD" and "B" or "D") .. ":" .. id .. ":" .. i .. ":" .. parts .. ":" .. json:sub((i - 1) * 200 + 1, i * 200), channel or "WHISPER", sender)
+        end
+        courier.onMessage = old
+        return took == true
+    end
+    local hello = '{"schema":"udl.none"}'
+    local full, heard, of, askAt = roster.Grave.full, G.realmsHeard, G.realmOf, G.realmAskAt
+    -- 1. The same name on another realm, where the roster shows no realm.
+    roster.Grave.full, G.realmsHeard, G.realmOf, G.realmAskAt, G.realmAsk = "Grave", nil, nil, nil, nil
+    local realmCall = env.GetNormalizedRealmName
+    env.GetNormalizedRealmName = function() return "" end
+    local sent = #env.sent
+    check(not hear(hello, "Grave-Elsewhere"), "with no realm known yet a whisper that names one waits")
+    check(#env.sent == sent + 1 and G.realmAsk == env.sent[#env.sent][2], "and this character asks itself once how the game writes its realm")
+    check(not hear(hello, "Grave-Elsewhere") and #env.sent == sent + 1, "once a minute at most")
+    vigil.event("CHAT_MSG_ADDON", ns.PREFIX, "N:11", "WHISPER", "Vigil-Elsewhere")
+    check(not G.realmsHeard, "a made up answer teaches nothing")
+    vigil.event("CHAT_MSG_ADDON", ns.PREFIX, G.realmAsk, "WHISPER", "Vigil-Forever")
+    check(G.realmsHeard and G.realmsHeard.forever and not G.realmAsk, "its own answer does")
+    check(hear(hello, "Grave-Forever"), "then the real member is heard")
+    check(not hear(hello, "Grave-Elsewhere"), "and the same name from another realm is not")
+    G.realmsHeard, G.realmOf = nil, nil
+    check(hear(hello, "Grave-Forever", "GUILD") and G.realmOf.Grave == "forever", "the guild channel teaches the realm too")
+    check(not hear(hello, "Grave-Elsewhere") and hear(hello, "Grave-Forever") and hear(hello, "Grave"), "a name with no realm is on ours")
+    -- 2. An empty guild list.
+    local kept = {}
+    for k, v in pairs(roster) do kept[k] = v end
+    for k in pairs(kept) do roster[k] = nil end
+    check(not hear(hello, "Outsider-Forever") and not hear(hello, "Grave-Forever"), "before the guild list loads no whisper is read")
+    for k, v in pairs(kept) do roster[k] = v end
+    check(hear(hello, "Grave-Forever") and not hear(hello, "Outsider-Forever"), "after it loads members are, outsiders are not")
+    env.GetNormalizedRealmName = realmCall
+    roster.Grave.full, G.realmsHeard, G.realmOf, G.realmAskAt = full, heard, of, askAt
+    check(table.concat(G.check(), "\n"):find("Hidden messages turned away since login: %d+ from outside the guild, %d+ from another realm"), "the check counts what was turned away")
+    -- 3. A warning stays inside Inner Council until its three seals are on, then reaches the member once.
+    local R = rumor.ns.panelEnv
+    local json = rumor.ns.minify(rumor.ns.buildConductWarning({member = "Vigil", reason = "Gap test reason", reference = "BL-GAP", by = "Rumor"}))
+    local key = rumor.ns.fingerprint(json)
+    local said = {}
+    local notice = G.notice; G.notice = function(k, t, ...) said[#said + 1] = tostring(t); return notice(k, t, ...) end
+    R.G.propose(json, {Vigil = true}, "Conduct warning"); network()
+    check(R.db.seals[key] and R.db.seals[key].hold and hollow.ns.panelEnv.db.seals[key], "Inner Council holds the proposal")
+    check(not (db.seals and db.seals[key]), "the member's addon holds nothing after one seal")
+    local H, A = hollow.ns.panelEnv, grave.ns.panelEnv
+    H.G.sealRow({key = key, entry = H.db.seals[key]}); network()
+    check(not (db.seals and db.seals[key]), "nor after two")
+    A.G.sealRow({key = key, entry = A.db.seals[key]}); network()
+    check(db.seals and db.seals[key] and db.seals[key].done, "with three seals the member's addon holds the warning")
+    check(not R.db.seals[key].hold and not H.db.seals[key].hold and not A.db.seals[key].hold, "each sealer sends it once")
+    check(not table.concat(said, "|"):find("awaits your seal", 1, true), "a member is never told to seal")
+    -- An older version's early copy is kept quiet.
+    pe.afterReceive("seal", key)
+    check(not table.concat(said, "|"):find("awaits your seal", 1, true), "an early copy from an older version says nothing")
+    G.notice = notice
+    -- The Favor line has no count for a member.
+    local d = {sentAt = {q2 = 1000}, sentPetitions = {q2 = "x"}, judgments = {q2 = {status = "Verified", storedAt = 2000}}, credits = {}, seals = {}}
+    check(tostring(ns.proofWhere(d, "q2", "Vigil", 5000)):find("Favor waits for 3 seals", 1, true), "Deed evidence says the Favor waits for its seals")
+end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

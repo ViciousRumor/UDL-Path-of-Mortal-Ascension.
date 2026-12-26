@@ -691,17 +691,62 @@ end
 function G.today() return G.realmNow():sub(1, 10) end
 
 -- Whether a name from the group or chat is a guild member. On WoW: Forever the roster keeps surnames
--- ("Zelax Iceblood") while groups show first names, so a first name matches too.
--- A name alike from another realm is not the guild member. Where the game shows no realm there is nothing to compare.
-function G.otherRealm(sender)
-    if not G.readable(sender) or type(sender) ~= "string" then return false end
-    local theirs, m = sender:match("%-(.+)$"), roster[ns.shortName(sender)]
-    local ours = m and m.full and tostring(m.full):match("%-(.+)$")
-    return theirs ~= nil and ours ~= nil and theirs:gsub("[%s']", ""):lower() ~= ours:gsub("[%s']", ""):lower()
+-- ("Duskhelm Ashgrave") while groups show first names, so a first name matches too.
+-- A name alike from another realm is not the guild member. Where the roster shows no realm (0.242.0), the guild's own
+-- channel tells: only members can speak there, so the realms heard on it are the guild's. A whisper whose realm cannot
+-- be matched is refused with no answer, so a real member's addon tries again.
+function G.realmIn(name)
+    if not G.readable(name) or type(name) ~= "string" then return nil end
+    local realm = name:match("%-(.+)$")
+    return realm and (realm:gsub("[%s']", "")):lower() or nil
 end
--- A whisper from someone who is not on the roster is not read. No answer goes back, so a new recruit's addon tries again.
+function G.hearRealm(sender)
+    local realm = G.realmIn(sender)
+    if not realm then return end
+    G.realmsHeard, G.realmOf = G.realmsHeard or {}, G.realmOf or {}
+    G.realmsHeard[realm], G.realmOf[ns.shortName(sender)] = true, realm
+end
+function G.otherRealm(sender, channel)
+    local theirs = G.realmIn(sender)
+    if not theirs then return false end
+    local name = ns.shortName(sender)
+    local m = roster[name]
+    local ours = m and G.realmIn(m.full)
+    if ours then return theirs ~= ours end
+    if channel == "GUILD" then G.hearRealm(sender); return false end
+    if not m then return false end
+    local known = G.realmOf and G.realmOf[name]
+    if known then return theirs ~= known end
+    if G.realmsHeard and next(G.realmsHeard) then return not G.realmsHeard[theirs] end
+    local okR, mine = pcall(function() return GetNormalizedRealmName() end)
+    mine = okR and G.realmIn("x-" .. tostring(G.readable(mine) and mine or "")) or nil
+    if mine then return theirs ~= mine end
+    if channel ~= "WHISPER" then return false end
+    pcall(G.askRealm)
+    return true
+end
+-- Nobody has spoken on the guild channel yet: this character whispers itself a number only it knows. The sender's name
+-- on it shows how the game writes this realm. At most once a minute, and only when a whisper needs it.
+function G.askRealm()
+    if G.realmAskAt and time() - G.realmAskAt < 60 then return end
+    G.realmAskAt, G.realmAsk = time(), ("N:%d%d"):format(math.random(99999999), math.random(99999999))
+    C_ChatInfo.SendAddonMessage(ns.PREFIX, G.realmAsk, "WHISPER", roster[me] and roster[me].full or me)
+end
+function G.realmAnswer(prefix, text, channel, sender)
+    if not G.realmAsk or prefix ~= ns.PREFIX or channel ~= "WHISPER" or not G.readable(text) or text ~= G.realmAsk then return false end
+    G.realmAsk = nil
+    G.hearRealm(sender)
+    return true
+end
+-- A whisper from someone who is not on the roster is not read, nor one that comes before the roster has loaded, nor one
+-- whose sender the game hides. No answer goes back, so a new recruit's addon tries again.
 function G.stranger(sender)
-    return next(roster) ~= nil and G.readable(sender) and roster[ns.shortName(sender)] == nil
+    return not G.readable(sender) or roster[ns.shortName(sender)] == nil
+end
+-- Counted for /blackledger check: how many hidden messages were turned away since login, never what they said.
+function G.turnAway(why)
+    G.turned = G.turned or {realm = 0, stranger = 0}
+    G.turned[why] = G.turned[why] + 1
 end
 function G.inGuild(name)
     local short = ns.shortName(tostring(name or ""))
@@ -4872,7 +4917,7 @@ function G.whereAmI()
     local guild, rankName = ask(GetGuildInfo, "player")
     local function text(v) return type(v) == "string" and v ~= "" and v or nil end
     -- WoW: Forever leaves the realm name empty. UnitFullName is no help: there its second value is the
-    -- character's surname ("Zelax", "Iceblood"), not a realm.
+    -- character's surname ("Duskhelm", "Ashgrave"), not a realm.
     local realm = text(ask(GetRealmName))
     local normalized = text(ask(GetNormalizedRealmName))
     return {guild = text(guild), rankName = text(rankName), realm = realm, normalized = normalized}
@@ -6308,6 +6353,8 @@ function G.check()
             .. tostring(mine.rank or "no UDL rank (rename the rank Recruit, Initiate, Squire, Knight, Officer or Arch Lich)")
             .. (mine.fromSelf and " (from your own guild info, your roster row was not found)" or ""))
             or "not found in the guild (open the guild window with J, then check again)") .. "."
+        .. (" Hidden messages turned away since login: %d from outside the guild, %d from another realm."):format(
+            G.turned and G.turned.stranger or 0, G.turned and G.turned.realm or 0)
     local account = G.trial() and "trial account (the game may block its addon messages)" or "full account"
     local messaging = G.chatLocked() == true and "blocked by the game right now. The Black Ledger holds its messages until allowed"
         or G.holdGuild() and "guild messages held while inside this instance" or "allowed"

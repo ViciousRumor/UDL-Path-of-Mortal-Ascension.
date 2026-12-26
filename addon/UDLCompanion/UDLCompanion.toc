@@ -1,7 +1,9 @@
 ## Interface: 16001, 16002, 16100
 ## Title: The Undead Lords Companion
 ## Notes: The Undead Lords guild companion: gathering routes, gear and BiS, profession leveling, macros
-## Version: 0.3.0
+## Author: Vicious Rumor
+## X-License: All Rights Reserved
+## Version: 0.3.1
 ## IconTexture: Interface\AddOns\UDLCompanion\Media\Emblem64
 ## OptionalDeps: GatherMate2, GatherMate2_Data, TomTom
 ## SavedVariables: UDLCompanionDB

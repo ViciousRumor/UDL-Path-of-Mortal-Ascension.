@@ -185,9 +185,18 @@ end
 
 -- This Inner Council member proposes or seals a record. Returns the seal to post, its recipients,
 -- and the outcome if this seal completed it.
+-- 0.242.0: until the three seals are on, it stays inside Inner Council. The members it is about get it afterwards,
+-- from ns.releaseSeals.
+local function lateNames(to, me, roster)
+    local late = {}
+    for name in pairs(to) do
+        if not (roster[name] and roster[name].rank == "Inner Council") and not ns.sameName(name, me) then late[name] = true end
+    end
+    return late
+end
+
 function ns.seal(db, recordJson, to, me, roster)
     local recipients = {}
-    for name in pairs(to) do recipients[name] = true end
     for name, member in pairs(roster) do
         if member.rank == "Inner Council" and not ns.sameName(name, me) then recipients[name] = true end
     end
@@ -195,9 +204,30 @@ function ns.seal(db, recordJson, to, me, roster)
     local kind, reason = ns.receiveSeal(db, ns.decode(wrapper), me, me, roster)
     local kept = db.seals and db.seals[fingerprint(ns.minify(recordJson))]
     assert(kept and kept.sealers[tostring(me)], "Cannot seal: " .. tostring(reason))
+    kept.hold = next(lateNames(kept.to, me, roster)) ~= nil or nil
     recipients[me] = nil
     for name in pairs(recipients) do if ns.sameName(name, me) then recipients[name] = nil end end
     return wrapper, recipients, kind, reason
+end
+
+-- Send this Inner Council member's own seal on every record that is now complete to the members it is about. Each of
+-- the three sealers does the same, so the member's addon counts three seals from three senders, as before.
+function ns.releaseSeals(db, courier, me, roster)
+    local ready = {}
+    for _, entry in pairs(db.seals or {}) do
+        if entry.hold and ns.sealsComplete(entry) and entry.sealers[tostring(me)] then ready[#ready+1] = entry end
+    end
+    -- Oldest first: Favor follows the verification it rests on.
+    table.sort(ready, function(a, b)
+        if (a.receivedAt or 0) ~= (b.receivedAt or 0) then return (a.receivedAt or 0) < (b.receivedAt or 0) end
+        return a.json < b.json
+    end)
+    for _, entry in ipairs(ready) do
+        entry.hold = nil
+        local late = lateNames(entry.to, me, roster)
+        if next(late) then courier.post(ns.buildSeal(entry.json, entry.to), late, "Sealed record") end
+    end
+    return #ready
 end
 
 -- Seals awaiting this Inner Council member, oldest first.
