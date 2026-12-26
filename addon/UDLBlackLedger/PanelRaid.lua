@@ -618,7 +618,7 @@ end
 
 -- One item is up -------------------------------------------------------------------------------------------------------
 function G.rlNew(token, rule, item, id, event, lead)
-    G.rl = {token = token, rule = rule, item = item, id = id, event = event, lead = lead, need = {}, rolls = {}, votes = {}, paid = {}, at = time(), price = ns.pveNum(db, "dkp-item"), why = ""}
+    G.rl = {token = token, rule = rule, item = item, id = id, event = event, lead = lead, need = {}, rolls = {}, more = {}, early = {}, votes = {}, paid = {}, at = time(), price = ns.pveNum(db, "dkp-item"), why = ""}
     return G.rl
 end
 -- Souls roll (0.231.0). A member pays Souls to roll. The winner's stay spent, everyone else's return.
@@ -643,9 +643,10 @@ function G.rlPayRoll()
         db.raidHold = {token = up.token, event = up.event, item = up.item, id = up.id, price = up.price, at = G.serverNow(), lead = up.lead}
         if G.drawTracker then pcall(G.drawTracker, "souls") end
     end
-    up.paid[k], up.need[k] = true, true
+    local early = #(up.early[k] or {})
+    up.paid[k], up.need[k], up.early[k] = true, true, nil
     if G.practice then G.rlRolled(me, math.random(100)); return ("You paid %d Souls and rolled %d"):format(up.price, up.rolls[k]) end
-    G.groupSay("raidpaid", ns.raidItemText("paid", up.token))
+    G.groupSay("raidpaid", ns.raidItemText("paid", up.token, early))
     G.groupDraw()
     if up.rolls[k] then return "You already rolled " .. up.rolls[k] end
     assert(RandomRoll, "You paid. The game has no roll here, so type /roll")
@@ -709,14 +710,24 @@ end
 -- What the raid chat hears, by a click.
 function G.rlCall()
     local up = assert(G.rl, "No item is up")
-    local rows, _, open = G.rlRows()
+    local rows, tie, open = G.rlRows()
     local names = {}
+    if tie and up.rule ~= "lc" then return G.rlSay(up.item .. ": " .. G.rlTieText(rows)) end
     for _, x in ipairs(rows) do names[#names+1] = x.who end
     local text
     if ns.reserveRule(up.rule) then text = (open and #names == 0 or open) and up.item .. ": nobody reserved it. Roll if you need it" or up.item .. ": roll, " .. table.concat(names, ", ")
     elseif up.rule == "souls" then text = ("%s: %d Souls to roll. Press Pay and roll in its box. Only the winner pays"):format(up.item, up.price)
     else text = up.item .. (up.rule == "dkp" and (": say if you want it for %d %s"):format(up.price, ns.ptsWord(db)) or ": say if you want it. The Officers decide") end
     return G.rlSay(text)
+end
+-- Who must roll to break the tie, in words and for one member.
+function G.rlTieText(rows)
+    local who, first = {}, false
+    for _, x in ipairs(rows) do if x.again then who[#who+1] = x.who; first = G.rl.rule == "dkp" and #x.ties == 0 end end
+    return ("Even at the top. %s %s%s"):format(#who > 3 and "They" or table.concat(who, " and "), #who == 1 and "rolls" or "roll", first and "" or " again")
+end
+function G.rlAgain(rows)
+    for _, x in ipairs(rows) do if x.again and ns.sameName(x.who, me) then return G.rl.rule == "dkp" and #x.ties == 0 and "You are even. Roll now" or "You are even. Roll again" end end
 end
 function G.rlSay(text)
     if G.practice then return G.practiceSay("to the raid: " .. text) end
@@ -748,7 +759,11 @@ function G.rlLeadBox(event)
         if up.rule == "dkp" then
             out[#out+1] = {text = ("Price: %d %s"):format(up.price, ns.ptsWord(db)), buttons = {{"Less", function() up.price = math.max(0, up.price - 5) end}, {"More", function() up.price = up.price + 5 end}}}
         end
-        if tie then out[#out+1] = {text = up.rule == "lc" and "The votes are even" or "Even at the top. They roll again", color = {.94, .60, .45}} end
+        if tie then
+            local again = up.rule ~= "lc" and G.rlAgain(rows)
+            out[#out+1] = {text = up.rule == "lc" and "The votes are even" or G.rlTieText(rows), color = {.94, .60, .45}}
+            if again then out[#out+1] = {text = again, color = {.94, .84, .56}, buttons = {{"Roll", G.rlRoll}}} end
+        end
         for i, x in ipairs(rows) do
             local b = {{"Give", function() return G.rlGive(x.who, x.why) end}}
             if up.rule == "lc" then table.insert(b, 1, {"Vote", function() return G.rlVote(x.who) end, nil, up.votes[ns.lowName(me)] ~= nil and ns.sameName(up.votes[ns.lowName(me)], x.who)}) end
@@ -824,7 +839,11 @@ function G.rlItemBox()
         if G.rl ~= up then return nil end
         local out, rows, tie, open = {}, G.rlRows()
         local mine = up.need[ns.lowName(me)]
-        if up.rule == "souls" then
+        local again = tie and up.rule ~= "lc" and G.rlAgain(rows)
+        if again then
+            out[1] = {text = again, color = {.94, .84, .56}}
+            out[2] = {buttons = {{"Roll", G.rlRoll}, {"Pass", function() return G.rlNeed(false) end, true}}}
+        elseif up.rule == "souls" then
             local paid = up.paid[ns.lowName(me)] == true
             out[1] = {text = paid and ("You paid %d Souls. They return unless you win"):format(up.price)
                 or ("%s: %d Souls to roll. You have %d. Only the winner pays"):format(up.top and "Top item" or "Item", up.price, ns.souls(db).held)}
@@ -832,12 +851,13 @@ function G.rlItemBox()
         elseif ns.reserveRule(up.rule) then
             local named = open
             for _, x in ipairs(rows) do named = named or ns.sameName(x.who, me) end
-            out[1] = {text = open and "Nobody reserved it. Roll if you need it" or named and "You reserved it. Roll now" or "Others reserved it, so you do not roll"}
+            out[1] = {text = open and "Nobody reserved it. Roll if you need it" or named and (up.rolls[ns.lowName(me)] and "You reserved it, and you rolled" or "You reserved it. Roll now") or "Others reserved it, so you do not roll"}
             if named then out[2] = {buttons = {{"Roll", G.rlRoll, nil, up.rolls[ns.lowName(me)] ~= nil}, {"Pass", function() return G.rlNeed(false) end, true}}} end
         else
             out[1] = {text = up.rule == "dkp" and ("You have %d %s. It costs about %d"):format(ns.dkp(db, me), ns.ptsWord(db), up.price) or "Say if you want it. The Officers vote in private"}
             out[2] = {buttons = {{"I want it", function() return G.rlNeed(true) end, nil, mine == true}, {"Pass", function() return G.rlNeed(false) end, true, mine == false}}}
         end
+        if tie and up.rule ~= "lc" and not again then out[#out+1] = {text = G.rlTieText(rows), color = {.94, .60, .45}} end
         for i, x in ipairs(rows) do if i <= 6 then out[#out+1] = {text = safeText(x.who) .. (up.rule == "lc" and " wants it" or ": " .. x.note)} end end
         return out
     end})
@@ -851,19 +871,37 @@ function G.rlNeed(yes)
 end
 -- The game rolls. The addon only reads the line it prints.
 function G.rlRoll()
-    local up = assert(G.rl, "No item is up")
-    up.need[ns.lowName(me)] = true
-    if G.practice then G.rlRolled(me, math.random(100)); return "You rolled " .. up.rolls[ns.lowName(me)] end
-    G.groupSay("raidneed", ns.raidItemText("need", up.token, true))
+    local up, k = assert(G.rl, "No item is up"), ns.lowName(me)
+    local n = #(up.more[k] or {}) + (up.rolls[k] and 1 or 0)
+    -- 0.252.0: one roll for the item, and one for each tie at the top.
+    local again = n > 0 and G.rlAgain(G.rlRows())
+    assert(n == 0 or again, "You already rolled " .. tostring(up.rolls[k]))
+    assert(not (up.asked and up.asked.n == n and time() - up.asked.at < 3), "Your roll is on its way")
+    if G.practice then
+        local roll = math.random(100)
+        up.need[k] = true
+        G.rlRolled(me, roll)
+        return "You rolled " .. roll
+    end
+    if up.need[k] ~= true or not again then
+        up.need[k] = true
+        G.groupSay("raidneed", ns.raidItemText("need", up.token, true))
+    end
+    up.asked = {n = n, at = time()}
     assert(RandomRoll, "The game has no roll here. Type /roll")
     RandomRoll(1, 100)
     return "You roll"
 end
 function G.rlRolled(who, n)
-    local up = G.rl
-    if not up or up.rolls[ns.lowName(who)] then return end   -- the first roll counts
-    if up.rule == "souls" and not up.paid[ns.lowName(who)] then return end   -- a roll before paying is no roll
-    up.rolls[ns.lowName(who)] = n
+    local up, k = G.rl, ns.lowName(who)
+    if not up then return end
+    -- A roll before paying is no roll. It is kept until the word of the payment says whether it came before or after.
+    local list = up.rule == "souls" and not up.paid[k] and up.early or up.rolls[k] and up.more
+    if not list then up.rolls[k] = n   -- the first roll counts, and a later one only breaks a tie (ns.raidTie)
+    else
+        list[k] = list[k] or {}
+        if #list[k] < 20 then list[k][#list[k]+1] = n end
+    end
     G.boxFill(); G.groupDraw()
 end
 function G.rlSystem(text)
@@ -918,7 +956,12 @@ function G.rlGroupHeard(text, sender)
     elseif r.kind == "paid" then
         local k = ns.lowName(sender)
         if G.rl.rule == "souls" then
-            if not G.rl.paid[k] then G.rl.paid[k], G.rl.rolls[k] = true, nil end
+            if not G.rl.paid[k] then
+                -- 0.252.0: a roll made after paying may be heard before the payment is. Only those made before it are dropped.
+                local list = G.rl.early[k] or {}
+                G.rl.paid[k], G.rl.early[k] = true, nil
+                for i = r.early + 1, #list do G.rlRolled(ns.shortName(sender), list[i]) end
+            end
             G.rl.need[k] = true
         end
         G.boxFill()
@@ -1119,8 +1162,8 @@ function G.rlTrackRows(add)
     local r, event = G.rlRaidRule()
     if not r then return false end
     if G.rl then
-        local rows = G.rlRows()
-        add({safeText(G.rl.item) .. " is up" .. (rows[1] and rows[1].score and G.rl.rule ~= "lc" and (". First: %s"):format(rows[1].who) or ""), "gold", "raidup", "Open"})
+        local rows, tie = G.rlRows()
+        add({safeText(G.rl.item) .. " is up" .. (tie and G.rl.rule ~= "lc" and ". " .. (G.rlAgain(rows) or "Even at the top") or rows[1] and rows[1].score and G.rl.rule ~= "lc" and (". First: %s"):format(rows[1].who) or ""), "gold", "raidup", "Open"})
     else add({"Loot rule: " .. ns.RAID_RULE_BY[r.rule].name, "gold", "raidup", G.rlLeads(event, r) and "Item up" or "Book"}) end
     return true
 end

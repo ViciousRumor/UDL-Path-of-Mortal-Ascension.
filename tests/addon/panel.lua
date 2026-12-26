@@ -17297,7 +17297,7 @@ do
         local names, even, got = order(0, "sr", rolls); check(names == "Zed Bone Morth Vigil" and not even and got[1].note == "rolled 90", "no edge, as before: " .. names)
         names = order(1, "sr", rolls, nil, true); check(names == "Zed Bone Morth Vigil", "without ranks, as before: " .. names)
         names, even, got = order(1, "sr", {vigil = 60, morth = 60, bone = 60}); check(names == "Morth Vigil Bone" and even == false and got[1].why == "Nobody reserved it, rolled 60, higher rank at a tie" and got[1].note == "rolled 60, higher rank at a tie" and got[2].why == "Nobody reserved it, rolled 60", names .. ". " .. got[1].why)
-        names, even, got = order(1, "sr", {zed = 60, abe = 60, bone = 10}); check(names == "Abe Zed Bone" and even == true and got[1].note == "rolled 60", "two guests are even")
+        names, even, got = order(1, "sr", {zed = 60, abe = 60, bone = 10}); check(names == "Abe Zed Bone" and even == true and got[1].note == "rolled 60, rolls again", "two guests are even")
         names, even = order(1, "sr", {zed = 60, ash = 60}); check(names == "Ash Zed" and even == false, "a member with a rank of another name is no guest")
         names, even, got = order(2, "sr", rolls); check(names == "Bone Morth Vigil Zed" and even == true and got[4].note == "rolled 90, guest" and got[1].why == "Nobody reserved it, rolled 60, members before guests", names .. ". " .. got[1].why)
         names, even, got = order(2, "sr", {bone = 40, zed = 30}); check(names == "Bone Zed" and got[1].why == "Nobody reserved it, rolled 40", "the higher roll needs no other reason")
@@ -17305,6 +17305,49 @@ do
         names, even, got = order(2, "lc", {}, {need = {zed = true, morth = true}, votes = {rumor = "Zed"}}); check(names == "Zed Morth" and got[1].note == "1 vote", "votes decide: " .. names)
         names, even, got = order(1, "lc", {}, {need = {bone = true, morth = true}, votes = {rumor = "Bone", grave = "Morth"}}); check(names == "Morth Bone" and even == false and got[1].note == "1 vote, higher rank at a tie", "even votes: " .. names)
         names, even = order(1, "lc", {}, {need = {bone = true, morth = true}}); check(names == "Bone Morth" and even == true, "without a vote rank picks nobody")
+    end
+    -- 0.252.0: a tie at the top is broken by rolls, each member's own in the order they were made.
+    do
+        local ranks = {Vigil = "Knight", Morth = "Knight", Bone = "Recruit"}
+        rule("Rumor", "sr", "2027-01-14 10:00", T0, {event = "EV-t", edge = 0})
+        local function tie(key, rolls, more, extra)
+            local u = {token = 9, rule = key, event = "EV-t", item = "Cloak", need = {}, rolls = rolls, more = more or {}, votes = {}, paid = {}, price = 5}
+            for k, v in pairs(extra or {}) do u[k] = v end
+            local got, even = ns.raidRank(d, u, {"Vigil", "Morth", "Bone"}, function(n) return ranks[n] end)
+            local words = {}
+            for i, w in ipairs(got) do words[i] = w.who .. ": " .. w.note .. (w.again and "!" or "") end
+            return table.concat(words, "; "), even, got
+        end
+        local function is(want, wantEven, why, ...) local words, even, got = tie(...); check(words == want and even == wantEven, why .. ": " .. words .. " " .. tostring(even)); return got end
+        is("Morth: rolled 57, rolls again!; Vigil: rolled 57, rolls again!; Bone: rolled 30", true, "even: both roll again", "sr", {vigil = 57, morth = 57, bone = 30})
+        is("Vigil: rolled 57, tie roll 12; Morth: rolled 57, rolls again!; Bone: rolled 30", true, "one of them rolled: the other still does", "sr", {vigil = 57, morth = 57, bone = 30}, {vigil = {12}})
+        local got = is("Vigil: rolled 57, tie roll 80; Morth: rolled 57, tie roll 12; Bone: rolled 30", false, "broken, and a third roll of one who was not even is nothing", "sr", {vigil = 57, morth = 57, bone = 30}, {vigil = {80, 1}, morth = {12, 100}, bone = {100, 100}})
+        check(got[1].why == "Nobody reserved it, rolled 57, tie roll 80" and got[1].score == 57, "the book names both rolls: " .. got[1].why)
+        is("Vigil: rolled 58; Morth: rolled 57", false, "a roll that is not even is never made better", "sr", {vigil = 58, morth = 57}, {morth = {100}, vigil = {1}})
+        is("Morth: rolled 57, tie roll 80, rolls again!; Vigil: rolled 57, tie roll 80, rolls again!; Bone: rolled 57, tie roll 2", true, "even once more: another round for those two", "sr", {vigil = 57, morth = 57, bone = 57}, {vigil = {80}, morth = {80}, bone = {2, 99}})
+        got = is("Vigil: rolled 57, tie rolls 80 and 9; Morth: rolled 57, tie rolls 80 and 8; Bone: rolled 57, tie roll 2", false, "the third round", "sr", {vigil = 57, morth = 57, bone = 57}, {vigil = {80, 9}, morth = {80, 8}, bone = {2, 99}})
+        is("Morth: rolled 57", false, "who passes gives way", "sr", {vigil = 57, morth = 57}, {morth = {12}}, {need = {vigil = false, morth = true}})
+        is("Morth: paid, rolled 40, tie roll 9; Vigil: paid, rolled 40, tie roll 8", false, "a Souls roll", "souls", {vigil = 40, morth = 40, bone = 99}, {vigil = {8}, morth = {9}}, {need = {vigil = true, morth = true, bone = true}, paid = {vigil = true, morth = true}})
+        -- Reserved, with the bonus: the first roll and its bonus stay shown.
+        rule("Rumor", "srb", "2027-01-14 10:00", T0 + 1, {event = "EV-t", edge = 0})
+        for _, n2 in ipairs({"Vigil", "Morth"}) do reserve(n2, {{i = "Blade", id = 5}}, "2027-01-15 12:00", nil, "EV-t") end
+        local bonus = ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") * 10; check(bonus > 0 and ns.missedReserves(d, "Morth", "Blade", 5, "2027-01-15 20:00") == 0, "a bonus: " .. bonus)
+        is(("Vigil: rolled 20 and %d bonus, tie roll 7; Morth: rolled %d, tie roll 6"):format(bonus, 20 + bonus), false, "even with a bonus", "srb", {vigil = 20, morth = 20 + bonus}, {vigil = {7}, morth = {6}}, {item = "Blade", id = 5})
+        is(("Morth: rolled %d; Vigil: rolled 20 and %d bonus"):format(20 + bonus, bonus), false, "who reserved it and passes at the tie", "srb", {vigil = 20, morth = 20 + bonus}, {morth = {6}}, {item = "Blade", id = 5, need = {vigil = false}})
+        -- Rank breaks a tie: only the same rank rolls again.
+        rule("Rumor", "sr", "2027-01-14 10:00", T0 + 2, {event = "EV-t", edge = 1})
+        is("Vigil: rolled 57, higher rank at a tie; Bone: rolled 57", false, "ranks that differ settle it, and no roll is asked", "sr", {vigil = 57, bone = 57}, {bone = {100}})
+        is("Morth: rolled 57, rolls again!; Vigil: rolled 57, rolls again!; Bone: rolled 57", true, "two Knights are even, a Recruit is not", "sr", {vigil = 57, morth = 57, bone = 57}, {bone = {100}})
+        -- DKP: a roll counts only between even points, and the first one already does.
+        local pts = ns.dkp; ns.dkp = function(_, n2) return ({Vigil = 40, Morth = 40, Bone = 10})[n2] end
+        local need = {need = {vigil = true, morth = true, bone = true}}
+        rule("Rumor", "dkp", "2027-01-14 10:00", T0 + 3, {event = "EV-t", edge = 0})
+        is("Morth: 40 points, rolls now!; Vigil: 40 points, rolls now!; Bone: 10 points", true, "even points", "dkp", {bone = 100}, {}, need)
+        is("Vigil: 40 points, tie roll 3; Morth: 40 points, rolls now!; Bone: 10 points", true, "one roll does not decide it alone", "dkp", {vigil = 3}, {}, need)
+        got = is("Morth: 40 points, tie roll 5; Vigil: 40 points, tie roll 3; Bone: 10 points", false, "the roll decides", "dkp", {vigil = 3, morth = 5}, {}, need); check(got[1].why == "The most points, 40, tie roll 5", got[1].why)
+        is("Vigil: 40 points, tie rolls 5 and 2; Morth: 40 points, tie rolls 5 and 1; Bone: 10 points", false, "and again", "dkp", {vigil = 5, morth = 5}, {vigil = {2}, morth = {1}}, need)
+        ns.dkp = pts
+        is("Morth: 0 votes; Vigil: 0 votes", true, "votes are not rolled for", "lc", {vigil = 5, morth = 9}, {}, {need = {vigil = true, morth = true}})
     end
     -- The loot addon: who may pick, and the same answer in any order.
     do
@@ -19020,6 +19063,38 @@ do
     d.signups.C1 = {morth = {status = "Coming", character = "Morth", role = "Damage", signedAt = "1"}, bone = {status = "Coming", character = "Bone", role = "Damage", signedAt = "2"}, vigil = {status = "Coming", character = "Vigil", role = "Damage", signedAt = "3"}}
     check(hear("Morth", "udl.contest", {event = "C1", n = 5}) == "pve" and hear("Bone", "udl.contest", {event = "C1", n = 7}) == "pve", "two counts"); hear("Bone", "udl.contest", {event = "C1", n = 6, at = T0 + 5})
     ns.contestAdd(d, con, "Vigil", 7, T0 + 6); local board = ns.contestBoard(ns.contestBook(d, con)); check(#board == 3 and board[1].by == "Bone" and board[1].n == 7 and table.concat(ns.contestFirst(ns.contestBook(d, con)), ",") == "Bone,Vigil", "a count never falls, and a first place can be shared")
+    -- 0.252.0: results close a minute before the winner is told, by the time they were sent, whenever they arrive.
+    ;(function()
+        local to = T0 + 3600; local last = to + 1740
+        local function fresh() return {ui = {}, events = {C1 = con, R1 = race}, signups = {C1 = d.signups.C1, R1 = d.signups.R1}} end
+        local function send(at, who, schema, f, x) f.schema, f.version, f.by, f.at = schema, 1, who, x; return ns.receivePve(at, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, T0 + 90000) end
+        local x = fresh()
+        check(send(x, "Morth", "udl.contest", {event = "C1", n = 5}, last) == "pve" and send(x, "Bone", "udl.contest", {event = "C1", n = 9}, last + 1) == nil and select(2, send(x, "Bone", "udl.contest", {event = "C1", n = 9}, to + 80000)) == "too late", "a count sent long after the end is refused")
+        check(send(x, "Bone", "udl.race-run", {event = "R1", secs = 900, n = 2, clear = 1, who = {"Bone"}}, race.to + 1740) == "pve" and select(2, send(x, "Grim", "udl.race-run", {event = "R1", secs = 800, n = 2, clear = 1, who = {"Grim"}}, race.to + 1741)) == "too late", "and so is a race")
+        -- Who holds what: only from one who signed up, after the end, one number for each name.
+        local function holds(who, list, v, x2, at) return send(at or x, who, "udl.contest-held", {event = "C1", who = list, v = v}, x2 or last + 20) end
+        check(holds("Morth", {"Morth"}, {5}) == "pve" and holds("Grim", {"Morth"}, {5}) == nil and holds("Bone", {"Morth"}, {}) == nil and holds("Bone", {"Morth"}, {"x"}) == nil and holds("Bone", "Morth", {5}) == nil and holds("Bone", {"Morth"}, {5}, to - 1) == nil, "a list of what one holds")
+        local w, v = ns.nightHeld(ns.contestBook(x, con)); check(table.concat(w, ",") == "Morth" and v[1] == 5, "what this one holds"); w, v = ns.nightHeld(ns.raceBook(x, race)); check(w[1] == "Bone" and v[1] == race.to + 1740, "a race: when it was sent")
+        -- One was there, one came online hours later. Whatever order the records come in, both name the same winner.
+        local tell = to + ns.NIGHT_SETTLE
+        local list = {{"Morth", "udl.contest", {event = "C1", n = 5}, to}, {"Bone", "udl.contest", {event = "C1", n = 7}, to + 1500}, {"Morth", "udl.contest-held", {event = "C1", who = {"Bone", "Morth"}, v = {7, 5}}, last + 20}}
+        for _, o in ipairs({{1, 2, 3}, {1, 3, 2}, {2, 1, 3}, {2, 3, 1}, {3, 1, 2}, {3, 2, 1}}) do
+            x = fresh(); local b = ns.contestBook(x, con); local since, now2, told = tell + 9000, tell + 9400, nil
+            check(ns.nightReady(b, "Vigil", now2, since) == false, "nothing heard yet")
+            for i, k in ipairs(o) do
+                send(x, list[k][1], list[k][2], list[k][3], list[k][4])
+                local ready, sure = ns.nightReady(b, "Vigil", now2, since)
+                if ready and not told then told = i; check(sure and table.concat(ns.contestFirst(b), ",") == "Bone", "the same winner"); ns.nightTold(b, true) end
+            end
+            check(told == 3 and not ns.nightOpen(b), "told once all three were heard: " .. tostring(told))
+            send(x, "Morth", "udl.contest", {event = "C1", n = 50}, last); check(b.list.morth.n == 5 and ns.contestFirst(b)[1] == "Bone", "and nothing changes it")
+        end
+        -- Told without a winner: one more result in time is looked at, as the others had it.
+        x = fresh(); local b = ns.contestBook(x, con); send(x, "Morth", "udl.contest", {event = "C1", n = 5}, to); ns.nightTold(b, false); check(not ns.nightOpen(b), "nothing new"); send(x, "Bone", "udl.contest", {event = "C1", n = 7}, to); check(ns.nightOpen(b), "one more"); check(not ns.nightOpen({told = true, list = {a = 1}}), "one told before this version stays told")
+        -- After the event has left the Calendar the results still come in.
+        x.events, x.signups = {}, {}; check(send(x, "Vigil", "udl.contest", {event = "C1", n = 8}, to) == "pve" and select(2, send(x, "Grim", "udl.contest", {event = "C1", n = 8}, to)) == "not signed up" and send(x, "Vigil", "udl.contest", {event = "C2", n = 8}, to) == nil, "from those who had signed up")
+        b = {list = {vigil = {by = "Vigil", n = 9, at = 1}}, mine = 9, sent = 4}; ns.contestClose(b, "Vigil"); check(b.list.vigil.n == 4, "the others heard 4"); b.sent = nil; ns.contestClose(b, "Vigil"); check(b.list.vigil == nil, "they heard nothing")
+    end)()
     -- Bingo: the same card everywhere, 12 lines, a line once done.
     local card = ns.bingoCard(2900); local seen, dungeons = {}, 0
     for _, sq in ipairs(card) do check(not seen[sq.key] and #sq.name <= 10, sq.key .. " " .. sq.name); seen[sq.key] = true; if sq.place then dungeons = dungeons + 1 end end
@@ -19145,8 +19220,8 @@ do
         -- The contest: its start, your loot, the result.
         said = {}; con.from, con.to = now, now + 3600; G.ntTick(); heard("contest: The contest has begun: most ore until ")
         G.ntLoot("You receive loot: |cffffffff|Hitem:2770::::::::20:::::|h[Copper Ore]|h|rx3."); check(track():find("You: 3. You are first", 1, true), track()); G.practiceHear("Bonewick", "udl.contest", {event = con.id, n = 1})
-        rns.pvePart(PE.db, "paid").contest = nil; said = {}; held = rns.souls(PE.db).held; con.from, con.to = now - 3600 - rns.NIGHT_SETTLE, now - rns.NIGHT_SETTLE - 1; rns.contestBook(PE.db, con).sent = 0; local ntHeld = G.ntHeld; G.ntHeld = function() return true end; G.ntTick(); G.ntHeld = ntHeld
-        heard("contest: Contest: most ore: " .. PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid"); check(rns.pvePart(PE.db, "nightout")["contest" .. con.id].fields.n == 3, "a count held inside an instance waits"); G.ntTick(); check(next(rns.pvePart(PE.db, "nightout")) == nil, "and goes out")
+        rns.pvePart(PE.db, "paid").contest = nil; said = {}; held = rns.souls(PE.db).held; con.from, con.to = now - 3600 - rns.NIGHT_SETTLE, now - rns.NIGHT_SETTLE - 1; rns.contestBook(PE.db, con).sent = 3; local ntHeld = G.ntHeld; G.ntHeld = function() return true end; G.ntTick(); G.ntHeld = ntHeld
+        heard("contest: Contest: most ore: " .. PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid"); check(rns.pvePart(PE.db, "nightout")["contest" .. con.id] == nil, "a count that did not leave before the winner is told is not sent after")
         said = {}; G.ntLoot("You receive loot: |cffffffff|Hitem:2770::::::::20:::::|h[Copper Ore]|h|rx3."); G.ntTick(); check(#said == 0 and track() == "" and rns.pvePart(PE.db, "contests")[con.id].mine == 3 and not G.evAny("contest") and not G.evAny("racenight"), "nothing more counts")
         PVE.lacks(cal(con), "Counts: most ore")
         -- With nothing that stays, a tick does not read the Calendar.
@@ -19158,6 +19233,47 @@ do
         local made = con.updatedAt; con.updatedAt = rns.timestamp(rns.guildOff("contest").at + 1); check(not G.evStays("contest", con), "posted after"); G.practiceSign(con, PE.me, "Damage", 1); rns.evTurn = rns.evTurn + 1; check(not G.evStays("contest", con) and not G.evAny("contest"), "also for who signed up"); con.updatedAt = made; G.pveSet("guild:contest", 1)
         PE.db.events[ids.racenight], PE.db.events[ids.contest] = nil, nil
     end
+    -- 0.252.0: half an hour for late results, on screen and outside practice.
+    ;(function()
+        local e, now = G.ntPracticeEvent("EV-late-1", rns.CONTEST_KIND, rns.HUNT_ANY, -3600, 60, "ore"), nil
+        local mine, mate = PE.me:lower(), "Bonewick"; for i, n in ipairs({PE.me, mate, "Ashgrave"}) do G.practiceSign(e, n, "Damage", i) end
+        local race = G.ntPracticeEvent("EV-late-2", rns.RACE_KIND, "The Deadmines", -3600, 60); for i, n in ipairs({PE.me, mate, "Ashgrave"}) do G.practiceSign(race, n, "Damage", i) end
+        local keepLate = {prac = G.practice, clock = G.serverNow, post = G.pvePost, held = G.ntHeld, out = G.ntOutAt}
+        local out, inside, to = {}, false, e.to
+        race.to, race.from, e.from = to, to - 3600, to - 3600
+        G.ntHeld = function() return inside end
+        G.pvePost = function(schema, f) out[#out+1] = schema .. " " .. rns.toJson(f); return {} end
+        local function at(secs) now = to + secs; G.serverNow = function() return now end; G.ntTick() end
+        local function rows(x) local o = {}; for _, y in ipairs(x.kind == rns.RACE_KIND and G.ntRaceRows(x) or G.ntContestRows(x)) do o[#o+1] = y.text end; return table.concat(o, "\n") end
+        local function count(who, n, secs) local l = rns.contestBook(PE.db, e).list; l[who:lower()] = {by = who, n = n, at = to + secs} end
+        local function begin(mine, sent) for _, x in ipairs({"contests", "races"}) do for _, id in ipairs({e.id, race.id}) do rns.pvePart(PE.db, x)[id] = nil end end
+            rns.pvePart(PE.db, "paid").contest, rns.pvePart(PE.db, "paid").race = nil, nil; out, said, inside, G.ntOutAt = {}, {}, false, nil
+            local b = rns.contestBook(PE.db, e); if mine then b.mine, b.sent = mine, sent; count(PE.me, mine, -10) end return b end
+        G.practice = nil
+        check(rns.NIGHT_SETTLE == 1800, "half an hour")
+        local told = rns.shiftWhen(e.ends, 30):sub(12, 16)
+        local b = begin(5, 5); count(mate, 3, -10); at(-60); check(not rows(e):find("told", 1, true) and not rows(race):find("told", 1, true), "not before the end")
+        at(40); check(rows(e):find("The winner is told at " .. told, 1, true) and rows(race) == "No group sent a result yet\nThe winner is told at " .. told, rows(race) .. " / " .. rows(e))
+        check(track() == "Contest over. Winner told at " .. told .. "\nYou: 5. You are first", track()); at(121); check(track() == "", "then the tracker is quiet: " .. track()); at(1739); check(#said == 0 and #out == 0, "nothing yet: " .. table.concat(out, "/"))
+        at(1799); check(#out == 1 and out[1]:find("udl.contest-held ", 1, true) == 1 and out[1]:find(PE.me < mate and '"v":[5,3]' or '"v":[3,5]', 1, true) ~= nil, "what it holds: " .. table.concat(out, "/")); check(#said == 0, "not told a second early")
+        held = rns.souls(PE.db).held; at(1800); heard("contest: Contest: most ore: " .. PE.me .. " with 5. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10 and b.told and b.won, "told and paid at the minute")
+        said = {}; rns.receivePve(PE.db, "", {schema = "udl.contest", version = 1, by = "Ashgrave", at = to + 1700, event = e.id, n = 90}, "Ashgrave", PE.me, PE.roster, now); at(1900); check(#said == 0 and not b.list.ashgrave and rns.souls(PE.db).held == held + 10, "what comes after it was told changes nothing")
+        check(not rows(e):find("told", 1, true), "and the row is gone")
+        -- A count that never left in time is no count: everyone else has the smaller one.
+        b = begin(9, 2); count(mate, 3, -10); inside = true; at(100); at(1800); check(#said == 0 and rows(e):find("Waiting for every result", 1, true), "inside at the time: it waits"); inside = false; at(2000); check(#said == 0 and #out == 0, "it listens first")
+        rns.contestBook(PE.db, e).held = {ashgrave = {at = to + 1780, list = {bonewick = 3, [mine] = 2}}}; at(2299); check(#said == 0, "for five minutes"); at(2300); heard("most ore: Bonewick with 3"); check(not table.concat(said):find("Souls", 1, true) and b.list[mine].n == 2, "the same winner as everyone, and no pay")
+        -- Away the whole time, with half of the results: it waits for the one it knows it missed.
+        b = begin(5, 5); b.held = {ashgrave = {at = to + 1780, list = {bonewick = 8, [mine] = 5, ashgrave = 1}}}; count("Ashgrave", 1, -10); held = rns.souls(PE.db).held
+        at(20000); at(20400); check(#said == 0 and not b.told and rows(e):find("Waiting for every result. The winner is told then", 1, true), "Bonewick's count is still missing"); count(mate, 8, 1000); at(20401); heard("most ore: Bonewick with 8"); check(rns.souls(PE.db).held == held, "the same winner"); said = {}; at(20402); check(#said == 0, "once")
+        -- Away, and nobody was there to say what is missing: no other winner is ever named.
+        b = begin(5, 5); count("Ashgrave", 1, -10); at(20000); at(90000); check(#said == 0 and not b.told, "nobody heard yet"); at(rns.NIGHT_WAIT); check(#said == 0 and b.told and not b.won, "after three days it names nobody")
+        -- Your own race that ends too late.
+        begin(); now = to + 1900; said = {}; G.ntRaceRun({start = env.time() - 3000, place = "Deadmines", bosses = {{name = "Edwin VanCleef", at = to - 60 - now + env.time()}}}, {PE.me}, now - env.time()); heard("The results are closed, so it does not count"); check(next(rns.pvePart(PE.db, "nightout")) == nil, "and nothing is sent")
+        now = to + 600; said = {}; G.ntRaceRun({start = env.time() - 1500, place = "Deadmines", bosses = {{name = "Edwin VanCleef", at = to - 60 - now + env.time()}}}, {PE.me}, now - env.time()); heard("Your race: cleared in 59:00. The winner is told at " .. told); check(rns.pvePart(PE.db, "nightout")["race" .. race.id] ~= nil, "in time"); rns.pvePart(PE.db, "nightout")["race" .. race.id] = nil
+        begin(); for _, x in ipairs({"contests", "races"}) do for _, id in ipairs({e.id, race.id}) do rns.pvePart(PE.db, x)[id] = nil end end
+        PE.db.events[e.id], PE.db.events[race.id] = nil, nil
+        G.practice, G.serverNow, G.pvePost, G.ntHeld, G.ntOutAt = keepLate.prac, keepLate.clock, keepLate.post, keepLate.held, keepLate.out
+    end)()
     G.alert, env.SendChatMessage = keep, keepSay
     PVE.close(rumor)
     -- Which events stay, on records alone.
@@ -21751,6 +21867,67 @@ end
         s.held = 100; G.rlNew(506, "souls", "Boots of Ash", nil, "EV-x", "Grave"); G.rl.price = 100
         local fight = G.inCombat; G.inCombat = true; local ok3, why3 = pcall(G.rlPayRoll); G.inCombat = fight
         check(not ok3 and tostring(why3):find("Roll after the fight", 1, true) and s.held == 100 and not db.raidHold, "no paying in a fight")
+        -- 0.252.0: a tie at the top on screen, and the same answer whatever order the lines come in.
+        do
+            local keep = {on = G.rlOn, there = G.rlThere, tonight = G.rlTonight, say = G.groupSay, roll = rumor.env.RandomRoll, prac = G.practice}
+            local sent, thrown = {}, 0
+            G.rlOn, G.rlThere = function() return true end, function() return {me, "Vigil", "Morth"} end
+            G.groupSay = function(kind, text) sent[#sent+1] = text end
+            rumor.env.RandomRoll = function(a, b) if a == 1 and b == 100 then thrown = thrown + 1 end end
+            G.practice, db.raidHold, s.held = nil, nil, 100
+            G.rlNew(601, "souls", "Crown of Ash", nil, "EV-x", "Grave"); G.rl.price = 100
+            G.rlItemBox(); PVE.has(PVE.box(rumor), "[Pay and roll]"); PVE.press(rumor, "Pay and roll")
+            check(s.held == 0 and thrown == 1 and sent[1] == "RP:601", "paid once: " .. tostring(sent[1]))
+            G.rlRolled(me, 57); PVE.lacks(PVE.box(rumor), "[Roll]")
+            G.rlGroupHeard("RP:601", "Vigil"); G.rlRolled("Vigil", 57); G.rlGroupHeard("RP:601", "Morth"); G.rlRolled("Morth", 12)
+            PVE.has(PVE.box(rumor), "You are even. Roll again\n[Roll]\n[Pass]"); PVE.lacks(PVE.box(rumor), "Pay and roll"); PVE.has(PVE.box(rumor), "Rumor: paid, rolled 57, rolls again")
+            check(PVE.press(rumor, "Roll") and thrown == 2 and s.held == 0 and db.raidHold.price == 100 and #sent == 1, "the Roll button rolls, and takes no second payment")
+            PVE.press(rumor, "Roll"); check(thrown == 2, "a second click waits for the first roll")
+            G.rlRolled(me, 80); PVE.lacks(PVE.box(rumor), "[Roll]"); PVE.has(PVE.box(rumor), "Even at the top. Vigil rolls again"); PVE.has(PVE.box(rumor), "Rumor: paid, rolled 57, tie roll 80")
+            check(not pcall(G.rlRoll) and thrown == 2, "no second roll in one round")
+            G.rlRolled("Vigil", 81); PVE.has(PVE.box(rumor), "Vigil: paid, rolled 57, tie roll 81"); PVE.lacks(PVE.box(rumor), "Even at the top"); check(G.rlRows()[1].who == "Vigil", "broken")
+            db.raidHold = nil
+            -- Two others are even: no button for you, and the leader's box and chat line name them.
+            G.rlNew(602, "sr", "Belt of Ash", nil, "EV-x", "Grave"); for n2, v in pairs({[me] = 5, Vigil = 90, Morth = 90}) do G.rlRolled(n2, v) end
+            G.rlItemBox(); PVE.has(PVE.box(rumor), "Even at the top. Morth and Vigil roll again"); PVE.lacks(PVE.box(rumor), "You are even"); check(not pcall(G.rlRoll) and thrown == 2, "and none by hand")
+            G.rl.lead = me; local chat = G.rlSay; local spoke; G.rlSay = function(t) spoke = t end; G.rlLeadBox("EV-x")
+            PVE.has(PVE.box(rumor), "Even at the top. Morth and Vigil roll again"); PVE.lacks(PVE.box(rumor), "[Roll]"); G.rlCall(); check(spoke == "Belt of Ash: Even at the top. Morth and Vigil roll again", tostring(spoke)); G.rlSay = chat
+            G.rlNew(603, "sr", "Ring of Ash", nil, "EV-x", me); G.rlRolled(me, 90); G.rlRolled("Vigil", 90); G.rlLeadBox("EV-x"); PVE.has(PVE.box(rumor), "You are even. Roll again\n[Roll]"); check(PVE.press(rumor, "Roll") and thrown == 3, "a leader who is even rolls in the leader's box"); G.boxHide()
+            -- Every order in which three members' own lines can mix ends the same.
+            local lines3 = {
+                {"Vigil", 99, "RP:604:1", 57, 80, 3}, {"Morth", "RP:604", 57, 80, 4}, {me, "RP:604", 12, 100}}
+            local answer, tried = nil, 0
+            local function play(order)
+                G.rlNew(604, "souls", "Helm", nil, "EV-x", "Grave"); G.rl.price = 100
+                local at = {1, 1, 1}
+                for _, w in ipairs(order) do
+                    at[w] = at[w] + 1; local x = lines3[w][at[w]]
+                    if type(x) == "number" then G.rlRolled(lines3[w][1], x)
+                    elseif lines3[w][1] == me then G.rl.paid[low(me)], G.rl.need[low(me)] = true, true
+                    else G.rlGroupHeard(x, lines3[w][1]) end
+                end
+                local got, even = G.rlRows(); local words = {tostring(even)}
+                for i, x in ipairs(got) do words[i + 1] = x.who .. " " .. x.note end
+                return table.concat(words, "; ")
+            end
+            local function mix(left, order)
+                if left[1] + left[2] + left[3] == 0 then
+                    local got = play(order); answer, tried = answer or got, tried + 1
+                    if got ~= answer then check(false, table.concat(order) .. ": " .. got) end
+                    return
+                end
+                for w = 1, 3 do if left[w] > 0 then
+                    left[w] = left[w] - 1; order[#order+1] = w; mix(left, order); order[#order] = nil; left[w] = left[w] + 1
+                end end
+            end
+            mix({5, 4, 3}, {})
+            check(tried == 27720 and answer == "false; Morth paid, rolled 57, tie rolls 80 and 4; Vigil paid, rolled 57, tie rolls 80 and 3; Rumor paid, rolled 12", tried .. " orders: " .. tostring(answer))
+            -- The payment is heard after the roll it paid for, and a roll made before paying stays nothing.
+            G.rlNew(605, "souls", "Cape", nil, "EV-x", "Grave"); G.rlRolled("Vigil", 99); G.rlRolled("Vigil", 40); check(#G.rlRows() == 0, "nothing yet"); G.rlGroupHeard("RP:605:1", "Vigil"); G.rlGroupHeard("RP:605:1", "Vigil"); check(G.rlRows()[1].note == "paid, rolled 40", G.rlRows()[1].note)
+            check(ns.raidItemText("paid", 7) == "RP:7" and ns.raidItemText("paid", 7, 2) == "RP:7:2" and ns.raidItemRead("RP:7").early == 0 and ns.raidItemRead("RP:7:2").early == 2, "the line of a payment")
+            G.rl = nil; G.boxHide()
+            G.rlOn, G.rlThere, G.rlTonight, G.groupSay, rumor.env.RandomRoll, G.practice = keep.on, keep.there, keep.tonight, keep.say, keep.roll, keep.prac
+        end
         -- The price is the one kept with the raid's rule.
         check(G.rlPrice("none") == 100 and G.rlPrice("none", true) == 250, "with no rule on file the guild's settings give the price")
         s.held, s.spent, s.earned, db.raidHold, G.rl = held, spent, earned, hold, rl
