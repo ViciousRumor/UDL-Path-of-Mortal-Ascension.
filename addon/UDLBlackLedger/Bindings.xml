@@ -77,4 +77,31 @@
     <Binding name="UDLBLACKLEDGER_SPARE" category="ADDONS">
         UDLBlackLedger_Spare()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN1" category="ADDONS">
+        UDLBlackLedger_Pin(1)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN2" category="ADDONS">
+        UDLBlackLedger_Pin(2)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN3" category="ADDONS">
+        UDLBlackLedger_Pin(3)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN4" category="ADDONS">
+        UDLBlackLedger_Pin(4)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN5" category="ADDONS">
+        UDLBlackLedger_Pin(5)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN6" category="ADDONS">
+        UDLBlackLedger_Pin(6)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN7" category="ADDONS">
+        UDLBlackLedger_Pin(7)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN8" category="ADDONS">
+        UDLBlackLedger_Pin(8)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN9" category="ADDONS">
+        UDLBlackLedger_Pin(9)
+    </Binding>
 </Bindings>

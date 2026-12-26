@@ -2242,8 +2242,9 @@ G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle"
 G.slash.search = function(rest) G.searchOpen(rest); return "search" end
 G.slash.find = G.slash.search
 -- 0.106.0: the one layout mode. /bl layout, /bl layout done, /bl layout undo
-G.slash.skin = function(rest)
-    print("Black Ledger: " .. G.lookPick(rest))
+-- 0.243.0: one skin. The command opens the choices the look still has.
+G.slash.skin = function()
+    G.openView("settings"); G.settingsGoto("Look")
     return "skin"
 end
 G.slash.layout = function(rest)
@@ -3204,3 +3205,79 @@ G.layout = function(...)
     G.lsFault = not ok and why or nil
     return G.lsLayoutOld(...)
 end
+
+-- 0.243.0, step 7 of the final look (PanelFloat.lua): Go to anything in Modern.
+G.goRefreshOld = G.refreshFind
+G.refreshFind = function()
+    if G.modernOn() then return G.goDraw() end
+    G.goOff()
+    return G.goRefreshOld()
+end
+G.goShellOld = G.modernShell
+G.modernShell = function(...)
+    G.goShellOld(...)
+    G.goChip()
+end
+-- Settings in Modern: pages with pills, one panel for a section, sliders and lists.
+G.stFitOld, G.stPlaceOld, G.stItemsOld, G.stMarkOld, G.stGotoOld = G.settingsFit, G.settingsPlace, G.settingsSideItems, G.settingsMark, G.settingsGoto
+G.settingsFit = function()
+    if not G.modernOn() then G.stOff(); return G.stFitOld() end
+    for _ = 1, 2 do
+        G.stFitOld()
+        G.stFit()
+        G.stPlace()
+        if not G.stTurn then break end
+    end
+end
+G.settingsPlace = function() if G.modernOn() then return G.stPlace() end return G.stPlaceOld() end
+G.settingsSideItems = function() if G.modernOn() then return G.stSideItems() end return G.stItemsOld() end
+G.settingsMark = function(pick) if G.modernOn() then return G.stMark(pick) end return G.stMarkOld(pick) end
+G.settingsGoto = function(text) if G.modernOn() then return G.stGoto(text) end return G.stGotoOld(text) end
+-- The floating pieces.
+G.pillRefreshOld = G.refreshMiniBar
+G.refreshMiniBar = function()
+    G.pillRefreshOld()
+    pcall(G.pillDraw)
+end
+do
+    local drag = G.miniBar:GetScript("OnDragStart")
+    G.miniBar:SetScript("OnDragStart", function(self) if not (G.modernOn() and G.pieceGet("pill", "locked")) then drag(self) end end)
+end
+G.floatAlertOld = G.intelAlert
+G.intelAlert = function(...)
+    local a = G.floatAlertOld(...)
+    pcall(G.enemyDraw)
+    if C_Timer and G.modernOn() then C_Timer.After(ns.ENEMY_SHOWS + 1, function() pcall(G.enemyDraw) end) end
+    return a
+end
+G.floatAutoOld = G.autoProof
+G.autoProof = function(questId, why)
+    local d = G.state()
+    if d and d.ui and d.ui.autoProof == false then return G.proofAsk(questId, why) end
+    return G.floatAutoOld(questId, why)
+end
+-- In Modern the enemy alert is a piece of its own, so the tracker of that name says nothing.
+G.floatIntelOnly = G.TRACKER_BY.intelalert.only
+G.TRACKER_BY.intelalert.only = function(...)
+    if G.modernOn() and G.pieceGet("enemy", "show") then return false end
+    return G.floatIntelOnly(...)
+end
+G.floatLookOld = G.lookTracker
+G.lookTracker = function(f, alpha)
+    G.floatLookOld(f, alpha)
+    G.floatTracker(f, alpha)
+end
+G.floatDrawOld = G.drawTracker
+G.drawTracker = function(key, ...)
+    local a = G.floatDrawOld(key, ...)
+    if key == "path" then pcall(G.floatPath) end
+    return a
+end
+G.floatAllOld = G.drawTrackers
+G.drawTrackers = function(...)
+    local a, b = G.floatAllOld(...)
+    pcall(G.enemyDraw); pcall(G.proofAskDraw)
+    return a, b
+end
+for i = 1, 9 do _G["BINDING_NAME_UDLBLACKLEDGER_PIN" .. i] = "Open pinned screen " .. i end
+function UDLBlackLedger_Pin(i) G.pinGo(i) end

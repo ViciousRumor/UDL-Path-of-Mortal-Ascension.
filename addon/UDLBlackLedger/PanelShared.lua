@@ -1711,11 +1711,9 @@ function G.lookNow()
     if G.lookPass then return G.lookPass end
     local ui = db and db.ui or {}
     local on = not G.featureOn or G.featureOn("skins")
-    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(ui.skinRed) .. "|" .. tostring(on)
+    local key = tostring(ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(ui.skinRed) .. "|" .. tostring(on)
     if G.lookKey ~= key or not G.lookCached then
-        local from = ui
-        if G.lookForce then from = setmetatable({skin = G.lookForce}, {__index = ui}) end
-        G.lookKey, G.lookCached = key, ns.skinOf(from, on)
+        G.lookKey, G.lookCached = key, ns.skinOf(ui, on)
     end
     return G.lookCached
 end
@@ -1983,18 +1981,6 @@ function G.lookSplash(f)
     f.rule:SetPoint("TOPRIGHT", -inset, 0)
 end
 
--- /bl skin, or /bl skin glass: the next skin, or the one named.
-function G.lookPick(word)
-    if not G.featureOn("skins") then return "Skins are off. Turn them on in Settings, Feature switches" end
-    word = tostring(word or ""):lower():gsub("%s+", "")
-    local pick
-    for _, name in ipairs(ns.SKIN_ORDER) do if word ~= "" and name:lower() == word then pick = name end end
-    if word ~= "" and not pick then return "Skins: " .. table.concat(ns.SKIN_ORDER, ", ") end
-    db.ui.skin = pick or G.cycle(ns.SKIN_ORDER, G.lookNow().name)
-    G.lookRedraw()
-    return ns.skinLine(db.ui, true)
-end
-
 -- Color blind palette (0.137.0): the member's own, while its switch is on.
 function G.paletteSync()
     local ui = db and db.ui
@@ -2036,16 +2022,6 @@ end
 function G.lookRedraw()
     if frame:IsShown() then pcall(G.layout) end
     if G.drawTrackers then pcall(G.drawTrackers) end
-end
-
--- /bl test skin: the window wears each skin for two seconds, then the member's own again.
-function G.lookTour()
-    if not (C_Timer and C_Timer.After) then return "Skins: " .. table.concat(ns.SKIN_ORDER, ", ") end
-    for i, name in ipairs(ns.SKIN_ORDER) do
-        C_Timer.After((i - 1) * 2, function() G.lookForce = name; G.lookRedraw() end)
-    end
-    C_Timer.After(#ns.SKIN_ORDER * 2, function() G.lookForce = nil; G.lookRedraw() end)
-    return "Each skin shows for 2 seconds: " .. table.concat(ns.SKIN_ORDER, ", ") .. ". Then your own returns"
 end
 
 function G.paint(item, active)
@@ -4866,6 +4842,8 @@ function G.settingChoice(text, buttonText, fn, show)
     local b = G.settingButton(row, 300, 220, buttonText, fn)
     G.choiceButtons = G.choiceButtons or {}
     G.choiceButtons[text] = b
+    G.settingName = G.settingName or {}
+    G.settingName[row] = text   -- 0.243.0: Modern shows a row's name in a column of its own
     G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t); G.switchPaint(b, t) end end
     return b
 end
@@ -4873,6 +4851,8 @@ end
 -- A row for an older on-screen banner: its on or off button, and the banner's color.
 function G.settingBanner(kind, text, buttonText, fn, show)
     local label, row = G.settingRow(text)
+    G.settingName = G.settingName or {}
+    G.settingName[row] = text
     local b = buttonText and G.settingButton(row, 300, 128, buttonText, fn)
     local bColor = G.settingButton(row, 430, 128, "The game's own", function() ns.lookColorNext(db.ui, kind) end)
     G.settingRefresh[#G.settingRefresh+1] = function()
@@ -5606,7 +5586,8 @@ end
 -- Minimap button collectors and full UI replacements gather buttons through LibDBIcon and LibDataBroker.
 -- When another addon has loaded them, the Black Ledger joins in; otherwise it draws its own button.
 function G.onLauncherClick(mouse)
-    if mouse == "RightButton" then
+    if mouse == "RightButton" and G.menuRight() then return
+    elseif mouse == "RightButton" then
         if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
         G.openTab("settings")
     else
@@ -5619,7 +5600,7 @@ function G.launcherTooltip(tt)
     local total = 0
     for _, n in pairs(G.counts or {}) do total = total + n end
     tt:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
-    tt:AddLine("Click to open, right-click for Settings.", .8, .8, .8)
+    tt:AddLine("Click to open, right-click for " .. (G.modernOn() and "the menu" or "Settings") .. ".", .8, .8, .8)
 end
 
 function G.libs()
@@ -6365,7 +6346,7 @@ function G.check()
     lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
         or "  Working with: no shared libraries found. The Black Ledger uses its own button, map dots and pacing."
     for _, line in ipairs(G.checkLines()) do lines[#lines+1] = line end
-    lines[#lines+1] = "  " .. ns.skinLine(db.ui, G.featureOn("skins")) .. ". Forever check: if corners draw wrong, pick Bone."
+    lines[#lines+1] = "  " .. ns.skinLine(db.ui, G.featureOn("skins")) .. "."
     -- 0.103.0: the panel is split into files that share one environment.
     lines[#lines+1] = (getfenv and getfenv(G.check) == ns.panelEnv) and ("  Panel files: " .. #ns.PANEL_FILES .. " loaded, sharing one environment.")
         or "  Panel files: the shared environment is not in use. Tell Inner Council."
@@ -7191,7 +7172,7 @@ end
 function G.settingsRowCards()
     local host, n = G.settingsContent, 0
     if not host then return end
-    if G.lookNow().cards then
+    if G.lookNow().cards and not G.modernOn() then   -- 0.243.0: Modern has one panel for a whole section
         local from = tonumber(G.settingsAt) or 0
         local to, room = from + (tonumber((G.settingsScroll:GetHeight())) or 400), tonumber((host:GetWidth())) or 510
         for _, s in ipairs(G.settingSections or {}) do

@@ -4233,7 +4233,8 @@ function G.makeMinimapButton()
     b.badge:SetPoint("BOTTOMRIGHT", -2, 2)
     b.badge:SetTextColor(1, .35, .30)
     b:SetScript("OnClick", function(_, mouse)
-        if mouse == "RightButton" then
+        if mouse == "RightButton" and G.menuRight(b) then return
+        elseif mouse == "RightButton" then
             if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
             G.openTab("settings")
         else
@@ -4241,6 +4242,7 @@ function G.makeMinimapButton()
         end
     end)
     b:SetScript("OnDragStart", function(self)
+        if G.modernOn() and G.pieceGet("menu", "locked") then return end
         self:SetScript("OnUpdate", function()
             local mx, my = Minimap:GetCenter()
             local cx, cy = GetCursorPosition()
@@ -4257,7 +4259,7 @@ function G.makeMinimapButton()
         local total = 0
         for _, n in pairs(G.counts or {}) do total = total + n end
         GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
-        GameTooltip:AddLine("Click to open, right-click for Settings, drag to move.", .8, .8, .8)
+        GameTooltip:AddLine("Click to open, right-click for " .. (G.modernOn() and "the menu" or "Settings") .. ", drag to move.", .8, .8, .8)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -4268,6 +4270,7 @@ end
 function G.updateMinimapButton()
     if G.ldbIcon and db and db.ui then
         db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
+        db.ui.ldbIcon.lock = G.modernOn() and G.pieceGet("menu", "locked") and true or nil
         if db.ui.minimapHidden then G.ldbIcon:Hide("UDLBlackLedger") else G.ldbIcon:Show("UDLBlackLedger") end
         local total = 0
         for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end

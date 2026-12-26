@@ -1,0 +1,1385 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The last step of the final look (0.243.0, step 7): Go to anything, Settings and the floating pieces in the Modern
+-- skin. Function definitions only. Trackers.lua puts them to work at its end. Another skin keeps its own search, Settings
+-- page and trackers. Nothing here verifies anything, awards Favor or sends a message.
+
+-- A see-through panel of its own: control color fading to the ground, a bronze or gold line and round corners.
+function G.floatPanel(owner, layer)
+    local p = {back = ns.skinBox(owner, owner, layer or "BACKGROUND", 0, "Float", .1875, ns.MODERN_ART), edge = ns.skinBox(owner, owner, layer or "BACKGROUND", 1, "Edge"),
+        shadow = ns.skinBox(owner, owner, "BACKGROUND", -8, "Shadow", .375)}
+    p.show = function(on) p.back:SetShown(on); p.edge:SetShown(on); p.shadow:SetShown(on) end
+    p.fit = function(alpha, line, radius)
+        radius = radius or 9
+        p.back:Fit(radius); p.edge:Fit(radius); p.shadow:Fit(16, 8, 3)
+        p.back:SetColor(1, 1, 1, alpha or 1)
+        p.edge:SetColor(line[1], line[2], line[3], 1)
+        p.shadow:SetColor(0, 0, 0, .6 * (alpha or 1))
+    end
+    return p
+end
+-- One text in the member's fonts: size, heading face or text face, color, and one line that is never wrapped.
+function G.floatText(owner, size, head, color, side)
+    local fs = owner:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+    G.face(fs, size, head)
+    if color then fs:SetTextColor(color[1], color[2], color[3]) end
+    fs:SetJustifyH(side or "LEFT")
+    if fs.SetWordWrap then fs:SetWordWrap(false) end
+    return fs
+end
+function G.floatIcon(owner, name, size, color)
+    local t = G.modernTex(owner, "ARTWORK", 2, "Icons")
+    t:SetSize(size, size)
+    if name then t:SetTexCoord(ns.modernIcon(name)) end
+    G.modernTint(t, color or ns.MODERN_COLORS.gold)
+    return t
+end
+-- A small round chip: words in a line of their own.
+function G.floatChip(owner, words, size)
+    local c = CreateFrame("Button", nil, owner)
+    c.text = G.floatText(c, size or 11, false, ns.MODERN_COLORS.text, "CENTER")
+    c.text:SetPoint("CENTER", c, "CENTER", 0, 0)
+    c.fill = ns.skinBox(c, c, "BACKGROUND", 0, "Round", .5, ns.MODERN_ART)
+    c.edge = ns.skinBox(c, c, "BACKGROUND", 1, "RoundEdge", .5, ns.MODERN_ART)
+    c.say = function(text, face, line)
+        local C = ns.MODERN_COLORS
+        c.text:SetText(text)
+        c:SetSize(G.modernWide(c.text) + 16, 16)
+        c.fill:Fit(8); c.edge:Fit(8)
+        face, line = face or C.ground, line or C.border
+        c.fill:SetColor(face[1], face[2], face[3], .8); c.edge:SetColor(line[1], line[2], line[3], 1)
+        c.fill:SetShown(true); c.edge:SetShown(true)
+        return c:GetWidth()
+    end
+    c.say(words or "")
+    return c
+end
+
+-- Go to anything -----------------------------------------------------------------------------------------------------
+-- The key that opens the search, or nil. The game's own list of keys holds it.
+function G.keyOf(name)
+    if not _G.GetBindingKey then return nil end
+    local ok, key = pcall(_G.GetBindingKey, name)
+    if not ok or type(key) ~= "string" or key == "" then return nil end
+    return key
+end
+-- One result in the design's three parts: its name, one fact, and what kind of thing it is.
+function ns.goParts(it, fact)
+    local label = tostring(it.label or it.text or "")
+    local name, rest = label:match("^(.-): (.+)$")
+    if it.kind == "Screen" then name, rest = label, fact
+    elseif it.kind == "Do" then name, rest = label, nil
+    elseif it.kind == "Tracker" then name = tostring(it.text)
+    elseif it.kind == "Alert" then rest = "Alert, " .. tostring(rest):lower() end
+    return name or label, rest, ns.GO_KINDS[it.kind] or tostring(it.kind):upper(), ns.GO_ICONS[it.kind] or "doc"
+end
+-- The most of a fact that fits: all of it, or its first whole clauses. A fact never ends in the middle of a clause.
+function ns.goFact(fact, fits)
+    fact = tostring(fact or "")
+    while fact ~= "" and not fits(fact) do
+        local shorter = fact:match("^(.+)[%.,;] .-$")
+        if not shorter then return "" end
+        fact = shorter
+    end
+    return fact
+end
+function G.goBuild()
+    local P = G.findPanel
+    if P.go then return P.go end
+    local C = ns.MODERN_COLORS
+    -- The window behind is dimmed. A click there closes the search.
+    local shade = CreateFrame("Button", nil, P)
+    shade:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -ns.MODERN.bar - 1)
+    shade:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
+    shade.fill = ns.skinBox(shade, shade, "BACKGROUND", 0, "Fill")
+    shade.fill:SetColor(C.ground[1], C.ground[2], C.ground[3], .72)
+    shade:SetScript("OnClick", function() G.goClose() end)
+    local g = CreateFrame("Frame", nil, P)
+    g:SetFrameLevel((tonumber((P:GetFrameLevel())) or 1) + 5)
+    g:SetAllPoints(P)
+    g.shade, g.rows = shade, {}
+    g.panel = G.floatPanel(g)
+    g.head = G.floatText(g, 10, true, C.gold)
+    g.head:SetPoint("TOPLEFT", g, "TOPLEFT", 12, -11)
+    g.rule = g:CreateTexture(nil, "ARTWORK")
+    g.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    g.rule:SetHeight(1)
+    g.rule:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", 11, 42)
+    g.rule:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", -11, 42)
+    G.modernTint(g.rule, C.divider)
+    g.foot = G.floatText(g, 12, false, C.muted)
+    g.foot:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", 12, 15)
+    g.foot:SetText("Up and Down to move. Enter to open. Escape to close.")
+    g.keys = G.lsButton(g, 22)
+    G.lsFit(g.keys, "Change pins and keys", function() G.goClose(); G.settingsGoto("Keys") end)
+    g.keys:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", -11, 10)
+    P.go = g
+    -- The keys that move through the list. The box keeps every other key.
+    if G.find.SetAltArrowKeyMode then pcall(G.find.SetAltArrowKeyMode, G.find, false) end
+    if G.find.HasScript and G.find:HasScript("OnArrowPressed") then
+        G.find:HookScript("OnArrowPressed", function(_, key) if G.modernOn() and P:IsShown() then G.goMove(key == "UP" and -1 or key == "DOWN" and 1 or 0) end end)
+    end
+    G.find:HookScript("OnTabPressed", function() if G.modernOn() and P:IsShown() then G.goMove(1) end end)
+    local enter = G.find:GetScript("OnEnterPressed")
+    G.find:SetScript("OnEnterPressed", function(self)
+        if not G.modernOn() then return enter(self) end
+        self:ClearFocus()
+        G.goEnter()
+    end)
+    return g
+end
+function G.goClose() G.find:SetText(""); G.find:ClearFocus(); G.findPanel:Hide() end
+function G.goRow(g, i)
+    local r = g.rows[i]
+    if r then return r end
+    local C = ns.MODERN_COLORS
+    r = CreateFrame("Button", nil, g)
+    r:SetHeight(28)
+    r:SetPoint("TOPLEFT", g, "TOPLEFT", 11, -28 - (i - 1) * 32)
+    r:SetPoint("RIGHT", g, "RIGHT", -11, 0)
+    r.fill = ns.skinBox(r, r, "BACKGROUND", 0, "Fill")
+    r.on = ns.skinBox(r, r, "BORDER", 2, "TabOn", .5, ns.MODERN_ART)
+    r.bar = r:CreateTexture(nil, "BORDER", nil, 3)
+    r.bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.bar:SetSize(2, 18)
+    r.bar:SetPoint("LEFT", r, "LEFT", 0, 0)
+    G.modernTint(r.bar, C.gold)
+    r.icon = G.floatIcon(r, nil, 15)
+    r.icon:SetPoint("LEFT", r, "LEFT", 10, 0)
+    r.name = G.floatText(r, 14, false, C.text)
+    r.name:SetPoint("LEFT", r, "LEFT", 35, 0)
+    r.fact = G.floatText(r, 12, false, C.muted)
+    r.fact:SetPoint("BOTTOMLEFT", r.name, "BOTTOMRIGHT", 7, 1)
+    r.kind = G.floatText(r, 9, true, C.muted, "RIGHT")
+    r.enter = G.floatChip(r, "Enter")
+    r.enter:SetPoint("RIGHT", r, "RIGHT", -9, 0)
+    r.enter:EnableMouse(false)
+    r:SetScript("OnClick", function(self) if self.item then G.findGo(self.item) end end)
+    r:SetScript("OnEnter", function(self) if G.goAt ~= self.at then G.goAt = self.at; G.goPaint() end if self.item then G.findTip(self) end end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    g.rows[i] = r
+    return r
+end
+-- The chosen row: crimson with the gold line and the Enter chip. The kind stands clear of the chip.
+function G.goPaint()
+    local g, C = G.findPanel.go, ns.MODERN_COLORS
+    if not g then return end
+    for i, r in ipairs(g.rows) do
+        local on = i == G.goAt
+        r.on:Fit(12); r.on:SetColor(1, 1, 1, 1)
+        r.on:SetShown(on); r.bar:SetShown(on); r.enter:SetShown(on)
+        r.fill:Fit(7); r.fill:SetShown(true)
+        r.fill:SetColor(on and C.soft[1] or C.panel[1], on and C.soft[2] or C.panel[2], on and C.soft[3] or C.panel[3], 1)
+        r.kind:ClearAllPoints()
+        r.kind:SetPoint("RIGHT", r, "RIGHT", on and -(r.enter:GetWidth() + 18) or -10, 0)
+    end
+end
+function G.goMove(by)
+    local n = #(G.findResults or {})
+    if n == 0 or by == 0 then return end
+    G.goAt = ((G.goAt or 1) - 1 + by) % n + 1
+    G.goPaint()
+end
+-- Enter opens the chosen row. A switch, a tracker or an alert is never changed by a key: its place in Settings opens.
+function G.goEnter()
+    local it = (G.findResults or {})[G.goAt or 1]
+    if not it then return end
+    if ns.SEARCH_TOGGLE[it.kind] then G.goClose(); return G.settingsGoto(it.section) end
+    return G.findGo(it)
+end
+-- What a screen's result says about itself: what waits there, or its own line.
+function G.goScreenFact(key)
+    local n = (G.counts or {})[key] or 0
+    if n > 0 then return n .. " waiting for you" end
+    local c = cards[key]
+    local line = c and c.caption and c.caption.GetText and c.caption:GetText()
+    return type(line) == "string" and line or ""
+end
+function G.goDraw()
+    local P, g, C = G.findPanel, G.goBuild(), ns.MODERN_COLORS
+    local text = tostring(G.find:GetText() or "")
+    G.findResults = G.findSearch(text)
+    if G.goText ~= text then G.goText, G.goAt = text, 1 end
+    local n, typed = #G.findResults, #(text:gsub("%s", ""))
+    G.goAt = math.max(1, math.min(G.goAt or 1, math.max(1, n)))
+    for _, r in ipairs(G.findRows) do r:Hide() end
+    G.findNone:Hide()
+    P.bg:SetAlpha(0)
+    for _, k in ipairs({"lookFill", "lookEdge", "lookShadow"}) do if type(P[k]) == "table" then P[k]:SetShown(false) end end
+    P:ClearAllPoints()
+    P:SetPoint("TOPLEFT", frame, "TOPLEFT", 172, -57)
+    P:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
+    g:Show(); g.shade:Show()
+    g.shade.fill:Fit(15, 0, 0, "tltr"); g.shade.fill:SetShown(true)
+    g.panel.fit(1, C.gold, 12); g.panel.show(true)
+    g.head:SetText(n > 0 and ('BEST MATCHES FOR "%s"'):format(safeText(text):upper()) or "NOTHING FOUND. TRY FEWER LETTERS")
+    local wide = ns.MODERN.width - 172 - 12 - 22
+    for i, it in ipairs(G.findResults) do
+        local r = G.goRow(g, i)
+        local name, fact, kind, icon = ns.goParts(it, it.kind == "Screen" and G.goScreenFact(it.key) or nil)
+        r.item, r.at = it, i
+        r.icon:SetTexCoord(ns.modernIcon(it.kind == "Screen" and G.goTabIcon(it.key) or icon))
+        r.kind:SetText(kind)
+        r.name:SetText(safeText(name))
+        local tint = it.kind == "Enemy" and G.goEnemyColor(it.key) or it.kind == "Member" and G.classColor(roster[it.key] or {}) or C.text
+        r.name:SetTextColor(tint[1], tint[2], tint[3])
+        -- The room between the name and the kind, with the Enter chip counted on every row so nothing moves.
+        local room = wide - 35 - G.modernWide(r.name) - 7 - G.modernWide(r.kind) - r.enter:GetWidth() - 30
+        r.fact:SetText(room > 24 and safeText(ns.goFact(fact, function(s) r.fact:SetText(s); return G.modernWide(r.fact) <= room end)) or "")
+        r:Show()
+    end
+    for i = n + 1, #g.rows do g.rows[i]:Hide(); g.rows[i].item = nil end
+    G.goPaint()
+    g.rule:SetShown(true)
+    P:SetHeight(28 + n * 32 + (n > 0 and 4 or 0) + 42)
+    P:SetShown(typed > 0 and (n > 0 or typed > 1))
+    pcall(G.skin, g.keys); pcall(G.paintSkin, g.keys)
+end
+-- An enemy in the color of their class, where the guild's list knows it.
+function G.goEnemyColor(name)
+    local e = G.nearby and G.nearby[name] or nil
+    local war = ns.guildWar and ns.guildWar(db)
+    local row = e or war and (war.kos[name] or war.enemies[name])
+    return type(row) == "table" and row.class and G.classColor(row) or ns.MODERN_COLORS.text
+end
+function G.goTabIcon(key)
+    for _, tab in ipairs(G.TABS) do
+        for _, k in ipairs(tab.cards or {}) do if k == key and ns.modernIcon(tab.key) then return tab.key end end
+    end
+    return "doc"
+end
+-- Another skin: its own search list again.
+function G.goOff()
+    local P = G.findPanel
+    if not (P.go and P.go:IsShown()) then return end
+    P.go:Hide(); P.go.shade:Hide()
+    P.bg:SetAlpha(1)
+    P:ClearAllPoints()
+    P:SetPoint("TOPLEFT", G.find, "BOTTOMLEFT", -6, -2)
+    P:SetSize(380, 10)
+end
+-- The chip at the end of the search pill: the key that opens it, or a way to set one.
+function G.goChip()
+    local M = G.modern
+    if not (M and M.on) then if M and M.key then M.key:Hide() end return end
+    if not M.key then
+        M.key = G.floatChip(frame, "")
+        M.key:SetPoint("RIGHT", M.pill, "RIGHT", -6, 0)
+        M.key:SetScript("OnClick", function() G.settingsGoto("Keys") end)
+        M.key:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(G.keyOf("UDLBLACKLEDGER_SEARCH") and "The key that opens this search" or "Pick a key that opens this search")
+            GameTooltip:Show()
+        end)
+        M.key:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    M.key:SetShown(G.featureOn("find"))
+    local w = M.key.say(G.keyOf("UDLBLACKLEDGER_SEARCH") or "Set a key", nil, ns.MODERN_COLORS.gold)
+    G.find:SetPoint("RIGHT", M.pill, "RIGHT", -(w + 14), 0)
+end
+
+-- Settings -----------------------------------------------------------------------------------------------------------
+-- In Modern each row has its name at the left, its line beside it and its control at the right. Pills choose the part of
+-- the page. The rows, what they do and who sees them are the same as in every other skin (G.buildSettings).
+-- row: a row made with a minus and a plus button gets one slider for both. spec: name, get, set, from, to, step, show.
+function G.settingSlide(row, spec) G.settingMeta = G.settingMeta or {}; G.settingMeta[row] = spec; spec.slide = true end
+-- The last row made: it is left out in Modern while gone() says so. With no function it is left out always.
+function G.settingGone(gone, row)
+    G.settingMeta = G.settingMeta or {}
+    local m = G.settingMeta[row or G.settingRows] or {}
+    m.gone = gone or function() return true end
+    G.settingMeta[row or G.settingRows] = m
+end
+-- The choices that open as a list in Modern: the row's name, its list, what is chosen now, and how to choose.
+function G.stPicks()
+    if G.stPickList then return G.stPickList end
+    local function ui() return db.ui end
+    local function plain(list, now, set, word)
+        return function()
+            local out = {}
+            for i, v in ipairs(list) do out[i] = {v, word and word(v) or tostring(v)} end
+            return out
+        end, now, set
+    end
+    local function named(list, now, set)
+        return function()
+            local out = {}
+            for i, v in ipairs(list) do out[i] = {v.key, v.name} end
+            return out
+        end, now, set
+    end
+    local sizes = {"Small", "Medium", "Large"}
+    local P = {}
+    local function add(name, wide, list, now, set) P[name] = {wide = wide, list = list, now = now, set = set} end
+    add("Emblem size", true, plain(sizes, function() return ui().emblemSize or "Medium" end, function(v) ui().emblemSize = v end))
+    add("Fonts", true, plain(G.FONT_ORDER, function() return G.FONT_SETS[ui().fonts] and ui().fonts or "Guild" end,
+        function(v) ui().fonts = v; G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end, function(v) return G.FONT_SETS[v].name end))
+    add("Color blind palette", true, named(ns.PALETTES, function() return ui().palette or "standard" end, function(v) G.paletteUse(v) end))
+    add("Tile size", false, plain(sizes, function() return ui().tileSize or "Medium" end, function(v) ui().tileSize = v end))
+    add("Mandatory outline", false, named(ns.MANDATORY_EDGES, function() return ns.mandatoryEdge(ui()).key end, function(v) ui().mandatoryEdge = v end))
+    add("Sacrifice sound", false, plain(G.SAC_SOUND_NAMES, function() return ui().sacrificeSound or "Quest bell" end, function(v) ui().sacrificeSound = v; G.sacrificeSound() end))
+    add("Quests in the tracker", false, plain({3, 5, 9}, function() return ui().pathLines or 9 end, function(v) ui().pathLines = v end, function(v) return v .. " quests" end))
+    add("Undo time", false, plain(ns.UNDO_TIMES, function() return ns.undoSeconds(ui()) end, function(v) ui().undoTime = v end, function(v) return v .. " seconds" end))
+    add("Flood limit", false, plain(ns.FLOOD_LIMITS, function() return ns.floodLimit(ui()) end, function(v) ui().floodLimit = v end, function(v) return v .. " lines a minute" end))
+    add("Inactive after", false, plain(ns.INACTIVE_STEPS, function() return ui().inactiveDays or ns.INACTIVE_DEFAULT end, function(v) ui().inactiveDays = v end, function(v) return v .. " days" end))
+    add("Dots", false, plain(sizes, function() return ui().dotSize end, function(v) ui().dotSize = v end))
+    add("Piece", true, named(ns.PIECES, function() return G.pieceNow() end, function(v) G.stPiece = v end))
+    G.stPickList = P
+    return P
+end
+-- The list under a choice. A click outside closes it.
+function G.stMenuOpen(b, spec, name)
+    local C = ns.MODERN_COLORS
+    local m = G.stMenu
+    if not m then
+        m = CreateFrame("Button", nil, frame)
+        m:SetFrameStrata("DIALOG")
+        m:SetAllPoints(frame)
+        m:SetScript("OnClick", function(self) self:Hide() end)
+        m.box = CreateFrame("Frame", nil, m)
+        m.panel = G.floatPanel(m.box)
+        m.rows = {}
+        G.stMenu = m
+    end
+    local list, now = spec.list(), spec.now()
+    for i, o in ipairs(list) do
+        local r = m.rows[i]
+        if not r then
+            r = CreateFrame("Button", nil, m.box)
+            r:SetHeight(22)
+            r:SetPoint("TOPLEFT", m.box, "TOPLEFT", 5, -5 - (i - 1) * 23)
+            r:SetPoint("RIGHT", m.box, "RIGHT", -5, 0)
+            r.on = ns.skinBox(r, r, "BACKGROUND", 2, "TabOn", .5, ns.MODERN_ART)
+            r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+            r.hl:SetAllPoints(r)
+            r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            r.hl:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], .10)
+            r.text = G.floatText(r, 13, false, C.text)
+            r.text:SetPoint("LEFT", r, "LEFT", 8, 0)
+            r.mark = G.floatIcon(r, "check", 13)
+            r.mark:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+            r:SetScript("OnClick", function(self)
+                m:Hide()
+                G.undoRun(m.name, function() m.spec.set(self.value) end, "setting")
+                G.saveShared(); G.layout(); G.refreshSettings()
+            end)
+            m.rows[i] = r
+        end
+        r.value = o[1]
+        r.text:SetText(o[2])
+        r.on:Fit(12); r.on:SetColor(1, 1, 1, 1); r.on:SetShown(o[1] == now); r.mark:SetShown(o[1] == now)
+        r:Show()
+    end
+    for i = #list + 1, #m.rows do m.rows[i]:Hide() end
+    m.spec, m.name = spec, name
+    m.box:ClearAllPoints()
+    -- Under the button, or over it near the foot of the window.
+    local low = (tonumber(b:GetBottom() or 0) or 0) - (tonumber(frame:GetBottom() or 0) or 0) < #list * 23 + 16
+    if low then m.box:SetPoint("BOTTOMRIGHT", b, "TOPRIGHT", 0, 3) else m.box:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 0, -3) end
+    m.box:SetSize(math.max(150, tonumber((b:GetWidth())) or 150), #list * 23 + 9)
+    m.panel.fit(1, C.gold); m.panel.show(true)
+    m:Show()
+end
+-- One slider: a dark track, filled to its knob, and what it stands at in words. It is set when the mouse lets go, so the
+-- window never changes size under the mouse.
+function G.stSlider(host, spec)
+    local C = ns.MODERN_COLORS
+    local s = CreateFrame("Slider", nil, host)
+    s:SetHeight(16)
+    s:SetOrientation("HORIZONTAL")
+    s:SetMinMaxValues(spec.from, spec.to)
+    s:SetValueStep(spec.step)
+    if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+    s:EnableMouse(true)
+    s.track = s:CreateTexture(nil, "BACKGROUND", nil, 1)
+    s.track:SetPoint("LEFT", s, "LEFT", 0, 0); s.track:SetPoint("RIGHT", s, "RIGHT", 0, 0)
+    s.track:SetHeight(5)
+    s.track:SetTexture("Interface\\Buttons\\WHITE8X8")
+    G.modernTint(s.track, C.divider)
+    s.well = s:CreateTexture(nil, "BACKGROUND", nil, 2)
+    s.well:SetPoint("TOPLEFT", s.track, "TOPLEFT", 1, -1); s.well:SetPoint("BOTTOMRIGHT", s.track, "BOTTOMRIGHT", -1, 1)
+    s.well:SetTexture("Interface\\Buttons\\WHITE8X8")
+    G.modernTint(s.well, C.ground)
+    s.fill = G.modernTex(s, "BORDER", 3, "RampH")
+    s.fill:SetTexCoord(.84, 1, 0, 1)   -- the bronze to gold end of the ramp
+    s.fill:SetPoint("LEFT", s.track, "LEFT", 0, 0)
+    s.fill:SetHeight(5)
+    -- The game moves the thumb it is given. That one is clear, and the knob you see stands at the end of the fill.
+    s.thumb = G.modernTex(s, "OVERLAY", 0, "Round")
+    s.thumb:SetSize(13, 13)
+    s.thumb:SetAlpha(0)
+    if s.SetThumbTexture then s:SetThumbTexture(s.thumb) end
+    s.knob = G.modernTex(s, "OVERLAY", 1, "Round")
+    s.knob:SetSize(13, 13)
+    s.knob:SetPoint("CENTER", s.fill, "RIGHT", 0, 0)
+    G.modernTint(s.knob, C.gold)
+    s.words = G.floatText(host, 12, false, C.muted, "RIGHT")
+    s.spec = spec
+    s.paint = function(v)
+        local wide = tonumber((s:GetWidth())) or 0
+        s.fill:SetWidth(math.max(1, (v - spec.from) / (spec.to - spec.from) * (wide - 13) + 6))
+        s.words:SetText(spec.show(v))
+    end
+    s:SetScript("OnValueChanged", function(self, v) if type(v) == "number" then self.at = G.stRound(v, spec); self.paint(self.at) end end)
+    s:SetScript("OnMouseUp", function(self) G.stSlid(self) end)
+    return s
+end
+function G.stRound(v, spec) return G.clamp(math.floor((v - spec.from) / spec.step + .5) * spec.step + spec.from, spec.from, spec.to) end
+function G.stSlid(s)
+    if not s.at or math.abs(s.at - s.spec.get()) < s.spec.step / 2 then return end
+    G.undoRun(s.spec.name, function() s.spec.set(s.at) end, "setting")
+    G.saveShared(); G.layout(); G.refreshSettings()
+end
+function ns.percentWords(v) return ("%d percent"):format(math.floor(v * 100 + .5)) end
+function ns.solidWords(v) return v >= .995 and "Solid" or ns.percentWords(v) end
+
+-- Which page of Settings is open: a group of the list on the left, and for the first group one of its pills.
+function G.stPage()
+    local at = G.stAt or {group = 1, pill = 1}
+    G.stAt = at
+    local group = ns.MODERN_SETTINGS[at.group] or ns.MODERN_SETTINGS[1]
+    return group, group.pills and (group.pills[at.pill] or group.pills[1]) or nil
+end
+function G.stSections()
+    local group, pill = G.stPage()
+    return G.settingGroupList({sections = pill and pill[2] or group.sections})
+end
+function G.stGo(group, pill)
+    G.stAt = {group = group, pill = pill or 1}
+    if G.stMenu then G.stMenu:Hide() end
+    G.settingsScrollTo(0)
+    G.layout()
+end
+-- The page and pill a section stands on.
+function G.stFind(text)
+    for g, group in ipairs(ns.MODERN_SETTINGS) do
+        for p, pill in ipairs(group.pills or {{"", group.sections}}) do
+            for _, name in ipairs(pill[2]) do if name == text then return g, p end end
+        end
+    end
+end
+function G.stGoto(text)
+    local g, p = G.stFind(text)
+    if g then G.stAt = {group = g, pill = p} end
+    if ns.PVE_HEAD_ICONS[text] then G.headSet(text, true) end
+    G.openTab("settings")
+    G.settingsPlace()
+    local list = G.stSections()
+    for i, s in ipairs(list) do if s.text == text then G.settingsScrollTo(i > 1 and s.y or 0); G.settingsMark(s) end end
+end
+-- The list on the left: Settings and the parts of your guild life, with the sections of a long page under it.
+function G.stSideItems()
+    local out, at = {}, G.stPage()
+    for i, g in ipairs(ns.MODERN_SETTINGS) do
+        out[#out+1] = {text = g.name, group = g, open = g == at, run = function() G.stGo(i, g == at and G.stAt.pill or 1) end}
+        local list = g == at and G.stSections() or {}
+        if #list > 2 then
+            for _, s in ipairs(list) do
+                out[#out+1] = {text = G.SECTION_SHORT[s.text] or s.text, section = s, run = function() G.settingsScrollTo(s == list[1] and 0 or s.y); G.settingsMark(s) end}
+            end
+        end
+    end
+    return out
+end
+function G.stMark(pick)
+    local list, now = G.stSections(), pick
+    if #list <= 2 then now = G.stPage()
+    elseif not now then
+        local top = (tonumber(G.settingsAt) or 0) + 40
+        for _, s in ipairs(list) do if s.y and s.y <= top then now = s end end
+    end
+    if now == G.settingsMarked then return end
+    G.settingsMarked = now
+    for _, b in ipairs(G.settingLinks) do
+        if b.item and b:IsShown() then
+            local on = now ~= nil and (b.item.section or b.item.group) == now
+            G.paintRow(b, on)
+            if b.item.section then b.label:ClearAllPoints(); b.label:SetPoint("LEFT", b, "LEFT", 20, 0); b.label:SetPoint("RIGHT", b, "RIGHT", -2, 0) end
+        end
+    end
+end
+-- The pills over the page, and the page under them.
+function G.stBar()
+    local view, group, pill = views.settings, G.stPage()
+    local bar = view.stBar
+    if not bar then
+        bar = CreateFrame("Frame", nil, view)
+        bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
+        bar:SetPoint("RIGHT", view, "RIGHT", 0, 0)
+        bar:SetHeight(22)
+        bar.pills = {}
+        view.stBar = bar
+    end
+    local spec = {part = pill and pill[1], pills = {}}
+    for i, p in ipairs(group.pills or {}) do spec.pills[i] = {p[1], p[1], function() G.stGo(1, i) end} end
+    bar:SetShown(#spec.pills > 0)
+    G.lsPills(bar, spec, 0)
+    local top = #spec.pills > 0 and -28 or 0
+    if view.stTop ~= top or view.stWide ~= G.stWide then
+        view.stTop, view.stWide = top, G.stWide
+        G.settingsScroll:ClearAllPoints()
+        G.settingsScroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
+        G.settingsScroll:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", G.stWide and 6 or -20, 0)
+    end
+end
+function G.stPlace()
+    if not G.settingSections then return end
+    G.stBar()
+    for _, h in pairs(G.settingHeads) do h:Hide() end
+    local y, list = 0, G.stSections()
+    for _, s in ipairs(G.settingSections) do s.y = nil end
+    for _, s in ipairs(list) do
+        s.host:ClearAllPoints()
+        s.host:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 0, -y)
+        s.y, s.top = y, y
+        s.label:Show()
+        y = y + (s.tall or s.rows * ns.MODERN_ROW + 6) + 8
+    end
+    for _, s in ipairs(G.settingSections) do s.host:SetShown(s.y ~= nil) end
+    local high = tonumber((G.settingsScroll:GetHeight())) or 0
+    G.settingsContent:SetHeight(math.max(1, y - 8))
+    -- With all of it in view there is no bar, and the panels take the whole width. The last one ends with the page.
+    local fits = high > 0 and y - 8 <= high
+    local bar = _G[(G.settingsScroll:GetName() or "") .. "ScrollBar"] or G.settingsScroll.ScrollBar
+    if type(bar) == "table" and bar.SetShown then bar:SetShown(not fits) end
+    G.stTurn = fits ~= (G.stWide == true)
+    G.stWide = fits or nil
+    local last = list[#list]
+    if last and last.stCard and last.tall then last.stCard(fits and high - last.y or last.tall) end
+    G.lookCardsHide(G.settingsContent, 1)
+    G.settingsMarked = nil
+    G.stMark()
+end
+-- What a row says beside its name: the line without the name in front of it.
+function ns.stLine(name, text)
+    text = tostring(text or "")
+    if text == name then return "" end
+    for _, mark in ipairs({": ", ". "}) do
+        if text:sub(1, #name + #mark) == name .. mark then return (text:sub(#name + #mark + 1):gsub("^%l", string.upper)) end
+    end
+    return text
+end
+function G.stFit()
+    local room = tonumber((G.settingsContent:GetWidth())) or 0
+    if room < 200 then return end
+    for _, s in ipairs(G.stSections()) do G.stDress(s, room) end
+end
+-- One section as a panel: its name in small capitals, then its rows.
+-- The plain buttons of one panel share one width, just wide enough for the longest words among them.
+function G.stEven(s, picks)
+    local wide, out = 88, {}
+    for k = 1, s.rows - 1 do
+        local row = s.row + k
+        local meta, name = G.settingMeta and G.settingMeta[row], G.settingName and G.settingName[row]
+        local shown = not (meta and (meta.slide or meta.gone and meta.gone())) and not (name and picks[name]) and G.settingShown(row) or {}
+        local b, box = shown[#shown], shown[1]
+        if b and b.x:GetObjectType() == "Button" and not b.x.udlSwitch and b.w > 30 and (#shown == 1 or #shown == 2 and box.x:GetObjectType() == "EditBox") then
+            local fs = b.x.GetFontString and b.x:GetFontString()
+            local need = type(fs) == "table" and tonumber((fs:GetStringWidth())) or 0
+            if need <= 0 then need = #tostring(b.x:GetText() or "") * 6 end
+            wide = math.max(wide, math.ceil(need) + 26)
+            out[b] = true
+            if #shown == 2 then out[box] = true end
+        end
+    end
+    return out, math.min(wide, 200)
+end
+function G.stDress(s, room)
+    local C, picks = ns.MODERN_COLORS, G.stPicks()
+    local nameW, at, step = 124, 140, ns.MODERN_ROW
+    G.face(s.label, 11, true)
+    s.label:SetText(s.text:upper())
+    s.label:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+    s.label:ClearAllPoints()
+    s.label:SetPoint("TOPLEFT", s.host, "TOPLEFT", 11, -11)
+    local deep = step
+    local even, wide = G.stEven(s, picks)
+    for k = 1, s.rows - 1 do
+        local row = s.row + k
+        local f, meta, name = G.settingLabels[row], G.settingMeta and G.settingMeta[row], G.settingName and G.settingName[row]
+        local gone = meta and meta.gone and meta.gone() or false
+        local shown = G.settingShown(row) or {}
+        for _, p in ipairs(G.settingParts[row] or {}) do
+            if gone and p.x:IsShown() ~= false then p.x.stGone = true; p.x:Hide()
+            elseif not gone and p.x.stGone then p.x.stGone = nil; p.x:Show(); shown = G.settingShown(row) or {} end
+        end
+        local slide = meta and meta.slide and meta
+        -- A name whose button is put away for now would read as a button that is missing.
+        if name and not slide and not gone and #(G.settingParts[row] or {}) > 0 and not shown[1] then
+            name = nil
+            if s.stNames and s.stNames[k] then s.stNames[k]:Hide() end
+        end
+        local pick = name and picks[name]
+        if (name or slide) and not s.stNames then s.stNames = {} end
+        local n = s.stNames and s.stNames[k]
+        if (name or slide) and not n then
+            n = G.floatText(s.host, 13, false, C.text)
+            n:SetWidth(nameW)
+            if n.SetWordWrap then n:SetWordWrap(true) end
+            if n.SetMaxLines then n:SetMaxLines(2) end
+            s.stNames[k] = n
+        end
+        f:SetShown(not gone)
+        if not (name or slide) then n = nil end
+        if n then n:SetShown(not gone) end
+        local bar = s.stSlides and s.stSlides[k]
+        if gone and bar then bar:Hide(); bar.words:Hide() end
+        if not gone then
+            local first, left, tall = room - 11, 11, 0
+            for _, p in ipairs(shown) do
+                if even[p] then
+                    if p.x:GetObjectType() == "Button" then p.x.stEvened = p.w; p.x:SetWidth(wide); p.stAt = room - 11 - wide
+                    else p.stAt = room - 11 - wide - 8 - p.w end
+                else p.stAt = (p.at or p.px) - 3 end
+                if not slide then first = math.min(first, p.stAt) end
+            end
+            if pick and not pick.wide then first = math.min(first, room - 171) end
+            if n then
+                left = at
+                local said = tostring(f:GetText() or "")
+                local own, rest = said:match("^([^\n]+)\n(.+)$")
+                if own then n:SetText(own); f:SetText((rest:gsub("^|c%x%x%x%x%x%x%x%x(.-)|r$", "%1")))
+                else
+                    if f.stSaid ~= said then n:SetText(slide and slide.name or name) end
+                    f:SetText(ns.stLine(slide and slide.name or name, said))
+                end
+                f.stSaid = f:GetText()
+            end
+            local quiet = slide or pick and pick.wide
+            f:SetShown(not quiet)
+            f:SetWidth(math.max(44, first - 10 - left))
+            f:SetJustifyH("LEFT")
+            local ink = n and C.muted or C.text
+            f:SetTextColor(ink[1], ink[2], ink[3])
+            f.udlRoom = nil
+            -- A row whose words take two lines is a little taller, so no line touches the next row.
+            if not quiet then tall = tonumber((f:GetStringHeight())) or 0 end
+            if n then tall = math.max(tall, tonumber((n:GetStringHeight())) or 0) end
+            local high = tall > 20 and step + 7 or step
+            local y = -deep - high / 2
+            deep = deep + high
+            for _, p in ipairs(shown) do
+                if slide then p.x:Hide(); p.x.stSlid = true
+                else
+                    if p.x:GetObjectType() == "Button" and p.w > 30 then pcall(G.skin, p.x); pcall(G.paintSkin, p.x)
+                    elseif p.x:GetObjectType() == "EditBox" then pcall(G.skinInput, p.x); pcall(G.paintInput, p.x) end
+                    p.x:ClearAllPoints()
+                    p.x:SetPoint("LEFT", s.host, "TOPLEFT", p.stAt, y)
+                end
+            end
+            if n then n:ClearAllPoints(); n:SetPoint("LEFT", s.host, "TOPLEFT", 11, y) end
+            f:ClearAllPoints()
+            f:SetPoint("LEFT", s.host, "TOPLEFT", left, y)
+            if slide then G.stSlideRow(s, k, slide, room, at, y)
+            elseif pick and shown[1] then G.stPickRow(s, shown[1], pick, name, room, at, y) end
+        end
+    end
+    s.host:SetWidth(room)
+    local cards = G.lookNow().cards
+    s.tall = deep + 6
+    if cards then
+        local c = G.lookCard(s.host, 1)
+        s.stCard = function(high)
+            c.at:ClearAllPoints()
+            c.at:SetPoint("TOPLEFT", s.host, "TOPLEFT", 0, 0)
+            c.at:SetPoint("BOTTOMRIGHT", s.host, "TOPLEFT", room, -high)
+        end
+        s.stCard(s.tall)
+    else s.stCard = nil; G.lookCardsHide(s.host, 1) end
+    s.stOn = true
+end
+function G.stSlideRow(s, k, spec, room, at, y)
+    s.stSlides = s.stSlides or {}
+    local b = s.stSlides[k]
+    if not b then b = G.stSlider(s.host, spec); s.stSlides[k] = b end
+    b:ClearAllPoints()
+    b:SetPoint("LEFT", s.host, "TOPLEFT", at, y)
+    b:SetWidth(room - at - 100)
+    b.words:ClearAllPoints()
+    b.words:SetPoint("RIGHT", s.host, "TOPLEFT", room - 11, y)
+    local v = G.stRound(tonumber(spec.get()) or spec.from, spec)
+    b.at = v
+    b:SetValue(v)
+    b.paint(v)
+    b:Show(); b.words:Show()
+end
+-- A choice with a list: a dark field with what is chosen at the left and an arrow at the right.
+function G.stPickRow(s, p, spec, name, room, at, y)
+    local b, C = p.x, ns.MODERN_COLORS
+    if not b.stDown then
+        b.stDown = G.floatIcon(b, "down", 12, C.gold)
+        b.stDown:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+        b.stOld = b:GetScript("OnClick")
+        b:SetScript("OnClick", function(self) if G.modernOn() then G.stMenuOpen(self, spec, name) else self.stOld(self) end end)
+    end
+    b.stDown:Show()
+    local now = spec.now()
+    for _, o in ipairs(spec.list()) do if o[1] == now then b:SetText(o[2]) end end
+    b:ClearAllPoints()
+    b:SetPoint("LEFT", s.host, "TOPLEFT", spec.wide and at or room - 171, y)
+    b:SetWidth(spec.wide and room - 11 - at or 160)
+    local fs = b.GetFontString and b:GetFontString()
+    if type(fs) == "table" and fs.SetPoint then fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", 10, 0) end
+    if b.udlDark then b.udlDark:SetColor(C.ground[1], C.ground[2], C.ground[3], 1) end
+end
+-- Another skin: every row as it was.
+function G.stOff()
+    if G.stMenu then G.stMenu:Hide() end
+    for _, s in ipairs(G.settingSections or {}) do
+        if s.stOn then
+            s.stOn, s.waits = nil, true
+            for _, n in pairs(s.stNames or {}) do n:Hide() end
+            for _, b in pairs(s.stSlides or {}) do b:Hide(); b.words:Hide() end
+            s.label:SetText(s.text)
+            s.label:ClearAllPoints()
+            s.label:SetPoint("TOPLEFT", s.host, "TOPLEFT", 4, -10)
+            G.appliedText = nil
+            for k = 1, s.rows - 1 do
+                local f = G.settingLabels[s.row + k]
+                f:Show(); f.udlRoom = nil; f:SetTextColor(.92, .88, .82)
+                for _, p in ipairs(G.settingParts[s.row + k] or {}) do
+                    p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", s.host, "TOPLEFT", p.px, p.py)
+                    if p.x.stEvened then p.x:SetWidth(p.x.stEvened); p.x.stEvened = nil end
+                    if p.x.stGone or p.x.stSlid then p.x.stGone, p.x.stSlid = nil, nil; p.x:Show() end
+                    if p.x.stDown then
+                        p.x.stDown:Hide(); p.x.udlLook = nil
+                        local fs = p.x.GetFontString and p.x:GetFontString()
+                        if type(fs) == "table" and fs.SetPoint then fs:ClearAllPoints(); fs:SetPoint("CENTER") end
+                        pcall(G.paintSkin, p.x)
+                    end
+                    p.at = nil
+                end
+            end
+        end
+    end
+    local view = views.settings
+    if view.stBar then
+        view.stBar:Hide()
+        view.stTop, view.stWide, G.stWide, G.settingFitKey = nil, nil, nil, nil
+        G.settingsScroll:ClearAllPoints()
+        G.settingsScroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
+        G.settingsScroll:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 0)
+        for _, h in pairs(G.settingHeads) do h:Show() end
+    end
+end
+-- Keys and pins ------------------------------------------------------------------------------------------------------
+function G.pinGo(i)
+    local key = db and db.ui.pins[i]
+    if not key then print("|cffbb9a6eBlack Ledger:|r No screen is pinned as number " .. i .. ". Pin one in Settings, Keys") return end
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    G.reach(key)
+end
+function G.pinMove(i)
+    local pins = db.ui.pins
+    if i > 1 and pins[i] then pins[i - 1], pins[i] = pins[i], pins[i - 1] end
+end
+-- Pick a screen to pin: first its tab, then the screen.
+function G.pinPick()
+    local tabs, names = {}, {}
+    local function free(tab)
+        local out = {}
+        for _, key in ipairs(tab.cards or {}) do if cards[key] and cards[key]:IsShown() and not G.isPinned(key) then out[#out+1] = key end end
+        return out
+    end
+    for _, tab in ipairs(G.TABS) do if tab.cards and #free(tab) > 0 then tabs[#tabs+1] = tab; names[#names+1] = tab.title end end
+    if #tabs == 0 then return "Every screen you have is pinned" end
+    G.pickList("Pin a screen", "Which tab is it on", names, nil, function(_, i)
+        local keys, titles = free(tabs[i]), {}
+        for n, key in ipairs(keys) do titles[n] = G.titles[key] end
+        G.pickList("Pin a screen", "It joins your list on Home, and gets the next number", titles, nil, function(_, n)
+            db.ui.pins[#db.ui.pins+1] = keys[n]
+            G.layout(); G.refreshSettings()
+        end)
+    end)
+end
+function G.buildKeySettings()
+    G.settingRow("Keys", true)
+    G.settingRow("Set a key in the game's menu: Options, Keybindings, AddOns. The name to look for is in each line")
+    local function line(name, binding)
+        local f, row = G.settingRow(name)
+        G.settingName[row] = name
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            f:SetText(name .. ": " .. (G.keyOf(binding) or "no key yet") .. ". Its name there: " .. tostring(_G["BINDING_NAME_" .. binding] or name))
+        end
+    end
+    line("Go to anything", "UDLBLACKLEDGER_SEARCH")
+    line("The window", "UDLBLACKLEDGER_TOGGLE")
+    line("Capture proof", "UDLBLACKLEDGER_PROOF")
+    G.settingRow("Pinned screens", true)
+    local _, add = G.settingRow("Your pinned screens are your list on Home. The first nine have a number and can have a key")
+    G.settingButton(add, 300, 120, "Pin a screen", function() local said = G.pinPick(); if said then status:SetText(said) end end)
+    for i = 1, 9 do
+        local f, row = G.settingRow("Pin " .. i)
+        G.settingName[row] = "Number " .. i
+        G.settingGone(function() return db.ui.pins[i] == nil end)
+        local up = G.settingButton(row, 300, 80, "Move up", function() G.pinMove(i) end)
+        local off = G.settingButton(row, 384, 80, "Unpin", function() table.remove(db.ui.pins, i) end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local key = db.ui.pins[i]
+            f:SetText(key and ("%s. Key: %s"):format(G.titles[key] or key, G.keyOf("UDLBLACKLEDGER_PIN" .. i) or "none yet") or "Nothing is pinned here")
+            up:SetShown(key ~= nil and i > 1); off:SetShown(key ~= nil)
+        end
+    end
+end
+
+-- The floating pieces ------------------------------------------------------------------------------------------------
+function G.pieceNow() return G.stPiece or "pill" end
+-- One option of a piece. My Path is a tracker and keeps its options with the trackers. The others have their own.
+function G.pieceGet(key, name)
+    if key == "path" then
+        local u = G.trackerUi and G.trackerUi()
+        if not u then return nil end
+        if name == "show" then return G.trackerShown("path") and true or false end
+        return G.trackerOpt(u, u.trackers.path, name)
+    end
+    if name == "show" and key == "menu" then return not db.ui.minimapHidden end
+    if name == "scale" and key == "pill" then return tonumber(db.ui.miniScale) or 1 end
+    local p, v = type(db.ui.pieces) == "table" and db.ui.pieces[key], nil
+    if type(p) == "table" then v = p[name] end
+    if v == nil then v = ns.PIECE_FIRST[name] end
+    return v
+end
+function G.pieceSet(key, name, v)
+    if key == "path" then
+        if name == "show" then if v then G.floatPlace("path") end G.setTracker("path", v) else G.setTrackerOpt("path", name, v) end
+    elseif name == "show" and key == "menu" then db.ui.minimapHidden = not v or nil
+    elseif name == "scale" and key == "pill" then db.ui.miniScale = v
+    else
+        db.ui.pieces = type(db.ui.pieces) == "table" and db.ui.pieces or {}
+        db.ui.pieces[key] = type(db.ui.pieces[key]) == "table" and db.ui.pieces[key] or {}
+        db.ui.pieces[key][name] = v
+    end
+    if G.piecesDraw then G.piecesDraw() end
+end
+function G.buildPieceSettings()
+    G.settingRow("Floating pieces", true)
+    G.settingSections[#G.settingSections].only = function() return G.modernOn() end
+    G.settingChoice("Piece", "Status pill", function() G.stPiece = ns.cycleNext(ns.PIECES, G.pieceNow(), "key") end, function() return "Piece", nil end)
+    local function slide(name, opt, from, to, step, show)
+        local _, row = G.settingRow(name)
+        G.settingButton(row, 300, 90, name, function() end)
+        G.settingSlide(row, {name = name, from = from, to = to, step = step, show = show, get = function() return G.pieceGet(G.pieceNow(), opt) or from end,
+            set = function(v) G.pieceSet(G.pieceNow(), opt, v) end})
+    end
+    G.settingChoice("Show", "On", function() local k = G.pieceNow(); G.pieceSet(k, "show", not G.pieceGet(k, "show")) end,
+        function() return "Show: " .. ns.PIECE_LINES[G.pieceNow()], G.switchWord(G.pieceGet(G.pieceNow(), "show")) end)
+    slide("Size", "scale", .6, 2, .1, ns.percentWords)
+    slide("See through", "alpha", 0, 1, 1 / 20, ns.solidWords)
+    slide("Text size", "text", 9, 20, 1, tostring)
+    G.settingChoice("Lock this piece", "Off", function() local k = G.pieceNow(); G.pieceSet(k, "locked", not G.pieceGet(k, "locked")) end,
+        function() return "Lock this piece: " .. (G.pieceNow() == "menu" and "Stops the minimap button from being dragged" or "Stops it from being dragged"), G.switchWord(G.pieceGet(G.pieceNow(), "locked") and true or false) end)
+    G.settingChoice("Emblem alone", "Off", function() db.ui.miniStyle = db.ui.miniStyle ~= "emblem" and "emblem" or "name"; G.refreshMiniBar() end,
+        function() return "Emblem alone: The pill as the emblem only. Click it to open", G.switchWord(db.ui.miniStyle == "emblem") end)
+    G.settingGone(function() return G.pieceNow() ~= "pill" end)
+    for _, m in ipairs(ns.MENU_ENTRIES) do
+        if m.key ~= "choose" then
+            G.settingChoice("Menu: " .. m.name, "On", function()
+                db.ui.menuOff = type(db.ui.menuOff) == "table" and db.ui.menuOff or {}
+                db.ui.menuOff[m.key] = not db.ui.menuOff[m.key] or nil
+            end, function() return "In the minimap menu", G.switchWord(not (type(db.ui.menuOff) == "table" and db.ui.menuOff[m.key])) end)
+            G.settingName[G.settingRows] = m.name
+            G.settingGone(function() return G.pieceNow() ~= "menu" end)
+        end
+    end
+end
+
+-- Every piece's frame: its panel, dragged by the mouse unless locked, and kept where it was left.
+function G.pieceFrame(key, wide, high, point, y)
+    local f = CreateFrame("Button", "UDLBlackLedgerPiece_" .. key, UIParent)
+    f:SetSize(wide, high)
+    f:SetPoint(point, UIParent, point, 0, y)
+    f:SetFrameStrata("MEDIUM")
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f.panel = G.floatPanel(f)
+    f.top = f:CreateTexture(nil, "ARTWORK")
+    f.top:SetTexture(ns.MODERN_ART .. "Rule")
+    f.top:SetHeight(1)
+    f.top:SetPoint("TOPLEFT", f, "TOPLEFT", 12, 0); f.top:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 0)
+    f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self:StartMoving() end end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local p, _, rel, x, at = self:GetPoint(1)
+        db.ui.pieces = type(db.ui.pieces) == "table" and db.ui.pieces or {}
+        db.ui.pieces[key] = type(db.ui.pieces[key]) == "table" and db.ui.pieces[key] or {}
+        db.ui.pieces[key].point = {p, rel, x, at}
+    end)
+    f:Hide()
+    f.key = key
+    return f
+end
+-- Its size, see through and place, each time it is drawn.
+function G.pieceLay(f, line, radius)
+    local C = ns.MODERN_COLORS
+    f:SetScale(G.clamp(tonumber(G.pieceGet(f.key, "scale")) or 1, .6, 2))
+    f.panel.fit(tonumber(G.pieceGet(f.key, "alpha")) or .8, line or C.border, radius)
+    f.panel.show(true)
+    G.modernTint(f.top, C.gold, .7)
+    local p = type(db.ui.pieces) == "table" and type(db.ui.pieces[f.key]) == "table" and db.ui.pieces[f.key].point
+    if type(p) == "table" and f.placed ~= p then
+        f.placed = p
+        f:ClearAllPoints()
+        f:SetPoint(p[1] or "CENTER", UIParent, p[2] or "CENTER", tonumber(p[3]) or 0, tonumber(p[4]) or 0)
+    end
+end
+-- Pieces are put away for a proof's picture, and by Hide all pieces.
+function G.piecesAway()
+    local u = db and db.ui
+    return not (u and G.modernOn()) or u.trackersOff == true or G.proofHiding == true
+end
+function G.pieceMain(f, words, go)
+    local b = G.lsButton(f, 22)
+    G.lsFit(b, words, go)
+    b.udlMain = true
+    return b
+end
+
+-- The status pill: your Favor, your next step and tonight, with one button that goes to the step.
+function G.pillBuild()
+    local bar, C = G.miniBar, ns.MODERN_COLORS
+    if bar.pill then return bar.pill end
+    local p = CreateFrame("Frame", nil, bar)
+    p:SetAllPoints(bar)
+    p.panel = G.floatPanel(p)
+    p.panel.back = ns.skinBox(p, p, "BACKGROUND", 0, "Round", .5, ns.MODERN_ART)
+    p.panel.edge = ns.skinBox(p, p, "BACKGROUND", 1, "RoundEdge", .5, ns.MODERN_ART)
+    p.ring = G.modernTex(p, "ARTWORK", 1, "Ring"); p.ring:SetSize(40, 40); p.ring:SetPoint("LEFT", p, "LEFT", 5, 0)   -- the ring has its dark plate in it
+    p.emblem = G.modernTex(p, "ARTWORK", 2, "Emblem128"); p.emblem:SetSize(29, 29); p.emblem:SetPoint("CENTER", p.ring, "CENTER", 0, 0)
+    p.track = G.modernTex(p, "ARTWORK", 1, "Arc"); p.track:SetSize(36, 36); p.track:SetPoint("LEFT", p, "LEFT", 53, 0)
+    G.modernTint(p.track, C.divider)
+    p.arc = G.modernTex(p, "ARTWORK", 2, "Arc"); p.arc:SetSize(36, 36); p.arc:SetPoint("CENTER", p.track, "CENTER", 0, 0)
+    G.modernTint(p.arc, C.gold)
+    p.favor = G.floatText(p, 11, true, C.text, "CENTER"); p.favor:SetPoint("CENTER", p.track, "CENTER", 0, 0)
+    p.kick1 = G.floatText(p, 9, true, C.muted); p.next = G.floatText(p, 13, false, C.text)
+    p.kick2 = G.floatText(p, 9, true, C.muted); p.tonight = G.floatText(p, 13, false, C.text)
+    p.kick1:SetText("NEXT STEP"); p.kick2:SetText("TONIGHT")
+    p.line = p:CreateTexture(nil, "ARTWORK"); p.line:SetTexture("Interface\\Buttons\\WHITE8X8"); p.line:SetSize(1, 24)
+    G.modernTint(p.line, C.divider)
+    p.go = G.pieceMain(p, "Open", function()
+        local view = p.view
+        if view then G.openView(view) else G.setMinimized(false) end
+    end)
+    bar.pill = p
+    return p
+end
+-- Tonight's event as one short line, or nil. Only an event of this same day counts as tonight.
+function G.pillTonight()
+    if G.pillSample then return G.pillSample end
+    local now = G.realmNow()
+    local e = ns.nextEvent(db, now)
+    if not e or tostring(e.startsAt):sub(1, 10) ~= tostring(now):sub(1, 10) then return nil end
+    return safeText(e.title or "Guild event"), "at " .. ns.clock12(e.startsAt)
+end
+-- The words of a step that fit the pill: at most this many letters, cut at a whole clause.
+function ns.pillWords(text, most)
+    text = tostring(text or ""):gsub("^First step: ", ""):gsub("^Daily task: ", "")
+    return ns.goFact(text, function(s) return #s <= most end)
+end
+function G.pillDraw()
+    local bar = G.miniBar
+    if not (db and db.ui) then return end
+    if not G.modernOn() then
+        if bar.pill then bar.pill:Hide(); bar.emblem:Show(); bar:SetAlpha(1) end
+        return
+    end
+    local p, C = G.pillBuild(), ns.MODERN_COLORS
+    for _, x in ipairs({bar.bg, bar.edge, bar.text, bar.waiting, bar.emblem, bar.count}) do x:Hide() end
+    p:Show()
+    local alone, big = db.ui.miniStyle == "emblem", tonumber(G.pieceGet("pill", "text")) or 12
+    local fav = db.path and ns.favorSummary(db)
+    local total = fav and fav.target and tonumber(fav.target.total) or 0
+    local ring = total > 0 and not alone
+    p.track:SetShown(ring); p.arc:SetShown(ring); p.favor:SetShown(ring)
+    if ring then
+        local function cell(t, n) local c, r = (n - 1) % 4, math.floor((n - 1) / 4); t:SetTexCoord(c / 4, (c + 1) / 4, r / 4, (r + 1) / 4) end
+        cell(p.track, 16)
+        local n = math.max(0, math.min(16, math.floor(fav.total / total * 16 + .001)))
+        if fav.total > 0 and n == 0 then n = 1 end
+        p.arc:SetShown(n > 0)
+        if n > 0 then cell(p.arc, n) end
+        p.favor:SetText(tostring(fav.total))
+        G.face(p.favor, 10, true)
+    end
+    local pick, waits = G.whatNow(), 0
+    for _, n in pairs(G.badgeCounts()) do waits = waits + n end
+    p.view = pick and pick.view or nil
+    local step = pick and ns.pillWords(pick.text, 34) or ""
+    if step == "" then step = pick and G.titles[pick.view] or waits > 0 and waits .. " waiting for you" or "Nothing waits" end
+    local title, clock = G.pillTonight()
+    local has = title and not alone
+    local x = ring and 100 or 53
+    for _, w in ipairs({{p.kick1, not alone}, {p.next, not alone}, {p.go, not alone}, {p.kick2, has}, {p.tonight, has}, {p.line, has}}) do w[1]:SetShown(w[2] and true or false) end
+    if alone then
+        bar:SetSize(48, 48)
+    else
+        G.face(p.next, big + 1, false); G.face(p.tonight, big + 1, false)
+        p.next:SetText(safeText(step))
+        local function put(kick, fs)
+            kick:ClearAllPoints(); kick:SetPoint("BOTTOMLEFT", p, "LEFT", x, 4)
+            fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", p, "LEFT", x, 1)
+            x = x + math.max(G.modernWide(kick), G.modernWide(fs))
+        end
+        put(p.kick1, p.next)
+        if has then
+            p.tonight:SetText(clock and (ns.pillWords(title, 22) ~= "" and ns.pillWords(title, 22) or "Guild event") .. " " .. clock or title)
+            p.line:ClearAllPoints(); p.line:SetPoint("LEFT", p, "LEFT", x + 12, 0)
+            x = x + 24
+            put(p.kick2, p.tonight)
+        end
+        p.go:ClearAllPoints(); p.go:SetPoint("LEFT", p, "LEFT", x + 16, 0)
+        pcall(G.skin, p.go); pcall(G.paintSkin, p.go)
+        bar:SetSize(x + 16 + (tonumber((p.go:GetWidth())) or 60) + 12, 48)
+    end
+    local clear = tonumber(G.pieceGet("pill", "alpha")) or .8
+    p.panel.fit(clear, C.border, 24)
+    p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
+    p.panel.show(true)
+    local on = G.pieceGet("pill", "show")
+    bar:SetShown(not frame:IsShown() or on and db.ui.miniOnly ~= true and not G.proofHiding or false)
+end
+
+-- An enemy worth knowing about: who, how strong, and what is on their head. The game tells an addon no distance.
+function G.enemyDraw()
+    local a, now = G.intelLast, time()
+    local f = G.enemyPiece
+    local on = a and now - a.at <= ns.ENEMY_SHOWS and a.name and not G.piecesAway() and G.pieceGet("enemy", "show") and not G.trackerFeatureOff("intelalert")
+    if not on then if f then f:Hide() end return end
+    local C = ns.MODERN_COLORS
+    if not f then
+        f = G.pieceFrame("enemy", 348, 64, "TOP", -190)
+        f.dark = G.modernTex(f, "ARTWORK", 1, "Round"); f.dark:SetSize(46, 46); f.dark:SetPoint("LEFT", f, "LEFT", 10, 0)
+        G.modernTint(f.dark, C.ground)
+        f.ring = G.modernTex(f, "ARTWORK", 2, "RoundEdge"); f.ring:SetAllPoints(f.dark)
+        f.icon = G.floatIcon(f, "helm", 26); f.icon:SetPoint("CENTER", f.dark, "CENTER", 0, 0)
+        f.name = G.floatText(f, 14, true, C.text); f.name:SetPoint("TOPLEFT", f, "TOPLEFT", 67, -9)
+        f.chip = G.floatChip(f, "KILL ON SIGHT", 10); f.chip:SetPoint("LEFT", f.name, "RIGHT", 8, 0); f.chip:EnableMouse(false)
+        f.what = G.floatText(f, 13, false, C.text)
+        f.coin = G.floatIcon(f, "coin", 13)
+        f.pay = G.floatText(f, 13, false, C.muted)
+        f:SetScript("OnClick", function() G.openView("intel") end)
+        G.enemyPiece = f
+    end
+    local e = (G.nearby or {})[a.name] or {}
+    local war = ns.guildWar(db)
+    local kos = a.kind == "kos" or e.kos or war and war.kos and war.kos[a.name]
+    local c = e.class and G.classColor(e) or C.gold
+    G.modernTint(f.ring, c); G.modernTint(f.icon, c)
+    G.pieceLay(f, c)
+    local big = tonumber(G.pieceGet("enemy", "text")) or 12
+    G.face(f.name, big + 2, true); G.face(f.what, big + 1, false); G.face(f.pay, big + 1, false)
+    f.name:SetText(safeText(a.name):upper() .. (a.kind == "stealth" and " IS IN STEALTH" or a.kind == "revenant" and " RETURNS" or " IS NEAR"))
+    f.name:SetTextColor(c[1], c[2], c[3])
+    f.chip:SetShown(kos and true or false)
+    if kos then f.chip.say("KILL ON SIGHT", C.soft, C.gold) end
+    local gold = 0
+    for _, b in ipairs(ns.openBountiesOn(db, a.name, G.today())) do gold = gold + (tonumber(b.gold) or 0) end
+    local class = e.class and ((_G.LOCALIZED_CLASS_NAMES_MALE or {})[e.class] or e.class:sub(1, 1) .. e.class:sub(2):lower()) or nil
+    local facts = {}
+    if class then facts[1] = class .. (tonumber(e.level) and e.level > 0 and " " .. e.level or "") end
+    if e.guild and e.guild ~= "" then facts[#facts + 1] = "<" .. safeText(e.guild) .. ">" end
+    f.what:SetText(#facts > 0 and table.concat(facts, ", ") or "Seen near you just now")
+    f.what:ClearAllPoints(); f.what:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -2)
+    f.coin:SetShown(gold > 0); f.pay:SetShown(gold > 0)
+    if gold > 0 then
+        f.pay:SetText("Bounty " .. gold .. " gold")
+        f.coin:ClearAllPoints(); f.coin:SetPoint("TOPLEFT", f.what, "BOTTOMLEFT", 0, -3)
+        f.pay:ClearAllPoints(); f.pay:SetPoint("LEFT", f.coin, "RIGHT", 4, 0)
+    end
+    local wide = math.max(G.modernWide(f.name) + (kos and (tonumber((f.chip:GetWidth())) or 90) + 8 or 0), G.modernWide(f.what), 180)
+    f:SetSize(67 + wide + 14, math.max(56, 14 + (big + 2) * 1.3 + (big + 1) * 1.3 * (gold > 0 and 2 or 1) + 8))
+    f:Show()
+end
+
+-- One click proof: with Auto proof off, a deed the Black Ledger sees done asks once. Save takes the picture.
+function G.proofAsk(questId, why)
+    if not (db and db.path and questId and G.modernOn() and G.pieceGet("proof", "show")) then return end
+    G.proofAsked = {id = questId, why = why, at = time()}
+    G.proofAskDraw()
+    if C_Timer then C_Timer.After(ns.PROOF_ASKS + 1, function() G.proofAskDraw() end) end
+end
+function G.proofAskDraw()
+    local a, f = G.proofAsked, G.proofPiece
+    if a and time() - a.at > ns.PROOF_ASKS then G.proofAsked, a = nil, nil end
+    if not a or G.piecesAway() or not G.pieceGet("proof", "show") then if f then f:Hide() end return end
+    local C = ns.MODERN_COLORS
+    if not f then
+        f = G.pieceFrame("proof", 348, 38, "TOP", -274)
+        f.icon = G.floatIcon(f, "camera", 16); f.icon:SetPoint("LEFT", f, "LEFT", 12, 0)
+        f.words = G.floatText(f, 13, false, C.text); f.words:SetPoint("LEFT", f, "LEFT", 37, 0)
+        f.go = G.pieceMain(f, "Save", function()
+            local ask = G.proofAsked
+            G.proofAsked = nil
+            f:Hide()
+            if ask then G.captureProof(ask.id, ask.why or "piece") end
+        end)
+        f.go:SetPoint("RIGHT", f, "RIGHT", -34, 0)
+        f.no = CreateFrame("Button", nil, f)
+        f.no:SetSize(20, 20)
+        f.no:SetPoint("RIGHT", f, "RIGHT", -8, 0)
+        f.no.icon = G.floatIcon(f.no, "close", 12, C.muted); f.no.icon:SetPoint("CENTER", f.no, "CENTER", 0, 0)
+        f.no:SetScript("OnClick", function() G.proofAsked = nil; f:Hide() end)
+        G.proofPiece = f
+    end
+    local q = ns.catalog[a.id]
+    G.face(f.words, (tonumber(G.pieceGet("proof", "text")) or 12) + 1, false)
+    f.words:SetText((q and safeText(q.name) or "Deed") .. " done. Save the proof?")
+    G.pieceLay(f)
+    f:Show()
+    pcall(G.skin, f.go); pcall(G.paintSkin, f.go)
+    f:SetWidth(37 + G.modernWide(f.words) + 16 + (tonumber((f.go:GetWidth())) or 52) + 34)
+end
+
+-- The minimap menu: the button's right click opens it. Which entries it has is your choice, in Settings.
+function G.menuEntries()
+    local list = {}
+    for _, m in ipairs(ns.MENU_ENTRIES) do
+        local off = type(db.ui.menuOff) == "table" and db.ui.menuOff[m.key]
+        if not off and (not m.view or G.canReach(m.view)) then list[#list + 1] = m end
+    end
+    return list
+end
+function G.menuGo(m)
+    if G.menuPiece then G.menuPiece:Hide() end
+    if m.view then return G.openView(m.view) end
+    if m.key == "hide" then
+        local u = G.trackerUi()
+        u.trackersOff = not u.trackersOff or nil
+        G.drawTrackers()
+        return G.piecesDraw()
+    end
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    G.stPiece = "menu"
+    G.settingsGoto("Floating pieces")
+end
+function G.menuShow(anchor)
+    local f, C = G.menuPiece, ns.MODERN_COLORS
+    if f and f:IsShown() then f:Hide() return end
+    if not f then
+        f = CreateFrame("Frame", "UDLBlackLedgerPiece_menu", UIParent)
+        f:SetFrameStrata("DIALOG")
+        f:SetClampedToScreen(true)
+        f:EnableMouse(true)
+        f.panel = G.floatPanel(f)
+        f.rows = {}
+        f:Hide()
+        if type(UISpecialFrames) == "table" then UISpecialFrames[#UISpecialFrames + 1] = "UDLBlackLedgerPiece_menu" end
+        G.menuPiece = f
+    end
+    local big, wide, list = tonumber(G.pieceGet("menu", "text")) or 12, 0, G.menuEntries()
+    for i, m in ipairs(list) do
+        local b = f.rows[i]
+        if not b then
+            b = CreateFrame("Button", nil, f)
+            b.back = ns.skinBox(b, b, "BACKGROUND", 2, "Fill"); b.edge = ns.skinBox(b, b, "BACKGROUND", 3, "EdgeSmall")
+            b.icon = G.floatIcon(b, nil, 14, C.gold); b.icon:SetPoint("LEFT", b, "LEFT", 9, 0)
+            b.text = G.floatText(b, 13, false, C.text); b.text:SetPoint("LEFT", b, "LEFT", 30, 0)
+            b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(b); b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            b.hl:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], .10)
+            b:SetScript("OnClick", function(self) G.menuGo(self.entry) end)
+            f.rows[i] = b
+        end
+        b.entry = m
+        b.icon:SetTexCoord(ns.modernIcon(m.icon))
+        G.face(b.text, big + 1, false)
+        b.text:SetText(m.key == "hide" and G.trackerUi().trackersOff and "Show all pieces" or m.name)
+        wide = math.max(wide, G.modernWide(b.text) + 40)
+        b:Show()
+    end
+    for i = #list + 1, #f.rows do f.rows[i]:Hide() end
+    local high = big + 12
+    for i, _ in ipairs(list) do
+        local b = f.rows[i]
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 6 + (i - 1) % 2 * (wide + 4), -6 - math.floor((i - 1) / 2) * (high + 4))
+        b:SetSize(wide, high)
+        b.back:Fit(6); b.edge:Fit(6)
+        b.back:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); b.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+        b.back:SetShown(true); b.edge:SetShown(true)
+    end
+    f:SetSize(wide * 2 + 16, math.ceil(#list / 2) * (high + 4) + 8)
+    f:SetScale(G.clamp(tonumber(G.pieceGet("menu", "scale")) or 1, .6, 2))
+    f.panel.fit(tonumber(G.pieceGet("menu", "alpha")) or .8, C.border); f.panel.show(true)
+    f:ClearAllPoints()
+    if anchor then f:SetPoint("TOPRIGHT", anchor, "BOTTOMLEFT", 0, 0) else f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -190) end
+    f:Show()
+end
+-- What a right click on the button by the minimap does: the menu in Modern, Settings in the other skins.
+function G.menuRight(anchor)
+    if not G.modernOn() then return false end
+    G.menuShow(anchor)
+    return true
+end
+function G.piecesDraw()
+    if not (db and db.ui) then return end
+    pcall(G.enemyDraw)
+    pcall(G.proofAskDraw)
+    if G.modernOn() then
+        G.refreshMiniBar()
+        if G.updateMinimapButton then pcall(G.updateMinimapButton) end
+    end
+end
+
+-- Trackers in Modern: the pieces' panel, with the small buttons shown while the mouse is on them.
+function G.floatTracker(f, alpha)
+    local on = G.modernOn()
+    if not on then
+        if f.mPanel then
+            f.mPanel.show(false); f.mTop:Hide(); f.mOver = nil
+            for _, b in ipairs(f.mButtons) do b:SetAlpha(1) end
+            f.bar:SetAlpha(1); f.bg:SetAlpha(1)
+        end
+        return
+    end
+    local C = ns.MODERN_COLORS
+    if not f.mPanel then
+        f.mPanel = G.floatPanel(f)
+        f.mTop = f:CreateTexture(nil, "ARTWORK")
+        f.mTop:SetTexture(ns.MODERN_ART .. "Rule")
+        f.mTop:SetHeight(1)
+        f.mTop:SetPoint("TOPLEFT", f, "TOPLEFT", 12, 0); f.mTop:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 0)
+        f.mButtons = {f.closeButton, f.minButton, f.optButton, f.topButton}
+        local function look()
+            local s = G.trackerUi() and G.trackerUi().trackers[f.udlKey]
+            local show = f.mOver or G.layoutOn or s and s.minimized
+            for _, b in ipairs(f.mButtons) do b:SetAlpha(show and 1 or 0) end
+        end
+        f.mLook = look
+        local function enter() if G.modernOn() and not f.mOver then f.mOver = true; look() end end
+        local function leave() if G.modernOn() and not (f.IsMouseOver and f:IsMouseOver() == true) then f.mOver = nil; look() end end
+        for _, x in ipairs({f, f.closeButton, f.minButton, f.optButton, f.topButton}) do x:HookScript("OnEnter", enter); x:HookScript("OnLeave", leave) end
+    end
+    for _, k in ipairs({"lookFill", "lookBar", "lookEdge", "lookShadow"}) do if type(f[k]) == "table" then f[k]:SetShown(false) end end
+    f.bar:SetAlpha(0); f.bg:SetAlpha(0)
+    f.mPanel.fit(tonumber(alpha) or .8, C.border); f.mPanel.show(true)
+    G.modernTint(f.mTop, C.gold, .7); f.mTop:Show()
+    f.mLook()
+end
+-- My Path as the design shows it: how many are done, a bar, and a mark before each quest in place of its tag.
+function G.floatPath()
+    local f = G.trackerFrames and G.trackerFrames.path
+    if not f then return end
+    local on = G.modernOn() and f:IsShown() and not G.layoutOn and db.path ~= nil
+    local s = G.trackerUi().trackers.path
+    if not on or s.minimized then
+        if f.mMarks then for _, m in ipairs(f.mMarks) do m:Hide() end f.mCount:Hide(); f.mWell:Hide(); f.mFill:Hide() end
+        return
+    end
+    local C = ns.MODERN_COLORS
+    if not f.mMarks then
+        f.mMarks = {}
+        f.mCount = G.floatText(f, 12, false, C.muted, "RIGHT")
+        f.mCount:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -5)
+        f.mWell = f:CreateTexture(nil, "ARTWORK"); f.mWell:SetTexture("Interface\\Buttons\\WHITE8X8"); f.mWell:SetHeight(4)
+        G.modernTint(f.mWell, C.ground)
+        f.mFill = G.modernTex(f, "ARTWORK", 1, "RampH"); f.mFill:SetTexCoord(.84, 1, 0, 1); f.mFill:SetHeight(4)
+        f.mFill:SetPoint("LEFT", f.mWell, "LEFT", 0, 0)
+    end
+    local done, all = 0, 0
+    for _, id in ipairs(db.path.quests or {}) do
+        if ns.catalog[id] then
+            all = all + 1
+            local st = G.pathMark(id)
+            if st == "check" then done = done + 1 end
+        end
+    end
+    local wide = (tonumber((f:GetWidth())) or 230) - 16
+    f.mCount:SetText(f.mOver and "" or ("%d of %d"):format(done, all)); f.mCount:Show()
+    f.mWell:Hide(); f.mFill:Hide()
+    for i, fs in ipairs(f.lines) do
+        local lb, m = f.lineButtons and f.lineButtons[i], f.mMarks[i]
+        local id = fs:IsShown() and lb and lb.questId
+        local q = id and ns.catalog[id]
+        if q then
+            local mark, color, words = G.pathMark(id)
+            if not m then m = G.floatIcon(f, nil, 13); f.mMarks[i] = m end
+            local p, rel, at, x, y = fs:GetPoint(1)
+            G.modernMark(m, mark, color)
+            m:ClearAllPoints(); m:SetPoint("TOPLEFT", rel or f, at or "TOPLEFT", 9, y or 0)
+            fs:ClearAllPoints(); fs:SetPoint(p or "TOPLEFT", rel or f, at or "TOPLEFT", 28, y or 0)
+            fs:SetWidth(math.max(60, (tonumber((fs:GetWidth())) or wide) - 20))
+            fs:SetText(safeText(q.name) .. (words and ", " .. words or ""))
+            local ink = mark == "check" and C.muted or C.text
+            fs:SetTextColor(ink[1], ink[2], ink[3])
+            m:Show()
+        else
+            if m then m:Hide() end
+            -- The first line, "Favor a / b", gives its place to the bar.
+            if i == 1 and fs:IsShown() and all > 0 then
+                fs:Hide()
+                f.mWell:ClearAllPoints(); f.mWell:SetPoint("TOPLEFT", f, "TOPLEFT", 9, -31)
+                f.mWell:SetWidth(wide - 2)
+                f.mFill:SetWidth(math.max(1, (wide - 2) * done / all))
+                f.mWell:Show(); f.mFill:SetShown(done > 0)
+            end
+        end
+    end
+end
+-- A quest's mark on the tracker, its color, and a word where the mark alone does not say it.
+function G.pathMark(id)
+    local C = ns.MODERN_COLORS
+    local j, credit = db.judgments and db.judgments[id], db.credits and db.credits[id]
+    if credit or j and j.status == "Verified" then return "check", C.gold end
+    if j and (j.status == "Revision required" or j.status == "Rejected") then return "ring", C.gold, "fix it" end
+    if db.sentPetitions and db.sentPetitions[id] then return "ring", C.muted, "sent" end
+    if G.gateFor and not G.gateFor(id) then return "lock", C.muted, "locked" end
+    return "ring", C.gold
+end
+
+-- Float: one click puts what the open screen has for the game screen there, and one more takes it back.
+function G.floatFor(view)
+    local list, seen, u = {}, {}, G.trackerUi and G.trackerUi()
+    if not (u and G.modernOn() and view) then return list end
+    for _, def in ipairs(G.TRACKERS) do
+        local key = ns.trackerHost(u, def.key) or def.key
+        if def.view == view and not seen[key] and not ns.FLOAT_OWN[def.key] and not G.trackerFeatureOff(def.key) then
+            seen[key] = true
+            list[#list + 1] = {key = key, name = G.TRACKER_BY[key].title}
+        end
+    end
+    return list
+end
+-- A tracker shown for the first time takes the next free place at the right, not one far below the screen.
+function G.floatPlace(key)
+    local u, n = G.trackerUi(), 0
+    local s = u and u.trackers[key]
+    if not s or s.point then return end
+    for k in pairs(u.trackers) do if k ~= key and G.trackerFrames[k] and G.trackerFrames[k]:IsShown() then n = n + 1 end end
+    s.point = {"TOPRIGHT", "TOPRIGHT", -40 - math.floor(n / 4) * 250, -200 - n % 4 * 130}
+end
+function G.floatFlip(key)
+    local on = not G.trackerShown(key)
+    if on then G.trackerUi().trackersOff = nil; G.floatPlace(key) end
+    G.setTracker(key, on)
+    status:SetText(G.TRACKER_BY[key].title .. (on and " floats on your game screen. Drag it where you like." or " is off your game screen."))
+    G.layout()
+end
+function G.floatButton(open)
+    local b, list = G.floatGo, G.floatFor(open)
+    if #list == 0 then if b then b:Hide() end return nil end
+    if not b then
+        b = G.lsButton(G.header, 20)
+        b:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(self.says or "")
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        G.floatGo = b
+    end
+    local up = 0
+    for _, it in ipairs(list) do if G.trackerShown(it.key) then up = up + 1 end end
+    local one = #list == 1
+    b.says = one and list[1].name .. (up > 0 and ": take it off your game screen" or ": put it on your game screen") or "Put a piece of this screen on your game screen"
+    G.lsFit(b, one and up > 0 and "Floating" or "Float", function()
+        if one then return G.floatFlip(list[1].key) end
+        local names = {}
+        for i, it in ipairs(list) do names[i] = it.name .. (G.trackerShown(it.key) and ", on now" or "") end
+        G.pickList("Float", "Pick what to put on your game screen, or to take off", names, nil, function(_, i) G.floatFlip(list[i].key) end)
+    end)
+    pcall(G.skin, b); pcall(G.paintSkin, b)
+    return b
+end

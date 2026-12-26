@@ -304,7 +304,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "PanelFloat.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -314,6 +314,7 @@ local function newClient(player)
     -- drawing and fit tools (PAGESWAIT) show the real default. SKIN=Rounded picks one for them.
     ns.SKIN_REAL = ns.SKIN_DEFAULT
     ns.SKIN_DEFAULT = os.getenv("SKIN") or (PAGESWAIT and ns.SKIN_DEFAULT or "Rounded")
+    ns.ONE_SKIN = ns.SKIN_DEFAULT == "Modern"   -- 0.243.0: the addon has one skin. Only the older checks see another
     -- 0.230.0: the older checks earn many Souls in one test day, so the day's tops are off for them. Their own checks turn them on.
     for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do ns.PVE_SET_BY[k].real, ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].default, 0 end
     -- The checks read screens that are not open. As in the game (PAGESWAIT), a page waits until it is seen.
@@ -1713,7 +1714,7 @@ do
     G3.notice("seals", "Black Ledger: an approval awaits your seal.")
     check(#ghoul.env.printed == printed + 1 and ghoul.env.alerts[#ghoul.env.alerts] == "an approval awaits your seal.", "a big alert flashes mid-screen")
     -- Open on login when something waits.
-    ghoul.ns.panelEnv.G.choiceButtons["Login"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Login"])
+    ghoul.ns.panelEnv.G.choiceButtons["Open on log in"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Open on log in"])
     ghoul.env.SlashCmdList.UDLBLACKLEDGER()
     G3.loginCheck()
     check(ghoul.env.UDLBlackLedgerFrame.shown and G3.nav.tab == "home", "the window opens on Home at login when something waits")
@@ -9155,7 +9156,7 @@ do
     local slash = env.SlashCmdList.UDLBLACKLEDGER
     ns.setFeature(ui, "skins", true)
     ui.skin, ui.accent, ui.skinCorner, ui.skinShadow, ui.skinMotion = nil, nil, nil, nil, nil
-    check(ns.FEATURE_BY.skins and ns.wordFind("Skins") ~= nil, "skins have a switch and a name")
+    check(ns.FEATURE_BY.skins and ns.wordFind("Skins") == nil, "the look has a switch, and no list of skins to explain")
     local s = ns.skinOf({}, true)
     check(s.name == "Rounded" and s.window == 14 and s.card == 10 and s.button == 8 and s.shadow and s.motion and s.art,
         "Rounded is the default: 14, 10 and 8 corners with a shadow")
@@ -9209,26 +9210,16 @@ do
     check(VP.lookFailed == nil, "the skin drew without an error")
     -- Settings, Look.
     VP.openTab("settings")
-    check(anyText(vigil, "Skin: Rounded. Round corners and a soft shadow") and anyText(vigil, "Corner size: 100%") and anyText(vigil, "Shadow under the window and trackers")
-        and anyText(vigil, "Motion: windows fade in, the splash slides, counts pulse") and anyText(vigil, "Accent color: the theme's own"), "Settings has the skin, accent, corners, shadow and motion")
-    -- /bl skin.
-    local before = #env.printed
-    slash("skin bone")
-    local line = tostring(env.printed[#env.printed])
-    check(#env.printed == before + 1 and line:find("Skin: Bone. Corners 100%, shadow off", 1, true), "/bl skin bone picks Bone and says so")
-    check(ui.skin == "Bone" and not L.fill.parts[1].shown and not L.shadow.parts[1].shown and not L.edge.parts[1].shown, "Bone is the old square look: no art")
-    slash("skin")
-    check(ui.skin == "Flat", "/bl skin alone steps to the next skin")
-    slash("skin nothing")
-    check(ui.skin == "Flat" and tostring(env.printed[#env.printed]):find("Skins: Modern, Rounded, Bone, Flat, Glass, Minimal", 1, true), "an unknown name lists the skins")
-    slash("skin glass")
+    check(not anyText(vigil, "Skin: Rounded") and anyText(vigil, "Corner size: 100%") and anyText(vigil, "Shadow under the window and trackers")
+        and anyText(vigil, "Motion: windows fade in, the splash slides, counts pulse") and anyText(vigil, "Accent color: the theme's own"), "Settings has the accent, corners, shadow and motion")
+    ui.skin = "Bone"; VP.layout()
+    check(not L.fill.parts[1].shown and not L.shadow.parts[1].shown and not L.edge.parts[1].shown, "Bone is the old square look: no art")
+    ui.skin = "Glass"; VP.layout()
     check(L.fill.parts[1].shown and L.fill.alpha < 1, "Glass is see-through art")
     -- The switch.
     ns.setFeature(ui, "skins", false)
     VP.layout()
     check(VP.lookNow().name == "Bone" and not L.fill.parts[1].shown, "the switch off: the Bone look")
-    slash("skin rounded")
-    check(ui.skin == "Glass" and tostring(env.printed[#env.printed]):find("Skins are off", 1, true), "and /bl skin says skins are off")
     ns.setFeature(ui, "skins", true)
     ui.skin = nil
     VP.layout()
@@ -9284,10 +9275,8 @@ do
     VP.openTab("settings")
     check(anyText(vigil, "Small buttons: icons from one set, or letters. Bone keeps letters"), "Settings, Look has the icons choice")
     -- The test command and the check.
-    check(VP.runTest("skin"), "/bl test skin runs")
-    VP.lookForce = nil
     local lines = VP.check()
-    check(lines[63] and lines[63]:find("Skin: Rounded", 1, true) and lines[63]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(lines[63] and lines[63]:find("Skin: Rounded", 1, true) and not lines[63]:find("Bone", 1, true), "the check names the skin")
 end
 do
     -- 0.111.0: overhaul stage 4, the PvP tab on the frame. Three screens merge into their hosts.
@@ -21127,7 +21116,7 @@ end
         local frame = rumor.env.UDLBlackLedgerFrame
         local D, C = ns.MODERN, ns.MODERN_COLORS
         check(ns.SKIN_REAL == "Modern" and ns.SKIN_ORDER[1] == "Modern" and ns.SKINS.Modern.window == 16, "Modern is the first skin and the default")
-        check(#ns.SKIN_ORDER == 6 and ns.SKINS.Rounded and ns.SKINS.Bone, "the older skins stay, so the owner can go back")
+        check(#ns.SKIN_ORDER == 6 and ns.SKINS.Rounded and ns.SKINS.Bone, "the older checks still have their skins")
         check(D.width == 736 and D.height <= 500, "the window is 736 wide and never taller than 500")
         -- The palette of the design.
         local function hex(c) return ("%02X%02X%02X"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
@@ -21143,7 +21132,7 @@ end
         local hl = ns.modernHomeList({"plan", "gone", "roster"}, function(k) return k ~= "gone" end)
         check(#hl == 3 and hl[1].key == "home" and hl[2].key == "plan" and hl[2].view and hl[3].key == "roster", "Home's list is Home, then the pinned screens the member can open")
         -- The art is there, each file whole.
-        for _, f in ipairs({"Top", "Bottom", "CornerTL", "CornerTR", "CornerBR", "EdgeRing", "RampH", "RampV", "Rule", "Tab", "TabEdge", "TabOn", "Round", "RoundEdge", "RowOn", "Ring", "Emblem128", "Emblem256", "Icons"}) do
+        for _, f in ipairs({"Top", "Bottom", "CornerTL", "CornerTR", "CornerBR", "EdgeRing", "RampH", "RampV", "Rule", "Tab", "TabEdge", "TabOn", "Round", "RoundEdge", "RowOn", "Ring", "Emblem128", "Emblem256", "Icons", "Float", "Arc"}) do
             local h = io.open("addon/UDLBlackLedger/Media/Modern/" .. f .. ".tga", "rb")
             local head = h and h:read(18)
             local size = h and h:seek("end")
@@ -22113,6 +22102,177 @@ do
     -- The Favor line has no count for a member.
     local d = {sentAt = {q2 = 1000}, sentPetitions = {q2 = "x"}, judgments = {q2 = {status = "Verified", storedAt = 2000}}, credits = {}, seals = {}}
     check(tostring(ns.proofWhere(d, "q2", "Vigil", 5000)):find("Favor waits for 3 seals", 1, true), "Deed evidence says the Favor waits for its seals")
+end
+-- 0.243.0, step 7 of the final look: Go to anything, Settings and the floating pieces, in Modern.
+do
+    local pe, env, ns = rumor.ns.panelEnv, rumor.env, rumor.ns
+    local G, db = pe.G, pe.db
+    local click = function(b) b.scripts.OnClick(b, "LeftButton") end
+    local was = ns.copyTable(db.ui)
+    ns.setFeature(db.ui, "skins", true); ns.setFeature(db.ui, "find", true)
+    -- Every section of Settings stands on one page of Modern's list, and in one group of the other skins.
+    local seat = {}
+    for _, g in ipairs(ns.MODERN_SETTINGS) do for _, p in ipairs(g.pills or {{"", g.sections}}) do for _, s in ipairs(p[2]) do seat[s] = (seat[s] or 0) + 1 end end end
+    for _, s in ipairs(G.settingSections) do check(seat[s.text] == 1, "section " .. s.text .. " stands on one Modern page") end
+    for _, g in ipairs(G.SETTING_GROUPS) do for _, s in ipairs(g.sections) do check(seat[s] == 1, s .. " is on a page too") end end
+    -- Words.
+    check(ns.stLine("Theme", "Theme: Crimson") == "Crimson" and ns.stLine("Motion", "Motion: windows fade in") == "Windows fade in" and ns.stLine("A", "Other words") == "Other words", "a row's line leaves out its name")
+    check(ns.goFact("One thing. Two things, three", function(s) return #s <= 22 end) == "One thing. Two things" and ns.goFact("Nothingfits", function() return false end) == "", "a fact ends at a whole clause, or is left out")
+    check(ns.solidWords(1) == "Solid" and ns.solidWords(.8) == "80 percent" and ns.percentWords(1.05) == "105 percent", "the sliders say it in words")
+    for _, n in ipairs({"coin", "target", "bell", "doc", "people", "camera", "helm", "down"}) do
+        local l, r, t, b = ns.modernIcon(n)
+        check(l and r - l == .25 and b - t == .125 and b <= 1, "icon " .. n .. " has its cell")
+    end
+    db.ui.skin = "Modern"; G.lookRedraw()
+    if not pe.frame:IsShown() then env.SlashCmdList.UDLBLACKLEDGER("") end
+    G.openTab("home"); G.layout()
+    -- Modern is the only skin, whatever was picked before.
+    local one = ns.ONE_SKIN
+    ns.ONE_SKIN = true
+    for _, v in ipairs({"Rounded", "Bone", "Glass", "Nope"}) do check(ns.skinOf({skin = v}, true).name == "Modern" and ns.skinOf({skin = v, skinCorner = 50}, false).card == 9, v .. " reads as Modern") end
+    check(not ns.featureOn({features = {skins = false}}, "merges"), "the switch off is still Modern")
+    ns.ONE_SKIN = one
+    check(not G.choiceButtons["Skin"] and not G.runTest("skin"), "there is no skin to pick")
+    -- Go to anything.
+    G.find:SetText("souls"); G.refreshFind()
+    local g = G.findPanel.go
+    check(g and G.findPanel:IsShown() and #G.findResults > 1 and G.goAt == 1, "the search lists its matches, the first one chosen")
+    check(not G.findRows[1] or not G.findRows[1]:IsShown(), "the old list is put away")
+    check(g.head:GetText() == 'BEST MATCHES FOR "SOULS"' and g.rows[1].enter:IsShown() and not g.rows[2].enter:IsShown(), "it says what it looked for, and Enter stands on the chosen row")
+    G.goMove(1); check(G.goAt == 2 and g.rows[2].on.shown, "down moves the choice")
+    G.goMove(-1); G.goMove(-1); check(G.goAt == #G.findResults, "up from the first goes to the last")
+    for i, it in ipairs(G.findResults) do check(g.rows[i].kind:GetText() == ns.GO_KINDS[it.kind], "row " .. i .. " says its kind") end
+    -- Enter never changes a switch.
+    local at
+    for i, it in ipairs(G.findResults) do if it.kind == "Switch" then at = i end end
+    if at then
+        local it = G.findResults[at]
+        local on = ns.featureOn(db.ui, it.key)
+        G.goAt = at; G.goEnter()
+        check(ns.featureOn(db.ui, it.key) == on and G.nav.view == "settings", "Enter on a switch opens its place and leaves it as it is")
+    end
+    G.find:SetText("calendar"); G.refreshFind()
+    for i, it in ipairs(G.findResults) do if it.kind == "Screen" and it.key == "calendar" then G.goAt = i end end
+    G.goEnter()
+    check(G.nav.view == "calendar" and not G.findPanel:IsShown(), "Enter on a screen opens it")
+    G.find:SetText("zzqqxx"); G.refreshFind()
+    check(G.findPanel:IsShown() and G.findPanel.go.head:GetText():find("NOTHING FOUND", 1, true), "nothing found is said")
+    click(G.findPanel.go.shade); check(not G.findPanel:IsShown(), "a click beside the list closes it")
+    -- Settings: the pages.
+    G.openTab("settings")
+    for gi, group in ipairs(ns.MODERN_SETTINGS) do
+        for pi in ipairs(group.pills or {1}) do
+            G.lookFailed = nil
+            G.stGo(gi, pi); G.refreshSettings()
+            check(not G.lookFailed, "page " .. group.name .. " " .. pi .. " draws: " .. tostring(G.lookFailed))
+            local names = {}
+            for _, s in ipairs(G.stSections()) do names[s.text] = true end
+            for _, s in ipairs(G.settingSections) do check(s.host:IsShown() == (names[s.text] or false), s.text .. " shows on its own page only") end
+        end
+    end
+    G.stGo(1, 1); G.refreshSettings()
+    local win
+    for _, s in ipairs(G.settingSections) do if s.text == "Window" then win = s end end
+    local slide
+    for _, b in pairs(win.stSlides or {}) do if b.spec.name == "Size" then slide = b end end
+    check(slide and slide:IsShown() and slide.words:GetText() == ns.percentWords(db.ui.scale), "the window's size is a slider that says where it stands")
+    slide.scripts.OnValueChanged(slide, 1.23); check(slide.at == 1.25 and db.ui.scale ~= 1.25, "it moves by whole steps and changes nothing yet")
+    slide.scripts.OnMouseUp(slide); check(math.abs(db.ui.scale - 1.25) < .001, "letting go sets it")
+    slide.at = 1; slide.scripts.OnMouseUp(slide)
+    -- Your records: a name shows only with its button, the box is there, and a panel's buttons share a width.
+    G.stGo(6, 1); G.refreshSettings()
+    local chars
+    for _, s in ipairs(G.settingSections) do if s.text == "Characters" then chars = s end end
+    local main, bare, setMain = db.myMain, nil, nil
+    for k = 1, chars.rows - 1 do
+        for _, p in ipairs(G.settingParts[chars.row + k] or {}) do if p.x:GetObjectType() == "Button" and p.x:GetText() == "Set main" then setMain = p end end
+        if G.settingName[chars.row + k] == "Clear main" then bare = k end
+    end
+    check(G.mainBox:IsShown() and setMain and setMain.x.stEvened, "the main's name has its box beside its button")
+    db.myMain = nil; G.refreshSettings()
+    check(bare and not (chars.stNames[bare] and chars.stNames[bare]:IsShown()), "a name without its button is not shown")
+    db.myMain = "Rumor"; G.refreshSettings()
+    check(chars.stNames[bare] and chars.stNames[bare]:IsShown(), "with its button it is")
+    db.myMain = main
+    G.stGo(1, 1); G.refreshSettings()
+    -- A list.
+    local b = G.choiceButtons["Title emblem"]
+    click(b); check(G.stMenu:IsShown() and G.stMenu.rows[3].value == "Large" and not G.stMenu.rows[4], "a choice opens its list")
+    click(G.stMenu.rows[3]); check(db.ui.emblemSize == "Large" and not G.stMenu:IsShown(), "one click picks from it")
+    db.ui.emblemSize = nil
+    click(G.choiceButtons["Simple mode"]); check(ns.featureOn(db.ui, "starter"), "Simple mode turns on here")
+    click(G.choiceButtons["Simple mode"]); check(not ns.featureOn(db.ui, "starter"), "and off")
+    G.settingsGoto("Calendar"); check(G.stAt.group == 5, "a link to a section opens its page")
+    G.settingsGoto("Alert center"); check(G.stAt.group == 1 and G.stAt.pill == 4, "and its pill")
+    -- Pins and their keys.
+    db.ui.pins = {"calendar", "roster"}
+    G.pinMove(2); check(db.ui.pins[1] == "roster", "a pin moves up")
+    env.UDLBlackLedger_Pin(2); check(G.nav.view == "calendar", "its number opens it")
+    env.UDLBlackLedger_Pin(7)
+    local xml = io.open("addon/UDLBlackLedger/Bindings.xml"):read("*a")
+    for i = 1, 9 do check(env["BINDING_NAME_UDLBLACKLEDGER_PIN" .. i] and xml:find('UDLBLACKLEDGER_PIN' .. i .. '"', 1, true), "pin " .. i .. " can have a key") end
+    -- The status pill.
+    G.pillSample = "Raid night at 7:30 PM"
+    G.refreshMiniBar()
+    local p = G.miniBar.pill
+    check(p and p:IsShown() and p.tonight:GetText() == "Raid night at 7:30 PM" and p.go:IsShown() and p.go.udlMain and not G.miniBar.text:IsShown(), "the pill has tonight and one crimson button")
+    G.pillSample = nil
+    G.pieceSet("pill", "show", false); check(not G.miniBar:IsShown(), "switched off it hides while the window is open")
+    pe.frame:Hide(); G.refreshMiniBar(); check(G.miniBar:IsShown(), "and still stands in for a closed window")
+    env.SlashCmdList.UDLBLACKLEDGER("")
+    G.pieceSet("pill", "show", true)
+    -- The enemy alert.
+    G.nearby = {Gapfoe = {name = "Gapfoe", class = "ROGUE", level = 60}}
+    db.bounties = {x = {status = "Open", target = "Gapfoe", gold = 25, expiresOn = "2099-01-01", placedAt = "2026-01-01"}}
+    G.intelAlert("Kill on Sight: Gapfoe near you", "kos", "Gapfoe")
+    local e = G.enemyPiece
+    check(e and e:IsShown() and e.name:GetText() == "GAPFOE IS NEAR" and e.chip:IsShown() and e.what:GetText() == "Rogue 60" and e.pay:GetText() == "Bounty 25 gold", "the alert says who, how strong and what is on their head")
+    check(not G.TRACKER_BY.intelalert.only(db), "the old alert tracker stays quiet")
+    G.proofHiding = true; G.piecesDraw(); check(not e:IsShown(), "a proof's picture has no pieces in it"); G.proofHiding = nil
+    G.pieceSet("enemy", "show", false); check(not e:IsShown() and G.TRACKER_BY.intelalert.only(db), "switched off, the tracker speaks again"); G.pieceSet("enemy", "show", true)
+    G.intelLast.at = G.intelLast.at - 60; G.piecesDraw(); check(not e:IsShown(), "it goes by itself")
+    -- One click proof: only with Auto proof off.
+    local path, shots = db.path, 0
+    local id; for k in pairs(ns.catalog) do id = id or k end
+    db.path = {quests = {id}, rank = "Squire"}
+    db.ui.autoProof = false; G.lastAutoProof = nil
+    local cap = G.captureProof; G.captureProof = function() shots = shots + 1 end
+    G.autoProof(id, "test"); check(G.proofPiece and G.proofPiece:IsShown() and shots == 0, "with Auto proof off it asks and takes nothing")
+    click(G.proofPiece.go); check(shots == 1 and not G.proofPiece:IsShown(), "Save takes it once")
+    db.ui.autoProof = nil; G.lastAutoProof = nil; G.autoProof(id, "test"); check(shots == 2 and not G.proofPiece:IsShown(), "with it on nothing is asked")
+    G.captureProof = cap
+    -- My Path as a floating piece.
+    G.trackerUi().trackers.path.point = nil
+    G.floatFlip("path")
+    if not G.trackerShown("path") then G.floatFlip("path") end
+    G.drawTracker("path")
+    local f = G.trackerFrames.path
+    check(f and f:IsShown() and f.mCount:GetText() == "0 of 1" and f.mWell:IsShown() and f.mPanel, "My Path floats with its count and bar")
+    G.pieceSet("path", "text", 14); check(G.pieceGet("path", "text") == 14, "it shares the pieces' options")
+    db.path = path
+    -- The menu.
+    G.menuShow()
+    check(G.menuPiece:IsShown() and G.menuPiece.rows[1].entry == G.menuEntries()[1], "the minimap menu opens")
+    local n = #G.menuEntries(); db.ui.menuOff = {who = true}; check(#G.menuEntries() == n - 1, "a button can be left out"); db.ui.menuOff = nil
+    for _, m in ipairs(ns.MENU_ENTRIES) do if m.key == "hide" then G.menuGo(m) end end
+    check(db.ui.trackersOff and not G.menuPiece:IsShown(), "Hide all pieces hides them")
+    for _, m in ipairs(ns.MENU_ENTRIES) do if m.key == "hide" then G.menuGo(m) end end
+    check(not db.ui.trackersOff, "and shows them again")
+    G.onLauncherClick("RightButton"); check(G.menuPiece:IsShown(), "a right click opens the menu"); G.menuPiece:Hide()
+    -- Float.
+    G.openView("souls"); G.layout()
+    check(G.floatGo and G.floatGo:IsShown() and #G.floatFor("souls") > 0 and #G.floatFor("polls") == 0, "a screen with a piece has Float, one without has none")
+    -- Another skin: all of it as it was.
+    db.ui.skin = "Rounded"; G.lookRedraw(); G.openTab("settings"); G.layout(); G.refreshSettings()
+    check(not (G.miniBar.pill and G.miniBar.pill:IsShown()) and G.miniBar.text:IsShown(), "another skin has its own folded window")
+    check(not (pe.views.settings.stBar and pe.views.settings.stBar:IsShown()) and win.label:GetText() == "Window", "and its own Settings page")
+    check(not setMain.x.stEvened, "and its own button widths")
+    G.find:SetText("souls"); G.refreshFind(); check(G.findRows[1]:IsShown() and not G.findPanel.go:IsShown(), "and its own search list"); G.find:SetText("")
+    check(#G.floatFor("souls") == 0, "and no Float button")
+    for k in pairs(db.ui) do db.ui[k] = nil end
+    for k, v in pairs(was) do db.ui[k] = v end
+    db.bounties, G.nearby, G.intelLast = {}, {}, nil
+    G.lookRedraw(); G.layout()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

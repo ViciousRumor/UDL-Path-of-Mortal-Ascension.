@@ -15,6 +15,9 @@ ns.SKINS = {
     Minimal = {line = "Small corners, a faint border and no shadow", window = 6, card = 4, button = 4, shadow = false, fill = 1, edge = .3},
 }
 ns.SKIN_DEFAULT = "Modern"
+-- 0.243.0, owner decision of December 26, 2026: Modern is the only skin. A skin chosen before is not read any more.
+-- The older drawing code stays only for the older checks, which turn this off.
+ns.ONE_SKIN = true
 -- One accent color marks the chosen tab, the main button and live values. Theme: the theme's own.
 -- The UDL colours (the overhaul plan, from editions/unified.css). A screen moved onto the frame uses these and no others.
 ns.UDL = {
@@ -87,11 +90,14 @@ end
 
 function ns.skinAccent(ui) return ui and ns.ACCENTS[ui.accent or "Theme"] or nil end
 
--- The member's skin with their own choices worked in. on: the Skins feature switch.
+-- The member's skin with their own choices worked in. on: the Look choices feature switch.
 function ns.skinOf(ui, on)
     ui = ui or {}
     local name = ui.skin
-    if on == false then name = "Bone" end
+    if ns.ONE_SKIN then
+        name = "Modern"
+        if on == false then ui = {} end   -- the switch off: Modern as it comes
+    elseif on == false then name = "Bone" end
     if not ns.SKINS[name] then name = ns.SKIN_DEFAULT end
     local base = ns.SKINS[name]
     local scale = (tonumber(ui.skinCorner) or 100) / 100

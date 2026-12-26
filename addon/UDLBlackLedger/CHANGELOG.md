@@ -1,5 +1,19 @@
 # The Black Ledger: changes
 
+## 0.243.0
+- The final look, step 7, the last one: the search, Settings and the floating pieces in the Modern skin.
+- Go to anything lists its matches in one panel with an icon, a fact and what each one is. Up, Down, Enter and Escape work it.
+- Enter never changes a switch. It opens the switch's place in Settings.
+- Settings has seven pages across the top: Window, Look, Text, Sound, Features, Floating pieces and Keys.
+- Sizes and see through are sliders, and choices with many answers open as a list.
+- Simple mode has its own switch under Window. It is the same as Start small.
+- Floating pieces: a status pill, My Path, an enemy alert, one click proof and a minimap menu. Each has its own size, see through, text size, lock and show.
+- One click proof asks only while Auto proof is off.
+- Float at the top of a screen puts its tracker on the game screen.
+- The first nine pinned screens can each have a key.
+- Modern is the only skin. Rounded, Bone, Flat, Glass and Minimal are gone, and a member who used one now has Modern.
+- /bl skin opens the look settings. The skin test command is gone.
+
 ## 0.242.0
 - A whisper from another realm by someone with a member's name is refused, also where the guild list shows no realm.
 - No whisper is read before the guild list has loaded.
