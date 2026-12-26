@@ -4,6 +4,7 @@
 - Options that did nothing any more are gone: Emblem size, Emblem on Home, Mandatory outline, and icons for Menu tabs.
 - Your practice duel record, Shown to the guild or Private, is gone. Nothing ever read it, and your duel record was never sent by it.
 - The switches Slim title bar, Recently opened and Fit test are gone. /bl test fit still works.
+- Settings, Window is one card, with Simple mode at its end. /bl skin opens Settings, Look.
 - What was saved for them is cleared. Every other choice of yours is kept.
 - Council deed count stays. It works while Merged screens is on, and its line says so now.
 

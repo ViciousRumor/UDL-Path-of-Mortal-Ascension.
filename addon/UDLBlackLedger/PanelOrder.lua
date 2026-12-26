@@ -1403,12 +1403,10 @@ function G.buildSettings()
         frame:ClearAllPoints()
         frame:SetPoint("CENTER")
     end, function() return "Size and place", nil end)
-
-    G.buildKeySettings()
-    G.settingRow("Look", true)
     G.settingChoice("Simple mode", "Off", function() ns.setFeature(ui(), "starter", not G.featureOn("starter")) end,
         function() return "Shows about ten screens. Turn off to see all", G.switchWord(G.featureOn("starter")) end)
 
+    G.buildKeySettings()
     G.settingRow("Text", true)
     local _, r3 = G.settingRow("Text size")
     G.settingButton(r3, 300, 90, "Text -", function() ui().textSize = G.clamp(ui().textSize - 1, 9, 22) end)

@@ -2244,7 +2244,7 @@ G.slash.find = G.slash.search
 -- 0.106.0: the one layout mode. /bl layout, /bl layout done, /bl layout undo
 -- 0.243.0: the command opens the choices of the look.
 G.slash.skin = function()
-    G.openView("settings"); G.settingsGoto("Look")
+    G.openView("settings"); G.settingsGoto("Colors and shape")
     return "skin"
 end
 G.slash.layout = function(rest)

@@ -20527,7 +20527,7 @@ end
             for _, b in ipairs(G.settingLinks) do if b.shown and b.mOn and b.mOn.shown then n, name = n + 1, b.label.text end end
             return n, name
         end
-        G.settingsGoto("Look")
+        G.settingsGoto("Window")
         local n, name = lit()
         check(n == 1 and name == "Settings", "Settings lights the open page only: " .. n .. " " .. tostring(name))
         G.settingsGoto("Icons"); n, name = lit()
