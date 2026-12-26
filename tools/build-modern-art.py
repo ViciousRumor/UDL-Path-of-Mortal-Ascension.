@@ -17,6 +17,7 @@ from PIL import Image
 OUT = os.path.join("addon", "UDLBlackLedger", "Media", "Modern")
 W = 736                      # the window's width in the design
 GROUND, PANEL, CRIMSON, SOFT = (0x0D, 0x0C, 0x0B), (0x1C, 0x19, 0x16), (0x6B, 0x03, 0x01), (0x34, 0x12, 0x10)
+CONTROL = (0x25, 0x21, 0x1C)
 GOLD, BORDER, DIVIDER = (0xD8, 0xC5, 0xA7), (0x82, 0x60, 0x3C), (0x41, 0x33, 0x26)
 
 
@@ -171,6 +172,22 @@ def main():
     for layer in (plate, gap, outer, ring):
         pic = over(layer, pic)
     save("Ring.tga", pic)
+    # 0.243.0: the back of a floating piece, 48 by 48 with corners of 9: control color fading down to the ground.
+    x, y = grid(64, 64, 0, 0, 48, 48)
+    pic = np.empty(x.shape + (4,))
+    for i in range(3):
+        pic[..., i] = (CONTROL[i] + (GROUND[i] - CONTROL[i]) * y / 48) / 255
+    pic[..., 3] = cov(rounded(x, y, 48, 48, 9), 48 / 64)
+    save("Float.tga", pic)
+    # The Favor ring in sixteen steps, four to a row, 36 across with a line of 4. Step n of 16 is filled clockwise from the top.
+    sheet = np.zeros((256, 256, 4))
+    x, y = grid(64, 64, 0, 0, 36, 36)
+    r, turn = np.hypot(x - 18, y - 18), (np.degrees(np.arctan2(x - 18, 18 - y)) % 360) / 360
+    band = cov(r - 16, 36 / 64) * cov(12 - r, 36 / 64)
+    for n in range(16):
+        part = band * np.clip((((n + 1) / 16 - turn) * 2 * np.pi * 14) / (36 / 64) + .5, 0, 1)
+        sheet[(n // 4) * 64:(n // 4) * 64 + 64, (n % 4) * 64:(n % 4) * 64 + 64] = white(part)
+    save("Arc.tga", sheet)
     # The approved emblem, made smaller and centered on a clear square. The artwork is not changed.
     art = Image.open(os.path.join("design", "final-look", "emblem", "UDL emblem master.png")).convert("RGBA")
     for size in (128, 256):

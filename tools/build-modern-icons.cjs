@@ -1,4 +1,4 @@
-// Draws the line icons of the Modern skin, white on clear, 32 by 32 each, four to a row.
+// Draws the line icons of the Modern skin, white on clear, 32 by 32 each, four to a row and eight rows.
 // The shapes are the ones in design/final-look/source. Run: node tools/build-modern-icons.cjs out.png
 // then: python3 tools/build-modern-art.py --icons out.png
 const { chromium } = require('playwright');
@@ -20,11 +20,20 @@ const ICONS = [
   ['ring', '<circle cx="12" cy="12" r="8.5"/>'],
   ['lock', '<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>'],
   ['plus', '<path d="M12 6v12M6 12h12"/>'],
+  // 0.243.0: the search results and the floating pieces.
+  ['coin', '<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h4.5a1.8 1.8 0 010 3.6H9.5"/>'],
+  ['target', '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'],
+  ['bell', '<path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/>'],
+  ['doc', '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>'],
+  ['people', '<circle cx="9" cy="9" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6"/><circle cx="17" cy="8" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/>'],
+  ['camera', '<rect x="3" y="7" width="18" height="13"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l2-3h4l2 3"/>'],
+  ['helm', '<path d="M12 3c-5 0-8 4-8 9v9h16v-9c0-5-3-9-8-9z"/><path d="M8 13c0-3 2-5 4-5s4 2 4 5v4H8z"/>'],
+  ['down', '<path d="M6 9l6 6 6-6" stroke-width="2.4"/>'],
 ];
 (async () => {
   const cells = ICONS.map(([, d], i) => `<svg style="position:absolute;left:${(i % 4) * 32}px;top:${Math.floor(i / 4) * 32}px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`).join('');
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 128, height: 128 }, deviceScaleFactor: 1 });
+  const p = await b.newPage({ viewport: { width: 128, height: 256 }, deviceScaleFactor: 1 });
   await p.setContent(`<body style="margin:0;background:transparent">${cells}</body>`);
   await p.screenshot({ path: process.argv[2], omitBackground: true });
   await b.close();

@@ -1620,7 +1620,7 @@ G.TABS = {
         cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "activities", "decree"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
         cards = {"seals", "watch", "membernotes", "rosterbook", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
-    {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
+    {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Make the Black Ledger look and work your way"},
 }
 -- An icon for each screen, from the game's own icons.
 G.ICONS = {warfront = "Ability_Warrior_BattleShout", myrecord = "INV_Misc_Note_05", rosterbook = "INV_Misc_Book_05", souls = "Spell_Shadow_SoulGem", intel = "INV_Misc_Spyglass_03", plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc_Book_08", evidence = "INV_Letter_15",
@@ -7494,7 +7494,7 @@ G.settingRows, G.settingHeads = 0, {}
 G.SETTING_GROUPS = {
     {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check", "What it reads"}},
     {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Bosses", "Dungeons and groups", "Quests and unlocks", "World and leveling", "Events and lore", "Other addons", "Guild switches and amounts"}},
-    {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Icons", "Login splash", "Behavior"}},
+    {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Text", "Colors and shape", "Icons", "Login splash", "Behavior", "Floating pieces", "Keys", "Pinned screens"}},
     {key = "alerts", name = "Alerts", icon = "INV_Misc_Horn_01", sections = {"Alert center", "Screen messages", "Notices", "Myrkul speaks"}},
     {key = "trackers", name = "Trackers", icon = "INV_Misc_PocketWatch_01", sections = {"Trackers"}},
     {key = "path", name = "Path and deeds", icon = "INV_Scroll_03", sections = {"The Path", "Valor and reviews"}},
@@ -8028,9 +8028,6 @@ ns.addTest({key = "start", about = "A new member's start: the Guild Map question
     G.shareAsk()
     return "A new member starts with the Path, Calendar, Roster and Notices, on the Quiet profile. The Guild Map question is open: your answer is kept. Start small is "
         .. G.onOff(db.ui.features and db.ui.features.starter == true) .. " for you"
-end})
-ns.addTest({key = "skin", about = "Skins: the window and trackers wear each skin for 2 seconds, then yours returns", run = function()
-    return G.lookTour()
 end})
 -- The window fades in when it opens, where motion is on.
 G.oldLookShow = frame.Show

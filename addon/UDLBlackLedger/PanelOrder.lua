@@ -1232,6 +1232,7 @@ function G.buildSettings()
         G.settingLabels[rRecover]:SetText("Recover from the guild" .. (db.recovery and db.recovery.restored and db.recovery.restored > 0
             and (": " .. db.recovery.restored .. " records restored so far") or ""))
     end
+    G.buildPieceSettings()
     G.settingRow("Trackers", true)
     G.settingRow("Small windows outside the main one. Drag the title to move one. The line folds it, the x hides it, and a right-click opens its screen.")
     local _, tb = G.settingRow("Every tracker")
@@ -1263,18 +1264,22 @@ function G.buildSettings()
     G.settingButton(tr1, 300, 90, "Size -", function() local u = G.trackerUi(); G.clearTrackerOpt("scale"); u.trackerScale = G.clamp(u.trackerScale - 0.1, 0.6, 2); G.drawTrackers() end)
     G.settingButton(tr1, 394, 90, "Size +", function() local u = G.trackerUi(); G.clearTrackerOpt("scale"); u.trackerScale = G.clamp(u.trackerScale + 0.1, 0.6, 2); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr1]:SetText(("Tracker size: %d%%"):format(math.floor(G.trackerUi().trackerScale * 100 + 0.5))) end
+    G.settingSlide(tr1, {name = "Size", from = .6, to = 2, step = .1, show = ns.percentWords, get = function() return G.trackerUi().trackerScale end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("scale"); u.trackerScale = v; G.drawTrackers() end})
     local _, tr2 = G.settingRow("Tracker opacity")
     G.settingButton(tr2, 300, 90, "Fade -", function() local u = G.trackerUi(); G.clearTrackerOpt("alpha"); u.trackerAlpha = G.clamp(u.trackerAlpha - 0.1, 0, 1); G.drawTrackers() end)
     G.settingButton(tr2, 394, 90, "Fade +", function() local u = G.trackerUi(); G.clearTrackerOpt("alpha"); u.trackerAlpha = G.clamp(u.trackerAlpha + 0.1, 0, 1); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr2]:SetText(("Tracker background: %d%%"):format(math.floor(G.trackerUi().trackerAlpha * 100 + 0.5))) end
+    G.settingSlide(tr2, {name = "See through", from = 0, to = 1, step = .05, show = ns.solidWords, get = function() return G.trackerUi().trackerAlpha end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("alpha"); u.trackerAlpha = v; G.drawTrackers() end})
     local _, tr3 = G.settingRow("Tracker text")
     G.settingButton(tr3, 300, 90, "Smaller", function() local u = G.trackerUi(); G.clearTrackerOpt("text"); u.trackerText = G.clamp(u.trackerText - 1, 9, 20); G.drawTrackers() end)
     G.settingButton(tr3, 394, 90, "Larger", function() local u = G.trackerUi(); G.clearTrackerOpt("text"); u.trackerText = G.clamp(u.trackerText + 1, 9, 20); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr3]:SetText(("Tracker text size: %d"):format(G.trackerUi().trackerText)) end
+    G.settingSlide(tr3, {name = "Text size", from = 9, to = 20, step = 1, show = tostring, get = function() return G.trackerUi().trackerText end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("text"); u.trackerText = v; G.drawTrackers() end})
     local _, tr4 = G.settingRow("Tracker width")
     G.settingButton(tr4, 300, 90, "Narrower", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth - 20, 160, 420); G.drawTrackers() end)
     G.settingButton(tr4, 394, 90, "Wider", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth + 20, 160, 420); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr4]:SetText(("Tracker width: %d"):format(G.trackerUi().trackerWidth)) end
+    G.settingSlide(tr4, {name = "Width", from = 160, to = 420, step = 20, show = tostring, get = function() return G.trackerUi().trackerWidth end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = v; G.drawTrackers() end})
     G.settingChoice("Tracker rows", "Cards", function() local u = G.trackerUi(); G.clearTrackerOpt("cards"); u.trackerCards = not u.trackerCards; G.drawTrackers() end,
         function() return "Names in a tracker: each on its own card, or plain lines", G.trackerUi().trackerCards and "Cards" or "Lines" end)
     G.settingChoice("Lock trackers", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = not u.trackerLocked end,
@@ -1390,12 +1395,20 @@ function G.buildSettings()
     G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.6, 2) end)
     G.settingButton(r, 394, 90, "Scale +", function() ui().scale = G.clamp(ui().scale + 0.1, 0.6, 2) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r]:SetText(("Window scale: %d%%"):format(math.floor(ui().scale * 100 + 0.5))) end
+    G.settingSlide(r, {name = "Size", from = .6, to = 2, step = .05, show = ns.percentWords, get = function() return ui().scale end, set = function(v) ui().scale = v end})
     local _, r2 = G.settingRow("Background opacity")
     G.settingButton(r2, 300, 90, "Opacity -", function() ui().opacity = G.clamp(ui().opacity - 0.1, 0.2, 1) end)
     G.settingButton(r2, 394, 90, "Opacity +", function() ui().opacity = G.clamp(ui().opacity + 0.1, 0.3, 1) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r2]:SetText(("Background opacity: %d%%"):format(math.floor(ui().opacity * 100 + 0.5))) end
+    G.settingSlide(r2, {name = "See through", from = .2, to = 1, step = .05, show = ns.solidWords, get = function() return ui().opacity end, set = function(v) ui().opacity = v end})
     G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
-        function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. (G.modernOn() and ". The Modern skin has one size" or ". Drag the corner to resize"), ui().locked and "Unlock window" or "Lock window" end)
+        function()
+            if G.modernOn() then return "Lock in place: Stops the window from being dragged", G.switchWord(ui().locked and true or false) end
+            return "Window: " .. (ui().locked and "locked" or "unlocked") .. ". Drag the corner to resize", ui().locked and "Unlock window" or "Lock window"
+        end)
+    G.settingName[G.settingRows] = "Lock in place"
+    G.settingChoice("Open on log in", "Off", function() ui().openOnLogin = not ui().openOnLogin end,
+        function() return "When you enter the game, if something waits for you", G.switchWord(ui().openOnLogin) end)
     G.settingChoice("Folded window", "Change", function()
         ui().miniStyle = G.cycle(G.MINI_STYLES, ui().miniStyle or "name")
         G.refreshMiniBar()
@@ -1403,10 +1416,12 @@ function G.buildSettings()
         return "Folded window: " .. ((ui().miniStyle or "name") == "emblem" and "the emblem only" or "the emblem and its name"),
             (ui().miniStyle or "name") == "emblem" and "Show the name too" or "Show emblem only"
     end)
+    G.settingGone()   -- not in Modern
     local _, rm = G.settingRow("Folded window size")
     G.settingButton(rm, 300, 90, "Size -", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) - 0.1, 0.6, 2); G.refreshMiniBar() end)
     G.settingButton(rm, 394, 90, "Size +", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) + 0.1, 0.6, 2); G.refreshMiniBar() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rm]:SetText(("Folded window size: %d%%"):format(math.floor((tonumber(ui().miniScale) or 1) * 100 + 0.5))) end
+    G.settingGone(nil, rm)   -- in Modern the status pill has its options with the other floating pieces
     G.settingChoice("Folded window shows", "Change", function()
         ui().miniOnly = not ui().miniOnly or nil
         G.refreshMiniBar()
@@ -1414,6 +1429,7 @@ function G.buildSettings()
         return "Folded window shows: " .. (ui().miniOnly and "only when the window is folded" or "always, even with the window open"),
             ui().miniOnly and "Show it always" or "Show when folded"
     end)
+    G.settingGone()   -- not in Modern
     G.settingChoice("Window size", "Compact window", function()
         assert(G.featureOn("winsize"), "Window sizes is off in Settings, Feature switches")
         local name = G.cycle(G.WINDOW_SIZE_NAMES, G.windowSizeName(ui()))
@@ -1432,32 +1448,48 @@ function G.buildSettings()
         if G.modernOn() then return ("Window size: %d by %d in the Modern skin. Other skins use yours"):format(ns.MODERN.width, ns.MODERN.height), name == "Compact" and "Standard window" or "Compact window" end
         return ("Window size: %d by %d, %s"):format(ui().width or 860, ui().height or 680, name), name == "Compact" and "Standard window" or "Compact window"
     end)
+    G.settingGone()   -- not in Modern
     G.settingChoice("Size and place", "Reset window", function()
         ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
         frame:ClearAllPoints()
         frame:SetPoint("CENTER")
     end, function() return "Size and place", nil end)
 
+    G.buildKeySettings()
     G.settingRow("Look", true)
+    G.settingChoice("Title emblem", "Emblem size: Medium", function() ui().emblemSize = G.cycle({"Small", "Medium", "Large"}, ui().emblemSize or "Medium") end,
+        function() return "The emblem in the title bar: 26, 34 or 40", "Emblem size: " .. (ui().emblemSize or "Medium") end)
+    G.settingName[G.settingRows] = "Emblem size"
+    G.settingChoice("Simple mode", "Off", function() ns.setFeature(ui(), "starter", not G.featureOn("starter")) end,
+        function() return "Shows about ten screens. Turn off to see all", G.switchWord(G.featureOn("starter")) end)
+
+    G.settingRow("Text", true)
     local _, r3 = G.settingRow("Text size")
     G.settingButton(r3, 300, 90, "Text -", function() ui().textSize = G.clamp(ui().textSize - 1, 9, 22) end)
     G.settingButton(r3, 394, 90, "Text +", function() ui().textSize = G.clamp(ui().textSize + 1, 9, 22) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r3]:SetText(("Text size: %d"):format(ui().textSize)) end
+    G.settingSlide(r3, {name = "Text size", from = 9, to = 22, step = 1, show = tostring, get = function() return ui().textSize end, set = function(v) ui().textSize = v end})
+    G.settingChoice("Fonts", "Next font", function() ui().fonts = G.cycle(G.FONT_ORDER, ui().fonts); G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end,
+        function() return "Fonts: " .. (G.FONT_SETS[ui().fonts] or G.FONT_SETS.Guild).name, "Next font" end)
+    G.settingChoice("Color blind palette", "Standard", function() G.paletteNext() end,
+        function() return "Color blind palette: " .. ns.paletteSample(), (ns.PALETTE_BY[ui().palette or "standard"] or ns.PALETTES[1]).name end)
+    G.settingChoice("Lists", "Off", function() ui().compact = not ui().compact end,
+        function() return "Compact lists: more rows in the same room", G.switchWord(ui().compact) end)
+
+    G.settingRow("Colors and shape", true)
     G.settingChoice("Theme", "Next theme", function() ui().theme = G.cycle(G.THEME_ORDER, ui().theme); ui().themeChosen = true end,
         function() return "Theme: " .. ui().theme, nil end)
-    G.settingChoice("Skin", "Next skin", function() ui().skin = G.cycle(ns.SKIN_ORDER, G.lookNow().name); G.lookRedraw() end,
-        function() local s = G.lookNow(); return "Skin: " .. s.name .. ". " .. s.line, "Next skin" end)
+    G.settingGone()   -- Modern has its own
     G.settingChoice("Accent color", "Next color", function()
         ui().accent = G.cycle(ns.ACCENT_ORDER, ui().accent or "Theme")
         if ui().accent == "Theme" then ui().accent = nil end
         G.lookRedraw()
     end, function() return "Accent color: " .. (ui().accent or "the theme's own"), "Next color" end)
-    G.settingChoice("Color blind palette", "Standard", function() G.paletteNext() end,
-        function() return "Color blind palette: " .. ns.paletteSample(), (ns.PALETTE_BY[ui().palette or "standard"] or ns.PALETTES[1]).name end)
     local _, rc = G.settingRow("Corner size")
     G.settingButton(rc, 300, 90, "Corners -", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) - 25, 50, 150); G.lookRedraw() end)
     G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rc]:SetText(("Corner size: %d%%"):format(tonumber(ui().skinCorner) or 100)) end
+    G.settingSlide(rc, {name = "Corner size", from = 50, to = 150, step = 25, show = function(v) return v .. " percent" end, get = function() return tonumber(ui().skinCorner) or 100 end, set = function(v) ui().skinCorner = v; G.lookRedraw() end})
     G.settingChoice("Shadow", "On", function() ui().skinShadow = not G.lookNow().shadow; G.lookRedraw() end,
         function() return "Shadow under the window and trackers", G.switchWord(G.lookNow().shadow) end)
     G.settingChoice("Section cards", "On", function() ui().skinCards = not G.lookNow().cards; G.lookRedraw() end,
@@ -1465,12 +1497,11 @@ function G.buildSettings()
     -- 0.190.2: it reads what the skin draws, as Shadow and Cards do. Bone never has red buttons.
     G.settingChoice("Red buttons", "On", function() ui().skinRed = not G.lookNow().red; G.lookRedraw() end,
         function() return "Every button in the emblem's red. Off: the theme's own color", G.switchWord(G.lookNow().red) end)
+    G.settingGone()   -- Modern has its own
     G.settingChoice("Motion", "On", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", G.switchWord(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
         function() return "Small buttons: icons from one set, or letters. Bone keeps letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
-    G.settingChoice("Fonts", "Next font", function() ui().fonts = G.cycle(G.FONT_ORDER, ui().fonts); G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end,
-        function() return "Fonts: " .. (G.FONT_SETS[ui().fonts] or G.FONT_SETS.Guild).name, "Next font" end)
     G.settingChoice("Menu", "Menu: side", function()
         local places = G.featureOn("winsize") and {"side", "top", "bar"} or {"side", "top"}
         ui().menu = G.cycle(places, ui().menu or "side")
@@ -1478,10 +1509,7 @@ function G.buildSettings()
         local m = ui().menu == "bar" and G.featureOn("winsize") and "bar" or ui().menu == "top" and "top" or "side"
         return "Menu: " .. G.MENU_PLACES[m], "Menu: " .. m
     end)
-    G.settingChoice("Lists", "Off", function() ui().compact = not ui().compact end,
-        function() return "Compact lists: more rows in the same room", G.switchWord(ui().compact) end)
-    G.settingChoice("Title emblem", "Emblem size: Medium", function() ui().emblemSize = G.cycle({"Small", "Medium", "Large"}, ui().emblemSize or "Medium") end,
-        function() return "The emblem in the title bar: 26, 34 or 40", "Emblem size: " .. (ui().emblemSize or "Medium") end)
+    G.settingGone()   -- not in Modern
     G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
         function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
     G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,
@@ -1556,8 +1584,6 @@ function G.buildSettings()
     G.settingRow("Behavior", true)
     G.settingChoice("Combat", "Off", function() ui().hideInCombat = not ui().hideInCombat end,
         function() return "Close the window when a fight starts", G.switchWord(ui().hideInCombat) end)
-    G.settingChoice("Login", "Off", function() ui().openOnLogin = not ui().openOnLogin end,
-        function() return "Open when you log in, if something waits", G.switchWord(ui().openOnLogin) end)
     G.minimapToggle = G.settingChoice("Minimap button", "On", function() ui().minimapHidden = not ui().minimapHidden end,
         function() return "A button beside the minimap that opens the Black Ledger", G.switchWord(not ui().minimapHidden) end)
 

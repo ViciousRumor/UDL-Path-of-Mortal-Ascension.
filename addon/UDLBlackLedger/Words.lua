@@ -52,7 +52,6 @@ ns.WORDS = {
     {"Compact Path review", "A received Path shown one branch at a time, with Ask for changes, Reject and Seal this Path", "Council"},
     {"Compact planner", "Plan my Path shows one branch at a time as tabs, with each quest on a named tile", "Plan my Path"},
     {"Merged screens", "A screen that belongs inside another opens from that screen's main button. Search still finds it", "Settings"},
-    {"Skins", "How panels are drawn: Rounded, Bone, Flat, Glass or Minimal. The theme still picks the colors", "Settings, Look"},
     {"Layout mode", "Every tracker shows at once to drag into place, with one Done and one Undo", "/bl layout"},
     {"Search", "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", "Side menu"},
     -- Rank and glory

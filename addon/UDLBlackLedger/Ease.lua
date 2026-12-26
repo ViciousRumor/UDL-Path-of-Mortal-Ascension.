@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.243.0"] = "The final look, step 7: the search, Settings and the floating pieces",
     ["0.242.0"] = "Outsiders kept out, and approvals told only once sealed",
     ["0.241.0"] = "The final look, step 6: Order and Council",
     ["0.240.0"] = "The final look, step 5: PvP and PvE",

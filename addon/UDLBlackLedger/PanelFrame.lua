@@ -292,6 +292,8 @@ function G.headerFit()
     if G.helpButtons and G.nav and G.helpButtons[G.nav.view] and G.featureOn("help") and not modern then x = 22 end   -- Modern has Help in the title bar
     if G.gear:IsShown() then at(G.gear, "TOPRIGHT", -x, 3); G.gear:SetSize(20, 20); x = x + 24 end
     if G.toolsToggle:IsShown() then at(G.toolsToggle, "TOPRIGHT", -x, 3, 66, 20); x = x + 70 end
+    local float = modern and G.nav and G.floatButton(G.nav.view)   -- 0.243.0
+    if float then at(float, "TOPRIGHT", -x, 3); x = x + float:GetWidth() + 4 end
     local function space() return (type(W) == "number" and W > 0 and W or 999) - x - (modern and 6 or 50) - (G.headerTitle.GetStringWidth and tonumber((G.headerTitle:GetStringWidth())) or 0) end
     local room = space()
     -- "Claimed Grounds: War fronts" is "War fronts" in a small window.

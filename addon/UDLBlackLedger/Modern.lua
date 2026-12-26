@@ -25,14 +25,15 @@ ns.MODERN_COLORS = {
     divider = {.255, .200, .149}, border = {.510, .376, .235}, text = {.910, .851, .757},
     muted = {.769, .702, .596}, gold = {.847, .773, .655}, crimson = {.420, .012, .004}, soft = {.204, .071, .063},
 }
--- The icons of Media\Modern\Icons, four to a row.
+-- The icons of Media\Modern\Icons, four to a row and eight rows.
 ns.MODERN_ICONS = {home = 0, mypath = 1, guild = 2, pvp = 3, pve = 4, order = 5, council = 6, settings = 7, search = 8, close = 9, calendar = 10, help = 11,
-    check = 12, ring = 13, lock = 14, plus = 15}   -- the three marks, and the ring for not done yet (0.234.0)
+    check = 12, ring = 13, lock = 14, plus = 15,   -- the three marks, and the ring for not done yet (0.234.0)
+    coin = 16, target = 17, bell = 18, doc = 19, people = 20, camera = 21, helm = 22, down = 23}   -- 0.243.0
 function ns.modernIcon(name)
     local i = ns.MODERN_ICONS[name]
     if not i then return nil end
     local col, row = i % 4, math.floor(i / 4)
-    return col / 4, (col + 1) / 4, row / 4, (row + 1) / 4
+    return col / 4, (col + 1) / 4, row / 8, (row + 1) / 8
 end
 
 -- The window's edge runs gold, bronze, dark, bronze, gold from the top left corner to the bottom right.
@@ -113,3 +114,34 @@ function ns.modernMain(key, words)
     for _, w in ipairs(type(want) == "table" and want or {want}) do if words:sub(1, #w) == w then return true end end
     return false
 end
+
+-- 0.243.0, step 7: Go to anything. What each kind of result is called at its right side, and its icon.
+ns.GO_KINDS = {Do = "ACTION", Screen = "SCREEN", Setting = "SETTING", Switch = "SETTING", Tracker = "SETTING", Alert = "SETTING", Word = "HELP", Guide = "HELP",
+    Oath = "QUEST", Member = "MEMBER", Dungeon = "DUNGEON", Enemy = "ENEMY"}
+ns.GO_ICONS = {Do = "target", Setting = "settings", Switch = "settings", Tracker = "settings", Alert = "bell", Word = "doc", Guide = "help",
+    Oath = "mypath", Member = "people", Dungeon = "pve", Enemy = "helm"}
+-- Settings in Modern: the list at the left, and the pills of its first part. Every section stands on one page.
+ns.MODERN_SETTINGS = {
+    {name = "Settings", pills = {{"Window", {"Window", "Look"}}, {"Look", {"Colors and shape", "Icons", "Login splash", "Behavior"}}, {"Text", {"Text"}},
+        {"Sound", {"Notices", "Alert center", "Screen messages", "Myrkul speaks"}},
+        {"Features", {"Feature switches", "Raid night", "Bosses", "Dungeons and groups", "Quests and unlocks", "World and leveling", "Events and lore", "Other addons", "Guild switches and amounts"}},
+        {"Floating pieces", {"Floating pieces", "Trackers"}}, {"Keys", {"Keys", "Pinned screens"}}}},
+    {name = "Path and deeds", sections = {"The Path", "Valor and reviews"}},
+    {name = "PvP", sections = {"Nearby enemies card", "Nameplate marks", "Enemy intelligence", "Souls of the Slain", "Past the cap", "War Room", "Wars",
+        "Claimed Grounds and seasons", "Fights", "The Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure"}},
+    {name = "Dungeons", sections = {"Your dungeon group", "After a run", "Leader calls"}},
+    {name = "Guild life", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
+    {name = "Your records", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check", "What it reads"}},
+}
+-- The floating pieces that share one set of options: size, see through, text size, lock in place, and show or hide.
+ns.PIECES = {{key = "pill", name = "Status pill"}, {key = "path", name = "My Path tracker"}, {key = "enemy", name = "Enemy alert"},
+    {key = "proof", name = "One click proof"}, {key = "menu", name = "Minimap menu"}}
+ns.PIECE_FIRST = {scale = 1, alpha = .82, text = 12, locked = false, show = true}
+ns.PIECE_LINES = {pill = "Your Favor, next step and tonight. Off: only while the window is folded", path = "Your Path quests and what each still needs",
+    enemy = "A card when a wanted enemy is near", proof = "Asks to save the proof when a deed is done", menu = "The button by the minimap. Right-click it for the menu"}
+ns.MODERN_ROW = 28   -- one row of Settings
+ns.ENEMY_SHOWS, ns.PROOF_ASKS = 10, 60   -- seconds an enemy alert stands, and a proof question waits
+ns.MENU_ENTRIES = {{key = "deed", name = "Submit a deed", icon = "doc", view = "evidence"}, {key = "bounty", name = "Place a bounty", icon = "coin", view = "placebounty"},
+    {key = "events", name = "Tonight's events", icon = "calendar", view = "calendar"}, {key = "who", name = "Who is online", icon = "people", view = "roster"},
+    {key = "hide", name = "Hide all pieces", icon = "close"}, {key = "choose", name = "Choose buttons", icon = "settings"}}
+ns.FLOAT_OWN = {intelalert = true, proof = true}   -- these two have a piece of their own in Modern

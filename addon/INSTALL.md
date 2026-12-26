@@ -1,4 +1,4 @@
-# The Black Ledger 0.242.0
+# The Black Ledger 0.243.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -132,7 +132,12 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 - **Resize** the window by dragging its bottom-right corner. The list on the left widens with it.
 - Each screen's header has **Options +**, which opens **Up** and **Down** to move the screen in its tab's list, **Pin to Home**, and **Hide** to tuck away a screen you never use (**Settings > Show hidden screens** brings them back). **Options -** folds them away again, and the Black Ledger remembers which you chose.
   - Anything waiting for you still shows on Home.
-- **Settings** is a scrolling page in sections, listed on the left. Choose one to jump to it:
+- **Go to anything** in the title bar finds screens, actions, enemies, settings and help answers. Up and Down move, Enter opens, Escape closes. Set its key in the game's Keybindings, AddOns, as **Search the Black Ledger**.
+- **Float** at the top of a screen puts its tracker on your game screen, and takes it off again.
+- **Floating pieces**: the status pill, My Path, the enemy alert, one click proof and the minimap menu. Each has its own size, see through, text size, lock and show, in **Settings > Floating pieces**.
+- Your first nine pinned screens each can have a key: **Settings > Keys** lists them.
+- **Settings** has seven pages across the top (Window, Look, Text, Sound, Features, Floating pieces, Keys), and Path, PvP, Dungeons, Guild life and Your records on the left.
+- What the sections of **Settings** hold:
   - *Window*: scale, background opacity, lock position and size, reset.
   - *Look*: text size. Theme (it also tints the banner and the bronze frame). The guild's fonts (Metamorphous and Alegreya Sans), the websites' (Cinzel and Crimson Pro) or the game's. Compact lists. The emblem on Home (large, small or hidden). Showing hidden screens.
   - *Behavior*: hide the window in combat (it reopens after), open it at login when something waits, show or hide the minimap button.
@@ -141,7 +146,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
   - *Calendar*: a reminder 15, 30 or 60 minutes before events you signed up for (or none), and the role chosen first when you sign up.
   - *Characters*: **Same on all characters** keeps the look and behavior the same on every character of your account. Pins, hidden screens and their order stay with each character.
 - The guild's shield is the addon's icon: on the minimap button, on the banner, faintly in the banner's right end, and larger in the free lower-right corner of **Home**, where it steps aside when pinned screens need the room.
-- The minimap button: click to open or close, right-click for Settings, drag to move it around the minimap.
+- The minimap button: click to open or close, right-click for its menu, drag to move it around the minimap.
 
 ## Guild ranks
 

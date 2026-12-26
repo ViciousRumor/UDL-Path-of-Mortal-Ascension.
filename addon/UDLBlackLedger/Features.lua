@@ -82,7 +82,7 @@ function ns.featureOn(ui, key)
         local chosen = type(ui and ui.setupGroups) == "table" and ui.setupGroups[def.group] == true
         if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] and not chosen and not ns.STARTER_FREE[key] then return false end
         -- 0.234.0: the Modern skin lists every screen, as its approved pictures do. The switch still decides when set.
-        if key == "merges" and ns.skinOf and ns.skinOf(ui).name == "Modern" and ns.featureOn(ui, "skins") then return false end
+        if key == "merges" and ns.skinOf and ns.skinOf(ui).name == "Modern" and (ns.ONE_SKIN or ns.featureOn(ui, "skins")) then return false end
         return def.default
     end
     return v == true
@@ -181,7 +181,7 @@ ns.addFeature({key = "fitrows", name = "Rows that fit", line = "Buttons too wide
 ns.addFeature({key = "titlebar", name = "Slim title bar", line = "The title bar is 42 tall and the emblem takes the size you choose. Off, the tall bar", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time", group = "Getting around"})
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})
-ns.addFeature({key = "skins", name = "Skins", line = "Rounded, Flat, Glass and Minimal looks, an accent color and motion", group = "Getting around"})
+ns.addFeature({key = "skins", name = "Look choices", line = "Your accent color, corners, shadow and motion. Off: the look as it comes", group = "Getting around"})
 ns.addFeature({key = "layout", name = "Layout mode", line = "Every tracker shows at once to drag into place, with one Done and one Undo", group = "Getting around"})
 ns.addFeature({key = "practicelines", name = "Practice record lines", line = "In practice: a chat line for every record a practice character receives", group = "Getting around", default = false, practice = true})
 ns.addFeature({key = "practiceworld", name = "Practice world", line = "In practice: enemies to see, kill and be killed by, and a guildmate that answers", group = "Getting around", practice = true})

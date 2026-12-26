@@ -6,6 +6,7 @@ local addonName, ns = ...
 --   PanelShared.lua   functions every screen uses
 --   PanelPath.lua, PanelGuild.lua, PanelPvP.lua, PanelPvE.lua, PanelOrder.lua, PanelCouncil.lua
 --                     the functions of each tab's screens
+--   PanelFloat.lua    Go to anything, Settings and the floating pieces in the Modern skin
 --   PanelFrame.lua    the one screen shape: the gear, the main button and the empty state
 --   Panel.lua         everything that runs as the addon loads, in its first order
 -- Rules for these files:
