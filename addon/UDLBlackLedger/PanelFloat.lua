@@ -8,7 +8,7 @@ setfenv(1, ns.panelEnv)
 function G.floatPanel(owner, layer)
     local p = {back = ns.skinBox(owner, owner, layer or "BACKGROUND", 0, "Float", .1875, ns.MODERN_ART), edge = ns.skinBox(owner, owner, layer or "BACKGROUND", 1, "Edge"),
         shadow = ns.skinBox(owner, owner, "BACKGROUND", -8, "Shadow", .375)}
-    p.show = function(on) p.back:SetShown(on); p.edge:SetShown(on); p.shadow:SetShown(on) end
+    p.show = function(on) p.back:SetShown(on); p.edge:SetShown(on); p.shadow:SetShown(on and G.lookNow().shadow) end
     p.fit = function(alpha, line, radius)
         radius = radius or 9
         p.back:Fit(radius); p.edge:Fit(radius); p.shadow:Fit(16, 8, 3)
@@ -572,7 +572,7 @@ function G.stEven(s, picks)
 end
 function G.stDress(s, room)
     -- A feature switch that shares its name with a list (Flood limit) stays a switch.
-    local C, picks = ns.MODERN_COLORS, #ns.headFeatures(s.text) > 0 and {} or G.stPicks()
+    local C, picks = ns.MODERN_COLORS, (s.text == "Feature switches" or #ns.headFeatures(s.text) > 0) and {} or G.stPicks()
     local nameW, at, step = 124, 140, ns.MODERN_ROW
     G.face(s.label, 11, true)
     s.label:SetText(s.text:upper())

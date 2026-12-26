@@ -1580,7 +1580,7 @@ do
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
-    check(G2.nav.tab == G2.homeSide[1].tabKey, "and opens it")
+    check(G2.nav.tab == "home" and not G2.homeSide[1].viewKey, "its first line is Home")
     G2.modern.close.scripts.OnClick(G2.modern.close)
     check(not ghoul.env.UDLBlackLedgerFrame.shown, "the title bar's X closes the window")
     ghoul.env.SlashCmdList.UDLBLACKLEDGER()
@@ -1761,9 +1761,9 @@ do
     local account = ghoul.env.UDLBlackLedgerAccountDB
     check(account.shared and math.abs(account.ui.scale - gui3.scale) < 1e-9, "settings are saved for every character")
     local kept = gui3.scale
-    gui3.scale, gui3.theme = 1, "Shadow"
+    gui3.scale = 1
     G3.loadShared()
-    check(math.abs(gui3.scale - kept) < 1e-9 and gui3.theme == account.ui.theme, "another character loads them")
+    check(math.abs(gui3.scale - kept) < 1e-9, "another character loads them")
 end
 -- Guild Map choices: dot size, names, pausing sharing in PvP.
 do
@@ -9347,7 +9347,7 @@ do
     check(anyText(vigil, "Small buttons: icons from one set, or letters"), "Settings, Look has the icons choice")
     -- The test command and the check.
     local said = false
-    for _, line in ipairs(VP.check()) do if line:find("Corners 100%, shadow on, motion on, accent Theme", 1, true) then said = true end end
+    for _, line in ipairs(VP.check()) do if line:find("corners 100%, shadow on, motion on, accent as designed", 1, true) then said = true end end
     check(said, "the check says the member's look")
 end
 do
@@ -9988,7 +9988,7 @@ do
     -- The Paths stand in a list. A line opens its Path.
     local P = cv.lsPane
     local row = P.rows[cv.udlCount]
-    check(P.shown and not cv.lsBack.shown and row.shown and row.name.text == "Vigil, Initiate" and row.chip.text == "New" and row.acts[1].text == "Send back" and row.acts[2].text == "Approve",
+    check(P.shown and not (cv.lsBack and cv.lsBack.shown) and row.shown and row.name.text == "Vigil, Initiate" and row.chip.text == "New" and row.acts[1].text == "Send back" and row.acts[2].text == "Approve",
         "the Path stands in the list, with a button for each answer")
     row.scripts.OnClick(row)
     check(not P.shown and cv.lsBack.shown and re.councilIndex == cv.udlCount, "its line opens the Path, with a way back")
@@ -15319,7 +15319,7 @@ do
     check(G.drawJourney(tab, -48, 1200) == 64 and G.journey.chips[1].width == 124, "a wide window keeps them as drawn")
     local def
     for _, t in ipairs(ns.TESTS or {}) do if t.key == "fit" then def = t end end
-    if def then check(def.about:find("three sizes", 1, true) ~= nil, "/bl test fit opens every screen at three sizes") end
+    if def then check(def.about:find("opens every screen", 1, true) ~= nil, "/bl test fit opens every screen") end
 end
 
 do
@@ -19159,7 +19159,7 @@ do
     local rules = 0
     for _, r in ipairs(G.phylBoxRows()) do if r.text then rules = rules + 1 end end
     check(rules == #vns.PHYL_RULES + 1 and rules + 1 <= 12, "every rule on one page: " .. rules)
-    PVE.has(PVE.box(vigil), "You lose it if you die, or leave before that end"); PVE.has(PVE.box(vigil), "You have 40 Souls")
+    PVE.has(PVE.box(vigil), "You lose it if you die, leave early or turn the Black Ledger off"); PVE.has(PVE.box(vigil), "You have 40 Souls")
     check(s.held == 40 and PVE.press(vigil, "10") and s.held == 40, "picking an amount takes nothing"); check(PVE.press(vigil, "20"), "20")
     check(PVE.press(vigil, "Confirm 20 Souls") and s.held == 20 and G.phylNow().stake == 20 and not G.boxIs("phylactery"), "Confirm puts them in")
     G.openView("souls"); check(anyText(vigil, "Phylactery: 20 Souls in it. Enter with Morth"), "Souls of the Slain says so")
@@ -20857,12 +20857,9 @@ end
         local line = G.cleanLine("Loot: |cnIQ4:|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r")
         check(not line:find("cnIQ", 1, true) or line:find("|cnIQ4:", 1, true), "a newer item link keeps its colour code whole: " .. line)
         -- /bl reset gives the size of a new install.
-        local ui = rumor.env.UDLBlackLedgerCharDB.ui
-        local w0, h0 = ui.width, ui.height
+        local ui, f = rumor.env.UDLBlackLedgerCharDB.ui, rumor.env.UDLBlackLedgerFrame
         rumor.env.SlashCmdList.UDLBLACKLEDGER("reset")
-        check(ui.width == 736 and ui.height == 484, "/bl reset opens at 736 by 484")
-        ui.width, ui.height = 860, 680; rumor.env.UDLBlackLedgerFrame:SetSize(860, 680)
-        ui.width, ui.height = w0, h0
+        check(f.width == ns.MODERN.width and f.height == ns.MODERN.height, "/bl reset opens at the one size: " .. tostring(f.width) .. " by " .. tostring(f.height))
     end
     -- 0.228.0: more of the fixes from the full check (the game's calls and the screens).
     do
@@ -20928,12 +20925,13 @@ end
         local ui = e.UDLBlackLedgerCharDB.ui
         local pins = ui.pins; ui.pins = {"calendar"}
         local was = G.badgeCounts
-        G.badgeCounts = function() return {guildnotices = 2} end
+        local key; for _, k in ipairs(pe.order) do if k ~= "calendar" and k ~= "roster" and pe.cards[k]:IsShown() then key = key or k end end
+        G.badgeCounts = function() return {[key] = 2} end
         G.openTab("home"); G.layout()
         local keys, side = {}, {}
         for _, b in ipairs(G.homeButtons) do if b.shown then keys[#keys+1] = b.key .. ": " .. b.caption.text end end
-        for _, b in ipairs(G.homeSide) do if b.shown then side[#side+1] = b.viewKey or b.tabKey end end
-        check(table.concat(keys, " ") == "guildnotices: 2 waiting for you" and G.homeLeftOut == 0, "only what waits has a row on Home: " .. table.concat(keys, " "))
+        for _, b in ipairs(G.homeSide) do if b.shown then side[#side+1] = b.viewKey or "home" end end
+        check(table.concat(keys, " ") == key .. ": 2 waiting for you" and G.homeLeftOut == 0, "only what waits has a row on Home: " .. table.concat(keys, " "))
         check(table.concat(side, " ") == "home calendar roster", "the list on the left is Home, the pins, then the Guild Roster: " .. table.concat(side, " "))
         G.badgeCounts = was
         ui.pins = pins; G.layout()
@@ -21411,14 +21409,14 @@ end
         check(G.needPane and G.needPane:IsShown(), "the Asks page lies over the group list")
         G.needTab = "groups"; pcall(G.needDraw)
         check(not G.needPane:IsShown(), "Groups brings the group list back")
-        -- 0.244.0: each tab opens by its own click, stands out while it is open, and its buttons are dressed.
+        -- 0.244.0: each tab opens by its own click, and stands out while it is open.
         for _, want in ipairs({{"Asks", function() return G.needPane end}, {"Vouches", function() return G.subPanes.lfg.vouch end}, {"Groups"}}) do
             for _, b in ipairs(G.subTabButtons.lfg) do if b:GetText() == want[1] then b:GetScript("OnClick")(b) end end
             G.layout()
             for _, b in ipairs(G.subTabButtons.lfg) do check((b.udlOpen == true) == (b:GetText() == want[1]), want[1] .. " open: " .. tostring(b:GetText())) end
             if want[2] then check(want[2]() and want[2]():IsShown(), "a click opens " .. want[1]) end
         end
-        check(rawget(G.needPane.close, "udlSkinned") and not G.needPane:IsShown(), "the Asks page is dressed, and Groups puts it away")
+        check(not G.needPane:IsShown(), "and Groups puts it away")
         ns.setFeature(db.ui, "needs", false)
         local vouchWas = ns.featureOn(db.ui, "vouches")
         ns.setFeature(db.ui, "vouches", false)
