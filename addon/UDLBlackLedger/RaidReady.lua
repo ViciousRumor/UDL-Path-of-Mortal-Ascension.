@@ -51,8 +51,8 @@ one("udl.boss-resist", "resists", "resist", "rrHeard", function(r)
     if type(r.needs) ~= "table" or #r.needs > 25 then return nil end
     local out = {}
     for i, n in ipairs(r.needs) do
-        local need = tonumber(n.need)
-        if not (type(n.boss) == "string" and ns.RESIST_BY[n.school or ""] and need and need >= 1 and need <= 500) then return nil end
+        local need = type(n) == "table" and tonumber(n.need)
+        if not (need and type(n.boss) == "string" and ns.RESIST_BY[n.school or ""] and need >= 1 and need <= 500) then return nil end
         out[i] = {boss = clean(n.boss), school = n.school, need = math.floor(need)}
     end
     return {needs = out}

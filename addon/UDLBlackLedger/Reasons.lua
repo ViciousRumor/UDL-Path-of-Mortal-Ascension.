@@ -122,7 +122,7 @@ ns.addPveRecord("udl.wanted", {feature = "wantedgear", keep = ns.WANTS_KEEP, hea
     for i, text in ipairs(r.items) do
         local id, name, place, boss, runs = unpack(split(text))
         if i <= ns.WANTS_MAX and name and name ~= "" and place and place ~= "" then
-            list[#list+1] = {id = tonumber(id) ~= 0 and tonumber(id) or nil, name = field(name, 60), place = field(ns.placeKey(place), 40), boss = boss ~= "" and field(boss, 50) or nil,
+            list[#list+1] = {id = ns.saneCount(id) ~= 0 and ns.saneCount(id) or nil, name = field(name, 60), place = field(ns.placeKey(place), 40), boss = boss ~= "" and field(boss, 50) or nil,
                 runs = math.max(0, math.min(999, math.floor(tonumber(runs) or 0)))}
         end
     end
@@ -358,7 +358,7 @@ ns.addPveRecord("udl.mastery", {feature = "mastery", heard = "rsMasteryHeard", t
                 list[place], more = m, true
                 -- 0.228.0: one report raises a count by ten at most, so one wrong number cannot crown the guild.
                 m.n = math.min(n, m.n + ns.MASTERY_STEP)
-                for s in tostring(last or ""):gmatch("%d+") do if #m.starts < 15 and not starts(m, tonumber(s)) then m.starts[#m.starts+1] = tonumber(s) end end
+                for s in tostring(last or ""):gmatch("%d+") do if #s < 13 and #m.starts < 15 and not starts(m, tonumber(s)) then m.starts[#m.starts+1] = tonumber(s) end end
             end
         end
     end

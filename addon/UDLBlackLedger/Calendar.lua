@@ -82,7 +82,7 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         return "calendar-sync", sender
     elseif record.schema == "udl.event" then
         if not (type(record.id) == "string" and KINDS[record.kind] and ns.validWhen(record.startsAt)
-            and type(record.size) == "number" and record.size >= 2 and record.size <= 40 and type(record.title) == "string"
+            and type(record.size) == "number" and record.size >= 2 and record.size <= 40 and type(record.title) == "string" and type(record.place) == "string"
             and type(record.updatedAt) == "string") then
             return nil, "invalid event"
         end
@@ -97,7 +97,7 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         if old and old.cancelled and not record.cancelled then return nil, "event was cancelled" end
         if old and old.updatedAt >= record.updatedAt and not (record.cancelled and not old.cancelled) then return "event", record.id end
         db.events[record.id] = {json = ns.minify(json), id = record.id, organizer = record.organizer, kind = record.kind,
-            title = record.title, place = record.place, startsAt = record.startsAt, size = record.size, notes = record.notes,
+            title = record.title, place = record.place, startsAt = record.startsAt, size = record.size, notes = type(record.notes) == "string" and record.notes or nil,
             cancelled = record.cancelled == true, cancelledBy = type(record.cancelledBy) == "string" and record.cancelledBy or nil,
             updatedAt = record.updatedAt, ends = hunt and record.ends or nil, from = hunt and record.from or nil, to = hunt and record.to or nil, count = hunt and type(record.count) == "string" and #record.count <= 90 and record.count or nil}
         return "event", record.id
@@ -120,7 +120,7 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
             end
         end
         list[key] = {json = ns.minify(json), character = record.character, role = record.role, status = record.status,
-            note = record.note, signedAt = record.signedAt, since = since}
+            note = type(record.note) == "string" and record.note or nil, signedAt = record.signedAt, since = since}
         db.signups[record.eventId] = list
         return "signup", record.eventId
     end

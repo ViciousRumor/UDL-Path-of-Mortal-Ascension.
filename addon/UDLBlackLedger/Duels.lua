@@ -212,6 +212,7 @@ function ns.receiveTourney(db, record, sender, roster, now)
     local all = ns.tourneys(db)
     if record.schema == "udl.tourney" then
         if not organizer(member.rank) then return nil, "Knights and Inner Council run tournaments" end
+        if type(record.id) ~= "string" then return nil, "invalid tournament" end
         all[record.id] = all[record.id] or {id = record.id, organizer = short(sender), name = tostring(record.name), format = record.format == "double" and "double" or "single",
             bestOf = tonumber(record.bestOf) == 3 and 3 or 1, rule = tostring(record.rule or ""), place = tostring(record.place or ""), at = tonumber(record.at) or now,
             fighters = {}, losses = {}, rounds = {}, state = "Sign-ups"}

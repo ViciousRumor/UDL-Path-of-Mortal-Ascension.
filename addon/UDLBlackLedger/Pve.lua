@@ -63,6 +63,13 @@ end
 -- id(record), take(db, record, ctx) -> key and what, or nil and why. heard: the panel function told of it.
 ns.PVE_RECORDS = {}
 function ns.addPveRecord(schema, def) ns.PVE_RECORDS[schema] = def; return def end
+-- 0.252.0: one member fills a book only so far. The newest stay, so every addon keeps the same ones in any order.
+-- rows: {{at, key, drop = function}}
+function ns.newestStay(rows, most)
+    if #rows <= most then return end
+    table.sort(rows, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.key < b.key end)
+    for i = most + 1, #rows do rows[i].drop() end
+end
 function ns.receivePve(db, json, record, sender, me, roster, now)
     local def = ns.PVE_RECORDS[record.schema]
     if record.version ~= 1 or not ns.sameName(record.by, sender) then return nil, "not the sender's own record" end
