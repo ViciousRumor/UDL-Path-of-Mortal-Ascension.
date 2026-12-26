@@ -68,13 +68,16 @@ ns.addPveRecord("udl.raid-rule", {feature = "raidloot", council = true, keep = 6
     local e = db.events and db.events[r.event]
     local starts = e and e.startsAt or r.starts
     local late = r.when >= starts
+    -- 0.231.0: a Souls roll keeps the two prices of the day it was picked.
+    local function price(v) v = tonumber(v); return v and v >= 0 and v <= 10000 and math.floor(v) or nil end
     local function word(v, words) v = tonumber(v); return v and words[v] and v or 0 end
     local edge, mats = word(r.edge, ns.LOOT_EDGES), word(r.mats, ns.LOOT_MATS)
     local same = old and old.rule == r.rule and old.n == n and old.bonus == bonus and (old.edge or 0) == edge and (old.mats or 0) == mats
-    local new = {rule = r.rule, n = n, bonus = bonus, by = ctx.who, at = r.at, when = r.when, late = late or nil, title = r.title:sub(1, 100),
+        and old.price == price(r.price) and old.top == price(r.top) or false
+    -- Picking the same rule again after the start changes nothing, so it does not read as a change.
+    if same then late = old.late or false end
+    local new = {rule = r.rule, n = n, bonus = bonus, by = same and old.by or ctx.who, at = r.at, when = same and old.when or r.when, late = late or nil, title = r.title:sub(1, 100),
         place = tostring(r.place or ""):sub(1, 80), starts = starts, org = r.org, log = old and old.log or {}}
-    -- 0.231.0: a Souls roll keeps the two prices of the day it was picked.
-    local function price(v) v = tonumber(v); return v and v >= 0 and v <= 10000 and math.floor(v) or nil end
     new.price, new.top = price(r.price), price(r.top)
     new.edge, new.mats = edge, mats
     if old and not same then new.log[#new.log+1] = {rule = old.rule, n = old.n, by = old.by, when = old.when} end
@@ -115,6 +118,12 @@ ns.addPveRecord("udl.raid-addon", {feature = "raidloot", keep = 60 * 86400, hear
     for k, list in pairs(all) do
         for w, x in pairs(list) do if ctx.now - x.at > 60 * 86400 then list[w] = nil end end
         if not next(list) then all[k] = nil end
+    end
+    -- Picks for raids nobody knows yet are kept for a hundred events at most.
+    if not all[r.event] and not ns.raidAddonMay(db, r.event, ctx.who, ctx.rank == "Inner Council") then
+        local n = 0
+        for _ in pairs(all) do n = n + 1 end
+        if n >= 100 then return nil, "no such raid" end
     end
     all[r.event] = all[r.event] or {}
     local list, k = all[r.event], low(ctx.who)

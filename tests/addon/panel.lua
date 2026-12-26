@@ -17254,6 +17254,7 @@ do
     -- After the start.
     kind, info = rule("Rumor", "dkp", "2027-01-15 20:31", T0 + 50); check(info.what == "late" and ns.raidLateLine(ns.raidRule(d, "EV-r")) == "Changed after the start by Rumor at 20:31. It was Soft Reserve with bonus", tostring(ns.raidLateLine(ns.raidRule(d, "EV-r"))))
     kind, info = rule("Rumor", "sr", "2027-01-14 10:00", T0 + 40); check(info.what == "known" and ns.raidRule(d, "EV-r").rule == "dkp", "an older one does not win")
+    kind, info = rule("Rumor", "dkp", "2027-01-15 20:40", T0 + 60); check(info.what == "known" and ns.raidLateLine(ns.raidRule(d, "EV-r")):find("at 20:31", 1, true), "the same rule again is no change")
     check(ns.raidTonight(d, "2027-01-15 19:30") == "EV-r" and ns.raidTonight(d, "2027-01-15 18:30") == nil and ns.raidTonight(d, "2027-01-16 07:00") == nil, "tonight's raid")
     do -- 0.252.0: two raids in one evening
         local two = {events = {}, signups = {}, pve = {rules = {A = {rule = "sr", starts = "2027-01-15 18:00", org = "Morth"}, B = {rule = "sr", starts = "2027-01-15 20:00", org = "Grave"}}}}
