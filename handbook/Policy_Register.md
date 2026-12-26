@@ -120,6 +120,7 @@
 | Guild rank, crafting materials and the loot addon of a raid | Established by owner decision, December 26, 2026 | Inner Council picks what guild rank does for a raid item (nothing, rank breaks a tie, or members before guests) and where crafting materials go (a roll at the end, the guild bank, or the loot master decides). Both are locked with each raid's loot rule. The loot master, the raid's organizer or Inner Council picks the raid's loot addon. There is no default. |
 | Events stay until they are over | Established by owner decision, December 26, 2026 | When Inner Council turns Guild contest off, a contest already on the Calendar runs to its end for every member, and no new one can be posted. When a member turns off Race night, Guild contest or Head turn-in for themselves, one they had already posted or signed up for still runs for them. |
 | No Boss rites | Established by owner decision, December 26, 2026 | The addon has no scenes for a group to speak before a boss. The Boss rite was removed in 0.252.0. |
+| A cancelled Race night or Guild contest has no winner | Established by owner decision, December 26, 2026 | When the event is cancelled before its winner is told, nobody is named and nobody is paid. Before, whoever led at that moment won. |
 
 ## Source precedence
 
