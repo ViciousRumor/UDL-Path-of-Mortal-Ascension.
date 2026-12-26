@@ -3130,6 +3130,8 @@ G.comfortRedrawOld = G.redraw
 G.redraw = function(...)
     local a, b = G.comfortRedrawOld(...)
     pcall(G.comfortDraw)
+    pcall(G.figDraw)   -- 0.240.0
+    pcall(G.soulsBar)
     return a, b
 end
 G.comfortLayoutOld = G.layout
@@ -3152,3 +3154,40 @@ G.onGameTest = function(event, ...)
 end
 G.comfortMatchOld = G.matchupText
 G.matchupText = function(...) return G.afterMatchup(G.comfortMatchOld(...)) end
+-- 0.240.0: Battlegrounds in Modern: the recent matches as a table, and the foot closed up (PanelPvP.lua).
+G.bgLookOld = G.refreshBattlegrounds
+function G.refreshBattlegrounds() return G.battlegroundsModern(G.bgLookOld) end
+
+-- Dungeons and raids in Modern: pills choose the part shown, and a part is a table on one panel (PanelPvE.lua).
+G.runsLookOld = G.refreshRuns
+G.refreshRuns = function(...)
+    local a, b = G.runsLookOld(...)
+    pcall(G.runsLook)
+    return a, b
+end
+
+-- 0.240.0, step 5: the War Room and Wars in Modern (PanelPvP.lua). Wars before the window is laid out, the War Room after.
+G.warsLayoutOld = G.layout
+G.layout = function(...)
+    pcall(G.warsModern)
+    local a, b = G.warsLayoutOld(...)
+    pcall(G.warroomModern)
+    return a, b
+end
+
+-- 0.240.0: Enemy intelligence in Modern (G.intelModern in PanelPvP.lua). The page text waits for the part the pills chose.
+G.intelDetailsOld = G.intelDetails
+G.intelDetails = function(text, linker)
+    if not G.modernOn() then return G.intelDetailsOld(text, linker) end
+    G.intelRaw = {text, linker}
+end
+G.intelRefreshOld = G.refreshIntel
+G.refreshIntel = function()
+    G.intelRaw = nil
+    local ok, err = pcall(G.intelRefreshOld)
+    local ok2, err2 = pcall(G.intelModern)
+    -- The page is never left empty: what the screen wrote is shown whole when the Modern pass did not take it.
+    if G.intelRaw then local raw = G.intelRaw; G.intelRaw = nil; G.intelDetailsOld(raw[1], raw[2]) end
+    if not ok then error(err, 0) end
+    if not ok2 then error(err2, 0) end
+end

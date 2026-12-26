@@ -451,11 +451,27 @@ function G.refreshBoneDeck()
         rows[#rows+1] = "\226\128\162 " .. text; go[text] = G.vwSide
     end
     if not G.featureOn("bonedeck") then rows[#rows+1] = "The Bone Deck is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
-    for i, l in ipairs(G.riteHandLines(rdb)) do rows[#rows+1] = (i == 1 and "" or "  ") .. safeText(l) end
+    -- 0.240.0, Modern: each part of the page is a panel with a short heading, and one fact a row. The same words.
+    local modern = G.modernOn()
+    for i, l in ipairs(G.riteHandLines(rdb)) do
+        local head, rest = l:match("^(Rite running): (.*)$")
+        if not head then head, rest = l:match("^(Hand waits): (.*)$") end
+        if modern and i == 1 and head then
+            if #rows > 0 and rows[#rows] ~= "" then rows[#rows+1] = "" end
+            rows[#rows+1] = head .. ":"; rows[#rows+1] = "  " .. safeText(rest)
+        else rows[#rows+1] = (i == 1 and "" or "  ") .. safeText(l) end
+    end
     if hand then rows[#rows+1] = "" end
     local ctx = G.riteCtx()
     if not hand then
+        if modern then
+            if #rows > 0 and rows[#rows] ~= "" then rows[#rows+1] = "" end
+            rows[#rows+1] = ("Your hand, %d of %d cards:"):format(#r.draft.cards, ns.RITE_HAND_MAX)
+            rows[#rows+1] = "  Select a card to add it or take it out."
+            rows[#rows+1] = "  The leader locks the hand inside, before the first boss."
+        else
         rows[#rows+1] = ("Your hand: %d of %d cards. Select a card to add it or take it out. The leader locks the hand inside, before the first boss."):format(#r.draft.cards, ns.RITE_HAND_MAX)
+        end
         for _, c in ipairs(ns.RITE_CARDS) do
             local chosen = ns.riteHas(r.draft.cards, c.key)
             local ok, why = ns.riteCanPick(c.key, r.draft.cards, ctx)
@@ -472,8 +488,15 @@ function G.refreshBoneDeck()
     local week = ns.riteWeek(now) - G.bd.back
     local w = ns.weeklyRite(week)
     if G.featureOn("weeklyrite") and w then
+        if modern then
+            rows[#rows+1] = ("Weekly Rite, %s:"):format(ns.riteWeekName(week))
+            rows[#rows+1] = "  The same dungeon and cards for the whole guild."
+            rows[#rows+1] = "  " .. safeText(w.place) .. " with these cards:"
+            for _, k in ipairs(w.cards) do rows[#rows+1] = "  " .. safeText(ns.riteCardName(k)) end
+        else
         rows[#rows+1] = ("Weekly Rite, %s. The same dungeon and cards for the whole guild:"):format(ns.riteWeekName(week))
         rows[#rows+1] = "  " .. safeText(ns.weeklyLine(w))
+        end
         if G.bd.back == 0 then
             local left = ns.riteWeekStart(week + 1) - now
             rows[#rows+1] = left >= 86400 and ("  Ends in %d day%s"):format(math.floor(left / 86400), math.floor(left / 86400) == 1 and "" or "s") or ("  Ends in %d hours"):format(math.max(1, math.floor(left / 3600)))
@@ -3875,4 +3898,191 @@ function G.practiceLoot()
     end
     G.groupDraw()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.lootStep, #ns.PRACTICE_LOOT, line) .. (P.lootStep < #ns.PRACTICE_LOOT and " Next: /bl practice loot" or ""))
+end
+
+-- Dungeons and raids in Modern ----------------------------------------------------------------------------------
+-- The rows of one part, from the run records the screen lists already. As many as the screen lists: ten of yours,
+-- ten of the guild's, and the fastest clear of each place.
+function G.runsWith(with)
+    local n = #(with or {})
+    return n == 0 and "No guildmates" or ns.plural(n, "guildmate")
+end
+function G.runsPartRows(part)
+    local out = {}
+    if part == "mine" then
+        for i, rc in ipairs(ns.runs(db).list) do
+            if i > 10 then break end
+            out[#out + 1] = {safeText(rc.place), date("%d %b", rc.start), rc.minutes .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
+        end
+        return out
+    end
+    local list = part == "fastest" and ns.guildRecords(db) or db.guildRuns or {}
+    for i, g in ipairs(list) do
+        if part == "guild" and i > 10 then break end
+        out[#out + 1] = {safeText(g.place), date("%d %b", g.start > 0 and g.start or g.seen), g.minutes .. " min", tostring(#g.bosses), safeText(g.by), G.runsWith(g.with)}
+    end
+    return out
+end
+-- Which parts have something to show. The first always has.
+function G.runsHave()
+    local have = {all = true}
+    have.mine = #ns.runs(db).list > 0
+    have.guild = #(db.guildRuns or {}) > 0
+    have.fastest = #ns.guildRecords(db) > 0
+    return have, (have.mine and 1 or 0) + (have.guild and 1 or 0) + (have.fastest and 1 or 0)
+end
+function G.runsPick(key)
+    G.runsPart = key
+    refresh()
+end
+-- Called after the screen is drawn (Trackers.lua). Under another skin it puts back what it moved and hides its own.
+function G.runsLook()
+    local view, area = views.runs, _G.UDLBlackLedgerRunsScroll
+    if not (view and area and db) then return end
+    local on, R = G.modernOn(), view.mRuns
+    if not (on or R) then return end
+    if not R then
+        R = {pills = {}, heads = {}, rows = {}}
+        R.bar = CreateFrame("Frame", nil, view)
+        R.bar:SetHeight(20)
+        for i, part in ipairs(G.RUNS_PARTS) do
+            local b = CreateFrame("Button", nil, R.bar, "UIPanelButtonTemplate")
+            b:SetHeight(20)
+            b:SetText(part[2])
+            b.key = part[1]
+            b:SetScript("OnClick", function(self) G.runsPick(self.key) end)
+            if G.skin then pcall(G.skin, b) end
+            R.pills[i] = b
+        end
+        R.pane = CreateFrame("Frame", nil, view)
+        R.fill = ns.skinBox(R.pane, R.pane, "BACKGROUND", 1, "Fill")
+        R.edge = ns.skinBox(R.pane, R.pane, "BACKGROUND", 2, "Edge")
+        for i = 1, 6 do R.heads[i] = R.pane:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall") end
+        R.rule = R.pane:CreateTexture(nil, "ARTWORK")
+        R.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        R.rule:SetHeight(1)
+        R.area = scrollArea(R.pane, "UDLBlackLedgerRunsTableScroll", -29, 5)
+        R.area:ClearAllPoints()
+        R.area:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 1, -29)
+        R.area:SetPoint("BOTTOMRIGHT", R.pane, "BOTTOMRIGHT", -25, 5)   -- the scroll bar stands inside the panel
+        R.content = CreateFrame("Frame", nil, R.area)
+        R.content:SetSize(1, 1)
+        R.area:SetScrollChild(R.content)
+        view.mRuns = R
+    end
+    local C = ns.MODERN_COLORS
+    local have, count = G.runsHave()
+    local pills = on and count > 0
+    local part = pills and have[G.runsPart or "all"] and G.runsPart or "all"
+    -- Where the list starts today, before the pills take their room.
+    local p, rel, rp, x, y
+    for i = 1, tonumber((area:GetNumPoints())) or 2 do
+        local a, b, c, d, e = area:GetPoint(i)
+        if a == "TOPLEFT" then p, rel, rp, x, y = a, b, c, d, e end
+    end
+    if type(y) == "number" and y ~= R.set then R.base = y end
+    local base = R.base or -26
+    if pills and p then
+        R.set = base - 28
+        area:SetPoint(p, rel, rp, x, R.set)
+    else
+        if R.set and p and y == R.set then area:SetPoint(p, rel, rp, x, base) end
+        R.set = nil
+    end
+    R.bar:SetShown(pills)
+    if pills then
+        R.bar:ClearAllPoints()
+        R.bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, base)
+        R.bar:SetPoint("RIGHT", view, "RIGHT", -33, 0)
+        local at = 0
+        for i, b in ipairs(R.pills) do
+            local shown = have[b.key] == true
+            b:SetShown(shown)
+            if shown then
+                local label = b.GetFontString and b:GetFontString()
+                local w = label and tonumber((label:GetStringWidth())) or 0
+                if w <= 0 then w = #G.RUNS_PARTS[i][2] * 6.5 end
+                w = math.ceil(w) + 24
+                b:SetWidth(w)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", R.bar, "TOPLEFT", at, 0)
+                at = at + w + 6
+                -- The chosen pill: the soft red face and a gold line. The others keep the dark face.
+                local chosen = b.key == part
+                pcall(G.paintSkin, b)
+                if b.udlDark and b.udlMain ~= true then
+                    local face, line = chosen and C.soft or C.control, chosen and C.gold or C.border
+                    b.udlDark:SetColor(face[1], face[2], face[3], 1)
+                    b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1)
+                end
+            end
+        end
+    end
+    -- The first pill shows the page as it always was. Another one shows its table in the list's place.
+    local tabled = pills and part ~= "all"
+    if tabled then area:Hide(); R.hid = true elseif R.hid then area:Show(); R.hid = nil end
+    R.pane:SetShown(tabled)
+    R.fill:SetShown(tabled); R.edge:SetShown(tabled)
+    if not tabled then return end
+    R.pane:ClearAllPoints()
+    R.pane:SetPoint("TOPLEFT", view, "TOPLEFT", 0, R.set or base)
+    R.pane:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, 0)
+    R.fill:Fit(G.lookNow().card); R.edge:Fit(G.lookNow().card)
+    R.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); R.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber((view:GetWidth())) or 552
+    if W < 300 then W = 552 end
+    W = W - 24
+    local inner, cols = W - 24, G.RUNS_COLS
+    for i, h in ipairs(R.heads) do
+        h:SetText(G.RUNS_HEADS[part][i])
+        h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 12 + math.floor(inner * cols[i]), -10)
+    end
+    R.rule:ClearAllPoints()
+    R.rule:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 8, -28)
+    R.rule:SetPoint("TOPRIGHT", R.pane, "TOPRIGHT", -8, -28)
+    R.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    local list = G.runsPartRows(part)
+    for i, cells in ipairs(list) do
+        local row = R.rows[i]
+        if not row then
+            row = CreateFrame("Frame", nil, R.content)
+            row:SetHeight(24)
+            row.cols = {}
+            for c = 1, 6 do
+                local t = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+                t:SetJustifyH("LEFT")
+                if t.SetWordWrap then t:SetWordWrap(false) end
+                row.cols[c] = t
+            end
+            row.rule = row:CreateTexture(nil, "BACKGROUND")
+            row.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+            row.rule:SetHeight(1)
+            row.rule:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 7, 0)
+            row.rule:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -7, 0)
+            R.rows[i] = row
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", R.content, "TOPLEFT", 0, -(i - 1) * 24)
+        row:SetWidth(W - 2)
+        for c, t in ipairs(row.cols) do
+            t:SetText(cells[c])
+            local tone = c == 1 and C.text or C.muted
+            t:SetTextColor(tone[1], tone[2], tone[3])
+            t:ClearAllPoints()
+            t:SetPoint("LEFT", row, "LEFT", 11 + math.floor(inner * cols[c]), 0)
+            t:SetWidth(math.floor(inner * (cols[c + 1] - cols[c])) - 6)
+        end
+        row.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+        row.rule:SetShown(i < #list)
+        row:Show()
+    end
+    for i = #list + 1, #R.rows do R.rows[i]:Hide() end
+    R.content:SetSize(W - 2, math.max(1, #list * 24))
+    if R.part ~= part then
+        R.part = part
+        R.area:UpdateScrollChildRect()
+        R.area:SetVerticalScroll(0)
+    end
 end
