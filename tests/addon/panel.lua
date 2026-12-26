@@ -1559,7 +1559,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"Open all", "- Your records", "This character", "Characters", "Records", "Profiles", "Game check", "+ Features", "+ Look", "+ Alerts", "+ Trackers",
+        local want = {"Open all", "- Your records", "This character", "Characters", "Records", "Profiles", "Game check", "What it reads", "+ Features", "+ Look", "+ Alerts", "+ Trackers",
             "+ Path and deeds", "+ PvP", "+ Dungeons", "+ Guild life"}
         local okList, shown = true, 0
         for i, l in ipairs(G2.settingLinks) do if l:IsShown() then shown = shown + 1; okList = okList and l.label.text == want[i] end end
