@@ -87,16 +87,27 @@ ns.addPveRecord("udl.raid-rule", {feature = "raidloot", council = true, keep = 6
         place = tostring(r.place or ""):sub(1, 80), starts = starts, org = r.org, log = old and old.log or {}}
     new.price, new.top = price(r.price), price(r.top)
     new.edge, new.mats = edge, mats
+    if same then new.via = old.via else new.via = ctx.via end   -- the Officer who passed it on
     if old and not same then new.log[#new.log+1] = {rule = old.rule, n = old.n, by = old.by, when = old.when} end
     rules[r.event] = new
     return r.event, same and "known" or late and "late" or old and "changed" or "new"
 end})
+ns.PVE_PASSED["udl.raid-rule"] = function(db)
+    local out = {}
+    for event, r in pairs(ns.pvePart(db, "rules")) do
+        if type(r) == "table" then
+            out[#out+1] = {event = event, rule = r.rule, n = r.n, bonus = r.bonus, price = r.price, top = r.top, edge = r.edge, mats = r.mats, when = r.when, starts = r.starts,
+                title = r.title, place = r.place, org = r.org, by = r.by, at = r.at}
+        end
+    end
+    return out
+end
 function ns.raidRule(db, event) return db and type(db.pve) == "table" and db.pve.rules and db.pve.rules[event or ""] or nil end
 -- One line when the rule changed after the start.
 function ns.raidLateLine(r)
     local last = r and r.log[#r.log]
     if not (r and r.late) then return nil end
-    return ("Changed after the start by %s at %s"):format(r.by, r.when:sub(12)) .. (last and last.rule ~= r.rule and ". It was " .. ns.RAID_RULE_BY[last.rule].name or "")
+    return ("Changed after the start by %s at %s"):format(r.by, r.when:sub(12)) .. (r.via and ", passed on by " .. r.via or "") .. (last and last.rule ~= r.rule and ". It was " .. ns.RAID_RULE_BY[last.rule].name or "")
 end
 -- Which loot addon a raid uses (0.252.0). No default. Each member's last pick is kept, and only the picks of Inner Council,
 -- the raid's organizer and the one with the Loot job count. That is read when it is shown, so an event or a job that
@@ -353,7 +364,7 @@ function ns.raidRefillTried(db, roster)
     for key, x in pairs(refill) do
         local b = ns.raidBooks(db)[key]
         if not b then refill[key] = nil
-        elseif not ns.raidCouncil(roster, b.by) then
+        elseif not ns.onCouncil(roster, b.by) then
             x.tries = (x.tries or 0) + 1
             if x.tries > 10 then refill[key], db.pve.refillOff[key] = nil, x.last end
         end
@@ -441,10 +452,6 @@ end})
 -- 0.252.0, the owner's decision: Inner Council passes on the book of a writer who left the guild or is no Officer now.
 -- name and b: whose book. The lines keep the writer's name. A writer who is an Officer now sends their own, but for an
 -- older book, whose file may be gone, and for the writer who lost it.
-function ns.raidCouncil(roster, name)
-    for n, m in pairs(roster) do if low(n) == low(name) and m.rank == "Inner Council" then return true end end
-    return false
-end
 local function newerBook(db, name, b)
     for _, x in pairs(ns.raidBooks(db)) do if ns.sameName(x.by, name) and x.b > b then return true end end
     return false
@@ -455,7 +462,7 @@ ns.addPveRecord("udl.raid-relay", {feature = "raidloot", label = "Loot book", co
     local mine, s = ns.sameName(name, ctx.me), ns.raidSession(db, ctx.now)
     if mine and ns.pve(db).myBook == b then
         if s.sure then return nil, "my own book" end
-    elseif not mine and ns.raidCouncil(ctx.roster, name) and not newerBook(db, name, b) then return nil, "that Officer sends their own lines" end
+    elseif not mine and ns.onCouncil(ctx.roster, name) and not newerBook(db, name, b) then return nil, "that Officer sends their own lines" end
     for _, l in ipairs(r.list) do if type(l) == "table" then l.b = b end end
     local key, what = takeLines(db, r, {who = name, rank = "Inner Council", now = ctx.now, sure = r.sure == true}, ctx.who)
     if mine and what ~= "known" then s.lost = true end   -- they had more of my lines than I do
@@ -472,6 +479,19 @@ function ns.raidRelayer(roster, asker, turn)
 end
 -- Seconds between two asks, seconds between two answers to one member, and members answered at once.
 ns.LOOT_ASK, ns.LOOT_SERVE, ns.LOOT_AT_ONCE = 330, 300, 3
+-- The books of which the one who asks has more lines than I do, and which they can send: their own, or as an Officer that of
+-- a former one. book key -> my number of lines, five at most, or nil.
+function ns.raidLacks(db, roster, who, have, me)
+    local keys, out, books = {}, {}, ns.raidBooks(db)
+    for key in pairs(type(have) == "table" and have or {}) do
+        local by = type(key) == "string" and #key <= 60 and key:match("^([^|]+)|%d+$")
+        if by and by ~= low(me) and ns.raidHas(have, key) > (books[key] and #books[key].lines or 0)
+            and (by == low(who) or ns.onCouncil(roster, who) and not ns.onCouncil(roster, by)) then keys[#keys+1] = key end
+    end
+    table.sort(keys)
+    for i = 1, math.min(5, #keys) do out[keys[i]] = books[keys[i]] and #books[keys[i]].lines or 0 end
+    return next(out) and out or nil
+end
 -- How many lines of a book an ask says are there. Any other kind of value counts as none.
 function ns.raidHas(have, key) return type(have) == "table" and whole(have[key], 0, 1e6) or 0 end
 -- Second: whether more lines are left.
@@ -488,12 +508,12 @@ local function linesFrom(book, from, max)
 end
 local function byAge(books, keys) table.sort(keys, function(x, y) if books[x].b ~= books[y].b then return books[x].b < books[y].b end return x < y end) return keys end
 -- What to pass on for an ask: {name, b, list, more, sure}, oldest book first, at most `max` lines in all. sure: these lines
--- lack nothing an older version left out.
-function ns.raidRelay(db, roster, have, max, asker)
+-- lack nothing an older version left out. only: no books but those that `have` names.
+function ns.raidRelay(db, roster, have, max, asker, only)
     local keys, out, left, books = {}, {}, max, ns.raidBooks(db)
     for key, book in pairs(books) do
-        if #book.lines > ns.raidHas(have, key) and whole(book.b, 0, 1e14) then
-            local may = not ns.raidCouncil(roster, book.by) or ns.sameName(book.by, asker)
+        if #book.lines > ns.raidHas(have, key) and whole(book.b, 0, 1e14) and (not only or have[key] ~= nil) then
+            local may = not ns.onCouncil(roster, book.by) or ns.sameName(book.by, asker)
             if not may and newerBook(db, book.by, book.b) then   -- an Officer who is online sends it
                 may = true
                 for n, m in pairs(roster) do if ns.sameName(n, book.by) and m.online then may = false end end
@@ -584,9 +604,9 @@ function ns.myRaidLines(db, me, from, max, member)
     return (myLines(book, key, from, max, member))
 end
 -- What I answer to an ask, from all my books, oldest first: {b, list, more}, at most `max` lines in all.
-function ns.myRaidAnswer(db, me, have, check, max, member)
+function ns.myRaidAnswer(db, me, have, check, max, member, only)
     local books, keys, out, left = ns.raidBooks(db), {}, {}, max
-    for key, b in pairs(books) do if ns.sameName(b.by, me) and whole(b.b, 0, 1e14) then keys[#keys+1] = key end end
+    for key, b in pairs(books) do if ns.sameName(b.by, me) and whole(b.b, 0, 1e14) and (not only or have[key] ~= nil) then keys[#keys+1] = key end end
     for _, key in ipairs(byAge(books, keys)) do
         local from = ns.raidHas(have, key)
         if type(check) == "table" and check[key] ~= nil then from = math.min(from, ns.raidHas(check, key)) end

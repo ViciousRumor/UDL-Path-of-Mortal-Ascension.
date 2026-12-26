@@ -18251,6 +18251,146 @@ do
     rns.raidMiss, ns.raidMiss, ns.dkpCache, rns.dkpCache = {}, {}, nil, nil
 end
 do
+    -- 0.252.0: settings and loot rules of a former Officer are passed on, and missing loot lines are asked for on the way out.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Rumor = {rank = "Inner Council", online = true}, Grave = {rank = "Inner Council", online = true}, Ash = {rank = "Inner Council", online = true}}
+    local gone = {}; for k, v in pairs(crew) do if k ~= "Grave" then gone[k] = v end end
+    local down = {}; for k, v in pairs(crew) do down[k] = v end; down.Grave = {rank = "Knight", online = true}
+    local function send(db, who, schema, f, roster, now)
+        f.schema, f.version, f.by, f.at = schema, 1, who, f.at or T0
+        return ns.receivePve(db, "", ns.decode(ns.toJson(f)), who, "Vigil", roster or crew, now or T0 + 9000)
+    end
+    local function rule(db, who, at, key, f)
+        local r = {event = "EV-r", rule = key, n = 2, bonus = 10, price = 100, top = 200, edge = 1, mats = 2, when = "2027-01-14 10:00", starts = "2027-01-15 20:00", title = "Core", place = "Molten Core", org = "Morth", at = at}
+        for k, v in pairs(f or {}) do r[k] = v end
+        return send(db, who, "udl.raid-rule", r)
+    end
+    -- Grave set a cap, a switch and a rule, then left. Rumor's amount is Rumor's to send.
+    local has = {}
+    send(has, "Grave", "udl.pve-set", {key = "dkp-cap", value = 40, at = T0 + 1}); send(has, "Grave", "udl.pve-set", {key = "guild:bingo", value = 0, at = T0 + 2}); send(has, "Rumor", "udl.pve-set", {key = "sr-items", value = 2, at = T0 + 3})
+    rule(has, "Rumor", T0 + 4, "dkp"); rule(has, "Grave", T0 + 5, "srb", {when = "2027-01-15 20:10"})
+    local now = T0 + 9000
+    local function names(list) local o = {}; for _, r in ipairs(list) do o[#o+1] = r.schema:sub(5) .. " " .. (r.key or r.event) .. " " .. r.by .. " " .. (r.at - T0) end return table.concat(o, ", ") end
+    local all = "raid-rule EV-r Grave 5, pve-set guild:bingo Grave 2, pve-set dkp-cap Grave 1"
+    check(names(ns.pveToPass(has, crew, now, "m")) == "" and names(ns.pveToPass(has, gone, now, "m")) == all and names(ns.pveToPass(has, down, now, "m")) == all, "only of a former Officer, the newest first: " .. names(ns.pveToPass(has, gone, now, "m")))
+    check(#ns.pveMarks(has, gone, now) == 19 and tonumber(ns.pveMarks(has, gone, now)) == nil and ns.pveMarks({}, gone, now) == "m" and #ns.pveToPass(has, gone, now, ns.pveMarks(has, gone, now)) == 0, "nothing is passed on twice")
+    for _, bad in ipairs({5, {}, true, "", "x"}) do check(#ns.pveToPass(has, gone, now, bad) == 0, "a strange ask") end
+    check(#ns.pveToPass(has, gone, now, nil) == 0, "an older version")
+    check(names(ns.pveToPass(has, gone, T0 + 61 * 86400, "m")) == "pve-set guild:bingo Grave 2, pve-set dkp-cap Grave 1", "an old rule is let go")
+    -- It lands with Grave's name and time, whoever passes it on, and once.
+    local function pass(db, who, list, roster, at) return send(db, who, "udl.pve-relay", {list = list or ns.pveToPass(has, gone, now, "m")}, roster or gone, at) end
+    local x = {}
+    local kind, info = pass(x, "Rumor")
+    check(kind == "pve" and #info.what == 3 and info.what[1].who == "Grave" and info.what[1].heard == "rlRuleHeard" and info.what[1].what == "late" and info.what[2].what == "new", "three")
+    check(ns.pveNum(x, "dkp-cap") == 40 and x.pve.set["dkp-cap"].by == "Grave" and x.pve.set["dkp-cap"].at == T0 + 1 and x.pve.set["guild:bingo"].v == 0, "the amounts")
+    local r = ns.raidRule(x, "EV-r"); check(r.rule == "srb" and r.by == "Grave" and r.at == T0 + 5 and r.n == 2 and r.bonus == 10 and r.price == 100 and r.top == 200 and r.edge == 1 and r.mats == 2 and r.org == "Morth" and r.title == "Core", "the rule")
+    check(ns.raidLateLine(r) == "Changed after the start by Grave at 20:10, passed on by Rumor", tostring(ns.raidLateLine(r)))
+    local was = ns.toJson(x.pve); _, info = pass(x, "Ash"); check(ns.toJson(x.pve) == was and info.what[1].what == "known" and info.what[2].what == "known" and info.what[3].what == "known", "a second time changes nothing")
+    check(ns.pveMarks(x, gone, now) == ns.pveMarks(has, gone, now), "and it is not asked for again")
+    -- Only a current Officer, and never about a current Officer.
+    x = {}
+    check(pass(x, "Morth") == nil and pass(x, "Grave", nil, down) == nil and pass(x, "Nobody") == nil and next(x) == nil, "not from a member, not from Grave, not from a stranger")
+    _, info = pass(x, "Rumor", nil, crew); check(#info.what == 0 and ns.pveNum(x, "dkp-cap") == ns.PVE_SET_BY["dkp-cap"].default and ns.raidRule(x, "EV-r") == nil, "Grave sends their own")
+    local function one(f) local v = {schema = "udl.pve-set", key = "dkp-cap", value = 40, by = "Grave", at = T0 + 1}; for k, y in pairs(f) do v[k] = y end return v end
+    for _, f in ipairs({{by = "rumor"}, {by = "RUMOR"}, {by = " Rumor"}, {by = "Rumor-Realm"}, {by = "G|x"}, {by = ""}, {by = 5}, {by = ("x"):rep(41)}, {at = T0 + 99999}, {at = -1}, {at = 1.5}, {at = "5"}, {at = {}}, {value = "x"}, {value = {}}, {value = 10001}, {key = "nothing"}, {key = {}}, {schema = "udl.raid-line"}, {schema = "udl.pve-relay"}, {schema = 5}, {schema = "x"}}) do
+        _, info = pass(x, "Rumor", {one(f)}); check(#info.what == 0 and next(ns.pvePart(x, "set")) == nil and next(ns.pvePart(x, "rules")) == nil, "refused: " .. ns.toJson(f))
+    end
+    check(pass(x, "Rumor", "x") == nil and #select(2, pass(x, "Rumor", {5, "x", {}, one({})})).what == 1 and ns.pveNum(x, "dkp-cap") == 40, "a bad one does not stop the next")
+    -- A newer one stays, in any order.
+    for _, first in ipairs({true, false}) do
+        x = {}
+        local function newer() send(x, "Rumor", "udl.pve-set", {key = "dkp-cap", value = 75, at = T0 + 50}, gone); rule(x, "Rumor", T0 + 50, "lc") end
+        if first then newer() end; pass(x, "Ash"); if not first then newer() end
+        check(ns.pveNum(x, "dkp-cap") == 75 and x.pve.set["dkp-cap"].by == "Rumor" and ns.raidRule(x, "EV-r").rule == "lc" and ns.raidRule(x, "EV-r").by == "Rumor", "the newer one stays")
+    end
+    -- A passed on rule of the same moment changes nothing: neither who picked it, nor that it came after the start.
+    local b = {}
+    rule(b, "Rumor", T0 + 9, "sr", {when = "2027-01-15 21:00"}); check(ns.raidRule(b, "EV-r").late, "after the start"); was = ns.toJson(b.pve)
+    for _, f in ipairs({{rule = "sr", when = "2027-01-14 10:00", price = 100, top = 200, edge = 1, mats = 2}, {rule = "lc", when = "2027-01-14 10:00"}}) do
+        local v = {schema = "udl.raid-rule", by = "Grave", at = T0 + 9, event = "EV-r", n = 2, bonus = 10, starts = "2027-01-15 20:00", title = "Core", place = "Molten Core", org = "Morth"}; for k, y in pairs(f) do v[k] = y end
+        pass(b, "Ash", {v}); check(ns.toJson(b.pve) == was, "it stays: " .. ns.toJson(ns.raidRule(b, "EV-r")))
+    end
+    -- At most a hundred go along.
+    local many = {pve = {rules = {}}}; for i = 1, 130 do many.pve.rules["EV-" .. i] = {rule = "sr", n = 1, bonus = 0, by = "Grave", at = T0 + i, when = "2027-01-14 10:00", starts = "2027-01-15 20:00", title = "x", place = "x", org = "x"} end
+    check(#ns.pveMarks(many, gone, now) == 601 and #ns.pveToPass(many, gone, now, "m") == 100 and ns.pveToPass(many, gone, now, "m")[1].event == "EV-130", "a hundred")
+    -- The ask itself.
+    local ask = ns.decode(ns.buildCalendarSync("Vigil", nil, "m1e9999", 3)); check(ask.pve == "m1e9999" and ask.turn == 3 and ns.decode(ns.buildCalendarSync("Vigil")).pve == nil, "the ask")
+    check(ns.receive({}, ns.buildCalendarSync("Morth", nil, "m1e9999", 3), "Morth", "Vigil", crew) == "calendar-sync" and ns.syncAsk.who == "Morth" and ns.syncAsk.marks == "m1e9999" and ns.syncAsk.turn == 3, "heard")
+    -- Who can send lines that I lack.
+    local mine = {pve = {books = {["rumor|7"] = {by = "Rumor", b = 7, lines = {{}, {}}, wait = {}}}}}
+    local function lack(roster, who, have, me) local l = ns.raidLacks(mine, roster, who, have, me or "Vigil"); return l and ns.toJson(l) end
+    check(lack(gone, "Rumor", {["rumor|7"] = 3}) == '{"rumor|7":2}' and not lack(gone, "Rumor", {["rumor|7"] = 2}) and not lack(gone, "Ash", {["rumor|7"] = 3}) and not lack(gone, "Rumor", {["rumor|7"] = 3}, "Rumor"), "the writer")
+    check(lack(gone, "Ash", {["grave|3"] = 1}) == '{"grave|3":0}' and not lack(gone, "Morth", {["grave|3"] = 1}) and not lack(crew, "Ash", {["grave|3"] = 1}), "an Officer, for a former one")
+    for _, bad in ipairs({5, "x", {[5] = 1}, {x = 1}, {["rumor|7"] = "x"}, {["rumor|7"] = 1e300}}) do check(not lack(gone, "Rumor", bad), "a strange list") end
+    local lots = {}; for i = 1, 50 do lots["rumor|" .. 100 + i] = 9 end; local five = ns.raidLacks(mine, gone, "Rumor", lots, "Vigil"); local n = 0; for _ in pairs(five) do n = n + 1 end; check(n == 5, "five books at most")
+
+    -- On Rumor's PC.
+    local e, RP, rns = rumor.env, rumor.ns.panelEnv, rumor.ns
+    local G, rdb = RP.G, e.UDLBlackLedgerCharDB
+    local keep = {pve = rdb.pve, courier = RP.courier, roster = RP.roster, on = G.rlOn, now = G.serverNow, after = e.C_Timer.After, asked = G.rlAsked, asking = G.rlAsking, served = G.rlServed, practice = G.practice, hold = G.holdGuild, back = G.rlBack, told = G.rlTold, waiting = G.rlWaiting, serving = G.rlServing, lines = G.rlLinesAt, outbox = rdb.outbox, sync = rns.syncAsk, alert = G.alert}
+    local posts, calls, timers, clock = {}, {}, {}, T0 + 9000
+    RP.courier = setmetatable({post = function(j, to) posts[#posts+1] = {ns.decode(j), next(to)} end, broadcast = function(j) calls[#calls+1] = ns.decode(j) end}, {__index = keep.courier})
+    e.C_Timer.After = function(secs, fn) timers[#timers+1] = {secs, fn} end
+    G.rlOn, G.serverNow, G.holdGuild, G.practice = function() return true end, function() return clock end, function() return false end, nil
+    G.rlAsked, G.rlAsking, G.rlServed, G.rlBack, G.rlTold = nil, nil, nil, nil, nil
+    G.rlWaiting, G.rlServing, G.rlLinesAt, rdb.outbox = nil, nil, nil, {}
+    local me = rns.shortName(RP.me)
+    RP.roster = {[RP.me] = {rank = "Inner Council", online = true}, Zed = {rank = "Inner Council", online = true}, Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}}
+    rdb.pve = ns.decode(ns.toJson({set = has.pve.set, rules = has.pve.rules}))
+    -- The ask carries what is here, a turn higher each time. One Officer answers, that member alone.
+    G.askGuild(); G.askGuild(); check(calls[1].schema == "udl.calendar-sync" and calls[1].turn == 0 and calls[2].turn == 1 and #calls[1].pve == (me == "Rumor" and 19 or 25), "asked: " .. #calls[1].pve)
+    local turn = ns.raidRelayer(RP.roster, "Vigil", 0) == ns.lowName(me) and 0 or 1
+    local function hear(who, marks, t) posts = {}; rns.syncAsk = {who = who, marks = marks, turn = t}; G.pvePassOn(who); return #posts end
+    check(hear("Vigil", "m", 1 - turn) == 0 and hear("Vigil", nil, turn) == 0 and hear("Vigil", "m", nil) == 0 and hear("Vigil", ns.pveMarks(rdb, RP.roster, clock), turn) == 0, "the other's turn, an older version, nothing missing")
+    G.practice = {}; check(hear("Vigil", "m", turn) == 0, "practice"); G.practice = nil
+    check(hear("Vigil", "m", turn) == 1 and posts[1][2] == "Vigil" and posts[1][1].schema == "udl.pve-relay" and posts[1][1].list[1].by == "Grave", "one answer")
+    x = {}; check(rns.receivePve(x, "", posts[1][1], me, "Vigil", RP.roster, clock) == "pve" and ns.pveNum(x, "dkp-cap") == 40 and ns.raidRule(x, "EV-r").by == "Grave", "and it lands")
+    clock = clock + 299; check(hear("Vigil", "m", turn) == 0, "one in five minutes"); clock = clock + 1; posts = {}; timers[#timers][2](); check(#posts == 1, "the next one waited")
+    RP.roster[RP.me].rank = "Knight"; clock = clock + 300; check(hear("Vigil", "m", 0) + hear("Vigil", "m", 1) == 0, "a member passes on nothing"); RP.roster[RP.me].rank = "Inner Council"
+    -- Heard like the maker's own: the alert names Grave.
+    local told = {}; G.alert = function(key, text) told[#told+1] = key .. ": " .. text end
+    G.pveRelayHeard({what = {{schema = "udl.raid-rule", key = "EV-r", what = "late", who = "Grave", own = false, heard = "rlRuleHeard"}}})
+    local r1 = ns.raidRule(rdb, "EV-r"); r1.starts = "2999-01-01 20:00"; told = {}
+    G.pveRelayHeard({what = {{schema = "udl.raid-rule", key = "EV-r", what = "late", who = "Grave", own = false, heard = "rlRuleHeard"}, {heard = "nothing"}, {}}})
+    check(#told == 1 and told[1] == "raidrule: Loot rule of Core changed after the start by Grave: " .. ns.RAID_RULE_BY.srb.name, tostring(told[1])); G.alert = keep.alert
+    -- Out of an instance: one ask, at a moment of its own, and not within five minutes of the last.
+    timers, calls, G.rlServing = {}, {}, nil
+    for _ = 1, 5 do G.rlLeft() end; check(#timers == 1 and timers[1][1] >= 30 and timers[1][1] <= 150, "a random wait"); timers[1][2](); check(#calls == 1 and calls[1].schema == "udl.raid-ask" and calls[1].back == nil, "asked")
+    clock = clock + 10; G.rlLeft(); check(#timers == 2 and timers[2][1] == 320, "not again so soon: " .. timers[2][1]); timers[2][2]()
+    timers = {}; G.practice = {}; G.rlLeft(); G.practice = nil; G.rlOn = function() return false end; G.rlLeft(); G.rlOn = function() return true end; check(#timers == 0, "not in practice, nor with the switch off")
+    -- Zed asks and has lines of Zed's book that are not here: ask Zed back for that book, once, and three times in all.
+    local function asks(who, have, f) posts, calls = {}, {}; local rec = {have = have, turn = 5}; for k, v in pairs(f or {}) do rec[k] = v end G.rlAskHeard({who = who, record = rec}) end
+    clock = clock + 1000; timers = {}; rdb.pve.books = {}; rdb.pve.myBook = nil
+    asks("Zed", {["zed|4"] = 2}); asks("Zed", {["zed|4"] = 2}); asks("Vigil", {["zed|4"] = 2}); check(#timers == 1 and timers[1][1] >= 10 and timers[1][1] <= 120 and #posts == 0, "one, after a wait")
+    timers[1][2](); check(#posts == 1 and posts[1][2] == "Zed" and posts[1][1].schema == "udl.raid-ask" and posts[1][1].back == true and ns.toJson(posts[1][1].have) == '{"zed|4":0}' and #calls == 0, "to Zed alone")
+    clock = clock + 299; asks("Zed", {["zed|4"] = 2}); check(#timers == 1, "five minutes"); clock = clock + 1; asks("Zed", {["zed|4"] = 2}); check(#timers == 2, "then again")
+    rdb.pve.books = {["zed|4"] = {by = "Zed", b = 4, wait = {}, lines = {{}, {}}}}; posts = {}; timers[2][2](); check(#posts == 0, "the lines came meanwhile")
+    for _ = 1, 5 do clock = clock + 300; asks("Zed", {["zed|4"] = 9999}) end; check(#timers == 3, "a false number is asked for three times: " .. #timers)
+    G.rlHeard({heard = "rlHeard", key = "lines", what = "known", who = "Zed"}); clock = clock + 300; asks("Zed", {["zed|4"] = 9999}); check(#timers == 3, "nothing new came")
+    G.rlHeard({heard = "rlHeard", key = "lines", what = "new", who = "Zed"}); asks("Zed", {["zed|4"] = 9999}); check(#timers == 4, "after new lines Zed is asked again")
+    -- Asked back: the lines of the named books go to the guild, once in five minutes. Who lacks more gets them alone.
+    local lines = {}; for i = 1, 3 do lines[i] = {k = "give", event = "EV-r", day = "2027-01-15", place = "x", at = T0 + i, who = {"Bone"}, pts = 1, why = "x"} end
+    local key = ns.lowName(me) .. "|9"
+    rdb.pve.myBook = 9; rdb.pve.books = {[key] = {by = me, b = 9, wait = {}, lines = lines}, [ns.lowName(me) .. "|8"] = {by = me, b = 8, wait = {}, lines = lines}, ["grave|3"] = {by = "Grave", b = 3, wait = {}, lines = lines}}
+    G.rlServed, G.rlTold, G.rlWaiting = nil, nil, nil
+    asks("Vigil", {[key] = 1}, {back = true}); check(#posts == 0 and #calls == 1 and calls[1].schema == "udl.raid-lines" and #calls[1].list == 2 and calls[1].list[1].n == 2 and calls[1].list[1].b == 9 and calls[1].more == nil, "to all, that book alone")
+    asks("Morth", {[key] = 1}, {back = true}); check(#calls == 0 and #posts == 0, "once"); asks("Morth", {[key] = 0}, {back = true}); check(#calls == 0 and #posts == 1 and posts[1][2] == "Morth" and #posts[1][1].list == 3, "one who lacks more")
+    for _ = 1, 20 do clock = clock + 10; asks("Morth", {[key] = 0}, {back = true}); check(#calls == 0 and #posts == 0, "no flood") end
+    clock = clock + 300; asks("Vigil", {[key] = 3}, {back = true}); check(#calls == 0 and #posts == 0, "nothing missing"); asks("Vigil", {[key] = 1}, {back = true}); check(#calls == 1, "again after five minutes")
+    G.rlWaiting = nil; clock = clock + 300; G.holdGuild = function() return true end; asks("Vigil", {[key] = 1}, {back = true}); check(#calls == 0 and #posts == 1 and posts[1][2] == "Vigil", "from inside an instance, to that member"); G.holdGuild = function() return false end
+    -- The book of a former Officer goes the same way, and lands. A member passes nothing on.
+    clock = clock + 300; RP.roster[RP.me].rank = "Knight"; asks("Vigil", {["grave|3"] = 0}, {back = true}); check(#calls == 0, "a member"); RP.roster[RP.me].rank = "Inner Council"
+    asks("Vigil", {["grave|3"] = 0}, {back = true}); check(#calls == 1 and calls[1].schema == "udl.raid-relay" and calls[1].name == "Grave", "passed on to all")
+    x = {}; check(rns.receivePve(x, "", calls[1], me, "Vigil", RP.roster, clock) == "pve" and ns.raidHave(x)["grave|3"] == 3, "three lines")
+    -- What only Inner Council sends stays here once I am a member.
+    rdb.pve.mine = {["udl.pve-set|dkp-cap"] = {json = "a", to = clock + 9, at = 1}, ["udl.raid-line|1"] = {json = "b", to = clock + 9, at = 2}}
+    check(table.concat(ns.myPve(rdb, clock)) == "ab" and table.concat(ns.myPve(rdb, clock, nil, true)) == "b", "no records nobody takes")
+    rdb.pve, RP.courier, RP.roster, G.rlOn, G.serverNow, e.C_Timer.After, G.rlAsked, G.rlAsking, G.rlServed, G.practice = keep.pve, keep.courier, keep.roster, keep.on, keep.now, keep.after, keep.asked, keep.asking, keep.served, keep.practice
+    G.holdGuild, G.rlBack, G.rlTold, rns.syncAsk, ns.syncAsk, ns.dkpCache, rns.dkpCache = keep.hold, keep.back, keep.told, keep.sync, nil, nil, nil
+    G.rlWaiting, G.rlServing, G.rlLinesAt, rdb.outbox = keep.waiting, keep.serving, keep.lines, keep.outbox
+end
+do
     -- 0.182.0: raid planning.
     local ns = vigil.ns
     local T0 = 1800000000
