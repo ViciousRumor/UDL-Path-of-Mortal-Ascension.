@@ -750,6 +750,8 @@ function ns.raidItemText(kind, token, a, b, c)
     if kind == "upsouls" then return ("RS:%d:%d:%d:%s"):format(token, a and 1 or 0, b or 0, c):sub(1, 250) end
     -- 0.252.0: a = how many rolls this member made before paying. They count for nothing, on every addon the same.
     if kind == "paid" then return (a or 0) > 0 and ("RP:%d:%d"):format(token, a) or ("RP:%d"):format(token) end
+    -- 0.252.0: the numbers of an item with a random ending, so everyone sees the same item. Older versions ignore it.
+    if kind == "link" then return ("RK:%d:%s"):format(token, a) end
     if kind == "won" then return ("RW:%d:%s"):format(token, tostring(a)):sub(1, 250) end
     return ("RX:%d"):format(token)
 end
@@ -760,6 +762,8 @@ function ns.raidItemRead(text)
     if st then return {kind = "up", token = tonumber(st), rule = "souls", top = top == "1", id = tonumber(sid) > 0 and tonumber(sid) or nil, item = sitem} end
     local pt, early = text:match("^RP:(%d+):?(%d*)$")
     if pt then return {kind = "paid", token = tonumber(pt), early = tonumber(early) or 0} end
+    local lt, tail = text:match("^RK:(%d+):([%d:%-]+)$")
+    if lt then return #tail <= 180 and {kind = "link", token = tonumber(lt), tail = tail} or nil end
     local wt, won = text:match("^RW:(%d+):(.+)$")
     if wt then return {kind = "won", token = tonumber(wt), who = won} end
     local t2, yes = text:match("^RN:(%d+):([01])$")

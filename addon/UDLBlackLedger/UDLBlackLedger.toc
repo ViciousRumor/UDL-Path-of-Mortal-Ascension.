@@ -146,6 +146,7 @@ PanelGuild.lua
 PanelPvP.lua
 PanelPvE.lua
 PanelRaid.lua
+PanelItem.lua
 PanelHands.lua
 PanelOwnTime.lua
 PanelMissions.lua
