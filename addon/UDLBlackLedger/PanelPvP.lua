@@ -2011,6 +2011,12 @@ end
 function G.me() return me end
 
 function G.announceWar(r)
+    -- Heard days later by who was away: one plain line, and a name shows on Wars without one.
+    local made = tonumber(r.declaredAt) or tonumber(r.at) or time()
+    if time() - made > 86400 then
+        if r.schema == "udl.war-declare" then G.notice("guild", ("Black Ledger: UDL is at war with <%s> since %s."):format(tostring(r.guild), date("%B %d", made))) end
+        return
+    end
     if r.schema == "udl.war-declare" then
         G.alert("warhorn", ("UDL declares war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)), {subject = r.id})
         G.notice("guild", ("Black Ledger: Inner Council declared war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)))
@@ -3445,7 +3451,7 @@ function G.bondTick()
         if ns.pactLevel(p, now) >= #ns.PACT_LEVELS then G.markEarned(ns.earnMark(db, "unbroken", now)) end
         if now - (G.pactSentAt or 0) >= 1800 and courier and G.guildOK() then
             G.pactSentAt = now
-            pcall(courier.broadcast, ns.buildBond(me, "pact", {to = partner, since = p.since, vows = p.vows, best = p.best}, now))
+            pcall(courier.broadcast, ns.buildBond(me, "pact", {to = partner, since = p.since, vows = p.vows, best = p.best}, G.serverNow()))
         end
     end
     -- A seat holder calls the Wardens' roll every two hours.
@@ -3454,7 +3460,7 @@ function G.bondTick()
         local names = {}
         for _, w in pairs(ns.bonds(db).wardens) do names[#names+1] = w.name end
         table.sort(names)
-        if #names > 0 then pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = table.concat(names, ","):sub(1, 200)}, now)) end
+        if #names > 0 then pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = table.concat(names, ","):sub(1, 200)}, G.serverNow())) end
     end
     G.bondDraw()
 end

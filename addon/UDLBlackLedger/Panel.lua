@@ -2884,7 +2884,8 @@ function G.warReceived(kind, reason)
         end
     elseif kind == "war-ended" then
         local h = db.warHistory and db.warHistory[1]
-        if h then G.notice("guild", ("Black Ledger: the war on <%s> ends: %s. We %d, they %d."):format(h.guild, h.outcome, h.us, h.them)) end
+        if h and h.outcome == "Truce" and time() - (tonumber(h.endedAt) or 0) > 86400 then G.notice("guild", ("Black Ledger: the war on <%s> ended in a truce."):format(h.guild))
+        elseif h then G.notice("guild", ("Black Ledger: the war on <%s> ends: %s. We %d, they %d."):format(h.guild, h.outcome, h.us, h.them)) end
     elseif kind == "avenged" and type(reason) == "table" then
         local souls = G.shieldFallen(reason)
         G.alert("avenged", ("%s avenged you against %s%s. Thank them on Souls of the Slain"):format(reason.by, reason.enemy, souls > 0 and (". %s for you"):format(ns.plural(souls, "Soul")) or ""), {subject = reason.by})
@@ -3475,7 +3476,7 @@ function G.warReceived(kind, reason)
     if G.oldWarReceived then G.oldWarReceived(kind, reason) end
     if kind == "warband" then
         local w = ns.warbands(db)[reason]
-        if w and not ns.sameName(w.leader, me) then G.alert("warband", ("%s calls a warband: %s, %s, %d"):format(w.leader, w.name, w.bg, w.size), {subject = reason}) end
+        if w and not ns.sameName(w.leader, me) and time() - (tonumber(w.at) or 0) < 1800 then G.alert("warband", ("%s calls a warband: %s, %s, %d"):format(w.leader, w.name, w.bg, w.size), {subject = reason}) end
     elseif kind == "duel-ask" and not ns.sameName(reason, me) then
         local a = ns.duels(db).asks[reason]
         if a then G.alert("duelask", ("%s wants to duel %s"):format(reason, a.class == "Anyone" and "anyone" or ("a " .. a.class)), {subject = reason}) end

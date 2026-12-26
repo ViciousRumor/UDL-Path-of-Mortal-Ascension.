@@ -140,7 +140,16 @@ local function receivePact(b, db, record, by, now)
     if not to or to == "" or same(to, by) then return nil, "a pact needs a partner" end
     to = short(to)
     local mine = ns.pactOf(db, by)
-    if mine and not (same(mine.a, to) or same(mine.b, to)) then return nil, "one pact at a time" end
+    if mine and not (same(mine.a, to) or same(mine.b, to)) then
+        -- They tell of a newer pact that stands: the break before it was missed here.
+        if (tonumber(record.since) or 0) > (tonumber(mine.since) or 0) and (tonumber(record.since) or 0) <= now then
+            local partner = same(mine.a, by) and mine.b or mine.a
+            b.pairs[pairKey(mine.a, mine.b)] = nil
+            b.claims[short(partner):lower()] = nil
+            return "bond-unpact", {by = by, partner = partner}
+        end
+        return nil, "one pact at a time"
+    end
     if not mine and ns.pactWait(db, by, now) then return nil, "a broken pact waits 7 days" end
     local since = tonumber(record.since)
     since = since and since > 0 and since <= now and math.floor(since) or now

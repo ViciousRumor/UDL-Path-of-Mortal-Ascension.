@@ -4,7 +4,7 @@
 - **Nobody misses it.** What you share with the guild now reaches members who were away, when you are both online.
 - Wars, truces and the Black List. Before, whoever missed one of the three seals never saw them.
 - Tournaments: sign-ups, the bracket and results. Everyone has the organizer's bracket.
-- The Bone Games: prophecies, stakes, seals and Draft picks.
+- The Bone Games: open prophecies, stakes, answers to questions and Draft picks.
 - The guild goal, the season, the Claimed Grounds, the Chronicle's headline, the rally point, moved roads and cleared times.
 - Questions and answers, class tips and their marks, birthdays, warbands and guild run records.
 - Named in the Chronicle: turning it off now reaches every member.

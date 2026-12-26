@@ -22502,6 +22502,11 @@ do
     hear("Vigil", ns.buildBond("Ghoul", "warden-leave", {}, now + 1), "Ghoul"); hear("Vigil", ns.buildBond("Grave", "warden-roll", {text = "Ghoul,Bone"}, now + 2), "Grave")
     check(not ns.bonds(late).wardens.ghoul and ns.bonds(late).wardens.bone, "a roll call never brings back who left")
     hear("Vigil", ns.buildBond("Rumor", "warden-seal", {member = "Ghoul", ok = 1}, now + 3), "Rumor"); check(ns.bonds(late).wardens.ghoul, "a new approval does")
+    -- A pact broken while its partner was away, and a new one sworn since.
+    hear("Vigil", ns.buildBond("Vigil", "pact", {to = "Bone"}, now - 9 * 86400), "Vigil"); hear("Vigil", ns.buildBond("Bone", "pact", {to = "Vigil"}, now - 9 * 86400 + 1), "Bone")
+    local p = ns.pactOf(late, "Vigil"); check(p, "sworn"); p.since = now - 9 * 86400
+    check(not hear("Vigil", ns.buildBond("Bone", "pact", {to = "Ghoul"}, now + 1), "Bone") and ns.pactOf(late, "Vigil"), "an offer to another breaks nothing")
+    check(hear("Vigil", ns.buildBond("Bone", "pact", {to = "Ghoul", since = now - 86400}, now + 2), "Bone") == "bond-unpact" and not ns.pactOf(late, "Vigil"), "a newer pact that stands ends the old one here too")
     -- A tournament: away for a sign-up, the start and a result, and the bracket is the same.
     local cup = ns.buildTourney("Morth", "Bone Cup", "single", 1, "", "", now)
     local id = ns.decode(cup).id
@@ -22534,7 +22539,7 @@ do
     pe.courier.broadcast = function() sent = sent + 1 end
     rumor.env.C_Timer.After = function(s, fn) waits[#waits+1] = {s, fn} end
     ns.keep(pe.db, ns.buildGoal("Rumor", "kills", 12, pe.time()), pe.time())
-    G.undoSettle(); pe.courier.slow = {}; G.lastSyncReply = 0; G.syncReply(); check(sent > 0, ("told again: hold %s undo %s practice %s waits %s wait %s"):format(tostring(G.holdGuild()), tostring(G.undoPending), tostring(G.practice), #waits, waits[1] and waits[1][1] or "")); local was = sent
+    G.undoSettle(); pe.courier.slow, G.syncWaiting = {}, nil; G.lastSyncReply = 0; G.syncReply(); check(sent > 0, "told again"); local was = sent
     G.syncReply(); G.syncReply(); check(sent == was and #waits == 1 and waits[1][1] == 61, "one more is due, once")
     G.lastSyncReply = 0; waits[1][2](); check(sent > was, "and it comes")
     pe.courier.broadcast, rumor.env.C_Timer.After = cast, after

@@ -290,7 +290,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         local side = tostring(record.side or "")
         if not p or p.result or not (side == "yes" or side == "no") then return "game-none" end
         if not ns.oracleCanSeal(db, p, side, by, now) then return "game-none" end
-        return "game-seal", seal(db, p, side, by, now, me)
+        return "game-seal", seal(db, p, side, by, math.min(now, at), me)
     elseif kind == "pick" then
         local week = tonumber(record.week) or -1
         local ok, found = ns.draftCanPick(db, week, by, record.pick, roster, at)
@@ -312,8 +312,8 @@ function ns.receiveGame(db, record, sender, roster, now, me)
             if ns.sameName(t.owner, champion) then placed = true end
         end
         if not placed then return "game-none" end
-        d.final = {champion = champion, points = math.max(0, math.floor(tonumber(record.points) or 0)), by = by, at = now}
-        if ns.sagaDraft then ns.sagaDraft(db, week, champion, d.final.points, now) end
+        d.final = {champion = champion, points = math.max(0, math.floor(tonumber(record.points) or 0)), by = by, at = math.min(now, at)}
+        if ns.sagaDraft then ns.sagaDraft(db, week, champion, d.final.points, d.final.at) end
         return "game-final", {week = week, final = d.final}
     end
     return "game-none"

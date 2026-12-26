@@ -169,7 +169,7 @@ function ns.untold(db, me, who, roster, now)
     local mine = type(told[low(who)]) == "table" and told[low(who)] or {}
     told[low(who)] = mine
     local function add(id, json, label)
-        if #out < 10 and not mine[id] then mine[id] = true; out[#out+1] = {json = json, label = label} end
+        if #out < 40 and not mine[id] then mine[id] = true; out[#out+1] = {json = json, label = label} end
     end
     for id, c in pairs(db.campaigns or {}) do
         local ok, r = pcall(ns.decode, c.json or "")
