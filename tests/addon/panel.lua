@@ -18322,6 +18322,11 @@ do
     PVE.lacks(runs2(), "Tier 0.5"); PVE.lacks(runs2(), "Class quests that need"); PVE.lacks(runs2(), "Spelunker"); PVE.lacks(PVE.cal(rumor), "Head of Onyxia. The buff"); check(board() == "" and not pcall(G.ulHeadBox, rns.unlocks(PE.db, "head")[2]) and not pcall(G.ulTierBox) and not pcall(G.ulSpelunkBox) and not pcall(G.ulDriveBox), "no lines, no boxes")
     G.refreshStandings(); check(not G.ulDrive:IsShown(), "no button"); rns.pvePart(PE.db, "headsaid").headofonyxia = nil; G.ulHeadTick(); G.practiceHear("Ashgrave", "udl.quest-help", {title = "Imp Delivery", place = ""}); check(#said == 0 and not G.box:IsShown(), "nothing in the background")
     for _, k in ipairs({"tiercrew", "spelunker", "headturn", "repdrive"}) do rns.setFeature(PE.db.ui, k, true) end; PVE.has(runs2(), "Tier 0.5 crew:", "the records stayed")
+    -- 0.252.0: a turn-in on the Calendar stays until its time when the switch goes off.
+    G.practice.steps.headturnin = nil; PVE.step(G.practiceHead, "you hold"); PVE.step(G.practiceHead, "does not work in raids"); local head = rns.unlocks(PE.db, "head")[2]; local turn = G.ulHeadSet(head)
+    rns.setFeature(PE.db.ui, "headturn", false); PE.refresh(); PVE.has(PVE.cal(rumor), "You hand it in. "); PVE.has(tostring((G.headRow(PE.db.ui, rns.FEATURE_BY.headturn))), "One on the Calendar stays until it is over")
+    said = {}; turn.startsAt = rns.shiftWhen(G.realmNow(), 14); G.ulHeadTick(); heard("headturn: Head of Onyxia is turned in at Orgrimmar"); check(#said == 1 and not pcall(G.ulHeadBox, head) and not pcall(G.ulHeadPost, head, rns.shiftWhen(G.realmNow(), 60)), "told once, and no new one")
+    turn.startsAt = rns.shiftWhen(G.realmNow(), -1); rns.evTurn = rns.evTurn + 1; check(#G.ulHeadRows(turn) == 0 and not G.evAny("headturn"), "over"); PE.db.events[turn.id] = nil; rns.setFeature(PE.db.ui, "headturn", true)
     rns.setFeature(PE.db.ui, "raidplan", false); rns.setFeature(PE.db.ui, "attunements", false); rns.setFeature(PE.db.ui, "briefings", false); PE.refresh(); PVE.lacks(PVE.cal(rumor), "Day one"); PVE.lacks(runs2(), "Attunement night"); PVE.lacks(runs2(), "Who can open it"); for _, k in ipairs({"raidplan", "attunements", "briefings"}) do rns.setFeature(PE.db.ui, k, true) end
     G.pveSet("guild:repdrive", 0); check(board() == "" and G.ulOff("repdrive") == "Reputation drive: turned off by Inner Council", "off for the guild beats on for a member"); G.pveSet("guild:repdrive", 1)
     for _, k in ipairs({"tiercrew", "spelunker", "headturn", "repdrive"}) do check(#rns.FEATURE_BY[k].line <= 110 and rns.FEATURE_BY[k].head == "Quests and unlocks", "its line in Settings") end
@@ -18618,16 +18623,78 @@ do
     slash("practice end")
     G.boxHide(); if not G.practice then G.ntRiteOpen(); PVE.has(PVE.box(rumor), "Nothing of it can be sent"); PVE.lacks(PVE.box(rumor), "[Speak]"); check(not pcall(G.ntRiteSay, 1) and #sent == 0 and #G.ntRites() == 0, "a sample is never sent"); G.boxHide() end
     slash("practice reset"); slash("practice officer")
-    -- Off means gone, and the guild switch.
+    -- Off means gone for what you did not sign up for, and the guild switch.
     PVE.step(G.practiceRace, "posted a race"); PVE.step(G.practiceContest, "most ore")
+    local mine = PE.me:lower(); for _, id in ipairs({"EV-practice-race", "EV-practice-contest"}) do check(PE.db.signups[id][mine], id .. " is signed"); PE.db.signups[id][mine] = nil end
     for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
-    for _, w in ipairs({"Every group enters", "Counts: most ore", "Boss rite"}) do PVE.lacks(PVE.cal(rumor), w) end
+    for _, w in ipairs({"Every group enters", "Counts: most ore", "Boss rite"}) do for _, id in ipairs({"EV-practice-race", "EV-practice-contest"}) do G.practiceShow(id); PE.refresh(); PVE.lacks(PVE.cal(rumor), w) end end
     said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and not table.concat(list, "/"):find("bingo", 1, true) and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntRiteOpen) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
     G.kind = 1; for _ = 1, #rns.EVENT_KINDS do G.kindNext(); check(G.ntKind() ~= "Race night" and G.ntKind() ~= "Guild contest", "not on the form") end; G.kind = 1
     for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, true) end
     for _, key in ipairs({"bingo", "contest"}) do check(rns.FEATURE_BY[key].guild, key); G.pveSet("guild:" .. key, 0); check(not G.featureOn(key), "off for the guild: " .. key); G.pveSet("guild:" .. key, 1); check(G.featureOn(key), "and on again") end
+    -- 0.252.0: an event you signed up for stays until it is over when its switch goes off. Nothing new can be posted.
+    do
+        local ids = {racenight = "EV-practice-race", contest = "EV-practice-contest"}
+        local function off(on) for key in pairs(ids) do rns.setFeature(PE.db.ui, key, on == true) end; PE.refresh() end
+        local function cal(e) G.practiceShow(e.id); PE.refresh(); return PVE.cal(rumor) end
+        local function row(key) return tostring((G.headRow(PE.db.ui, rns.FEATURE_BY[key]))) end
+        G.practice.steps = {}; PVE.step(G.practiceRace, "posted a race"); PVE.step(G.practiceContest, "most ore"); off()
+        local race, con = PE.db.events[ids.racenight], PE.db.events[ids.contest]
+        PVE.has(cal(race), "Every group enters at"); PVE.has(cal(con), "Counts: most ore, looted from"); check(track():find("Race in ", 1, true) and track():find("Contest in ", 1, true), "the tracker counts down: " .. track())
+        PVE.has(row("racenight"), "One on the Calendar stays until it is over"); PVE.has(row("contest"), "One on the Calendar stays until it is over")
+        check(G.ntKindOff("Race night") and G.ntKindOff("Guild contest"), "not on the form"); G.kind = 1
+        for i, k in ipairs(rns.EVENT_KINDS) do if k == "Race night" or k == "Guild contest" then G.kind = i; local fine, why = pcall(G.ntFields, "2027-01-01 20:00"); check(not fine and tostring(why):find("is off in Settings", 1, true), k .. " cannot be posted: " .. tostring(why)) end end; G.kind = 1
+        -- The race: its start, your run, the result, and then nothing more.
+        local now = G.serverNow(); said = {}; race.from, race.to = now - 5, now + 7200; G.ntTick(); heard("racenight: Go! The race in The Deadmines has begun")
+        race.from = now - 1500; G.ntRaceRun({start = env.time() - 1500, place = "Deadmines", bosses = {{name = "Rhahk'Zor", at = env.time() - 100}, {name = "Edwin VanCleef", at = env.time() - 60}}}, {PE.me}, G.serverNow() - env.time()); G.ntTick()
+        heard("racenight: Your race: cleared in 24:00"); check(rns.pvePart(PE.db, "races")[race.id].list[mine], "your result is kept"); PVE.has(cal(race), "1. " .. PE.me .. ": cleared in 24:00")
+        local function again() local got = rns.myPve(PE.db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, PE.db.events[id:match("|(.+)$")]) end); return table.concat(got, "\n"):find('"event":"' .. race.id .. '"', 1, true) ~= nil end
+        check(again(), "and sent to those who come online"); G.practiceHear("Bonewick", "udl.race-run", {event = race.id, secs = 1725, n = 5, clear = 1, who = {"Bonewick"}})
+        rns.pvePart(PE.db, "paid").race = nil; said = {}; local held = rns.souls(PE.db).held; race.from, race.to = now - 7200, now - rns.NIGHT_SETTLE - 1; G.ntTick(); heard("racenight: Race: The Deadmines goes to " .. PE.me .. ": cleared in 24:00. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid as before")
+        said = {}; G.ntTick(); PVE.lacks(cal(race), "cleared in"); check(#said == 0 and not track():find("Race", 1, true) and again(), "over: quiet here, and the result still reaches those who were away"); PVE.lacks(row("racenight"), "stays until")
+        -- The contest: its start, your loot, the result.
+        said = {}; con.from, con.to = now, now + 3600; G.ntTick(); heard("contest: The contest has begun: most ore until ")
+        G.ntLoot("You receive loot: |cffffffff|Hitem:2770::::::::20:::::|h[Copper Ore]|h|rx3."); check(track():find("You: 3. You are first", 1, true), track()); G.practiceHear("Bonewick", "udl.contest", {event = con.id, n = 1})
+        rns.pvePart(PE.db, "paid").contest = nil; said = {}; held = rns.souls(PE.db).held; con.from, con.to = now - 3600 - rns.NIGHT_SETTLE, now - rns.NIGHT_SETTLE - 1; rns.contestBook(PE.db, con).sent = 0; local ntHeld = G.ntHeld; G.ntHeld = function() return true end; G.ntTick(); G.ntHeld = ntHeld
+        heard("contest: Contest: most ore: " .. PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid"); check(rns.pvePart(PE.db, "nightout")["contest" .. con.id].fields.n == 3, "a count held inside an instance waits"); G.ntTick(); check(next(rns.pvePart(PE.db, "nightout")) == nil, "and goes out")
+        said = {}; G.ntLoot("You receive loot: |cffffffff|Hitem:2770::::::::20:::::|h[Copper Ore]|h|rx3."); G.ntTick(); check(#said == 0 and track() == "" and rns.pvePart(PE.db, "contests")[con.id].mine == 3 and not G.evAny("contest") and not G.evAny("racenight"), "nothing more counts")
+        PVE.lacks(cal(con), "Counts: most ore")
+        -- With nothing that stays, a tick does not read the Calendar.
+        local read, evKey = 0, rns.evKey; rns.evKey = function(e) read = read + 1; return evKey(e) end; for _ = 1, 50 do G.ntTick() end; rns.evKey = evKey; check(read == 0, "the Calendar was read " .. read .. " times")
+        off(true)
+        -- Inner Council's switch: posted before it, for everyone. Posted after it, for nobody.
+        G.practice.steps = {}; PVE.step(G.practiceContest, "most ore"); con = PE.db.events[ids.contest]; PE.db.signups[ids.contest][mine] = nil; G.pveSet("guild:contest", 0)
+        check(G.evStays("contest", con) and G.evAny("contest"), "posted before"); PVE.has(cal(con), "Counts: most ore, looted from"); PVE.has(row("contest"), "Turned off by Inner Council. One on the Calendar stays until it is over")
+        local made = con.updatedAt; con.updatedAt = rns.timestamp(rns.guildOff("contest").at + 1); check(not G.evStays("contest", con), "posted after"); G.practiceSign(con, PE.me, "Damage", 1); rns.evTurn = rns.evTurn + 1; check(not G.evStays("contest", con) and not G.evAny("contest"), "also for who signed up"); con.updatedAt = made; G.pveSet("guild:contest", 1)
+        PE.db.events[ids.racenight], PE.db.events[ids.contest] = nil, nil
+    end
     G.alert, env.SendChatMessage = keep, keepSay
     PVE.close(rumor)
+    -- Which events stay, on records alone.
+    do
+        local E, keepDb = rumor.ns, rumor.ns.pveDb
+        local d = {ui = {}, events = {}, signups = {}}; E.pveDb = function() return d end
+        local T = 1800000000; local function at(n) return E.timestamp(T + n) end
+        local function sign(status, when) d.signups.X = {rumor = {status = status, signedAt = at(when), since = nil}} end
+        local e = {id = "X", kind = E.CONTEST_KIND, title = "Contest", organizer = "Morth", updatedAt = at(0)}
+        local function kept() return E.evKept(d, d.ui, "contest", e, "Rumor") end
+        d.ui.evOff = {contest = at(100)}; d.ui.features = {contest = false}
+        check(kept() == false, "not signed up"); sign("Coming", 50); check(kept(), "coming"); sign("Tentative", 50); check(not kept(), "tentative is not coming"); sign("Declined", 50); check(not kept(), "declined")
+        sign("Coming", 200); check(kept(), "signed up later, posted before"); e.updatedAt = at(150); check(not kept(), "posted after"); sign("Coming", 90); check(kept(), "an organizer's fast clock changes nothing for who signed up before"); sign("Coming", 200); d.ui.evOff.contest = nil; check(kept(), "no time known: coming is enough")
+        d.signups.X, e.organizer = nil, "Rumor"; check(kept(), "your own"); d.ui.evOff.contest = at(100); check(not kept(), "your own, posted after"); e.updatedAt = at(0); check(kept(), "your own, posted before")
+        e.cancelled = true; check(not kept(), "cancelled"); e.cancelled = nil; check(not E.evKept(d, d.ui, "racenight", e, "Rumor") and not E.evKept(d, d.ui, "contest", nil, "Rumor"), "another switch, or no event")
+        e.organizer, d.ui.features.contest, d.ui.evOff = "Morth", true, nil; d.pve = {set = {["guild:contest"] = {v = 0, by = "Vigil", at = T + 100}}}
+        check(kept(), "the guild's switch: for everyone"); e.updatedAt = at(100); check(kept(), "to the second"); e.updatedAt = at(101); check(not kept(), "after it")
+        for _, bad in ipairs({"", "0", "2020", 5, false}) do e.updatedAt = bad; check(not kept(), "no usable time: " .. tostring(bad)) end
+        e.updatedAt, d.ui.features.contest = at(0), false; check(not kept(), "their own switch is off as well"); sign("Coming", 50); check(kept(), "and signed up")
+        -- The time of your own switch: kept when it goes off, not moved by a second Off, gone when it is on.
+        local u = {features = {contest = true}}; d.pve = nil; E.setFeature(u, "contest", false); local t = u.evOff.contest; check(type(t) == "string", "its time"); u.evOff.contest = at(1); E.setFeature(u, "contest", false); check(u.evOff.contest == at(1), "the first Off"); E.setFeature(u, "contest", true); check(u.evOff.contest == nil, "on again"); E.setFeature(u, "bingo", false); check(u.evOff.bingo == nil, "only for these three")
+        -- The way through for its alerts is narrow.
+        E.setFeature(u, "contest", false); E.setFeature(u, "bingo", false)
+        check(not E.alertGate(u, "contest", 1000, 12, {}, "a") and E.alertGate(u, "contest", 1000, 12, {}, "a", true) and not E.alertGate(u, "bingo", 1000, 12, {}, "a", true), "only for an event that stays")
+        E.setAlertLevel(u, "contest", "Off"); check(not E.alertGate(u, "contest", 1000, 12, {}, "a", true), "its own Off wins"); E.setAlertLevel(u, "contest", "Quiet"); check(E.alertGate(u, "contest", 1000, 12, {}, "a", true).quiet, "and Quiet")
+        E.pveDb = keepDb
+    end
     -- Fish is told by your own Fishing cast. Another cast, another caster or half a minute ends it.
     local keepSpell = env.C_Spell
     env.C_Spell = {GetSpellName = function(id) return id == 1 and "Fishing" or "Something else" end}
