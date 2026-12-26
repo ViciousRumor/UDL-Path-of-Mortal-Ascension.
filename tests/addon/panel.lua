@@ -20908,19 +20908,20 @@ end
         e.UnitIsDeadOrGhost, e.game.inInstance, e.game.kind, e.game.instanceName, db.runs = dead, inst[1], inst[2], inst[3], runs
     end
     do
-        -- Home: what waits comes before the Guild Roster and the pins.
+        -- Home: what waits has a row on it. The pins and then the Guild Roster stand in the list on the left.
         local G, e = ghoul.ns.panelEnv.G, ghoul.env
         if not e.UDLBlackLedgerFrame.shown then e.SlashCmdList.UDLBLACKLEDGER() end
         local ui = e.UDLBlackLedgerCharDB.ui
         local pins = ui.pins; ui.pins = {"calendar"}
-        local was = G.counts
-        G.openTab("home")
-        local keys = {}
-        for _, b in ipairs(G.homeButtons) do if b.shown then keys[#keys+1] = b.key end end
-        local roster, cal, waitingFirst = 0, 0, true
-        for i, k in ipairs(keys) do if k == "roster" then roster = i elseif k == "calendar" then cal = i end end
-        for i, k in ipairs(keys) do if (G.counts[k] or 0) > 0 and k ~= "calendar" and i > roster then waitingFirst = false end end
-        check(roster > 0 and waitingFirst and (cal == 0 or cal > roster or (G.counts.calendar or 0) > 0) and type(G.homeLeftOut) == "number", "waiting rows, then the Guild Roster, then pins: " .. table.concat(keys, " "))
+        local was = G.badgeCounts
+        G.badgeCounts = function() return {guildnotices = 2} end
+        G.openTab("home"); G.layout()
+        local keys, side = {}, {}
+        for _, b in ipairs(G.homeButtons) do if b.shown then keys[#keys+1] = b.key .. ": " .. b.caption.text end end
+        for _, b in ipairs(G.homeSide) do if b.shown then side[#side+1] = b.viewKey or b.tabKey end end
+        check(table.concat(keys, " ") == "guildnotices: 2 waiting for you" and G.homeLeftOut == 0, "only what waits has a row on Home: " .. table.concat(keys, " "))
+        check(table.concat(side, " ") == "home calendar roster", "the list on the left is Home, the pins, then the Guild Roster: " .. table.concat(side, " "))
+        G.badgeCounts = was
         ui.pins = pins; G.layout()
     end
     -- 0.229.0: leftovers from the full check.
