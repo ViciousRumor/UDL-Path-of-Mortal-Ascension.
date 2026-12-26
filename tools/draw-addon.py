@@ -131,7 +131,7 @@ for i in items:
         words(i, i["text"], i["size"], family(i["font"]), rgba(i["color"], i["alpha"]), i["h"], i["v"], i["wrap"])
     elif i["what"] == "words":
         if i["switch"]: i["box"][2] -= 44
-        words(i, i["text"], 13, "Alegreya", ((255, 255, 255) if i["light"] else (255, 209, 0)) + (int(255 * i["alpha"]),), "RIGHT" if i["switch"] else "CENTER", "MIDDLE", False)
+        words(i, i["text"], 13, "Alegreya", tuple(int(255 * v + .5) for v in i["color"][:3]) + (int(255 * i["alpha"]),), "RIGHT" if i["switch"] else "CENTER", "MIDDLE", False)
     elif i["what"] == "EditBox" and "InputBox" in i["template"]:
         if not i["skinned"]:
             part = Image.new("RGBA", (w, max(1, h)), (8, 8, 8, 200)); ImageDraw.Draw(part).rectangle((0, 0, w - 1, h - 1), outline=(120, 120, 120, 255)); paste(part, x0, y0, i.get("clip"))

@@ -361,6 +361,7 @@ function G.startPractice(who)
     local phyl = G.phylNow()
     if phyl and phyl.state ~= "done" then return false, "Your Phylactery is out. Finish its run or take it back first." end
     G.undoSettle()
+    G.practiceNoUndo()
     pcall(G.pveTick, true)   -- your own changed amounts go out first
     local store = G.practiceStore()
     local P = {real = {db = db, me = me, roster = roster, courier = courier, vow = G.vow}, roster = ns.practiceRoster(),

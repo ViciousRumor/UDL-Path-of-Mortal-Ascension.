@@ -169,7 +169,7 @@ function ns.newMapPainter(gm, api)
             d:SetScript("OnEnter", function(self)
                 if api.GameTooltip then
                     api.GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    api.GameTooltip:SetText(ns.streamText and ns.streamText(self.label or "") or self.label or "")
+                    api.GameTooltip:SetText(ns.streamText and ns.streamText(self.label or "") or self.label or "", ns.goldText())
                     api.GameTooltip:Show()
                 end
             end)

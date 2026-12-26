@@ -43,7 +43,7 @@ function G.modernRound(icon, tip, click)
         G.modernTint(self.edge, C.gold)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(type(self.tip) == "function" and self.tip() or self.tip)
+        GameTooltip:SetText(type(self.tip) == "function" and self.tip() or self.tip, ns.goldText())
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function(self) G.modernTint(self.edge, C.border); if GameTooltip then GameTooltip:Hide() end end)

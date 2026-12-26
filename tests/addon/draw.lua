@@ -61,6 +61,17 @@ function FONTOF(w)
     if tostring(o):find("^UDLFont") or w.kind == "Button" then return {"Alegreya", (OBJ[o] or 12) + 1 + (LOOKSTEP and LOOKSTEP() or 0), o} end
     return {"game", OBJ[o] or 12, o}
 end
+-- The color a text shows in: its own, or that of its style. The addon's styles have theirs in Fonts.xml.
+FONTCOLOR = {}
+for name, r, g, b in assert(io.open("addon/UDLBlackLedger/Fonts.xml")):read("*a"):gmatch('<Font name="(%w+)"[^>]*>%s*<Color r="([%d.]+)" g="([%d.]+)" b="([%d.]+)"') do FONTCOLOR[name] = {tonumber(r), tonumber(g), tonumber(b), 1} end
+function TEXTCOLOR(w, object)
+    local own = rawget(w, "kSetTextColor")
+    if own and not object then return own end
+    local o = object or rawget(w, "fontObject") or (w.kind == "Button" and "GameFontNormal")
+    if type(o) == "table" then o = o.name end
+    o = tostring(o or "")
+    return FONTCOLOR[o] or o:find("Disable") and {.5, .5, .5, 1} or o:find("Normal") and not o:find("Number") and {1, .82, 0, 1} or {1, 1, 1, 1}
+end
 function TEXTWIDTH(w, text)
     local f = FONTOF(w)
     local t = WIDE[f[1]:match("Cinzel") or f[1]:match("Crimson") or f[1]:match("Metamorphous") or f[1]:match("Alegreya") or "game"]
@@ -127,17 +138,17 @@ local function visit(f, strata, level, alpha, clip)
         end
     end
     if l and f.kind == "Button" and type(f.text) == "string" and f.text ~= "" then
-        add({what = "words", order = key("OVERLAY", 0), box = {l, t, r, b}, text = f.text, alpha = alpha, clip = clip, light = rawget(f, "kSetNormalFontObject") ~= nil, switch = type(rawget(f, "udlSwitch")) == "table" and f.udlSwitch.on or false})
+        local face = rawget(f, "kSetNormalFontObject")
+        add({what = "words", order = key("OVERLAY", 0), box = {l, t, r, b}, text = f.text, color = TEXTCOLOR(f, face and face[1] or "GameFontNormal"), alpha = alpha, clip = clip, light = rawget(f, "kSetNormalFontObject") ~= nil, switch = type(rawget(f, "udlSwitch")) == "table" and f.udlSwitch.on or false})
     end
     for _, x in ipairs(rawget(f, "regs") or {}) do
         local xa = rawget(x, "kSetAlpha")
         if x.shown and x.text ~= "" then
             local xl, xt, xr, xb = rect(x)
             local font = FONTOF(x)
-            local tc = rawget(x, "kSetTextColor")
             local jh, jv = rawget(x, "kSetJustifyH"), rawget(x, "kSetJustifyV")
             local ww = rawget(x, "kSetWordWrap")
-            if xl then add({what = "text", order = key(rawget(x, "layer") or "OVERLAY", 0), box = {xl, xt, xr, xb}, text = x.text, font = font[1], size = font[2], obj = tostring(font[3] or ""), color = tc or (tostring(font[3] or ""):find("Normal") and {1, .82, 0, 1}) or {1, 1, 1, 1}, h = jh and jh[1] or "CENTER", v = jv and jv[1] or "MIDDLE", wrap = not (ww and ww[1] == false), alpha = alpha * (xa and tonumber(xa[1]) or 1), clip = clip}) end
+            if xl then add({what = "text", order = key(rawget(x, "layer") or "OVERLAY", 0), box = {xl, xt, xr, xb}, text = x.text, font = font[1], size = font[2], obj = tostring(font[3] or ""), color = TEXTCOLOR(x), h = jh and jh[1] or "CENTER", v = jv and jv[1] or "MIDDLE", wrap = not (ww and ww[1] == false), alpha = alpha * (xa and tonumber(xa[1]) or 1), clip = clip}) end
         end
     end
     for _, k in ipairs(rawget(f, "kids") or {}) do

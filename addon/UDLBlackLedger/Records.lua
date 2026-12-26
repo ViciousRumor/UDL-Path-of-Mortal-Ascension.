@@ -442,11 +442,15 @@ end
 ns.LONG_KEYS = {text = true, why = true, title = true}
 ns.FREE_KEYS = {note = true, notes = true, reason = true, question = true, report = true, proof = true, target = true, guild = true, tip = true, detail = true}
 for _, key in ipairs(ns.TEXT_KEYS) do ns.FREE_KEYS[key] = true end
-function ns.recordFinite(record, roster)
+-- A list of who was there, and a raid's records, also name guests, who are on no roster: one called Nan would stop the
+-- loot book for everyone.
+ns.GUEST_KEYS = {to = true, pick = true}
+function ns.recordFinite(record, roster, raid, list)
+    raid = raid or type(record.schema) == "string" and record.schema:find("^udl%.raid%-") ~= nil
     for key, v in pairs(record) do
         if type(v) == "table" then
-            if not ns.recordFinite(v, roster) then return false end
-        elseif type(v) == "string" and not ns.FREE_KEYS[key] then
+            if not ns.recordFinite(v, roster, raid, key == "who") then return false end
+        elseif type(v) == "string" and not ns.FREE_KEYS[key] and not (list or raid and ns.GUEST_KEYS[key]) then
             local n = tonumber(v)
             if n and (n ~= n or n == math.huge or n == -math.huge) and not (roster and roster[v])
                 and not (v:find("%d") and type(key) == "string" and (key == "id" or key == "pid" or key:find("%lId$"))) then return false end
