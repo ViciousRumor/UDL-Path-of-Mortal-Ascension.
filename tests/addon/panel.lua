@@ -9239,34 +9239,29 @@ do
 end
 
 do
-    -- 0.109.0: skins. Rounded is the default look, drawn from art in the addon. Bone is the old look.
+    -- 0.109.0: the look, and the member's own choices in it: accent, corners, shadow, motion, cards and icons.
     local VP, ns = vigil.ns.panel, vigil.ns
     local env = vigil.env
     local ui = VP.state().ui
     local slash = env.SlashCmdList.UDLBLACKLEDGER
+    local C = ns.MODERN_COLORS
     ns.setFeature(ui, "skins", true)
-    ui.skin, ui.accent, ui.skinCorner, ui.skinShadow, ui.skinMotion = nil, nil, nil, nil, nil
+    ui.accent, ui.skinCorner, ui.skinShadow, ui.skinMotion, ui.skinIcons, ui.skinCards = nil, nil, nil, nil, nil, nil
     check(ns.FEATURE_BY.skins and ns.wordFind("Skins") == nil, "the look has a switch, and no list of skins to explain")
     local s = ns.skinOf({}, true)
-    check(s.name == "Rounded" and s.window == 14 and s.card == 10 and s.button == 8 and s.shadow and s.motion and s.art,
-        "Rounded is the default: 14, 10 and 8 corners with a shadow")
-    local b = ns.skinOf({skin = "Glass"}, false)
-    check(b.name == "Bone" and b.window == 0 and not b.art and not b.shadow, "with the switch off the look is Bone, square")
-    check(#ns.SKIN_ORDER == 6, "six skins")
-    for _, name in ipairs(ns.SKIN_ORDER) do
-        local k = ns.SKINS[name]
-        check(k and #k.line <= 110 and not k.line:find("%.$") and ns.skinOf({skin = name}, true).name == name, name .. " is a skin with one line")
-    end
-    check(ns.skinOf({skin = "Flat"}, true).edge == 0 and ns.skinOf({skin = "Glass"}, true).fill < 1 and ns.skinOf({skin = "Minimal"}, true).window == 6
-        and not ns.skinOf({skin = "Minimal"}, true).shadow, "Flat has no border lines, Glass is see-through, Minimal has small corners and no shadow")
-    local half = ns.skinOf({skinCorner = 50}, true)
-    check(half.window == 7 and half.card == 5 and half.button == 4, "corner size scales every corner")
-    check(ns.skinOf({skinShadow = false}, true).shadow == false and ns.skinOf({skin = "Minimal", skinShadow = true}, true).shadow == true
-        and ns.skinOf({skin = "Bone", skinShadow = true}, true).shadow == false, "the shadow is the member's choice, where the skin has art")
+    check(s.window == 16 and s.card == 9 and s.button == 7 and s.shadow and s.motion and s.cards and s.icons and s.art,
+        "the look as it comes: 16, 9 and 7 corners, with a shadow, motion, cards and icons")
+    local half, big = ns.skinOf({skinCorner = 50}, true), ns.skinOf({skinCorner = 150}, true)
+    check(half.window == 16 and half.card == 5 and half.button == 4 and big.window == 16 and big.card == 14 and big.button == 11,
+        "corner size scales the cards and the buttons. The window keeps its drawn corners")
+    check(ns.skinOf({skinShadow = false}, true).shadow == false and ns.skinOf({skinShadow = true}, true).shadow == true, "the shadow is the member's choice")
     check(ns.skinOf({skinMotion = false}, true).motion == false, "motion turns off")
-    check(ns.skinOf({skin = "Nope"}, true).name == "Rounded", "an unknown skin reads as the default")
+    check(ns.skinOf({skinCards = false}, true).cards == false, "the section cards turn off")
+    check(ns.skinOf({skinIcons = false}, true).icons == false, "the drawn icons turn off")
+    local plain = ns.skinOf({skinCorner = 50, skinShadow = false, skinMotion = false, skinCards = false, skinIcons = false}, false)
+    check(plain.card == 9 and plain.button == 7 and plain.shadow and plain.motion and plain.cards and plain.icons, "with Look choices off the look is as it comes")
     -- The art ships inside the addon.
-    for _, file in ipairs({"Fill", "Edge", "EdgeSmall", "Button", "Shadow"}) do
+    for _, file in ipairs({"Fill", "Edge", "EdgeSmall", "Shadow"}) do
         local h = io.open("addon/UDLBlackLedger/Media/Skin/" .. file .. ".tga", "rb")
         local head = h and h:read(18)
         if h then h:close() end
@@ -9292,50 +9287,49 @@ do
     -- The window.
     if not env.UDLBlackLedgerFrame.shown then slash("") end
     VP.layout()
-    local L = VP.lookParts
-    check(L and L.fill.parts[1].shown and L.edge.parts[1].shown and L.shadow.parts[1].shown and L.band.parts[1].shown, "the window is drawn from the art, with a shadow")
-    local t = VP.theme()
-    check(L.fill.color and math.abs(L.fill.color[1] - t.background[1]) < .001, "in the theme's own colors")
-    check(L.band.color and L.band.color[1] == VP.THEMES["Knight's Codex"].active[1], "the crimson band stays, with round top corners")
-    check(VP.lookFailed == nil, "the skin drew without an error")
+    local L, M, f = VP.lookParts, VP.modern, env.UDLBlackLedgerFrame
+    check(M and M.on and M.edge.top.shown and M.edge.tl.shown and M.topBody.shown and M.tl.shown and L.shadow.parts[1].shown, "the window is drawn from the art, with a shadow")
+    check(f.ledgerBg.color[1] == C.ground[1] and f.ledgerBg.color[3] == C.ground[3], "in the look's own colors")
+    check(VP.lookFailed == nil, "the look drew without an error")
     -- Settings, Look.
     VP.openTab("settings")
-    check(not anyText(vigil, "Skin: Rounded") and anyText(vigil, "Corner size: 100%") and anyText(vigil, "Shadow under the window and trackers")
-        and anyText(vigil, "Motion: windows fade in, the splash slides, counts pulse") and anyText(vigil, "Accent color: the theme's own"), "Settings has the accent, corners, shadow and motion")
-    ui.skin = "Bone"; VP.layout()
-    check(not L.fill.parts[1].shown and not L.shadow.parts[1].shown and not L.edge.parts[1].shown, "Bone is the old square look: no art")
-    ui.skin = "Glass"; VP.layout()
-    check(L.fill.parts[1].shown and L.fill.alpha < 1, "Glass is see-through art")
-    -- The switch.
-    ns.setFeature(ui, "skins", false)
-    VP.layout()
-    check(VP.lookNow().name == "Bone" and not L.fill.parts[1].shown, "the switch off: the Bone look")
-    ns.setFeature(ui, "skins", true)
-    ui.skin = nil
-    VP.layout()
-    check(VP.lookNow().name == "Rounded" and L.fill.parts[1].shown, "the switch on: Rounded again")
+    check(not VP.choiceButtons["Skin"] and anyText(vigil, "Corner size: 100%") and anyText(vigil, "Shadow under the window and trackers")
+        and anyText(vigil, "Each section of a screen on its own card")
+        and anyText(vigil, "Motion: windows fade in, the splash slides, counts pulse") and anyText(vigil, "Accent color: the theme's own"), "Settings has the accent, corners, shadow, cards and motion")
     -- The accent color.
     local base = VP.theme()
     ui.accent = "Bone"
     check(VP.theme().accent == ns.ACCENTS.Bone and VP.theme().activeBorder == ns.ACCENTS.Bone and VP.theme().card == base.card, "an accent color replaces the theme's accent only")
-    ui.accent = nil
+    -- The switch.
+    ui.skinCorner, ui.skinShadow = 50, false
+    VP.layout()
+    check(VP.lookNow().card == 5 and not L.shadow.parts[1].shown, "the member's corners and shadow are drawn")
+    ns.setFeature(ui, "skins", false)
+    VP.layout()
+    check(VP.lookNow().card == 9 and L.shadow.parts[1].shown and VP.theme() == base, "the switch off: the look as it comes")
+    ns.setFeature(ui, "skins", true)
+    VP.layout()
+    check(VP.lookNow().card == 5 and VP.theme().accent == ns.ACCENTS.Bone, "the switch on: the member's choices again")
+    ui.accent, ui.skinCorner, ui.skinShadow = nil, nil, nil
+    VP.layout()
     check(VP.theme() == base, "and the theme's own returns")
     -- A game button.
     local button = env.CreateFrame("Button")
     rawset(button, "Left", button:CreateTexture())
     VP.skin(button)
-    check(button.udlBox and button.udlBox.parts[1].shown and button.udlBox.parts[1].texturePath:find("Button", 1, true), "a button is drawn from the button art")
-    ui.skin = "Bone"; VP.layout()
-    check(not button.udlBox.parts[1].shown, "and is square again with Bone")
-    ui.skin = nil; VP.layout()
+    check(button.udlDark and button.udlDark.parts[1].shown and button.udlDarkEdge.parts[1].shown and button.udlDark.art == "Tab"
+        and button.udlDark.color[1] == C.control[1], "a button is drawn from the button art, dark")
+    button.udlMain = true; VP.paintSkin(button)
+    check(button.udlDark.art == "TabOn" and button.udlGlow.parts[1].shown, "and the main button is crimson, with its glow")
     -- A tracker.
     VP.setTracker("daily", true)
     VP.drawTrackers()
     local tf = VP.trackerFrames.daily
-    check(tf and tf.lookFill and tf.lookFill.parts[1].shown and tf.lookBar.parts[1].shown and tf.lookShadow.parts[1].shown, "a tracker wears the skin too")
+    check(tf and tf.mPanel and tf.mPanel.back.parts[1].shown and tf.mPanel.edge.parts[1].shown and tf.mPanel.shadow.parts[1].shown and tf.mTop.shown, "a tracker wears the look too")
     ui.skinShadow = false
     VP.drawTrackers(); VP.layout()
-    check(not tf.lookShadow.parts[1].shown and not L.shadow.parts[1].shown and tf.lookFill.parts[1].shown, "shadow off: no shadow under the window or a tracker")
+    check(not L.shadow.parts[1].shown and tf.mPanel.back.parts[1].shown, "shadow off: no shadow under the window")
+    check(not tf.mPanel.shadow.parts[1].shown, "shadow off: no shadow under a tracker")
     ui.skinShadow = nil
     VP.drawTrackers(); VP.layout()
     -- 0.110.0: one icon set for the small buttons.
@@ -9346,27 +9340,22 @@ do
     local ihead = ih and ih:read(18)
     if ih then ih:close() end
     check(ihead and ihead:byte(13) == 128 and ihead:byte(17) == 32, "the icon sheet ships in the addon")
-    check(ns.skinOf({}, true).icons and not ns.skinOf({skin = "Bone"}, true).icons and not ns.skinOf({skinIcons = false}, true).icons
-        and not ns.skinOf({}, false).icons, "icons are drawn in every skin but Bone, unless the member wants letters")
     VP.layout(); VP.drawTrackers()
-    check(VP.close.lookIcon and VP.close.lookIcon.shown and VP.close.lookIcon.texturePath:find("Icons", 1, true) and VP.minimize.lookIcon.shown
-        and VP.gear.lookIcon.shown, "the close, fold and gear buttons wear drawn icons")
+    check(M.close.shown and M.close.icon.shown and M.gear.shown and M.gear.icon.shown and M.close.icon.texturePath:find("Icons", 1, true)
+        and VP.gear.lookIcon.shown, "the close, Settings and gear buttons wear drawn icons")
     check(tf.closeButton.lookIcon and tf.closeButton.lookIcon.shown and tf.optButton.lookIcon.shown, "and so do a tracker's small buttons")
-    local helps = 0
-    for _, hb in pairs(VP.helpButtons) do if hb.lookIcon and hb.lookIcon.shown then helps = helps + 1 end end
-    check(helps > 0, "and every ?")
+    check(M.help.shown, "Help stands in the title bar for every screen")
     ui.skinIcons = false
     VP.layout(); VP.drawTrackers()
-    check(not VP.close.lookIcon.shown and not tf.closeButton.lookIcon.shown, "Icons set to letters: the letters return")
+    check(not VP.gear.lookIcon.shown and not tf.closeButton.lookIcon.shown, "Icons set to letters: the letters return")
     ui.skinIcons = nil
-    ui.skin = "Bone"; VP.layout()
-    check(not VP.close.lookIcon.shown, "Bone keeps its letters")
-    ui.skin = nil; VP.layout(); VP.drawTrackers()
+    VP.layout(); VP.drawTrackers()
     VP.openTab("settings")
-    check(anyText(vigil, "Small buttons: icons from one set, or letters. Bone keeps letters"), "Settings, Look has the icons choice")
+    check(anyText(vigil, "Small buttons: icons from one set, or letters"), "Settings, Look has the icons choice")
     -- The test command and the check.
-    local lines = VP.check()
-    check(lines[63] and lines[63]:find("Skin: Rounded", 1, true) and not lines[63]:find("Bone", 1, true), "the check names the skin")
+    local said = false
+    for _, line in ipairs(VP.check()) do if line:find("Corners 100%, shadow on, motion on, accent Theme", 1, true) then said = true end end
+    check(said, "the check says the member's look")
 end
 do
     -- 0.111.0: overhaul stage 4, the PvP tab on the frame. Three screens merge into their hosts.
@@ -9387,10 +9376,10 @@ do
     local cards = pe.cards
     check(cards.intel.shown and cards.intel.offMenu and not cards.worldpvp.offMenu, "Enemy intelligence leaves the side menu but stays the member's to open")
     check(ui.hidden.intel == nil, "a hidden choice on a merged screen is dropped")
-    check(VP.headerTitle.text == "World PvP" and VP.headerCaption.text == "Most Wanted, kill on sight, your kills and deaths", "World PvP has its title and one line")
+    check(VP.headerTitle.text == "WORLD PVP" and VP.headerCaption.text == "Most Wanted, kill on sight, your kills and deaths", "World PvP has its title and one line")
     check(VP.mainButton.shown and VP.mainButton.label.text == "Enemies near you", "its main button opens Enemy intelligence")
     VP.mainButton.scripts.OnClick(VP.mainButton)
-    check(VP.nav.view == "intel" and VP.headerTitle.text == "World PvP: Enemy intelligence", "the merged screen opens under its host's name")
+    check(VP.nav.view == "intel" and VP.headerTitle.text == "WORLD PVP: ENEMY INTELLIGENCE", "the merged screen opens under its host's name")
     check(VP.mainButton.shown and VP.mainButton.label.text == "World PvP", "and its main button leads back")
     VP.mainButton.scripts.OnClick(VP.mainButton)
     check(VP.nav.view == "worldpvp", "back on the host")
@@ -9402,7 +9391,7 @@ do
     end
     -- The Hunted: a themed name with a plain line.
     VP.openView("hunted")
-    check(VP.headerTitle.text == "The Hunted" and VP.headerCaption.text == "The enemies the guild hunts first, and the Ossuary of those it brought down",
+    check(VP.headerTitle.text == "THE HUNTED" and VP.headerCaption.text == "The enemies the guild hunts first, and the Ossuary of those it brought down",
         "The Hunted carries a plain line that says what the guild does")
     -- The gear leads to the screen's own part of Settings.
     VP.gearToggle()
@@ -9423,7 +9412,7 @@ do
     VP.openView("worldpvp")
     check(not cards.intel.offMenu and cards.intel.shown, "the switch off: each screen has its own menu row again")
     VP.openView("intel")
-    check(VP.headerTitle.text == "Enemy intelligence" and not VP.mainButton.shown, "under its own name, with no button back")
+    check(VP.headerTitle.text == "ENEMY INTELLIGENCE" and not VP.mainButton.shown, "under its own name, with no button back")
     ns.setFeature(ui, "merges", true)
     check(VP.runTest("merges"), "/bl test merges runs")
 end
@@ -9563,7 +9552,7 @@ do
     check(pe.cards.plan.offMenu and pe.cards.readiness.offMenu and pe.cards.judgments.offMenu and not pe.cards.path.offMenu,
         "the three merged Path screens are off the menu")
     VP.groupTabs[3].scripts.OnClick(VP.groupTabs[3])
-    check(VP.nav.view == "readiness" and VP.groupTabs[3].picked and VP.headerTitle.text == "My Path: Readiness", "a group tab opens its screen")
+    check(VP.nav.view == "readiness" and VP.groupTabs[3].picked and VP.headerTitle.text == "MY PATH: READINESS", "a group tab opens its screen")
     -- With Deed page off (0.127.0), the main button on Deed evidence opens Judgments as before.
     ns.setFeature(ui, "deedpage", false)
     VP.openView("evidence")
@@ -9596,13 +9585,13 @@ do
     VP.openView("plan")
     local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
     local function label(key) local l = VP.treeLabels[key]; return l and l.shown and l.text or "" end
-    check(#VP.planTabs == 3 and VP.planTabs[1].picked and VP.planTabs[1].name.text == "The Branch of Dread"
+    check(#VP.planTabs == 3 and VP.planTabs[1].picked and VP.planTabs[1].name.text == "Dread"
         and VP.planTabs[1].plain.text == "The guild's presence" and VP.planTabs[2].plain.text == "The guild's blade"
         and VP.planTabs[3].plain.text == "The guild's hunt" and VP.planTabs[1].favor.text == "0 Favor",
         "the planner has three branch tabs, each with its plain line and its Favor")
     for _, n in ipairs(VP.treeNodes) do
         if n.shown and not n.finalTile then
-            check(ns.branchOf(ns.catalog[n.questId].activity) == 1 and n.height == 34 and n.name.text == ns.catalog[n.questId].name,
+            check(ns.branchOf(ns.catalog[n.questId].activity) == 1 and n.height == 30 and n.name.text == ns.catalog[n.questId].name,
                 "a tile names its quest and belongs to the open branch")
         end
     end
@@ -9621,13 +9610,13 @@ do
     check(label("tsec0") == "MANDATORY, 15 FAVOR EACH" and label("tsec0s") == "0 picked, need 4" and label("tsec" .. rows[1] .. "s") == "Open"
         and label("tsec" .. rows[2] .. "s") == ("Locked. %d more Favor in Dread opens it"):format(rows[2]),
         "each section says its Favor once, and a locked row says what opens it")
-    check(nodeFor(first).stateName == "Open" and nodeFor(first).state.tileIcon == "ring"
-        and nodeFor(second).stateName == "Locked" and nodeFor(second).state.tileIcon == "lock" and nodeFor(second).rowLocked,
-        "open and locked tiles each carry their own icon")
+    check(nodeFor(first).stateName == "Open" and nodeFor(first).state.mMark == "plus"
+        and nodeFor(second).stateName == "Locked" and nodeFor(second).state.mMark == "lock" and nodeFor(second).rowLocked,
+        "an open tile carries a plus and a locked one a lock")
     VP.treeClick(nodeFor(second))
     check(not db.planChoices[second], "a locked tile can't be picked")
     VP.treeClick(nodeFor(first)); VP.treeClick(nodeFor(other))
-    check(db.planChoices[first] and nodeFor(first).stateName == "On your Path" and nodeFor(first).state.tileIcon == "dot"
+    check(db.planChoices[first] and nodeFor(first).stateName == "On your Path" and nodeFor(first).state.mMark == "check"
         and nodeFor(second).stateName == "Open" and VP.planTabs[1].favor.text == (rows[1] * 2) .. " Favor",
         "picking tiles puts them on the Path, opens the next row and counts on the tab")
     check(VP.planNext.shown and VP.planNext.text:find("Pick 15 more Mandatory quests", 1, true), "the planner names the one next step")
@@ -9669,10 +9658,10 @@ do
         db.sentPetitions = db.sentPetitions or {}
         db.sentPetitions[id] = true
         VP.drawPlanTree()
-        check(nodeFor(id).stateName == "Proof sent" and nodeFor(id).state.tileIcon == "sent", "a quest with proof sent says so")
+        check(nodeFor(id).stateName == "Proof sent" and nodeFor(id).state.mMark == "ring" and nodeFor(id).bg.color[1] == ns.UDL.soft[1], "a quest with proof sent has its own ground, and is not checked yet")
         db.judgments[id] = {status = "Verified"}
         VP.drawPlanTree()
-        check(nodeFor(id).stateName == "Verified" and nodeFor(id).state.tileIcon == "check", "a verified quest carries a check")
+        check(nodeFor(id).stateName == "Verified" and nodeFor(id).state.mMark == "check", "a verified quest carries a check")
         check(VP.planNext.text:find("Open a quest on your Path and send its proof", 1, true), "on an approved Path the next step is proof")
         db.judgments[id], db.sentPetitions[id] = was, wasSent
     end
@@ -9871,9 +9860,9 @@ do
     -- Tile size.
     local h0 = anyNode().height
     ui.tileSize = "Large"; pe.refresh()
-    check(h0 == 34 and anyNode().height == 42, "Tile size Large makes the tiles taller")
+    check(h0 == 30 and anyNode().height == 38, "Tile size Large makes the tiles taller")
     ui.tileSize = "Small"; pe.refresh()
-    check(anyNode().height == 30, "Tile size Small makes them shorter")
+    check(anyNode().height == 26, "Tile size Small makes them shorter")
     ui.tileSize = nil; pe.refresh()
     -- Clear and its undo.
     local rows = ns.treeRows("Squire", 1)
@@ -10003,6 +9992,13 @@ do
     rns.setFeature(rdb.ui, "pathreview", false)
     RP.openTab("council"); RP.openView("council")
     local cv = re.views.council
+    -- The Paths stand in a list. A line opens its Path.
+    local P = cv.lsPane
+    local row = P.rows[cv.udlCount]
+    check(P.shown and not cv.lsBack.shown and row.shown and row.name.text == "Vigil, Initiate" and row.chip.text == "New" and row.acts[1].text == "Send back" and row.acts[2].text == "Approve",
+        "the Path stands in the list, with a button for each answer")
+    row.scripts.OnClick(row)
+    check(not P.shown and cv.lsBack.shown and re.councilIndex == cv.udlCount, "its line opens the Path, with a way back")
     check(cv.send.shown and cv.outcome.shown and not cv.sealPath.shown and anyText(rumor, "Decision notes for the member"), "with Compact Path review off, the Council screen is as before")
     rns.setFeature(rdb.ui, "pathreview", true)
     re.refresh()
@@ -10066,19 +10062,15 @@ do
     ns.setFeature(ui, "titlebar", true)
     ui.emblemSize = nil
     VP.layout()
-    check(VP.barHeight == 42 and f.bannerFill.height == 42 and f.emblem.width == 34 and f.emblem.height == 34, "the title bar is 42 tall with the emblem at 34")
-    local h, up = VP.titleBar()
-    check(h == 42 and up == 14, "everything under the bar moves up by 14")
+    local D, M = ns.MODERN, VP.modern
+    check(f.emblem.shown and f.emblem.width == D.emblem and f.emblem.height == D.emblem and M.ring.shown and D.emblem < D.ring and D.ring < D.bar,
+        "the emblem stands in its ring, inside the title bar")
+    check(M.rule.shown and M.rule.point[5] == -D.bar and D.tabsTop > D.bar and D.top > D.tabsTop + D.tabHeight, "the tabs and the screens stand under the bar")
     ui.emblemSize = "Small"; VP.layout()
     check(f.emblem.width == 26, "Small is 26")
     ui.emblemSize = "Large"; VP.layout()
     check(f.emblem.width == 40 and f.emblem.width < VP.barHeight, "Large is 40 and still inside the bar")
     ui.emblemSize = nil
-    ns.setFeature(ui, "titlebar", false)
-    VP.layout()
-    h, up = VP.titleBar()
-    check(h == 56 and up == 0 and f.emblem.width == 46 and f.bannerFill.height == 56, "with Slim title bar off, the tall bar and the 46 emblem return")
-    ns.setFeature(ui, "titlebar", true)
     VP.layout()
     VP.openTab("settings")
     check(anyText(vigil, "The emblem in the title bar: 26, 34 or 40"), "Settings, Look has the Title emblem row")
