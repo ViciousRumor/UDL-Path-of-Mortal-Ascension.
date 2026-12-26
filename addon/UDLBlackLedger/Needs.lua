@@ -11,7 +11,7 @@ ns.NEED_DAYS = 7
 ns.NEED_OPEN = 3          -- open asks one member may have
 ns.NEED_TEXT = 60
 ns.NEED_RELAY = 3         -- asks of offline owners one addon passes on at a time
-ns.addFeature({key = "needs", name = "Ask the guild for anything", line = "A second tab on Looking for group: ask for an item, a craft or a hand. An ask stays 7 days", group = "Guild"})
+ns.addFeature({key = "needs", name = "Ask the guild for anything", line = "A tab on Looking for group: ask for an item, a craft or a hand. Stays 7 days", group = "Guild"})
 
 local function kindOf(k)
     for _, name in ipairs(ns.NEED_KINDS) do if name == k then return name end end
