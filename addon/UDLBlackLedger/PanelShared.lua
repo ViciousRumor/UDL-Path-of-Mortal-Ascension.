@@ -4482,7 +4482,13 @@ function G.settingButton(row, x, width, text, fn)
     b:SetSize(width, 24)
     b:SetPoint("TOPLEFT", host, "TOPLEFT", x, -6 - (row - first) * 30)
     b:SetText(text)
-    b:SetScript("OnClick", function() G.undoRun(text, fn, "setting"); G.saveShared(); G.layout(); G.refreshSettings() end)
+    b:SetScript("OnClick", function()
+        -- 0.249.0: a setting that refuses says why at the foot of the window.
+        local ok, why = pcall(G.undoRun, text, fn, "setting")
+        if ok then G.saveShared() end
+        G.layout(); G.refreshSettings()
+        if not ok then status:SetText(safeText(ns.plainError(why) or "")) end
+    end)
     return b
 end
 

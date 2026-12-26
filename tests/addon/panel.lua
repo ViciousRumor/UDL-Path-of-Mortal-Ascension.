@@ -22316,5 +22316,24 @@ do
     G.pfSample = nil
     pe.refresh(); G.openTab("home")
 end
+-- 0.249.0: no button hides an error, and a setting that refuses says why.
+do
+    local ns, G, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv
+    local ui = pe.db.ui
+    G.openView("settings")
+    local function press(k) pe.status:SetText(""); local b = G.choiceButtons[k]; b.scripts.OnClick(b); return pe.status.text end
+    local was, camp = ui.wraithPlates, ui.campAt
+    ui.wraithPlates = nil
+    press("Wraith eyes"); check(ui.wraithPlates == false, "Wraith eyes turns to target and mouseover")
+    press("Wraith eyes"); check(ui.wraithPlates == nil, "and back")
+    ui.campAt = nil
+    check(press("Camping card"):find("usual place", 1, true), "a card in its usual place says so")
+    ui.wraithPlates, ui.campAt = was, camp
+    local undo = ns.featureOn and ns.featureOn(ui, "undo")
+    ns.setFeature(ui, "undo", false)
+    for _, test in ipairs(ns.TESTS) do if test.key == "undo" then local ok, line = pcall(test.run); check(ok and line:find("Undo is off", 1, true), "the Undo sample says Undo is off") end end
+    ns.setFeature(ui, "undo", undo ~= false)
+    G.openTab("home")
+end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
