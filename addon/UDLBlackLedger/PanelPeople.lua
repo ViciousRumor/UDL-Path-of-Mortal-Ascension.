@@ -5,7 +5,7 @@ setfenv(1, ns.panelEnv)
 
 -- Tabs and pages inside a screen ---------------------------------------------------------------------------------
 -- list: {key, name, on}. The first tab is the screen as it was. Fewer than two shown tabs: no buttons at all.
-function G.subTabs(viewKey, list)
+function G.subTabs(viewKey, list, heading)
     G.subTab, G.subTabButtons = G.subTab or {}, G.subTabButtons or {}
     local view, buttons = views[viewKey], G.subTabButtons[viewKey]
     if not buttons then
@@ -21,7 +21,7 @@ function G.subTabs(viewKey, list)
         local b = buttons[i]
         if not b then
             b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-            b:SetSize(72, 20)
+            b:SetSize(62, 20)
             b:SetScript("OnClick", function(self) G.subTab[viewKey] = self.key; refresh() end)
             if G.skin then pcall(G.skin, b) end
             buttons[i] = b
@@ -36,7 +36,7 @@ function G.subTabs(viewKey, list)
                 if l == t then
                     local b = buttons[i]
                     b:ClearAllPoints()
-                    b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(#shown - n) * 76, 2)
+                    b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(#shown - n) * 65, 2)
                     b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
                     if b.SetEnabled then b:SetEnabled(b.key ~= G.subTab[viewKey]) end
                     b:Show()
@@ -235,7 +235,7 @@ function G.concernPane()
 end
 
 function G.peopleRecordDraw()
-    local tab = G.subTabs("myrecord", {{"record", "Record", true}, {"skills", "Skills", G.featureOn("skilltags")}, {"concern", "Concern", G.featureOn("concerns")}})
+    local tab = G.subTabs("myrecord", {{"record", "Record", true}, {"skills", "Skills", G.featureOn("skilltags")}, {"concern", "Concern", G.featureOn("concerns")}}, G.recordHeading)
     if tab == "skills" then G.skillPane() elseif tab == "concern" then G.concernPane() else G.subPane("myrecord", nil) end
     -- Modern's page starts at the top of the screen, so it steps down a line while the tab buttons stand there.
     local area, tabs = _G.UDLBlackLedgerMyRecordScroll, G.featureOn("skilltags") or G.featureOn("concerns")
@@ -530,8 +530,27 @@ function G.broughtPane()
     P.save:SetShown(P.picked ~= nil)
 end
 function G.peopleRecruitDraw()
+    -- One button, not two: Recruitment's own heading and tabs leave room for no more.
     local on = G.featureOn("brought") and ns.BROUGHT_RANKS[myRank() or ""] and true or false
-    local tab = G.subTabs("recruitment", {{"recruit", "Recruiting", true}, {"brought", "Brought", on}})
+    G.subTab = G.subTab or {}
+    local view = views.recruitment
+    if on and not G.broughtButton then
+        local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
+        b:SetSize(62, 20)
+        b:SetScript("OnClick", function() G.subTab.recruitment = G.subTab.recruitment ~= "brought" and "brought" or nil; refresh() end)
+        if G.skin then pcall(G.skin, b) end
+        G.broughtButton = b
+    end
+    if not on then G.subTab.recruitment = nil end
+    local tab = G.subTab.recruitment == "brought" and "brought" or "recruit"
+    if G.broughtButton then
+        local b = G.broughtButton
+        b:ClearAllPoints()
+        b:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 2)
+        b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
+        b:SetText(tab == "brought" and "Lines" or "Brought")
+        b:SetShown(on)
+    end
     if tab == "brought" then G.broughtPane() else G.subPane("recruitment", nil) end
     return tab
 end

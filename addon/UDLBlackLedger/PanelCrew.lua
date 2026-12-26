@@ -1052,9 +1052,13 @@ function G.needTabs()
     -- 0.237.0: the tabs are the shared ones, and Vouches is the third.
     G.subTab = G.subTab or {}
     if G.needTab then G.subTab.lfg = G.needTab end
-    local tab = G.subTabs("lfg", {{"groups", "Groups", true}, {"asks", "Asks", G.needOn()}, {"vouch", "Vouches", G.featureOn("vouches")}})
+    local tab = G.subTabs("lfg", {{"groups", "Groups", true}, {"asks", "Asks", G.needOn()}, {"vouch", "Vouches", G.featureOn("vouches")}}, G.lfgHeading)
     G.needTab = tab
     G.needTabButtons = G.subTabButtons.lfg
+    -- Beside the tab buttons the heading says only the count. The screen's title already names it.
+    if (G.needOn() or G.featureOn("vouches")) and G.lfgHeading and not G.modernOn() then
+        G.lfgHeading:SetText(((G.lfgHeading:GetText() or ""):gsub("^Looking for group %- ", "")))
+    end
     if tab == "vouch" then pcall(G.vouchPane) else G.subPane("lfg", nil) end
     return tab == "asks"
 end
