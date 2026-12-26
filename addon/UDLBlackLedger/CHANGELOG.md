@@ -2,17 +2,21 @@
 
 ## 0.252.0
 - **Raid loot is Inner Council's to set.** The new choices are in Settings, Guild switches and amounts. Until one is changed, they do nothing new.
-- **Update first.** Everyone should have 0.252.0 before Inner Council sets a cap or a weekly loss. Members on 0.251.0 see other raid points.
+- **Update together.** Everyone should have 0.252.0 before Inner Council sets a cap or a weekly loss, and before the first Race night. Members on 0.251.0 see other raid points and may see another winner.
+- **Real items in the loot boxes.** An item's name is the game's own link with its picture. Put the mouse on it: its tooltip opens, with what you wear in that place right beside it.
 
 Raid points
 - Name of the points: raid points, Guild Points, Bone Points, Grave Points or loot points. They are never Favor.
 - The cap, the most points a member can hold, and the part of unused points lost each Monday. There is no cap and no loss until Inner Council sets one.
 - A new cap or weekly loss counts from the next points given. The change itself takes no points from anyone. From then on, the weekly loss is a part of all your unused points.
-- Points for attending count once for each raid, and once for each boss, also when two Officers give them. The first line counts. The other stays in the book and says so.
+- Points for attending count once for each raid, and once for each boss, also when two Officers give them. The first line counts. The other stays in the book and says so. Some totals go down on the day you update.
 - The alert for new points also says how many you have.
 - When an Officer steps down or leaves, their loot book is passed on, so new members see the same points.
 
 Raid items
+- Both rings, both trinkets and both one-handed weapons you wear show beside the item.
+- Click an item's name to keep its tooltips open. A second click closes them. Shift-click puts the link in your chat line.
+- It works in the loot book, for reserves and for items to put up. Say it sends the link to raid chat.
 - Even at the top? The box asks those members to roll again, until one is ahead. Under DKP, members with the same points roll.
 - Guild rank on raid items: it does nothing, it breaks a tie, or members go before guests.
 - Crafting materials: rolled at the end, to the guild bank, or the loot master decides. The raid shows what was chosen.
@@ -26,6 +30,9 @@ Events
 - Race night and Guild contest: the winner is told 30 minutes after the end, so a group still inside can send its result.
 - Was your addon away then? It waits until it has every result, 3 days at most. If one is still missing then, it names nobody.
 - Race night: only the results of members who signed up count.
+- Race night: when a group's members report different times for the same bosses, the slowest counts.
+- Race night: two groups with the same result both win, and both are paid.
+- A cancelled Race night or Guild contest has no winner, and pays nobody.
 - Inner Council turns Guild contest off? A contest already on the Calendar still runs to its end, for everyone. Nobody can post a new one.
 - You turn off Race night, Guild contest or Head turn-in yourself? One you had posted or signed up for still runs to its end for you.
 - The Boss rite is gone, with its scenes, its button and its switch.
