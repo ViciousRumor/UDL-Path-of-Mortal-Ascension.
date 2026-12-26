@@ -2099,10 +2099,11 @@ function G.gamesTick()
         end
     end
     pcall(G.draftPayout, week - 1)
-    -- A prophecy nobody sealed gives its stake back.
+    -- A prophecy nobody sealed gives its stake back. Not in the first minutes: a seal you missed may be on its way.
+    G.gamesFrom = G.gamesFrom or now
     for _, p in pairs(g.oracle) do
         local s = p.stakes[ns.shortName(me)]
-        if s and not s.paid and not p.result and now > p.closes + ns.ORACLE_REFUND_DAYS * 86400 then
+        if s and not s.paid and not p.result and now - G.gamesFrom >= 300 and now > p.closes + ns.ORACLE_REFUND_DAYS * 86400 then
             s.paid = true
             G.returnSouls(s.souls)
             G.alert("oraclepaid", ("No answer came for: %s Your %d Souls return"):format(p.text, s.souls), {subject = p.id})
@@ -4188,6 +4189,7 @@ function startCourier()
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
     C_Timer.After(40, function() pcall(G.battleCatchUp) end)
+    C_Timer.After(45, function() pcall(G.syncLogin) end)
     C_Timer.After(50, function() pcall(G.rlAsk) end)
     C_Timer.After(60, function() pcall(G.shareWeek, true) end)
     C_Timer.After(75, function() pcall(G.titleDaily) end)

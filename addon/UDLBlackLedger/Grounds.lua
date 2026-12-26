@@ -72,7 +72,7 @@ function ns.groundsFor(db, now)
     if not p then p = {zones = ns.autoGrounds(db, week), auto = true, at = now}; g.picks[tostring(week)] = p end
     return p.zones, week, p
 end
-function ns.buildGroundsPick(by, zones, now)
+function ns.buildGroundsPick(by, zones, now, auto)
     assert(type(zones) == "table" and #zones == ns.GROUND_COUNT, "Pick 3 grounds")
     local seen = {}
     for i, z in ipairs(zones) do
@@ -85,7 +85,7 @@ function ns.buildGroundsPick(by, zones, now)
     local q = {}
     for _, z in ipairs(zones) do q[#q+1] = ns.quote(z) end
     return '{"schema":"udl.grounds-pick","version":1,"by":' .. ns.quote(by) .. ',"week":' .. ns.resetWeekStart(now)
-        .. ',"zones":[' .. table.concat(q, ",") .. '],"at":' .. math.floor(now) .. "}"
+        .. ',"zones":[' .. table.concat(q, ",") .. ']' .. (auto and ',"auto":true' or "") .. ',"at":' .. math.floor(now) .. "}"
 end
 -- One seal: the Arch Lich or an Officer. A later pick for the same week replaces an earlier one.
 function ns.receiveGroundsPick(db, record, sender, roster, now)
@@ -97,8 +97,12 @@ function ns.receiveGroundsPick(db, record, sender, roster, now)
     for _, z in ipairs(record.zones) do if not ns.isGround(z) then return nil, "not a ground: " .. tostring(z) end end
     local g = ns.grounds(db)
     local old = g.picks[tostring(record.week)]
+    if record.auto == true and old and not old.auto then return nil, "a picked ground stands" end
+    -- Two seats' addons: the first of the week stands, so what was counted stays.
+    if record.auto == true and old and old.by and (old.at or 0) <= (tonumber(record.at) or 0) then return nil, "the week's grounds stand" end
     if old and not old.auto and (old.at or 0) > (tonumber(record.at) or 0) then return nil, "a later pick stands" end
-    g.picks[tostring(record.week)] = {zones = {record.zones[1], record.zones[2], record.zones[3]}, by = short(sender), at = tonumber(record.at) or now}
+    g.picks[tostring(record.week)] = {zones = {record.zones[1], record.zones[2], record.zones[3]}, by = short(sender), at = tonumber(record.at) or now,
+        auto = record.auto == true or nil, sent = record.auto == true or nil}
     return "grounds-pick", record.week
 end
 

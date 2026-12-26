@@ -187,9 +187,9 @@ function ns.buildWeekStats(me, stats, now, ranked)
         .. ',"stats":{' .. table.concat(parts, ",") .. '},"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 
-function ns.buildGoal(me, kind, target, now)
+function ns.buildGoal(me, kind, target, now, at)
     return '{"schema":"udl.guild-goal","version":1,"week":' .. ns.quote(ns.weekKey(now)) .. ',"kind":' .. ns.quote(kind)
-        .. ',"target":' .. math.floor(target) .. ',"setBy":' .. ns.quote(me) .. "}"
+        .. ',"target":' .. math.floor(target) .. ',"setBy":' .. ns.quote(me) .. ',"at":' .. math.floor(at or now) .. "}"
 end
 
 function ns.buildThanks(me, to, reason, now)

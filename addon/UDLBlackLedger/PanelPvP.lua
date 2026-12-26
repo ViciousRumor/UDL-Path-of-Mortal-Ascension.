@@ -2010,7 +2010,14 @@ end
 
 function G.me() return me end
 
-function G.announceWar(r)
+function G.announceWar(r, sealed)
+    -- Heard days later, by who was away or when the seals took days: one plain line. Not for who placed the last seal.
+    local made = tonumber(r.declaredAt) or tonumber(r.at) or time()
+    if not sealed and time() - made > 86400 then
+        if r.schema == "udl.war-declare" then G.notice("guild", ("Black Ledger: UDL is at war with <%s> since %s. %s"):format(tostring(r.guild), date("%B %d", made), tostring(r.grievance)))
+        elseif time() - (G.blackTold or 0) > 3600 then G.blackTold = time(); G.notice("guild", "Black Ledger: the Black List has changed. See Wars.") end
+        return
+    end
     if r.schema == "udl.war-declare" then
         G.alert("warhorn", ("UDL declares war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)), {subject = r.id})
         G.notice("guild", ("Black Ledger: Inner Council declared war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)))
@@ -2140,10 +2147,13 @@ function G.groundsTick()
             for _ = 1, #r.mine do G.markEarned(ns.earnMark(db, "landholder", now)) end
         end
         -- Inner Council's addon announces the week's grounds when nobody picked, so every member counts the same three.
-        local _, week, pick = ns.groundsFor(db, now)
-        if pick.auto and not pick.sent and now - week > 600 and courier and G.guildOK() and roster[me] and (roster[me].seat == "Officer" or roster[me].seat == "Arch Lich") then
+        local server = G.serverNow()
+        local _, week, pick = ns.groundsFor(db, server)
+        -- Not in the first minutes: a pick made while you were away may be on its way.
+        G.groundsFrom = G.groundsFrom or now
+        if pick.auto and not pick.sent and now - G.groundsFrom >= 180 and server - week > 600 and courier and G.guildOK() and roster[me] and (roster[me].seat == "Officer" or roster[me].seat == "Arch Lich") then
             pick.sent = true
-            courier.broadcast(ns.buildGroundsPick(me, {pick.zones[1], pick.zones[2], pick.zones[3]}, now))
+            courier.broadcast(ns.buildGroundsPick(me, {pick.zones[1], pick.zones[2], pick.zones[3]}, server, true))
         end
     end
     pcall(G.fightTick, now)
@@ -2391,14 +2401,14 @@ function G.buildFightSettings(ui)
         function() return "Invites to a group, all at once or one for each click", ui().inviteOne and "One at a time" or "All at once" end)
     G.settingChoice("Named in the Chronicle", "On", function()
         ui().chronicleOut = not ui().chronicleOut
-        if courier and G.guildOK() then local j = ns.buildOptOut(me, ui().chronicleOut); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
+        if courier then local j = ns.buildOptOut(me, ui().chronicleOut, G.serverNow()); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
     end, function() return "The War Chronicle may name you", G.switchWord(not ui().chronicleOut) end)
     local _, saved = G.settingRow("Saved warbands")
     G.settingButton(saved, 300, 160, "Call the last one", function()
         local last
         for _, w in pairs(ns.warbands(db) and db.savedWarbands or {}) do last = w end
         assert(last, "Save a warband from Battlegrounds first")
-        G.wbSend(ns.buildWarband(me, last.name, last.bg, last.size, 0, time()))
+        G.wbSend(ns.buildWarband(me, last.name, last.bg, last.size, 0, G.serverNow()))
         local to = {}
         for _, m in ipairs(last.members) do if not ns.sameName(m.name, me) then to[m.name] = true end end
         if next(to) then courier.post(ns.buildFightNote(me, me .. " calls your warband " .. last.name .. " again. Join from Battlegrounds"), to, "Warband call") end
@@ -2676,7 +2686,7 @@ function G.setRally()
     assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers set the rally point.")
     local map, x, y = G.myMapSpot()
     assert(map, "Your position cannot be read here. Stand in the open world.")
-    local json = ns.buildCrown(me, "rally", {zone = G.zoneName(), map = map, x = x * 10000, y = y * 10000}, time())
+    local json = ns.buildCrown(me, "rally", {zone = G.zoneName(), map = map, x = x * 10000, y = y * 10000}, G.serverNow())
     ns.receiveCrown(db, ns.decode(json), me, roster, time())
     if courier and G.guildOK() then courier.broadcast(json) end
     return "Guild rally point set in " .. G.zoneName() .. "."
@@ -2826,7 +2836,7 @@ end
 -- Send a bond: your own addon reads it first, then the guild.
 function G.bondSend(kind, fields)
     assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
-    local json = ns.buildBond(me, kind, fields, time())
+    local json = ns.buildBond(me, kind, fields, G.serverNow())
     local k, info = ns.receiveBond(db, ns.decode(json), me, roster, time(), me)
     assert(k, tostring(info))
     courier.broadcast(json)
@@ -2845,7 +2855,7 @@ function G.pactOffer(name)
     local wait = ns.pactWait(db, me, time())
     assert(not wait, wait and ("You broke a pact. You may swear again in %s."):format(ns.plural(math.ceil(wait / 86400), "day")) or "")
     assert(not G.pactMine(), "You have a Blood Pact. One pact at a time.")
-    local k = G.bondSend("pact", {to = name, since = time()})
+    local k = G.bondSend("pact", {to = name, since = G.serverNow()})
     return k == "bond-pact" and ("You and %s are sworn. Blood Pact begun."):format(name) or ("Blood Pact offered to %s. Their Black Ledger asks them."):format(name)
 end
 
@@ -3445,7 +3455,7 @@ function G.bondTick()
         if ns.pactLevel(p, now) >= #ns.PACT_LEVELS then G.markEarned(ns.earnMark(db, "unbroken", now)) end
         if now - (G.pactSentAt or 0) >= 1800 and courier and G.guildOK() then
             G.pactSentAt = now
-            pcall(courier.broadcast, ns.buildBond(me, "pact", {to = partner, since = p.since, vows = p.vows, best = p.best}, now))
+            pcall(courier.broadcast, ns.buildBond(me, "pact", {to = partner, since = p.since, vows = p.vows, best = p.best}, G.serverNow()))
         end
     end
     -- A seat holder calls the Wardens' roll every two hours.
@@ -3454,7 +3464,7 @@ function G.bondTick()
         local names = {}
         for _, w in pairs(ns.bonds(db).wardens) do names[#names+1] = w.name end
         table.sort(names)
-        if #names > 0 then pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = table.concat(names, ","):sub(1, 200)}, now)) end
+        if #names > 0 then pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = table.concat(names, ","):sub(1, 200)}, G.serverNow())) end
     end
     G.bondDraw()
 end

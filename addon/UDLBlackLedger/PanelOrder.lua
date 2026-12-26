@@ -474,7 +474,7 @@ function G.tipClick(id)
     local class = ns.ENEMY_CLASSES[G.mClass]
     local t = ns.tips(db, class)[id]
     local kind = G.pinMode and (t and t.pinned and "unpin" or "pin") or "helpful"
-    local json = ns.buildTipMark(me, class, id, kind)
+    local json = ns.buildTipMark(me, class, id, kind, G.serverNow())
     local k, why = ns.receiveTip(db, ns.decode(json), me, roster, time())
     if not k then status:SetText(tostring(why)); return end
     if courier and G.guildOK() then courier.broadcast(json) end

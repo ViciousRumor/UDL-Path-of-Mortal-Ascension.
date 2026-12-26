@@ -1,5 +1,23 @@
 # The Black Ledger: changes
 
+## 0.251.0
+- **Nobody misses it.** What you share with the guild now reaches members who were away, when you are both online.
+- Wars, truces and the Black List. Before, whoever missed one of the three seals never saw them.
+- Tournaments: sign-ups, the bracket and results. Everyone has the organizer's bracket.
+- The Bone Games: open prophecies, stakes, answers to questions and Draft picks.
+- The guild goal, the season, the Claimed Grounds, the Chronicle's headline, the rally point, moved roads and cleared times.
+- Questions and answers, class tips and their marks, birthdays, warbands and guild run records.
+- Named in the Chronicle: turning it off now reaches every member.
+- The Wardens: one who left is not brought back by an old roll call.
+- Inner Council: a new seat gets the ban list and the member notes.
+- Thank avenger waits for a member who is offline.
+- Two members logging in within a minute both get what they missed.
+- A break of a Blood Pact, a closed warband and an answered Warden request stay that way for every member.
+- Claimed Grounds: the week's automatic pick never replaces one made by an Officer or the Arch Lich.
+- Dungeon times: clearing one member's time no longer brings back another's on the same boss.
+- The Black List never holds the same name twice in a season.
+- A Call to Arms leaves before every other message.
+
 ## 0.250.0
 - Tonight's haul: your Souls, best moment and closest goal, shown while the game counts down to log out.
 - Logged out at an inn or closed the game at once? The next login splash shows it.
