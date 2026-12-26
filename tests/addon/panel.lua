@@ -21853,5 +21853,68 @@ end
         db.ui.skin = was; G.lookCached = nil
         pe.showView("home"); pe.refresh()
     end
+    -- 0.240.0, step 5: filled lists, every pill, and a change of skin and back.
+    do
+        local ns = rumor.ns
+        local pe = ns.panelEnv
+        local G, db, env = pe.G, pe.db, rumor.env
+        local was, wasRuns, wasGuild = db.ui.skin, db.runs, db.guildRuns
+        local wr = ns.warRecord(db)
+        local wasRecaps = wr.recaps
+        local now = os.time()
+        local function skin(name) db.ui.skin = name; G.lookCached = nil end
+        db.runs = {list = {}}
+        for i = 1, 10 do db.runs.list[i] = {place = "Scarlet Monastery", kind = "party", start = now - i * 86400, minutes = 40 + i, bosses = {"A", "B"}, deaths = i, loot = {}, with = {"Morth", "Vigil"}} end
+        wr.recaps = {}
+        for i = 1, 4 do wr.recaps[i] = {at = now - i * 3600, place = "Warsong Gulch", won = i % 2 == 0, kb = i, hk = 10 * i, deaths = i, honor = 100, kbPlace = 1, hkPlace = 2, players = 20} end
+        local function errs(key)
+            local ok, why = pcall(function() pe.showView(key); pe.refresh(); pe.refresh() end)
+            check(ok, key .. " draws with full lists: " .. tostring(why))
+        end
+        local KEYS = {"worldpvp", "intel", "souls", "warfront", "battlegrounds", "runs", "warroom", "hunted", "wars", "grounds", "season", "duels", "bonedeck", "bonegames"}
+        skin("Modern")
+        for _, key in ipairs(KEYS) do errs(key) end
+        -- The parts the redraw calls run inside pcall. Called bare here, so a fault in one shows.
+        pe.showView("runs"); pe.refresh()
+        for _, part in ipairs(G.RUNS_PARTS) do
+            G.runsPart = part[1]
+            local ok, why = pcall(G.runsLook)
+            check(ok, "Dungeons and raids draws the part " .. part[1] .. ": " .. tostring(why))
+        end
+        G.runsPart = "mine"; pe.refresh()
+        local R = pe.views.runs.mRuns
+        check(R and R.pane:IsShown() and not env.UDLBlackLedgerRunsScroll:IsShown(), "My runs shows its table in the list's place")
+        check(R.rows[1].cols[1]:GetText() == "Scarlet Monastery" and R.rows[1].cols[3]:GetText() == "41 min" and R.rows[1].cols[6]:GetText() == "2 guildmates", "with the place, the time and who came")
+        pe.showView("intel"); pe.refresh()
+        for _, part in ipairs(G.INTEL_PARTS) do
+            G.intelPart = part[1]
+            local ok, why = pcall(G.refreshIntel)
+            check(ok, "Enemy intelligence draws the part " .. tostring(part[1]) .. ": " .. tostring(why))
+        end
+        pe.showView("warfront"); pe.refresh()
+        for _, pill in ipairs(G.WF_PILLS) do
+            G.wfPill = pill[1]
+            local ok, why = pcall(G.refreshWarfront)
+            check(ok, "War fronts draws the part " .. tostring(pill[1]) .. ": " .. tostring(why))
+        end
+        for key, fn in pairs({worldpvp = "refreshWorldPvp", battlegrounds = "refreshBattlegrounds", souls = "soulsBar", wars = "warsModern", warroom = "warroomModern"}) do
+            pe.showView(key); pe.refresh()
+            local ok, why = pcall(G[fn])
+            check(ok, key .. " draws its Modern parts: " .. tostring(why))
+        end
+        -- Another skin in the same session: nothing of Modern stays.
+        skin("Rounded")
+        for _, key in ipairs(KEYS) do errs(key) end
+        pe.showView("runs"); pe.refresh()
+        check(not R.pane:IsShown() and not R.bar:IsShown() and env.UDLBlackLedgerRunsScroll:IsShown(), "another skin has the whole Dungeons and raids page back, also with a part chosen")
+        pe.showView("intel"); pe.refresh()
+        check(env.UDLBlackLedgerIntelScroll:IsShown(), "and the Enemy intelligence page")
+        skin("Modern")
+        for _, key in ipairs(KEYS) do errs(key) end
+        G.runsPart, G.intelPart, G.wfPill = nil, nil, nil
+        db.runs, db.guildRuns, wr.recaps = wasRuns, wasGuild, wasRecaps
+        skin(was)
+        pe.showView("home"); pe.refresh()
+    end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

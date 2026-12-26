@@ -2332,9 +2332,35 @@ end)
 -- 0.234.0, Modern: the list is a table on one panel that reaches down to the foot of the screen. One line of facts
 -- stands above it. Rows that are not a member looking for a group keep their one line of words.
 G.LFG_HEADS = {"WHO", "WANTS", "NOTE", "LEFT"}
+-- War fronts in Modern: the column heads, the pills, and the colours of a state chip (edge, words, fill) by palette name.
+G.WF_HEADS = {"PLACE", "HELD BY", "STATE"}
+G.WF_PILLS = {{"all", "All fronts"}, {"ours", "Ours"}, {"contested", "Contested"}}
+G.WF_CHIPS = {Ours = {"gold", "gold"}, Contested = {"crimson", "text", "soft"}, Theirs = {"border", "muted"}}
+G.WF_PLACE, G.WF_TEXT, G.WF_MUTED = "  |cffe8d9c1", "  |cFFe8d9c1", "  |cffc4b398"   -- a place row is known by its lower case mark
 -- 0.240.0: the screens with a row of three figures in Modern, and the list each one stands above.
 G.FIG_AREAS = {worldpvp = "UDLBlackLedgerWorldPvpScroll", souls = "UDLBlackLedgerSoulsScroll", battlegrounds = "UDLBlackLedgerBattlegroundsScroll"}
 G.FIG_TALL = 44
+-- Dungeons and raids in Modern: the pills that choose the part shown, and the heads of each part's table.
+G.RUNS_PARTS = {{"all", "Everything"}, {"mine", "My runs"}, {"guild", "Guild runs"}, {"fastest", "Fastest clears"}}
+G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, guild = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"},
+    fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"}}
+G.RUNS_COLS = {0, .30, .42, .53, .63, .81, 1}   -- where each column starts, as a share of the panel
+-- 0.240.0, Modern: the columns of Most Wanted on World PvP. Reward stands only while a bounty is open on a listed name.
+G.WORLDPVP_HEADS = {"MOST WANTED", "WHO", "LAST SEEN", "KILLED US", "WE KILLED", "REWARD"}
+-- 0.240.0: Battlegrounds in Modern. The heads of the table of recent matches, the line of the page that becomes them,
+-- and the room the muted line at the foot takes.
+G.BG_HEADS = {"WHEN", "MATCH", "RESULT", "KILLING BLOWS", "HONORABLE KILLS", "DEATHS", "HONOR"}
+G.BG_HEAD_LINE = "  When, match, result, killing blows, honorable kills, deaths, honor"
+G.BG_NOTE_TALL = 16
+-- 0.240.0, Modern: Enemy intelligence has pills that choose the part of the page, and Nearby now as a table (G.intelModern).
+G.INTEL_PARTS = {{"all", "Everything"}, {"near", "Nearby now"}, {"map", "Fight map"}, {"after", "After a fight"}}
+G.INTEL_HEADS = {"WHO", "CLASS AND LEVEL", "GUILD", "SEEN", "THREAT"}
+G.INTEL_COLS = {0, .19, .42, .64, .80}
+-- How each section of the page starts, and the part it belongs to. "seen" shows on Fight map, and under the table when there is room.
+G.INTEL_MARKS = {{"Seen only as far", "foot"}, {"Myrkul's Omens", "map"}, {"Nearby now:", "table"}, {"Tracking ", "seen"}, {"Seen by the guild", "seen"},
+    {"Kill on Sight", "seen"}, {"Gank map", "map"}, {"After-action reports", "after"}, {"Matchups", "after"}}
+G.INTEL_FOOT = "The game only shows enemies in sight: nameplates, target, mouseover, focus and group targets."
+G.INTEL_SOURCES = {nameplate = "Nameplate", target = "Your target", mouseover = "Mouseover", focus = "Your focus", cast = "Stealth cast"}
 function G.lfgModern()
     local view, rows = views.lfg, G.lfgRows
     local on, M = G.modernOn(), view.mLfg
@@ -2804,7 +2830,7 @@ function G.refreshSouls()
     rows[#rows+1] = "  Common 1, Uncommon 2, Rare 4, Epic 8, Legendary 16. A kill combo counts each kill up to 5 times."
     rows[#rows+1] = "  Bloodrush: kills within a minute of each other. Cheated Death: a kill at 10% health or less."
     rows[#rows+1] = "  Revenant: an enemy who killed one of us. Seen again, the guild hears it."
-    G.soulsDetails(table.concat(rows, "\n"))
+    if not (G.soulsModern and G.soulsModern()) then G.soulsDetails(table.concat(rows, "\n")) end   -- 0.240.0: Modern writes its own page
     G.heartButton:SetText("Heartbeat: " .. G.heartName())
     if G.phylButton then
         G.phylButton:SetShown(G.featureOn("phylactery"))
@@ -7479,11 +7505,17 @@ G.SETTING_GROUPS = {
 -- 0.228.0: a list that keeps room for buttons takes that room when the member has no button there.
 G.FOOT_LISTS = {readiness = {"UDLBlackLedgerReadinessScroll", 48}, firststeps = {"UDLBlackLedgerStepsScroll", 48},
     grounds = {"UDLBlackLedgerGroundsScroll", 72}, season = {"UDLBlackLedgerSeasonScroll", 72}, runs = {"UDLBlackLedgerRunsScroll", 40},
-    recruitment = {"UDLBlackLedgerRecruitScroll", 40}}
+    recruitment = {"UDLBlackLedgerRecruitScroll", 40},
+    -- 0.240.0: these two in the Modern skin only. Another skin keeps the room as it always did.
+    bonedeck = {"UDLBlackLedgerBoneDeckScroll", 40, true}, bonegames = {"UDLBlackLedgerBoneGamesScroll", 70, true}}
 function G.footFit(key)
     local spec, view = G.FOOT_LISTS[key], views[key]
     local area = spec and _G[spec[1]]
     if not (view and area) then return end
+    if spec[3] and not G.modernOn() then
+        if area.udlFoot and area.udlFoot ~= spec[2] then area.udlFoot = spec[2]; area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, spec[2]) end
+        return
+    end
     local vb, used, most = view.GetBottom and view:GetBottom(), false, nil
     local function look(x)
         if x == area or not (x.IsShown and x:IsShown() and x.GetObjectType) then return end

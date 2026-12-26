@@ -1468,6 +1468,7 @@ function G.makePoster(i, parent)
     p.edge = solidTexture(p, "BORDER")
     p.edge:SetPoint("TOPLEFT", -1, 1); p.edge:SetPoint("BOTTOMRIGHT", 1, -1)
     p.edge:SetVertexColor(.66, .54, .31, 1)
+    p.edge:SetDrawLayer("BACKGROUND", -1)   -- 0.240.0: behind the paper. Over it, it hid the paper and the dark words with it.
     local function text()
         local fs = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         fs:SetJustifyH("CENTER")
@@ -1526,6 +1527,9 @@ function G.layoutPoster(p, small)
 end
 
 function G.drawPosters(wanted)
+    -- 0.240.0, Modern: a table on one panel stands in place of the posters.
+    if G.modernOn() then return G.worldpvpModern(wanted) end
+    G.worldpvpModern(nil)
     G.posters = G.posters or {}
     local count = G.wantedCount()
     local small = count > 3
@@ -1618,15 +1622,17 @@ function G.refreshWorldPvp()
         end
         rows[#rows+1] = ""
     end
-    if shown == 0 then
-        rows[#rows+1] = (all and "All time" or "This week") .. ": the enemies who killed guild members most"
+    -- 0.240.0, Modern: names the table had no room for stand here, so none is lost.
+    local rest = shown > 0 and shown < math.min(G.wantedCount(), #wanted)
+    if shown == 0 or rest then
+        rows[#rows+1] = rest and "More of the Most Wanted:" or (all and "All time" or "This week") .. ": the enemies who killed guild members most"
         for i, e in ipairs(wanted) do
             if i > G.wantedCount() then break end
-            rows[#rows+1] = ("  %s. %s%s: killed %d of us, we killed %d"):format(G.ROMAN[i], safeText(e.name), e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.weKilled)
+            if i > shown then rows[#rows+1] = ("  %s. %s%s: killed %d of us, we killed %d"):format(G.ROMAN[i], safeText(e.name), e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.weKilled) end
         end
         if #wanted == 0 then rows[#rows+1] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
     end
-    if shown == 0 then rows[#rows+1] = "" end
+    if shown == 0 or rest then rows[#rows+1] = "" end
     for _, l in ipairs(G.kosRows(now)) do rows[#rows+1] = l end
     for _, l in ipairs(G.mercyRows()) do rows[#rows+1] = l end
     for _, l in ipairs(G.killRows()) do rows[#rows+1] = l end
@@ -1687,7 +1693,7 @@ function G.refreshWorldPvp()
     for _, t in ipairs(ns.FIGHT_TAGS) do rows[#rows+1] = t.name .. ": " .. t.means .. "." end
     rows[#rows+1] = "Private note: type Name: your note (or just the note, with the enemy targeted), then select Private note. An empty note removes it."
     if G.featureOn("reviews") and #w.deaths > 0 then rows[#rows+1] = "  Ask for review of a death" end
-    G.wpDetails(table.concat(rows, "\n"), function(text)
+    G.wpDetails(table.concat(rows, "\n"), function(text, seg)
         if text == "Ask for review of a death" then return function() G.openView("reviews") end end
         local caller = G.rescueGo and G.rescueGo[(tostring(text):gsub("^%s+", ""))]
         if caller then
@@ -1697,7 +1703,8 @@ function G.refreshWorldPvp()
         if fn then return fn, name, tip end
         fn, name, tip = G.killRowClick(text)
         if fn then return fn, name, tip end
-        return G.kosRowClick(text)
+        fn, name, tip = G.kosRowClick(text)
+        return fn, name, tip, G.worldpvpKosSeg(text, seg)   -- 0.240.0, Modern: the note at the right, Track beside it
     end)
     G.mercyButton:SetShown(G.mercyOnNow())
     G.kosAdd:SetShown((ns.kosHandOK(db, myRank()))); G.kosRemove:SetShown(myRank() == "Inner Council"); G.kosName:SetShown(true)
@@ -1768,6 +1775,7 @@ function G.cycleHeart()
 end
 
 function G.refreshWarfront()
+    if G.wfModern() then return end   -- 0.240.0: the Modern skin draws the same facts as a table
     local O, guild = _G.Overlord, G.myGuild()
     G.wfHeading:SetText("War fronts")
     G.wfOpen:SetShown(ns.warfrontReady(O) and true or false)
@@ -1813,6 +1821,249 @@ function G.refreshWarfront()
     rows[#rows+1] = ""
     rows[#rows+1] = "When we take a site with you there, a Proof Capture screenshot is taken. Inner Council verifies it. A capture alone earns no Favor."
     G.wfDetails(table.concat(rows, "\n"))
+end
+
+-- 0.240.0, the final look, step 5. War fronts in Modern: every place on one panel under the heads place, held by and
+-- state, down to the foot of the screen. The pills pick ours or the contested ones. The first shows all, as before.
+-- One place of the table: a keep or outpost of Overlord.
+function G.wfSiteRow(s, guild)
+    local e = {place = s.name .. " (" .. ns.warfrontKindName(s.kind) .. ")", note = "", ours = ns.sameGuild(s.holder, guild), contested = s.status == "in_progress"}
+    e.held = s.holder ~= "" and (s.holder .. (s.faction and (", " .. s.faction) or "")) or (s.status == "held" and "Not known" or "No one")
+    e.state = (e.contested and "Contested") or (s.status == "held" and (e.ours and "Ours" or "Theirs")) or "Free"
+    if e.contested and s.attacker ~= "" then e.note = (s.holder ~= "" and "Attacked by " or "Being taken by ") .. s.attacker end
+    return e
+end
+-- One point of the current front.
+function G.wfZoneRow(z)
+    local word = tostring(z.status or ""):gsub("_", " ")
+    local e = {place = z.name .. (z.capital and " (capital)" or ""), held = z.owner or "No one", note = "", contested = z.status == "in_progress"}
+    e.state = (e.contested and "Contested") or ((z.status == "captured" or z.status == "held") and "Held") or (word:sub(1, 1):upper() .. word:sub(2))
+    return e
+end
+function G.wfWide(fs, words)
+    fs:SetText(words)
+    return (tonumber((fs:GetStringWidth())) or #words * 6.5) * 1.04
+end
+-- The words beside a place on its row: who holds it, the state chip, and a short note. e nil: the row is no place.
+function G.wfRowLook(r, e, cols)
+    if not r.wfHeld then
+        if not e then return end
+        r.wfHeld = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        r.wfNote = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        r.wfChip = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        for _, fs in ipairs({r.wfHeld, r.wfNote, r.wfChip}) do
+            fs:SetJustifyH("LEFT")
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+        end
+        r.wfAt = r:CreateTexture(nil, "BACKGROUND")
+        r.wfAt:SetPoint("TOPLEFT", r.wfChip, "TOPLEFT", -7, 3)
+        r.wfAt:SetPoint("BOTTOMRIGHT", r.wfChip, "BOTTOMRIGHT", 7, -3)
+        r.wfFill = ns.skinBox(r, r.wfAt, "BORDER", 2, "Fill")
+        r.wfEdge = ns.skinBox(r, r.wfAt, "BORDER", 3, "EdgeSmall")
+    end
+    r.wfHeld:SetShown(e and true or false); r.wfNote:SetShown(e and true or false); r.wfChip:SetShown(e and true or false)
+    r.wfEdge:SetShown(e and true or false)
+    if not e then r.wfFill:SetShown(false); return end
+    local C = ns.MODERN_COLORS
+    local font, size, flags = r.text:GetFont()
+    if type(font) == "string" then r.wfHeld:SetFont(font, size, flags); r.wfNote:SetFont(font, size, flags) end
+    r.wfHeld:ClearAllPoints(); r.wfHeld:SetPoint("TOPLEFT", r, "TOPLEFT", cols[2], -3)
+    r.wfChip:ClearAllPoints(); r.wfChip:SetPoint("LEFT", r, "LEFT", cols[3] + 7, 0)
+    r.wfNote:ClearAllPoints(); r.wfNote:SetPoint("LEFT", r.wfChip, "RIGHT", 15, 0)
+    r.wfHeld:SetText(safeText(e.held)); r.wfChip:SetText(e.state); r.wfNote:SetText(e.below and "" or safeText(e.note))
+    r.wfHeld:SetTextColor(C.text[1], C.text[2], C.text[3]); r.wfNote:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local look = G.WF_CHIPS[e.state] or {"divider", "muted"}
+    local edge, words, fill = C[look[1]], C[look[2]], look[3] and C[look[3]]
+    r.wfChip:SetTextColor(words[1], words[2], words[3])
+    r.wfFill:Fit(7); r.wfEdge:Fit(7)
+    r.wfEdge:SetColor(edge[1], edge[2], edge[3], 1)
+    if fill then r.wfFill:SetColor(fill[1], fill[2], fill[3], 1) end
+    r.wfFill:SetShown(fill and true or false)
+end
+-- The "Open Overlord" button: beside the pills in Modern, at the foot of the screen in the other skins.
+function G.wfOpenAt(M, top)
+    if M.openTop == top then return end
+    M.openTop = top
+    local b = G.wfOpen
+    b.udlFit, b.udlFitSet = nil, nil
+    b:ClearAllPoints()
+    if top then b:SetSize(120, 22); b:SetPoint("TOPRIGHT", views.warfront, "TOPRIGHT", 0, -2)
+    else b:SetSize(150, 28); b:SetPoint("BOTTOMLEFT", views.warfront, "BOTTOMLEFT", 0, 5) end
+end
+-- Draws the screen in Modern and answers true. In another skin it puts everything back and answers false.
+function G.wfModern()
+    local view, on = views.warfront, G.modernOn()
+    local M = view.mWf
+    if not (on or M) then return false end
+    local area = _G.UDLBlackLedgerWarfrontScroll
+    if not M then
+        M = {heads = {}, pills = {}}
+        M.back = CreateFrame("Frame", nil, view)
+        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill")
+        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge")
+        for i, words in ipairs(G.WF_HEADS) do
+            M.heads[i] = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+            M.heads[i]:SetText(words)
+        end
+        M.rule = view:CreateTexture(nil, "ARTWORK")
+        M.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        M.rule:SetHeight(1)
+        M.meter = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        M.meter:Hide()
+        M.small = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        M.small:Hide()
+        for i, p in ipairs(G.WF_PILLS) do
+            local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
+            b.key = p[1]
+            b:SetText(p[2])
+            b:SetScript("OnClick", function(self) G.wfPill = self.key; refresh() end)
+            if G.skin then pcall(G.skin, b, view) end
+            M.pills[i] = b
+        end
+        view.mWf = M
+    end
+    local O, guild = _G.Overlord, G.myGuild()
+    local ready = ns.warfrontReady(O) and true or false
+    local tools = on and ready
+    M.back:SetShown(on); M.fill:SetShown(on); M.edge:SetShown(on)
+    for _, b in ipairs(M.pills) do b:SetShown(tools) end
+    G.wfOpen:SetShown(ready)
+    G.wfOpenAt(M, on)
+    if not on then
+        for _, h in ipairs(M.heads) do h:Hide() end
+        M.rule:Hide()
+        for _, r in ipairs(G.wfDetails(nil, "rows")) do G.wfRowLook(r) end
+        if M.top then
+            M.top = nil
+            area:ClearAllPoints()
+            area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
+            area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
+        end
+        return false
+    end
+    local C = ns.MODERN_COLORS
+    G.wfHeading:SetText("")
+    local pick = ready and G.wfPill or "all"
+    -- The places. sites: keeps and outposts. zones: the points of the current front.
+    local sites, zones, front = {}, {}, nil
+    if ready then
+        for _, s in ipairs(G.wfSites or select(2, pcall(ns.warfrontSites, O, _G.OverlordDB)) or {}) do sites[#sites + 1] = G.wfSiteRow(s, guild) end
+        local ok, f = pcall(ns.warfrontFront, O)
+        if ok and f then
+            front = f
+            for _, z in ipairs(f.zones) do zones[#zones + 1] = G.wfZoneRow(z) end
+        end
+    end
+    local shown = {}
+    for _, e in ipairs(sites) do if pick == "all" or (pick == "ours" and e.ours) or (pick == "contested" and e.contested) then shown[#shown + 1] = e end end
+    local mark = #shown
+    for _, e in ipairs(zones) do if pick == "all" or (pick == "contested" and e.contested) then shown[#shown + 1] = e end end
+    -- The columns are as wide as their widest words need, and no narrower than their share of the panel.
+    local W = (tonumber((view:GetWidth())) or 0)
+    if W < 300 then W = 552 end
+    W = W - 33
+    local wide = {G.wfWide(M.meter, G.WF_HEADS[1]), G.wfWide(M.meter, G.WF_HEADS[2])}
+    for _, e in ipairs(shown) do
+        wide[1] = math.max(wide[1], G.wfWide(M.meter, e.place)); wide[2] = math.max(wide[2], G.wfWide(M.meter, e.held))
+    end
+    local cols = {18}
+    cols[2] = math.max(math.floor(W * .36), math.ceil(18 + wide[1] + 16))
+    cols[3] = math.max(math.floor(W * .64), math.ceil(cols[2] + wide[2] + 16))
+    -- A note too long for its row stands on a line of its own under the place.
+    for _, e in ipairs(shown) do
+        e.below = e.note ~= "" and cols[3] + 14 + G.wfWide(M.small, e.state) + 15 + G.wfWide(M.meter, e.note) > W - 8
+    end
+    local lines = {}
+    local function put(from, to)
+        for i = from, to do
+            local e = shown[i]
+            lines[#lines + 1] = G.WF_PLACE .. safeText(e.place) .. "|r"
+            if e.below then lines[#lines + 1] = "    |cffc4b398" .. safeText(e.note) .. "|r" end
+        end
+    end
+    local function say(words, muted) lines[#lines + 1] = (muted and G.WF_MUTED or G.WF_TEXT) .. words .. "|r" end
+    local function gap() if #lines > 0 then lines[#lines + 1] = "" end end
+    if not ready then
+        say("Overlord is not running.")
+        say("Install Overlord Forever to see its war fronts, keeps and outposts here.")
+        say("The Black Ledger only reads what Overlord shows. It changes nothing in Overlord.", true)
+    else
+        put(1, mark)
+        if mark == 0 then
+            say((pick == "ours" and "We hold no keep or outpost now.") or (pick == "contested" and "No keep or outpost is contested now.") or "Overlord has no keeps or outposts to show yet.")
+        end
+        if front and (pick == "all" or #shown > mark) then
+            gap()
+            say(("Current front: %s. Alliance holds %d points, Horde %d."):format(safeText(front.name), front.held.Alliance, front.held.Horde))
+            put(mark + 1, #shown)
+        end
+    end
+    local active = ns.warfrontActive(ns.warfrontAlerts, time())
+    if #active > 0 and pick ~= "ours" then
+        gap()
+        say("UNDER ATTACK NOW", true)
+        for _, a in ipairs(active) do say(("%s, %d min ago, called by %s"):format(safeText(a.name), math.floor((time() - a.at) / 60), safeText(a.by))) end
+    end
+    if pick == "all" then
+        gap()
+        say("YOUR CAPTURES", true)
+        local log = type(db.warfrontLog) == "table" and db.warfrontLog or {}
+        if #log == 0 then say("None yet.") end
+        for i, c in ipairs(log) do
+            if i > 10 then break end
+            say(("%s  %s (%s)"):format(date("%d %b %H:%M", c.at), safeText(c.name), ns.warfrontKindName(c.kind)))
+        end
+        gap()
+        if ready then say("Read from Overlord " .. safeText(ns.warfrontVersion(O)) .. ". Overlord's own window has more.", true) end
+        say("When we take a site with you there, a Proof Capture screenshot is taken.", true)
+        say("Inner Council verifies it. A capture alone earns no Favor.", true)
+    end
+    -- The pills, the panel, the heads and the list, from the top down.
+    local x = 0
+    for _, b in ipairs(M.pills) do
+        if tools then
+            b:SetSize(math.ceil(G.wfWide(M.meter, b:GetText() or "")) + 22, 22)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", view, "TOPLEFT", x, -2)
+            -- The open pill: the muted crimson face with a gold line. The crimson itself stays with a main action.
+            local face, line = b.key == pick and C.soft or C.control, b.key == pick and C.gold or C.border
+            if b.udlDark then b.udlDark:SetColor(face[1], face[2], face[3], 1); b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1) end
+            x = x + (tonumber((b:GetWidth())) or 80) + 5
+        end
+    end
+    local heads = #shown > 0
+    local panelTop = tools and -32 or -2
+    local top = panelTop - (heads and 28 or 6)
+    M.back:ClearAllPoints()
+    M.back:SetPoint("TOPLEFT", view, "TOPLEFT", 0, panelTop)
+    M.back:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 2)
+    M.fill:Fit(G.lookNow().card); M.edge:Fit(G.lookNow().card)
+    M.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); M.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    for i, h in ipairs(M.heads) do
+        h:SetShown(heads)
+        h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", view, "TOPLEFT", 3 + cols[i], panelTop - 9)
+    end
+    M.rule:SetShown(heads)
+    M.rule:ClearAllPoints()
+    M.rule:SetPoint("TOPLEFT", view, "TOPLEFT", 11, panelTop - 26)
+    M.rule:SetPoint("RIGHT", view, "RIGHT", -39, 0)
+    M.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    if M.top ~= top then
+        M.top = top
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
+        area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 8)
+    end
+    G.wfDetails(table.concat(lines, "\n"))
+    local n = 0
+    for _, r in ipairs(G.wfDetails(nil, "rows")) do
+        local e
+        if r:IsShown() and type(r.raw) == "string" and r.raw:sub(1, #G.WF_PLACE) == G.WF_PLACE then n = n + 1; e = shown[n] end
+        G.wfRowLook(r, e, cols)
+    end
+    return true
 end
 
 function G.warCtx() return {db = db, now = time(), me = me, zone = G.zoneName(), G = G} end
@@ -2202,7 +2453,8 @@ function G.refreshSeason()
     local week = math.floor((ns.resetWeekStart(now) - cur.start) / ns.WEEK) + 1
     local rows = {("Week %d of 4. Ends %s."):format(week, date("%d %b", cur.ends))}
     local have, need = ns.seasonProgress(db, cur.n)
-    rows[#rows+1] = have and (("Goal: %s %d. %s %d"):format(ns.SEASON_GOALS[info.goal], need, ns.bar(have, need), have)) or "No season goal set yet."
+    -- 0.240.0, Modern: the goal as one plain fact, without the bar made of letters.
+    rows[#rows+1] = have and (G.modernOn() and ("Goal: %s, %d of %d"):format(ns.SEASON_GOALS[info.goal], have, need) or ("Goal: %s %d. %s %d"):format(ns.SEASON_GOALS[info.goal], need, ns.bar(have, need), have)) or "No season goal set yet."
     local r = ns.seasonRecord(db, cur.n)
     rows[#rows+1] = ""
     rows[#rows+1] = "The guild's record:"
@@ -2315,7 +2567,8 @@ function G.refreshDuels()
     rows[#rows+1] = "Looking for a duel:"
     local asks = ns.duelAsks(db, now)
     if #asks == 0 then rows[#rows+1] = "  Nobody right now." end
-    for _, a in ipairs(asks) do rows[#rows+1] = ("  %s wants a %s, %d min left"):format(safeText(a.name), a.class, a.left) end
+    -- 0.240.0: "wants a Anyone" read wrong.
+    for _, a in ipairs(asks) do rows[#rows+1] = a.class == "Anyone" and ("  %s wants a duel, %d min left"):format(safeText(a.name), a.left) or ("  %s wants a %s, %d min left"):format(safeText(a.name), a.class, a.left) end
     rows[#rows+1] = ""
     rows[#rows+1] = "Tournaments:"
     local any = false
@@ -2335,13 +2588,38 @@ function G.refreshDuels()
     G.formDuels(org)
     -- The list takes the room the forms leave.
     local area = _G.UDLBlackLedgerDuelScroll
-    if area then area:SetPoint("BOTTOMRIGHT", views.duels, "BOTTOMRIGHT", -26, G.formNow.duels and 128 or org and 72 or 40) end
+    if area then area:SetPoint("BOTTOMRIGHT", views.duels, "BOTTOMRIGHT", -26, G.duelsFoot(org, G.formNow.duels and 128 or org and 72 or 40)) end
     G.dgFormatBtn:SetText(G.dgFormat == "single" and "1 loss out" or "2 losses out")
     G.dgBestBtn:SetText("Best of " .. G.dgBest)
     G.dgAskBtn:SetText("Against: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))
     local m = G.openMatch(G.myTourney(true))
     G.dgWinA:SetText(m and ("Won: " .. m.a) or "Won: first")
     G.dgWinB:SetText(m and ("Won: " .. m.b) or "Won: second")
+end
+
+-- 0.240.0: how much room the foot of Duel Grounds takes, so the list ends just above it. Every skin: the drill note
+-- button on a third line no longer stands on the list. Modern: the open form sits right above the buttons and the
+-- drill note button joins the organizer's line, so no empty band is left. Another skin gets its old places back.
+function G.duelsFoot(org, foot)
+    local w, now, view = G.dgOrgWidgets, G.formNow.duels, views.duels
+    if not (org and w and w[15]) then return foot end
+    local on = G.modernOn()
+    local third = now == nil and w[15]:IsShown()
+    if not (on or view.dgLow) then return third and 96 or foot end
+    view.dgLow = on or nil
+    local busy = w[11]:IsShown() or w[14]:IsShown()
+    local cupY = on and 64 or 98
+    local noteY = (on and not busy) and 38 or 72
+    local function put(x, px, py) x:ClearAllPoints(); x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, py) end
+    put(G.dgName, 40, cupY); put(G.dgName.label, 0, cupY + 4)
+    put(G.dgRule, 232, cupY); put(G.dgRule.label, 196, cupY + 4)
+    put(G.dgPlace, 430, cupY); put(G.dgPlace.label, 390, cupY + 4)
+    put(G.dgNote, 40, noteY); put(G.dgNote.label, 0, noteY + 4)
+    put(w[15], (on and now == nil) and 610 or 466, (on and (now == nil or not busy)) and 35 or 69)
+    if not on then return third and 96 or foot end
+    if now == "cup" then return 94 end
+    if now == "drill" then return busy and 102 or 68 end
+    return foot
 end
 
 function G.tourneySend(json)
@@ -7281,15 +7559,23 @@ function G.vwScreen()
     else
         local o = ns.vowOffer(db, now)
         if o then pick(("%s offers %s. Select to take them"):format(o.by, ns.vowNames(o.cards)), function() status:SetText(safeText(G.vwTake(o.cards))) end) end
-        rows[#rows+1] = "Rules for the open world. Select a card to add it or take it out:"
+        -- 0.240.0, Modern: a short heading, and one fact a row. The same words.
+        if G.modernOn() then rows[#rows+1] = "Rules for the open world:"; rows[#rows+1] = "  Select a card to add it or take it out."
+        else rows[#rows+1] = "Rules for the open world. Select a card to add it or take it out:" end
         for _, c in ipairs(ns.VOW_CARDS) do
             local text = ("%s (%s): %s. +%d%% Souls"):format(c.name, c.plain, c.rule, c.bonus)
             if ns.vowHas(b.draft, c.key) then rows[#rows+1] = "> " .. safeText(text); go[safeText(text)] = function() ns.vowToggle(db, c.key); refresh() end
             else pick(text, function() ns.vowToggle(db, c.key); refresh() end) end
         end
     end
+    if G.modernOn() then
+        -- The two rules close the panel above them, so no line stands alone under it.
+        rows[#rows+1] = ("  Kills %d levels or more below you never count."):format(ns.VOW_FAR)
+        rows[#rows+1] = "  A broken card pays nothing and costs nothing."
+    else
     rows[#rows+1] = ""
     rows[#rows+1] = ("Kills %d levels or more below you never count. A broken card pays nothing and costs nothing."):format(ns.VOW_FAR)
+    end
     if #b.done > 0 then rows[#rows+1] = ""; rows[#rows+1] = "Your last hands:" end
     for i, r in ipairs(b.done) do if i <= 5 then rows[#rows+1] = "  " .. safeText(ns.vowRecordLine(r)) end end
     G.bdDetails(table.concat(rows, "\n"), function(line) return go[line] end)
@@ -9575,5 +9861,971 @@ function G.figDraw()
                 F.set = nil
             end
         end
+    end
+end
+
+-- 0.240.0, the final look, step 5. Souls of the Slain in Modern: Myrkul's Hunger on one line with a bar, the recent souls
+-- as rows with the day at the right, every other fact in a card of its own, and the one rule at the foot.
+-- The same facts as the older skins show. Returns true when it wrote the page.
+function G.soulsHex(c) return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
+function G.soulsModern()
+    G.soulsBarOn = nil
+    if not G.modernOn() then return false end
+    local s, g, now, server = ns.souls(db), ns.soulGuild(db), time(), G.serverNow()
+    local C = ns.MODERN_COLORS
+    local ink, dim = G.soulsHex(C.text), G.soulsHex(C.muted)
+    local rows, right = {}, {}
+    local function item(text, at)
+        rows[#rows+1] = "  " .. text
+        if at then right[text] = at end
+    end
+    local h = ns.hungerNow(server)
+    if h then
+        local won = g.hunger[h.id]
+        local passed = math.max(0, math.min(ns.HUNGER_LENGTH, server - h.start))
+        rows[1] = ("Myrkul's Hunger: %s. %s"):format(ns.hungerText(h), won and ("Fed by " .. safeText(won.by) .. ".") or "The first to slay one feeds it.")
+        right[rows[1]] = ("%d of %d min"):format(math.floor(passed / 60), math.floor(ns.HUNGER_LENGTH / 60))
+        G.soulsBarOn = passed / ns.HUNGER_LENGTH
+    else
+        rows[1] = "Myrkul's Hunger rests. Four times a day it wakes without warning, for 20 minutes."
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Recent souls:"
+    if #s.recent == 0 then item("None yet. Your next honorable kill takes one.") end
+    for i, r in ipairs(s.recent) do
+        if i > 8 then break end
+        local tier = ns.SOUL_TIER_BY[r.tier] or ns.SOUL_TIERS[1]
+        item(("%s%s|r  %s%s%s%s, +%d|r"):format(ink, safeText(r.enemy or "unknown"), dim, tier.name,
+            r.race and (", " .. r.race .. " " .. (r.class or "")) or "", (r.rank or 0) > 0 and (", " .. ns.pvpTitle(r.rank)) or "", r.gain or 0),
+            date("%d %b %H:%M", r.at))
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Your Souls:"
+    item(("Spent or lost: %d."):format(s.spent))
+    item(G.soulsTodayLine())
+    item((ns.comboText(s, now) or "No kill combo now") .. ". A death or 15 minutes without a kill ends it.")
+    local medals = G.mdSoulLine()
+    if medals then item(medals) end
+    if s.bestRush >= 2 or s.cheated + s.revenants + s.hungerWins > 0 then item(("Best Bloodrush: %s. Cheated Death: %d. Revenants slain: %d. Hungers fed: %d."):format(
+        s.bestRush >= 2 and (ns.rushName(s.bestRush) .. " (" .. s.bestRush .. ")") or "none yet", s.cheated, s.revenants, s.hungerWins)) end
+    local tiers = {}
+    for _, t in ipairs(ns.SOUL_TIERS) do if (s.tiers[t.key] or 0) > 0 then tiers[#tiers+1] = t.name .. " " .. s.tiers[t.key] end end
+    if #tiers > 0 then item("Souls taken: " .. table.concat(tiers, ", ") .. ".") end
+    -- The Crown of Bones, the Phylactery, the last word and the Grave Ledger: each a card under its own name.
+    local head
+    for _, l in ipairs(G.relicSoulsLines and G.relicSoulsLines() or {}) do
+        local name, rest = l:match("^(%S.-): (.+)$")
+        if name and #name <= 60 then
+            if name ~= head then rows[#rows+1] = ""; rows[#rows+1] = name .. ":"; head = name end
+            item(rest:sub(1, 1):upper() .. rest:sub(2))
+        else
+            if not head then rows[#rows+1] = ""; rows[#rows+1] = "Relics:"; head = "Relics" end
+            item((l:gsub("^%s+", "")))
+        end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Soul Codex:"
+    local found, total, ranks = ns.codexCounts(s)
+    item(("%d of %d pairings, %d of 14 ranks. ??? marks a soul still to take."):format(found, total, ranks))
+    for _, r in ipairs(ns.HUNT_RACES) do
+        local cells = {}
+        for _, c in ipairs(r.classes) do
+            local e = s.codex[r.race .. "|" .. c]
+            cells[#cells+1] = e and (ink .. c .. " " .. e.n .. "|r") or (dim .. c .. " ???|r")
+        end
+        item(r.race .. ": " .. table.concat(cells, ", "))
+    end
+    -- The fourteen ranks, three to a row, so no row runs onto a second line.
+    local rankCells = {}
+    for i, title in ipairs(ns.PVP_TITLES) do
+        rankCells[#rankCells+1] = s.ranks[i] and (ink .. title .. " " .. s.ranks[i] .. "|r") or (dim .. title .. " ???|r")
+        if #rankCells == 3 or i == #ns.PVP_TITLES then
+            item(("Ranks %d to %d: %s"):format(i - #rankCells + 1, i, table.concat(rankCells, ", ")))
+            rankCells = {}
+        end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Guild fights in " .. safeText(G.zoneName() ~= "" and G.zoneName() or "this zone") .. ":"
+    local fights = G.fightList()
+    if #fights == 0 then item("No guildmate here reports enemies near them.") end
+    for _, f in ipairs(fights) do item(("%s: %s near"):format(safeText(f.name), ns.plural(f.enemies, "enemy", "enemies")), ns.heatWord(f.enemies)) end
+    item("The game hides layers from addons.")
+    item("Join on the Guild fights window asks for a group invite.")
+    item("Joining a guildmate's group can move you to their layer.")
+    item("Accept the game's prompt out of combat.")
+    rows[#rows+1] = ""
+    rows[#rows+1] = "This week's soul board (Souls earned):"
+    local board = ns.soulBoard(db, server)
+    if #board == 0 then item("Nobody has earned Souls this week.") end
+    for i, b in ipairs(board) do
+        if i > 10 then break end
+        item(("%d. %s"):format(i, safeText(b.name)), tostring(b.souls))
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Guild feed:"
+    local shown = 0
+    for _, f in ipairs(g.feed) do
+        if f.kind ~= "bank" then
+            shown = shown + 1
+            item(safeText(ns.soulLine(f)), date("%d %b %H:%M", f.at))
+            if shown >= 8 then break end
+        end
+    end
+    if shown == 0 then item("Quiet so far.") end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "How a soul is judged:"
+    item("Their PvP rank, the level gap and how outnumbered you were.")
+    item("A first of its kind, a Revenant, the Hunger, and a little luck.")
+    item("Common 1, Uncommon 2, Rare 4, Epic 8, Legendary 16.")
+    item("A kill combo counts each kill up to 5 times.")
+    item("Bloodrush: kills within a minute of each other.")
+    item("Cheated Death: a kill at 10% health or less.")
+    item("Revenant: an enemy who killed one of us. Seen again, the guild hears it.")
+    G.soulsDetails(table.concat(rows, "\n"), function(text, seg) if seg and right[text] then seg.right = right[text] end end)
+    return true
+end
+-- The bar on the Hunger's line and the rule at the foot. After every redraw: cheap when another screen is open.
+function G.soulsBar()
+    local view, area = views.souls, _G[G.FIG_AREAS.souls]
+    local S = view and view.soulsLook
+    local on = G.modernOn() and G.nav and G.nav.view == "souls"
+    if not (view and area) or not (on or S) then return end
+    if not S then
+        S = {note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")}
+        S.note:SetJustifyH("LEFT")
+        S.note:SetText("Souls are the addon's own tally. They never award Favor.")
+        view.soulsLook = S
+    end
+    local C = ns.MODERN_COLORS
+    -- Where the list ends today, before the rule takes its room. Another hand may have moved it since.
+    local p, rel, rp, x, y
+    for i = 1, tonumber((area:GetNumPoints())) or 2 do
+        local a, b, c, d, e = area:GetPoint(i)
+        if a == "BOTTOMRIGHT" then p, rel, rp, x, y = a, b, c, d, e end
+    end
+    if type(y) == "number" and y ~= S.set then S.base = y end
+    local base = S.base or 40
+    if on then
+        S.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        S.note:ClearAllPoints()
+        S.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 4, base)
+        S.note:Show()
+        if p then S.set = base + 18; area:SetPoint(p, rel, rp, x, S.set) end
+    else
+        S.note:Hide()
+        if S.set and p and y == S.set then area:SetPoint(p, rel, rp, x, base) end
+        S.set = nil
+    end
+    local r = G.soulsDetails(nil, "rows")[1]
+    if not r then return end
+    local part = on and G.soulsBarOn or nil
+    local left, room = 0, 0
+    if part and r:IsShown() then
+        local wide = tonumber((r:GetWidth())) or 0
+        if wide < 200 then wide = 520 end
+        left = 4 + math.ceil(tonumber((r.text:GetStringWidth())) or (#(r.text:GetText() or "") * 6)) + 12
+        room = wide - left - (8 + math.ceil(tonumber((r.count:GetStringWidth())) or 70) + 12)
+    end
+    if room < 40 then
+        if r.soulsTrack then r.soulsTrack:Hide(); r.soulsFill:Hide() end
+        return
+    end
+    if not r.soulsTrack then
+        r.soulsTrack, r.soulsFill = r:CreateTexture(nil, "ARTWORK"), r:CreateTexture(nil, "OVERLAY")
+        r.soulsTrack:SetTexture("Interface\\Buttons\\WHITE8X8"); r.soulsFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+    end
+    r.soulsTrack:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    r.soulsFill:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
+    r.soulsTrack:ClearAllPoints(); r.soulsTrack:SetPoint("TOPLEFT", r, "TOPLEFT", left, -9); r.soulsTrack:SetSize(room, 4)
+    r.soulsFill:ClearAllPoints(); r.soulsFill:SetPoint("TOPLEFT", r, "TOPLEFT", left, -9); r.soulsFill:SetSize(math.max(1, math.floor(room * part)), 4)
+    r.soulsTrack:Show(); r.soulsFill:Show()
+end
+
+-- 0.240.0, the final look, step 5. Modern: Most Wanted is a table on one panel under the figures of World PvP, in place
+-- of the posters. A row says what a poster said: the rank, who, where last seen, the kills both ways, and the reward
+-- when a bounty is open on that name. The rest of a poster is under the pointer. Other skins keep the posters.
+-- What is open on a name, in words for the Reward column. nil when nothing is.
+function G.worldpvpReward(name)
+    local gold, souls, any = 0, 0, false
+    for _, b in ipairs(G.boardRows()) do
+        if b.status == "Open" and not b.guildwide and b.target and ns.sameName(b.target, name) then
+            any = true
+            if b.auto then
+                souls = souls + (tonumber(b.souls) or 0)
+                gold = gold + (tonumber((select(2, ns.bountyPledges(b, b.claim ~= nil)))) or 0)
+            else gold = gold + (tonumber(b.gold) or 0) end
+        end
+    end
+    if not any then return nil end
+    if souls > 0 then return souls .. " Souls" .. (gold > 0 and (" and %d gold"):format(gold) or "") end
+    return gold .. " gold"
+end
+-- Track works on a name a guildmate saw in the last 30 minutes, and Stop on the name you track.
+function G.worldpvpCanTrack(name)
+    if not G.sightsOn() then return false end
+    if G.isTracked(name) then return true end
+    return ns.sightsPrune(db, G.serverNow())[ns.shortName(tostring(name or "")):lower()] ~= nil
+end
+function G.worldpvpHex(c) return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
+function G.worldpvpRow(M, i)
+    local r = M.rows[i]
+    if r then return r end
+    r = CreateFrame("Frame", nil, views.worldpvp)
+    r:SetHeight(22)
+    r.cols = {}
+    for k = 1, 6 do
+        local t = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        t:SetJustifyH("LEFT")
+        if t.SetWordWrap then t:SetWordWrap(false) end
+        r.cols[k] = t
+    end
+    r.rule = r:CreateTexture(nil, "BACKGROUND")
+    r.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.rule:SetHeight(1)
+    r.rule:SetPoint("TOPLEFT", r, "TOPLEFT", 8, 0)
+    r.rule:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, 0)
+    -- The poster's own button: Place Bounty opens with this name filled in.
+    r.bounty = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+    r.bounty:SetSize(58, 18)
+    r.bounty:SetText("Bounty")
+    r.bounty:SetScript("OnClick", function(self)
+        G.openTab("guild")
+        showView("placebounty")
+        if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
+    end)
+    r.track = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+    r.track:SetSize(52, 18)
+    r.track:SetText("Track")
+    r.track:SetScript("OnClick", function(self) if self.target then G.trackSay(self.target) end end)
+    for _, b in ipairs({r.bounty, r.track}) do
+        b:SetScript("OnEnter", function(self)
+            if not (self.tip and GameTooltip) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
+            GameTooltip:AddLine(self.tip, .95, .90, .82, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        if G.skin then pcall(G.skin, b) end
+    end
+    r.bounty.tip = "Opens Place Bounty with this name filled in"
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", function(self)
+        if not (self.tipLines and GameTooltip) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
+        for _, l in ipairs(self.tipLines) do GameTooltip:AddLine(l, .95, .90, .82, true) end
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    M.rows[i] = r
+    return r
+end
+-- wanted: the list to draw, or nil under another skin, which hides the table. Returns how many names it shows.
+function G.worldpvpModern(wanted)
+    local view = views.worldpvp
+    local M = view.mWanted
+    if not wanted then
+        if M and M.on then
+            M.on = false
+            M.back:Hide(); M.fill:SetShown(false); M.edge:SetShown(false)
+            for _, h in ipairs(M.heads) do h:Hide() end
+            for _, r in ipairs(M.rows) do r:Hide() end
+        end
+        return 0
+    end
+    if not M then
+        M = {heads = {}, rows = {}}
+        M.back = CreateFrame("Frame", nil, view)
+        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill")
+        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge")
+        for i, words in ipairs(G.WORLDPVP_HEADS) do
+            local h = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+            h:SetText(words)
+            M.heads[i] = h
+        end
+        M.measure = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        M.measure:Hide()
+        view.mWanted = M
+    end
+    M.on = true
+    for _, p in ipairs(G.posters or {}) do p:Hide() end
+    local C = ns.MODERN_COLORS
+    local all = db.ui.wantedAllTime
+    G.wpHeading:SetText(all and "Most Wanted, all time" or "Most Wanted this week")
+    local count = G.wantedCount()
+    local want = math.min(count, #wanted)
+    local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber(view:GetWidth()) or 552
+    if W < 300 then W = 552 end
+    local high = tonumber(view:GetHeight()) or 0
+    local top = -(26 + G.figDrop("worldpvp"))
+    local headHigh, rowHigh, foot, listLeast = 24, 22, 72, 62
+    -- The lists below keep some room. Names that do not fit stand as lines in the list, first of all.
+    local n = want
+    if high >= 200 then n = math.max(0, math.min(want, math.floor((high + top - foot - headHigh - 6 - 8 - listLeast) / rowHigh))) end
+    local canBounty = ns.canPlaceBounty(db, myRank())
+    local anyReward, anyTrack = false, false
+    local wide = {}
+    for k, h in ipairs(M.heads) do
+        h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        wide[k] = tonumber((h:GetStringWidth())) or 40
+    end
+    local headWho, numWide = wide[1], 0
+    local muted, gold = G.worldpvpHex(C.muted), G.worldpvpHex(C.gold)
+    for i = 1, math.max(n, #M.rows) do
+        local e = i <= n and wanted[i] or nil
+        local r = e and G.worldpvpRow(M, i) or M.rows[i]
+        if e then
+            local name, guild = safeText(e.name), e.guild and safeText(e.guild) or nil
+            local atWar = ns.warOn(db, e.guild) ~= nil
+            local flag = e.kos and (atWar and "Kill on Sight, at war" or "Kill on Sight") or (atWar and "At war" or nil)
+            local reward = G.worldpvpReward(e.name)
+            local seen = e.lastZone and e.lastZone ~= "" and safeText(e.lastZone) or "Not seen lately"
+            r.cols[1]:SetText(tostring(i))
+            r.cols[3]:SetText(seen)
+            r.cols[4]:SetText(tostring(e.killedUs))
+            r.cols[5]:SetText(tostring(e.weKilled))
+            r.cols[6]:SetText(reward or "")
+            local cc = G.classColor({class = e.class})
+            r.cols[1]:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            r.cols[2]:SetTextColor(cc[1], cc[2], cc[3])
+            local dim = seen == "Not seen lately" and C.muted or C.text
+            r.cols[3]:SetTextColor(dim[1], dim[2], dim[3])
+            r.cols[4]:SetTextColor(C.text[1], C.text[2], C.text[3])
+            r.cols[5]:SetTextColor(C.text[1], C.text[2], C.text[3])
+            r.cols[6]:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+            numWide = math.max(numWide, tonumber((r.cols[1]:GetStringWidth())) or 10)
+            wide[3] = math.max(wide[3], tonumber((r.cols[3]:GetStringWidth())) or 0)
+            wide[6] = math.max(wide[6], tonumber((r.cols[6]:GetStringWidth())) or 0)
+            if reward then anyReward = true end
+            r.canTrack = G.worldpvpCanTrack(e.name)
+            if r.canTrack then anyTrack = true end
+            r.bounty.target, r.track.target = e.name, e.name
+            r.track:SetText(G.isTracked(e.name) and "Stop" or "Track")
+            r.track.tip = G.isTracked(e.name) and "Stops tracking this enemy" or "Sets a map pin where a guildmate saw this enemy in the last 30 minutes"
+            local tip = {name, safeText((e.class or "Class unknown") .. (e.guild and (" <" .. e.guild .. ">") or ""))}
+            if e.killedUs == 0 and e.kosNote and e.kosNote ~= "" then tip[#tip + 1] = safeText(e.kosNote)
+            else
+                tip[#tip + 1] = ("Killed %d of us (%d member%s), we killed %d, %s"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled, all and "all told" or "this week")
+                if e.kosNote and e.kosNote ~= "" then tip[#tip + 1] = safeText(e.kosNote) end
+            end
+            local tagLine = ns.tagText(e.tags)
+            if tagLine ~= "" then tip[#tip + 1] = tagLine end
+            tip[#tip + 1] = seen == "Not seen lately" and seen or ("Last seen in " .. seen)
+            if flag then tip[#tip + 1] = flag end
+            if reward then tip[#tip + 1] = "Bounty open: " .. reward end
+            r.tipLines = tip
+            r.whoParts = {name = name, flag = flag, guild = guild}
+            r:Show()
+        elseif r then
+            r:Hide()
+        end
+    end
+    -- The columns: as wide as their words, Who takes the rest. Buttons stand at the right, each kind in its own column.
+    local pad, gap = 10, 12
+    local right = pad
+    local xTrack, xBounty
+    if anyTrack then xTrack = right; right = right + 52 + 4 end
+    if canBounty then xBounty = right; right = right + 58 + 4 end
+    if right > pad then right = right + gap - 4 end
+    wide[3] = math.min(math.ceil(wide[3]), 150)
+    local fixed = math.ceil(wide[3]) + gap + math.ceil(wide[4]) + gap + math.ceil(wide[5]) + (anyReward and (gap + math.ceil(wide[6])) or 0)
+    local rankWide = math.ceil(headWho)
+    local whoWide = W - pad - rankWide - gap - gap - fixed - right
+    local folded = whoWide < 120
+    if folded then
+        rankWide = math.ceil(numWide) + 2
+        whoWide = W - pad - rankWide - 8 - gap - fixed - right
+    end
+    local x = {pad}
+    x[2] = pad + rankWide + (folded and 8 or gap)
+    x[3] = x[2] + math.max(40, whoWide) + gap
+    x[4] = x[3] + math.ceil(wide[3]) + gap
+    x[5] = x[4] + math.ceil(wide[4]) + gap
+    x[6] = x[5] + math.ceil(wide[5]) + gap
+    local shown = n > 0
+    M.back:SetShown(shown); M.fill:SetShown(shown); M.edge:SetShown(shown)
+    if shown then
+        M.back:ClearAllPoints()
+        M.back:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
+        M.back:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", 0, top - headHigh - n * rowHigh - 6)
+        M.fill:Fit(G.lookNow().card); M.edge:Fit(G.lookNow().card)
+        M.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); M.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    end
+    for k, h in ipairs(M.heads) do
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", view, "TOPLEFT", x[k], top - 7)
+        h:SetShown(shown and (k ~= 6 or anyReward) and not (k == 2 and folded))
+    end
+    for i = 1, n do
+        local r = M.rows[i]
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", view, "TOPLEFT", 1, top - headHigh - (i - 1) * rowHigh)
+        r:SetPoint("RIGHT", view, "RIGHT", -1, 0)
+        r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+        local p = r.whoParts
+        local tries = {p.name}
+        if p.guild then tries[#tries + 1] = p.name .. "  " .. muted .. "<" .. p.guild .. ">|r" end
+        if p.flag then tries[#tries + 1] = p.name .. "  " .. gold .. p.flag .. "|r" end
+        if p.flag and p.guild then tries[#tries + 1] = p.name .. "  " .. muted .. "<" .. p.guild .. ">|r  " .. gold .. p.flag .. "|r" end
+        for t = #tries, 1, -1 do
+            r.cols[2]:SetText(tries[t])
+            if t == 1 or (tonumber((r.cols[2]:GetStringWidth())) or 0) <= whoWide then break end
+        end
+        for k, t in ipairs(r.cols) do
+            t:ClearAllPoints()
+            t:SetPoint("LEFT", r, "LEFT", x[k] - 1, 0)
+            t:SetShown(k ~= 6 or anyReward)
+        end
+        r.cols[2]:SetWidth(math.max(40, whoWide))
+        r.bounty:ClearAllPoints(); r.track:ClearAllPoints()
+        if xBounty then r.bounty:SetPoint("RIGHT", r, "RIGHT", -(xBounty - 1), 0) end
+        if xTrack then r.track:SetPoint("RIGHT", r, "RIGHT", -(xTrack - 1), 0) end
+        r.bounty:SetShown(xBounty ~= nil)
+        r.track:SetShown(xTrack ~= nil and r.canTrack)
+    end
+    -- The rest of the screen starts below the table.
+    local area = _G.UDLBlackLedgerWorldPvpScroll
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, shown and (top - headHigh - n * rowHigh - 6 - 8) or top)
+        area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
+    end
+    for i, b in ipairs(G.wantedButtons or {}) do
+        b.chosen = G.WANTED_COUNTS[i] == count
+        b:SetEnabled(not b.chosen)
+    end
+    return n
+end
+-- A Kill on Sight line in Modern: the name and its note at the left, who set it at the right. A name a guildmate saw
+-- in the last 30 minutes has Track beside it. A line too long for that stays as it is.
+function G.worldpvpKosSeg(text, seg)
+    if not (G.modernOn() and type(seg) == "table") then return nil end
+    local plain = tostring(text or ""):gsub("^%s+", "")
+    local name = G.kosLinks and G.kosLinks[(plain:match("^([^:%s]+)") or ""):lower()]
+    local k = name and not name:find("^<") and ns.guildWar(db).kos[name]
+    if not k then return nil end
+    local seen = G.seenText(name)
+    local was = safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. (k.auto
+        and (", %s. Automatic"):format(date("%d %b %H:%M", k.at))
+        or "  (added by " .. safeText(k.by) .. ")") .. seen
+    if plain ~= was then return nil end
+    local second
+    if G.worldpvpCanTrack(name) then
+        local tracked = G.isTracked(name)
+        second = {text = tracked and "Stop" or "Track", run = function() G.trackSay(name) end,
+            tip = tracked and "Stops tracking this enemy" or "Sets a map pin where a guildmate saw this enemy in the last 30 minutes"}
+    end
+    local words = {}
+    if k.note ~= "" then words[#words + 1] = safeText(k.note) end
+    if seen ~= "" then words[#words + 1] = (seen:gsub("^%. ", "")) end
+    local left = safeText(name) .. (#words > 0 and ("  " .. G.worldpvpHex(ns.MODERN_COLORS.muted) .. table.concat(words, ". ") .. "|r") or "")
+    local right = k.auto and ("Automatic, " .. date("%d %b %H:%M", k.at)) or ("Set by " .. safeText(k.by))
+    local M, area = views.worldpvp.mWanted, _G.UDLBlackLedgerWorldPvpScroll
+    local fs = M and M.measure
+    if not (fs and area) then return second end
+    local rows = G.wpDetails(nil, "rows")
+    local font, size, flags = rows and rows[1] and rows[1].text:GetFont()
+    if type(font) == "string" and tonumber(size) then fs:SetFont(font, size, flags) end
+    fs:SetText(left)
+    local leftWide = tonumber((fs:GetStringWidth())) or 0
+    fs:SetText(right)
+    local rightWide = (tonumber((fs:GetStringWidth())) or 0)
+    local room = (tonumber((area:GetWidth())) or 400) - 4
+    -- The page keeps 80 for the words at the right, and a button stands just left of them.
+    if second and rightWide > 76 then return second end
+    if 30 + leftWide + 14 + math.max(80, rightWide + 8) + (second and 70 or 0) > room then return second end
+    seg.text, seg.right = left, right
+    return second
+end
+
+-- 0.240.0, the final look, step 5. Modern, War Room: the Room and After tabs have a line of their own, so they no
+-- longer lie over the last number card. One line of help stands at its left. Other skins have no tabs here.
+function G.warroomModern()
+    local view, area = views.warroom, G.wrArea
+    if not (view and area and G.nav and G.nav.view == "warroom") then return end
+    local tabs = G.subTabButtons and G.subTabButtons.warroom
+    local on = G.modernOn() and G.lookNow().cards and tabs and tabs[2] and tabs[2]:IsShown() and true or false
+    if not (on or view.mRoomLine) then return end
+    if not view.mRoomHint then
+        view.mRoomHint = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        view.mRoomHint:SetPoint("TOPLEFT", view, "TOPLEFT", 5, -4)
+        view.mRoomHint:SetJustifyH("LEFT")
+        view.mRoomHint:SetText("Select a panel name to open its screen")
+    end
+    local C = ns.MODERN_COLORS
+    view.mRoomHint:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    view.mRoomHint:SetShown(on)
+    if view.mRoomLine ~= on then
+        view.mRoomLine = on
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, on and -24 or 0)
+    end
+end
+
+-- Modern, Wars: a Black List poster is a dark card with light words, its reason has two lines and nothing stands under
+-- its Bounty button. The list reaches down to the buttons that show, and to the foot where none does.
+function G.warsModern()
+    local view, area = views.wars, _G.UDLBlackLedgerWarsScroll
+    if not (view and area and G.nav and G.nav.view == "wars") then return end
+    local on = G.modernOn()
+    if not (on or view.mWars) then return end
+    view.mWars = on
+    local C = ns.MODERN_COLORS
+    for i = 1, ns.BLACKLIST_MAX do
+        local p = G.blPosters[i]
+        local box = (on and p and p:IsShown()) and G.lookCard(view, 30 + i) or (view.lookCards and view.lookCards[30 + i])
+        if box and not (on and p and p:IsShown()) then box.drop:SetShown(false); box.fill:SetShown(false); box.edge:SetShown(false) end
+        if p then
+            p.bg:SetShown(not on); p.edge:SetShown(not on); p.mark:SetShown(not on)
+            if p.who.SetWordWrap then p.who:SetWordWrap(on) end
+            if p.who.SetMaxLines then p.who:SetMaxLines(on and 2 or 1) end
+            if on and p:IsShown() then
+                box.at:ClearAllPoints()
+                box.at:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
+                box.at:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+                for _, part in ipairs({{p.title, -6, C.gold}, {p.sub, -24, C.muted}, {p.name, -36, C.text}, {p.who, -52, C.muted}, {p.count, -78, C.gold}}) do
+                    part[1]:ClearAllPoints()
+                    part[1]:SetPoint("TOPLEFT", p, "TOPLEFT", 6, part[2])
+                    part[1]:SetPoint("TOPRIGHT", p, "TOPRIGHT", -6, part[2])
+                    part[1]:SetTextColor(part[3][1], part[3][2], part[3][3])
+                end
+            elseif not on then
+                p.small = nil
+                G.layoutPoster(p, true)
+            end
+        end
+    end
+    local council = myRank() == "Inner Council"
+    local busy = council and (G.formNow.wars ~= nil or (G.battleOn() and G.battleMode)) and true or false
+    -- With no war on, Inner Council's three buttons stand on one row.
+    local one = on and council and not busy and not (G.warMineButton and G.warMineButton:IsShown()) and true or false
+    if (view.mWarsOne or false) ~= one then
+        view.mWarsOne = one
+        for _, at in ipairs({{G.battleModeButton, 0}, {G.warCouncilButtons[11], 228}}) do
+            at[1]:ClearAllPoints()
+            at[1]:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", at[2], one and 5 or 35)
+            at[1].udlFit, at[1].udlFitSet = nil, nil
+        end
+    end
+    if not on then return end
+    local foot = busy and 124 or one and 40 or council and 64 or (G.warMineButton and G.warMineButton:IsShown()) and 40 or 4
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
+end
+
+-- 0.240.0, the final look, step 5. Modern, Battlegrounds: the recent matches are a table with column heads in the last
+-- panel of the page, newest first, and one muted line stands at the foot. The warband rows stand right above that line.
+-- Other skins: the page and the foot as they always were.
+function G.battlegroundsCells(r)
+    local n = function(v) return tonumber(v) or 0 end
+    return {date("%d %b %H:%M", r.at), safeText(tostring(r.place or "Battleground")),
+        r.won == true and "Won" or r.won == false and "Lost" or "Not known",
+        ("%d (#%d of %d)"):format(n(r.kb), n(r.kbPlace), n(r.players)), ("%d (#%d)"):format(n(r.hk), n(r.hkPlace)),
+        tostring(n(r.deaths)), tostring(n(r.honor))}
+end
+function G.battlegroundsModern(old)
+    local L = G.battlegroundsLook or {y = {}}
+    G.battlegroundsLook = L
+    if not G.modernOn() then
+        old()
+        if L.on then L.on = false; G.battlegroundsFoot(); G.battlegroundsTable() end
+        return
+    end
+    local text, link = G.ldCatch("bgDetails", old)
+    L.on, L.at = true, {}
+    -- Each match keeps one short line in the page, when and where. The table draws all it says over that line.
+    local any, from = false, 1
+    for i, r in ipairs(ns.warRecord(db).recaps) do
+        if i > 15 or type(text) ~= "string" then break end
+        local ok, words = pcall(ns.recapText, r)
+        local okCells, cells = pcall(G.battlegroundsCells, r)
+        if ok and okCells then
+            local a, b = text:find("\n  " .. cells[1] .. "  " .. safeText(words), from, true)
+            if a then
+                local line = "  " .. cells[1] .. "  " .. cells[2]
+                text = text:sub(1, a) .. line .. text:sub(b + 1)
+                from = a + #line
+                if ns.stream and ns.stream.on then line, cells[2] = ns.streamMask(line), ns.streamMask(cells[2]) end
+                L.at[line] = cells
+                any = true
+            end
+        end
+    end
+    if any then
+        local _, b = ("\n" .. text):find("\nRecent matches:\n", 1, true)
+        if b then text = text:sub(1, b - 1) .. G.BG_HEAD_LINE .. "\n" .. text:sub(b) end
+    end
+    G.battlegroundsFoot()
+    G.bgDetails(text, link)
+    G.battlegroundsTable()
+end
+-- The rows of the page that are a match become cells under the heads. Drawn again each time the page draws itself.
+function G.battlegroundsTable()
+    local L = G.battlegroundsLook
+    local rows = L and G.bgDetails(nil, "rows")
+    if type(rows) ~= "table" then return end
+    local area = _G.UDLBlackLedgerBattlegroundsScroll
+    if area and not L.hooked then
+        L.hooked = true
+        area:HookScript("OnSizeChanged", function() pcall(G.battlegroundsTable) end)
+        area:HookScript("OnShow", function() pcall(G.battlegroundsTable) end)
+    end
+    local on = L.on and G.modernOn()
+    local C = ns.MODERN_COLORS
+    local wide, found, head, title = {0, 0, 0, 0, 0, 0, 0}, {}, nil, nil
+    for _, r in ipairs(rows) do
+        if on and r:IsShown() and r.raw == "Recent matches:" then title = r end
+        if not r.bgHook then
+            r.bgHook = true
+            r:HookScript("OnClick", function() pcall(G.battlegroundsTable) end)
+        end
+        local cells = on and r:IsShown() and r.raw and (L.at[r.raw] or (r.raw == G.BG_HEAD_LINE and G.BG_HEADS)) or nil
+        if cells and not r.bgCols then
+            r.bgCols = {}
+            for i = 1, 7 do
+                local t = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+                t:SetJustifyH("LEFT")
+                if t.SetWordWrap then t:SetWordWrap(false) end
+                r.bgCols[i] = t
+            end
+        end
+        if cells then
+            local isHead = cells == G.BG_HEADS
+            if isHead then head = r else found[#found + 1] = r end
+            local font, size, flags = r.text:GetFont()
+            for i, t in ipairs(r.bgCols) do
+                if type(font) == "string" then t:SetFont(font, (tonumber(size) or 12) - (isHead and 2 or 0), flags) end
+                t:SetText(cells[i])
+                local c = (isHead or i == 1) and C.muted or (i == 3 and cells[i] == "Won") and C.gold or C.text
+                t:SetTextColor(c[1], c[2], c[3])
+                wide[i] = math.max(wide[i], tonumber((t:GetStringWidth())) or (#cells[i] * 6))
+            end
+        elseif r.bgCols then
+            for _, t in ipairs(r.bgCols) do t:Hide() end
+        end
+    end
+    -- Heads with no match under them, as when the names are masked for a stream, stay a plain line of words.
+    if head and #found == 0 then
+        for _, t in ipairs(head.bgCols) do t:Hide() end
+        head = nil
+    end
+    if not head then
+        for _, r in ipairs(found) do for _, t in ipairs(r.bgCols) do t:Hide() end end
+        return
+    end
+    -- The heading counts the matches, not the line of heads.
+    if title then title.count:SetText(tostring(#found)) end
+    found[#found + 1] = head
+    -- Each column is as wide as its widest words. What is left over is shared out between the columns.
+    local W = (tonumber(area and area:GetWidth()) or 520) - 4
+    local sum = 0
+    for i = 1, 7 do sum = sum + wide[i] end
+    local left, right = 18, 12
+    local gap = math.max(6, math.min(40, math.floor((W - left - right - sum) / 6)))
+    for _, r in ipairs(found) do
+        local x = left
+        r.text:SetText("")
+        for i, t in ipairs(r.bgCols) do
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", r, "TOPLEFT", x, r == head and -5 or -3)
+            t:Show()
+            x = x + wide[i] + gap
+        end
+    end
+end
+-- The foot: the muted line, then the warband rows right above it, with no empty row between them.
+function G.battlegroundsFoot()
+    local view, L = views.battlegrounds, G.battlegroundsLook
+    local on = G.modernOn()
+    if not L or not (on or L.note) then return end
+    if not L.note then
+        L.note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        L.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 2, 6)
+        L.note:SetPoint("RIGHT", view, "RIGHT", -4, 0)
+        L.note:SetJustifyH("LEFT")
+        if L.note.SetWordWrap then L.note:SetWordWrap(false) end
+        local w = G.wbWidgets
+        L.low = {w[8], w[9], w[10], G.wbInvite, G.wbReady, G.wbSave}
+        L.high = {w[4], w[5], w[6], w[7], w[2], w[3]}
+    end
+    local C = ns.MODERN_COLORS
+    L.note:SetShown(on)
+    L.note:SetText(db.ui.bgAlerts ~= false and "A recap shows by itself when a match ends. Turn that off in Settings, Alerts."
+        or "The recap on screen is off. Turn it on in Settings, Alerts.")
+    L.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local function any(list)
+        for _, x in ipairs(list) do if x:IsShown() then return true end end
+        return false
+    end
+    -- Where each piece stands: the drawn place in other skins, one line higher and closed up in Modern.
+    local lowY, highY, listY = 5, 35, 66
+    if on then
+        local y = 5 + G.BG_NOTE_TALL
+        lowY = y
+        if any(L.low) then y = y + 30 end
+        highY = y
+        if any(L.high) then y = y + 30 end
+        listY = y + 1
+    end
+    local function put(x, y)
+        if L.y[x] == y or (L.y[x] == nil and not on) then return end
+        local f = x.udlFit
+        local _, _, _, px = x:GetPoint(1)
+        if type(px) ~= "number" then return end
+        if f then
+            if not x.udlLabel then x:SetWidth(f[3]) end
+            px = f[1]
+        end
+        x.udlFit, x.udlFitSet = nil, nil
+        x:ClearAllPoints()
+        x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, y)
+        L.y[x] = y
+    end
+    for _, x in ipairs(L.low) do put(x, lowY) end
+    for i, x in ipairs(L.high) do put(x, highY + (i == 5 and 3 or i == 6 and 7 or 0)) end
+    if (L.y.list or 66) ~= listY then
+        L.y.list = listY
+        G.wbList:ClearAllPoints()
+        G.wbList:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 2, listY)
+        G.wbList:SetPoint("RIGHT", view, "RIGHT", -4, 0)
+    end
+    if not on then return end
+    local area = _G.UDLBlackLedgerBattlegroundsScroll
+    if not area then return end
+    local bottom = 5 + G.BG_NOTE_TALL + 2
+    if G.featureOn("warbands") then
+        bottom = listY + math.max(12, tonumber((G.wbList:GetStringHeight())) or 12) + 6
+    end
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, bottom)
+end
+
+-- 0.240.0, the final look, step 5. Modern, Enemy intelligence: pills choose the part of the page, and Nearby now is a
+-- table on one panel. The first pill shows the whole page as it always was. Other skins draw as before.
+-- The lines of the page that belong to one part. withSeen: the guild's sightings and Kill on Sight fit under the table.
+function G.intelSplit(text, part, withSeen)
+    local out, tag = {}, "other"
+    for line in (tostring(text) .. "\n"):gmatch("(.-)\n") do
+        if line ~= "" and line:sub(1, 1) ~= " " then
+            for _, m in ipairs(G.INTEL_MARKS) do if line:sub(1, #m[1]) == m[1] then tag = m[2] break end end
+        end
+        local keep
+        if part == "all" then keep = tag ~= "foot"
+        elseif part == "near" then keep = withSeen and tag == "seen"
+        elseif part == "map" then keep = tag == "map" or tag == "seen"
+        else keep = tag == part end
+        if keep and not (line == "" and (#out == 0 or out[#out] == "")) then out[#out + 1] = line end
+    end
+    while out[#out] == "" do out[#out] = nil end
+    return table.concat(out, "\n")
+end
+-- One enemy as the table shows it: who, class and level, guild, where seen, threat, and a line of what else is known.
+function G.intelCells(e, now)
+    local full = G.featureOn("enemycard")
+    local cls = e.class and (e.class:sub(1, 1) .. e.class:sub(2):lower()) or "Unknown class"
+    local level = tonumber(e.level)
+    local race = full and e.race and ns.cardPieceOn(db.ui, "race") and (e.race .. " ") or ""
+    local seen = full and ns.cardPieceOn(db.ui, "range") and e.range and now - (e.rangeAt or 0) <= 10 and e.range
+    if not seen then
+        local src = tostring(e.source or "")
+        seen = G.INTEL_SOURCES[src] or (src:find("target", 1, true) and "Group target") or "In sight"
+    end
+    local more = {}
+    if full then
+        local _, second = G.ecCard(e)
+        second = second and second:gsub("^%s+", ""):gsub("^<[^>]*>,? ?", "") or ""
+        if second ~= "" then more[#more + 1] = second end
+    end
+    if (e.together or 0) > 0 then more[#more + 1] = "with " .. e.together .. " other" .. (e.together == 1 and "" or "s") end
+    return {safeText(e.name), race .. cls .. " " .. (level and (level < 0 and "??" or tostring(level)) or "?"),
+        e.guild and e.guild ~= "" and safeText(e.guild) or "Not known", safeText(seen),
+        (e.kos and "Kill on Sight" or (e.band or "Low")) .. " " .. tostring(e.score or 0)}, safeText(table.concat(more, ", "))
+end
+function G.intelModern()
+    local view = views.intel
+    local on, L = G.modernOn(), view.intelLook
+    local raw = G.intelRaw
+    if not (on or L) then return end
+    if not L then
+        L = {pills = {}, heads = {}, rows = {}}
+        L.host = CreateFrame("Frame", nil, view)
+        L.host:SetAllPoints(view)
+        L.back = CreateFrame("Frame", nil, view)
+        L.fill = ns.skinBox(view, L.back, "BACKGROUND", 1, "Fill")
+        L.edge = ns.skinBox(view, L.back, "BACKGROUND", 2, "Edge")
+        for i, p in ipairs(G.INTEL_PARTS) do
+            local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
+            b.key = p[1]
+            b:SetText(p[2])
+            b:SetSize(90, 20)
+            b:SetScript("OnClick", function(self) G.intelPart = self.key; refresh() end)
+            if G.skin then pcall(G.skin, b) end
+            L.pills[i] = b
+        end
+        for i, words in ipairs(G.INTEL_HEADS) do
+            local h = L.host:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+            h:SetText(words)
+            L.heads[i] = h
+        end
+        L.rule = L.host:CreateTexture(nil, "ARTWORK")
+        L.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        L.rule:SetHeight(1)
+        L.none = L.host:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        L.foot = L.host:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        L.foot:SetJustifyH("LEFT")
+        view.intelLook = L
+    end
+    L.host:SetShown(on)
+    for _, b in ipairs(L.pills) do b:SetShown(on) end
+    if not on then
+        L.back:Hide(); L.fill:SetShown(false); L.edge:SetShown(false)
+        if L.hid then L.hid = nil; local area = _G.UDLBlackLedgerIntelScroll; if area then area:Show() end end
+        return
+    end
+    local C = ns.MODERN_COLORS
+    local part = G.intelPart or "all"
+    local near = part == "near"
+    -- The pills, in a row at the top left. The chosen one wears the soft crimson and a gold line.
+    local x = 0
+    for _, b in ipairs(L.pills) do
+        local fs = b.GetFontString and b:GetFontString()
+        local tw = tonumber(fs and fs.GetStringWidth and (fs:GetStringWidth())) or 0
+        if tw <= 0 then tw = #tostring(b:GetText() or "") * 6.5 end
+        local w = math.floor(tw + 26)
+        b:SetWidth(w)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", view, "TOPLEFT", x, -24)
+        x = x + w + 6
+        pcall(G.paintSkin, b)
+        if b.udlDark and b.udlDarkEdge then
+            local fill, edge = b.key == part and C.soft or C.control, b.key == part and C.gold or C.border
+            b.udlDark:SetColor(fill[1], fill[2], fill[3], 1); b.udlDarkEdge:SetColor(edge[1], edge[2], edge[3], 1)
+        end
+    end
+    -- The foot: one muted line above the buttons. It hangs under the page, so it moves with it when the buttons take two lines.
+    local area = _G.UDLBlackLedgerIntelScroll
+    local footY = (G.featureOn("matchups") and 70 or 40) + 14
+    L.foot:SetText(G.INTEL_FOOT)
+    L.foot:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    L.foot:ClearAllPoints()
+    if area then L.foot:SetPoint("TOPLEFT", area, "BOTTOMLEFT", -1, -2) else L.foot:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 2, footY - 14) end
+    local W = tonumber((view:GetWidth())) or 552
+    if W < 300 then W = 552 end
+    local H = tonumber((view:GetHeight())) or 0
+    local floor = H > 0 and (H - footY - 4) or 9999
+    local top = 50   -- under the pills
+    local areaTop, withSeen = top, false
+    local list, shown, tall = {}, 0, {}
+    if near then
+        local now = time()
+        local all = ns.intelNearby(G.nearby, db, now, G.intelLevel("player"))
+        for i, e in ipairs(all) do
+            if i > 10 then break end
+            local cells, more = G.intelCells(e, now)
+            list[i] = {e = e, cells = cells, more = more}
+            tall[i] = more ~= "" and 32 or 21
+        end
+        -- As many rows as the panel holds above the foot. The rest are counted on one line.
+        local y = top + 28
+        for i = 1, #list do if y + tall[i] + 6 <= floor then shown = i; y = y + tall[i] else break end end
+        while shown > 0 and shown < #list and y + 18 + 6 > floor do y = y - tall[shown]; shown = shown - 1 end
+    end
+    local ts = G.clamp(db.ui.textSize or 12, 10, 14)
+    local y = top
+    L.back:SetShown(near); L.rule:SetShown(near)
+    for i, h in ipairs(L.heads) do h:SetShown(near) end
+    if near then
+        local inner = W - 24
+        for i, h in ipairs(L.heads) do
+            h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", view, "TOPLEFT", 12 + math.floor(inner * G.INTEL_COLS[i]) + (i == 5 and 8 or 0), -(y + 9))
+        end
+        L.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+        L.rule:ClearAllPoints()
+        L.rule:SetPoint("TOPLEFT", view, "TOPLEFT", 10, -(y + 26))
+        L.rule:SetPoint("RIGHT", view, "RIGHT", -10, 0)
+        y = y + 28
+        for i = 1, shown do
+            local r, d = L.rows[i], list[i]
+            if not r then
+                r = {cols = {}}
+                for k = 1, 5 do
+                    r.cols[k] = L.host:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+                    r.cols[k]:SetJustifyH("LEFT")
+                end
+                r.more = L.host:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+                r.more:SetJustifyH("LEFT")
+                r.rule = L.host:CreateTexture(nil, "ARTWORK")
+                r.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+                r.rule:SetHeight(1)
+                L.rows[i] = r
+            end
+            for k, fs in ipairs(r.cols) do
+                local cx = math.floor(inner * G.INTEL_COLS[k])
+                local room = (k < 5 and math.floor(inner * G.INTEL_COLS[k + 1]) or inner) - cx - (k == 5 and 18 or 8)
+                -- Words too wide for their column are set smaller, never cut short.
+                local size = ts
+                G.face(fs, size, k == 1)
+                fs:SetText(d.cells[k])
+                while size > 8 and (tonumber((fs:GetStringWidth())) or 0) > room do size = size - 1; G.face(fs, size, k == 1) end
+                fs:ClearAllPoints()
+                fs:SetPoint("TOPLEFT", view, "TOPLEFT", 12 + cx + (k == 5 and 8 or 0), -(y + 5 + (k == 5 and 1 or 0)))
+                fs:SetTextColor(C.text[1], C.text[2], C.text[3])
+                fs:Show()
+            end
+            local cc = G.classColor({class = d.e.class})
+            r.cols[1]:SetTextColor(cc[1], cc[2], cc[3])
+            -- The threat stands in a small pill. Kill on Sight and Deadly wear the gold line.
+            local chip = r.cols[5]
+            G.lookPill(L.host, chip, true)
+            if chip.lookPill then
+                local hot = d.e.kos or d.e.band == "Deadly"
+                local edge = hot and C.gold or C.border
+                chip.lookPill.fill:SetColor(C.control[1], C.control[2], C.control[3], 1)
+                chip.lookPill.edge:SetColor(edge[1], edge[2], edge[3], 1)
+            end
+            r.more:SetText(d.more)
+            r.more:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            r.more:ClearAllPoints()
+            r.more:SetPoint("TOPLEFT", view, "TOPLEFT", 12, -(y + 19))
+            r.more:SetShown(d.more ~= "")
+            y = y + tall[i]
+            r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+            r.rule:ClearAllPoints()
+            r.rule:SetPoint("TOPLEFT", view, "TOPLEFT", 10, -(y - 1))
+            r.rule:SetPoint("RIGHT", view, "RIGHT", -10, 0)
+            r.rule:SetShown(i < shown or shown < #list)
+        end
+        local words = #list == 0 and "No enemy players in sight." or shown < #list and ("%d more on Everything."):format(#list - shown) or ""
+        L.none:SetText(words)
+        L.none:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        L.none:ClearAllPoints()
+        L.none:SetPoint("TOPLEFT", view, "TOPLEFT", 12, -(y + 3))
+        if words ~= "" then y = y + 20 end
+        y = y + 6
+        L.back:ClearAllPoints()
+        L.back:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
+        L.back:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", 0, -y)
+        L.fill:Fit(G.lookNow().card); L.edge:Fit(G.lookNow().card)
+        L.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); L.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+        areaTop = y + 8
+        withSeen = floor - areaTop >= 40
+    end
+    L.none:SetShown(near)
+    L.fill:SetShown(near); L.edge:SetShown(near)
+    for i = (near and shown or 0) + 1, #L.rows do
+        local r = L.rows[i]
+        for _, fs in ipairs(r.cols) do fs:Hide() end
+        G.lookPill(L.host, r.cols[5], false)
+        r.more:Hide(); r.rule:Hide()
+    end
+    -- The rest of the page, under the pills or the table, down to the foot line.
+    local text = raw and G.intelSplit(raw[1], part, withSeen) or nil
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -areaTop)
+        area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, footY)
+        if raw and text == "" then L.hid = true; area:Hide() elseif L.hid then L.hid = nil; area:Show() end
+    end
+    if raw then
+        G.intelRaw = nil
+        G.intelDetailsOld(text, raw[2])
     end
 end

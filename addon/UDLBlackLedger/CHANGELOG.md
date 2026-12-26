@@ -6,7 +6,17 @@
 - World PvP: your honor kills in 7 days, bounties open, names on Kill on Sight.
 - Souls of the Slain: Souls you hold, earned in 7 days, earned in all.
 - Battlegrounds: matches in 7 days, won, honorable kills.
-- The figures are the addon's own counts. Other skins draw as before.
+- The figures are the addon's own counts.
+- World PvP: Most Wanted is a table with last seen, kills, a reward and the Bounty and Track buttons. Kill on Sight says who set each name.
+- Enemy intelligence: pills for Everything, Nearby now, Fight map and After a fight. Nearby enemies are a table with a threat chip.
+- War fronts: a table of place, holder and state, with pills for All fronts, Ours and Contested.
+- Souls of the Slain: Myrkul's Hunger has a time bar. Recent souls and each relic stand in their own card.
+- Battlegrounds: recent matches are a table. The empty band above the foot is gone.
+- Dungeons and raids: pills for Everything, My runs, Guild runs and Fastest clears. Each run list is a table.
+- War Room, Wars, War Season, Duel Grounds, Bone Deck and Bone Games: overlaps, wrapped headings and empty bands fixed.
+- Other skins draw as before, with three faults fixed in every skin.
+- Every skin: the paper of the Wanted and Black List posters shows again. Its frame was painted over it.
+- Every skin, Duel Grounds: Send drill note no longer stands on the list, and a call for anyone reads as a sentence.
 
 ## 0.239.0
 - Streaks: one pause a week (idea 243, the owner's choice). This changes the Devotion and Omen streak rules of 0.112.0.

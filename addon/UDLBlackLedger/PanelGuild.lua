@@ -2464,9 +2464,19 @@ function G.refreshBoneGames()
         local week = ns.mondayWeek(now)
         local picking = ns.draftPicking(week, now)
         rows[#rows+1] = "Myrkul's Draft (weekly league of guildmates):"
+        -- 0.240.0, Modern: one fact a row, so no row wraps. The same words.
+        local modern = G.modernOn()
+        if modern and picking then
+            rows[#rows+1] = ("  Picks are open for %s. Type a guildmate's name and select Draft."):format(ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now))
+            rows[#rows+1] = ("  5 picks, never yourself, a member sits on at most %d teams."):format(ns.DRAFT_TEAMS_MAX)
+        elseif modern then
+            rows[#rows+1] = "  Picks are closed. They open on Monday, server time."
+            rows[#rows+1] = "  The week's scores lock on Sunday night."
+        else
         rows[#rows+1] = picking and ("  Picks are open for %s. Type a guildmate's name and select Draft. 5 picks, never yourself, a member sits on at most %d teams."):format(
             ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now), ns.DRAFT_TEAMS_MAX)
             or "  Picks are closed. They open on Monday, server time. The week's scores lock on Sunday night."
+        end
         local team = ns.draftOf(gdb, week).teams[mine]
         if team then
             local parts = {}
@@ -2483,7 +2493,12 @@ function G.refreshBoneGames()
         if n > 0 then rows[#rows+1] = ("  Drafted %d time%s this week. Each pays you %d Souls when the week locks."):format(n, n == 1 and "" or "s", ns.DRAFT_PICKED_SOULS) end
         local champion, points = ns.draftChampion(gdb, week - 1)
         if champion then rows[#rows+1] = ("  Last week's Draft Champion: %s, %s."):format(safeText(ns.nameWith(gdb, champion)), ns.plural(points, "point")) end
+        if modern then
+            rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3."
+            rows[#rows+1] = "  Also: a Lure catch 3, a dungeon clear 3, 10 Souls earned 1."
+        else
         rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, 10 Souls earned 1."
+        end
     end
     if #rows == 0 then rows[#rows+1] = "The Bone Games are switched off. Settings, Feature switches turns them on." end
     G.bnDetails(table.concat(rows, "\n"), function(text) return go[text] end)
