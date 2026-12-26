@@ -354,10 +354,10 @@ local function takeLines(db, list, ctx, relay)
         if type(l) == "table" then
             local key, what = takeLine(db, l, ctx, relay)
             if key and what == "new" then new = true end
-            if key and what == "again" then again = db.pve.refill[key] and true or again end
+            if key and what == "again" then again = key end
         end
     end
-    return "lines", again and "again" or new and "new" or "known"
+    return "lines", again and db.pve.refill[again] and "again" or new and "new" or "known"
 end
 ns.addPveRecord("udl.raid-line", {feature = "raidloot", heard = "rlLineHeard", take = takeLine})
 ns.addPveRecord("udl.raid-lines", {feature = "raidloot", heard = "rlHeard", take = function(db, r, ctx)
