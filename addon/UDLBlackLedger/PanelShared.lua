@@ -1877,7 +1877,10 @@ function G.lookApply()
         -- over that, so the header's button was crimson on every screen.
         G.lookBox(m, m.fill, m.edge, look.name == "Modern" and 0 or radius)
         for _, b in ipairs(G.groupTabs or {}) do G.lookBox(b, b.fill, b.edge, radius) end
-        for _, a in ipairs(G.editorAreas or {}) do if not G.pagesWait or a:IsVisible() ~= false then G.lookBox(a, a.udlFill, a.udlEdge, radius, "BACKGROUND") end end
+        for _, a in ipairs(G.editorAreas or {}) do if not G.pagesWait or a:IsVisible() ~= false then
+            G.modernBand(a.udlFill, .10, .08, .09, 1)
+            G.lookBox(a, a.udlFill, a.udlEdge, radius, "BACKGROUND")
+        end end
         local a = db and G.featureOn("skins") and ns.skinAccent(db.ui) or {.79, .64, .30}
         m.edge:SetVertexColor(a[1], a[2], a[3], 1)
     end
@@ -3225,6 +3228,23 @@ end
 function G.refreshNotes()
     local name = G.memberName()
     G.notesHeading:SetText(name and ("Notes on " .. safeText(name)) or "Member Notes")
+    if not name and G.modernOn() then
+        -- 0.241.0: with no name chosen, Modern lists the newest notes on everyone. A line opens that member.
+        local all, lines, go = {}, {"Newest notes:"}, {}
+        for _, list in pairs(db.councilNotes or {}) do for _, n in pairs(list) do if not n.withdrawn then all[#all + 1] = n end end end
+        table.sort(all, function(a, b) return tostring(a.at) > tostring(b.at) end)
+        for i, n in ipairs(all) do
+            if i > 30 then break end
+            local line = ("%s, %s: %s  |cffc4b398By %s|r"):format(safeText(n.member), safeText(n.at):sub(1, 10), (safeText(n.text):gsub("%s+", " ")), safeText(n.author))
+            lines[#lines + 1] = "• " .. line
+            go[line] = function() G.noteMember:SetText(n.member); refresh() end
+        end
+        if #all == 0 then lines[2] = "None yet. Pick a member to write the first." end
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = "Only the Arch Lich and Officers see notes. A conduct warning needs three seals, and the member is told."
+        G.notesDetails(table.concat(lines, "\n"), function(line) return go[line], nil, go[line] and "Opens this member's notes" or nil end)
+        return
+    end
     if not name then
         G.notesDetails("Type a member's name.\n• Notes here are shared only among the Arch Lich and Officers\n• Conduct warnings need the seals of the Arch Lich and two Officers\n• The member is told, and sees warnings on their Readiness screen")
         return
@@ -7374,6 +7394,8 @@ function G.headSame(key)
     local head = view and view.udlHead
     -- The War Room draws its tiles in the place of its heading.
     if not head or key == "warroom" then return false end
+    -- 0.241.0: a list in Modern starts at the top of the page, so the page does not move up under the title.
+    if G.modernOn() and view.lsPane and view.lsPane:IsShown() and view.lsPane.whole then return false end
     -- A screen that put its own heading away has something else in that place.
     if not head:IsShown() and not view.udlHeadOff then return false end
     local function plain(s) return (tostring(s or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")) end

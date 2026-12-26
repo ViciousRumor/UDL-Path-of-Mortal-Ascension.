@@ -1713,7 +1713,7 @@ card("memberrecord", "Member Record", "The Black Ledger record of an Initiate or
 card("evaluation", "Mentor Evaluation", "Score a Squire or Initiate")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
-card("orderexams", "Exam reviews", "Every Knight's examinations, to approve or suggest")
+card("orderexams", "All Examinations", "Every Knight's examinations, to approve or suggest")
 card("ordermentor", "Mentor reviews", "Every Mentor's Squires, to approve or suggest")
 card("guildnotices", "Guild Notices", "From Inner Council")
 card("postnotice", "Post Notice", "Tell the whole guild")
@@ -6908,7 +6908,7 @@ views.seals.sealAll = action(views.seals, 402, 150, "Seal all waiting", function
     refresh()
     return msg
 end)
-action(views.seals, 248, 150, "Propose seat list", function()
+views.seals.seatList = function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(roster[me] and roster[me].seat, "Only the Arch Lich and Officers propose the seat list")
     local arch, officers = ns.seatsFromRoster(roster)
@@ -6917,7 +6917,8 @@ action(views.seals, 248, 150, "Propose seat list", function()
     propose(json, {}, "Seat list")
     refresh()
     return sealMessage("The seat list (Arch Lich " .. safeText(arch) .. ". Officers " .. safeText(table.concat(officers, ", ")) .. ")")
-end)
+end
+action(views.seals, 248, 150, "Propose seat list", views.seals.seatList)
 action(views.mentornotes, 0, 64, "Previous", function() noteIndex = noteIndex - 1; refresh() end)
 action(views.mentornotes, 68, 52, "Next", function() noteIndex = noteIndex + 1; refresh() end)
 action(views.council, 466, 150, "Share Mentor note", function()
@@ -7503,6 +7504,22 @@ G.SETTING_GROUPS = {
     {key = "guild", name = "Guild life", icon = "INV_Banner_02", sections = {"Roster", "New members", "Recruiting", "Calendar", "Guild Map", "Maps and war fronts", "Bone Deck", "Myrkul's Omens"}},
 }
 -- 0.228.0: a list that keeps room for buttons takes that room when the member has no button there.
+-- 0.241.0, step 6: the Order and Council screens that open as a list in Modern (G.lsDraw, PanelOrder.lua).
+-- The function that fills the list, and the page area that gets a panel once a line is open.
+G.LIST_SCREENS = {examine = {"lsExamine", "UDLBlackLedgerExamScroll"}, orderexams = {"lsOrder", "UDLBlackLedgerOrderExamScroll"},
+    ordermentor = {"lsOrder", "UDLBlackLedgerOrderMentorScroll"}, mentor = {"lsMentor", "UDLBlackLedgerMentorScroll"},
+    chronicles = {"lsReports"}, witness = {"lsWitness", "UDLBlackLedgerWitnessScroll"}, activities = {"lsActivities", "UDLBlackLedgerActivityScroll"},
+    seals = {"lsSeals", "UDLBlackLedgerSealScroll"}, council = {"lsCouncil", "UDLBlackLedgerCouncilScroll"}, deeds = {"lsDeeds", "UDLBlackLedgerDeedsScroll"},
+    cdeeds = {"lsCampaignDeeds", "UDLBlackLedgerCDeedsScroll"}, ranks = {"lsRanks", "UDLBlackLedgerRanksScroll"},
+    trials = {"lsTrials", "UDLBlackLedgerTrialsScroll"}, operations = {"lsCampaigns", "UDLBlackLedgerOpsScroll"}, rosterbook = {"lsBook"}}
+-- Screens whose page or table gets one panel behind it in Modern, and how far that reaches over the area.
+G.LIST_PANELS = {watch = {"UDLBlackLedgerWatchScroll", 24, 10}, service = {"UDLBlackLedgerServiceScroll", 4}}
+G.LIST_PART = {}   -- the pill chosen on each of them
+-- What a promotion still needs, in a word or two, by how the full line on the page starts.
+G.RANK_LEFT = {{"Path approved", "Path"}, {"Minimum service", "time in rank"}, {"Mandatory", "Must do quests"}, {"Sworn Oaths", "Oaths"},
+    {"Oath Favor", "Favor"}, {"Epic Quest", "Epic Quest"}}
+G.BOOK_WORDS = {joined = "Joined the guild", rejoined = "Rejoined the guild", left = "Left the guild", promoted = "Promoted to %s", demoted = "Rank is now %s",
+    level = "Reached level %s", note = "New public note", onote = "New officer note", returned = "Back after %s days", banned = "Banned player rejoined"}
 G.FOOT_LISTS = {readiness = {"UDLBlackLedgerReadinessScroll", 48}, firststeps = {"UDLBlackLedgerStepsScroll", 48},
     grounds = {"UDLBlackLedgerGroundsScroll", 72}, season = {"UDLBlackLedgerSeasonScroll", 72}, runs = {"UDLBlackLedgerRunsScroll", 40},
     recruitment = {"UDLBlackLedgerRecruitScroll", 40},

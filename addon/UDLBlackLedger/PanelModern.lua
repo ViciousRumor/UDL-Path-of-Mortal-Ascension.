@@ -668,3 +668,26 @@ function G.modernEmpty(e, shown)
         e.text:SetTextColor(ns.MODERN_COLORS.text[1], ns.MODERN_COLORS.text[2], ns.MODERN_COLORS.text[3])
     end
 end
+
+-- 0.241.0: a section band, a chosen heading and a note box in the palette of the skin in use.
+function G.modernBand(tex, r, g, b, a)
+    if G.modernOn() then local c = ns.MODERN_COLORS.control; tex:SetVertexColor(c[1], c[2], c[3], 1) else tex:SetVertexColor(r, g, b, a) end
+end
+function G.modernPicked(fs)
+    if G.modernOn() then local c = ns.MODERN_COLORS.gold; fs:SetTextColor(c[1], c[2], c[3]) else fs:SetTextColor(1, .82, 0) end
+end
+-- A form's tall text box: round and in the palette in Modern, the plain box it was in another skin.
+function G.modernBox(bg, alpha, host)
+    local on = G.modernOn()
+    if on and not bg.mFill then
+        bg.mFill, bg.mEdge = ns.skinBox(host, bg, "BORDER", 0, "Fill"), ns.skinBox(host, bg, "BORDER", 1, "EdgeSmall")
+    end
+    bg:SetVertexColor(.10, .08, .09, on and 0 or alpha or 1)
+    if not bg.mFill then return end
+    local C, r = ns.MODERN_COLORS, G.lookNow().button or 7
+    if on then
+        bg.mFill:Fit(math.max(1, r - 1)); bg.mEdge:Fit(r)
+        bg.mFill:SetColor(C.control[1], C.control[2], C.control[3], 1); bg.mEdge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    end
+    bg.mFill:SetShown(on); bg.mEdge:SetShown(on)
+end

@@ -97,9 +97,13 @@ ns.MODERN_MAIN = {
     worldpvp = "Call to arms", warroom = {"Send answers", "Change answers", "Call to arms"}, bounties = "@main", placebounty = "Place bounty",
     battlegrounds = {"Send answers", "Change answers", "New warband"}, wars = "Declare war", grounds = "Pick grounds", duels = "Looking for a duel",
     season = "Set season", blooding = "Begin the Blooding",
-    activities = "Give activity", decree = "Copy to post", memberrecord = "Save entry", evaluation = "Save entry",
+    activities = {"Check it", "Give an activity", "Give activity"}, decree = "Copy to post", memberrecord = "Save entry", evaluation = "Save entry",
     membernotes = "Add note",
-    ranks = "Admit as", trials = "Send to", operations = "Prepare campaign", seals = "Propose seat list",
+    -- 0.241.0: a list's first line that waits on you, then the page's own button
+    ranks = {"Promote", "Admit", "Record promotion"}, trials = {"Judge", "Approve", "Send to"}, operations = {"New campaign", "Prepare campaign", "Assign"},
+    seals = {"Seal it", "Seal"}, council = {"Approve", "Seal this Path", "Send decision"}, deeds = {"Verify", "Send judgment"},
+    cdeeds = {"Verify", "Send campaign"}, examine = {"Examine", "Send examination"}, orderexams = {"Approve", "Propose exam"},
+    ordermentor = {"Approve", "Propose Mentor"}, mentor = {"Read", "Send note"}, chronicles = {"Read", "Add comment"}, witness = {"Testify", "Send testimony"},
 }
 -- True when a button with these words is the screen's main action.
 function ns.modernMain(key, words)

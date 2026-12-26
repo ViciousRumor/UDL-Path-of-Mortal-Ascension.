@@ -27,7 +27,7 @@ function G.drawRoster(rows, viewerRank)
         h:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 3 + math.floor(at.x * width), -30)
         h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
         h.text:SetText((G.tallyColumns() and ({status = "Favor", ledger = "Souls"})[col[1]] or col[3]) .. (col[1] == sortKey and (sort.desc and " v" or " ^") or ""))
-        if col[1] == sortKey then h.text:SetTextColor(1, .82, 0) else h.text:SetTextColor(.73, .64, .57) end
+        if col[1] == sortKey then G.modernPicked(h.text) else h.text:SetTextColor(.73, .64, .57) end
     end
     local font, size, flags = G.rosterFont:GetFont()
     local folded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
@@ -87,7 +87,7 @@ function G.drawRoster(rows, viewerRank)
         if type(font) == "string" then hc:SetFont(font, (size or 12) + 1, flags) end
         hc:SetText((folded[g] and "+ " or "- ") .. g .. ("   %d member%s - %d online"):format(#list, #list == 1 and "" or "s", on))
         hc:SetTextColor(.90, .80, .62)
-        head.band:SetVertexColor(.30, .22, .16, .55)
+        G.modernBand(head.band, .30, .22, .16, .55)
         place(head, 22)
         shade = false
         if not folded[g] then
@@ -3263,6 +3263,13 @@ function G.newTable(opts)
     function t.draw(groups, footer)
         t.last = {groups, footer}
         local st = t.state()
+        -- 0.241.0: a table on a panel (Modern) stands in from the panel's edge.
+        local inset = opts.store == "watch" and G.modernOn() and 7 or 0
+        if inset ~= (t.inset or 0) then
+            t.inset = inset
+            t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + inset, opts.top or -50)
+            t.rule:SetPoint("TOPLEFT", v, "TOPLEFT", inset, (opts.top or -50) + 4)
+        end
         local width = math.max(300, (tonumber(t.area:GetWidth()) or 600) - 4)
         t.content:SetWidth(width)
         local layout = t.layout()
@@ -3270,10 +3277,10 @@ function G.newTable(opts)
         for i, col in ipairs(opts.columns) do
             local h, at = t.heads[i], layout[col[1]]
             h:ClearAllPoints()
-            h:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + math.floor(at.x * width), (opts.top or -50) + 20)
+            h:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + inset + math.floor(at.x * width), (opts.top or -50) + 20)
             h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
             h.text:SetText(col[3] .. (col[1] == sortKey and (st.sort.desc and " v" or " ^") or ""))
-            if col[1] == sortKey then h.text:SetTextColor(1, .82, 0) else h.text:SetTextColor(.73, .64, .57) end
+            if col[1] == sortKey then G.modernPicked(h.text) else h.text:SetTextColor(.73, .64, .57) end
         end
         local font, size, flags = t.font:GetFont()
         local function fontFor(fs, d) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) + (d or -1)), flags) end end
@@ -3311,7 +3318,7 @@ function G.newTable(opts)
             local folded = st.folded[g.title] == true
             hc:SetText((folded and "+ " or "- ") .. g.title .. ("   %d"):format(#list))
             hc:SetTextColor(.90, .80, .62)
-            head.band:SetVertexColor(.30, .22, .16, .55)
+            G.modernBand(head.band, .30, .22, .16, .55)
             place(head, 22)
             if not folded then
                 if #list == 0 then
@@ -3417,7 +3424,7 @@ end
 
 function G.refreshWatch()
     local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
-    G.watchHeading:SetText("Members to look after")
+    G.watchHeading:SetText(G.modernOn() and "Watch" or "Members to look after")
     local known = {}
     for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
     local function group(title, empty, list, describe)
@@ -4148,7 +4155,7 @@ function G.drawHomeNews(parent, contentHeight)
     head.text:SetText("Guild News")
     head.text:SetTextColor(.90, .80, .62)
     head.date:SetText(#items > 0 and "all news >" or "")
-    head.band:SetVertexColor(.30, .22, .16, .55)
+    G.modernBand(head.band, .30, .22, .16, .55)
     place(head, 22)
     if #items == 0 then
         used = used + 1

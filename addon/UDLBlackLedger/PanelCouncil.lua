@@ -117,7 +117,7 @@ function refreshDeeds()
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. G.ofCount(deedIndex, #rows)) or "No deeds received")
-    local count = G.featureOn("deedqueue") and (G.councilCountLine() .. "\n\n") or ""
+    local count = G.featureOn("deedqueue") and not G.modernOn() and (G.councilCountLine() .. "\n\n") or ""
     deedsDetails(count .. (row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online."))
     views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
     views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
@@ -243,7 +243,7 @@ function refreshCampaignDeeds()
     views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
     views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
     cdeedsHeading:SetText(row and ("Campaign deed" .. G.ofCount(cdeedIndex, #rows)) or "No campaign deeds")
-    local count = G.featureOn("deedqueue") and (G.councilCountLine() .. "\n\n") or ""
+    local count = G.featureOn("deedqueue") and not G.modernOn() and (G.councilCountLine() .. "\n\n") or ""
     cdeedsDetails(count .. (row and describeCampaignDeed(row.deed) or "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads."))
 end
 
@@ -519,4 +519,203 @@ end
 function G.practiceHush(text)
     if text == nil or not ns.aboutPractice(text) or G.practiceShown() then return text end
     return ns.hushPractice(text)
+end
+
+-- 0.241.0, step 6: the Council tab's lists in Modern (G.lsDraw, PanelOrder.lua) ------------------------------------
+function G.lsSeals(key)
+    local out, view = {}, views.seals
+    local need = ns.SEALS.archLich + ns.SEALS.officers
+    for i, row in ipairs(ns.pendingSeals(db)) do
+        local lines = {}
+        for l in (ns.describeSeal(row.entry) .. "\n"):gmatch("([^\n]*)\n") do if l:find("%S") then lines[#lines + 1] = safeText(l:gsub("^%s+", "")) end end
+        local mine = sealedByMe(row.entry)
+        local arch, officers = ns.sealCount(row.entry)
+        local function open() return G.lsOpenPage(key, function() sealIndex = i end) end
+        out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub(" %- ", ", ")), open = open, done = mine,
+            chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
+            acts = mine and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
+    end
+    local adds = {}
+    if G.featureOn("sealall") and #G.sealsWaitingOnMe() > 1 then
+        adds[1] = {"Seal all waiting", function() local msg = G.sealAllWaiting(); refresh(); return msg end}
+    end
+    adds[#adds + 1] = {"Propose seat list", view.seatList}
+    local rise = G.readyToRise and G.readyToRise() or 0
+    return {rows = out, adds = adds, line = "Every approval needs three seals: the Arch Lich and two Officers.",
+        foot = rise > 0 and (ns.plural(rise, "member") .. " ready to rise, see Ranks") or "The third seal makes it final.",
+        empty = ("Nothing waits for a seal. Your seat: %s.\n\n%s"):format(tostring(roster[me] and roster[me].seat or "none"), G.seatText())}
+end
+function G.lsCouncil(key)
+    local out, compact = {}, G.featureOn("pathreview")
+    for i, row in ipairs(entries("asCouncil")) do
+        local e = row.entry
+        local ok, draft = pcall(ns.decode, e.plan or "")
+        local n = ok and (#(draft.mandatoryQuestIds or {}) + #(draft.electiveQuestIds or {})) or 0
+        local favor = 0
+        for _, id in ipairs(ok and draft.electiveQuestIds or {}) do favor = favor + (ns.catalog[id] and ns.catalog[id].favor or 0) end
+        local _, seals = ns.pathSealLine(db, e.character)
+        local function open(pick, box)
+            return function() return G.lsOpenPage(key, function() councilIndex = i; if pick and not compact then outcomeIndex = pick end end, box) end
+        end
+        out[i] = {name = safeText(e.character) .. ", " .. safeText(e.rank), sub = ("%s. %d Favor planned"):format(ns.plural(n, "quest"), favor), open = open(),
+            chip = e.status and safeText(e.status) or (seals or 0) > 0 and (seals .. " of 3 seals") or "New", done = e.status and true or false,
+            mark = e.status and "check" or "ring", acts = e.status and {{"Open", open()}} or {{"Send back", open(2, decisionNotes)}, {"Approve", open(1)}}}
+    end
+    return {rows = out, foot = "Approve adds your seal. The Path is live after three seals.", empty = "Paths from Recruits, Initiates and Squires arrive here by themselves."}
+end
+function G.lsDeeds(key)
+    local part, out, wait, judged = G.LIST_PART[key] or "wait", {}, 0, 0
+    for i, row in ipairs(petitionRows()) do
+        local e = row.entry
+        if e.status then judged = judged + 1 else wait = wait + 1 end
+        if (part == "wait") == (e.status == nil) then
+            local name, q = G.lsQuest(e.questId)
+            local said = {}
+            for knight, json in pairs(e.examinations or {}) do
+                local ok, x = pcall(ns.decode, json)
+                if ok and x.recommendation then said[#said + 1] = safeText(x.examiner and x.examiner.knight or knight) .. ": " .. safeText(x.recommendation) end
+            end
+            table.sort(said)
+            local function open(pick, box)
+                return function() return G.lsOpenPage(key, function() deedIndex = i; judgmentIndex = pick or judgmentIndex end, box) end
+            end
+            out[#out + 1] = {name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status and "check" or "ring",
+                sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. q.favor .. " Favor") or ""),
+                chip = e.status and (e.credit and "Favor given" or safeText(e.status)) or nil,
+                acts = e.status and {{"Open", open()}} or {{"Ask for a fix", open(2, deedNotes)}, {"Verify", open(1)}}}
+        end
+    end
+    return {rows = out, part = part, pills = {{"wait", "To judge " .. wait, G.lsPill(key, "wait")}, {"done", "Judged " .. judged, G.lsPill(key, "done")}},
+        foot = "No evidence. No verification. No Favor.",
+        empty = part == "wait" and "No deed waits for judgment. Evidence arrives here by itself." or "No deed is judged yet."}
+end
+function G.lsCampaignDeeds(key)
+    local out = {}
+    for i, row in ipairs(deedRowsWhere(function(d) return d.petition ~= nil end)) do
+        local d = row.deed
+        local function open(pick, box)
+            return function() return G.lsOpenPage(key, function() cdeedIndex = i; cdeedOutcome = pick or cdeedOutcome end, box) end
+        end
+        local judged = d.status == "Verified" or d.status == "Rejected" or d.status == "Revision required"
+        out[i] = {name = safeText(d.character) .. ", " .. G.lsQuest(d.questId), sub = "Witness: " .. safeText(d.leader) .. (d.testimony and "" or ", no word yet"),
+            open = open(), chip = judged and safeText(d.status) or nil, done = judged, mark = judged and "check" or "ring",
+            acts = judged and {{"Open", open()}} or {{"Ask for a fix", open(2, _G.UDLBlackLedgerCDeedNotes)}, {"Verify", open(1)}}}
+    end
+    return {rows = out, foot = "Campaign deeds follow the same rule: three seals.", empty = "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads."}
+end
+-- What a member still needs, in a few words: the first two, then how many more.
+function G.lsLeft(result)
+    local left = {}
+    for _, gate in ipairs(result.gates) do
+        if not gate.ok then
+            local words = gate.name
+            for _, w in ipairs(G.RANK_LEFT) do if gate.name:sub(1, #w[1]) == w[1] then words = w[2] end end
+            left[#left + 1] = words
+        end
+    end
+    if #left == 0 then return "Nothing, ready" end
+    local text = left[1] .. (left[2] and (", " .. left[2]) or "")
+    if #left > 2 then text = text .. ", " .. (#left - 2) .. " more" end
+    return text:sub(1, 1):upper() .. text:sub(2)
+end
+function G.lsRanks(key)
+    local out = {}
+    for i, row in ipairs(rankRows()) do
+        local function open() return G.lsOpenPage(key, function() rankIndex, rankConfirmed = i, false end) end
+        local left, act = "Your seal to admit", "Admit"
+        if row.rank ~= "Recruit" then
+            local ok, r = pcall(ns.councilReadiness, db, row.name, row.rank)
+            left, act = ok and G.lsLeft(r) or "", ok and r.ready and "Promote" or "Open"
+        end
+        if G.rankWaiting(row.name) then left, act = "Waits for seals", "Open" end
+        out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
+            open = open, acts = {{act, open}}}
+    end
+    return {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .24, .38, .52}, foot = "A promotion needs three seals before the game rank changes.",
+        empty = "No Recruits, Initiates or Squires. Members with those guild ranks appear here."}
+end
+function G.lsTrials(key)
+    local out = {}
+    for i, row in ipairs(trialRows()) do
+        local e = row.entry
+        local ok, c = pcall(ns.decode, e.customization or "")
+        local done, offered = e.status == "Verified", e.status == "Offered"
+        local waits = offered or not (done or e.status == "Approved" or e.status == "Rejected" or e.status == "Revision required")
+        local function open() return G.lsOpenPage(key, function() trialIndex = i; if waits then trialOutcome = 1 end end) end
+        out[i] = {name = safeText(e.character) .. ": " .. (ok and G.lsQuest(c.questId) or "Epic Quest"), sub = "Mentor " .. safeText(e.mentor), open = open,
+            chip = offered and "To judge" or waits and "To approve" or safeText(e.status), done = not waits, mark = waits and "ring" or "check",
+            acts = {{offered and "Judge" or waits and "Approve" or "Open", open}}}
+    end
+    return {rows = out, foot = "A judged Epic Quest opens the promotion to Knight.", empty = "Epic Quests from Mentors, and Squires' final offerings, arrive here by themselves."}
+end
+function G.lsCampaigns(key)
+    local out = {}
+    local rows = operationRows()
+    for i, row in ipairs(rows) do
+        local op = row.op
+        local function open() return G.lsOpenPage(key, function() opIndex = i end) end
+        out[i] = {name = safeText(op.campaign), sub = ("%s to %s. Led by %s"):format(safeText(op.start or "?"), safeText(op["end"] or "?"), safeText(op.leader or "nobody")),
+            chip = safeText(op.status), done = op.status == "Concluded", open = open, acts = {{"Open", open}}}
+    end
+    -- No campaign yet: the form for the first one.
+    if #out == 0 then return {page = true, rows = out} end
+    return {rows = out, adds = {{"New campaign", function() return G.lsOpenPage(key, function() opIndex = #rows + 1 end) end}},
+        foot = "Open one to advance it or to give a member a quest."}
+end
+-- The Roster Book: the pills choose the part, each a table. A member's name typed in full opens that member as before.
+function G.lsBook(key)
+    local exact, typed = G.bookTyped()
+    if exact then return {page = true, rows = {}} end
+    local book, mode = ns.rosterBook(db), G.bookMode
+    local days = db.ui.inactiveDays or ns.INACTIVE_DEFAULT
+    local inactive, bans = ns.inactiveList(roster, days), ns.banList(book)
+    local spec = {rows = {}, part = mode, top = 28 + 26, pills = {}, foot = "Only Inner Council sees the book. It holds what Officers' addons saw."}
+    local out = spec.rows
+    local function pill(part, words) spec.pills[#spec.pills + 1] = {part, words, function() return G.bookSet(part) end} end
+    pill("log", "History"); pill("inactive", "Inactive " .. #inactive); pill("bans", "Bans " .. #bans); pill("birthdays", "Birthdays")
+    if G.lnOn() then pill("deep", "Rests on one") end
+    local function pick(name) return function() G.bookName:SetText(name); refresh() end end
+    if mode == "log" then
+        spec.heads, spec.cols = {"When", "Who", "What"}, {0, .20, .42}
+        spec.empty = (typed or "") ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes."
+        for _, e in ipairs(ns.bookFilter(book, (typed or "") ~= "" and typed or nil, nil, 60)) do
+            local name = tostring(e.name)
+            out[#out + 1] = {cells = {date("%d %b %Y", e.at), safeText(name), safeText((G.BOOK_WORDS[e.kind] or e.kind):format(tostring(e.to or "?")))}, who = 2, tone = G.lsTone(name),
+                open = roster[name] and pick(name) or nil}
+        end
+    elseif mode == "inactive" then
+        spec.heads, spec.cols = {"Who", "Rank", "Away", "Main"}, {0, .28, .54, .72}
+        spec.empty = "Nobody has been away " .. days .. " days or more."
+        spec.foot = "Settings, under Roster, holds the number of days."
+        for _, e in ipairs(inactive) do
+            local main = ns.mainOf(db, e.name)
+            out[#out + 1] = {cells = {safeText(e.name), safeText(tostring(e.rankName or "?")), ns.plural(e.days, "day"), ns.sameName(main, e.name) and "" or safeText(main)},
+                tone = G.lsTone(e.name), open = pick(e.name)}
+        end
+    elseif mode == "bans" then
+        spec.empty = "Nobody is banned."
+        spec.foot = "Type a name and a reason, then Ban."
+        for _, b in ipairs(bans) do
+            out[#out + 1] = {name = safeText(b.name), sub = ("%s. By %s, %s"):format(safeText(b.reason ~= "" and b.reason or "No reason given"), safeText(b.by), date("%d %b %Y", b.at)), open = pick(b.name)}
+        end
+    elseif mode == "birthdays" then
+        spec.heads, spec.cols = {"Day", "Who"}, {0, .28}
+        spec.empty = "No birthdays this month or next."
+        spec.foot = "Members share theirs from My guild record. Month and day only."
+        local month = tonumber(G.today():sub(6, 7))
+        for i = 0, 1 do
+            local mo = (month - 1 + i) % 12 + 1
+            for _, b in ipairs(ns.birthdaysIn(db, mo, roster)) do out[#out + 1] = {cells = {ns.MONTHS[mo] .. " " .. b.day, safeText(b.name)}, who = 2, tone = G.lsTone(b.name)} end
+        end
+    else
+        local lines, go = G.lnRows(true)
+        for _, l in ipairs(lines) do
+            local words = tostring(l):gsub("^%s*•?%s*", "")
+            if words ~= "" and words ~= "Back to the guild log" then out[#out + 1] = {name = words, open = go[words]} end
+        end
+    end
+    spec.bottom = G.bookReason:IsShown() and 68 or 40
+    spec.hide = {_G.UDLBlackLedgerRosterBookScroll}
+    for _, b in pairs(G.bookButtons) do spec.hide[#spec.hide + 1] = b end
+    return spec
 end

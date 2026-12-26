@@ -21916,5 +21916,127 @@ end
         skin(was)
         pe.showView("home"); pe.refresh()
     end
+    -- 0.241.0, step 6: Order and Council open with a list in Modern. Full and empty lists, the buttons on a line, the pages, another skin.
+    do
+        local ns = rumor.ns
+        local pe = ns.panelEnv
+        local G, db, env = pe.G, pe.db, rumor.env
+        local now, wasSkin, wasPractice = os.time(), db.ui.skin, G.practice
+        G.practice = nil
+        local FIELDS = {"petitions", "examinations", "received", "chronicles", "campaigns", "campaignDeeds", "activities", "epics", "seals", "councilNotes"}
+        local was = {}
+        for _, f in ipairs(FIELDS) do was[f] = db[f] end
+        local bk = ns.rosterBook(db)
+        local wasLog, wasBans = bk.log, bk.bans
+        local function skin(name) db.ui.skin = name; G.lookCached = nil end
+        local function open(key)
+            G.lsOpen, G.lsAt, G.lsFault = nil, nil, nil
+            local ok, why = pcall(function() pe.showView(key); pe.refresh(); pe.refresh() end)
+            check(ok and not G.lsFault, key .. " draws: " .. tostring(why) .. " " .. tostring(G.lsFault))
+            return pe.views[key].lsPane
+        end
+        local KEYS = {}
+        for key in pairs(G.LIST_SCREENS) do KEYS[#KEYS + 1] = key end
+        table.sort(KEYS)
+        check(#KEYS == 15, "15 screens open with a list")
+        skin("Modern")
+        for _, f in ipairs(FIELDS) do db[f] = {} end
+        bk.log, bk.bans = {}, {}
+        for _, key in ipairs(KEYS) do
+            local P = open(key)
+            if key ~= "operations" and key ~= "activities" and key ~= "ranks" and key ~= "rosterbook" then
+                check(P and P:IsShown() and P.empty:IsShown() and #P.empty:GetText() > 5, key .. " says in words that the list is empty")
+            end
+        end
+        local Q = {} for id, q in pairs(ns.catalog) do if q.category == "Elective" then Q[#Q+1] = id end end table.sort(Q)
+        local pet = function(who, id, ev) return '{"character":"'..who..'","questId":"'..id..'","evidence":"'..ev..'","draftId":"d1"}' end
+        local ex = function(kn, rec) return '{"examiner":{"knight":"'..kn..'","reference":"BL"},"recommendation":"'..rec..'","observations":"Looks right","checks":{}}' end
+        db.petitions, db.examinations = {}, {}
+        for i, w in ipairs({"Vigil","Bone","Ghoul","Vigil"}) do
+          db.petitions["p"..i] = {json = pet(w, Q[i], "Screenshot 12"), character = w, questId = Q[i], rank = "Squire", receivedAt = now - i*90000, pathApproved = true, draftId = "d1",
+            examinations = i ~= 3 and {morth = ex("Morth", i==2 and "Additional work required" or "Recommend approval")} or nil, status = i == 4 and "Verified" or nil}
+          db.examinations["p"..i] = {json = pet(w, Q[i], "Screenshot 12"), character = w, questId = Q[i], rank = "Squire", sent = i == 4 and "x" or nil, recommendation = i==4 and "Recommend approval" or nil}
+        end
+        local plan = function(who, rank, m) return '{"character":"'..who..'","rank":"'..rank..'","draftId":"d1","mandatoryQuestIds":["'..Q[9]..'"],"electiveQuestIds":["'..Q[5]..'","'..Q[6]..'"],"mentor":"'..m..'","mandatoryPicks":true,"plannedElectiveFavor":40}' end
+        db.received = {a = {plan = plan("Vigil","Squire",pe.me), asCouncil = true, asMentor = true, character = "Vigil", rank = "Squire", receivedAt = now-86400}, b = {plan = plan("Bone","Squire","Morth"), asCouncil = true, asMentor = true, character = "Bone", rank = "Squire", receivedAt = now-3*86400, myNote = "x", status = "Approved", note='{"draft":{"draftId":"d1","character":"Bone"},"note":{"mentor":"Morth","text":"Good","recordedAt":"2026"}}'}}
+        db.chronicles = {}
+        for i, w in ipairs({"Vigil","Bone","Ghoul"}) do db.chronicles["c"..i] = {character = w, rank = "Squire", week = i == 3 and "2026-W50" or ns.chronicleWeek(), text = i == 1 and "Finished two dungeons and helped Ghoul with the first steps. Next week I send the proof for the PvP Path and try to lead a battleground with three guildmates who asked for it." or "Working on the Oaths", comments = i == 2 and {x = {author = pe.me, text = "Well done", at = "2026-12-20"}} or {}} end
+        db.campaigns = {["2026-12-01"] = {campaign = "The Siege of Ashen Vale", status = "Active", start = "2026-12-01", ["end"] = "2026-12-31", leader = "Morth", objectives = "Hold the road"}, ["2026-11-01"] = {campaign = "The Long Night", status = "Prepared", start = "2027-01-01", ["end"] = "2027-02-01", leader = pe.me}}
+        db.campaignDeeds = {a = {character = "Vigil", questId = Q[7], campaign = "The Siege of Ashen Vale", leader = pe.me, petition = pet("Vigil", Q[7], "Shot"), operationCreatedAt = "2026-12-01"}, b = {character = "Bone", questId = Q[8], campaign = "The Siege of Ashen Vale", leader = pe.me, petition = pet("Bone", Q[8], "Shot"), testimony = '{"reviewer":"Morth","outcome":"Seen","observations":"yes"}', operationCreatedAt = "2026-12-01", status = "Verified"}}
+        db.activities = {a = {recruit = "Ghoul", title = "Meet the Covenant", knight = pe.me, assignedAt = "2026-12-20", objectives = "Say hello in guild chat", report = "Done it"}, b = {recruit = "Bone", title = "First dungeon", knight = "Morth", assignedAt = "2026-12-18", objectives = "Run one", ack = true, ackBy = "Morth", report = "ok"}, c = {recruit = "Bone", title = "Read the handbook", knight = "Morth", assignedAt = "2026-12-22", objectives = "Read"}}
+        local E = {} for id, q in pairs(ns.catalog) do if q.category == "Epic" then E[#E+1] = id end end table.sort(E)
+        db.epics = {a = {character = "Vigil", mentor = "Morth", status = "Offered", customization = '{"questId":"'..E[1]..'","chapters":[{"name":"One","objective":"Do it"}],"benefit":"b","evidence":"e"}'}, b = {character = "Bone", mentor = "Morth", status = "Submitted", customization = '{"questId":"'..E[2]..'","chapters":[{"name":"One","objective":"Do it"}],"benefit":"b","evidence":"e"}'}}
+        db.seals = {a = {json = '{"schema":"udl.deed-review","status":"Verified","character":"Vigil","petition":{"character":"Vigil","questId":"'..Q[1]..'"},"favor":10,"category":"Elective"}', receivedAt = now-9, sealers = {Hollow = "Officer"}, to = {}}, b = {json = '{"schema":"udl.promotion","character":"Vigil","rank":"Knight"}', receivedAt = now-8, sealers = {[pe.me] = "Arch Lich", Hollow = "Officer"}, to = {}}, c = {json = '{"schema":"udl.order-review","member":"Vigil","knight":"Morth","kind":"mentor","verdict":"Suggestion","text":"Ask the Squire to add two Oaths from the Branch of War before the next review, and to speak with the Mentor first"}', receivedAt = now-7, sealers = {}, to = {}}}
+        local bk = ns.rosterBook(db); bk.log = {}
+        for i, e in ipairs({{"promoted","Vigil","Squire"},{"joined","Ghoul"},{"left","Ironvein"},{"level","Bone","42"},{"note","Bone","Mage"}}) do bk.log[i] = {kind = e[1], name = e[2], to = e[3], at = now - i*86400} end
+        bk.bans = {x = {name = "Badguy", reason = "Took from the guild bank", by = "Hollow", at = now-86400*9}}
+        db.councilNotes = {vigil = {a = {id="a", member = "Vigil", author = "Morth", at = "2026-12-20", text = "Busy until January. Go easy"}}}
+        local lines = {examine = 4, orderexams = 3, ordermentor = 2, mentor = 2, chronicles = 3, witness = 2, activities = 3, seals = 3, council = 2, deeds = 3, cdeeds = 2, trials = 2, operations = 2}
+        for _, key in ipairs(KEYS) do
+            local P = open(key)
+            check(P and P:IsShown() and not P.empty:IsShown() and P.rows[1]:IsShown(), key .. " lists its records")
+            local n = 0
+            for _, r in ipairs(P and P.rows or {}) do if r:IsShown() then n = n + 1 end end
+            check(not lines[key] or n == lines[key], key .. " has one line per record: " .. n)
+        end
+        local function press(key, name, words)
+            local P = open(key)
+            for _, r in ipairs(P.rows) do
+                if r:IsShown() and (r.name:GetText() or ""):find(name, 1, true) then
+                    for _, b in ipairs(r.acts) do if b:IsShown() and b:GetText() == words then b.scripts.OnClick(b); return true end end
+                end
+            end
+            check(false, key .. ": no button " .. words .. " on " .. name)
+        end
+        local function shows(key, words)
+            for _, x in ipairs({pe.views[key]:GetChildren()}) do
+                if x:IsShown() and x.GetText and x:GetText() == words then return true end
+            end
+        end
+        -- A button that judges opens that record with the answer chosen. Nothing is sent yet.
+        press("deeds", "Bone, ", "Ask for a fix")
+        check(not pe.views.deeds.lsPane:IsShown() and pe.views.deeds.lsBack:IsShown(), "the deed's page opens with a way back")
+        check((env.UDLBlackLedgerDeedsScroll and true) and pe.deedsHeading:GetText():find("Bone", 1, true), "and it is the deed of the line pressed: " .. tostring(pe.deedsHeading:GetText()))
+        check(shows("deeds", "Judgment: Revision required"), "with Revision required chosen")
+        check(db.petitions.p2.status == nil, "and no judgment is made by the list")
+        local back = pe.views.deeds.lsBack
+        back.scripts.OnClick(back)
+        check(pe.views.deeds.lsPane:IsShown() and not back:IsShown(), "Back to the list shows the list")
+        press("deeds", "Ghoul, ", "Verify")
+        check(shows("deeds", "Judgment: Verified"), "Verify opens the page with Verified chosen")
+        press("cdeeds", "Vigil, ", "Ask for a fix")
+        check(shows("cdeeds", "Judgment: Revision required"), "a campaign deed the same way")
+        press("orderexams", "Morth examined Bone", "Suggest")
+        check(shows("orderexams", "Verdict: Suggest") or shows("orderexams", "Verdict: Suggestion"), "Suggest opens the review with a suggestion chosen")
+        -- Leaving the screen and coming back shows the list again.
+        pe.showView("seals"); pe.refresh(); pe.showView("deeds"); pe.refresh()
+        check(pe.views.deeds.lsPane:IsShown(), "a screen opens with its list each time")
+        -- Seal it seals at once, once.
+        press("seals", "Verify the deed: Vigil", "Seal it")
+        local mine = 0
+        for _, e in pairs(db.seals) do if e.schema == "udl.deed-review" and e.sealers.Rumor == "Officer" and not e.done then mine = mine + 1 end end
+        check(mine == 1, "Seal it adds the Officer's seal, and one seal is not the end of it")
+        check(db.petitions.p1.status == nil, "it verifies nothing by itself")
+        -- Pills.
+        local P = open("deeds")
+        P.pills[2].scripts.OnClick(P.pills[2])
+        check(P.rows[1]:IsShown() and not P.rows[2]:IsShown() and P.rows[1].acts[1]:GetText() == "Open", "Judged shows the one judged deed")
+        P.pills[1].scripts.OnClick(P.pills[1])
+        -- Another skin has the pages it had, with every piece back.
+        skin("Rounded")
+        for _, key in ipairs(KEYS) do
+            local pane = open(key)
+            check(not (pane and pane:IsShown()), key .. " has no list in another skin")
+        end
+        open("deeds")
+        check(pe.deedsHeading:IsShown() and shows("deeds", "Send judgment"), "another skin has the deed page's heading and button")
+        skin("Modern")
+        for _, key in ipairs({"watch", "service", "decree", "membernotes", "postnotice", "reviews", "blooding"}) do open(key) end
+        for _, f in ipairs(FIELDS) do db[f] = was[f] end
+        bk.log, bk.bans = wasLog, wasBans
+        skin(wasSkin)
+        G.practice, G.lsOpen, G.lsAt = wasPractice, nil, nil
+        pe.showView("home"); pe.refresh()
+    end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
