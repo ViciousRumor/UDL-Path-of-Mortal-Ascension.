@@ -223,7 +223,7 @@ ns.MONTHS = {"January", "February", "March", "April", "May", "June", "July", "Au
 function ns.parseBirthday(text)
     local m, d = tostring(text or ""):match("^%s*(%d%d?)%s*[%-/%. ]%s*(%d%d?)%s*$")
     m, d = tonumber(m), tonumber(d)
-    if not (m and d) or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil end
+    if not (m and d) or m % 1 ~= 0 or d % 1 ~= 0 or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil end
     return m, d
 end
 function ns.buildBirthday(by, month, day, now)
@@ -237,7 +237,7 @@ function ns.noteBirthday(db, record, sender)
     if old and (old.at or 0) > at then return "birthday", old end
     local m, d = tonumber(record.month), tonumber(record.day)
     if m == 0 and d == 0 then db.birthdays[k] = {name = ns.shortName(sender), at = at, cleared = true}; return "birthday", db.birthdays[k] end
-    if not (m and d) or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil, "not a real day" end
+    if not (m and d) or m % 1 ~= 0 or d % 1 ~= 0 or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil, "not a real day" end
     db.birthdays[k] = {name = ns.shortName(sender), month = m, day = d, at = at}
     return "birthday", db.birthdays[k]
 end

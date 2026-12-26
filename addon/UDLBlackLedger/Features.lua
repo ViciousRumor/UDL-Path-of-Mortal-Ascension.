@@ -71,13 +71,14 @@ end
 
 -- own: the member's own switch, whatever Inner Council set for the guild.
 function ns.featureOn(ui, key, own)
-    key = ns.switchHost(ui, key) or key
+    if ns.SWITCH_MERGES[key] then key = ns.switchHost(ui, key) or key end
     local def = ns.FEATURE_BY[key]
     if not def then return true end
     if def.guild and not own and ns.guildOff(key) then return false end   -- 0.181.0: turned off by Inner Council
-    local v = nil
-    if ui and type(ui.features) == "table" then v = ui.features[key] end
+    local set, v = ui and ui.features, nil
+    if type(set) == "table" then v = set[key] else set = nil end
     if v == nil then
+        if not (set and set.starter == true and ns.STARTER_GROUPS[def.group]) then return key ~= "merges" and def.default end
         -- Start small (0.112.0): a new member's switches for PvP, PvE and guild life wait until they are turned on.
         -- First-time setup (0.129.0) opens the groups the member chose, Start small or not.
         local chosen = type(ui and ui.setupGroups) == "table" and ui.setupGroups[def.group] == true

@@ -291,6 +291,7 @@ function ns.buildConductWarning(input)
 end
 
 -- Receiving ------------------------------------------------------------------------------------------
+ns.VOTES_MOST = 500   -- 0.252.0: votes of one member, the newest stay
 function ns.receiveCommunity(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
     local council = roster[sender] and roster[sender].rank == "Inner Council"
@@ -328,6 +329,11 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         local old = db.votes[record.pollId][key(sender)]
         if old and old.votedAt >= record.votedAt then return "vote", record.pollId end
         db.votes[record.pollId][key(sender)] = {choice = record.choice, votedAt = record.votedAt, json = ns.minify(json)}
+        local rows, mine = {}, key(sender)
+        for id, l in pairs(db.votes) do
+            if l[mine] then rows[#rows+1] = {at = tostring(l[mine].votedAt), key = id, drop = function() l[mine] = nil; if not next(l) then db.votes[id] = nil end end} end
+        end
+        ns.newestStay(rows, ns.VOTES_MOST)
         return "vote", record.pollId
     elseif record.schema == "udl.call" then
         if not (ns.sameName(record.by, sender) and type(record.at) == "string") then return nil, "not the sender's own call" end

@@ -376,20 +376,19 @@ function ns.splashPieceFind(word)
     end
     return nil
 end
+local function one(c, field, list, first)
+    for _, v in ipairs(list) do if (type(v) == "table" and v.key or v) == c[field] then return end end
+    c[field] = first
+end
 function ns.splashConf(ui)
     ui.splash = type(ui.splash) == "table" and ui.splash or {}
     local c = ui.splash
-    local function one(field, list, first)
-        local ok = false
-        for _, v in ipairs(list) do if (type(v) == "table" and v.key or v) == c[field] then ok = true end end
-        if not ok then c[field] = first end
-    end
-    one("when", ns.SPLASH_WHEN, "day")
-    one("seconds", ns.SPLASH_SECONDS, 8)
-    one("size", ns.SPLASH_SIZES, "normal")
-    one("place", ns.SPLASH_PLACES, "top")
-    one("sound", ns.SPLASH_SOUNDS, "none")
-    one("color", ns.SPLASH_COLORS, "bone")
+    one(c, "when", ns.SPLASH_WHEN, "day")
+    one(c, "seconds", ns.SPLASH_SECONDS, 8)
+    one(c, "size", ns.SPLASH_SIZES, "normal")
+    one(c, "place", ns.SPLASH_PLACES, "top")
+    one(c, "sound", ns.SPLASH_SOUNDS, "none")
+    one(c, "color", ns.SPLASH_COLORS, "bone")
     c.pieces = type(c.pieces) == "table" and c.pieces or {}
     return c
 end

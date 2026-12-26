@@ -17170,6 +17170,118 @@ function PVE.has(text, words, why) check(tostring(text):find(words, 1, true) ~= 
 function PVE.lacks(text, words, why) check(tostring(text):find(words, 1, true) == nil, (why or "not " .. words) .. ": " .. tostring(text):sub(1, 900)) end
 function PVE.step(f, words) local fine, text = f(); check(fine and tostring(text):find(words, 1, true), "practice: " .. words .. ": " .. tostring(text)) end
 do
+    -- 0.252.0: what the once a second work keeps between looks must follow its source at once.
+    local ns, env, G, E = vigil.ns, vigil.env, vigil.ns.panel, vigil.ns.panelEnv
+    local db, _, me = G.state()
+    -- The realm's clock: one answer inside a scan, a fresh one outside it and in the next scan.
+    local cal, scans, minute, asked, said = env.C_DateAndTime.GetCurrentCalendarTime, G.SCANS, 0, 0, {}
+    env.C_DateAndTime.GetCurrentCalendarTime = function() asked = asked + 1; return {year = 2026, month = 12, monthDay = 11, hour = 20, minute = minute} end
+    G.keptOne, G.keptBad = function() said[#said+1] = G.realmNow() end, function() error("a scan that fails") end
+    G.SCANS = {"keptOne", "keptOne", "keptBad"}
+    G.scanTick(); minute = 1; G.scanTick(); minute = 2
+    check(table.concat(said, ",") == "2026-12-11 20:00,2026-12-11 20:00,2026-12-11 20:01,2026-12-11 20:01" and asked == 2, "one answer for each scan: " .. table.concat(said, ",") .. " asked " .. asked)
+    check(G.realmNow() == "2026-12-11 20:02", "after a scan the clock is read again")
+    minute = 3; check(G.realmNow() == "2026-12-11 20:03", "and at every look outside one")
+    G.SCANS, G.keptOne, G.keptBad, env.C_DateAndTime.GetCurrentCalendarTime = scans, nil, nil, cal
+    -- The clock's distance from UTC: kept for a minute, new in the next.
+    local was, ahead, reads = env.date, 1, 0
+    env.date = function(f, t)
+        reads = reads + 1
+        return f == "*t" and {hour = 10 + ahead, min = 0, yday = 5, year = 2026} or f == "!*t" and {hour = 10, min = 0, yday = 5, year = 2026} or was(f, t)
+    end
+    local at = 1800000000 - 1800000000 % 60
+    check(G.localOffset(at) == 3600 and G.localOffset(at + 59) == 3600 and reads == 2, "one reading a minute: " .. reads)
+    ahead = 2
+    check(G.localOffset(at + 60) == 7200 and G.localOffset(at) == 7200, "summer time begins with a new minute")
+    env.date = was
+    check(G.localOffset(at) == os.difftime(at, os.time((function() local u = os.date("!*t", at); u.isdst = false; return u end)())), "the real clock again")
+    -- Yesterday, kept for the list of events, moves on with the day.
+    local ev = {events = {a = {id = "a", startsAt = "2026-12-10 20:00"}, b = {id = "b", startsAt = "2026-12-12 20:00"}, c = {id = "c", startsAt = "2026-12-12 19:00"}}, signups = {a = {}}}
+    local function ids(now) local t = {}; for i, e in ipairs(ns.upcomingEvents(ev, now)) do t[i] = e.id end return table.concat(t) end
+    check(ids("2026-12-11 20:00") == "acb" and ids("2026-12-11 20:00") == "acb" and ids("2026-12-11 20:01") == "cb" and ev.signups.a == nil, "an event leaves a day after it, to the minute")
+    -- The units looked at follow the group.
+    local inRaid, size = env.IsInRaid, env.GetNumGroupMembers
+    local raid, n = false, 0
+    env.IsInRaid, env.GetNumGroupMembers = function() return raid end, function() return n end
+    local alone = G.intelUnits()
+    check(#alone == 43 and alone[1] == "target" and alone[43] == "nameplate40" and G.intelUnits() == alone, "alone: " .. #alone)
+    n = 2; check(#G.intelUnits() == 45 and G.intelUnits()[45] == "party2target", "a party")
+    raid = true; check(#G.intelUnits() == 45 and G.intelUnits()[45] == "raid2target", "the party became a raid of the same size")
+    n = 40; check(#G.intelUnits() == 83 and G.intelUnits()[83] == "raid40target", "a full raid")
+    env.IsInRaid, env.GetNumGroupMembers = inRaid, size
+    check(#G.intelUnits() == 43 + size(), "and as it was")
+    -- One table serves every enemy: nothing of the last one stays on the next.
+    local enemyIn, nearby, level, fight = G.enemyIn, G.nearby, G.intelLevel, G.fight
+    G.nearby, G.fight = {}, nil
+    G.enemyIn = function(unit) if unit == "target" then return "Keptone", "MAGE", "Some Guild" end return "Kepttwo" end
+    G.intelLevel = function(unit) return unit == "target" and 60 or nil end
+    G.intelSee("target", "target"); G.intelSee("mouseover", "mouseover")
+    local one, two = G.nearby.Keptone, G.nearby.Kepttwo
+    check(one and two and one ~= two and one.class == "MAGE" and one.level == 60 and one.guild == "Some Guild" and one.source == "target", "the first enemy")
+    check(two.class == nil and two.level == nil and two.guild == nil and two.source == "mouseover", "the second has nothing of the first")
+    G.enemyIn, G.nearby, G.intelLevel, G.fight = enemyIn, nearby, level, fight
+    -- Threat is worked out for each enemy by its own record.
+    local td = {guildWar = {enemies = {Bad = {killedUs = 5, tags = {ganker = 2}}}}}
+    local list = ns.intelNearby({Bad = {name = "Bad", class = "ROGUE", level = 60, lastSeen = 100}, Good = {name = "Good", class = "ROGUE", level = 60, lastSeen = 100}}, td, 100, 60)
+    check(list[1].name == "Bad" and list[1].score == ns.threatScore({class = "ROGUE", level = 60}, {myLevel = 60, together = 1, killedUs = 5, tags = 2})
+        and list[2].score == ns.threatScore({class = "ROGUE", level = 60}, {myLevel = 60, together = 1}), "each its own score: " .. list[1].score .. " " .. list[2].score)
+    -- The first names of the guild follow the roster: a new one from the game, and a member who left.
+    local real = E.roster
+    E.roster = {["Kept Longname"] = {rank = "Squire"}}
+    check(G.inGuild("kept") and G.inGuild("Kept-Forever") and not G.inGuild("Fresh") and not G.inGuild("Longname"), "the first name counts")
+    E.roster["Kept Longname"] = nil; check(not G.inGuild("kept"), "gone")
+    E.roster = {["Fresh One"] = {rank = "Squire"}}; check(G.inGuild("fresh") and not G.inGuild("kept"), "a new roster")
+    E.roster = real; check(G.inGuild(me) and not G.inGuild("fresh"), "and the guild's own again")
+    -- Tracker settings: a list of its own for another character or a restored backup, and a tracker added later.
+    local ui = db.ui
+    local trackers = ui.trackers
+    G.trackerUi(); ui.trackers = {souls = {shown = true}}
+    G.trackerUi()
+    for i, t in ipairs(G.TRACKERS) do check(type(ui.trackers[t.key]) == "table" and ui.trackers[t.key].slot == i, "a new list is filled: " .. t.key) end
+    check(ui.trackers.souls.shown == true and ui.trackers.waiting.shown == false, "what it held stays")
+    G.TRACKERS[#G.TRACKERS+1] = {key = "keptlate", default = true}; G.trackerUi()
+    check(ui.trackers.keptlate and ui.trackers.keptlate.shown == true and ui.trackers.keptlate.slot == #G.TRACKERS, "a tracker added later")
+    G.TRACKERS[#G.TRACKERS] = nil
+    ui.trackers = trackers; G.trackerUi()
+    -- A tracker that is off and was never drawn is skipped, and shows at once when it is turned on.
+    local frames, key, shown = G.trackerFrames, "daily", trackers.daily.shown
+    G.trackerFrames, trackers[key].shown = {}, false
+    G.drawTracker(key); check(G.trackerFrames[key] == nil, "off: nothing is made")
+    trackers[key].shown = true; G.drawTracker(key); check(G.trackerFrames[key] and G.trackerFrames[key]:IsShown(), "on: it shows")
+    trackers[key].shown = false; G.drawTracker(key); check(not G.trackerFrames[key]:IsShown(), "off again: it hides")
+    G.trackerFrames, trackers[key].shown = frames, shown
+    -- Marks are worked out only while a map is open, and stand there at the first look after it opens.
+    local map, painter, rally, drew = env.WorldMapFrame, G.painter, db.rally, {}
+    local feature = G.featureOn
+    G.painter = {canvas = function() end, minimap = function() end, marks = function(k, _, marks) drew[k] = #marks end}
+    db.rally, G.featureOn = {map = 1413, x = .5, y = .5}, function() return true end
+    local open = map.shown
+    map.shown = false; G.mapTick(); check(drew["crown-world"] == 0 and drew["heat-world"] == 0, "closed: no marks")
+    map.shown = true; G.mapTick(); check(drew["crown-world"] >= 1, "open: the rally point")
+    map.shown = open
+    G.painter, db.rally, G.featureOn = painter, rally, feature
+    check(#G.NO_MARKS == 0 and next(G.NO_MARKS) == nil, "the empty list stays empty")
+    -- The Crown-thief's plate is marked, and loses its mark when there is no thief.
+    local crown, exists, plates, plate = db.crown, env.UnitExists, env.C_NamePlate, env.CreateFrame("Frame")
+    local plated, on = G.crownPlated, G.featureOn
+    env.C_NamePlate = {GetNamePlateForUnit = function(unit) return unit == "nameplate3" and plate or nil end}
+    env.UnitExists = function(unit) return unit == "nameplate3" end
+    G.enemyIn, G.featureOn = function(unit) return unit == "nameplate3" and "Thiefy" or nil end, function() return true end
+    G.crownPlated, db.crown = nil, {}
+    G.crownPlates(); check(rawget(plate, "udlCrown") == nil, "no thief, no mark")
+    ns.crown(db).thief = "Thiefy"; G.crownPlates(); check(plate.udlCrown and plate.udlCrown:IsShown(), "the thief is marked")
+    ns.crown(db).thief = nil; G.crownPlates(); check(not plate.udlCrown:IsShown(), "no thief any more: the mark goes")
+    db.crown, env.UnitExists, env.C_NamePlate, G.enemyIn, G.crownPlated, G.featureOn = crown, exists, plates, enemyIn, plated, on
+    -- A boss marked Not needed counts at once, and the books heal as before.
+    local bd = {bossRules = {}}
+    check(ns.bossNeeded(bd, "Deadmines", "Mr. Smite"), "needed"); bd.bossRules[ns.bossRuleKey("Deadmines", "Mr. Smite")] = {needed = false}
+    check(not ns.bossNeeded(bd, "Deadmines", "Mr. Smite") and ns.bossNeeded(bd, "Deadmines", "Cookie"), "not needed")
+    local b1, b2 = ns.queueBook({queue = {waits = 5}}), ns.queueBook({})
+    check(type(b1.waits) == "table" and type(b1.told) == "table" and b1.waits ~= b2.waits, "each book has its own lists")
+    local vows = ns.vowBook({vows = {draft = {"nothing"}, hand = {cards = {"nothing"}}}}); check(#vows.draft == 0 and vows.hand == nil, "an unknown card leaves")
+    local sp = ns.splashConf({splash = {when = "never heard of", size = "large"}}); check(sp.when == "day" and sp.size == "large" and sp.seconds == 8, "a wrong choice goes back, a good one stays: " .. tostring(sp.size))
+end
+do
     -- 0.181.0: the shared parts, then Raid loot rules.
     local ns = vigil.ns
     local T0 = 1800000000
@@ -17402,6 +17514,7 @@ do
     for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
     PE.refresh()
     PVE.has(PVE.cal(rumor), "Loot rule: Soft Reserve with bonus, 1 item each", "the rule shows on the event"); PVE.has(PVE.cal(rumor), "[Change]"); PVE.has(PVE.cal(rumor), "You may reserve 1 item\n[Reserve]")
+    PVE.has(PVE.cal(rumor), "1 item each\n[Change]\nReservers roll, past tries add a bonus\nRank breaks a tie", "the rule's name, then what it does")
     PVE.has(PVE.cal(rumor), "Rank breaks a tie. Crafting materials: guild bank"); PVE.has(PVE.cal(rumor), "Loot addon: not picked yet\n[Pick]")
     PVE.step(G.practiceRaidLoot, "reserved Practice Blade")
     check(PVE.calPress(rumor, "Reserve"), "the Reserve button"); PVE.has(PVE.box(rumor), "Reserve for Practice raid")
@@ -17428,9 +17541,24 @@ do
     PVE.step(G.practiceRaidLoot, "rolled 91 but did not reserve it"); PVE.has(PVE.box(rumor), "Others reserved it, so you do not roll"); PVE.lacks(PVE.box(rumor), "[Roll]")
     PVE.step(G.practiceRaidLoot, "should get it"); check(not G.boxIs("raiditem"), "the box is gone")
     G.rlBook("items"); PVE.has(PVE.box(rumor), "Practice Blade to "); PVE.has(PVE.box(rumor), "Reserved it, rolled 57")
+    -- 0.252.0: a long line of the book stands in rows that fit, and its rows stay on one page.
+    do
+        local lines, text = rns.raidLines, rns.raidLineText
+        local list = {}
+        for i = 1, 5 do list[i] = {l = {k = "item", event = "x", day = "2027-01-15"}, by = "Graveth", n = i, key = "k"} end
+        rns.raidLines = function() return list end
+        rns.raidLineText = function(x) return "01-15 Ashkandi, Greatsword of the Brotherhood to Mournel. Nobody reserved it, rolled 60, members before guests. Corrected by Graveth: " .. x.n end
+        G.box.page = 1; G.boxFill()
+        local rows, long = {}, 0
+        for _, r in ipairs(G.box.rows) do if r.fs:IsShown() then rows[#rows+1] = r.fs:GetText(); long = math.max(long, #rows[#rows]) end end
+        check(#rows == 10 and rows[1] == "01-15 Ashkandi, Greatsword of the Brotherhood to Mournel" and rows[2] == "    Nobody reserved it, rolled 60, members before guests." and rows[3] == "    Corrected by Graveth: 1" and rows[10] == "Page 1 of 2" and long <= 66, "three items of three rows: " .. table.concat(rows, "/"))
+        G.box.page = 2; G.boxFill(); check(G.box.rows[2].fs:GetText():find("^01%-15 Ashkandi") and G.box.rows[4].fs:GetText() == "    Corrected by Graveth: 4", "the next page starts with an item")
+        rns.raidLines, rns.raidLineText = lines, text
+    end
     -- The leader's own item: nobody reserved it, so all who need it roll.
     G.rlLeadBox("EV-practice-raid"); PVE.fill(rumor, "Item", "|cff0070dd|Hitem:18703::::::::60|h[Sample Leaf]|h|r"); check(PVE.press(rumor, "Put up"), "put up")
     PVE.has(PVE.box(rumor), "Nobody here reserved it, so all who need it roll")
+    check(PVE.box(rumor):find("^Sample Leaf\n") and PVE.box(rumor):find("Who should get it\n[Say it]\n[Drop]", 1, true) and PVE.box(rumor):find("Nobody wants it\n[Write]", 1, true), "the item is the title, so it is never cut: " .. PVE.box(rumor))
     local mate = G.practice.party[1]; G.rlRoll(); G.rlRolled(mate, 1); G.rlRolled(mate, 100); PVE.has(PVE.box(rumor), mate .. ": rolled 1\n", "the first roll counts")
     check(G.TRACKER_BY.run and G.groupRows({}, 8)[1][1]:find("Sample Leaf is up. First: ", 1, true), "the Current run tracker names the first: " .. tostring((G.groupRows({}, 8)[1] or {})[1]))
     check(PVE.press(rumor, "Give"), "give"); check(G.rl == nil and rns.raidLines(pdb())[1].l.item == "Sample Leaf" and rns.raidLines(pdb())[1].l.id == 18703, "written down")
@@ -17481,7 +17609,7 @@ do
     check(table.concat(pts, ", ") == "Duskhelm 10, Graveth 10, Mournel 10, Sorrowin 10", "as a Knight: " .. table.concat(pts, ", "))
     G.practiceRaidLoot(); G.practiceRaidLoot(); check(#rns.raidLines(PE.db) == 0 and rns.dkp(PE.db, "Duskhelm") == 0, "a new walk starts with an empty book")
     G.openView("calendar"); for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
-    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]\n[Item up]")
+    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Item up]\n[Loot book]")
     for _ = 1, 4 do G.practiceRaidLoot() end; PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]"); PVE.lacks(PVE.cal(rumor), "[Item up]", "the Loot job puts nothing up under Loot Council")
     G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "100 Souls to roll. You have 100."); check(G.rl and G.rl.item == "Practice Helm", "up")
     slash("practice officer"); check(G.rl == nil, "not for the next character"); G.practiceRaidLoot(); PE.db.events["EV-practice-raid"].organizer = PE.me
@@ -17581,6 +17709,7 @@ do
     rumor.env.GetServerTime = function() return later end
     check(said == "+50 Bone Points: attending. You have 20", "the alert says what you have: " .. tostring(said))
     check(rns.dkp(PE.db, PE.me) == 20, "capped"); PVE.has(PVE.box(rumor), "Most a member can hold: 20. Lost each week: 10%"); PVE.has(PVE.box(rumor), PE.me .. ": 20 Bone Points"); PVE.lacks(PVE.box(rumor), "raid points"); PVE.lacks(PVE.box(rumor), "A changed cap")
+    G.rlPointsBox("EV-practice-raid"); PVE.has(PVE.box(rumor), "Most a member can hold: 20. Lost each week: 10%", "the limits stand where points are given"); PVE.lacks(PVE.box(rumor), "A changed cap")
     set("dkp-cap", 30); G.rlBook("points"); PVE.has(PVE.box(rumor), "Most a member can hold: 30. Lost each week: 10%"); PVE.has(PVE.box(rumor), "A changed cap or loss counts from the next points given")
     G.rlPointsBox("EV-practice-raid"); PVE.has(PVE.box(rumor), "Bone Points\n"); PVE.has(PVE.box(rumor), "A changed cap or loss counts from the next points given")
     check(G.rlBoss("EV-practice-raid", "Onyxia") == "Onyxia: 5 Bone Points each for 4 members" and rns.dkp(PE.db, PE.me) == 25, "under the cap, nothing more is said")
@@ -21426,6 +21555,40 @@ end
             for schema, f in pairs({["udl.escort"] = {from = "a", to = "b"}, ["udl.warband"] = {name = "x"}}) do check(hear(d, "Bone", schema, f) == nil, schema .. " needs an id") end
             check(hear(d, "Rumor", "udl.tourney", {name = "x"}) == nil and hear(d, "Rumor", "udl.blooding", {recruits = {"Bone"}}) == nil, "a tournament and a Blooding need an id")
             check(select(2, hear(d, "Bone", "udl.risen", {place = "Deadmines", start = 1, who = {"Bone"}, kills = {5}})) == "invalid kill", "a kill is a row")
+            -- The parts of an official record are records too, and words are words.
+            check(ns.recordParts({petition = {assignment = {}}, review = {}}) and not ns.recordParts({review = 5}) and not ns.recordParts({packet = {review = {customization = "x"}}}) and not ns.recordParts({review = {role = 5}}), "a part of a record is a record")
+            local words = {killer = {}, question = "x"}
+            check(ns.recordTyped(words) and words.killer == nil and words.question == "x" and not ns.recordTyped({killer = {1}}) and not ns.recordTyped({report = 5}), "words are words, and nothing is left out")
+            for _, schema in ipairs({"udl.deed-review", "udl.epic-review", "udl.epic-petition", "udl.campaign-operation", "udl.ascension-council-review"}) do
+                check(select(2, hear({}, "Rumor", schema, {review = 5, authorization = 5})) == "unreadable", schema .. " with a number for a part")
+            end
+            check(hear({}, "Rumor", "udl.epic-review", {review = {role = "Inner Council", reviewer = "Rumor"}, status = "Approved", customization = {character = "Bone"}}) == nil, "an Epic Quest needs its Path")
+            check(select(2, hear({}, "Bone", "udl.birthday", {month = 4.5, day = 2})) == "not a real day", "a month is whole")
+            -- What one member may fill: the newest stay, the same in any order, and nobody else's go.
+            local limits = {{"udl.raid-help", function(i) return {event = "EV" .. i, yes = true} end, function(x) return ns.pvePart(x, "helpers") end, ns.PVE_MOST["udl.raid-help"].most},
+                {"udl.raid-reserve", function(i) return {event = "EV" .. i, items = {{i = "Blade"}}, when = "2025-01-01 10:00"} end, function(x) return ns.pvePart(x, "reserves") end, ns.PVE_MOST["udl.raid-reserve"].most},
+                {"udl.boss-deaths", function(i) return {dungeon = "Deadmines", boss = "B" .. i, causes = {Fire = 1}} end, function(x) return ns.pvePart(x, "bossdeaths") end, ns.PVE_MOST["udl.boss-deaths"].most},
+                {"udl.boss-agree", function(i) return {dungeon = "Deadmines", boss = "B" .. i, who = "Rumor", of = 5, on = true} end, function(x) return ns.pvePart(x, "notebook") end, 60, "AGREE_MOST"},
+                {"udl.tip", function(i) return {id = "T" .. i, class = "Mage", text = "Kick"} end, function(x) return ns.tips(x, "Mage") end, 60, "TIPS_MOST"},
+                {"udl.review-ask", function(i) return {id = "R" .. i, to = "Rumor", question = "x"} end, function(x) return ns.reviews(x).inbox end, 60, "REVIEWS_MOST"},
+                {"udl.vote", function(i) return {pollId = "P" .. i, choice = 1, votedAt = ns.timestamp(now - i)} end, function(x) return x.votes end, 60, "VOTES_MOST", "voter"},
+                {"udl.event-signup", function(i) return {eventId = "EV" .. i, role = "Tank", status = "Coming", signedAt = ns.timestamp(now - i)} end, function(x) return x.signups end, 60, "SIGNUPS_MOST", "character"},
+                {"udl.event", function(i) return {id = "EV" .. i, kind = "Dungeon", title = "x", place = "Deadmines", startsAt = "2099-01-01 20:00", size = 5, updatedAt = ns.timestamp(now - i)} end, function(x) return x.events end, 60, "EVENTS_MOST", "organizer"}}
+            for _, l in ipairs(limits) do
+                local schema, make, read, most, name, by = unpack(l, 1, 6)
+                local was = name and ns[name]
+                if name then check(was >= 200, name .. " is far above what a member does"); ns[name] = most end
+                local up, down = {}, {}
+                local function put(x, i) local f = make(i); f.at = now - i; local k, why = hear(x, "Bone", schema, f, by); check(k, schema .. ": " .. tostring(why)) end
+                local f = make(9999); f.at = now - 9999; check(hear(up, "Ghoul", schema, f, by), schema .. " from another member")
+                for i = 1, most + 3 do put(up, i); put(down, most + 4 - i) end
+                local c, same = 0, true
+                for k in pairs(read(down)) do c = c + 1; same = same and read(up)[k] ~= nil end
+                local u = 0
+                for _ in pairs(read(up)) do u = u + 1 end
+                check(c == most and same and u == most + 1, ("%s: %d kept, %d with another member's, of %d"):format(schema, c, u, most))
+                if name then ns[name] = was end
+            end
         end
         -- A boss marked by hand has to be one of the dungeon's bosses.
         local place
@@ -22939,6 +23102,36 @@ do
     for k, v in pairs(roster) do kept[k] = v end
     for k in pairs(kept) do roster[k] = nil end
     check(not hear(hello, "Outsider-Forever") and not hear(hello, "Grave-Forever"), "before the guild list loads no whisper is read")
+    -- 0.252.0: nobody outside the guild delivers a record, whatever its kind, and none is lost for a guildmate who logs in early.
+    local iso = ns.timestamp(env.time() - 60)
+    local function records(who)
+        local q = ns.quote(who)
+        return {event = '{"schema":"udl.event","version":1,"id":"EV-str","organizer":' .. q .. ',"kind":"Dungeon","title":"x","place":"Deadmines","startsAt":"2099-01-01 20:00","size":5,"updatedAt":"' .. iso .. '"}',
+            vote = '{"schema":"udl.vote","version":1,"pollId":"PL-str","choice":1,"voter":' .. q .. ',"votedAt":"' .. iso .. '"}',
+            attendance = '{"schema":"udl.attendance","version":1,"by":' .. q .. ',"eventId":"EV-str","organizer":' .. q .. ',"title":"x","startsAt":"2025-01-01 20:00","present":["Vigil"],"takenAt":"' .. iso .. '"}'}
+    end
+    local function there(what)
+        if what == "event" then return db.events and db.events["EV-str"] ~= nil end
+        if what == "vote" then return db.votes and db.votes["PL-str"] ~= nil end
+        return db.attendance and db.attendance["EV-str"] ~= nil
+    end
+    for what, json in pairs(records("Grave")) do
+        local queued = #pe.courier.queue
+        check(not hear(json, "Grave-Forever") and not there(what) and #pe.courier.queue == queued, "too early: no " .. what .. ", and no answer, so it is sent again")
+    end
+    for k, v in pairs(kept) do roster[k] = v end
+    for what, json in pairs(records("Outsider")) do
+        local queued = #pe.courier.queue
+        check(not hear(json, "Outsider-Forever") and not there(what) and #pe.courier.queue == queued, "a stranger brings no " .. what)
+        for _, channel in ipairs({"PARTY", "RAID", "INSTANCE_CHAT"}) do check(not hear(json, "Outsider-Forever", channel) and not hear(json, "Grave-Forever", channel) and not there(what), "nor by " .. channel) end
+    end
+    check(not hear('{"schema":"udl.chronicle","version":1,"character":"Outsider","rank":"Squire","week":"2025-W50","text":"x","publishedAt":"' .. iso .. '"}', "Outsider-Forever"), "nor a chronicle line")
+    for what, json in pairs(records("Grave")) do
+        local queued = #pe.courier.queue
+        check(hear(json, "Grave-Forever") and there(what) and #pe.courier.queue == queued + 1, "sent again, the guildmate's " .. what .. " is kept and answered")
+    end
+    db.events["EV-str"], db.votes["PL-str"], db.attendance["EV-str"] = nil, nil, nil
+    for k in pairs(kept) do roster[k] = nil end
     for k, v in pairs(kept) do roster[k] = v end
     check(hear(hello, "Grave-Forever") and not hear(hello, "Outsider-Forever"), "after it loads members are, outsiders are not")
     env.GetNormalizedRealmName = realmCall

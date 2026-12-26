@@ -97,11 +97,12 @@ function ns.receiveGoodStranger(db, record, sender, roster, now, may)
 end
 
 -- Avoid. Private unless the member shares it with a reason ------------------------------------------------------------------------
+local BOOK = {"mine", "shared", "removed", "told"}
 function ns.avoidBook(db)
     db.avoid = type(db.avoid) == "table" and db.avoid or {}
     local b = db.avoid
     -- mine: {name, reason, at}, never sent. shared: [name][by] = {name, by, reason, at, off}. removed: [name] = {by, at}.
-    for _, k in ipairs({"mine", "shared", "removed", "told"}) do b[k] = type(b[k]) == "table" and b[k] or {} end
+    for _, k in ipairs(BOOK) do b[k] = type(b[k]) == "table" and b[k] or {} end
     return b
 end
 function ns.avoidReason(text)

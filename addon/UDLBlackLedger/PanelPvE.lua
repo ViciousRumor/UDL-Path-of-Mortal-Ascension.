@@ -2007,7 +2007,7 @@ function G.fillRaid()
         local name = UnitName(unit)
         if not G.readable(name) or not name then return nil end
         local role = UnitGroupRolesAssigned and G.readableOr(UnitGroupRolesAssigned(unit))
-        out[ns.shortName(name):lower()] = {name = ns.shortName(name), role = ({TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage"})[role or ""]}
+        out[ns.shortName(name):lower()] = {name = ns.shortName(name), role = G.FILL_ROLES[role or ""]}
     end
     return out, n
 end

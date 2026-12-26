@@ -6,10 +6,10 @@ local _, ns = ...
 
 ns.RAID_RULES = {
     {key = "sr", name = "Soft Reserve", line = "only those who reserved an item roll"},
-    {key = "srb", name = "Soft Reserve with bonus", line = "reservers roll, with a bonus for each raid missed"},
+    {key = "srb", name = "Soft Reserve with bonus", line = "reservers roll, past tries add a bonus"},
     {key = "dkp", name = "DKP", line = "raid points for coming and for bosses, spent on items"},
     {key = "lc", name = "Loot Council", line = "the Officers in the raid vote in private"},
-    {key = "souls", name = "Souls roll", line = "pay Souls to roll, and the highest roll wins. Only the winner pays"},
+    {key = "souls", name = "Souls roll", line = "the highest roll wins, and only the winner pays Souls"},
 }
 ns.RAID_RULE_BY = {}
 for i, r in ipairs(ns.RAID_RULES) do r.i = i; ns.RAID_RULE_BY[r.key] = r end
@@ -36,9 +36,9 @@ function ns.ptsWord(db, start)
     return start and word:sub(1, 1):upper() .. word:sub(2) or word
 end
 ns.LOOT_EDGES = {[0] = "No edge", "Rank breaks a tie", "Members before guests"}
-ns.addPveSet({key = "loot-edge", name = "Loot: guild rank", line = "What rank does for a raid item. Locked with the raid's loot rule", choices = {0, 1, 2}, default = 0, feature = "raidloot", names = ns.LOOT_EDGES})
+ns.addPveSet({key = "loot-edge", name = "Loot: guild rank", line = "What rank does for a raid's items. Locked with its loot rule", choices = {0, 1, 2}, default = 0, feature = "raidloot", names = ns.LOOT_EDGES})
 ns.LOOT_MATS = {[0] = "Not chosen", "Rolled at the end", "Guild bank", "Loot master decides"}
-ns.addPveSet({key = "loot-mats", name = "Loot: crafting materials", line = "Where materials from a raid go. Shown on the raid. Locked with its loot rule", choices = {0, 1, 2, 3}, default = 0, feature = "raidloot", names = ns.LOOT_MATS})
+ns.addPveSet({key = "loot-mats", name = "Loot: crafting materials", line = "Where a raid's materials go. Locked with its loot rule", choices = {0, 1, 2, 3}, default = 0, feature = "raidloot", names = ns.LOOT_MATS})
 
 local low = ns.lowName
 local function isRule(r) return r == "sr" or r == "srb" end
@@ -51,10 +51,12 @@ function ns.lootExtraLine(edge, mats, rule)
     if (mats or 0) > 0 then out[#out+1] = "Crafting materials: " .. ns.LOOT_MATS[mats]:lower() end
     return #out > 0 and table.concat(out, ". ") or nil
 end
+-- Second and third: its name, and what it does, for a screen that shows them in two rows.
 function ns.raidRuleLine(r)
     local def = r and ns.RAID_RULE_BY[r.rule]
     if not def then return nil end
-    return def.name .. (isRule(r.rule) and (", " .. ns.plural(r.n, "item") .. " each") or "") .. ": " .. def.line
+    local name = def.name .. (isRule(r.rule) and (", " .. ns.plural(r.n, "item") .. " each") or "")
+    return name .. ": " .. def.line, name, def.line:sub(1, 1):upper() .. def.line:sub(2)
 end
 
 -- The rule of a raid. Before the start it may change freely. After, a change is marked and told to all.
