@@ -2076,7 +2076,6 @@ function refreshPlan()
     planSummary:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", 0, -(cellsTop + cellH + 2))
     planSummary:SetText(table.concat(extra, "\n"))
     planSummary:SetShown(#extra > 0)
-    mentorLabel:Hide()   -- the box names itself
     mentorInput:SetShown(planRank == "Squire")
     views.plan.epicNext:SetShown(planRank == "Squire")
     pcall(G.drawKindLegend)

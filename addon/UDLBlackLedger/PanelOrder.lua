@@ -1442,7 +1442,7 @@ function G.buildSettings()
     G.settingChoice("Motion", "On", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", G.switchWord(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
-        function() return "Small buttons: icons from one set, or letters. Bone keeps letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
+        function() return "Small buttons: icons from one set, or letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
     G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
         function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
     G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,

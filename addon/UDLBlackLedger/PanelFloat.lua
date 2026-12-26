@@ -246,7 +246,6 @@ function G.goTabIcon(key)
     end
     return "doc"
 end
-function G.goOff() end   -- Trackers.lua still calls it
 -- The chip at the end of the search pill: the key that opens it, or a way to set one.
 function G.goChip()
     local M = G.modern
@@ -273,12 +272,12 @@ end
 -- G.buildSettings makes the rows, and says what they do and who sees them.
 -- row: a row made with a minus and a plus button gets one slider for both. spec: name, get, set, from, to, step, show.
 function G.settingSlide(row, spec) G.settingMeta = G.settingMeta or {}; G.settingMeta[row] = spec; spec.slide = true end
--- The last row made: it is left out while gone() says so. With no function it is left out always.
-function G.settingGone(gone, row)
+-- The last row made: it is left out while gone() says so.
+function G.settingGone(gone)
     G.settingMeta = G.settingMeta or {}
-    local m = G.settingMeta[row or G.settingRows] or {}
-    m.gone = gone or function() return true end
-    G.settingMeta[row or G.settingRows] = m
+    local m = G.settingMeta[G.settingRows] or {}
+    m.gone = gone
+    G.settingMeta[G.settingRows] = m
 end
 -- The choices that open as a list: the row's name, its list, what is chosen now, and how to choose.
 function G.stPicks()
@@ -515,7 +514,6 @@ end
 function G.stPlace()
     if not G.settingSections then return end
     G.stBar()
-    for _, h in pairs(G.settingHeads) do h:Hide() end
     local y, list = 0, G.stSections()
     for _, s in ipairs(G.settingSections) do s.y = nil end
     for _, s in ipairs(list) do
@@ -710,7 +708,6 @@ function G.stPickRow(s, p, spec, name, room, at, y)
     if type(fs) == "table" and fs.SetPoint then fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", 10, 0) end
     if b.udlDark then b.udlDark:SetColor(C.ground[1], C.ground[2], C.ground[3], 1) end
 end
-function G.stOff() end   -- Trackers.lua still calls it
 -- Keys and pins ------------------------------------------------------------------------------------------------------
 function G.pinGo(i)
     local key = db and db.ui.pins[i]
@@ -980,7 +977,7 @@ function G.pillDraw()
     p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
     p.panel.show(true)
     local on = G.pieceGet("pill", "show")
-    bar:SetShown(not frame:IsShown() or on and db.ui.miniOnly ~= true and not G.proofHiding or false)
+    bar:SetShown(not frame:IsShown() or on and not G.proofHiding or false)
 end
 
 -- An enemy worth knowing about: who, how strong, and what is on their head. The game tells an addon no distance.

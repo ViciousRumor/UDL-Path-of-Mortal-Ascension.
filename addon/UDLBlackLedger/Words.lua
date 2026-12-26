@@ -22,7 +22,7 @@ ns.WORDS = {
     {"Tile click", "What selecting a tile in Plan my Path does: opens the quest on a card, or picks it at once", "Settings"},
     {"Who may recruit", "Officers and the Arch Lich always. Knights unless Inner Council says no. Squires only if it says yes", "Recruitment"},
     {"Merged parts", "Trackers and switches that belong together are one. The Phylactery shows inside Souls", "Settings"},
-    {"Window sizes", "Standard is 860 by 680 and Compact is 736 by 484. /bl test fit names any screen that does not fit", "Settings"},
+    {"Fit test", "/bl test fit opens every screen and names any that does not fit", "Settings"},
     {"Code on the stamp", "The deed's evidence code printed on the proof stamp, so one screenshot shows both. Say code stays", "Settings"},
     {"Whole log at send", "Send evidence attaches every game log line for the deed by itself. No line can be left out or edited", "Settings"},
     {"No capture warning", "A red line on Deed evidence when no proof was captured for the deed. Sending is still allowed", "Settings"},

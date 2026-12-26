@@ -2082,7 +2082,7 @@ G.slash = {
     reset = function()
         local db = G.state()
         if not (db and db.ui) then return end
-        db.ui.width, db.ui.height, db.ui.scale, db.ui.point = 736, 484, 1, nil   -- 0.228.0: the size a new install opens at
+        db.ui.scale, db.ui.point = 1, nil
         G.resetTrackers()
         if G.layout then G.layout() end
         print("|cffbb9a6eBlack Ledger:|r window and trackers reset.")

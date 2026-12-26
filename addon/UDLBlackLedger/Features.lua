@@ -109,8 +109,6 @@ function ns.startNew(db)
     ui.shareAsk = true
     ui.setupAsk = true
     db.shareLocation = false
-    -- 0.125.0: a new install opens at the overhaul's size, 736 by 484, with the tabs in the title bar.
-    ui.width, ui.height, ui.menu, ui.menuBefore = 736, 484, "bar", "side"
 end
 -- Login shows the splash or the chat line, never both.
 function ns.loginShows(splashShown, lineOn) return (not splashShown) and lineOn ~= false end
@@ -176,7 +174,7 @@ ns.addFeature({key = "recruittalk", name = "Talk with new players", line = "For 
 ns.addFeature({key = "recruitplay", name = "Play with new players", line = "Guests on Calendar events, and Good company or Avoid after a run", group = "Guild"})
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council picks the Knights and Squires who recruit", group = "Guild"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together become one", group = "Getting around"})
-ns.addFeature({key = "winsize", name = "Window sizes", line = "A Standard or Compact window, and a test of which screens fit", group = "Getting around"})
+ns.addFeature({key = "winsize", name = "Fit test", line = "/bl test fit opens every screen and names any that does not fit", group = "Getting around"})
 ns.addFeature({key = "fitrows", name = "Rows that fit", line = "Buttons too wide for the window move to a second line", group = "Getting around"})
 ns.addFeature({key = "titlebar", name = "Slim title bar", line = "The title bar is 42 tall and the emblem takes the size you choose. Off, the tall bar", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time", group = "Getting around"})

@@ -54,25 +54,6 @@ frame.ledgerBg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
 frame.ledgerBg:SetAllPoints(frame)
 frame.ledgerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
 frame.ledgerBg:SetVertexColor(.067, .063, .055, 1)
--- The banner across the top, with the shield's glow behind the emblem.
-frame.banner = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
-frame.banner:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Banner")
-frame.banner:SetPoint("TOPLEFT", 1, -1)
-frame.banner:SetPoint("TOPRIGHT", -1, -1)
-frame.banner:SetHeight(56)
--- The Knight's Codex banner: a solid band in the theme's crimson (the old picture stays loaded but unseen).
-frame.bannerFill = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
-frame.bannerFill:SetTexture("Interface\\Buttons\\WHITE8X8")
-frame.bannerFill:SetPoint("TOPLEFT", 1, -1)
-frame.bannerFill:SetPoint("TOPRIGHT", -1, -1)
-frame.bannerFill:SetHeight(56)
-frame.banner:Hide()
-frame.ledgerRule = frame:CreateTexture(nil, "ARTWORK")
-frame.ledgerRule:SetTexture("Interface\\Buttons\\WHITE8X8")
-frame.ledgerRule:SetVertexColor(.73, .64, .57, 1)
-frame.ledgerRule:SetHeight(1)
-frame.ledgerRule:SetPoint("TOPLEFT", 1, -57)
-frame.ledgerRule:SetPoint("TOPRIGHT", -1, -57)
 -- A thin bronze frame around the whole window.
 frame.edges = {}
 for i, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
@@ -209,9 +190,6 @@ outcomeIndex = 1
 
 planHeading = label(views.plan, 0, "UDLFontNormalLarge")
 planSummary = label(views.plan, -26)
-mentorLabel = views.plan:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-mentorLabel:SetPoint("TOPLEFT", 0, -52)
-mentorLabel:SetText("Assigned Knight Mentor")
 mentorInput = field(views.plan, 160, -48, 150)
 electiveArea = scrollArea(views.plan, "UDLBlackLedgerElectiveScroll", -100, 48)
 electiveContent = CreateFrame("Frame", nil, electiveArea)
@@ -1192,7 +1170,6 @@ G.BRANCH_ICON_CHOICES = {Skull = "INV_Misc_Bone_HumanSkull_01", Sword = "INV_Swo
     Banner = "INV_Banner_02", Book = "INV_Misc_Book_11", Dragon = "INV_Misc_Head_Dragon_01", Spyglass = "INV_Misc_Spyglass_02",
     Crown = "INV_Crown_01"}
 G.BRANCH_ICON_NAMES = {"Default", "Skull", "Sword", "Scream", "Banner", "Book", "Dragon", "Spyglass", "Crown"}
-G.EMBLEM_SIZES = {Small = 26, Medium = 34, Large = 40}
 G.TILE_SIZES = {Small = 30, Medium = 34, Large = 42}
 G.SAC_SOUNDS = {Off = false, ["Quest bell"] = 878, ["Level up"] = 888, ["Raid warning"] = 8959}
 G.SAC_SOUND_NAMES = {"Quest bell", "Level up", "Raid warning", "Off"}
@@ -1275,7 +1252,6 @@ G.PLAN_BUTTONS = {{"planSend", 0}, {"epicNext", 198}, {"treeMode", 346}, {"guide
 
 -- Score cells: a small label, the number, and one short line under it. Used by Plan my Path and Favor.
 G.planCells, G.favorCells = {}, {}
-G.CELL_GREEN, G.CELL_GOLD, G.CELL_EPIC = {.56, .88, .60}, {.94, .78, .35}, {.71, .48, .92}
 
 -- A received Path at a glance on the Inner Council and Mentor screens: the same cells as Plan my Path.
 G.councilCells, G.mentorCells = {}, {}
@@ -1546,8 +1522,6 @@ function G.findGo(it)
         end
     end
 end
--- Recently opened: the last 5 screens, under the side menu's tabs.
-G.recentRows = {}
 -- The ? on every screen.
 G.helpButtons = {}
 ns.addTest({key = "alerts", about = "Every alert, once, with sample text", run = function()
@@ -1616,22 +1590,6 @@ for _, tab in ipairs(G.TABS) do
     G.sideFrames[tab.key] = CreateFrame("Frame", nil, G.side)
     G.sideFrames[tab.key]:Hide()
 end
--- accent: the bronze of borders, rules and the open tab; banner: the tint over the banner.
-G.THEMES = {
-    -- The approved new look (December 13, 2026): near-black, the guild's crimson (#5A0301) and antique gold.
-    ["Knight's Codex"] = {card = {.09, .065, .063}, active = {.353, .012, .004}, border = {.23, .16, .13}, activeBorder = {.85, .71, .42},
-        background = {.055, .043, .043}, rule = {.85, .71, .42}, accent = {.85, .71, .42}, banner = {1, .92, .88}},
-    ["Undead Lords"] = {card = {.10, .085, .075}, active = {.30, .03, .03}, border = {.24, .18, .15}, activeBorder = {.73, .64, .57},
-        background = {.055, .05, .045}, rule = {.73, .64, .57}, accent = {.73, .64, .57}, banner = {1, 1, 1}},
-    Crimson = {card = {.13, .10, .11}, active = {.28, .08, .09}, border = {.40, .25, .28}, activeBorder = {.83, .72, .55},
-        accent = {.83, .72, .55}, banner = {1, .85, .85}},
-    Bone = {card = {.16, .15, .13}, active = {.34, .31, .25}, border = {.45, .42, .36}, activeBorder = {.92, .88, .78},
-        accent = {.92, .88, .78}, banner = {1.4, 1.35, 1.25}},
-    Shadow = {card = {.06, .06, .07}, active = {.16, .16, .20}, border = {.25, .25, .30}, activeBorder = {.70, .70, .85},
-        accent = {.70, .70, .85}, banner = {.55, .6, .8}},
-}
-G.THEME_ORDER = {"Knight's Codex", "Undead Lords", "Crimson", "Bone", "Shadow"}
-
 function card(key, title, caption)
     local item = G.listRow(G.sideFrames[G.tabOf[key] or "home"], G.ICONS[key])
     item.label:SetText(title)
@@ -2697,7 +2655,6 @@ G.phylButton = action(views.souls, 0, 130, "Phylactery", function() return G.phy
 G.heartButton = action(views.souls, 134, 150, "Heartbeat: Soft", function() return G.cycleHeart() end)
 
 -- War fronts screen: Overlord's front, keeps and outposts, when Overlord is installed.
-G.wfHeading = label(views.warfront, 0, "UDLFontNormalLarge")
 G.wfDetails = scrollText(views.warfront, "UDLBlackLedgerWarfrontScroll", -26, 40)
 G.wfOpen = action(views.warfront, 0, 150, "Open Overlord", function()
     local O = _G.Overlord
@@ -6862,24 +6819,12 @@ refresh = function()
     if not ok then error(err, 0) end
 end
 
--- The tab bar, the screen header with Back and Pin, the settings screen and the resize grip.
--- The banner: the emblem, the name of the ledger and the guild beneath it, and the close button.
+-- The tab bar, the screen header with Back and Pin, and the settings screen.
+-- The name of the ledger, beside the emblem.
 G.bannerTitle = frame:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
 G.bannerTitle:SetPoint("LEFT", frame.emblem, "RIGHT", 12, 0)
 G.bannerTitle:SetText("THE BLACK LEDGER")
 detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerTitle, size = 20, obj = "UDLFontNormalLarge", color = {.94, .84, .56}}
--- Who is reading: the guild, the character and their guild rank, at the right of the banner.
-G.bannerSub = frame:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-G.bannerSub:SetJustifyH("RIGHT")
-G.bannerSub:SetTextColor(.96, .92, .85)
-G.close = G.squareButton(frame, "X")
-G.close:SetPoint("TOPRIGHT", -10, -10)
-G.close:SetScript("OnClick", function() frame:Hide(); G.refreshMiniBar() end)
--- Minimize: the window folds into a small bar that keeps the count of what waits; select the bar to open it again.
-G.minimize = G.squareButton(frame, "_")
-G.minimize:SetPoint("TOPRIGHT", G.close, "TOPLEFT", -4, 0)
-G.minimize:SetScript("OnClick", function() G.setMinimized(true) end)
-G.bannerSub:SetPoint("RIGHT", G.minimize, "LEFT", -14, 0)
 G.miniBar = CreateFrame("Button", "UDLBlackLedgerMiniBar", UIParent)
 G.miniBar:SetSize(196, 52)
 G.miniBar:SetPoint("TOP", UIParent, "TOP", 0, -120)
@@ -6923,7 +6868,6 @@ G.miniBar:SetScript("OnEnter", function(self)
 end)
 G.miniBar:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 -- Folded look, chosen in Settings: the emblem with the name ("name", the default) or the emblem alone ("emblem"), at any size.
-G.MINI_STYLES = {"name", "emblem"}
 G.miniBar:Hide()
 
 -- The row of tabs under the banner, each with its icon; Settings sits at the right end.
@@ -6948,21 +6892,7 @@ for i, tab in ipairs(G.TABS) do
     G.tabButtons[tab.key] = b
 end
 end)
-G.tabRule = frame:CreateTexture(nil, "ARTWORK")
-G.tabRule:SetTexture("Interface\\Buttons\\WHITE8X8")
-G.tabRule:SetHeight(1)
--- The side menu's own darker strip, from the banner to the footer, with a faint line at its edge.
-G.railBg = frame:CreateTexture(nil, "BACKGROUND", nil, -4)
-G.railBg:SetTexture("Interface\\Buttons\\WHITE8X8")
-G.railBg:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -58)
-G.railBg:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 23)
-G.railBg:SetWidth(136)
-G.railLine = frame:CreateTexture(nil, "ARTWORK")
-G.railLine:SetTexture("Interface\\Buttons\\WHITE8X8")
-G.railLine:SetPoint("TOPLEFT", G.railBg, "TOPRIGHT", 0, 0)
-G.railLine:SetPoint("BOTTOMLEFT", G.railBg, "BOTTOMRIGHT", 0, 0)
-G.railLine:SetWidth(1)
--- Find a screen and Recently opened, at the top and foot of the side menu.
+-- Go to anything, in the title bar.
 G.find = CreateFrame("EditBox", "UDLBlackLedgerFind", frame, "InputBoxTemplate")
 G.find:SetSize(112, 20)
 G.find:SetAutoFocus(false)
@@ -6986,20 +6916,6 @@ G.findPanel:Hide()
 G.find:SetScript("OnTextChanged", function(self) self.hint:SetShown(self:GetText() == ""); pcall(G.refreshFind) end)
 G.find:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); G.findPanel:Hide() end)
 G.find:SetScript("OnEnterPressed", function(self) local r = ns.searchEnter(G.findResults) or (G.findResults and G.findResults[1]); self:ClearFocus(); if r then if ns.SEARCH_TOGGLE[r.kind] then G.find:SetText(""); G.findPanel:Hide(); G.settingsGoto(r.section) else G.findGo(r) end end end)
-G.recentLabel = frame:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
-G.recentLabel:SetText("Recent")
-
--- The left list: the tab's name and icon, then its screens.
-G.sideIcon = G.side:CreateTexture(nil, "ARTWORK")
-G.sideIcon:SetSize(26, 26)
-G.sideIcon:SetPoint("TOPLEFT", 4, -2)
-G.sideTitle = G.side:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
-G.sideTitle:SetPoint("LEFT", G.sideIcon, "RIGHT", 8, 0)
-G.sideTitle:SetJustifyH("LEFT")
-detailTexts.headings[#detailTexts.headings+1] = {fs = G.sideTitle, size = 14, obj = "UDLFontNormalLarge", color = {.90, .82, .70}}
-G.sideLine = frame:CreateTexture(nil, "ARTWORK")
-G.sideLine:SetTexture("Interface\\Buttons\\WHITE8X8")
-G.sideLine:SetWidth(1)
 G.homeSide, G.settingLinks = {}, {}
 
 -- Each tab's overview page: its icon, name and caption, then a row for every screen.
@@ -7092,23 +7008,7 @@ ns.addTest({key = "shape", about = "The screen shape on the open screen for 20 s
     return "The shape shows on " .. (G.titles[G.nav.view] or G.nav.view) .. ". Parts: " .. table.concat(ns.SHAPE_PARTS, ", ")
 end})
 
--- The footer: a crimson band with the guild's motto and the version, and the message line above it.
-G.footRule = frame:CreateTexture(nil, "ARTWORK")
-G.footRule:SetTexture("Interface\\Buttons\\WHITE8X8")
-G.footRule:SetHeight(1)
-G.footRule:SetPoint("BOTTOMLEFT", 1, 22)
-G.footRule:SetPoint("BOTTOMRIGHT", -1, 22)
-G.footBar = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
-G.footBar:SetTexture("Interface\\Buttons\\WHITE8X8")
-G.footBar:SetPoint("BOTTOMLEFT", 1, 1)
-G.footBar:SetPoint("BOTTOMRIGHT", -1, 1)
-G.footBar:SetHeight(21)
-G.motto = frame:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-G.motto:SetPoint("BOTTOM", frame, "BOTTOM", 0, 6)
-G.MOTTO_PATH = "NO EVIDENCE.  NO VERIFICATION.  NO FAVOR."
-G.MOTTO = "BLOOD AND SOULS FOR MYRKUL!!"
-G.motto:SetText(G.MOTTO)
-detailTexts.headings[#detailTexts.headings+1] = {fs = G.motto, size = 11, obj = "UDLFontHighlightSmall", color = {.96, .90, .80}}
+-- The version, which the change list reads. The message line stands above the foot of the window.
 G.version = frame:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
 G.version:SetPoint("BOTTOMRIGHT", -24, 6)
 G.version:SetTextColor(.90, .78, .70)
@@ -7214,10 +7114,6 @@ G.NEWS_ICONS = {bounty = "Ability_Hunter_SniperShot", deed = "INV_Misc_Book_06",
     promoted = "Spell_Holy_Righteousness", promotion = "Spell_Holy_Righteousness", demoted = "Spell_Shadow_RaiseDead",
     level60 = "Spell_Holy_SealOfWisdom", left = "INV_Misc_Bone_HumanSkull_01", admission = "INV_Shield_06",
     anniversary = "INV_Misc_Gift_02"}
-G.homeEmblem = G.tabFrames.home:CreateTexture(nil, "ARTWORK")
-G.homeEmblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem256")
-G.homeEmblem:SetSize(150, 150)
-G.homeEmblem:SetPoint("BOTTOMRIGHT", G.tabFrames.home, "BOTTOMRIGHT", 0, 0)
 G.homeHint = G.tabFrames.home:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 G.homeHint:SetJustifyH("LEFT")
 G.homeNews = G.tabFrames.home:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
@@ -7237,35 +7133,6 @@ views.settings:SetAllPoints(body)
 views.settings:Hide()
 G.makeHelp("settings")
 G.titles.settings = "Settings"
-G.grip = CreateFrame("Button", nil, frame)
-G.grip:SetSize(16, 16)
-G.grip:SetPoint("BOTTOMRIGHT", -4, 4)
-G.grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-G.grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-G.grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-frame:SetResizable(true)
-if frame.SetResizeBounds then pcall(frame.SetResizeBounds, frame, 736, 484, 1500, 1050)
-elseif frame.SetMinResize then pcall(frame.SetMinResize, frame, 736, 484); pcall(frame.SetMaxResize, frame, 1500, 1050) end
-G.grip:SetScript("OnMouseDown", function()
-    if db and db.ui.locked then return end
-    G.sizing = true
-    frame:StartSizing("BOTTOMRIGHT")
-end)
-G.grip:SetScript("OnMouseUp", function()
-    if not G.sizing then return end
-    frame:StopMovingOrSizing()
-    G.sizing = false
-    local floorW, floorH = G.windowFloor(db.ui)
-    db.ui.width = math.max(floorW, math.min(1500, math.floor(frame:GetWidth() + 0.5)))
-    db.ui.height = math.max(floorH, math.min(1050, math.floor(frame:GetHeight() + 0.5)))
-    G.saveShared()
-    G.layout()
-    G.sizeTick(1, true)
-end)
--- 0.165.0: while the corner is dragged the window is laid out at every step, and the open screen draws itself again
--- a few times a second, and once more when the corner is let go.
-frame:SetScript("OnSizeChanged", function() if G.sizing then G.layout(); G.sizeDirty = true end end)
-G.grip:SetScript("OnUpdate", function(_, elapsed) if G.sizing then G.sizeTick(elapsed) end end)
 -- Buttons made while the window was closed get the ledger's look when it opens.
 frame:HookScript("OnShow", function() G.skinDone = false end)
 -- The guild's fonts, or the game's.
@@ -7318,9 +7185,9 @@ G.settingsScroll:SetPoint("BOTTOMRIGHT", views.settings, "BOTTOMRIGHT", -26, 0)
 G.settingsContent = CreateFrame("Frame", nil, G.settingsScroll)
 G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
-G.settingsScroll:HookScript("OnVerticalScroll", function(_, at) G.settingsAt = tonumber(at) or 0; pcall(G.settingsRowCards); pcall(G.settingsMark) end)
+G.settingsScroll:HookScript("OnVerticalScroll", function(_, at) G.settingsAt = tonumber(at) or 0; pcall(G.settingsMark) end)
 G.settingLabels, G.settingRefresh = {}, {}
-G.settingRows, G.settingHeads = 0, {}
+G.settingRows = 0
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
 G.SETTING_GROUPS = {
     {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check", "What it reads"}},
@@ -7756,21 +7623,12 @@ ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says 
     return on and "Who is attuned, who has keys and who is saved follow Keys and attunements. The durability warning follows Ready check plus"
         or "Each switch and tracker stands alone. Settings, Feature switches, Merged parts turns the merges on"
 end})
--- 0.124.0: the two window sizes. Standard stays the default until every screen fits Compact.
-G.WINDOW_SIZES = {Standard = {860, 680}, Compact = {736, 484}}
-G.WINDOW_SIZE_NAMES = {"Standard", "Compact"}
-G.MENU_PLACES = {side = "down the left side", top = "tabs across the top", bar = "tabs in the title bar"}
-ns.addTest({key = "fit", about = "Window sizes: opens every screen you have at three sizes and names each one that does not fit", run = function()
-    if not G.featureOn("winsize") then return "Window sizes is off in Settings, Feature switches" end
-    local said, blind = {}, 0
-    for _, size in ipairs({{736, 484}, {860, 680}, {1100, 760}}) do
-        local fit, bad, unmeasured = G.fitCheck(size[1], size[2])
-        if #fit == 0 and #bad == 0 then return "This test needs the game: it measures each screen as drawn" end
-        for _, b in ipairs(bad) do print(("|cffbb9a6eBlack Ledger:|r %d by %d, %s: %s"):format(size[1], size[2], b.title, b.why)) end
-        said[#said+1] = ("%d of %d at %d by %d"):format(#fit, #fit + #bad, size[1], size[2])
-        blind = math.max(blind, unmeasured)
-    end
-    return "Screens that fit: " .. table.concat(said, ", ") .. "." .. (blind > 0 and (" " .. blind .. " could not be measured") or "")
+ns.addTest({key = "fit", about = "Fit test: opens every screen you have and names each one that does not fit", run = function()
+    if not G.featureOn("winsize") then return "Fit test is off in Settings, Feature switches" end
+    local fit, bad, blind = G.fitCheck()
+    if #fit == 0 and #bad == 0 then return "This test needs the game: it measures each screen as drawn" end
+    for _, b in ipairs(bad) do print("|cffbb9a6eBlack Ledger:|r " .. b.title .. ": " .. b.why) end
+    return ("Screens that fit: %d of %d."):format(#fit, #fit + #bad) .. (blind > 0 and (" " .. blind .. " could not be measured") or "")
 end})
 ns.addTest({key = "titlebar", about = "Title bar: the emblem at Small, Medium and Large for 2 seconds each, then yours returns", run = function()
     if not G.featureOn("titlebar") then return "Slim title bar is off in Settings, Feature switches" end

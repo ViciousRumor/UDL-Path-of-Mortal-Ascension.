@@ -1702,7 +1702,6 @@ function G.refreshWarfront()
     for _, b in ipairs(M.pills) do b:SetShown(ready) end
     G.wfOpen:SetShown(ready)
     local C = ns.MODERN_COLORS
-    G.wfHeading:SetText("")
     local pick = ready and G.wfPill or "all"
     -- The places. sites: keeps and outposts. zones: the points of the current front.
     local sites, zones, front = {}, {}, nil

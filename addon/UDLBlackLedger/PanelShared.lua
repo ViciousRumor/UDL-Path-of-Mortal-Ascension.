@@ -1794,7 +1794,6 @@ function G.lookApply()
         L = {}
         L.shadow = ns.skinBox(frame, frame, "BACKGROUND", -8, "Shadow", .375)
         L.fill = ns.skinMirror(frame.ledgerBg, ns.skinBox(frame, frame.ledgerBg, "BACKGROUND", -7, "Fill"))
-        L.edge = ns.skinBox(frame, frame, "OVERLAY", 0, "Edge")   -- never shown: G.modernShell still names it
         G.lookParts = L
     end
     for i = 1, 4 do frame.edges[i]:SetAlpha(0) end   -- G.modernShell draws the window's edge
@@ -3367,7 +3366,6 @@ function G.refreshMiniBar()
     G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or (open and "Select to fold" or "Select to open"))
     G.miniBar.waiting:SetTextColor(total > 0 and 1 or .66, total > 0 and .55 or .61, total > 0 and .45 or .54)
     G.styleMiniBar(total)
-    G.miniBar:SetShown(db.ui.miniOnly ~= true or not open)
 end
 
 function G.setMinimized(on)
@@ -3676,8 +3674,6 @@ function G.defaults()
         if ui.startSet == "new" then ns.startNew(db) end
     end
     ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
-    -- What the older window kept. Only the rows of Settings that are put away still read these.
-    ui.theme, ui.menu, ui.width, ui.height = ui.theme or "Knight's Codex", ui.menu or "side", ui.width or 860, ui.height or 680
     ui.minimapAngle = ui.minimapAngle or 225
     if ui.sounds == nil then ui.sounds = true end
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
@@ -3879,8 +3875,6 @@ function G.layout()
     if not G.featureOn("find") then G.findPanel:Hide() end
     -- Help stands in the title bar, so the screens' own help buttons are away.
     for _, b in pairs(G.helpButtons) do b:Hide() end
-    -- Parts of the older window that Panel.lua still makes.
-    for _, k in ipairs({"railBg", "railLine", "recentLabel", "homeEmblem"}) do if G[k] then G[k]:Hide() end end
     if G.miniBar:IsShown() then pcall(G.refreshMiniBar) end
     -- The list of screens grows a little for a long name.
     if G.nav.view == "settings" then G.settingsLinkRows() end
@@ -6064,20 +6058,6 @@ function G.checkLines()
     return out
 end
 
--- 0.124.0: the window's smallest size. With Window sizes on, Compact is allowed.
-function G.windowFloor(ui)
-    if ns.featureOn(ui, "winsize") then return G.WINDOW_SIZES.Compact[1], G.WINDOW_SIZES.Compact[2] end
-    return 810, 590
-end
-
-function G.windowSizeName(ui)
-    for _, name in ipairs(G.WINDOW_SIZE_NAMES) do
-        local s = G.WINDOW_SIZES[name]
-        if ui and ui.width == s[1] and ui.height == s[2] then return name end
-    end
-    return "Custom"
-end
-
 -- What on an open screen does not fit: text or a box below the screen's bottom edge, or over one of its buttons.
 -- Uses the game's own measures, so it says nothing outside the game. Lists inside scroll frames may run long.
 function G.fitProblems(key)
@@ -6494,14 +6474,6 @@ function G.fitView(key)
     end
 end
 
--- 0.165.0: the open screen drawn again while the window's corner is dragged, at most eight times a second.
-function G.sizeTick(elapsed, now)
-    G.sizeWait = (G.sizeWait or 0) + (tonumber(elapsed) or 0)
-    if not now and (not G.sizeDirty or G.sizeWait < .12) then return end
-    G.sizeWait, G.sizeDirty = 0, nil
-    pcall(refresh)
-end
-
 -- The rows of Settings' list with their names, made before the list gets its width.
 function G.settingsLinkRows()
     for i, item in ipairs(G.settingsSideItems()) do
@@ -6597,7 +6569,6 @@ function G.settingsScrollTo(y)
     if not (G.settingsScroll and G.settingsScroll.SetVerticalScroll) then return end
     G.settingsAt = math.max(0, y or 0)
     G.settingsScroll:SetVerticalScroll(G.settingsAt)
-    pcall(G.settingsRowCards)
 end
 -- 0.160.0: one text of a card, in the member's font set. head: a heading's face. It follows a later change of the fonts
 -- on screens that are not open; the color is set after this, a game font brings its own.
@@ -6625,11 +6596,6 @@ function G.settingCardsFrom()
     local s = G.settingSections[#G.settingSections]
     s.cardFrom = s.rows
 end
--- Only the rows in view have a card drawn, and the same few cards follow the page as it moves.
-function G.settingsRowCards()
-    if G.settingsContent then G.lookCardsHide(G.settingsContent, 1) end
-end
-
 -- A small button on a text row, left of the row's own click (0.179.0). s: {text, run, tip}, or nil to hide it. Returns the room it takes.
 function G.rowSecond(r, s, pad)
     if not s then

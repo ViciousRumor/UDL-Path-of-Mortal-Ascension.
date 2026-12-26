@@ -163,12 +163,9 @@ function G.modernFirst(M)
     for _, t in ipairs(M.shown) do t:SetShown(true) end
     M.pillFill:SetShown(true); M.pillEdge:SetShown(true)
     frame.emblem:SetTexture(ns.MODERN_ART .. "Emblem128")
-    frame.bannerFill:SetShown(false)
-    frame.ledgerRule:SetAlpha(0)
-    for _, x in ipairs({G.footBar, G.footRule, G.motto, G.version, G.bannerSub, G.close, G.minimize}) do x:SetShown(false) end
+    G.version:SetShown(false)
     G.appliedText, G.find.udlLook = nil, nil
     G.find.hint:SetText("Go to anything")
-    G.sideIcon:SetShown(false); G.sideTitle:SetShown(false)
 end
 
 -- One tab of the row: its icon and name in the middle, crimson with a gold line while it is open.
@@ -251,10 +248,6 @@ function G.modernShell(width, height)
     local seen = db.ui.opacity or 1
     frame.ledgerBg:SetVertexColor(C.ground[1], C.ground[2], C.ground[3], seen)
     for _, t in ipairs(M.back) do t:SetAlpha(seen) end
-    local L = G.lookParts
-    if L then L.edge:SetShown(false) end
-    -- Layout shows these again on every pass.
-    for _, x in ipairs({G.tabRule, G.sideLine, G.sideIcon, G.sideTitle, G.grip, G.bannerSub, G.close, G.minimize}) do x:Hide() end
     for _, b in pairs(G.helpButtons or {}) do b:Hide() end
     M.help:SetShown(G.featureOn("help"))
     -- The emblem in its ring, the name and the guild under it.
