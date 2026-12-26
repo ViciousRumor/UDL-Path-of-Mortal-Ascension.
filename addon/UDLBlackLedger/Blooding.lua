@@ -270,9 +270,9 @@ function ns.splitPosts(text, limit)
     return out
 end
 -- Inner Council sends the week's Chronicle so every member reads the same headline and voice.
-function ns.buildWarChronicle(me, week, voice, headline)
+function ns.buildWarChronicle(me, week, voice, headline, now)
     return '{"schema":"udl.war-chronicle","version":1,"by":' .. ns.quote(me) .. ',"week":' .. math.floor(week) .. ',"voice":' .. ns.quote(voice == "plain" and "plain" or "proclamation")
-        .. ',"headline":' .. ns.quote(trim(headline):sub(1, 80)) .. "}"
+        .. ',"headline":' .. ns.quote(trim(headline):sub(1, 80)) .. (now and ',"at":' .. math.floor(now) or "") .. "}"
 end
 function ns.receiveWarChronicle(db, record, sender, roster)
     local m = roster[sender]

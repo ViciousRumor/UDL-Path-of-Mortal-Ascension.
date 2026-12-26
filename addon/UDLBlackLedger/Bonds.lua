@@ -50,6 +50,7 @@ function ns.bonds(db)
     tbl(b, "pairs")       -- [a|b] = {a, b, since, streak, best, vows}
     tbl(b, "broke")       -- [name] = when they last broke a pact
     tbl(b, "wardens")     -- [name] = {since, by, saves, answers, best, hours, till}
+    tbl(b, "gone")        -- [name] = when a Warden left or was let go: a roll call never brings them back
     tbl(b, "asks")        -- [name] = when they asked to join the Wardens
     tbl(b, "calls")       -- {by, zone, at, map, x, y, mine, arrived = {[warden] = secs}}, newest first
     tbl(b, "saves")       -- arrivals still inside the save window: {caller, warden, at, secs}
@@ -494,7 +495,7 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     if not ns.BOND_KINDS[record.kind] then return nil, "unknown kind" end
     local b, by, kind = ns.bonds(db), short(sender), record.kind
     if kind == "pact" then return receivePact(b, db, record, by, now) end
-    if kind == "unpact" then return receiveUnpact(b, db, by, now) end
+    if kind == "unpact" then return receiveUnpact(b, db, by, math.min(now, tonumber(record.at) or now)) end
     if kind:find("^lure%-") then return receiveLure(b, db, record, by, now) end
     local seat = ns.huntedSeat and ns.huntedSeat(roster, by)
     if kind == "warden-ask" then
@@ -509,16 +510,18 @@ function ns.receiveBond(db, record, sender, roster, now, me)
         b.asks[member:lower()] = nil
         if tonumber(record.ok) == 1 then
             b.wardens[member:lower()] = b.wardens[member:lower()] or {name = member, since = now, by = by, saves = 0, answers = 0}
+            b.gone[member:lower()] = nil
         else
             b.wardens[member:lower()] = nil
+            b.gone[member:lower()] = now
         end
         return "bond-warden-seal", {member = member, ok = tonumber(record.ok) == 1, by = by}
     elseif kind == "warden-roll" then
-        -- A seat holder's roll call teaches an addon that was away who the Wardens are. It only adds.
+        -- A seat holder's roll call teaches an addon that was away who the Wardens are. It only adds, and never one who left.
         if not seat then return nil, "only the Arch Lich and Officers keep the roll" end
         for name in tostring(record.text or ""):gmatch("[^,]+") do
             name = short(name)
-            if roster[name] and not b.wardens[name:lower()] then b.wardens[name:lower()] = {name = name, since = now, by = by, saves = 0, answers = 0} end
+            if roster[name] and not b.wardens[name:lower()] and not b.gone[name:lower()] then b.wardens[name:lower()] = {name = name, since = now, by = by, saves = 0, answers = 0} end
         end
         return "bond-warden-roll", {by = by}
     end
@@ -526,6 +529,7 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     if not w then return nil, "not a Warden" end
     if kind == "warden-leave" then
         b.wardens[by:lower()] = nil
+        b.gone[by:lower()] = now
         return "bond-warden-leave", {by = by}
     elseif kind == "watch" then
         if type(record.hours) == "string" and #record.hours == 42 and not record.hours:find("[^0-9a-f]") then w.hours = record.hours end

@@ -113,9 +113,9 @@ function ns.buildTip(me, class, text, now)
     return '{"schema":"udl.tip","version":1,"id":' .. ns.quote(("TP-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
         .. ',"class":' .. ns.quote(class) .. ',"text":' .. ns.quote(text) .. ',"at":' .. math.floor(now) .. "}"
 end
-function ns.buildTipMark(me, class, id, kind)
+function ns.buildTipMark(me, class, id, kind, now)
     return '{"schema":"udl.tip-mark","version":1,"by":' .. ns.quote(me) .. ',"class":' .. ns.quote(class) .. ',"id":' .. ns.quote(id)
-        .. ',"kind":' .. ns.quote(kind) .. "}"
+        .. ',"kind":' .. ns.quote(kind) .. (now and ',"at":' .. math.floor(now) or "") .. "}"
 end
 function ns.matchupClass(class)
     for _, c in ipairs(ns.ENEMY_CLASSES) do if c == class then return c end end

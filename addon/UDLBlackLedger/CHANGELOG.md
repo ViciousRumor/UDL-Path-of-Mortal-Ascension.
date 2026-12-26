@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.251.0
+- **Nobody misses it.** What you share with the guild now reaches members who were away, when they next log in.
+
 ## 0.250.0
 - Tonight's haul: your Souls, best moment and closest goal, shown while the game counts down to log out.
 - Logged out at an inn or closed the game at once? The next login splash shows it.

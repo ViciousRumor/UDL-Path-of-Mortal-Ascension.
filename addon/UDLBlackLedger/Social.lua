@@ -189,7 +189,7 @@ end
 
 function ns.buildGoal(me, kind, target, now)
     return '{"schema":"udl.guild-goal","version":1,"week":' .. ns.quote(ns.weekKey(now)) .. ',"kind":' .. ns.quote(kind)
-        .. ',"target":' .. math.floor(target) .. ',"setBy":' .. ns.quote(me) .. "}"
+        .. ',"target":' .. math.floor(target) .. ',"setBy":' .. ns.quote(me) .. ',"at":' .. math.floor(now) .. "}"
 end
 
 function ns.buildThanks(me, to, reason, now)

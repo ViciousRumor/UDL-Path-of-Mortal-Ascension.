@@ -136,6 +136,71 @@ function ns.seedOrder(list, seed)
     end
     return out
 end
+-- One match is won. When the round is done, the next is paired, or the last fighter standing wins.
+local function tourneyWon(t, m, winner)
+    m.winner = ns.sameName(winner, m.a) and m.a or m.b
+    local loser = m.winner == m.a and m.b or m.a
+    t.losses[loser] = (t.losses[loser] or 0) + 1
+    local done = true
+    for _, x in ipairs(t.rounds[#t.rounds]) do if not x.winner then done = false end end
+    if done then
+        local nextRound, champion = ns.tourneyPair(t)
+        if #nextRound == 0 then t.state, t.champion = "Done", champion
+        else t.rounds[#t.rounds + 1] = nextRound end
+    end
+end
+local function matchOf(t, id)
+    for _, x in ipairs(t.rounds[#t.rounds] or {}) do if x.id == id and not x.winner then return x end end
+end
+-- 0.251.0: the whole tournament in one record, from its organizer, for who missed a sign-up, the start or a result.
+ns.TOURNEY_KEEP = 14 * 86400
+function ns.buildTourneyState(t)
+    local fighters, won = {}, {}
+    for _, f in ipairs(t.fighters) do fighters[#fighters+1] = ns.quote(f) end
+    for _, round in ipairs(t.rounds) do for _, m in ipairs(round) do
+        if m.winner and not m.bye then won[#won+1] = ns.quote(m.id .. "=" .. m.winner) end
+    end end
+    return '{"schema":"udl.tourney-state","version":1,"id":' .. ns.quote(t.id) .. ',"by":' .. ns.quote(t.organizer) .. ',"name":' .. ns.quote(t.name)
+        .. ',"format":' .. ns.quote(t.format) .. ',"bestOf":' .. (t.bestOf == 3 and 3 or 1) .. ',"rule":' .. ns.quote(t.rule) .. ',"place":' .. ns.quote(t.place)
+        .. ',"at":' .. math.floor(t.at) .. ',"started":' .. (t.state == "Sign-ups" and "false" or "true")
+        .. ',"fighters":[' .. table.concat(fighters, ",") .. '],"won":[' .. table.concat(won, ",") .. "]}"
+end
+function ns.myTourneys(db, me, now)
+    local out = {}
+    for _, t in pairs(ns.tourneys(db)) do
+        if ns.sameName(t.organizer, me) and now - (tonumber(t.at) or 0) < ns.TOURNEY_KEEP then out[#out+1] = ns.buildTourneyState(t) end
+    end
+    table.sort(out)
+    return out
+end
+function ns.receiveTourneyState(db, record, sender, roster, now)
+    local member, all = roster[sender], ns.tourneys(db)
+    if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    if not organizer(member.rank) then return nil, "Knights and Inner Council run tournaments" end
+    local old = type(record.id) == "string" and all[record.id]
+    if old == false or old and not ns.sameName(old.organizer, sender) then return nil, "only the organizer runs the bracket" end
+    if type(record.fighters) ~= "table" or type(record.won) ~= "table" or #record.fighters > ns.TOURNEY_SIZES.max then return nil, "invalid tournament" end
+    local t = {id = record.id, organizer = short(sender), name = tostring(record.name):sub(1, 40), format = record.format == "double" and "double" or "single",
+        bestOf = tonumber(record.bestOf) == 3 and 3 or 1, rule = tostring(record.rule or ""):sub(1, 120), place = tostring(record.place or ""):sub(1, 60),
+        at = tonumber(record.at) or now, fighters = {}, losses = {}, rounds = {}, state = "Sign-ups"}
+    for _, f in ipairs(record.fighters) do
+        if type(f) ~= "string" or f == "" or #f > 40 then return nil, "invalid tournament" end
+        t.fighters[#t.fighters+1] = short(f)
+    end
+    if record.started == true then
+        if #t.fighters < ns.TOURNEY_SIZES.min then return nil, "at least 4 fighters" end
+        t.state, t.rounds[1] = "Running", ns.tourneyPair(t)
+        for _, w in ipairs(record.won) do
+            local id, name = tostring(w):match("^(.-)=(.+)$")
+            local m = id and matchOf(t, id)
+            if not m or not (ns.sameName(name, m.a) or ns.sameName(name, m.b)) then return nil, "invalid tournament" end
+            tourneyWon(t, m, name)
+        end
+    end
+    if old and ns.buildTourneyState(old) == ns.buildTourneyState(t) then return "tourney-known", t.id end
+    all[t.id] = t
+    return old and "tourney-move" or "tourney", t.id
+end
 function ns.receiveTourney(db, record, sender, roster, now)
     local member = roster[sender]
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
@@ -173,17 +238,7 @@ function ns.receiveTourney(db, record, sender, roster, now)
         for _, x in ipairs(round or {}) do if x.id == record.match then m = x end end
         if not m or m.winner then return nil, "no such open match" end
         if not (ns.sameName(record.winner, m.a) or ns.sameName(record.winner, m.b)) then return nil, "the winner fought this match" end
-        m.winner = ns.sameName(record.winner, m.a) and m.a or m.b
-        local loser = m.winner == m.a and m.b or m.a
-        t.losses[loser] = (t.losses[loser] or 0) + 1
-        -- When the round is done, the next is paired, or the last fighter standing wins.
-        local done = true
-        for _, x in ipairs(round) do if not x.winner then done = false end end
-        if done then
-            local nextRound, champion = ns.tourneyPair(t)
-            if #nextRound == 0 then t.state, t.champion = "Done", champion
-            else t.rounds[#t.rounds + 1] = nextRound end
-        end
+        tourneyWon(t, m, record.winner)
         return "tourney-move", record.id
     end
     return nil, "invalid move"

@@ -159,6 +159,7 @@ function ns.newCourier(db, env, onReceive)
     -- confirmations and no retries: used for the calendar and the bounty board, which re-send on request.
     function courier.broadcast(json)
         assert(#json <= CHUNK * MAX_PARTS, "Record is too large to send in game")
+        if ns.keep then pcall(ns.keep, db, json, env.now()) end   -- Kept.lua: for who is away
         db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
         local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
         local parts = math.max(1, math.ceil(#json / CHUNK))

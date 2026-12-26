@@ -100,6 +100,9 @@ function ns.checkWarRecord(db, r, now)
             if #list >= ns.BLACKLIST_MAX then return nil, "the Black List holds " .. ns.BLACKLIST_MAX .. " names a season" end
         elseif r.op == "remove" then
             if not on then return nil, tostring(r.name) .. " is not on the Black List" end
+            for _, e in ipairs(list) do
+                if ns.sameName(e.name, r.name) and tonumber(e.at) and tonumber(r.at) and e.at > r.at then return nil, "the name was added again later" end
+            end
         else return nil, "invalid change" end
     end
     return true
@@ -153,8 +156,10 @@ function ns.receiveWarRecord(db, json, record, sender, me, roster, sealed, now)
     db.councilVotes[key] = vote
     for k, v in pairs(db.councilVotes) do if (v.at or 0) < now - 30 * 86400 then db.councilVotes[k] = nil end end
     if not ns.sealsComplete(vote) then return "war-vote", key end
-    vote.done = true
-    return adopt(db, record, now)
+    -- A change that does not fit yet, such as taking off a name not heard of, may fit when it comes again.
+    local kind, why = adopt(db, record, now)
+    vote.done = kind and true or nil
+    return kind, why
 end
 
 -- The war ends: Victory, Truce or Stalemate. Each is kept in War history for good.

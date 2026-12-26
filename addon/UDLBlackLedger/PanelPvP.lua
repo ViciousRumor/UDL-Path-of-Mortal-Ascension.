@@ -2391,7 +2391,7 @@ function G.buildFightSettings(ui)
         function() return "Invites to a group, all at once or one for each click", ui().inviteOne and "One at a time" or "All at once" end)
     G.settingChoice("Named in the Chronicle", "On", function()
         ui().chronicleOut = not ui().chronicleOut
-        if courier and G.guildOK() then local j = ns.buildOptOut(me, ui().chronicleOut); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
+        if courier then local j = ns.buildOptOut(me, ui().chronicleOut); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
     end, function() return "The War Chronicle may name you", G.switchWord(not ui().chronicleOut) end)
     local _, saved = G.settingRow("Saved warbands")
     G.settingButton(saved, 300, 160, "Call the last one", function()

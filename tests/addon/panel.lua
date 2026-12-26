@@ -304,7 +304,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "PanelFloat.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Kept.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "PanelFloat.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -22447,5 +22447,83 @@ do
     G.alert = old
     ns.tips(pe.db, "Rogue")[id] = nil
     G.openTab("home")
+end
+-- 0.251.0: nobody misses it. What still counts reaches who was away, once, and nothing older undoes it.
+do
+    local ns, crew = rumor.ns, {}
+    for _, n in ipairs({"Rumor", "Grave", "Hollow"}) do crew[n] = {rank = "Inner Council", seat = "Officer", online = true} end
+    crew.Grave.seat = "Arch Lich"
+    for _, n in ipairs({"Vigil", "Ghoul", "Bone", "Crypt"}) do crew[n] = {rank = "Squire", online = true} end
+    crew.Morth = {rank = "Knight", online = true}
+    local now = os.time()
+    local dbs = {}
+    local function D(name) dbs[name] = dbs[name] or {ui = {}, judgments = {}}; return dbs[name] end
+    local function hear(who, json, from) return ns.receive(D(who), json, from, who, crew) end
+    -- Made here, then taken in here, as each button does.
+    local function make(who, json) local k, why = ns.receive(D(who), json, who, who, crew); check(k, tostring(why)); check(ns.keep(D(who), json, now), "kept: " .. json) end
+    local function comeOnline(who) local n = {}; for name, d in pairs(dbs) do if name ~= who then
+        for _, j in ipairs(ns.keptRecords(d, now)) do n[#n+1] = (hear(who, j, name)) or "refused" end
+        for _, j in ipairs(ns.myTourneys(d, name, now)) do n[#n+1] = (hear(who, j, name)) or "refused" end
+    end end return table.concat(n, " ") end
+    local late = D("Vigil")
+    make("Rumor", ns.buildGoal("Rumor", "kills", 77, now))
+    make("Morth", ns.buildTip("Morth", "Mage", "Interrupt the first Frostbolt", now))
+    make("Morth", ns.buildOptOut("Morth", true))
+    make("Ghoul", ns.buildQuestion("Ghoul", "q1", "Where is the camp?", now))
+    comeOnline("Vigil")
+    check(late.goals[ns.weekKey(now)].target == 77 and next(ns.tips(late, "Mage")) and late.chronicleOptOut.morth and late.questions.q1, "a goal, a tip, an opt-out and a question reach who was away")
+    check(not comeOnline("Vigil"):find("[^%s%-kept now]"), "heard again they change nothing")
+    -- Two seats set the same thing: the newest stands, whoever comes online later.
+    make("Grave", ns.buildGoal("Grave", "kills", 99, now + 5)); comeOnline("Vigil"); comeOnline("Vigil")
+    check(late.goals[ns.weekKey(now)].target == 99, "an older goal never undoes a newer one")
+    ns.receive(D("Rumor"), ns.keptRecords(D("Grave"), now)[1], "Grave", "Rumor", crew)
+    make("Morth", ns.buildOptOut("Morth", false)); comeOnline("Vigil"); check(not late.chronicleOptOut.morth, "and turning it back on arrives too")
+    local n = 0; for _, j in ipairs(ns.keptRecords(D("Morth"), now)) do if j:find("optout", 1, true) then n = n + 1 end end
+    check(n == 1, "only the last answer is kept"); check(#ns.keptRecords(D("Ghoul"), now + 8 * 86400) == 0, "a question leaves after a week")
+    -- A war and a name on the Black List: three seals, heard one seat at a time.
+    local black = '{"schema":"udl.blacklist","version":1,"id":"B1","season":' .. ns.season(now).n .. ',"op":"add","name":"Brightblade","reason":"Camps","by":"Rumor","at":' .. now .. "}"
+    local off = black:gsub('"B1"', '"B2"'):gsub('"add"', '"remove"'):gsub('"at":%d+', '"at":' .. now + 9)
+    for _, s in ipairs({"Rumor", "Grave", "Hollow"}) do ns.keep(D(s), black, now) end
+    comeOnline("Vigil"); check(#ns.blacklistNow(late, now) == 1, "a sealed name reaches who missed the seals")
+    check(comeOnline("Vigil"):find("war-known", 1, true) and #ns.blacklistNow(late, now) == 1, "once")
+    for _, s in ipairs({"Rumor", "Grave", "Hollow"}) do ns.keep(D(s), off, now + 9) end
+    comeOnline("Vigil"); check(#ns.blacklistNow(late, now) == 0, "and so does taking it off"); comeOnline("Bone"); check(#ns.blacklistNow(D("Bone"), now) == 0, "nobody hears of a name already off")
+    -- The Wardens: one who left stays out, whatever an old roll call says.
+    late.bonds = nil
+    hear("Vigil", ns.buildBond("Rumor", "warden-seal", {member = "Ghoul", ok = 1}, now), "Rumor"); check(ns.bonds(late).wardens.ghoul, "a Warden")
+    hear("Vigil", ns.buildBond("Ghoul", "warden-leave", {}, now + 1), "Ghoul"); hear("Vigil", ns.buildBond("Grave", "warden-roll", {text = "Ghoul,Bone"}, now + 2), "Grave")
+    check(not ns.bonds(late).wardens.ghoul and ns.bonds(late).wardens.bone, "a roll call never brings back who left")
+    hear("Vigil", ns.buildBond("Rumor", "warden-seal", {member = "Ghoul", ok = 1}, now + 3), "Rumor"); check(ns.bonds(late).wardens.ghoul, "a new approval does")
+    -- A tournament: away for a sign-up, the start and a result, and the bracket is the same.
+    local cup = ns.buildTourney("Morth", "Bone Cup", "single", 1, "", "", now)
+    local id = ns.decode(cup).id
+    hear("Morth", cup, "Morth")
+    for _, f in ipairs({"Ghoul", "Bone", "Crypt", "Vigil", "Hollow"}) do hear("Morth", ns.buildTourneyMove(f, id, "join"), f) end
+    comeOnline("Vigil"); check(#ns.tourneys(late)[id].fighters == 5, "sign-ups arrive")
+    hear("Morth", ns.buildTourneyMove("Morth", id, "start", {seed = 7}), "Morth")
+    local t = ns.tourneys(D("Morth"))[id]
+    local function win() local m; for _, x in ipairs(t.rounds[#t.rounds]) do if not x.winner then m = m or x end end; check(hear("Morth", ns.buildTourneyMove("Morth", id, "result", {match = m.id, winner = m.b}), "Morth"), "a result") end
+    win(); comeOnline("Vigil"); local mine = ns.tourneys(late)[id]
+    check(mine.state == "Running" and ns.buildTourneyState(mine) == ns.buildTourneyState(t), "the bracket is the organizer's")
+    check(comeOnline("Vigil"):find("tourney-known", 1, true), "heard again it changes nothing")
+    while t.state ~= "Done" do win() end
+    comeOnline("Vigil"); check(ns.tourneys(late)[id].champion == t.champion and t.champion, "to the last match")
+    check(not hear("Vigil", ns.buildTourneyState(t):gsub('"by":"Morth"', '"by":"Grave"'), "Grave"), "only from its organizer")
+    -- Inner Council: a new seat gets your bans and notes, once.
+    ns.noteBan(ns.rosterBook(D("Rumor")), ns.decode(ns.buildRosterBan("Rumor", "Thief", "Took loot", false, now)))
+    check(#ns.untold(D("Rumor"), "Rumor", "Hollow", crew, now) == 1 and #ns.untold(D("Rumor"), "Rumor", "Hollow", crew, now) == 0, "a ban reaches a new seat, once")
+    check(#ns.untold(D("Rumor"), "Rumor", "Vigil", crew, now) == 0, "and no other member")
+    -- In the addon itself: one answer a minute, and who comes in between waits for the next.
+    local pe = rumor.ns.panelEnv
+    local G, sent, waits, after = pe.G, 0, {}, rumor.env.C_Timer.After
+    local cast = pe.courier.broadcast
+    pe.courier.broadcast = function() sent = sent + 1 end
+    rumor.env.C_Timer.After = function(s, fn) waits[#waits+1] = {s, fn} end
+    ns.keep(pe.db, ns.buildGoal("Rumor", "kills", 12, pe.time()), pe.time())
+    G.lastSyncReply = 0; G.syncReply(); check(sent > 0, "told again"); local was = sent
+    G.syncReply(); G.syncReply(); check(sent == was and #waits == 1 and waits[1][1] == 61, "one more is due, once")
+    G.lastSyncReply = 0; waits[1][2](); check(sent > was, "and it comes")
+    pe.courier.broadcast, rumor.env.C_Timer.After = cast, after
+    pe.db.kept, pe.db.keptKnown = nil, nil
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
