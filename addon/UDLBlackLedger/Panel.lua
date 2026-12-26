@@ -3156,7 +3156,7 @@ G.undoBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide()
 ns.addTest({key = "undo", about = "Undo: a sample note is added and its Undo button shows. Nothing is sent", run = function()
     db.undoSample = nil
     G.undoRun("Sample note", function() db.undoSample = {"sample"}; if G.undoOn then G.undoOn.sent = 1 end end)   -- 0.249.0: with Undo off there is nothing to mark
-    if not G.undoPending then return "Undo is off in Settings, Feature switches" end
+    if not (G.undoPending and G.featureOn("undo")) then return "Undo is off in Settings, Feature switches" end
     return "Undo shows at the bottom right of the window. Select it, or type /bl undo"
 end})
 
