@@ -77,6 +77,7 @@ end
 function ns.receiveCalendar(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
     db.events, db.signups = db.events or {}, db.signups or {}
+    ns.evTurn = ns.evTurn + 1
     if record.schema == "udl.calendar-sync" then
         if not ns.sameName(record.by, sender) then return nil, "not the sender's own request" end
         return "calendar-sync", sender

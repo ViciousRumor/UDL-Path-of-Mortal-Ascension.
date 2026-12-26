@@ -4,6 +4,35 @@ setfenv(1, ns.panelEnv)
 -- The Black Ledger panel: events and lore (0.190.0, Nights.lua). Function definitions only. See PanelStart.lua.
 
 function G.ntOn(key) return db and db.ui and me and G.featureOn(key) or false end
+-- 0.252.0: does this event work for you? Its switch is on, or it stays on the Calendar until it is over.
+function G.evStays(key, e)
+    if not (db and db.ui and me) then return false end
+    return G.featureOn(key) or ns.evKept(db, db.ui, key, e, me) and not ns.evOver(db, key, e, G.realmNow())
+end
+-- The same, over or not: a result still goes out to those who were away.
+function G.evKept(key, e) return db and db.ui and me and (G.featureOn(key) or ns.EV_STAY[key] and ns.evKept(db, db.ui, key, e, me)) or false end
+-- Is there anything to do for this switch? With it off, the Calendar is read only when something changed, or after five seconds.
+function G.evAny(key)
+    if G.ntOn(key) then return true end
+    if not (db and db.ui and me) then return false end
+    G.evSeen = G.evSeen or {}
+    local c, now = G.evSeen[key], time()
+    if not c then c = {}; G.evSeen[key] = c end
+    if c.db == db and c.me == me and c.turn == ns.evTurn and now >= c.at and now - c.at < 5 then return c.any end
+    c.db, c.me, c.turn, c.at, c.any = db, me, ns.evTurn, now, false
+    for _, e in pairs(db.events or {}) do if ns.evKey(e) == key and G.evStays(key, e) then c.any = true break end end
+    if not c.any and key ~= "headturn" then
+        for id, b in pairs(ns.pvePart(db, ns.EV_STAY[key])) do if b.stays and not b.told and not (db.events and db.events[id]) then c.any = true break end end
+    end
+    return c.any
+end
+-- The book of a race or a contest that still waits for its result: is it told to you? An event may leave the Calendar before that.
+function G.evBook(key, id, b)
+    if G.ntOn(key) then return true end
+    local e = db.events and db.events[id]
+    if e then b.stays = G.evStays(key, e) or nil end
+    return b.stays == true
+end
 function G.ntHeld() return G.instanceKind() ~= nil or not (courier and (G.practice or G.guildOK())) end
 -- A record that waits until guild messages pass: outside, a few seconds apart for each member. It survives a reload.
 function G.ntPost(key, schema, fields)
@@ -16,7 +45,7 @@ function G.ntFlush()
         if time() >= x.due or x.due > time() + 60 then
             out[key] = nil
             local def = ns.PVE_RECORDS[x.schema]
-            if def and G.ntOn(def.feature) and G.serverNow() - x.at < 7 * 86400 then
+            if def and (G.ntOn(def.feature) or G.evKept(def.feature, (db.events or {})[x.fields.event])) and G.serverNow() - x.at < 7 * 86400 then
                 local got = x.schema == "udl.risen" and G.ntGot and G.ntGot[x.fields.place]
                 if got and math.abs(got - x.fields.start) < 900 then
                     -- Another member of the group told it already: keep it for those who come online later.
@@ -27,9 +56,11 @@ function G.ntFlush()
         end
     end
 end
-function G.ntEvents(kind)
-    local out = {}
-    for _, e in pairs(db.events or {}) do if e.kind == kind and not e.cancelled and e.from and e.to then out[#out+1] = e end end
+-- The events of a kind that work for you. kept: also those that are over.
+function G.ntEvents(kind, kept)
+    local out, key = {}, kind == ns.RACE_KIND and "racenight" or "contest"
+    local on, works = G.ntOn(key), kept and G.evKept or G.evStays
+    for _, e in pairs(db.events or {}) do if e.kind == kind and not e.cancelled and e.from and e.to and (on or works(key, e)) then out[#out+1] = e end end
     table.sort(out, function(a, b) if a.from ~= b.from then return a.from < b.from end return a.id < b.id end)
     return out
 end
@@ -105,7 +136,7 @@ function G.ntWhen(e) return (e.kind == ns.RACE_KIND or e.kind == ns.CONTEST_KIND
 -- Race night. ------------------------------------------------------------------------------------------------------------------------
 function G.ntRace(e) return ns.pvePart(db, "races")[e.id] end
 function G.ntRaceRows(e)
-    if not (G.ntOn("racenight") and e.kind == ns.RACE_KIND and e.from) or e.cancelled then return {} end
+    if not (e.kind == ns.RACE_KIND and e.from and G.evStays("racenight", e)) or e.cancelled then return {} end
     local out, now, teams = {}, G.serverNow(), ns.raceTeams(G.ntRace(e))
     if now < e.from then return {{text = ("Every group enters at %s, and the clock starts then"):format(G.ntClock(e)), color = {.94, .84, .56}}} end
     if #teams == 0 then out[1] = {text = now <= e.to and "The race is on. Results come as groups leave" or "No group sent a result"} end
@@ -115,17 +146,17 @@ function G.ntRaceRows(e)
 end
 -- Your own run, once you have left. a: the run as it stood at the door, with a time for each boss.
 function G.ntRaceRun(a, who, off)
-    if not G.ntOn("racenight") then return end
-    for _, e in ipairs(G.ntEvents(ns.RACE_KIND)) do
+    if not (db and db.ui and me) then return end
+    for _, e in ipairs(G.ntEvents(ns.RACE_KIND, true)) do
         if G.ntComing(e) and a.start + off < e.to and time() + off > e.from then
             local r, why = ns.raceResult(e, a.place, a.bosses, off)
             if r then
                 local old = (G.ntRace(e) or {list = {}}).list[ns.lowName(me)]
                 if not old or r.clear and not old.clear or r.clear == old.clear and (r.n > old.n or r.n == old.n and r.secs < old.secs) then
                     G.ntPost("race" .. e.id, "udl.race-run", {event = e.id, secs = r.secs, n = r.n, clear = r.clear and 1 or 0, who = who})
-                    G.alert("racenight", ("Your race: %s in %s. The others follow as they leave"):format(r.clear and "cleared" or ns.plural(r.n, "boss", "bosses"), ns.raceTime(r.secs)), {subject = e.id .. a.start})
+                    if G.evStays("racenight", e) then G.alert("racenight", ("Your race: %s in %s. The others follow as they leave"):format(r.clear and "cleared" or ns.plural(r.n, "boss", "bosses"), ns.raceTime(r.secs)), {subject = e.id .. a.start, stays = true}) end
                 end
-            elseif why:find("before the start", 1, true) then G.alert("racenight", why, {subject = e.id .. a.start}) end
+            elseif why:find("before the start", 1, true) and G.evStays("racenight", e) then G.alert("racenight", why, {subject = e.id .. a.start, stays = true}) end
         end
     end
 end
@@ -140,12 +171,12 @@ function G.ntRaceTick(now)
         if left <= 0 then ns.raceBook(db, e) end
     end
     for id, b in pairs(ns.pvePart(db, "races")) do
-        if not b.told and now >= b.to + ns.NIGHT_SETTLE then
-            b.told = true
+        if not b.told and now >= b.to + ns.NIGHT_SETTLE and G.evBook("racenight", id, b) then
+            b.told, ns.evTurn = true, ns.evTurn + 1
             local teams = ns.raceTeams(b)
             if #teams >= 2 then
                 local paid = ns.nightAmong(teams[1].who, me) and G.ntPay(ns.RACE_PAY, id) or ""
-                if now < b.to + 86400 then G.alert("racenight", ("%s goes to %s%s"):format(safeText(b.title), safeText(ns.raceLine(teams[1])), paid), {subject = id .. "won"}) end
+                if now < b.to + 86400 then G.alert("racenight", ("%s goes to %s%s"):format(safeText(b.title), safeText(ns.raceLine(teams[1])), paid), {subject = id .. "won", stays = true}) end
             end
         end
     end
@@ -156,7 +187,7 @@ function G.ntOnce(key, id, text)
     if told[id] then return end
     for k, at in pairs(told) do if time() - at > 7 * 86400 then told[k] = nil end end
     told[id] = time()
-    G.alert(key, text, {subject = id})
+    G.alert(key, text, {subject = id, stays = true})
 end
 
 -- Guild contest. ------------------------------------------------------------------------------------------------------------------------
@@ -172,7 +203,7 @@ function G.ntCast(unit, a, b)
     G.ntFishAt = ok and G.readable(name) and name == "Fishing" and time() or nil
 end
 function G.ntLoot(text)
-    if not (G.ntOn("contest") and type(text) == "string" and G.readable(text)) then return end
+    if not (G.evAny("contest") and type(text) == "string" and G.readable(text)) then return end
     if G.selfLoot(text) ~= "looted" then return end
     local now = G.serverNow()
     for _, e in ipairs(G.ntEvents(ns.CONTEST_KIND)) do
@@ -184,7 +215,7 @@ function G.ntLoot(text)
 end
 function G.ntContest(e) return ns.pvePart(db, "contests")[e.id] end
 function G.ntContestRows(e)
-    if not (G.ntOn("contest") and e.kind == ns.CONTEST_KIND and e.from) or e.cancelled then return {} end
+    if not (e.kind == ns.CONTEST_KIND and e.from and G.evStays("contest", e)) or e.cancelled then return {} end
     local out, now, board = {{text = ("Counts: %s, looted from %s to %s"):format(safeText(ns.contestName(e.count)), G.ntClock(e), G.ntClock(e, true)), color = {.94, .84, .56}}}, G.serverNow(), ns.contestBoard(G.ntContest(e))
     if now < e.from then return out end
     if #board == 0 then out[2] = {text = "Nothing counted yet"} end
@@ -207,12 +238,17 @@ function G.ntContestTick(now)
         end
     end
     for id, b in pairs(ns.pvePart(db, "contests")) do
-        if not b.told and now >= b.to + ns.NIGHT_SETTLE then
-            b.told = true
+        if not b.told and now >= b.to + ns.NIGHT_SETTLE and G.evBook("contest", id, b) then
+            b.told, ns.evTurn = true, ns.evTurn + 1
+            -- With the switch off this was the last look at it, so a count that could not go out yet waits its turn.
+            if (b.mine or 0) > (b.sent or 0) and not G.ntOn("contest") then
+                b.sent, b.sentAt = b.mine, now
+                G.ntPost("contest" .. id, "udl.contest", {event = id, n = b.mine})
+            end
             local board, first = ns.contestBoard(b), ns.contestFirst(b)
             if #board >= 2 then
                 local paid = ns.nightAmong(first, me) and G.ntPay(ns.CONTEST_PAY, id) or ""
-                if now < b.to + 86400 then G.alert("contest", ("%s: %s with %d%s"):format(safeText(b.title), safeText(table.concat(first, " and ")), board[1].n, paid), {subject = id .. "won"}) end
+                if now < b.to + 86400 then G.alert("contest", ("%s: %s with %d%s"):format(safeText(b.title), safeText(table.concat(first, " and ")), board[1].n, paid), {subject = id .. "won", stays = true}) end
             end
         end
     end
@@ -222,7 +258,7 @@ end
 function G.ntTrackRows(add)
     if not (db and db.ui and me) then return end
     local now, a = G.serverNow(), ns.runs(db).active
-    if G.ntOn("racenight") then
+    if G.evAny("racenight") then
         for _, e in ipairs(G.ntEvents(ns.RACE_KIND)) do
             if G.ntComing(e) and now >= e.from - 900 and now <= e.to then
                 local b = G.ntRace(e)
@@ -234,7 +270,7 @@ function G.ntTrackRows(add)
             end
         end
     end
-    if G.ntOn("contest") then
+    if G.evAny("contest") then
         for _, e in ipairs(G.ntEvents(ns.CONTEST_KIND)) do
             if G.ntComing(e) and now >= e.from - 900 and now <= e.to + ns.NIGHT_SETTLE then
                 local b = G.ntContest(e)
@@ -514,8 +550,8 @@ end
 function G.ntTick()
     if not (db and db.ui and me) then return end
     local now = G.serverNow()
-    if G.ntOn("racenight") then pcall(G.ntRaceTick, now) end
-    if G.ntOn("contest") then pcall(G.ntContestTick, now) end
+    if G.evAny("racenight") then pcall(G.ntRaceTick, now) end
+    if G.evAny("contest") then pcall(G.ntContestTick, now) end
     if G.ntOn("bingo") then pcall(G.ntBingoTick) end
     if next(ns.pvePart(db, "nightout")) then pcall(G.ntFlush) end
     if (G.ntSlowAt or 0) <= time() - 15 or G.ntSlowAt > time() then
@@ -528,7 +564,7 @@ function G.ntTick()
     end
     -- The tracker counts by itself while a race or a contest is near.
     local rows = {}
-    if G.ntOn("racenight") or G.ntOn("contest") then pcall(G.ntTrackRows, function(r) rows[#rows+1] = r[1] end) end
+    if G.evAny("racenight") or G.evAny("contest") then pcall(G.ntTrackRows, function(r) rows[#rows+1] = r[1] end) end
     local text = table.concat(rows, "\n")
     if text ~= G.ntShown then G.ntShown = text; G.groupDraw() end
 end

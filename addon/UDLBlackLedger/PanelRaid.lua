@@ -43,7 +43,7 @@ function G.pveHeard(info)
 end
 function G.pveCatchUp()
     if not courier then return end
-    for _, json in ipairs(ns.myPve(db, G.serverNow(), function(f) return G.featureOn(f) end)) do courier.broadcast(json) end
+    for _, json in ipairs(ns.myPve(db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, (db.events or {})[id:match("|(.+)$")]) end)) do courier.broadcast(json) end
 end
 
 -- Inner Council's guild switches and amounts. An amount goes out once it has stood still for five seconds.
@@ -94,8 +94,9 @@ function G.headAll(ui, head, on)
     return head .. ": " .. ns.plural(n, "switch", "switches") .. " turned " .. (on and "on" or "off")
 end
 function G.headRow(ui, f)
-    if ns.guildOff(f.key) then return G.settingTwo(f.name, "Turned off by Inner Council"), "Off" end
-    return G.settingTwo(G.addonName(f.name, f.key), f.line), ns.featureOn(ui, f.key) and "On" or "Off"
+    local stays = ns.EV_STAY[f.key] and not ns.featureOn(ui, f.key) and G.evAny(f.key) and "One on the Calendar stays until it is over"
+    if ns.guildOff(f.key) then return G.settingTwo(f.name, "Turned off by Inner Council" .. (stays and ". " .. stays or "")), "Off" end
+    return G.settingTwo(G.addonName(f.name, f.key), stays or f.line), ns.featureOn(ui, f.key) and "On" or "Off"
 end
 function G.buildHeads(ui)
     for _, head in ipairs(ns.PVE_HEADS) do
@@ -365,6 +366,11 @@ function G.pveShut()
     for _, f in ipairs(ns.FEATURES) do
         local on = G.featureOn(f.key)
         if was[f.key] and not on then went = went or {}; went[f.key] = true end
+        -- 0.252.0: a profile or a restored setup flips a switch too. Its time is kept for the events that stay.
+        if ns.EV_STAY[f.key] and db and db.ui then
+            local own, off = ns.ownOn(db.ui, f.key), type(db.ui.evOff) == "table" and db.ui.evOff[f.key]
+            if own and off or not own and not off and was[f.key] then ns.evOwn(db.ui, f.key, own, not own) end
+        end
         was[f.key] = on
     end
     if not went then return end

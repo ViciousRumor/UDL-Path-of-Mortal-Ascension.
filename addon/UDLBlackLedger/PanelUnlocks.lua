@@ -446,7 +446,7 @@ function G.ulHeadPost(x, when)
     return ("%s: %s. The guild reads it on the Calendar"):format(x.name, when)
 end
 function G.ulHeadRows(e)
-    local x = not e.cancelled and G.ulOn("headturn") and ns.headOf(db, e)
+    local x = not e.cancelled and G.evStays("headturn", e) and ns.headOf(db, e)
     if not x then return {} end
     local out = {}
     if not tostring(e.notes or ""):find(ns.HEAD_NOTE, 1, true) then out[1] = {text = ns.headLine(x), color = G.ulGold()} end
@@ -454,9 +454,9 @@ function G.ulHeadRows(e)
     return out
 end
 function G.ulHeadTick()
-    if not G.ulOn("headturn") then return end
-    local said, held = ns.pvePart(db, "headsaid"), {}
-    for _, x in ipairs(G.ulHeads()) do
+    if not G.evAny("headturn") then return end
+    local on, said, held = G.ulOn("headturn"), ns.pvePart(db, "headsaid"), {}
+    for _, x in ipairs(on and G.ulHeads() or {}) do
         local k = ns.unlockKey(x.name)
         held[k] = true
         if not said[k] and not G.instanceKind() then
@@ -467,14 +467,14 @@ function G.ulHeadTick()
             end
         end
     end
-    for k in pairs(said) do if not held[k] and not (db.events and db.events[k]) then said[k] = nil end end
+    for k in pairs(on and said or {}) do if not held[k] and not (db.events and db.events[k]) then said[k] = nil end end
     local now = G.realmNow()
     for id, e in pairs(db.events or {}) do
-        local x = not e.cancelled and not said[id] and e.startsAt > now and ns.headOf(db, e)
+        local x = not e.cancelled and not said[id] and e.startsAt > now and G.evStays("headturn", e) and ns.headOf(db, e)
         local left = x and (ns.whenToMinutes(e.startsAt) - ns.whenToMinutes(now)) * 60
         if left and left <= ns.HEAD_SOON then
             said[id] = true
-            G.alert("headturn", ("%s is turned in at %s, %s. %s"):format(safeText(x.name), safeText(e.place), e.startsAt:sub(12, 16), ns.HEAD_NOTE), {subject = id})
+            G.alert("headturn", ("%s is turned in at %s, %s. %s"):format(safeText(x.name), safeText(e.place), e.startsAt:sub(12, 16), ns.HEAD_NOTE), {subject = id, stays = true})
         end
     end
 end

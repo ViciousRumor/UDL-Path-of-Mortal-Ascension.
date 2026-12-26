@@ -83,10 +83,11 @@ function ns.pveKeep(db, json, record, now)
     ns.pvePart(db, "mine")[id] = {json = json, to = now + def.keep, at = record.at, feature = def.feature}
     return id
 end
+-- on(feature, id): whether a record of this feature still goes out. id ends with "|" and what the record is about.
 function ns.myPve(db, now, on)
     local mine, out = ns.pvePart(db, "mine"), {}
     for id, m in pairs(mine) do
-        if m.to < now then mine[id] = nil elseif not (on and m.feature) or on(m.feature) then out[#out+1] = m end
+        if m.to < now then mine[id] = nil elseif not (on and m.feature) or on(m.feature, id) then out[#out+1] = m end
     end
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.json < b.json end)
     for i, m in ipairs(out) do out[i] = m.json end
@@ -117,6 +118,7 @@ ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pv
     local old = set[r.key]
     if old and (old.at > r.at or old.at == r.at and (old.v == v or old.by:lower() < ctx.who:lower())) then return r.key, "known" end
     set[r.key] = {v = v, by = ctx.who, at = r.at}
+    ns.evTurn = ns.evTurn + 1
     return r.key, (old and old.v or not guildFeature(r.key) and ns.PVE_SET_BY[r.key].default or 1) ~= v and "new" or "known"
 end})
 function ns.pveNum(db, key)
