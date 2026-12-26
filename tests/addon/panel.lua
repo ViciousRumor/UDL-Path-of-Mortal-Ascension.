@@ -21695,10 +21695,11 @@ end
             for _, view in ipairs({"battlegrounds", "warroom"}) do
                 G.subTab[view] = "after"
                 local ok, err = pcall(pe.showView, view)
-                check(ok and G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown(), "After opens on " .. view .. " under " .. look .. " " .. tostring(err))
+                local want = view ~= "warroom" or look == "Modern"
+                check(ok and (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown() or false) == want, "After opens on " .. view .. " under " .. look .. ": " .. tostring(want) .. " " .. tostring(err))
                 G.subTab[view] = nil
                 pcall(pe.refresh)
-                check(not G.subPanes[view].after:IsShown(), "and the screen comes back: " .. view)
+                check(not (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown()), "and the screen comes back: " .. view)
             end
             pcall(pe.showView, "lfg")
             check(G.heardText and G.heardText:IsShown() and (G.heardText:GetText() or ""):find("^Last heard"), "Looking for group has the Last heard line under " .. look)

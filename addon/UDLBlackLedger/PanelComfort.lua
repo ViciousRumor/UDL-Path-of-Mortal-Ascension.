@@ -102,10 +102,10 @@ function G.breakShow(info)
 end
 -- After the splash had its turn at login.
 function G.breakAfter()
-    if not (db and db.ui and me) then return end
-    ns.splashConf(db.ui).breakVersion = G.myVersion or ns.splashConf(db.ui).breakVersion
-    if G.breakDone or not G.spTried then return end
+    if G.breakDone or not G.spTried or not (db and db.ui and me) then return end
     G.breakDone = true
+    local c = ns.splashConf(db.ui)
+    c.breakVersion = G.myVersion or c.breakVersion
     if G.practice or not G.featureOn("backbreak") then return end
     local days = ns.breakDays(G.breakSince, time())
     if days >= ns.BREAK_DAYS then G.breakShow(G.breakInfo(days, G.breakSince)) end
@@ -199,7 +199,9 @@ function G.afterPane(view)
     P.send:SetText(fight and ns.afterMine(db, G.myPid(), fight.place, fight.ended) and "Change answers" or "Send answers")
 end
 function G.afterTabs(view)
-    local tab = G.subTabs(view, {{"main", view == "warroom" and "Room" or "Recap", true}, {"after", "After", G.featureOn("afterfight")}})
+    -- The War Room of the older skins is a full board with no room for tab buttons: there the answers are on Battlegrounds.
+    local on = G.featureOn("afterfight") and (view ~= "warroom" or G.modernOn())
+    local tab = G.subTabs(view, {{"main", view == "warroom" and "Room" or "Recap", true}, {"after", "After", on}})
     if tab == "after" then G.afterPane(view) else G.subPane(view, nil) end
     return tab
 end

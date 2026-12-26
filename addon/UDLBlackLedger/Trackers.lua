@@ -3138,11 +3138,12 @@ G.layout = function(...)
     return G.comfortLayoutOld(...)
 end
 G.comfortSpOld = G.spTick
-G.spTick = function(...)
-    pcall(G.breakBefore)
-    local a = G.comfortSpOld(...)
-    pcall(G.breakAfter)
-    return a
+G.spTick = function()
+    -- Once the login page had its turn this costs nothing more.
+    if G.breakDone then return G.comfortSpOld() end
+    if not G.breakRead then pcall(G.breakBefore) end
+    G.comfortSpOld()
+    if G.spTried then pcall(G.breakAfter) end
 end
 G.comfortGameOld = G.onGameTest
 G.onGameTest = function(event, ...)
