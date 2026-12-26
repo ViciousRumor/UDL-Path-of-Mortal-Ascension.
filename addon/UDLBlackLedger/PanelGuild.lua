@@ -4176,7 +4176,7 @@ function startCourier()
         G.refreshSoon()
         return kind, reason
     end)
-    C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else courier.flush(1) end end)
+    C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else pcall(G.practiceRead); courier.flush(1) end end)
     -- The guild map.
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.POS_PREFIX) end
     G.gm = ns.newGuildMap(G.mapApi())

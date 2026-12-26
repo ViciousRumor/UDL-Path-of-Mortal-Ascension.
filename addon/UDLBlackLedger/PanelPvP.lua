@@ -1283,9 +1283,9 @@ function G.mapTick()
     local now = time()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
-    local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
+    local text = not G.practice and G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
     -- Positions are tried even inside instances: if the game drops one, the next replaces it.
-    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() and not G.practice then
+    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() then
         local ctl = G.libs().ctl
         if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
         else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end

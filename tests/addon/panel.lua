@@ -17445,6 +17445,49 @@ do
     G, PE, rns = PVE.open(rumor); slash("practice knight"); G.practiceRaid("EV-practice-org", 45, 10, PE.me)
     local first = G.rlEventRows(PE.db.events["EV-practice-org"]); check(first[1].text == "Loot rule: not picked yet. Inner Council picks it" and first[1].buttons == nil and first[2].text == "Loot addon: not picked yet", first[1].text)
     PVE.close(rumor)
+    -- 0.252.0: this session's memory is your own again after practice, and practice's own goes.
+    G, PE, rns = PVE.open(rumor); do
+        local env, waits, shut = rumor.env, {}, rawget(rumor.env.C_Timer, "After")
+        local ask, runs = {key = "real", text = "Real question"}, rns.toJson(rns.runs(PE.db))
+        env.C_Timer.After = function(_, fn) waits[#waits+1] = fn end
+        G.lastVictim, G.lastVictimAt, G.askNow, G.jobFor, G.prNow, G.pveWait = "Realfoe", PE.time(), ask, "Morth", nil, {["dkp-cap"] = {v = 40, at = PE.time() + 60}}
+        PE.evidenceDrafts["a/b"] = "My own words"
+        local who, chat, count = {}, #env.chat, #env.sent
+        PE.C_Timer.After(5, function() who[#who+1] = "mine " .. PE.me end)
+        check(#waits == 1, "one timer waits"); local want = G.pveWait
+        -- Practice must not flush this one: the guild's messages are held, as inside an instance.
+        local tick = G.pveTick; G.pveTick = function() end
+        local place = PE.db.shareLocation; PE.db.ui.shareAsk = true; G.shareAsk()
+        slash("practice officer"); G.pveTick = tick
+        check(not G.shareFrame:IsShown(), "your own question about your place closes"); PE.db.ui.shareAsk = nil
+        check(G.lastVictim == nil and G.askNow == nil and G.jobFor == nil and G.pveWait == nil and next(PE.evidenceDrafts) == nil, "practice starts with a memory of its own")
+        waits[1](); check(#who == 0, "your own timer waits")
+        PE.C_Timer.After(5, function() who[#who+1] = "practice " .. PE.me end); local theirs = waits[#waits]
+        G.lastVictim, G.lastVictimAt, G.seen.dawnbrand = "Dawnbrand", PE.time(), PE.time()
+        PE.evidenceDrafts["a/b"] = "Practice words"; G.prNow = "EV-practice-boss"
+        PE.SendChatMessage("Hello", "GUILD"); check(#env.chat == chat and env.printed[#env.printed]:find("Practice: in the real game this goes to guild: Hello", 1, true), "nothing is said in chat")
+        local pins, map = 0, env.C_Map.SetUserWaypoint; env.C_Map.SetUserWaypoint = function() pins = pins + 1 end
+        check(G.waypointTo({name = "Here", mapID = 1413, x = .5, y = .5}) == "practice" and pins == 0, "no pin is set"); env.C_Map.SetUserWaypoint = map
+        -- What the guild sends meanwhile is read after practice.
+        local json = rns.buildEvent({id = "EV-real-heard", organizer = "Grave", kind = "Dungeon", place = "Stratholme", title = "Real one", startsAt = rns.shiftWhen(G.realmNow(), 600), size = 5, notes = ""})
+        local parts = math.ceil(#json / 200)
+        for i = 1, parts do rumor.event("CHAT_MSG_ADDON", rns.PREFIX, ("B:abc252:%d:%d:%s"):format(i, parts, json:sub((i - 1) * 200 + 1, i * 200)), "GUILD", "Grave-Forever") end
+        slash("practice end")
+        check(table.concat(who, ", ") == "practice Graveth, mine Rumor", "each timer ran for who set it: " .. table.concat(who, ", "))
+        theirs(); check(#who == 2, "and once")
+        check(G.lastVictim == "Realfoe" and G.askNow == ask and G.jobFor == "Morth" and G.pveWait == want and G.prNow == nil and not G.seen.dawnbrand, "your own memory is back")
+        check(PE.evidenceDrafts["a/b"] == "My own words" and rns.toJson(rns.runs(PE.db)) == runs and not G.undoPending, "your draft and your run too, and no Undo is offered")
+        check(rawget(PE, "C_PartyInfo") == nil and PE.SendChatMessage == env.SendChatMessage, "the game's calls are its own again")
+        check(G.shareFrame:IsShown() and PE.db.ui.shareAsk == true and PE.db.shareLocation == place, "and is asked again"); G.shareFrame:Hide(); PE.db.ui.shareAsk = nil
+        check(not (PE.db.events or {})["EV-real-heard"], "read a second later"); G.practiceRead(); check(PE.db.events["EV-real-heard"].title == "Real one" and not G.heardLate, "the guild's event is in your records")
+        -- Logging out ends practice first, so nothing it wrote is saved.
+        PE.db.events["EV-real-heard"], G.pveWait, G.askNow, PE.evidenceDrafts["a/b"] = nil, nil, nil, nil
+        PE.db.ui.tracked = "Realfoe"; slash("practice officer"); PE.db.ui.tracked = "Dawnbrand"; rumor.event("PLAYER_LOGOUT")
+        check(not G.practice and PE.me == "Rumor" and PE.db.ui.tracked == "Realfoe" and rumor.env.UDLBlackLedgerCharDB == PE.db, "logging out in practice")
+        PE.db.ui.tracked, G.lastVictim, G.lastVictimAt, G.jobFor, env.C_Timer.After = nil, nil, nil, nil, shut
+        for i = #env.sent, count + 1, -1 do env.sent[i] = nil end
+    end
+    PVE.close(rumor)
     check(not next(rumor.env.UDLBlackLedgerCharDB.pve and rumor.env.UDLBlackLedgerCharDB.pve.books or {}), "nothing real changed")
     slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
 end
