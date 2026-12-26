@@ -347,7 +347,12 @@ local function newClient(player)
         end
     end
     function c.event(event, ...) frame.scripts.OnEvent(frame, event, ...) end
+    -- 0.244.0: a list's own button does the same as the one the older pages had.
+    local SAME = {Seal = "Seal it"}
     function c.button(text)
+        for _, w in ipairs(SAME[text] and env.frames or {}) do
+            if w.kind == "Button" and w.text == SAME[text] and w.shown then return w end
+        end
         -- A button on screen first, when two share a name.
         for _, w in ipairs(env.frames) do
             if w.kind == "Button" and w.text == text and w.shown then return w end
@@ -520,7 +525,7 @@ local singleLine = {}
 for _, w in ipairs(rumor.env.frames) do
     if w.kind == "EditBox" and w.scripts.OnEnterPressed then singleLine[#singleLine+1] = w end
 end
-local reference = singleLine[2]
+local reference = rumor.ns.panelEnv.referenceInput
 rumor.click("Send decision")
 check(not rumor.env.UDLBlackLedgerCharDB.received[draftId].status, "a decision needs its reference and notes")
 reference:SetText("BL-VIGIL-PATH")
