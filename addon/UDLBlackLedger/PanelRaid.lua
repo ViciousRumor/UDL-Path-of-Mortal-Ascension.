@@ -50,7 +50,7 @@ end
 function G.pveSet(key, value)
     assert(G.pveIC(), "Only Inner Council sets this")
     G.pvePost("udl.pve-set", {key = key, value = value})
-    return key:find("^guild:") and (ns.FEATURE_BY[key:sub(7)].name .. " is now " .. (value == 1 and "on" or "off") .. " for the guild") or ns.PVE_SET_BY[key].name .. ": " .. value
+    return key:find("^guild:") and (ns.FEATURE_BY[key:sub(7)].name .. " is now " .. (value == 1 and "on" or "off") .. " for the guild") or ns.PVE_SET_BY[key].name .. ": " .. (ns.PVE_SET_BY[key].names and ns.pveSay(key, value) or value)
 end
 function G.pveNow(key) local w = G.pveWait and G.pveWait[key]; return w and w.v or ns.pveNum(db, key) end
 function G.pveNext(key)
@@ -146,10 +146,14 @@ function G.buildHeads(ui)
         end
     end
     for _, s in ipairs(ns.PVE_SETS) do
+        if s.names and not s.words then   -- 0.252.0: a choice in words is as wide as any other choice
+            G.settingChoice(s.name, ns.pveSay(s.key, s.default), function() G.pveNext(s.key) end, function() return G.settingTwo(s.name, s.line), ns.pveSay(s.key, G.pveNow(s.key)) end)
+        else
         local label, row = G.settingRow(s.name)
         local b = G.settingButton(row, 440, 80, tostring(s.default), function() G.pveNext(s.key) end)
         b.udlNarrow = true   -- an amount is short, so its words get the room
-        G.settingRefresh[#G.settingRefresh+1] = function() label:SetText(G.settingTwo(s.name, s.line)); b:SetText((s.words or "%s"):format(tostring(G.pveNow(s.key)))) end
+        G.settingRefresh[#G.settingRefresh+1] = function() label:SetText(G.settingTwo(s.name, s.line)); b:SetText(ns.pveSay(s.key, G.pveNow(s.key))) end
+        end
     end
 end
 

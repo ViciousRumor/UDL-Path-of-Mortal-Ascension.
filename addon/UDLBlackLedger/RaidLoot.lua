@@ -24,6 +24,17 @@ ns.addPveSet({key = "dkp-come", name = "DKP: for attending", line = "Raid points
 ns.addPveSet({key = "dkp-boss", name = "DKP: for a boss", line = "Raid points for each member when a boss is down", choices = {0, 1, 2, 5, 10, 20, 25, 50}, default = 5, feature = "raidloot"})
 ns.addPveSet({key = "dkp-item", name = "DKP: price of an item", line = "Raid points an item costs. It can be changed for one item as it is given", choices = {5, 10, 20, 25, 30, 40, 50, 75, 100}, default = 20, feature = "raidloot"})
 
+-- 0.252.0: the loot charter, left to Inner Council by the owner. Each starts at what the addon did before.
+-- names with words: a number that has a word of its own for 0.
+ns.PTS_NAMES = {"raid points", "Guild Points", "Bone Points", "Grave Points", "loot points"}
+ns.addPveSet({key = "dkp-name", name = "DKP: name of the points", line = "What the raid points are called. They are never Favor", choices = {1, 2, 3, 4, 5}, default = 1, feature = "raidloot", names = {"Raid points", "Guild Points", "Bone Points", "Grave Points", "Loot points"}})
+ns.addPveSet({key = "dkp-cap", name = "DKP: most a member can hold", line = "Counts from the next points given. Nobody loses points they hold", choices = {0, 20, 30, 40, 50, 75, 100, 150, 200, 300}, default = 0, feature = "raidloot", words = "%s", names = {[0] = "No cap"}})
+ns.addPveSet({key = "dkp-fade", name = "DKP: points lost each week", line = "Part of the unused points lost each Monday. Counts from the next points given", choices = {0, 5, 10, 15, 20, 25, 50}, default = 0, feature = "raidloot", words = "%s%%", names = {[0] = "None"}})
+ns.LOOT_EDGES = {[0] = "No edge", "Rank breaks a tie", "Members before guests"}
+ns.addPveSet({key = "loot-edge", name = "Loot: guild rank", line = "What rank does for a raid item. Locked with the raid's loot rule", choices = {0, 1, 2}, default = 0, feature = "raidloot", names = ns.LOOT_EDGES})
+ns.LOOT_MATS = {[0] = "Not chosen", "Rolled at the end", "Guild bank", "Loot master decides"}
+ns.addPveSet({key = "loot-mats", name = "Loot: crafting materials", line = "Where materials from a raid go. Shown on the raid. Locked with its loot rule", choices = {0, 1, 2, 3}, default = 0, feature = "raidloot", names = ns.LOOT_MATS})
+
 local low = ns.lowName
 local function isRule(r) return r == "sr" or r == "srb" end
 ns.reserveRule = isRule

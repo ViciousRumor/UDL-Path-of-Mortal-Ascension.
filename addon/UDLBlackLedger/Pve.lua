@@ -95,10 +95,14 @@ end
 
 -- What Inner Council sets for the guild: amounts, and the switches of what runs for everyone.
 ns.PVE_SETS, ns.PVE_SET_BY = {}, {}
-function ns.addPveSet(def)   -- key, name, line, choices, default, feature
+function ns.addPveSet(def)   -- key, name, line, choices, default, feature. names: value -> the word shown for it (0.252.0)
     ns.PVE_SETS[#ns.PVE_SETS+1] = def
     ns.PVE_SET_BY[def.key] = def
     return def
+end
+function ns.pveSay(key, v)
+    local def = ns.PVE_SET_BY[key]
+    return def.names and def.names[v] or (def.words or "%s"):format(tostring(v))
 end
 local function guildFeature(key)
     local f = type(key) == "string" and ns.FEATURE_BY[key:match("^guild:(.+)$") or ""]
@@ -107,6 +111,8 @@ end
 ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pveSetHeard", id = function(r) return r.key end, take = function(db, r, ctx)
     local v = tonumber(r.value)
     if not (v and v >= 0 and v <= 10000 and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
+    local def = ns.PVE_SET_BY[r.key]
+    if def and def.names and not def.words and not def.names[v] then return nil, "unknown setting" end
     local set = ns.pvePart(db, "set")
     local old = set[r.key]
     if old and (old.at > r.at or old.at == r.at and (old.v == v or old.by:lower() < ctx.who:lower())) then return r.key, "known" end
