@@ -21175,7 +21175,7 @@ end
         local shownTabs, y = 0, nil
         for _, tab in ipairs(G.TABS) do
             local b = G.tabButtons[tab.key]
-            if b.shown then shownTabs = shownTabs + 1; check(b:GetHeight() == 24 and b.mFill and b.mIcon.shown, "tab " .. tab.title .. " is 24 tall with its icon") end
+            if b.shown then shownTabs = shownTabs + 1; check(b:GetHeight() == 24 and b.mFill and (b.mIcon.shown or (b.badge:GetText() or "") ~= ""), "tab " .. tab.title .. " is 24 tall with its icon, or with a count in its place") end
         end
         check(shownTabs >= 2, "tabs are shown: " .. shownTabs)
         -- Help explains the open screen.
