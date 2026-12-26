@@ -86,9 +86,9 @@ end
 -- A screen not named here has no main action: its buttons are all dark. "@main" is the header's own main button.
 ns.MODERN_MAIN = {
     -- 0.235.0: the Guild screens that had none
-    daily = "Thank", postevent = "Post event", handbook = "Find", news = {"Say welcome", "Welcome in guild chat", "Announce in guild chat"},
+    daily = "Thank", postevent = "Post event", handbook = {"Propose ruling", "Search rulings", "Find"}, recruitment = "Save what brought them", news = {"Say welcome", "Welcome in guild chat", "Announce in guild chat"},
     -- 0.234.0: the Path screens that had none
-    myrecord = "Save birthday", campaign = "Send campaign evidence", myactivities = "Send report", readiness = "Open", epic = "Send",
+    myrecord = {"Send concern", "Save birthday"}, campaign = "Send campaign evidence", myactivities = "Send report", readiness = "Open", epic = "Send",
     plan = "Prepare for Ascension", path = "Start planning", quests = "Prepare evidence", evidence = "Send",
     judgments = {"Update evidence", "Import judgment"}, chronicle = "Publish",
     calendar = "New event", guildnotices = "@main", postnotice = "Post notice", polls = "Post poll", ask = "Ask",

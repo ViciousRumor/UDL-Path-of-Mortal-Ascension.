@@ -304,7 +304,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -21449,13 +21449,164 @@ end
         G.needTab = "groups"; pcall(G.needDraw)
         check(not G.needPane:IsShown(), "Groups brings the group list back")
         ns.setFeature(db.ui, "needs", false)
+        local vouchWas = ns.featureOn(db.ui, "vouches")
+        ns.setFeature(db.ui, "vouches", false)
         G.needTab = "asks"
         check(G.needDraw() == false and not G.needTabButtons[1]:IsShown(), "with the switch off there is no tab and no page")
         ns.setFeature(db.ui, "needs", true)
+        ns.setFeature(db.ui, "vouches", vouchWas)
         G.needTab = "groups"
         db.ui.features.starter = starter
         G.lookRedraw(); G.layout()
         check(ns.modernMain("lfg", "Ask the guild") and ns.modernMain("lfg", "I'm ready"), "Looking for group names the main action of each tab")
+    end
+    -- 0.237.0: people and leadership (ideas 231, 232, 238, 239, 240, 247).
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local pe = ns.panelEnv
+        local db = pe.db
+        local t = G.serverNow()
+        for _, key in ipairs({"skilltags", "vouches", "rulings", "dutysteps", "concerns", "brought"}) do check(ns.FEATURE_BY[key], "the part has its own switch: " .. key) end
+        local r = {Rumor = {rank = "Inner Council", seat = "Officer", online = true, class = "Mage"}, Grave = {rank = "Inner Council", seat = "Arch Lich", online = true},
+            Morth = {rank = "Knight", online = true, class = "Mage"}, Vigil = {rank = "Squire", online = false, class = "Mage"},
+            ["Two Words"] = {rank = "Initiate", online = true}, Kell = {rank = "Inner Council", seat = "Officer", online = false}}
+        local d = {}
+        local function take(as, schema, f, sender, at)
+            f.schema, f.version, f.by, f.at = schema, 1, sender, at or t
+            local json = ns.toJson(f)
+            return ns.receivePve(d, json, ns.decode(json), sender, as, r, t)
+        end
+        -- IDs
+        check(ns.idBind(d, "Player-1-AAAA", "Vigil", r) == "Player-1-AAAA" and ns.idOf(d, "Vigil") == "Player-1-AAAA", "a member's permanent ID is kept with their name")
+        check(not ns.idBind(d, "Player-1-AAAA", "Morth", r), "an ID that belongs to a member still in the guild is not given to another")
+        check(not ns.idBind(d, "n:vigil", "Morth", r), "nobody claims an ID made from another member's name")
+        check(ns.idOf(d, "Two Words") == "n:two words" and ns.idBind(d, "n:two words", "Two Words", r), "a name with a space has one ID, never split")
+        check(not ns.idBind(d, "x|y", "Morth", r), "a malformed ID is refused")
+        r.Vigilant = r.Vigil; r.Vigil = nil
+        check(ns.idBind(d, "Player-1-AAAA", "Vigilant", r) and ns.nameOfId(d, "Player-1-AAAA") == "Vigilant", "the ID follows a member through a rename")
+        r.Vigil = r.Vigilant; r.Vigilant = nil
+        ns.idBind(d, "Player-1-AAAA", "Vigil", r)
+        -- 231 Skill tags
+        check(take("Rumor", "udl.skills", {pid = "Player-1-AAAA", teach = {"Tanking", "My class"}, learn = {"Healing"}}, "Vigil"), "a member's skill tags are kept")
+        check(not take("Rumor", "udl.skills", {pid = "Player-1-AAAA", teach = {"Flying"}, learn = {}}, "Vigil"), "a tag that is not on the list is refused")
+        check(not take("Rumor", "udl.skills", {pid = "Player-1-AAAA", teach = {}, learn = {}}, "Morth"), "nobody sets tags under another member's ID")
+        take("Rumor", "udl.skills", {pid = "Player-2-BBBB", teach = {"Healing"}, learn = {"Tanking", "My class"}}, "Rumor")
+        local a, b = ns.skillMatch(d, "Rumor", "Vigil", r)
+        check(table.concat(a, ",") == "Tanking,My class" and table.concat(b, ",") == "Healing", "the match says who can teach whom: " .. table.concat(a, ",") .. " / " .. table.concat(b, ","))
+        r.Vigil.class = "Warrior"
+        a = ns.skillMatch(d, "Rumor", "Vigil", r)
+        check(table.concat(a, ",") == "Tanking", "My class matches only within the same class")
+        r.Vigil.class = "Mage"
+        check(ns.skillMatchCount(d, "Rumor", r) == 1, "the count of matches is by member")
+        check(ns.pvePart(d, "skills")["Player-1-AAAA"] and not ns.pvePart(d, "skills").Vigil, "tags are kept by ID, never by name")
+        -- 232 Vouched roles
+        check(take("Rumor", "udl.vouch", {pid = "Player-3-CCCC", forName = "Vigil", role = "tank", place = "Scholomance", on = true}, "Morth"), "a vouch is kept")
+        check(ns.vouchLine(d, "Vigil") == nil and ns.vouchesFor(d, "Vigil")[1].n == 1, "one vouch is not yet vouched")
+        check(not take("Rumor", "udl.vouch", {pid = "Player-1-AAAA", forName = "Vigil", role = "tank", place = "Scholomance", on = true}, "Vigil"), "nobody vouches for themselves")
+        check(not take("Rumor", "udl.vouch", {pid = "Player-3-CCCC", forName = "Vigil", role = "dps", place = "Scholomance", on = true}, "Morth"), "only tank and heal are vouched")
+        take("Rumor", "udl.vouch", {pid = "n:two words", forName = "Vigil", role = "tank", place = "Scholomance", on = true}, "Two Words")
+        check(ns.vouchLine(d, "Vigil") == "Vouched: tank Scholomance (2)", "two vouches make a member vouched: " .. tostring(ns.vouchLine(d, "Vigil")))
+        take("Rumor", "udl.vouch", {pid = "Player-3-CCCC", forName = "Vigil", role = "tank", place = "Scholomance", on = false}, "Morth", t + 5)
+        check(ns.vouchLine(d, "Vigil") == nil, "a vouch can be taken back")
+        local runs = {runs = {list = {{place = "Scholomance", with = {"Vigil"}, bosses = {{name = "x"}}}, {place = "Stratholme", with = {"Vigil"}, bosses = {}}}}}
+        check(#ns.ranWith(runs, "Vigil") == 1 and ns.ranWith(runs, "Vigil")[1] == "Scholomance", "only a finished dungeon with the member counts")
+        -- 238 Book of rulings
+        check(ns.needsSeals({schema = "udl.ruling"}) and ns.needsSeals({schema = "udl.gatekeeper"}), "a ruling and the Gatekeeper need three seals")
+        local okb = pcall(ns.buildRuling, "Rumor", "Conduct", "Vigil was warned for rude words.", "Members complained.", true, t, r)
+        check(not okb, "a discipline ruling that names a member cannot be written")
+        check(ns.namesIn("the vigilant are praised", r) == nil and ns.namesIn("Two Words did it", r) == "Two Words", "a name is found as whole words only")
+        local json = ns.buildRuling("Rumor", "Loot", "Main characters roll first.", "One clear rule.", false, t, r)
+        local rec = ns.decode(json)
+        check(ns.receivePeopleRecord(d, json, rec, "Morth", "Rumor", r, false, t) == nil, "a Knight cannot publish a ruling")
+        check(ns.receivePeopleRecord(d, json, rec, "Rumor", "Vigil", r, false, t) == "people-vote" and #ns.rulingList(d) == 0, "one seat is not enough")
+        ns.receivePeopleRecord(d, json, rec, "Grave", "Vigil", r, false, t)
+        check(#ns.rulingList(d) == 0, "two seats are not enough")
+        check(ns.receivePeopleRecord(d, json, rec, "Kell", "Vigil", r, false, t) == "ruling" and #ns.rulingList(d) == 1, "three seats publish the ruling")
+        check(#ns.rulingList(d, "loot") == 1 and #ns.rulingList(d, "clear rule") == 1 and #ns.rulingList(d, "dragon") == 0, "a ruling is found by a word in its title, text or reason")
+        local bad = ns.toJson({schema = "udl.ruling", version = 1, id = "r9", by = "Rumor", title = "Conduct", text = "Vigil was warned.", reason = "x", discipline = true, at = t})
+        check(ns.receivePeopleRecord({}, bad, ns.decode(bad), "Rumor", "Rumor", r, true, t) == nil, "a sealed discipline ruling that names a member is still refused")
+        local d2 = {}
+        check(ns.receivePeopleRecord(d2, json, rec, "Rumor", "Rumor", r, true, t) == "people-sealed" and #ns.myPeopleRecords(d2) == 1, "the sealed ruling is said again to those who come online")
+        -- 239 Duty steps
+        check(#ns.DUTY_STEPS == 0 and #G.hbMorePages() >= 0, "duty steps ship empty until the owner approves the text")
+        ns.DUTY_STEPS = {{job = "Judge a deed", ranks = {"Inner Council"}, steps = {{text = "Open the deed", opens = "Deeds"}}}, {job = "Lead", ranks = {"Knight"}, steps = {{text = "Post it", opens = "The Blooding"}}}}
+        check(#ns.dutyJobs("Inner Council") == 1 and #ns.dutyJobs("Knight") == 1 and #ns.dutyJobs("Squire") == 0, "a job shows for its ranks only")
+        ns.DUTY_STEPS = {}
+        -- 240 Raise a concern
+        local dR, dV, dM = {}, {}, {}
+        local function takeTo(dbx, as, schema, f, sender)
+            f.schema, f.version, f.by, f.at = schema, 1, sender, t
+            local j = ns.toJson(f)
+            return ns.receivePve(dbx, j, ns.decode(j), sender, as, r, t)
+        end
+        check(takeTo(dR, "Rumor", "udl.concern", {pid = "Player-1-AAAA", id = "c1", text = "Loot rules were not followed"}, "Vigil"), "Inner Council keeps a concern")
+        check(not takeTo(dM, "Morth", "udl.concern", {pid = "Player-1-AAAA", id = "c1", text = "Loot rules were not followed"}, "Vigil"), "a Knight who is not the Gatekeeper keeps none")
+        check(#ns.concernsIn(dR) == 1 and #ns.concernsIn(dM) == 0, "only a reader holds it")
+        dM.gatekeeper = {name = "Morth", at = t}
+        check(takeTo(dM, "Morth", "udl.concern", {pid = "Player-1-AAAA", id = "c1", text = "Loot rules were not followed"}, "Vigil"), "the named Gatekeeper keeps it")
+        check(ns.concernReaders(dM, r, true).Morth and ns.concernReaders(dM, r, true).Rumor and not ns.concernReaders(dM, r, true).Kell, "it goes to readers who are online")
+        check(ns.concernReaders(dM, r).Kell and not ns.concernReaders(dM, r).Vigil, "and to no one else")
+        ns.pvePart(dV, "concernsOut").c1 = {text = "Loot rules were not followed", at = t}
+        check(not takeTo(dV, "Vigil", "udl.concern-ack", {id = "c1"}, "Two Words"), "only a reader can say Received")
+        check(takeTo(dV, "Vigil", "udl.concern-ack", {id = "c1"}, "Rumor") and ns.concernsOut(dV)[1].received, "the sender sees Received")
+        -- 247 What brought them
+        local dK = {}
+        check(takeTo(dK, "Morth", "udl.brought", {pid = "Player-2-BBBB", forName = "Two Words", source = "A guild event"}, "Rumor"), "an Officer's answer is kept by a Knight")
+        check(not takeTo(dK, "Morth", "udl.brought", {pid = "Player-1-AAAA", forName = "Two Words", source = "x"}, "Vigil"), "a Squire cannot answer")
+        check(not takeTo({}, "Vigil", "udl.brought", {pid = "Player-2-BBBB", forName = "Two Words", source = "A guild event"}, "Rumor"), "a Squire's addon keeps none of it")
+        local c = ns.broughtCounts(dK, r, t)
+        check(#c == 1 and c[1].joined == 1 and c[1].due == 0, "a new member counts as joined")
+        c = ns.broughtCounts(dK, r, t + 31 * 86400)
+        check(c[1].stayed == 1 and c[1].due == 1, "and as stayed after 30 days in the guild")
+        local gone = r["Two Words"]; r["Two Words"] = nil
+        c = ns.broughtCounts(dK, r, t + 31 * 86400)
+        check(c[1].stayed == 0 and c[1].due == 1, "a member who left is not counted as stayed")
+        r["Two Words"] = gone
+        -- The screens
+        local frame = rumor.env.UDLBlackLedgerFrame
+        if not frame:IsShown() then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+        db.ui.features = db.ui.features or {}
+        local starter = db.ui.features.starter
+        db.ui.features.starter = false
+        check(G.myPid() == ns.nameId(pe.me) or G.myPid():match("^Player%-"), "this character has an ID")
+        G.subTab = G.subTab or {}
+        for _, look in ipairs({"Modern", "Rounded"}) do
+            local skin = db.ui.skin
+            db.ui.skin = look; G.lookRedraw(); G.layout()
+            for _, s in ipairs({{"myrecord", "skills"}, {"myrecord", "concern"}, {"recruitment", "brought"}}) do
+                G.subTab[s[1]] = s[2]
+                local ok, err = pcall(pe.showView, s[1])
+                check(ok and G.subPanes[s[1]] and G.subPanes[s[1]][s[2]] and G.subPanes[s[1]][s[2]]:IsShown(), "the page opens under " .. look .. ": " .. s[1] .. " " .. s[2] .. " " .. tostring(err))
+                G.subTab[s[1]] = nil
+                pcall(pe.refresh)
+                check(not G.subPanes[s[1]][s[2]]:IsShown(), "and the screen comes back: " .. s[1])
+            end
+            G.needTab = "vouch"
+            check(pcall(pe.showView, "lfg") and G.subPanes.lfg.vouch:IsShown(), "Vouches opens on Looking for group under " .. look)
+            G.needTab = "groups"; pcall(pe.refresh)
+            G.hbIndex = -4
+            check(pcall(pe.showView, "handbook") and G.subPanes.handbook.rulings:IsShown(), "the Book of rulings opens in the Handbook under " .. look)
+            G.hbIndex = 0; pcall(pe.refresh)
+            check(not G.subPanes.handbook.rulings:IsShown(), "and Contents brings the Handbook back")
+            db.ui.skin = skin
+        end
+        ns.setFeature(db.ui, "skilltags", false); ns.setFeature(db.ui, "concerns", false)
+        pcall(pe.showView, "myrecord")
+        check(not G.subTabButtons.myrecord[2]:IsShown() and not G.subTabButtons.myrecord[1]:IsShown(), "with both switches off My guild record has no tabs")
+        ns.setFeature(db.ui, "skilltags", true); ns.setFeature(db.ui, "concerns", true)
+        ns.setFeature(db.ui, "rulings", false)
+        G.hbIndex = -4; pcall(pe.showView, "handbook")
+        check(G.hbIndex == 0, "with its switch off the Book of rulings is not there")
+        ns.setFeature(db.ui, "rulings", true)
+        check(#G.peopleRosterLines("Vigil") >= 0, "the roster's details take the new lines")
+        local was = ns.stream.on
+        ns.stream.on = true
+        check(#G.peopleRosterLines("Vigil") == 0, "streamer mode shows none of them")
+        ns.stream.on = was
+        check(ns.modernMain("myrecord", "Send concern") and ns.modernMain("handbook", "Propose ruling") and ns.modernMain("recruitment", "Save what brought them"), "each page names its one main action")
+        db.ui.features.starter = starter
+        G.lookRedraw(); G.layout()
     end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

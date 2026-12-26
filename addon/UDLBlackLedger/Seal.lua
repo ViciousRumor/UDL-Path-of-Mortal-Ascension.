@@ -35,6 +35,8 @@ function ns.needsSeals(record)
         or s == "udl.recruitment-lines" or s == "udl.council-seats" or s == "udl.conduct-warning" or s == "udl.order-review" then return true end
     -- 0.83.0: wars and the Black List.
     if s == "udl.war-declare" or s == "udl.war-truce" or s == "udl.blacklist" then return true end
+    -- 0.237.0: publishing a ruling and naming the Gatekeeper.
+    if s == "udl.ruling" or s == "udl.gatekeeper" then return true end
     if s == "udl.ascension-council-review" or s == "udl.epic-review" then return record.status == "Approved" end
     -- Showing Knights' feedback to a member is an approval; hiding it again needs one member.
     if s == "udl.chronicle-share" then return record.shared == true end
@@ -53,7 +55,8 @@ end
 
 -- The member a record is about, for display.
 function ns.subjectOf(record)
-    if record.schema == "udl.recruitment-lines" then return "the whole guild" end
+    if record.schema == "udl.recruitment-lines" or record.schema == "udl.ruling" then return "the whole guild" end
+    if record.schema == "udl.gatekeeper" then return record.name ~= "" and tostring(record.name) or "nobody" end
     if record.schema == "udl.council-seats" then return "Inner Council's seats" end
     if record.schema == "udl.conduct-warning" then return tostring(record.member) end
     if record.schema == "udl.war-declare" then return "<" .. tostring(record.guild) .. ">" end
@@ -239,6 +242,8 @@ local LABELS = {
     ["udl.war-declare"] = "Declare war",
     ["udl.war-truce"] = "End a war in truce",
     ["udl.blacklist"] = "Change the Black List",
+    ["udl.ruling"] = "Publish a ruling",
+    ["udl.gatekeeper"] = "Name the Gatekeeper",
 }
 
 function ns.describeSeal(entry)
@@ -262,6 +267,11 @@ function ns.describeSeal(entry)
             .. ". Ends " .. date("%d %b %Y", tonumber(r.ends) or 0)
     end
     if r.schema == "udl.blacklist" then lines[#lines+1] = (r.op == "add" and "Add: " or "Remove: ") .. tostring(r.name) .. (r.reason ~= "" and (". " .. tostring(r.reason)) or "") end
+    if r.schema == "udl.ruling" then
+        lines[#lines+1] = tostring(r.title) .. (r.discipline and " (discipline, no names)" or "")
+        lines[#lines+1] = tostring(r.text)
+        lines[#lines+1] = "Reason: " .. tostring(r.reason)
+    end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
         for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
     end

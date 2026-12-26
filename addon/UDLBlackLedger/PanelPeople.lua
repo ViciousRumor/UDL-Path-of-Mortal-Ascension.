@@ -1,0 +1,569 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+-- The Black Ledger: people and leadership on the screens (0.237.0). People.lua holds the rules.
+-- A screen that gains a part gets small tab buttons at its top right, and the part lies over the screen as a page.
+
+-- Tabs and pages inside a screen ---------------------------------------------------------------------------------
+-- list: {key, name, on}. The first tab is the screen as it was. Fewer than two shown tabs: no buttons at all.
+function G.subTabs(viewKey, list)
+    G.subTab, G.subTabButtons = G.subTab or {}, G.subTabButtons or {}
+    local view, buttons = views[viewKey], G.subTabButtons[viewKey]
+    if not buttons then
+        buttons = {}
+        G.subTabButtons[viewKey] = buttons
+    end
+    local shown, ok = {}, false
+    for _, t in ipairs(list) do
+        if t[3] then shown[#shown + 1] = t; if t[1] == G.subTab[viewKey] then ok = true end end
+    end
+    if not ok then G.subTab[viewKey] = list[1][1] end
+    for i, t in ipairs(list) do
+        local b = buttons[i]
+        if not b then
+            b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
+            b:SetSize(72, 20)
+            b:SetScript("OnClick", function(self) G.subTab[viewKey] = self.key; refresh() end)
+            if G.skin then pcall(G.skin, b) end
+            buttons[i] = b
+        end
+        b.key = t[1]
+        b:SetText(t[2])
+        b:Hide()
+    end
+    if #shown >= 2 then
+        for n, t in ipairs(shown) do
+            for i, l in ipairs(list) do
+                if l == t then
+                    local b = buttons[i]
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(#shown - n) * 76, 2)
+                    b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
+                    if b.SetEnabled then b:SetEnabled(b.key ~= G.subTab[viewKey]) end
+                    b:Show()
+                end
+            end
+        end
+    end
+    return G.subTab[viewKey]
+end
+
+-- The page of one tab. Made once; the caller fills it. Every other page of the screen is hidden.
+function G.subPane(viewKey, id)
+    G.subPanes = G.subPanes or {}
+    G.subPanes[viewKey] = G.subPanes[viewKey] or {}
+    local all = G.subPanes[viewKey]
+    for key, p in pairs(all) do if key ~= id then p:Hide() end end
+    if not id then return nil end
+    local view, P = views[viewKey], all[id]
+    local fresh = not P
+    if fresh then
+        P = CreateFrame("Frame", nil, view)
+        P:EnableMouse(true)
+        P:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 10)
+        P.bg = P:CreateTexture(nil, "BACKGROUND")
+        P.bg:SetAllPoints(P)
+        P.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        P.head = P:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+        P.head:SetPoint("TOPLEFT", 2, -5)
+        P.head:SetJustifyH("LEFT")
+        all[id] = P
+    end
+    P:ClearAllPoints()
+    P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
+    P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
+    local t = G.theme and G.theme() or {}
+    local g = G.modernOn() and ns.MODERN_COLORS.ground or t.background or {.05, .05, .04}
+    P.bg:SetVertexColor(g[1], g[2], g[3], 1)
+    P:Show()
+    return P, fresh
+end
+
+-- IDs ------------------------------------------------------------------------------------------------------------
+-- This character's permanent ID, read from the game once. Practice characters and a game that hides it use the name.
+function G.myPid()
+    if G.practice or not me then return ns.nameId(me or "") end
+    if not G.pidCache then
+        local ok, g = pcall(UnitGUID, "player")
+        if ok and type(g) == "string" and not (issecretvalue and issecretvalue(g)) and g:match("^Player%-[%w%-]+$") then G.pidCache = g end
+    end
+    return G.pidCache or ns.nameId(me)
+end
+function G.peopleName(typed)
+    typed = tostring(typed or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if typed == "" then return nil end
+    for name in pairs(roster) do if ns.sameName(name, typed) or name:lower() == typed:lower() then return name end end
+    return nil
+end
+function G.streaming() return ns.stream and ns.stream.on and true or false end
+function G.peopleHeard()
+    if frame and frame:IsShown() then pcall(refresh) end
+end
+
+-- 231 Skill tags: My guild record ----------------------------------------------------------------------------------
+function G.skillToggle(side, tag)
+    assert(courier and db and me, "The Black Ledger is still starting")
+    local mine = ns.skillsOf(db, me)
+    local teach, learn = {}, {}
+    for t in pairs(mine.teach) do teach[t] = true end
+    for t in pairs(mine.learn) do learn[t] = true end
+    local set = side == "teach" and teach or learn
+    set[tag] = not set[tag] or nil
+    G.pvePost("udl.skills", {pid = G.myPid(), teach = ns.tagList(teach), learn = ns.tagList(learn)})
+    return (set[tag] and "Added " or "Removed ") .. tag
+end
+function G.skillPane()
+    local P, fresh = G.subPane("myrecord", "skills")
+    if fresh then P.page = scrollText(P, "UDLBlackLedgerSkillScroll", -24, 6) end
+    -- Practice: a guildmate with tags, so a match shows.
+    if G.practice and not G.practice.skillSeeded then
+        G.practice.skillSeeded = true
+        local mate = ns.practiceMate and ns.practiceMate(me)
+        if mate and roster[mate] then
+            ns.pvePart(db, "skills")[ns.idOf(db, mate)] = {name = mate, teach = {Tanking = true, PvP = true}, learn = {Healing = true}, at = 1}
+        end
+    end
+    local mine = ns.skillsOf(db, me)
+    local n = ns.skillMatchCount(db, me, roster)
+    P.head:SetText(n == 0 and "Tick to teach. Use the button to learn" or (ns.plural(n, "guildmate matches", "guildmates match") .. " you. See Guild Roster"))
+    -- One row for each tag. The check is what you can teach, the button what you want to learn.
+    local lines, at = {"Skills:"}, {}
+    for _, t in ipairs(ns.SKILL_TAGS) do
+        lines[#lines + 1] = (mine.teach[t] and "[x] " or "[ ] ") .. t
+        at[t] = t
+    end
+    local function run(side, tag)
+        return function()
+            local ok, msg = pcall(G.skillToggle, side, tag)
+            status:SetText(safeText(ok and msg or ns.plainError(msg)))
+            refresh()
+        end
+    end
+    P.page(table.concat(lines, "\n"), function(text)
+        local t = at[text]
+        if not t then return end
+        local tip = t == "My class" and "Your own class. It matches guildmates of the same class" or "Tick it when you can teach this"
+        return run("teach", t), "", tip, {text = mine.learn[t] and "Learning" or "Want to learn", run = run("learn", t),
+            tip = mine.learn[t] and "You want to learn this. Select to clear" or "Select when you want to learn this"}
+    end)
+end
+
+-- 240 Raise a concern: My guild record to send ---------------------------------------------------------------------
+function G.concernFlush()
+    if not (courier and db and me and G.featureOn("concerns")) then return 0 end
+    local now, sent = G.serverNow(), 0
+    local to = ns.concernReaders(db, roster, true)
+    for name in pairs(to) do if ns.sameName(name, me) then to[name] = nil end end
+    if not next(to) then return 0 end
+    for id, c in pairs(ns.pvePart(db, "concernsOut")) do
+        if c.at + 90 * 86400 < now then ns.pvePart(db, "concernsOut")[id] = nil
+        elseif not c.received and (not c.sent or now - c.sent >= 600) then
+            local ok = pcall(G.pvePost, "udl.concern", {pid = G.myPid(), id = id, text = c.text, at = c.at}, to)
+            if ok then c.sent = now; sent = sent + 1 end
+        end
+    end
+    return sent
+end
+function G.concernSend()
+    local P = G.subPanes.myrecord.concern
+    local text = ns.cleanLine(P.box:GetText() or "", ns.CONCERN_TEXT)
+    assert(text, "Type your concern first, up to " .. ns.CONCERN_TEXT .. " letters.")
+    local out, open = ns.pvePart(db, "concernsOut"), 0
+    for _, c in pairs(out) do if not c.received then open = open + 1 end end
+    assert(open < ns.CONCERN_OPEN, "You have " .. ns.CONCERN_OPEN .. " concerns waiting. They will be read first.")
+    local now = G.serverNow()
+    out[("%x%x"):format(now % 1048576, math.random(4095))] = {text = text, at = now}
+    P.box:SetText("")
+    local sent = G.concernFlush()
+    refresh()
+    return sent > 0 and "Sent. Only the Gatekeeper and Inner Council can read it." or "Held. It goes when one of them is online."
+end
+function G.concernHeard(info)
+    if type(info) ~= "table" then return end
+    if info.schema == "udl.concern" and not info.own and courier then
+        pcall(G.pvePost, "udl.concern-ack", {id = info.record.id}, {[info.who] = true})
+        if info.what == "concern" and not (G.concernTold or {})[info.key] then
+            G.concernTold = G.concernTold or {}
+            G.concernTold[info.key] = true
+            G.notice("records", "Black Ledger: a member raised a concern. Read it on " .. (myRank() == "Inner Council" and "Watch" or "My guild record") .. ".")
+        end
+    end
+    if frame and frame:IsShown() then pcall(refresh) end
+end
+function G.concernPane()
+    local P, fresh = G.subPane("myrecord", "concern")
+    if fresh then
+        P.page = scrollText(P, "UDLBlackLedgerConcernScroll", -24, 36)
+        P.box = field(P, 6, 0, 300, ns.CONCERN_TEXT)
+        G.boxHint(P.box, "Your concern, in plain words")
+        P.send = action(P, 0, 120, "Send concern", function() return G.concernSend() end)
+    end
+    P.send:ClearAllPoints(); P.send:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", 0, 5)
+    P.box:ClearAllPoints()
+    P.box:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 6, 9)
+    P.box:SetPoint("RIGHT", P.send, "LEFT", -6, 0)
+    G.concernFlush()
+    local gate = ns.gatekeeperName(db, roster)
+    P.head:SetText(gate and "Private to the Gatekeeper and Inner Council" or "Private. Only Inner Council can read it")
+    local lines, at, hide = {"Your concerns:"}, {}, G.streaming()
+    local mine = ns.concernsOut(db)
+    for _, c in ipairs(mine) do
+        local line = hide and "Hidden in streamer mode" or safeText(c.text)
+        while at[line] do line = line .. "|r" end
+        at[line] = c
+        lines[#lines + 1] = (c.received and "[x] " or "[ ] ") .. line
+    end
+    if #mine == 0 then lines[#lines + 1] = "• None sent. Type below and select Send concern" end
+    -- A Gatekeeper who is not on Inner Council has no Watch screen, so reads here.
+    local reader = me and ns.concernReader(db, roster, G.peopleName(me) or me) and myRank() ~= "Inner Council"
+    if reader then
+        lines[#lines + 1] = "Sent to you as Gatekeeper:"
+        local got = ns.concernsIn(db)
+        for _, c in ipairs(got) do
+            local line = hide and "Hidden in streamer mode" or (safeText(c.from) .. ": " .. safeText(c.text))
+            while at[line] do line = line .. "|r" end
+            at[line] = {reader = true, at = c.at}
+            lines[#lines + 1] = "• " .. line
+        end
+        if #got == 0 then lines[#lines + 1] = "• None" end
+    end
+    P.page(table.concat(lines, "\n"), function(text, seg)
+        local c = at[text] or at[(text:gsub("^• ", ""))]
+        if not c or not seg then return end
+        if c.reader then seg.right = date("%d %b", c.at)
+        else seg.right = c.received and "Received" or (c.sent and "Sent, not read yet" or "Held until one of them is online") end
+    end)
+end
+
+function G.peopleRecordDraw()
+    local tab = G.subTabs("myrecord", {{"record", "Record", true}, {"skills", "Skills", G.featureOn("skilltags")}, {"concern", "Concern", G.featureOn("concerns")}})
+    if tab == "skills" then G.skillPane() elseif tab == "concern" then G.concernPane() else G.subPane("myrecord", nil) end
+    -- Modern's page starts at the top of the screen, so it steps down a line while the tab buttons stand there.
+    local area, tabs = _G.UDLBlackLedgerMyRecordScroll, G.featureOn("skilltags") or G.featureOn("concerns")
+    if area and G.modernOn() then area:SetPoint("TOPLEFT", views.myrecord, "TOPLEFT", 3, tabs and -28 or -6) end
+    return tab
+end
+
+-- 231 and 232 on Guild Roster: lines in a member's details ---------------------------------------------------------
+function G.peopleRosterLines(name)
+    local out = {}
+    if not (db and me) or G.streaming() then return out end
+    if G.featureOn("skilltags") then for _, l in ipairs(ns.skillLines(db, me, name, roster)) do out[#out + 1] = l end end
+    local v = G.featureOn("vouches") and ns.vouchLine(db, name)
+    if v then out[#out + 1] = v end
+    return out
+end
+
+-- 232 Vouched roles: Looking for group, Vouches --------------------------------------------------------------------
+function G.vouchToggle(name, role, place)
+    assert(courier and db and me, "The Black Ledger is still starting")
+    local target = G.peopleName(name)
+    assert(target, name .. " is not on the guild roster.")
+    local ran = false
+    for _, p in ipairs(ns.ranWith(db, target)) do if p == place then ran = true end end
+    assert(ran, "You vouch only for a dungeon you finished with them.")
+    local on = not ns.myVouch(db, me, target, role, place)
+    G.pvePost("udl.vouch", {pid = G.myPid(), forName = target, role = role, place = place, on = on})
+    local what = (role == "tank" and "tank " or "heal ") .. place
+    return on and ("You vouch that " .. target .. " can " .. what .. ".") or ("You took back your vouch for " .. target .. ".")
+end
+function G.vouchPane()
+    local P, fresh = G.subPane("lfg", "vouch")
+    if fresh then P.page = scrollText(P, "UDLBlackLedgerVouchScroll", -24, 6) end
+    if G.practice and not G.practice.vouchSeeded then
+        G.practice.vouchSeeded = true
+        local mate = ns.practiceMate and ns.practiceMate(me)
+        if mate and roster[mate] then
+            local r = ns.runs(db)
+            r.list[#r.list + 1] = {place = "Sample dungeon", kind = "party", start = 1, with = {mate}, bosses = {{name = "Sample boss", at = 2}}, sample = true}
+        end
+    end
+    P.head:SetText("Two vouches count. A claim, never proof")
+    local lines, at, hide = {}, {}, G.streaming()
+    local vouched = {}
+    for name in pairs(roster) do
+        local l = ns.vouchLine(db, name)
+        if l then vouched[#vouched + 1] = (hide and "A guildmate" or safeText(name)) .. ": " .. l:gsub("^Vouched: ", "") end
+    end
+    table.sort(vouched)
+    lines[#lines + 1] = "Vouched guildmates:"
+    for _, l in ipairs(vouched) do lines[#lines + 1] = "• " .. l end
+    if #vouched == 0 then lines[#lines + 1] = "• Nobody yet" end
+    local names = {}
+    for name in pairs(roster) do if not ns.sameName(name, me) and #ns.ranWith(db, name) > 0 then names[#names + 1] = name end end
+    table.sort(names)
+    lines[#lines + 1] = "You finished a dungeon with:"
+    for _, name in ipairs(names) do
+        for _, place in ipairs(ns.ranWith(db, name)) do
+            for _, role in ipairs({"tank", "heal"}) do
+                local line = ("%s can %s %s"):format(hide and "A guildmate" or safeText(name), role, safeText(place))
+                while at[line] do line = line .. "|r" end
+                at[line] = {name, role, place}
+                lines[#lines + 1] = (ns.myVouch(db, me, name, role, place) and "[x] " or "[ ] ") .. line
+            end
+        end
+    end
+    if #names == 0 then lines[#lines + 1] = "• Nobody yet. Finish a dungeon with a guildmate first" end
+    P.page(table.concat(lines, "\n"), function(text)
+        local e = at[text]
+        if not e then return end
+        return function()
+            local ok, msg = pcall(G.vouchToggle, e[1], e[2], e[3])
+            status:SetText(safeText(ok and msg or ns.plainError(msg)))
+            refresh()
+        end, nil, "Tick to vouch. Clear to take your vouch back"
+    end)
+end
+
+-- 238 Book of rulings and 239 Duty steps: Handbook -----------------------------------------------------------------
+function G.hbMorePages()
+    local out = {}
+    if G.featureOn("rulings") then out[#out + 1] = {name = "Book of rulings: Inner Council's rulings and the reason for each", index = -4} end
+    if G.featureOn("dutysteps") and #ns.dutyJobs(myRank() or "") > 0 then out[#out + 1] = {name = "Duty steps: your jobs, step by step", index = -5} end
+    return out
+end
+function G.rulingPropose()
+    local P = G.subPanes.handbook.rulings
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council publishes a ruling")
+    local json = ns.buildRuling(me, P.title:GetText(), P.text:GetText(), P.reason:GetText(), P.discipline, G.serverNow(), roster)
+    propose(json, {}, "Ruling")
+    P.title:SetText(""); P.text:SetText(""); P.reason:SetText("")
+    return sealMessage("The ruling")
+end
+function G.rulingPane()
+    local P, fresh = G.subPane("handbook", "rulings")
+    local council = myRank() == "Inner Council"
+    if fresh then
+        P.page = scrollText(P, "UDLBlackLedgerRulingScroll", -24, 36)
+        P.back = action(P, 0, 90, "Contents", function() G.hbIndex = 0; refresh() end)
+        P.find = field(P, 100, 0, 150, 40)
+        G.boxHint(P.find, "A word to search for")
+        P.search = action(P, 0, 120, "Search rulings", function()
+            G.rulingWord = (P.find:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            refresh()
+            return ns.plural(#ns.rulingList(db, G.rulingWord), "ruling") .. (G.rulingWord ~= "" and (" with " .. G.rulingWord) or "")
+        end)
+        P.title = field(P, 6, 0, 150, 60); G.boxHint(P.title, "Title")
+        P.text = field(P, 6, 0, 200, 240); G.boxHint(P.text, "The ruling")
+        P.reason = field(P, 6, 0, 200, 240); G.boxHint(P.reason, "The reason")
+        P.kind = action(P, 0, 130, "Kind", function() P.discipline = not P.discipline; refresh() end)
+        P.propose = action(P, 0, 120, "Propose ruling", function() return G.rulingPropose() end)
+    end
+    local function put(x, point, px, py) x:ClearAllPoints(); x:SetPoint(point, P, point, px, py) end
+    P.back:SetWidth(90); P.find:SetWidth(104); P.search:SetWidth(110); P.kind:SetWidth(112); P.propose:SetWidth(112)
+    put(P.back, "BOTTOMLEFT", 0, 5); put(P.find, "BOTTOMLEFT", 100, 9); put(P.search, "BOTTOMLEFT", 210, 5)
+    for _, x in ipairs({P.title, P.text, P.reason, P.kind, P.propose}) do x:SetShown(council) end
+    if council then
+        -- Inner Council's row stands over the search row: title, ruling, reason, kind, propose.
+        put(P.title, "BOTTOMLEFT", 6, 41); P.title:SetWidth(130)
+        put(P.propose, "BOTTOMRIGHT", 0, 5)
+        P.kind:ClearAllPoints(); P.kind:SetPoint("RIGHT", P.propose, "LEFT", -4, 0)
+        P.kind:SetText(P.discipline and "Discipline: yes" or "Discipline: no")
+        local wide = math.max(120, ((tonumber((P:GetWidth())) or 550) - 170) / 2)
+        P.text:ClearAllPoints(); P.text:SetPoint("LEFT", P.title, "RIGHT", 10, 0); P.text:SetWidth(wide)
+        P.reason:ClearAllPoints(); P.reason:SetPoint("LEFT", P.text, "RIGHT", 10, 0); P.reason:SetWidth(wide)
+    end
+    local area = _G.UDLBlackLedgerRulingScroll
+    if area then area:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", -26, council and 66 or 36) end
+    if G.practice and not G.practice.rulingSeeded then
+        G.practice.rulingSeeded = true
+        ns.rulings(db)["sample1"] = {id = "sample1", title = "Sample: loot goes to main characters first", text = "In guild raids a main character rolls before an alt.",
+            reason = "Members asked for one clear rule.", discipline = false, at = G.serverNow() - 3 * 86400}
+    end
+    local list = ns.rulingList(db, G.rulingWord)
+    P.head:SetText(ns.plural(#list, "ruling") .. (G.rulingWord and G.rulingWord ~= "" and (" with " .. safeText(G.rulingWord)) or "") .. ". Each was sealed by three of Inner Council")
+    local lines = {}
+    for _, r in ipairs(list) do
+        lines[#lines + 1] = safeText(r.title) .. ":"
+        lines[#lines + 1] = "• " .. safeText(r.text)
+        lines[#lines + 1] = "• Reason: " .. safeText(r.reason)
+        lines[#lines + 1] = "• Sealed " .. date("%d %b %Y", r.at) .. (r.discipline and ". A discipline matter, so no member is named" or "")
+    end
+    if #list == 0 then lines = {"Rulings:", "• " .. (G.rulingWord and G.rulingWord ~= "" and "No ruling has that word" or "No rulings yet")} end
+    P.page(table.concat(lines, "\n"))
+end
+function G.dutyPage()
+    G.subPane("handbook", nil)
+    if G.guideAllButton then G.guideAllButton:Hide() end
+    G.hbContents:SetShown(true); G.hbBack:SetShown(true); G.hbNext:SetShown(false)
+    local area = UDLBlackLedgerHandbookScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
+    G.hbHeading:SetText("Duty steps")
+    local lines, opens = {}, {}
+    for _, j in ipairs(ns.dutyJobs(myRank() or "")) do
+        lines[#lines + 1] = safeText(j.job) .. ":"
+        for i = 1, math.min(ns.DUTY_MOST, #j.steps) do
+            local s = j.steps[i]
+            local line = i .. ". " .. safeText(s.text)
+            while opens[line] do line = line .. "|r" end
+            opens[line] = s.opens or true
+            lines[#lines + 1] = "• " .. line
+        end
+    end
+    G.hbDetails(table.concat(lines, "\n"), function(text)
+        local to = opens[text] or opens[(text:gsub("^• ", ""))]
+        local key = type(to) == "string" and G.whatDoKey(to)
+        if not key then return end
+        return function() G.openView(key) end, "Open", "Opens " .. to
+    end)
+    if G.hbShape then G.hbShape() end
+end
+-- Drawn after the Handbook itself. True when one of the two pages took the screen.
+function G.peopleHandbook()
+    if G.hbIndex == -4 and G.featureOn("rulings") then G.rulingPane(); return true end
+    G.subPane("handbook", nil)
+    if G.hbIndex == -5 and G.featureOn("dutysteps") and #ns.dutyJobs(myRank() or "") > 0 then G.dutyPage(); return true end
+    return false
+end
+
+-- 240 on Watch: the concerns, and who the Gatekeeper is ------------------------------------------------------------
+function G.concernGroup()
+    if not (G.featureOn("concerns") and me and ns.concernReader(db, roster, G.peopleName(me) or me)) then return nil end
+    local rows = {}
+    for _, c in ipairs(ns.concernsIn(db)) do
+        local name = G.peopleName(c.from) or c.from
+        local cells, sort = G.memberCells(name, date("%d %b", c.at), c.at)
+        rows[#rows + 1] = {id = "concern" .. c.key, cells = cells, sort = sort, detail = safeText(c.text)}
+    end
+    return {title = "Concerns raised. Private to the Gatekeeper and Inner Council", empty = "none", rows = rows}
+end
+function G.gatekeeperPropose()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council names the Gatekeeper")
+    local typed = (G.gateBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local name = typed ~= "" and G.peopleName(typed) or ""
+    assert(name, typed .. " is not on the guild roster.")
+    propose(ns.buildGatekeeper(me, name, G.serverNow()), {}, "Gatekeeper")
+    G.gateBox:SetText("")
+    return sealMessage(name ~= "" and (name .. " as Gatekeeper") or "No Gatekeeper")
+end
+function G.watchGate()
+    local on = G.featureOn("concerns") and myRank() == "Inner Council"
+    if on and not G.gateBox then
+        G.gateBox = field(views.watch, 0, 0, 150, 40)
+        G.boxHint(G.gateBox, "Member, or empty for none")
+        G.gateButton = action(views.watch, 0, 130, "Name Gatekeeper", function() return G.gatekeeperPropose() end)
+        G.gateLine = views.watch:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+    end
+    if not G.gateBox then return end
+    G.gateBox:SetShown(on); G.gateButton:SetShown(on); G.gateLine:SetShown(on)
+    if not on then return end
+    G.gateButton:ClearAllPoints(); G.gateButton:SetPoint("BOTTOMRIGHT", views.watch, "BOTTOMRIGHT", 0, 5)
+    G.gateBox:ClearAllPoints(); G.gateBox:SetPoint("RIGHT", G.gateButton, "LEFT", -6, 0)
+    G.gateLine:ClearAllPoints(); G.gateLine:SetPoint("RIGHT", G.gateBox, "LEFT", -12, 0)
+    local gate = ns.gatekeeperName(db, roster)
+    G.gateLine:SetText("Gatekeeper: " .. (gate and safeText(gate) or "nobody named") .. ". Needs three seals")
+end
+
+-- 247 What brought them: Recruitment, Knights and above -------------------------------------------------------------
+function G.broughtSources()
+    local out, seen = {}, {}
+    for _, l in ipairs(G.sealedLines and G.sealedLines() or {}) do
+        local t = ns.cleanLine(l.topic or "", 40)
+        if t and not seen[t] then seen[t] = true; out[#out + 1] = t end
+    end
+    for _, t in ipairs({"A guild event", "A guildmate", "Something else"}) do out[#out + 1] = t end
+    return out
+end
+function G.broughtSave()
+    local P = G.subPanes.recruitment.brought
+    assert(courier and db and me, "The Black Ledger is still starting")
+    assert(ns.BROUGHT_RANKS[myRank() or ""], "Knights and above only")
+    assert(P.picked and roster[P.picked], "Select a member in the list first.")
+    local sources = G.broughtSources()
+    local source = sources[(P.source or 1)] or sources[1]
+    G.pvePost("udl.brought", {pid = G.myPid(), forName = P.picked, source = source})
+    local name = P.picked
+    P.picked = nil
+    refresh()
+    return "Saved for " .. name .. ": " .. source
+end
+function G.broughtPane()
+    local P, fresh = G.subPane("recruitment", "brought")
+    if fresh then
+        P.page = scrollText(P, "UDLBlackLedgerBroughtScroll", -24, 36)
+        P.pick = action(P, 0, 220, "Source", function() P.source = (P.source or 1) % #G.broughtSources() + 1; refresh() end)
+        P.save = action(P, 224, 150, "Save what brought them", function() return G.broughtSave() end)
+    end
+    local sources = G.broughtSources()
+    P.source = math.min(P.source or 1, #sources)
+    P.pick:SetText(sources[P.source])
+    if G.practice and not G.practice.broughtSeeded then
+        G.practice.broughtSeeded = true
+        local all, now = ns.pvePart(db, "brought"), G.serverNow()
+        all["n:sample one"] = {name = "Sample one", source = sources[1], at = now - 40 * 86400, joined = now - 40 * 86400, by = "n:sample"}
+        all["n:sample two"] = {name = "Sample two", source = sources[1], at = now - 5 * 86400, joined = now - 5 * 86400, by = "n:sample"}
+    end
+    local now = G.serverNow()
+    P.head:SetText("What brought each new member. Counts only, for Knights and above")
+    local lines, at, counts = {"Joined, and stayed " .. ns.BROUGHT_STAY .. " days:"}, {}, ns.broughtCounts(db, roster, now)
+    for _, c in ipairs(counts) do
+        local line = safeText(c.source)
+        at[line] = c
+        lines[#lines + 1] = "• " .. line
+    end
+    if #counts == 0 then lines[#lines + 1] = "• No answers yet" end
+    lines[#lines + 1] = "New members with no answer yet:"
+    local names = {}
+    if not G.streaming() then
+        for name, m in pairs(roster) do
+            if (m.rank == "Recruit" or m.rank == "Initiate") and not ns.broughtOf(db, name) then names[#names + 1] = name end
+        end
+    end
+    table.sort(names)
+    for i = 1, math.min(#names, 12) do
+        at[safeText(names[i])] = {name = names[i]}
+        lines[#lines + 1] = (P.picked == names[i] and "[x] " or "[ ] ") .. safeText(names[i])
+    end
+    if #names == 0 then lines[#lines + 1] = "• " .. (G.streaming() and "Hidden in streamer mode" or "None") end
+    P.page(table.concat(lines, "\n"), function(text, seg)
+        local e = at[text] or at[(text:gsub("^• ", ""))]
+        if not e then return end
+        if e.source then
+            if seg then seg.right = e.joined .. " joined, " .. (e.due == 0 and "none 30 days yet" or (e.stayed .. " of " .. e.due .. " stayed")) end
+            return
+        end
+        return function() P.picked = e.name; refresh() end, nil, "Selects this member"
+    end)
+    P.save:SetShown(P.picked ~= nil)
+end
+function G.peopleRecruitDraw()
+    local on = G.featureOn("brought") and ns.BROUGHT_RANKS[myRank() or ""] and true or false
+    local tab = G.subTabs("recruitment", {{"recruit", "Recruiting", true}, {"brought", "Brought", on}})
+    if tab == "brought" then G.broughtPane() else G.subPane("recruitment", nil) end
+    return tab
+end
+
+-- What a sealed ruling or Gatekeeper does when it arrives, and what is said again to those who come online ---------
+function G.peopleReceived(kind, reason)
+    if kind == "people-sealed" and courier then
+        courier.broadcast(reason)
+        G.notice("records", "Black Ledger: sealed and told to the guild.")
+    elseif kind == "ruling" then
+        G.notice("guild", "Black Ledger: Inner Council published a ruling. Read it in the Handbook, Book of rulings.")
+    elseif kind == "gatekeeper" then
+        G.notice("guild", "Black Ledger: Inner Council named the Gatekeeper.")
+    end
+end
+function G.peopleCatchUp()
+    if not (courier and db and me) then return end
+    pcall(G.concernFlush)
+    if myRank() ~= "Inner Council" then return end
+    local now = G.serverNow()
+    if G.peopleToldAt and now - G.peopleToldAt < 1800 then return end
+    G.peopleToldAt = now
+    for _, json in ipairs(ns.myPeopleRecords(db)) do courier.broadcast(json) end
+end
+
+-- What do I do gains one line for a rank that has duty steps. It opens the Handbook.
+function G.peopleWhatDo(lines)
+    if #lines > 0 and G.featureOn("dutysteps") and #ns.dutyJobs(myRank() or "") > 0 then
+        local out = {}
+        for i, l in ipairs(lines) do out[i] = l end
+        out[#out + 1] = {text = "Follow the duty steps for your jobs.", opens = "Handbook"}
+        return out
+    end
+    return lines
+end

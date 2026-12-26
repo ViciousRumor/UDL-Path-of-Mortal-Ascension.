@@ -5046,6 +5046,19 @@ ns.addTest({key = "deedstates", about = "Deed states: the eight state words as c
     for _, st in ipairs(ns.DEED_STATES) do parts[#parts+1] = ns.deedChip(st) end
     return table.concat(parts, " ") .. " Your deeds show theirs on Deed evidence, the Favor ledger and My Path."
 end})
+ns.addTest({key = "people", about = "People: a sample ruling in the Handbook and a sample count on Recruitment, for 60 seconds", run = function()
+    local now, br = G.serverNow(), ns.pvePart(db, "brought")
+    br["n:sample one"] = {name = "Sample one", source = "A guild event", at = now - 40 * 86400, joined = now - 40 * 86400}
+    ns.rulings(db).sample1 = {id = "sample1", title = "Sample: main characters roll first", text = "In guild raids a main character rolls before an alt.",
+        reason = "Members asked for one clear rule.", discipline = false, at = now - 3 * 86400}
+    C_Timer.After(60, function()
+        br["n:sample one"], ns.rulings(db).sample1 = nil, nil
+        if frame and frame:IsShown() then pcall(refresh) end
+    end)
+    G.hbIndex = -4
+    G.openView("handbook")
+    return "A sample ruling stands in the Handbook, Book of rulings, and a sample count on Recruitment, Brought. Practice mode shows tags and vouches."
+end})
 ns.addTest({key = "proofwhere", about = "Where is my proof: the lines Deed evidence shows after you send, with sample times", run = function()
     local now = time()
     local sample = {sentAt = {a = now - 5 * 3600, b = now - 3 * 86400, c = now - 9 * 86400}, sentPetitions = {a = true},
