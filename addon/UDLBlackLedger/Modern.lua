@@ -38,7 +38,6 @@ end
 
 -- The window's edge runs gold, bronze, dark, bronze, gold from the top left corner to the bottom right.
 -- t: how far along that line a point is, from 0 to 1.
-function ns.modernEdgeAt(x, y, width, height) return (x + y) / (width + height) end
 ns.MODERN_RAMP = {{0, "gold"}, {.16, "border"}, {.5, "divider"}, {.84, "border"}, {1, "gold"}}
 function ns.modernRamp(t)
     t = math.max(0, math.min(1, t))
