@@ -194,16 +194,27 @@ end
 -- An item from a link or from typed words: its number when the link has one, and its name.
 function ns.itemFrom(text)
     text = tostring(text or "")
-    local id, name = tonumber(text:match("|?Hitem:(%d+)")), text:match("%[(.-)%]")
+    local id, name = ns.itemId(text:match("|?Hitem:(%d+)")), text:match("%[(.-)%]")
     name = name or text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     name = name:gsub("^%s+", ""):gsub("%s+$", ""):gsub("[|\n]", "")
     if name == "" then return nil end
     return name:sub(1, 60), id
 end
+-- An item's number, or nil for anything the game cannot have.
+function ns.itemId(v)
+    local n = tonumber(v)
+    return n and n >= 1 and n <= 2147483647 and n % 1 == 0 and n or nil
+end
+-- The numbers of a link: digits between colons, none longer than the game writes, and the item's own number first.
+function ns.itemTailOk(tail)
+    if type(tail) ~= "string" or #tail > 180 or not ns.itemId(tail:match("^%d+")) then return false end
+    for v in (tail .. ":"):gmatch("([^:]*):") do if #v > 11 or not v:find("^%-?%d*$") then return false end end
+    return true
+end
 -- The numbers behind an item link, when they say more than the item itself: a random ending, an enchant or a bonus.
 function ns.itemTail(text)
     local tail = tostring(text or ""):match("|?Hitem:([%d:%-]+)")
-    if not tail or #tail > 180 then return nil end
+    if not ns.itemTailOk(tail) then return nil end
     local i = 0
     for v in (tail .. ":"):gmatch("([^:]*):") do
         i = i + 1
@@ -227,19 +238,37 @@ function ns.itemReplaces(kind, worn)
         -- A one-handed weapon takes the off hand only from another weapon, never from a shield.
         return (off == "INVTYPE_WEAPON" or off == "INVTYPE_WEAPONOFFHAND") and {16, 17} or {16}
     elseif slots[1] == 17 then return not off and main == "INVTYPE_2HWEAPON" and {16} or {17}   -- a two-handed weapon has to go
-    elseif slots[1] == 18 then return not worn(18) and main and {16} or {18} end
+    end
     local out = {}
     for _, s in ipairs(slots) do if worn(s) then out[#out+1] = s end end
     return #out > 0 and out or {slots[1]}
 end
--- Where the tooltips of an item stand beside a box: right, else left, else under it, else over it.
-function ns.itemSpot(l, r, t, b, wide, tall, w, h)
-    local top = math.min(h, math.max(t, tall))
-    if r + 4 + wide <= w then return r + 4, top end
-    if l - wide >= 0 then return l - wide, top end
-    local x = math.max(0, math.min(l, w - wide))
-    if b - 4 - tall >= 0 then return x, b - 4 end
-    return x, math.min(h, t + 4 + tall)
+-- Where the tooltips of an item stand beside a box, as {left, top} for each. size: {wide, tall} for each, the item first.
+-- All right of the box, else left, under or over it, else on both sides, else in one column. w, h: the screen.
+function ns.itemSpots(l, r, t, b, size, w, h)
+    local out, wide, tall, col, sum = {}, 0, 0, 0, 0
+    for _, s in ipairs(size) do wide, tall, col, sum = wide + s[1] + 4, math.max(tall, s[2]), math.max(col, s[1] + 4), sum + s[2] + 4 end
+    local function line(x, y, from, to)
+        for i = from or 1, to or #size do out[i] = {x, y}; x = x + size[i][1] + 4 end
+        return out
+    end
+    local top, x = math.min(h, math.max(t, tall)), math.max(0, math.min(l, w - wide))
+    if r + 4 + wide <= w then return line(r + 4, top) end
+    if l - wide >= 0 then return line(l - wide, top) end
+    if b - 4 - tall >= 0 then return line(x, b - 4) end
+    if t + 4 + tall <= h then return line(x, t + 4 + tall) end
+    local first = size[1][1] + 4
+    local rest = wide - first
+    if #size > 1 and r + 4 + first <= w and l - rest >= 0 then line(r + 4, top, 1, 1) return line(l - rest, top, 2) end
+    if #size > 1 and l - first >= 0 and r + 4 + rest <= w then line(l - first, top, 1, 1) return line(r + 4, top, 2) end
+    local side = r + 4 + col <= w and r + 4 or l - col >= 0 and l - col
+    if side and sum <= h then
+        local y = math.min(h, math.max(t, sum))
+        for i, s in ipairs(size) do out[i] = {side, y}; y = y - s[2] - 4 end
+        return out
+    end
+    -- No free place: at the edge of the screen with more room, so the least of the box is covered.
+    return line(x, b > h - t and tall or h)
 end
 function ns.sameItem(aName, aId, bName, bId)
     if aId and bId then return aId == bId end

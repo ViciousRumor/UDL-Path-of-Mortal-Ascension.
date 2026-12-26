@@ -167,11 +167,12 @@ function G.boxMake()
     f:SetMovable(true)
     if f.SetClampedToScreen then f:SetClampedToScreen(true) end
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStart", function(self) G.itemHide(); self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         local l, t = self:GetLeft(), self:GetTop()
         if db and db.ui and type(l) == "number" and type(t) == "number" then db.ui.pveBoxAt = {l, t} end
+        G.itemCheck()
     end)
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetAllPoints(f)
@@ -180,6 +181,8 @@ function G.boxMake()
     f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOPLEFT", 12, -10)
     f.title:SetTextColor(.847, .773, .655)
+    f.title:SetWidth(346)   -- 0.252.0: a long name takes a second line and never runs under the close button
+    f.title:SetJustifyH("LEFT")
     f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetPoint("TOPLEFT", 12, -27)
     f.line:SetTextColor(.769, .702, .596)
@@ -255,6 +258,9 @@ function G.boxFill()
     f.title:SetText(type(s.title) == "function" and s.title() or s.title)
     G.itemTitle(f, s.item and s.item())
     local line = type(s.line) == "function" and s.line() or s.line
+    local down = math.max(0, math.ceil(G.itemNum(f.title:GetStringHeight(), 14)) - 16)
+    f.line:ClearAllPoints()
+    f.line:SetPoint("TOPLEFT", 12, -27 - down)
     f.line:SetText(line or "")
     f.line:SetShown(line ~= nil)
     for _, x in pairs(f.inputs) do x.used = false end
@@ -276,7 +282,7 @@ function G.boxFill()
     if pages > 1 then
         list[#list+1] = {text = ("Page %d of %d"):format(f.page, pages), buttons = {{"Back", function() f.page = f.page - 1 end}, {"More", function() f.page = f.page + 1 end}}}
     end
-    local y, W = 32, 390
+    local y, W = 32 + down, 390
     -- 0.182.1: one width for the buttons beside the lines. Too wide for the box: one width for each place from the right.
     local count, wide, places, quarter, names = 0, 52, {}, 1, 0
     for _, r in ipairs(list) do
@@ -334,6 +340,7 @@ function G.boxFill()
             x:SetWidth(math.max(60, room - label - 8))
             x:Show()
         else row.fs:SetWidth(math.max(1, room)) end
+        if row.fs.SetWordWrap then row.fs:SetWordWrap(r.item ~= nil) end   -- a long item name takes a second line
         row.fs:SetText(r.text or "")
         local c = r.color or {.92, .88, .82}
         row.fs:SetTextColor(c[1], c[2], c[3])
@@ -343,12 +350,13 @@ function G.boxFill()
     end
     for i = #list + 1, #f.rows do
         f.rows[i].fs:Hide()
-        if f.rows[i].hit then f.rows[i].hit:Hide() end
+        G.itemRow(f, f.rows[i])
         for _, b in ipairs(f.rows[i].btn) do b:Hide() end
     end
     for _, x in pairs(f.inputs) do if not x.used then x:Hide(); x.of = nil end end
     f:SetHeight(y + 8)
     pcall(G.lookPanel, f, f.bg)
+    G.itemCheck()
 end
 function G.pveBox(spec)
     pcall(G.pveShut)   -- so a switch that goes off later is seen, even before the window was ever drawn
@@ -843,8 +851,9 @@ function G.rlAgain(rows)
     for _, x in ipairs(rows) do if x.again and ns.sameName(x.who, me) then return G.rl.rule == "dkp" and #x.ties == 0 and "You are even. Roll now" or "You are even. Roll again" end end
 end
 -- link, name: a line too long for the chat says the item's name in place of its link, as half a link is never sent.
+-- Practice says the name too, as its line is also shown where a link would be bare codes.
 function G.rlSay(text, link, name)
-    if link and #text > 250 then
+    if link and (G.practice or #text > 250) then
         local a, b = text:find(link, 1, true)
         if a then text = text:sub(1, a - 1) .. name .. text:sub(b + 1) end
     end
@@ -1064,8 +1073,11 @@ function G.rlLoot(text)
     G.rlSeen[6] = nil
 end
 function G.rlTailTake()
-    local up, t = G.rl, G.rlTail
-    if up and t and t.token == up.token and ns.sameName(t.by, up.lead or "") and up.id and tonumber(t.tail:match("^%d+")) == up.id then up.tail = t.tail end
+    local up = G.rl
+    local t = up and up.lead and (G.rlTail or {})[ns.lowName(up.lead)]
+    if not (t and t.token == up.token and up.id and up.tail ~= t.tail and tonumber(t.tail:match("^%d+")) == up.id) then return false end
+    up.tail = t.tail
+    return true
 end
 function G.rlGroupHeard(text, sender)
     local r = ns.raidItemRead(text)
@@ -1077,9 +1089,10 @@ function G.rlGroupHeard(text, sender)
     end
     if r.kind == "link" then
         -- It may come before its item does, so it waits. Only the item's leader counts, and only for the same item.
-        G.rlTail = {token = r.token, tail = r.tail, by = ns.shortName(sender)}
-        G.rlTailTake()
-        G.boxFill()
+        -- Each sender has a place of their own, so nobody pushes out the leader's.
+        G.rlTail = G.rlTail or {}
+        G.rlTail[ns.lowName(ns.shortName(sender))] = {token = r.token, tail = r.tail}
+        if G.rlTailTake() then G.boxFill() end
         return r.kind
     elseif r.kind == "up" then
         local m = roster[ns.shortName(sender)]
