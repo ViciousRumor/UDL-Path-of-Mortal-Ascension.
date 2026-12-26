@@ -1,9 +1,8 @@
 local addonName, ns = ...
 setfenv(1, ns.panelEnv)
 
--- The last step of the final look (0.243.0, step 7): Go to anything, Settings and the floating pieces in the Modern
--- skin. Function definitions only. Trackers.lua puts them to work at its end. Another skin keeps its own search, Settings
--- page and trackers. Nothing here verifies anything, awards Favor or sends a message.
+-- Go to anything, Settings and the floating pieces (0.243.0, step 7 of the final look). Function definitions only.
+-- Trackers.lua puts them to work at its end. Nothing here verifies anything, awards Favor or sends a message.
 
 -- A see-through panel of its own: control color fading to the ground, a bronze or gold line and round corners.
 function G.floatPanel(owner, layer)
@@ -118,12 +117,10 @@ function G.goBuild()
     -- The keys that move through the list. The box keeps every other key.
     if G.find.SetAltArrowKeyMode then pcall(G.find.SetAltArrowKeyMode, G.find, false) end
     if G.find.HasScript and G.find:HasScript("OnArrowPressed") then
-        G.find:HookScript("OnArrowPressed", function(_, key) if G.modernOn() and P:IsShown() then G.goMove(key == "UP" and -1 or key == "DOWN" and 1 or 0) end end)
+        G.find:HookScript("OnArrowPressed", function(_, key) if P:IsShown() then G.goMove(key == "UP" and -1 or key == "DOWN" and 1 or 0) end end)
     end
-    G.find:HookScript("OnTabPressed", function() if G.modernOn() and P:IsShown() then G.goMove(1) end end)
-    local enter = G.find:GetScript("OnEnterPressed")
+    G.find:HookScript("OnTabPressed", function() if P:IsShown() then G.goMove(1) end end)
     G.find:SetScript("OnEnterPressed", function(self)
-        if not G.modernOn() then return enter(self) end
         self:ClearFocus()
         G.goEnter()
     end)
@@ -249,20 +246,11 @@ function G.goTabIcon(key)
     end
     return "doc"
 end
--- Another skin: its own search list again.
-function G.goOff()
-    local P = G.findPanel
-    if not (P.go and P.go:IsShown()) then return end
-    P.go:Hide(); P.go.shade:Hide()
-    P.bg:SetAlpha(1)
-    P:ClearAllPoints()
-    P:SetPoint("TOPLEFT", G.find, "BOTTOMLEFT", -6, -2)
-    P:SetSize(380, 10)
-end
+function G.goOff() end   -- Trackers.lua still calls it
 -- The chip at the end of the search pill: the key that opens it, or a way to set one.
 function G.goChip()
     local M = G.modern
-    if not (M and M.on) then if M and M.key then M.key:Hide() end return end
+    if not (M and M.on) then return end
     if not M.key then
         M.key = G.floatChip(frame, "")
         M.key:SetPoint("RIGHT", M.pill, "RIGHT", -6, 0)
@@ -281,18 +269,18 @@ function G.goChip()
 end
 
 -- Settings -----------------------------------------------------------------------------------------------------------
--- In Modern each row has its name at the left, its line beside it and its control at the right. Pills choose the part of
--- the page. The rows, what they do and who sees them are the same as in every other skin (G.buildSettings).
+-- Each row has its name at the left, its line beside it and its control at the right. Pills choose the part of the page.
+-- G.buildSettings makes the rows, and says what they do and who sees them.
 -- row: a row made with a minus and a plus button gets one slider for both. spec: name, get, set, from, to, step, show.
 function G.settingSlide(row, spec) G.settingMeta = G.settingMeta or {}; G.settingMeta[row] = spec; spec.slide = true end
--- The last row made: it is left out in Modern while gone() says so. With no function it is left out always.
+-- The last row made: it is left out while gone() says so. With no function it is left out always.
 function G.settingGone(gone, row)
     G.settingMeta = G.settingMeta or {}
     local m = G.settingMeta[row or G.settingRows] or {}
     m.gone = gone or function() return true end
     G.settingMeta[row or G.settingRows] = m
 end
--- The choices that open as a list in Modern: the row's name, its list, what is chosen now, and how to choose.
+-- The choices that open as a list: the row's name, its list, what is chosen now, and how to choose.
 function G.stPicks()
     if G.stPickList then return G.stPickList end
     local function ui() return db.ui end
@@ -661,7 +649,7 @@ function G.stDress(s, room)
             local y = -deep - high / 2
             deep = deep + high
             for _, p in ipairs(shown) do
-                if slide then p.x:Hide(); p.x.stSlid = true
+                if slide then p.x:Hide()
                 else
                     if p.x:GetObjectType() == "Button" and p.w > 30 then pcall(G.skin, p.x); pcall(G.paintSkin, p.x)
                     elseif p.x:GetObjectType() == "EditBox" then pcall(G.skinInput, p.x); pcall(G.paintInput, p.x) end
@@ -688,7 +676,6 @@ function G.stDress(s, room)
         end
         s.stCard(s.tall)
     else s.stCard = nil; G.lookCardsHide(s.host, 1) end
-    s.stOn = true
 end
 function G.stSlideRow(s, k, spec, room, at, y)
     s.stSlides = s.stSlides or {}
@@ -711,8 +698,7 @@ function G.stPickRow(s, p, spec, name, room, at, y)
     if not b.stDown then
         b.stDown = G.floatIcon(b, "down", 12, C.gold)
         b.stDown:SetPoint("RIGHT", b, "RIGHT", -8, 0)
-        b.stOld = b:GetScript("OnClick")
-        b:SetScript("OnClick", function(self) if G.modernOn() then G.stMenuOpen(self, spec, name) else self.stOld(self) end end)
+        b:SetScript("OnClick", function(self) G.stMenuOpen(self, spec, name) end)
     end
     b.stDown:Show()
     local now = spec.now()
@@ -724,46 +710,7 @@ function G.stPickRow(s, p, spec, name, room, at, y)
     if type(fs) == "table" and fs.SetPoint then fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", 10, 0) end
     if b.udlDark then b.udlDark:SetColor(C.ground[1], C.ground[2], C.ground[3], 1) end
 end
--- Another skin: every row as it was.
-function G.stOff()
-    if G.stMenu then G.stMenu:Hide() end
-    for _, s in ipairs(G.settingSections or {}) do
-        if s.stOn then
-            s.stOn, s.waits = nil, true
-            for _, n in pairs(s.stNames or {}) do n:Hide() end
-            for _, b in pairs(s.stSlides or {}) do b:Hide(); b.words:Hide() end
-            s.label:SetText(s.text)
-            s.label:ClearAllPoints()
-            s.label:SetPoint("TOPLEFT", s.host, "TOPLEFT", 4, -10)
-            G.appliedText = nil
-            for k = 1, s.rows - 1 do
-                local f = G.settingLabels[s.row + k]
-                f:Show(); f.udlRoom = nil; f:SetTextColor(.92, .88, .82)
-                for _, p in ipairs(G.settingParts[s.row + k] or {}) do
-                    p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", s.host, "TOPLEFT", p.px, p.py)
-                    if p.x.stEvened then p.x:SetWidth(p.x.stEvened); p.x.stEvened = nil end
-                    if p.x.stGone or p.x.stSlid then p.x.stGone, p.x.stSlid = nil, nil; p.x:Show() end
-                    if p.x.stDown then
-                        p.x.stDown:Hide(); p.x.udlLook = nil
-                        local fs = p.x.GetFontString and p.x:GetFontString()
-                        if type(fs) == "table" and fs.SetPoint then fs:ClearAllPoints(); fs:SetPoint("CENTER") end
-                        pcall(G.paintSkin, p.x)
-                    end
-                    p.at = nil
-                end
-            end
-        end
-    end
-    local view = views.settings
-    if view.stBar then
-        view.stBar:Hide()
-        view.stTop, view.stWide, G.stWide, G.settingFitKey = nil, nil, nil, nil
-        G.settingsScroll:ClearAllPoints()
-        G.settingsScroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
-        G.settingsScroll:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 0)
-        for _, h in pairs(G.settingHeads) do h:Show() end
-    end
-end
+function G.stOff() end   -- Trackers.lua still calls it
 -- Keys and pins ------------------------------------------------------------------------------------------------------
 function G.pinGo(i)
     local key = db and db.ui.pins[i]
@@ -855,7 +802,6 @@ function G.pieceSet(key, name, v)
 end
 function G.buildPieceSettings()
     G.settingRow("Floating pieces", true)
-    G.settingSections[#G.settingSections].only = function() return G.modernOn() end
     G.settingChoice("Piece", "Status pill", function() G.stPiece = ns.cycleNext(ns.PIECES, G.pieceNow(), "key") end, function() return "Piece", nil end)
     local function slide(name, opt, from, to, step, show)
         local _, row = G.settingRow(name)
@@ -928,7 +874,7 @@ end
 -- Pieces are put away for a proof's picture, and by Hide all pieces.
 function G.piecesAway()
     local u = db and db.ui
-    return not (u and G.modernOn()) or u.trackersOff == true or G.proofHiding == true
+    return not u or u.trackersOff == true or G.proofHiding == true
 end
 function G.pieceMain(f, words, go)
     local b = G.lsButton(f, 22)
@@ -981,10 +927,6 @@ end
 function G.pillDraw()
     local bar = G.miniBar
     if not (db and db.ui) then return end
-    if not G.modernOn() then
-        if bar.pill then bar.pill:Hide(); bar.emblem:Show(); bar:SetAlpha(1) end
-        return
-    end
     local p, C = G.pillBuild(), ns.MODERN_COLORS
     for _, x in ipairs({bar.bg, bar.edge, bar.text, bar.waiting, bar.emblem, bar.count}) do x:Hide() end
     p:Show()
@@ -1095,7 +1037,7 @@ end
 
 -- One click proof: with Auto proof off, a deed the Black Ledger sees done asks once. Save takes the picture.
 function G.proofAsk(questId, why)
-    if not (db and db.path and questId and G.modernOn() and G.pieceGet("proof", "show")) then return end
+    if not (db and db.path and questId and G.pieceGet("proof", "show")) then return end
     G.proofAsked = {id = questId, why = why, at = time()}
     G.proofAskDraw()
     if C_Timer then C_Timer.After(ns.PROOF_ASKS + 1, function() G.proofAskDraw() end) end
@@ -1206,9 +1148,8 @@ function G.menuShow(anchor)
     if anchor then f:SetPoint("TOPRIGHT", anchor, "BOTTOMLEFT", 0, 0) else f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -190) end
     f:Show()
 end
--- What a right click on the button by the minimap does: the menu in Modern, Settings in the other skins.
+-- What a right click on the button by the minimap does. True says the click is taken.
 function G.menuRight(anchor)
-    if not G.modernOn() then return false end
     G.menuShow(anchor)
     return true
 end
@@ -1216,23 +1157,12 @@ function G.piecesDraw()
     if not (db and db.ui) then return end
     pcall(G.enemyDraw)
     pcall(G.proofAskDraw)
-    if G.modernOn() then
-        G.refreshMiniBar()
-        if G.updateMinimapButton then pcall(G.updateMinimapButton) end
-    end
+    G.refreshMiniBar()
+    if G.updateMinimapButton then pcall(G.updateMinimapButton) end
 end
 
--- Trackers in Modern: the pieces' panel, with the small buttons shown while the mouse is on them.
+-- A tracker wears the pieces' panel, with the small buttons shown while the mouse is on them.
 function G.floatTracker(f, alpha)
-    local on = G.modernOn()
-    if not on then
-        if f.mPanel then
-            f.mPanel.show(false); f.mTop:Hide(); f.mOver = nil
-            for _, b in ipairs(f.mButtons) do b:SetAlpha(1) end
-            f.bar:SetAlpha(1); f.bg:SetAlpha(1)
-        end
-        return
-    end
     local C = ns.MODERN_COLORS
     if not f.mPanel then
         f.mPanel = G.floatPanel(f)
@@ -1247,8 +1177,8 @@ function G.floatTracker(f, alpha)
             for _, b in ipairs(f.mButtons) do b:SetAlpha(show and 1 or 0) end
         end
         f.mLook = look
-        local function enter() if G.modernOn() and not f.mOver then f.mOver = true; look() end end
-        local function leave() if G.modernOn() and not (f.IsMouseOver and f:IsMouseOver() == true) then f.mOver = nil; look() end end
+        local function enter() if not f.mOver then f.mOver = true; look() end end
+        local function leave() if not (f.IsMouseOver and f:IsMouseOver() == true) then f.mOver = nil; look() end end
         for _, x in ipairs({f, f.closeButton, f.minButton, f.optButton, f.topButton}) do x:HookScript("OnEnter", enter); x:HookScript("OnLeave", leave) end
     end
     for _, k in ipairs({"lookFill", "lookBar", "lookEdge", "lookShadow"}) do if type(f[k]) == "table" then f[k]:SetShown(false) end end
@@ -1261,7 +1191,7 @@ end
 function G.floatPath()
     local f = G.trackerFrames and G.trackerFrames.path
     if not f then return end
-    local on = G.modernOn() and f:IsShown() and not G.layoutOn and db.path ~= nil
+    local on = f:IsShown() and not G.layoutOn and db.path ~= nil
     local s = G.trackerUi().trackers.path
     if not on or s.minimized then
         if f.mMarks then for _, m in ipairs(f.mMarks) do m:Hide() end f.mCount:Hide(); f.mWell:Hide(); f.mFill:Hide() end
@@ -1331,7 +1261,7 @@ end
 -- Float: one click puts what the open screen has for the game screen there, and one more takes it back.
 function G.floatFor(view)
     local list, seen, u = {}, {}, G.trackerUi and G.trackerUi()
-    if not (u and G.modernOn() and view) then return list end
+    if not (u and view) then return list end
     for _, def in ipairs(G.TRACKERS) do
         local key = ns.trackerHost(u, def.key) or def.key
         if def.view == view and not seen[key] and not ns.FLOAT_OWN[def.key] and not G.trackerFeatureOff(def.key) then

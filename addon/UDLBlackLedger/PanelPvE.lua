@@ -451,12 +451,11 @@ function G.refreshBoneDeck()
         rows[#rows+1] = "\226\128\162 " .. text; go[text] = G.vwSide
     end
     if not G.featureOn("bonedeck") then rows[#rows+1] = "The Bone Deck is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
-    -- 0.240.0, Modern: each part of the page is a panel with a short heading, and one fact a row. The same words.
-    local modern = G.modernOn()
+    -- 0.240.0: each part of the page is a panel with a short heading, and one fact a row.
     for i, l in ipairs(G.riteHandLines(rdb)) do
         local head, rest = l:match("^(Rite running): (.*)$")
         if not head then head, rest = l:match("^(Hand waits): (.*)$") end
-        if modern and i == 1 and head then
+        if i == 1 and head then
             if #rows > 0 and rows[#rows] ~= "" then rows[#rows+1] = "" end
             rows[#rows+1] = head .. ":"; rows[#rows+1] = "  " .. safeText(rest)
         else rows[#rows+1] = (i == 1 and "" or "  ") .. safeText(l) end
@@ -464,14 +463,10 @@ function G.refreshBoneDeck()
     if hand then rows[#rows+1] = "" end
     local ctx = G.riteCtx()
     if not hand then
-        if modern then
-            if #rows > 0 and rows[#rows] ~= "" then rows[#rows+1] = "" end
-            rows[#rows+1] = ("Your hand, %d of %d cards:"):format(#r.draft.cards, ns.RITE_HAND_MAX)
-            rows[#rows+1] = "  Select a card to add it or take it out."
-            rows[#rows+1] = "  The leader locks the hand inside, before the first boss."
-        else
-        rows[#rows+1] = ("Your hand: %d of %d cards. Select a card to add it or take it out. The leader locks the hand inside, before the first boss."):format(#r.draft.cards, ns.RITE_HAND_MAX)
-        end
+        if #rows > 0 and rows[#rows] ~= "" then rows[#rows+1] = "" end
+        rows[#rows+1] = ("Your hand, %d of %d cards:"):format(#r.draft.cards, ns.RITE_HAND_MAX)
+        rows[#rows+1] = "  Select a card to add it or take it out."
+        rows[#rows+1] = "  The leader locks the hand inside, before the first boss."
         for _, c in ipairs(ns.RITE_CARDS) do
             local chosen = ns.riteHas(r.draft.cards, c.key)
             local ok, why = ns.riteCanPick(c.key, r.draft.cards, ctx)
@@ -488,15 +483,10 @@ function G.refreshBoneDeck()
     local week = ns.riteWeek(now) - G.bd.back
     local w = ns.weeklyRite(week)
     if G.featureOn("weeklyrite") and w then
-        if modern then
-            rows[#rows+1] = ("Weekly Rite, %s:"):format(ns.riteWeekName(week))
-            rows[#rows+1] = "  The same dungeon and cards for the whole guild."
-            rows[#rows+1] = "  " .. safeText(w.place) .. " with these cards:"
-            for _, k in ipairs(w.cards) do rows[#rows+1] = "  " .. safeText(ns.riteCardName(k)) end
-        else
-        rows[#rows+1] = ("Weekly Rite, %s. The same dungeon and cards for the whole guild:"):format(ns.riteWeekName(week))
-        rows[#rows+1] = "  " .. safeText(ns.weeklyLine(w))
-        end
+        rows[#rows+1] = ("Weekly Rite, %s:"):format(ns.riteWeekName(week))
+        rows[#rows+1] = "  The same dungeon and cards for the whole guild."
+        rows[#rows+1] = "  " .. safeText(w.place) .. " with these cards:"
+        for _, k in ipairs(w.cards) do rows[#rows+1] = "  " .. safeText(ns.riteCardName(k)) end
         if G.bd.back == 0 then
             local left = ns.riteWeekStart(week + 1) - now
             rows[#rows+1] = left >= 86400 and ("  Ends in %d day%s"):format(math.floor(left / 86400), math.floor(left / 86400) == 1 and "" or "s") or ("  Ends in %d hours"):format(math.max(1, math.floor(left / 3600)))
@@ -3900,7 +3890,7 @@ function G.practiceLoot()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.lootStep, #ns.PRACTICE_LOOT, line) .. (P.lootStep < #ns.PRACTICE_LOOT and " Next: /bl practice loot" or ""))
 end
 
--- Dungeons and raids in Modern ----------------------------------------------------------------------------------
+-- The parts of Dungeons and raids -------------------------------------------------------------------------------
 -- The rows of one part, from the run records the screen lists already. As many as the screen lists: ten of yours,
 -- ten of the guild's, and the fastest clear of each place.
 function G.runsWith(with)
@@ -3935,12 +3925,11 @@ function G.runsPick(key)
     G.runsPart = key
     refresh()
 end
--- Called after the screen is drawn (Trackers.lua). Under another skin it puts back what it moved and hides its own.
+-- Called after the screen is drawn (Trackers.lua). With no runs to show it puts the list back where it stood.
 function G.runsLook()
     local view, area = views.runs, _G.UDLBlackLedgerRunsScroll
     if not (view and area and db) then return end
-    local on, R = G.modernOn(), view.mRuns
-    if not (on or R) then return end
+    local R = view.mRuns
     if not R then
         R = {pills = {}, heads = {}, rows = {}}
         R.bar = CreateFrame("Frame", nil, view)
@@ -3972,7 +3961,7 @@ function G.runsLook()
     end
     local C = ns.MODERN_COLORS
     local have, count = G.runsHave()
-    local pills = on and count > 0
+    local pills = count > 0
     local part = pills and have[G.runsPart or "all"] and G.runsPart or "all"
     -- Where the list starts today, before the pills take their room.
     local p, rel, rp, x, y
