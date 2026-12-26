@@ -25,6 +25,17 @@ ns.MODERN_COLORS = {
     divider = {.255, .200, .149}, border = {.510, .376, .235}, text = {.910, .851, .757},
     muted = {.769, .702, .596}, gold = {.847, .773, .655}, crimson = {.420, .012, .004}, soft = {.204, .071, .063},
 }
+-- 0.252.0: the same three as numbers, for the lines of a tooltip and for words that change their color. A tooltip line
+-- without a color shows in the game's yellow. Titles are gold, what they say is text, hints are muted.
+-- wrap: true for a tooltip line that may take more than one row.
+function ns.toneText(name, wrap)
+    local c = ns.MODERN_COLORS[name]
+    if wrap then return c[1], c[2], c[3], true end
+    return c[1], c[2], c[3]
+end
+function ns.goldText(wrap) return ns.toneText("gold", wrap) end
+function ns.bodyText(wrap) return ns.toneText("text", wrap) end
+function ns.mutedText(wrap) return ns.toneText("muted", wrap) end
 -- The icons of Media\Modern\Icons, four to a row and eight rows.
 ns.MODERN_ICONS = {home = 0, mypath = 1, guild = 2, pvp = 3, pve = 4, order = 5, council = 6, settings = 7, search = 8, close = 9, calendar = 10, help = 11,
     check = 12, ring = 13, lock = 14, plus = 15,   -- the three marks, and the ring for not done yet (0.234.0)

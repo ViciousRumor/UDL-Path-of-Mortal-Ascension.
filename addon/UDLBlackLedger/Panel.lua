@@ -618,7 +618,7 @@ function G.refreshCalendar()
         c.date = cell.date
         c.day:SetText(tostring(cell.d))
         local items = {}
-        for _, title in ipairs(G.blizzardOn(cell.y, cell.m, cell.d) or {}) do items[#items+1] = {text = title, color = {1, .82, .25}} end
+        for _, title in ipairs(G.blizzardOn(cell.y, cell.m, cell.d) or {}) do items[#items+1] = {text = title, color = ns.MODERN_COLORS.gold} end
         local unanswered = 0
         for _, e in ipairs(byDay[cell.date] or {}) do
             local mine = db.signups and db.signups[e.id] and db.signups[e.id][myId]
@@ -660,7 +660,7 @@ function G.refreshCalendar()
     if brief then
     elseif blizzard == nil then segs[#segs+1] = {text = "  This game client has no in-game calendar to read from."}
     elseif #blizzard == 0 then segs[#segs+1] = {text = "  Nothing listed.", color = {.66, .61, .54}}
-    else for _, title in ipairs(blizzard) do segs[#segs+1] = {text = "  • " .. safeText(title), color = {1, .82, .25}} end end
+    else for _, title in ipairs(blizzard) do segs[#segs+1] = {text = "  • " .. safeText(title), color = ns.MODERN_COLORS.gold} end end
     segs[#segs+1] = {text = "Guild events this day", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
     local indexOf = {}
     for i, e in ipairs(events) do indexOf[e] = i end
@@ -1194,30 +1194,30 @@ G.KIND_TEXT = {
 }
 function G.treeTooltipLines(n)
     local q = ns.catalog[n.questId]
-    local lines = {{q.name, 1, .82, .25}}
+    local lines = {{q.name, ns.goldText()}}
     if q.category == "Mandatory" and not G.treeProgress() then
         lines[#lines+1] = {q.rank .. " - Mandatory quest to pick", .88, .72, .35}
-        lines[#lines+1] = {("Pick 15: at least 4 per branch, at least %d Legacy."):format(ns.PICK_RULES[q.rank].legacy), .9, .9, .9}
+        lines[#lines+1] = {("Pick 15: at least 4 per branch, at least %d Legacy."):format(ns.PICK_RULES[q.rank].legacy), ns.bodyText()}
         local mb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
-        if mb then lines[#lines+1] = {"Picked quests are the Marrow of " .. mb.name .. ", verified first.", .9, .9, .9, true} end
+        if mb then lines[#lines+1] = {"Picked quests are the Marrow of " .. mb.name .. ", verified first.", ns.bodyText(true)} end
     elseif q.category == "Mandatory" then
         lines[#lines+1] = {q.rank .. " - Marrow quest (Mandatory)", .88, .72, .35}
-        lines[#lines+1] = {"On your Path. Can't be removed.", .9, .9, .9}
+        lines[#lines+1] = {"On your Path. Can't be removed.", ns.bodyText()}
         local pb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
-        if pb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. pb.name .. " can begin.", .9, .9, .9, true} end
+        if pb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. pb.name .. " can begin.", ns.bodyText(true)} end
         local mb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
-        if mb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. mb.name .. " can begin.", .9, .9, .9, true} end
+        if mb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. mb.name .. " can begin.", ns.bodyText(true)} end
     elseif q.category == "Elective" then
         lines[#lines+1] = {q.rank .. " - Sworn Oath", .85, .32, .24}
-        lines[#lines+1] = {"You choose it. Required once your Path is approved.", .9, .9, .9}
+        lines[#lines+1] = {"You choose it. Required once your Path is approved.", ns.bodyText()}
     else
         lines[#lines+1] = {q.rank .. " - " .. tostring(q.category), .95, .82, .45}
     end
     local shownFavor = q.category == "Mandatory" and (not G.treeProgress() or (db.path and db.path.picks)) and ns.questFavor(n.questId, true) or q.favor
-    lines[#lines+1] = {tostring(G.TREE_KIND_NAMES[q.activity] or q.activity) .. " deed, " .. shownFavor .. " Favor", .9, .9, .9}
-    if G.KIND_TEXT[q.activity] then lines[#lines+1] = {G.KIND_TEXT[q.activity], .7, .7, .7, true} end
-    lines[#lines+1] = {"Objectives:", 1, .82, .25}
-    for _, o in ipairs(q.objectives) do lines[#lines+1] = {"• " .. G.bullet(o), .8, .8, .8, true} end
+    lines[#lines+1] = {tostring(G.TREE_KIND_NAMES[q.activity] or q.activity) .. " deed, " .. shownFavor .. " Favor", ns.bodyText()}
+    if G.KIND_TEXT[q.activity] then lines[#lines+1] = {G.KIND_TEXT[q.activity], ns.mutedText(true)} end
+    lines[#lines+1] = {"Objectives:", ns.goldText()}
+    for _, o in ipairs(q.objectives) do lines[#lines+1] = {"• " .. G.bullet(o), ns.bodyText(true)} end
     if q.evidence and q.evidence ~= "" then lines[#lines+1] = {"Evidence: " .. q.evidence, .6, .8, 1, true} end
     local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     if rankNow == "Recruit" then lines[#lines+1] = {"Planning ahead: deed evidence opens once Inner Council admits you as an Initiate.", 1, .7, .4, true} end
@@ -1868,8 +1868,8 @@ G.lastAuto = {}
 
 -- Guild News: what happened lately, from the records this addon holds and Inner Council's announcements.
 G.newsIndex = 1
-G.NEWS_COLORS = {joined = {.45, .85, .45}, left = {.85, .45, .40}, promoted = {1, .82, 0}, demoted = {.85, .55, .35},
-    level60 = {.65, .55, 1}, knighting = {1, .82, 0}, promotion = {1, .82, 0}, admission = {.45, .85, .45}}
+G.NEWS_COLORS = {joined = {.45, .85, .45}, left = {.85, .45, .40}, promoted = ns.MODERN_COLORS.gold, demoted = {.85, .55, .35},
+    level60 = {.65, .55, 1}, knighting = ns.MODERN_COLORS.gold, promotion = ns.MODERN_COLORS.gold, admission = {.45, .85, .45}}
 G.NEWS_ROLES = {joined = "good", admission = "good", left = "bad", demoted = "warn"}
 views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
     local item = (db.news or {})[G.newsIndex]
@@ -5594,7 +5594,7 @@ G.placePick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 G.placePick:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine("Where")
+    GameTooltip:AddLine("Where", ns.goldText())
     GameTooltip:AddLine("Left-click to choose. Right-click to clear.", .95, .90, .82, true)
     GameTooltip:Show()
 end)
@@ -5698,7 +5698,8 @@ G.timePick:SetScript("OnClick", function()
     G.closePopups(G.timeMenu)
     local chosen, at = UDLBlackLedgerEventTime:GetText(), 1
     for i, b in ipairs(G.timeItems) do
-        if b.time == chosen then b.text:SetTextColor(1, .82, 0); at = i else b.text:SetTextColor(.95, .90, .82) end
+        G.chosenRow(b, b.time == chosen)
+        if b.time == chosen then at = i end
     end
     G.timeMenu:Show()
     G.timeArea:UpdateScrollChildRect()
@@ -5782,8 +5783,8 @@ if G.planSend and G.planSend.HookScript then
     G.planSend:HookScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine("Send to Inner Council", 1, .82, .25)
-        for _, fact in ipairs(G.SEND_FACTS) do GameTooltip:AddLine("• " .. fact, .9, .9, .9) end
+        GameTooltip:AddLine("Send to Inner Council", ns.goldText())
+        for _, fact in ipairs(G.SEND_FACTS) do GameTooltip:AddLine("• " .. fact, ns.bodyText()) end
         GameTooltip:Show()
     end)
     G.planSend:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -6901,7 +6902,7 @@ G.miniBar:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine("The Black Ledger", .94, .84, .56)
-    GameTooltip:AddLine(self.waiting:GetText() or "", .9, .9, .9)
+    GameTooltip:AddLine(self.waiting:GetText() or "", ns.bodyText())
     GameTooltip:Show()
 end)
 G.miniBar:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -6982,7 +6983,7 @@ G.headerIconButton:SetScript("OnClick", function(self) if G.nav.view and G.featu
 G.headerIconButton:SetScript("OnEnter", function(self)
     if not (GameTooltip and G.featureOn("iconlook")) then return end
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:SetText("Choose this screen's icon")
+    GameTooltip:SetText("Choose this screen's icon", ns.goldText())
     GameTooltip:Show()
 end)
 G.headerIconButton:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)

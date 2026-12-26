@@ -750,11 +750,11 @@ end
 function G.showPathGuide(owner, only)
     if not GameTooltip then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(only or "How The Path works", 1, .82, .25)
+    GameTooltip:AddLine(only or "How The Path works", ns.goldText())
     for _, l in ipairs(G.pathGuide(planRank or "Initiate")) do
         if not only or l[1] == only then
             if not only then GameTooltip:AddLine(l[1], l[3][1], l[3][2], l[3][3]) end
-            for _, fact in ipairs(l[2]) do GameTooltip:AddLine("• " .. fact, .9, .9, .9) end
+            for _, fact in ipairs(l[2]) do GameTooltip:AddLine("• " .. fact, ns.bodyText()) end
         end
     end
     GameTooltip:Show()
@@ -777,7 +777,7 @@ function G.labelHelp(key, lab, topic)
 end
 
 function G.kindLines(kind, rank)
-    local lines = {{kind, 1, .82, .25}, {G.KIND_TEXT[kind] or "", .9, .9, .9, true}}
+    local lines = {{kind, ns.goldText()}, {G.KIND_TEXT[kind] or "", ns.bodyText(true)}}
     local m, e = {}, {}
     for _, cat in ipairs({"Mandatory", "Elective"}) do
         for _, id in ipairs(cat == "Mandatory" and ns.pickable(rank) or ns.questsFor(rank, cat)) do
@@ -786,8 +786,8 @@ function G.kindLines(kind, rank)
         end
     end
     lines[#lines+1] = {("For the %s Path: %d Mandatory to pick from - %d Sworn Oaths"):format(rank, #m, #e), .73, .64, .57}
-    if #m > 0 then lines[#lines+1] = {"Mandatory: " .. table.concat(m, ", "), .8, .8, .8, true} end
-    if #e > 0 then lines[#lines+1] = {"Sworn Oaths: " .. table.concat(e, ", "), .8, .8, .8, true} end
+    if #m > 0 then lines[#lines+1] = {"Mandatory: " .. table.concat(m, ", "), ns.bodyText(true)} end
+    if #e > 0 then lines[#lines+1] = {"Sworn Oaths: " .. table.concat(e, ", "), ns.bodyText(true)} end
     return lines
 end
 

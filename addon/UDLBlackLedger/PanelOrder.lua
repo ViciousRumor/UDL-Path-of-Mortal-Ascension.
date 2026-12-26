@@ -274,7 +274,7 @@ function G.buildService()
         t.icon:SetTexCoord(.08, .92, .08, .92)
         t.value = t:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
         t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 10, 2)
-        t.value:SetTextColor(1, .82, 0)
+        t.value:SetTextColor(ns.goldText())
         t.label = t:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 10, 1)
         t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
@@ -592,7 +592,7 @@ function G.rosterTooltip(tt, name)
     local bd = ns.birthdayOf(db, name)
     if bd and bd.month == tonumber(today:sub(6, 7)) and bd.day == tonumber(today:sub(9, 10)) then tt:AddLine("Birthday today", .95, .78, .35) end
     local title = type(db.titles) == "table" and db.titles[ns.shortName(name)]
-    if title then tt:AddLine(title, 1, .82, .2) end
+    if title then tt:AddLine(title, ns.goldText()) end
     if myRank() ~= "Inner Council" then return end
     local book = ns.rosterBook(db)
     local ban = ns.banOf(book, name)
