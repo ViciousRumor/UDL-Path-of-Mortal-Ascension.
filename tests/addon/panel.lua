@@ -17255,6 +17255,13 @@ do
     kind, info = rule("Rumor", "dkp", "2027-01-15 20:31", T0 + 50); check(info.what == "late" and ns.raidLateLine(ns.raidRule(d, "EV-r")) == "Changed after the start by Rumor at 20:31. It was Soft Reserve with bonus", tostring(ns.raidLateLine(ns.raidRule(d, "EV-r"))))
     kind, info = rule("Rumor", "sr", "2027-01-14 10:00", T0 + 40); check(info.what == "known" and ns.raidRule(d, "EV-r").rule == "dkp", "an older one does not win")
     check(ns.raidTonight(d, "2027-01-15 19:30") == "EV-r" and ns.raidTonight(d, "2027-01-15 18:30") == nil and ns.raidTonight(d, "2027-01-16 07:00") == nil, "tonight's raid")
+    do -- 0.252.0: two raids in one evening
+        local two = {events = {}, signups = {}, pve = {rules = {A = {rule = "sr", starts = "2027-01-15 18:00", org = "Morth"}, B = {rule = "sr", starts = "2027-01-15 20:00", org = "Grave"}}}}
+        local at = "2027-01-15 19:30"
+        check(ns.raidTonight(two, at) == "B" and ns.raidTonight(two, at, "Vigil") == "B" and ns.raidTonight(two, at, "Morth") == "A", "the leader's own raid, else the later one")
+        two.signups.A = {vigil = {status = "Coming"}}; check(ns.raidTonight(two, at, "Vigil") == "A" and select(3, ns.raidTonight(two, at, "Vigil")) == true and not select(3, ns.raidTonight(two, at, "Bone")), "the raid you signed up for")
+        check(ns.raidInTime(two, "A", at) and not ns.raidInTime(two, "A", "2027-01-16 09:00") and not ns.raidInTime(two, "C", at), "both raids are on")
+    end
     -- Group messages, the roll line, and a line typed by hand.
     local r = ns.raidItemRead(ns.raidItemText("up", 123, "srb", 5, "Blade: of Doom")); check(r.kind == "up" and r.token == 123 and r.rule == "srb" and r.id == 5 and r.item == "Blade: of Doom", "up")
     r = ns.raidItemRead(ns.raidItemText("need", 9, true)); check(r.kind == "need" and r.yes and not ns.raidItemRead(ns.raidItemText("need", 9, false)).yes and ns.raidItemRead(ns.raidItemText("over", 9)).kind == "over" and ns.raidItemRead("P:1:2") == nil, "answers")
@@ -18505,6 +18512,7 @@ do
     check(con.title == "Contest: most Linen Cloth" and con.count == "item:2589:Linen Cloth", "a contest: " .. con.title)
     check(not pcall(ns.buildEvent, {organizer = "Morth", kind = "Race night", place = "Uldaman", startsAt = "2027-01-01 20:00", size = 40}), "both need an end")
     local gone = ns.decode(ns.cancelEvent(raceJson, "Morth")); check(gone.from == T0 and gone.cancelled == true, "a cancelled race keeps its times")
+    for _, n in ipairs({"Vigil", "Bone", "Grim", "Ash", "Hollow"}) do d.signups.R1 = d.signups.R1 or {}; d.signups.R1[n:lower()] = {status = "Coming"} end
     -- Race: the wing's last boss ends it, nothing before the start counts.
     local name, wing, def = ns.racePlace("Scarlet Monastery: Library"); check(name == "Scarlet Monastery" and wing.name == "Library" and def.final == "Arcanist Doan", "a wing")
     check(ns.racePlace("The Deadmines") == "Deadmines" and ns.racePlace("Excavation Site") == "Excavation Site: Wetlands", "names of the Calendar and of the game")
@@ -18513,11 +18521,17 @@ do
     r = ns.raceResult(race, "Scarlet Monastery", {bosses[1]}, 60); check(r.secs == 560 and not r.clear, "a boss time by the server's clock")
     local _, why = ns.raceResult(race, "Scarlet Monastery", bosses, -600); check(tostring(why):find("before the start", 1, true), "too early")
     check(ns.raceResult(race, "Uldaman", bosses, 0) == nil, "another dungeon")
-    check(hear("Vigil", "udl.race-run", {event = "R1", secs = 900, n = 2, clear = 1, who = {"Vigil", "Bone"}}) == "pve" and hear("Bone", "udl.race-run", {event = "R1", secs = 902, n = 2, clear = 1, who = {"Bone", "Vigil", "Ash"}}) == "pve", "two reports")
-    check(hear("Grim", "udl.race-run", {event = "R1", secs = 800, n = 2, clear = 1, who = {"Vigil"}}) == nil and hear("Grim", "udl.race-run", {event = "R9", secs = 800, n = 2, who = {"Grim"}}) == nil, "only your own group, only a race on the Calendar")
+    check(hear("Vigil", "udl.race-run", {event = "R1", secs = 900, at = T0 + 1000, n = 2, clear = 1, who = {"Vigil", "Bone"}}, T0 + 1000) == "pve" and hear("Bone", "udl.race-run", {event = "R1", secs = 902, at = T0 + 1000, n = 2, clear = 1, who = {"Bone", "Vigil", "Ash"}}, T0 + 1000) == "pve", "two reports")
+    check(hear("Grim", "udl.race-run", {event = "R1", secs = 800, at = T0 + 1000, n = 2, clear = 1, who = {"Vigil"}}, T0 + 1000) == nil and hear("Grim", "udl.race-run", {event = "R9", secs = 800, n = 2, who = {"Grim"}}) == nil, "only your own group, only a race on the Calendar")
     check(#ns.raceTeams(ns.raceBook(d, race)) == 1, "one group")
-    hear("Grim", "udl.race-run", {event = "R1", secs = 700, n = 1, clear = 0, who = {"Grim", "Hollow"}})
+    hear("Grim", "udl.race-run", {event = "R1", secs = 700, at = T0 + 1000, n = 1, clear = 0, who = {"Grim", "Hollow"}}, T0 + 1000)
     local teams = ns.raceTeams(ns.raceBook(d, race)); check(#teams == 2 and teams[1].secs == 900 and ns.raceLine(teams[1]) == "Ash, Bone, Vigil: cleared in 15:00" and ns.raceLine(teams[2]) == "Grim, Hollow: 1 boss in 11:40", ns.raceLine(teams[1]) .. " / " .. ns.raceLine(teams[2]))
+    -- 0.252.0: only who signed up, never before the run can have ended, and one who ran twice does not join two groups.
+    check(hear("Grim", "udl.race-run", {event = "R1", secs = 1500, n = 2, clear = 1, who = {"Grim"}, at = T0 + 1200}, T0 + 1200) == nil, "too early to be true")
+    check(hear("Morth", "udl.race-run", {event = "R1", secs = 60, n = 2, clear = 1, who = {"Morth"}, at = T0 + 1200}, T0 + 1200) == nil, "not signed up")
+    local function run(by, secs, at, who) return {by = by, secs = secs, n = 2, clear = true, who = who, at = at} end
+    local tw = ns.raceTeams({list = {a = run("Morth", 1500, 1, {"Morth", "Bone"}), b = run("Bone", 1200, 2, {"Bone", "Grim"}), c = run("Grim", 1201, 3, {"Bone", "Grim"})}})
+    check(#tw == 2 and ns.raceLine(tw[1]) == "Bone, Grim: cleared in 20:00" and ns.raceLine(tw[2]) == "Bone, Morth: cleared in 25:00", ns.raceLine(tw[1]))
     -- Contest: what counts, and how many.
     local function loot(item, id, n) return "You receive loot: |cffffffff|Hitem:" .. id .. "::::::::20:::::|h[" .. item .. "]|h|r" .. (n and "x" .. n or "") .. "." end
     check(ns.contestHit("ore", loot("Tin Ore", 2771, 4)) == 4 and ns.contestHit("ore", loot("Ore Cart", 1, 4)) == 0 and ns.contestHit("fish", loot("Raw Fish", 1, 2), false) == 0 and ns.contestHit("fish", loot("Raw Fish", 1, 2), true) == 2, "ore and fish")
@@ -21106,9 +21120,22 @@ end
         check(s.held == 100, "an item taken down returns the Souls")
         pcall(G.rlPayRoll)
         db.raidHold.at = G.serverNow() - ns.ROLL_HOLD - 5
-        G.rlHoldAt = nil
+        G.rlHoldAt, G.rlHoldFrom = nil, nil
+        G.rlHoldTick(); check(s.held == 0 and db.raidHold, "not at once after login")
+        G.rlHoldAt, G.rlHoldFrom = nil, G.serverNow() - 700
         G.rlHoldTick()
         check(s.held == 100 and db.raidHold == nil, "with no word of a winner for half a day the Souls return")
+        -- 0.252.0: after a reload the held Souls still hear the winner, from its leader alone or from the loot book.
+        local function paid(token, item) G.rlNew(token, "souls", item, nil, "EV-x", "Grave"); G.rl.price = 100; s.held = 100; pcall(G.rlPayRoll); check(db.raidHold and db.raidHold.token == token and s.held == 0, "held: " .. item); G.rl = nil end
+        paid(504, "Cloak of Ash"); G.rlGroupHeard(ns.raidItemText("won", 504, "Vigil"), "Vigil"); check(db.raidHold and s.held == 0, "another member's word counts for nothing")
+        G.rlGroupHeard(ns.raidItemText("won", 504, "Vigil"), "Grave"); check(db.raidHold == nil and s.held == 100, "the leader's word returns them")
+        paid(505, "Belt of Ash"); local lines = ns.raidLines
+        ns.raidLines = function() return {{l = {k = "item", event = "EV-x", item = "Belt of Ash", to = me, at = G.serverNow()}}} end
+        db.raidHold.at = G.serverNow() - ns.ROLL_HOLD - 5; G.rlHoldAt = nil; db.raidHold.at = G.serverNow(); G.rlHoldTick(); check(db.raidHold == nil and s.held == 0, "the winner in the book has paid")
+        ns.raidLines = lines
+        s.held = 100; G.rlNew(506, "souls", "Boots of Ash", nil, "EV-x", "Grave"); G.rl.price = 100
+        local fight = G.inCombat; G.inCombat = true; local ok3, why3 = pcall(G.rlPayRoll); G.inCombat = fight
+        check(not ok3 and tostring(why3):find("Roll after the fight", 1, true) and s.held == 100 and not db.raidHold, "no paying in a fight")
         -- The price is the one kept with the raid's rule.
         check(G.rlPrice("none") == 100 and G.rlPrice("none", true) == 250, "with no rule on file the guild's settings give the price")
         s.held, s.spent, s.earned, db.raidHold, G.rl = held, spent, earned, hold, rl

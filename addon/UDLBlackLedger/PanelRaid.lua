@@ -446,7 +446,7 @@ function G.rlThere()
     end
     return out
 end
-function G.rlTonight() return ns.raidTonight(db, G.realmNow()) end
+function G.rlTonight() return ns.raidTonight(db, G.realmNow(), me) end
 -- Who may put an item up and write it down: Inner Council, or the raid's leader under a Soft Reserve.
 function G.rlLeads(event, r)
     r = r or ns.raidRule(db, event)
@@ -505,9 +505,9 @@ function G.rlEventRows(e)
         if people > 0 then out[#out+1] = {text = ("Reserved: %s by %s"):format(ns.plural(#list, "item"), ns.plural(people, "member")), buttons = {{"See", function() G.rlListBox(e.id) end, "Who reserved what"}}} end
     elseif r.rule == "dkp" then out[#out+1] = {text = ("You have %d raid points"):format(ns.dkp(db, me)), buttons = {{"Points", function() G.rlBook("points") end, "Everyone's raid points and where they came from"}}} end
     local sum, leads = ns.raidSum(db, e.id), G.rlLeads(e.id, r)
-    if sum.items > 0 or late or leads and G.rlTonight() == e.id then
+    if sum.items > 0 or late or leads and ns.raidInTime(db, e.id, G.realmNow()) then
         local b = {{"Loot book", function() G.rlBook("items") end, "Who got what, when and why"}}
-        if leads and G.rlTonight() == e.id then table.insert(b, 1, {"Item up", function() G.rlLeadBox(e.id) end, "Say an item dropped and see who should get it"}) end
+        if leads and ns.raidInTime(db, e.id, G.realmNow()) then table.insert(b, 1, {"Item up", function() G.rlLeadBox(e.id) end, "Say an item dropped and see who should get it"}) end
         if G.pveIC() and r.rule == "dkp" then table.insert(b, 1, {"Give points", function() G.rlPointsBox(e.id) end, "For attending and for each boss down"}) end
         out[#out+1] = {text = sum.items > 0 and ns.plural(sum.items, "item") .. " given" or "Nothing given yet", buttons = b}
     end
@@ -584,6 +584,7 @@ end
 function G.rlPayRoll()
     local up = assert(G.rl, "No item is up")
     assert(up.rule == "souls", "This item is not under a Souls roll")
+    assert(not G.inCombat or G.practice, "Roll after the fight. The raid does not hear you pay before that")
     local k, hold = ns.lowName(me), db.raidHold
     if not (hold and hold.token == up.token) then
         assert(G.soulsOn(), "Souls are off in Settings.")
@@ -592,7 +593,7 @@ function G.rlPayRoll()
         if G.practice then s.held = math.max(s.held, up.price) end
         assert(s.held >= up.price, ("It costs %d Souls. You have %d"):format(up.price, s.held))
         ns.spendSouls(s, up.price)
-        db.raidHold = {token = up.token, event = up.event, item = up.item, id = up.id, price = up.price, at = G.serverNow()}
+        db.raidHold = {token = up.token, event = up.event, item = up.item, id = up.id, price = up.price, at = G.serverNow(), lead = up.lead}
         if G.drawTracker then pcall(G.drawTracker, "souls") end
     end
     up.paid[k], up.need[k] = true, true
@@ -616,14 +617,25 @@ function G.rlSettle(token, winner)
         G.alert("raidgiven", ("%s: your %d Souls return"):format(winner and safeText(hold.item) .. " went to " .. safeText(winner) or safeText(hold.item) .. " was taken down", hold.price), {subject = "hold" .. token})
     end
 end
--- No word of a winner for half a day: the Souls return.
+-- 0.252.0: the loot book may know the winner when the raid's own word was missed, for example after a reload.
+function G.rlHoldBook()
+    local hold = db and db.raidHold
+    if not hold then return end
+    for _, x in ipairs(ns.raidLines(db)) do
+        local l = x.l
+        if not x.void and l.k == "item" and l.event == hold.event and l.at >= (tonumber(hold.at) or 0) - 5 and ns.sameItem(hold.item, hold.id, l.item, l.id) then return G.rlSettle(hold.token, l.to) end
+    end
+end
+-- No word of a winner for half a day: the Souls return. Not in the first ten minutes after login, as the book may still come.
 function G.rlHoldTick()
     local hold = db and db.raidHold
     if not hold or G.practice then return end
     local now = G.serverNow()
+    G.rlHoldFrom = G.rlHoldFrom or now
     if (G.rlHoldAt or 0) > now - 60 then return end
     G.rlHoldAt = now
-    if now - (tonumber(hold.at) or 0) > ns.ROLL_HOLD then G.rlSettle(hold.token, nil) end
+    G.rlHoldBook()
+    if db.raidHold == hold and now - (tonumber(hold.at) or 0) > ns.ROLL_HOLD and now - G.rlHoldFrom >= 600 then G.rlSettle(hold.token, nil) end
 end
 function G.rlRows()
     if not (G.rl and G.rl.event) then return {} end
@@ -832,21 +844,32 @@ function G.rlGroupHeard(text, sender)
     if r.kind == "up" then
         local m = roster[ns.shortName(sender)]
         local event, rule = G.rlTonight()
+        local theirs, theirRule, sure = ns.raidTonight(db, G.realmNow(), ns.shortName(sender))
+        if sure and theirs ~= event then event, rule = theirs, theirRule end
         if not (m and event and (m.rank == "Inner Council"
             or ns.reserveRule(rule.rule) and (ns.sameName(rule.org, ns.shortName(sender)) or ns.raidJob(db, event, ns.shortName(sender), "loot")))) then return nil end
         if G.rl and G.rl.token == r.token then return r.kind end
         if r.rule == "souls" and not (m.rank == "Inner Council" and rule.rule == "souls") then return nil end   -- Souls are only asked under a Souls roll
+        -- The same item put up again by the same leader, after a reload of theirs: the old roll is over.
+        local hold = db.raidHold
+        if hold and hold.token ~= r.token and ns.sameName(hold.lead or "", ns.shortName(sender)) and ns.sameItem(hold.item, hold.id, r.item, r.id) then G.rlSettle(hold.token, nil) end
         G.rlNew(r.token, r.rule, r.item, r.id, event, ns.shortName(sender))
         if r.rule == "souls" then G.rl.top = r.top or nil; G.rl.price = G.rlPrice(event, r.top) end
         G.alert("raiditem", safeText(r.item) .. " is up. Loot rule: " .. ns.RAID_RULE_BY[r.rule].name, {subject = r.token})
         if ns.alertConf(db.ui, "raiditem").on and not G.inCombat then G.rlItemBox() end
-    elseif not (G.rl and G.rl.token == r.token) then return nil
+    elseif not (G.rl and G.rl.token == r.token) then
+        local hold = db.raidHold
+        if hold and hold.token == r.token and (r.kind == "won" or r.kind == "over") and ns.sameName(hold.lead or "", ns.shortName(sender)) then G.rlSettle(r.token, r.kind == "won" and r.who or nil) return r.kind end
+        return nil
     elseif r.kind == "need" then
         if not (G.rl.rule == "souls" and r.yes) then G.rl.need[ns.lowName(sender)] = r.yes end   -- under a Souls roll only paying asks for it
         G.boxFill()
     elseif r.kind == "paid" then
         local k = ns.lowName(sender)
-        if G.rl.rule == "souls" and not G.rl.paid[k] then G.rl.paid[k], G.rl.need[k], G.rl.rolls[k] = true, true, nil end
+        if G.rl.rule == "souls" then
+            if not G.rl.paid[k] then G.rl.paid[k], G.rl.rolls[k] = true, nil end
+            G.rl.need[k] = true
+        end
         G.boxFill()
     elseif not ns.sameName(ns.shortName(sender), G.rl.lead or "") then return nil   -- 0.231.0: only its leader ends an item
     else
@@ -992,7 +1015,14 @@ function G.rlAskHeard(info)
     local key = ns.myRaidBook(db, me, G.serverNow())
     local have = tonumber(info.record.have and info.record.have[key]) or 0
     local list = ns.myRaidLines(db, me, have + 1, 80)
-    if #list > 0 then G.pvePost("udl.raid-lines", {list = list}, {[info.who] = true}) end
+    -- 0.252.0: several records, as one with many 40 player nights is too long to send.
+    local part, size = {}, 0
+    for _, l in ipairs(list) do
+        local n = #ns.toJson(l) + 1
+        if #part > 0 and size + n > 20000 then G.pvePost("udl.raid-lines", {list = part}, {[info.who] = true}); part, size = {}, 0 end
+        part[#part+1], size = l, size + n
+    end
+    if #part > 0 then G.pvePost("udl.raid-lines", {list = part}, {[info.who] = true}) end
 end
 
 -- The Loot agreement and the Current run tracker during a raid with a rule.

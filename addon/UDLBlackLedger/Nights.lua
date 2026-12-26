@@ -95,6 +95,9 @@ ns.addPveRecord("udl.race-run", {feature = "racenight", keep = 3 * 86400, heard 
     if not e then return nil, "no such race" end
     local secs, n, who = tonumber(r.secs), tonumber(r.n), names(r.who, 40)
     if not (secs and secs >= 1 and secs <= e.to - e.from and n and n >= 1 and n <= 30 and who and among(who, ctx.who)) then return nil, "invalid result" end
+    -- 0.252.0: from one who signed up, and not before the run can have ended.
+    if ns.huntSigned(db, e.id, ctx.who) ~= "Coming" then return nil, "not signed up" end
+    if r.at < e.from + secs - 60 then return nil, "too early" end
     local b = book(db, "races", e)
     local old = b.list[low(ctx.who)]
     if old and old.at >= r.at then return e.id, "known" end
@@ -108,12 +111,14 @@ function ns.raceTeams(b)
     table.sort(runs, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.by < y.by end)
     for _, r in ipairs(runs) do
         local t
-        for _, x in ipairs(teams) do if among(x.who, r.by) then t = x end end
+        -- One group: each names the other. A member who ran twice does not join two groups into one.
+        for _, x in ipairs(teams) do for _, o in ipairs(x.from) do if not t and among(o.who, r.by) and among(r.who, o.by) then t = x end end end
         if t then
             join(t.who, r.who, 40)
             if r.clear and not t.clear or r.clear == t.clear and (r.n > t.n or r.n == t.n and r.secs < t.secs) then t.secs = r.secs end
             t.n, t.clear = math.max(t.n, r.n), t.clear or r.clear
-        else teams[#teams+1] = {who = join({}, r.who, 40), secs = r.secs, n = r.n, clear = r.clear} end
+            t.from[#t.from+1] = r
+        else teams[#teams+1] = {who = join({}, r.who, 40), secs = r.secs, n = r.n, clear = r.clear, from = {r}} end
     end
     for _, t in ipairs(teams) do table.sort(t.who) end
     table.sort(teams, function(x, y)

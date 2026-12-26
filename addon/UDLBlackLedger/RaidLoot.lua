@@ -29,7 +29,7 @@ ns.addPveSet({key = "dkp-item", name = "DKP: price of an item", line = "Raid poi
 ns.PTS_NAMES = {"raid points", "Guild Points", "Bone Points", "Grave Points", "loot points"}
 ns.addPveSet({key = "dkp-name", name = "DKP: name of the points", line = "What the raid points are called. They are never Favor", choices = {1, 2, 3, 4, 5}, default = 1, feature = "raidloot", names = {"Raid points", "Guild Points", "Bone Points", "Grave Points", "Loot points"}})
 ns.addPveSet({key = "dkp-cap", name = "DKP: most a member can hold", line = "Counts from the next points given. Nobody loses points they hold", choices = {0, 20, 30, 40, 50, 75, 100, 150, 200, 300}, default = 0, feature = "raidloot", words = "%s", names = {[0] = "No cap"}})
-ns.addPveSet({key = "dkp-fade", name = "DKP: points lost each week", line = "Part of the unused points lost each Monday. Counts from the next points given", choices = {0, 5, 10, 15, 20, 25, 50}, default = 0, feature = "raidloot", words = "%s%%", names = {[0] = "None"}})
+ns.addPveSet({key = "dkp-fade", name = "DKP: points lost each week", line = "Part of the unused points, from the next points given", choices = {0, 5, 10, 15, 20, 25, 50}, default = 0, feature = "raidloot", words = "%s%%", names = {[0] = "None"}})
 ns.LOOT_EDGES = {[0] = "No edge", "Rank breaks a tie", "Members before guests"}
 ns.addPveSet({key = "loot-edge", name = "Loot: guild rank", line = "What rank does for a raid item. Locked with the raid's loot rule", choices = {0, 1, 2}, default = 0, feature = "raidloot", names = ns.LOOT_EDGES})
 ns.LOOT_MATS = {[0] = "Not chosen", "Rolled at the end", "Guild bank", "Loot master decides"}
@@ -74,14 +74,22 @@ function ns.raidLateLine(r)
     return ("Changed after the start by %s at %s"):format(r.by, r.when:sub(12)) .. (last and ". It was " .. ns.RAID_RULE_BY[last.rule].name or "")
 end
 -- The raid with a rule that is on now: from an hour before its start until ten hours after.
-function ns.raidTonight(db, now)
-    local best
-    local at = ns.whenToMinutes(now)
+-- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then the later one.
+function ns.raidInTime(db, id, now)
+    local r, e = ns.raidRule(db, id), db.events and db.events[id]
+    local gap = r and ns.whenToMinutes(now) - ns.whenToMinutes(r.starts)
+    return r ~= nil and gap >= -ns.RAID_EARLY and gap <= ns.RAID_LATE and not (e and e.cancelled)
+end
+function ns.raidTonight(db, now, who)
+    local best, bestMine
     for id, r in pairs(ns.pvePart(db, "rules")) do
-        local gap, e = at - ns.whenToMinutes(r.starts), db.events and db.events[id]
-        if gap >= -ns.RAID_EARLY and gap <= ns.RAID_LATE and not (e and e.cancelled) and (not best or r.starts > ns.raidRule(db, best).starts) then best = id end
+        if ns.raidInTime(db, id, now) then
+            local mine = who ~= nil and (ns.sameName(r.org, who) or ns.huntSigned(db, id, who) == "Coming")
+            local old = best and ns.raidRule(db, best).starts
+            if not best or mine and not bestMine or mine == bestMine and (r.starts > old or r.starts == old and id < best) then best, bestMine = id, mine end
+        end
     end
-    return best, best and ns.raidRule(db, best)
+    return best, best and ns.raidRule(db, best), bestMine
 end
 
 -- Reserves: a member's own, made before the start. Everyone sees them.
