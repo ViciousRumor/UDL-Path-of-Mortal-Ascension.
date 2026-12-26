@@ -310,11 +310,8 @@ local function newClient(player)
         chunk("UDLBlackLedger", ns)
     end
     local c = {env = env, ns = ns, name = player}
-    -- 0.232.0: the older checks were written for the Rounded skin, so they keep it. Modern has its own checks, and the
-    -- drawing and fit tools (PAGESWAIT) show the real default. SKIN=Rounded picks one for them.
+    -- The checks always run on the addon's own skin.
     ns.SKIN_REAL = ns.SKIN_DEFAULT
-    ns.SKIN_DEFAULT = os.getenv("SKIN") or (PAGESWAIT and ns.SKIN_DEFAULT or "Rounded")
-    ns.ONE_SKIN = ns.SKIN_DEFAULT == "Modern"   -- 0.243.0: the addon has one skin. Only the older checks see another
     -- 0.230.0: the older checks earn many Souls in one test day, so the day's tops are off for them. Their own checks turn them on.
     for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do ns.PVE_SET_BY[k].real, ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].default, 0 end
     -- The checks read screens that are not open. As in the game (PAGESWAIT), a page waits until it is seen.
@@ -385,6 +382,33 @@ local function newClient(player)
             for _, w in ipairs(row.btn) do if w.shown and (w.text == text or w.text == "> " .. text) then return w.scripts.OnClick(w) end end
         end
         error("FAILED: the open list has no " .. text .. " for " .. player, 2)
+    end
+    -- The list an Order or Council screen opens with: clicks the line with these words. act: one of the line's own buttons.
+    function c.line(words, act)
+        local view = ns.panelEnv.views[ns.panel.nav.view]
+        local list = view and view.lsPane
+        for _, row in ipairs(list and list:IsShown() and list.rows or {}) do
+            local said = {row.name.text, row.sub.text}
+            for _, cell in ipairs(row.cols) do said[#said+1] = cell.text end
+            if row.shown and table.concat(said, " "):find(words, 1, true) then
+                if not act then return row.scripts.OnClick(row) end
+                for _, b in ipairs(row.acts) do if b.shown and b.text == act then return b.scripts.OnClick(b) end end
+            end
+        end
+        error("FAILED: no line " .. words .. (act and " with " .. act or "") .. " for " .. player, 2)
+    end
+    function c.back()
+        local back = ns.panelEnv.views[ns.panel.nav.view].lsBack
+        if not (back and back:IsShown()) then error("FAILED: no line is open for " .. player, 2) end
+        back.scripts.OnClick(back)
+    end
+    -- One of the pills over that list, by how it starts: a count stands at its end.
+    function c.pill(words)
+        local list = ns.panelEnv.views[ns.panel.nav.view].lsPane
+        for _, b in ipairs(list and list:IsShown() and list.pills or {}) do
+            if b.shown and b.text:sub(1, #words) == words then return b.scripts.OnClick(b) end
+        end
+        error("FAILED: no pill " .. words .. " for " .. player, 2)
     end
     function c.status()
         for _, w in ipairs(env.frames) do
@@ -548,6 +572,7 @@ end
 check(not vigil.button("Mentor Notes").shown, "the Squire has no Mentor Notes before any is shared")
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Path approvals")
+rumor.line("Vigil, Squire", "Open")
 do
     -- A received Path at a glance: the same cells as Plan my Path, and the totals left out of the text below.
     local labels = {}
@@ -566,6 +591,7 @@ sealAll()
 check(not db.mentorNotes, "Inner Council's approval alone shares nothing")
 if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
 morth.click("Mentor")
+morth.line("Vigil", "Open")
 do
     local labels = {}
     for _, c in ipairs(morth.ns.panel.mentorCells) do if c.label.shown then labels[#labels+1] = c.label.text end end
@@ -610,15 +636,22 @@ for _, w in ipairs(vigil.env.frames) do
     if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then noteShown = true end
 end
 check(noteShown, "the Squire's Mentor Notes screen shows the shared note")
-local noteFold = vigil.fold("mentor-notes")
-check(noteFold.text == "- Hide", "the note shows when first read, with - Hide")
-noteFold.scripts.OnClick(noteFold)
-local stillShown = false
-for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then stillShown = true end
+do
+    -- Each note has its own Hide or Show at its line.
+    local function noteButton(text)
+        for _, w in ipairs(vigil.env.frames) do if w.kind == "Button" and w.text == text and w:IsVisible() then return w end end
+    end
+    local function noteText()
+        for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then return true end end
+    end
+    local hide = noteButton("Hide")
+    check(hide and not noteButton("Show"), "the note shows when first read, with Hide")
+    hide.scripts.OnClick(hide)
+    local show = noteButton("Show")
+    check(not noteText() and show and not noteButton("Hide"), "Hide folds the note on the Squire's screen")
+    show.scripts.OnClick(show)
+    check(noteText(), "Show brings it back")
 end
-check(not stillShown and noteFold.text == "+ Show (1)", "- Hide folds the note on the Squire's screen")
-noteFold.scripts.OnClick(noteFold)
 
 -- The Squire sends deed evidence from the quest journal; Inner Council receives it.
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
@@ -672,6 +705,7 @@ check(RP.cards.orderexams.shown and RP.cards.ordermentor.shown and not morth.ns.
 RP.showView("orderexams")
 check(seesText(rumor, "Morth examined Vigil") and seesText(rumor, "Recommendation: Recommend approval") and seesText(rumor, "The honor log matches the guild record."),
     "Inner Council sees the Knight's examination as the Knight wrote it")
+rumor.line("Morth examined Vigil")
 rumor.click("Verdict: Approve")
 rumor.click("Propose exam review")
 check(seesText(rumor, "Write the suggestion"), "a suggestion needs words")
@@ -684,11 +718,13 @@ local rv = (morth.env.UDLBlackLedgerCharDB.orderReviews or {})["examination:" ..
 check(rv and rv.verdict == "Suggestion" and rv.text == "Ask for the screenshot timestamps next time." and rv.by == "Rumor",
     "once the Arch Lich and two Officers seal it, the suggestion reaches the Knight")
 morth.click("Examinations")
+morth.line("Vigil", "Open")
 check(seesText(morth, "Inner Council suggests: Ask for the screenshot timestamps next time."), "the Knight sees it beside the examination")
 -- And the Mentor's work: Inner Council approves.
 RP.openTab("order")
 RP.showView("ordermentor")
 check(seesText(rumor, "Vigil - Mentor Morth") and seesText(rumor, "Strong PvP choices."), "Inner Council sees each Squire's Mentor and the Mentor's note")
+rumor.line("Morth mentors Vigil", "Approve")
 rumor.click("Propose Mentor review")
 network()
 sealAll()
@@ -729,6 +765,7 @@ sealAll()
 check(db.judgments[questId] and db.judgments[questId].status == "Verified", "the Squire's addon records the verified deed")
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Deeds")
+rumor.pill("Judged"); rumor.line("Vigil, The Tithe of Souls", "Open")
 check(rumor.button("Authorize Favor").shown, "Authorize Favor appears once the deed is verified")
 rumor.click("Authorize Favor")
 network()
@@ -761,11 +798,7 @@ check(last.detail == "Boss defeated: Edwin VanCleef" and table.concat(last.with,
 -- Vigil attaches the log to The Subjugation of Monsters and sends it.
 vigil.click("Quest journal")
 while db.path.quests[1] and vigil.button("Next") and vigil.ns.catalog[db.path.quests[1]] do
-    local heading
-    for _, w in ipairs(vigil.env.frames) do
-        if w.kind == "FontString" and w.text == "The Subjugation of Monsters" then heading = true end
-    end
-    if heading then break end
+    if vigil.ns.panelEnv.questHeading.text == "The Subjugation of Monsters" then break end
     vigil.click("Next")
 end
 vigil.click("Prepare evidence")
@@ -779,14 +812,7 @@ network()
 rumor.click("Deeds")
 local dungeonKey = vigil.ns.petitionKey({character = "Vigil", rank = "Squire", draftId = draftId, questId = "UDL-S-0004"})
 check(council.petitions[dungeonKey], "Inner Council has the dungeon evidence")
-for i = 1, 10 do
-    local shown
-    for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("The Subjugation of Monsters", 1, true) then shown = true end
-    end
-    if shown then break end
-    rumor.click("Next")
-end
+rumor.back(); rumor.pill("To judge"); rumor.line("Vigil, The Subjugation of Monsters", "Verify")
 rumor.click("Ask witnesses")
 network()
 local confirmed = false
@@ -804,14 +830,7 @@ check(note, "Inner Council's deed screen shows the confirmation")
 
 -- Ranks: Inner Council admits the Recruit Bone in game.
 rumor.click("Ranks")
-for i = 1, 5 do
-    local heading
-    for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("^Bone - Recruit") then heading = true end
-    end
-    if heading then break end
-    rumor.click("Next")
-end
+rumor.line("Bone Recruit", "Admit")
 check(rumor.button("Admit as Initiate").shown and not rumor.button("Record promotion").shown, "a Recruit can be admitted, not promoted")
 singleLine = {}
 for _, w in ipairs(rumor.env.frames) do
@@ -833,7 +852,7 @@ end
 check(planner, "Bone plans an Initiate Path")
 bone.click("Readiness")
 for _, w in ipairs(bone.env.frames) do
-    if w.kind == "Button" and type(rawget(w, "raw")) == "string" and w.raw:find("[  ] Minimum service: 30 days", 1, true) and w.shown then waiting = true end
+    if w.kind == "Button" and type(rawget(w, "raw")) == "string" and w.raw:find("[ ] Minimum service: 30 days", 1, true) and w.shown then waiting = true end
 end
 check(waiting, "Bone's readiness shows the 30 days not yet served")
 local explained = false
@@ -846,14 +865,8 @@ end
 check(explained, "readiness says the minimum time is the earliest possible date, not a promotion date")
 
 -- Vigil is far from ready: Inner Council cannot record the promotion yet.
-for i = 1, 5 do
-    local heading
-    for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("^Vigil - Squire") then heading = true end
-    end
-    if heading then break end
-    rumor.click("Next")
-end
+rumor.back()
+rumor.line("Vigil Squire", "Open")
 rumor.click("I checked this: no")
 rumor.click("Record promotion")
 check(not (vigil.env.UDLBlackLedgerCharDB.udlRank == "Knight"), "no promotion while requirements are outstanding")
@@ -951,6 +964,7 @@ local function anyText(c, needle)
 end
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Progress Reports")
+rumor.line("Bone, week", "Read")
 check(anyText(rumor, "Morth: A good start"), "Inner Council sees the Knight's comment")
 check(not morth.button("Share feedback").shown, "a Knight has no Share feedback button")
 do
@@ -1060,7 +1074,7 @@ local campaignFavor = bone.ns.campaignFavor(bone.env.UDLBlackLedgerCharDB, "Bone
 check(campaignFavor == 10, "Bone holds the Campaign Favor")
 if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end
 bone.click("Grand Campaign")
-check(anyText(bone, "Campaign Favor (separate from Oath Favor): 10"), "Bone's campaign screen shows the Campaign Favor")
+check(anyText(bone, "Campaign Favor: 10. It is separate from Oath Favor."), "Bone's campaign screen shows the Campaign Favor")
 
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()
@@ -1160,6 +1174,7 @@ ghoul.click("Send report")
 network()
 check(morth.env.UDLBlackLedgerCharDB.activities[gid].report, "the Knight receives the Recruit's report")
 morth.click("Recruit Activities")
+morth.line("Ghoul, Stand with the Guild", "Check it")
 check(morth.button("Acknowledge").shown, "Acknowledge appears once the Recruit reports")
 morth.click("Acknowledge")
 network()
@@ -1254,7 +1269,7 @@ morth.click("Calendar")
 morth.click("Tentative")
 network()
 vigil.click("Calendar")
-check(anyText(vigil, "Coming: Ghoul (Tank)") and anyText(vigil, "Tentative: Morth (Damage)") and anyText(vigil, "1/10 coming"),
+check(anyText(vigil, "Coming: Ghoul (Tank)") and anyText(vigil, "Tentative: Morth (Damage)") and anyText(vigil, "1 of 10 coming"),
     "the organizer sees who is coming, by role")
 do
     local VPc = vigil.ns.panel
@@ -1267,7 +1282,7 @@ do
     for _, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "day" then row = r end end
     check(row and calShown():find("Coming: Ghoul (Tank)", 1, true), "the chosen event opens with its details under it")
     row.scripts.OnClick(row)
-    check(not calShown():find("Coming: Ghoul (Tank)", 1, true) and row.text.text:sub(1, 1) == "+", "clicking the event closes its details")
+    check(not calShown():find("Coming: Ghoul (Tank)", 1, true) and row.shown, "clicking the event closes its details")
     row.scripts.OnClick(row)
     check(calShown():find("Coming: Ghoul (Tank)", 1, true), "clicking it again opens them")
     local up
@@ -1295,12 +1310,12 @@ do
     ghoul.click("Calendar")
     local hiddenFound = true
     for _, e in ipairs(GP.events()) do if e.id == evid then hiddenFound = false end end
-    check(hiddenFound and not calShown(ghoul):find("CANCELLED", 1, true) and calShown(ghoul):find("cancelled event hidden", 1, true),
+    check(hiddenFound and not calShown(ghoul):find(", cancelled", 1, true) and calShown(ghoul):find("cancelled event hidden", 1, true),
         "cancelled events drop off the Calendar on their own")
     ghoul.click("Show cancelled")
-    check(calShown(ghoul):find("CANCELLED", 1, true) and ghoul.button("Hide cancelled"), "Show cancelled brings them back")
+    check(calShown(ghoul):find(", cancelled", 1, true) and ghoul.button("Hide cancelled"), "Show cancelled brings them back")
     ghoul.click("Hide cancelled")
-    check(not calShown(ghoul):find("CANCELLED", 1, true), "Hide cancelled hides them again")
+    check(not calShown(ghoul):find(", cancelled", 1, true), "Hide cancelled hides them again")
 end
 
 -- Who places bounties: Knights and Inner Council by default; Inner Council may open it to Recruits, Initiates and Squires.
@@ -1361,12 +1376,12 @@ network()
 local vb = vigil.env.UDLBlackLedgerCharDB.bounties[bid2]
 check(vb.claim and vb.claims[vb.claim].hunter == "Morth" and vb.claims[vb.claim].zone == "The Barrens", "the killing blow claims the bounty")
 vigil.click("Bounties")
-check(anyText(vigil, "claimed by Morth") and vigil.button("Mark paid").shown, "the placer sees the claim and can mark it paid")
+check(anyText(vigil, "Claimed by Morth, honorable kill, not yet paid") and vigil.button("Mark paid").shown, "the placer sees the claim and can mark it paid")
 vigil.click("Mark paid")
 network()
 check(morth.env.UDLBlackLedgerCharDB.bounties[bid2].paid, "everyone sees it paid")
 morth.click("Bounties")
-check(anyText(morth, "Morth - 1 claimed - 200g paid"), "the hunters' board counts it")
+check(anyText(morth, "Morth, 1 claimed, 200 gold paid"), "the hunters' board counts it")
 -- Inner Council closes bounties again: Squires lose Place Bounty, but bounties placed while open still stand.
 clock = clock + 60
 rumor.click("Placing: all members")
@@ -1411,11 +1426,14 @@ check(not dotFor(vigil, vigil.env.WorldMapFrame.canvas, "Vigil"), "Vigil does no
 -- Morth turns sharing off: his dot leaves Vigil's maps.
 if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
 morth.click("Guild Map")
-morth.click("Share my location: on")
+local share = morth.ns.panel.views.guildmap.share
+check(share.shown and anyText(morth, "Guildmates see your dot"), "the Guild Map says the location is shared, with its switch")
+share.scripts.OnClick(share)
+check(anyText(morth, "Your dot is off everyone's maps"), "and says when it is not")
 network()
 vigil.ns.mapTick()
 check(not vigilMap.members.Morth and not dotFor(vigil, vigil.env.WorldMapFrame.canvas, "Morth"), "a member who stops sharing disappears")
-morth.click("Share my location: off")
+share.scripts.OnClick(share)
 -- In a dungeon, the game hides positions; the Guild Map lists who is inside.
 morth.env.game.inInstance, morth.env.game.instanceName = true, "The Deadmines"
 morth.ns.guildMap.lastAt = -1000
@@ -1423,12 +1441,12 @@ morth.ns.mapTick()
 network()
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.click("Guild Map")
-check(anyText(vigil, "In The Deadmines: Morth"), "the Guild Map lists who is inside a dungeon")
+check(anyText(vigil, "The Deadmines: Morth") and anyText(vigil, "1 inside"), "the Guild Map lists who is inside a dungeon")
 morth.env.game.inInstance = false  -- Morth leaves the dungeon
 network()
 -- Vigil hides the guild from her maps.
-vigil.click("Show guild on maps: on")
-check(#dotsOn(vigil, vigil.env.Minimap) == 0, "a member can hide the guild from their own maps")
+vigil.ns.panel.views.guildmap.show.scripts.OnClick(vigil.ns.panel.views.guildmap.show)
+check(anyText(vigil, "Your maps show no guildmates") and #dotsOn(vigil, vigil.env.Minimap) == 0, "a member can hide the guild from their own maps")
 
 -- Navigation: tabs by area, each person seeing only theirs.
 local function tabShown(c, title)
@@ -1488,22 +1506,33 @@ for _, w in ipairs(ghoul.env.frames) do
     local path = rawget(w, "texturePath")
     if w.kind == "Texture" and type(path) == "string" and path:find("UDLBlackLedger\\Media\\Emblem", 1, true) then emblems[#emblems+1] = w end
 end
-check(#emblems >= 3, "the emblem is in the title bar, on Home and on the minimap button")
+check(#emblems >= 1, "the emblem is on the minimap button")
 G2.openTab("home")
-check(G2.homeEmblem.shown and G2.homeEmblem.width <= 150, "on Home the emblem sits in the free corner")
-local hint = rawget(G2.homeHint, "point")
-check(G2.homeEmblem.width >= 80, "and is large enough to see")
-check(G2.homeButtons[1] and G2.homeButtons[1].key == "roster" and G2.homeButtons[1].shown, "the Guild Roster is on Home for everyone")
+check(tostring(ghoul.env.UDLBlackLedgerFrame.emblem.texturePath):find("Emblem128", 1, true) and G2.modern.ring.shown, "the emblem stands in its ring in the title bar")
+do
+    local roster
+    for _, item in ipairs(G2.homeSide) do if item.shown and item.label.text == "Guild Roster" then roster = item end end
+    check(roster, "the Guild Roster is on Home for everyone")
+end
 check(#G2.homeTiles == 6 and G2.homeTiles[1].label.text == "guild goal this week" and G2.homeTiles[1].barBg.shown
     and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("^guild this week, %d+ online$"),
     "Home shows tiles for the guild goal (with its bar), daily tasks, your Path and your week")
 check(G2.homeTiles[1].open == "standings" and G2.homeTiles[2].open == "daily", "the tiles open their screens")
-local newsHead
-for _, r in ipairs(G2.homeNewsRows) do if r.shown and r.text.text == "Guild News" then newsHead = r end end
-check(newsHead ~= nil, "Guild News has its own rows on Home")
-ghoul.click("Lock window")
+-- Home's next step and tiles fill the window, so the news is read on its own screen.
+G2.showView("news")
+G2.refresh()
+do
+    local item
+    for _, w in ipairs(ghoul.env.frames) do
+        if w.kind == "FontString" and w:IsVisible() and (w.text or ""):find("was admitted as an Initiate", 1, true) then item = w end
+    end
+    check(item and item.text:find("Bone", 1, true), "Guild News lists what happened, on its own screen")
+end
+G2.openTab("home")
+G2.lockButton.scripts.OnClick(G2.lockButton)
 check(gui.locked and G2.grip.shown == false, "a locked window has no resize grip")
-ghoul.click("Unlock window")
+G2.lockButton.scripts.OnClick(G2.lockButton)
+check(not gui.locked, "and is unlocked again")
 -- Turning off event notices silences them; others still arrive.
 ghoul.ns.panelEnv.G.noticeButtons.events.scripts.OnClick(ghoul.ns.panelEnv.G.noticeButtons.events)
 local before = #ghoul.env.printed
@@ -1518,66 +1547,49 @@ vigil.click("Post event")
 network()
 check(#ghoul.env.printed == before and next(ghoul.env.UDLBlackLedgerCharDB.events), "a member who turned off event notices is not told, but still has the event")
 check((G2.counts.calendar or 0) >= 1, "and the Calendar badge shows it waits for an answer")
--- Resize: drag the corner; the list on the left widens with the window.
+-- The window has one size, as designed, with no corner to drag.
 G2.openTab("guild")
-local calendarCard = ghoul.button("Calendar")
-local narrow = calendarCard.width
-G2.grip.scripts.OnMouseDown()
-ghoul.env.UDLBlackLedgerFrame:SetSize(1100, 760)
-G2.grip.scripts.OnMouseUp()
-check(gui.width == 1100 and gui.height == 760, "the new size is kept")
-check(calendarCard.width > narrow and calendarCard.width <= 230, "the list widens with the window")
--- The window's design: a banner, tabs with icons, a list of the tab's screens on the left,
--- and on the right the tab's overview or the open screen with its icon, title and caption.
 do
-    local banner = ghoul.env.UDLBlackLedgerFrame.banner
-    local fill = ghoul.env.UDLBlackLedgerFrame.bannerFill
-    check(fill and fill.shown ~= false and not banner.shown, "the banner is a solid crimson band")
-    local gui = ghoul.env.UDLBlackLedgerCharDB.ui
-    local was = gui.theme
-    gui.theme = "Bone"
-    ghoul.ns.panel.layout()
-    check(fill.color[1] == ghoul.ns.panel.THEMES["Knight's Codex"].active[1] and ghoul.ns.panel.footBar.color[1] == fill.color[1],
-        "the banner and footer stay the guild's crimson in every theme")
-    gui.theme = was
-    ghoul.ns.panel.layout()
-    check(anyText(ghoul, "THE BLACK LEDGER"), "the banner names the ledger")
-    check(ghoul.ns.panel.bannerSub.text == ghoul.ns.panel.bannerWho(), "the banner says who is reading, when the game gives a guild")
-    ghoul.ns.panel.openTab("guild")
-    check(ghoul.ns.panel.motto.text == "BLOOD AND SOULS FOR MYRKUL!!", "the footer carries the guild's battle cry")
-    ghoul.ns.panel.openTab("mypath")
-    check(ghoul.ns.panel.motto.text == "NO EVIDENCE.  NO VERIFICATION.  NO FAVOR.", "on the Path tab it carries the Path's motto")
-    ghoul.ns.panel.openTab("home")
-    check(ghoul.ns.panel.railBg.shown and not ghoul.ns.panel.tabButtons.home.icon.shown, "the side menu is names only, on its own strip")
-    ghoul.ns.panel.openTab("home")
-    check(ghoul.ns.panel.side.shown == false, "Home does not repeat the side menu as a second list")
-    ghoul.ns.panel.openTab("guild")
-    check(ghoul.ns.panel.side.shown == false, "a tab's overview shows its screens once, as cards")
+    local M, f = ghoul.ns.MODERN, ghoul.env.UDLBlackLedgerFrame
+    check(f.width == M.width and f.height == M.height and G2.grip.shown == false, "the window has its one size and no resize grip")
+    check(ghoul.button("Calendar").width >= M.listWidth, "the list of screens has its width")
+end
+-- The window's design: a title bar, tabs with icons in one row, a list of the tab's screens on the left,
+-- and on the right the tab's overview or the open screen with its title and caption.
+do
+    check(anyText(ghoul, "THE BLACK LEDGER") and G2.bannerTitle.shown, "the title bar names the ledger")
+    check(G2.modern.sub.shown and G2.modern.sub.text == "UNDEAD LORDS", "and the guild under it")
+    G2.openTab("home")
+    check(G2.tabButtons.home.mIcon.shown and G2.tabButtons.home.title.text == "Home" and not G2.railBg.shown, "the tabs have their icon and name, in one row")
+    check(G2.side.shown and G2.homeSide[1].shown, "Home lists the pinned screens on the left")
+    G2.openTab("guild")
+    check(G2.side.shown and ghoul.button("Calendar").shown, "a tab's overview has the list of its screens beside it")
     ghoul.click("Calendar")
     check(ghoul.ns.panel.side.shown == true, "with a screen open, the list of the tab's screens is back for switching")
     ghoul.ns.panel.openTab("home")
     G2.openTab("guild")
-    check(G2.sideFrames.guild.shown and not G2.sideFrames.mypath.shown and G2.sideTitle.text == "Guild", "the left list shows the open tab's screens")
+    check(G2.sideFrames.guild.shown and not G2.sideFrames.mypath.shown and G2.nav.tab == "guild", "the left list shows the open tab's screens")
     check(G2.tabFrames.guild.shown and G2.rows.calendar.shown and anyText(ghoul, "screens"), "the tab opens on an overview of its screens")
-    check(tostring(rawget(G2.tabButtons.guild.icon, "texturePath")):find("Interface\\Icons\\", 1, true), "tabs carry icons")
+    check(G2.tabButtons.guild.mIcon.shown and tostring(rawget(G2.tabButtons.guild.mIcon, "texturePath")):find("Icons", 1, true), "tabs carry icons")
     G2.rows.bounties.scripts.OnClick(G2.rows.bounties)
-    check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
+    check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "BOUNTIES" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"Open all", "- Your records", "This character", "Characters", "Records", "Profiles", "Game check", "What it reads", "+ Features", "+ Look", "+ Alerts", "+ Trackers",
-            "+ Path and deeds", "+ PvP", "+ Dungeons", "+ Guild life"}
-        local okList, shown = true, 0
-        for i, l in ipairs(G2.settingLinks) do if l:IsShown() then shown = shown + 1; okList = okList and l.label.text == want[i] end end
-        okList = okList and shown == #want
-        check(okList, "Settings lists its sections on the left")
+        local names, link = {}, nil
+        for _, l in ipairs(G2.settingLinks) do if l:IsShown() then names[l.label.text] = true; if l.label.text == "Guild life" then link = l end end end
+        for _, g in ipairs(ghoul.ns.MODERN_SETTINGS) do check(names[g.name], "Settings lists its pages on the left: " .. g.name) end
+        local at = G2.stAt
+        link.scripts.OnClick(link)
+        check(G2.stPage().name == "Guild life", "and a page's name opens it")
+        G2.stGo(at and at.group or 1, at and at.pill or 1)
     end
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
     check(G2.nav.tab == G2.homeSide[1].tabKey, "and opens it")
-    G2.close.scripts.OnClick(G2.close)
-    check(not ghoul.env.UDLBlackLedgerFrame.shown, "the banner's X closes the window")
+    G2.modern.close.scripts.OnClick(G2.modern.close)
+    check(not ghoul.env.UDLBlackLedgerFrame.shown, "the title bar's X closes the window")
     ghoul.env.SlashCmdList.UDLBLACKLEDGER()
 end
 -- The minimap button opens and closes the window and can be hidden.
@@ -1588,7 +1600,10 @@ mm.scripts.OnClick(mm, "LeftButton")
 check(ghoul.env.UDLBlackLedgerFrame.shown ~= wasShown, "clicking it opens or closes the Black Ledger")
 if not ghoul.env.UDLBlackLedgerFrame.shown then mm.scripts.OnClick(mm, "LeftButton") end
 mm.scripts.OnClick(mm, "RightButton")
-check(G2.nav.view == "settings", "right-clicking it opens Settings")
+check(G2.menuPiece.shown and #G2.menuEntries() > 0 and G2.menuPiece.rows[1].entry == G2.menuEntries()[1], "right-clicking it opens its menu")
+G2.menuPiece:Hide()
+G2.modern.gear.scripts.OnClick(G2.modern.gear)
+check(G2.nav.view == "settings", "the gear in the title bar opens Settings")
 ghoul.ns.panelEnv.G.choiceButtons["Minimap button"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Minimap button"])
 check(not mm.shown, "the minimap button can be hidden")
 check(type(ghoul.env.UDLBlackLedger_Toggle) == "function" and ghoul.env.BINDING_NAME_UDLBLACKLEDGER_TOGGLE, "a key binding can open it")
@@ -1621,7 +1636,7 @@ do
     local claim = found and found.claim and found.claims[found.claim]
     check(claim and claim.hunter == "Morth" and claim.source == "honorable kill", "the honorable kill claims the bounty when the combat log is hidden")
     vigil.click("Bounties")
-    check(anyText(vigil, "claimed by Morth (honorable kill)"), "the board says how the kill was recorded")
+    check(anyText(vigil, "Claimed by Morth, honorable kill"), "the board says how the kill was recorded")
     morth.env.game.target, morth.env.game.targetDead = nil, false
 end
 
@@ -1671,11 +1686,11 @@ do
     check(gui3.fonts == "Clean" and fontOf(ghoul, "ARIALN"), "and to other fonts")
     gui3.fonts = "Guild"; ghoul.ns.panel.appliedText = nil
     -- Compact lists.
-    G3.openTab("guild")
-    local fullHeight = ghoul.button("Calendar").height
+    G3.openTab("pve")
+    local fullHeight = G3.rows.runs.height
     G3.openTab("settings"); ghoul.ns.panelEnv.G.choiceButtons["Lists"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Lists"])
-    G3.openTab("guild")
-    check(ghoul.button("Calendar").height < fullHeight, "compact lists have shorter rows")
+    G3.openTab("pve")
+    check(G3.rows.runs.shown and G3.rows.runs.height < fullHeight, "compact lists have shorter rows")
     G3.openTab("settings"); ghoul.ns.panelEnv.G.choiceButtons["Lists"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Lists"])
     -- Hide and reorder screens from a screen's header.
     G3.openTab("guild")
