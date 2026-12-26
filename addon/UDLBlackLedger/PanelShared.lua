@@ -1796,7 +1796,6 @@ function G.lookApply()
         L.fill = ns.skinMirror(frame.ledgerBg, ns.skinBox(frame, frame.ledgerBg, "BACKGROUND", -7, "Fill"))
         G.lookParts = L
     end
-    for i = 1, 4 do frame.edges[i]:SetAlpha(0) end   -- G.modernShell draws the window's edge
     L.fill:Fit(look.window)
     L.shadow:Fit(27, 18, 6)
     L.shadow:SetColor(0, 0, 0, .7 * (db and db.ui.opacity or 1))
@@ -3202,7 +3201,7 @@ function G.myRecordModern(r, mine, bd)
         rows[#rows+1] = ""
     end
     rows[#rows+1] = "Birthday:"
-    rows[#rows+1] = "• " .. (bd and (ns.birthdayText(bd) .. ". The guild sees the month and day only") or "Not shared. Type the month and day, like 03-14")
+    rows[#rows+1] = "• " .. (bd and (ns.birthdayText(bd) .. ". The guild sees the month and day only") or "Not shared. Type it like 03-14. The guild sees the month and day only")
     G.recordDetails(table.concat(rows, "\n"))
 end
 
@@ -4076,8 +4075,6 @@ function G.layout()
     G.homeHint:ClearAllPoints()
     G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -used - 8)
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", 0, 0)
-    G.homeNews:SetText("")
-    G.homeNews:Hide()
     local underTabs = G.homeLeftOut == 1 and "it under its tab. " or "them under their tabs. "
     G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. " did not fit. Find " .. underTabs) or "")
         .. "The list on the left is your pinned screens. Pin a screen from its Options.")

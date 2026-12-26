@@ -70,11 +70,10 @@ function G.heardSync()
     local C = ns.MODERN_COLORS.muted
     f:SetTextColor(C[1], C[2], C[3])
     f:SetText(line)
-    local used = G.version and G.version:IsShown() and (G.version:GetText() or "") ~= "" and ((tonumber((G.version:GetStringWidth())) or 90) + 12) or 0
     f:ClearAllPoints()
-    f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24 - used, 6)
+    f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 6)
     -- The message line ends where this one begins.
-    status:SetPoint("RIGHT", frame, "RIGHT", -(36 + used + (tonumber((f:GetStringWidth())) or 130)), 0)
+    status:SetPoint("RIGHT", frame, "RIGHT", -(36 + (tonumber((f:GetStringWidth())) or 130)), 0)
 end
 
 -- 246 Back from a break: one private page at login, on the login splash's own window ------------------------------

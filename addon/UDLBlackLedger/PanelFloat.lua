@@ -200,8 +200,6 @@ function G.goDraw()
     if G.goText ~= text then G.goText, G.goAt = text, 1 end
     local n, typed = #G.findResults, #(text:gsub("%s", ""))
     G.goAt = math.max(1, math.min(G.goAt or 1, math.max(1, n)))
-    for _, r in ipairs(G.findRows) do r:Hide() end
-    G.findNone:Hide()
     P.bg:SetAlpha(0)
     for _, k in ipairs({"lookFill", "lookEdge", "lookShadow"}) do if type(P[k]) == "table" then P[k]:SetShown(false) end end
     P:ClearAllPoints()
@@ -896,6 +894,8 @@ function G.pillBuild()
     p.arc = G.modernTex(p, "ARTWORK", 2, "Arc"); p.arc:SetSize(36, 36); p.arc:SetPoint("CENTER", p.track, "CENTER", 0, 0)
     G.modernTint(p.arc, C.gold)
     p.favor = G.floatText(p, 11, true, C.text, "CENTER"); p.favor:SetPoint("CENTER", p.track, "CENTER", 0, 0)
+    -- With the emblem alone, how many things wait stands on its corner.
+    p.count = G.floatChip(p, "", 10); p.count:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 2, -2); p.count:EnableMouse(false)
     p.kick1 = G.floatText(p, 9, true, C.muted); p.next = G.floatText(p, 13, false, C.text)
     p.kick2 = G.floatText(p, 9, true, C.muted); p.tonight = G.floatText(p, 13, false, C.text)
     p.kick1:SetText("NEXT STEP"); p.kick2:SetText("TONIGHT")
@@ -951,7 +951,9 @@ function G.pillDraw()
     local has = title and not alone
     local x = ring and 100 or 53
     for _, w in ipairs({{p.kick1, not alone}, {p.next, not alone}, {p.go, not alone}, {p.kick2, has}, {p.tonight, has}, {p.line, has}}) do w[1]:SetShown(w[2] and true or false) end
+    p.count:SetShown(alone and waits > 0)
     if alone then
+        if waits > 0 then p.count.say(tostring(waits), C.crimson, C.text) end
         bar:SetSize(48, 48)
     else
         G.face(p.next, big + 1, false); G.face(p.tonight, big + 1, false)
@@ -1017,7 +1019,12 @@ function G.enemyDraw()
     for _, b in ipairs(ns.openBountiesOn(db, a.name, G.today())) do gold = gold + (tonumber(b.gold) or 0) end
     local class = e.class and ((_G.LOCALIZED_CLASS_NAMES_MALE or {})[e.class] or e.class:sub(1, 1) .. e.class:sub(2):lower()) or nil
     local facts = {}
-    if class then facts[1] = class .. (tonumber(e.level) and e.level > 0 and " " .. e.level or "") end
+    -- The game gives no level for an enemy far above you: it says ?? there, and so does the card.
+    local level = tonumber(e.level) or 0
+    if class then facts[1] = class .. (level > 0 and " " .. level or level < 0 and " ??" or "") elseif level < 0 then facts[1] = "Level ??" end
+    local back = a.kind == "revenant" and ns.revenantOf(db, a.name)
+    if back and back.killedUs > 0 then facts[#facts + 1] = ("Killed %d of us"):format(back.killedUs)
+    elseif a.kind == "threat" and e.band then facts[#facts + 1] = e.band .. " threat" end
     if e.guild and e.guild ~= "" then facts[#facts + 1] = "<" .. safeText(e.guild) .. ">" end
     f.what:SetText(#facts > 0 and table.concat(facts, ", ") or "Seen near you just now")
     f.what:ClearAllPoints(); f.what:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -2)

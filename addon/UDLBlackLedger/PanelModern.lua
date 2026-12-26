@@ -161,7 +161,6 @@ function G.modernFirst(M)
     for _, t in ipairs(M.shown) do t:SetShown(true) end
     M.pillFill:SetShown(true); M.pillEdge:SetShown(true)
     frame.emblem:SetTexture(ns.MODERN_ART .. "Emblem128")
-    G.version:SetShown(false)
     G.appliedText, G.find.udlLook = nil, nil
     G.find.hint:SetText("Go to anything")
 end
@@ -189,7 +188,6 @@ function G.modernTab(b, key, active)
     b.background:SetAlpha(0); b.border:SetAlpha(0)
     if b.lookFill then b.lookFill:SetShown(false); b.lookEdge:SetShown(false) end
     b.icon:Hide()
-    b.underline:Hide()
     local ink = active and C.text or C.muted
     b.title:SetTextColor(ink[1], ink[2], ink[3])
     G.modernTint(b.mIcon, active and C.gold or C.muted)
@@ -356,6 +354,8 @@ function G.modernHero(parent, top)
         G.mHero = h
         G.appliedText = nil
     end
+    -- With What should I do now off the card has nothing to say, and must not say that nothing waits.
+    if not G.featureOn("whatnow") then h:Hide() return top, 0 end
     local pick = G.whatNow()
     local fav = db.path and ns.favorSummary(db)
     local ring = fav and fav.target and true or false

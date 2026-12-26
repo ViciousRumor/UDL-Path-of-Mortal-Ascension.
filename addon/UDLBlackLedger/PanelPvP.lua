@@ -51,7 +51,7 @@ function G.bountyState(b, today, short)
     end
     if b.status == "Withdrawn" then return "Withdrawn", "Closed" end
     if b.status == "Removed" then return "Removed by " .. safeText(b.closedBy or "Inner Council"), "Closed" end
-    if c and b.auto then return "Claimed by " .. safeText(c.hunter), "Claimed" end
+    if c and b.auto then return "Claimed by " .. safeText(c.hunter) .. (short and "" or G.lateText(b)), "Claimed" end
     if c then
         if short then return "Claimed by " .. safeText(c.hunter), b.paid and "Paid" or "Claimed" end
         return "Claimed by " .. safeText(c.hunter) .. (c.source == "honorable kill" and ", honorable kill" or "")
@@ -68,7 +68,7 @@ function G.bountyCards(rows, today)
     local v = views.bounties
     local on = #rows > 0
     local per = 3
-    if v.prev then v.prev:SetShown(not on or #rows > per); v.next:SetShown(not on or #rows > per) end
+    if v.prev then v.prev:SetShown(#rows > per); v.next:SetShown(#rows > per) end
     if not (on or v.mCards) then return 0 end
     v.mCards = v.mCards or {}
     local C = ns.MODERN_COLORS
@@ -153,7 +153,8 @@ end
 -- Under the cards: the open bounty, the hunters, who may place, and the outside bounties, each under
 -- its own heading.
 function G.bountyModernLines(selected, today)
-    local lines = {}
+    -- Only another addon's bounties are open: the page says the guild has none.
+    local lines = not selected and #G.outsideOpen() > 0 and {"Guild bounties:", "  No bounty is open.", ""} or {}
     if selected then
         lines[#lines+1] = safeText(selected.target) .. ":"
         if selected.guildwide then

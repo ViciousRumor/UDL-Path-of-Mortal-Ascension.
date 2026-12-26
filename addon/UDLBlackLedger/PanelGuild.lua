@@ -905,10 +905,6 @@ function G.modernNews(list)
         L.probe:Hide()
         G.newsList = L
     end
-    -- The list has the whole screen, so the plain page, the heading and the step buttons are not shown.
-    if UDLBlackLedgerNewsScroll then UDLBlackLedgerNewsScroll:Hide() end
-    G.newsHeading:Hide()
-    if v.prev then v.prev:Hide(); v.next:Hide() end
     local item = list[G.newsIndex]
     local foot = item ~= nil and (myRank() == "Inner Council" or item.kind == "joined")
     L.area:ClearAllPoints()
@@ -1759,7 +1755,7 @@ function G.askModern(list)
     m.count:ClearAllPoints(); m.count:SetPoint("LEFT", m.top, "BOTTOMLEFT", 12, 10 + buttonH / 2)
     m.count:SetPoint("RIGHT", G.answerIt, "LEFT", -8, 0)
     m.count:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-    m.count:SetText(#list == 0 and "Questions stay for a week" or #list .. (#list == 1 and " question this week" or " questions this week"))
+    m.count:SetText(#list == 0 and "No question yet. Each stays for a week" or #list .. (#list == 1 and " question this week" or " questions this week"))
     view.udlHead:Hide()
     -- The rows.
     local rowH, shown, now = lineH + 4, 0, time()
@@ -3751,13 +3747,14 @@ function G.drawHomeNews(parent, contentHeight)
     local items = db and db.news or {}
     local used = 0
     local y = 12
-    local function place(r, h)
+    -- more: what must fit under it too, so a heading never stands with nothing under it.
+    local function place(r, h, more)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", G.homeHint, "BOTTOMLEFT", 0, -y)
         r:SetPoint("RIGHT", G.homeHint, "RIGHT", 0, 0)
         r:SetHeight(h)
         -- 0.165.0: a row with no room left in the window is not drawn.
-        r:SetShown(not (G.homeRoom and G.homeHintTall() + y + h > G.homeRoom))
+        r:SetShown(not (G.homeRoom and G.homeHintTall() + y + h + (more or 0) > G.homeRoom))
         y = y + h
     end
     -- Most Wanted and Looking for group, when there is anything to show.
@@ -3771,7 +3768,7 @@ function G.drawHomeNews(parent, contentHeight)
         h.text:SetTextColor(.90, .80, .62)
         h.date:SetText(link)
         h.band:SetVertexColor(.30, .22, .16, .55)
-        place(h, 22)
+        place(h, 22, 20)
         for i, line in ipairs(lines) do
             used = used + 1
             local r = row(used)
@@ -3812,7 +3809,7 @@ function G.drawHomeNews(parent, contentHeight)
     head.text:SetTextColor(.90, .80, .62)
     head.date:SetText(#items > 0 and "all news >" or "")
     G.modernBand(head.band, .30, .22, .16, .55)
-    place(head, 22)
+    place(head, 22, 20)
     if #items == 0 then
         used = used + 1
         local r = row(used)

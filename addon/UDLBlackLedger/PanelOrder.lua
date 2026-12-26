@@ -1398,7 +1398,7 @@ function G.buildSettings()
     G.settingChoice("Open on log in", "Off", function() ui().openOnLogin = not ui().openOnLogin end,
         function() return "When you enter the game, if something waits for you", G.switchWord(ui().openOnLogin) end)
     G.settingChoice("Size and place", "Reset window", function()
-        ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
+        ui().scale, ui().point = 1, nil
         frame:ClearAllPoints()
         frame:SetPoint("CENTER")
     end, function() return "Size and place", nil end)
@@ -1566,7 +1566,7 @@ function G.buildSettings()
     for _, g in ipairs(ns.ICON_GROUPS) do
         local b
         b = G.settingChoice(g.many, "Choose icons", function() G.pickIcon(g.key, nil, b) end,
-            function() return g.key == "tracker" and "Trackers: an icon beside the title" or g.key == "tab" and "Menu tabs: Home, My Path and the rest" or "Screens: or select the icon beside a screen's title", nil end)
+            function() return g.key == "tracker" and "Trackers: an icon beside the title" or g.key == "tab" and "Menu tabs: Home, My Path and the rest" or "Screens: Calendar, Guild Roster and the rest", nil end)
     end
     G.settingChoice("Icons you changed", "Reset every icon", function() G.resetIcons() end,
         function() local n = ns.iconsChanged(ui()); return n == 0 and "Every icon is the first one" or (n .. (n == 1 and " icon" or " icons") .. " changed by you"), nil end)
@@ -2091,7 +2091,7 @@ function G.lsReports(key)
             local function open() return G.lsOpenPage(key, function() chronicleIndex = i end) end
             local first = safeText(tostring(c.text or ""):gsub("%s+", " "))
             out[#out + 1] = {name = ("%s, week %s"):format(safeText(c.character), safeText(tostring(c.week):match("W(%d+)") or c.week)),
-                sub = first, chip = mine and "You commented" or nil, done = mine, mark = mine and "check" or "ring", open = open, acts = {{mine and "Open" or "Read", open}}}
+                sub = first, chip = mine and "You commented" or c.shared and "Feedback shared" or nil, done = mine, mark = mine and "check" or "ring", open = open, acts = {{mine and "Open" or "Read", open}}}
         end
     end
     return {rows = out, part = part, pills = {{"all", "All " .. #all, G.lsPill(key, "all")}, {"week", "This week", G.lsPill(key, "week")},

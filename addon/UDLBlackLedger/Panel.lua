@@ -26,8 +26,8 @@ order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness"
 inset = 16
 gap = 8
 
--- The window is drawn by the Black Ledger itself: a banner with the emblem, a row of tabs, a list of screens
--- on the left and the open screen on the right, framed in the bronze of the Undead Lords' shield.
+-- The window is drawn by the Black Ledger itself: a title bar with the emblem, a row of tabs, a list of screens
+-- on the left and the open screen on the right.
 frame = CreateFrame("Frame", "UDLBlackLedgerFrame", UIParent)
 frame:SetSize(860, 680)
 frame:SetFrameStrata("HIGH")
@@ -54,16 +54,6 @@ frame.ledgerBg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
 frame.ledgerBg:SetAllPoints(frame)
 frame.ledgerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
 frame.ledgerBg:SetVertexColor(.067, .063, .055, 1)
--- A thin bronze frame around the whole window.
-frame.edges = {}
-for i, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
-    local e = frame:CreateTexture(nil, "OVERLAY")
-    e:SetTexture("Interface\\Buttons\\WHITE8X8")
-    e:SetPoint(spec[1], 0, 0)
-    e:SetPoint(spec[2], 0, 0)
-    if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
-    frame.edges[i] = e
-end
 frame.emblem = frame:CreateTexture(nil, "OVERLAY")
 frame.emblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
 frame.emblem:SetSize(46, 46)
@@ -1867,13 +1857,9 @@ G.lastAuto = {}
 
 -- Guild News: what happened lately, from the records this addon holds and Inner Council's announcements.
 G.newsIndex = 1
-G.newsHeading = label(views.news, 0, "UDLFontNormalLarge")
-G.newsDetails = scrollText(views.news, "UDLBlackLedgerNewsScroll", -26, 48)
 G.NEWS_COLORS = {joined = {.45, .85, .45}, left = {.85, .45, .40}, promoted = {1, .82, 0}, demoted = {.85, .55, .35},
     level60 = {.65, .55, 1}, knighting = {1, .82, 0}, promotion = {1, .82, 0}, admission = {.45, .85, .45}}
 G.NEWS_ROLES = {joined = "good", admission = "good", left = "bad", demoted = "warn"}
-views.news.prev = action(views.news, 0, 80, "< News", function() G.newsIndex = G.newsIndex - 1; refresh() end)
-views.news.next = action(views.news, 84, 80, "News >", function() G.newsIndex = G.newsIndex + 1; refresh() end)
 views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
     local item = (db.news or {})[G.newsIndex]
     assert(item and item.kind == "joined", "Choose a new member's news item")
@@ -6883,11 +6869,6 @@ for i, tab in ipairs(G.TABS) do
     b.title:SetText(tab.title)
     b.titleText = b.title
     detailTexts.headings[#detailTexts.headings+1] = {fs = b.title, size = 12, obj = "UDLFontNormal"}
-    b.underline = b:CreateTexture(nil, "OVERLAY")
-    b.underline:SetTexture("Interface\\Buttons\\WHITE8X8")
-    b.underline:SetPoint("BOTTOMLEFT", 6, 1)
-    b.underline:SetPoint("BOTTOMRIGHT", -6, 1)
-    b.underline:SetHeight(2)
     b:SetScript("OnClick", function() G.openTab(tab.key) end)
     G.tabButtons[tab.key] = b
 end
@@ -6900,7 +6881,6 @@ G.find:SetMaxLetters(30)
 G.find.hint = G.find:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
 G.find.hint:SetPoint("LEFT", 2, 0)
 G.find.hint:SetText("Search")
-G.findRows = {}
 G.findPanel = CreateFrame("Frame", nil, frame)
 G.findPanel:SetSize(380, 10)
 G.findPanel:SetPoint("TOPLEFT", G.find, "BOTTOMLEFT", -6, -2)
@@ -6909,9 +6889,6 @@ G.findPanel.bg = G.findPanel:CreateTexture(nil, "BACKGROUND")
 G.findPanel.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
 G.findPanel.bg:SetAllPoints(G.findPanel)
 G.findPanel.bg:SetVertexColor(.05, .04, .04, .96)
-G.findNone = G.findPanel:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
-G.findNone:SetPoint("LEFT", 6, 0)
-G.findNone:SetText("Nothing found. Try fewer letters")
 G.findPanel:Hide()
 G.find:SetScript("OnTextChanged", function(self) self.hint:SetShown(self:GetText() == ""); pcall(G.refreshFind) end)
 G.find:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); G.findPanel:Hide() end)
@@ -7008,17 +6985,8 @@ ns.addTest({key = "shape", about = "The screen shape on the open screen for 20 s
     return "The shape shows on " .. (G.titles[G.nav.view] or G.nav.view) .. ". Parts: " .. table.concat(ns.SHAPE_PARTS, ", ")
 end})
 
--- The version, which the change list reads. The message line stands above the foot of the window.
-G.version = frame:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-G.version:SetPoint("BOTTOMRIGHT", -24, 6)
-G.version:SetTextColor(.90, .78, .70)
-G.once(function()
-    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-    local v = get and get(addonName, "Version")
-    G.version:SetText(v and ("Version " .. v) or "")
-end)
 status:ClearAllPoints()
--- The message line: up to two lines inside the footer; anything longer ends in "..." rather than
+-- The message line: up to two lines at the foot of the window; anything longer ends in "..." rather than
 -- spilling out of the window.
 status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 24)
 status:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
@@ -7116,10 +7084,6 @@ G.NEWS_ICONS = {bounty = "Ability_Hunter_SniperShot", deed = "INV_Misc_Book_06",
     anniversary = "INV_Misc_Gift_02"}
 G.homeHint = G.tabFrames.home:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 G.homeHint:SetJustifyH("LEFT")
-G.homeNews = G.tabFrames.home:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-G.homeNews:SetJustifyH("LEFT")
-G.homeNews:SetJustifyV("TOP")
-detailTexts[#detailTexts+1] = G.homeNews
 G.homeHint:SetJustifyV("TOP")
 -- 0.129.0: Run setup asks the first-time setup's questions again.
 G.runSetupButton = action(G.tabFrames.home, 0, 96, "Run setup", function()
@@ -7264,7 +7228,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"reaping", "The Reaping"}, {"guild
 -- not pins, hidden cards or card order, which follow each character's own screens.
 G.SHARED_KEYS = {"leadCalls", "scale", "opacity", "textSize", "palette", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
-    "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
+    "dotSize", "mapNames", "pauseInPvP", "screenTools",
     "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards"}
 G.buildSettings()
 function G.bigAlert(text, color)
@@ -7603,7 +7567,7 @@ ns.addTest({key = "guildtab", about = "Guild tab: opens Calendar, Guild News and
     end
     return "Opening " .. table.concat(shown, ", ") .. ". New event, War Chronicle and Words and names are their main buttons"
 end})
-ns.addTest({key = "pvptrackers", about = "Merged PvP trackers: which holds which, and a sample enemy alert inside Nearby enemies for 8 seconds", run = function()
+ns.addTest({key = "pvptrackers", about = "Merged PvP trackers: which holds which, and a sample enemy alert for 8 seconds", run = function()
     if not ns.partsMerged(db.ui) then return "Merged parts is off in Settings, Feature switches: each tracker stands alone" end
     local by = {}
     for _, part in ipairs(ns.TRACKER_MERGE_ORDER) do
@@ -7611,7 +7575,7 @@ ns.addTest({key = "pvptrackers", about = "Merged PvP trackers: which holds which
         by[host] = (by[host] and by[host] .. ", " or "") .. G.TRACKER_BY[part].title
     end
     for _, t in ipairs(G.TRACKERS) do if by[t.key] then print("|cffbb9a6eBlack Ledger:|r " .. t.title .. " holds " .. by[t.key]) end end
-    G.intelLast = {text = "Sample: Deadly enemy near you", at = time(), kind = "kos"}
+    G.intelLast = {text = "Sample: Deadly enemy near you", at = time(), kind = "kos", name = "Sample"}
     G.drawTracker("nearby")
     return "Each part shows while it has something to say, and can be hidden in the tracker's choices"
 end})

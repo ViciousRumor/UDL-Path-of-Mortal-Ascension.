@@ -446,7 +446,10 @@ function ns.soulLine(f)
     if f.kind == "revenant" then return ("%s sees Revenant %s%s"):format(who, f.enemy or "?", f.zone and (" in " .. f.zone) or "") end
     if f.kind == "slain" then return ("%s slew Revenant %s"):format(who, f.enemy or "?") end
     if f.kind == "cheated" then return ("%s cheated death against %s"):format(who, f.enemy or "an enemy") end
-    if f.kind == "soul" then return ("%s took a %s soul from %s"):format(who, f.tier or "rare", f.enemy or "an enemy") end
+    if f.kind == "soul" then
+        local tier = f.tier or "rare"
+        return ("%s took %s %s soul from %s"):format(who, tier:find("^[AEIOUaeiou]") and "an" or "a", tier, f.enemy or "an enemy")
+    end
     if f.kind == "rush" and (f.rush == ns.RUSH_TOP or f.rush == "Myrkul's Chosen") then return who .. " is at the top step of a Bloodrush" end
     if f.kind == "rush" then return ("%s is on a %s"):format(who, f.rush or "Bloodrush") end
     if f.kind == "bank" then return ("%s earned %s"):format(who, ns.plural(f.amount or 0, "soul")) end
