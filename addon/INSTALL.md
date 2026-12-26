@@ -9,6 +9,7 @@
 - The Black Ledger works only for members of **<Undead Lords>**.
 - In any other guild, or before you are tagged into the guild, it does not open: `/blackledger` says so in chat, and it sends and reads nothing.
 - Recruits install it, then open it once they have their guild invitation.
+- Everyone should have 0.252.0 before Inner Council sets a cap or a weekly loss for raid points. Members on 0.251.0 see other raid points.
 
 ## World PvP and battlegrounds (PvP tab)
 
@@ -40,6 +41,14 @@
   - Your character sends one emote from the approved lines, and the sacrifice is kept with the bosses and the UDL members for your evidence.
 - **Dungeons and raids** shows your recent runs with their loot, your places (how many runs and your best time with the most bosses), the guild's records (the fastest clear of each place, with who led it and who came) and the guild's recent runs.
 - Each addon shares its own runs, and runs reported by several members of one group are counted once.
+
+- **Raid loot**
+  - Inner Council picks one loot rule for a raid on the Calendar: Soft Reserve, Soft Reserve with bonus, DKP, Loot Council or Souls roll. It shows before anyone signs up.
+  - The addon says who should get an item and writes it in the raid loot book. It never hands anything out. A person does.
+  - Members who are even at the top roll again. Under Loot Council the Officers decide.
+  - The name of the raid points, a cap, a weekly loss, what guild rank does and where crafting materials go are set in Settings, Guild switches and amounts. Only Inner Council can change them.
+  - `/blackledger raidloot` opens the item that is up, or the loot book.
+- **Race night and Guild contest**: post one on the Calendar. Only members who signed up take part. The winner is told 30 minutes after the end.
 
 ## Making it yours
 

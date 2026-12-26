@@ -1,17 +1,38 @@
 # The Black Ledger: changes
 
 ## 0.252.0
-- **Raid loot is Inner Council's to set.** The new choices are in Settings, Guild switches and amounts. Until one is changed, raids work as before.
+- **Raid loot is Inner Council's to set.** The new choices are in Settings, Guild switches and amounts. Until one is changed, they do nothing new.
+- **Update first.** Everyone should have 0.252.0 before Inner Council sets a cap or a weekly loss. Members on 0.251.0 see other raid points.
+
+Raid points
 - Name of the points: raid points, Guild Points, Bone Points, Grave Points or loot points. They are never Favor.
 - The cap, the most points a member can hold, and the part of unused points lost each Monday. There is no cap and no loss until Inner Council sets one.
 - A new cap or weekly loss counts from the next points given. The change itself takes no points from anyone. From then on, the weekly loss is a part of all your unused points.
+- Points for attending count once for each raid, and once for each boss, also when two Officers give them. The first line counts. The other stays in the book and says so.
+- The alert for new points also says how many you have.
+- When an Officer steps down or leaves, their loot book is passed on, so new members see the same points.
+
+Raid items
+- Even at the top? The box asks those members to roll again, until one is ahead. Under DKP, members with the same points roll.
 - Guild rank on raid items: it does nothing, it breaks a tie, or members go before guests.
 - Crafting materials: rolled at the end, to the guild bank, or the loot master decides. The raid shows what was chosen.
 - Guild rank and materials are locked with the raid's loot rule. A later change in Settings does not touch a raid that has its rule.
 - Loot addon: each raid on the Calendar can name the one it uses, such as Gargul, or the Black Ledger alone. The member with the Loot job, the organizer or Inner Council picks it. Nothing is picked for you.
+- Souls roll: the Souls you pay are settled once for each item. Missed who won? The loot book tells your addon.
+- Souls roll: a roll made before you pay does not count, for anyone.
+- Two raids in one evening: an item goes to the right raid.
+
+Events
+- Race night and Guild contest: the winner is told 30 minutes after the end, so a group still inside can send its result.
+- Was your addon away then? It waits until it has every result, 3 days at most. If one is still missing then, it names nobody.
+- Race night: only the results of members who signed up count.
 - Inner Council turns Guild contest off? A contest already on the Calendar still runs to its end, for everyone. Nobody can post a new one.
 - You turn off Race night, Guild contest or Head turn-in yourself? One you had posted or signed up for still runs to its end for you.
 - The Boss rite is gone, with its scenes, its button and its switch.
+
+Fixes
+- A record with a broken number, name or date is refused. It can no longer stop a list or a screen.
+- Practice: a practice item is gone when practice ends, and a practice amount never reaches the guild.
 
 ## 0.251.0
 - **Nobody misses it.** What you share with the guild now reaches members who were away, when you are both online.

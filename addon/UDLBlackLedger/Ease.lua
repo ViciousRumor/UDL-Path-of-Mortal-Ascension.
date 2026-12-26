@@ -6,7 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
-    ["0.252.0"] = "Inner Council sets how raid points work, and each raid names its loot addon",
+    ["0.252.0"] = "Inner Council sets how raid points work, and a tie for an item is rolled again",
     ["0.251.0"] = "What you share now reaches members who were away",
     ["0.250.0"] = "Tonight's haul: your Souls, best moment and closest goal as you log out",
     ["0.249.0"] = "Every button in Settings says why when it refuses",

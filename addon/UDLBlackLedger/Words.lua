@@ -218,6 +218,7 @@ ns.WORDS = {
     {"DKP", "A loot rule: you earn raid points for coming and for bosses, and spend them on items", "Calendar"},
     {"Raid points", "The points of the DKP rule. Inner Council may give them another name. Not Favor, not gold", "Calendar"},
     {"Cap and weekly loss", "The most raid points you can hold, and the part you lose each Monday. Inner Council may set both", "Calendar"},
+    {"Tie roll", "Members even at the top for a raid item roll again. Their earlier rolls stay in the box", "Calendar"},
     {"Rank breaks a tie", "When two members are even on a raid item, the higher guild rank goes first. Inner Council may choose it", "Calendar"},
     {"Members before guests", "On a raid item, guild members go before guests from outside. Inner Council may choose it", "Calendar"},
     {"Crafting materials", "Where a raid's materials go: a roll at the end, the guild bank or the loot master's choice", "Calendar"},
@@ -273,8 +274,8 @@ ns.WORDS = {
     {"Bound five", "Up to five guildmates who level together. All are warned when someone is two levels ahead", "Battlegrounds"},
     {"Match my level", "In the Guild Roster: which of your linked characters is closest to a member's level", "Guild Roster"},
     {"Quiet night", "Few members are online, so the addon shows three useful things to do alone", "Login splash"},
-    {"Race night", "An event: groups start the same dungeon at the same moment. Each result comes after its group leaves", "Calendar"},
-    {"Guild contest", "An event of one hour: most fish, most ore or most of one item. Only loot from that hour counts", "Calendar"},
+    {"Race night", "An event: groups start the same dungeon at one moment. The winner is told 30 minutes after the end", "Calendar"},
+    {"Guild contest", "An event of one hour: most fish, most ore or most of one item. The winner is told 30 minutes later", "Calendar"},
     {"Guild bingo", "One card of 25 squares for the guild each week. Five in a line pay Souls to each who helped", "Leaderboard"},
     {"One Calling", "One class: a Bone Card. The party is all one class", "Bone Deck"},
     {"Borrowed Hands", "New roles: a Bone Card. Everyone plays a role they never play", "Bone Deck"},
@@ -370,7 +371,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Raid points", "Cap and weekly loss", "Rank breaks a tie", "Members before guests", "Crafting materials", "Loot master", "Loot addon", "Loot Council", "Souls roll", "Raid loot book", "Sermon", "Your own time"},
+    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Raid points", "Cap and weekly loss", "Tie roll", "Rank breaks a tie", "Members before guests", "Crafting materials", "Loot master", "Loot addon", "Loot Council", "Souls roll", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War missions", "Hold, Strike, Scout", "Trespass", "War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},

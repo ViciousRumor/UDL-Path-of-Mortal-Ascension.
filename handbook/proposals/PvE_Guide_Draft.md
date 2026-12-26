@@ -105,7 +105,9 @@ Don't know a word? Select it.
 - A Souls roll costs 100 Souls, or 250 for a top item. Inner Council can change both.
 - Soft Reserve: open the raid on the Calendar, select Reserve and name an item. It closes when the raid starts.
 - DKP: you earn raid points for attending a raid and for each boss, and spend them on items. They are never Favor. Inner Council may give them another name.
+- Points for attending count once for each raid, and once for each boss, even if two Officers give them.
 - Inner Council may set a cap, the most raid points you can hold, and a part of them you lose each Monday. A change counts from the next points given.
+- Even at the top? Those members roll again until one is ahead. Under DKP, members with the same points roll. Under Loot Council the Officers decide.
 - Guild rank on raid items: Inner Council decides if it does nothing, breaks a tie, or puts members before guests. It is locked with the raid's loot rule.
 - Crafting materials: once Inner Council has picked, the raid shows where they go: a roll at the end, the guild bank, or the loot master decides.
 - Loot addon: a raid can name the one it uses, such as Gargul. The member with the Loot job, the organizer or Inner Council picks it. Nothing is picked for you.
@@ -122,7 +124,7 @@ Don't know a word? Select it.
 - Head turn-in: hold a boss head and set a time on the Calendar. The buff does not work in raids.
 - Reputation drive: Inner Council picks one reputation on the Leaderboard. Sharing your standing is your own choice.
 - Day one plan: new content with a date, a countdown, who is ready and the first groups, on the Calendar.
-- Race night and Guild contest: two kinds of event on the Calendar. Results stand on the event.
+- Race night and Guild contest: two kinds of event on the Calendar. Sign up, or your result does not count. The winner is told 30 minutes after the end.
 - Turned off Race night, Guild contest or Head turn-in? One you had posted or signed up for still runs until it is over.
 - Guild bingo: one card for the guild each week, on the Leaderboard. /bl bingo opens it.
 - The Risen Court and First kills: two pages of the Saga Book. /bl court opens them.
