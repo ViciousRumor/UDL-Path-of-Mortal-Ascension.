@@ -2723,6 +2723,13 @@ function G.refreshSteps()
     G.modernSteps(ns.firstSteps(db, me))
 end
 
+-- First Steps folds away after the first week (Take stock), once nothing on it is left to do.
+function G.stepsOver()
+    if G.week() then return false end
+    local _, done, all = ns.firstSteps(db, me)
+    return done >= all
+end
+
 -- 0.234.0: First Steps. The count is a bar on the heading's line, the steps stand in one card,
 -- and a step not done yet opens the screen it names. The week, the tour and what comes next are cards below.
 function G.modernStepsBar(done, all)
@@ -3493,7 +3500,7 @@ function G.recruitRightsSet(what, name)
     local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
     courier.broadcast(json)
-    return said .. ". The guild hears it now. Members away hear it when they log in"
+    return said .. ". The guild hears it now. Members away hear it once you are both online"
 end
 
 -- Good strangers passed on after an elite quest group (0.146.0), the newest three. Returns the height used.

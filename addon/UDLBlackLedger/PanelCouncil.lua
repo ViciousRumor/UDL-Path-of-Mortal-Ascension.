@@ -371,6 +371,7 @@ function G.startPractice(who)
         local pdb = type(store.personas[c.name]) == "table" and store.personas[c.name] or {judgments = {}}
         store.personas[c.name] = pdb
         pdb.judgments = pdb.judgments or {}
+        if type(pdb.pve) == "table" then pdb.pve.haul = nil end   -- an evening of its own each time
         pdb.ui = P.real.db.ui      -- the same look and window as the real character
         P.dbs[c.name] = pdb
         ns.applySeats(pdb, P.roster, {})

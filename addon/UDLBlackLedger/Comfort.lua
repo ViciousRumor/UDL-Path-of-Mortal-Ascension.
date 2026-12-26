@@ -61,12 +61,15 @@ ns.LEDGER_READS = {
 -- 245 Last heard -------------------------------------------------------------------------------------------------
 -- Which shared records each screen shows, by the start of the record's name. Only the time is kept, never who.
 ns.HEARD_VIEWS = {
-    lfg = {"udl.lfg", "udl.need", "udl.vouch"}, calendar = {"udl.event", "udl.calendar"}, guildnews = {"udl.news"},
-    guildnotices = {"udl.guild-notice", "udl.notice"}, polls = {"udl.poll", "udl.vote"}, questions = {"udl.question", "udl.answer"},
+    lfg = {"udl.lfg", "udl.need", "udl.vouch"}, calendar = {"udl.event", "udl.calendar"}, news = {"udl.news"},
+    guildnotices = {"udl.guild-notice", "udl.notice"}, polls = {"udl.poll", "udl.vote"}, ask = {"udl.question", "udl.answer"},
     roster = {"udl.hello", "udl.skills", "udl.vouch"}, bounties = {"udl.bounty", "udl.guild-bounty"}, guildmap = {"udl.chart", "udl.zone", "udl.warfront", "udl.warcamp"},
-    leaderboard = {"udl.week-stats", "udl.totals"}, warroom = {"udl.war", "udl.kos", "udl.battle", "udl.after"}, battlegrounds = {"udl.warband", "udl.after"},
+    standings = {"udl.week-stats", "udl.totals", "udl.reap"}, warroom = {"udl.war", "udl.kos", "udl.battle", "udl.after"}, battlegrounds = {"udl.warband", "udl.after"},
     intel = {"udl.tip", "udl.sights", "udl.kos"}, runs = {"udl.raid", "udl.boss", "udl.learn"}, handbook = {"udl.ruling"},
-    chronicle = {"udl.chronicle", "udl.war-chronicle"}, recruitment = {"udl.recruit", "udl.ad-post", "udl.brought"}, blooding = {"udl.blooding"},
+    chronicle = {"udl.chronicle"}, recruitment = {"udl.recruit", "udl.ad-post", "udl.brought"}, blooding = {"udl.blooding"},
+    worldpvp = {"udl.call", "udl.battle"}, wars = {"udl.war-event", "udl.war-declare", "udl.war-truce"}, warchronicle = {"udl.war-chronicle", "udl.war-event"},
+    grounds = {"udl.war-event", "udl.grounds-pick"}, season = {"udl.war-event", "udl.season-set"}, hunted = {"udl.hunted", "udl.hunt-list"},
+    warfront = {"udl.warfront"}, duels = {"udl.duel", "udl.tourney"}, souls = {"udl.soul"}, rosterbook = {"udl.roster"},
 }
 function ns.heard(db)
     db.heard = type(db.heard) == "table" and db.heard or {}
@@ -120,7 +123,7 @@ end
 function ns.breakLines(info)
     local out = {{kind = "title", text = ("Back from a break: %d days away"):format(info.days)}}
     out[#out + 1] = {text = ("Rank news: you are %s. %s, %s"):format(tostring(info.rank or "a member"),
-        ns.plural(info.promoted or 0, "promotion"), ns.plural(info.joined or 0, "new member")), view = "guildnews"}
+        ns.plural(info.promoted or 0, "promotion"), ns.plural(info.joined or 0, "new member")), view = "news"}
     out[#out + 1] = {text = (info.rulings or 0) > 0 and ("New rulings: %d. Read them in the Handbook"):format(info.rulings) or "New rulings: none", view = "handbook", ruling = true}
     out[#out + 1] = {text = (info.events or 0) > 0 and ("Events ahead: %d%s"):format(info.events, info.nextEvent and (". Next: " .. info.nextEvent) or "") or "Events ahead: none posted", view = "calendar"}
     local v = info.versions or {}

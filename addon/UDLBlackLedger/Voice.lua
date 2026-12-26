@@ -63,7 +63,8 @@ ns.stream = ns.stream or {on = false, alias = {}, count = 0}
 ns.STREAM_HIDDEN = {seals = true, watch = true, membernotes = true, rosterbook = true, postnotice = true, council = true,
     deeds = true, ranks = true, trials = true, operations = true, cdeeds = true, mentornotes = true, memberrecord = true,
     evaluation = true, evidence = true, judgments = true, witness = true, examine = true, orderexams = true, myrecord = true,
-    mentor = true, ordermentor = true, reviews = true}
+    mentor = true, ordermentor = true, reviews = true,
+    chronicle = true, chronicles = true, recruitment = true}   -- 0.250.0: comments on a member, and what people told a recruiter
 -- Words the addon uses itself are never masked, so a member called Bone does not turn Bone Deck into Member 4 Deck.
 function ns.streamSafeWords()
     if ns.stream.safe then return ns.stream.safe end

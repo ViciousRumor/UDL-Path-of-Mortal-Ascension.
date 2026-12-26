@@ -200,7 +200,7 @@ function G.haulOn() return db ~= nil and db.ui ~= nil and G.featureOn("haul") en
 function G.haulNow()
     local h, now = ns.haul(db), time()
     if not h.from then h = ns.haulStart(db, now) end
-    return ns.haulOf(db, h.from, h.base, now)
+    return ns.haulOf(db, h.from, h.base, now, h.top)
 end
 -- What has a count: your Oaths, today's War mission and the next step of a prestige mark.
 function G.haulGoals()
@@ -208,11 +208,14 @@ function G.haulGoals()
     for _, it in ipairs(G.oathItems() or {}) do
         if it.st == "open" then out[#out+1] = {name = it.name, have = it.have, need = it.need, view = "quests"} end
     end
-    if G.featureOn("warmissions") and not ns.missionDone(db, G.serverNow()) then
+    if G.miOn("warmissions") and not ns.missionDone(db, G.serverNow()) then
         local m = ns.mission(db)
         for _, d in ipairs(ns.MISSIONS) do
-            if not m.key or m.key == d.key then
-                out[#out+1] = {name = "War mission " .. d.name, have = ns.missionAt(db, m.key and m.by or ns.missionPart(db, d.key).by), need = ns.missionNeed(db, d.key), view = "warroom"}
+            -- Nothing picked counts only while Hands-free is on, as on the War Room.
+            local by = m.key == d.key and m.by or not m.key and G.handsOn() and ns.missionPart(db, d.key).by
+            local have, zone = ns.missionAt(db, by or {})
+            if by and not G.miShut(d.key, zone) then
+                out[#out+1] = {name = "War mission " .. d.name, have = have, need = ns.missionNeed(db, d.key), view = "warroom"}
             end
         end
     end
@@ -269,8 +272,8 @@ function G.practiceHaul()
     local h, line = ns.haul(db), nil
     if step == "earn" or not h.from then
         ns.haulStart(db, time() - 3600)
-        local got = G.addSouls(6)
-        table.insert(ns.souls(db).recent, 1, {at = time(), enemy = "Dawnbrand", tier = "rare", gain = got, rank = 0})
+        G.addSouls(6)
+        table.insert(ns.souls(db).recent, 1, {at = time() - 1800, enemy = "Dawnbrand", tier = "rare", gain = 6, rank = 0})
         line = "an hour of play and one kill. Souls of the Slain has the card"
     end
     if step == "leave" then
@@ -293,6 +296,7 @@ function G.ownTick()
     -- Practice is part of the same evening, so the real record keeps its time.
     local real = G.practice and G.practice.real and G.practice.real.db or db
     ns.haulSeen(real, time())
+    if not G.haulUp then ns.haul(real).told = nil end   -- back after the card was seen: the evening goes on
     if not G.reapOn() then return end
     G.reapCheck()
     local out = G.gp and G.gp.out.reap

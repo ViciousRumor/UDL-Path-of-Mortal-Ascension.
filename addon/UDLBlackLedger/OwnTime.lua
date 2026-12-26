@@ -188,28 +188,49 @@ ns.PRACTICE_HAUL = {"earn", "leave", "back"}
 function ns.haul(db) return ns.pvePart(db, "haul") end
 function ns.haulStart(db, now)
     local h = ns.haul(db)
-    h.from, h.base, h.seen, h.told = now, ns.souls(db).earned, now, nil
+    h.from, h.base, h.seen, h.told, h.top = now, ns.souls(db).earned, now, nil, nil
     return h
 end
 -- Called while the game runs. The first call after a longer absence closes the last evening and starts a new one.
 function ns.haulSeen(db, now)
     local h = ns.haul(db)
-    if h.from and math.abs(now - (tonumber(h.seen) or 0)) <= ns.HAUL_GAP then h.seen = now return h end
+    if h.from and math.abs(now - (tonumber(h.seen) or 0)) <= ns.HAUL_GAP then
+        h.seen = now
+        ns.haulTop(db, h)
+        return h
+    end
     if h.from then
-        local was = ns.haulOf(db, h.from, h.base, h.seen)
-        h.last = not h.told and (was.souls > 0 or was.best) and was or nil
+        -- An evening with nothing leaves the one before it, which may still wait for a splash.
+        local was = ns.haulOf(db, h.from, h.base, h.seen, h.top)
+        if was.souls > 0 or was.best then h.last = not h.told and was or nil end
     end
     return ns.haulStart(db, now)
 end
+-- An Epic or Legendary soul comes before any other kill, also when the day's Souls were already full. Then the most Souls.
+local function rare(r) local i = (ns.SOUL_TIER_BY[r.tier] or {}).index or 1 return i >= 4 and i or 0 end
+local function better(a, b)
+    if not b then return rare(a) > 0 or (tonumber(a.gain) or 0) > 0 end
+    if rare(a) ~= rare(b) then return rare(a) > rare(b) end
+    return (tonumber(a.gain) or 0) > (tonumber(b.gain) or 0)
+end
+-- The list of recent souls is short, so the best kill of the evening is kept on its own.
+function ns.haulTop(db, h)
+    local first = ns.souls(db).recent[1]
+    if not first or first == ns.haulLook then return end
+    ns.haulLook = first
+    for _, r in ipairs(ns.souls(db).recent) do
+        if (tonumber(r.at) or 0) >= h.from and (tonumber(r.at) or 0) <= h.seen and better(r, h.top) then h.top = {at = r.at, enemy = r.enemy, tier = r.tier, gain = r.gain} end
+    end
+end
 -- The best moment, in this order: an Epic or Legendary soul, a level, a boss, a battleground won, then the best kill.
-function ns.haulBest(db, from, to)
-    local kill
+function ns.haulBest(db, from, to, kill)
     for _, r in ipairs(ns.souls(db).recent) do
         local at = tonumber(r.at) or 0
-        if at >= from and at <= to and (tonumber(r.gain) or 0) > 0 and (not kill or r.gain > kill.gain) then kill = r end
+        if at >= from and at <= to and better(r, kill) then kill = r end
     end
-    local slain = kill and ("%s slain for %s"):format(tostring(kill.enemy or "An enemy"), ns.plural(kill.gain, "Soul"))
-    if kill and ((ns.SOUL_TIER_BY[kill.tier] or {}).index or 1) >= 4 then return slain end
+    local slain = kill and tostring(kill.enemy or "An enemy") .. " slain"
+    if kill and rare(kill) > 0 then return ("%s, %s soul"):format(slain, kill.tier == "epic" and "an Epic" or "a Legendary") end
+    slain = slain and ("%s for %s"):format(slain, ns.plural(kill.gain, "Soul"))
     local level, boss, won
     for _, e in ipairs(db.log or {}) do
         if type(e.t) == "number" and e.t >= from and e.t <= to then
@@ -221,8 +242,8 @@ function ns.haulBest(db, from, to)
     end
     return level and "You reached level " .. level or boss and boss .. " defeated" or won and won .. " won" or slain
 end
-function ns.haulOf(db, from, base, to)
-    return {from = from, to = to, souls = math.max(0, ns.souls(db).earned - (tonumber(base) or 0)), best = ns.haulBest(db, from, to)}
+function ns.haulOf(db, from, base, to, top)
+    return {from = from, to = to, souls = math.max(0, ns.souls(db).earned - (tonumber(base) or 0)), best = ns.haulBest(db, from, to, top)}
 end
 -- The goal closest to done. goals: {{name, have, need, view}}. One not begun or already done is left out.
 function ns.haulGoal(goals)

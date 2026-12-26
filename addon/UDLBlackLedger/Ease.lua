@@ -446,7 +446,6 @@ ns.BUTTON_HELP = {
     ["Clear"] = "Empties your plan. Select it again to undo, until your next pick. Nothing is sent.",
     ["Save my plan"] = "Keeps your plan on this character. Proof opens once you are an Initiate.",
     ["Prepare for Ascension"] = "Opens the ready check: what your Path still needs before it is sent.",
-    ["< Epic"] = "Shows the Epic Quest before.", ["Epic >"] = "Shows the next Epic Quest.",
     ["Show my Path"] = "Shows your approved Path on the tree.", ["What do these mean?"] = "Explains each part of the planner.",
     ["Decision"] = "Chooses your decision.", ["Send decision"] = "Sends the decision to the member. A human decides.",
     ["Judgment"] = "Chooses your judgment.", ["Send judgment"] = "Sends the judgment to the member. A human decides.",

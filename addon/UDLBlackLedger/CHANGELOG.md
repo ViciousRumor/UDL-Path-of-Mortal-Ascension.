@@ -5,6 +5,17 @@
 - Logged out at an inn or closed the game at once? The next login splash shows it.
 - Souls of the Slain has a Tonight's haul card. /bl haul shows it any time.
 - It pays nothing. Its switch is in Settings, Feature switches, Guild life.
+- Last heard now shows on Guild News, Guild questions and the Leaderboard. It never did.
+- Last heard also shows on ten more screens with shared records, such as World PvP, Wars and Souls of the Slain.
+- Back from a break: the rank news line opens Guild News. It opened Home.
+- Bring me there works at a Sermon, a guild hunt and a guild contest that have a place.
+- Streamer mode covers Progress Reports and Recruitment too.
+- A guild setup now reaches members who were away when it was published, and those who join later. Publish it once more.
+- The alert for a guildmate's tip against a class now comes. It was listed and never fired.
+- Place a bounty: Back returns to the screen you came from.
+- Track: after a reload it no longer takes the place of your own map pin.
+- Who may recruit: names start with a capital.
+- First Steps folds away after the first week, once every step is done.
 
 ## 0.249.0
 - Settings: a button that refuses says why at the foot of the window.

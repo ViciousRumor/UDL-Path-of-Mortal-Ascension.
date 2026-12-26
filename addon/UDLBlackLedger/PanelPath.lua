@@ -738,7 +738,7 @@ function G.pathGuide(rank)
         {"Sworn Oaths", {"You choose them", ("Add at least %d Favor"):format(t.oath), "Required once approved"}, {.79, .54, .48}},
     }
     if rank == "Squire" then
-        lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
+        lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor, with Pick Epic", "Turns purple when chosen"}, {.71, .48, .92}}
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and (" (" .. t.total .. " with Epic)") or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
     lines[#lines+1] = {"The Bone Tree", {"Marrow: your picks, verified first", "Favor below opens a row", "Key: row still locked"}, {.88, .72, .35}}

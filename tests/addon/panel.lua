@@ -10217,7 +10217,7 @@ do
     network()
     local may, why = mns.mayRecruit(mdb, "Morth", "Knight")
     check(not may and why == "Inner Council has turned recruiting off for you" and mns.mayRecruit(mdb, "Other", "Knight"), "or for one Knight")
-    check(rdb.recruitRights.squireOn.vigil and rns.recruitRightsLine(rdb) == "Knights: all recruit. except morth. Squires allowed: vigil", "each change keeps the others")
+    check(rdb.recruitRights.squireOn.vigil and rns.recruitRightsLine(rdb) == "Knights: all recruit. except Morth. Squires allowed: Vigil", "each change keeps the others")
     rr.name:SetText("Rumor")
     rr.member.scripts.OnClick(rr.member)
     check(rumor.ns.panelEnv.status.text:find("Officers and the Arch Lich always recruit", 1, true), "Officers and the Arch Lich are never turned off")
@@ -22351,10 +22351,13 @@ do
     check(ns.haulBest(d, 1000, 1300) == "Warsong Gulch won", "a win comes before a plain kill")
     d.log[2] = {t = 1160, kind = "boss", data = {name = "Edwin VanCleef"}}; check(ns.haulBest(d, 1000, 1300) == "Edwin VanCleef defeated", "a boss before a win")
     d.log[3] = {t = 1170, kind = "level", data = {level = 40}}; check(ns.haulBest(d, 1000, 1300) == "You reached level 40", "a level before a boss")
-    s.recent[1].tier = "epic"; s.recent[1].gain = 9; check(ns.haulBest(d, 1000, 1300) == "Lastfoe slain for 9 Souls", "an Epic soul before all")
+    s.recent[1].tier = "epic"; s.recent[1].gain = 9; check(ns.haulBest(d, 1000, 1300) == "Lastfoe slain, an Epic soul", "an Epic soul before all")
+    s.recent[1].gain = 0; check(ns.haulBest(d, 1000, 1300) == "Lastfoe slain, an Epic soul", "also when the day was full"); s.recent[1].gain = 9
     ns.haulSeen(d, 1300 + 500); check(ns.haul(d).from == 1000, "a reload goes on with the same evening")
     ns.haulSeen(d, 1800 + 601); check(ns.haul(d).from == 2401 and ns.haul(d).last.souls == 12, "a longer absence closes it")
-    ns.haulSeen(d, 9000); check(ns.haul(d).last == nil, "an evening with nothing leaves nothing")
+    ns.haulSeen(d, 9000); check(ns.haul(d).last.souls == 12, "an evening with nothing leaves the one before it")
+    s.recent = {{at = 9100, enemy = "Early", tier = "legendary", gain = 5}}; ns.haulSeen(d, 9100); s.recent = {{at = 9200, enemy = "Later", tier = "common", gain = 2}}; ns.haulSeen(d, 9200)
+    check(ns.haulBest(d, 9000, 9200, ns.haul(d).top) == "Early slain, a Legendary soul", "the best kill outlasts the short list")
     s.earned = 60; ns.haul(d).told = true; ns.haulSeen(d, 20000); check(ns.haul(d).last == nil and not ns.haul(d).told, "one you saw is not shown again")
     ns.haulSeen(d, 500); check(ns.haul(d).from == 500, "a clock moved back starts anew")
     check(ns.haulGoal({{name = "a", have = 0, need = 5}, {name = "b", have = 5, need = 5}}) == nil and ns.haulGoal({{name = "a", have = 1, need = 5}, {name = "b", have = 4, need = 5}, {name = "c"}}).name == "b", "the closest goal that has begun")
@@ -22371,9 +22374,20 @@ do
     check(ns.souls(db).held == held, "it pays nothing")
     rumor.event("LOGOUT_CANCEL"); check(not G.spFrame:IsShown() and not ns.haul(db).told, "staying takes it away")
     rumor.event("PLAYER_QUITING"); check(G.spFrame:IsShown(), "leaving the game too"); G.spHide(); G.haulUp, ns.haul(db).told = nil, nil
+    ns.haul(db).told = true; G.ownTick(); check(not ns.haul(db).told, "back in the same evening: it can show again")
     ns.haul(db).seen = clock - 700; ns.haulSeen(db, clock)
     check(G.SP_READ.haul().text == "7 Souls" and ns.splashLines(ui, {haul = G.SP_READ.haul()})[2] ~= nil, "the next login has the line")
     ns.setFeature(ui, "haul", false); check(G.SP_READ.haul() == nil and not pcall(G.haulCmd), "off means gone")
+    do
+        local m, hands, on = ns.mission(db), G.handsOn, G.miOn
+        local key, parts = m.key, m.parts
+        local function has() for _, g in ipairs(G.haulGoals()) do if g.name == "War mission Scout" then return true end end end
+        m.key, m.parts = nil, {scout = {by = {Hillsbrad = 2}, seen = {}}}
+        G.miOn = function() return true end
+        G.handsOn = function() return true end; local with = has()
+        G.handsOn = function() return false end; check((with or not G.sightsOn() or ns.missionDone(db, G.serverNow())) and not has(), "old hands-free counts are no goal")
+        m.key, m.parts, G.handsOn, G.miOn = key, parts, hands, on
+    end
     G.spHide(); ns.haulStart(db, clock).base = 0; rumor.event("PLAYER_CAMPING"); check(not G.spFrame:IsShown(), "and nothing at logout")
     ns.setFeature(ui, "haul", true)
     ns.pve(db).haul, ns.souls(db).recent, db.log, ns.souls(db).earned, G.practice = part, recent, was, souls, P
@@ -22386,8 +22400,45 @@ do
     G.ownTick(); check(pe.db ~= db and ns.haul(db).seen == clock and not ns.pvePart(pe.db, "haul").from, "practice does not end the evening")
     PVE.step(G.practiceHaul, "one kill. Souls of the Slain has the card"); check(G.haulFacts()[2][2]:find("Dawnbrand slain", 1, true), "the best moment")
     PVE.step(G.practiceHaul, "counts down to log out"); check(G.spFrame:IsShown() and G.spFrame.lines[1].text == "Tonight's haul", "the card")
-    PVE.step(G.practiceHaul, "the login splash shows it"); check(ns.haul(pe.db).last ~= nil, "kept for the next login")
+    PVE.step(G.practiceHaul, "the login splash shows it"); check(ns.haul(pe.db).last.best == "Dawnbrand slain for 6 Souls", "kept for the next login")
     G.spHide(); PVE.close(rumor); ns.pve(db).haul = mine
 end
 
+-- 0.250.0: gaps found by comparing each approved idea with the code.
+do
+    local ns, pe = rumor.ns, rumor.ns.panelEnv
+    local known = {}
+    for _, k in ipairs(pe.order) do known[k] = true end
+    for k in pairs(ns.HEARD_VIEWS) do check(known[k], "Last heard names a real screen: " .. k) end
+    for k in pairs(ns.STREAM_HIDDEN) do check(known[k] or k == "council", "Streamer mode hides a real screen: " .. k) end
+    for _, l in ipairs(ns.breakLines({days = 9, rulings = 1})) do check(not l.view or known[l.view], "a line of Back from a break opens a real screen: " .. tostring(l.view)) end
+    local d = {}
+    ns.heardMark(d, "udl.news", 100); check(ns.heardLine(d, "news", 700) == "Last heard 10 minutes ago", "Guild News has its line")
+    local e = {kind = "Sermon", place = "Undercity", startsAt = "2026-12-26 20:00"}
+    check(ns.eventOn(e, "2026-12-26 20:10"), "a Sermon can be reached"); e.kind = "Guild hunt"; check(ns.eventOn(e, "2026-12-26 20:10"), "a guild hunt in a zone too")
+    e.place = ns.HUNT_ANY; check(not ns.eventOn(e, "2026-12-26 20:10"), "not one that is anywhere"); e.kind, e.place = "Dungeon", "Deadmines"; check(not ns.eventOn(e, "2026-12-26 20:10"), "nor a dungeon")
+    -- The guild setup reaches who was away, once each, and only from its author.
+    local db = {guildSetup = {json = "{}", author = "Rumor", setAt = "x"}}
+    check(ns.setupFor(db, "Rumor", "Late") == "{}" and not ns.setupFor(db, "Rumor", "late") and ns.setupFor(db, "Rumor", "Other") and not ns.setupFor(db, "Vigil", "Third"), "once for each member")
+    local G = pe.G
+    G.openTab("pvp"); G.showView("worldpvp"); G.wpBounty.scripts.OnClick(G.wpBounty)
+    check(G.nav.view == "placebounty" and G.nav.tab == "pvp", "Place Bounty opens on its tab"); G.goBack(); check(G.nav.view == "worldpvp", "and Back returns to World PvP")
+    -- First Steps folds away after the first week, with nothing left to do.
+    local week, steps = G.week, ns.firstSteps
+    ns.firstSteps = function() return {}, 5, 5 end
+    G.week = function() return nil end; check(G.stepsOver(), "the week is over and all is done")
+    G.week = function() return {} end; check(not G.stepsOver(), "not in the first week")
+    G.week = function() return nil end; ns.firstSteps = function() return {}, 4, 5 end; check(not G.stepsOver(), "not while a step is open")
+    G.week, ns.firstSteps = week, steps
+    -- A guildmate's tip has its alert, once.
+    local said, old = {}, G.alert
+    G.alert = function(key, text) said[#said+1] = key .. "|" .. text end
+    local tip = ns.buildTip("Vigil", "Rogue", "Keep a trinket for the first stun", G.serverNow())
+    local kind, id = ns.receiveTip(pe.db, ns.decode(tip), "Vigil", pe.roster, G.serverNow())
+    check(kind == "tip", tostring(id)); G.warReceived(kind, id); G.warReceived(kind, id)
+    check(#said == 1 and said[1] == "tips|Vigil wrote a tip against a Rogue", tostring(said[1]))
+    G.alert = old
+    ns.tips(pe.db, "Rogue")[id] = nil
+    G.openTab("home")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

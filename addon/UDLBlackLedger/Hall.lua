@@ -256,8 +256,8 @@ end
 function ns.recruitRightsLine(db)
     local r = ns.recruitRights(db)
     local off, on = {}, {}
-    for name in pairs(r.knightOff) do off[#off+1] = name end
-    for name in pairs(r.squireOn) do on[#on+1] = name end
+    for name in pairs(r.knightOff) do off[#off+1] = (name:gsub("^%l", string.upper)) end
+    for name in pairs(r.squireOn) do on[#on+1] = (name:gsub("^%l", string.upper)) end
     table.sort(off); table.sort(on)
     local parts = {r.knights == false and "Knights: none recruit" or "Knights: all recruit"}
     if r.knights ~= false and #off > 0 then parts[#parts+1] = "except " .. table.concat(off, ", ") end
@@ -308,7 +308,7 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council publishes the guild setup" end
         local old = db.guildSetup
         if old and old.setAt and old.setAt >= record.setAt then return "guild-setup", sender end
-        db.guildSetup = {setup = record.setup, author = record.author, setAt = record.setAt}
+        db.guildSetup = {setup = record.setup, author = record.author, setAt = record.setAt, json = ns.minify(json)}
         return "guild-setup", sender
     elseif record.schema == "udl.recruit-rights" then
         if not (type(record.setAt) == "string" and type(record.knightOff) == "table" and type(record.squireOn) == "table") then
@@ -359,6 +359,16 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         return "attendance", record.eventId
     end
     return nil, "unsupported record"
+end
+
+-- The guild setup, for a member its author has not sent it to yet: they were away then, or joined later. Once each.
+function ns.setupFor(db, me, name)
+    local g = db.guildSetup
+    if not (g and g.json and ns.sameName(g.author, me)) then return nil end
+    g.told = type(g.told) == "table" and g.told or {}
+    if g.told[key(name)] then return nil end
+    g.told[key(name)] = true
+    return g.json
 end
 
 -- What this character re-sends when someone comes online: its hello, its notices, its receipts and the

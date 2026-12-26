@@ -1356,7 +1356,7 @@ function refresh()
     cards.intel:SetShown(myRank() ~= nil)
     cards.runs:SetShown(myRank() ~= nil)
     cards.ask:SetShown(myRank() ~= nil)
-    cards.firststeps:SetShown(myRank() == "Recruit")
+    cards.firststeps:SetShown(myRank() == "Recruit" and not G.stepsOver())
     cards.watch:SetShown(myRank() == "Inner Council")
     cards.membernotes:SetShown(myRank() == "Inner Council")
     cards.rosterbook:SetShown(myRank() == "Inner Council")
@@ -2529,7 +2529,6 @@ G.wpAllTime = action(views.worldpvp, 0, 150, "Show: this week", function() db.ui
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
 G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
-    G.openTab("guild")
     showView("placebounty")
     local name = G.kosName:GetText()
     if name and name:find("<", 1, true) and G.gbOnNow() then return G.gbForm(name) end
@@ -2896,6 +2895,16 @@ function G.warReceived(kind, reason)
         local v = ns.reviews(db).mine[reason]
         if v then G.alert("reviewanswer", ("%s answered your Death Review"):format(v.to), {subject = reason}) end
     elseif kind == "tip" then
+        local tip
+        for _, class in ipairs(ns.ENEMY_CLASSES) do
+            local t = ns.tips(db, class)[reason]
+            if t then tip = t; tip.class = class end
+        end
+        -- Told once: a member coming online makes others send theirs again.
+        if tip and not tip.told and not ns.sameName(tip.by, me) then
+            tip.told = true
+            if G.serverNow() - (tonumber(tip.at) or 0) < 86400 then G.alert("tips", ("%s wrote a tip against a %s"):format(tip.by, tip.class), {subject = reason}) end
+        end
         if G.nav and G.nav.view == "intel" then refresh() end
     elseif kind == "bl-seen" and type(reason) == "table" and not ns.sameName(reason.by, me) then
         G.alert("blacklistseen", ("Black List: %s seen in %s by %s"):format(reason.name, reason.zone, reason.by), {subject = reason.name})
@@ -7778,6 +7787,8 @@ afterReceive = function(kind, reason)
         -- Recruiters and Inner Council tell this one member what the others may not see.
         pcall(G.talkTell, reason)
         pcall(G.stayCatchUp, reason)
+        local setup = roster[reason] and ns.setupFor(db, me, reason)
+        if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.
         if time() - G.lastSyncReply >= 60 then
             G.lastSyncReply = time()
