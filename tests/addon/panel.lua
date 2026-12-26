@@ -18696,7 +18696,7 @@ do
     PVE.step(G.practiceRace, "posted a race"); PVE.has(PVE.cal(rumor), "Every group enters at"); check(track():find("Race in 10 min: The Deadmines", 1, true), track())
     PVE.step(G.practiceRace, "the race starts"); heard("racenight: Go! The race in The Deadmines has begun"); local k = #said; G.ntTick(); check(#said == k, "it says so once")
     PVE.step(G.practiceRace, "3 bosses are down"); check(track():find("Race: 25:0", 1, true) and track():find("3 bosses down", 1, true), track())
-    PVE.step(G.practiceRace, "you left with a time"); G.ntTick(); PE.refresh(); heard("Your race: cleared in 2"); PVE.has(PVE.cal(rumor), "1. "); PVE.has(PVE.cal(rumor), "cleared in 28:45"); PVE.has(PVE.cal(rumor), "2. ")
+    PVE.step(G.practiceRace, "you left with a time"); G.ntTick(); PE.refresh(); heard("Your race: cleared in 2"); PVE.has(PVE.cal(rumor), "1. "); PVE.has(PVE.cal(rumor), "cleared in 25:40"); PVE.has(PVE.cal(rumor), "2. ")
     said = {}; local pot = rns.souls(PE.db).held; PVE.step(G.practiceRace, "the race is over"); heard("10 Souls for you"); check(rns.souls(PE.db).held == pot + 10, "paid"); k = #said; G.ntTick(); check(#said == k and rns.souls(PE.db).held == pot + 10, "once")
     -- Guild contest.
     PVE.step(G.practiceContest, "most ore"); PVE.has(PVE.cal(rumor), "Counts: most ore, looted from"); PVE.step(G.practiceContest, "the hour begins"); heard("The contest has begun: most ore until ")

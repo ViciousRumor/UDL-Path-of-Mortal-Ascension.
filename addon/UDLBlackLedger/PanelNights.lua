@@ -639,7 +639,7 @@ function G.practiceRace()
         if not a then return G.ntPracticeGone("race", "run") end
         a.bosses[#a.bosses+1] = {name = "Edwin VanCleef", at = time() - 60}
         G.finishRun()
-        G.practiceHear(fourth, "udl.race-run", {event = id, secs = 1725, n = 5, clear = 1, who = {fourth, fifth}})
+        G.practiceHear(fourth, "udl.race-run", {event = id, secs = 1540, n = 5, clear = 1, who = {fourth, fifth}})
         G.practiceShow(id)
         line = "you left with a time, and the other group's time has come. Both stand on the event"
     else
