@@ -140,19 +140,25 @@ ns.addPveRecord("udl.raid-addon", {feature = "raidloot", keep = 60 * 86400, hear
     return r.event, ns.raidAddon(db, r.event) == list[k] and "new" or "known"
 end})
 -- The raid with a rule that is on now: from an hour before its start until ten hours after.
--- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then the later one.
+-- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then one that has started, then
+-- the later one. mark: only a raid with this mark (ns.raidMark).
 function ns.raidInTime(db, id, now)
     local r, e = ns.raidRule(db, id), db.events and db.events[id]
     local gap = r and ns.whenToMinutes(now) - ns.whenToMinutes(r.starts)
     return r ~= nil and gap >= -ns.RAID_EARLY and gap <= ns.RAID_LATE and not (e and e.cancelled)
 end
-function ns.raidTonight(db, now, who)
-    local best, bestMine
+function ns.raidTonight(db, now, who, mark)
+    local best, bestMine, bestOn
     for id, r in pairs(ns.pvePart(db, "rules")) do
-        if ns.raidInTime(db, id, now) then
+        if ns.raidInTime(db, id, now) and (mark == nil or ns.raidMark(id) == mark) then
+            local on = now >= r.starts
             local mine = who ~= nil and (ns.sameName(r.org, who) or ns.huntSigned(db, id, who) == "Coming")
             local old = best and ns.raidRule(db, best).starts
-            if not best or mine and not bestMine or mine == bestMine and (r.starts > old or r.starts == old and id < best) then best, bestMine = id, mine end
+            local first = not best
+            if best and mine ~= bestMine then first = mine
+            elseif best and on ~= bestOn then first = on
+            elseif best then first = r.starts > old or r.starts == old and id < best end
+            if first then best, bestMine, bestOn = id, mine, on end
         end
     end
     return best, best and ns.raidRule(db, best), bestMine
@@ -205,6 +211,7 @@ end
 -- The raid book ------------------------------------------------------------------------------------------------------
 -- Each writer has one numbered list: book key -> {by, lines}. The number shows at once when a line is missing.
 -- Lines: k = "come" {who, pts}, "boss" {boss, who, pts}, "item" {item, id, to, why, pts, rule}, "give" {who, pts, why},
+-- "item" under a Souls roll also {roll}: the number of the roll.
 -- "fix" {ob, of, why}: line `of` of book `ob` no longer counts.
 local KINDS = {come = true, boss = true, item = true, give = true, fix = true}
 local function bookKey(by, b) return low(by) .. "|" .. b end
@@ -228,6 +235,8 @@ local function stamp(r, key, most)
     return v and v >= 1 and v <= most and v == math.floor(v) and v or nil
 end
 local function clean(x) return tostring(x or ""):gsub("[%c|]", " "):sub(1, 120) end
+-- 0.252.0: an item given under a Souls roll carries the number of that roll, so its line ends that payment and no other.
+function ns.rollNumber(v) return type(v) == "number" and v >= 1 and v <= 999999999 and v == math.floor(v) and v or nil end
 local function words(x) return (type(x) == "string" or type(x) == "number") and clean(x) or nil end
 local function whole(v, least, most) v = tonumber(v); return v and v >= least and v <= most and v == math.floor(v) and v or nil end
 -- Numbers must be numbers, not text, and never without end: one such line would stop the whole book. A saved book may still
@@ -340,6 +349,7 @@ local function takeLine(db, r, ctx, relay)
     book.wait[n] = {k = r.k, event = r.event, day = r.day, place = (words(r.place) or ""):sub(1, 80), at = math.floor(r.at), who = #who > 0 and who or nil, pts = r.pts, item = words(r.item),
         id = r.id, to = words(r.to), why = words(r.why), boss = words(r.boss), rule = type(r.rule) == "string" and r.rule:sub(1, 10) or nil,
         ob = type(r.ob) == "string" and r.ob:sub(1, 60) or nil, of = r.of, cap = stamp(r, "cap", 10000), fade = stamp(r, "fade", 100)}
+    book.wait[n].roll = r.k == "item" and ns.rollNumber(r.roll) or nil
     local added = 0
     while book.wait[#book.lines + 1] do
         local i = #book.lines + 1
@@ -721,6 +731,16 @@ function ns.raidTie(rows, up)
 end
 
 -- What the group hears about an item: up, a member's answer, and that it is over. Group messages are short.
+-- 0.252.0: the number of an item also says which raid it is for: six digits by chance, then the raid's mark of three.
+-- Older versions read it as any number. Theirs has six digits and says nothing about the raid.
+ns.ROLL_MARKED = 1000000
+function ns.raidMark(event)
+    local n = 0
+    for i = 1, #event do n = (n * 31 + event:byte(i)) % 1000 end
+    return n
+end
+function ns.raidToken(event) return math.random(100000, 999999) * 1000 + ns.raidMark(event) end
+function ns.raidTokenMark(token) return token >= ns.ROLL_MARKED and token % 1000 or nil end
 function ns.raidItemText(kind, token, a, b, c)
     if kind == "up" then return ("RI:%d:%s:%d:%s"):format(token, a, b or 0, c):sub(1, 250) end
     if kind == "need" then return ("RN:%d:%d"):format(token, a and 1 or 0) end
