@@ -2267,8 +2267,8 @@ function G.lfgModern()
         M = {heads = {}}
         M.back = CreateFrame("Frame", nil, view)
         -- The panel is painted on the screen itself, under its rows. The frame only gives it its place.
-        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill")
-        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge")
+        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill"):Section()
+        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge"):Section()
         M.fill:SetShown(true); M.edge:SetShown(true)
         M.line = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         M.line:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -1)
@@ -2365,7 +2365,8 @@ function G.lfgModern()
     local high = tonumber(view:GetHeight()) or 0
     -- 0.246.0: with nobody listed there are no heads, so no room and no line for them.
     local rowsTop = any and top - 6 - headHigh - 6 or top - 4
-    local fit = high > 0 and math.floor((high + rowsTop - bottom - 3) / 24) or #rows
+    local step = 24 - G.near(4)   -- 0.247.0: Compact lists
+    local fit = high > 0 and math.floor((high + rowsTop - bottom - 3) / step) or #rows
     local used = 0
     for i, b in ipairs(rows) do if b:IsShown() then used = i end end
     if fit >= 1 and used > fit then
@@ -2375,7 +2376,8 @@ function G.lfgModern()
     end
     for i, b in ipairs(rows) do
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", view, "TOPLEFT", 1, rowsTop - (i - 1) * 24)
+        b:SetPoint("TOPLEFT", view, "TOPLEFT", 1, rowsTop - (i - 1) * step)
+        b:SetHeight(step)
         b:SetPoint("RIGHT", view, "RIGHT", -1, 0)
         local e = b:IsShown() and b.lfgEntry and b.lfgLine == b.text:GetText() and b.lfgEntry or nil
         b.mEntry = e

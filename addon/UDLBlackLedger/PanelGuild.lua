@@ -88,7 +88,7 @@ function G.drawRoster(rows, viewerRank)
         hc:SetText((folded[g] and "+ " or "- ") .. g .. ("   %d member%s - %d online"):format(#list, #list == 1 and "" or "s", on))
         hc:SetTextColor(.90, .80, .62)
         G.modernBand(head.band, .30, .22, .16, .55)
-        place(head, 22)
+        place(head, 22 - G.near(2))
         shade = false
         if not folded[g] then
             for _, r in ipairs(list) do
@@ -106,7 +106,7 @@ function G.drawRoster(rows, viewerRank)
                     fontFor(fs)
                     fs:ClearAllPoints()
                     local at = layout[col[1]]
-                    fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(at.x * width), -3)
+                    fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
                     fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
                     fs:SetHeight(14)
                 end
@@ -140,7 +140,7 @@ function G.drawRoster(rows, viewerRank)
                 end
                 if tally then G.tallyCells(c, r.name) end
                 local more = ns.rosterDetail(r)
-                local h = 20
+                local h = 20 - G.near(3)
                 if G.rosterOpen[r.name] then
                     if #more == 0 then more = {"Nothing more on record."} end
                     fontFor(row.detail)
@@ -168,7 +168,7 @@ function G.drawRoster(rows, viewerRank)
                 else
                     waiting[#waiting+1] = {y = top, i = used, write = write}
                     if G.rosterRows[used] then G.rosterRows[used]:Hide() end
-                    y = y + 20
+                    y = y + 20 - G.near(3)
                 end
             end
         end
@@ -424,8 +424,8 @@ function G.postModern()
     local notes, title = UDLBlackLedgerEventNotesScroll, UDLBlackLedgerEventTitle
     if not v.mBack then
         v.mBack = CreateFrame("Frame", nil, v)
-        v.mBack.fill = ns.skinBox(v, v.mBack, "BACKGROUND", 1, "Fill")
-        v.mBack.edge = ns.skinBox(v, v.mBack, "BACKGROUND", 2, "Edge")
+        v.mBack.fill = ns.skinBox(v, v.mBack, "BACKGROUND", 1, "Fill"):Section()
+        v.mBack.edge = ns.skinBox(v, v.mBack, "BACKGROUND", 2, "Edge"):Section()
         v.mKind = small(v, 10, 0, "Kind")
         v.mHost = small(v, 10, 0, "Your name shows as the host")
     end
@@ -1157,8 +1157,8 @@ function G.hbShape()
     local bar = view.hbBar
     if not bar then
         bar = CreateFrame("Frame", nil, view)
-        bar.fill = ns.skinBox(view, bar, "BACKGROUND", 1, "Fill")
-        bar.edge = ns.skinBox(view, bar, "BACKGROUND", 2, "Edge")
+        bar.fill = ns.skinBox(view, bar, "BACKGROUND", 1, "Fill"):Section()
+        bar.edge = ns.skinBox(view, bar, "BACKGROUND", 2, "Edge"):Section()
         bar.words = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         bar.words:SetText("Search the Handbook")
         view.hbBar = bar
@@ -1259,8 +1259,8 @@ function G.pollsModern(list, p, council, area)
     if not m then
         m = {card = CreateFrame("Frame", nil, view)}
         -- The panel is drawn on the screen itself, under its words and rows. The frame only says where.
-        m.fill = ns.skinBox(view, m.card, "BACKGROUND", 1, "Fill")
-        m.edge = ns.skinBox(view, m.card, "BACKGROUND", 2, "Edge")
+        m.fill = ns.skinBox(view, m.card, "BACKGROUND", 1, "Fill"):Section()
+        m.edge = ns.skinBox(view, m.card, "BACKGROUND", 2, "Edge"):Section()
         m.question = label(view, -31)
         m.meta = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         m.meta:SetJustifyH("LEFT"); m.meta:SetJustifyV("TOP")
@@ -1544,8 +1544,8 @@ function G.dailyModern(st)
         m.fill = view:CreateTexture(nil, "OVERLAY")
         m.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
         m.box = CreateFrame("Frame", nil, view)
-        m.boxFill = ns.skinBox(view, m.box, "BACKGROUND", 1, "Fill")
-        m.boxEdge = ns.skinBox(view, m.box, "BACKGROUND", 2, "Edge")
+        m.boxFill = ns.skinBox(view, m.box, "BACKGROUND", 1, "Fill"):Section()
+        m.boxEdge = ns.skinBox(view, m.box, "BACKGROUND", 2, "Edge"):Section()
         m.head = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         m.head:SetJustifyH("LEFT")
         m.hint = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
@@ -1685,8 +1685,8 @@ function G.askModern(list)
         local function card()
             local f = CreateFrame("Frame", nil, view)
             -- The card is painted on the screen itself, so it stands behind the screen's own rows and buttons.
-            f.fill = ns.skinBox(view, f, "BACKGROUND", 1, "Fill")
-            f.edge = ns.skinBox(view, f, "BACKGROUND", 2, "Edge")
+            f.fill = ns.skinBox(view, f, "BACKGROUND", 1, "Fill"):Section()
+            f.edge = ns.skinBox(view, f, "BACKGROUND", 2, "Edge"):Section()
             return f
         end
         m.top, m.card = card(), card()
@@ -1778,7 +1778,7 @@ function G.askModern(list)
             b.mOpen:ClearAllPoints(); b.mOpen:SetPoint("RIGHT", -2, 0); b.mOpen:SetSize(openW, rowH - 6)
             b.mOpen:SetTextColor(C.text[1], C.text[2], C.text[3])
             b.mOpen:SetShown(not open)
-            b.mPill.fill:Lay(7); b.mPill.edge:Lay(7)
+            b.mPill.fill:Lay(G.lookRound(7)); b.mPill.edge:Lay(G.lookRound(7))
             b.mPill.fill:SetColor(C.control[1], C.control[2], C.control[3], 1); b.mPill.edge:SetColor(C.border[1], C.border[2], C.border[3], 1)
             b.mPill.fill:SetShown(not open); b.mPill.edge:SetShown(not open)
             b.mCount:ClearAllPoints(); b.mCount:SetPoint("RIGHT", -2 - openW - 8, 0)
@@ -2998,7 +2998,7 @@ function G.newTable(opts)
             hc:SetText((folded and "+ " or "- ") .. g.title .. ("   %d"):format(#list))
             hc:SetTextColor(.90, .80, .62)
             G.modernBand(head.band, .30, .22, .16, .55)
-            place(head, 22)
+            place(head, 22 - G.near(2))
             if not folded then
                 if #list == 0 then
                     used = used + 1
@@ -3025,14 +3025,14 @@ function G.newTable(opts)
                         fs:Show()
                         fontFor(fs)
                         fs:ClearAllPoints()
-                        fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), -3)
+                        fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
                         fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
                         fs:SetHeight(14)
                         fs:SetText(cell[1] or "")
                         local c = cell[2] or {.92, .88, .82}
                         fs:SetTextColor(c[1], c[2], c[3])
                     end
-                    local h = 20
+                    local h = 20 - G.near(3)
                     if t.open and t.open[r.member] and item.detail then
                         fontFor(r.detail)
                         r.detail:ClearAllPoints()
@@ -3623,7 +3623,7 @@ function G.refreshRecruit(rank)
             if c.wrapped then used = used + G.cardLine(c, extras, 8, -72 - used, width - 16, #ns.RECRUIT_CHANNELS) end
             local h = 81 + used
             c:SetSize(width, h)
-            y = y + h + 6
+            y = y + h + 6 - G.near(3)
         end
     end
     G.recruitContent:SetHeight(math.max(1, y))

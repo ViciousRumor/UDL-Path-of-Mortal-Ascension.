@@ -346,6 +346,7 @@ function refreshService()
     local y, used = 0, 0
     local function put(left, right, opts)
         used = used + 1
+        local tall = (opts.h or 18) - G.near(2)
         local row = G.serviceRow(used)
         row.section = opts.section or false
         row:EnableMouse(opts.section ~= nil)
@@ -367,9 +368,9 @@ function refreshService()
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.serviceContent, "TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", G.serviceContent, "RIGHT", 0, 0)
-        row:SetHeight(opts.h or 18)
+        row:SetHeight(tall)
         row:Show()
-        y = y + (opts.h or 18) + (opts.gap or 0)
+        y = y + tall + (opts.gap or 0)
     end
     for _, kind in ipairs(G.SERVICE_KINDS) do
         if not G.serviceFocus or G.serviceFocus == kind.key then
@@ -1418,7 +1419,7 @@ function G.buildSettings()
     G.settingChoice("Color blind palette", "Standard", function() G.paletteNext() end,
         function() return "Color blind palette: " .. ns.paletteSample(), (ns.PALETTE_BY[ui().palette or "standard"] or ns.PALETTES[1]).name end)
     G.settingChoice("Lists", "Off", function() ui().compact = not ui().compact end,
-        function() return "Compact lists: lower cards on a tab's own page", G.switchWord(ui().compact) end)
+        function() return "Compact lists: rows stand closer together", G.switchWord(ui().compact) end)
 
     G.settingRow("Colors and shape", true)
     G.settingChoice("Accent color", "Next color", function()
@@ -1741,8 +1742,8 @@ function G.lsPane(key)
     for _, fs in ipairs({P.line, P.foot, P.empty}) do fs:SetJustifyH("LEFT") end
     P.empty:SetJustifyV("TOP")
     P.at = P:CreateTexture(nil, "BACKGROUND")
-    P.fill = ns.skinBox(P, P.at, "BACKGROUND", 1, "Fill")
-    P.edge = ns.skinBox(P, P.at, "BACKGROUND", 2, "Edge")
+    P.fill = ns.skinBox(P, P.at, "BACKGROUND", 1, "Fill"):Section()
+    P.edge = ns.skinBox(P, P.at, "BACKGROUND", 2, "Edge"):Section()
     P.rule = P:CreateTexture(nil, "ARTWORK")
     P.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
     P.rule:SetHeight(1)
@@ -1811,6 +1812,7 @@ function G.lsPills(P, spec, y)
 end
 -- One line of the list. Returns its height.
 function G.lsDrawRow(r, e, W, cols)
+    local near = G.near(2)
     local C = ns.MODERN_COLORS
     local right = 10
     for k = 2, 1, -1 do
@@ -1818,7 +1820,7 @@ function G.lsDrawRow(r, e, W, cols)
         if act then
             local w = G.lsFit(b, act[1], act[2], act[3])
             b:ClearAllPoints()
-            b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right, -4)
+            b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right, near - 4)
             right = right + w + 6
         else b:Hide() end
     end
@@ -1826,16 +1828,16 @@ function G.lsDrawRow(r, e, W, cols)
     if e.chip then
         r.chip:SetText(e.chip)
         r.chip:ClearAllPoints()
-        r.chip:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right - 7, -8)
+        r.chip:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right - 7, near - 8)
         right = right + G.modernWide(r.chip) + 20
         G.lsInk(r.chip, e.done and C.muted or C.gold)
         local line = e.done and C.divider or C.border
-        r.chipEdge:Fit(7); r.chipEdge:SetColor(line[1], line[2], line[3], 1); r.chipEdge:SetShown(true)
+        r.chipEdge:Fit(G.lookRound(7)); r.chipEdge:SetColor(line[1], line[2], line[3], 1); r.chipEdge:SetShown(true)
     end
     r.mark:SetShown(e.mark and true or false)
     if e.mark then
         G.modernMark(r.mark, e.mark, C.gold)
-        r.mark:ClearAllPoints(); r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", 10, -7)
+        r.mark:ClearAllPoints(); r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", 10, near - 7)
     end
     r.name:SetShown(not cols); r.sub:SetShown(not cols and (e.sub or "") ~= "")
     for c, fs in ipairs(r.cols) do
@@ -1845,31 +1847,31 @@ function G.lsDrawRow(r, e, W, cols)
             local x, x2 = cols[c], cols[c + 1]
             fs:SetText(cell)
             fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", r, "TOPLEFT", 10 + math.floor((W - 20) * x), -7)
+            fs:SetPoint("TOPLEFT", r, "TOPLEFT", 10 + math.floor((W - 20) * x), near - 7)
             fs:SetWidth(math.max(30, (x2 and math.floor((W - 20) * (x2 - x)) or (W - 10 - right - math.floor((W - 20) * x))) - 6))
             G.lsInk(fs, c == (e.who or 1) and e.tone or c == 1 and C.text or C.muted)
         end
     end
-    if cols then return 28 end
+    if cols then return 28 - near * 2 end
     local left = e.mark and 30 or 10
     r.name:SetText(e.name); r.sub:SetText(e.sub or "")
     G.lsInk(r.name, e.tone or C.text); G.lsInk(r.sub, C.muted)
-    r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", r, "TOPLEFT", left, -7)
+    r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", r, "TOPLEFT", left, near - 7)
     r.sub:ClearAllPoints()
-    if not r.sub:IsShown() then return 28 end
+    if not r.sub:IsShown() then return 28 - near * 2 end
     local room, nameW, subW = W - left - right - 4, G.modernWide(r.name), nil
     r.sub:SetWidth(0)
     subW = G.modernWide(r.sub)
     if nameW + 10 + subW <= room then
         r.sub:SetPoint("LEFT", r.name, "RIGHT", 10, -1)
-        return 28
+        return 28 - near * 2
     end
     -- Too long for one line: the words stand under the name, on as many lines as they need. Nothing is cut.
     local wide = W - left - 14
-    r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", left, -27)
+    r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", left, near * 2 - 27)
     r.sub:SetWidth(wide)
     local lines = math.max(1, math.ceil(subW / (wide * .94)))
-    return 32 + math.max(tonumber((r.sub:GetStringHeight())) or 0, lines * 13)
+    return 32 - near * 3 + math.max(tonumber((r.sub:GetStringHeight())) or 0, lines * 13)
 end
 function G.lsDrawPane(key, spec)
     local view, P, C = views[key], G.lsPane(key), ns.MODERN_COLORS

@@ -2369,8 +2369,8 @@ function G.pageBack(view, area)
         b:SetPoint("TOPLEFT", area, "TOPLEFT", -3, 3)
         b:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, -3)
         if b.SetFrameLevel and view.GetFrameLevel then b:SetFrameLevel(view:GetFrameLevel()) end
-        b.fill = ns.skinBox(b, b, "BACKGROUND", 1, "Fill")
-        b.edge = ns.skinBox(b, b, "BACKGROUND", 2, "Edge")
+        b.fill = ns.skinBox(b, b, "BACKGROUND", 1, "Fill"):Section()
+        b.edge = ns.skinBox(b, b, "BACKGROUND", 2, "Edge"):Section()
         view.pageBack = b
     end
     local p, d = ns.MODERN_COLORS.panel, ns.MODERN_COLORS.divider
@@ -2484,7 +2484,7 @@ function G.mentorNotesModern(rows)
     local on = #rows > 0
     if not (on or view.mCard) then return false end
     if not view.mCard then
-        view.mCard = {fill = ns.skinBox(view, area, "BACKGROUND", 1, "Fill"), edge = ns.skinBox(view, area, "BACKGROUND", 2, "Edge")}
+        view.mCard = {fill = ns.skinBox(view, area, "BACKGROUND", 1, "Fill"):Section(), edge = ns.skinBox(view, area, "BACKGROUND", 2, "Edge"):Section()}
         view.mFoot = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         view.mFoot:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 3, 4)
         view.mFoot:SetText("Hide folds a note on your screen only. It does not delete it.")

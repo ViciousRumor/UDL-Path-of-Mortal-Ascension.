@@ -385,7 +385,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
         local font, size, flags = text:GetFont()
         local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
-            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book}, not linker
+            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
         if same and times >= 2 then return end
         times, drawn = same and times + 1 or 1, now
@@ -403,6 +403,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             open = nil
         end
         local headFont = cards and G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or nil
+        local near = G.near(2)
         local y, used, folded, stripe, questFolded = 0, 0, false, false, false
         for _, seg in ipairs(segs) do
             if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
@@ -412,7 +413,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 y = y + (folded and 0 or 2)
             elseif seg.kind == "gap" then
                 if open then y = y + 4; close(y) end
-                y = y + 8
+                y = y + 8 - near * 2
                 stripe = false
             elseif seg.kind == "quest" or (seg.kind == "header" and not questFolded) or not folded then
                 used = used + 1
@@ -439,7 +440,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.raw = seg.raw
                 local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or 4
                 r.text:ClearAllPoints()
-                r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
+                r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, (k == "header" or k == "quest") and -3 or near - 3)
                 local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or 6
                 -- 0.179.0: a row may carry a small button beside its click.
                 if second or r.second then rightPad = rightPad + G.rowSecond(r, second, rightPad) end
@@ -494,7 +495,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) elseif cards then r.mark:SetVertexColor(ns.MODERN_COLORS.gold[1], ns.MODERN_COLORS.gold[2], ns.MODERN_COLORS.gold[3], 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
                     r.mark:Show()
                 elseif k == "bullet" then
-                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, -8); r.mark:SetSize(4, 4)
+                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, near - 8); r.mark:SetSize(4, 4)
                     r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
                 else r.mark:Hide() end
                 r.num:ClearAllPoints()
@@ -524,7 +525,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                         fs:ClearAllPoints()
                         if v then
                             local w = math.max(30, math.floor((width - 12) * seg.fracs[c]) - 10)
-                            fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, -4)
+                            fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, near - 4)
                             fs:SetWidth(w)
                             if type(font) == "string" then fs:SetFont(font, (size or 12) - (k == "thead" and 1 or 0), flags) end
                             fs:SetText((cards and k == "thead") and string.upper(v) or v)
@@ -533,7 +534,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                             elseif c == 3 and v:match("^%d") then fs:SetTextColor(1, .82, 0)
                             else fs:SetTextColor(.92, .88, .82) end
                             fs:Show()
-                            tableH = math.max(tableH, (tonumber((fs:GetStringHeight())) or 14) + 8)
+                            tableH = math.max(tableH, (tonumber((fs:GetStringHeight())) or 14) + 8 - near * 2)
                             x = x + w + 10
                         else
                             fs:SetText(""); fs:Hide()
@@ -560,7 +561,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.band:SetVertexColor(0, 0, 0, 0)
                 end
                 if r.rule then r.rule:SetShown(line and true or false) end
-                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber((r.text:GetStringHeight())) or 14) + 6)
+                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18 - near * 2, (tonumber((r.text:GetStringHeight())) or 14) + 6 - near * 2)
                 r:SetHeight(h)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
@@ -1643,6 +1644,11 @@ function G.lookNow()
     return G.lookCached
 end
 
+-- 0.247.0: Compact lists: how much of n is taken off a row's height.
+function G.near(n) return db and db.ui and db.ui.compact and n or 0 end
+-- 0.247.0: a corner the design gives in points, at the member's Corner size.
+function G.lookRound(size) return math.max(2, math.floor(size * G.lookNow().scale + .5)) end
+
 -- A card or a row: its fill and border are drawn from the skin art, or flat where the corner size is none.
 function G.lookItem(item)
     local look = G.lookNow()
@@ -1690,7 +1696,7 @@ function G.lookPill(owner, fs, on, layer)
     end
     if on then
         local t = G.theme()
-        p.fill:Fit(8); p.edge:Fit(8)
+        p.fill:Fit(G.lookRound(8)); p.edge:Fit(G.lookRound(8))
         p.fill:SetColor(t.active[1] * .5, t.active[2] + .03, t.active[3] + .03, 1)
         p.edge:SetColor(t.border[1] * 1.7, t.border[2] * 1.7, t.border[3] * 1.7, 1)
     end
@@ -1713,7 +1719,7 @@ function G.lookCard(host, i)
     c.drop:SetColor(0, 0, 0, .40)
     c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, 1)
     c.edge:SetColor(t.border[1], t.border[2], t.border[3], look.edge)
-    c.drop:SetShown(look.shadow); c.fill:SetShown(true); c.edge:SetShown(true)
+    c.drop:SetShown(look.shadow and look.cards); c.fill:SetShown(look.cards); c.edge:SetShown(look.cards)
     return c
 end
 function G.lookCardsHide(host, from)
@@ -3463,7 +3469,7 @@ function G.paintInput(b)
     end
     if b.udlField then
         if art then
-            b.udlField:Fit(math.min(look.button, 7)); b.udlRim:Fit(math.min(look.button, 7))
+            b.udlField:Fit(look.button); b.udlRim:Fit(look.button)
             b.udlField:SetColor(t.card[1] * 1.55, t.card[2] * 1.6, t.card[3] * 1.5, 1)
             b.udlRim:SetColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
         end
@@ -3502,7 +3508,7 @@ function G.switchPaint(b, word)
         s.dot = b:CreateTexture(nil, "ARTWORK")
         s.dot:SetTexture(ns.SKIN_ART .. "Dot")
         s.dot:SetSize(12, 12)
-        s.fill:Fit(9); s.edge:Fit(9)
+        s.fill:Fit(G.lookRound(9)); s.edge:Fit(G.lookRound(9))
     end
     s.fill:SetShown(on); s.edge:SetShown(on); s.dot:SetShown(on)
     if on then
@@ -3564,7 +3570,7 @@ function G.paintSkin(b)
     end
     if b.udlDark then
         if round then
-            b.udlDark:Lay(12); b.udlDarkEdge:Lay(12)
+            b.udlDark:Lay(G.lookRound(12)); b.udlDarkEdge:Lay(G.lookRound(12))
             b.udlDark:Art(main and "TabOn" or "Tab")
             local face = b.udlOpen and M.soft or M.control
             if main then b.udlDark:SetColor(1, 1, 1, 1) else b.udlDark:SetColor(face[1], face[2], face[3], 1) end
@@ -3577,7 +3583,7 @@ function G.paintSkin(b)
     local glow = main and round
     if glow and not b.udlGlow then b.udlGlow = ns.skinBox(b, b, "BACKGROUND", -2, "Glow", .5, ns.MODERN_ART) end
     if b.udlGlow then
-        if glow then b.udlGlow:Lay(12, 5); b.udlGlow:SetColor(M.crimson[1], M.crimson[2], M.crimson[3], ns.MODERN.glow) end
+        if glow then b.udlGlow:Lay(G.lookRound(12), 5); b.udlGlow:SetColor(M.crimson[1], M.crimson[2], M.crimson[3], ns.MODERN.glow) end
         b.udlGlow:SetShown(glow)
     end
     b.udlBorder:SetAlpha((art or switch) and 0 or 1)
@@ -3804,13 +3810,18 @@ end
 
 -- 0.210.0: every small text, button and box in the member's font. A style keeps the game's size, one step larger in
 -- a font of its own, and everything drawn with it follows.
+-- 0.247.0: labels, buttons and boxes have fixed places, so they follow Text size by one step.
+function G.textStep()
+    local n = tonumber(db and db.ui and db.ui.textSize) or 12
+    return n <= 10 and -1 or n >= 15 and 1 or 0
+end
 function G.fontObjects()
     local _, text = G.fontFiles()
     for name, from in pairs(G.FONT_OBJECTS) do
         local o, game = _G[name], _G[from]
         if o and o.SetFont and game and game.GetFont then
             local file, size, flags = game:GetFont()
-            if file then pcall(o.SetFont, o, text or file, math.floor((size or 12) + .5) + (text and 1 or 0), flags or "") end
+            if file then pcall(o.SetFont, o, text or file, math.floor((size or 12) + .5) + (text and 1 or 0) + G.textStep(), flags or "") end
         end
     end
 end
@@ -3991,14 +4002,14 @@ function G.layout()
     local open = G.nav.view
     local rowsTop = -30   -- under a one line heading (0.233.0)
     -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
-    local listHeight = ui.compact and 32 or 44
+    local listHeight, rowGap = ui.compact and 32 or 44, 6 - G.near(3)
     local contentHeight = height + top - bottom
     local contentWidth = math.max(200, width - left - 12)
     local cols = math.max(1, math.min(3, math.floor((contentWidth + 8) / 320)))
     local colWidth = math.floor((contentWidth - 8 * (cols - 1)) / cols)
     local function placeRow(item, index, parent, offset, keep)
         local r, c = math.floor((index - 1) / cols), (index - 1) % cols
-        local y = rowsTop - (offset or 0) - r * (listHeight + 6)
+        local y = rowsTop - (offset or 0) - r * (listHeight + rowGap)
         local fits = -y + listHeight <= contentHeight - (keep or 0)
         item:SetShown(fits)
         if not fits then return false end
@@ -4019,7 +4030,7 @@ function G.layout()
             local w = math.floor((contentWidth - 8 * (try[2] - 1)) / try[2])
             if try[2] == cols0 or w >= 200 then
                 listHeight, cols, colWidth = math.min(height0, try[1]), try[2], w
-                if math.ceil(n / cols) * (listHeight + 6) - 6 <= contentHeight + rowsTop - offset then return end
+                if math.ceil(n / cols) * (listHeight + rowGap) - rowGap <= contentHeight + rowsTop - offset then return end
             end
         end
     end
@@ -4042,9 +4053,12 @@ function G.layout()
                 index, total = index + 1, total + 1
                 local n = counts[key] or 0
                 waiting = waiting + n
-                row.caption:SetText(cards[key].caption:GetText() or "")
+                local fact = cards[key].caption:GetText() or ""
+                row.caption:SetText(fact)
                 row.badge:SetText(n > 0 and tostring(n) or "")
                 if not placeRow(row, index, f, journeyOffset) then index = index - 1 end
+                -- 0.247.0: words too long for the card stop at their first comma.
+                if G.modernWide(row.caption) > colWidth - 80 then row.caption:SetText((fact:gsub(",.*", ""))) end
             else
                 row:Hide()
             end

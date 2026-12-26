@@ -22272,5 +22272,30 @@ do
     check(G.bnField.udlHint and G.groundPickField.udlHint, "both boxes say what goes in them")
     G.openTab("home")
 end
+-- 0.247.0: text size, section cards, corner size and compact lists work on every screen.
+do
+    local ns, G, db, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv.db, rumor.ns.panelEnv
+    local ui = db.ui
+    local was = {ui.textSize, ui.skinCorner, ui.skinCards, ui.compact}
+    ui.textSize = 12; check(G.textStep() == 0, "the usual text size changes no label")
+    ui.textSize = 9; check(G.textStep() == -1, "small text takes a step off every label")
+    ui.textSize = 22; check(G.textStep() == 1, "large text adds one")
+    ui.textSize = was[1]
+    ui.skinCorner = 100; check(G.lookRound(12) == 12, "corners as designed")
+    ui.skinCorner = 50; check(G.lookRound(12) == 6, "half the corner on buttons too")
+    ui.skinCorner = 150; check(G.lookRound(12) == 18, "and half as much again")
+    ui.skinCorner = was[2]
+    G.openView("ranks"); pe.refresh(); G.layout()
+    local P = pe.views.ranks.lsPane
+    ui.skinCards = true; pe.refresh(); G.layout()
+    check(P.fill:Alpha() == 1, "a list has its card")
+    ui.compact = nil; pe.refresh(); G.layout(); local far = P.rows[1]:GetHeight()
+    ui.compact = true; pe.refresh(); G.layout()
+    check(P.rows[1]:GetHeight() < far, "compact lists: its rows are lower")
+    ui.skinCards = false; pe.refresh(); G.layout()
+    check(P.fill:Alpha() == 0 and P.edge:Alpha() == 0, "section cards off: a list has no card")
+    ui.skinCorner, ui.skinCards, ui.compact = was[2], was[3], was[4]
+    G.lookNow(); pe.refresh(); G.layout(); G.openTab("home")
+end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
