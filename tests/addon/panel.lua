@@ -16977,7 +16977,7 @@ do
     -- The Layer button.
     step(RG.practiceLayer, "has Layer beside the name")
     RG.openView("intel")
-    local function button() for _, r in ipairs(PE.G.intelDetails("", "rows")) do if r.second and r.second:IsShown() and r:IsShown() then return r end end end
+    local function button() for _, r in ipairs(RG.intelDetailsOld("", "rows")) do if r.second and r.second:IsShown() and r:IsShown() then return r end end end
     RG.refreshIntel()
     local row = button()
     check(row and row.second:GetText() == "Layer" and row.text:GetText():find("Dawnbrand", 1, true) and row.second.tip:find("A try", 1, true), "Layer beside the sighting, and it says it is a try")
@@ -18439,7 +18439,8 @@ do
     -- Each screen's words, and a click on a line.
     local shown, link = {}, {}
     local real = {mapDetails = RG.mapDetails, bgDetails = RG.bgDetails, whDetails = RG.whDetails}
-    for k, fn in pairs(real) do RG[k] = function(t, l) shown[k], link[k] = t, l; return fn(t, l) end end
+    -- A page asked for its rows ("rows") draws no words, so what it said stays.
+    for k, fn in pairs(real) do RG[k] = function(t, l) if l ~= "rows" then shown[k], link[k] = t, l end; return fn(t, l) end end
     local function click(k, words, second)
         for line in shown[k]:gmatch("[^\n]+") do
             line = line:gsub("^\226\128\162 ", "")
@@ -19218,8 +19219,8 @@ do
     check(ns.tallySoulBoard(b, "Rumor", ro, now + 9000)[1].held == 5370, "left out of the board"); check(rec("Morth", {what = "word", id = "Vigil-9", to = "Vigil", word = "ok"}) and ns.phylUnproven(b, "Vigil", now + 9000) == 0, "a guildmate's word counts it")
     rec("Vigil", {what = "paid", id = "Vigil-10", bonus = 10, with = "Bone"}); check(ns.phylUnproven(b, "Vigil", now + 9000) == 0, "the guildmate named may be offline"); tell("Bone", 1, 1, now + 9100); check(ns.phylUnproven(b, "Vigil", now + 9200) == 10, "once they are back without a word, it is not counted")
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-    rumor.ns.setFeature(hdb.ui, "soulboard", true); rumor.ns.panelEnv.G.openView("standings"); check(anyText(rumor, "Souls of the guild"), "on the Leaderboard screen")
-    rumor.ns.setFeature(hdb.ui, "soulboard", false); rumor.ns.panelEnv.refresh(); check(not anyText(rumor, "Souls of the guild"), "with its own switch"); rumor.ns.setFeature(hdb.ui, "soulboard", true)
+    rumor.ns.setFeature(hdb.ui, "soulboard", true); rumor.ns.panelEnv.G.openView("standings"); check(anyText(rumor, "SOULS OF THE GUILD"), "on the Leaderboard screen")
+    rumor.ns.setFeature(hdb.ui, "soulboard", false); rumor.ns.panelEnv.refresh(); check(not anyText(rumor, "SOULS OF THE GUILD"), "with its own switch"); rumor.ns.setFeature(hdb.ui, "soulboard", true)
     -- Give everything back.
     for _, c in ipairs({vigil, morth, rumor}) do c.env.GetServerTime, c.ns.panelEnv.G.serverNow = st[c][1], st[c][2] end
     for _, c in ipairs({vigil, morth}) do
@@ -20163,7 +20164,7 @@ do
     G.waitOpen("poll:PL-t"); check(G.boxIs("pollanswer"), "its box")
     local hit; for _, x in ipairs(G.box.rows) do for _, b in ipairs(x.btn) do if not hit and b:IsShown() and b.text:find("Sunday", 1, true) then hit = b end end end
     hit.scripts.OnClick(hit); check(G.pollMine(d.polls["PL-t"]) == 2 and not row("poll:") and not G.boxIs("pollanswer"), "one click votes")
-    G.openView("polls"); G.pollIndex = 1; G.refreshPolls(); check(G.pollRows[2].text:GetText() == "Sunday - 1 - your vote" and G.pollRows[1]:IsShown() and not G.pollRows[3]:IsShown(), G.pollRows[2].text:GetText())
+    G.openView("polls"); G.pollIndex = 1; G.refreshPolls(); local said = G.pollRows[2].text:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""); check(said == "Sunday  1 vote" and G.pollRows[2].mMark.mMark == "check" and G.pollRows[1].mMark.mMark == "ring" and G.pollRows[1]:IsShown() and not G.pollRows[3]:IsShown(), "your vote has the check mark: " .. said)
     clock = clock + 1; G.pollRows[1].scripts.OnClick(G.pollRows[1]); check(G.pollMine(d.polls["PL-t"]) == 1, "and changes it on the screen")
     d.votes = {}; ns.setFeature(d.ui, "polllines", false); PG.counts = {polls = 1}; check(row("view:polls") and not row("poll:"), "off: counted"); ns.setFeature(d.ui, "polllines", true); PG.counts = {}
     -- The report.
@@ -20520,12 +20521,14 @@ end
         local pe, G = rumor.ns.panelEnv, rumor.ns.panelEnv.G
         local function lit()
             local n, name = 0, nil
-            for _, b in ipairs(G.settingLinks) do if b.shown and b.bar and b.bar.shown then n, name = n + 1, b.label.text end end
+            for _, b in ipairs(G.settingLinks) do if b.shown and b.mOn and b.mOn.shown then n, name = n + 1, b.label.text end end
             return n, name
         end
         G.settingsGoto("Look")
         local n, name = lit()
-        check(n == 1 and name == "Look", "Settings lights the open section only: " .. n .. " " .. tostring(name))
+        check(n == 1 and name == "Settings", "Settings lights the open page only: " .. n .. " " .. tostring(name))
+        G.settingsGoto("Icons"); n, name = lit()
+        check(n == 1 and name == "Icons", "on a long page the open section: " .. n .. " " .. tostring(name))
         for _, b in ipairs(G.settingLinks) do if b.shown and b.label.text == "Behavior" then b.scripts.OnClick(b) break end end
         n, name = lit()
         check(n == 1 and name == "Behavior", "and the one you pick: " .. n .. " " .. tostring(name))
@@ -20639,9 +20642,10 @@ end
         G.openView("mentor")
         check(not G.nav or #morth.ns.panelEnv.entries("asMentor") > 0 or not morth.ns.panelEnv.views.mentor.send:IsShown(), "no Squire: no note to write")
         G.find:SetText("zzqqxx"); G.refreshFind()
-        check(G.findPanel:IsShown() and G.findNone:IsShown(), "search says when nothing is found")
+        check(G.findPanel:IsShown() and G.findPanel.go.head:GetText():find("NOTHING FOUND", 1, true), "search says when nothing is found")
         G.find:SetText("war horn"); G.refreshFind()
-        check(not G.findNone:IsShown() and G.findRows[1].kind:GetText() ~= "" and not G.findRows[1].text:GetText():find("^Word: "), "a result says what it is at its right side")
+        local go = G.findPanel.go
+        check(not go.head:GetText():find("NOTHING FOUND", 1, true) and go.rows[1]:IsShown() and go.rows[1].kind:GetText() ~= "" and not go.rows[1].name:GetText():find("^Word: "), "a result says what it is at its right side")
         G.find:SetText(""); G.refreshFind(); check(not G.findPanel:IsShown(), "and closes when empty")
     end
     -- 0.227.0: every line that says "Settings, X" names a section that is on the Settings menu.
@@ -21120,8 +21124,7 @@ end
         local db = ns.panelEnv.db
         local frame = rumor.env.UDLBlackLedgerFrame
         local D, C = ns.MODERN, ns.MODERN_COLORS
-        check(ns.SKIN_REAL == "Modern" and ns.SKIN_ORDER[1] == "Modern" and ns.SKINS.Modern.window == 16, "Modern is the first skin and the default")
-        check(#ns.SKIN_ORDER == 6 and ns.SKINS.Rounded and ns.SKINS.Bone, "the older checks still have their skins")
+        check(ns.skinOf({}, true).name == "Modern" and ns.skinOf({}, true).window == 16, "Modern is the skin a new member has")
         check(D.width == 736 and D.height <= 500, "the window is 736 wide and never taller than 500")
         -- The palette of the design.
         local function hex(c) return ("%02X%02X%02X"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
@@ -21146,16 +21149,13 @@ end
             check(head and head:byte(3) == 2 and head:byte(17) == 32 and size == 18 + w * ht * 4, "art " .. f .. " is a whole 32-bit picture")
         end
         for name in pairs({home = 1, mypath = 1, guild = 1, pvp = 1, pve = 1, order = 1, council = 1, settings = 1}) do check(ns.modernIcon(name) ~= nil, "tab " .. name .. " has an icon") end
-        -- Put on: one size, the tabs in a row, the old bar and footer gone.
-        local skin, w0, h0, menu = db.ui.skin, db.ui.width, db.ui.height, db.ui.menu
-        check(not G.modernOn(), "the older checks run on the Rounded skin")
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        ns.setFeature(db.ui, "skins", true)
+        -- One size, the tabs in a row, no title bar and no footer.
+        local w0, h0 = db.ui.width, db.ui.height
         if not G.nav then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
-        db.ui.skin = "Modern"; G.lookRedraw(); G.layout()
+        G.lookRedraw(); G.layout()
         local M = G.modern
         check(G.modernOn() and M and M.on, "Modern is on")
-        check(frame:GetWidth() == 736 and frame:GetHeight() == 500 and db.ui.width == w0 and db.ui.height == h0, "the window takes the design's size, and the member's own size is kept for the other skins")
+        check(frame:GetWidth() == 736 and frame:GetHeight() == 500 and db.ui.width == w0 and db.ui.height == h0, "the window takes the design's size, and the member's own size is kept")
         check(M.ring.shown and M.rule.shown and M.close.shown and M.gear.shown and M.edge.top.shown and M.tl.shown, "the ring, the rule, the round buttons, the edge and the wash are drawn")
         check(not G.close.shown and not G.minimize.shown and not G.footBar.shown and not G.motto.shown and not frame.bannerFill.shown, "no red title bar, no footer, no square buttons")
         check(frame.emblem.texturePath:find("Modern\\Emblem128", 1, true), "the approved emblem sits in the ring")
@@ -21176,14 +21176,7 @@ end
         check(rumor.ns.panelEnv.cards.roster.mOn and rumor.ns.panelEnv.cards.roster.mOn.shown, "the open screen's row has the crimson fade")
         M.gear:GetScript("OnClick")(M.gear)
         check(G.nav.tab == "settings", "the round Settings button opens Settings")
-        -- And off again: everything back.
-        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
-        check(not G.modernOn() and not M.ring.shown and not M.edge.top.shown and G.close.shown and G.footBar.shown and frame.bannerFill.shown, "another skin puts the old window back")
-        check(frame:GetWidth() == w0 and frame.emblem.texturePath:find("Media\\Emblem64", 1, true) and G.find.hint.text == "Search", "its size, emblem and search too")
-        ns.setFeature(db.ui, "skins", false); G.lookRedraw(); G.layout()
-        check(not G.modernOn() and G.lookNow().name == "Bone", "with Skins off the window is the square one")
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
     end
     -- 0.233.0: Modern, bigger cards: a one line header, the design's colors on every card, dark buttons with one
     -- crimson one, a faint glow, and Home with the next step on a wide card.
@@ -21202,17 +21195,15 @@ end
         local h = io.open("addon/UDLBlackLedger/Media/Modern/Glow.tga", "rb")
         check(h and h:seek("end") == 18 + 64 * 64 * 4, "the glow's picture is whole")
         if h then h:close() end
-        local skin = db.ui.skin
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        ns.setFeature(db.ui, "skins", true)
         local frame = rumor.env.UDLBlackLedgerFrame
         local wasOpen = frame:IsShown()
         if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
-        local old = G.theme()
-        db.ui.skin = "Modern"; G.lookRedraw(); G.openTab("home"); G.layout()
+        local theme = db.ui.theme
+        db.ui.theme = "Crimson"; G.lookRedraw(); G.openTab("home"); G.layout()
         check(G.modernOn(), "Modern is on")
         local t = G.theme()
-        check(t ~= old and t.card[1] == ns.MODERN_THEME.card[1] and t.border[1] == ns.MODERN_THEME.border[1], "cards wear the design's colors, whatever theme was picked")
+        check(t.card[1] == ns.MODERN_THEME.card[1] and t.border[1] == ns.MODERN_THEME.border[1], "cards wear the design's colors, whatever theme was picked")
+        db.ui.theme = theme; G.lookRedraw(); G.openTab("home"); G.layout()
         -- Home: the next step card, the lines in two columns, tiles without icons.
         local hero = G.mHero
         check(hero and hero.shown and hero:GetHeight() == ns.MODERN.hero, "Home opens with the next step card")
@@ -21237,14 +21228,7 @@ end
         check(G.modernFailed == nil, "the shell draws on a screen with a main action")
         pe.showView("roster"); G.layout()
         check(G.mMainNow == nil and G.mainButton.udlMain ~= true, "leaving the screen takes the mark off")
-        -- Back to another skin.
-        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
-        check(G.headerIcon.shown and G.headerHigh == nil and G.theme().card[1] ~= ns.MODERN_THEME.card[1], "another skin has its icon, header and theme back")
         G.openTab("home"); G.layout()
-        check(not hero.shown and G.overview.home.title.text == "Welcome to the Black Ledger" and G.overview.home.icon.shown, "and Home as it was")
-        for _, tile in ipairs(G.homeTiles) do if tile.shown then check(tile.icon.shown, "a tile has its icon back") end end
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
     end
     -- 0.234.0: Modern, the Path screens: every screen has its own row, the three marks, the window 500 tall, and the
@@ -21258,19 +21242,14 @@ end
         for _, name in ipairs({"check", "ring", "lock", "plus"}) do check(ns.modernIcon(name) ~= nil, "the mark has its picture: " .. name) end
         for _, key in ipairs({"myrecord", "campaign", "myactivities", "readiness", "epic"}) do check(ns.MODERN_MAIN[key] ~= nil, "the screen names its one main action: " .. key) end
         -- The list has a row for every screen in Modern, unless the member set the switch.
-        local ui = {skin = "Modern", features = {}}
+        local ui = {features = {}}
         check(ns.featureOn(ui, "merges") == false and ns.mergeHost(ui, "plan") == nil, "Modern lists every screen: Plan my Path is not folded into My Path")
         ui.features.merges = true
         check(ns.featureOn(ui, "merges") == true and ns.MERGES.plan == "path", "the switch still folds them when the member turns it on")
-        ui = {skin = "Rounded", features = {}}
-        check(ns.featureOn(ui, "merges") == true, "another skin folds them as before")
-        local skin = db.ui.skin
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        ns.setFeature(db.ui, "skins", true)
         local frame = rumor.env.UDLBlackLedgerFrame
         local wasOpen = frame:IsShown()
         if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
-        db.ui.skin = "Modern"; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
         check(frame:GetHeight() == 500, "the window is 500 tall")
         -- Home's note leaves the bottom line when another screen opens.
         G.homeNote = "The list on the left is your pinned screens. Pin a screen from its Options."
@@ -21282,33 +21261,24 @@ end
         G.modernMark(tex, "check")
         check(tex.mMark == "check", "a check is drawn from the Modern icons")
         G.modernMark(tex, nil)
-        check(tex.mMark == nil, "and the texture is the older skins' own again")
+        check(tex.mMark == nil, "and off again")
         -- The locked card's button is the one crimson button while it shows, and never while it is hidden.
         local e = G.emptyState
         G.modernEmpty(e, true)
         check(e.button.udlMain == true, "a locked screen's one button is the main action")
         G.modernEmpty(e, false)
         check(e.button.udlMain == nil, "and not once the card is away")
-        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
-        G.modernEmpty(e, true)
-        check(e.button.udlMain == nil, "nor in another skin")
         -- A screen may name two main actions: the first that shows wins.
         check(type(ns.MODERN_MAIN.judgments) == "table" and ns.modernMain("judgments", "Update evidence") and ns.modernMain("judgments", "Import judgment"), "Judgments names Update evidence first, then Import judgment")
         check(not ns.modernMain("judgments", "Paste"), "and no other button")
-        -- With the Skins switch off the look is not Modern, so merged screens keep their old default.
         local kept = db.ui.features and db.ui.features.merges
         if db.ui.features then db.ui.features.merges = nil end
-        db.ui.skin = "Modern"
-        ns.setFeature(db.ui, "skins", true)
         check(ns.featureOn(db.ui, "merges") == false, "Modern lists every screen when the member never set the switch")
-        ns.setFeature(db.ui, "skins", false)
-        check(ns.featureOn(db.ui, "merges") == true, "with Skins off the merged screens stay merged")
         if db.ui.features then db.ui.features.merges = kept end
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
     end
-    -- 0.235.0: Modern, the Guild screens. Each opens under Modern and under Rounded with no error, and the screens
+    -- 0.235.0: Modern, the Guild screens. Each opens and draws again with no error, and the screens
     -- that gained a main action name it.
     do
         local ns = rumor.ns
@@ -21320,26 +21290,19 @@ end
         for _, name in ipairs({"modernNews", "dailyModern", "askModern", "calModern", "postModern", "noticesModern", "pollsModern", "lfgModern", "recruitModernTop", "bountyCards", "placeBountyLay"}) do
             check(type(G[name]) == "function", "the Guild screen has its Modern layout: " .. name)
         end
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        local skin = db.ui.skin
-        ns.setFeature(db.ui, "skins", true)
         local frame = rumor.env.UDLBlackLedgerFrame
         local wasOpen = frame:IsShown()
         if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
         local screens = {"calendar", "postevent", "bounties", "placebounty", "daily", "guildmap", "news", "warchronicle", "guildnotices", "polls", "ask", "handbook", "words", "standings", "lfg", "recruitment"}
-        for _, look in ipairs({"Modern", "Rounded", "Modern"}) do
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            for _, key in ipairs(screens) do
-                if pe.views[key] and pe.cards[key] then
-                    local ok, err = pcall(pe.showView, key)
-                    check(ok, "the screen opens under " .. look .. ": " .. key .. " " .. tostring(err))
-                    local ok2, err2 = pcall(G.refresh)
-                    check(ok2, "and redraws under " .. look .. ": " .. key .. " " .. tostring(err2))
-                end
+        for _, key in ipairs(screens) do
+            if pe.views[key] and pe.cards[key] then
+                local ok, err = pcall(pe.showView, key)
+                check(ok, "the screen opens: " .. key .. " " .. tostring(err))
+                local ok2, err2 = pcall(G.refresh)
+                check(ok2, "and redraws: " .. key .. " " .. tostring(err2))
             end
         end
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
     end
     -- 0.236.0: proof and help (ideas 235, 236, 237, 242).
@@ -21432,16 +21395,12 @@ end
         local starter = db.ui.features and db.ui.features.starter
         db.ui.features = db.ui.features or {}; db.ui.features.starter = false
         ns.setFeature(db.ui, "needs", true)
-        for _, look in ipairs({"Modern", "Rounded"}) do
-            local skin = db.ui.skin
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            G.needTab = "asks"
-            local ok, err = pcall(pe.showView, "lfg")
-            check(ok, "Looking for group opens on Asks under " .. look .. ": " .. tostring(err))
-            local ok2, shown = pcall(G.needDraw)
-            check(ok2 and shown == true, "and the Asks page draws under " .. look .. ": " .. tostring(shown))
-            db.ui.skin = skin
-        end
+        G.layout()
+        G.needTab = "asks"
+        local ok, err = pcall(pe.showView, "lfg")
+        check(ok, "Looking for group opens on Asks: " .. tostring(err))
+        local ok2, shown = pcall(G.needDraw)
+        check(ok2 and shown == true, "and the Asks page draws: " .. tostring(shown))
         check(G.needPane and G.needPane:IsShown(), "the Asks page lies over the group list")
         G.needTab = "groups"; pcall(G.needDraw)
         check(not G.needPane:IsShown(), "Groups brings the group list back")
@@ -21568,26 +21527,22 @@ end
         db.ui.features.starter = false
         check(G.myPid() == ns.nameId(pe.me) or G.myPid():match("^Player%-"), "this character has an ID")
         G.subTab = G.subTab or {}
-        for _, look in ipairs({"Modern", "Rounded"}) do
-            local skin = db.ui.skin
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            for _, s in ipairs({{"myrecord", "skills"}, {"myrecord", "concern"}, {"recruitment", "brought"}}) do
-                G.subTab[s[1]] = s[2]
-                local ok, err = pcall(pe.showView, s[1])
-                check(ok and G.subPanes[s[1]] and G.subPanes[s[1]][s[2]] and G.subPanes[s[1]][s[2]]:IsShown(), "the page opens under " .. look .. ": " .. s[1] .. " " .. s[2] .. " " .. tostring(err))
-                G.subTab[s[1]] = nil
-                pcall(pe.refresh)
-                check(not G.subPanes[s[1]][s[2]]:IsShown(), "and the screen comes back: " .. s[1])
-            end
-            G.needTab = "vouch"
-            check(pcall(pe.showView, "lfg") and G.subPanes.lfg.vouch:IsShown(), "Vouches opens on Looking for group under " .. look)
-            G.needTab = "groups"; pcall(pe.refresh)
-            G.hbIndex = -4
-            check(pcall(pe.showView, "handbook") and G.subPanes.handbook.rulings:IsShown(), "the Book of rulings opens in the Handbook under " .. look)
-            G.hbIndex = 0; pcall(pe.refresh)
-            check(not G.subPanes.handbook.rulings:IsShown(), "and Contents brings the Handbook back")
-            db.ui.skin = skin
+        G.layout()
+        for _, s in ipairs({{"myrecord", "skills"}, {"myrecord", "concern"}, {"recruitment", "brought"}}) do
+            G.subTab[s[1]] = s[2]
+            local ok, err = pcall(pe.showView, s[1])
+            check(ok and G.subPanes[s[1]] and G.subPanes[s[1]][s[2]] and G.subPanes[s[1]][s[2]]:IsShown(), "the page opens: " .. s[1] .. " " .. s[2] .. " " .. tostring(err))
+            G.subTab[s[1]] = nil
+            pcall(pe.refresh)
+            check(not G.subPanes[s[1]][s[2]]:IsShown(), "and the screen comes back: " .. s[1])
         end
+        G.needTab = "vouch"
+        check(pcall(pe.showView, "lfg") and G.subPanes.lfg.vouch:IsShown(), "Vouches opens on Looking for group")
+        G.needTab = "groups"; pcall(pe.refresh)
+        G.hbIndex = -4
+        check(pcall(pe.showView, "handbook") and G.subPanes.handbook.rulings:IsShown(), "the Book of rulings opens in the Handbook")
+        G.hbIndex = 0; pcall(pe.refresh)
+        check(not G.subPanes.handbook.rulings:IsShown(), "and Contents brings the Handbook back")
         ns.setFeature(db.ui, "skilltags", false); ns.setFeature(db.ui, "concerns", false)
         pcall(pe.showView, "myrecord")
         check(not G.subTabButtons.myrecord[2]:IsShown() and not G.subTabButtons.myrecord[1]:IsShown(), "with both switches off My guild record has no tabs")
@@ -21686,29 +21641,24 @@ end
         local starter = db.ui.features.starter
         db.ui.features.starter = false
         G.subTab = G.subTab or {}
-        for _, look in ipairs({"Modern", "Rounded"}) do
-            local skin = db.ui.skin
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            for _, view in ipairs({"battlegrounds", "warroom"}) do
-                G.subTab[view] = "after"
-                local ok, err = pcall(pe.showView, view)
-                local want = view ~= "warroom" or look == "Modern"
-                check(ok and (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown() or false) == want, "After opens on " .. view .. " under " .. look .. ": " .. tostring(want) .. " " .. tostring(err))
-                G.subTab[view] = nil
-                pcall(pe.refresh)
-                check(not (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown()), "and the screen comes back: " .. view)
-            end
-            pcall(pe.showView, "lfg")
-            check(G.heardText and G.heardText:IsShown() and (G.heardText:GetText() or ""):find("^Last heard"), "Looking for group has the Last heard line under " .. look)
-            pcall(pe.showView, "favor")
-            check(not G.heardText:IsShown(), "a screen of your own records has none")
-            pcall(pe.showView, "settings")
-            G.readsOpen = true; pcall(pe.refresh)
-            check(G.subPanes.settings and G.subPanes.settings.reads:IsShown(), "What the Ledger reads opens over Settings under " .. look)
-            G.readsOpen = nil; pcall(pe.refresh)
-            check(not G.subPanes.settings.reads:IsShown(), "and Back brings Settings back")
-            db.ui.skin = skin
+        G.layout()
+        for _, view in ipairs({"battlegrounds", "warroom"}) do
+            G.subTab[view] = "after"
+            local ok, err = pcall(pe.showView, view)
+            check(ok and G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown(), "After opens on " .. view .. ": " .. tostring(err))
+            G.subTab[view] = nil
+            pcall(pe.refresh)
+            check(not (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown()), "and the screen comes back: " .. view)
         end
+        pcall(pe.showView, "lfg")
+        check(G.heardText and G.heardText:IsShown() and (G.heardText:GetText() or ""):find("^Last heard"), "Looking for group has the Last heard line")
+        pcall(pe.showView, "favor")
+        check(not G.heardText:IsShown(), "a screen of your own records has none")
+        pcall(pe.showView, "settings")
+        G.readsOpen = true; pcall(pe.refresh)
+        check(G.subPanes.settings and G.subPanes.settings.reads:IsShown(), "What the Ledger reads opens over Settings")
+        G.readsOpen = nil; pcall(pe.refresh)
+        check(not G.subPanes.settings.reads:IsShown(), "and Back brings Settings back")
         ns.setFeature(db.ui, "lastheard", false)
         pcall(pe.showView, "lfg")
         check(not G.heardText:IsShown(), "with its switch off the Last heard line is gone")
@@ -21811,7 +21761,7 @@ end
         check(G.kindLine("whispers", d) == nil, "an old reset says nothing")
         for _, l in ipairs({G.kindLine("omens", od) or ""}) do check(#l <= 84, "the line fits its row") end
     end
-    -- 0.240.0: the final look, step 5. Three figures stand at the top of World PvP, Souls of the Slain and Battlegrounds in Modern.
+    -- 0.240.0: the final look, step 5. Three figures stand at the top of World PvP, Souls of the Slain and Battlegrounds.
     do
         local ns = rumor.ns
         local pe = ns.panelEnv
@@ -21822,8 +21772,6 @@ end
                 if a == "TOPLEFT" then return y end
             end
         end
-        local was = db.ui.skin
-        db.ui.skin = "Modern"; G.lookCached = nil
         ns.souls(db).held = 37
         pe.showView("souls"); pe.refresh()
         local F = pe.views.souls.figLook
@@ -21841,25 +21789,18 @@ end
         check(W and W.cells[3].label:GetText() == "on Kill on Sight" and W.cells[1].value:IsShown(), "World PvP shows honor kills, open bounties and Kill on Sight")
         check(topOf(rumor.env.UDLBlackLedgerWorldPvpScroll) <= -26 - G.FIG_TALL - 8, "and its list starts under them")
         check(G.figDrop("intel") == 0, "a screen with no figures gives them no room")
-        db.ui.skin = "Rounded"; G.lookCached = nil
-        pe.showView("souls"); pe.refresh()
-        check(not F.cells[1].value:IsShown() and topOf(area) == -26, "another skin shows no figures and the list is back where it stood")
-        pe.showView("worldpvp"); pe.refresh()
-        check(not W.cells[1].value:IsShown() and G.figDrop("worldpvp") == 0, "the same on World PvP, where the posters take no extra room")
         ns.souls(db).held = 0
-        db.ui.skin = was; G.lookCached = nil
         pe.showView("home"); pe.refresh()
     end
-    -- 0.240.0, step 5: filled lists, every pill, and a change of skin and back.
+    -- 0.240.0, step 5: filled lists and every pill.
     do
         local ns = rumor.ns
         local pe = ns.panelEnv
         local G, db, env = pe.G, pe.db, rumor.env
-        local was, wasRuns, wasGuild = db.ui.skin, db.runs, db.guildRuns
+        local wasRuns, wasGuild = db.runs, db.guildRuns
         local wr = ns.warRecord(db)
         local wasRecaps = wr.recaps
         local now = os.time()
-        local function skin(name) db.ui.skin = name; G.lookCached = nil end
         db.runs = {list = {}}
         for i = 1, 10 do db.runs.list[i] = {place = "Scarlet Monastery", kind = "party", start = now - i * 86400, minutes = 40 + i, bosses = {"A", "B"}, deaths = i, loot = {}, with = {"Morth", "Vigil"}} end
         wr.recaps = {}
@@ -21869,7 +21810,6 @@ end
             check(ok, key .. " draws with full lists: " .. tostring(why))
         end
         local KEYS = {"worldpvp", "intel", "souls", "warfront", "battlegrounds", "runs", "warroom", "hunted", "wars", "grounds", "season", "duels", "bonedeck", "bonegames"}
-        skin("Modern")
         for _, key in ipairs(KEYS) do errs(key) end
         -- The parts the redraw calls run inside pcall. Called bare here, so a fault in one shows.
         pe.showView("runs"); pe.refresh()
@@ -21899,33 +21839,22 @@ end
             local ok, why = pcall(G[fn])
             check(ok, key .. " draws its Modern parts: " .. tostring(why))
         end
-        -- Another skin in the same session: nothing of Modern stays.
-        skin("Rounded")
-        for _, key in ipairs(KEYS) do errs(key) end
-        pe.showView("runs"); pe.refresh()
-        check(not R.pane:IsShown() and not R.bar:IsShown() and env.UDLBlackLedgerRunsScroll:IsShown(), "another skin has the whole Dungeons and raids page back, also with a part chosen")
-        pe.showView("intel"); pe.refresh()
-        check(env.UDLBlackLedgerIntelScroll:IsShown(), "and the Enemy intelligence page")
-        skin("Modern")
-        for _, key in ipairs(KEYS) do errs(key) end
         G.runsPart, G.intelPart, G.wfPill = nil, nil, nil
         db.runs, db.guildRuns, wr.recaps = wasRuns, wasGuild, wasRecaps
-        skin(was)
         pe.showView("home"); pe.refresh()
     end
-    -- 0.241.0, step 6: Order and Council open with a list in Modern. Full and empty lists, the buttons on a line, the pages, another skin.
+    -- 0.241.0, step 6: Order and Council open with a list. Full and empty lists, the buttons on a line, the pages.
     do
         local ns = rumor.ns
         local pe = ns.panelEnv
         local G, db, env = pe.G, pe.db, rumor.env
-        local now, wasSkin, wasPractice = os.time(), db.ui.skin, G.practice
+        local now, wasPractice = os.time(), G.practice
         G.practice = nil
         local FIELDS = {"petitions", "examinations", "received", "chronicles", "campaigns", "campaignDeeds", "activities", "epics", "seals", "councilNotes"}
         local was = {}
         for _, f in ipairs(FIELDS) do was[f] = db[f] end
         local bk = ns.rosterBook(db)
         local wasLog, wasBans = bk.log, bk.bans
-        local function skin(name) db.ui.skin = name; G.lookCached = nil end
         local function open(key)
             G.lsOpen, G.lsAt, G.lsFault = nil, nil, nil
             local ok, why = pcall(function() pe.showView(key); pe.refresh(); pe.refresh() end)
@@ -21936,7 +21865,6 @@ end
         for key in pairs(G.LIST_SCREENS) do KEYS[#KEYS + 1] = key end
         table.sort(KEYS)
         check(#KEYS == 15, "15 screens open with a list")
-        skin("Modern")
         for _, f in ipairs(FIELDS) do db[f] = {} end
         bk.log, bk.bans = {}, {}
         for _, key in ipairs(KEYS) do
@@ -22019,19 +21947,9 @@ end
         P.pills[2].scripts.OnClick(P.pills[2])
         check(P.rows[1]:IsShown() and not P.rows[2]:IsShown() and P.rows[1].acts[1]:GetText() == "Open", "Judged shows the one judged deed")
         P.pills[1].scripts.OnClick(P.pills[1])
-        -- Another skin has the pages it had, with every piece back.
-        skin("Rounded")
-        for _, key in ipairs(KEYS) do
-            local pane = open(key)
-            check(not (pane and pane:IsShown()), key .. " has no list in another skin")
-        end
-        open("deeds")
-        check(pe.deedsHeading:IsShown() and shows("deeds", "Send judgment"), "another skin has the deed page's heading and button")
-        skin("Modern")
         for _, key in ipairs({"watch", "service", "decree", "membernotes", "postnotice", "reviews", "blooding"}) do open(key) end
         for _, f in ipairs(FIELDS) do db[f] = was[f] end
         bk.log, bk.bans = wasLog, wasBans
-        skin(wasSkin)
         G.practice, G.lsOpen, G.lsAt = wasPractice, nil, nil
         pe.showView("home"); pe.refresh()
     end
@@ -22108,17 +22026,17 @@ do
     local d = {sentAt = {q2 = 1000}, sentPetitions = {q2 = "x"}, judgments = {q2 = {status = "Verified", storedAt = 2000}}, credits = {}, seals = {}}
     check(tostring(ns.proofWhere(d, "q2", "Vigil", 5000)):find("Favor waits for 3 seals", 1, true), "Deed evidence says the Favor waits for its seals")
 end
--- 0.243.0, step 7 of the final look: Go to anything, Settings and the floating pieces, in Modern.
+-- 0.243.0, step 7 of the final look: Go to anything, Settings and the floating pieces.
 do
     local pe, env, ns = rumor.ns.panelEnv, rumor.env, rumor.ns
     local G, db = pe.G, pe.db
     local click = function(b) b.scripts.OnClick(b, "LeftButton") end
     local was = ns.copyTable(db.ui)
-    ns.setFeature(db.ui, "skins", true); ns.setFeature(db.ui, "find", true)
-    -- Every section of Settings stands on one page of Modern's list, and in one group of the other skins.
+    ns.setFeature(db.ui, "find", true)
+    -- Every section of Settings stands on one page of the list on the left.
     local seat = {}
     for _, g in ipairs(ns.MODERN_SETTINGS) do for _, p in ipairs(g.pills or {{"", g.sections}}) do for _, s in ipairs(p[2]) do seat[s] = (seat[s] or 0) + 1 end end end
-    for _, s in ipairs(G.settingSections) do check(seat[s.text] == 1, "section " .. s.text .. " stands on one Modern page") end
+    for _, s in ipairs(G.settingSections) do check(seat[s.text] == 1, "section " .. s.text .. " stands on one page") end
     for _, g in ipairs(G.SETTING_GROUPS) do for _, s in ipairs(g.sections) do check(seat[s] == 1, s .. " is on a page too") end end
     -- Words.
     check(ns.stLine("Theme", "Theme: Crimson") == "Crimson" and ns.stLine("Motion", "Motion: windows fade in") == "Windows fade in" and ns.stLine("A", "Other words") == "Other words", "a row's line leaves out its name")
@@ -22128,15 +22046,12 @@ do
         local l, r, t, b = ns.modernIcon(n)
         check(l and r - l == .25 and b - t == .125 and b <= 1, "icon " .. n .. " has its cell")
     end
-    db.ui.skin = "Modern"; G.lookRedraw()
+    G.lookRedraw()
     if not pe.frame:IsShown() then env.SlashCmdList.UDLBLACKLEDGER("") end
     G.openTab("home"); G.layout()
     -- Modern is the only skin, whatever was picked before.
-    local one = ns.ONE_SKIN
-    ns.ONE_SKIN = true
     for _, v in ipairs({"Rounded", "Bone", "Glass", "Nope"}) do check(ns.skinOf({skin = v}, true).name == "Modern" and ns.skinOf({skin = v, skinCorner = 50}, false).card == 9, v .. " reads as Modern") end
-    check(not ns.featureOn({features = {skins = false}}, "merges"), "the switch off is still Modern")
-    ns.ONE_SKIN = one
+    check(not ns.featureOn({features = {skins = false}}, "merges"), "with Look choices off it is still Modern")
     check(not G.choiceButtons["Skin"] and not G.runTest("skin"), "there is no skin to pick")
     -- Go to anything.
     G.find:SetText("souls"); G.refreshFind()
@@ -22267,13 +22182,7 @@ do
     -- Float.
     G.openView("souls"); G.layout()
     check(G.floatGo and G.floatGo:IsShown() and #G.floatFor("souls") > 0 and #G.floatFor("polls") == 0, "a screen with a piece has Float, one without has none")
-    -- Another skin: all of it as it was.
-    db.ui.skin = "Rounded"; G.lookRedraw(); G.openTab("settings"); G.layout(); G.refreshSettings()
-    check(not (G.miniBar.pill and G.miniBar.pill:IsShown()) and G.miniBar.text:IsShown(), "another skin has its own folded window")
-    check(not (pe.views.settings.stBar and pe.views.settings.stBar:IsShown()) and win.label:GetText() == "Window", "and its own Settings page")
-    check(not setMain.x.stEvened, "and its own button widths")
-    G.find:SetText("souls"); G.refreshFind(); check(G.findRows[1]:IsShown() and not G.findPanel.go:IsShown(), "and its own search list"); G.find:SetText("")
-    check(#G.floatFor("souls") == 0, "and no Float button")
+    G.find:SetText("")
     for k in pairs(db.ui) do db.ui[k] = nil end
     for k, v in pairs(was) do db.ui[k] = v end
     db.bounties, G.nearby, G.intelLast = {}, {}, nil
