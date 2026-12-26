@@ -77,8 +77,9 @@ function ns.skinOf(ui, on)
     local base = ns.SKINS.Modern
     local scale = (tonumber(ui.skinCorner) or 100) / 100
     local function size(v) v = math.floor(v * scale + .5); return v >= 2 and v or 0 end
+    ns.skinPlain = ui.skinCards == false
     return {name = "Modern", line = base.line, fill = base.fill, edge = base.edge, art = true, red = true,
-        window = base.window, card = size(base.card), button = size(base.button),
+        scale = scale, window = base.window, card = size(base.card), button = size(base.button),
         shadow = ui.skinShadow ~= false, motion = ui.skinMotion ~= false,
         cards = ui.skinCards ~= false,   -- 0.141.0: each section of a screen on its own card
         icons = ui.skinIcons ~= false}   -- the small buttons from the icon set, or letters
@@ -147,17 +148,21 @@ function ns.skinBoxMethods:SetColor(r, g, b, a)
     r, g, b, a = r or 1, g or 1, b or 1, a == nil and 1 or a
     local c = self.color
     -- The same color again is nothing to paint (0.135.0): a redraw sets every row's color, changed or not.
-    if c and c[1] == r and c[2] == g and c[3] == b and c[4] == a and self.painted == self.alpha then return end
+    if c and c[1] == r and c[2] == g and c[3] == b and c[4] == a and self.painted == self:Alpha() then return end
     if not c then c = {}; self.color = c end
     c[1], c[2], c[3], c[4] = r, g, b, a
     self:Paint()
 end
 
+-- 0.247.0: a box that is the card behind a section is see-through while Section cards is off.
+function ns.skinBoxMethods:Section() self.section = true return self end
+function ns.skinBoxMethods:Alpha() return self.section and ns.skinPlain and 0 or self.alpha end
+
 function ns.skinBoxMethods:Paint()
     local c = self.color
     if not c then return end
-    self.painted = self.alpha
-    for i = 1, 9 do self.parts[i]:SetVertexColor(c[1], c[2], c[3], c[4] * self.alpha) end
+    self.painted = self:Alpha()
+    for i = 1, 9 do self.parts[i]:SetVertexColor(c[1], c[2], c[3], c[4] * self.painted) end
 end
 
 function ns.skinBoxMethods:SetShown(shown)

@@ -1657,7 +1657,7 @@ function G.wfRowLook(r, e, cols)
     local look = G.WF_CHIPS[e.state] or {"divider", "muted"}
     local edge, words, fill = C[look[1]], C[look[2]], look[3] and C[look[3]]
     r.wfChip:SetTextColor(words[1], words[2], words[3])
-    r.wfFill:Fit(7); r.wfEdge:Fit(7)
+    r.wfFill:Fit(G.lookRound(7)); r.wfEdge:Fit(G.lookRound(7))
     r.wfEdge:SetColor(edge[1], edge[2], edge[3], 1)
     if fill then r.wfFill:SetColor(fill[1], fill[2], fill[3], 1) end
     r.wfFill:SetShown(fill and true or false)
@@ -1669,8 +1669,8 @@ function G.refreshWarfront()
     if not M then
         M = {heads = {}, pills = {}}
         M.back = CreateFrame("Frame", nil, view)
-        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill")
-        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge")
+        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill"):Section()
+        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge"):Section()
         for i, words in ipairs(G.WF_HEADS) do
             M.heads[i] = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
             M.heads[i]:SetText(words)
@@ -6565,7 +6565,7 @@ function G.wrPut(r, row, x, y, width, look)
         else taken = with end
     end
     r.left:SetWidth(math.max(40, width - taken))
-    local h = math.max(18, (tonumber((r.left:GetStringHeight())) or 14) + 5)
+    local h = math.max(18 - G.near(2), (tonumber((r.left:GetStringHeight())) or 14) + 5 - G.near(2))
     r:SetHeight(h)
     r:Show()
     return h
@@ -9562,8 +9562,8 @@ function G.figDraw()
                     box.at:SetPoint("BOTTOMRIGHT", view, "TOPLEFT", bx + colW - gap, top - G.FIG_TALL)
                     c.value:SetText(tostring(cells[i][1])); c.label:SetText(cells[i][2])
                     c.value:SetTextColor(C.gold[1], C.gold[2], C.gold[3]); c.label:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-                    c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", box.at, "TOPLEFT", 10, -6)
-                    c.label:ClearAllPoints(); c.label:SetPoint("BOTTOMLEFT", box.at, "BOTTOMLEFT", 10, 7)
+                    c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", box.at, "TOPLEFT", 10, G.textStep() > 0 and -3 or -6)
+                    c.label:ClearAllPoints(); c.label:SetPoint("BOTTOMLEFT", box.at, "BOTTOMLEFT", 10, G.textStep() > 0 and 4 or 7)
                     c.value:Show(); c.label:Show()
                 end
                 -- World PvP moves its own table and list (G.worldpvpModern). The others step down here.
@@ -9845,8 +9845,8 @@ function G.worldpvpModern(wanted)
     if not M then
         M = {heads = {}, rows = {}}
         M.back = CreateFrame("Frame", nil, view)
-        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill")
-        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge")
+        M.fill = ns.skinBox(view, M.back, "BACKGROUND", 1, "Fill"):Section()
+        M.edge = ns.skinBox(view, M.back, "BACKGROUND", 2, "Edge"):Section()
         for i, words in ipairs(G.WORLDPVP_HEADS) do
             local h = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
             h:SetText(words)
@@ -10323,8 +10323,8 @@ function G.intelModern()
         L.host = CreateFrame("Frame", nil, view)
         L.host:SetAllPoints(view)
         L.back = CreateFrame("Frame", nil, view)
-        L.fill = ns.skinBox(view, L.back, "BACKGROUND", 1, "Fill")
-        L.edge = ns.skinBox(view, L.back, "BACKGROUND", 2, "Edge")
+        L.fill = ns.skinBox(view, L.back, "BACKGROUND", 1, "Fill"):Section()
+        L.edge = ns.skinBox(view, L.back, "BACKGROUND", 2, "Edge"):Section()
         for i, p in ipairs(G.INTEL_PARTS) do
             local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
             b.key = p[1]

@@ -3944,8 +3944,8 @@ function G.runsLook()
             R.pills[i] = b
         end
         R.pane = CreateFrame("Frame", nil, view)
-        R.fill = ns.skinBox(R.pane, R.pane, "BACKGROUND", 1, "Fill")
-        R.edge = ns.skinBox(R.pane, R.pane, "BACKGROUND", 2, "Edge")
+        R.fill = ns.skinBox(R.pane, R.pane, "BACKGROUND", 1, "Fill"):Section()
+        R.edge = ns.skinBox(R.pane, R.pane, "BACKGROUND", 2, "Edge"):Section()
         for i = 1, 6 do R.heads[i] = R.pane:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall") end
         R.rule = R.pane:CreateTexture(nil, "ARTWORK")
         R.rule:SetTexture("Interface\\Buttons\\WHITE8X8")

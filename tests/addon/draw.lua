@@ -58,7 +58,7 @@ function FONTOF(w)
     if p then return {p, s} end
     local o = rawget(w, "fontObject")
     if type(o) == "table" then o = o.name end
-    if tostring(o):find("^UDLFont") or w.kind == "Button" then return {"Alegreya", (OBJ[o] or 12) + 1, o} end
+    if tostring(o):find("^UDLFont") or w.kind == "Button" then return {"Alegreya", (OBJ[o] or 12) + 1 + (LOOKSTEP and LOOKSTEP() or 0), o} end
     return {"game", OBJ[o] or 12, o}
 end
 function TEXTWIDTH(w, text)
@@ -76,6 +76,7 @@ end
 local newClient = assert(loadstring(file .. "\nreturn newClient", "=draw"))()
 local c = newClient(who)
 local G, ns, pe, env = c.ns.panel, c.ns, c.ns.panelEnv, c.env
+LOOKSTEP = G.textStep   -- the text styles follow Text size, which the stand-in fonts do not
 env.SlashCmdList.UDLBLACKLEDGER()
 if rank then pcall(env.SlashCmdList.UDLBLACKLEDGER, "practice " .. rank) end
 env.geometry = true

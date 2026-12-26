@@ -45,7 +45,7 @@ function G.floatChip(owner, words, size)
         local C = ns.MODERN_COLORS
         c.text:SetText(text)
         c:SetSize(G.modernWide(c.text) + 16, 16)
-        c.fill:Fit(8); c.edge:Fit(8)
+        c.fill:Fit(G.lookRound(8)); c.edge:Fit(G.lookRound(8))
         face, line = face or C.ground, line or C.border
         c.fill:SetColor(face[1], face[2], face[3], .8); c.edge:SetColor(line[1], line[2], line[3], 1)
         c.fill:SetShown(true); c.edge:SetShown(true)
@@ -164,9 +164,9 @@ function G.goPaint()
     if not g then return end
     for i, r in ipairs(g.rows) do
         local on = i == G.goAt
-        r.on:Fit(12); r.on:SetColor(1, 1, 1, 1)
+        r.on:Fit(G.lookRound(12)); r.on:SetColor(1, 1, 1, 1)
         r.on:SetShown(on); r.bar:SetShown(on); r.enter:SetShown(on)
-        r.fill:Fit(7); r.fill:SetShown(true)
+        r.fill:Fit(G.lookRound(7)); r.fill:SetShown(true)
         r.fill:SetColor(on and C.soft[1] or C.panel[1], on and C.soft[2] or C.panel[2], on and C.soft[3] or C.panel[3], 1)
         r.kind:ClearAllPoints()
         r.kind:SetPoint("RIGHT", r, "RIGHT", on and -(r.enter:GetWidth() + 18) or -10, 0)
@@ -352,7 +352,7 @@ function G.stMenuOpen(b, spec, name)
         end
         r.value = o[1]
         r.text:SetText(o[2])
-        r.on:Fit(12); r.on:SetColor(1, 1, 1, 1); r.on:SetShown(o[1] == now); r.mark:SetShown(o[1] == now)
+        r.on:Fit(G.lookRound(12)); r.on:SetColor(1, 1, 1, 1); r.on:SetShown(o[1] == now); r.mark:SetShown(o[1] == now)
         r:Show()
     end
     for i = #list + 1, #m.rows do m.rows[i]:Hide() end
@@ -1142,7 +1142,7 @@ function G.menuShow(anchor)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", f, "TOPLEFT", 6 + (i - 1) % 2 * (wide + 4), -6 - math.floor((i - 1) / 2) * (high + 4))
         b:SetSize(wide, high)
-        b.back:Fit(6); b.edge:Fit(6)
+        b.back:Fit(G.lookRound(6)); b.edge:Fit(G.lookRound(6))
         b.back:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); b.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
         b.back:SetShown(true); b.edge:SetShown(true)
     end

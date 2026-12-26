@@ -177,13 +177,13 @@ function G.modernTab(b, key, active)
         b.mIcon:SetSize(13, 13)
     end
     b.mFill:Art(active and "TabOn" or "Tab")
-    b.mFill:Lay(12); b.mEdge:Lay(12)
+    b.mFill:Lay(G.lookRound(12)); b.mEdge:Lay(G.lookRound(12))
     if active then b.mFill:SetColor(1, 1, 1, 1) else b.mFill:SetColor(C.ground[1], C.ground[2], C.ground[3], .55) end
     local line = active and C.gold or C.divider
     b.mEdge:SetColor(line[1], line[2], line[3], 1)
     b.mFill:SetShown(true); b.mEdge:SetShown(true); b.mIcon:Show()
     -- The open tab has the design's faint crimson glow.
-    if active then b.mGlow:Lay(12, 5); b.mGlow:SetColor(C.crimson[1], C.crimson[2], C.crimson[3], ns.MODERN.glow) end
+    if active then b.mGlow:Lay(G.lookRound(12), 5); b.mGlow:SetColor(C.crimson[1], C.crimson[2], C.crimson[3], ns.MODERN.glow) end
     b.mGlow:SetShown(active and true or false)
     b.background:SetAlpha(0); b.border:SetAlpha(0)
     if b.lookFill then b.lookFill:SetShown(false); b.lookEdge:SetShown(false) end
@@ -230,7 +230,7 @@ function G.modernRow(item, active)
         label:SetPoint("RIGHT", item, "RIGHT", (count ~= nil and count ~= "") and -34 or -8, 0)
     end
     local _, text = G.fontFiles()
-    if text then label:SetFont(text, 13, "") end
+    if text then label:SetFont(text, 13 + G.textStep(), "") end
     local ink = active and C.text or C.muted
     label:SetTextColor(ink[1], ink[2], ink[3])
 end
@@ -272,7 +272,7 @@ function G.modernShell(width, height)
     M.pill:SetPoint("TOPLEFT", frame, "TOPLEFT", 77 + math.ceil(tw) + 17, -(mid - 13))
     M.pill:SetPoint("RIGHT", M.help:IsShown() and M.help or M.gear, "LEFT", -11, 0)
     M.pill:SetHeight(26)
-    M.pillFill:Lay(13); M.pillEdge:Lay(13)
+    M.pillFill:Lay(G.lookRound(13)); M.pillEdge:Lay(G.lookRound(13))
     M.pillIcon:ClearAllPoints()
     M.pillIcon:SetPoint("LEFT", M.pill, "LEFT", 11, 0)
     G.find:ClearAllPoints()
@@ -375,9 +375,9 @@ function G.modernHero(parent, top)
     h.go:ClearAllPoints()
     h.go:SetPoint("RIGHT", h, "RIGHT", -12, 0)
     local right = h.open and -120 or -12
-    h.kicker:ClearAllPoints(); h.kicker:SetPoint("TOPLEFT", h, "TOPLEFT", x, -9); h.kicker:SetPoint("RIGHT", h, "RIGHT", right, 0)
+    h.kicker:ClearAllPoints(); h.kicker:SetPoint("TOPLEFT", h, "TOPLEFT", x, G.textStep() > 0 and -6 or -9); h.kicker:SetPoint("RIGHT", h, "RIGHT", right, 0)
     h.words:ClearAllPoints(); h.words:SetPoint("TOPLEFT", h.kicker, "BOTTOMLEFT", 0, -3); h.words:SetPoint("RIGHT", h, "RIGHT", right, 0)
-    h.line:ClearAllPoints(); h.line:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", x, 9); h.line:SetPoint("RIGHT", h, "RIGHT", right, 0)
+    h.line:ClearAllPoints(); h.line:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", x, G.textStep() > 0 and 6 or 9); h.line:SetPoint("RIGHT", h, "RIGHT", right, 0)
     local name = safeText(tostring(me or ""):match("^[^%-]+") or "")
     h.kicker:SetText(pick and ("YOUR NEXT STEP, " .. name:upper()) or ("NOTHING WAITS FOR YOU, " .. name:upper()))
     h.kicker:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
@@ -522,7 +522,7 @@ function G.modernMainPaint(m, on)
     end
     m.fill:SetAlpha(0); m.edge:SetAlpha(0)
     m.mFill:Art(on and "TabOn" or "Tab")
-    m.mFill:Lay(12); m.mEdge:Lay(12); m.mGlow:Lay(12, 5)
+    m.mFill:Lay(G.lookRound(12)); m.mEdge:Lay(G.lookRound(12)); m.mGlow:Lay(G.lookRound(12), 5)
     if on then m.mFill:SetColor(1, 1, 1, 1) else m.mFill:SetColor(C.control[1], C.control[2], C.control[3], 1) end
     local line = on and C.gold or C.border
     m.mEdge:SetColor(line[1], line[2], line[3], 1)

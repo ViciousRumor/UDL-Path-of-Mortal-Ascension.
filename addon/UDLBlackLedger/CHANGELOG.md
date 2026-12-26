@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.247.0
+- Text size: buttons, labels, boxes and the list of screens grow and shrink one step with it, on every screen.
+- Section cards off: every list and panel stands without its card. Boxes you press keep theirs.
+- Corner size: buttons, tabs, boxes and count marks follow it too.
+- Compact lists: rows stand closer together on every screen with a list, not only on a tab's own page.
+- On a tab's own page no line runs past its card.
+- With each setting as it comes, every screen looks as before.
+
 ## 0.246.0
 - The number beside a heading counts things in a list and lines that open something, never plain words. A heading that says 0 of 3 has no second number.
 - Wanted posters on Wars: a long name stays on its poster.
