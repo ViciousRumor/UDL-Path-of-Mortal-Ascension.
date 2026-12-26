@@ -200,6 +200,47 @@ function ns.itemFrom(text)
     if name == "" then return nil end
     return name:sub(1, 60), id
 end
+-- The numbers behind an item link, when they say more than the item itself: a random ending, an enchant or a bonus.
+function ns.itemTail(text)
+    local tail = tostring(text or ""):match("|?Hitem:([%d:%-]+)")
+    if not tail or #tail > 180 then return nil end
+    local i = 0
+    for v in (tail .. ":"):gmatch("([^:]*):") do
+        i = i + 1
+        -- 1 the item, 9 the reader's level, 10 the reader's specialization
+        if i ~= 1 and i ~= 9 and i ~= 10 and v ~= "" and v ~= "0" then return tail end
+    end
+end
+-- Where an item goes: the slots it can replace. any: only when something of that kind is worn there now.
+ns.ITEM_SLOTS = {
+    INVTYPE_HEAD = {1}, INVTYPE_NECK = {2}, INVTYPE_SHOULDER = {3}, INVTYPE_BODY = {4}, INVTYPE_CHEST = {5}, INVTYPE_ROBE = {5},
+    INVTYPE_WAIST = {6}, INVTYPE_LEGS = {7}, INVTYPE_FEET = {8}, INVTYPE_WRIST = {9}, INVTYPE_HAND = {10}, INVTYPE_FINGER = {11, 12},
+    INVTYPE_TRINKET = {13, 14}, INVTYPE_CLOAK = {15}, INVTYPE_WEAPON = {16, 17}, INVTYPE_WEAPONMAINHAND = {16}, INVTYPE_2HWEAPON = {16, 17},
+    INVTYPE_WEAPONOFFHAND = {17}, INVTYPE_SHIELD = {17}, INVTYPE_HOLDABLE = {17}, INVTYPE_RANGED = {18}, INVTYPE_RANGEDRIGHT = {18},
+    INVTYPE_THROWN = {18}, INVTYPE_RELIC = {18}, INVTYPE_TABARD = {19}}
+-- worn(slot) gives the kind of the item worn there, or nil for an empty slot. Gives the slots to show beside the item.
+function ns.itemReplaces(kind, worn)
+    local slots = ns.ITEM_SLOTS[kind]
+    if not slots then return nil end
+    local main, off = worn(16), worn(17)
+    if kind == "INVTYPE_WEAPON" then
+        -- A one-handed weapon takes the off hand only from another weapon, never from a shield.
+        return (off == "INVTYPE_WEAPON" or off == "INVTYPE_WEAPONOFFHAND") and {16, 17} or {16}
+    elseif slots[1] == 17 then return not off and main == "INVTYPE_2HWEAPON" and {16} or {17}   -- a two-handed weapon has to go
+    elseif slots[1] == 18 then return not worn(18) and main and {16} or {18} end
+    local out = {}
+    for _, s in ipairs(slots) do if worn(s) then out[#out+1] = s end end
+    return #out > 0 and out or {slots[1]}
+end
+-- Where the tooltips of an item stand beside a box: right, else left, else under it, else over it.
+function ns.itemSpot(l, r, t, b, wide, tall, w, h)
+    local top = math.min(h, math.max(t, tall))
+    if r + 4 + wide <= w then return r + 4, top end
+    if l - wide >= 0 then return l - wide, top end
+    local x = math.max(0, math.min(l, w - wide))
+    if b - 4 - tall >= 0 then return x, b - 4 end
+    return x, math.min(h, t + 4 + tall)
+end
 function ns.sameItem(aName, aId, bName, bId)
     if aId and bId then return aId == bId end
     return tostring(aName or ""):lower() == tostring(bName or ""):lower()

@@ -304,7 +304,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Kept.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "PanelFloat.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Kept.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelItem.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "PanelFloat.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -17554,6 +17554,58 @@ do
         check(#rows == 10 and rows[1] == "01-15 Ashkandi, Greatsword of the Brotherhood to Mournel" and rows[2] == "    Nobody reserved it, rolled 60, members before guests." and rows[3] == "    Corrected by Graveth: 1" and rows[10] == "Page 1 of 2" and long <= 66, "three items of three rows: " .. table.concat(rows, "/"))
         G.box.page = 2; G.boxFill(); check(G.box.rows[2].fs:GetText():find("^01%-15 Ashkandi") and G.box.rows[4].fs:GetText() == "    Corrected by Graveth: 4", "the next page starts with an item")
         rns.raidLines, rns.raidLineText = lines, text
+    end
+    -- 0.252.0: the item in a box is the game's own link. The mouse over it shows it beside what you wear, a click keeps both.
+    do
+        local tail = "18703::::0:0:-14:771:60"
+        check(rns.itemTail("|cff0070dd|Hitem:18703::::::::60|h[Leaf]|h|r") == nil and rns.itemTail("|cff0070dd|Hitem:" .. tail .. "|h[Leaf]|h|r") == tail and rns.itemTail("Leaf") == nil, "only a link that says more has a tail")
+        local text = rns.raidItemText("link", 77, tail); local r = rns.raidItemRead(text)
+        check(r.kind == "link" and r.token == 77 and r.tail == tail and rns.raidItemRead("RK:7:12|h") == nil and rns.raidItemRead("RK:7:" .. ("1"):rep(181)) == nil, "the link's numbers travel, and nothing else")
+        local function repl(kind, worn) return table.concat(rns.itemReplaces(kind, function(n) return worn[n] end) or {}, ",") end
+        check(repl("INVTYPE_HEAD", {}) == "1" and repl("INVTYPE_FINGER", {[11] = "x", [12] = "x"}) == "11,12" and repl("INVTYPE_FINGER", {[12] = "x"}) == "12" and repl("INVTYPE_TRINKET", {}) == "13" and repl("", {}) == "", "rings and trinkets have two places")
+        check(repl("INVTYPE_WEAPON", {[16] = "INVTYPE_WEAPON", [17] = "INVTYPE_SHIELD"}) == "16" and repl("INVTYPE_WEAPON", {[16] = "INVTYPE_WEAPON", [17] = "INVTYPE_WEAPON"}) == "16,17", "a shield is not replaced by a sword")
+        check(repl("INVTYPE_2HWEAPON", {[16] = "INVTYPE_WEAPON", [17] = "INVTYPE_SHIELD"}) == "16,17" and repl("INVTYPE_SHIELD", {[16] = "INVTYPE_2HWEAPON"}) == "16" and repl("INVTYPE_HOLDABLE", {}) == "17" and repl("INVTYPE_RANGED", {[16] = "x"}) == "16" and repl("INVTYPE_RANGED", {[16] = "x", [18] = "x"}) == "18", "both hands")
+        local function spot(...) return table.concat({rns.itemSpot(...)}, ",") end
+        check(spot(100, 490, 600, 400, 500, 300, 1366, 768) == "494,600" and spot(700, 1090, 600, 400, 500, 300, 1366, 768) == "200,600" and spot(480, 870, 600, 400, 760, 300, 1366, 768) == "480,396" and spot(480, 870, 600, 200, 760, 300, 1366, 768) == "480,768" and spot(700, 1090, 700, 500, 760, 300, 1366, 768) == "606,496", "beside the box, else under it, else over it")
+        local e = rumor.env; local keep = {e.C_Item, e.C_TooltipInfo, e.IsShiftKeyDown, e.ChatFrameUtil, e.C_Timer.After, G.boxFill, G.groupSay, G.groupChannel}
+        local LINK, known, set, put, waits = "|cnIQ4:|Hitem:18703::::::::60|h[Sample Leaf]|h|r", false, {}, nil, {}
+        local kinds = {[18703] = "INVTYPE_FINGER", [11] = "INVTYPE_FINGER", [12] = "INVTYPE_FINGER"}
+        e.C_Item = {GetItemInfo = function(ask) if known and tostring(ask):find("18703") then return "Sample Leaf", LINK end end,
+            GetItemInfoInstant = function(ask) local id = tonumber(ask) or tonumber(tostring(ask):match("item:(%d+)")); if kinds[id] then return id, "Armor", "Misc", kinds[id], 777 end end}
+        e.C_TooltipInfo = {GetInventoryItem = function(unit, slot) if unit == "player" and (slot == 11 or slot == 12) then return {id = slot} end end}
+        e.C_Timer.After = function(s, fn) waits[#waits+1] = fn end
+        G.rlLeadBox("EV-practice-raid"); G.rlUp("EV-practice-raid", LINK)
+        G.boxFill(); check(G.box.title:GetText() == "Sample Leaf" and #waits >= 1, "the plain name until the game has read it")
+        known = true; G.itemWait = nil; G.boxFill(); check(G.box.title:GetText() == "|T777:14:14|t " .. LINK and G.box.link:IsShown(), "then the link: " .. G.box.title:GetText())
+        for i, t in ipairs(G.itemTips()) do
+            t.SetHyperlink = function(_, l) set[i] = l end; t.SetInventoryItem = function(_, u, n) set[i] = u .. n end; t:Hide()
+        end
+        local b, tips = G.box.link, G.itemTips()
+        b.scripts.OnEnter(b); check(set[1] == LINK and set[2] == "player11" and set[3] == "player12" and tips[1]:IsShown() and tips[2]:IsShown() and tips[3]:IsShown(), "the mouse shows it with both rings")
+        check(tips[1].head.fs:GetText() == "Click to keep this open" and tips[2].head.fs:GetText() == "You wear now, 1 of 2", "each says what it is")
+        b.scripts.OnLeave(b); check(not tips[1]:IsShown() and not tips[2]:IsShown() and not tips[3]:IsShown(), "and it leaves with the mouse")
+        b.scripts.OnClick(b); b.scripts.OnLeave(b); G.boxFill(); check(tips[1]:IsShown() and tips[3]:IsShown() and tips[1].head.fs:GetText() == "Click its name again to close", "a click keeps both open")
+        b.scripts.OnClick(b); check(not tips[1]:IsShown() and G.itemPin == nil, "a second click closes them")
+        kinds[18703] = "INVTYPE_HEAD"; b.scripts.OnEnter(b); check(tips[2]:IsShown() and tips[2]:GetText() == "Nothing" and tips[2].head.fs:GetText() == "You wear now" and not tips[3]:IsShown(), "an empty place says so")
+        kinds[18703] = ""; b.scripts.OnEnter(b); check(tips[1]:IsShown() and not tips[2]:IsShown(), "a thing nobody wears stands alone")
+        e.IsShiftKeyDown = function() return true end; e.ChatFrameUtil = {InsertLink = function(l) put = l end}
+        b.scripts.OnClick(b); check(put == LINK and G.itemPin == nil, "shift-click puts it in the chat line"); e.IsShiftKeyDown = keep[3]
+        b.scripts.OnClick(b); G.boxHide(); b:GetParent(); if G.box.scripts.OnHide then G.box.scripts.OnHide(G.box) end; check(not tips[1]:IsShown() and G.itemPin == nil, "they close with the box")
+        -- A made-up item, and one the game cannot show.
+        G.rl.id, G.rl.item = nil, "Made up"; G.rlLeadBox("EV-practice-raid"); b.scripts.OnEnter(b); check(tips[1]:GetText() == "Made up" and not tips[2]:IsShown(), "an item without a link only says its name"); b.scripts.OnLeave(b)
+        -- Who may send the link's numbers: its leader, for the same item, before or after it.
+        local up = G.rl; up.id, up.item, up.lead = 18703, "Sample Leaf", "Graveth"
+        G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Bonewick"); check(up.tail == nil, "not from another member")
+        G.rlGroupHeard(rns.raidItemText("link", up.token, "5:1"), "Graveth"); check(up.tail == nil, "not for another item")
+        G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Graveth"); check(up.tail == tail and G.itemAsk(up) == "item:" .. tail and G.rl == up, "from its leader, and the item stays up")
+        -- The raid chat gets the link, or the name when the line is too long for it.
+        local said; local say = G.practiceSay; G.practiceSay = function(t) said = t return t end
+        G.rlSay(LINK .. ": roll", LINK, "Sample Leaf"); check(said == "to the raid: " .. LINK .. ": roll", said)
+        G.practiceSay = say; local line; local was = G.chatLine; G.chatLine = function(t) line = t end; G.practice, up.keepP = nil, G.practice; G.groupChannel = function() return "RAID" end
+        G.rlSay(LINK .. ": roll, " .. ("Bonewick, "):rep(24), LINK, "Sample Leaf"); check(line:find("^Sample Leaf: roll, Bonewick") and #line <= 250 and not line:find("|", 1, true), "never half a link: " .. tostring(line))
+        G.practice, G.chatLine, G.groupChannel = up.keepP, was, keep[8]
+        G.rl = nil; G.boxHide(); e.C_Item, e.C_TooltipInfo, e.IsShiftKeyDown, e.ChatFrameUtil, e.C_Timer.After = keep[1], keep[2], keep[3], keep[4], keep[5]
+        G.itemWait, G.rlTail = nil, nil
     end
     -- The leader's own item: nobody reserved it, so all who need it roll.
     G.rlLeadBox("EV-practice-raid"); PVE.fill(rumor, "Item", "|cff0070dd|Hitem:18703::::::::60|h[Sample Leaf]|h|r"); check(PVE.press(rumor, "Put up"), "put up")
