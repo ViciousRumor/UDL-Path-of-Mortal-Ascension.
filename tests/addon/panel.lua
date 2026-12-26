@@ -17447,7 +17447,7 @@ do
     check(table.concat(pts, ", ") == "Duskhelm 10, Graveth 10, Mournel 10, Sorrowin 10", "as a Knight: " .. table.concat(pts, ", "))
     G.practiceRaidLoot(); G.practiceRaidLoot(); check(#rns.raidLines(PE.db) == 0 and rns.dkp(PE.db, "Duskhelm") == 0, "a new walk starts with an empty book")
     G.openView("calendar"); for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
-    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]\n[Item up]")
+    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Item up]\n[Loot book]")
     for _ = 1, 4 do G.practiceRaidLoot() end; PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]"); PVE.lacks(PVE.cal(rumor), "[Item up]", "the Loot job puts nothing up under Loot Council")
     G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "100 Souls to roll. You have 100."); check(G.rl and G.rl.item == "Practice Helm", "up")
     slash("practice officer"); check(G.rl == nil, "not for the next character"); G.practiceRaidLoot(); PE.db.events["EV-practice-raid"].organizer = PE.me
