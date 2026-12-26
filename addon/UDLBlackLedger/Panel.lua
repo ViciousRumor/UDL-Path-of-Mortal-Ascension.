@@ -2377,7 +2377,7 @@ function G.lfgModern()
     for i, b in ipairs(rows) do
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", view, "TOPLEFT", 1, rowsTop - (i - 1) * step)
-        b:SetHeight(step)
+        b:SetHeight(22 - G.near(2))
         b:SetPoint("RIGHT", view, "RIGHT", -1, 0)
         local e = b:IsShown() and b.lfgEntry and b.lfgLine == b.text:GetText() and b.lfgEntry or nil
         b.mEntry = e
