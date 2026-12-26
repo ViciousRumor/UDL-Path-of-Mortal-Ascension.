@@ -22421,6 +22421,13 @@ do
     local db = {guildSetup = {json = "{}", author = "Rumor", setAt = "x"}}
     check(ns.setupFor(db, "Rumor", "Late") == "{}" and not ns.setupFor(db, "Rumor", "late") and ns.setupFor(db, "Rumor", "Other") and not ns.setupFor(db, "Vigil", "Third"), "once for each member")
     local G = pe.G
+    local box, crew = pe.db.outbox, pe.roster
+    pe.roster = {Vigil = {online = true}, Morth = {online = false}}
+    pe.db.outbox = {a = {label = "Guild setup", to = {Vigil = {done = true}}}, b = {label = "Guild setup", to = {Morth = {done = false}}}}
+    check(not G.setupBusy() and not pe.db.outbox.a and pe.db.outbox.b, "a delivered copy leaves, and one who is away holds nobody up")
+    pe.db.outbox.c = {label = "Guild setup", to = {Vigil = {done = false}}}; check(G.setupBusy(), "one member at a time")
+    pe.db.outbox, pe.roster = box, crew
+    check(G.bmMinutes({id = "x", from = 0, to = 1800}) == 30, "a hunt ends when it says")
     G.openTab("pvp"); G.showView("worldpvp"); G.wpBounty.scripts.OnClick(G.wpBounty)
     check(G.nav.view == "placebounty" and G.nav.tab == "pvp", "Place Bounty opens on its tab"); G.goBack(); check(G.nav.view == "worldpvp", "and Back returns to World PvP")
     -- First Steps folds away after the first week, with nothing left to do.

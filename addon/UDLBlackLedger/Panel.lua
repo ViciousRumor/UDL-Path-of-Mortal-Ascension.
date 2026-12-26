@@ -7787,7 +7787,7 @@ afterReceive = function(kind, reason)
         -- Recruiters and Inner Council tell this one member what the others may not see.
         pcall(G.talkTell, reason)
         pcall(G.stayCatchUp, reason)
-        local setup = roster[reason] and ns.setupFor(db, me, reason)
+        local setup = roster[reason] and not G.setupBusy() and ns.setupFor(db, me, reason)
         if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.
         if time() - G.lastSyncReply >= 60 then

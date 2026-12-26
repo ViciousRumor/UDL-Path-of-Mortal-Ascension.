@@ -2723,6 +2723,20 @@ function G.refreshSteps()
     G.modernSteps(ns.firstSteps(db, me))
 end
 
+-- The guild setup is long, so it goes to one member at a time. The others get it the next time they come online.
+function G.setupBusy()
+    local busy = false
+    for id, item in pairs(db.outbox or {}) do
+        if item.label == "Guild setup" then
+            local open = false
+            for name, to in pairs(item.to) do
+                if not to.done then open = true; busy = busy or roster[name] and roster[name].online or false end
+            end
+            if not open then db.outbox[id] = nil end
+        end
+    end
+    return busy
+end
 -- First Steps folds away after the first week (Take stock), once nothing on it is left to do.
 function G.stepsOver()
     if G.week() then return false end
