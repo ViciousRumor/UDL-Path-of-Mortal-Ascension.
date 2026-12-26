@@ -173,12 +173,14 @@ function ns.myTourneys(db, me, now)
     table.sort(out)
     return out
 end
-function ns.receiveTourneyState(db, record, sender, roster, now)
+function ns.receiveTourneyState(db, record, sender, roster, now, me)
     local member, all = roster[sender], ns.tourneys(db)
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     if not organizer(member.rank) then return nil, "Knights and Inner Council run tournaments" end
     local old = type(record.id) == "string" and all[record.id]
     if old == false or old and not ns.sameName(old.organizer, sender) then return nil, "only the organizer runs the bracket" end
+    -- Your own, heard back: yours is newer.
+    if old and me and ns.sameName(sender, me) then return "tourney-known", old.id end
     -- A started bracket never goes back to sign-ups or to fewer results.
     if old and old.state ~= "Sign-ups" and type(record.won) == "table"
         and (record.started ~= true or #record.won < #ns.decode(ns.buildTourneyState(old)).won) then return "tourney-known", old.id end
@@ -220,6 +222,8 @@ function ns.receiveTourney(db, record, sender, roster, now)
     local name, isOrg = short(sender), ns.sameName(t.organizer, sender)
     if record.kind == "join" or record.kind == "leave" then
         if t.state ~= "Sign-ups" then return nil, "sign-ups are closed" end
+        -- A sign-up told again keeps its place.
+        if record.kind == "join" then for _, f in ipairs(t.fighters) do if ns.sameName(f, name) then return "tourney-move", record.id end end end
         for i = #t.fighters, 1, -1 do if ns.sameName(t.fighters[i], name) then table.remove(t.fighters, i) end end
         if record.kind == "join" then
             if #t.fighters >= ns.TOURNEY_SIZES.max then return nil, "the bracket is full" end

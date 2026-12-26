@@ -2876,7 +2876,8 @@ function G.warReceived(kind, reason)
         courier.broadcast(reason)
         local ok, r = pcall(ns.decode, reason)
         if ok then
-            if r.schema == "udl.war-truce" then G.notice("guild", "Black Ledger: the war ends in truce.") else G.announceWar(r, true) end
+            if r.schema == "udl.war-truce" then G.notice("guild", "Black Ledger: the war ends in truce.")
+            elseif r.schema ~= "udl.war-declare" or ns.wars(db)[r.id] then G.announceWar(r, true) end
         end
     elseif kind == "war-declared" or kind == "blacklist-added" or kind == "blacklist-removed" then
         for _, v in pairs(db.councilVotes or {}) do
@@ -2884,6 +2885,7 @@ function G.warReceived(kind, reason)
         end
     elseif kind == "war-ended" then
         local h = db.warHistory and db.warHistory[1]
+        for _, x in ipairs(db.warHistory or {}) do if x.id == reason then h = x end end
         if h and h.outcome == "Truce" and time() - (tonumber(h.endedAt) or 0) > 86400 then G.notice("guild", ("Black Ledger: the war on <%s> ended in a truce."):format(h.guild))
         elseif h then G.notice("guild", ("Black Ledger: the war on <%s> ends: %s. We %d, they %d."):format(h.guild, h.outcome, h.us, h.them)) end
     elseif kind == "avenged" and type(reason) == "table" then
@@ -7795,6 +7797,8 @@ function G.untell(who)
     for _, u in ipairs(ns.untold(db, me, who, roster, time())) do courier.post(u.json, {[ns.shortName(who)] = true}, u.label) end
 end
 -- You came online: what you made meanwhile goes to who is here already.
+-- A sealed war record that had to wait here is announced when it lands.
+function ns.warSealedLate(kind, json) G.warReceived(kind, json) end
 function G.syncLogin()
     if not (courier and db and me) then return end
     G.syncReply()

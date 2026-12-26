@@ -2855,7 +2855,7 @@ function G.pactOffer(name)
     local wait = ns.pactWait(db, me, time())
     assert(not wait, wait and ("You broke a pact. You may swear again in %s."):format(ns.plural(math.ceil(wait / 86400), "day")) or "")
     assert(not G.pactMine(), "You have a Blood Pact. One pact at a time.")
-    local k = G.bondSend("pact", {to = name, since = time()})
+    local k = G.bondSend("pact", {to = name, since = G.serverNow()})
     return k == "bond-pact" and ("You and %s are sworn. Blood Pact begun."):format(name) or ("Blood Pact offered to %s. Their Black Ledger asks them."):format(name)
 end
 

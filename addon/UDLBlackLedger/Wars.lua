@@ -79,6 +79,7 @@ function ns.checkWarRecord(db, r, now)
     if r.version ~= 1 or type(r.id) ~= "string" then return nil, "invalid war record" end
     if r.schema == "udl.war-declare" then
         if ns.wars(db)[r.id] then return nil, "already declared" end
+        for _, h in ipairs(db.warHistory) do if h.id == r.id then return nil, "already fought" end end
         if not ns.WAR_GOALS[r.goal] then return nil, "invalid goal" end
         if #ns.activeWars(db) >= ns.WAR_MAX then return nil, "UDL already fights " .. ns.WAR_MAX .. " wars. End one first" end
         if ns.warOn(db, r.guild) then return nil, "already at war with " .. tostring(r.guild) end
@@ -90,9 +91,13 @@ function ns.checkWarRecord(db, r, now)
         end
     elseif r.schema == "udl.war-truce" then
         local w = ns.wars(db)[r.id]
+        -- Its last day passed here before the truce was heard: the truce still counts.
+        for _, h in ipairs(db.warHistory) do if h.id == r.id and h.outcome == "Stalemate" and (tonumber(r.at) or now) < h.endedAt then return true end end
         if not w or w.status ~= "Active" then return nil, "no such war" end
     elseif r.schema == "udl.blacklist" then
-        local list = ns.blacklistNow(db, now)
+        ns.wars(db)
+        local list = db.blacklist[tostring(r.season)]   -- its own season's, however late it is heard
+        list = type(list) == "table" and list or {}
         local on = false
         for _, e in ipairs(list) do if ns.sameName(e.name, r.name) then on = true end end
         if r.op == "add" then
@@ -117,6 +122,11 @@ local function adopt(db, r, now)
             declaredAt = r.declaredAt, by = r.by, status = "Active", us = score(), them = score(), seen = {}, slain = {}}
         return "war-declared", r.id
     elseif r.schema == "udl.war-truce" then
+        for _, h in ipairs(db.warHistory) do if h.id == r.id then
+            h.outcome, h.endedAt = "Truce", tonumber(r.at) or now
+            h.truceSeason = ns.season(h.endedAt).n
+            return "war-ended", r.id, "Truce"
+        end end
         return ns.endWar(db, ns.wars(db)[r.id], "Truce", math.min(now, tonumber(r.at) or now))   -- the day it was made, however late it is heard
     elseif r.schema == "udl.blacklist" then
         local key = tostring(r.season)
@@ -143,6 +153,8 @@ function ns.receiveWarRecord(db, json, record, sender, me, roster, sealed, now)
             db.councilVotes[key] = {json = ns.minify(json), sealers = {}, at = now, done = true}
             return "war-sealed", ns.minify(json)
         end
+        -- Three seals stand, also when another record beat it here: every member's own addon decides. A truce waits for its war.
+        if reason ~= "no such war" then return "war-sealed", ns.minify(json) end
         return nil, reason
     end
     local seat = roster[sender] and roster[sender].rank == "Inner Council" and roster[sender].seat

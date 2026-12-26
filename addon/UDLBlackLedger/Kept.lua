@@ -41,7 +41,7 @@ ns.KEPT = {
     end},
     ["udl.birthday"] = {days = 400, stay = true, key = function(r) return "birthday:" .. low(r.by) end},
     ["udl.road"] = {council = true, days = 200, key = function(r) return "road:" .. tostring(r.zone) .. ":" .. tostring(r.n) end},
-    ["udl.ghostclear"] = {council = true, days = 90, key = function(r) return "ghost:" .. tostring(r.place) .. ":" .. tostring(r.boss) end},
+    ["udl.ghostclear"] = {council = true, days = 90, key = function(r) return "ghost:" .. tostring(r.place) .. ":" .. tostring(r.boss) .. ":" .. low(r.who) end},
     ["udl.crown"] = {council = true, days = 30, key = function(r) return r.kind == "rally" and "rally" or nil end},
     ["udl.run"] = {days = 60, key = function(r) return "run:" .. low(r.by) .. ":" .. tostring(r.start) end, still = function(db, r)
         for _, g in ipairs(ns.guildRecords(db)) do if g.place == r.place then return g.minutes == r.minutes and #g.bosses == #r.bosses end end
@@ -59,7 +59,7 @@ ns.KEPT = {
         return r.kind == "final"
     end},
     ["udl.bond"] = {days = 60, key = function(r)
-        if r.kind == "pact" or r.kind == "unpact" then return "pact:" .. low(r.by) end
+        if r.kind == "pact" or r.kind == "unpact" then return r.kind .. ":" .. low(r.by) end
         if r.kind == "warden-ask" then return "wardenask:" .. low(r.by) end
         if r.kind == "warden-seal" then return "warden:" .. low(r.member) end
         if r.kind == "warden-leave" then return "warden:" .. low(r.by) end

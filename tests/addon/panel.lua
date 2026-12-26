@@ -22526,6 +22526,23 @@ do
     ns.noteBan(ns.rosterBook(D("Rumor")), ns.decode(ns.buildRosterBan("Rumor", "Thief", "Took loot", false, now)))
     check(#ns.untold(D("Rumor"), "Rumor", "Hollow", crew, now) == 1 and #ns.untold(D("Rumor"), "Rumor", "Hollow", crew, now) == 0, "a ban reaches a new seat, once")
     check(#ns.untold(D("Rumor"), "Rumor", "Vigil", crew, now) == 0, "and no other member")
+    -- Two sealed records about one guild: both go out, and every member keeps the first.
+    local d9 = {ui = {}, judgments = {}}
+    local function sealed(json) return ns.receive(d9, json, "Grave", "Grave", crew, true) end
+    local season = ns.season(now).n
+    local function black9(id, reason) return '{"schema":"udl.blacklist","version":1,"id":"' .. id .. '","season":' .. season .. ',"op":"add","name":"Skarlok","reason":"' .. reason .. '","by":"Rumor","at":' .. now .. "}" end
+    check(sealed(black9("X1", "a")) == "war-sealed" and sealed(black9("X2", "b")) == "war-sealed" and #ns.blacklistNow(d9, now) == 1, "a refused record is announced all the same, and changes nothing here")
+    -- A truce heard after the war ran out here is still a truce.
+    ns.wars(d9); d9.warHistory = {{id = "W9", guild = "Lion Guard", outcome = "Stalemate", endedAt = now}}
+    for _, s in ipairs({"Rumor", "Grave", "Hollow"}) do ns.receive(d9, ns.buildWarTruce(s, "W9", now - 500):gsub('"by":"%a+"', '"by":"Rumor"'), s, "Vigil", crew) end
+    check(d9.warHistory[1].outcome == "Truce" and #d9.warHistory == 1, "a late truce corrects the history")
+    -- An old Warden request stays answered.
+    hear("Crypt", ns.buildBond("Rumor", "warden-seal", {member = "Bone", ok = 0}, now - 30), "Rumor")
+    check(not hear("Crypt", ns.buildBond("Bone", "warden-ask", {}, now - 60), "Bone") and hear("Crypt", ns.buildBond("Bone", "warden-ask", {}, now + 60), "Bone"), "an answered request stays closed, a new one opens")
+    -- Clearing one member's dungeon time never brings back another's.
+    local g9 = {}
+    for _, x in ipairs({{"Bone", 700}, {"Morth", 800}}) do ns.receiveGhostClear(g9, ns.decode(ns.buildGhostClear("Grave", "Scholomance", "Rattlegore", {by = x[1], s = x[2]}, now + x[2])), "Grave", crew, now) end
+    local n9 = 0; for _ in pairs(ns.ghostCleared(g9)) do n9 = n9 + 1 end; check(n9 == 2, "both stay cleared")
     -- Catch-ups leave after everything else.
     local out, here = {}, {}
     local post = ns.newCourier(here, {now = function() return now end, random = function() return 7 end, roster = function() return crew end, send = function() end,

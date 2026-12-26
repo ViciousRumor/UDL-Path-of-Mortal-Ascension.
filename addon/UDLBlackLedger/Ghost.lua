@@ -70,7 +70,7 @@ function ns.receiveGhost(db, record, sender, roster, now)
     for i, name in ipairs(record.bosses) do
         local s, old = tonumber(record.secs[i]), place[name]
         -- A time Inner Council cleared does not come back from the member who reported it.
-        local c = ns.ghostCleared(db)[record.place .. "\n" .. name]
+        local c = ns.ghostCleared(db)[record.place .. "\n" .. name .. "\n" .. who:lower()]
         if c and c.who == who and s <= c.s then
         elseif not old or s < old.s or (s == old.s and who < old.by) then
             if not old or s < old.s then new = new + 1 end
@@ -84,6 +84,12 @@ end
 ns.GHOST_CLEARED = 100
 function ns.ghostCleared(db)
     db.ghostCleared = type(db.ghostCleared) == "table" and db.ghostCleared or {}
+    -- 0.251.0: one for each member's time, so clearing a second one never brings the first back.
+    if not db.ghostClearedBy then
+        local old = {}
+        for key, c in pairs(db.ghostCleared) do if type(c) == "table" and c.who then old[key .. "\n" .. tostring(c.who):lower()] = c end end
+        db.ghostCleared, db.ghostClearedBy = old, true
+    end
     return db.ghostCleared
 end
 -- best: the time to clear, as the board shows it: {s, by}.
@@ -100,7 +106,7 @@ function ns.receiveGhostClear(db, record, sender, roster, now)
     if type(record.place) ~= "string" or record.place == "" or #record.place > 60 or type(record.boss) ~= "string" or record.boss == "" or #record.boss > 60
         or type(record.who) ~= "string" or record.who == "" or #record.who > 40 or not s or s ~= math.floor(s) or not at then return nil, "invalid clear" end
     local cleared = ns.ghostCleared(db)
-    local key = record.place .. "\n" .. record.boss
+    local key = record.place .. "\n" .. record.boss .. "\n" .. short(record.who):lower()
     local c = cleared[key]
     if c and c.at >= at then return "ghost-old", c end
     local n, oldest = 0, nil

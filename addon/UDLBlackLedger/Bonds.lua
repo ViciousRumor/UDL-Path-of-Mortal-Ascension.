@@ -175,9 +175,12 @@ local function receivePact(b, db, record, by, now, me)
     return "bond-offer", {by = by, to = to}
 end
 local function receiveUnpact(b, db, by, now)
-    b.claims[by:lower()] = nil
+    local claim = b.claims[by:lower()]
+    if claim and (claim.since or 0) - now <= 86400 then b.claims[by:lower()] = nil end
     local p, partner = ns.pactOf(db, by)
     if not p then return nil, "no pact to break" end
+    -- A break told again, from before the pact that stands now: 7 days lie between them.
+    if (p.since or 0) - now > 86400 then return nil, "a newer pact stands" end
     b.pairs[pairKey(p.a, p.b)] = nil
     b.claims[short(partner):lower()] = nil
     b.broke[by:lower()] = now
@@ -512,20 +515,23 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     local seat = ns.huntedSeat and ns.huntedSeat(roster, by)
     if kind == "warden-ask" then
         if b.wardens[by:lower()] then return nil, "already a Warden" end
-        b.asks[by:lower()] = {name = by, at = now}
+        local at = math.min(now, tonumber(record.at) or now)
+        if (b.gone[by:lower()] or 0) >= at then return nil, "answered already" end
+        b.asks[by:lower()] = {name = by, at = at}
         return "bond-warden-ask", {by = by}
     elseif kind == "warden-seal" then
         if not seat then return nil, "only the Arch Lich and Officers approve Wardens" end
         local member = clean(record.member, 40)
         if not (member and roster[short(member)]) then return nil, "not a guild member" end
         member = short(member)
-        b.asks[member:lower()] = nil
+        local at, ask = math.min(now, tonumber(record.at) or now), b.asks[member:lower()]
+        if ask and (ask.at or 0) <= at then b.asks[member:lower()] = nil end
         if tonumber(record.ok) == 1 then
             b.wardens[member:lower()] = b.wardens[member:lower()] or {name = member, since = now, by = by, saves = 0, answers = 0}
             b.gone[member:lower()] = nil
         else
             b.wardens[member:lower()] = nil
-            b.gone[member:lower()] = now
+            b.gone[member:lower()] = at
         end
         return "bond-warden-seal", {member = member, ok = tonumber(record.ok) == 1, by = by}
     elseif kind == "warden-roll" then
@@ -538,12 +544,15 @@ function ns.receiveBond(db, record, sender, roster, now, me)
         return "bond-warden-roll", {by = by}
     end
     local w = b.wardens[by:lower()]
-    if not w then return nil, "not a Warden" end
     if kind == "warden-leave" then
+        local at, ask = math.min(now, tonumber(record.at) or now), b.asks[by:lower()]
+        if ask and (ask.at or 0) <= at then b.asks[by:lower()] = nil end
         b.wardens[by:lower()] = nil
-        b.gone[by:lower()] = now
-        return "bond-warden-leave", {by = by}
-    elseif kind == "watch" then
+        b.gone[by:lower()] = math.max(b.gone[by:lower()] or 0, at)
+        return w and "bond-warden-leave" or "bond-warden-known", {by = by}
+    end
+    if not w then return nil, "not a Warden" end
+    if kind == "watch" then
         if type(record.hours) == "string" and #record.hours == 42 and not record.hours:find("[^0-9a-f]") then w.hours = record.hours end
         local till = tonumber(record.till)
         w.till = till and till > now and math.min(till, now + ns.WARDEN_STAND) or nil

@@ -173,8 +173,11 @@ function ns.receiveSeal(db, record, sender, me, roster)
                 local otherReviewer = ns.reviewerOf(otherInner)
                 for name in pairs(other.sealers) do if ns.sameName(name, otherReviewer) then otherMaker = name end end
             end
-            if otherMaker and ns.receive(db, other.json, otherMaker, me, roster, true) then
+            local lateKind, lateWhy
+            if otherMaker then lateKind, lateWhy = ns.receive(db, other.json, otherMaker, me, roster, true) end
+            if lateKind then
                 other.done, other.held, landed = true, nil, true
+                if lateKind == "war-sealed" and ns.warSealedLate then pcall(ns.warSealedLate, lateKind, lateWhy) end
             end
         end
     end

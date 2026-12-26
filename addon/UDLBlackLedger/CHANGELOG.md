@@ -12,6 +12,11 @@
 - Inner Council: a new seat gets the ban list and the member notes.
 - Thank avenger waits for a member who is offline.
 - Two members logging in within a minute both get what they missed.
+- A break of a Blood Pact, a closed warband and an answered Warden request stay that way for every member.
+- Claimed Grounds: the week's automatic pick never replaces one made by an Officer or the Arch Lich.
+- Dungeon times: clearing one member's time no longer brings back another's on the same boss.
+- The Black List never holds the same name twice in a season.
+- A Call to Arms leaves before every other message.
 
 ## 0.250.0
 - Tonight's haul: your Souls, best moment and closest goal, shown while the game counts down to log out.
