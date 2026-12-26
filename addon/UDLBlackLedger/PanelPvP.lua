@@ -9613,6 +9613,11 @@ function G.soulsModern()
     else
         rows[1] = "Myrkul's Hunger rests. Four times a day it wakes without warning, for 20 minutes."
     end
+    if G.haulOn() then
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Tonight's haul:"
+        for _, f in ipairs((G.haulFacts())) do item(f[1] .. ": " .. safeText(f[2]) .. ".") end
+    end
     rows[#rows+1] = ""
     rows[#rows+1] = "Recent souls:"
     if #s.recent == 0 then item("None yet. Your next honorable kill takes one.") end

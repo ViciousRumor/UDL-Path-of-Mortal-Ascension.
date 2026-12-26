@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.250.0"] = "Tonight's haul: your Souls, best moment and closest goal as you log out",
     ["0.249.0"] = "Every button in Settings says why when it refuses",
     ["0.248.0"] = "Words are shown whole on every screen and tracker",
     ["0.247.0"] = "Look settings on every screen",

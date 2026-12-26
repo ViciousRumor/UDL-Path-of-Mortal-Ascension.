@@ -5184,6 +5184,7 @@ function G.intelAlert(text, kind, name)
     return r
 end
 G.SP_READ = {}
+G.HAUL_EVENTS = {PLAYER_CAMPING = true, PLAYER_QUITING = true, LOGOUT_CANCEL = true}   -- the game's own logout countdown
 function G.SP_READ.away()
     local since = G.spAwaySince
     local now = time()
@@ -5223,7 +5224,8 @@ function G.SP_READ.event()
     end
     return d
 end
-function G.SP_READ.oath()
+-- The Oaths of your Path still open, with what is counted for each. nil without a Path.
+function G.oathItems()
     if not db.path then return nil end
     local items = {}
     for _, id in ipairs(db.path.quests or {}) do
@@ -5236,7 +5238,11 @@ function G.SP_READ.oath()
             items[#items+1] = it
         end
     end
-    return {text = ns.splashOath(items), view = G.spView("quests")}
+    return items
+end
+function G.SP_READ.oath()
+    local items = G.oathItems()
+    return items and {text = ns.splashOath(items), view = G.spView("quests")} or nil
 end
 function G.SP_READ.whispers()
     if not G.featureOn("whispers") then return nil end
@@ -7927,6 +7933,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         if G.guildOK() then refreshRoster(); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
         return
     end
+    if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
     if event == "PLAYER_LOGOUT" then pcall(G.phylLogout); pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
@@ -7981,6 +7988,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         C_Timer.After(30, function() pcall(G.welcome) end)
         G.registerBountyEvents(self)
         pcall(self.RegisterEvent, self, "PLAYER_LOGOUT")
+        for e in pairs(G.HAUL_EVENTS) do pcall(self.RegisterEvent, self, e) end
         G.sessionStart = time()
         C_Timer.After(35, function() pcall(G.showLastSession) end)
         G.lastHK = G.honorKills()

@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.250.0
+- Tonight's haul: your Souls, best moment and closest goal, shown while the game counts down to log out.
+- Logged out at an inn or closed the game at once? The next login splash shows it.
+- Souls of the Slain has a Tonight's haul card. /bl haul shows it any time.
+- It pays nothing. Its switch is in Settings, Feature switches, Guild life.
+
 ## 0.249.0
 - Settings: a button that refuses says why at the foot of the window.
 - Settings: Wraith eyes can be changed. Before, pressing it did nothing.

@@ -4518,7 +4518,7 @@ do
         seen[w[1]] = true
     end
     for key, list in pairs(vns.SCREEN_WORDS) do for _, t in ipairs(list) do check(vns.WORD_BY[t:lower()], key .. " lists a name that is explained: " .. t) end end
-    check(#vns.wordsFor("souls") == 11 and vns.wordsFor("souls")[1]:find("^Souls: "), "a screen's ? lists its names")
+    check(#vns.wordsFor("souls") == 12 and vns.wordsFor("souls")[1]:find("^Souls: "), "a screen's ? lists its names")
     local hits = VP.findSearch("blooding")
     local word
     for _, h in ipairs(hits) do if h.kind == "Word" then word = h end end
@@ -22334,6 +22334,60 @@ do
     for _, test in ipairs(ns.TESTS) do if test.key == "undo" then local ok, line = pcall(test.run); check(ok and line:find("Undo is off", 1, true), "the Undo sample says Undo is off") end end
     ns.setFeature(ui, "undo", undo ~= false)
     G.openTab("home")
+end
+-- 0.250.0: Tonight's haul. Souls, the best moment and the closest goal of one evening, as you log out or at the next login.
+do
+    local ns, G, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv
+    local d = {ui = {}, log = {}}
+    local s = ns.souls(d)
+    s.earned = 40
+    ns.haulSeen(d, 1000); s.earned = 52
+    table.insert(s.recent, 1, {at = 1100, enemy = "Oldfoe", tier = "rare", gain = 4}); table.insert(s.recent, 1, {at = 1200, enemy = "Lastfoe", tier = "common", gain = 1})
+    table.insert(s.recent, {at = 900, enemy = "Before", tier = "legendary", gain = 80})
+    ns.haulSeen(d, 1300)
+    local x = ns.haulOf(d, ns.haul(d).from, ns.haul(d).base, 1300)
+    check(x.souls == 12 and x.best == "Oldfoe slain for 4 Souls", "Souls since the start, and the best kill of this evening only: " .. tostring(x.best))
+    d.log = {{t = 1150, kind = "battleground", detail = "Battleground finished: Warsong Gulch (won)", data = {won = true}}}
+    check(ns.haulBest(d, 1000, 1300) == "Warsong Gulch won", "a win comes before a plain kill")
+    d.log[2] = {t = 1160, kind = "boss", data = {name = "Edwin VanCleef"}}; check(ns.haulBest(d, 1000, 1300) == "Edwin VanCleef defeated", "a boss before a win")
+    d.log[3] = {t = 1170, kind = "level", data = {level = 40}}; check(ns.haulBest(d, 1000, 1300) == "You reached level 40", "a level before a boss")
+    s.recent[1].tier = "epic"; s.recent[1].gain = 9; check(ns.haulBest(d, 1000, 1300) == "Lastfoe slain for 9 Souls", "an Epic soul before all")
+    ns.haulSeen(d, 1300 + 500); check(ns.haul(d).from == 1000, "a reload goes on with the same evening")
+    ns.haulSeen(d, 1800 + 601); check(ns.haul(d).from == 2401 and ns.haul(d).last.souls == 12, "a longer absence closes it")
+    ns.haulSeen(d, 9000); check(ns.haul(d).last == nil, "an evening with nothing leaves nothing")
+    s.earned = 60; ns.haul(d).told = true; ns.haulSeen(d, 20000); check(ns.haul(d).last == nil and not ns.haul(d).told, "one you saw is not shown again")
+    ns.haulSeen(d, 500); check(ns.haul(d).from == 500, "a clock moved back starts anew")
+    check(ns.haulGoal({{name = "a", have = 0, need = 5}, {name = "b", have = 5, need = 5}}) == nil and ns.haulGoal({{name = "a", have = 1, need = 5}, {name = "b", have = 4, need = 5}, {name = "c"}}).name == "b", "the closest goal that has begun")
+    ns.marks(d).counts.shield = 24; check(ns.haulGoal(ns.haulMarks(d)).name == "Silver Shield of the Fallen", "the next step of a mark")
+    -- In the game.
+    local db, ui, P = pe.db, pe.db.ui, G.practice
+    local was, part, recent, log, souls = db.log, ns.pve(db).haul, ns.souls(db).recent, db.log, ns.souls(db).earned
+    G.practice, ns.souls(db).recent, db.log = nil, {}, {}
+    ns.haulStart(db, clock); G.spHide()
+    rumor.event("PLAYER_CAMPING"); check(not (G.spFrame and G.spFrame:IsShown()), "nothing to show, nothing shown")
+    ns.souls(db).earned = souls + 7
+    local held = ns.souls(db).held
+    rumor.event("PLAYER_CAMPING"); check(G.spFrame:IsShown() and G.spFrame.lines[2].text:find("Souls earned: 7 in ", 1, true) and ns.haul(db).told, "it shows as the game counts down")
+    check(ns.souls(db).held == held, "it pays nothing")
+    rumor.event("LOGOUT_CANCEL"); check(not G.spFrame:IsShown() and not ns.haul(db).told, "staying takes it away")
+    rumor.event("PLAYER_QUITING"); check(G.spFrame:IsShown(), "leaving the game too"); G.spHide(); G.haulUp, ns.haul(db).told = nil, nil
+    ns.haul(db).seen = clock - 700; ns.haulSeen(db, clock)
+    check(G.SP_READ.haul().text == "7 Souls" and ns.splashLines(ui, {haul = G.SP_READ.haul()})[2] ~= nil, "the next login has the line")
+    ns.setFeature(ui, "haul", false); check(G.SP_READ.haul() == nil and not pcall(G.haulCmd), "off means gone")
+    G.spHide(); ns.haulStart(db, clock).base = 0; rumor.event("PLAYER_CAMPING"); check(not G.spFrame:IsShown(), "and nothing at logout")
+    ns.setFeature(ui, "haul", true)
+    ns.pve(db).haul, ns.souls(db).recent, db.log, ns.souls(db).earned, G.practice = part, recent, was, souls, P
+    for _, t in ipairs(ns.TESTS) do if t.key == "haul" then check(pcall(t.run), "the sample") end end
+    G.spHide()
+    -- Practice: its own evening, and the real one goes on.
+    local mine = ns.pve(db).haul
+    PVE.open(rumor); rumor.env.SlashCmdList.UDLBLACKLEDGER("practice officer")
+    ns.haulStart(db, clock); ns.haul(db).seen = clock - 500
+    G.ownTick(); check(pe.db ~= db and ns.haul(db).seen == clock and not ns.pvePart(pe.db, "haul").from, "practice does not end the evening")
+    PVE.step(G.practiceHaul, "one kill. Souls of the Slain has the card"); check(G.haulFacts()[2][2]:find("Dawnbrand slain", 1, true), "the best moment")
+    PVE.step(G.practiceHaul, "counts down to log out"); check(G.spFrame:IsShown() and G.spFrame.lines[1].text == "Tonight's haul", "the card")
+    PVE.step(G.practiceHaul, "the login splash shows it"); check(ns.haul(pe.db).last ~= nil, "kept for the next login")
+    G.spHide(); PVE.close(rumor); ns.pve(db).haul = mine
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

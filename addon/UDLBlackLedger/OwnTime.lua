@@ -7,6 +7,7 @@ local low = ns.lowName
 
 ns.addFeature({key = "reaping", name = "The Reaping", line = "Your own 30 minutes, any time. Beat your best score for Souls, once a day", group = "Guild life", trackers = {"reaping"}})
 ns.addFeature({key = "restedsouls", name = "Rested Souls", line = "After 3 days or more away, your first hour back pays more Souls", group = "Guild life"})
+ns.addFeature({key = "haul", name = "Tonight's haul", line = "Your Souls, best moment and closest goal, shown as you log out", group = "Guild life"})
 ns.addAlert({key = "reaping", name = "The Reaping: your score at the end", feature = "reaping", group = "Guild life", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "reapask", name = "The Reaping: your group starts one", feature = "reaping", group = "Guild life", sound = "horn", cooldown = 0})
 ns.BOX_SWITCH.reaping = "reaping"
@@ -179,3 +180,66 @@ end
 
 ns.PRACTICE_REAPING = {"ask", "score", "first", "beat", "board"}
 ns.PRACTICE_RESTED = {"back", "paid", "over"}
+
+-- Tonight's haul (0.250.0) -------------------------------------------------------------------------------------------------------
+-- What one evening brought: read from the records other parts keep. It pays nothing and nothing is sent.
+ns.HAUL_GAP = 600      -- seconds away that end an evening. A reload or a short break goes on with the same one.
+ns.PRACTICE_HAUL = {"earn", "leave", "back"}
+function ns.haul(db) return ns.pvePart(db, "haul") end
+function ns.haulStart(db, now)
+    local h = ns.haul(db)
+    h.from, h.base, h.seen, h.told = now, ns.souls(db).earned, now, nil
+    return h
+end
+-- Called while the game runs. The first call after a longer absence closes the last evening and starts a new one.
+function ns.haulSeen(db, now)
+    local h = ns.haul(db)
+    if h.from and math.abs(now - (tonumber(h.seen) or 0)) <= ns.HAUL_GAP then h.seen = now return h end
+    if h.from then
+        local was = ns.haulOf(db, h.from, h.base, h.seen)
+        h.last = not h.told and (was.souls > 0 or was.best) and was or nil
+    end
+    return ns.haulStart(db, now)
+end
+-- The best moment, in this order: an Epic or Legendary soul, a level, a boss, a battleground won, then the best kill.
+function ns.haulBest(db, from, to)
+    local kill
+    for _, r in ipairs(ns.souls(db).recent) do
+        local at = tonumber(r.at) or 0
+        if at >= from and at <= to and (tonumber(r.gain) or 0) > 0 and (not kill or r.gain > kill.gain) then kill = r end
+    end
+    local slain = kill and ("%s slain for %s"):format(tostring(kill.enemy or "An enemy"), ns.plural(kill.gain, "Soul"))
+    if kill and ((ns.SOUL_TIER_BY[kill.tier] or {}).index or 1) >= 4 then return slain end
+    local level, boss, won
+    for _, e in ipairs(db.log or {}) do
+        if type(e.t) == "number" and e.t >= from and e.t <= to then
+            local d = type(e.data) == "table" and e.data or {}
+            if e.kind == "level" and tonumber(d.level) then level = math.max(level or 0, tonumber(d.level))
+            elseif e.kind == "boss" and d.name then boss = tostring(d.name)
+            elseif e.kind == "battleground" and d.won then won = tostring(e.detail or ""):match("^Battleground finished: (.-) %(won%)") or won end
+        end
+    end
+    return level and "You reached level " .. level or boss and boss .. " defeated" or won and won .. " won" or slain
+end
+function ns.haulOf(db, from, base, to)
+    return {from = from, to = to, souls = math.max(0, ns.souls(db).earned - (tonumber(base) or 0)), best = ns.haulBest(db, from, to)}
+end
+-- The goal closest to done. goals: {{name, have, need, view}}. One not begun or already done is left out.
+function ns.haulGoal(goals)
+    local best
+    for _, g in ipairs(goals) do
+        local have, need = tonumber(g.have), tonumber(g.need)
+        if have and need and have > 0 and have < need and (not best or have / need > best.have / best.need) then best = g end
+    end
+    return best
+end
+-- The next step of each prestige mark that has steps.
+function ns.haulMarks(db)
+    local out, m = {}, ns.marks(db)
+    for _, def in ipairs(ns.MARKS) do
+        local n = m.counts[def.key] or 0
+        local tier = def.kind == "tiers" and ns.markTier(def, n) + 1
+        if tier and def.tiers[tier] then out[#out+1] = {name = ns.TIER_NAMES[tier] .. " " .. def.name, have = n, need = def.tiers[tier], view = "season"} end
+    end
+    return out
+end
