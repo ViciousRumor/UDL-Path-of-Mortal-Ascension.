@@ -32,6 +32,7 @@ Don't know a word? Select it.
 - Souls are the guild's currency, kept as one total. Dying takes none.
 - Kill combo: kills within 15 minutes of each other count up to 5 times. A death ends it.
 - The Leaderboard shows how many Souls each member has.
+- Tonight's haul: Souls, best moment and closest goal since you logged in. It shows as you log out, on this screen and with /bl haul.
 
 ## Fighting together
 

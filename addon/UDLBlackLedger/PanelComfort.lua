@@ -117,7 +117,8 @@ function G.breakAfter()
     c.breakVersion = G.myVersion or c.breakVersion
     if G.practice or not G.featureOn("backbreak") then return end
     local days = ns.breakDays(G.breakSince, time())
-    if days >= ns.BREAK_DAYS then G.breakShow(G.breakInfo(days, G.breakSince)) end
+    -- This page takes the place of the splash, so the last haul waits for the next one.
+    if days >= ns.BREAK_DAYS then ns.haul(db).last = G.haulHeld; G.breakShow(G.breakInfo(days, G.breakSince)) end
 end
 
 -- 248 After the fight ------------------------------------------------------------------------------------------------

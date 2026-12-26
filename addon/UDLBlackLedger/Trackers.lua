@@ -2022,6 +2022,8 @@ G.slash = {
             "/bl reap start, group, join or stop - The Reaping alone, with your group, joined or ended early",
             "/bl practice reaping - five steps: a group start, the score, the first best, a new best, the board",
             "/bl practice rested - three steps: back after days away, a payment, the hour is over",
+            "/bl haul - Tonight's haul: your Souls, best moment and closest goal since you logged in",
+            "/bl practice haul - three steps: an hour of play, logging out, the next login",
             "/bl waiting - open the first line on Waiting for you",
             "/bl practice handsfree - five steps: a mission, a match goal, The Reaping, a waiting question, opening it",
             "/bl practice clicks - eight steps: event, answer, proof, battleground, pace, poll, report and loot rule",
@@ -3004,11 +3006,14 @@ do
 end
 -- The splash and the Souls tracker.
 function ns.SPLASH_TEXT.rested(d) return ("Rested. Your first %s more Souls"):format((d.hours or 1) == 1 and "hour pays" or d.hours .. " hours pay") end
+function ns.SPLASH_TEXT.haul(d) return d.text and "Last haul: " .. d.text or nil end
 function G.SP_READ.rested() return G.restSplash() end
+function G.SP_READ.haul() return G.haulSplash() end
 do
     local split = ns.splashSplit
     function ns.splashSplit(line)
         if line.kind == "rested" then return "Rested", (tostring(line.text):gsub("^Rested%. ", "")) end
+        if line.kind == "haulnow" then return tostring(line.text):match("^(.-): (.+)$") end
         return split(line)
     end
     local souls = G.TRACKER_BY.souls
@@ -3025,6 +3030,12 @@ do
     end
 end
 G.slash.reap = function(rest) local ok, msg = G.pveDo(G.reapCmd, rest) return not ok and msg or nil end
+G.slash.haul = function() local ok, msg = G.pveDo(G.haulCmd) return not ok and msg or nil end
+ns.addTest({key = "haul", about = "Tonight's haul: what shows while the game counts down to log out", run = function()
+    G.spShow({{text = "Tonight's haul", kind = "title"}, {text = "Souls earned: 23 in 1 h 12 min", kind = "haulnow"},
+        {text = "Best moment: Samplefoe slain for 9 Souls", kind = "haulnow"}, {text = "Closest goal: The Answered Call, 4 of 5", kind = "haulnow"}})
+    return "A sample haul. Nothing is paid"
+end})
 ns.addTest({key = "reaping", about = "The Reaping: the box, and how a group start and a new best show", run = function()
     G.pveDo(G.reapBox)
     G.alert("reapask", "Sample: Morth starts The Reaping with the group", {force = true})

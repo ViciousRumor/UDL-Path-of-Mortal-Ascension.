@@ -604,6 +604,7 @@ function ns.restoreSettings(db, index, now)
     assert(b and type(b.ui) == "table", "No backup of your settings there")
     local ui = copyTable(b.ui)
     ns.backupSettings(db, now)
+    ui.tracked, ui.trackedAt, ui.trackPin = db.ui.tracked, db.ui.trackedAt, db.ui.trackPin   -- the map as it is now
     for k in pairs(db.ui) do db.ui[k] = nil end
     for k, v in pairs(ui) do db.ui[k] = v end
     return b.at

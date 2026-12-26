@@ -1356,7 +1356,7 @@ function refresh()
     cards.intel:SetShown(myRank() ~= nil)
     cards.runs:SetShown(myRank() ~= nil)
     cards.ask:SetShown(myRank() ~= nil)
-    cards.firststeps:SetShown(myRank() == "Recruit")
+    cards.firststeps:SetShown(myRank() == "Recruit" and not G.stepsOver())
     cards.watch:SetShown(myRank() == "Inner Council")
     cards.membernotes:SetShown(myRank() == "Inner Council")
     cards.rosterbook:SetShown(myRank() == "Inner Council")
@@ -2529,7 +2529,6 @@ G.wpAllTime = action(views.worldpvp, 0, 150, "Show: this week", function() db.ui
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
 G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
-    G.openTab("guild")
     showView("placebounty")
     local name = G.kosName:GetText()
     if name and name:find("<", 1, true) and G.gbOnNow() then return G.gbForm(name) end
@@ -2896,6 +2895,16 @@ function G.warReceived(kind, reason)
         local v = ns.reviews(db).mine[reason]
         if v then G.alert("reviewanswer", ("%s answered your Death Review"):format(v.to), {subject = reason}) end
     elseif kind == "tip" then
+        local tip
+        for _, class in ipairs(ns.ENEMY_CLASSES) do
+            local t = ns.tips(db, class)[reason]
+            if t then tip = t; tip.class = class end
+        end
+        -- Told once: a member coming online makes others send theirs again.
+        if tip and not tip.told and not ns.sameName(tip.by, me) then
+            tip.told = true
+            if G.serverNow() - (tonumber(tip.at) or 0) < 86400 then G.alert("tips", ("%s wrote a tip against a %s"):format(tip.by, tip.class), {subject = reason}) end
+        end
         if G.nav and G.nav.view == "intel" then refresh() end
     elseif kind == "bl-seen" and type(reason) == "table" and not ns.sameName(reason.by, me) then
         G.alert("blacklistseen", ("Black List: %s seen in %s by %s"):format(reason.name, reason.zone, reason.by), {subject = reason.name})
@@ -5184,6 +5193,7 @@ function G.intelAlert(text, kind, name)
     return r
 end
 G.SP_READ = {}
+G.HAUL_EVENTS = {PLAYER_CAMPING = true, PLAYER_QUITING = true, LOGOUT_CANCEL = true}   -- the game's own logout countdown
 function G.SP_READ.away()
     local since = G.spAwaySince
     local now = time()
@@ -5223,7 +5233,8 @@ function G.SP_READ.event()
     end
     return d
 end
-function G.SP_READ.oath()
+-- The Oaths of your Path still open, with what is counted for each. nil without a Path.
+function G.oathItems()
     if not db.path then return nil end
     local items = {}
     for _, id in ipairs(db.path.quests or {}) do
@@ -5236,7 +5247,11 @@ function G.SP_READ.oath()
             items[#items+1] = it
         end
     end
-    return {text = ns.splashOath(items), view = G.spView("quests")}
+    return items
+end
+function G.SP_READ.oath()
+    local items = G.oathItems()
+    return items and {text = ns.splashOath(items), view = G.spView("quests")} or nil
 end
 function G.SP_READ.whispers()
     if not G.featureOn("whispers") then return nil end
@@ -7772,6 +7787,8 @@ afterReceive = function(kind, reason)
         -- Recruiters and Inner Council tell this one member what the others may not see.
         pcall(G.talkTell, reason)
         pcall(G.stayCatchUp, reason)
+        local setup = roster[reason] and not G.setupBusy() and ns.setupFor(db, me, reason)
+        if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.
         if time() - G.lastSyncReply >= 60 then
             G.lastSyncReply = time()
@@ -7927,6 +7944,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         if G.guildOK() then refreshRoster(); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
         return
     end
+    if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
     if event == "PLAYER_LOGOUT" then pcall(G.phylLogout); pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
@@ -7981,6 +7999,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         C_Timer.After(30, function() pcall(G.welcome) end)
         G.registerBountyEvents(self)
         pcall(self.RegisterEvent, self, "PLAYER_LOGOUT")
+        for e in pairs(G.HAUL_EVENTS) do pcall(self.RegisterEvent, self, e) end
         G.sessionStart = time()
         C_Timer.After(35, function() pcall(G.showLastSession) end)
         G.lastHK = G.honorKills()

@@ -195,10 +195,108 @@ function G.restLine()
 end
 function G.restSplash() return G.restLive() and {hours = ns.pveNum(db, "rest-hours")} or nil end
 
+-- Tonight's haul ---------------------------------------------------------------------------------------------------------------
+function G.haulOn() return db ~= nil and db.ui ~= nil and G.featureOn("haul") end
+function G.haulNow()
+    local h, now = ns.haul(db), time()
+    if not h.from then h = ns.haulStart(db, now) end
+    return ns.haulOf(db, h.from, h.base, now, h.top)
+end
+-- What has a count: your Oaths, today's War mission and the next step of a prestige mark.
+function G.haulGoals()
+    local out = {}
+    for _, it in ipairs(G.oathItems() or {}) do
+        if it.st == "open" then out[#out+1] = {name = it.name, have = it.have, need = it.need, view = "quests"} end
+    end
+    if G.miOn("warmissions") and not ns.missionDone(db, G.serverNow()) then
+        local m = ns.mission(db)
+        for _, d in ipairs(ns.MISSIONS) do
+            -- Nothing picked counts only while Hands-free is on, as on the War Room.
+            local by = m.key == d.key and m.by or not m.key and G.handsOn() and ns.missionPart(db, d.key).by
+            local have, zone = ns.missionAt(db, by or {})
+            if by and not G.miShut(d.key, zone) then
+                out[#out+1] = {name = "War mission " .. d.name, have = have, need = ns.missionNeed(db, d.key), view = "warroom"}
+            end
+        end
+    end
+    if G.featureOn("season") then for _, g in ipairs(ns.haulMarks(db)) do out[#out+1] = g end end
+    return out
+end
+-- The facts of this evening: {heading, words, screen}.
+function G.haulFacts()
+    local x, goal, out = G.haulNow(), ns.haulGoal(G.haulGoals()), {}
+    local mins = math.floor((x.to - x.from) / 60)
+    if G.soulsOn() then
+        out[1] = {"Souls earned", ("%d in %s"):format(x.souls, mins >= 60 and ("%d h %d min"):format(math.floor(mins / 60), mins % 60) or mins .. " min"), "souls"}
+    end
+    out[#out+1] = {"Best moment", x.best or "None yet", "souls"}
+    out[#out+1] = {"Closest goal", goal and ("%s, %d of %d"):format(goal.name, goal.have, goal.need) or "None begun yet", goal and goal.view}
+    return out, x
+end
+function G.haulShow()
+    local lines, facts, x = {{text = "Tonight's haul", kind = "title"}}, G.haulFacts()
+    for _, f in ipairs(facts) do lines[#lines+1] = {text = f[1] .. ": " .. f[2], kind = "haulnow", view = G.spView(f[3])} end
+    G.spShow(lines)
+    return x
+end
+-- The game counts down before you leave. At an inn it does not, so the next login shows the line instead.
+function G.haulEvent(event)
+    if event == "LOGOUT_CANCEL" then
+        if G.haulUp then G.haulUp = nil; ns.haul(db).told = nil; G.spHide() end
+        return
+    end
+    if G.practice or not G.haulOn() then return end
+    local x = G.haulNow()
+    if x.souls == 0 and not x.best then return end
+    G.haulShow()
+    G.haulUp, ns.haul(db).told = true, true
+    G.spUntil = time() + 20   -- as long as the game's countdown
+end
+function G.haulCmd()
+    assert(G.haulOn(), "Tonight's haul is off in Settings, Feature switches")
+    G.haulShow()
+    return ""
+end
+-- Once at the next login, when you left without seeing it.
+function G.haulSplash()
+    local l = G.haulOn() and ns.haul(db).last
+    if not l then return nil end
+    local parts = {}
+    if G.soulsOn() and l.souls > 0 then parts[1] = ns.plural(l.souls, "Soul") end
+    parts[#parts+1] = l.best
+    return {text = #parts > 0 and table.concat(parts, ". ") or nil, view = G.spView("souls")}
+end
+function G.practiceHaul()
+    local P, step, n = G.practiceStep("haul", ns.PRACTICE_HAUL, G.haulOn(), "Tonight's haul")
+    if not P then return false, step end
+    local h, line = ns.haul(db), nil
+    if step == "earn" or not h.from then
+        ns.haulStart(db, time() - 3600)
+        G.addSouls(6)
+        table.insert(ns.souls(db).recent, 1, {at = time() - 1800, enemy = "Dawnbrand", tier = "rare", gain = 6, rank = 0})
+        line = "an hour of play and one kill. Souls of the Slain has the card"
+    end
+    if step == "leave" then
+        G.haulShow()
+        line = "what you see while the game counts down to log out"
+    elseif step == "back" then
+        h.told, h.seen = nil, time() - ns.HAUL_GAP - 1
+        ns.haulSeen(db, time())
+        pcall(G.spShow)
+        line = "you left at an inn, so the login splash shows it"
+    end
+    if frame and frame:IsShown() then refresh() end
+    return G.practiceTold("haul", n, #ns.PRACTICE_HAUL, line)
+end
+
 -- Every second -------------------------------------------------------------------------------------------------------------------
 function G.ownTick()
     if not (db and db.ui and me) then return end
     if not G.practice then G.restRead(); ns.restSeen(db, G.serverNow()) end
+    -- Practice is part of the same evening, so the real record keeps its time.
+    local real = G.practice and G.practice.real and G.practice.real.db or db
+    ns.haulSeen(real, time())
+    if not G.haulUp then ns.haul(real).told = nil end   -- back after the card was seen: the evening goes on
     if not G.reapOn() then return end
     G.reapCheck()
     local out = G.gp and G.gp.out.reap

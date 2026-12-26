@@ -9,6 +9,9 @@ ns.BRING_EARLY = 15        -- minutes before the start an event counts as on
 ns.BRING_LONG = 180        -- minutes an event without an end counts as on
 ns.BRING_KINDS = {Other = true, Drill = true, ["Duel night"] = true}   -- open world only: guild messages wait inside instances
 
+-- 0.250.0: these too, when a place is set. Nobody can bring you to Anywhere.
+ns.BRING_PLACED = {Sermon = true, ["Guild hunt"] = true, ["Guild contest"] = true}
+
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
 function ns.bringBook(db)
@@ -20,7 +23,7 @@ function ns.bringBook(db)
 end
 -- Is this event on now? minutes: how long it lasts, when known.
 function ns.eventOn(e, realmNow, minutes)
-    if type(e) ~= "table" or e.cancelled or not ns.BRING_KINDS[e.kind] or type(e.startsAt) ~= "string" then return false end
+    if type(e) ~= "table" or e.cancelled or not (ns.BRING_KINDS[e.kind] or ns.BRING_PLACED[e.kind] and e.place ~= ns.HUNT_ANY) or type(e.startsAt) ~= "string" then return false end
     local gone = ns.whenToMinutes(realmNow) - ns.whenToMinutes(e.startsAt)
     return gone >= -ns.BRING_EARLY and gone <= (minutes or ns.BRING_LONG)
 end

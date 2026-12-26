@@ -1424,7 +1424,6 @@ function G.makePoster()
     p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))
     p.bounty:SetText("Bounty")
     p.bounty:SetScript("OnClick", function(self)
-        G.openTab("guild")
         showView("placebounty")
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)
@@ -4382,7 +4381,7 @@ function G.spTick()
     -- At login: once the roster is known, a few seconds in, and never in combat.
     if not G.spTried and roster[me] and now - G.spStart >= 6 and not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
         G.spTried = true
-        if ns.splashDue(db.ui, G.today(), G.featureOn("splash")) then G.spLoginShown = true; pcall(G.spShow) end
+        if ns.splashDue(db.ui, G.today(), G.featureOn("splash")) then G.spLoginShown = true; pcall(G.spShow); G.haulHeld, ns.haul(db).last = ns.haul(db).last, nil end
     end
     if G.spFadeEnd and now >= G.spFadeEnd then G.spHide() end
     if G.spUntil and now >= G.spUntil then
@@ -5561,7 +5560,9 @@ function G.bmDraw()
 end
 function G.bmMinutes(e)
     local b = db.guildBattles and db.guildBattles[tostring(e.id):match("^EV%-(.+)$") or ""]
-    return b and b.minutes or nil
+    if b then return b.minutes end
+    -- A guild hunt and a contest have their own end.
+    return tonumber(e.from) and tonumber(e.to) and (e.to - e.from) / 60 or nil
 end
 function G.bmIsOn(e) return ns.eventOn(e, G.realmNow(), e and G.bmMinutes(e)) end
 -- The event being held now: the one you signed up for first, else the first to start.
@@ -5570,7 +5571,7 @@ function G.bmEvent()
     for id, e in pairs(db.events or {}) do
         if G.bmIsOn(e) then
             local s = db.signups and db.signups[id] and db.signups[id][tostring(me):lower()]
-            local rank = (s and s.status == "Coming" and "0" or "1") .. e.startsAt .. id
+            local rank = (s and s.status == "Coming" and "0" or "1") .. (e.from and "1" or "0") .. e.startsAt .. id   -- a long hunt never hides a meeting
             if not best or rank < best.rank then best = {rank = rank, e = e} end
         end
     end
@@ -8199,7 +8200,7 @@ function G.isTracked(name)
     return t and t:lower() == ns.shortName(tostring(name or "")):lower() or false
 end
 function G.trackPinMine()
-    local p = G.trackPin
+    local p = db.ui.trackPin
     if not (p and C_Map and C_Map.GetUserWaypoint) then return p ~= nil end
     local ok, at = pcall(C_Map.GetUserWaypoint)
     if not (ok and type(at) == "table" and at.position) then return false end
@@ -8208,8 +8209,8 @@ function G.trackPinMine()
 end
 function G.trackUnpin()
     if G.trackArrow and TomTom and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, G.trackArrow) end
-    if G.trackPin and G.trackPinMine() and C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
-    G.trackArrow, G.trackPin = nil, nil
+    if db.ui.trackPin and G.trackPinMine() and C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
+    G.trackArrow, db.ui.trackPin = nil, nil
 end
 -- Sets the pin. first: you just chose this enemy, so it may take the place of a pin you set yourself. Later moves never do.
 function G.trackPlace(e, first)
@@ -8223,10 +8224,12 @@ function G.trackPlace(e, first)
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
         local okAsk, can = pcall(function() return not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(e.mapID) end)
         if okAsk and can then
-            if not first and G.trackPin and not G.trackPinMine() then return "yours" end
+            -- A pin that is gone from the map is nobody's: only one you set yourself stays.
+            local okPin, there = pcall(function() return not C_Map.GetUserWaypoint or C_Map.GetUserWaypoint() ~= nil end)
+            if not first and db.ui.trackPin and not G.trackPinMine() and okPin and there then return "yours" end
             if pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(e.mapID, e.x, e.y)) then
                 if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
-                G.trackPin = {mapID = e.mapID, x = e.x, y = e.y}
+                db.ui.trackPin = {mapID = e.mapID, x = e.x, y = e.y}
                 G.can.track = "map"
                 return "map"
             end
@@ -8252,7 +8255,7 @@ function G.trackStart(name)
     assert(G.sightsOn(), "Guild sightings is off in Settings, Feature switches")
     local e = ns.sightsPrune(db, G.serverNow())[ns.shortName(tostring(name or "")):lower()]
     assert(e, "Nobody has seen " .. (tostring(name or "") ~= "" and tostring(name) or "that enemy") .. " in the last 30 minutes")
-    G.trackUnpin()
+    if not G.practice then G.trackUnpin() end
     db.ui.tracked, db.ui.trackedAt = e.name, e.at
     local how = G.trackPlace(e, true)
     if frame:IsShown() then refresh() end
@@ -8427,8 +8430,7 @@ function G.campBounty()
     end
     assert(offer == "place", "A bounty on " .. c.name .. " is open already")
     -- Opens the form with the name written in. You send it there.
-    G.openTab("guild")
-    G.openView("placebounty")
+    if frame:IsShown() then showView("placebounty") else G.openView("placebounty") end
     if UDLBlackLedgerBountyTarget then UDLBlackLedgerBountyTarget:SetText(c.name) end
     G.campHide()
     return "Write the gold and place the bounty on this screen"
@@ -8629,7 +8631,6 @@ end
 -- The form of Place Bounty for a whole guild.
 function G.gbForm(guild)
     G.placeGuild = true
-    G.openTab("guild")
     showView("placebounty")
     UDLBlackLedgerBountyTarget:SetText((tostring(guild or ""):match("<(.-)>") or tostring(guild or "")))
     refresh()
@@ -9613,6 +9614,11 @@ function G.soulsModern()
     else
         rows[1] = "Myrkul's Hunger rests. Four times a day it wakes without warning, for 20 minutes."
     end
+    if G.haulOn() then
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Tonight's haul:"
+        for _, f in ipairs((G.haulFacts())) do item(f[1] .. ": " .. safeText(f[2]) .. ".") end
+    end
     rows[#rows+1] = ""
     rows[#rows+1] = "Recent souls:"
     if #s.recent == 0 then item("None yet. Your next honorable kill takes one.") end
@@ -9813,7 +9819,6 @@ function G.worldpvpRow(M, i)
     r.bounty:SetSize(58, 18)
     r.bounty:SetText("Bounty")
     r.bounty:SetScript("OnClick", function(self)
-        G.openTab("guild")
         showView("placebounty")
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)
