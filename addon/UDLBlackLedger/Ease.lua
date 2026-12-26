@@ -253,6 +253,7 @@ end
 ns.BUTTON_HELP = {
     ["Previous"] = "Shows the one before.", ["Next"] = "Shows the next one.",
     ["Import approved Path"] = "Reads the approved Path pasted in the box and makes it yours.",
+    ["Open"] = "Goes to where this waits for you.",
     ["Read the rule"] = "Opens the handbook rule for this quest.",
     ["Prepare evidence"] = "Opens Evidence with this quest chosen.",
     ["Capture Proof"] = "Takes a stamped screenshot as proof for this quest.",

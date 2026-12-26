@@ -258,7 +258,8 @@ function G.modernShell(width, height)
     G.bannerTitle:ClearAllPoints()
     G.bannerTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", 77, -16)
     G.bannerTitle:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
-    if head then G.bannerTitle:SetFont(head, 16, ""); M.sub:SetFont(head, 9, ""); M.help.text:SetFont(head, 14, "") end
+    if head then G.bannerTitle:SetFont(head, 16, ""); M.sub:SetFont(head, 9, ""); M.help.text:SetFont(head, 14, "")
+    else M.sub:SetFontObject(UDLFontHighlightSmall); M.help.text:SetFontObject(UDLFontHighlight) end
     M.sub:ClearAllPoints()
     M.sub:SetPoint("TOPLEFT", G.bannerTitle, "BOTTOMLEFT", 1, -3)
     -- The search fills the room between the name and Help.
@@ -548,6 +549,10 @@ end
 -- 0.234.0: one of the marks on a texture: "check" is done or yours, "plus" is click to add, "lock" is locked,
 -- and "ring" is not done yet.
 function G.modernMark(tex, name, color)
+    if not name then   -- section cards off: the row keeps its own small icon
+        if tex.mMark then tex.mMark = nil; tex:SetTexCoord(0, 1, 0, 1); tex:SetVertexColor(1, 1, 1, 1) end
+        return
+    end
     tex.mMark = name
     tex:SetTexture(ns.MODERN_ART .. "Icons")
     tex:SetTexCoord(ns.modernIcon(name))
