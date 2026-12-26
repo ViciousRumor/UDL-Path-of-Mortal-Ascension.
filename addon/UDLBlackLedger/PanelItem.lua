@@ -1,7 +1,7 @@
+local addonName, ns = ...
 -- Black Ledger: an item in a box is a real item (0.252.0).
 -- The mouse over it shows its tooltip, with what you wear in that place right beside it. A click keeps both open.
 -- Shift-click puts its link in the chat line. It reads the game's item data and changes nothing.
-local _, ns = ...
 setfenv(1, ns.panelEnv)
 
 -- An item here is {item = name, id = number, tail = the link's numbers}. What the game is asked for.
