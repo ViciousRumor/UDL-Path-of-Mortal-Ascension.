@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.238.0
+- Comfort and trust: five additions the owner approved (ideas 243, 244, 245, 246, 248). Each has its own switch.
+- Kinder streaks (Whispers of Myrkul, Myrkul's Omens): one line says when a missed day paused a streak. It did not reset. The best stays on record.
+- The streak rules themselves are unchanged: since 0.112.0 a missed day pauses a streak and never resets it. See the question in the pull request.
+- What the Ledger reads (Settings, What it reads): one page of facts on what the addon reads, never reads and shares, and how it was built.
+- Last heard: one small line at the foot of a screen with shared records says when that list last updated. It never says who.
+- Back from a break (Login splash): after 7 days away, one private page at login with rank news, new rulings, events ahead and addon changes.
+- After the fight (Battlegrounds and War Room, After): tap what went well and what went wrong. The group sees top answers, never names.
+- Answers are held inside a match or dungeon and sent after. The week's top answers show under Matchup notes.
+
 ## 0.237.0
 - People and leadership: six additions the owner approved (ideas 231, 232, 238, 239, 240, 247). Each has its own switch.
 - Skill tags (My guild record, Skills): tick what you can teach and mark what you want to learn. Guild Roster shows who matches.

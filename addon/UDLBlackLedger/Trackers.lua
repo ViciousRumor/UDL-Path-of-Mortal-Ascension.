@@ -3124,3 +3124,31 @@ G.peopleWhatOld = G.whatDoLines
 G.whatDoLines = function(...)
     return G.peopleWhatDo(G.peopleWhatOld(...))
 end
+
+-- 0.238.0: comfort and trust (PanelComfort.lua). After every screen, at login, after a match, and on Matchup notes.
+G.comfortRedrawOld = G.redraw
+G.redraw = function(...)
+    local a, b = G.comfortRedrawOld(...)
+    pcall(G.comfortDraw)
+    return a, b
+end
+G.comfortLayoutOld = G.layout
+G.layout = function(...)
+    pcall(G.comfortPages)
+    return G.comfortLayoutOld(...)
+end
+G.comfortSpOld = G.spTick
+G.spTick = function()
+    -- Once the login page had its turn this costs nothing more.
+    if G.breakDone then return G.comfortSpOld() end
+    if not G.breakRead then pcall(G.breakBefore) end
+    G.comfortSpOld()
+    if G.spTried then pcall(G.breakAfter) end
+end
+G.comfortGameOld = G.onGameTest
+G.onGameTest = function(event, ...)
+    if event == "PVP_MATCH_COMPLETE" and db and G.instanceKind() == "pvp" then pcall(G.afterNote, GetRealZoneText and GetRealZoneText() or "") end
+    return G.comfortGameOld(event, ...)
+end
+G.comfortMatchOld = G.matchupText
+G.matchupText = function(...) return G.afterMatchup(G.comfortMatchOld(...)) end

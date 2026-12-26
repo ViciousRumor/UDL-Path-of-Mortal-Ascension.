@@ -5046,6 +5046,11 @@ ns.addTest({key = "deedstates", about = "Deed states: the eight state words as c
     for _, st in ipairs(ns.DEED_STATES) do parts[#parts+1] = ns.deedChip(st) end
     return table.concat(parts, " ") .. " Your deeds show theirs on Deed evidence, the Favor ledger and My Path."
 end})
+ns.addTest({key = "comfort", about = "Comfort: a sample Back from a break page, as after 9 days away. Select it to close. Nothing is sent", run = function()
+    G.breakShow({days = 9, rank = myRank(), promoted = 2, joined = 3, rulings = 1, events = 2, nextEvent = "Sample raid night",
+        versions = ns.breakVersions("0.235.0", G.myVersion or "0.238.0")})
+    return "The sample page is on your screen. Select any line to close it. It is private to you."
+end})
 ns.addTest({key = "people", about = "People: a sample ruling in the Handbook and a sample count on Recruitment, for 60 seconds", run = function()
     local now, br = G.serverNow(), ns.pvePart(db, "brought")
     br["n:sample one"] = {name = "Sample one", source = "A guild event", at = now - 40 * 86400, joined = now - 40 * 86400}
@@ -7457,7 +7462,7 @@ G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows, G.settingHeads = 0, {}
 -- The groups of Settings (0.155.0). Every section stands in one of them; a test says so when a new one does not.
 G.SETTING_GROUPS = {
-    {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check"}},
+    {key = "you", name = "Your records", icon = "INV_Misc_GroupNeedMore", sections = {"This character", "Characters", "Records", "Profiles", "Practice", "Game check", "What it reads"}},
     {key = "features", name = "Features", icon = "INV_Misc_Gear_01", sections = {"Feature switches", "Raid night", "Bosses", "Dungeons and groups", "Quests and unlocks", "World and leveling", "Events and lore", "Other addons", "Guild switches and amounts"}},
     {key = "window", name = "Look", icon = "INV_Misc_Gem_Pearl_04", sections = {"Window", "Look", "Icons", "Login splash", "Behavior"}},
     {key = "alerts", name = "Alerts", icon = "INV_Misc_Horn_01", sections = {"Alert center", "Screen messages", "Notices", "Myrkul speaks"}},

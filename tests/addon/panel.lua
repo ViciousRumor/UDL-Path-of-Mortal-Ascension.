@@ -304,7 +304,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1559,7 +1559,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"Open all", "- Your records", "This character", "Characters", "Records", "Profiles", "Game check", "+ Features", "+ Look", "+ Alerts", "+ Trackers",
+        local want = {"Open all", "- Your records", "This character", "Characters", "Records", "Profiles", "Game check", "What it reads", "+ Features", "+ Look", "+ Alerts", "+ Trackers",
             "+ Path and deeds", "+ PvP", "+ Dungeons", "+ Guild life"}
         local okList, shown = true, 0
         for i, l in ipairs(G2.settingLinks) do if l:IsShown() then shown = shown + 1; okList = okList and l.label.text == want[i] end end
@@ -21605,6 +21605,135 @@ end
         check(#G.peopleRosterLines("Vigil") == 0, "streamer mode shows none of them")
         ns.stream.on = was
         check(ns.modernMain("myrecord", "Send concern") and ns.modernMain("handbook", "Propose ruling") and ns.modernMain("recruitment", "Save what brought them"), "each page names its one main action")
+        db.ui.features.starter = starter
+        G.lookRedraw(); G.layout()
+    end
+    -- 0.238.0: comfort and trust (ideas 243, 244, 245, 246, 248).
+    do
+        local ns = rumor.ns
+        local G = ns.panelEnv.G
+        local pe = ns.panelEnv
+        local db = pe.db
+        local t = G.serverNow()
+        for _, key in ipairs({"kindstreaks", "ledgerreads", "lastheard", "backbreak", "afterfight"}) do check(ns.FEATURE_BY[key], "the part has its own switch: " .. key) end
+        -- 243
+        check(ns.streakPaused(5, 10, 11) == 0 and ns.streakPaused(5, 10, 12) == 1 and ns.streakPaused(0, 10, 20) == 0, "a missed day is counted, and no streak means no pause")
+        local line = ns.streakLine("Devotion", 5, 9, 10, 13)
+        check(line and line:find("paused at 5", 1, true) and line:find("2 days missed", 1, true) and line:find("did not reset", 1, true) and line:find("Best 9", 1, true), "the line says paused, not reset, and the best: " .. tostring(line))
+        check(ns.streakLine("Omen", 5, 9, 10, 11) == nil, "no line when no day was missed")
+        local d0 = {}
+        local w = ns.whispers(d0)
+        w.streak, w.bestStreak, w.lastDone, w.day = 6, 12, 100, 100
+        ns.whisperDeal(d0, 104, t, math.random, nil)
+        check(ns.whispers(d0).streak == 6 and ns.whispers(d0).bestStreak == 12, "days missed never reset a Devotion streak or its best")
+        check(G.kindLine("whispers", d0), "Whispers of Myrkul says the streak is paused")
+        ns.setFeature(db.ui, "kindstreaks", false)
+        check(G.kindLine("whispers", d0) == nil, "with the switch off the line is gone")
+        ns.setFeature(db.ui, "kindstreaks", true)
+        -- 244
+        local n = 0
+        for _, s in ipairs(ns.LEDGER_READS) do for _, l in ipairs(s.lines) do n = n + 1; check(#l <= 84, "a fact fits one line: " .. l) end end
+        check(#ns.LEDGER_READS == 4 and n >= 16, "the page has its four parts")
+        -- 245
+        local dh = {}
+        check(ns.heardLine(dh, "lfg", t) == "Last heard: nothing yet" and ns.heardLine(dh, "favor", t) == nil, "only a screen with shared records has the line")
+        ns.heardMark(dh, "udl.need", t - 600)
+        ns.heardMark(dh, "bad schema!", t)
+        check(ns.heardLine(dh, "lfg", t) == "Last heard 10 minutes ago", "the line says when: " .. tostring(ns.heardLine(dh, "lfg", t)))
+        check(ns.heardLine(dh, "calendar", t) == "Last heard: nothing yet", "each screen has its own time")
+        local keys = 0
+        for k, v in pairs(ns.heard(dh)) do keys = keys + 1; check(type(v) == "number", "only a time is kept, never a name") end
+        check(keys == 1, "a malformed name is not kept")
+        check(ns.agoText(30) == "just now" and ns.agoText(4000) == "1 hour ago" and ns.agoText(3 * 86400) == "3 days ago", "the time reads in plain words")
+        local r = {Rumor = {rank = "Inner Council", seat = "Officer", online = true}, Vigil = {rank = "Squire", online = true}, ["Two Words"] = {rank = "Initiate", online = true}}
+        local dr = {}
+        local json = ns.toJson({schema = "udl.skills", version = 1, by = "Vigil", at = t, pid = "n:vigil", teach = {"Tanking"}, learn = {}})
+        ns.receive(dr, json, "Vigil", "Rumor", r)
+        check(ns.heard(dr)["udl.skills"], "a record from a guildmate sets the time")
+        local dr2 = {}
+        ns.receive(dr2, json, "Vigil", "Vigil", r)
+        check(not ns.heard(dr2)["udl.skills"], "your own record does not")
+        -- 246
+        check(ns.breakDays(t - 8 * 86400, t) == 8 and ns.breakDays(nil, t) == 0 and ns.breakDays(t - 3600, t) == 0, "days away are counted")
+        local v = ns.breakVersions("0.235.0", "0.237.0")
+        check(#v == 2 and v[1][1] == "0.237.0" and v[2][1] == "0.236.0", "what changed lists the versions since, newest first")
+        check(#ns.breakVersions(nil, "0.237.0") == 0, "with no version on record nothing is claimed")
+        local bl = ns.breakLines({days = 9, rank = "Squire", promoted = 1, joined = 2, rulings = 0, events = 1, nextEvent = "Raid", versions = v})
+        check(bl[1].kind == "title" and bl[1].text == "Back from a break: 9 days away" and #bl == 6, "the page has rank news, rulings, events and the addon's changes")
+        check(bl[2].text == "Rank news: you are Squire. 1 promotion, 2 new members", "rank news is counts: " .. bl[2].text)
+        -- 248
+        local da = {}
+        local function ans(as, sender, pid, f)
+            f.schema, f.version, f.by, f.at, f.pid = "udl.after", 1, sender, f.at or t, pid
+            local j = ns.toJson(f)
+            return ns.receivePve(da, j, ns.decode(j), sender, as, r, t)
+        end
+        check(ans("Rumor", "Vigil", "n:vigil", {place = "Arathi Basin", ended = t - 100, well = 1, wrong = 2}), "an answer is kept")
+        check(ans("Rumor", "Two Words", "n:two words", {place = "Arathi Basin", ended = t - 60, well = 1, wrong = 3}), "a second member's answer joins the same fight")
+        check(not ans("Rumor", "Vigil", "n:vigil", {place = "Arathi Basin", ended = t - 100, well = 9, wrong = 2}), "an answer that is not on the list is refused")
+        check(not ans("Rumor", "Vigil", "n:two words", {place = "Arathi Basin", ended = t - 100, well = 1, wrong = 2}), "nobody answers under another member's ID")
+        check(not ans("Rumor", "Vigil", "n:vigil", {place = "Arathi Basin", ended = t + 4000, well = 1, wrong = 2}), "a fight in the future is refused")
+        local tally = ns.afterTally(da, "Arathi Basin", t - 80)
+        check(tally.n == 2 and tally.well[1] == 2, "the answers of one fight are counted together")
+        ans("Rumor", "Vigil", "n:vigil", {place = "Arathi Basin", ended = t - 90, well = 3, wrong = 2})
+        tally = ns.afterTally(da, "Arathi Basin", t - 80)
+        check(tally.n == 2 and tally.well[3] == 1, "a member's second answer replaces the first")
+        local top = ns.afterTop({[1] = 1, [3] = 4, [2] = 4}, ns.AFTER_WELL, 2)
+        check(#top == 2 and top[1].i == 2 and top[2].i == 3, "the top answers come first, ties in list order")
+        check(ns.afterTally(da, "Warsong Gulch", t - 80).n == 0 and ns.afterWeek(da, t, 7).n == 2, "another place is another fight, and the week sums all")
+        for _, e in pairs(ns.afterPart(da)) do check(e.name == nil and e.by == nil, "no name is kept with an answer") end
+        -- The screens
+        local frame = rumor.env.UDLBlackLedgerFrame
+        if not frame:IsShown() then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+        db.ui.features = db.ui.features or {}
+        local starter = db.ui.features.starter
+        db.ui.features.starter = false
+        G.subTab = G.subTab or {}
+        for _, look in ipairs({"Modern", "Rounded"}) do
+            local skin = db.ui.skin
+            db.ui.skin = look; G.lookRedraw(); G.layout()
+            for _, view in ipairs({"battlegrounds", "warroom"}) do
+                G.subTab[view] = "after"
+                local ok, err = pcall(pe.showView, view)
+                local want = view ~= "warroom" or look == "Modern"
+                check(ok and (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown() or false) == want, "After opens on " .. view .. " under " .. look .. ": " .. tostring(want) .. " " .. tostring(err))
+                G.subTab[view] = nil
+                pcall(pe.refresh)
+                check(not (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown()), "and the screen comes back: " .. view)
+            end
+            pcall(pe.showView, "lfg")
+            check(G.heardText and G.heardText:IsShown() and (G.heardText:GetText() or ""):find("^Last heard"), "Looking for group has the Last heard line under " .. look)
+            pcall(pe.showView, "favor")
+            check(not G.heardText:IsShown(), "a screen of your own records has none")
+            pcall(pe.showView, "settings")
+            G.readsOpen = true; pcall(pe.refresh)
+            check(G.subPanes.settings and G.subPanes.settings.reads:IsShown(), "What the Ledger reads opens over Settings under " .. look)
+            G.readsOpen = nil; pcall(pe.refresh)
+            check(not G.subPanes.settings.reads:IsShown(), "and Back brings Settings back")
+            db.ui.skin = skin
+        end
+        ns.setFeature(db.ui, "lastheard", false)
+        pcall(pe.showView, "lfg")
+        check(not G.heardText:IsShown(), "with its switch off the Last heard line is gone")
+        ns.setFeature(db.ui, "lastheard", true)
+        ns.setFeature(db.ui, "afterfight", false)
+        G.subTab.battlegrounds = "after"; pcall(pe.showView, "battlegrounds")
+        check(not G.subPanes.battlegrounds.after:IsShown() and not G.subTabButtons.battlegrounds[2]:IsShown(), "with its switch off After is gone")
+        check(not pcall(G.afterSend), "and no answer can be sent")
+        ns.setFeature(db.ui, "afterfight", true)
+        G.subTab.battlegrounds = nil
+        ns.setFeature(db.ui, "ledgerreads", false)
+        G.readsOpen = true; pcall(pe.showView, "settings")
+        check(not G.subPanes.settings.reads:IsShown(), "with its switch off the page does not open")
+        ns.setFeature(db.ui, "ledgerreads", true)
+        G.readsOpen = nil
+        -- Back from a break on the splash window
+        local shown = G.breakShow(G.breakInfo(9, t - 9 * 86400))
+        check(#shown >= 5 and G.spFrame and G.spFrame:IsShown() and G.spUntil == nil, "the break page shows and stays until closed")
+        check(shown[#shown].text:find("^Skip"), "Skip closes it")
+        G.spHide()
+        check(not G.spFrame:IsShown(), "and it closes")
+        check(type(G.afterMatchup("Matchups:")) == "string", "Matchup notes take the week's top answers")
         db.ui.features.starter = starter
         G.lookRedraw(); G.layout()
     end
