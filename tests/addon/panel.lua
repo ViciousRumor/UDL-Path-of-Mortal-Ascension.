@@ -5005,7 +5005,7 @@ do
     network()
     local fast = vigil.ns.runs(vdb).list[1]
     check(fast.minutes == 30 and fast.personalBest and fast.beat == 45, "a faster run of the same place is your best yet")
-    check(vigil.env.printed[#vigil.env.printed]:find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
+    check(table.concat(vigil.env.printed, "\n"):find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
     check(morth.ns.guildRecords(morth.env.UDLBlackLedgerCharDB)[1].minutes == 30, "the guild's record moves to the new time")
 end
 do
@@ -5213,9 +5213,9 @@ do
     vigil.click("Bone Deck")
     vns.rites(vdb).draft.cards = {}
     VP.openView("bonedeck")
-    check(anyText(vigil, "Your hand: 0 of 5 cards") and anyText(vigil, "The Unbroken Chain (No deaths): No one dies. +50% Souls. Each member's addon reports deaths")
-        and anyText(vigil, "Weekly Rite, " .. vns.riteWeekName(week)) and anyText(vigil, w.place .. " with ") and anyText(vigil, "No party has run it yet.")
-        and anyText(vigil, "Last week's Rite Champion: Morth, Vigil") and anyText(vigil, "Your Rite Records"), "the Bone Deck screen shows the deck, the Weekly Rite and your records")
+    check(anyText(vigil, "YOUR HAND, 0 OF 5 CARDS") and anyText(vigil, "The Unbroken Chain (No deaths): No one dies. +50% Souls. Each member's addon reports deaths")
+        and anyText(vigil, ("WEEKLY RITE, " .. vns.riteWeekName(week)):upper()) and anyText(vigil, w.place .. " with these cards") and anyText(vigil, "No party has run it yet.")
+        and anyText(vigil, "Last week's Rite Champion: Morth, Vigil") and anyText(vigil, "YOUR RITE RECORDS"), "the Bone Deck screen shows the deck, the Weekly Rite and your records")
     check(VP.riteTakeWeekly() and vns.rites(vdb).draft.week == week and vns.sameCards(vns.rites(vdb).draft.cards, w.cards), "Take the Weekly Rite puts its three cards in your hand")
     vns.riteToggle(vdb, vns.rites(vdb).draft.cards[1])
     check(vns.rites(vdb).draft.week == nil, "changing the hand makes it no longer the Weekly Rite")
@@ -5481,7 +5481,7 @@ do
     check(VP.myrkulKill("Foe2", "ROGUE", zone, 0) == "Bloodtide kill: 2 bonus Souls" and vns.souls(vdb).held >= pot + 2, "a kill inside a forecast Bloodtide pays 2 more Souls")
     check(tostring(slash(vigil, "omen mark hillsbrad foothills")):find("Hillsbrad Foothills is marked", 1, true) and vns.omens(vdb).marked[zone], "/bl omen mark marks a zone by name")
     VP.openView("intel")
-    check(anyText(vigil, "Myrkul's Omens (forecast)") and anyText(vigil, "Now: Hillsbrad Foothills, this hour: Bloodtide. Expect 6 to 10 enemies, mostly Rogues")
+    check(anyText(vigil, "MYRKUL'S OMENS (FORECAST)") and anyText(vigil, "Now: Hillsbrad Foothills, this hour: Bloodtide. Expect 6 to 10 enemies, mostly Rogues")
         and anyText(vigil, "Best hour to fight: ") and anyText(vigil, "Warned 15 minutes before a Bloodtide in: Hillsbrad Foothills.") and VP.omenMarkButton.shown
         and VP.omenMarkButton.text == "Stop warning here", "Enemy intelligence opens on the Omens")
     -- Tonight's Omens, the night attended, and the Calm before the storm.
@@ -5498,7 +5498,7 @@ do
         "the tick names tonight's omens and counts the night: 10 nights earn Reader of Omens")
     check(heard(("omencalm: Bloodtide warning: forecast in Calmzone in %d min"):format(math.ceil((nextHour - clock) / 60))), "a marked zone is warned before its Bloodtide")
     slash(vigil, "test omens")
-    check(anyText(vigil, "Myrkul's Omens (forecast), sample") and VP.myrkulSampleDb ~= nil, "/bl test omens shows sample Omens")
+    check(anyText(vigil, "MYRKUL'S OMENS (FORECAST), SAMPLE") and VP.myrkulSampleDb ~= nil, "/bl test omens shows sample Omens")
     VP.openView("runs")
     vns.setFeature(vdb.ui, "omens", false)
     VP.openView("intel")
@@ -5627,8 +5627,8 @@ do
     check(#open == 1 and open[1].text == "Will Kethrak fall this week?" and open[1].closes == vns.mondayStart(week2 + 1) and heard("oracle: The Oracle of Bones asks: Will Kethrak fall this week?"),
         "Inner Council posts a prophecy with /bl oracle bane Name and the guild is told")
     VP.openView("bonegames")
-    check(VP.nav.view == "bonegames" and anyText(vigil, "Oracle of Bones (prophecies staked with Souls)") and anyText(vigil, "Will Kethrak fall this week? Yes 0, No 0 Souls. Yes pays x1.5, No x1.5. Stakes close in 24 h")
-        and anyText(vigil, "Myrkul's Draft (weekly league of guildmates)") and VP.bnYes.shown and VP.bnNo.shown and VP.bnSouls.shown and VP.bnSouls.text == "Stake: 10"
+    check(VP.nav.view == "bonegames" and anyText(vigil, "ORACLE OF BONES (PROPHECIES STAKED WITH SOULS)") and anyText(vigil, "Will Kethrak fall this week? Yes 0, No 0 Souls. Yes pays x1.5, No x1.5. Stakes close in 24 h")
+        and anyText(vigil, "MYRKUL'S DRAFT (WEEKLY LEAGUE OF GUILDMATES)") and VP.bnYes.shown and VP.bnNo.shown and VP.bnSouls.shown and VP.bnSouls.text == "Stake: 10"
         and VP.bnDraft.shown and not VP.bnPost.shown and not VP.bnSealYes.shown, "the Bone Games screen shows the prophecy, the stakes and the Draft")
     press(VP.bnSouls)
     check(VP.bnSouls.text == "Stake: 20", "the stake button steps through 5, 10 and 20")
@@ -5687,19 +5687,19 @@ do
         "the screen shows your team, the standings and how many drafted you")
     check(heard("saga: ") == false and #vns.saga(vdb).lines >= 1, "the Scribe wrote Morth's kill")
     VP.openView("saga")
-    check(VP.nav.view == "saga" and anyText(vigil, "The saga of <Undead Lords>, ") and anyText(vigil, "Epithets (names earned by how you play)")
+    check(VP.nav.view == "saga" and anyText(vigil, "THE SAGA OF <UNDEAD LORDS>, ") and anyText(vigil, "EPITHETS (NAMES EARNED BY HOW YOU PLAY)")
         and anyText(vigil, "the Undaunted: no one yet. Most kills while outnumbered") and VP.sgMode.text == "Show: Guild night" and VP.sgPin.shown and VP.sgCopy.shown,
         "the Saga Book shows tonight's chapter and the epithets")
     press(VP.sgPin)
-    check(#vns.saga(vdb).pins == 1 and VP.sgPin.text == "Unpin line" and anyText(vigil, "Your pinned lines, 1 of 5"), "Pin line keeps a line")
+    check(#vns.saga(vdb).pins == 1 and VP.sgPin.text == "Unpin line" and anyText(vigil, "YOUR PINNED LINES, 1 OF 5"), "Pin line keeps a line")
     VP.openView("myrecord")
     check(anyText(vigil, "Drafted 2 times this week in Myrkul's Draft.") and anyText(vigil, "Saga: "), "My guild record shows the Draft and your pinned lines")
-    check(tostring(slash(vigil, "saga ashenvale")):find("1 lines found", 1, true) and VP.nav.view == "saga" and VP.sgMode.text == "Show: Search" and anyText(vigil, "Lines that speak of ashenvale"),
+    check(tostring(slash(vigil, "saga ashenvale")):find("1 lines found", 1, true) and VP.nav.view == "saga" and VP.sgMode.text == "Show: Search" and anyText(vigil, "LINES THAT SPEAK OF ASHENVALE"),
         "/bl saga word searches the book")
     press(VP.sgCopy)
     check(VP.exportParts[1]:find("^Lines that speak of ashenvale\n\n") ~= nil, "Copy chapter gives plain text to share")
     VP.openView("warchronicle")
-    check(anyText(vigil, "From the Saga Book"), "the War Chronicle carries the newest saga lines")
+    check(anyText(vigil, "FROM THE SAGA BOOK"), "the War Chronicle carries the newest saga lines")
     -- A line about you is an alert.
     vns.noteWarEvent(vdb, {kind = "kill", enemy = "Trio", zone = "Ashenvale", pack = 3, at = gnow + 60}, "Vigil", gnow + 60)
     check(heard("saga: The Saga Book writes of you: "), "a saga line about you is an alert")
@@ -5820,7 +5820,7 @@ do
     VP.questTick()
     check(#pushed == 2 and VP.questShareQueue == nil, "then it is done")
     VP.openView("runs")
-    check(anyText(vigil, "Group quests (who has each, who lacks it)") and anyText(vigil, "Elixir of Suffering: you 5/8, Morth 3/8") and anyText(vigil, "Guildmates on your quests (select to invite)")
+    check(anyText(vigil, "GROUP QUESTS (WHO HAS EACH, WHO LACKS IT)") and anyText(vigil, "Elixir of Suffering: you 5/8, Morth 3/8") and anyText(vigil, "GUILDMATES ON YOUR QUESTS (SELECT TO INVITE)")
         and anyText(vigil, "Souvenirs of Death: Bone"), "Dungeons and raids lists the group quests and the matches")
     vns.setFeature(vdb.ui, "groupquests", false); vns.setFeature(vdb.ui, "questmatches", false)
     lines, matches = VP.questLines()
@@ -5866,7 +5866,7 @@ do
     check(tostring(slash(vigil, "groupquests before deadmines")) and VP.nav.view == "runs"
         and heard("beforeyougo: Before you go: 1 quest for Deadmines you do not have. First: Red Silk Bandanas from Scout Riell, Westfall. Dungeons and raids lists them") == 1,
         "/bl groupquests before Dungeon is the alert")
-    check(anyText(vigil, "Before you go, Deadmines (quests you lack; select one for a waypoint)") and anyText(vigil, "Red Silk Bandanas (level 17): from Scout Riell, Westfall"),
+    check(anyText(vigil, "BEFORE YOU GO, DEADMINES (QUESTS YOU LACK; SELECT ONE FOR A WAYPOINT)") and anyText(vigil, "Red Silk Bandanas (level 17): from Scout Riell, Westfall"),
         "and Dungeons and raids lists them with who gives each")
     -- A group forming for a dungeon named in a looking for group note.
     VP.questPlace, VP.questGroupSize = nil, 1
@@ -5881,7 +5881,7 @@ do
     VP.finishRun()
     check(heard("turnin: Turn in 1 quest: Elixir of Suffering at Scout Riell, Westfall") == 1, "after a run the Turn-in reminder names finished quests and who takes them")
     VP.openView("runs")
-    check(anyText(vigil, "Quests to turn in (select one for a waypoint)") and anyText(vigil, "Elixir of Suffering: to Scout Riell, Westfall"), "and Dungeons and raids lists them")
+    check(anyText(vigil, "QUESTS TO TURN IN (SELECT ONE FOR A WAYPOINT)") and anyText(vigil, "Elixir of Suffering: to Scout Riell, Westfall"), "and Dungeons and raids lists them")
     vns.setFeature(vdb.ui, "questie", false)
     VP.questieMods = nil
     check(VP.questsLacking("Deadmines") == nil, "with the Questie switch off nothing is read")
@@ -6030,11 +6030,11 @@ do
     check(vdb.keyBook.members.Morth and vdb.keyBook.members.Morth.done.ubrs and mdb.keyBook.members.Vigil and mdb.keyBook.members.Vigil.done.brd
         and mdb.keyBook.members.Vigil.near.mc[1] == 2 and mdb.keyBook.members.Vigil.locks[1].place == "Molten Core", "each addon tells the guild its keys, attunements and lockouts")
     VP.openView("runs")
-    check(anyText(vigil, "Keys and attunements (select one for its steps)") and anyText(vigil, "Molten Core, attunement: 2 of 3")
+    check(anyText(vigil, "KEYS AND ATTUNEMENTS (SELECT ONE FOR ITS STEPS)") and anyText(vigil, "Molten Core, attunement: 2 of 3")
         and anyText(vigil, "Upper Blackrock Spire, Seal of Ascension: 0 of 7. Holders: Morth") and anyText(vigil, "Blackrock Depths, Shadowforge Key: done. Holders: Vigil"),
         "Dungeons and raids lists every walkthrough with the key holders")
     MP.openView("runs")
-    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "Saved this week") and anyText(morth, "Molten Core: Vigil. Resets in"),
+    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "SAVED THIS WEEK") and anyText(morth, "Molten Core: Vigil. Resets in"),
         "a guildmate sees who is close and the lockout board")
     VP.kyOpen = "mc"; VP.openView("runs")
     check(anyText(vigil, "[x] 1. Take the quest from Lothos Riftwaker. (Blackrock Mountain, by the chained window)") and anyText(vigil, "[  ] 3. Return to Lothos Riftwaker. (Blackrock Mountain)"),
@@ -6073,7 +6073,7 @@ do
     for _, l in ipairs(tl) do joined[#joined+1] = l[1] end
     check(table.concat(joined, "|"):find("Mr. Smite:|Stuns the whole group twice, as he changes weapons.|Kill his two adds first.", 1, true), "the Current run tracker carries the card: " .. table.concat(joined, "|"))
     VP.openView("runs")
-    check(anyText(vigil, "Boss briefings, Deadmines (select a boss for its card)") and anyText(vigil, "Edwin VanCleef") and not VP.kySave.shown, "Dungeons and raids lists the dungeon's cards, and a Squire has no Save card")
+    check(anyText(vigil, "BOSS BRIEFINGS, DEADMINES (SELECT A BOSS FOR ITS CARD)") and anyText(vigil, "Edwin VanCleef") and not VP.kySave.shown, "Dungeons and raids lists the dungeon's cards, and a Squire has no Save card")
     VP.onDungeonBoss("Mr. Smite")
     check(VP.kyBoss == nil, "the card goes when the boss falls")
     -- An Officer changes a card in the dungeon: the group gets it by whisper.
@@ -6385,10 +6385,10 @@ do
     -- The welcome and the sample.
     check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has a tour and three first Oaths")
     VP.openView("firststeps")
-    check(anyText(vigil, "Where things are") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
+    check(anyText(vigil, "WHERE THINGS ARE") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
     vns.setFeature(vdb.ui, "welcome", false)
     VP.openView("firststeps")
-    check(not anyText(vigil, "Where things are"), "the welcome hides with its switch")
+    check(not anyText(vigil, "WHERE THINGS ARE"), "the welcome hides with its switch")
     vns.setFeature(vdb.ui, "welcome", true)
     slash(vigil, "test muster")
     check(anyText(vigil, "Warsong Gulch") and heard("Sample: ") >= 4, "/bl test muster shows a sample premade and alerts")
@@ -6427,13 +6427,13 @@ do
     check(pick.text == "Daily task: Earn 10 honorable kills" and pick.view == "daily", "then an open daily task")
     check(vns.whatNow({counts = {}}).view == "lfg", "and Looking for group when nothing is left")
     VP.openTab("home")
-    local nowText = VP.whatNow().text
-    check(anyText(vigil, "What should I do now: " .. nowText), "Home has the line")
+    local nowText = VP.whatNow().text:gsub("^First step: ", ""):gsub("^Daily task: ", "")
+    check(VP.mHero.words.text == nowText and VP.mHero.open ~= nil and VP.mHero.go.shown, "Home has the line, with Open beside it")
     slash(vigil, "now")
     check(vigil.env.printed[#vigil.env.printed]:find(nowText, 1, true), "/bl now says it")
     vns.setFeature(vdb.ui, "whatnow", false)
     VP.openTab("home")
-    check(not anyText(vigil, "What should I do now: " .. nowText), "the line hides with its switch")
+    check(VP.mHero.words.text ~= nowText and not VP.mHero.go.shown, "the line hides with its switch")
     vns.setFeature(vdb.ui, "whatnow", true)
 
     -- Search finds dungeons and enemies.
@@ -6634,7 +6634,7 @@ do
     check(found == 4, "the check reports WeakAuras, AtlasLoot, Auctionator and chat links")
     before = #vigil.env.printed
     slash(vigil, "test ease")
-    check(#vigil.env.printed > before + 3 and VP.ezBar.shown and anyText(vigil, "What should I do now: 2 waiting on"), "/bl test ease shows the sample")
+    check(#vigil.env.printed > before + 3 and VP.ezBar.shown and VP.mHero.words.text:find("^2 waiting on "), "/bl test ease shows the sample")
     VP.openView("lfg")
     check(VP.ezSample == nil and VP.tour == nil and not VP.ezBar.shown, "the sample is cleared on leaving")
     VP.can.links, VP.can.auctionator, VP.can.atlas, VP.can.waSent = nil, nil, nil, nil
@@ -6920,7 +6920,7 @@ do
     check(tip[#tip] == "Last word: 20 Souls to avenge Vigil", "the enemy's tooltip names the stake")
     slash(vigil, "souls")
     VP.openView("souls")
-    check(anyText(vigil, "The last word: Your last word: 20 Souls on Lastprey"), "Souls of the Slain lists it")
+    check(anyText(vigil, "THE LAST WORD") and anyText(vigil, "Your last word: 20 Souls on Lastprey"), "Souls of the Slain lists it")
     local mPot = vns.souls(mdb).held
     morth.env.game.inInstance, morth.env.game.kind = true, "pvp"
     morth.env.game.target, morth.env.game.targetDead = "Lastprey", true
@@ -7782,7 +7782,7 @@ do
     check(told, "members are told")
     check(rumor.ns.panel.bossMarkButton.text == "Count this boss again", "the button now offers to count the boss again")
     vigil.click("Dungeons and raids")
-    check(anyText(vigil, "Marked not needed by Knights and Inner Council") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
+    check(anyText(vigil, "MARKED NOT NEEDED BY KNIGHTS AND INNER COUNCIL") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
         "the Runs screen lists the boss marked not needed")
     -- A run without Razorclaw is a full clear now.
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", SFK
@@ -8224,15 +8224,11 @@ do
     vigil.ns.panel.setTracker("path", false)
 end
 do
-    -- The new look: side menu, trackers, minimize, fonts and slash commands.
+    -- Trackers, the status pill, fonts and slash commands.
     local VG = vigil.ns.panel
     local vui = vigil.env.UDLBlackLedgerCharDB.ui
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VG.openTab("home")
-    check(vui.menu == "side" and VG.tabButtons.home.width == 120 and not VG.tabRule.shown, "the menu runs down the left side by default")
-    vui.menu = "top"; VG.openTab("home")
-    check(VG.tabButtons.home.width ~= 120 and VG.tabRule.shown, "or across the top, as a member chooses")
-    vui.menu = "side"; VG.openTab("home")
     -- Trackers: Daily tasks shows by default; the others when chosen.
     VG.drawTrackers()
     local daily = vigil.env.UDLBlackLedgerTracker_daily
@@ -8325,22 +8321,23 @@ do
     check(not daily.shown and not vigil.env.UDLBlackLedgerTracker_goal.shown, "/blackledger trackers hides them all")
     vigil.env.SlashCmdList.UDLBLACKLEDGER("trackers")
     check(daily.shown, "and shows them again")
-    -- Fold the main window: the emblem stays where it is, and it shows while the window is open too.
+    -- Fold the main window: the status pill stays where it is, and it shows while the window is open too.
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VG.refreshMiniBar()
-    check(VG.miniBar.shown and VG.miniBar.waiting.text ~= "", "the folded window shows while the main window is open")
-    VG.minimize.scripts.OnClick(VG.minimize)
-    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text == "The Black Ledger", "minimizing folds the window into the emblem with its name")
+    local pill = VG.miniBar.pill
+    check(VG.miniBar.shown and pill.shown and pill.next.text ~= "", "the status pill shows while the main window is open")
+    VG.miniBar.scripts.OnClick(VG.miniBar)
+    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and pill.next.shown and pill.go.shown, "selecting it folds the window into the pill, with your next step")
     -- Settings change it on screen at once: the emblem alone.
     local vu = vigil.env.UDLBlackLedgerCharDB.ui
     vu.miniStyle, vu.miniScale = "emblem", 1.5
     VG.refreshMiniBar()
-    check(VG.miniBar.width == 52 and not VG.miniBar.text.shown and not VG.miniBar.bg.shown, "Settings can fold it to the emblem alone")
+    check(VG.miniBar.width == 48 and pill.emblem.shown and not pill.next.shown and not pill.go.shown, "Settings can fold it to the emblem alone")
     vu.miniStyle, vu.miniScale = nil, nil
     VG.refreshMiniBar()
-    check(VG.miniBar.width == 196 and VG.miniBar.text.shown, "and back to the emblem with its name")
+    check(VG.miniBar.width > 48 and pill.next.shown and pill.go.shown, "and back to the pill with your next step")
     VG.miniBar.scripts.OnClick(VG.miniBar)
-    check(vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown, "selecting the emblem opens the window, and the emblem stays")
+    check(vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown, "selecting the pill opens the window, and the pill stays")
     vu.miniOnly = true
     VG.refreshMiniBar()
     check(not VG.miniBar.shown, "Settings can show it only when the window is folded")
@@ -8649,34 +8646,32 @@ end)()
 -- Buttons never overlap (owner report, December 15, 2026: the recruitment buttons sat on each other).
 -- Every screen is opened for each rank and the visible buttons' positions are worked out from their anchors.
 ;(function()
-    local found = {}
+    local found, measured = {}, 0
     local function scan(c)
         local env, G = c.env, c.ns.panel
-        local function anchorXY(r, p)
-            p = p or "TOPLEFT"
-            local x = p:find("LEFT") and r.l or (p:find("RIGHT") and r.l + r.w) or r.l + r.w / 2
-            local y = p:find("TOP") and r.t or (p:find("BOTTOM") and r.t + r.h) or r.t + r.h / 2
-            return x, y
-        end
-        local function rect(w, depth)
-            depth = (depth or 0) + 1
-            if w == nil or depth > 40 then return {l = 0, t = 0, w = 1920, h = 1080} end
-            local W, H = tonumber(w.width) or 0, tonumber(w.height) or 0
-            local parent = rawget(w, "parentFrame") or rawget(w, "parent")
-            local pt = rawget(w, "point")
-            if not pt then local pr = rect(parent, depth); return {l = pr.l, t = pr.t, w = W, h = H} end
-            local p, rel, rp, x, y = pt[1], parent, pt[1], 0, 0
-            if type(pt[2]) == "number" then x, y = pt[2], pt[3] or 0
-            elseif type(pt[2]) == "table" or type(pt[2]) == "string" then
-                rel = type(pt[2]) == "table" and pt[2] or env[pt[2]]
-                if type(pt[3]) == "string" then rp, x, y = pt[3], pt[4] or 0, pt[5] or 0 else x, y = pt[3] or 0, pt[4] or 0 end
+        -- The harness works out each place from every anchor. A list's page has no anchor of its own in the harness, so it
+        -- gets one for the time of the scan. A button in a list counts only where the list shows it.
+        env.geometry = true
+        local lent = {}
+        local function lend()
+            for _, w in ipairs(env.frames) do
+                local up = rawget(w, "parentFrame")
+                if w.kind == "Frame" and type(up) == "table" and up.kind == "ScrollFrame" and #(rawget(w, "points") or {}) == 0 then
+                    lent[w] = true
+                    rawset(w, "points", {{"TOPLEFT", up, "TOPLEFT", 0, 0}})
+                end
             end
-            local rr = rect(rel, depth)
-            local tx, ty = anchorXY(rr, rp)
-            tx, ty = tx + x, ty - y
-            local ox = p:find("LEFT") and 0 or (p:find("RIGHT") and W) or W / 2
-            local oy = p:find("TOP") and 0 or (p:find("BOTTOM") and H) or H / 2
-            return {l = tx - ox, t = ty - oy, w = W, h = H}
+        end
+        local function rect(w)
+            local l, r, b, t = w:GetLeft(), w:GetRight(), w:GetBottom(), w:GetTop()
+            local up = rawget(w, "parentFrame")
+            while l and type(up) == "table" do
+                if up.kind == "ScrollFrame" and up:GetLeft() then
+                    l, r, b, t = math.max(l, up:GetLeft()), math.min(r, up:GetRight()), math.max(b, up:GetBottom()), math.min(t, up:GetTop())
+                end
+                up = rawget(up, "parentFrame")
+            end
+            return l and r > l and t > b and {l = l, t = -t, w = r - l, h = t - b} or nil
         end
         local function under(w, view)
             local n = 0
@@ -8690,13 +8685,14 @@ end)()
         if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
         for key, view in pairs(G.views) do
           if type(key) == "string" and type(view) == "table" then
-            -- A screen's size in the smallest window the Black Ledger allows (810 by 590, less the menu and header).
-            view.width, view.height = 600, 520
+            view.width, view.height = 600, 520   -- where the harness measures without anchors, as the later checks do
             pcall(G.showView, key)
+            lend()
             local buttons = {}
             for _, w in ipairs(env.frames) do
-                if w.kind == "Button" and type(w.text) == "string" and w.text ~= "" and w.shown ~= false and (tonumber(w.width) or 0) > 0 and under(w, view) then
-                    buttons[#buttons+1] = {w = w, r = rect(w)}
+                if w.kind == "Button" and type(w.text) == "string" and w.text ~= "" and w.shown ~= false and under(w, view) then
+                    local r = rect(w)
+                    if r then buttons[#buttons+1] = {w = w, r = r}; measured = measured + 1 end
                 end
             end
             for i = 1, #buttons do
@@ -8704,9 +8700,6 @@ end)()
                     local a, b = buttons[i].r, buttons[j].r
                     local ox = math.min(a.l + a.w, b.l + b.w) - math.max(a.l, b.l)
                     local oy = math.min(a.t + a.h, b.t + b.h) - math.max(a.t, b.t)
-                    if false then
-                        local function d(t) local pt = rawget(t.w, "point") or {} return ("%s l=%d t=%d w=%d h=%d pt=%s,%s,%s,%s"):format(t.w.text, t.r.l, t.r.t, t.r.w, t.r.h, tostring(pt[1]), type(pt[2]) == "table" and (pt[2] == G.decreeContent and "content" or (rawget(pt[2], "kind") or "?")) or tostring(pt[2]), tostring(pt[3]), tostring(pt[4])) end
-                    end
                     if ox > 2 and oy > 2 then
                         found[#found+1] = ("%s, %s: %q overlaps %q"):format(c.name, key, buttons[i].w.text, buttons[j].w.text)
                     end
@@ -8714,9 +8707,12 @@ end)()
             end
           end
         end
+        for w in pairs(lent) do rawset(w, "points", nil) end
+        env.geometry = nil
     end
     for _, c in ipairs({rumor, morth, vigil, bone}) do scan(c) end
     table.sort(found)
+    check(measured > 500, "the buttons of every screen are measured: " .. measured)
     check(#found == 0, "no buttons overlap on any screen: " .. table.concat(found, "\n"))
 end)()
 
@@ -8822,12 +8818,25 @@ do
     -- A ? on a screen with no guide section says the screen's facts.
     local lines = VP.helpSay("favor")
     check(#lines >= 1 and anyText(vigil, lines[1]), "a ? with no guide section says the screen's facts in the message line")
-    -- Back, Search and Close keep their places on every screen.
-    local function place(w) return tostring(w.point and w.point[1]) .. tostring(w.point and w.point[4]) .. tostring(w.point and w.point[5]) end
-    VP.openView("souls")
-    local b1, c1, f1 = place(VP.back), place(VP.close), place(VP.find)
-    VP.openView("favor")
-    check(b1 == place(VP.back) and c1 == place(VP.close) and f1 == place(VP.find), "Back, Search and Close sit in the same places on every screen")
+    -- Search and Close keep their places on every screen. Back stands at the left end of the header's own buttons, so it
+    -- keeps its place too, except where a screen adds Floating beside it.
+    env.geometry = true
+    local function place(w)
+        check(w:IsVisible() and w:GetLeft() ~= nil, "Back, Search and Close are on every screen")
+        return ("%.1f %.1f %.1f"):format(w:GetLeft() or 0, w:GetRight() or 0, w:GetTop() or 0)
+    end
+    local function places(key)
+        VP.openView(key)
+        return place(VP.modern.pill) .. ", " .. place(VP.find) .. ", " .. place(VP.modern.close), place(VP.back)
+    end
+    local bar1, back1 = places("favor")
+    local bar2, back2 = places("handbook")
+    check(bar1 == bar2 and back1 == back2, "Back, Search and Close sit in the same places on every screen: " .. back1 .. " and " .. back2)
+    local bar3 = places("souls")
+    local float = VP.floatButton("souls")
+    check(bar1 == bar3 and float and float.shown and VP.back:GetTop() == float:GetTop() and VP.back:GetRight() == float:GetLeft() - 4,
+        "on a screen with Floating, Back stands right beside it")
+    env.geometry = nil
     env.SlashCmdList.UDLBLACKLEDGER("")
 end
 
@@ -8838,7 +8847,7 @@ do
     env.SlashCmdList.UDLBLACKLEDGER("")
     local function kinds(q) local k = {} for _, it in ipairs(ns.findItems(VP.findIndex(), q, 60)) do k[it.kind] = k[it.kind] or it end return k end
     ns.setFeature(VP.state().ui, "souls", true)
-    check(VP.find.hint.text == "Search" and ns.FEATURE_BY.find.name == "Search" and ns.wordFind("Search") ~= nil, "Find a screen is now Search")
+    check(VP.find.hint.text == "Go to anything" and ns.FEATURE_BY.find.name == "Search" and ns.wordFind("Search") ~= nil, "the search says what it does")
     -- Actions.
     check(#ns.searchActions("ph") == 0 and ns.searchActions("phylactery")[1].key == "phylactery" and ns.searchActions("who killed")[1].key == "killer"
         and ns.searchActions("Call For Help")[1].key == "call" and ns.searchActions("plan my")[1].key == "plan", "typed words name an action")
