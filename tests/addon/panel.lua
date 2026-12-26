@@ -20962,6 +20962,75 @@ end
         local texty = {schema = "x", at = "1000", sentAt = "2020-01-01T00:00:00Z"}
         check(ns.recordDated(texty, 1800000000) and texty.at == 1000 and texty.sentAt == "2020-01-01T00:00:00Z", "a date sent as text is kept as a number")
         check(not pcall(ns.decode, '{"at":1e999}') and not pcall(ns.decode, '{"at":-1e999}') and ns.decode('{"at":1e3}').at == 1000, "no infinite numbers")
+        -- 0.252.0: every other kind of record a fuzzer could break something with.
+        do
+            local crew = {Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}, Rumor = {rank = "Inner Council"}, Nan = {rank = "Recruit"}}
+            local now, iso = clock, ns.timestamp(clock)
+            local function hear(db, who, schema, f, by)
+                f.schema, f.version, f[by or "by"], f.at = schema, 1, who, f.at or now
+                return ns.receive(db, ns.toJson(f), who, "Rumor", crew)
+            end
+            for _, word in ipairs({"nan", "-nan", "inf", " INF ", "1e999", "-1e999"}) do
+                local kind, why = hear({}, "Bone", "udl.rep-share", {name = "Argent Dawn", standing = 6, have = word, max = 12000})
+                check(kind == nil and why == "unreadable", "no number that is none: " .. word)
+                check(not ns.recordFinite({list = {{deep = {word}}}}), "at any depth: " .. word)
+            end
+            check(ns.recordFinite({who = {"Nan"}, id = "5e999", eventId = "694e12340", note = "inf", n = "12", x = "0x10"}, crew) and not ns.recordFinite({who = {"Nan"}, id = "nan"}), "a member's name, an id and written words stay")
+            check(ns.recordTyped({id = 5, noteId = {}, name = ("x"):rep(200), text = ("x"):rep(900)}) and not ns.recordTyped({name = ("x"):rep(201)})
+                and not ns.recordTyped({id = {1}}) and not ns.recordTyped({eventId = ("x"):rep(201)}), "names and ids are short, and an id is no list")
+            -- Reputation: a whole standing, and a missing amount reads as 0.
+            local d = {}
+            check(hear(d, "Bone", "udl.rep-share", {name = "Argent Dawn", standing = 4.5}) == nil and hear(d, "Bone", "udl.rep-share", {name = "Argent Dawn", standing = 6, max = 12000}) == "pve", "a whole standing")
+            check(ns.repText(ns.pvePart(d, "reps").bone) == "Bone Honored 0 of 12000", ns.repText(ns.pvePart(d, "reps").bone))
+            check(ns.repText({name = "Bone", standing = 6, max = 12000}) == "Bone Honored 0 of 12000" and ns.repText({name = "Bone", standing = 4.5}) == "Bone Neutral", "a bad saved line reads")
+            ns.pvePart(d, "drive").name, ns.pvePart(d, "drive").goal = "Argent Dawn", 8
+            for i = 1, 12 do ns.pvePart(d, "reps")["m" .. i] = {name = "m" .. i, rep = "Argent Dawn", standing = 6, have = i % 2 == 0 and 0 / 0 or i, at = now} end
+            check(#ns.repNeeds(d) == 13, "a saved amount that is no number does not stop the list")
+            -- Runs, asks and pairs saved badly before.
+            check(ns.runText({place = "Deadmines", bosses = {}, minutes = 0 / 0, deaths = 1 / 0}) == "Deadmines: 0 min, 0 bosses, 0 deaths", "a bad saved run reads")
+            d = {}
+            check(hear(d, "Bone", "udl.run", {place = "Deadmines", bosses = {"Sneed"}, with = {"Ghoul"}, start = now - 4000, minutes = 1e300, deaths = 1e300}) == "run" and d.guildRuns[1].minutes == 9999 and d.guildRuns[1].deaths == 9999, "a run's counts end at 9999")
+            ns.pvePart(d, "needs").bad = {owner = "Ghoul", kind = "An item", text = "x"}
+            check(#ns.needList(d, now) == 0 and hear(d, "Bone", "udl.need", {id = "a1", kind = "An item", text = "A sword"}) == "pve" and ns.pvePart(d, "needs").bad == nil and #ns.needList(d, now) == 1, "an ask without a date goes")
+            ns.pvePart(d, "pairs")["bone|ghoul"] = {who = "Bone", with = "Ghoul", role = "Tank", yes = true, at = now}
+            ns.pvePart(d, "pairs")["ghoul|bone"] = {who = "Ghoul", with = "Bone", role = "Healer", yes = true, runs = 0 / 0, at = now}
+            check(#ns.goodPairs(d) == 1 and ns.goodPairs(d)[1].runs == 0 and ns.pairMine(d, "Bone")[1].runs == 0, "pairs saved without a count read")
+            -- One member's pairs and notes end, and the order they come in changes nothing.
+            local a, b = {}, {}
+            for i = 1, ns.PAIR_MOST + 5 do
+                hear(a, "Bone", "udl.good-pair", {with = "P" .. i, role = "Tank", yes = true, runs = 3, at = now - i})
+                local k = ns.PAIR_MOST + 6 - i
+                hear(b, "Bone", "udl.good-pair", {with = "P" .. k, role = "Tank", yes = true, runs = 3, at = now - k})
+            end
+            local n = 0
+            for k in pairs(ns.pvePart(a, "pairs")) do n = n + 1; check(ns.pvePart(b, "pairs")[k], "the same pairs: " .. k) end
+            check(n == ns.PAIR_MOST and not ns.pvePart(a, "pairs")["bone|p101"], "the newest pairs stay: " .. n)
+            for i = 1, ns.NOTE_MOST + 5 do hear(a, "Bone", "udl.boss-note", {dungeon = "Deadmines", boss = "Boss " .. i, text = "x", at = now - i}) end
+            n = 0
+            for _ in pairs(ns.pvePart(a, "notebook")) do n = n + 1 end
+            check(n == ns.NOTE_MOST, "the newest notes stay: " .. n)
+            -- Events, sign-ups, calls, bounties, polls and fights.
+            local function event(f)
+                f.id, f.kind, f.title, f.startsAt, f.size, f.updatedAt = "EV-f", "Dungeon", "x", "2099-01-01 20:00", 5, iso
+                return hear(d, "Bone", "udl.event", f, "organizer")
+            end
+            check(event({}) == nil and event({place = "Deadmines", notes = {1}}) == "event" and d.events["EV-f"].notes == nil, "an event has a place, and its notes are words")
+            check(hear(d, "Bone", "udl.event-signup", {eventId = "EV-f", role = "Tank", status = "Coming", signedAt = iso, note = {1}}, "character") == "signup" and d.signups["EV-f"].bone.note == nil, "a sign-up's note is words")
+            check(hear(d, "Bone", "udl.call", {zone = "Duskwood", mapID = {1}, x = "0.5", y = {}, at = iso}) == "call" and d.calls.bone.mapID == nil and d.calls.bone.x == 0.5 and d.calls.bone.y == nil, "a call's place is numbers")
+            check(hear(d, "Bone", "udl.gank", {kind = "killed", map = 1, x = 1, y = 1, zone = "Duskwood"}) == nil, "a fight names its enemy")
+            local function bounty(f) f.id, f.target, f.gold, f.expiresOn, f.status = "B-f", "Foe", 5, "2099-01-01", "Open"; return select(2, hear(d, "Rumor", "udl.bounty", f, "placer")) end
+            check(bounty({updatedAt = iso}) == "invalid bounty" and bounty({placedAt = iso}) == "invalid bounty" and bounty({placedAt = iso, updatedAt = iso, reason = {1}}) == "B-f" and d.bounties["B-f"].reason == nil, "a bounty has its dates")
+            check(select(2, hear(d, "Bone", "udl.bounty-claim", {bountyId = "B-f", target = "Foe", source = "honorable kill", killedAt = iso}, "hunter")) == "invalid claim", "a claim has an id")
+            check(hear(d, "Rumor", "udl.poll", {id = "P", question = "x", options = {"a", "b"}}) == nil and hear(d, "Rumor", "udl.poll", {id = "P", question = "x", options = {"a", {1}}, postedAt = iso}) == nil
+                and hear(d, "Rumor", "udl.poll", {id = "P", question = "x", options = {"a", "b"}, postedAt = iso}) == "poll", "a poll has a date and written choices")
+            d.polls.Old = {id = "Old", question = "x", options = {"a", "b"}}
+            check(#ns.polls(d) == 2, "a saved poll without a date does not stop the list")
+            check(select(2, hear(d, "Rumor", "udl.guild-goal", {week = "2026-W50", kind = "tasks", target = "nan"})) == "invalid goal", "a goal is a number")
+            -- Nothing without an id, and no list of numbers where a list of rows belongs.
+            for schema, f in pairs({["udl.escort"] = {from = "a", to = "b"}, ["udl.warband"] = {name = "x"}}) do check(hear(d, "Bone", schema, f) == nil, schema .. " needs an id") end
+            check(hear(d, "Rumor", "udl.tourney", {name = "x"}) == nil and hear(d, "Rumor", "udl.blooding", {recruits = {"Bone"}}) == nil, "a tournament and a Blooding need an id")
+            check(select(2, hear(d, "Bone", "udl.risen", {place = "Deadmines", start = 1, who = {"Bone"}, kills = {5}})) == "invalid kill", "a kill is a row")
+        end
         -- A boss marked by hand has to be one of the dungeon's bosses.
         local place
         for key, def in pairs(ns.DUNGEON_BOSSES) do if def.final then place = key break end end

@@ -161,6 +161,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
     if s == "udl.bounty" then
         if not (type(record.id) == "string" and type(record.target) == "string" and type(record.gold) == "number"
             and record.gold >= 1 and record.gold <= ns.BOUNTY_MAX_GOLD and type(record.expiresOn) == "string"
+            and type(record.placedAt) == "string" and type(record.updatedAt) == "string"
             and (record.status == "Open" or record.status == "Withdrawn" or record.status == "Removed")) then
             return nil, "invalid bounty"
         end
@@ -176,7 +177,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         if old and old.status ~= "Open" and record.status == "Open" then return nil, "bounty is closed" end
         if old and old.updatedAt >= record.updatedAt and not (record.status ~= "Open" and old.status == "Open") then return "bounty", record.id end
         local keep = old or {}
-        keep.json, keep.id, keep.placer, keep.target, keep.reason = ns.minify(json), record.id, record.placer, record.target, record.reason
+        keep.json, keep.id, keep.placer, keep.target, keep.reason = ns.minify(json), record.id, record.placer, record.target, type(record.reason) == "string" and record.reason or nil
         keep.gold, keep.placedOn, keep.expiresOn, keep.status = record.gold, record.placedOn, record.expiresOn, record.status
         keep.closedBy = type(record.closedBy) == "string" and record.closedBy or nil
         keep.placedAt, keep.updatedAt = record.placedAt, record.updatedAt
@@ -202,6 +203,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
             return nil, "claim does not match the bounty"
         end
         if ns.sameName(record.hunter, b.placer) then return nil, "the placer cannot claim their own bounty" end
+        if type(record.id) ~= "string" or type(record.killedAt) ~= "string" then return nil, "invalid claim" end
         if record.killedAt < b.placedAt and not b.auto then return nil, "the kill came before the bounty" end
         if b.status ~= "Open" and not b.auto then return nil, "bounty is closed" end
         b.claims = b.claims or {}

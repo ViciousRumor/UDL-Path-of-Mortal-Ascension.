@@ -49,6 +49,7 @@ local function page(db, dungeon, boss, who)
     lines[low(who)] = lines[low(who)] or {by = ns.shortName(who), at = 0, text = "", agree = {}}
     return lines[low(who)], key
 end
+ns.NOTE_MOST = 200   -- bosses one member writes about
 ns.addPveRecord("udl.boss-note", {feature = "bossnotes", keep = 180 * 86400, heard = "bbHeard", id = function(r) return ns.bossKey(r.dungeon, r.boss) end, take = function(db, r, ctx)
     if not (names(r) and type(r.text) == "string" and #r.text <= ns.NOTE_CHARS) then return nil, "invalid note" end
     local x, key = page(db, r.dungeon, r.boss, ctx.who)
@@ -56,6 +57,12 @@ ns.addPveRecord("udl.boss-note", {feature = "bossnotes", keep = 180 * 86400, hea
     if r.at < x.at or r.at == x.at and text == x.text then return key, "known" end
     if r.at == x.at then x.agree = {} end   -- changed within one second: nobody has agreed with the new words
     x.text, x.at = text, r.at
+    local all, rows, me = ns.pvePart(db, "notebook"), {}, low(ctx.who)
+    for k, p in pairs(all) do
+        local mine = p.lines[me]
+        if mine and mine.at > 0 then rows[#rows+1] = {at = mine.at, key = k, drop = function() p.lines[me] = nil; if not next(p.lines) then all[k] = nil end end} end
+    end
+    ns.newestStay(rows, ns.NOTE_MOST)
     return key, "new"
 end})
 ns.addPveRecord("udl.boss-agree", {feature = "bossnotes", keep = 90 * 86400, heard = "bbHeard", id = function(r) return ns.bossKey(r.dungeon, r.boss) .. "|" .. low(r.who) end, take = function(db, r, ctx)

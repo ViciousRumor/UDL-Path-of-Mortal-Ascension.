@@ -117,6 +117,7 @@ function ns.noteGank(db, record, sender, now)
     if record.kind ~= "killed" and record.kind ~= "attacked" and record.kind ~= "wraith" then return nil, "invalid kind" end
     local map, x, y, at = tonumber(record.map), tonumber(record.x), tonumber(record.y), tonumber(record.at)
     if not (map and map > 0 and x and y and at and x >= 0 and x <= 10000 and y >= 0 and y <= 10000) then return nil, "invalid place" end
+    if record.kind ~= "wraith" and type(record.enemy) ~= "string" then return nil, "no enemy named" end
     local key = tostring(sender):lower() .. "|" .. record.kind .. "|" .. at
     if i.seenGank[key] then return "gank", key end
     i.seenGank[key] = at

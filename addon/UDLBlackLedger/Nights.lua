@@ -486,8 +486,8 @@ ns.addPveRecord("udl.risen", {feature = "risencourt", keep = 365 * 86400, heard 
     if not (type(r.place) == "string" and #r.place <= 60 and who and among(who, ctx.who) and type(r.kills) == "table" and #r.kills <= 30) then return nil, "invalid record" end
     local kills = {}
     for i, k in ipairs(r.kills) do
-        local t = tonumber(k.t)
-        if not (type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
+        local t = type(k) == "table" and tonumber(k.t)
+        if not (t and type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
         kills[i] = {n = k.n, t = math.floor(t), p = tonumber(k.p) and math.min(999, math.max(0, math.floor(k.p))) or nil}
     end
     local new, full, changed, p = ns.courtRaise(db, r.place, r.raid == 1, kills, who)

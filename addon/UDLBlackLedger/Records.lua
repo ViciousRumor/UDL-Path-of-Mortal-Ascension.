@@ -412,6 +412,30 @@ function ns.recordTyped(record)
     for _, key in ipairs(ns.TEXT_KEYS) do
         local v = record[key]
         if v ~= nil and type(v) ~= "string" then return false end
+        -- 0.252.0: a name or a place is short.
+        if v and #v > ns.WORD_MOST and not ns.LONG_KEYS[key] then return false end
+    end
+    -- 0.252.0: an id is text or a number, never a list. Nothing sent decodes to an empty list and stays allowed.
+    for key, v in pairs(record) do
+        if type(key) == "string" and (key == "id" or key:find("%lId$")) and (type(v) == "table" and next(v) ~= nil or type(v) == "string" and #v > ns.WORD_MOST) then return false end
+    end
+    return true
+end
+-- 0.252.0: "nan", "inf" and "1e999" sent as text turn into numbers that cannot be compared, shown or saved. No record holds
+-- one at any depth. Written words and a member's own name may read so, and an id such as 5e999 is only an id.
+ns.WORD_MOST = 200
+ns.LONG_KEYS = {text = true, why = true, title = true}
+ns.FREE_KEYS = {note = true, notes = true, reason = true, question = true, report = true, proof = true, target = true, guild = true, tip = true, detail = true}
+for _, key in ipairs(ns.TEXT_KEYS) do ns.FREE_KEYS[key] = true end
+function ns.recordFinite(record, roster)
+    for key, v in pairs(record) do
+        if type(v) == "table" then
+            if not ns.recordFinite(v, roster) then return false end
+        elseif type(v) == "string" and not ns.FREE_KEYS[key] then
+            local n = tonumber(v)
+            if n and (n ~= n or n == math.huge or n == -math.huge) and not (roster and roster[v])
+                and not (v:find("%d") and type(key) == "string" and (key == "id" or key == "pid" or key:find("%lId$"))) then return false end
+        end
     end
     return true
 end
@@ -449,7 +473,7 @@ end
 function ns.receive(db, json, sender, me, roster, sealed)
     local ok, record = pcall(ns.decode, json)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
-    if not ns.recordTyped(record) then return nil, "unreadable" end
+    if not ns.recordTyped(record) or not ns.recordFinite(record, roster) then return nil, "unreadable" end
     if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
     if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
