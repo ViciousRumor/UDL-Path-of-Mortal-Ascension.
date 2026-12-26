@@ -546,16 +546,22 @@ function G.ntPracticeEvent(id, kind, place, starts, minutes, count)
     ns.receiveCalendar(db, json, ns.decode(json), mate, me, roster)
     return db.events[id]
 end
+-- Three practice guildmates who are neither you nor your practice guildmate.
+function G.ntOthers()
+    local out = {}
+    for _, name in ipairs({"Bonewick", "Ashgrave", "Lichvane", "Mournel"}) do if not ns.sameName(name, me) then out[#out+1] = name end end
+    return out[1], out[2], out[3]
+end
 function G.ntPracticeGone(word, what) G.practice.steps[word].n = 0; return false, "The practice " .. what .. " is gone. Type /bl practice " .. word .. " to start again." end
 function G.practiceRace()
     local P, step, n = G.practiceStep("race", ns.PRACTICE_RACE, G.ntOn("racenight"), "Race night")
     if not P then return false, step end
     local id, mate, line = "EV-practice-race", ns.practiceMate(P.as.name), nil
-    local third, fourth, fifth = "Bonewick", "Ashgrave", "Lichvane"
+    local third, fourth, fifth = G.ntOthers()
     if step ~= "posted" and not (db.events or {})[id] then return G.ntPracticeGone("race", "race") end
     local now = G.serverNow()
     if step == "posted" then
-        ns.pvePart(db, "races")[id], ns.runs(db).active = nil, nil
+        ns.pvePart(db, "races")[id], ns.runs(db).active, ns.pvePart(db, "paid")[ns.RACE_PAY.key] = nil, nil, nil
         local told = ns.pvePart(db, "nighttold")
         told[id .. "soon"], told[id .. "go"] = nil, nil
         local e = G.ntPracticeEvent(id, ns.RACE_KIND, "The Deadmines", 600, 120)
@@ -578,6 +584,7 @@ function G.practiceRace()
         if not a then return G.ntPracticeGone("race", "run") end
         a.bosses[#a.bosses+1] = {name = "Edwin VanCleef", at = time() - 60}
         G.finishRun()
+        G.ntFlush()   -- your own time goes on the event at once
         G.practiceHear(fourth, "udl.race-run", {event = id, secs = 1540, n = 5, clear = 1, who = {fourth, fifth}})
         G.practiceShow(id)
         line = "you left with a time, and the other group's time has come. Both stand on the event"
@@ -599,10 +606,10 @@ function G.practiceContest()
     if step ~= "posted" and not (db.events or {})[id] then return G.ntPracticeGone("contest", "contest") end
     local now = G.serverNow()
     if step == "posted" then
-        ns.pvePart(db, "contests")[id], ns.pvePart(db, "nighttold")[id .. "go"] = nil, nil
+        ns.pvePart(db, "contests")[id], ns.pvePart(db, "nighttold")[id .. "go"], ns.pvePart(db, "paid")[ns.CONTEST_PAY.key] = nil, nil, nil
         local e = G.ntPracticeEvent(id, ns.CONTEST_KIND, ns.HUNT_ANY, 600, ns.CONTEST_MINUTES, "ore")
         db.signups[id] = {}
-        for i, name in ipairs({me, mate, "Bonewick"}) do G.practiceSign(e, name, "Damage", i) end
+        for i, name in ipairs({me, mate, (G.ntOthers())}) do G.practiceSign(e, name, "Damage", i) end
         G.practiceShow(id)
         line = mate .. " posted a contest for the most ore. You are signed up"
     elseif step == "start" then
@@ -615,7 +622,7 @@ function G.practiceContest()
         line = "you looted 3 Copper Ore and 2 Linen Cloth. Only the ore counts"
     elseif step == "rivals" then
         G.practiceHear(mate, "udl.contest", {event = id, n = 2})
-        G.practiceHear("Bonewick", "udl.contest", {event = id, n = 1})
+        G.practiceHear((G.ntOthers()), "udl.contest", {event = id, n = 1})
         G.practiceShow(id)
         line = "counts from two guildmates came in. The event lists everyone"
     else
