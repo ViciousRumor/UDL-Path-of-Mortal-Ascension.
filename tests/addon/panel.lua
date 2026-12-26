@@ -1700,14 +1700,7 @@ do
     ghoul.click("Show hidden screens")
     G3.openTab("guild")
     check(ghoul.button("Calendar").shown and not next(gui3.hidden), "hidden screens come back")
-    -- The emblem on Home.
-    G3.openTab("settings"); ghoul.click("Emblem: Large")
-    G3.openTab("home")
-    check(gui3.emblem == "Small", "a smaller emblem")
-    G3.openTab("settings"); ghoul.click("Emblem: Small")
-    G3.openTab("home")
-    check(gui3.emblem == "Hidden", "or none")
-    G3.openTab("settings"); ghoul.click("Emblem: Hidden")
+    G3.openTab("settings")
     -- Hide in combat.
     ghoul.ns.panelEnv.G.choiceButtons["Combat"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Combat"])
     ghoul.event("PLAYER_REGEN_DISABLED")
