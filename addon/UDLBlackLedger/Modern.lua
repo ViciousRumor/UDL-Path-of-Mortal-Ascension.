@@ -121,7 +121,7 @@ ns.GO_ICONS = {Do = "target", Setting = "settings", Switch = "settings", Tracker
     Oath = "mypath", Member = "people", Dungeon = "pve", Enemy = "helm"}
 -- Settings: the list at the left, and the pills of its first part. Every section stands on one page.
 ns.MODERN_SETTINGS = {
-    {name = "Settings", pills = {{"Window", {"Window", "Look"}}, {"Look", {"Colors and shape", "Icons", "Login splash", "Behavior"}}, {"Text", {"Text"}},
+    {name = "Settings", pills = {{"Window", {"Window"}}, {"Look", {"Colors and shape", "Icons", "Login splash", "Behavior"}}, {"Text", {"Text"}},
         {"Sound", {"Notices", "Alert center", "Screen messages", "Myrkul speaks"}},
         {"Features", {"Feature switches", "Raid night", "Bosses", "Dungeons and groups", "Quests and unlocks", "World and leveling", "Events and lore", "Other addons", "Guild switches and amounts"}},
         {"Floating pieces", {"Floating pieces", "Trackers"}}, {"Keys", {"Keys", "Pinned screens"}}}},

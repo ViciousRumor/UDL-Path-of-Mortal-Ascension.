@@ -149,7 +149,6 @@ ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Rec
 ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})
 ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's fighting as a story to share", group = "Guild", cards = {"warchronicle"}})
 ns.addFeature({key = "find", name = "Search", line = "One box finds screens, settings, members, Oaths, dungeons and enemies", group = "Getting around"})
-ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers", group = "Getting around"})
 ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens and trackers you do not use", group = "Getting around"})
@@ -174,9 +173,7 @@ ns.addFeature({key = "recruittalk", name = "Talk with new players", line = "For 
 ns.addFeature({key = "recruitplay", name = "Play with new players", line = "Guests on Calendar events, and Good company or Avoid after a run", group = "Guild"})
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council picks the Knights and Squires who recruit", group = "Guild"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together become one", group = "Getting around"})
-ns.addFeature({key = "winsize", name = "Fit test", line = "/bl test fit opens every screen and names any that does not fit", group = "Getting around"})
 ns.addFeature({key = "fitrows", name = "Rows that fit", line = "Buttons too wide for the window move to a second line", group = "Getting around"})
-ns.addFeature({key = "titlebar", name = "Slim title bar", line = "The title bar is 42 tall and the emblem takes the size you choose. Off, the tall bar", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time", group = "Getting around"})
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})
 ns.addFeature({key = "skins", name = "Look choices", line = "Your accent color, corners, shadow and motion. Off: the look as it comes", group = "Getting around"})
@@ -636,12 +633,18 @@ function ns.findItems(items, query, limit)
     for i = 1, math.min(limit or 8, #scored) do out[i] = scored[i].item end
     return out
 end
--- Recently opened: the last 5 screens, newest first, no repeats.
-function ns.noteRecent(ui, key)
-    ui.recent = type(ui.recent) == "table" and ui.recent or {}
-    for i = #ui.recent, 1, -1 do if ui.recent[i] == key then table.remove(ui.recent, i) end end
-    table.insert(ui.recent, 1, key)
-    while #ui.recent > 5 do table.remove(ui.recent) end
+-- 0.245.0: options that did nothing any more are gone, and so is what was saved for them.
+ns.GONE_UI = {"emblem", "emblemSize", "mandatoryEdge", "duelPublic", "recent"}
+ns.GONE_SWITCHES = {"recent", "winsize", "titlebar"}
+function ns.dropGone(ui)
+    for _, k in ipairs(ns.GONE_UI) do ui[k] = nil end
+    if type(ui.features) == "table" then for _, k in ipairs(ns.GONE_SWITCHES) do ui.features[k] = nil end end
+    if type(ui.icons) == "table" then
+        local gone = {}
+        for k in pairs(ui.icons) do if tostring(k):find("^tab:") then gone[#gone+1] = k end end
+        for _, k in ipairs(gone) do ui.icons[k] = nil end
+        if next(ui.icons) == nil then ui.icons = nil end
+    end
 end
 
 -- The "?" on every screen: three short facts. Screens without their own use their caption.
@@ -795,7 +798,7 @@ ns.addFeature({key = "stampsquare", name = "Code square on the stamp", line = "Y
 ns.addFeature({key = "fulllog", name = "Whole log at send", line = "Send evidence attaches every game log line for the deed. None can be left out", group = "General"})
 ns.addFeature({key = "nocapture", name = "No capture warning", line = "Deed evidence says when no proof was captured. You may still send it", group = "General"})
 ns.addFeature({key = "rankready", name = "Rank ready alert", line = "Tells Inner Council when a member may move up a rank", group = "General"})
-ns.addFeature({key = "deedqueue", name = "Council deed count", line = "Deeds and Campaign Deeds show how many wait for Inner Council, both together", group = "General"})
+ns.addFeature({key = "deedqueue", name = "Council deed count", line = "With Merged screens on, the Campaign Deeds button says how many wait", group = "General"})
 ns.addFeature({key = "proofstrength", name = "Proof strength", line = "Each deed shows its judge one line: witnessed, matched, log only, or picture only", group = "General"})
 ns.addFeature({key = "sealall", name = "Seal all waiting", line = "One button on Seals signs every record still waiting for your seal", group = "General"})
 ns.addFeature({key = "deedstates", name = "Deed states", line = "Each deed says where it stands, from Open to Favor authorized", group = "General"})

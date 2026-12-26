@@ -298,12 +298,10 @@ function G.stPicks()
     local sizes = {"Small", "Medium", "Large"}
     local P = {}
     local function add(name, wide, list, now, set) P[name] = {wide = wide, list = list, now = now, set = set} end
-    add("Emblem size", true, plain(sizes, function() return ui().emblemSize or "Medium" end, function(v) ui().emblemSize = v end))
     add("Fonts", true, plain(G.FONT_ORDER, function() return G.FONT_SETS[ui().fonts] and ui().fonts or "Guild" end,
         function(v) ui().fonts = v; G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end, function(v) return G.FONT_SETS[v].name end))
     add("Color blind palette", true, named(ns.PALETTES, function() return ui().palette or "standard" end, function(v) G.paletteUse(v) end))
     add("Tile size", false, plain(sizes, function() return ui().tileSize or "Medium" end, function(v) ui().tileSize = v end))
-    add("Mandatory outline", false, named(ns.MANDATORY_EDGES, function() return ns.mandatoryEdge(ui()).key end, function(v) ui().mandatoryEdge = v end))
     add("Sacrifice sound", false, plain(G.SAC_SOUND_NAMES, function() return ui().sacrificeSound or "Quest bell" end, function(v) ui().sacrificeSound = v; G.sacrificeSound() end))
     add("Quests in the tracker", false, plain({3, 5, 9}, function() return ui().pathLines or 9 end, function(v) ui().pathLines = v end, function(v) return v .. " quests" end))
     add("Undo time", false, plain(ns.UNDO_TIMES, function() return ns.undoSeconds(ui()) end, function(v) ui().undoTime = v end, function(v) return v .. " seconds" end))

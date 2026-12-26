@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.245.0"] = "Options that did nothing any more are gone",
     ["0.244.0"] = "One skin: the old skins are out of the files, and the faults found on the way are fixed",
     ["0.243.0"] = "The final look, step 7: the search, Settings and the floating pieces",
     ["0.242.0"] = "Outsiders kept out, and approvals told only once sealed",

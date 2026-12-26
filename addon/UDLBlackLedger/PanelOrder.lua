@@ -1403,15 +1403,10 @@ function G.buildSettings()
         frame:ClearAllPoints()
         frame:SetPoint("CENTER")
     end, function() return "Size and place", nil end)
-
-    G.buildKeySettings()
-    G.settingRow("Look", true)
-    G.settingChoice("Title emblem", "Emblem size: Medium", function() ui().emblemSize = G.cycle({"Small", "Medium", "Large"}, ui().emblemSize or "Medium") end,
-        function() return "The emblem in the title bar: 26, 34 or 40", "Emblem size: " .. (ui().emblemSize or "Medium") end)
-    G.settingName[G.settingRows] = "Emblem size"
     G.settingChoice("Simple mode", "Off", function() ns.setFeature(ui(), "starter", not G.featureOn("starter")) end,
         function() return "Shows about ten screens. Turn off to see all", G.switchWord(G.featureOn("starter")) end)
 
+    G.buildKeySettings()
     G.settingRow("Text", true)
     local _, r3 = G.settingRow("Text size")
     G.settingButton(r3, 300, 90, "Text -", function() ui().textSize = G.clamp(ui().textSize - 1, 9, 22) end)
@@ -1444,8 +1439,6 @@ function G.buildSettings()
         function() return "Motion: windows fade in, the splash slides, counts pulse", G.switchWord(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
         function() return "Small buttons: icons from one set, or letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
-    G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
-        function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
     G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,
         function()
             local n = 0
@@ -1463,10 +1456,6 @@ function G.buildSettings()
     -- 0.116.0: the rest of the Path settings from the mockup.
     G.settingChoice("Tile size", "Tile size: Medium", function() ui().tileSize = G.cycle({"Small", "Medium", "Large"}, ui().tileSize or "Medium") end,
         function() return "How tall the tiles in Plan my Path are", "Tile size: " .. (ui().tileSize or "Medium") end)
-    G.settingChoice("Mandatory outline", "Outline: Yellow", function()
-            ui().mandatoryEdge = ns.cycleNext(ns.MANDATORY_EDGES, ns.mandatoryEdge(ui()).key, "key")
-        end,
-        function() return "The outline of the Mandatory tiles in Plan my Path", "Outline: " .. ns.mandatoryEdge(ui()).name end)
     G.settingChoice("Sacrifice hotkey", "Where to set it", function()
             print("|cffbb9a6eBlack Ledger:|r Game menu, Options, Keybindings, Black Ledger, Sacrifice to Myrkul")
         end,
@@ -1567,7 +1556,7 @@ function G.buildSettings()
     for _, g in ipairs(ns.ICON_GROUPS) do
         local b
         b = G.settingChoice(g.many, "Choose icons", function() G.pickIcon(g.key, nil, b) end,
-            function() return g.key == "tracker" and "Trackers: an icon beside the title" or g.key == "tab" and "Menu tabs: Home, My Path and the rest" or "Screens: Calendar, Guild Roster and the rest", nil end)
+            function() return g.key == "tracker" and "Trackers: an icon beside the title" or "Screens: Calendar, Guild Roster and the rest", nil end)
     end
     G.settingChoice("Icons you changed", "Reset every icon", function() G.resetIcons() end,
         function() local n = ns.iconsChanged(ui()); return n == 0 and "Every icon is the first one" or (n .. (n == 1 and " icon" or " icons") .. " changed by you"), nil end)

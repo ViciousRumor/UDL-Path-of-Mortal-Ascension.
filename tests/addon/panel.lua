@@ -1700,14 +1700,7 @@ do
     ghoul.click("Show hidden screens")
     G3.openTab("guild")
     check(ghoul.button("Calendar").shown and not next(gui3.hidden), "hidden screens come back")
-    -- The emblem on Home.
-    G3.openTab("settings"); ghoul.click("Emblem: Large")
-    G3.openTab("home")
-    check(gui3.emblem == "Small", "a smaller emblem")
-    G3.openTab("settings"); ghoul.click("Emblem: Small")
-    G3.openTab("home")
-    check(gui3.emblem == "Hidden", "or none")
-    G3.openTab("settings"); ghoul.click("Emblem: Hidden")
+    G3.openTab("settings")
     -- Hide in combat.
     ghoul.ns.panelEnv.G.choiceButtons["Combat"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Combat"])
     ghoul.event("PLAYER_REGEN_DISABLED")
@@ -4011,7 +4004,7 @@ do
     vigil.ns.warfrontAlerts, rumor.ns.warfrontAlerts = {}, {}
 end
 do
-    -- Foundations (0.81.0): feature switches, the alert center, profiles, Find a screen, Recently opened, the ? and /bl test.
+    -- Foundations (0.81.0): feature switches, the alert center, profiles, Find a screen, the ? and /bl test.
     local ns, VP, venv, vdb = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
     local ui = {}
     check(ns.featureOn(ui, "souls") and ns.featureOn(nil, "souls") and ns.featureOn(ui, "nonexistent"), "every feature starts on")
@@ -4064,13 +4057,14 @@ do
     check(setting and setting.key == "Feature switches", "and settings")
     VP.findGo({kind = "Screen", key = "intel"})
     check(VP.nav and VP.nav.view == "intel", "choosing a result opens it")
-    -- Recently opened.
-    VP.showView("worldpvp"); VP.showView("intel"); VP.showView("souls")
-    check(vdb.ui.recent[1] == "souls" and vdb.ui.recent[2] == "intel" and vdb.ui.recent[3] == "worldpvp", "the last screens opened come first")
-    local r2 = {}
-    for i = 1, 8 do ns.noteRecent(r2, "s" .. i) end
-    ns.noteRecent(r2, "s5")
-    check(#r2.recent == 5 and r2.recent[1] == "s5" and r2.recent[2] == "s8", "five at most, no repeats")
+    -- 0.245.0: options that did nothing are gone, with what was saved for them. A choice that works is kept.
+    local old = {emblem = "Small", emblemSize = "Large", mandatoryEdge = "blue", duelPublic = true, recent = {"plan"}, tileSize = "Large",
+        features = {recent = false, winsize = false, titlebar = false, merges = false}, icons = {["tab:pvp"] = {icon = "a"}, ["screen:plan"] = {icon = "b"}}}
+    ns.dropGone(old)
+    check(old.emblem == nil and old.emblemSize == nil and old.mandatoryEdge == nil and old.duelPublic == nil and old.recent == nil and old.features.titlebar == nil
+        and old.features.merges == false and old.tileSize == "Large" and old.icons["tab:pvp"] == nil and old.icons["screen:plan"], "only the dead options are cleared")
+    old.icons = {["tab:pvp"] = {icon = "a"}}; ns.dropGone(old); check(old.icons == nil, "and no empty list of icons stays")
+    for _, k in ipairs(ns.GONE_SWITCHES) do check(not ns.FEATURE_BY[k], "no switch named " .. k) end
     -- Profiles.
     local pui = {trackers = {nearby = {shown = false}, run = {shown = true}}}
     ns.applyProfile(pui, ns.PROFILE_BY.hunter, {"nearby", "run", "waiting"})
@@ -10052,18 +10046,13 @@ do
     local ui = pe.db.ui
     local f = vigil.env.UDLBlackLedgerFrame
     if not f.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
-    ns.setFeature(ui, "titlebar", true)
-    ui.emblemSize = nil
     VP.layout()
     local D, M = ns.MODERN, VP.modern
     check(f.emblem.shown and f.emblem.width == D.emblem and f.emblem.height == D.emblem and M.ring.shown and D.emblem < D.ring and D.ring < D.bar,
         "the emblem stands in its ring, inside the title bar")
     check(M.rule.shown and M.rule.point[5] == -D.bar and D.tabsTop > D.bar and D.top > D.tabsTop + D.tabHeight, "the tabs and the screens stand under the bar")
-    ui.emblemSize = nil
-    VP.layout()
     VP.openTab("settings")
-    check(anyText(vigil, "The emblem in the title bar: 26, 34 or 40"), "Settings, Look has the Title emblem row")
-    check(ns.TEST_BY.titlebar.run():find("The title bar is " .. ns.MODERN.bar .. " tall", 1, true), "/bl test titlebar says the bar's height")
+    check(not anyText(vigil, "The emblem in the title bar") and not anyText(vigil, "Your practice duel record"), "no option without an effect")
     VP.openTab("mypath")
 end
 
@@ -10333,11 +10322,8 @@ do
     local re = rumor.ns.panelEnv
     local ui = re.db.ui
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-    check(ns.FEATURE_BY.winsize and ns.featureOn(ui, "winsize") and ns.wordFind("Fit test") ~= nil, "a switch for the Fit test, on, and a Words entry")
+    check(ns.wordFind("Fit test") ~= nil, "a Words entry for the Fit test")
     local w0, h0 = ui.width, ui.height
-    ns.setFeature(ui, "winsize", false)
-    check(tostring(ns.TEST_BY.fit.run()):find("off", 1, true), "/bl test fit says when the switch is off")
-    ns.setFeature(ui, "winsize", true)
     -- Outside the game nothing can be measured, and the test says so.
     check(tostring(ns.TEST_BY.fit.run()):find("needs the game", 1, true), "/bl test fit needs the game to measure")
     -- With the game's measures: a line under the screen's bottom edge, and one over a button.
@@ -10353,14 +10339,14 @@ do
     local over = view:CreateFontString(); over:SetText("Over the button")
     rawset(over, "GetObjectType", function() return "FontString" end)
     for k, v in pairs({GetLeft = 320, GetRight = 380, GetBottom = 110, GetTop = 124}) do rawset(over, k, function() return v end) end
-    local sent0, recent0 = #rumor.env.sent, table.concat(ui.recent or {}, ",")
+    local sent0 = #rumor.env.sent
     local viewBefore = RP.nav.view
     local fit, bad = RP.fitCheck(ns.MODERN.width, ns.MODERN.height)
     local why
     for _, b in ipairs(bad) do if b.key == "news" then why = b.why end end
     check(why and why:find("A line too low runs past the bottom", 1, true) and why:find("Over the button sits over a button", 1, true), "the test names what does not fit: " .. tostring(why))
     check(ui.width == w0 and ui.height == h0 and RP.nav.view == viewBefore, "the window and the open screen come back after the test")
-    check(#rumor.env.sent == sent0 and table.concat(ui.recent or {}, ",") == recent0, "measuring sends nothing to the guild and leaves Recently opened alone")
+    check(#rumor.env.sent == sent0, "measuring sends nothing to the guild")
     spill:Hide(); over:Hide()
     rawset(body, "GetBottom", nil)
     btn:Hide()
@@ -10936,13 +10922,13 @@ do
     p.box:SetText("Shadow Bolt"); p.use.scripts.OnClick(p.use)
     check(cards.path.icon.texturePath == 136197 and p.now.text == "Shadow Bolt", "an icon by name")
     env.GetSpellTexture, env.C_Spell = keepSpell, keepC
-    -- Tabs, and stepping to the next one.
-    VP.pickIcon("tab", "pvp")
+    -- Stepping to the next one.
+    VP.pickIcon("screen", "intel")
     p.cells[1].scripts.OnClick(p.cells[1])
-    check(VP.tabButtons.pvp.icon.texturePath:find("RaidTargetingIcon_1", 1, true), "a menu tab has its own icon")
+    check(cards.intel.icon.texturePath:find("RaidTargetingIcon_1", 1, true), "another screen has its own icon")
     local was = p.key
     p.next.scripts.OnClick(p.next)
-    check(p.key ~= was and p.group == "tab", "the small button steps to the next tab")
+    check(p.key ~= was and p.group == "screen", "the small button steps to the next screen")
     p.back.scripts.OnClick(p.back)
     check(p.key == was, "and back")
     -- A tracker has none until one is chosen.
@@ -10958,7 +10944,7 @@ do
     check(vns.iconsChanged(ui) == 3, "three icons are changed")
     -- The switch off: the first icons, and the choices are kept.
     vns.setFeature(ui, "iconlook", false); VP.layout(); VP.drawTracker("daily")
-    check(cards.path.icon.texturePath == first and not f.icon.shown and type(VP.pickIcon("tab", "pvp")) == "string", "with the switch off every icon is the first one")
+    check(cards.path.icon.texturePath == first and not f.icon.shown and type(VP.pickIcon("screen", "intel")) == "string", "with the switch off every icon is the first one")
     vns.setFeature(ui, "iconlook", true); VP.layout()
     check(cards.path.icon.texturePath == 136197, "and yours are back with it on")
     check(VP.iconCmd("war room"):find("choose an icon", 1, true) and VP.iconCmd("zzz"):find("No screen or tracker", 1, true), "/bl icon opens the picker by name")
@@ -10991,7 +10977,7 @@ do
     check(ui.looks == nil, "Reset every alert covers the older ones too")
     VP.bigAlert, VP.playSound, env.PlaySound = keepBig, keepSound, keepTone
     VP.openTab("settings")
-    check(anyText(vigil, "Menu tabs: Home, My Path and the rest") and anyText(vigil, "Every icon is the first one"), "Settings has an Icons section")
+    check(anyText(vigil, "Screens: Calendar, Guild Roster and the rest") and anyText(vigil, "Every icon is the first one"), "Settings has an Icons section")
     for k in pairs(vdb.ui) do vdb.ui[k] = nil end
     for k, v in pairs(keepUi) do vdb.ui[k] = v end
     VP.iconSeen = false
@@ -11976,7 +11962,7 @@ do
     network()
 end
 do
-    -- 0.143.0: a right-click picks a tile, and the Mandatory outline.
+    -- 0.143.0: a right-click picks a tile.
     local c = ghoul
     local P, db = c.ns.panel, c.env.UDLBlackLedgerCharDB
     if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -12025,10 +12011,6 @@ do
     m.scripts.OnClick(m, "LeftButton")
     check(P.planPage.shown and not P.planPicks()[m.questId], "a click still opens the quest to read")
     P.planPageClose()
-    -- The outline.
-    local yellow = c.ns.mandatoryEdge({})
-    check(yellow.key == "yellow" and c.ns.mandatoryEdge({mandatoryEdge = "state"}).rgb == nil and c.ns.mandatoryEdge({mandatoryEdge = "nonsense"}) == yellow,
-        "the Mandatory outline is yellow until a member picks another")
     -- The tiles have the room of the kinds of deed: each branch names its kinds, and a tile explains its own.
     check(not P.kindLegendHead.shown and anyText(c, c.ns.TREE_BRANCHES[1].kinds), "the branch names its kinds of deed")
     local tip = {}
@@ -20538,7 +20520,7 @@ end
             for _, b in ipairs(G.settingLinks) do if b.shown and b.mOn and b.mOn.shown then n, name = n + 1, b.label.text end end
             return n, name
         end
-        G.settingsGoto("Look")
+        G.settingsGoto("Window")
         local n, name = lit()
         check(n == 1 and name == "Settings", "Settings lights the open page only: " .. n .. " " .. tostring(name))
         G.settingsGoto("Icons"); n, name = lit()
@@ -22147,10 +22129,12 @@ do
     db.myMain = main
     G.stGo(1, 1); G.refreshSettings()
     -- A list.
-    local b = G.choiceButtons["Title emblem"]
+    G.settingsGoto("The Path"); G.refreshSettings()
+    local b = G.choiceButtons["Tile size"]
     click(b); check(G.stMenu:IsShown() and G.stMenu.rows[3].value == "Large" and not G.stMenu.rows[4], "a choice opens its list")
-    click(G.stMenu.rows[3]); check(db.ui.emblemSize == "Large" and not G.stMenu:IsShown(), "one click picks from it")
-    db.ui.emblemSize = nil
+    click(G.stMenu.rows[3]); check(db.ui.tileSize == "Large" and not G.stMenu:IsShown(), "one click picks from it")
+    db.ui.tileSize = nil
+    G.stGo(1, 1); G.refreshSettings()
     click(G.choiceButtons["Simple mode"]); check(ns.featureOn(db.ui, "starter"), "Simple mode turns on here")
     click(G.choiceButtons["Simple mode"]); check(not ns.featureOn(db.ui, "starter"), "and off")
     G.settingsGoto("Calendar"); check(G.stAt.group == 5, "a link to a section opens its page")
@@ -22251,6 +22235,15 @@ do
     local _, a = G.rosterFont:GetFont()
     check(a == 16, "the roster's letters stop growing: " .. tostring(a))
     db.ui.textSize, db.ui.fonts = size, fonts; G.appliedText = nil; G.applyFonts()
+end
+-- 0.245.0: options that did nothing are gone.
+do
+    local ns, G, db = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv.db
+    for _, name in ipairs({"Title emblem", "Emblem on Home", "Mandatory outline", "Duel record", "Slim title bar", "Fit test", "Recently opened", "Menu tabs"}) do
+        check(G.choiceButtons[name] == nil, "no option named " .. name)
+    end
+    check(ns.FEATURE_BY.deedqueue and ns.TEST_BY.fit and not ns.TEST_BY.titlebar, "the count that works and the fit test stay")
+    check(db.ui.emblem == nil and db.ui.recent == nil, "nothing is saved for them")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
