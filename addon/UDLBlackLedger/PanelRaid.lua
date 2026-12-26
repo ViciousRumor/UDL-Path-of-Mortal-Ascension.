@@ -43,7 +43,28 @@ function G.pveHeard(info)
 end
 function G.pveCatchUp()
     if not courier then return end
-    for _, json in ipairs(ns.myPve(db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, (db.events or {})[id:match("|(.+)$")]) end)) do courier.broadcast(json) end
+    for _, json in ipairs(ns.myPve(db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, (db.events or {})[id:match("|(.+)$")]) end, not G.pveIC())) do courier.broadcast(json) end
+end
+-- Ask the guild for what was missed. It says which settings and loot rules of former Officers are here already, so the
+-- one Officer whose turn it is sends only the others, to this member alone.
+function G.askGuild()
+    local ok, marks, turn = pcall(function()
+        local p = ns.pve(db)
+        p.syncTurn = ((tonumber(p.syncTurn) or -1) + 1) % 1000000
+        return ns.pveMarks(db, roster, G.serverNow()), p.syncTurn
+    end)
+    courier.broadcast(ns.buildCalendarSync(me, nil, ok and marks or nil, ok and turn or nil))
+end
+function G.pvePassOn(who)
+    local ask, now = ns.syncAsk, G.serverNow()
+    if G.practice or not (courier and G.pveIC()) or not ask or not ns.sameName(ask.who, who) or ns.raidRelayer(roster, who, ask.turn) ~= ns.lowName(me) then return end
+    G.pvePassed = G.pvePassed or {}
+    if now - (G.pvePassed[ns.lowName(who)] or 0) < 60 then return end   -- one answer a minute for each member
+    if G.rlSendLines("udl.pve-relay", ns.pveToPass(db, roster, now, ask.marks), who) then G.pvePassed[ns.lowName(who)] = now end
+end
+-- Each record passed on is heard as if its maker had sent it.
+function G.pveRelayHeard(info)
+    for _, x in ipairs(info.what) do if x.heard and G[x.heard] then pcall(G[x.heard], x) end end
 end
 
 -- Inner Council's guild switches and amounts. An amount goes out once it has stood still for five seconds.
@@ -1074,17 +1095,40 @@ function G.rlAsk()
     courier.broadcast(ns.toJson({schema = "udl.raid-ask", version = 1, by = me, at = G.serverNow(), have = ns.raidHave(db, roster, me), turn = p.askTurn}))
 end
 -- At most one ask in five minutes, however many lines are missing.
-function G.rlAskSoon()
+function G.rlAskSoon(least)
     if G.rlAsking then return end
     G.rlAsking = true
     local wait = G.rlAsked and math.min(300, G.rlAsked + 300 - G.serverNow()) or 0
-    C_Timer.After(math.max(20, wait), function() G.rlAsking = nil; pcall(G.rlAsk) end)
+    C_Timer.After(math.max(least or 20, wait), function() G.rlAsking = nil; pcall(G.rlAsk) end)
+end
+-- Out of an instance, where guild messages do not arrive. A raid leaves together, so each asks at a moment of their own,
+-- after the writers have sent what was held in there.
+function G.rlLeft()
+    if G.rlOn() and courier and not G.practice then G.rlAskSoon(math.random(30, 150)) end
+end
+-- Someone who asks has lines that I lack: ask that member back, alone, unless the lines come by themselves meanwhile.
+-- At most one ask in five minutes to each member.
+function G.rlAskBack(who, have)
+    local key, now = ns.lowName(who), G.serverNow()
+    G.rlBack = G.rlBack or {}
+    if now - (G.rlBack[key] or 0) < 300 or not ns.raidLacks(db, roster, who, have) then return end
+    G.rlBack[key] = now
+    C_Timer.After(math.random(10, 120), function()
+        if G.practice or not (G.rlOn() and courier and ns.raidLacks(db, roster, who, have)) then return end
+        pcall(G.pvePost, "udl.raid-ask", {have = ns.raidHave(db, roster, me), turn = ns.raidTurnOf(roster, me, who), back = true}, {[who] = true})
+    end)
 end
 -- Several records, as one with many 40 player nights is too long to send. 300: what stands around the list.
+-- to nil: to the whole guild, after everything else that waits.
 function G.rlSendLines(schema, list, to, name, b)
     local part, size = {}, 300
     local function send()
-        if #part > 0 then G.pvePost(schema, {list = part, name = name, b = b}, {[to] = true}) end
+        if #part > 0 and to then G.pvePost(schema, {list = part, name = name, b = b}, {[to] = true})
+        elseif #part > 0 then
+            courier.later = true
+            pcall(courier.broadcast, ns.toJson({schema = schema, version = 1, by = me, at = G.serverNow(), list = part, name = name, b = b}))
+            courier.later = nil
+        end
         part, size = {}, 300
     end
     for _, l in ipairs(list) do
@@ -1095,9 +1139,28 @@ function G.rlSendLines(schema, list, to, name, b)
     send()
     return #list > 0
 end
+-- An ask back means that others may lack the same lines, as all heard the same ask. It costs no more to tell the guild,
+-- so the lines go to all once, and who asks for them in the next two minutes gets them that way.
+function G.rlTellAll(schema, list, key, name, b)
+    if #list == 0 then return end
+    G.rlTold = G.rlTold or {}
+    local told, now = G.rlTold[key], G.serverNow()
+    if told and now - told.at < 120 and list[1].n >= told.from and list[#list].n <= told.to then return end
+    G.rlTold[key] = {at = now, from = list[1].n, to = list[#list].n}
+    G.rlSendLines(schema, list, nil, name, b)
+end
 function G.rlAskHeard(info)
     if info.own or G.practice or not (G.rlOn() and courier) then return end
     local who, now, have = info.who, G.serverNow(), info.record.have
+    if info.record.back ~= true then G.rlAskBack(who, have)
+    elseif not G.holdGuild() then   -- inside an instance the guild cannot be told, so that member alone is, below
+        local key = ns.myRaidBook(db, me, now)
+        G.rlTellAll("udl.raid-lines", ns.myRaidLines(db, me, ns.raidHas(have, key) + 1, 80, not G.pveIC()), key)
+        if G.pveIC() and ns.raidRelayer(roster, who, info.record.turn) == ns.lowName(me) then
+            for _, x in ipairs(ns.raidRelay(db, roster, have, 80)) do G.rlTellAll("udl.raid-relay", x.list, ns.lowName(x.name) .. "|" .. x.b, x.name, x.b) end
+        end
+        return
+    end
     G.rlServed = G.rlServed or {}
     if now - (G.rlServed[ns.lowName(who)] or 0) < 60 then return end   -- one answer a minute for each member
     local key = ns.myRaidBook(db, me, now)

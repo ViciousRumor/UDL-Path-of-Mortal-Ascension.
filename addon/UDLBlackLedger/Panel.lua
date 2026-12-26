@@ -6511,7 +6511,7 @@ views.calendar.here = action(views.calendar, 402, 110, "I am there", function() 
 views.calendar.newEvent = action(views.calendar, 432, 110, "New event", function() G.newEvent() end, 32)
 views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
-    courier.broadcast(ns.buildCalendarSync(me))
+    G.askGuild()
     return "Asked the guild for its events. Online members send theirs."
 end, 32)
 views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kindPress() end)
@@ -7868,6 +7868,7 @@ afterReceive = function(kind, reason)
         -- Recruiters and Inner Council tell this one member what the others may not see.
         pcall(G.talkTell, reason)
         pcall(G.stayCatchUp, reason)
+        pcall(G.pvePassOn, reason)
         local setup = roster[reason] and not G.setupBusy() and ns.setupFor(db, me, reason)
         if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.

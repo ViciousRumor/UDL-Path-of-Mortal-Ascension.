@@ -91,15 +91,75 @@ function ns.pveKeep(db, json, record, now)
     return id
 end
 -- on(feature, id): whether a record of this feature still goes out. id ends with "|" and what the record is about.
-function ns.myPve(db, now, on)
+-- member: this character is no Officer now, so what only Inner Council sends stays here. Nobody would take it.
+function ns.myPve(db, now, on, member)
     local mine, out = ns.pvePart(db, "mine"), {}
     for id, m in pairs(mine) do
-        if m.to < now then mine[id] = nil elseif not (on and m.feature) or on(m.feature, id) then out[#out+1] = m end
+        local def = ns.PVE_RECORDS[id:match("^[^|]+")]
+        if m.to < now then mine[id] = nil
+        elseif not (member and def and def.council) and (not (on and m.feature) or on(m.feature, id)) then out[#out+1] = m end
     end
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.json < b.json end)
     for i, m in ipairs(out) do out[i] = m.json end
     return out
 end
+
+-- 0.252.0: what an Officer set still counts after they stepped down or left, but nobody takes it from them any more. One
+-- current Officer passes it on (udl.pve-relay), with the time it was set and the name of who set it.
+function ns.onCouncil(roster, name)
+    for n, m in pairs(roster) do if low(n) == low(name) and m.rank == "Inner Council" then return true end end
+    return false
+end
+local function oneName(v) return type(v) == "string" and #v <= 40 and v:find("^[^%s%c|%-]+$") ~= nil end
+local function moment(v, now) return type(v) == "number" and v == math.floor(v) and v >= 0 and v <= now + 600 end
+-- Records that may be passed on: schema -> function(db) giving a list of them, as they were sent.
+ns.PVE_PASSED = {}
+ns.PVE_PASS_MOST = 100
+-- Those of writers who are no Officer now, the newest first: {mark, r}. The mark is six letters for one record at one time.
+function ns.pveFormer(db, roster, now)
+    local out = {}
+    for schema, list in pairs(ns.PVE_PASSED) do
+        local def = ns.PVE_RECORDS[schema]
+        for _, r in ipairs(list(db)) do
+            if oneName(r.by) and moment(r.at, now) and now - r.at < def.keep and not ns.onCouncil(roster, r.by) then
+                r.schema, r.version = schema, 1
+                out[#out+1] = {r = r, id = schema .. "|" .. tostring(def.id(r)) .. "|" .. ("%.0f"):format(r.at)}
+            end
+        end
+    end
+    table.sort(out, function(a, b) if a.r.at ~= b.r.at then return a.r.at > b.r.at end return a.id < b.id end)
+    for i = #out, 1, -1 do if i > ns.PVE_PASS_MOST then out[i] = nil else out[i].mark = ns.fingerprint(out[i].id):sub(3, 8) end end
+    return out
+end
+-- What an ask says is there already. The m in front keeps it a word: digits with an e in them would read as a number.
+function ns.pveMarks(db, roster, now)
+    local out = {"m"}
+    for _, x in ipairs(ns.pveFormer(db, roster, now)) do out[#out+1] = x.mark end
+    return table.concat(out)
+end
+-- What to pass on to a member who sent these marks. nil marks: an older version, which could not take it.
+function ns.pveToPass(db, roster, now, marks)
+    local has, out = {}, {}
+    if type(marks) ~= "string" or marks:sub(1, 1) ~= "m" then return out end
+    for mark in marks:sub(2):gmatch("%x%x%x%x%x%x") do has[mark] = true end
+    for _, x in ipairs(ns.pveFormer(db, roster, now)) do if not has[x.mark] then out[#out+1] = x.r end end
+    return out
+end
+ns.addPveRecord("udl.pve-relay", {council = true, heard = "pveRelayHeard", take = function(db, r, ctx)
+    if type(r.list) ~= "table" then return nil, "invalid list" end
+    local heard = {}
+    for i = 1, math.min(#r.list, ns.PVE_PASS_MOST) do
+        local x = r.list[i]
+        local schema = type(x) == "table" and type(x.schema) == "string" and ns.PVE_PASSED[x.schema] and x.schema
+        -- An Officer sends their own, so no other Officer speaks for them.
+        if schema and oneName(x.by) and moment(x.at, ctx.now) and not ns.onCouncil(ctx.roster, x.by) then
+            local def, own = ns.PVE_RECORDS[schema], ns.sameName(x.by, ctx.me)
+            local key, what = def.take(db, x, {who = x.by, me = ctx.me, roster = ctx.roster, now = ctx.now, rank = "Inner Council", own = own, relay = true})
+            if key then heard[#heard+1] = {schema = schema, key = key, what = what, who = x.by, own = own, record = x, heard = def.heard} end
+        end
+    end
+    return "relay", heard
+end})
 
 -- What Inner Council sets for the guild: amounts, and the switches of what runs for everyone.
 ns.PVE_SETS, ns.PVE_SET_BY = {}, {}
@@ -128,6 +188,11 @@ ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pv
     ns.evTurn = ns.evTurn + 1
     return r.key, (old and old.v or not guildFeature(r.key) and ns.PVE_SET_BY[r.key].default or 1) ~= v and "new" or "known"
 end})
+ns.PVE_PASSED["udl.pve-set"] = function(db)
+    local out = {}
+    for key, s in pairs(ns.pvePart(db, "set")) do if type(s) == "table" then out[#out+1] = {key = key, value = s.v, by = s.by, at = s.at} end end
+    return out
+end
 function ns.pveNum(db, key)
     local s = db and type(db.pve) == "table" and type(db.pve.set) == "table" and db.pve.set[key]
     return s and s.v or ns.PVE_SET_BY[key].default

@@ -72,13 +72,18 @@ ns.addPveRecord("udl.raid-rule", {feature = "raidloot", council = true, keep = 6
         old.price, old.top = old.price or price(r.price), old.top or price(r.top)
         old.edge, old.mats = old.edge or word(r.edge, ns.LOOT_EDGES), old.mats or word(r.mats, ns.LOOT_MATS)
     end
-    if old and old.at >= r.at then return r.event, "known" end
+    if old and (old.at > r.at or old.at == r.at and not ctx.relay) then return r.event, "known" end
     local e = db.events and db.events[r.event]
     local starts = e and e.startsAt or r.starts
     local late = r.when >= starts
     local edge, mats = word(r.edge, ns.LOOT_EDGES), word(r.mats, ns.LOOT_MATS)
     local same = old and old.rule == r.rule and old.n == n and old.bonus == bonus and (old.edge or 0) == edge and (old.mats or 0) == mats
         and old.price == price(r.price) and old.top == price(r.top) or false
+    if old and old.at == r.at then
+        -- Passed on: the same pick. An addon that missed the first pick of it reads who made that one.
+        if same then old.by, old.when, old.late = ctx.who, r.when, late or nil end
+        return r.event, "known"
+    end
     -- Picking the same rule again after the start changes nothing, so it does not read as a change.
     if same then late = old.late or false end
     local new = {rule = r.rule, n = n, bonus = bonus, by = same and old.by or ctx.who, at = r.at, when = same and old.when or r.when, late = late or nil, title = r.title:sub(1, 100),
@@ -89,6 +94,16 @@ ns.addPveRecord("udl.raid-rule", {feature = "raidloot", council = true, keep = 6
     rules[r.event] = new
     return r.event, same and "known" or late and "late" or old and "changed" or "new"
 end})
+ns.PVE_PASSED["udl.raid-rule"] = function(db)
+    local out = {}
+    for event, r in pairs(ns.pvePart(db, "rules")) do
+        if type(r) == "table" then
+            out[#out+1] = {event = event, rule = r.rule, n = r.n, bonus = r.bonus, price = r.price, top = r.top, edge = r.edge, mats = r.mats, when = r.when, starts = r.starts,
+                title = r.title, place = r.place, org = r.org, by = r.by, at = r.at}
+        end
+    end
+    return out
+end
 function ns.raidRule(db, event) return db and type(db.pve) == "table" and db.pve.rules and db.pve.rules[event or ""] or nil end
 -- One line when the rule changed after the start.
 function ns.raidLateLine(r)
@@ -366,10 +381,7 @@ ns.addPveRecord("udl.raid-lines", {feature = "raidloot", heard = "rlHeard", take
 end})
 -- 0.252.0, the owner's decision: Inner Council passes on the book of a writer who left the guild or is no Officer now.
 -- name and b: whose book. The lines keep the writer's name. A writer who is an Officer now sends their own.
-local function isCouncil(roster, name)
-    for n, m in pairs(roster) do if low(n) == low(name) and m.rank == "Inner Council" then return true end end
-    return false
-end
+local isCouncil = ns.onCouncil
 ns.addPveRecord("udl.raid-relay", {feature = "raidloot", council = true, heard = "rlHeard", take = function(db, r, ctx)
     local name, b = r.name, whole(r.b, 0, 1e14)
     if not (type(name) == "string" and #name <= 40 and name:find("^[^%s%c|%-]+$") and b and type(r.list) == "table") then return nil, "invalid loot lines" end
@@ -387,6 +399,22 @@ function ns.raidRelayer(roster, asker, turn)
     for name, m in pairs(roster) do if m.rank == "Inner Council" and m.online and low(name) ~= low(asker) then names[#names+1] = low(name) end end
     table.sort(names)
     return turn and names[1] and names[turn % #names + 1] or nil
+end
+-- 0.252.0: the turn at which this Officer answers, for an ask sent to them alone. nil for any other member.
+function ns.raidTurnOf(roster, asker, officer)
+    local many = 0
+    for _, m in pairs(roster) do if m.rank == "Inner Council" then many = many + 1 end end
+    for turn = 0, many - 1 do if ns.raidRelayer(roster, asker, turn) == low(officer) then return turn end end
+end
+-- Has the one who asks lines that I lack and that they can send: their own book, or as an Officer that of a former one.
+function ns.raidLacks(db, roster, who, have)
+    if type(have) ~= "table" then return false end
+    local books = ns.raidBooks(db)
+    for key in pairs(have) do
+        local by = type(key) == "string" and key:match("^([^|]+)|%d+$")
+        if by and ns.raidHas(have, key) > (books[key] and #books[key].lines or 0) and (by == low(who) or ns.onCouncil(roster, who) and not ns.onCouncil(roster, by)) then return true end
+    end
+    return false
 end
 -- How many lines of a book an ask says are there. Any other kind of value counts as none.
 function ns.raidHas(have, key) return type(have) == "table" and whole(have[key], 0, 1e6) or 0 end
