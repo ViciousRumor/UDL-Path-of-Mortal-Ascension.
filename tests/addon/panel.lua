@@ -17514,6 +17514,7 @@ do
     for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
     PE.refresh()
     PVE.has(PVE.cal(rumor), "Loot rule: Soft Reserve with bonus, 1 item each", "the rule shows on the event"); PVE.has(PVE.cal(rumor), "[Change]"); PVE.has(PVE.cal(rumor), "You may reserve 1 item\n[Reserve]")
+    PVE.has(PVE.cal(rumor), "1 item each\n[Change]\nReservers roll, past tries add a bonus\nRank breaks a tie", "the rule's name, then what it does")
     PVE.has(PVE.cal(rumor), "Rank breaks a tie. Crafting materials: guild bank"); PVE.has(PVE.cal(rumor), "Loot addon: not picked yet\n[Pick]")
     PVE.step(G.practiceRaidLoot, "reserved Practice Blade")
     check(PVE.calPress(rumor, "Reserve"), "the Reserve button"); PVE.has(PVE.box(rumor), "Reserve for Practice raid")
@@ -17540,9 +17541,24 @@ do
     PVE.step(G.practiceRaidLoot, "rolled 91 but did not reserve it"); PVE.has(PVE.box(rumor), "Others reserved it, so you do not roll"); PVE.lacks(PVE.box(rumor), "[Roll]")
     PVE.step(G.practiceRaidLoot, "should get it"); check(not G.boxIs("raiditem"), "the box is gone")
     G.rlBook("items"); PVE.has(PVE.box(rumor), "Practice Blade to "); PVE.has(PVE.box(rumor), "Reserved it, rolled 57")
+    -- 0.252.0: a long line of the book stands in rows that fit, and its rows stay on one page.
+    do
+        local lines, text = rns.raidLines, rns.raidLineText
+        local list = {}
+        for i = 1, 5 do list[i] = {l = {k = "item", event = "x", day = "2027-01-15"}, by = "Graveth", n = i, key = "k"} end
+        rns.raidLines = function() return list end
+        rns.raidLineText = function(x) return "01-15 Ashkandi, Greatsword of the Brotherhood to Mournel. Nobody reserved it, rolled 60, members before guests. Corrected by Graveth: " .. x.n end
+        G.box.page = 1; G.boxFill()
+        local rows, long = {}, 0
+        for _, r in ipairs(G.box.rows) do if r.fs:IsShown() then rows[#rows+1] = r.fs:GetText(); long = math.max(long, #rows[#rows]) end end
+        check(#rows == 10 and rows[1] == "01-15 Ashkandi, Greatsword of the Brotherhood to Mournel" and rows[2] == "    Nobody reserved it, rolled 60, members before guests." and rows[3] == "    Corrected by Graveth: 1" and rows[10] == "Page 1 of 2" and long <= 66, "three items of three rows: " .. table.concat(rows, "/"))
+        G.box.page = 2; G.boxFill(); check(G.box.rows[2].fs:GetText():find("^01%-15 Ashkandi") and G.box.rows[4].fs:GetText() == "    Corrected by Graveth: 4", "the next page starts with an item")
+        rns.raidLines, rns.raidLineText = lines, text
+    end
     -- The leader's own item: nobody reserved it, so all who need it roll.
     G.rlLeadBox("EV-practice-raid"); PVE.fill(rumor, "Item", "|cff0070dd|Hitem:18703::::::::60|h[Sample Leaf]|h|r"); check(PVE.press(rumor, "Put up"), "put up")
     PVE.has(PVE.box(rumor), "Nobody here reserved it, so all who need it roll")
+    check(PVE.box(rumor):find("^Sample Leaf\n") and PVE.box(rumor):find("Who should get it\n[Say it]\n[Drop]", 1, true) and PVE.box(rumor):find("Nobody wants it\n[Write]", 1, true), "the item is the title, so it is never cut: " .. PVE.box(rumor))
     local mate = G.practice.party[1]; G.rlRoll(); G.rlRolled(mate, 1); G.rlRolled(mate, 100); PVE.has(PVE.box(rumor), mate .. ": rolled 1\n", "the first roll counts")
     check(G.TRACKER_BY.run and G.groupRows({}, 8)[1][1]:find("Sample Leaf is up. First: ", 1, true), "the Current run tracker names the first: " .. tostring((G.groupRows({}, 8)[1] or {})[1]))
     check(PVE.press(rumor, "Give"), "give"); check(G.rl == nil and rns.raidLines(pdb())[1].l.item == "Sample Leaf" and rns.raidLines(pdb())[1].l.id == 18703, "written down")
@@ -17593,7 +17609,7 @@ do
     check(table.concat(pts, ", ") == "Duskhelm 10, Graveth 10, Mournel 10, Sorrowin 10", "as a Knight: " .. table.concat(pts, ", "))
     G.practiceRaidLoot(); G.practiceRaidLoot(); check(#rns.raidLines(PE.db) == 0 and rns.dkp(PE.db, "Duskhelm") == 0, "a new walk starts with an empty book")
     G.openView("calendar"); for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
-    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]\n[Item up]")
+    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Item up]\n[Loot book]")
     for _ = 1, 4 do G.practiceRaidLoot() end; PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]"); PVE.lacks(PVE.cal(rumor), "[Item up]", "the Loot job puts nothing up under Loot Council")
     G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "100 Souls to roll. You have 100."); check(G.rl and G.rl.item == "Practice Helm", "up")
     slash("practice officer"); check(G.rl == nil, "not for the next character"); G.practiceRaidLoot(); PE.db.events["EV-practice-raid"].organizer = PE.me
@@ -17693,6 +17709,7 @@ do
     rumor.env.GetServerTime = function() return later end
     check(said == "+50 Bone Points: attending. You have 20", "the alert says what you have: " .. tostring(said))
     check(rns.dkp(PE.db, PE.me) == 20, "capped"); PVE.has(PVE.box(rumor), "Most a member can hold: 20. Lost each week: 10%"); PVE.has(PVE.box(rumor), PE.me .. ": 20 Bone Points"); PVE.lacks(PVE.box(rumor), "raid points"); PVE.lacks(PVE.box(rumor), "A changed cap")
+    G.rlPointsBox("EV-practice-raid"); PVE.has(PVE.box(rumor), "Most a member can hold: 20. Lost each week: 10%", "the limits stand where points are given"); PVE.lacks(PVE.box(rumor), "A changed cap")
     set("dkp-cap", 30); G.rlBook("points"); PVE.has(PVE.box(rumor), "Most a member can hold: 30. Lost each week: 10%"); PVE.has(PVE.box(rumor), "A changed cap or loss counts from the next points given")
     G.rlPointsBox("EV-practice-raid"); PVE.has(PVE.box(rumor), "Bone Points\n"); PVE.has(PVE.box(rumor), "A changed cap or loss counts from the next points given")
     check(G.rlBoss("EV-practice-raid", "Onyxia") == "Onyxia: 5 Bone Points each for 4 members" and rns.dkp(PE.db, PE.me) == 25, "under the cap, nothing more is said")
