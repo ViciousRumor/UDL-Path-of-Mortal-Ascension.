@@ -340,6 +340,7 @@ function G.boxFill()
             x:SetWidth(math.max(60, room - label - 8))
             x:Show()
         else row.fs:SetWidth(math.max(1, room)) end
+        if row.fs.SetWordWrap then row.fs:SetWordWrap(r.item ~= nil) end   -- a long item name takes a second line
         row.fs:SetText(r.text or "")
         local c = r.color or {.92, .88, .82}
         row.fs:SetTextColor(c[1], c[2], c[3])

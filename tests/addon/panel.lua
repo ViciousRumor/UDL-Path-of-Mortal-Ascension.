@@ -17613,7 +17613,13 @@ do
         b.scripts.OnEnter(b); check(set[1] == LINK and G.itemOver == b and set[2] == "player11" and set[3] == "player12" and tips[1]:IsShown() and tips[2]:IsShown() and tips[3]:IsShown(), "the mouse shows it with both rings")
         check(tips[1].head.fs:GetText() == "Click to keep this open" and tips[2].head.fs:GetText() == "You wear now, 1 of 2", "each says what it is")
         b.scripts.OnLeave(b); check(not tips[1]:IsShown() and not tips[2]:IsShown() and not tips[3]:IsShown(), "and it leaves with the mouse")
-        b.scripts.OnClick(b); b.scripts.OnLeave(b); G.boxFill(); check(tips[1]:IsShown() and tips[3]:IsShown() and tips[1].head.fs:GetText() == "Click its name again to close", "a click keeps both open")
+        b.scripts.OnClick(b); b.scripts.OnLeave(b); G.boxFill(); check(tips[1]:IsShown() and tips[3]:IsShown() and tips[1].head.fs:GetText() == "Kept open", "a click keeps both open")
+        -- The x of each: one you wear closes alone, the item's own closes them all. None while the mouse only passes by.
+        check(tips[1].x:IsShown() and tips[2].x:IsShown() and tips[3].x:IsShown(), "each has its x")
+        tips[2].x.scripts.OnClick(tips[2].x); G.boxFill(); check(tips[1]:IsShown() and not tips[2]:IsShown() and tips[3]:IsShown() and G.itemPin ~= nil, "one you wear closes alone and stays closed")
+        tips[1].x.scripts.OnClick(tips[1].x); G.boxFill(); check(not tips[1]:IsShown() and not tips[3]:IsShown() and G.itemPin == nil, "the item's x closes them all")
+        b.scripts.OnEnter(b); check(tips[1]:IsShown() and tips[2]:IsShown() and not tips[1].x:IsShown() and not tips[2].x:IsShown(), "no x under a passing mouse"); b.scripts.OnLeave(b)
+        b.scripts.OnClick(b); check(tips[1]:IsShown() and tips[2]:IsShown(), "all are back")
         b.scripts.OnClick(b); check(not tips[1]:IsShown() and G.itemPin == nil, "a second click closes them")
         kinds[18703] = "INVTYPE_HEAD"; b.scripts.OnEnter(b); check(tips[2]:IsShown() and tips[2]:GetText() == "Nothing" and tips[2].head.fs:GetText() == "You wear now" and not tips[3]:IsShown(), "an empty place says so")
         kinds[18703] = ""; b.scripts.OnEnter(b); check(tips[1]:IsShown() and not tips[2]:IsShown(), "a thing nobody wears stands alone")
@@ -17630,7 +17636,7 @@ do
             local one, other = G.box.rows[1].hit, G.box.rows[2].hit
             check(not b:IsShown() and b.item == nil and one:IsShown() and other:IsShown() and G.box.rows[3].hit == nil, "only rows with an item can be clicked")
             one.scripts.OnClick(one); other.scripts.OnEnter(other); check(set[1] == "item:11" and tips[1].head.fs:GetText() == "Click to keep this open", "another item under the mouse: " .. tostring(set[1]))
-            other.scripts.OnLeave(other); check(set[1] == LINK and tips[1].head.fs:GetText() == "Click its name again to close" and open() == 2, "then the one kept open again")
+            other.scripts.OnLeave(other); check(set[1] == LINK and tips[1].head.fs:GetText() == "Kept open" and open() == 2, "then the one kept open again")
             G.box.page = 2; G.boxFill(); check(open() == 0 and G.itemPin == nil and one.item == nil and not one:IsShown(), "gone with its page")
             G.box.page = 1; G.boxFill(); check(open() == 0, "and not back by itself")
             other.scripts.OnEnter(other); rows[2] = {item = {item = "Sample Leaf", id = 18703}, text = "Sample Leaf"}; G.boxFill(); check(set[1] == LINK and open() == 2, "a new item under the mouse is shown")

@@ -61,6 +61,10 @@ function G.itemTips()
         t.head.fs = t.head:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         t.head.fs:SetPoint("LEFT", 6, 0)
         t.head.fs:SetTextColor(.847, .773, .655)
+        t.x = CreateFrame("Button", nil, t.head, "UIPanelCloseButton")
+        t.x:SetSize(18, 18)
+        t.x:SetPoint("RIGHT", t.head, "RIGHT", 0, 0)
+        t.x:SetScript("OnClick", function() G.itemClose(t) end)
         G.itemTip[i] = t
     end
     return G.itemTip
@@ -69,7 +73,7 @@ end
 function G.itemPlace(shown)
     local f, size, wide, tall = G.box, {}, 0, 0
     for i, t in ipairs(shown) do
-        local w = math.max(G.itemNum(t:GetWidth(), 220), G.itemNum(t.head.fs:GetStringWidth(), 150) + 12)
+        local w = math.max(G.itemNum(t:GetWidth(), 220), G.itemNum(t.head.fs:GetStringWidth(), 150) + 30)   -- 18 for its x
         t.head:SetWidth(w)
         size[i] = {w, G.itemNum(t:GetHeight(), 120) + 20}
         wide, tall = wide + w + 4, math.max(tall, size[i][2])
@@ -92,6 +96,13 @@ function G.itemHide()
     G.itemNow, G.itemShown = nil, nil
     for _, t in ipairs(G.itemTip or {}) do t:Hide() end
 end
+-- The x of a tooltip: the item's own closes them all, one of what you wear closes alone.
+function G.itemClose(t)
+    if t == G.itemTips()[1] then return G.itemOff() end
+    t:Hide()
+    for i, o in ipairs(G.itemShown or {}) do if o == t then table.remove(G.itemShown, i) break end end
+    if G.itemShown then G.itemPlace(G.itemShown) end
+end
 function G.itemKey(x) return tostring(G.itemAsk(x)) .. (G.itemLink(x) or "") end
 function G.itemShow(x)
     G.itemHide()
@@ -109,7 +120,7 @@ function G.itemShow(x)
         t:AddLine(G.practice and "Practice made this item up. Put up a real one by its link" or "The game has not read this item yet. Its link shows more", .91, .85, .76, true)
         t:Show()
     end
-    t.head.fs:SetText(G.itemSame(G.itemPin, x) and "Click its name again to close" or "Click to keep this open")
+    t.head.fs:SetText(G.itemSame(G.itemPin, x) and "Kept open" or "Click to keep this open")
     shown[1] = t
     local slots = ok and ns.itemReplaces(G.itemKind(link or ask) or "", G.itemWorn)
     for i, slot in ipairs(slots or {}) do
@@ -121,6 +132,8 @@ function G.itemShow(x)
         w:Show()
         shown[#shown+1] = w
     end
+    -- An x only where it can be reached: without a click they close as the mouse leaves the name.
+    for _, o in ipairs(shown) do o.x:SetShown(G.itemSame(G.itemPin, x)) end
     G.itemNow, G.itemShown = G.itemKey(x), shown
     G.itemPlace(shown)
 end
