@@ -75,7 +75,7 @@ end
 function TEXTWIDTH(w, text)
     local f = FONTOF(w)
     local t = WIDE[f[1]:match("Cinzel") or f[1]:match("Crimson") or f[1]:match("Metamorphous") or f[1]:match("Alegreya") or "game"]
-    text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("||", "|")
+    text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cnIQ%d+:", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|T.-|t", "[]"):gsub("||", "|")
     local most = 0
     for line in (text .. "\n"):gmatch("(.-)\n") do
         local n = 0

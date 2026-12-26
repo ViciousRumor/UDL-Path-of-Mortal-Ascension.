@@ -946,15 +946,21 @@ function ns.raidItemText(kind, token, a, b, c)
     if kind == "won" then return ("RW:%d:%s"):format(token, tostring(a)):sub(1, 250) end
     return ("RX:%d"):format(token)
 end
+-- A name from another member: no escape codes, no line breaks, and no longer than a name sent by this addon.
+local function sentItem(token, rule, id, item, top)
+    item = item:gsub("[|%c]", ""):sub(1, 60)
+    if item == "" then return nil end
+    return {kind = "up", token = tonumber(token), rule = rule, id = ns.itemId(id), item = item, top = top}
+end
 function ns.raidItemRead(text)
     local token, rule, id, item = text:match("^RI:(%d+):(%a+):(%d+):(.+)$")
-    if token then return ns.RAID_RULE_BY[rule] and {kind = "up", token = tonumber(token), rule = rule, id = tonumber(id) > 0 and tonumber(id) or nil, item = item} or nil end
+    if token then return ns.RAID_RULE_BY[rule] and sentItem(token, rule, id, item) or nil end
     local st, top, sid, sitem = text:match("^RS:(%d+):([01]):(%d+):(.+)$")
-    if st then return {kind = "up", token = tonumber(st), rule = "souls", top = top == "1", id = tonumber(sid) > 0 and tonumber(sid) or nil, item = sitem} end
+    if st then return sentItem(st, "souls", sid, sitem, top == "1") end
     local pt = text:match("^RP:(%d+)$")
     if pt then return {kind = "paid", token = tonumber(pt)} end
     local lt, tail = text:match("^RK:(%d+):([%d:%-]+)$")
-    if lt then return #tail <= 180 and {kind = "link", token = tonumber(lt), tail = tail} or nil end
+    if lt then return ns.itemTailOk(tail) and {kind = "link", token = tonumber(lt), tail = tail} or nil end
     local wt, won = text:match("^RW:(%d+):(.+)$")
     if wt then return {kind = "won", token = tonumber(wt), who = won} end
     local t2, yes = text:match("^RN:(%d+):([01])$")
