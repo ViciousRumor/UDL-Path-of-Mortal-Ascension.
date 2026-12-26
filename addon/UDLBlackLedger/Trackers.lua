@@ -838,6 +838,12 @@ function ns.trackerRows(def, rows, hidden, most)
     return out
 end
 
+-- 0.248.0: a line too long for its tracker goes on under itself. Returns how much taller than size it made the row.
+local function wrapped(fs, size)
+    local high = tonumber((fs:GetStringHeight())) or 0
+    return high > (size + 4) * 1.4 and math.ceil(high - size - 2) or 0
+end
+
 -- 0.160.0: a tracker's rows as cards, as the approved mockup shows: a dot in the class's color, the name with a
 -- quieter line under it, and a chip. row.card = {name, sub, class, chip, red}. A list row with no card of its own
 -- is one line on a card. Text that is not a list stays text.
@@ -857,7 +863,6 @@ local function rowCard(f, i)
     c.dot:SetSize(8, 8)
     c.sub = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     c.sub:SetJustifyH("LEFT")
-    if c.sub.SetWordWrap then c.sub:SetWordWrap(false) end
     c.chip = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
     f.cards[i] = c
     return c
@@ -916,9 +921,14 @@ local function cardLay(f, i, row, y, o)
         c.sub:SetText(ns.streamText and ns.streamText(d.sub) or d.sub)
         c.sub:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
         c.sub:ClearAllPoints()
-        c.sub:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - o.text - 6)
         c.sub:SetWidth(wide)
     end
+    local down = wrapped(fs, o.text)
+    if d.sub then
+        c.sub:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - o.text - 6 - down)
+        down = down + wrapped(c.sub, o.text)
+    end
+    if down > 0 then h = h + down; c.at:SetSize(o.width - 10, h) end
     return h
 end
 -- How many names a list holds, in a pill on its bar.
@@ -941,7 +951,6 @@ end
 local function lineText(f, i)
     local fs = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     fs:SetJustifyH("LEFT")
-    if fs.SetWordWrap then fs:SetWordWrap(false) end
     f.lines[i] = fs
     return fs
 end
@@ -1380,7 +1389,7 @@ function G.drawTracker(key)
             if listed == nil then listed = def.names and not (def.first and i == 1 and row[3] == nil) end
             local onCard = carded and (row.card or listed)
             if onCard then tall = tall + cardLay(f, i, row, -24 - tall, cardLook) + 3
-            else cardHide(f.cards[i]); tall = tall + lineHeight end
+            else cardHide(f.cards[i]); tall = tall + lineHeight + wrapped(fs, o("text")) end
         else
             fs:Hide()
             cardHide(f.cards[i])

@@ -56,6 +56,23 @@ AFTER = function(c, G, ns, pe, env)
                 for _, x in ipairs(rawget(f, "regs") or {}) do if x.shown and said(x) ~= "" then inside = said(x) end end
                 if inside then boxes[#boxes+1] = {w = {text = inside, kind = "box"}, l = l, r = r, b = b, t = t} end
             end
+            -- 0.248.0: words cut short by their own width, and words that run past the box they stand in.
+            for _, x in ipairs(rawget(f, "regs") or {}) do
+                local al = rawget(x, "kSetAlpha")
+                if l and x.shown and said(x) ~= "" and not (al and tonumber(al[1]) == 0) then
+                    local xl, xr = x:GetLeft(), x:GetRight()
+                    local ww = rawget(x, "kSetWordWrap")
+                    local need = TEXTWIDTH(x, x.text) - 1
+                    if xl and ww and ww[1] == false and need > xr - xl + 1.5 then say("words cut short", name(x) .. (" %d in %d"):format(need, xr - xl)) end
+                    local xt, xb = x:GetTop(), x:GetBottom()
+                    if xt and not (ww and ww[1] == false) and rawget(x, "height") then
+                        local lines = LINES(x, x.text, xr - xl)
+                        if lines > 1 and lines * FONTOF(x)[2] * 1.2 > xt - xb + 5 then say("words cut below", name(x) .. (" %d lines in %d"):format(lines, xt - xb)) end
+                    end
+                    if xb and f.kind == "Button" and LINES(x, x.text, xr - xl + 3) == LINES(x, x.text, xr - xl) and (xb < b - 3 or xt > t + 3) then say("words over the edge", name(x) .. (" by %d"):format(math.max(b - xb, xt - t))) end
+                    if xl and f ~= frame and r - l > 30 and (xr > r + 2 or xl < l - 2) then say("words past their box", name(x) .. (" by %d"):format(math.max(xr - r, l - xl))) end
+                end
+            end
             for _, x in ipairs(rawget(f, "regs") or {}) do
                 local alpha = rawget(x, "kSetAlpha")
                 local text = said(x)
@@ -183,6 +200,6 @@ AFTER = function(c, G, ns, pe, env)
 end
 local extra = ""
 FITWIDE = tonumber(os.getenv("FITWIDE") or "") or 1
-local rich = os.getenv("FITDATA") or "tests/addon/fitdata.lua"
+local rich = os.getenv("FITDATA") or "tests/addon/fitlong.lua"
 if rich then extra = assert(io.open(rich)):read("*a") end
 assert(loadfile("tests/addon/draw.lua"))(WHO, nil, "", "tests/addon/widths.lua", extra)
