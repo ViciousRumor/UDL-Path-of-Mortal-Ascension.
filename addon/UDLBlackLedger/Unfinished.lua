@@ -21,10 +21,11 @@ ns.UNFIN_MAX = 12
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
 
+local BOOK = {"done", "hidden", "members", "asks"}
 function ns.unfinBook(db)
     db.unfinished = type(db.unfinished) == "table" and db.unfinished or {}
     local b = db.unfinished
-    for _, k in ipairs({"done", "hidden", "members", "asks"}) do b[k] = type(b[k]) == "table" and b[k] or {} end
+    for _, k in ipairs(BOOK) do b[k] = type(b[k]) == "table" and b[k] or {} end
     return b                   -- b.private, b.mine = {place, asked, yes, invited, at}
 end
 function ns.unfinDone(db, place, boss)

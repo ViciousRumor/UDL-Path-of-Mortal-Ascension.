@@ -286,7 +286,7 @@ end
 
 -- Whether a listed boss counts toward its dungeon. Every boss counts until a Knight or Inner Council says otherwise.
 function ns.bossNeeded(db, place, boss)
-    local r = type(db.bossRules) == "table" and db.bossRules[ruleKey(place, boss)]
+    local r = type(db.bossRules) == "table" and next(db.bossRules) ~= nil and db.bossRules[ruleKey(place, boss)]
     return not (type(r) == "table" and r.needed == false)
 end
 

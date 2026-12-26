@@ -142,8 +142,11 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
 end
 
 -- Events from now on, soonest first. Events more than a day past are cleared.
+local dayOf, dayBefore
+local function soonest(a, b) if a.startsAt ~= b.startsAt then return a.startsAt < b.startsAt end return a.id < b.id end
 function ns.upcomingEvents(db, now)
-    local yesterday = ns.shiftDay(now, -1)
+    if dayOf ~= now then dayOf, dayBefore = now, ns.shiftDay(now, -1) end   -- asked every second, and new once a minute
+    local yesterday = dayBefore
     local rows = {}
     for id, e in pairs(db.events or {}) do
         if (e.ends or e.startsAt) < yesterday then
@@ -153,7 +156,7 @@ function ns.upcomingEvents(db, now)
             rows[#rows+1] = e
         end
     end
-    table.sort(rows, function(a, b) if a.startsAt ~= b.startsAt then return a.startsAt < b.startsAt end return a.id < b.id end)
+    if #rows > 1 then table.sort(rows, soonest) end
     return rows
 end
 

@@ -490,6 +490,13 @@ function G.calClick(index, where)
 end
 
 function G.realmNow()
+    -- 0.252.0: the once a second scans ask up to ten times. They are one moment, so the first answer serves them all.
+    if G.scanning and G.scanSaid then return G.scanSaid end
+    local said = G.realmRead()
+    if G.scanning then G.scanSaid = said end
+    return said
+end
+function G.realmRead()
     local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
     if t and t.year then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
     return date("%Y-%m-%d %H:%M")
@@ -4204,7 +4211,9 @@ end
 
 -- Everything that looks around once a second. One failing part never stops the next.
 function G.scanTick()
+    G.scanning, G.scanSaid = true, nil
     for _, name in ipairs(G.SCANS) do pcall(G[name]) end
+    G.scanning, G.scanSaid = nil, nil
     if G.refreshDue then G.refreshSoon(true) end
 end
 

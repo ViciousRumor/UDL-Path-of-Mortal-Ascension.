@@ -23,7 +23,7 @@ local function nonempty(value, limit)
 end
 
 function ns.sameName(a, b)
-    return type(a) == "string" and type(b) == "string" and trim(a):lower() == trim(b):lower()
+    return type(a) == "string" and type(b) == "string" and (a == b or trim(a):lower() == trim(b):lower())
 end
 
 -- Remove whitespace outside strings. Keeps field order, so the record is unchanged.
