@@ -318,17 +318,21 @@ local function fill(l, r)
     l.cap, l.fade = cap or stamp(r, "cap", 10000), fade or stamp(r, "fade", 100)
     if l.cap ~= cap or l.fade ~= fade then ns.raidBookV = (ns.raidBookV or 0) + 1 end
 end
--- Once after the update, books with such lines are asked for again: key -> {done = checked up to here, last = the last of
--- them}. Lines from before the version cannot lack anything. An empty list is over for good.
+-- Books with such lines are asked for again: key -> {done = checked up to here, last = the last of them}. Lines from
+-- before the version cannot lack anything. The list is made once each session, as someone may go back to an older version
+-- for a while. ok: heard from its writer by this version, or from an Officer sure of it, so it lacks nothing.
 ns.LOOT_STAMPED = 1798243200   -- December 26, 2026, 00:00 UTC
+local function lacks(l) return sane(l) and GIVES[l.k] and l.at >= ns.LOOT_STAMPED and not l.ok and not (l.cap and l.fade) end
+local listed = setmetatable({}, {__mode = "k"})   -- the ledger's part -> its list was made in this session
 function ns.raidRefill(db, me)
     local p = ns.pve(db)
-    if p.refill == nil then
-        p.refill = {}
+    if type(p.refill) ~= "table" or not listed[p] then
+        listed[p], p.refill = true, {}
+        p.refillOff = type(p.refillOff) == "table" and p.refillOff or {}   -- key -> asked in vain up to here
         for key, b in pairs(ns.raidBooks(db)) do
             local from, last
             for i, l in ipairs(b.lines) do
-                if sane(l) and GIVES[l.k] and l.at >= ns.LOOT_STAMPED and not (l.cap and l.fade) then from, last = from or i, i end
+                if i > (tonumber(p.refillOff[key]) or 0) and lacks(l) then from, last = from or i, i end
             end
             if from and not ns.sameName(b.by, me) then p.refill[key] = {done = from - 1, last = last} end
         end
@@ -351,7 +355,7 @@ function ns.raidRefillTried(db, roster)
         if not b then refill[key] = nil
         elseif not ns.raidCouncil(roster, b.by) then
             x.tries = (x.tries or 0) + 1
-            if x.tries > 10 then refill[key] = nil end
+            if x.tries > 10 then refill[key], db.pve.refillOff[key] = nil, x.last end
         end
     end
 end
@@ -389,6 +393,7 @@ local function takeLine(db, r, ctx, relay)
     if old and (via or not old.via and (old.k ~= EMPTY or not line)) then
         if council and line then fill(old, line) end
         if not relay then old.seen = old.via and true or nil end
+        if council and line and GIVES[old.k] and (not relay or ctx.sure) then old.ok = true end
         return key, council and (not relay or ctx.sure) and refilled(db, key, n) and "again" or "known"
     end
     if line and not council then
@@ -399,11 +404,11 @@ local function takeLine(db, r, ctx, relay)
     if not book then book = {by = ctx.who, b = r.b, lines = {}, wait = {}}; books[key] = book end
     local empty = not line
     line = line or {k = EMPTY, event = "", day = "", at = 0}
-    line.via = via
+    line.via, line.ok = via, council and GIVES[line.k] and (not relay or ctx.sure) or nil
     ns.raidBookV = (ns.raidBookV or 0) + 1
     if old and book.lines[n] then
         -- The writer's own word in place of a passed on line. The same line again is no news.
-        old.via, old.seen = nil, nil
+        old.via, old.seen, old.ok = nil, nil, line.ok
         local same = ns.toJson(old) == ns.toJson(line)
         book.lines[n] = line
         return key, refilled(db, key, n) and "again" or same and "known" or empty and "empty" or "new"
@@ -476,17 +481,16 @@ local function linesFrom(book, from, max)
         local l, r = book.lines[i], {n = i, b = book.b}
         if sane(l) then for k, v in pairs(l) do r[k] = v end
         else r.k, r.event, r.day, r.at = EMPTY, "", "", 0 end
-        r.via, r.seen = type(l) == "table" and l.via and true or nil, nil
+        r.via, r.seen, r.ok = type(l) == "table" and l.via and true or nil, nil, nil
         out[#out+1] = r
     end
     return out, from + #out <= last
 end
 local function byAge(books, keys) table.sort(keys, function(x, y) if books[x].b ~= books[y].b then return books[x].b < books[y].b end return x < y end) return keys end
--- What to pass on for an ask: {name, b, list, more, sure}, oldest book first, at most `max` lines in all. sure: this copy
--- lacks nothing an older version left out.
+-- What to pass on for an ask: {name, b, list, more, sure}, oldest book first, at most `max` lines in all. sure: these lines
+-- lack nothing an older version left out.
 function ns.raidRelay(db, roster, have, max, asker)
     local keys, out, left, books = {}, {}, max, ns.raidBooks(db)
-    local refill = ns.pve(db).refill
     for key, book in pairs(books) do
         if #book.lines > ns.raidHas(have, key) and whole(book.b, 0, 1e14) then
             local may = not ns.raidCouncil(roster, book.by) or ns.sameName(book.by, asker)
@@ -502,8 +506,9 @@ function ns.raidRelay(db, roster, have, max, asker)
         if left < 1 then x.more = true break end
         local list, more = linesFrom(books[key], ns.raidHas(have, key) + 1, left)
         left = left - #list
-        for _, r in ipairs(list) do r.via = nil end
-        out[#out+1] = {name = books[key].by, b = books[key].b, list = list, more = more or nil, sure = type(refill) == "table" and refill[key] == nil or nil}
+        local sure = true
+        for _, r in ipairs(list) do r.via = nil; if lacks(books[key].lines[r.n]) then sure = nil end end
+        out[#out+1] = {name = books[key].by, b = books[key].b, list = list, more = more or nil, sure = sure}
     end
     return out
 end
@@ -618,7 +623,6 @@ function ns.raidLines(db)
             end
         end
     end
-    local first = {}
     for _, x in ipairs(out) do
         x.void = void[x.key .. "#" .. x.n]
         if x.l.k == "come" or x.l.k == "boss" then x.once = x.l.k .. "|" .. (x.l.k == "boss" and ns.raidBoss(x.l.boss) or "") .. "|" .. x.l.event end
@@ -632,15 +636,29 @@ function ns.raidLines(db)
             if not place[id] or earlier(x, place[id]) then place[id] = x end
         end
     end
+    -- Two Officers may list different members, so each member counts once for each raid and boss, from the first standing
+    -- line that names them. only: whom a line counts for. first: the first such line. twice: who gave it before, when a
+    -- line adds nobody.
+    local stand, had = {}, {}
     for _, x in ipairs(out) do
         if x.once and not x.void then
             local was = place[x.once .. "|" .. x.key:match("^[^|]*")]
             x.place = was and earlier(was, x) and was or x
-            local f = first[x.once]
-            if not f or earlier(x.place, f.place) or x.place == f.place and earlier(x, f) then first[x.once] = x end
+            stand[#stand+1] = x
         end
     end
-    for _, x in ipairs(out) do if x.once and not x.void and first[x.once] ~= x then x.twice = first[x.once].by end end
+    table.sort(stand, function(a, b) if a.place ~= b.place then return earlier(a.place, b.place) end return earlier(a, b) end)
+    for _, x in ipairs(stand) do
+        local h, by = had[x.once], nil
+        if not h then h = {}; had[x.once], x.first = h, true end
+        x.only = {}
+        for _, n in ipairs(x.l.who or {}) do
+            local k = low(ns.shortName(n))
+            if not h[k] then h[k] = x; x.only[#x.only+1] = n
+            elseif h[k] ~= x then by = (by == nil or by == h[k].by) and h[k].by or "others" end
+        end
+        if #x.only == 0 and not x.first then x.twice = by or "others" end
+    end
     table.sort(out, function(a, b) if a.l.at ~= b.l.at then return a.l.at > b.l.at end if a.key ~= b.key then return a.key < b.key end return a.n > b.n end)
     return out
 end
@@ -680,7 +698,7 @@ function ns.dkpAll(db, now)
             upTo(weekOf(l.at))
             if l.k == "item" then if l.to then add(l.to, -l.pts) end
             elseif l.k ~= "fix" then
-                for _, n in ipairs(l.who or {}) do add(n, l.pts, l.cap) end
+                for _, n in ipairs(x.only or l.who or {}) do add(n, l.pts, l.cap) end
                 last = l
             end
         end
@@ -706,11 +724,11 @@ function ns.dkpList(db, now)
 end
 -- What a raid wrote down: items given, whether attendance is given, the bosses with points.
 function ns.raidSum(db, event)
-    local s = {items = 0, bosses = {}}
+    local s = {items = 0, bosses = {}, there = 0}   -- there: members with points for attending
     for _, x in ipairs(ns.raidLines(db)) do
         if x.l.event == event and not x.void and not x.twice then
             if x.l.k == "item" and x.l.to then s.items = s.items + 1
-            elseif x.l.k == "come" then s.come = x.l
+            elseif x.l.k == "come" then s.come, s.there = x.first and x.l or s.come, s.there + #x.only
             elseif x.l.k == "boss" then s.bosses[ns.raidBoss(x.l.boss)] = true end
         end
     end
@@ -728,7 +746,8 @@ function ns.raidLineText(x)
     elseif l.k == "give" then text = ("%s: %s. %s"):format(names, pts, l.why or "")
     else text = "Correction: " .. (l.why or "") end
     if x.void then text = text .. ". Corrected by " .. x.void.by .. ": " .. tostring(x.void.why or "")
-    elseif x.twice then text = text .. ". Does not count: " .. x.twice .. " gave it first" end
+    elseif x.twice then text = text .. ". Does not count: " .. x.twice .. " gave it first"
+    elseif x.only and #x.only < #(l.who or {}) then text = text .. ". Counts for " .. (#x.only == 1 and x.only[1] or #x.only .. " of them") .. ", the others had it already" end
     return l.day:sub(6) .. " " .. text .. " (" .. x.by .. (l.via and ", passed on by " .. l.via or "") .. ")"
 end
 

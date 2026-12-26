@@ -17767,14 +17767,14 @@ do
         local d = {}
         for _, x in ipairs(o) do check(put(d, x) == "pve", "each line is kept") end
         n = n + 1
-        check(state(d) == "Vigil 17, Morth 10; 10; onyxia,ragnaros" and #ns.raidLines(d) == 5, "the earliest counts in any order: " .. state(d))
+        check(state(d) == "Vigil 17, Bone 10, Morth 10; 10; onyxia,ragnaros" and #ns.raidLines(d) == 5, "the earliest counts in any order: " .. state(d))
     end
     check(n == 120, "all orders")
     local d = {}
     for _, x in ipairs({come, come2, boss, boss2, other}) do put(d, x) end
     local text = {}
     for _, x in ipairs(ns.raidLines(d)) do text[x.key .. "#" .. x.n] = ns.raidLineText(x) end
-    check(text["grave|3#1"] == "01-15 Attending: 3 members, +10 points each. Does not count: Rumor gave it first (Grave)", text["grave|3#1"])
+    check(text["grave|3#1"] == "01-15 Attending: 3 members, +10 points each. Counts for Bone, the others had it already (Grave)", text["grave|3#1"])
     check(text["rumor|7#2"] == "01-15 Onyxia down: Vigil, +5 points each. Does not count: Grave gave it first (Rumor)", text["rumor|7#2"])
     check(text["rumor|7#1"] == "01-15 Attending: 2 members, +10 points each (Rumor)", text["rumor|7#1"])
     -- The counted line is corrected: the next one counts. In any order too.
@@ -17790,8 +17790,21 @@ do
     for _, o in ipairs(orders({L("Rumor", 7, 1, T0, {k = "come", who = {"Morth"}, pts = 1}), L("Grave", 3, 1, T0, {k = "come", who = {"Bone"}, pts = 2}), L("Grave", 3, 2, T0, {k = "come", who = {"Vigil"}, pts = 4}), L("Ash", 1, 1, T0, {k = "come", who = {"Ash"}, pts = 8, event = "EV-b"})})) do
         local x = {}
         for _, l in ipairs(o) do put(x, l) end
-        check(state(x) == "Ash 8, Bone 2; 0; ", "the same second: " .. state(x))
+        check(state(x) == "Ash 8, Vigil 4, Bone 2, Morth 1; 0; ", "the same second: " .. state(x))
     end
+    -- Each list names others: every member counts once, from the first standing line that names them.
+    local c1, c2 = L("Rumor", 7, 1, T0 + 10, {k = "come", who = {"Morth", "Vigil"}, pts = 10}), L("Grave", 3, 1, T0 + 20, {k = "come", who = {"vigil", "Bone", "Bone", "Ash"}, pts = 7})
+    local c3, c4 = L("Ash", 1, 1, T0 + 30, {k = "come", who = {"Morth", "Bone"}, pts = 5}), L("Ash", 1, 2, T0 + 40, {k = "come", who = {"Vigil"}, pts = 5})
+    for _, o in ipairs(orders({c1, c2, c3, c4})) do
+        local x, t = {}, {}
+        for _, l in ipairs(o) do put(x, l) end
+        for _, l in ipairs(ns.raidLines(x)) do t[l.key] = t[l.key] or {}; t[l.key][l.n] = ns.raidLineText(l) end
+        check(state(x) == "Morth 10, Vigil 10, Ash 7, Bone 7; 10; " and ns.raidSum(x, "EV-a").there == 4, "each once: " .. state(x))
+        check(t["rumor|7"][1] == "01-15 Attending: 2 members, +10 points each (Rumor)" and t["grave|3"][1] == "01-15 Attending: 4 members, +7 points each. Counts for 2 of them, the others had it already (Grave)", t["grave|3"][1])
+        check(t["ash|1"][1] == "01-15 Attending: 2 members, +5 points each. Does not count: others gave it first (Ash)" and t["ash|1"][2] == "01-15 Attending: Vigil, +5 points each. Does not count: Rumor gave it first (Ash)", t["ash|1"][1] .. t["ash|1"][2])
+    end
+    d = {}; for _, x in ipairs({c1, c2, L("Ash", 1, 1, T0 + 50, {k = "fix", ob = "rumor|7", of = 1, why = "x"})}) do put(d, x) end
+    check(state(d) == "Ash 7, Bone 7, vigil 7; 20; ", "the first is corrected: " .. state(d))
     -- Points by hand are never taken for a double.
     d = {}
     put(d, L("Rumor", 7, 1, T0, {k = "give", who = {"Bone"}, pts = 3, why = "a"})); put(d, L("Grave", 3, 1, T0, {k = "give", who = {"Bone"}, pts = 3, why = "a"})); check(ns.dkp(d, "Bone", T0) == 6, "by hand, twice")
@@ -17872,7 +17885,7 @@ do
     for _, bad in ipairs({-5, 2.5, "x", {}, 1e300, true}) do check(#ns.raidRelay(r, gone, {["grave|3"] = bad}, 80)[1].list == 5, "a strange number counts as none") end
     check(#ns.raidRelay(r, gone, "x", 80)[1].list == 5 and ns.raidHas(nil, "x") == 0, "nor a strange list")
     local function relay(db, who, x, roster, me) return send(db, who, "udl.raid-relay", {name = x.name, b = x.b, list = x.list}, roster or gone, me) end
-    local function plain(db, key) local out = {}; for i, l in ipairs(ns.raidBooks(db)[key].lines) do local c = {}; for k, v in pairs(l) do if k ~= "via" and k ~= "seen" then c[k] = v end end out[i] = c end return ns.toJson(out) end
+    local function plain(db, key) local out = {}; for i, l in ipairs(ns.raidBooks(db)[key].lines) do local c = {}; for k, v in pairs(l) do if k ~= "via" and k ~= "seen" and k ~= "ok" then c[k] = v end end out[i] = c end return ns.toJson(out) end
     local fresh = {}
     check(relay(fresh, "Rumor", out[1]) == "pve" and plain(fresh, "grave|3") == plain(r, "grave|3") and ns.dkp(fresh, "Bone", T0) == 11, "the same lines, to the letter")
     check(ns.raidLineText(ns.raidLines(fresh)[5]) == "01-15 Attending: Bone, +10 points each (Grave, passed on by Rumor)", ns.raidLineText(ns.raidLines(fresh)[5]))
@@ -17900,6 +17913,11 @@ do
     check(ns.raidRelayer(crew, "Vigil", nil) == nil, "an older version")
 
     -- 4. A member who had 0.251.0 kept lines without cap and weekly loss, and a rule without edge and materials.
+    -- As a saved file of 0.251.0, opened in a new session.
+    local function from251(db, from)
+        for _, b in pairs(ns.raidBooks(db)) do for i, l in ipairs(b.lines) do if i >= (from or 1) then l.ok = nil end end end
+        local c = {}; for k, v in pairs(db.pve) do c[k] = v end; db.pve = c
+    end
     local wdb, early, old = {pve = {myBook = 7}}, {}, {}
     local W = 100
     for i = 1, W do
@@ -17907,6 +17925,7 @@ do
         put(wdb, x); put(early, x); x[2].cap, x[2].fade = nil, nil; put(old, x)
     end
     check(ns.dkp(early, "Bone", T0) == 850 and ns.dkp(old, "Bone", T0) == 1000, "before: " .. ns.dkp(early, "Bone", T0) .. " " .. ns.dkp(old, "Bone", T0))
+    from251(old); from251(early)
     local asks = 0
     for _ = 1, 6 do
         local have = ns.raidHave(old, crew, "Vigil")["rumor|7"]
@@ -17915,12 +17934,27 @@ do
         local _, i = send(old, "Rumor", "udl.raid-lines", {list = ns.myRaidLines(wdb, "Rumor", have + 1, 80)})
         check(i.what == (asks == 1 and "again" or "known"), "ask " .. asks .. ": " .. i.what)
     end
-    check(asks == 2 and ns.dkp(old, "Bone", T0) == 850 and ns.toJson(old.pve.books) == ns.toJson(early.pve.books) and next(old.pve.refill) == nil, "two asks, the same book: " .. asks .. " " .. ns.dkp(old, "Bone", T0))
+    check(asks == 2 and ns.dkp(old, "Bone", T0) == 850 and plain(old, "rumor|7") == plain(early, "rumor|7") and next(old.pve.refill) == nil, "two asks, the same book: " .. asks .. " " .. ns.dkp(old, "Bone", T0))
     check(ns.raidHave(old, crew, "Vigil")["rumor|7"] == W and ns.raidHave(early, crew, "Vigil")["rumor|7"] == 0, "over for good, and each addon does it once")
+    from251(old, W + 1); check(ns.raidHave(old, crew, "Vigil")["rumor|7"] == W, "nor in the next session")
+    -- Back to 0.251.0 for an evening, which kept two lines without them, and then this version again.
+    local back = {}
+    for i = 1, 3 do put(back, L("Rumor", 7, i, T0 + i, {k = "give", who = {"Bone"}, pts = 30, why = "x", cap = i == 1 and 40 or nil})) end
+    from251(back, 2); check(ns.dkp(back, "Bone", T0) == 90 and ns.raidHave(back, crew, "Vigil")["rumor|7"] == 1, "asked from the second line on")
+    local full3 = {}; for i = 1, 3 do full3[i] = L("Rumor", 7, i, T0 + i, {k = "give", who = {"Bone"}, pts = 30, why = "x", cap = 40})[2] end
+    send(back, "Rumor", "udl.raid-lines", {list = {full3[2], full3[3]}}); check(ns.dkp(back, "Bone", T0) == 40 and ns.raidHave(back, crew, "Vigil")["rumor|7"] == 3, "right again: " .. ns.dkp(back, "Bone", T0))
+    from251(back, 4); check(ns.raidHave(back, crew, "Vigil")["rumor|7"] == 3, "and not asked again")
+    -- Nobody knows more: ten asks, and not again in later sessions, but for newer lines.
+    local vain = {}; for i = 1, 2 do put(vain, L("Grave", 3, i, T0 + i, {k = "give", who = {"Bone"}, pts = 1, why = "x"})) end
+    from251(vain); local without = {Rumor = crew.Rumor, Vigil = crew.Vigil}
+    for i = 1, 11 do check(ns.raidHave(vain, without, "Vigil")["grave|3"] == 0, "ask " .. i); ns.raidRefillTried(vain, without) end
+    check(ns.raidRelay(vain, without, {}, 80)[1].sure == nil and ns.raidHave(vain, without, "Vigil")["grave|3"] == 2, "given up, and never called sure")
+    from251(vain); check(ns.raidHave(vain, without, "Vigil")["grave|3"] == 2, "for good")
+    put(vain, L("Grave", 3, 3, T0 + 3, {k = "give", who = {"Bone"}, pts = 1, why = "x"})); from251(vain); check(ns.raidHave(vain, without, "Vigil")["grave|3"] == 2, "a newer line is asked for")
     -- Nothing to check: older lines, items, my own book, and lines that have both.
     local none = {}
     put(none, L("Rumor", 7, 1, ns.LOOT_STAMPED - 1, {k = "come", who = {"Bone"}, pts = 1})); put(none, L("Rumor", 7, 2, T0, {k = "item", item = "Ring", to = "Bone", pts = 1, rule = "dkp"})); put(none, L("Rumor", 7, 3, T0, {k = "come", who = {"Bone"}, pts = 1, cap = 5, fade = 5})); put(none, L("Grave", 3, 1, T0, {k = "come", who = {"Bone"}, pts = 1}))
-    check(ns.raidHave(none, crew, "Grave")["rumor|7"] == 3 and ns.raidHave(none, crew, "Grave")["grave|3"] == 1 and next(none.pve.refill) == nil, "nothing extra")
+    from251(none); check(ns.raidHave(none, crew, "Grave")["rumor|7"] == 3 and ns.raidHave(none, crew, "Grave")["grave|3"] == 1 and next(none.pve.refill) == nil, "nothing extra")
     put(none, L("Rumor", 7, 4, T0 + 1, {k = "come", who = {"Bone"}, pts = 1})); check(ns.raidHave(none, crew, "Grave")["rumor|7"] == 4, "nor for lines that come later")
     -- Filled from the writer alone, only what is empty, and only from the same line. The totals follow at once.
     local function one(f) return L("Rumor", 7, 1, f.at or T0, {k = "come", who = {"Bone"}, pts = f.pts or 30, cap = f.cap, fade = f.fade}) end
@@ -18003,7 +18037,7 @@ do
     check(ns.raidLineFields(dem, "Grave", T0, {}).n == 3 and ns.raidLineFields(dem, "Grave", T0, {}, true).b == T0, "with points: a new book")
 
     -- A passed on line fills the cap and the weekly loss an older version left out.
-    local cap = {}; put(cap, one({})); cap.pve.refill = nil; ns.raidBooks(cap)["rumor|7"].lines[1].at = T0
+    local cap = {}; put(cap, one({})); from251(cap)
     check(ns.raidHave(cap, crew, "Vigil")["rumor|7"] == 0, "Rumor is asked")
     relay(cap, "Grave", {name = "Rumor", b = 7, list = {one({cap = 20, pts = 31})[2]}}, {Grave = crew.Grave}); check(ns.dkp(cap, "Bone", T0) == 30, "another line fills nothing")
     relay(cap, "Grave", {name = "Rumor", b = 7, list = {one({cap = 20})[2]}}, {Grave = crew.Grave}); check(ns.dkp(cap, "Bone", T0) == 20 and cap.pve.refill["rumor|7"], "filled, and still asked for, as Grave may lack some too")
@@ -18019,11 +18053,11 @@ do
     same({line(come), line(L("Grave", 3, 1, T0 + 50, {k = "fix", ob = "rumor|7", of = 1, why = "no such raid"})), line(L("Ash", 1, 1, T0 + 40, {k = "fix", ob = "rumor|7", of = 1, why = "first"}))}, function(x) for _, l in ipairs(ns.raidLines(x)) do if l.l.k == "come" then return l.void.by .. " " .. l.void.why end end end, "Ash first", "one name")
 
     -- A corrected list that is given again stands before another Officer's older double, if its own writer corrected it.
-    local again = line(L("Rumor", 7, 3, T0 + 40, {k = "come", who = {"Bone"}, pts = 10}))
+    local again = line(L("Rumor", 7, 3, T0 + 40, {k = "come", who = {"Bone"}, pts = 12}))
     local ownFix = line(L("Rumor", 7, 2, T0 + 30, {k = "fix", ob = "rumor|7", of = 1, why = "x"}))
-    same({line(come), line(come2), ownFix, again}, state, "Bone 10; 40; ", "the corrected list")
-    same({line(come), line(come2), line(L("Ash", 1, 1, T0 + 30, {k = "fix", ob = "rumor|7", of = 1, why = "x"})), line(L("Rumor", 7, 2, T0 + 40, {k = "come", who = {"Bone"}, pts = 10}))}, state, "Bone 10, Morth 10, Vigil 10; 20; ", "corrected by another: the next one")
-    same({line(come), line(come2), ownFix, line(L("Rumor", 8, 1, T0 + 40, {k = "come", who = {"Bone"}, pts = 10}))}, state, "Bone 10; 40; ", "also from the writer's next book")
+    same({line(come), line(come2), ownFix, again}, state, "Bone 12, Morth 10, Vigil 10; 40; ", "the corrected list")
+    same({line(come), line(come2), line(L("Ash", 1, 1, T0 + 30, {k = "fix", ob = "rumor|7", of = 1, why = "x"})), line(L("Rumor", 7, 2, T0 + 40, {k = "come", who = {"Bone"}, pts = 12}))}, state, "Bone 10, Morth 10, Vigil 10; 20; ", "corrected by another: the next one")
+    same({line(come), line(come2), ownFix, line(L("Rumor", 8, 1, T0 + 40, {k = "come", who = {"Bone"}, pts = 12}))}, state, "Bone 12, Morth 10, Vigil 10; 40; ", "also from the writer's next book")
     end)()
 
     -- On Rumor's PC: the real answer, and nothing in practice.
@@ -18077,7 +18111,9 @@ do
     local alerts, alert = 0, G.alert; G.alert = function(key) if key == "raidpoints" then alerts = alerts + 1 end end
     RP.roster.Ash = {rank = "Inner Council", online = true}; rdb.pve.books = {}
     hear("Grave", "udl.raid-line", {n = 1, b = 3, k = "come", event = "EV-c", day = "2027-01-15", who = {me}, pts = 5, at = T0}); hear("Ash", "udl.raid-line", {n = 1, b = 1, k = "come", event = "EV-c", day = "2027-01-15", who = {me}, pts = 5, at = T0 + 1})
-    check(alerts == 1 and rns.dkp(rdb, me, T0) == 5, "told once: " .. alerts); G.alert = alert
+    check(alerts == 1 and rns.dkp(rdb, me, T0) == 5, "told once: " .. alerts)
+    hear("Grave", "udl.raid-line", {n = 2, b = 3, k = "come", event = "EV-d", day = "2027-01-15", who = {"Morth"}, pts = 5, at = T0 + 2}); hear("Ash", "udl.raid-line", {n = 2, b = 1, k = "come", event = "EV-d", day = "2027-01-15", who = {"Morth", me}, pts = 5, at = T0 + 3})
+    check(alerts == 2 and rns.dkp(rdb, me, T0) == 10, "and told when only the second list has them: " .. alerts); G.alert = alert
     ;(function()
     -- One answer in five minutes, none before the last one arrived, three members at once, and the rest in their turn.
     RP.roster = {[RP.me] = {rank = "Inner Council", online = true}}
@@ -18097,10 +18133,10 @@ do
     for _ = 1, 60 do clock = clock + 60; check(ask("Ask1") == 0, "the last answer has not arrived") end
     box[1].to.Ask1.done = true
     check(ask("Ask1", 0, {[ns.lowName(me) .. "|9"] = 160}) == 1 and #ns.decode(posts[1][1]).list == 40 and ns.decode(posts[1][1]).more == nil, "it arrived, and the last part promises nothing")
-    box[2].to.Ask1.done = true; clock = clock + 299; check(ask("Ask1") == 0, "not within five minutes"); clock = clock + 1; check(ask("Ask1") == 1, "after five minutes")
-    check(ask("Ask2") == 1 and ask("Ask3") == 1 and ask("Ask4") == 0 and ask("Ask5") == 0 and ask("Ask4") == 0 and #G.rlWaiting == 2 and #timers == 1, "three at once, two wait, on one timer")
-    posts = {}; box[4].to.Ask2.done = true; timers[1][2](); check(served() == "Ask4" and #G.rlWaiting == 1 and #timers == 2, "the first of them next: " .. served())
-    RP.roster.Ask5.online = false; posts = {}; timers[2][2](); check(served() == "" and #G.rlWaiting == 0 and #timers == 2, "one who left is dropped")
+    box[2].to.Ask1.done = true; clock = clock + 299; check(ask("Ask1") == 0, "not within five minutes"); clock = clock + 1; posts = {}; timers[1][2](); check(served() == "Ask1" and #timers == 1, "it waited, and is answered after five minutes")
+    check(ask("Ask2") == 1 and ask("Ask3") == 1 and ask("Ask4") == 0 and ask("Ask5") == 0 and ask("Ask4") == 0 and #G.rlWaiting == 2 and #timers == 2, "three at once, two wait, on one timer")
+    posts = {}; box[4].to.Ask2.done = true; timers[2][2](); check(served() == "Ask4" and #G.rlWaiting == 1 and #timers == 3, "the first of them next: " .. served())
+    RP.roster.Ask5.online = false; posts = {}; timers[3][2](); check(served() == "" and #G.rlWaiting == 0 and #timers == 3, "one who left is dropped")
     -- "more" asks again, slowly, until the last part came. Silence ends it after five tries.
     timers, calls, G.rlAsked, G.rlAsking = {}, {}, nil, nil
     local function part(what) G.rlHeard({heard = "rlHeard", key = "lines", what = what}) end
@@ -18112,7 +18148,7 @@ do
     local k = 1; while timers[k] and k < 60 do clock = clock + timers[k][1]; timers[k][2](); k = k + 1 end
     check(not G.rlMore and k < 20, "silence ends it: " .. k)
     -- An ask shows more of my lines than I hold: ask, once.
-    rdb.pve = {myBook = 9, books = {}}; timers, G.rlAsked, G.rlAsking = {}, nil, nil; rdb.outbox = {}
+    rdb.pve = {myBook = 9, books = {}}; timers, G.rlAsked, G.rlAsking = {}, nil, nil; rdb.outbox, G.rlServed = {}, nil
     ask("Ask1", 0, {[ns.lowName(me) .. "|9"] = 3}); ask("Ask2", 0, {[ns.lowName(me) .. "|9"] = 3}); check(#timers == 1, "my file is old: " .. #timers)
     end)()
     G.rlMore, G.rlMoreAsked, G.rlMoreTries, G.rlLinesAt, G.rlWaiting, G.rlServing, rdb.outbox = keep.more, keep.asked2, keep.tries, keep.lines, keep.waiting, keep.serving, keep.outbox

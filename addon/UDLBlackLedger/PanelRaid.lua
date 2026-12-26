@@ -511,6 +511,36 @@ function G.rlHeard(info)
     G.groupDraw()
 end
 
+-- Which loot addon the raid uses. No default: Inner Council, the organizer or the one with the Loot job picks.
+function G.rlAddonMay(event) return ns.raidAddonMay(db, event, me, G.pveIC()) end
+function G.rlAddonRow(e, out)
+    local x, may = ns.raidAddon(db, e.id), G.rlAddonMay(e.id)
+    if x or may then
+        out[#out+1] = {text = "Loot addon: " .. (x and safeText(x.addon) or "not picked yet"),
+            buttons = may and {{x and "Change" or "Pick", function() G.rlAddonBox(e) end, "Says which loot addon this raid uses. Everyone sees it here"}} or nil}
+    end
+    return out
+end
+function G.rlAddonPick(e, text)
+    assert(G.rlOn(), G.pveOffLine("raidloot"))
+    assert(G.rlAddonMay(e.id), "Inner Council, the raid's organizer or the one with the Loot job picks the loot addon")
+    local name = assert(ns.lootAddonName(text), "Type the name of the addon")
+    local old = ns.raidAddon(db, e.id)
+    local mine = (ns.pvePart(db, "addons")[e.id] or {})[ns.lowName(me)]
+    G.pvePost("udl.raid-addon", {event = e.id, addon = name, at = math.max(G.serverNow(), old and old.at + 1 or 0, mine and mine.at + 1 or 0)})
+    G.boxHide("raidaddon")
+    return "Loot addon: " .. name
+end
+function G.rlAddonBox(e)
+    assert(G.rlOn() and G.rlAddonMay(e.id), "Inner Council, the raid's organizer or the one with the Loot job picks the loot addon")
+    return G.pveBox({key = "raidaddon", title = "Loot addon: " .. safeText(e.title), line = "Shown on the event. It may change at any time", rows = function()
+        local x, out = ns.raidAddon(db, e.id), {}
+        for _, name in ipairs(ns.LOOT_ADDONS) do out[#out+1] = {text = name, buttons = {{"Pick", function() return G.rlAddonPick(e, name) end, true, x ~= nil and x.addon == name}}} end
+        out[#out+1] = {input = "LootAddon", hint = "Another addon", ok = "Pick", closes = true, fn = function() return G.rlAddonPick(e, G.boxText("LootAddon")) end}
+        return out
+    end})
+end
+
 -- What an open Calendar event says about its loot.
 function G.rlEventRows(e)
     local r, out = ns.raidRule(db, e.id), {}
@@ -884,8 +914,9 @@ function G.rlLineHeard(info)
         G.alert("raidgiven", ("%s should get %s: %s"):format(safeText(l.to), safeText(l.item), safeText(l.why or "")), {subject = info.key .. l.n})
         if G.rl and (l.roll and l.roll == G.rl.token or not l.roll and G.rl.event == l.event and l.at >= (G.rl.from or 0) - 5 and ns.sameItem(G.rl.item, G.rl.id, l.item, l.id)) then G.rl = nil; G.boxHide("raiditem"); G.groupDraw() end
     elseif l.k == "come" or l.k == "boss" or l.k == "give" then
-        for _, x in ipairs(ns.raidLines(db)) do if x.key == info.key and x.n == l.n and x.twice then return end end
-        for _, n in ipairs(l.who or {}) do if ns.sameName(n, me) then G.alert("raidpoints", ("%+d %s: %s. You have %d"):format(l.pts or 0, ns.ptsWord(db), safeText(l.boss or l.why or "attending"), ns.dkp(db, me)), {subject = info.key .. l.n}) end end
+        local who = l.who
+        for _, x in ipairs(ns.raidLines(db)) do if x.key == info.key and x.n == l.n then who = x.only or who end end
+        for _, n in ipairs(who or {}) do if ns.sameName(n, me) then G.alert("raidpoints", ("%+d %s: %s. You have %d"):format(l.pts or 0, ns.ptsWord(db), safeText(l.boss or l.why or "attending"), ns.dkp(db, me)), {subject = info.key .. l.n}) end end
     end
 end
 -- Members: the item, and Roll, I want it or Pass.
@@ -1117,7 +1148,7 @@ function G.rlPointsBox(event)
     assert(G.pveIC(), "Only Inner Council gives " .. ns.ptsWord(db))
     return G.pveBox({key = "raidpoints", title = function() return ns.ptsWord(db, true) end, line = "For the members in the raid now. Every line stays in the book", rows = function()
         local sum, there, out = ns.raidSum(db, event), #G.rlThere(), {}
-        out[1] = {text = sum.come and ("Attending: given to %s"):format(ns.plural(#(sum.come.who or {}), "member")) or ("Attending: %d each for %s"):format(ns.pveNum(db, "dkp-come"), ns.plural(there, "member")),
+        out[1] = {text = sum.come and ("Attending: given to %s"):format(ns.plural(sum.there, "member")) or ("Attending: %d each for %s"):format(ns.pveNum(db, "dkp-come"), ns.plural(there, "member")),
             buttons = not sum.come and {{"Give", function() return G.rlCome(event) end}} or nil}
         local a = ns.runs(db).active
         for _, b in ipairs(a and a.bosses or {}) do
@@ -1258,31 +1289,32 @@ function G.rlAnswer(who, have, check, turn)
     return sent
 end
 -- An answer is long, and the game lets an addon whisper once a second. So one member is answered once in five minutes, not
--- before the last answer has arrived, and three members at once. The others wait their turn, first come first served.
+-- before the last answer has arrived, and three members at once. An ask that comes sooner waits, first come first served,
+-- as it may come from someone who just changed the version and asks once in the whole evening.
 function G.rlServe()
-    local list, now = G.rlWaiting or {}, G.serverNow()
-    while list[1] do
-        local a = list[1]
-        local open, busy = G.rlOpen()
-        local m = roster[a.who]
-        if not m or not m.online or now - a.at > 1800 or open[ns.lowName(a.who)] then table.remove(list, 1)
-        elseif busy then
-            if not G.rlServing then G.rlServing = true; C_Timer.After(20, function() G.rlServing = nil; if G.rlOn() and courier and not G.practice then G.rlServe() end end) end
-            return
-        else
-            table.remove(list, 1)
-            if G.rlAnswer(a.who, a.have, a.check, a.turn) then G.rlServed[ns.lowName(a.who)] = now end
+    local list, now, left = G.rlWaiting or {}, G.serverNow(), {}
+    local open, busy = G.rlOpen()
+    for _, a in ipairs(list) do
+        local key, m = ns.lowName(a.who), roster[a.who]
+        if not m or not m.online or now - a.at > 1800 then   -- gone, or too long ago
+        elseif busy or open[key] or now - (G.rlServed[key] or 0) < ns.LOOT_SERVE then left[#left+1] = a
+        elseif G.rlAnswer(a.who, a.have, a.check, a.turn) then
+            G.rlServed[key] = now
+            open, busy = G.rlOpen()
         end
     end
+    G.rlWaiting = left
+    if #left == 0 or G.rlServing then return end
+    G.rlServing = true
+    C_Timer.After(20, function() G.rlServing = nil; if G.rlOn() and courier and not G.practice then G.rlServe() end end)
 end
 function G.rlAskHeard(info)
     if info.own or G.practice or not (G.rlOn() and courier) then return end
     local who, now, r = info.who, G.serverNow(), info.record
     if ns.raidShown(db, me, now, r.have) then G.rlAskSoon() end   -- they hold more of my lines than I do
     G.rlServed, G.rlWaiting = G.rlServed or {}, G.rlWaiting or {}
-    if now - (G.rlServed[ns.lowName(who)] or 0) < ns.LOOT_SERVE then return end
     local a = {who = who, at = now, have = r.have, check = r.check, turn = G.pveIC() and ns.raidRelayer(roster, who, r.turn) == ns.lowName(me)}
-    for i, x in ipairs(G.rlWaiting) do if x.who == who then a.at = x.at; G.rlWaiting[i] = a; a = nil break end end
+    for i, x in ipairs(G.rlWaiting) do if x.who == who then G.rlWaiting[i] = a; a = nil break end end
     if a then G.rlWaiting[#G.rlWaiting+1] = a end
     G.rlServe()
 end
