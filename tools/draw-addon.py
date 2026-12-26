@@ -78,6 +78,7 @@ def words(i, text, size, fam, color, h, v, wrap):
     x0, y0, x1, y1 = box(i)
     width = x1 - x0
     lines = []
+    text = re.sub(r"\|cnIQ4:", "|cffa335ee", re.sub(r"\|H.*?\|h(.*?)\|h", r"\1", text))   # an item link shows its name alone
     for raw in text.split("\n"):
         runs, col = [], None
         for part in re.split(r"(\|c[0-9a-fA-F]{8}|\|r|\|T.*?\|t)", raw):

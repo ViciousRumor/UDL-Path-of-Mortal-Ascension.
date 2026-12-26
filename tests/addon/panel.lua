@@ -17564,9 +17564,36 @@ do
         local function repl(kind, worn) return table.concat(rns.itemReplaces(kind, function(n) return worn[n] end) or {}, ",") end
         check(repl("INVTYPE_HEAD", {}) == "1" and repl("INVTYPE_FINGER", {[11] = "x", [12] = "x"}) == "11,12" and repl("INVTYPE_FINGER", {[12] = "x"}) == "12" and repl("INVTYPE_TRINKET", {}) == "13" and repl("", {}) == "", "rings and trinkets have two places")
         check(repl("INVTYPE_WEAPON", {[16] = "INVTYPE_WEAPON", [17] = "INVTYPE_SHIELD"}) == "16" and repl("INVTYPE_WEAPON", {[16] = "INVTYPE_WEAPON", [17] = "INVTYPE_WEAPON"}) == "16,17", "a shield is not replaced by a sword")
-        check(repl("INVTYPE_2HWEAPON", {[16] = "INVTYPE_WEAPON", [17] = "INVTYPE_SHIELD"}) == "16,17" and repl("INVTYPE_SHIELD", {[16] = "INVTYPE_2HWEAPON"}) == "16" and repl("INVTYPE_HOLDABLE", {}) == "17" and repl("INVTYPE_RANGED", {[16] = "x"}) == "16" and repl("INVTYPE_RANGED", {[16] = "x", [18] = "x"}) == "18", "both hands")
-        local function spot(...) return table.concat({rns.itemSpot(...)}, ",") end
-        check(spot(100, 490, 600, 400, 500, 300, 1366, 768) == "494,600" and spot(700, 1090, 600, 400, 500, 300, 1366, 768) == "200,600" and spot(480, 870, 600, 400, 760, 300, 1366, 768) == "480,396" and spot(480, 870, 600, 200, 760, 300, 1366, 768) == "480,768" and spot(700, 1090, 700, 500, 760, 300, 1366, 768) == "606,496", "beside the box, else under it, else over it")
+        check(repl("INVTYPE_2HWEAPON", {[16] = "INVTYPE_WEAPON", [17] = "INVTYPE_SHIELD"}) == "16,17" and repl("INVTYPE_SHIELD", {[16] = "INVTYPE_2HWEAPON"}) == "16" and repl("INVTYPE_HOLDABLE", {}) == "17" and repl("INVTYPE_RANGED", {[16] = "x"}) == "18" and repl("INVTYPE_RELIC", {[16] = "INVTYPE_2HWEAPON"}) == "18" and repl("INVTYPE_THROWN", {}) == "18" and repl("INVTYPE_RANGED", {[16] = "x", [18] = "x"}) == "18", "both hands")
+        local function spot(l, r, t, b, size, w, h) local o = {}; for i, at in ipairs(rns.itemSpots(l, r, t, b, size, w, h)) do o[i] = at[1] .. ":" .. at[2] end return table.concat(o, ",") end
+        local two, three = {{246, 300}, {246, 200}}, {{250, 300}, {250, 200}, {250, 200}}
+        check(spot(100, 490, 600, 400, two, 1366, 768) == "494:600,744:600" and spot(700, 1090, 600, 400, two, 1366, 768) == "200:600,450:600", "right of the box, else left")
+        check(spot(480, 870, 600, 400, three, 1366, 768) == "480:396,734:396,988:396" and spot(700, 1090, 300, 100, three, 1366, 768) == "604:604,858:604,1112:604", "else under it, else over it")
+        check(spot(480, 870, 600, 200, three, 1366, 768) == "480:768,734:768,988:768", "no free place: at the top edge")
+        check(spot(317, 707, 592, 200, {{250, 380}, {250, 200}}, 1024, 768) == "711:592,63:592", "one on each side")
+        check(spot(20, 410, 592, 200, {{250, 380}, {250, 200}, {250, 180}}, 760, 768) == "414:768,414:384,414:180", "one column")
+        -- Every place on many screens: whole on the screen, never over each other, and over the box only when nothing else is left.
+        local covers = 0
+        for _, sc in ipairs({{1024, 768}, {1280, 720}, {1366, 768}, {1706, 960}, {1920, 1080}}) do
+            for _, size in ipairs({{{230, 200}}, two, three, {{320, 420}, {320, 380}, {320, 380}}}) do
+                for l = 0, sc[1] - 390, 106 do for t = 220, sc[2], 91 do
+                    local at = rns.itemSpots(l, l + 390, t, t - 220, size, sc[1], sc[2])
+                    for i, a in ipairs(at) do
+                        local x1, y1, x2, y2 = a[1], a[2], a[1] + size[i][1], a[2] - size[i][2]
+                        check(x1 >= 0 and x2 <= sc[1] and y1 <= sc[2] and y2 >= 0, "on the screen")
+                        for k = 1, i - 1 do local b = at[k]; check(x1 >= b[1] + size[k][1] or x2 <= b[1] or y2 >= b[2] or y1 <= b[2] - size[k][2], "not over each other") end
+                        if i == 1 and #size <= 2 and x1 < l + 390 and x2 > l and y2 < t and y1 > t - 220 then covers = covers + 1 end
+                    end
+                end end
+            end
+        end
+        check(covers == 0, "one or two never cover the box: " .. covers)
+        -- What another member can send.
+        check(rns.itemId("2147483648") == nil and rns.itemId(0) == nil and rns.itemId(1.5) == nil and rns.itemId({}) == nil and rns.itemId("18703") == 18703, "a sound number")
+        local bad = rns.raidItemRead("RI:7:sr:99999999999999999999999:|cffff0000|Hitem:1|h[Trap]|h|r\n" .. ("x"):rep(90))
+        check(bad.id == nil and #bad.item == 60 and bad.item:find("^cffff0000Hitem:1h%[Trap%]hrx") and rns.raidItemRead("RS:7:1:0:||") == nil and rns.raidItemRead("RS:7:1:5:Helm").top == true, "no codes, no huge number: " .. bad.item)
+        check(rns.raidItemRead("RK:7:0:1") == nil and rns.raidItemRead("RK:7:5:123456789012") == nil and rns.raidItemRead("RK:7:5:1-2") == nil and rns.raidItemRead("RK:7:5::-14").tail == "5::-14", "only a link's own numbers")
+        check(G.itemAsk({item = "|Hitem:5|h[x]|h"}) == nil and G.itemAsk({item = {}}) == nil and G.itemAsk({id = 1e22, item = "Helm"}) == "Helm" and G.itemAsk({id = 5, item = "Helm"}) == "item:5" and not G.itemSame({}, {}), "what the game is asked for")
         local e = rumor.env; local keep = {e.C_Item, e.C_TooltipInfo, e.IsShiftKeyDown, e.ChatFrameUtil, e.C_Timer.After, G.boxFill, G.groupSay, G.groupChannel}
         local LINK, known, set, put, waits = "|cnIQ4:|Hitem:18703::::::::60|h[Sample Leaf]|h|r", false, {}, nil, {}
         local kinds = {[18703] = "INVTYPE_FINGER", [11] = "INVTYPE_FINGER", [12] = "INVTYPE_FINGER"}
@@ -17581,7 +17608,7 @@ do
             t.SetHyperlink = function(_, l) set[i] = l end; t.SetInventoryItem = function(_, u, n) set[i] = u .. n end; t:Hide()
         end
         local b, tips = G.box.link, G.itemTips()
-        b.scripts.OnEnter(b); check(set[1] == LINK and set[2] == "player11" and set[3] == "player12" and tips[1]:IsShown() and tips[2]:IsShown() and tips[3]:IsShown(), "the mouse shows it with both rings")
+        b.scripts.OnEnter(b); check(set[1] == LINK and G.itemOver == b and set[2] == "player11" and set[3] == "player12" and tips[1]:IsShown() and tips[2]:IsShown() and tips[3]:IsShown(), "the mouse shows it with both rings")
         check(tips[1].head.fs:GetText() == "Click to keep this open" and tips[2].head.fs:GetText() == "You wear now, 1 of 2", "each says what it is")
         b.scripts.OnLeave(b); check(not tips[1]:IsShown() and not tips[2]:IsShown() and not tips[3]:IsShown(), "and it leaves with the mouse")
         b.scripts.OnClick(b); b.scripts.OnLeave(b); G.boxFill(); check(tips[1]:IsShown() and tips[3]:IsShown() and tips[1].head.fs:GetText() == "Click its name again to close", "a click keeps both open")
@@ -17591,21 +17618,59 @@ do
         e.IsShiftKeyDown = function() return true end; e.ChatFrameUtil = {InsertLink = function(l) put = l end}
         b.scripts.OnClick(b); check(put == LINK and G.itemPin == nil, "shift-click puts it in the chat line"); e.IsShiftKeyDown = keep[3]
         b.scripts.OnClick(b); G.boxHide(); b:GetParent(); if G.box.scripts.OnHide then G.box.scripts.OnHide(G.box) end; check(not tips[1]:IsShown() and G.itemPin == nil, "they close with the box")
+        -- Nothing stays behind: a row's item, a turned page, another box, a fight, and a refill under the mouse.
+        do
+            local rows = {{item = {item = "Sample Leaf", id = 18703}, text = "Sample Leaf"}, {item = {item = "Other", id = 11}, text = "Other"}}
+            for i = 3, 20 do rows[i] = {text = "Line " .. i} end
+            kinds[18703] = "INVTYPE_HEAD"
+            local function open() local n = 0; for _, t in ipairs(tips) do if t:IsShown() then n = n + 1 end end return n end
+            G.pveBox({key = "tiptest", title = "List", rows = function() return rows end})
+            local one, other = G.box.rows[1].hit, G.box.rows[2].hit
+            check(not b:IsShown() and b.item == nil and one:IsShown() and other:IsShown() and G.box.rows[3].hit == nil, "only rows with an item can be clicked")
+            one.scripts.OnClick(one); other.scripts.OnEnter(other); check(set[1] == "item:11" and tips[1].head.fs:GetText() == "Click to keep this open", "another item under the mouse: " .. tostring(set[1]))
+            other.scripts.OnLeave(other); check(set[1] == LINK and tips[1].head.fs:GetText() == "Click its name again to close" and open() == 2, "then the one kept open again")
+            G.box.page = 2; G.boxFill(); check(open() == 0 and G.itemPin == nil and one.item == nil and not one:IsShown(), "gone with its page")
+            G.box.page = 1; G.boxFill(); check(open() == 0, "and not back by itself")
+            other.scripts.OnEnter(other); rows[2] = {item = {item = "Sample Leaf", id = 18703}, text = "Sample Leaf"}; G.boxFill(); check(set[1] == LINK and open() == 2, "a new item under the mouse is shown")
+            rows[2] = {text = "Line"}; G.boxFill(); check(open() == 0 and G.itemOver == nil, "no item under the mouse now")
+            one.scripts.OnClick(one); G.pveBox({key = "tiptest2", title = "Another", rows = function() return {{text = "Nothing here"}} end}); check(open() == 0 and G.itemPin == nil, "gone with its box")
+            G.pveBox({key = "tiptest", title = "List", rows = function() return rows end}); one.scripts.OnClick(one); check(open() == 2, "open"); G.onCombat(true); check(open() == 0 and G.itemPin == nil, "a fight closes it"); G.onCombat(false)
+            -- The box moves by its item too, and is let go when the item leaves.
+            local moves = {}; local start, stop = G.box.StartMoving, G.box.StopMovingOrSizing
+            G.box.StartMoving = function() moves[#moves+1] = "start" end; G.box.StopMovingOrSizing = function() moves[#moves+1] = "stop" end
+            one.scripts.OnDragStart(one); one.scripts.OnDragStop(one); one.scripts.OnDragStart(one); rows[1] = {text = "Line"}; G.boxFill()
+            check(table.concat(moves, " ") == "start stop start stop" and G.itemDrag == nil, table.concat(moves, " ")); G.box.StartMoving, G.box.StopMovingOrSizing = start, stop
+            -- A value the game keeps secret is never used.
+            local hidden = setmetatable({}, {__index = function() error("used") end}); local was = e.issecretvalue; e.issecretvalue = function(v) return v == hidden end
+            e.C_TooltipInfo.GetInventoryItem, keep.look = function() return {id = hidden} end, e.C_TooltipInfo.GetInventoryItem; check(G.itemWorn(1) == nil and G.itemNum(hidden, 7) == 7, "secret number")
+            e.C_TooltipInfo.GetInventoryItem = function() return hidden end; check(G.itemWorn(1) == nil, "secret table"); e.C_TooltipInfo.GetInventoryItem = keep.look; e.issecretvalue = was
+            -- The words before the item stay, and an item the game never answers for is asked for five times.
+            G.pveBox({key = "tiptest", title = "Your vote: Sample Leaf", item = function() return {item = "Sample Leaf", id = 18703} end, rows = function() return {{text = "x"}} end})
+            check(G.box.title:GetText() == "Your vote: |T777:14:14|t " .. LINK, G.box.title:GetText())
+            waits, G.itemWait, G.itemTries = {}, nil, nil
+            G.pveBox({key = "tiptest", title = "Unread", item = function() return {item = "Unread"} end, rows = function() return {{text = "x"}} end})
+            for i = 1, 20 do if waits[i] then waits[i]() end end
+            check(#waits == 5 and G.itemTries.Unread == 5, "asked five times, then left: " .. #waits); G.boxHide()
+        end
         -- A made-up item, and one the game cannot show.
         G.rl.id, G.rl.item = nil, "Made up"; G.rlLeadBox("EV-practice-raid"); b.scripts.OnEnter(b); check(tips[1]:GetText() == "Made up" and not tips[2]:IsShown(), "an item without a link only says its name"); b.scripts.OnLeave(b)
         -- Who may send the link's numbers: its leader, for the same item, before or after it.
         local up = G.rl; up.id, up.item, up.lead = 18703, "Sample Leaf", "Graveth"
         G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Bonewick"); check(up.tail == nil, "not from another member")
+        G.rlTail = nil; G.rl = nil
+        G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Graveth"); G.rlGroupHeard(rns.raidItemText("link", up.token, "18703:9"), "Bonewick")
+        G.rl = up; check(G.rlTailTake() and up.tail == tail, "it may come first, and another member's never takes its place"); check(not G.rlTailTake(), "taken once"); up.tail, G.rlTail = nil, nil
         G.rlGroupHeard(rns.raidItemText("link", up.token, "5:1"), "Graveth"); check(up.tail == nil, "not for another item")
         G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Graveth"); check(up.tail == tail and G.itemAsk(up) == "item:" .. tail and G.rl == up, "from its leader, and the item stays up")
         -- The raid chat gets the link, or the name when the line is too long for it.
         local said; local say = G.practiceSay; G.practiceSay = function(t) said = t return t end
-        G.rlSay(LINK .. ": roll", LINK, "Sample Leaf"); check(said == "to the raid: " .. LINK .. ": roll", said)
+        G.rlSay(LINK .. ": roll", LINK, "Sample Leaf"); check(said == "to the raid: Sample Leaf: roll", said)
         G.practiceSay = say; local line; local was = G.chatLine; G.chatLine = function(t) line = t end; G.practice, up.keepP = nil, G.practice; G.groupChannel = function() return "RAID" end
+        G.rlSay(LINK .. ": roll", LINK, "Sample Leaf"); check(line == LINK .. ": roll", "a short line has the link")
         G.rlSay(LINK .. ": roll, " .. ("Bonewick, "):rep(24), LINK, "Sample Leaf"); check(line:find("^Sample Leaf: roll, Bonewick") and #line <= 250 and not line:find("|", 1, true), "never half a link: " .. tostring(line))
         G.practice, G.chatLine, G.groupChannel = up.keepP, was, keep[8]
         G.rl = nil; G.boxHide(); e.C_Item, e.C_TooltipInfo, e.IsShiftKeyDown, e.ChatFrameUtil, e.C_Timer.After = keep[1], keep[2], keep[3], keep[4], keep[5]
-        G.itemWait, G.rlTail = nil, nil
+        G.itemWait, G.rlTail, G.itemTries = nil, nil, nil
     end
     -- The leader's own item: nobody reserved it, so all who need it roll.
     G.rlLeadBox("EV-practice-raid"); PVE.fill(rumor, "Item", "|cff0070dd|Hitem:18703::::::::60|h[Sample Leaf]|h|r"); check(PVE.press(rumor, "Put up"), "put up")

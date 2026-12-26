@@ -4907,6 +4907,7 @@ function G.onCombat(starting)
     pcall(G.intelCombat, starting)
     if G.drawTrackers then pcall(G.drawTrackers) end
     if starting then
+        pcall(G.itemOff)   -- 0.252.0: an item kept open never stands over a fight
         if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
     elseif G.combatHidden then
         G.combatHidden = false
