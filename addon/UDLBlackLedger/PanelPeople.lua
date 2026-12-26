@@ -39,6 +39,7 @@ function G.subTabs(viewKey, list, heading)
                     b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(#shown - n) * 65, 2)
                     b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
                     if b.SetEnabled then b:SetEnabled(b.key ~= G.subTab[viewKey]) end
+                    G.openPill(b, b.key == G.subTab[viewKey])
                     b:Show()
                 end
             end
@@ -67,12 +68,12 @@ function G.subPane(viewKey, id)
         P.head:SetPoint("TOPLEFT", 2, -5)
         P.head:SetJustifyH("LEFT")
         all[id] = P
+        G.skinnedView = nil   -- its buttons and boxes are made now, so the next layout dresses them
     end
     P:ClearAllPoints()
     P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
     P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
-    local t = G.theme and G.theme() or {}
-    local g = G.modernOn() and ns.MODERN_COLORS.ground or t.background or {.05, .05, .04}
+    local g = ns.MODERN_COLORS.ground
     P.bg:SetVertexColor(g[1], g[2], g[3], 1)
     P:Show()
     return P, fresh
@@ -237,9 +238,9 @@ end
 function G.peopleRecordDraw()
     local tab = G.subTabs("myrecord", {{"record", "Record", true}, {"skills", "Skills", G.featureOn("skilltags")}, {"concern", "Concern", G.featureOn("concerns")}}, G.recordHeading)
     if tab == "skills" then G.skillPane() elseif tab == "concern" then G.concernPane() else G.subPane("myrecord", nil) end
-    -- Modern's page starts at the top of the screen, so it steps down a line while the tab buttons stand there.
+    -- The page starts at the top of the screen, so it steps down a line while the tab buttons stand there.
     local area, tabs = _G.UDLBlackLedgerMyRecordScroll, G.featureOn("skilltags") or G.featureOn("concerns")
-    if area and G.modernOn() then area:SetPoint("TOPLEFT", views.myrecord, "TOPLEFT", 3, tabs and -28 or -6) end
+    if area then area:SetPoint("TOPLEFT", views.myrecord, "TOPLEFT", 3, tabs and -28 or -6) end
     return tab
 end
 
@@ -536,7 +537,7 @@ function G.peopleRecruitDraw()
     local view = views.recruitment
     if on and not G.broughtButton then
         local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-        b:SetSize(62, 20)
+        b:SetSize(72, 22)
         b:SetScript("OnClick", function() G.subTab.recruitment = G.subTab.recruitment ~= "brought" and "brought" or nil; refresh() end)
         if G.skin then pcall(G.skin, b) end
         G.broughtButton = b
@@ -546,7 +547,7 @@ function G.peopleRecruitDraw()
     if G.broughtButton then
         local b = G.broughtButton
         b:ClearAllPoints()
-        b:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 2)
+        b:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 0)
         b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
         b:SetText(tab == "brought" and "Lines" or "Brought")
         b:SetShown(on)

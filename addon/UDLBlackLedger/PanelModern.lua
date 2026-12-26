@@ -1,12 +1,9 @@
 local addonName, ns = ...
 setfenv(1, ns.panelEnv)
 
--- The Modern skin's window shell (0.232.0, step 1 of the final look). Function definitions only. See Modern.lua.
--- G.layout lays the window out as before, with the Modern sizes. G.modernShell then draws the round frame with
--- its gold edge and crimson wash, the title bar with the emblem in its ring, the search, Help, Settings and
--- Close, and the row of tabs. Another skin puts everything back as it was.
-
-function G.modernOn() return G.lookNow().name == "Modern" end
+-- The window's shell (0.232.0, step 1 of the final look). Function definitions only. See Modern.lua.
+-- G.layout lays the window out. G.modernShell then draws the round frame with its gold edge and crimson wash,
+-- the title bar with the emblem in its ring, the search, Help, Settings and Close, and the row of tabs.
 
 function G.modernTex(owner, layer, sub, art)
     local t = owner:CreateTexture(nil, layer, nil, sub or 0)
@@ -157,49 +154,15 @@ function G.modernLay(M, width, height)
     M.help:ClearAllPoints(); M.help:SetPoint("RIGHT", M.gear, "LEFT", -11, 0)
 end
 
--- Into the Modern skin, or back out of it: what the window's own layout does not set again by itself.
-function G.modernSwap(on)
-    local M = G.modern
-    for _, t in ipairs(M.back) do t:SetShown(on) end
-    for _, t in pairs(M.edge) do t:SetShown(on) end
-    for _, t in ipairs(M.shown) do t:SetShown(on) end
-    M.pillFill:SetShown(on); M.pillEdge:SetShown(on)
-    frame.emblem:SetTexture(on and (ns.MODERN_ART .. "Emblem128") or "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
-    frame.bannerFill:SetShown(not on)
-    frame.ledgerRule:SetAlpha(on and 0 or 1)
-    for _, x in ipairs({G.footBar, G.footRule, G.motto, G.version, G.bannerSub, G.close, G.minimize}) do x:SetShown(not on) end
+-- Once, when the shell is made: its parts are shown and the window's own that it stands in for are put away.
+function G.modernFirst(M)
+    for _, t in ipairs(M.back) do t:SetShown(true) end
+    for _, t in pairs(M.edge) do t:SetShown(true) end
+    for _, t in ipairs(M.shown) do t:SetShown(true) end
+    M.pillFill:SetShown(true); M.pillEdge:SetShown(true)
+    frame.emblem:SetTexture(ns.MODERN_ART .. "Emblem128")
     G.appliedText, G.find.udlLook = nil, nil
-    G.find.hint:SetText(on and "Go to anything" or "Search")
-    G.sideIcon:SetShown(not on); G.sideTitle:SetShown(not on)
-    if not on then G.find.hint:SetTextColor(.5, .5, .5) end
-    if on then return end
-    if G.practiceBar then G.modernStrip(G.practiceBar, 0) end
-    G.mainButton.udlMain = nil
-    G.modernMainPaint(G.mainButton, true, true)
-    if G.mMainNow then local b = G.mMainNow; G.mMainNow = nil; b.udlMain = nil; if b.udlBorder then pcall(G.paintSkin, b) end end
-    G.modernHeaderOff()
-    G.modernOverviewOff()
-    if G.mHero then G.mHero:Hide() end
-    if G.mEvent then G.mEvent:Hide() end
-    G.bannerTitle:ClearAllPoints()
-    G.bannerTitle:SetPoint("LEFT", frame.emblem, "RIGHT", 12, 0)
-    G.find:SetHeight(20)
-    for _, p in ipairs(G.find.udlParts or {}) do p:SetAlpha(1) end
-    for _, b in pairs(G.tabButtons) do
-        if b.mFill then b.mFill:SetShown(false); b.mEdge:SetShown(false); b.mIcon:Hide(); b.mGlow:SetShown(false) end
-        b.lookWas = nil
-        b.background:SetAlpha(1); b.border:SetAlpha(1)
-        b.badgeBg:ClearAllPoints(); b.badgeBg:SetPoint("TOPRIGHT", -4, -4)
-    end
-    for _, b in pairs(G.tabButtons) do G.modernBadge(b, false) end
-    for _, list in ipairs({cards, G.homeSide, G.settingLinks}) do
-        for _, item in pairs(list) do
-            if item.badgeBg then G.modernBadge(item, false) end
-            if item.mOn then item.mOn:Hide() end
-            if item.icon then item.icon:SetAlpha(1) end
-            item.fitWas, item.mLaid = nil, nil
-        end
-    end
+    G.find.hint:SetText("Go to anything")
 end
 
 -- One tab of the row: its icon and name in the middle, crimson with a gold line while it is open.
@@ -225,7 +188,6 @@ function G.modernTab(b, key, active)
     b.background:SetAlpha(0); b.border:SetAlpha(0)
     if b.lookFill then b.lookFill:SetShown(false); b.lookEdge:SetShown(false) end
     b.icon:Hide()
-    b.underline:Hide()
     local ink = active and C.text or C.muted
     b.title:SetTextColor(ink[1], ink[2], ink[3])
     G.modernTint(b.mIcon, active and C.gold or C.muted)
@@ -235,10 +197,13 @@ function G.modernTab(b, key, active)
     if type(tw) ~= "number" or tw <= 0 then tw = #tostring(b.title:GetText() or "") * 7 end
     local count = b.badge.GetText and b.badge:GetText() or ""
     local badge = (count ~= nil and count ~= "") and 20 or 0
-    G.modernBadge(b, true)
-    local x = math.max(4, math.floor((b:GetWidth() - badge - (13 + 5 + tw)) / 2))
+    G.modernBadge(b)
+    -- With little room (eight tabs, and something waits) the icon gives its place to the name, so the count covers no letter.
+    local pic = 18
+    if badge > 0 and 4 + pic + tw + badge + 4 > b:GetWidth() then pic = 0; b.mIcon:Hide() end
+    local x = math.max(4, math.floor((b:GetWidth() - badge - (pic + tw)) / 2))
     b.mIcon:ClearAllPoints(); b.mIcon:SetPoint("LEFT", b, "LEFT", x, 0)
-    b.title:ClearAllPoints(); b.title:SetPoint("LEFT", b, "LEFT", x + 18, 0)
+    b.title:ClearAllPoints(); b.title:SetPoint("LEFT", b, "LEFT", x + pic, 0)
     -- What waits in a tab sits inside its right end, clear of the rule above.
     b.badgeBg:ClearAllPoints(); b.badgeBg:SetPoint("RIGHT", b, "RIGHT", -4, 0)
 end
@@ -257,7 +222,7 @@ function G.modernRow(item, active)
     local label = item.label
     if not label then return end
     local count = item.badge and item.badge.GetText and item.badge:GetText() or ""
-    if item.badgeBg then G.modernBadge(item, true) end
+    if item.badgeBg then G.modernBadge(item) end
     if item.mLaid ~= ((count ~= nil and count ~= "") and 2 or 1) then
         item.mLaid = (count ~= nil and count ~= "") and 2 or 1
         label:ClearAllPoints()
@@ -272,25 +237,16 @@ end
 
 -- The shell, after the window's own layout.
 function G.modernShell(width, height)
-    local on = G.modernOn()
-    if not on and not G.modern then return end
     local M = G.modern or G.modernBuild()
-    if M.on ~= on then
-        G.modernSwap(on)
-        M.on = on
-        -- Leaving: fonts, fields and rows are laid out once more, now that the older skin's parts are back.
-        if not on and not G.modernLeaving then G.modernLeaving = true; pcall(G.layout); G.modernLeaving = nil end
+    if not M.on then
+        G.modernFirst(M)
+        M.on = true
     end
-    if not on then return end
     local C, D = ns.MODERN_COLORS, ns.MODERN
     G.modernLay(M, width, height)
     local seen = db.ui.opacity or 1
     frame.ledgerBg:SetVertexColor(C.ground[1], C.ground[2], C.ground[3], seen)
     for _, t in ipairs(M.back) do t:SetAlpha(seen) end
-    local L = G.lookParts
-    if L then L.edge:SetShown(false) end
-    -- Layout shows these again on every pass.
-    for _, x in ipairs({G.tabRule, G.sideLine, G.sideIcon, G.sideTitle, G.grip, G.bannerSub, G.close, G.minimize}) do x:Hide() end
     for _, b in pairs(G.helpButtons or {}) do b:Hide() end
     M.help:SetShown(G.featureOn("help"))
     -- The emblem in its ring, the name and the guild under it.
@@ -303,7 +259,8 @@ function G.modernShell(width, height)
     G.bannerTitle:ClearAllPoints()
     G.bannerTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", 77, -16)
     G.bannerTitle:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
-    if head then G.bannerTitle:SetFont(head, 16, ""); M.sub:SetFont(head, 9, ""); M.help.text:SetFont(head, 14, "") end
+    if head then G.bannerTitle:SetFont(head, 16, ""); M.sub:SetFont(head, 9, ""); M.help.text:SetFont(head, 14, "")
+    else M.sub:SetFontObject(UDLFontHighlightSmall); M.help.text:SetFontObject(UDLFontHighlight) end
     M.sub:ClearAllPoints()
     M.sub:SetPoint("TOPLEFT", G.bannerTitle, "BOTTOMLEFT", 1, -3)
     -- The search fills the room between the name and Help.
@@ -350,7 +307,7 @@ function G.modernShell(width, height)
     status:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
 end
 
--- 0.233.0: a screen's header in Modern. No icon. The title, and its one plain line beside it where there is
+-- 0.233.0: a screen's header. No icon. The title, and its one plain line beside it where there is
 -- room, under it where there is not, so the screen below starts higher. Returns the height of that part.
 function G.modernWide(fs)
     local w = fs.GetStringWidth and fs:GetStringWidth()
@@ -370,18 +327,7 @@ function G.modernHeader(W, used)
     line:ClearAllPoints()
     if how == "beside" then line:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 1)
     else line:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2) end
-    G.modernHeadHow = how
     return how == "beside" and ns.MODERN_HEAD.one or ns.MODERN_HEAD.two
-end
--- Another skin: the icon and the two lines beside it, as before.
-function G.modernHeaderOff()
-    G.headerIcon:Show(); G.headerIconButton:Show()
-    G.headerTitle:ClearAllPoints()
-    G.headerTitle:SetPoint("TOPLEFT", G.headerIcon, "TOPRIGHT", 10, 2)
-    G.headerCaption:ClearAllPoints()
-    G.headerCaption:SetPoint("TOPLEFT", G.headerTitle, "BOTTOMLEFT", 0, -2)
-    G.headerCaption:SetTextColor(.62, .55, .48)
-    G.headerHigh, G.modernHeadHow = nil, nil
 end
 
 -- 0.233.0: Home's first card. The next step in large words, the Favor on the open Path in the ring, and one
@@ -411,6 +357,8 @@ function G.modernHero(parent, top)
         G.mHero = h
         G.appliedText = nil
     end
+    -- With What should I do now off the card has nothing to say, and must not say that nothing waits.
+    if not G.featureOn("whatnow") then h:Hide() return top, 0 end
     local pick = G.whatNow()
     local fav = db.path and ns.favorSummary(db)
     local ring = fav and fav.target and true or false
@@ -499,7 +447,7 @@ function G.modernEvent(parent, top, foot)
     return top - 38, 38
 end
 
--- 0.233.0: a tab's own page in Modern. No icon, its name in capitals and its line beside it.
+-- 0.233.0: a tab's own page. No icon, its name in capitals and its line beside it.
 function G.modernOverview()
     local C = ns.MODERN_COLORS
     for _, tab in ipairs(G.TABS) do
@@ -516,20 +464,6 @@ function G.modernOverview()
             -- A line too long for the row says only what the tab is for.
             local room = (tonumber(G.tabFrames[tab.key]:GetWidth()) or 552) - G.modernWide(o.title) - 12
             if G.modernWide(o.caption) > room then o.caption:SetText(tab.caption) end
-        end
-    end
-end
-function G.modernOverviewOff()
-    for _, tab in ipairs(G.TABS) do
-        local o = G.overview and G.overview[tab.key]
-        if o and o.title then
-            o.icon:Show()
-            o.title:SetText(tab.key == "home" and "Welcome to the Black Ledger" or tab.title)
-            o.title:ClearAllPoints()
-            o.title:SetPoint("TOPLEFT", o.icon, "TOPRIGHT", 10, -1)
-            o.caption:ClearAllPoints()
-            o.caption:SetPoint("TOPLEFT", o.title, "BOTTOMLEFT", 0, -4)
-            o.caption:SetTextColor(.62, .55, .48)
         end
     end
 end
@@ -579,14 +513,8 @@ function G.modernMainOf(open)
     pcall(G.paintSkin, found)
 end
 -- The header's main button has its own fill, so it is painted here: crimson with the glow, or dark.
-function G.modernMainPaint(m, on, off)
+function G.modernMainPaint(m, on)
     local C = ns.MODERN_COLORS
-    if off then
-        -- Another skin: its own square face and gold edge.
-        m.fill:SetAlpha(1); m.edge:SetAlpha(1)
-        if m.mFill then m.mFill:SetShown(false); m.mEdge:SetShown(false); m.mGlow:SetShown(false) end
-        return
-    end
     if not m.mFill then
         m.mGlow = ns.skinBox(m, m, "BACKGROUND", -2, "Glow", .5, ns.MODERN_ART)
         m.mFill = ns.skinBox(m, m, "BACKGROUND", 0, "Tab", .5, ns.MODERN_ART)
@@ -602,7 +530,7 @@ function G.modernMainPaint(m, on, off)
     m.mFill:SetShown(true); m.mEdge:SetShown(true); m.mGlow:SetShown(on and true or false)
 end
 
--- The practice strip stands in from the window's round corners in Modern, and at its edges in another skin.
+-- The practice strip stands in from the window's round corners.
 function G.modernStrip(bar, inset)
     if bar.mInset == inset then return end
     bar.mInset = inset
@@ -611,26 +539,20 @@ function G.modernStrip(bar, inset)
     bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -inset, 2)
 end
 
--- 0.233.0: a count is a small round crimson mark in Modern, and the square one in another skin.
-function G.modernBadge(item, on)
-    local bg = item.badgeBg
-    if not bg or item.mBadge == on then return end
-    item.mBadge = on
-    if on then
-        bg:SetTexture(ns.MODERN_ART .. "Round")
-        bg:SetSize(18, 18)
-        bg:SetVertexColor(ns.MODERN_COLORS.crimson[1], ns.MODERN_COLORS.crimson[2], ns.MODERN_COLORS.crimson[3], 1)
-    else
-        bg:SetTexture("Interface\\Buttons\\WHITE8X8")
-        bg:SetSize(20, 14)
-        item.badgeBg:SetVertexColor(.53, .02, .02, 1)   -- as G.styledButton made it
-    end
+-- 0.233.0: a count is a small round crimson mark.
+function G.modernBadge(item)
+    local bg, c = item.badgeBg, ns.MODERN_COLORS.crimson
+    if not bg or item.mBadge then return end
+    item.mBadge = true
+    bg:SetTexture(ns.MODERN_ART .. "Round")
+    bg:SetSize(18, 18)
+    bg:SetVertexColor(c[1], c[2], c[3], 1)
 end
 
--- 0.234.0: one of the three marks on a texture: "check" is done or yours, "plus" is click to add, "lock" is locked,
--- and "ring" is not done yet. With no name the texture is the older skins' own again.
+-- 0.234.0: one of the marks on a texture: "check" is done or yours, "plus" is click to add, "lock" is locked,
+-- and "ring" is not done yet.
 function G.modernMark(tex, name, color)
-    if not name then
+    if not name then   -- section cards off: the row keeps its own small icon
         if tex.mMark then tex.mMark = nil; tex:SetTexCoord(0, 1, 0, 1); tex:SetVertexColor(1, 1, 1, 1) end
         return
     end
@@ -643,13 +565,11 @@ end
 
 -- The empty state: a card with a lock over the words, and its one button in crimson.
 function G.modernEmpty(e, shown)
-    local on = G.modernOn()
-    local main = (on and shown) or nil
+    local main = shown or nil
     if e.button.udlMain ~= main then
         e.button.udlMain = main
         if e.button.udlBorder then pcall(G.paintSkin, e.button) end
     end
-    if not (on or e.mCard) then return end
     if not e.mCard then
         e.mCard = {fill = ns.skinBox(e, e, "BACKGROUND", 1, "Fill"), edge = ns.skinBox(e, e, "BACKGROUND", 2, "Edge")}
         e.mLock = e:CreateTexture(nil, "ARTWORK")
@@ -659,35 +579,25 @@ function G.modernEmpty(e, shown)
     local p, d = ns.MODERN_COLORS.panel, ns.MODERN_COLORS.divider
     e.mCard.fill:Fit(G.lookNow().card); e.mCard.edge:Fit(G.lookNow().card)
     e.mCard.fill:SetColor(p[1], p[2], p[3], 1); e.mCard.edge:SetColor(d[1], d[2], d[3], 1)
-    e.mCard.fill:SetShown(on); e.mCard.edge:SetShown(on)
+    e.mCard.fill:SetShown(true); e.mCard.edge:SetShown(true)
     -- The lock stands only where there is a way to open the screen (the card's button). "No news yet" is not locked.
-    e.mLock:SetShown(on and e.button:IsShown())
-    e.bg:SetAlpha(on and 0 or 1)
-    if on then
-        G.modernMark(e.mLock, "lock")
-        e.text:SetTextColor(ns.MODERN_COLORS.text[1], ns.MODERN_COLORS.text[2], ns.MODERN_COLORS.text[3])
-    end
+    e.mLock:SetShown(e.button:IsShown())
+    e.bg:SetAlpha(0)
+    G.modernMark(e.mLock, "lock")
+    e.text:SetTextColor(ns.MODERN_COLORS.text[1], ns.MODERN_COLORS.text[2], ns.MODERN_COLORS.text[3])
 end
 
--- 0.241.0: a section band, a chosen heading and a note box in the palette of the skin in use.
-function G.modernBand(tex, r, g, b, a)
-    if G.modernOn() then local c = ns.MODERN_COLORS.control; tex:SetVertexColor(c[1], c[2], c[3], 1) else tex:SetVertexColor(r, g, b, a) end
-end
-function G.modernPicked(fs)
-    if G.modernOn() then local c = ns.MODERN_COLORS.gold; fs:SetTextColor(c[1], c[2], c[3]) else fs:SetTextColor(1, .82, 0) end
-end
--- A form's tall text box: round and in the palette in Modern, the plain box it was in another skin.
+-- 0.241.0: a section band and a chosen heading in the palette.
+function G.modernBand(tex) local c = ns.MODERN_COLORS.control; tex:SetVertexColor(c[1], c[2], c[3], 1) end
+function G.modernPicked(fs) local c = ns.MODERN_COLORS.gold; fs:SetTextColor(c[1], c[2], c[3]) end
+-- A form's tall text box: round and in the palette. alpha is not used, and the callers still give it.
 function G.modernBox(bg, alpha, host)
-    local on = G.modernOn()
-    if on and not bg.mFill then
+    if not bg.mFill then
         bg.mFill, bg.mEdge = ns.skinBox(host, bg, "BORDER", 0, "Fill"), ns.skinBox(host, bg, "BORDER", 1, "EdgeSmall")
     end
-    bg:SetVertexColor(.10, .08, .09, on and 0 or alpha or 1)
-    if not bg.mFill then return end
+    bg:SetVertexColor(.10, .08, .09, 0)
     local C, r = ns.MODERN_COLORS, G.lookNow().button or 7
-    if on then
-        bg.mFill:Fit(math.max(1, r - 1)); bg.mEdge:Fit(r)
-        bg.mFill:SetColor(C.control[1], C.control[2], C.control[3], 1); bg.mEdge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
-    end
-    bg.mFill:SetShown(on); bg.mEdge:SetShown(on)
+    bg.mFill:Fit(math.max(1, r - 1)); bg.mEdge:Fit(r)
+    bg.mFill:SetColor(C.control[1], C.control[2], C.control[3], 1); bg.mEdge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    bg.mFill:SetShown(true); bg.mEdge:SetShown(true)
 end

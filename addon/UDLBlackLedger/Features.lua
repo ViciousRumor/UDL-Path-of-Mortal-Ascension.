@@ -81,8 +81,8 @@ function ns.featureOn(ui, key)
         -- First-time setup (0.129.0) opens the groups the member chose, Start small or not.
         local chosen = type(ui and ui.setupGroups) == "table" and ui.setupGroups[def.group] == true
         if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] and not chosen and not ns.STARTER_FREE[key] then return false end
-        -- 0.234.0: the Modern skin lists every screen, as its approved pictures do. The switch still decides when set.
-        if key == "merges" and ns.skinOf and ns.skinOf(ui).name == "Modern" and (ns.ONE_SKIN or ns.featureOn(ui, "skins")) then return false end
+        -- 0.234.0: every screen is listed, as the approved pictures show. The switch still decides when set.
+        if key == "merges" then return false end
         return def.default
     end
     return v == true
@@ -109,8 +109,6 @@ function ns.startNew(db)
     ui.shareAsk = true
     ui.setupAsk = true
     db.shareLocation = false
-    -- 0.125.0: a new install opens at the overhaul's size, 736 by 484, with the tabs in the title bar.
-    ui.width, ui.height, ui.menu, ui.menuBefore = 736, 484, "bar", "side"
 end
 -- Login shows the splash or the chat line, never both.
 function ns.loginShows(splashShown, lineOn) return (not splashShown) and lineOn ~= false end
@@ -165,7 +163,7 @@ ns.addFeature({key = "killevent", name = "Kill event test", line = "A test that 
 ns.addFeature({key = "undo", name = "Undo", line = "Take back what you just sent or removed, for a few seconds", group = "Getting around"})
 ns.addFeature({key = "flood", name = "Flood limit", line = "At most 8 lines a minute in chat. The rest wait in /bl more", group = "Getting around"})
 ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Pick one in Look", group = "Getting around"})
-ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each menu tab, screen and tracker", group = "Getting around"})
+ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each tracker, and for screens on a tab's own page", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies, to restore in a click", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Shows only the Path, Calendar, Roster and Notices. Off shows everything", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
@@ -176,7 +174,7 @@ ns.addFeature({key = "recruittalk", name = "Talk with new players", line = "For 
 ns.addFeature({key = "recruitplay", name = "Play with new players", line = "Guests on Calendar events, and Good company or Avoid after a run", group = "Guild"})
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council picks the Knights and Squires who recruit", group = "Guild"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together become one", group = "Getting around"})
-ns.addFeature({key = "winsize", name = "Window sizes", line = "A Standard or Compact window, and a test of which screens fit", group = "Getting around"})
+ns.addFeature({key = "winsize", name = "Fit test", line = "/bl test fit opens every screen and names any that does not fit", group = "Getting around"})
 ns.addFeature({key = "fitrows", name = "Rows that fit", line = "Buttons too wide for the window move to a second line", group = "Getting around"})
 ns.addFeature({key = "titlebar", name = "Slim title bar", line = "The title bar is 42 tall and the emblem takes the size you choose. Off, the tall bar", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time", group = "Getting around"})

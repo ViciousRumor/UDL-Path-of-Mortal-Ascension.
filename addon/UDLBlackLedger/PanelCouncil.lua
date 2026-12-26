@@ -117,8 +117,7 @@ function refreshDeeds()
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. G.ofCount(deedIndex, #rows)) or "No deeds received")
-    local count = G.featureOn("deedqueue") and not G.modernOn() and (G.councilCountLine() .. "\n\n") or ""
-    deedsDetails(count .. (row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online."))
+    deedsDetails(row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
     views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
     views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
     views.deeds.witnesses:SetShown(row and row.entry.status ~= "Verified" or false)
@@ -126,7 +125,7 @@ end
 
 function refreshReadiness()
     local rank = (db.path and db.path.rank) or db.udlRank or myRank()
-    if G.readyBanner or G.modernOn() then pcall(G.readinessModern) end   -- the older skins, and no rank: the plain page
+    pcall(G.readinessModern)   -- the plain page first: it stays for a member with no rank to rise to
     if rank ~= "Initiate" and rank ~= "Squire" then
         readinessHeading:SetText("Promotion Readiness")
         readinessDetails("Readiness applies to Initiates and Squires.")
@@ -138,9 +137,7 @@ function refreshReadiness()
     if room > 100 and (tonumber((readinessHeading:GetStringWidth())) or 0) > room then
         readinessHeading:SetText("Readiness - " .. (rank == "Initiate" and "Initiate to Squire" or "Squire to Knighthood"))
     end
-    if G.modernOn() then return G.readinessModern(ns.myReadiness(db, rank), rank, G.conductText(me)) end
-    local entry = db.rankEntry and ("Rank entry: " .. db.rankEntry .. "\n\n") or ""
-    readinessDetails(entry .. describeReadiness(ns.myReadiness(db, rank)) .. G.conductText(me))
+    G.readinessModern(ns.myReadiness(db, rank), rank, G.conductText(me))
 end
 
 function refreshRanks()
@@ -243,8 +240,7 @@ function refreshCampaignDeeds()
     views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
     views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
     cdeedsHeading:SetText(row and ("Campaign deed" .. G.ofCount(cdeedIndex, #rows)) or "No campaign deeds")
-    local count = G.featureOn("deedqueue") and not G.modernOn() and (G.councilCountLine() .. "\n\n") or ""
-    cdeedsDetails(count .. (row and describeCampaignDeed(row.deed) or "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads."))
+    cdeedsDetails(row and describeCampaignDeed(row.deed) or "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads.")
 end
 
 function refreshSeals()
@@ -521,7 +517,7 @@ function G.practiceHush(text)
     return ns.hushPractice(text)
 end
 
--- 0.241.0, step 6: the Council tab's lists in Modern (G.lsDraw, PanelOrder.lua) ------------------------------------
+-- 0.241.0, step 6: the Council tab's lists (G.lsDraw, PanelOrder.lua) ----------------------------------------------
 function G.lsSeals(key)
     local out, view = {}, views.seals
     local need = ns.SEALS.archLich + ns.SEALS.officers

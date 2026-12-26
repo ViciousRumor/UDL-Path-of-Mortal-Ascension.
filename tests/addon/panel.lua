@@ -310,11 +310,6 @@ local function newClient(player)
         chunk("UDLBlackLedger", ns)
     end
     local c = {env = env, ns = ns, name = player}
-    -- 0.232.0: the older checks were written for the Rounded skin, so they keep it. Modern has its own checks, and the
-    -- drawing and fit tools (PAGESWAIT) show the real default. SKIN=Rounded picks one for them.
-    ns.SKIN_REAL = ns.SKIN_DEFAULT
-    ns.SKIN_DEFAULT = os.getenv("SKIN") or (PAGESWAIT and ns.SKIN_DEFAULT or "Rounded")
-    ns.ONE_SKIN = ns.SKIN_DEFAULT == "Modern"   -- 0.243.0: the addon has one skin. Only the older checks see another
     -- 0.230.0: the older checks earn many Souls in one test day, so the day's tops are off for them. Their own checks turn them on.
     for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do ns.PVE_SET_BY[k].real, ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].default, 0 end
     -- The checks read screens that are not open. As in the game (PAGESWAIT), a page waits until it is seen.
@@ -347,7 +342,12 @@ local function newClient(player)
         end
     end
     function c.event(event, ...) frame.scripts.OnEvent(frame, event, ...) end
+    -- 0.244.0: a list's own button does the same as the one the older pages had.
+    local SAME = {Seal = "Seal it"}
     function c.button(text)
+        for _, w in ipairs(SAME[text] and env.frames or {}) do
+            if w.kind == "Button" and w.text == SAME[text] and w.shown then return w end
+        end
         -- A button on screen first, when two share a name.
         for _, w in ipairs(env.frames) do
             if w.kind == "Button" and w.text == text and w.shown then return w end
@@ -380,6 +380,33 @@ local function newClient(player)
             for _, w in ipairs(row.btn) do if w.shown and (w.text == text or w.text == "> " .. text) then return w.scripts.OnClick(w) end end
         end
         error("FAILED: the open list has no " .. text .. " for " .. player, 2)
+    end
+    -- The list an Order or Council screen opens with: clicks the line with these words. act: one of the line's own buttons.
+    function c.line(words, act)
+        local view = ns.panelEnv.views[ns.panel.nav.view]
+        local list = view and view.lsPane
+        for _, row in ipairs(list and list:IsShown() and list.rows or {}) do
+            local said = {row.name.text, row.sub.text}
+            for _, cell in ipairs(row.cols) do said[#said+1] = cell.text end
+            if row.shown and table.concat(said, " "):find(words, 1, true) then
+                if not act then return row.scripts.OnClick(row) end
+                for _, b in ipairs(row.acts) do if b.shown and b.text == act then return b.scripts.OnClick(b) end end
+            end
+        end
+        error("FAILED: no line " .. words .. (act and " with " .. act or "") .. " for " .. player, 2)
+    end
+    function c.back()
+        local back = ns.panelEnv.views[ns.panel.nav.view].lsBack
+        if not (back and back:IsShown()) then error("FAILED: no line is open for " .. player, 2) end
+        back.scripts.OnClick(back)
+    end
+    -- One of the pills over that list, by how it starts: a count stands at its end.
+    function c.pill(words)
+        local list = ns.panelEnv.views[ns.panel.nav.view].lsPane
+        for _, b in ipairs(list and list:IsShown() and list.pills or {}) do
+            if b.shown and b.text:sub(1, #words) == words then return b.scripts.OnClick(b) end
+        end
+        error("FAILED: no pill " .. words .. " for " .. player, 2)
     end
     function c.status()
         for _, w in ipairs(env.frames) do
@@ -520,7 +547,7 @@ local singleLine = {}
 for _, w in ipairs(rumor.env.frames) do
     if w.kind == "EditBox" and w.scripts.OnEnterPressed then singleLine[#singleLine+1] = w end
 end
-local reference = singleLine[2]
+local reference = rumor.ns.panelEnv.referenceInput
 rumor.click("Send decision")
 check(not rumor.env.UDLBlackLedgerCharDB.received[draftId].status, "a decision needs its reference and notes")
 reference:SetText("BL-VIGIL-PATH")
@@ -543,6 +570,7 @@ end
 check(not vigil.button("Mentor Notes").shown, "the Squire has no Mentor Notes before any is shared")
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Path approvals")
+rumor.line("Vigil, Squire", "Open")
 do
     -- A received Path at a glance: the same cells as Plan my Path, and the totals left out of the text below.
     local labels = {}
@@ -561,6 +589,7 @@ sealAll()
 check(not db.mentorNotes, "Inner Council's approval alone shares nothing")
 if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
 morth.click("Mentor")
+morth.line("Vigil", "Open")
 do
     local labels = {}
     for _, c in ipairs(morth.ns.panel.mentorCells) do if c.label.shown then labels[#labels+1] = c.label.text end end
@@ -605,15 +634,22 @@ for _, w in ipairs(vigil.env.frames) do
     if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then noteShown = true end
 end
 check(noteShown, "the Squire's Mentor Notes screen shows the shared note")
-local noteFold = vigil.fold("mentor-notes")
-check(noteFold.text == "- Hide", "the note shows when first read, with - Hide")
-noteFold.scripts.OnClick(noteFold)
-local stillShown = false
-for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then stillShown = true end
+do
+    -- Each note has its own Hide or Show at its line.
+    local function noteButton(text)
+        for _, w in ipairs(vigil.env.frames) do if w.kind == "Button" and w.text == text and w:IsVisible() then return w end end
+    end
+    local function noteText()
+        for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then return true end end
+    end
+    local hide = noteButton("Hide")
+    check(hide and not noteButton("Show"), "the note shows when first read, with Hide")
+    hide.scripts.OnClick(hide)
+    local show = noteButton("Show")
+    check(not noteText() and show and not noteButton("Hide"), "Hide folds the note on the Squire's screen")
+    show.scripts.OnClick(show)
+    check(noteText(), "Show brings it back")
 end
-check(not stillShown and noteFold.text == "+ Show (1)", "- Hide folds the note on the Squire's screen")
-noteFold.scripts.OnClick(noteFold)
 
 -- The Squire sends deed evidence from the quest journal; Inner Council receives it.
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
@@ -667,6 +703,7 @@ check(RP.cards.orderexams.shown and RP.cards.ordermentor.shown and not morth.ns.
 RP.showView("orderexams")
 check(seesText(rumor, "Morth examined Vigil") and seesText(rumor, "Recommendation: Recommend approval") and seesText(rumor, "The honor log matches the guild record."),
     "Inner Council sees the Knight's examination as the Knight wrote it")
+rumor.line("Morth examined Vigil")
 rumor.click("Verdict: Approve")
 rumor.click("Propose exam review")
 check(seesText(rumor, "Write the suggestion"), "a suggestion needs words")
@@ -679,11 +716,13 @@ local rv = (morth.env.UDLBlackLedgerCharDB.orderReviews or {})["examination:" ..
 check(rv and rv.verdict == "Suggestion" and rv.text == "Ask for the screenshot timestamps next time." and rv.by == "Rumor",
     "once the Arch Lich and two Officers seal it, the suggestion reaches the Knight")
 morth.click("Examinations")
+morth.line("Vigil", "Open")
 check(seesText(morth, "Inner Council suggests: Ask for the screenshot timestamps next time."), "the Knight sees it beside the examination")
 -- And the Mentor's work: Inner Council approves.
 RP.openTab("order")
 RP.showView("ordermentor")
 check(seesText(rumor, "Vigil - Mentor Morth") and seesText(rumor, "Strong PvP choices."), "Inner Council sees each Squire's Mentor and the Mentor's note")
+rumor.line("Morth mentors Vigil", "Approve")
 rumor.click("Propose Mentor review")
 network()
 sealAll()
@@ -724,6 +763,7 @@ sealAll()
 check(db.judgments[questId] and db.judgments[questId].status == "Verified", "the Squire's addon records the verified deed")
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Deeds")
+rumor.pill("Judged"); rumor.line("Vigil, The Tithe of Souls", "Open")
 check(rumor.button("Authorize Favor").shown, "Authorize Favor appears once the deed is verified")
 rumor.click("Authorize Favor")
 network()
@@ -756,11 +796,7 @@ check(last.detail == "Boss defeated: Edwin VanCleef" and table.concat(last.with,
 -- Vigil attaches the log to The Subjugation of Monsters and sends it.
 vigil.click("Quest journal")
 while db.path.quests[1] and vigil.button("Next") and vigil.ns.catalog[db.path.quests[1]] do
-    local heading
-    for _, w in ipairs(vigil.env.frames) do
-        if w.kind == "FontString" and w.text == "The Subjugation of Monsters" then heading = true end
-    end
-    if heading then break end
+    if vigil.ns.panelEnv.questHeading.text == "The Subjugation of Monsters" then break end
     vigil.click("Next")
 end
 vigil.click("Prepare evidence")
@@ -774,14 +810,7 @@ network()
 rumor.click("Deeds")
 local dungeonKey = vigil.ns.petitionKey({character = "Vigil", rank = "Squire", draftId = draftId, questId = "UDL-S-0004"})
 check(council.petitions[dungeonKey], "Inner Council has the dungeon evidence")
-for i = 1, 10 do
-    local shown
-    for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("The Subjugation of Monsters", 1, true) then shown = true end
-    end
-    if shown then break end
-    rumor.click("Next")
-end
+rumor.back(); rumor.pill("To judge"); rumor.line("Vigil, The Subjugation of Monsters", "Verify")
 rumor.click("Ask witnesses")
 network()
 local confirmed = false
@@ -799,14 +828,7 @@ check(note, "Inner Council's deed screen shows the confirmation")
 
 -- Ranks: Inner Council admits the Recruit Bone in game.
 rumor.click("Ranks")
-for i = 1, 5 do
-    local heading
-    for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("^Bone - Recruit") then heading = true end
-    end
-    if heading then break end
-    rumor.click("Next")
-end
+rumor.line("Bone Recruit", "Admit")
 check(rumor.button("Admit as Initiate").shown and not rumor.button("Record promotion").shown, "a Recruit can be admitted, not promoted")
 singleLine = {}
 for _, w in ipairs(rumor.env.frames) do
@@ -828,7 +850,7 @@ end
 check(planner, "Bone plans an Initiate Path")
 bone.click("Readiness")
 for _, w in ipairs(bone.env.frames) do
-    if w.kind == "Button" and type(rawget(w, "raw")) == "string" and w.raw:find("[  ] Minimum service: 30 days", 1, true) and w.shown then waiting = true end
+    if w.kind == "Button" and type(rawget(w, "raw")) == "string" and w.raw:find("[ ] Minimum service: 30 days", 1, true) and w.shown then waiting = true end
 end
 check(waiting, "Bone's readiness shows the 30 days not yet served")
 local explained = false
@@ -841,14 +863,8 @@ end
 check(explained, "readiness says the minimum time is the earliest possible date, not a promotion date")
 
 -- Vigil is far from ready: Inner Council cannot record the promotion yet.
-for i = 1, 5 do
-    local heading
-    for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("^Vigil - Squire") then heading = true end
-    end
-    if heading then break end
-    rumor.click("Next")
-end
+rumor.back()
+rumor.line("Vigil Squire", "Open")
 rumor.click("I checked this: no")
 rumor.click("Record promotion")
 check(not (vigil.env.UDLBlackLedgerCharDB.udlRank == "Knight"), "no promotion while requirements are outstanding")
@@ -946,6 +962,7 @@ local function anyText(c, needle)
 end
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Progress Reports")
+rumor.line("Bone, week", "Read")
 check(anyText(rumor, "Morth: A good start"), "Inner Council sees the Knight's comment")
 check(not morth.button("Share feedback").shown, "a Knight has no Share feedback button")
 do
@@ -1055,7 +1072,7 @@ local campaignFavor = bone.ns.campaignFavor(bone.env.UDLBlackLedgerCharDB, "Bone
 check(campaignFavor == 10, "Bone holds the Campaign Favor")
 if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end
 bone.click("Grand Campaign")
-check(anyText(bone, "Campaign Favor (separate from Oath Favor): 10"), "Bone's campaign screen shows the Campaign Favor")
+check(anyText(bone, "Campaign Favor: 10. It is separate from Oath Favor."), "Bone's campaign screen shows the Campaign Favor")
 
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()
@@ -1155,6 +1172,7 @@ ghoul.click("Send report")
 network()
 check(morth.env.UDLBlackLedgerCharDB.activities[gid].report, "the Knight receives the Recruit's report")
 morth.click("Recruit Activities")
+morth.line("Ghoul, Stand with the Guild", "Check it")
 check(morth.button("Acknowledge").shown, "Acknowledge appears once the Recruit reports")
 morth.click("Acknowledge")
 network()
@@ -1249,7 +1267,7 @@ morth.click("Calendar")
 morth.click("Tentative")
 network()
 vigil.click("Calendar")
-check(anyText(vigil, "Coming: Ghoul (Tank)") and anyText(vigil, "Tentative: Morth (Damage)") and anyText(vigil, "1/10 coming"),
+check(anyText(vigil, "Coming: Ghoul (Tank)") and anyText(vigil, "Tentative: Morth (Damage)") and anyText(vigil, "1 of 10 coming"),
     "the organizer sees who is coming, by role")
 do
     local VPc = vigil.ns.panel
@@ -1262,7 +1280,7 @@ do
     for _, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "day" then row = r end end
     check(row and calShown():find("Coming: Ghoul (Tank)", 1, true), "the chosen event opens with its details under it")
     row.scripts.OnClick(row)
-    check(not calShown():find("Coming: Ghoul (Tank)", 1, true) and row.text.text:sub(1, 1) == "+", "clicking the event closes its details")
+    check(not calShown():find("Coming: Ghoul (Tank)", 1, true) and row.shown, "clicking the event closes its details")
     row.scripts.OnClick(row)
     check(calShown():find("Coming: Ghoul (Tank)", 1, true), "clicking it again opens them")
     local up
@@ -1290,12 +1308,12 @@ do
     ghoul.click("Calendar")
     local hiddenFound = true
     for _, e in ipairs(GP.events()) do if e.id == evid then hiddenFound = false end end
-    check(hiddenFound and not calShown(ghoul):find("CANCELLED", 1, true) and calShown(ghoul):find("cancelled event hidden", 1, true),
+    check(hiddenFound and not calShown(ghoul):find(", cancelled", 1, true) and calShown(ghoul):find("cancelled event hidden", 1, true),
         "cancelled events drop off the Calendar on their own")
     ghoul.click("Show cancelled")
-    check(calShown(ghoul):find("CANCELLED", 1, true) and ghoul.button("Hide cancelled"), "Show cancelled brings them back")
+    check(calShown(ghoul):find(", cancelled", 1, true) and ghoul.button("Hide cancelled"), "Show cancelled brings them back")
     ghoul.click("Hide cancelled")
-    check(not calShown(ghoul):find("CANCELLED", 1, true), "Hide cancelled hides them again")
+    check(not calShown(ghoul):find(", cancelled", 1, true), "Hide cancelled hides them again")
 end
 
 -- Who places bounties: Knights and Inner Council by default; Inner Council may open it to Recruits, Initiates and Squires.
@@ -1356,12 +1374,12 @@ network()
 local vb = vigil.env.UDLBlackLedgerCharDB.bounties[bid2]
 check(vb.claim and vb.claims[vb.claim].hunter == "Morth" and vb.claims[vb.claim].zone == "The Barrens", "the killing blow claims the bounty")
 vigil.click("Bounties")
-check(anyText(vigil, "claimed by Morth") and vigil.button("Mark paid").shown, "the placer sees the claim and can mark it paid")
+check(anyText(vigil, "Claimed by Morth, honorable kill, not yet paid") and vigil.button("Mark paid").shown, "the placer sees the claim and can mark it paid")
 vigil.click("Mark paid")
 network()
 check(morth.env.UDLBlackLedgerCharDB.bounties[bid2].paid, "everyone sees it paid")
 morth.click("Bounties")
-check(anyText(morth, "Morth - 1 claimed - 200g paid"), "the hunters' board counts it")
+check(anyText(morth, "Morth, 1 claimed, 200 gold paid"), "the hunters' board counts it")
 -- Inner Council closes bounties again: Squires lose Place Bounty, but bounties placed while open still stand.
 clock = clock + 60
 rumor.click("Placing: all members")
@@ -1406,11 +1424,14 @@ check(not dotFor(vigil, vigil.env.WorldMapFrame.canvas, "Vigil"), "Vigil does no
 -- Morth turns sharing off: his dot leaves Vigil's maps.
 if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
 morth.click("Guild Map")
-morth.click("Share my location: on")
+local share = morth.ns.panel.views.guildmap.share
+check(share.shown and anyText(morth, "Guildmates see your dot"), "the Guild Map says the location is shared, with its switch")
+share.scripts.OnClick(share)
+check(anyText(morth, "Your dot is off everyone's maps"), "and says when it is not")
 network()
 vigil.ns.mapTick()
 check(not vigilMap.members.Morth and not dotFor(vigil, vigil.env.WorldMapFrame.canvas, "Morth"), "a member who stops sharing disappears")
-morth.click("Share my location: off")
+share.scripts.OnClick(share)
 -- In a dungeon, the game hides positions; the Guild Map lists who is inside.
 morth.env.game.inInstance, morth.env.game.instanceName = true, "The Deadmines"
 morth.ns.guildMap.lastAt = -1000
@@ -1418,12 +1439,12 @@ morth.ns.mapTick()
 network()
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.click("Guild Map")
-check(anyText(vigil, "In The Deadmines: Morth"), "the Guild Map lists who is inside a dungeon")
+check(anyText(vigil, "The Deadmines: Morth") and anyText(vigil, "1 inside"), "the Guild Map lists who is inside a dungeon")
 morth.env.game.inInstance = false  -- Morth leaves the dungeon
 network()
 -- Vigil hides the guild from her maps.
-vigil.click("Show guild on maps: on")
-check(#dotsOn(vigil, vigil.env.Minimap) == 0, "a member can hide the guild from their own maps")
+vigil.ns.panel.views.guildmap.show.scripts.OnClick(vigil.ns.panel.views.guildmap.show)
+check(anyText(vigil, "Your maps show no guildmates") and #dotsOn(vigil, vigil.env.Minimap) == 0, "a member can hide the guild from their own maps")
 
 -- Navigation: tabs by area, each person seeing only theirs.
 local function tabShown(c, title)
@@ -1472,33 +1493,39 @@ ghoul.env.GetNormalizedRealmName = function() return nil end
 G2.refreshSettings()
 check(anyText(ghoul, "Realm: the game does not report a realm name to addons"), "an empty realm name is said plainly, and a surname is never taken for a realm")
 ghoul.env.GetRealmName, ghoul.env.GetNormalizedRealmName, ghoul.env.UnitFullName = nil, nil, nil
-ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Next theme"); ghoul.click("Opacity -")
+ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Opacity -")
 local gui = ghoul.env.UDLBlackLedgerCharDB.ui
-check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Undead Lords" and math.abs(gui.opacity - 0.9) < 1e-9,
-    "scale, text size, theme and opacity are each member's own")
-check(anyText(ghoul, "Window scale: 110%") and anyText(ghoul, "Theme: Undead Lords"), "Settings shows the current choices")
-check(vigil.env.UDLBlackLedgerCharDB.ui.theme == "Knight's Codex", "the Knight's Codex colors are the default")
+check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and math.abs(gui.opacity - 0.9) < 1e-9,
+    "scale, text size and opacity are each member's own")
+check(anyText(ghoul, "Window scale: 110%"), "Settings shows the current choices")
 local emblems = {}
 for _, w in ipairs(ghoul.env.frames) do
     local path = rawget(w, "texturePath")
     if w.kind == "Texture" and type(path) == "string" and path:find("UDLBlackLedger\\Media\\Emblem", 1, true) then emblems[#emblems+1] = w end
 end
-check(#emblems >= 3, "the emblem is in the title bar, on Home and on the minimap button")
+check(#emblems >= 1, "the emblem is on the minimap button")
 G2.openTab("home")
-check(G2.homeEmblem.shown and G2.homeEmblem.width <= 150, "on Home the emblem sits in the free corner")
-local hint = rawget(G2.homeHint, "point")
-check(G2.homeEmblem.width >= 80, "and is large enough to see")
-check(G2.homeButtons[1] and G2.homeButtons[1].key == "roster" and G2.homeButtons[1].shown, "the Guild Roster is on Home for everyone")
+check(tostring(ghoul.env.UDLBlackLedgerFrame.emblem.texturePath):find("Emblem128", 1, true) and G2.modern.ring.shown, "the emblem stands in its ring in the title bar")
+do
+    local roster
+    for _, item in ipairs(G2.homeSide) do if item.shown and item.label.text == "Guild Roster" then roster = item end end
+    check(roster, "the Guild Roster is on Home for everyone")
+end
 check(#G2.homeTiles == 6 and G2.homeTiles[1].label.text == "guild goal this week" and G2.homeTiles[1].barBg.shown
     and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("^guild this week, %d+ online$"),
     "Home shows tiles for the guild goal (with its bar), daily tasks, your Path and your week")
 check(G2.homeTiles[1].open == "standings" and G2.homeTiles[2].open == "daily", "the tiles open their screens")
-local newsHead
-for _, r in ipairs(G2.homeNewsRows) do if r.shown and r.text.text == "Guild News" then newsHead = r end end
-check(newsHead ~= nil, "Guild News has its own rows on Home")
-ghoul.click("Lock window")
-check(gui.locked and G2.grip.shown == false, "a locked window has no resize grip")
-ghoul.click("Unlock window")
+-- Home's next step and tiles fill the window, so the news is read on its own screen.
+G2.showView("news")
+G2.refresh()
+do
+    local item
+    for _, w in ipairs(ghoul.env.frames) do
+        if w.kind == "FontString" and w:IsVisible() and (w.text or ""):find("was admitted as an Initiate", 1, true) then item = w end
+    end
+    check(item and item.text:find("Bone", 1, true), "Guild News lists what happened, on its own screen")
+end
+G2.openTab("home")
 -- Turning off event notices silences them; others still arrive.
 ghoul.ns.panelEnv.G.noticeButtons.events.scripts.OnClick(ghoul.ns.panelEnv.G.noticeButtons.events)
 local before = #ghoul.env.printed
@@ -1513,66 +1540,49 @@ vigil.click("Post event")
 network()
 check(#ghoul.env.printed == before and next(ghoul.env.UDLBlackLedgerCharDB.events), "a member who turned off event notices is not told, but still has the event")
 check((G2.counts.calendar or 0) >= 1, "and the Calendar badge shows it waits for an answer")
--- Resize: drag the corner; the list on the left widens with the window.
+-- The window has one size, as designed, with no corner to drag.
 G2.openTab("guild")
-local calendarCard = ghoul.button("Calendar")
-local narrow = calendarCard.width
-G2.grip.scripts.OnMouseDown()
-ghoul.env.UDLBlackLedgerFrame:SetSize(1100, 760)
-G2.grip.scripts.OnMouseUp()
-check(gui.width == 1100 and gui.height == 760, "the new size is kept")
-check(calendarCard.width > narrow and calendarCard.width <= 230, "the list widens with the window")
--- The window's design: a banner, tabs with icons, a list of the tab's screens on the left,
--- and on the right the tab's overview or the open screen with its icon, title and caption.
 do
-    local banner = ghoul.env.UDLBlackLedgerFrame.banner
-    local fill = ghoul.env.UDLBlackLedgerFrame.bannerFill
-    check(fill and fill.shown ~= false and not banner.shown, "the banner is a solid crimson band")
-    local gui = ghoul.env.UDLBlackLedgerCharDB.ui
-    local was = gui.theme
-    gui.theme = "Bone"
-    ghoul.ns.panel.layout()
-    check(fill.color[1] == ghoul.ns.panel.THEMES["Knight's Codex"].active[1] and ghoul.ns.panel.footBar.color[1] == fill.color[1],
-        "the banner and footer stay the guild's crimson in every theme")
-    gui.theme = was
-    ghoul.ns.panel.layout()
-    check(anyText(ghoul, "THE BLACK LEDGER"), "the banner names the ledger")
-    check(ghoul.ns.panel.bannerSub.text == ghoul.ns.panel.bannerWho(), "the banner says who is reading, when the game gives a guild")
-    ghoul.ns.panel.openTab("guild")
-    check(ghoul.ns.panel.motto.text == "BLOOD AND SOULS FOR MYRKUL!!", "the footer carries the guild's battle cry")
-    ghoul.ns.panel.openTab("mypath")
-    check(ghoul.ns.panel.motto.text == "NO EVIDENCE.  NO VERIFICATION.  NO FAVOR.", "on the Path tab it carries the Path's motto")
-    ghoul.ns.panel.openTab("home")
-    check(ghoul.ns.panel.railBg.shown and not ghoul.ns.panel.tabButtons.home.icon.shown, "the side menu is names only, on its own strip")
-    ghoul.ns.panel.openTab("home")
-    check(ghoul.ns.panel.side.shown == false, "Home does not repeat the side menu as a second list")
-    ghoul.ns.panel.openTab("guild")
-    check(ghoul.ns.panel.side.shown == false, "a tab's overview shows its screens once, as cards")
+    local M, f = ghoul.ns.MODERN, ghoul.env.UDLBlackLedgerFrame
+    check(f.width == M.width and f.height == M.height and G2.grip == nil, "the window has its one size and no resize grip")
+    check(ghoul.button("Calendar").width >= M.listWidth, "the list of screens has its width")
+end
+-- The window's design: a title bar, tabs with icons in one row, a list of the tab's screens on the left,
+-- and on the right the tab's overview or the open screen with its title and caption.
+do
+    check(anyText(ghoul, "THE BLACK LEDGER") and G2.bannerTitle.shown, "the title bar names the ledger")
+    check(G2.modern.sub.shown and G2.modern.sub.text == "UNDEAD LORDS", "and the guild under it")
+    G2.openTab("home")
+    check(G2.tabButtons.home.mIcon.shown and G2.tabButtons.home.title.text == "Home", "the tabs have their icon and name, in one row")
+    check(G2.side.shown and G2.homeSide[1].shown, "Home lists the pinned screens on the left")
+    G2.openTab("guild")
+    check(G2.side.shown and ghoul.button("Calendar").shown, "a tab's overview has the list of its screens beside it")
     ghoul.click("Calendar")
     check(ghoul.ns.panel.side.shown == true, "with a screen open, the list of the tab's screens is back for switching")
     ghoul.ns.panel.openTab("home")
     G2.openTab("guild")
-    check(G2.sideFrames.guild.shown and not G2.sideFrames.mypath.shown and G2.sideTitle.text == "Guild", "the left list shows the open tab's screens")
+    check(G2.sideFrames.guild.shown and not G2.sideFrames.mypath.shown and G2.nav.tab == "guild", "the left list shows the open tab's screens")
     check(G2.tabFrames.guild.shown and G2.rows.calendar.shown and anyText(ghoul, "screens"), "the tab opens on an overview of its screens")
-    check(tostring(rawget(G2.tabButtons.guild.icon, "texturePath")):find("Interface\\Icons\\", 1, true), "tabs carry icons")
+    check(G2.tabButtons.guild.mIcon.shown and tostring(rawget(G2.tabButtons.guild.mIcon, "texturePath")):find("Icons", 1, true), "tabs carry icons")
     G2.rows.bounties.scripts.OnClick(G2.rows.bounties)
-    check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
+    check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "BOUNTIES" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"Open all", "- Your records", "This character", "Characters", "Records", "Profiles", "Game check", "What it reads", "+ Features", "+ Look", "+ Alerts", "+ Trackers",
-            "+ Path and deeds", "+ PvP", "+ Dungeons", "+ Guild life"}
-        local okList, shown = true, 0
-        for i, l in ipairs(G2.settingLinks) do if l:IsShown() then shown = shown + 1; okList = okList and l.label.text == want[i] end end
-        okList = okList and shown == #want
-        check(okList, "Settings lists its sections on the left")
+        local names, link = {}, nil
+        for _, l in ipairs(G2.settingLinks) do if l:IsShown() then names[l.label.text] = true; if l.label.text == "Guild life" then link = l end end end
+        for _, g in ipairs(ghoul.ns.MODERN_SETTINGS) do check(names[g.name], "Settings lists its pages on the left: " .. g.name) end
+        local at = G2.stAt
+        link.scripts.OnClick(link)
+        check(G2.stPage().name == "Guild life", "and a page's name opens it")
+        G2.stGo(at and at.group or 1, at and at.pill or 1)
     end
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
-    check(G2.nav.tab == G2.homeSide[1].tabKey, "and opens it")
-    G2.close.scripts.OnClick(G2.close)
-    check(not ghoul.env.UDLBlackLedgerFrame.shown, "the banner's X closes the window")
+    check(G2.nav.tab == "home" and not G2.homeSide[1].viewKey, "its first line is Home")
+    G2.modern.close.scripts.OnClick(G2.modern.close)
+    check(not ghoul.env.UDLBlackLedgerFrame.shown, "the title bar's X closes the window")
     ghoul.env.SlashCmdList.UDLBLACKLEDGER()
 end
 -- The minimap button opens and closes the window and can be hidden.
@@ -1583,7 +1593,10 @@ mm.scripts.OnClick(mm, "LeftButton")
 check(ghoul.env.UDLBlackLedgerFrame.shown ~= wasShown, "clicking it opens or closes the Black Ledger")
 if not ghoul.env.UDLBlackLedgerFrame.shown then mm.scripts.OnClick(mm, "LeftButton") end
 mm.scripts.OnClick(mm, "RightButton")
-check(G2.nav.view == "settings", "right-clicking it opens Settings")
+check(G2.menuPiece.shown and #G2.menuEntries() > 0 and G2.menuPiece.rows[1].entry == G2.menuEntries()[1], "right-clicking it opens its menu")
+G2.menuPiece:Hide()
+G2.modern.gear.scripts.OnClick(G2.modern.gear)
+check(G2.nav.view == "settings", "the gear in the title bar opens Settings")
 ghoul.ns.panelEnv.G.choiceButtons["Minimap button"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Minimap button"])
 check(not mm.shown, "the minimap button can be hidden")
 check(type(ghoul.env.UDLBlackLedger_Toggle) == "function" and ghoul.env.BINDING_NAME_UDLBLACKLEDGER_TOGGLE, "a key binding can open it")
@@ -1616,7 +1629,7 @@ do
     local claim = found and found.claim and found.claims[found.claim]
     check(claim and claim.hunter == "Morth" and claim.source == "honorable kill", "the honorable kill claims the bounty when the combat log is hidden")
     vigil.click("Bounties")
-    check(anyText(vigil, "claimed by Morth (honorable kill)"), "the board says how the kill was recorded")
+    check(anyText(vigil, "Claimed by Morth, honorable kill"), "the board says how the kill was recorded")
     morth.env.game.target, morth.env.game.targetDead = nil, false
 end
 
@@ -1666,11 +1679,11 @@ do
     check(gui3.fonts == "Clean" and fontOf(ghoul, "ARIALN"), "and to other fonts")
     gui3.fonts = "Guild"; ghoul.ns.panel.appliedText = nil
     -- Compact lists.
-    G3.openTab("guild")
-    local fullHeight = ghoul.button("Calendar").height
+    G3.openTab("pve")
+    local fullHeight = G3.rows.runs.height
     G3.openTab("settings"); ghoul.ns.panelEnv.G.choiceButtons["Lists"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Lists"])
-    G3.openTab("guild")
-    check(ghoul.button("Calendar").height < fullHeight, "compact lists have shorter rows")
+    G3.openTab("pve")
+    check(G3.rows.runs.shown and G3.rows.runs.height < fullHeight, "compact lists have shorter rows")
     G3.openTab("settings"); ghoul.ns.panelEnv.G.choiceButtons["Lists"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Lists"])
     -- Hide and reorder screens from a screen's header.
     G3.openTab("guild")
@@ -1690,10 +1703,10 @@ do
     -- The emblem on Home.
     G3.openTab("settings"); ghoul.click("Emblem: Large")
     G3.openTab("home")
-    check(gui3.emblem == "Small" and (not G3.homeEmblem.shown or G3.homeEmblem.width <= 100), "a smaller emblem")
+    check(gui3.emblem == "Small", "a smaller emblem")
     G3.openTab("settings"); ghoul.click("Emblem: Small")
     G3.openTab("home")
-    check(gui3.emblem == "Hidden" and not G3.homeEmblem.shown, "or none")
+    check(gui3.emblem == "Hidden", "or none")
     G3.openTab("settings"); ghoul.click("Emblem: Hidden")
     -- Hide in combat.
     ghoul.ns.panelEnv.G.choiceButtons["Combat"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Combat"])
@@ -1748,9 +1761,9 @@ do
     local account = ghoul.env.UDLBlackLedgerAccountDB
     check(account.shared and math.abs(account.ui.scale - gui3.scale) < 1e-9, "settings are saved for every character")
     local kept = gui3.scale
-    gui3.scale, gui3.theme = 1, "Shadow"
+    gui3.scale = 1
     G3.loadShared()
-    check(math.abs(gui3.scale - kept) < 1e-9 and gui3.theme == account.ui.theme, "another character loads them")
+    check(math.abs(gui3.scale - kept) < 1e-9, "another character loads them")
 end
 -- Guild Map choices: dot size, names, pausing sharing in PvP.
 do
@@ -2192,7 +2205,7 @@ do
     local cell13
     for _, c in ipairs(VP.calCells) do if c.date == "2026-12-13" then cell13 = c end end
     check(cell13 and cell13.lines[1].text == "Darkmoon Faire", "Blizzard's events show inside their day")
-    check(anyText(vigil, "Sunday  |cffe8dfd0December 13, 2026|r") and anyText(vigil, "In the game today") and anyText(vigil, "Guild events this day"), "choosing a day shows that day below the grid, with its sections")
+    check(anyText(vigil, "SUNDAY, DECEMBER 13, 2026") and anyText(vigil, "IN THE GAME TODAY") and anyText(vigil, "GUILD EVENTS THIS DAY"), "choosing a day shows that day below the grid, with its sections")
     check(VP.event == 0, "a day without guild events selects none")
     -- A smaller window: the month grid is laid out again and stays inside it.
     local cv = VP.views.calendar
@@ -2361,7 +2374,7 @@ do
     local cellText = {}
     for _, c in ipairs(VP.planCells) do if c.label.shown then cellText[(c.label.text:gsub(", met$", ""))] = c.value.text .. "|" .. c.sub.text end end
     check(cellText.Mandatory and cellText["Sworn Oaths"] and cellText["Epic Quest"] and cellText["Oath Favor"]
-        and cellText["Sworn Oaths"]:find(" / 275|", 1, true) and cellText["Oath Favor"]:find(" / 500|600 with the Epic Quest", 1, true),
+        and cellText["Sworn Oaths"]:find(" / 275|", 1, true) and cellText["Oath Favor"]:find(" / 500|600 with Epic", 1, true),
         "the planner shows each part of the Path in its own cell against its own target")
     check(not anyText(vigil, "Gold edge: picked Mandatory. Crimson edge"), "the colour key is no longer a paragraph above the tree")
     local key = {}
@@ -2483,7 +2496,7 @@ do
     open(rumor); RP.openTab("guild"); rumor.click("Guild News")
     for i, item in ipairs(rdb.news) do if item.kind == "joined" then RP.newsIndex = i end end
     rumor.env.chat = {}
-    rumor.click("Event >"); rumor.click("< News")
+    rumor.click("Event >")
     for i, item in ipairs(rdb.news) do if item.kind == "joined" then RP.newsIndex = i end end
     RP.layout()
     rumor.click("Welcome in guild chat")
@@ -2507,13 +2520,12 @@ do
     local left = newsHas(rdb, "left")
     check(left and left.text == "Newbie left the guild.", "a member gone for two reads a minute apart has left the guild")
     open(rumor); RP.openTab("guild"); rumor.click("Guild News")
-    local NT = RP.newsTable
-    local today, whoNewbie
-    for _, r in ipairs(NT.rows) do
-        if r.shown and type(r.group) == "string" then today = r end
-        if r.shown and type(r.member) == "string" and r.cells.who.text == "Newbie" then whoNewbie = r end
+    local leftRow
+    for _, r in ipairs(RP.newsList.rows) do
+        if r.shown and r.text.text:find("Newbie", 1, true) and r.text.text:find("left the guild", 1, true) then leftRow = r end
     end
-    check(today and whoNewbie and whoNewbie.cells.kind.text ~= "", "Guild News groups by day with columns for kind and who")
+    check(leftRow and leftRow.kind.text == rumor.ns.NEWS_KINDS.left and leftRow.day.text:find("^%u%l+") and leftRow.tipWhen:find(", %d"),
+        "each item of Guild News is a row with who, what, its kind and its day")
     -- 0.29.0's first-name roster made existing members look new: the false items are removed once.
     do
         local db2 = {knownMembers = {duskhelm = true, ["duskhelm ashgrave"] = true}, news = {
@@ -2526,10 +2538,10 @@ do
     open(vigil); VP.openTab("guild"); vigil.click("Handbook")
     do
         local link
-        for _, w in ipairs(vigil.env.frames) do
-            if w.kind == "Button" and w.shown and type(rawget(w, "go")) == "function" and w.text.text:find("^III%. ") then link = w end
+        for _, w in ipairs(VP.hbDetails(nil, "rows")) do
+            if w.shown and type(rawget(w, "go")) == "function" and w.text.text:find("^III%. ") then link = w end
         end
-        check(link and link.count.text == ">", "each handbook section in the contents can be selected")
+        check(link and link.second.shown and link.second.text == "Read", "each handbook section in the contents can be selected")
         link.scripts.OnClick(link)
         check(VP.hbIndex == 3, "selecting a section opens it")
         check(VP.hbBack.shown and VP.hbNext.shown and VP.hbNext.text == "Section >" and not anyText(vigil, "Next: IV"),
@@ -2578,7 +2590,7 @@ do
         check(debt and debt.c3 == "10 Favor" and debt.c2 == "Help pay back enemies who attacked guildmates", "electives are a table of quest, task and Favor, in plain words")
         check(not anyText(vigil, "Amended December"), "no amendment notices in the handbook")
         VP.hbIndex = 11; VP.refreshHandbook()
-        check(findRow("Crimson") and findRow("Classification / Quest name") and findRow("^%- Classifications"), "the Board's run-on text is laid out as lists")
+        check(findRow("Crimson") and findRow("Classification / Quest name") and findRow("^CLASSIFICATIONS$"), "the Board's run-on text is laid out as lists")
         VP.hbIndex = 12; VP.refreshHandbook()
         check(findRow("Week 1:.*Awakening of Mortals") and findRow("Conclude with Ceremony of Inheritance") and findRow("About the Grand Campaigns"), "the Great Inheritance is a list, under a note on what a campaign is")
         VP.hbIndex = 9; VP.refreshHandbook()
@@ -2611,7 +2623,9 @@ do
         check(VP.hbIndex == 0 and VP.nav.view == "handbook", "Back from a section returns to the contents")
         VP.hbIndex = 0; VP.refreshHandbook()
     end
-    check(anyText(vigil, "The Sovereign Archive - 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
+    local sections = 0
+    for _, w in ipairs(VP.hbDetails(nil, "rows")) do if w.shown and w.text.text:find("^[IVX]+%. ") then sections = sections + 1 end end
+    check(sections == 22 and anyText(vigil, "THE SOVEREIGN ARCHIVE") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
     VP.hbIndex = 1; VP.refreshHandbook(); check(vigil.button("Contents").shown, "a section has Contents")
     check(anyText(vigil, "Since 1994") and vdb.handbookRead[1], "a section opens and counts as read")
     vigil.env.UDLBlackLedgerHandbookFind:SetText("Sacred Orders")
@@ -2656,7 +2670,7 @@ do
     bone.env.UDLBlackLedgerCharDB.welcomed = nil
     bone.env.UDLBlackLedgerFrame:Hide()
     BP.welcome()
-    check(BP.nav.view == "firststeps" and anyText(bone, "first steps"), "a Recruit is welcomed on First Steps")
+    check(BP.nav.view == "firststeps" and anyText(bone, "YOUR STEPS"), "a Recruit is welcomed on First Steps")
     check(anyText(bone, "Sign up for a guild event on the Calendar"), "the steps tick themselves")
     -- Watch, for Inner Council.
     RP.openTab("council"); rumor.click("Watch")
@@ -3019,7 +3033,12 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.openTab("guild")
     vigil.click("Daily tasks")
-    check(anyText(vigil, "Daily tasks - " .. day) and anyText(vigil, "Streak: "), "Daily tasks shows today's three tasks and the streak")
+    local onPage = {}
+    for _, r in ipairs(vigil.ns.panel.dailyDetails(nil, "rows")) do if r.shown then onPage[#onPage+1] = r.text.text end end
+    onPage = table.concat(onPage, "\n")
+    local three = sns.dailyTasks(day)
+    for _, task in ipairs(three) do check(onPage:find(task.text, 1, true), "Daily tasks shows today's task: " .. task.text) end
+    check(#three == 3 and vigil.ns.panel.dailyHeading.text == "Today" and onPage:find("Streak: ", 1, true), "Daily tasks shows today's three tasks and the streak")
     vigil.env.UDLBlackLedgerThankWho:SetText("Morth")
     vigil.env.UDLBlackLedgerThankWhy:SetText("for the Stratholme run")
     vigil.click("Thank")
@@ -3045,7 +3064,17 @@ do
     local rdb = rumor.env.UDLBlackLedgerCharDB
     check(rdb.board[week] and rdb.board[week].Vigil and rdb.board[week].Vigil.ranked == true, "each member's week is shared with the guild")
     rumor.click("Leaderboard")
-    check(anyText(rumor, "Guild goal this week") and anyText(rumor, "of 30 runs with guildmates") and anyText(rumor, "Runs with guildmates this week"),
+    local ranks, mine = {}, nil
+    for _, r in ipairs(rumor.ns.panel.standDetails(nil, "rows")) do
+        if r.shown then
+            ranks[#ranks+1] = r.text.text
+            if ranks[#ranks]:find("^%s*1%. Vigil$") and not mine then mine = r.count.text end
+        end
+    end
+    ranks = table.concat(ranks, "\n")
+    local goalLine = rumor.ns.panel.standGoal
+    check(goalLine.name.shown and goalLine.name.text == "Guild goal: 30 runs with guildmates" and goalLine.count.text:find("^%d+ OF 30$")
+        and goalLine.note.text:find("Set by Rumor", 1, true) and ranks:find("THIS WEEK", 1, true) and ranks:find("Runs with guildmates", 1, true) and tonumber(mine),
         "the Leaderboard shows the guild goal and this week's best")
     local forged = sns.buildWeekStats("Morth", {kills = 999}, clock, true)
     check(sns.receiveSocial(rdb, forged, sns.decode(forged), "Vigil", "Rumor", rumor.ns.panel.roster or {Vigil = {rank = "Squire"}}) == nil,
@@ -3143,15 +3172,25 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.openTab("pvp")
     vigil.click("World PvP")
-    local poster = vigil.ns.panel.posters and vigil.ns.panel.posters[1]
-    check(poster and poster.shown and poster.name.text == "Gutripper" and poster.count.text:find("Killed 1 of us", 1, true)
-        and not vigil.ns.panel.kosAdd.shown and not vigil.ns.panel.kosRemove.shown, "the most wanted appear as WANTED posters; a Squire neither adds to Kill on Sight nor takes off")
-    poster.bounty.scripts.OnClick(poster.bounty)
-    check(vigil.ns.panel.nav.view == "placebounty" and vigil.env.UDLBlackLedgerBountyTarget.text == "Gutripper", "a poster's Place a bounty fills in the name")
+    local first = vigil.ns.panel.views.worldpvp.mWanted.rows[1]
+    check(first and first.shown and first.whoParts.name == "Gutripper" and first.cols[2].text:find("Gutripper", 1, true) and first.cols[4].text == "1"
+        and table.concat(first.tipLines, "|"):find("Killed 1 of us", 1, true)
+        and not vigil.ns.panel.kosAdd.shown and not vigil.ns.panel.kosRemove.shown, "the most wanted stand in a table; a Squire neither adds to Kill on Sight nor takes off")
+    first.bounty.scripts.OnClick(first.bounty)
+    check(vigil.ns.panel.nav.view == "placebounty" and vigil.env.UDLBlackLedgerBountyTarget.text == "Gutripper", "a row's Bounty fills in the name")
+    -- Home draws only the rows that have room, and the window has one size. These switches make the room.
+    local nextEvent = vigil.ns.nextEvent
+    local function roomyHome(on)
+        for _, key in ipairs({"whatdo", "unfinished", "whispers", "omens"}) do vigil.ns.setFeature(vdb.ui, key, not on) end
+        vigil.ns.nextEvent = on and function() end or nextEvent
+        vigil.ns.panel.layout()
+    end
     vigil.ns.panel.openTab("home")
+    roomyHome(true)
     local onHome
     for _, r in ipairs(vigil.ns.panel.homeNewsRows) do if r.shown and tostring(r.text.text):find("^I%. Gutripper") then onHome = r end end
     check(onHome and onHome.openKey == "worldpvp", "Home lists Most Wanted, and a row opens World PvP")
+    roomyHome(false)
     vigil.ns.panel.openTab("pvp")
     vigil.click("World PvP")
     if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -3196,38 +3235,62 @@ do
     end
     local VP2 = vigil.ns.panel
     VP2.openTab("pvp"); vigil.click("World PvP")
-    check(VP2.posters[3].shown and not (VP2.posters[4] and VP2.posters[4].shown) and VP2.wantedButtons[1].chosen == true, "Top 3 shows three large posters")
+    -- How many names the table shows, and how many stand as lines below it because it had no room.
+    local wp = VP2.views.worldpvp
+    local function names()
+        local inTable, asLines = 0, 0
+        for _, r in ipairs(wp.mWanted.rows) do if r.shown then inTable = inTable + 1 end end
+        for _, r in ipairs(VP2.wpDetails(nil, "rows")) do if r.shown and r.text.text:find("killed %d+ of us, we killed %d+") then asLines = asLines + 1 end end
+        return inTable, asLines
+    end
+    local wasHigh = wp.height
+    wp.height = 900
+    VP2.refreshWorldPvp()
+    local inTable, asLines = names()
+    check(inTable == 3 and asLines == 0 and VP2.wantedButtons[1].chosen == true, "Top 3 shows three names")
     vigil.click("Top 5")
-    check(VP2.posters[5].shown and not (VP2.posters[6] and VP2.posters[6].shown) and VP2.posters[1].small and VP2.wantedButtons[2].chosen == true, "Top 5 shows five smaller posters")
+    inTable, asLines = names()
+    check(inTable == 5 and asLines == 0 and VP2.wantedButtons[2].chosen == true, "Top 5 shows five")
     vigil.click("Top 10")
-    check(VP2.posters[7].shown and VP2.posters[7].height == 168 and vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 10, "Top 10 shows up to ten, five to a row")
-    check(not anyText(vigil, "Also wanted:"), "only one Most Wanted list shows at a time")
+    local all = math.min(10, #vigil.ns.mostWanted(vdb, clock, false, 10))
+    inTable, asLines = names()
+    check(all >= 7 and inTable == all and asLines == 0 and vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 10, "Top 10 shows up to ten")
+    check(not anyText(vigil, "More of the Most Wanted"), "only one Most Wanted list shows at a time")
+    wp.height = 300
+    VP2.refreshWorldPvp()
+    inTable, asLines = names()
+    check(inTable < all and inTable + asLines == all, "in a small window the names without room stand as lines, so none is lost")
+    wp.height = wasHigh
     vigil.click("Top 3")
-    check(not VP2.posters[4].shown and not VP2.posters[1].small, "and back to the top 3")
+    inTable, asLines = names()
+    check(inTable + asLines == 3 and VP2.wantedButtons[1].chosen == true, "and back to the top 3")
     VP2.setTracker("wanted", true)
     local wt = vigil.env.UDLBlackLedgerTracker_wanted
     wt.topButton.scripts.OnClick(wt.topButton)
     check(vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 5 and wt.title.text == "Most Wanted - top 5", "the Most Wanted tracker switches between them too")
     VP2.setTracker("wanted", false)
     -- Home follows the same choice.
-    local tallUi = vigil.ns.panelEnv.db.ui
-    local wasTall = tallUi.height
-    tallUi.height = 1000; VP2.layout()   -- 0.165.0: Home draws only the rows that have room
     VP2.openTab("home")
+    roomyHome(true)
     local homeHead, fifth
     for _, r in ipairs(VP2.homeNewsRows) do
         if r.shown and r.text.text == "Most Wanted this week - top 5" then homeHead = r end
+    end
+    VP2.homeRoom = 1000   -- as if every row had room
+    VP2.drawHomeNews(VP2.tabFrames.home)
+    for _, r in ipairs(VP2.homeNewsRows) do
         if r.shown and tostring(r.text.text):find("^V%. ") then fifth = r end
     end
     check(homeHead and fifth and fifth.openKey == "worldpvp", "Home's Most Wanted follows Top 5")
-    tallUi.height = wasTall; VP2.layout()
+    roomyHome(false)
     vigil.env.UDLBlackLedgerCharDB.ui.wantedCount = 3
     -- Rivals, private notes and revenge, on Morth's own record.
     MP.openTab("pvp"); morth.click("World PvP")
     check(anyText(morth, "Killed you most: Gutripper (1 death)") and (anyText(morth, "You killed most: Gutripper") or anyText(morth, "You killed most: Gorehowl")), "your record names who killed you most and whom you killed most")
     morth.env.UDLBlackLedgerKosName:SetText("Bonecrusher: healer, runs with two rogues")
     morth.click("Private note")
-    check(morth.ns.enemyNote(mdb, "Bonecrusher") == "healer, runs with two rogues" and anyText(morth, "Your private notes (only you see these)"), "a private note is kept on the enemy")
+    check(morth.ns.enemyNote(mdb, "Bonecrusher") == "healer, runs with two rogues" and anyText(morth, "YOUR PRIVATE NOTES (ONLY YOU SEE THESE)")
+        and anyText(morth, "Bonecrusher: healer, runs with two rogues"), "a private note is kept on the enemy")
     local sentBefore = #(morth.env.sent or {})
     morth.ns.warDeath(mdb, clock - 600, "Bonecrusher", "Warrior", "Ashenvale", true)
     local before = #alerts
@@ -3289,19 +3352,21 @@ do
     env.game.zone, env.game.party = "The Barrens", {"Morth"}
     env.game.target, env.game.targetDead = "Shadowstab", false
     VP.nearby, VP.intelAlerted, VP.intelLast = {}, {}, nil
+    VP.enemyDraw()
     VP.intelScan()
     local list = VP.intelList
     check(list and list[1] and list[1].name == "Shadowstab" and list[1].band == "Low" and list[1].score == vigil.ns.threatScore({class = "ROGUE", level = 62}, {myLevel = 60}),
         "an enemy the game shows is listed and scored")
     VP.drawTracker("nearby")
     check(VP.trackerFrames.nearby.shown and trackerHas("Shadowstab") and trackerHas("Rogue 62, low"), "the Nearby enemies tracker lists them")
-    check(not (VP.trackerFrames.intelalert and VP.trackerFrames.intelalert.shown), "a low threat raises no alert")
+    check(not (VP.enemyPiece and VP.enemyPiece.shown), "a low threat raises no alert")
     check(vigil.ns.threatScore({class = "ROGUE", level = -1}, {myLevel = 60, kos = true, together = 2, killedUs = 3}) == 100, "a hidden level, Kill on Sight and company make an enemy deadly")
     check(vigil.ns.threatBand(85) == "Deadly" and vigil.ns.threatBand(65) == "High" and vigil.ns.threatBand(40) == "Medium", "threat bands")
     -- Stealth: the loudest alert, with speech when the member turns it on.
     vdb.ui.intelSpeech = true
     vigil.event("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-1", 1784)
-    check(trackerHas("STEALTH: Shadowstab just vanished near you") and VP.trackerFrames.intelalert.shown, "a stealth cast in sight raises the stealth alert")
+    local piece = VP.enemyPiece
+    check(piece and piece.shown and piece.name.text == "SHADOWSTAB IS IN STEALTH" and piece.what.text == "Rogue 62", "a stealth cast in sight raises the stealth alert")
     check(sounds >= 2 and spoken[1] and spoken[1]:find("Stealth near you", 1, true), "with a louder sound, and speech when chosen")
     vdb.ui.intelSpeech = nil
     vigil.event("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-2", 133)
@@ -3310,7 +3375,7 @@ do
     if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp"); vigil.click("Enemy intelligence")
     check(anyText(vigil, "Seen only as far as the game shows"), "the screen says plainly how far the addon can see")
-    check(anyText(vigil, "Inner Council changes it on World PvP"), "the screen sends Kill on Sight changes to World PvP, one place for them")
+    check(anyText(vigil, "KILL ON SIGHT (INNER COUNCIL CHANGES IT ON WORLD PVP)"), "the screen sends Kill on Sight changes to World PvP, one place for them")
     vigil.click("World PvP")
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
@@ -3320,12 +3385,12 @@ do
     check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "an Officer's Kill on Sight name is kept with its reason")
     check(vigil.ns.guildWar(vdb).kos.Shadowstab and not VP.kosRemove.shown, "it reaches a Squire, who has no Take off list button")
     local mw = vigil.ns.mostWanted(vdb, clock, false, 10)
-    local onPoster = false
-    for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then onPoster = true end end
-    check(onPoster, "Kill on Sight names show on the WANTED posters and Most Wanted")
+    local listed = false
+    for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then listed = true end end
+    check(listed, "Kill on Sight names show in Most Wanted")
     VP.intelAlerted = {}
     VP.intelScan()
-    check(trackerHas("Kill on Sight: Shadowstab"), "a Kill on Sight enemy raises an alert")
+    check(piece.shown and piece.name.text == "SHADOWSTAB IS NEAR" and piece.chip.shown and VP.intelLast.kind == "kos", "a Kill on Sight enemy raises an alert")
     -- A fight: combat with enemies about, a kill credited, then the after-action report.
     VP.onCombat(true)
     check(VP.fight and VP.fight.enemies.Shadowstab, "a world PvP fight begins")
@@ -3636,10 +3701,12 @@ do
     check(potNow > 0 and sv.held == potNow and sv.run == 0 and sv.rush.n == 0, "death takes nothing, and ends the combo and the Bloodrush")
     vigil.ns.panel.openTab("pvp"); vigil.click("Souls of the Slain")
     shown = texts()
-    check(shown:find("Souls of the Slain", 1, true) and shown:find("Soul Codex: 1 of 28 pairings, 1 of 14 ranks", 1, true) and shown:find("Night Elf: ", 1, true)
+    check(vigil.ns.panel.nav.view == "souls" and shown:find("SOUL CODEX", 1, true) and shown:find("1 of 28 pairings, 1 of 14 ranks", 1, true) and shown:find("Night Elf: ", 1, true)
         and shown:find("Druid 3", 1, true) and shown:find("Gnome: ", 1, true) and shown:find("Warlock ???", 1, true) and shown:find("Knight-Captain 3", 1, true),
         "the Souls screen shows the Codex, with ??? for souls still to take")
-    check(shown:find("1. Vigil, " .. onBoard(vigil, env.UDLBlackLedgerCharDB), 1, true) and shown:find("Vigil cheated death against Thornleaf", 1, true), "the soul board and the guild feed")
+    local boardSouls
+    for _, r in ipairs(VP.soulsDetails(nil, "rows")) do if r.shown and r.text.text:find("1. Vigil", 1, true) then boardSouls = r.count.text end end
+    check(boardSouls == tostring(onBoard(vigil, env.UDLBlackLedgerCharDB)) and shown:find("Vigil cheated death against Thornleaf", 1, true), "the soul board and the guild feed")
     -- Revenants: an enemy who killed a member, seen again.
     VP.nearby = {}
     played, alerts = {}, {}
@@ -3791,8 +3858,10 @@ do
     RP.bookName:SetText("")
     RP.bookSet("log")
     local function texts(c) local t = {} for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then t[#t+1] = tostring(w.text) end end return table.concat(t, "\n") end
-    local shown = texts(rumor)
-    check(shown:find("Roster Book: Guild log", 1, true) and shown:find("Ashbone joined the guild", 1, true) and shown:find("BANNED Traitor rejoined", 1, true),
+    local shown = {}
+    for _, r in ipairs(RP.views.rosterbook.lsPane.rows) do if r.shown then shown[#shown+1] = r.cols[2].text .. ": " .. r.cols[3].text end end
+    shown = table.concat(shown, "\n")
+    check(shown:find("Ashbone: Joined the guild", 1, true) and shown:find("Traitor: Banned player rejoined", 1, true),
         "the Roster Book shows the guild log")
     RP.bookName:SetText("Ashbone")
     shown = texts(rumor)
@@ -3814,7 +3883,7 @@ do
     local b = ns.birthdayOf(rdb, "Vigil")
     check(b and b.month == 3 and b.day == 14, "and the guild knows it")
     open(vigil); VP.openTab("mypath"); vigil.click("My guild record")
-    check(texts(vigil):find("Birthday: March 14.", 1, true), "My guild record shows it")
+    check(texts(vigil):find("BIRTHDAY", 1, true) and texts(vigil):find("March 14. The guild sees the month and day only", 1, true), "My guild record shows it")
     VP.setBirthday(nil, true)
     network()
     check(ns.birthdayOf(rdb, "Vigil") == nil, "and clearing it reaches the guild too")
@@ -3912,7 +3981,9 @@ do
     if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp"); vigil.click("War fronts")
     local shown = texts(vigil)
-    check(shown:find("Current front: Arathi Highlands. Alliance holds 1 points, Horde 0.", 1, true) and shown:find("Wetlands Keep (guild keep): held by Undead Lords", 1, true),
+    local keep
+    for _, r in ipairs(VP.wfDetails(nil, "rows")) do if r.shown and r.text.text:find("Wetlands Keep (guild keep)", 1, true) and r.wfHeld and r.wfHeld.shown then keep = r end end
+    check(shown:find("Current front: Arathi Highlands. Alliance holds 1 points, Horde 0.", 1, true) and keep and keep.wfHeld.text:find("^Undead Lords") and keep.wfChip.text == "Ours",
         "the War fronts screen shows the front, and who holds each site")
     if not renv.UDLBlackLedgerFrame.shown then renv.SlashCmdList.UDLBLACKLEDGER() end
     RP.openTab("pvp"); rumor.click("War fronts")
@@ -4033,7 +4104,7 @@ do
     local ns, VP, venv, vdb = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
     if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp")
-    check(VP.nav.view == "warroom" and VP.headerTitle.text == "War Room", "the PvP tab opens on the War Room")
+    check(VP.nav.view == "warroom" and VP.headerTitle.text == "WAR ROOM", "the PvP tab opens on the War Room")
     check(VP.tabOf.bounties == "pvp" and VP.tabOf.placebounty == "pvp", "Bounties and Place a bounty moved to the PvP tab")
     local now = venv.time()
     -- Pressure from a guildmate's kill report and from your own sightings.
@@ -4633,11 +4704,14 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     check(VP.runTest("crown") and anyText(vigil, "Held by Morth for 3h 0m") and VP.crownBanner():find("Held by Morth for 3h 0m, in The Barrens, ", 1, true), "the War Room's card shows the Crown and how far it is")
     vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = true
-    VP.openView("souls"); VP.runTest("crown")
-    check(anyText(vigil, "Crown of Bones: Held by Morth for 3h 0m, in Hillsbrad Foothills"), "with Crown place on zone only, it shows the holder's zone")
+    local function onPage(words)
+        for _, r in ipairs(VP.soulsDetails(nil, "rows")) do if r.shown and r:IsVisible() and r.text.text:find(words, 1, true) then return true end end
+    end
+    VP.openView("souls"); VP.runTest("crown"); VP.openView("souls")
+    check(onPage("CROWN OF BONES") and onPage("Held by Morth for 3h 0m, in Hillsbrad Foothills") and not onPage("in The Barrens, "), "with Crown place on zone only, it shows the holder's zone")
     vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = nil
     VP.openView("souls")
-    check(anyText(vigil, "Longest reign: Bone") and anyText(vigil, "Phylactery: wager up to 20 Souls on one run beside a guildmate"), "Souls of the Slain shows the Crown and the Phylactery")
+    check(onPage("Longest reign: Bone") and onPage("PHYLACTERY") and onPage("Wager up to 20 Souls on one run beside a guildmate"), "Souls of the Slain shows the Crown and the Phylactery")
     VP.openView("hunted")
     check(not VP.crownSampleDb, "the Crown sample clears on another screen")
     local s = vns.souls(vdb)
@@ -5000,7 +5074,7 @@ do
     network()
     local fast = vigil.ns.runs(vdb).list[1]
     check(fast.minutes == 30 and fast.personalBest and fast.beat == 45, "a faster run of the same place is your best yet")
-    check(vigil.env.printed[#vigil.env.printed]:find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
+    check(table.concat(vigil.env.printed, "\n"):find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
     check(morth.ns.guildRecords(morth.env.UDLBlackLedgerCharDB)[1].minutes == 30, "the guild's record moves to the new time")
 end
 do
@@ -5208,9 +5282,9 @@ do
     vigil.click("Bone Deck")
     vns.rites(vdb).draft.cards = {}
     VP.openView("bonedeck")
-    check(anyText(vigil, "Your hand: 0 of 5 cards") and anyText(vigil, "The Unbroken Chain (No deaths): No one dies. +50% Souls. Each member's addon reports deaths")
-        and anyText(vigil, "Weekly Rite, " .. vns.riteWeekName(week)) and anyText(vigil, w.place .. " with ") and anyText(vigil, "No party has run it yet.")
-        and anyText(vigil, "Last week's Rite Champion: Morth, Vigil") and anyText(vigil, "Your Rite Records"), "the Bone Deck screen shows the deck, the Weekly Rite and your records")
+    check(anyText(vigil, "YOUR HAND, 0 OF 5 CARDS") and anyText(vigil, "The Unbroken Chain (No deaths): No one dies. +50% Souls. Each member's addon reports deaths")
+        and anyText(vigil, ("WEEKLY RITE, " .. vns.riteWeekName(week)):upper()) and anyText(vigil, w.place .. " with these cards") and anyText(vigil, "No party has run it yet.")
+        and anyText(vigil, "Last week's Rite Champion: Morth, Vigil") and anyText(vigil, "YOUR RITE RECORDS"), "the Bone Deck screen shows the deck, the Weekly Rite and your records")
     check(VP.riteTakeWeekly() and vns.rites(vdb).draft.week == week and vns.sameCards(vns.rites(vdb).draft.cards, w.cards), "Take the Weekly Rite puts its three cards in your hand")
     vns.riteToggle(vdb, vns.rites(vdb).draft.cards[1])
     check(vns.rites(vdb).draft.week == nil, "changing the hand makes it no longer the Weekly Rite")
@@ -5476,7 +5550,7 @@ do
     check(VP.myrkulKill("Foe2", "ROGUE", zone, 0) == "Bloodtide kill: 2 bonus Souls" and vns.souls(vdb).held >= pot + 2, "a kill inside a forecast Bloodtide pays 2 more Souls")
     check(tostring(slash(vigil, "omen mark hillsbrad foothills")):find("Hillsbrad Foothills is marked", 1, true) and vns.omens(vdb).marked[zone], "/bl omen mark marks a zone by name")
     VP.openView("intel")
-    check(anyText(vigil, "Myrkul's Omens (forecast)") and anyText(vigil, "Now: Hillsbrad Foothills, this hour: Bloodtide. Expect 6 to 10 enemies, mostly Rogues")
+    check(anyText(vigil, "MYRKUL'S OMENS (FORECAST)") and anyText(vigil, "Now: Hillsbrad Foothills, this hour: Bloodtide. Expect 6 to 10 enemies, mostly Rogues")
         and anyText(vigil, "Best hour to fight: ") and anyText(vigil, "Warned 15 minutes before a Bloodtide in: Hillsbrad Foothills.") and VP.omenMarkButton.shown
         and VP.omenMarkButton.text == "Stop warning here", "Enemy intelligence opens on the Omens")
     -- Tonight's Omens, the night attended, and the Calm before the storm.
@@ -5493,7 +5567,7 @@ do
         "the tick names tonight's omens and counts the night: 10 nights earn Reader of Omens")
     check(heard(("omencalm: Bloodtide warning: forecast in Calmzone in %d min"):format(math.ceil((nextHour - clock) / 60))), "a marked zone is warned before its Bloodtide")
     slash(vigil, "test omens")
-    check(anyText(vigil, "Myrkul's Omens (forecast), sample") and VP.myrkulSampleDb ~= nil, "/bl test omens shows sample Omens")
+    check(anyText(vigil, "MYRKUL'S OMENS (FORECAST), SAMPLE") and VP.myrkulSampleDb ~= nil, "/bl test omens shows sample Omens")
     VP.openView("runs")
     vns.setFeature(vdb.ui, "omens", false)
     VP.openView("intel")
@@ -5622,8 +5696,8 @@ do
     check(#open == 1 and open[1].text == "Will Kethrak fall this week?" and open[1].closes == vns.mondayStart(week2 + 1) and heard("oracle: The Oracle of Bones asks: Will Kethrak fall this week?"),
         "Inner Council posts a prophecy with /bl oracle bane Name and the guild is told")
     VP.openView("bonegames")
-    check(VP.nav.view == "bonegames" and anyText(vigil, "Oracle of Bones (prophecies staked with Souls)") and anyText(vigil, "Will Kethrak fall this week? Yes 0, No 0 Souls. Yes pays x1.5, No x1.5. Stakes close in 24 h")
-        and anyText(vigil, "Myrkul's Draft (weekly league of guildmates)") and VP.bnYes.shown and VP.bnNo.shown and VP.bnSouls.shown and VP.bnSouls.text == "Stake: 10"
+    check(VP.nav.view == "bonegames" and anyText(vigil, "ORACLE OF BONES (PROPHECIES STAKED WITH SOULS)") and anyText(vigil, "Will Kethrak fall this week? Yes 0, No 0 Souls. Yes pays x1.5, No x1.5. Stakes close in 24 h")
+        and anyText(vigil, "MYRKUL'S DRAFT (WEEKLY LEAGUE OF GUILDMATES)") and VP.bnYes.shown and VP.bnNo.shown and VP.bnSouls.shown and VP.bnSouls.text == "Stake: 10"
         and VP.bnDraft.shown and not VP.bnPost.shown and not VP.bnSealYes.shown, "the Bone Games screen shows the prophecy, the stakes and the Draft")
     press(VP.bnSouls)
     check(VP.bnSouls.text == "Stake: 20", "the stake button steps through 5, 10 and 20")
@@ -5682,19 +5756,19 @@ do
         "the screen shows your team, the standings and how many drafted you")
     check(heard("saga: ") == false and #vns.saga(vdb).lines >= 1, "the Scribe wrote Morth's kill")
     VP.openView("saga")
-    check(VP.nav.view == "saga" and anyText(vigil, "The saga of <Undead Lords>, ") and anyText(vigil, "Epithets (names earned by how you play)")
+    check(VP.nav.view == "saga" and anyText(vigil, "THE SAGA OF <UNDEAD LORDS>, ") and anyText(vigil, "EPITHETS (NAMES EARNED BY HOW YOU PLAY)")
         and anyText(vigil, "the Undaunted: no one yet. Most kills while outnumbered") and VP.sgMode.text == "Show: Guild night" and VP.sgPin.shown and VP.sgCopy.shown,
         "the Saga Book shows tonight's chapter and the epithets")
     press(VP.sgPin)
-    check(#vns.saga(vdb).pins == 1 and VP.sgPin.text == "Unpin line" and anyText(vigil, "Your pinned lines, 1 of 5"), "Pin line keeps a line")
+    check(#vns.saga(vdb).pins == 1 and VP.sgPin.text == "Unpin line" and anyText(vigil, "YOUR PINNED LINES, 1 OF 5"), "Pin line keeps a line")
     VP.openView("myrecord")
     check(anyText(vigil, "Drafted 2 times this week in Myrkul's Draft.") and anyText(vigil, "Saga: "), "My guild record shows the Draft and your pinned lines")
-    check(tostring(slash(vigil, "saga ashenvale")):find("1 lines found", 1, true) and VP.nav.view == "saga" and VP.sgMode.text == "Show: Search" and anyText(vigil, "Lines that speak of ashenvale"),
+    check(tostring(slash(vigil, "saga ashenvale")):find("1 lines found", 1, true) and VP.nav.view == "saga" and VP.sgMode.text == "Show: Search" and anyText(vigil, "LINES THAT SPEAK OF ASHENVALE"),
         "/bl saga word searches the book")
     press(VP.sgCopy)
     check(VP.exportParts[1]:find("^Lines that speak of ashenvale\n\n") ~= nil, "Copy chapter gives plain text to share")
     VP.openView("warchronicle")
-    check(anyText(vigil, "From the Saga Book"), "the War Chronicle carries the newest saga lines")
+    check(anyText(vigil, "FROM THE SAGA BOOK"), "the War Chronicle carries the newest saga lines")
     -- A line about you is an alert.
     vns.noteWarEvent(vdb, {kind = "kill", enemy = "Trio", zone = "Ashenvale", pack = 3, at = gnow + 60}, "Vigil", gnow + 60)
     check(heard("saga: The Saga Book writes of you: "), "a saga line about you is an alert")
@@ -5815,7 +5889,7 @@ do
     VP.questTick()
     check(#pushed == 2 and VP.questShareQueue == nil, "then it is done")
     VP.openView("runs")
-    check(anyText(vigil, "Group quests (who has each, who lacks it)") and anyText(vigil, "Elixir of Suffering: you 5/8, Morth 3/8") and anyText(vigil, "Guildmates on your quests (select to invite)")
+    check(anyText(vigil, "GROUP QUESTS (WHO HAS EACH, WHO LACKS IT)") and anyText(vigil, "Elixir of Suffering: you 5/8, Morth 3/8") and anyText(vigil, "GUILDMATES ON YOUR QUESTS (SELECT TO INVITE)")
         and anyText(vigil, "Souvenirs of Death: Bone"), "Dungeons and raids lists the group quests and the matches")
     vns.setFeature(vdb.ui, "groupquests", false); vns.setFeature(vdb.ui, "questmatches", false)
     lines, matches = VP.questLines()
@@ -5861,7 +5935,7 @@ do
     check(tostring(slash(vigil, "groupquests before deadmines")) and VP.nav.view == "runs"
         and heard("beforeyougo: Before you go: 1 quest for Deadmines you do not have. First: Red Silk Bandanas from Scout Riell, Westfall. Dungeons and raids lists them") == 1,
         "/bl groupquests before Dungeon is the alert")
-    check(anyText(vigil, "Before you go, Deadmines (quests you lack; select one for a waypoint)") and anyText(vigil, "Red Silk Bandanas (level 17): from Scout Riell, Westfall"),
+    check(anyText(vigil, "BEFORE YOU GO, DEADMINES (QUESTS YOU LACK; SELECT ONE FOR A WAYPOINT)") and anyText(vigil, "Red Silk Bandanas (level 17): from Scout Riell, Westfall"),
         "and Dungeons and raids lists them with who gives each")
     -- A group forming for a dungeon named in a looking for group note.
     VP.questPlace, VP.questGroupSize = nil, 1
@@ -5876,7 +5950,7 @@ do
     VP.finishRun()
     check(heard("turnin: Turn in 1 quest: Elixir of Suffering at Scout Riell, Westfall") == 1, "after a run the Turn-in reminder names finished quests and who takes them")
     VP.openView("runs")
-    check(anyText(vigil, "Quests to turn in (select one for a waypoint)") and anyText(vigil, "Elixir of Suffering: to Scout Riell, Westfall"), "and Dungeons and raids lists them")
+    check(anyText(vigil, "QUESTS TO TURN IN (SELECT ONE FOR A WAYPOINT)") and anyText(vigil, "Elixir of Suffering: to Scout Riell, Westfall"), "and Dungeons and raids lists them")
     vns.setFeature(vdb.ui, "questie", false)
     VP.questieMods = nil
     check(VP.questsLacking("Deadmines") == nil, "with the Questie switch off nothing is read")
@@ -6025,11 +6099,11 @@ do
     check(vdb.keyBook.members.Morth and vdb.keyBook.members.Morth.done.ubrs and mdb.keyBook.members.Vigil and mdb.keyBook.members.Vigil.done.brd
         and mdb.keyBook.members.Vigil.near.mc[1] == 2 and mdb.keyBook.members.Vigil.locks[1].place == "Molten Core", "each addon tells the guild its keys, attunements and lockouts")
     VP.openView("runs")
-    check(anyText(vigil, "Keys and attunements (select one for its steps)") and anyText(vigil, "Molten Core, attunement: 2 of 3")
+    check(anyText(vigil, "KEYS AND ATTUNEMENTS (SELECT ONE FOR ITS STEPS)") and anyText(vigil, "Molten Core, attunement: 2 of 3")
         and anyText(vigil, "Upper Blackrock Spire, Seal of Ascension: 0 of 7. Holders: Morth") and anyText(vigil, "Blackrock Depths, Shadowforge Key: done. Holders: Vigil"),
         "Dungeons and raids lists every walkthrough with the key holders")
     MP.openView("runs")
-    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "Saved this week") and anyText(morth, "Molten Core: Vigil. Resets in"),
+    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "SAVED THIS WEEK") and anyText(morth, "Molten Core: Vigil. Resets in"),
         "a guildmate sees who is close and the lockout board")
     VP.kyOpen = "mc"; VP.openView("runs")
     check(anyText(vigil, "[x] 1. Take the quest from Lothos Riftwaker. (Blackrock Mountain, by the chained window)") and anyText(vigil, "[  ] 3. Return to Lothos Riftwaker. (Blackrock Mountain)"),
@@ -6068,7 +6142,7 @@ do
     for _, l in ipairs(tl) do joined[#joined+1] = l[1] end
     check(table.concat(joined, "|"):find("Mr. Smite:|Stuns the whole group twice, as he changes weapons.|Kill his two adds first.", 1, true), "the Current run tracker carries the card: " .. table.concat(joined, "|"))
     VP.openView("runs")
-    check(anyText(vigil, "Boss briefings, Deadmines (select a boss for its card)") and anyText(vigil, "Edwin VanCleef") and not VP.kySave.shown, "Dungeons and raids lists the dungeon's cards, and a Squire has no Save card")
+    check(anyText(vigil, "BOSS BRIEFINGS, DEADMINES (SELECT A BOSS FOR ITS CARD)") and anyText(vigil, "Edwin VanCleef") and not VP.kySave.shown, "Dungeons and raids lists the dungeon's cards, and a Squire has no Save card")
     VP.onDungeonBoss("Mr. Smite")
     check(VP.kyBoss == nil, "the card goes when the boss falls")
     -- An Officer changes a card in the dungeon: the group gets it by whisper.
@@ -6380,10 +6454,10 @@ do
     -- The welcome and the sample.
     check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has a tour and three first Oaths")
     VP.openView("firststeps")
-    check(anyText(vigil, "Where things are") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
+    check(anyText(vigil, "WHERE THINGS ARE") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
     vns.setFeature(vdb.ui, "welcome", false)
     VP.openView("firststeps")
-    check(not anyText(vigil, "Where things are"), "the welcome hides with its switch")
+    check(not anyText(vigil, "WHERE THINGS ARE"), "the welcome hides with its switch")
     vns.setFeature(vdb.ui, "welcome", true)
     slash(vigil, "test muster")
     check(anyText(vigil, "Warsong Gulch") and heard("Sample: ") >= 4, "/bl test muster shows a sample premade and alerts")
@@ -6422,13 +6496,13 @@ do
     check(pick.text == "Daily task: Earn 10 honorable kills" and pick.view == "daily", "then an open daily task")
     check(vns.whatNow({counts = {}}).view == "lfg", "and Looking for group when nothing is left")
     VP.openTab("home")
-    local nowText = VP.whatNow().text
-    check(anyText(vigil, "What should I do now: " .. nowText), "Home has the line")
+    local nowText = VP.whatNow().text:gsub("^First step: ", ""):gsub("^Daily task: ", "")
+    check(VP.mHero.words.text == nowText and VP.mHero.open ~= nil and VP.mHero.go.shown, "Home has the line, with Open beside it")
     slash(vigil, "now")
     check(vigil.env.printed[#vigil.env.printed]:find(nowText, 1, true), "/bl now says it")
     vns.setFeature(vdb.ui, "whatnow", false)
     VP.openTab("home")
-    check(not anyText(vigil, "What should I do now: " .. nowText), "the line hides with its switch")
+    check(not VP.mHero.shown, "the card hides with its switch, and never says that nothing waits")
     vns.setFeature(vdb.ui, "whatnow", true)
 
     -- Search finds dungeons and enemies.
@@ -6629,7 +6703,7 @@ do
     check(found == 4, "the check reports WeakAuras, AtlasLoot, Auctionator and chat links")
     before = #vigil.env.printed
     slash(vigil, "test ease")
-    check(#vigil.env.printed > before + 3 and VP.ezBar.shown and anyText(vigil, "What should I do now: 2 waiting on"), "/bl test ease shows the sample")
+    check(#vigil.env.printed > before + 3 and VP.ezBar.shown and VP.mHero.words.text:find("^2 waiting on "), "/bl test ease shows the sample")
     VP.openView("lfg")
     check(VP.ezSample == nil and VP.tour == nil and not VP.ezBar.shown, "the sample is cleared on leaving")
     VP.can.links, VP.can.auctionator, VP.can.atlas, VP.can.waSent = nil, nil, nil, nil
@@ -6915,7 +6989,7 @@ do
     check(tip[#tip] == "Last word: 20 Souls to avenge Vigil", "the enemy's tooltip names the stake")
     slash(vigil, "souls")
     VP.openView("souls")
-    check(anyText(vigil, "The last word: Your last word: 20 Souls on Lastprey"), "Souls of the Slain lists it")
+    check(anyText(vigil, "THE LAST WORD") and anyText(vigil, "Your last word: 20 Souls on Lastprey"), "Souls of the Slain lists it")
     local mPot = vns.souls(mdb).held
     morth.env.game.inInstance, morth.env.game.kind = true, "pvp"
     morth.env.game.target, morth.env.game.targetDead = "Lastprey", true
@@ -7777,7 +7851,7 @@ do
     check(told, "members are told")
     check(rumor.ns.panel.bossMarkButton.text == "Count this boss again", "the button now offers to count the boss again")
     vigil.click("Dungeons and raids")
-    check(anyText(vigil, "Marked not needed by Knights and Inner Council") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
+    check(anyText(vigil, "MARKED NOT NEEDED BY KNIGHTS AND INNER COUNCIL") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
         "the Runs screen lists the boss marked not needed")
     -- A run without Razorclaw is a full clear now.
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", SFK
@@ -8219,15 +8293,11 @@ do
     vigil.ns.panel.setTracker("path", false)
 end
 do
-    -- The new look: side menu, trackers, minimize, fonts and slash commands.
+    -- Trackers, the status pill, fonts and slash commands.
     local VG = vigil.ns.panel
     local vui = vigil.env.UDLBlackLedgerCharDB.ui
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VG.openTab("home")
-    check(vui.menu == "side" and VG.tabButtons.home.width == 120 and not VG.tabRule.shown, "the menu runs down the left side by default")
-    vui.menu = "top"; VG.openTab("home")
-    check(VG.tabButtons.home.width ~= 120 and VG.tabRule.shown, "or across the top, as a member chooses")
-    vui.menu = "side"; VG.openTab("home")
     -- Trackers: Daily tasks shows by default; the others when chosen.
     VG.drawTrackers()
     local daily = vigil.env.UDLBlackLedgerTracker_daily
@@ -8320,26 +8390,27 @@ do
     check(not daily.shown and not vigil.env.UDLBlackLedgerTracker_goal.shown, "/blackledger trackers hides them all")
     vigil.env.SlashCmdList.UDLBLACKLEDGER("trackers")
     check(daily.shown, "and shows them again")
-    -- Fold the main window: the emblem stays where it is, and it shows while the window is open too.
+    -- Fold the main window: the status pill stays where it is, and it shows while the window is open too.
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VG.refreshMiniBar()
-    check(VG.miniBar.shown and VG.miniBar.waiting.text ~= "", "the folded window shows while the main window is open")
-    VG.minimize.scripts.OnClick(VG.minimize)
-    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text == "The Black Ledger", "minimizing folds the window into the emblem with its name")
+    local pill = VG.miniBar.pill
+    check(VG.miniBar.shown and pill.shown and pill.next.text ~= "", "the status pill shows while the main window is open")
+    VG.miniBar.scripts.OnClick(VG.miniBar)
+    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and pill.next.shown and pill.go.shown, "selecting it folds the window into the pill, with your next step")
     -- Settings change it on screen at once: the emblem alone.
     local vu = vigil.env.UDLBlackLedgerCharDB.ui
     vu.miniStyle, vu.miniScale = "emblem", 1.5
     VG.refreshMiniBar()
-    check(VG.miniBar.width == 52 and not VG.miniBar.text.shown and not VG.miniBar.bg.shown, "Settings can fold it to the emblem alone")
+    check(VG.miniBar.width == 48 and pill.emblem.shown and not pill.next.shown and not pill.go.shown, "Settings can fold it to the emblem alone")
     vu.miniStyle, vu.miniScale = nil, nil
     VG.refreshMiniBar()
-    check(VG.miniBar.width == 196 and VG.miniBar.text.shown, "and back to the emblem with its name")
+    check(VG.miniBar.width > 48 and pill.next.shown and pill.go.shown, "and back to the pill with your next step")
     VG.miniBar.scripts.OnClick(VG.miniBar)
-    check(vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown, "selecting the emblem opens the window, and the emblem stays")
+    check(vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown, "selecting the pill opens the window, and the pill stays")
+    -- 0.244.0: a member who chose "only when folded" on an older window sees the pill all the same.
     vu.miniOnly = true
     VG.refreshMiniBar()
-    check(not VG.miniBar.shown, "Settings can show it only when the window is folded")
-    VG.miniBar.scripts.OnClick(VG.miniBar)
+    check(VG.miniBar.shown, "an old choice does not hide the pill")
     vu.miniOnly = nil
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     -- Slash commands open screens.
@@ -8644,34 +8715,32 @@ end)()
 -- Buttons never overlap (owner report, December 15, 2026: the recruitment buttons sat on each other).
 -- Every screen is opened for each rank and the visible buttons' positions are worked out from their anchors.
 ;(function()
-    local found = {}
+    local found, measured = {}, 0
     local function scan(c)
         local env, G = c.env, c.ns.panel
-        local function anchorXY(r, p)
-            p = p or "TOPLEFT"
-            local x = p:find("LEFT") and r.l or (p:find("RIGHT") and r.l + r.w) or r.l + r.w / 2
-            local y = p:find("TOP") and r.t or (p:find("BOTTOM") and r.t + r.h) or r.t + r.h / 2
-            return x, y
-        end
-        local function rect(w, depth)
-            depth = (depth or 0) + 1
-            if w == nil or depth > 40 then return {l = 0, t = 0, w = 1920, h = 1080} end
-            local W, H = tonumber(w.width) or 0, tonumber(w.height) or 0
-            local parent = rawget(w, "parentFrame") or rawget(w, "parent")
-            local pt = rawget(w, "point")
-            if not pt then local pr = rect(parent, depth); return {l = pr.l, t = pr.t, w = W, h = H} end
-            local p, rel, rp, x, y = pt[1], parent, pt[1], 0, 0
-            if type(pt[2]) == "number" then x, y = pt[2], pt[3] or 0
-            elseif type(pt[2]) == "table" or type(pt[2]) == "string" then
-                rel = type(pt[2]) == "table" and pt[2] or env[pt[2]]
-                if type(pt[3]) == "string" then rp, x, y = pt[3], pt[4] or 0, pt[5] or 0 else x, y = pt[3] or 0, pt[4] or 0 end
+        -- The harness works out each place from every anchor. A list's page has no anchor of its own in the harness, so it
+        -- gets one for the time of the scan. A button in a list counts only where the list shows it.
+        env.geometry = true
+        local lent = {}
+        local function lend()
+            for _, w in ipairs(env.frames) do
+                local up = rawget(w, "parentFrame")
+                if w.kind == "Frame" and type(up) == "table" and up.kind == "ScrollFrame" and #(rawget(w, "points") or {}) == 0 then
+                    lent[w] = true
+                    rawset(w, "points", {{"TOPLEFT", up, "TOPLEFT", 0, 0}})
+                end
             end
-            local rr = rect(rel, depth)
-            local tx, ty = anchorXY(rr, rp)
-            tx, ty = tx + x, ty - y
-            local ox = p:find("LEFT") and 0 or (p:find("RIGHT") and W) or W / 2
-            local oy = p:find("TOP") and 0 or (p:find("BOTTOM") and H) or H / 2
-            return {l = tx - ox, t = ty - oy, w = W, h = H}
+        end
+        local function rect(w)
+            local l, r, b, t = w:GetLeft(), w:GetRight(), w:GetBottom(), w:GetTop()
+            local up = rawget(w, "parentFrame")
+            while l and type(up) == "table" do
+                if up.kind == "ScrollFrame" and up:GetLeft() then
+                    l, r, b, t = math.max(l, up:GetLeft()), math.min(r, up:GetRight()), math.max(b, up:GetBottom()), math.min(t, up:GetTop())
+                end
+                up = rawget(up, "parentFrame")
+            end
+            return l and r > l and t > b and {l = l, t = -t, w = r - l, h = t - b} or nil
         end
         local function under(w, view)
             local n = 0
@@ -8685,13 +8754,14 @@ end)()
         if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
         for key, view in pairs(G.views) do
           if type(key) == "string" and type(view) == "table" then
-            -- A screen's size in the smallest window the Black Ledger allows (810 by 590, less the menu and header).
-            view.width, view.height = 600, 520
+            view.width, view.height = 600, 520   -- where the harness measures without anchors, as the later checks do
             pcall(G.showView, key)
+            lend()
             local buttons = {}
             for _, w in ipairs(env.frames) do
-                if w.kind == "Button" and type(w.text) == "string" and w.text ~= "" and w.shown ~= false and (tonumber(w.width) or 0) > 0 and under(w, view) then
-                    buttons[#buttons+1] = {w = w, r = rect(w)}
+                if w.kind == "Button" and type(w.text) == "string" and w.text ~= "" and w.shown ~= false and under(w, view) then
+                    local r = rect(w)
+                    if r then buttons[#buttons+1] = {w = w, r = r}; measured = measured + 1 end
                 end
             end
             for i = 1, #buttons do
@@ -8699,9 +8769,6 @@ end)()
                     local a, b = buttons[i].r, buttons[j].r
                     local ox = math.min(a.l + a.w, b.l + b.w) - math.max(a.l, b.l)
                     local oy = math.min(a.t + a.h, b.t + b.h) - math.max(a.t, b.t)
-                    if false then
-                        local function d(t) local pt = rawget(t.w, "point") or {} return ("%s l=%d t=%d w=%d h=%d pt=%s,%s,%s,%s"):format(t.w.text, t.r.l, t.r.t, t.r.w, t.r.h, tostring(pt[1]), type(pt[2]) == "table" and (pt[2] == G.decreeContent and "content" or (rawget(pt[2], "kind") or "?")) or tostring(pt[2]), tostring(pt[3]), tostring(pt[4])) end
-                    end
                     if ox > 2 and oy > 2 then
                         found[#found+1] = ("%s, %s: %q overlaps %q"):format(c.name, key, buttons[i].w.text, buttons[j].w.text)
                     end
@@ -8709,9 +8776,12 @@ end)()
             end
           end
         end
+        for w in pairs(lent) do rawset(w, "points", nil) end
+        env.geometry = nil
     end
     for _, c in ipairs({rumor, morth, vigil, bone}) do scan(c) end
     table.sort(found)
+    check(measured > 500, "the buttons of every screen are measured: " .. measured)
     check(#found == 0, "no buttons overlap on any screen: " .. table.concat(found, "\n"))
 end)()
 
@@ -8817,12 +8887,25 @@ do
     -- A ? on a screen with no guide section says the screen's facts.
     local lines = VP.helpSay("favor")
     check(#lines >= 1 and anyText(vigil, lines[1]), "a ? with no guide section says the screen's facts in the message line")
-    -- Back, Search and Close keep their places on every screen.
-    local function place(w) return tostring(w.point and w.point[1]) .. tostring(w.point and w.point[4]) .. tostring(w.point and w.point[5]) end
-    VP.openView("souls")
-    local b1, c1, f1 = place(VP.back), place(VP.close), place(VP.find)
-    VP.openView("favor")
-    check(b1 == place(VP.back) and c1 == place(VP.close) and f1 == place(VP.find), "Back, Search and Close sit in the same places on every screen")
+    -- Search and Close keep their places on every screen. Back stands at the left end of the header's own buttons, so it
+    -- keeps its place too, except where a screen adds Floating beside it.
+    env.geometry = true
+    local function place(w)
+        check(w:IsVisible() and w:GetLeft() ~= nil, "Back, Search and Close are on every screen")
+        return ("%.1f %.1f %.1f"):format(w:GetLeft() or 0, w:GetRight() or 0, w:GetTop() or 0)
+    end
+    local function places(key)
+        VP.openView(key)
+        return place(VP.modern.pill) .. ", " .. place(VP.find) .. ", " .. place(VP.modern.close), place(VP.back)
+    end
+    local bar1, back1 = places("favor")
+    local bar2, back2 = places("handbook")
+    check(bar1 == bar2 and back1 == back2, "Back, Search and Close sit in the same places on every screen: " .. back1 .. " and " .. back2)
+    local bar3 = places("souls")
+    local float = VP.floatButton("souls")
+    check(bar1 == bar3 and float and float.shown and VP.back:GetTop() == float:GetTop() and VP.back:GetRight() == float:GetLeft() - 4,
+        "on a screen with Floating, Back stands right beside it")
+    env.geometry = nil
     env.SlashCmdList.UDLBLACKLEDGER("")
 end
 
@@ -8833,7 +8916,7 @@ do
     env.SlashCmdList.UDLBLACKLEDGER("")
     local function kinds(q) local k = {} for _, it in ipairs(ns.findItems(VP.findIndex(), q, 60)) do k[it.kind] = k[it.kind] or it end return k end
     ns.setFeature(VP.state().ui, "souls", true)
-    check(VP.find.hint.text == "Search" and ns.FEATURE_BY.find.name == "Search" and ns.wordFind("Search") ~= nil, "Find a screen is now Search")
+    check(VP.find.hint.text == "Go to anything" and ns.FEATURE_BY.find.name == "Search" and ns.wordFind("Search") ~= nil, "the search says what it does")
     -- Actions.
     check(#ns.searchActions("ph") == 0 and ns.searchActions("phylactery")[1].key == "phylactery" and ns.searchActions("who killed")[1].key == "killer"
         and ns.searchActions("Call For Help")[1].key == "call" and ns.searchActions("plan my")[1].key == "plan", "typed words name an action")
@@ -9149,34 +9232,29 @@ do
 end
 
 do
-    -- 0.109.0: skins. Rounded is the default look, drawn from art in the addon. Bone is the old look.
+    -- 0.109.0: the look, and the member's own choices in it: accent, corners, shadow, motion, cards and icons.
     local VP, ns = vigil.ns.panel, vigil.ns
     local env = vigil.env
     local ui = VP.state().ui
     local slash = env.SlashCmdList.UDLBLACKLEDGER
+    local C = ns.MODERN_COLORS
     ns.setFeature(ui, "skins", true)
-    ui.skin, ui.accent, ui.skinCorner, ui.skinShadow, ui.skinMotion = nil, nil, nil, nil, nil
+    ui.accent, ui.skinCorner, ui.skinShadow, ui.skinMotion, ui.skinIcons, ui.skinCards = nil, nil, nil, nil, nil, nil
     check(ns.FEATURE_BY.skins and ns.wordFind("Skins") == nil, "the look has a switch, and no list of skins to explain")
     local s = ns.skinOf({}, true)
-    check(s.name == "Rounded" and s.window == 14 and s.card == 10 and s.button == 8 and s.shadow and s.motion and s.art,
-        "Rounded is the default: 14, 10 and 8 corners with a shadow")
-    local b = ns.skinOf({skin = "Glass"}, false)
-    check(b.name == "Bone" and b.window == 0 and not b.art and not b.shadow, "with the switch off the look is Bone, square")
-    check(#ns.SKIN_ORDER == 6, "six skins")
-    for _, name in ipairs(ns.SKIN_ORDER) do
-        local k = ns.SKINS[name]
-        check(k and #k.line <= 110 and not k.line:find("%.$") and ns.skinOf({skin = name}, true).name == name, name .. " is a skin with one line")
-    end
-    check(ns.skinOf({skin = "Flat"}, true).edge == 0 and ns.skinOf({skin = "Glass"}, true).fill < 1 and ns.skinOf({skin = "Minimal"}, true).window == 6
-        and not ns.skinOf({skin = "Minimal"}, true).shadow, "Flat has no border lines, Glass is see-through, Minimal has small corners and no shadow")
-    local half = ns.skinOf({skinCorner = 50}, true)
-    check(half.window == 7 and half.card == 5 and half.button == 4, "corner size scales every corner")
-    check(ns.skinOf({skinShadow = false}, true).shadow == false and ns.skinOf({skin = "Minimal", skinShadow = true}, true).shadow == true
-        and ns.skinOf({skin = "Bone", skinShadow = true}, true).shadow == false, "the shadow is the member's choice, where the skin has art")
+    check(s.window == 16 and s.card == 9 and s.button == 7 and s.shadow and s.motion and s.cards and s.icons and s.art,
+        "the look as it comes: 16, 9 and 7 corners, with a shadow, motion, cards and icons")
+    local half, big = ns.skinOf({skinCorner = 50}, true), ns.skinOf({skinCorner = 150}, true)
+    check(half.window == 16 and half.card == 5 and half.button == 4 and big.window == 16 and big.card == 14 and big.button == 11,
+        "corner size scales the cards and the buttons. The window keeps its drawn corners")
+    check(ns.skinOf({skinShadow = false}, true).shadow == false and ns.skinOf({skinShadow = true}, true).shadow == true, "the shadow is the member's choice")
     check(ns.skinOf({skinMotion = false}, true).motion == false, "motion turns off")
-    check(ns.skinOf({skin = "Nope"}, true).name == "Rounded", "an unknown skin reads as the default")
+    check(ns.skinOf({skinCards = false}, true).cards == false, "the section cards turn off")
+    check(ns.skinOf({skinIcons = false}, true).icons == false, "the drawn icons turn off")
+    local plain = ns.skinOf({skinCorner = 50, skinShadow = false, skinMotion = false, skinCards = false, skinIcons = false}, false)
+    check(plain.card == 9 and plain.button == 7 and plain.shadow and plain.motion and plain.cards and plain.icons, "with Look choices off the look is as it comes")
     -- The art ships inside the addon.
-    for _, file in ipairs({"Fill", "Edge", "EdgeSmall", "Button", "Shadow"}) do
+    for _, file in ipairs({"Fill", "Edge", "EdgeSmall", "Shadow"}) do
         local h = io.open("addon/UDLBlackLedger/Media/Skin/" .. file .. ".tga", "rb")
         local head = h and h:read(18)
         if h then h:close() end
@@ -9202,50 +9280,49 @@ do
     -- The window.
     if not env.UDLBlackLedgerFrame.shown then slash("") end
     VP.layout()
-    local L = VP.lookParts
-    check(L and L.fill.parts[1].shown and L.edge.parts[1].shown and L.shadow.parts[1].shown and L.band.parts[1].shown, "the window is drawn from the art, with a shadow")
-    local t = VP.theme()
-    check(L.fill.color and math.abs(L.fill.color[1] - t.background[1]) < .001, "in the theme's own colors")
-    check(L.band.color and L.band.color[1] == VP.THEMES["Knight's Codex"].active[1], "the crimson band stays, with round top corners")
-    check(VP.lookFailed == nil, "the skin drew without an error")
+    local L, M, f = VP.lookParts, VP.modern, env.UDLBlackLedgerFrame
+    check(M and M.on and M.edge.top.shown and M.edge.tl.shown and M.topBody.shown and M.tl.shown and L.shadow.parts[1].shown, "the window is drawn from the art, with a shadow")
+    check(f.ledgerBg.color[1] == C.ground[1] and f.ledgerBg.color[3] == C.ground[3], "in the look's own colors")
+    check(VP.lookFailed == nil, "the look drew without an error")
     -- Settings, Look.
     VP.openTab("settings")
-    check(not anyText(vigil, "Skin: Rounded") and anyText(vigil, "Corner size: 100%") and anyText(vigil, "Shadow under the window and trackers")
-        and anyText(vigil, "Motion: windows fade in, the splash slides, counts pulse") and anyText(vigil, "Accent color: the theme's own"), "Settings has the accent, corners, shadow and motion")
-    ui.skin = "Bone"; VP.layout()
-    check(not L.fill.parts[1].shown and not L.shadow.parts[1].shown and not L.edge.parts[1].shown, "Bone is the old square look: no art")
-    ui.skin = "Glass"; VP.layout()
-    check(L.fill.parts[1].shown and L.fill.alpha < 1, "Glass is see-through art")
-    -- The switch.
-    ns.setFeature(ui, "skins", false)
-    VP.layout()
-    check(VP.lookNow().name == "Bone" and not L.fill.parts[1].shown, "the switch off: the Bone look")
-    ns.setFeature(ui, "skins", true)
-    ui.skin = nil
-    VP.layout()
-    check(VP.lookNow().name == "Rounded" and L.fill.parts[1].shown, "the switch on: Rounded again")
+    check(not VP.choiceButtons["Skin"] and anyText(vigil, "Corner size: 100%") and anyText(vigil, "Shadow under the window and trackers")
+        and anyText(vigil, "Each section of a screen on its own card")
+        and anyText(vigil, "Motion: windows fade in, the splash slides, counts pulse") and anyText(vigil, "Accent color: as designed"), "Settings has the accent, corners, shadow, cards and motion")
     -- The accent color.
     local base = VP.theme()
     ui.accent = "Bone"
     check(VP.theme().accent == ns.ACCENTS.Bone and VP.theme().activeBorder == ns.ACCENTS.Bone and VP.theme().card == base.card, "an accent color replaces the theme's accent only")
-    ui.accent = nil
+    -- The switch.
+    ui.skinCorner, ui.skinShadow = 50, false
+    VP.layout()
+    check(VP.lookNow().card == 5 and not L.shadow.parts[1].shown, "the member's corners and shadow are drawn")
+    ns.setFeature(ui, "skins", false)
+    VP.layout()
+    check(VP.lookNow().card == 9 and L.shadow.parts[1].shown and VP.theme() == base, "the switch off: the look as it comes")
+    ns.setFeature(ui, "skins", true)
+    VP.layout()
+    check(VP.lookNow().card == 5 and VP.theme().accent == ns.ACCENTS.Bone, "the switch on: the member's choices again")
+    ui.accent, ui.skinCorner, ui.skinShadow = nil, nil, nil
+    VP.layout()
     check(VP.theme() == base, "and the theme's own returns")
     -- A game button.
     local button = env.CreateFrame("Button")
     rawset(button, "Left", button:CreateTexture())
     VP.skin(button)
-    check(button.udlBox and button.udlBox.parts[1].shown and button.udlBox.parts[1].texturePath:find("Button", 1, true), "a button is drawn from the button art")
-    ui.skin = "Bone"; VP.layout()
-    check(not button.udlBox.parts[1].shown, "and is square again with Bone")
-    ui.skin = nil; VP.layout()
+    check(button.udlDark and button.udlDark.parts[1].shown and button.udlDarkEdge.parts[1].shown and button.udlDark.art == "Tab"
+        and button.udlDark.color[1] == C.control[1], "a button is drawn from the button art, dark")
+    button.udlMain = true; VP.paintSkin(button)
+    check(button.udlDark.art == "TabOn" and button.udlGlow.parts[1].shown, "and the main button is crimson, with its glow")
     -- A tracker.
     VP.setTracker("daily", true)
     VP.drawTrackers()
     local tf = VP.trackerFrames.daily
-    check(tf and tf.lookFill and tf.lookFill.parts[1].shown and tf.lookBar.parts[1].shown and tf.lookShadow.parts[1].shown, "a tracker wears the skin too")
+    check(tf and tf.mPanel and tf.mPanel.back.parts[1].shown and tf.mPanel.edge.parts[1].shown and tf.mPanel.shadow.parts[1].shown and tf.mTop.shown, "a tracker wears the look too")
     ui.skinShadow = false
     VP.drawTrackers(); VP.layout()
-    check(not tf.lookShadow.parts[1].shown and not L.shadow.parts[1].shown and tf.lookFill.parts[1].shown, "shadow off: no shadow under the window or a tracker")
+    check(not L.shadow.parts[1].shown and tf.mPanel.back.parts[1].shown, "shadow off: no shadow under the window")
+    check(not tf.mPanel.shadow.parts[1].shown, "shadow off: no shadow under a tracker")
     ui.skinShadow = nil
     VP.drawTrackers(); VP.layout()
     -- 0.110.0: one icon set for the small buttons.
@@ -9256,27 +9333,22 @@ do
     local ihead = ih and ih:read(18)
     if ih then ih:close() end
     check(ihead and ihead:byte(13) == 128 and ihead:byte(17) == 32, "the icon sheet ships in the addon")
-    check(ns.skinOf({}, true).icons and not ns.skinOf({skin = "Bone"}, true).icons and not ns.skinOf({skinIcons = false}, true).icons
-        and not ns.skinOf({}, false).icons, "icons are drawn in every skin but Bone, unless the member wants letters")
     VP.layout(); VP.drawTrackers()
-    check(VP.close.lookIcon and VP.close.lookIcon.shown and VP.close.lookIcon.texturePath:find("Icons", 1, true) and VP.minimize.lookIcon.shown
-        and VP.gear.lookIcon.shown, "the close, fold and gear buttons wear drawn icons")
+    check(M.close.shown and M.close.icon.shown and M.gear.shown and M.gear.icon.shown and M.close.icon.texturePath:find("Icons", 1, true)
+        and VP.gear.lookIcon.shown, "the close, Settings and gear buttons wear drawn icons")
     check(tf.closeButton.lookIcon and tf.closeButton.lookIcon.shown and tf.optButton.lookIcon.shown, "and so do a tracker's small buttons")
-    local helps = 0
-    for _, hb in pairs(VP.helpButtons) do if hb.lookIcon and hb.lookIcon.shown then helps = helps + 1 end end
-    check(helps > 0, "and every ?")
+    check(M.help.shown, "Help stands in the title bar for every screen")
     ui.skinIcons = false
     VP.layout(); VP.drawTrackers()
-    check(not VP.close.lookIcon.shown and not tf.closeButton.lookIcon.shown, "Icons set to letters: the letters return")
+    check(not VP.gear.lookIcon.shown and not tf.closeButton.lookIcon.shown, "Icons set to letters: the letters return")
     ui.skinIcons = nil
-    ui.skin = "Bone"; VP.layout()
-    check(not VP.close.lookIcon.shown, "Bone keeps its letters")
-    ui.skin = nil; VP.layout(); VP.drawTrackers()
+    VP.layout(); VP.drawTrackers()
     VP.openTab("settings")
-    check(anyText(vigil, "Small buttons: icons from one set, or letters. Bone keeps letters"), "Settings, Look has the icons choice")
+    check(anyText(vigil, "Small buttons: icons from one set, or letters"), "Settings, Look has the icons choice")
     -- The test command and the check.
-    local lines = VP.check()
-    check(lines[63] and lines[63]:find("Skin: Rounded", 1, true) and not lines[63]:find("Bone", 1, true), "the check names the skin")
+    local said = false
+    for _, line in ipairs(VP.check()) do if line:find("corners 100%, shadow on, motion on, accent as designed", 1, true) then said = true end end
+    check(said, "the check says the member's look")
 end
 do
     -- 0.111.0: overhaul stage 4, the PvP tab on the frame. Three screens merge into their hosts.
@@ -9297,10 +9369,10 @@ do
     local cards = pe.cards
     check(cards.intel.shown and cards.intel.offMenu and not cards.worldpvp.offMenu, "Enemy intelligence leaves the side menu but stays the member's to open")
     check(ui.hidden.intel == nil, "a hidden choice on a merged screen is dropped")
-    check(VP.headerTitle.text == "World PvP" and VP.headerCaption.text == "Most Wanted, kill on sight, your kills and deaths", "World PvP has its title and one line")
+    check(VP.headerTitle.text == "WORLD PVP" and VP.headerCaption.text == "Most Wanted, kill on sight, your kills and deaths", "World PvP has its title and one line")
     check(VP.mainButton.shown and VP.mainButton.label.text == "Enemies near you", "its main button opens Enemy intelligence")
     VP.mainButton.scripts.OnClick(VP.mainButton)
-    check(VP.nav.view == "intel" and VP.headerTitle.text == "World PvP: Enemy intelligence", "the merged screen opens under its host's name")
+    check(VP.nav.view == "intel" and VP.headerTitle.text == "WORLD PVP: ENEMY INTELLIGENCE", "the merged screen opens under its host's name")
     check(VP.mainButton.shown and VP.mainButton.label.text == "World PvP", "and its main button leads back")
     VP.mainButton.scripts.OnClick(VP.mainButton)
     check(VP.nav.view == "worldpvp", "back on the host")
@@ -9312,7 +9384,7 @@ do
     end
     -- The Hunted: a themed name with a plain line.
     VP.openView("hunted")
-    check(VP.headerTitle.text == "The Hunted" and VP.headerCaption.text == "The enemies the guild hunts first, and the Ossuary of those it brought down",
+    check(VP.headerTitle.text == "THE HUNTED" and VP.headerCaption.text == "The enemies the guild hunts first, and the Ossuary of those it brought down",
         "The Hunted carries a plain line that says what the guild does")
     -- The gear leads to the screen's own part of Settings.
     VP.gearToggle()
@@ -9333,7 +9405,7 @@ do
     VP.openView("worldpvp")
     check(not cards.intel.offMenu and cards.intel.shown, "the switch off: each screen has its own menu row again")
     VP.openView("intel")
-    check(VP.headerTitle.text == "Enemy intelligence" and not VP.mainButton.shown, "under its own name, with no button back")
+    check(VP.headerTitle.text == "ENEMY INTELLIGENCE" and not VP.mainButton.shown, "under its own name, with no button back")
     ns.setFeature(ui, "merges", true)
     check(VP.runTest("merges"), "/bl test merges runs")
 end
@@ -9473,7 +9545,7 @@ do
     check(pe.cards.plan.offMenu and pe.cards.readiness.offMenu and pe.cards.judgments.offMenu and not pe.cards.path.offMenu,
         "the three merged Path screens are off the menu")
     VP.groupTabs[3].scripts.OnClick(VP.groupTabs[3])
-    check(VP.nav.view == "readiness" and VP.groupTabs[3].picked and VP.headerTitle.text == "My Path: Readiness", "a group tab opens its screen")
+    check(VP.nav.view == "readiness" and VP.groupTabs[3].picked and VP.headerTitle.text == "MY PATH: READINESS", "a group tab opens its screen")
     -- With Deed page off (0.127.0), the main button on Deed evidence opens Judgments as before.
     ns.setFeature(ui, "deedpage", false)
     VP.openView("evidence")
@@ -9506,13 +9578,13 @@ do
     VP.openView("plan")
     local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
     local function label(key) local l = VP.treeLabels[key]; return l and l.shown and l.text or "" end
-    check(#VP.planTabs == 3 and VP.planTabs[1].picked and VP.planTabs[1].name.text == "The Branch of Dread"
+    check(#VP.planTabs == 3 and VP.planTabs[1].picked and VP.planTabs[1].name.text == "Dread"
         and VP.planTabs[1].plain.text == "The guild's presence" and VP.planTabs[2].plain.text == "The guild's blade"
         and VP.planTabs[3].plain.text == "The guild's hunt" and VP.planTabs[1].favor.text == "0 Favor",
         "the planner has three branch tabs, each with its plain line and its Favor")
     for _, n in ipairs(VP.treeNodes) do
         if n.shown and not n.finalTile then
-            check(ns.branchOf(ns.catalog[n.questId].activity) == 1 and n.height == 34 and n.name.text == ns.catalog[n.questId].name,
+            check(ns.branchOf(ns.catalog[n.questId].activity) == 1 and n.height == 30 and n.name.text == ns.catalog[n.questId].name,
                 "a tile names its quest and belongs to the open branch")
         end
     end
@@ -9531,13 +9603,13 @@ do
     check(label("tsec0") == "MANDATORY, 15 FAVOR EACH" and label("tsec0s") == "0 picked, need 4" and label("tsec" .. rows[1] .. "s") == "Open"
         and label("tsec" .. rows[2] .. "s") == ("Locked. %d more Favor in Dread opens it"):format(rows[2]),
         "each section says its Favor once, and a locked row says what opens it")
-    check(nodeFor(first).stateName == "Open" and nodeFor(first).state.tileIcon == "ring"
-        and nodeFor(second).stateName == "Locked" and nodeFor(second).state.tileIcon == "lock" and nodeFor(second).rowLocked,
-        "open and locked tiles each carry their own icon")
+    check(nodeFor(first).stateName == "Open" and nodeFor(first).state.mMark == "plus"
+        and nodeFor(second).stateName == "Locked" and nodeFor(second).state.mMark == "lock" and nodeFor(second).rowLocked,
+        "an open tile carries a plus and a locked one a lock")
     VP.treeClick(nodeFor(second))
     check(not db.planChoices[second], "a locked tile can't be picked")
     VP.treeClick(nodeFor(first)); VP.treeClick(nodeFor(other))
-    check(db.planChoices[first] and nodeFor(first).stateName == "On your Path" and nodeFor(first).state.tileIcon == "dot"
+    check(db.planChoices[first] and nodeFor(first).stateName == "On your Path" and nodeFor(first).state.mMark == "check"
         and nodeFor(second).stateName == "Open" and VP.planTabs[1].favor.text == (rows[1] * 2) .. " Favor",
         "picking tiles puts them on the Path, opens the next row and counts on the tab")
     check(VP.planNext.shown and VP.planNext.text:find("Pick 15 more Mandatory quests", 1, true), "the planner names the one next step")
@@ -9579,10 +9651,10 @@ do
         db.sentPetitions = db.sentPetitions or {}
         db.sentPetitions[id] = true
         VP.drawPlanTree()
-        check(nodeFor(id).stateName == "Proof sent" and nodeFor(id).state.tileIcon == "sent", "a quest with proof sent says so")
+        check(nodeFor(id).stateName == "Proof sent" and nodeFor(id).state.mMark == "ring" and nodeFor(id).bg.color[1] == ns.UDL.soft[1], "a quest with proof sent has its own ground, and is not checked yet")
         db.judgments[id] = {status = "Verified"}
         VP.drawPlanTree()
-        check(nodeFor(id).stateName == "Verified" and nodeFor(id).state.tileIcon == "check", "a verified quest carries a check")
+        check(nodeFor(id).stateName == "Verified" and nodeFor(id).state.mMark == "check", "a verified quest carries a check")
         check(VP.planNext.text:find("Open a quest on your Path and send its proof", 1, true), "on an approved Path the next step is proof")
         db.judgments[id], db.sentPetitions[id] = was, wasSent
     end
@@ -9781,9 +9853,9 @@ do
     -- Tile size.
     local h0 = anyNode().height
     ui.tileSize = "Large"; pe.refresh()
-    check(h0 == 34 and anyNode().height == 42, "Tile size Large makes the tiles taller")
+    check(h0 == 30 and anyNode().height == 38, "Tile size Large makes the tiles taller")
     ui.tileSize = "Small"; pe.refresh()
-    check(anyNode().height == 30, "Tile size Small makes them shorter")
+    check(anyNode().height == 26, "Tile size Small makes them shorter")
     ui.tileSize = nil; pe.refresh()
     -- Clear and its undo.
     local rows = ns.treeRows("Squire", 1)
@@ -9913,6 +9985,13 @@ do
     rns.setFeature(rdb.ui, "pathreview", false)
     RP.openTab("council"); RP.openView("council")
     local cv = re.views.council
+    -- The Paths stand in a list. A line opens its Path.
+    local P = cv.lsPane
+    local row = P.rows[cv.udlCount]
+    check(P.shown and not (cv.lsBack and cv.lsBack.shown) and row.shown and row.name.text == "Vigil, Initiate" and row.chip.text == "New" and row.acts[1].text == "Send back" and row.acts[2].text == "Approve",
+        "the Path stands in the list, with a button for each answer")
+    row.scripts.OnClick(row)
+    check(not P.shown and cv.lsBack.shown and re.councilIndex == cv.udlCount, "its line opens the Path, with a way back")
     check(cv.send.shown and cv.outcome.shown and not cv.sealPath.shown and anyText(rumor, "Decision notes for the member"), "with Compact Path review off, the Council screen is as before")
     rns.setFeature(rdb.ui, "pathreview", true)
     re.refresh()
@@ -9976,23 +10055,15 @@ do
     ns.setFeature(ui, "titlebar", true)
     ui.emblemSize = nil
     VP.layout()
-    check(VP.barHeight == 42 and f.bannerFill.height == 42 and f.emblem.width == 34 and f.emblem.height == 34, "the title bar is 42 tall with the emblem at 34")
-    local h, up = VP.titleBar()
-    check(h == 42 and up == 14, "everything under the bar moves up by 14")
-    ui.emblemSize = "Small"; VP.layout()
-    check(f.emblem.width == 26, "Small is 26")
-    ui.emblemSize = "Large"; VP.layout()
-    check(f.emblem.width == 40 and f.emblem.width < VP.barHeight, "Large is 40 and still inside the bar")
+    local D, M = ns.MODERN, VP.modern
+    check(f.emblem.shown and f.emblem.width == D.emblem and f.emblem.height == D.emblem and M.ring.shown and D.emblem < D.ring and D.ring < D.bar,
+        "the emblem stands in its ring, inside the title bar")
+    check(M.rule.shown and M.rule.point[5] == -D.bar and D.tabsTop > D.bar and D.top > D.tabsTop + D.tabHeight, "the tabs and the screens stand under the bar")
     ui.emblemSize = nil
-    ns.setFeature(ui, "titlebar", false)
-    VP.layout()
-    h, up = VP.titleBar()
-    check(h == 56 and up == 0 and f.emblem.width == 46 and f.bannerFill.height == 56, "with Slim title bar off, the tall bar and the 46 emblem return")
-    ns.setFeature(ui, "titlebar", true)
     VP.layout()
     VP.openTab("settings")
     check(anyText(vigil, "The emblem in the title bar: 26, 34 or 40"), "Settings, Look has the Title emblem row")
-    check(ns.TEST_BY.titlebar.run():find("The title bar is 42 tall", 1, true), "/bl test titlebar says the bar's height")
+    check(ns.TEST_BY.titlebar.run():find("The title bar is " .. ns.MODERN.bar .. " tall", 1, true), "/bl test titlebar says the bar's height")
     VP.openTab("mypath")
 end
 
@@ -10008,7 +10079,7 @@ do
         check(line and #line <= 110 and not line:find("%.$"), key .. " states its one line")
     end
     VP.openView("runs")
-    check(VP.headerTitle.text == "Dungeons and raids" and VP.headerCaption.text == "Your runs, the guild's best times, keys, lockouts and boss cards", "Dungeons and raids has its title and one line")
+    check(VP.headerTitle.text == "DUNGEONS AND RAIDS" and VP.headerCaption.text == "Your runs, the guild's best times, keys, lockouts and boss cards", "Dungeons and raids has its title and one line")
     check(VP.mainButton.shown and VP.mainButton.label.text == "Dungeon guide", "its main button opens the Dungeon guide")
     VP.gearToggle()
     check(VP.gearPanel.shown and VP.gearPanel.all.label.text == "More in Settings: Bone Deck", "its gear links to its settings")
@@ -10097,7 +10168,7 @@ do
             check(cards[part].offMenu and not cards[host].offMenu and ui.hidden[part] == nil, label .. " leaves the menu, and a hidden choice on it is dropped")
             check(VP.mainButton.shown and VP.mainButton.label.text == label, VP.titles[host] .. " has the main button " .. label)
             VP.mainButton.scripts.OnClick(VP.mainButton)
-            check(VP.nav.view == part and VP.headerTitle.text == VP.titles[host] .. ": " .. VP.titles[part], label .. " opens under its host's name")
+            check(VP.nav.view == part and VP.headerTitle.text == (VP.titles[host] .. ": " .. VP.titles[part]):upper(), label .. " opens under its host's name")
             check(VP.mainButton.shown and VP.mainButton.label.text == VP.titles[host], "and its main button leads back")
             VP.mainButton.scripts.OnClick(VP.mainButton)
             check(VP.nav.view == host, "back on " .. VP.titles[host])
@@ -10201,7 +10272,7 @@ do
     for _, b in ipairs(RP.groupTabs) do if b.shown then names[#names+1] = b.label.text end end
     check(table.concat(names, ",") == "Guild Roster,Member Record,Mentor Evaluation", "the Guild Roster shows them as tabs: " .. table.concat(names, ","))
     RP.groupTabs[3].scripts.OnClick(RP.groupTabs[3])
-    check(RP.nav.view == "evaluation" and RP.headerTitle.text == "Guild Roster: Mentor Evaluation", "a tab opens the screen under the Roster's name")
+    check(RP.nav.view == "evaluation" and RP.headerTitle.text == "GUILD ROSTER: MENTOR EVALUATION", "a tab opens the screen under the Roster's name")
     RP.gearToggle()
     RP.openView("roster"); RP.gearToggle()
     check(RP.gearPanel.all.label.text == "More in Settings: Roster", "the Roster gear links to its settings")
@@ -10240,7 +10311,7 @@ do
     for _, b in ipairs(RP.groupTabs) do if b.shown then names[#names+1] = b.label.text end end
     check(table.concat(names, ",") == "Roster Book,Watch,Member Notes", "the Roster Book shows them as tabs: " .. table.concat(names, ","))
     RP.groupTabs[2].scripts.OnClick(RP.groupTabs[2])
-    check(RP.nav.view == "watch" and RP.headerTitle.text == "Roster Book: Watch", "a tab opens the screen under the Roster Book's name")
+    check(RP.nav.view == "watch" and RP.headerTitle.text == "ROSTER BOOK: WATCH", "a tab opens the screen under the Roster Book's name")
     RP.openView("guildnotices")
     check(RP.mainButton.shown and RP.mainButton.label.text == "Post notice", "Guild Notices has a Post notice button for Inner Council")
     RP.mainButton.scripts.OnClick(RP.mainButton)
@@ -10256,26 +10327,15 @@ do
     check(ns.TEST_BY.counciltab.run():find("Watch in Roster Book", 1, true), "/bl test counciltab says what is merged")
     RP.openTab("home")
 end
--- 0.124.0: the two window sizes, and the test of which screens fit.
+-- 0.124.0: the test of which screens fit.
 do
     local RP, ns = rumor.ns.panel, rumor.ns
     local re = rumor.ns.panelEnv
     local ui = re.db.ui
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-    check(ns.FEATURE_BY.winsize and ns.featureOn(ui, "winsize") and ns.wordFind("Window sizes") ~= nil, "a switch for Window sizes, on, and a Words entry")
-    check(RP.WINDOW_SIZES.Standard[1] == 860 and RP.WINDOW_SIZES.Compact[1] == 736 and RP.WINDOW_SIZES.Compact[2] == 484, "Standard is 860 by 680 and Compact is 736 by 484")
+    check(ns.FEATURE_BY.winsize and ns.featureOn(ui, "winsize") and ns.wordFind("Fit test") ~= nil, "a switch for the Fit test, on, and a Words entry")
     local w0, h0 = ui.width, ui.height
-    check(RP.windowSizeName(ui) == "Standard", "the window starts Standard: " .. tostring(ui.width) .. " by " .. tostring(ui.height))
-    RP.openTab("settings")
-    rumor.click("Compact window")
-    check(ui.width == 736 and ui.height == 484 and RP.windowSizeName(ui) == "Compact", "Compact window sets 736 by 484")
-    local fw, fh = RP.windowFloor(ui)
-    check(fw == 736 and fh == 484, "the window may be as small as Compact")
-    rumor.click("Standard window")
-    check(ui.width == 860 and ui.height == 680, "Standard window puts it back")
     ns.setFeature(ui, "winsize", false)
-    fw, fh = RP.windowFloor(ui)
-    check(fw == 810 and fh == 590, "with Window sizes off the old smallest size holds")
     check(tostring(ns.TEST_BY.fit.run()):find("off", 1, true), "/bl test fit says when the switch is off")
     ns.setFeature(ui, "winsize", true)
     -- Outside the game nothing can be measured, and the test says so.
@@ -10295,43 +10355,38 @@ do
     for k, v in pairs({GetLeft = 320, GetRight = 380, GetBottom = 110, GetTop = 124}) do rawset(over, k, function() return v end) end
     local sent0, recent0 = #rumor.env.sent, table.concat(ui.recent or {}, ",")
     local viewBefore = RP.nav.view
-    local fit, bad = RP.fitCheck(736, 484)
+    local fit, bad = RP.fitCheck(ns.MODERN.width, ns.MODERN.height)
     local why
     for _, b in ipairs(bad) do if b.key == "news" then why = b.why end end
     check(why and why:find("A line too low runs past the bottom", 1, true) and why:find("Over the button sits over a button", 1, true), "the test names what does not fit: " .. tostring(why))
-    check(ui.width == 860 and ui.height == 680 and RP.nav.view == viewBefore, "the window and the open screen come back after the test")
+    check(ui.width == w0 and ui.height == h0 and RP.nav.view == viewBefore, "the window and the open screen come back after the test")
     check(#rumor.env.sent == sent0 and table.concat(ui.recent or {}, ",") == recent0, "measuring sends nothing to the guild and leaves Recently opened alone")
     spill:Hide(); over:Hide()
     rawset(body, "GetBottom", nil)
     btn:Hide()
-    ui.width, ui.height = w0, h0
     RP.openTab("home")
 end
--- 0.125.0: tabs in the title bar, rows that fit, and every screen measured at 736 by 484.
+-- 0.125.0: the row of tabs, rows that fit, and every screen measured.
 do
     local RP, ns = rumor.ns.panel, rumor.ns
     local re = rumor.ns.panelEnv
     local ui = re.db.ui
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-    local keepMenu, keepW, keepH = ui.menu, ui.width, ui.height
     check(ns.FEATURE_BY.fitrows and ns.featureOn(ui, "fitrows") and ns.wordFind("Rows that fit") ~= nil, "a switch for Rows that fit, on, and a Words entry")
-    -- Compact puts the tabs in the title bar, and Standard gives the old menu back.
-    ui.menu = "top"; ui.width, ui.height = 860, 680
-    RP.openTab("settings")
-    rumor.click("Compact window")
-    check(ui.menu == "bar" and ui.menuBefore == "top" and ui.width == 736, "Compact window puts the tabs in the title bar")
-    RP.layout()
-    local home = RP.tabButtons.home
-    local p = home.point
-    check(p and p[1] == "TOPLEFT" and p[5] == -9 and home.height == 24 and not RP.tabRule.shown and not RP.railBg.shown, "the tabs sit in the 42 tall title bar, with no rail and no tab row")
-    check(RP.find.point[1] == "TOPLEFT" and RP.side.point and true, "Find a screen heads the list of screens")
-    rumor.click("Standard window")
-    check(ui.menu == "top" and ui.menuBefore == nil and ui.width == 860, "Standard window gives the menu back")
-    ui.menu = "side"; re.refresh()
-    rumor.click("Menu: side"); re.refresh(); check(ui.menu == "top", "Menu steps to the top")
-    rumor.click("Menu: top"); re.refresh(); check(ui.menu == "bar", "then to the title bar")
-    rumor.click("Menu: bar"); re.refresh(); check(ui.menu == "side", "then back down the side")
-    -- Measured with the harness's own layout: every screen of each rank fits Compact and the old sizes.
+    -- The tabs share one row under the title bar, inside the window, and the search stands in the bar above them.
+    RP.openTab("home"); RP.layout()
+    local at, inRow = 0, 0
+    for _, tab in ipairs(RP.TABS) do
+        local b = RP.tabButtons[tab.key]
+        if b.shown then
+            local p = b.point
+            check(p[1] == "TOPLEFT" and p[5] == -ns.MODERN.tabsTop and b.height == ns.MODERN.tabHeight and p[4] >= at, tab.title .. " stands in the row, clear of the tab before it")
+            at, inRow = p[4] + b.width, inRow + 1
+        end
+    end
+    check(inRow > 4 and at <= ns.MODERN.width, "the row fits the window: " .. inRow .. ", " .. at)
+    check(RP.find.shown and RP.find.points[1][2] == RP.modern.pill and RP.modern.pill.shown, "the search stands in the title bar")
+    -- Measured with the harness's own layout: every screen of each rank fits the window.
     ns.setFeature(ui, "merges", true)
     for _, c in ipairs({rumor, vigil, ghoul}) do
         local cui = c.ns.panelEnv.db.ui
@@ -10339,46 +10394,41 @@ do
         -- The switches a member has on by default; the harness starts some off for the older checks.
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, true) end
         c.env.geometry = true
-        local cm = cui.menu
-        for _, set in ipairs({{"bar", 736, 484}, {"side", 860, 680}}) do
-            cui.menu = set[1]
-            local fit, bad = c.ns.panel.fitCheck(set[2], set[3])
-            local names = {}
-            for _, b in ipairs(bad) do names[#names+1] = b.key .. ": " .. b.why end
-            check(#fit > 30 and #bad == 0, c.ns.panelEnv.me .. "'s screens fit at " .. set[2] .. " by " .. set[3] .. ": " .. table.concat(names, "; "))
-        end
-        cui.menu = cm
+        local G = c.ns.panel
+        -- The month's name is a label as wide as the screen, so its words are what counts beside the buttons of its row.
+        -- The harness counts six pixels a letter, and the line under Enemy intelligence is in the small font, under five.
+        rawset(G.calHeading, "GetStringWidth", function(self) return #self.text * 6 end)
+        rawset(G.calHeading, "GetRight", function(self) return self:GetLeft() + self:GetStringWidth() end)
+        G.openView("intel")
+        local foot = c.ns.panelEnv.views.intel.intelLook.foot
+        rawset(foot, "GetRight", function(self) return self:GetLeft() + #self.text * 5 end)
+        local fit, bad = G.fitCheck(c.ns.MODERN.width, c.ns.MODERN.height)
+        local names = {}
+        for _, b in ipairs(bad) do names[#names+1] = b.key .. ": " .. b.why end
+        check(#fit > 30 and #bad == 0, c.ns.panelEnv.me .. "'s screens fit: " .. table.concat(names, "; "))
+        rawset(G.calHeading, "GetStringWidth", nil); rawset(G.calHeading, "GetRight", nil); rawset(foot, "GetRight", nil)
         c.env.geometry = nil
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, false) end
     end
-    -- A row too wide packs and narrows; wide again, it goes back where it was drawn. Off, it stays as drawn.
+    -- A row too wide packs and narrows, in equal columns. Off, it stays as drawn.
     rumor.env.geometry = true
-    ui.menu, ui.width, ui.height = "bar", 736, 484
     local formWars = RP.formWars; RP.formWars = function() end   -- every button of the row, whatever form is open
     RP.layout(); RP.openView("wars")
     local truce
     for _, x in ipairs(rawget(re.views.wars, "kids")) do if x.text == "Truce" then truce = x end end
     local narrow = truce.points[1][4]
-    check(truce.udlFit and (narrow < 486 or truce.width < 70) and narrow + truce.width <= 544, "a row too wide for Compact packs and narrows: Truce at " .. tostring(narrow) .. ", " .. tostring(truce.width) .. " wide")
-    ui.menu, ui.width = "top", 900
-    RP.layout()
+    check(truce.udlFit and (narrow < 486 or truce.width < 70) and narrow + truce.width <= 544, "a row too wide for the window packs and narrows: Truce at " .. tostring(narrow) .. ", " .. tostring(truce.width) .. " wide")
     do
         local at, wide, ok = truce.points[1][4], truce.width, false
         for more = 3, 12 do local _, col, gap = RP.footColumns(re.views.wars:GetWidth(), more); ok = ok or at % (col + gap) == 0 and wide == col end
-        check(ok and wide >= 98, "a wider window keeps Truce in an equal column: " .. at .. ", " .. wide)
+        check(ok and wide >= 98, "Truce stands in an equal column: " .. at .. ", " .. wide)
     end
     ns.setFeature(ui, "fitrows", false)
-    ui.menu, ui.width = "bar", 736
     RP.layout()
     check(truce.points[1][4] == 486, "with Rows that fit off the row stays as drawn")
     RP.formWars = formWars
     ns.setFeature(ui, "fitrows", true)
     rumor.env.geometry = nil
-    -- A new install opens Compact.
-    local fresh = {ui = {}}
-    ns.startNew(fresh)
-    check(fresh.ui.width == 736 and fresh.ui.height == 484 and fresh.ui.menu == "bar" and fresh.ui.menuBefore == "side", "a new install opens at 736 by 484 with the tabs in the title bar")
-    ui.menu, ui.width, ui.height = keepMenu, keepW, keepH
     RP.layout()
     RP.openTab("home")
 end
@@ -10825,7 +10875,7 @@ do
     VP.setTrackerOpt("pvp", "lines", 1)
     check(says("Streak") and not says("7 days"), "Lines at most keeps the first ones")
     m.undo.scripts.OnClick(m.undo)
-    check(says("Last 24 h") and says("7 days") and m.color.text == "Color: the theme's" and not m.reset.shown, "Undo puts back what it was when the window opened")
+    check(says("Last 24 h") and says("7 days") and m.color.text == "Color: the usual" and not m.reset.shown, "Undo puts back what it was when the window opened")
     b = part("Last 24 h"); b.scripts.OnClick(b)
     m.reset.scripts.OnClick(m.reset)
     check(says("Last 24 h") and ui.trackers.pvp.hide == nil, "Reset puts one tracker back")
@@ -11258,7 +11308,7 @@ do
     env.SendChatMessage = send
     -- Settings: a Reset can be undone, a plain choice offers nothing.
     rdb.ui.undoSample = 5
-    RP.undoRun("Next theme", function() rdb.ui.undoSample = 6 end, "setting")
+    RP.undoRun("Accent", function() rdb.ui.undoSample = 6 end, "setting")
     check(not RP.undoPending, "a choice in Settings offers no Undo")
     RP.undoRun("Reset all", function() rdb.ui.undoSample = nil end, "setting")
     check(RP.undoPending and RP.undoNow() == "Undone: Reset all" and rdb.ui.undoSample == 6, "a Reset is taken back")
@@ -11456,8 +11506,6 @@ do
     local ui = vdb.ui
     if not ve.UDLBlackLedgerFrame.shown then ve.SlashCmdList.UDLBLACKLEDGER() end
     ve.geometry = true
-    local keep = {menu = ui.menu, width = ui.width, height = ui.height, skin = ui.skin}
-    ui.menu, ui.width, ui.height, ui.skin = "bar", 736, 484, nil
     vns.setFeature(ui, "skins", true)
     VP.lookFailed = nil
     VP.openTab("settings")
@@ -11466,18 +11514,27 @@ do
     -- Every small square button is painted.
     check(#VP.squares >= 3, "the small buttons are known: " .. #VP.squares)
     for i, b in ipairs(VP.squares) do check(b.lookFill and b.lookFill.color, "small button " .. i .. " is painted") end
-    -- Settings: nothing past the page's right edge, and no label under a button.
-    local room, over, under = VP.settingsScroll:GetWidth(), {}, {}
-    for row, parts in pairs(VP.settingParts) do
-        local first = math.huge
-        for _, p in ipairs(VP.settingShown(row)) do
-            if p.at + p.x:GetWidth() > room then over[#over+1] = row end
-            if p.at < 0 then over[#over+1] = -row end
-            first = math.min(first, p.at)
+    -- Settings: on every page nothing past the right edge, and no label under a button. Where each piece is drawn counts.
+    local room, over, under, seen = VP.settingsScroll:GetWidth(), {}, {}, 0
+    for g, group in ipairs(vns.MODERN_SETTINGS) do
+        for pill in ipairs(group.pills or {1}) do
+            VP.stGo(g, pill); VP.refreshSettings()
+            for _, sec in ipairs(VP.stSections()) do
+                for row = sec.row + 1, sec.row + sec.rows - 1 do
+                    local first = math.huge
+                    for _, p in ipairs(VP.settingShown(row) or {}) do
+                        local at = p.x.points[1][4]
+                        seen = seen + 1
+                        if at < 0 or at + p.x:GetWidth() > room then over[#over+1] = row end
+                        first = math.min(first, at)
+                    end
+                    local f = VP.settingLabels[row]
+                    if f and f.shown and f.text ~= "" and first < room and f.points[1][4] + f:GetWidth() > first then under[#under+1] = row end
+                end
+            end
         end
-        local f = VP.settingLabels[row]
-        if f and f.text ~= "" and first < room and 8 + f:GetWidth() > first then under[#under+1] = row end
     end
+    check(seen > 200, "every page was measured: " .. seen)
     check(#over == 0, "every Settings button is inside the page: rows " .. table.concat(over, ", "))
     check(#under == 0, "no Settings label runs under a button: rows " .. table.concat(under, ", "))
     -- The section list scrolls inside the side menu.
@@ -11488,25 +11545,24 @@ do
     check(sw and sw.udlSwitch.on and sw.udlSwitch.dot.points[1][1] == "RIGHT" and sw.width == 76, "On is a slide switch, its knob at the right")
     VP.switchPaint(sw, "Off")
     check(sw.udlSwitch.dot.points[1][1] == "LEFT", "Off has its knob at the left")
-    VP.switchPaint(sw, "Next skin")
+    VP.switchPaint(sw, "Change")
     check(not sw.udlSwitch.on and sw.width == sw.udlSwitch.width, "any other word is a button again")
     VP.switchPaint(sw, "On")
     -- Cards.
     local function cardsWord()
         return VP.choiceButtons["Section cards"].text == "Off"
     end
-    local host = VP.settingsContent
+    VP.stGo(VP.stFind("Icons")); VP.refreshSettings()
+    local open = VP.stSections()
     local carded = 0
-    for _, x in ipairs(VP.settingSections) do if x.host.lookCards and x.host.lookCards[1].fill.shown then carded = carded + 1 end end
-    host = VP.settingSections[1].host
-    check(VP.lookNow().cards and carded > 5 and host.lookCards[1].fill.shown, "each section sits on a card")
+    for _, x in ipairs(open) do if x.host:IsShown() and x.host.lookCards and x.host.lookCards[1].fill.shown then carded = carded + 1 end end
+    local host = open[1].host
+    check(VP.lookNow().cards and carded == #open and carded > 1, "each section sits on a card: " .. carded)
     ui.skinCards = false; VP.layout(); VP.refreshSettings()
     check(not VP.lookNow().cards and not host.lookCards[1].fill.shown and cardsWord(), "cards turn off in Settings, Look")
-    ui.skinCards = nil; ui.skin = "Bone"; VP.layout(); VP.refreshSettings()
-    check(not host.lookCards[1].fill.shown and not sw.udlSwitch.on and sw.width >= sw.udlSwitch.width, "Bone keeps the old look: no cards, no slide switches")
-    ui.skin = nil; VP.layout(); VP.refreshSettings()
-    check(host.lookCards[1].fill.shown and sw.udlSwitch.on, "Rounded has both again")
-    for k in pairs({menu = 1, width = 1, height = 1, skin = 1}) do ui[k] = keep[k] end
+    ui.skinCards = nil; VP.layout(); VP.refreshSettings()
+    check(host.lookCards[1].fill.shown and sw.udlSwitch.on, "and come back")
+    VP.stGo(1, 1)
     ve.geometry = nil
     VP.layout()
 end
@@ -11803,7 +11859,7 @@ do
     -- World PvP shows both.
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openView("worldpvp")
-    check(anyText(vigil, "Skarnok: killed Morth") and anyText(vigil, "2 strikes") and anyText(vigil, "Guild strikes"), "World PvP lists the name and the guild's strikes")
+    check(anyText(vigil, "Skarnok  |cffc4b398killed Morth") and anyText(vigil, "2 strikes") and anyText(vigil, "GUILD STRIKES"), "World PvP lists the name and the guild's strikes")
     local go = VP.kosRowClick("  Skarnok: killed Morth in Durotar")
     check(type(go) == "function", "a name's line is a button")
     vigil.ns.warRecord(vdb).enemies.Skarnok = vigil.ns.warRecord(vdb).enemies.Skarnok or {name = "Skarnok"}
@@ -11815,7 +11871,7 @@ do
     VP.openView("bounties")
     for i, b in ipairs(VP.boardRows()) do if b.auto and b.target == "Skarnok" then VP.bounty = i end end
     VP.refreshBounties()
-    check(VP.pledgeButton.shown and VP.pledgeBox.shown and anyText(vigil, "Skarnok: 10 Souls. Killed Morth"), "Bounties shows the automatic bounty with a pledge box")
+    check(VP.pledgeButton.shown and VP.pledgeBox.shown and anyText(vigil, "SKARNOK") and anyText(vigil, "10 Souls. Open until claimed") and anyText(vigil, "Killed Morth"), "Bounties shows the automatic bounty with a pledge box")
     VP.pledgeBox:SetText("15")
     vigil.click("Pledge gold")
     network()
@@ -11847,17 +11903,20 @@ do
     RP.setKosRule("council"); network()
     rawset(morth.ns.panelEnv, "C_DeathRecap", nil)
     morth.env.game.target, morth.env.game.targetDead = saved[3], saved[4]
-    -- In a small window the wanted are lines, so the lists under them keep their room.
-    local env = vigil.env
-    local wide, high = env.UDLBlackLedgerFrame:GetWidth(), env.UDLBlackLedgerFrame:GetHeight()
+    -- The wanted stand in a table. Where it has no room for all, the rest are lines in the list under it, so none is lost.
+    local view = vigil.ns.panelEnv.views.worldpvp
+    local wasWanted, tall, count = ns.mostWanted, view.height, vdb.ui.wantedCount
+    ns.mostWanted = function(_, _, _, n) local out = {}; for i = 1, n do out[i] = {name = "Foe" .. string.char(96 + i), class = "MAGE", guild = "Silver Vow", killedUs = 20 - i, weKilled = i, victims = 1, tags = {}} end return out end
+    vdb.ui.wantedCount = 10
     VP.openView("worldpvp")
-    env.UDLBlackLedgerFrame:SetSize(736, 484)
+    local function names() local n = 0; for i, r in ipairs(view.mWanted.rows) do if r.shown then n = n + 1; check(r.whoParts.name == "Foe" .. string.char(96 + i) and r.cols[4].text == tostring(20 - i), "row " .. i .. " has the name and the count") end end return n end
+    view.height = 600; VP.refreshWorldPvp()
+    check(names() == 10, "a table with room shows all ten")
+    view.height = 300; VP.refreshWorldPvp()
+    local held = names()
+    check(held > 0 and held < 10 and anyText(vigil, "MORE OF THE MOST WANTED") and anyText(vigil, VP.ROMAN[held + 1] .. ". Foe" .. string.char(97 + held) .. " <Silver Vow>: killed " .. 19 - held .. " of us") and anyText(vigil, "X. Foej"), "with less room the rest are lines: " .. held)
+    ns.mostWanted, view.height, vdb.ui.wantedCount = wasWanted, tall, count
     VP.refreshWorldPvp()
-    check(not VP.posters[1].shown and anyText(vigil, "I. "), "a small window lists the wanted as lines")
-    env.UDLBlackLedgerFrame:SetSize(860, 680)
-    VP.refreshWorldPvp()
-    check(VP.posters[1].shown, "a larger one shows the posters")
-    env.UDLBlackLedgerFrame:SetSize(wide, high)
     -- Marks count 1 to 3.
     VP.mkSample, VP.mkSampleN = "strikes", 3
     VP.muTargetMark()
@@ -11917,7 +11976,7 @@ do
     network()
 end
 do
-    -- 0.143.0: a right-click picks a tile, the Mandatory outline and the red buttons.
+    -- 0.143.0: a right-click picks a tile, and the Mandatory outline.
     local c = ghoul
     local P, db = c.ns.panel, c.env.UDLBlackLedgerCharDB
     if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -11970,17 +12029,11 @@ do
     local yellow = c.ns.mandatoryEdge({})
     check(yellow.key == "yellow" and c.ns.mandatoryEdge({mandatoryEdge = "state"}).rgb == nil and c.ns.mandatoryEdge({mandatoryEdge = "nonsense"}) == yellow,
         "the Mandatory outline is yellow until a member picks another")
-    -- A small window gives the kinds of deed's room to the tiles.
-    local f = c.env.UDLBlackLedgerFrame
-    local wide, high = f:GetWidth(), f:GetHeight()
-    local topWas = P.planTreeTop
-    check(P.kindLegendHead.shown, "a tall window shows the kinds of deed")
-    f:SetSize(736, 484); c.ns.panelEnv.refreshPlan()
-    check(not P.kindLegendHead.shown and P.planTreeTop < topWas, "a small one gives their room to the tiles")
-    f:SetSize(wide, high); c.ns.panelEnv.refreshPlan()
-    check(P.kindLegendHead.shown and P.planTreeTop == topWas, "and they come back")
-    -- The red buttons.
-    check(c.ns.skinOf({}).red and not c.ns.skinOf({skinRed = false}).red and not c.ns.skinOf({skin = "Bone"}).red, "red buttons are on, can be off, and Bone keeps the old look")
+    -- The tiles have the room of the kinds of deed: each branch names its kinds, and a tile explains its own.
+    check(not P.kindLegendHead.shown and anyText(c, c.ns.TREE_BRANCHES[1].kinds), "the branch names its kinds of deed")
+    local tip = {}
+    for _, l in ipairs(P.treeTooltipLines(m)) do tip[#tip+1] = l[1] end
+    check(table.concat(tip, "\n"):find(P.KIND_TEXT[c.ns.catalog[m.questId].activity], 1, true), "and a tile says what its kind means")
     P.treePlanning = nil
     db.path, db.planChoices, db.planPicks, db.ui.tileClick = was[1], was[2], was[3], was[4]
 end
@@ -12170,7 +12223,7 @@ do
     check(VP.trackerFrames.rescue and VP.trackerFrames.rescue.shown and VP.trackerFrames.rescue.lineButtons[1].shown and VP.trackerFrames.rescue.lineButtons[1].text == "I'm coming", "the tracker has an I'm coming button")
     if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openView("worldpvp")
-    check(anyText(vigil, "Calls to Arms now"), "World PvP lists the open call")
+    check(anyText(vigil, "CALLS TO ARMS NOW"), "World PvP lists the open call")
     check(ns.TEST_BY.rescuer.run():find("samples for 20 seconds", 1, true), "/bl test rescuer shows samples")
     VP.rescueSample = nil
     for _, c in pairs(clients) do
@@ -12975,7 +13028,7 @@ do
     vdb.runs = nil; VP.refresh()
     check(VP.nav.view == "runs" and ns.SHAPES and ns.SHAPES.runs.empty(vdb) == nil, "with no run recorded the lines still show")
     vdb.runs = wasRuns; VP.refresh()
-    check(anyText(vigil, "Raid fill-ins (select a line)") and anyText(vigil, "Stop looking"), "Dungeons and raids has the lines")
+    check(anyText(vigil, "RAID FILL-INS (SELECT A LINE)") and anyText(vigil, "Stop looking"), "Dungeons and raids has the lines")
     VP.fillStop()
     -- Sign-ups: the member and the leader are warned.
     local when = "2031-05-05 20:00"
@@ -13139,7 +13192,7 @@ do
     VP.openView("home"); VP.drawWhatDo(VP.unRow and VP.unRow.parent or env.UDLBlackLedgerFrame, 0)
     check(VP.unRow and VP.unRow.text:GetText():find("Unfinished business", 1, true), "right under What should I do now")
     VP.unOpenAt = "Scholomance"; VP.openView("runs")
-    check(anyText(vigil, "Unfinished business (select one)") and anyText(vigil, "Ask 1 online member to go to Scholomance") and anyText(vigil, "Hide Scholomance"), "Dungeons and raids has the list, the ask and Hide")
+    check(anyText(vigil, "UNFINISHED BUSINESS (SELECT ONE)") and anyText(vigil, "Ask 1 online member to go to Scholomance") and anyText(vigil, "Hide Scholomance"), "Dungeons and raids has the list, the ask and Hide")
     check(VP.unClick("ask:Scholomance"):find("Asked 1 member to go to Scholomance", 1, true) and not pcall(VP.unAsk, "Scholomance"), "one click asks them, once a minute")
     network()
     check(mdb.unfinished.asks.vigil and alerts[#alerts]:find("unfinask: Vigil goes to Scholomance", 1, true) and next(vdb.unfinished.mine.yes) == nil, "Morth is asked, and nothing is said for them")
@@ -13980,57 +14033,47 @@ do
 end
 
 do
-    -- 0.155.0: Settings in groups that open and fold.
-    local VP, RP, ui = vigil.ns.panel, rumor.ns.panel, vigil.env.UDLBlackLedgerCharDB.ui
-    local keep = ui.settingsOpen
-    ui.settingsOpen = nil
-    -- Every section stands in exactly one group.
-    local count = {}
-    for _, g in ipairs(VP.SETTING_GROUPS) do
-        check(g.name ~= "" and #g.sections > 0, "a group has a name and sections")
-        for _, n in ipairs(g.sections) do count[n] = (count[n] or 0) + 1 end
-    end
-    local known = {}
-    for _, s in ipairs(VP.settingSections) do known[s.text] = true; check(count[s.text] == 1, s.text .. " stands in one group") end
-    for n in pairs(count) do check(known[n], n .. " is a section") end
-    -- Untouched: the first group is open, and the page is short.
-    VP.openTab("settings")
-    check(VP.lookFailed == nil, "Settings drew: " .. tostring(VP.lookFailed))
+    -- 0.155.0: Settings in pages, one part of the list at a time.
+    local VP, RP, ns = vigil.ns.panel, rumor.ns.panel, vigil.ns
     local by = {}
     for _, s in ipairs(VP.settingSections) do by[s.text] = s end
-    check(by["This character"].host:IsShown() and not by.Trackers.host:IsShown() and not by["Nameplate marks"].host:IsShown(), "only the first group is open")
-    local short = VP.settingsContent:GetHeight()
-    check(#VP.settingHeads == #VP.SETTING_GROUPS and VP.settingHeads[7].label:GetText() == "+ PvP" and (VP.settingHeads[7].caption:GetText():find("Nameplate marks", 1, true) or VP.settingHeads[7].caption:GetText():find(" more$")), "a folded group names what it holds")
-    -- A click opens it and pushes the next group down, a second folds it.
-    local after = VP.settingHeads[8].y
-    VP.settingHeads[7].scripts.OnClick(VP.settingHeads[7])
-    check(by["Nameplate marks"].host:IsShown() and VP.settingHeads[7].label:GetText() == "- PvP" and VP.settingHeads[8].y > after and VP.settingsContent:GetHeight() > short, "a click opens it")
-    -- Nothing overlaps: sections and heads follow each other.
-    local spots = {}
-    for _, h in ipairs(VP.settingHeads) do spots[#spots+1] = {h.y, h.y + 28} end
-    for _, s in ipairs(VP.settingSections) do if s.y and s.label:IsShown() then spots[#spots+1] = {s.y, s.y + s.rows * 30} end end
-    table.sort(spots, function(a, b) return a[1] < b[1] end)
-    for i = 2, #spots do check(spots[i][1] >= spots[i - 1][2], "nothing overlaps at " .. i) end
-    VP.settingHeads[7].scripts.OnClick(VP.settingHeads[7])
-    check(not by["Nameplate marks"].host:IsShown() and VP.settingsContent:GetHeight() == short, "and folds it")
-    -- The way in from elsewhere opens the group it needs.
-    VP.settingsGoto("Nameplate marks")
-    check(by["Nameplate marks"].host:IsShown() and by["Nameplate marks"].y > 0, "a link to a section opens its group")
-    -- The list on the left.
+    -- Every name on a page is a section, and each stands once.
+    local count = {}
+    for _, g in ipairs(ns.MODERN_SETTINGS) do
+        for _, p in ipairs(g.pills or {{g.name, g.sections}}) do
+            check(p[1] ~= "" and #p[2] > 0, "a page has a name and sections")
+            for _, n in ipairs(p[2]) do count[n] = (count[n] or 0) + 1; check(by[n], n .. " is a section") end
+        end
+    end
+    for n in pairs(by) do check(count[n] == 1, n .. " stands on one page") end
+    -- Untouched: the first page is open, and nothing of the others.
+    VP.stAt = nil
+    VP.openTab("settings"); VP.layout()
+    check(VP.lookFailed == nil, "Settings drew: " .. tostring(VP.lookFailed))
+    check(by.Window.host:IsShown() and not by.Trackers.host:IsShown() and not by["Nameplate marks"].host:IsShown() and not by["This character"].host:IsShown(), "only the first page is open")
+    -- The list on the left names every page. A click opens one, with its sections under its name.
     local function links() local out = {}; for _, b in ipairs(VP.settingLinks) do if b:IsShown() then out[#out+1] = b.label:GetText() end end return table.concat(out, "|") end
-    VP.layout()
-    check(links():find("- PvP|Nearby enemies|Nameplate marks", 1, true) and links():find("+ Trackers", 1, true), "the list on the left opens and folds with them: " .. links())
-    VP.settingLinks[1].scripts.OnClick(VP.settingLinks[1])
-    check(VP.settingsAllOpen() and VP.settingLinks[1].label:GetText() == "Fold all" and by.Trackers.host:IsShown() and not by.Trackers.label:IsShown(), "Open all, and a group of one has no second heading")
-    VP.settingLinks[1].scripts.OnClick(VP.settingLinks[1])
-    check(not by["This character"].host:IsShown() and VP.settingLinks[1].label:GetText() == "Open all", "Fold all")
+    local function link(text) for _, b in ipairs(VP.settingLinks) do if b:IsShown() and b.label:GetText() == text then return b end end end
+    for _, g in ipairs(ns.MODERN_SETTINGS) do check(link(g.name), "the list has " .. g.name) end
+    link("PvP").scripts.OnClick(link("PvP"))
+    check(by["Nameplate marks"].host:IsShown() and not by.Window.host:IsShown() and links():find("PvP|Nearby enemies|Nameplate marks", 1, true), "a click opens its page, and the list has its sections: " .. links())
+    -- Nothing overlaps: the sections follow each other.
+    local last = 0
+    for _, s in ipairs(VP.stSections()) do check(s.y >= last and s.label:IsShown(), s.text .. " stands under the one before it"); last = s.y + s.tall end
+    check(VP.settingsContent:GetHeight() >= last, "the page holds them all")
+    link("Dungeons").scripts.OnClick(link("Dungeons"))
+    check(not by["Nameplate marks"].host:IsShown() and by["Leader calls"].host:IsShown() and not links():find("Nameplate marks", 1, true), "another page takes its place")
+    -- The way in from elsewhere opens the page it needs.
+    VP.settingsGoto("Nameplate marks")
+    check(by["Nameplate marks"].host:IsShown() and by["Nameplate marks"].y > 0, "a link to a section opens its page")
+    VP.settingsGoto("Trackers")
+    check(by.Trackers.host:IsShown() and VP.stAt.group == 1, "and its pill")
     -- Practice shows only to those who may use it.
-    RP.settingsGoto("Practice")
+    RP.settingsGoto("Practice"); VP.settingsGoto("Practice")
     local rp
     for _, s in ipairs(RP.settingSections) do if s.text == "Practice" then rp = s end end
-    check(rp.host:IsShown() == (RP.canPractice() and true or false) and not by.Practice.host:IsShown(), "Practice is for those who may use it")
-    ui.settingsOpen = keep
-    rumor.env.UDLBlackLedgerCharDB.ui.settingsOpen = nil
+    check(rp.host:IsShown() == (RP.canPractice() and true or false) and by.Characters.host:IsShown() and not by.Practice.host:IsShown(), "Practice is for those who may use it")
+    VP.stGo(1, 1); RP.stGo(1, 1)
     VP.openTab("home"); RP.openTab("home")
 end
 do
@@ -14756,24 +14799,24 @@ do
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 do
-    -- 0.160.0: every button red, the War Room on cards and tracker rows on cards.
+    -- 0.160.0: the main button crimson, the War Room on cards and tracker rows on cards.
     local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
     local vdb = env.UDLBlackLedgerCharDB
     local ui, now = vdb.ui, env.time()
-    local kept = {skin = ui.skin, red = ui.skinRed, cards = ui.skinCards, room = ui.warroom, bounties = vdb.bounties, hunted = vdb.hunted, crown = vdb.crown, souls = vdb.souls, nearby = VP.nearby, intel = VP.intelList, war = vdb.guildWar, counts = VP.counts}
-    ui.skin, ui.skinRed, ui.skinCards = nil, nil, nil
+    local kept = {cards = ui.skinCards, room = ui.warroom, bounties = vdb.bounties, hunted = vdb.hunted, crown = vdb.crown, souls = vdb.souls, nearby = VP.nearby, intel = VP.intelList, war = vdb.guildWar, counts = VP.counts}
+    ui.skinCards = nil
     for _, k in ipairs({"skins", "warroom", "souls", "hunted", "crown", "enemycard"}) do ns.setFeature(ui, k, true) end
     VP.layout()
     -- The buttons.
     local b = env.CreateFrame("Button")
     rawset(b, "Left", b:CreateTexture())
     VP.skin(b)
-    local function art() return b.udlBox.parts[5].texturePath end
-    check(art():find("ButtonRed", 1, true), "any button with words is the emblem's red")
-    ui.skinRed = false; VP.layout()
-    check(art():find("Skin\\Button$"), "one switch gives the theme's own color back, at once")
-    ui.skinRed = nil; VP.layout()
-    check(art():find("ButtonRed", 1, true), "and the red again")
+    local function art() return b.udlDark.parts[5].texturePath end
+    check(b.udlDark.shown and art():find("Tab$") and not (b.udlGlow and b.udlGlow.shown), "a button with words has the dark face")
+    b.udlMain = true; VP.paintSkin(b)
+    check(b.udlDark.shown and art():find("TabOn$") and b.udlGlow.shown, "the main one is crimson, with its glow")
+    b.udlMain = nil; VP.paintSkin(b)
+    check(art():find("Tab$") and not b.udlGlow.shown, "and dark again")
     -- The War Room.
     ui.warroom = nil
     vdb.bounties = {a = {id = "a", status = "Open", target = "Bigfoe", gold = 60, placedAt = "1", expiresOn = "2099-01-01"}, b = {id = "b", status = "Open", target = "Smallfoe", gold = 25, placedAt = "2", expiresOn = "2099-01-01"}}
@@ -14800,9 +14843,6 @@ do
     ui.soulsOff = true; VP.openView("warroom"); VP.refreshWarRoom()
     check(VP.wrTiles[1].name.text == "Kills today", "with Souls off their numbers leave")
     ui.soulsOff = nil
-    ui.skin = "Bone"; VP.layout(); VP.refreshWarRoom()
-    check(not VP.wrArea.shown and VP.wrFlat.shown and VP.wrHeading.shown, "Bone keeps the list it had")
-    ui.skin = nil; VP.layout(); VP.refreshWarRoom()
     -- The trackers.
     VP.nearby = {}
     for _, e in ipairs({{"Bigfoe", "MAGE", 58}, {"Topfoe", "ROGUE", 60}, {"Plainfoe", "HUNTER", 57}}) do ns.noteEnemy(VP.nearby, {name = e[1], class = e[2], level = e[3], guild = "Sample Guild", source = "nameplate"}, now) end
@@ -14823,11 +14863,8 @@ do
     ui.trackerCards = false; VP.drawTracker("nearby")
     check(not f.count.shown, "all of them can")
     ui.trackerCards = true
-    ui.skin = "Bone"; VP.drawTracker("nearby")
-    check(not f.count.shown and not f.cards[1].fill.shown, "Bone keeps lines")
-    ui.skin = nil
     -- Put back.
-    ui.skin, ui.skinRed, ui.skinCards, ui.warroom = kept.skin, kept.red, kept.cards, kept.room
+    ui.skinCards, ui.warroom = kept.cards, kept.room
     vdb.bounties, vdb.hunted, vdb.crown, vdb.souls, vdb.guildWar = kept.bounties, kept.hunted, kept.crown, kept.souls, kept.war
     VP.nearby, VP.intelList, VP.counts = kept.nearby, kept.intel, kept.counts
     VP.layout()
@@ -14837,8 +14874,8 @@ do
     local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
     local vdb = env.UDLBlackLedgerCharDB
     local ui = vdb.ui
-    local kept = {skin = ui.skin, cards = ui.skinCards, splash = ui.splash, alerts = ui.alerts, open = ui.settingsOpen}
-    ui.skin, ui.skinCards, ui.alerts = nil, nil, nil
+    local kept = {cards = ui.skinCards, splash = ui.splash, alerts = ui.alerts}
+    ui.skinCards, ui.alerts = nil, nil
     ns.setFeature(ui, "skins", true); ns.setFeature(ui, "splash", true)
     VP.layout()
     local function split(kind, text) return table.concat({ns.splashSplit({kind = kind, text = text})}, " | ") end
@@ -14878,13 +14915,15 @@ do
     end
     check(found and found:find("Banner, chat line", 1, true), "its row in the alert center shows them under its name")
     check(two, "and a feature switch has its fact under its name")
+    -- One panel for a whole section, and none for a row.
+    local center
+    for _, s in ipairs(VP.settingSections) do if s.text == "Alert center" then center = s end end
     local pool = VP.settingsContent.lookCards
-    check(pool and pool[1].fill.shown and #pool < 60, "only the rows in view have a card: " .. tostring(pool and #pool))
-    ui.skin = "Bone"; VP.layout(); VP.refreshSettings()
-    local plain
-    for _, fs in pairs(VP.settingLabels) do if fs.text and fs.text:find("Souls of the Slain: ", 1, true) then plain = true end end
-    check(plain and not pool[1].fill.shown, "Bone keeps one line")
-    ui.skin, ui.skinCards, ui.splash, ui.alerts, ui.settingsOpen = kept.skin, kept.cards, kept.splash, kept.alerts, kept.open
+    check(center.host:IsShown() and center.host.lookCards[1].fill.shown and not (pool and pool[1] and pool[1].fill.shown), "its section is one panel")
+    ui.skinCards = false; VP.layout(); VP.refreshSettings()
+    check(center.host:IsShown() and not center.host.lookCards[1].fill.shown, "and has none with section cards off")
+    ui.skinCards, ui.splash, ui.alerts = kept.cards, kept.splash, kept.alerts
+    VP.stGo(1, 1)
     VP.layout(); VP.refreshSettings()
 end
 do
@@ -14906,8 +14945,8 @@ do
     local ui, now = vdb.ui, env.time()
     local kept = {trackers = ui.trackers, merge = ui.features.partmerge, moved = ui.partsMoved, profile = ui.profile, quiet = ui.pvpQuiet, off = ui.trackersOff,
         souls = vdb.souls, phyl = vdb.phylactery, nearby = VP.nearby, intel = VP.intelList, last = VP.intelLast, mu = VP.muSample, lw = VP.lastWordLines, war = vdb.war,
-        fight = VP.fightList, ferry = ns.ferryList, wanted = ns.mostWanted, combat = VP.inCombat, scroll = ui.skin, wars = VP.warSample}
-    ui.skin, ui.trackersOff, VP.inCombat = nil, nil, false
+        fight = VP.fightList, ferry = ns.ferryList, wanted = ns.mostWanted, combat = VP.inCombat, pieces = ui.pieces, wars = VP.warSample}
+    ui.trackersOff, VP.inCombat, ui.pieces = nil, false, nil
     for _, k in ipairs({"skins", "souls", "phylactery", "lastword", "bloodmoon", "wars", "trackerlook"}) do ns.setFeature(ui, k, true) end
     local on = {}
     for _, p in ipairs(ns.TRACKER_MERGE_ORDER) do on[p] = true end
@@ -14978,9 +15017,13 @@ do
     VP.ferryJoin, VP.ferryInvite = fj, fi
     -- Nearby enemies: the alert on top for its 8 seconds, in an instance too.
     VP.nearby, VP.intelList = {}, {}
-    VP.intelLast = {text = "Rogue near you", at = now, kind = "stealth"}
-    VP.drawTracker("intelalert")
-    check(up("nearby") and not up("intelalert") and has("nearby", "Rogue near you") and frameOf("nearby").title.text == "Enemy alert", "the enemy alert shows in Nearby enemies")
+    VP.intelLast = {text = "Rogue near you", at = now, kind = "stealth", name = "Topfoe"}
+    VP.drawTracker("intelalert"); VP.enemyDraw()
+    check(VP.enemyPiece.shown and VP.enemyPiece.name.text == "TOPFOE IS IN STEALTH" and not up("nearby") and not up("intelalert"), "the enemy alert is a card of its own, and no tracker says it twice")
+    VP.pieceSet("enemy", "show", false)
+    VP.drawTracker("intelalert"); VP.enemyDraw()
+    check(not VP.enemyPiece.shown, "the card can be off")
+    check(up("nearby") and not up("intelalert") and has("nearby", "Rogue near you") and frameOf("nearby").title.text == "Enemy alert", "then the enemy alert shows in Nearby enemies")
     VP.intelLast.at = now - 60
     VP.drawTracker("nearby")
     check(not up("nearby"), "and leaves with nothing near")
@@ -15022,7 +15065,7 @@ do
     check(up("souls") and up("phylactery") and up("lastword") and up("ferry") and not has("souls", "Avenge me") and frameOf("souls").title.text == "Souls", "Merged parts off: every tracker stands alone")
     -- Put back.
     ui.trackers, ui.features.partmerge, ui.partsMoved, ui.profile, ui.pvpQuiet, ui.trackersOff = kept.trackers, kept.merge, kept.moved, kept.profile, kept.quiet, kept.off
-    vdb.souls, vdb.phylactery, vdb.war, ui.skin = kept.souls, kept.phyl, kept.war, kept.scroll
+    vdb.souls, vdb.phylactery, vdb.war, ui.pieces = kept.souls, kept.phyl, kept.war, kept.pieces
     VP.nearby, VP.intelList, VP.intelLast, VP.muSample, VP.lastWordLines, VP.fightList, VP.inCombat, VP.warSample = kept.nearby, kept.intel, kept.last, kept.mu, kept.lw, kept.fight, kept.combat, kept.wars
     ns.ferryList, ns.mostWanted = kept.ferry, kept.wanted
     VP.drawTrackers()
@@ -15268,16 +15311,15 @@ do
 end
 
 do
-    -- 0.165.0: the window dragged to size. tests/addon/fit.lua measures every screen; here are the rules it leans on.
+    -- 0.165.0: narrow and wide places. tests/addon/fit.lua measures every screen; here are the rules it leans on.
     local ns, VP = vigil.ns, vigil.ns.panel
     local G, P = ns.panelEnv.G, ns.panelEnv
-    check(type(G.sizeTick) == "function" and pcall(G.sizeTick, 1, true), "the open screen draws again when the corner is let go")
     local tab = G.tabFrames.mypath
     check(G.drawJourney(tab, -48, 400) >= 64 and G.journey.chips[1].width == 86, "four rank boxes share a narrow row")
     check(G.drawJourney(tab, -48, 1200) == 64 and G.journey.chips[1].width == 124, "a wide window keeps them as drawn")
     local def
     for _, t in ipairs(ns.TESTS or {}) do if t.key == "fit" then def = t end end
-    if def then check(def.about:find("three sizes", 1, true) ~= nil, "/bl test fit opens every screen at three sizes") end
+    if def then check(def.about:find("opens every screen", 1, true) ~= nil, "/bl test fit opens every screen") end
 end
 
 do
@@ -15833,48 +15875,25 @@ do
 end
 
 do
-    -- 0.170.1: Settings fits its page after every change of size, and practice shows by the rank being played.
+    -- 0.170.1: practice shows by the rank being played.
     local ns, env = rumor.ns, rumor.env
     local G, frame = ns.panelEnv.G, env.UDLBlackLedgerFrame
     local ui = env.UDLBlackLedgerCharDB.ui
     local function slash(text) return env.SlashCmdList.UDLBLACKLEDGER(text) end
     if G.practice then slash("practice end") end
-    local keep = {menu = ui.menu, w = ui.width, h = ui.height, open = ui.settingsOpen, geo = env.geometry, shown = frame.shown, fw = frame.width, fh = frame.height, mode = ui.practiceMode}
+    local keep = {geo = env.geometry, shown = frame.shown, mode = ui.practiceMode}
     env.geometry = true
-    ui.menu, ui.width, ui.height = "side", 1200, 700
     frame.shown = true
-    G.openView("settings")
-    for _, g in ipairs(G.SETTING_GROUPS) do G.settingGroupSet(g.key, true) end
-    local function worst()
-        local room, over = G.settingsScroll:GetWidth(), 0
-        for row = 1, G.settingRows do
-            for _, p in ipairs(G.settingShown(row) or {}) do over = math.max(over, (p.at or p.px) + p.x:GetWidth() - room) end
-        end
-        return over, room
-    end
-    G.lookFailed = nil
-    G.sizing = true
-    local rooms = {}
-    for _, w in ipairs({1200, 900, 736, 1000, 736}) do
-        frame:SetSize(w, 500)
-        frame.scripts.OnSizeChanged(frame)
-        local over, room = worst()
-        rooms[#rooms+1] = room
-        check(not G.lookFailed, "Settings fits without an error at " .. w .. ": " .. tostring(G.lookFailed))
-        check(over <= 0, ("no button of Settings passes the edge at %d: %d over"):format(w, over))
-    end
-    check(rooms[3] < rooms[1] and rooms[3] == rooms[5], "the page followed the window")
     check(not pcall(function() return env.CreateFrame("Frame"):GetText() end), "the stand-in game refuses GetText on a plain frame, as the game does")
-    G.sizing = nil
 
     -- Practice.
-    local function has(name) for _, s in ipairs(G.settingGroupList(G.SETTING_GROUPS[1])) do if s.text == name then return true end end return false end
+    local function has(name) for _, s in ipairs(G.settingGroupList({sections = {name}})) do if s.text == name then return true end end return false end
     local function found() for _, it in ipairs(G.findIndex()) do if it.kind == "Setting" and it.key == "Practice" then return true end end return false end
     if not G.practiceShown() then G.practiceSwitch() end
     check(has("Practice") and found(), "an Officer finds Practice in Settings")
     for _, who in ipairs({"recruit", "initiate", "squire", "knight"}) do
         check(slash("practice " .. who), "plays " .. who)
-        G.openView("settings"); G.layout()
+        G.openView("settings"); G.stGo(G.stFind("Practice"))
         local seen
         for _, s in ipairs(G.settingSections) do if s.text == "Practice" then seen = s.host:IsShown() end end
         check(not has("Practice") and not found() and not seen and not G.practiceSeen(), "as a " .. who .. " Settings says nothing of practice")
@@ -15885,9 +15904,9 @@ do
     G.practiceBar.stop.scripts.OnClick(G.practiceBar.stop)
     check(not G.practice and has("Practice"), "End practice brings it back")
     check(not vigil.ns.panel.practiceMine() and not morth.ns.panel.practiceMine(), "a real member has none of it")
-    ui.menu, ui.width, ui.height, ui.settingsOpen, ui.practiceMode = keep.menu, keep.w, keep.h, keep.open, keep.mode
+    ui.practiceMode = keep.mode
     env.geometry, frame.shown = keep.geo, keep.shown
-    frame:SetSize(keep.fw, keep.fh)
+    G.stGo(1, 1)
     G.openTab("home"); G.layout()
 end
 
@@ -15914,11 +15933,11 @@ do
     b.udlFill.SetVertexColor = function(...) paints = paints + 1; return old(...) end
     G.layout(); G.layout()
     check(paints == 0, "a redraw leaves a painted button alone: " .. paints)
-    local theme = ui.theme
-    ui.theme = theme == "Undead Lords" and "Knight's Codex" or "Undead Lords"
+    local wasAccent = ui.accent
+    ui.accent = "Gold"
     G.layout()
-    check(paints > 0, "a new theme paints it again")
-    ui.theme = theme
+    check(paints > 0, "a new accent color paints it again")
+    ui.accent = wasAccent
     G.layout()
     paints = 0
     b.udlSwitch = {on = true}
@@ -15984,7 +16003,7 @@ do
     local ns, env = rumor.ns, rumor.env
     local G, frame, pe = ns.panelEnv.G, env.UDLBlackLedgerFrame, ns.panelEnv
     local ui = env.UDLBlackLedgerCharDB.ui
-    local keep = {shown = frame.shown, wait = G.pagesWait, roster = pe.roster, filter = G.filter, high = G.rosterArea.height, folded = ui.rosterFolded, open = ui.settingsOpen}
+    local keep = {shown = frame.shown, wait = G.pagesWait, roster = pe.roster, filter = G.filter, high = G.rosterArea.height, folded = ui.rosterFolded}
     frame.shown = true
     G.pagesWait = true
     -- A big guild: only the rows in view are written, the rest as the list is scrolled.
@@ -16972,7 +16991,7 @@ do
     -- The Layer button.
     step(RG.practiceLayer, "has Layer beside the name")
     RG.openView("intel")
-    local function button() for _, r in ipairs(PE.G.intelDetails("", "rows")) do if r.second and r.second:IsShown() and r:IsShown() then return r end end end
+    local function button() for _, r in ipairs(RG.intelDetailsOld("", "rows")) do if r.second and r.second:IsShown() and r:IsShown() then return r end end end
     RG.refreshIntel()
     local row = button()
     check(row and row.second:GetText() == "Layer" and row.text:GetText():find("Dawnbrand", 1, true) and row.second.tip:find("A try", 1, true), "Layer beside the sighting, and it says it is a try")
@@ -17314,7 +17333,7 @@ do
     -- Amounts go out once they stand still.
     G.pveNext("dkp-boss"); G.pveNext("dkp-boss"); check(G.pveNow("dkp-boss") == 20 and rns.pveNum(pdb(), "dkp-boss") == 5, "shown at once"); G.pveTick(true); check(rns.pveNum(pdb(), "dkp-boss") == 20, "then set")
     -- The headings in Settings.
-    G.openView("settings"); G.settingGroupSet("features", true); G.headSet("Raid night", false); G.refreshSettings()
+    G.openView("settings"); G.headSet("Raid night", false); G.refreshSettings()
     local sec; for _, s in ipairs(G.settingSections) do if s.text == "Raid night" then sec = s end end
     check(sec and sec.rows == 1 and sec.label:GetText():find("^Raid night, %d+ of %d+ on$"), "folded, one row: " .. tostring(sec and sec.label:GetText()))
     G.settingsGoto("Raid night"); check(G.headOpen("Raid night") and sec.rows == 1 + #rns.headFeatures("Raid night"), "a search opens it: " .. sec.rows)
@@ -18434,7 +18453,8 @@ do
     -- Each screen's words, and a click on a line.
     local shown, link = {}, {}
     local real = {mapDetails = RG.mapDetails, bgDetails = RG.bgDetails, whDetails = RG.whDetails}
-    for k, fn in pairs(real) do RG[k] = function(t, l) shown[k], link[k] = t, l; return fn(t, l) end end
+    -- A page asked for its rows ("rows") draws no words, so what it said stays.
+    for k, fn in pairs(real) do RG[k] = function(t, l) if l ~= "rows" then shown[k], link[k] = t, l end; return fn(t, l) end end
     local function click(k, words, second)
         for line in shown[k]:gmatch("[^\n]+") do
             line = line:gsub("^\226\128\162 ", "")
@@ -18756,7 +18776,7 @@ do
     -- 3. A switch that goes off takes its open box along: all 33, by its own switch, by All off, and by Inner Council's guild switch.
     do
         local ui = PE.db.ui
-        local keepF, keepOpen, keepHeads, keepSet, keepMine = {}, ui.settingsOpen, ui.headsOpen, {}, {}
+        local keepF, keepHeads, keepSet, keepMine = {}, ui.headsOpen, {}, {}
         for k, v in pairs(ui.features or {}) do keepF[k] = v end
         for k, v in pairs(ns.pvePart(PE.db, "set")) do keepSet[k] = v end
         for k, v in pairs(ns.pvePart(PE.db, "mine")) do keepMine[k] = v end
@@ -18767,7 +18787,7 @@ do
         local function splashText() local t = {}; for _, r in ipairs(shown(G.spFrame) and G.spFrame.rows or {}) do if r:IsShown() then t[#t+1] = r.text:GetText() end end return table.concat(t, "|") end
         -- The real buttons of a heading in Settings: Open or Fold, All on, All off, then one for each switch.
         local function buttons(head)
-            G.openView("settings"); G.settingGroupSet("features", true); G.headSet(head, true); G.refreshSettings()
+            G.openView("settings"); G.headSet(head, true); G.refreshSettings()
             local sec, out = nil, {}
             for _, s in ipairs(G.settingSections) do if s.text == head then sec = s end end
             for _, w in ipairs(c.env.frames) do if w.kind == "Button" and rawget(w, "parentFrame") == sec.host then out[#out+1] = w end end
@@ -18857,7 +18877,7 @@ do
         for k in pairs(inCode) do check(ns.BOX_SWITCH[k] or k == "uladd", "the box " .. k .. " names its switch") end
         for k, of in pairs(ns.BOX_SWITCH) do check(inCode[k], "a box called " .. k .. " is in the code"); for name in of:gmatch("%S+") do check(ns.FEATURE_BY[name], k .. ": " .. name .. " is a switch") end end
         fresh(); back(); PE.refresh()
-        ui.settingsOpen, ui.headsOpen = keepOpen, keepHeads
+        ui.headsOpen = keepHeads
         for _, p in ipairs({{"set", keepSet}, {"mine", keepMine}}) do local t = ns.pvePart(PE.db, p[1]); for k in pairs(t) do t[k] = nil end for k, v in pairs(p[2]) do t[k] = v end end
     end
 
@@ -19139,7 +19159,7 @@ do
     local rules = 0
     for _, r in ipairs(G.phylBoxRows()) do if r.text then rules = rules + 1 end end
     check(rules == #vns.PHYL_RULES + 1 and rules + 1 <= 12, "every rule on one page: " .. rules)
-    PVE.has(PVE.box(vigil), "You lose it if you die, or leave before that end"); PVE.has(PVE.box(vigil), "You have 40 Souls")
+    PVE.has(PVE.box(vigil), "You lose it if you die, leave early or turn the Black Ledger off"); PVE.has(PVE.box(vigil), "You have 40 Souls")
     check(s.held == 40 and PVE.press(vigil, "10") and s.held == 40, "picking an amount takes nothing"); check(PVE.press(vigil, "20"), "20")
     check(PVE.press(vigil, "Confirm 20 Souls") and s.held == 20 and G.phylNow().stake == 20 and not G.boxIs("phylactery"), "Confirm puts them in")
     G.openView("souls"); check(anyText(vigil, "Phylactery: 20 Souls in it. Enter with Morth"), "Souls of the Slain says so")
@@ -19213,8 +19233,8 @@ do
     check(ns.tallySoulBoard(b, "Rumor", ro, now + 9000)[1].held == 5370, "left out of the board"); check(rec("Morth", {what = "word", id = "Vigil-9", to = "Vigil", word = "ok"}) and ns.phylUnproven(b, "Vigil", now + 9000) == 0, "a guildmate's word counts it")
     rec("Vigil", {what = "paid", id = "Vigil-10", bonus = 10, with = "Bone"}); check(ns.phylUnproven(b, "Vigil", now + 9000) == 0, "the guildmate named may be offline"); tell("Bone", 1, 1, now + 9100); check(ns.phylUnproven(b, "Vigil", now + 9200) == 10, "once they are back without a word, it is not counted")
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-    rumor.ns.setFeature(hdb.ui, "soulboard", true); rumor.ns.panelEnv.G.openView("standings"); check(anyText(rumor, "Souls of the guild"), "on the Leaderboard screen")
-    rumor.ns.setFeature(hdb.ui, "soulboard", false); rumor.ns.panelEnv.refresh(); check(not anyText(rumor, "Souls of the guild"), "with its own switch"); rumor.ns.setFeature(hdb.ui, "soulboard", true)
+    rumor.ns.setFeature(hdb.ui, "soulboard", true); rumor.ns.panelEnv.G.openView("standings"); check(anyText(rumor, "SOULS OF THE GUILD"), "on the Leaderboard screen")
+    rumor.ns.setFeature(hdb.ui, "soulboard", false); rumor.ns.panelEnv.refresh(); check(not anyText(rumor, "SOULS OF THE GUILD"), "with its own switch"); rumor.ns.setFeature(hdb.ui, "soulboard", true)
     -- Give everything back.
     for _, c in ipairs({vigil, morth, rumor}) do c.env.GetServerTime, c.ns.panelEnv.G.serverNow = st[c][1], st[c][2] end
     for _, c in ipairs({vigil, morth}) do
@@ -20158,7 +20178,7 @@ do
     G.waitOpen("poll:PL-t"); check(G.boxIs("pollanswer"), "its box")
     local hit; for _, x in ipairs(G.box.rows) do for _, b in ipairs(x.btn) do if not hit and b:IsShown() and b.text:find("Sunday", 1, true) then hit = b end end end
     hit.scripts.OnClick(hit); check(G.pollMine(d.polls["PL-t"]) == 2 and not row("poll:") and not G.boxIs("pollanswer"), "one click votes")
-    G.openView("polls"); G.pollIndex = 1; G.refreshPolls(); check(G.pollRows[2].text:GetText() == "Sunday - 1 - your vote" and G.pollRows[1]:IsShown() and not G.pollRows[3]:IsShown(), G.pollRows[2].text:GetText())
+    G.openView("polls"); G.pollIndex = 1; G.refreshPolls(); local said = G.pollRows[2].text:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""); check(said == "Sunday  1 vote" and G.pollRows[2].mMark.mMark == "check" and G.pollRows[1].mMark.mMark == "ring" and G.pollRows[1]:IsShown() and not G.pollRows[3]:IsShown(), "your vote has the check mark: " .. said)
     clock = clock + 1; G.pollRows[1].scripts.OnClick(G.pollRows[1]); check(G.pollMine(d.polls["PL-t"]) == 1, "and changes it on the screen")
     d.votes = {}; ns.setFeature(d.ui, "polllines", false); PG.counts = {polls = 1}; check(row("view:polls") and not row("poll:"), "off: counted"); ns.setFeature(d.ui, "polllines", true); PG.counts = {}
     -- The report.
@@ -20515,12 +20535,14 @@ end
         local pe, G = rumor.ns.panelEnv, rumor.ns.panelEnv.G
         local function lit()
             local n, name = 0, nil
-            for _, b in ipairs(G.settingLinks) do if b.shown and b.bar and b.bar.shown then n, name = n + 1, b.label.text end end
+            for _, b in ipairs(G.settingLinks) do if b.shown and b.mOn and b.mOn.shown then n, name = n + 1, b.label.text end end
             return n, name
         end
         G.settingsGoto("Look")
         local n, name = lit()
-        check(n == 1 and name == "Look", "Settings lights the open section only: " .. n .. " " .. tostring(name))
+        check(n == 1 and name == "Settings", "Settings lights the open page only: " .. n .. " " .. tostring(name))
+        G.settingsGoto("Icons"); n, name = lit()
+        check(n == 1 and name == "Icons", "on a long page the open section: " .. n .. " " .. tostring(name))
         for _, b in ipairs(G.settingLinks) do if b.shown and b.label.text == "Behavior" then b.scripts.OnClick(b) break end end
         n, name = lit()
         check(n == 1 and name == "Behavior", "and the one you pick: " .. n .. " " .. tostring(name))
@@ -20634,9 +20656,10 @@ end
         G.openView("mentor")
         check(not G.nav or #morth.ns.panelEnv.entries("asMentor") > 0 or not morth.ns.panelEnv.views.mentor.send:IsShown(), "no Squire: no note to write")
         G.find:SetText("zzqqxx"); G.refreshFind()
-        check(G.findPanel:IsShown() and G.findNone:IsShown(), "search says when nothing is found")
+        check(G.findPanel:IsShown() and G.findPanel.go.head:GetText():find("NOTHING FOUND", 1, true), "search says when nothing is found")
         G.find:SetText("war horn"); G.refreshFind()
-        check(not G.findNone:IsShown() and G.findRows[1].kind:GetText() ~= "" and not G.findRows[1].text:GetText():find("^Word: "), "a result says what it is at its right side")
+        local go = G.findPanel.go
+        check(not go.head:GetText():find("NOTHING FOUND", 1, true) and go.rows[1]:IsShown() and go.rows[1].kind:GetText() ~= "" and not go.rows[1].name:GetText():find("^Word: "), "a result says what it is at its right side")
         G.find:SetText(""); G.refreshFind(); check(not G.findPanel:IsShown(), "and closes when empty")
     end
     -- 0.227.0: every line that says "Settings, X" names a section that is on the Settings menu.
@@ -20834,12 +20857,9 @@ end
         local line = G.cleanLine("Loot: |cnIQ4:|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r")
         check(not line:find("cnIQ", 1, true) or line:find("|cnIQ4:", 1, true), "a newer item link keeps its colour code whole: " .. line)
         -- /bl reset gives the size of a new install.
-        local ui = rumor.env.UDLBlackLedgerCharDB.ui
-        local w0, h0 = ui.width, ui.height
+        local ui, f = rumor.env.UDLBlackLedgerCharDB.ui, rumor.env.UDLBlackLedgerFrame
         rumor.env.SlashCmdList.UDLBLACKLEDGER("reset")
-        check(ui.width == 736 and ui.height == 484, "/bl reset opens at 736 by 484")
-        ui.width, ui.height = 860, 680; rumor.env.UDLBlackLedgerFrame:SetSize(860, 680)
-        ui.width, ui.height = w0, h0
+        check(f.width == ns.MODERN.width and f.height == ns.MODERN.height, "/bl reset opens at the one size: " .. tostring(f.width) .. " by " .. tostring(f.height))
     end
     -- 0.228.0: more of the fixes from the full check (the game's calls and the screens).
     do
@@ -20899,19 +20919,23 @@ end
         e.UnitIsDeadOrGhost, e.game.inInstance, e.game.kind, e.game.instanceName, db.runs = dead, inst[1], inst[2], inst[3], runs
     end
     do
-        -- Home: what waits comes before the Guild Roster and the pins.
+        -- Home: what waits has a row on it. The pins and then the Guild Roster stand in the list on the left.
         local G, e = ghoul.ns.panelEnv.G, ghoul.env
         if not e.UDLBlackLedgerFrame.shown then e.SlashCmdList.UDLBLACKLEDGER() end
         local ui = e.UDLBlackLedgerCharDB.ui
         local pins = ui.pins; ui.pins = {"calendar"}
-        local was = G.counts
-        G.openTab("home")
-        local keys = {}
-        for _, b in ipairs(G.homeButtons) do if b.shown then keys[#keys+1] = b.key end end
-        local roster, cal, waitingFirst = 0, 0, true
-        for i, k in ipairs(keys) do if k == "roster" then roster = i elseif k == "calendar" then cal = i end end
-        for i, k in ipairs(keys) do if (G.counts[k] or 0) > 0 and k ~= "calendar" and i > roster then waitingFirst = false end end
-        check(roster > 0 and waitingFirst and (cal == 0 or cal > roster or (G.counts.calendar or 0) > 0) and type(G.homeLeftOut) == "number", "waiting rows, then the Guild Roster, then pins: " .. table.concat(keys, " "))
+        local was = G.badgeCounts
+        local key; for _, k in ipairs(ghoul.ns.panelEnv.order) do if k ~= "calendar" and k ~= "roster" and ghoul.ns.panelEnv.cards[k]:IsShown() then key = key or k end end
+        G.badgeCounts = function() return {[key] = 2} end
+        G.openTab("home"); G.layout()
+        local keys, side = {}, {}
+        for _, b in ipairs(G.homeButtons) do if b.shown then keys[#keys+1] = b.key .. ": " .. b.caption.text end end
+        for _, b in ipairs(G.homeSide) do if b.shown then side[#side+1] = b.viewKey or "home" end end
+        local said = tostring(ghoul.ns.panelEnv.status:GetText() or "") .. tostring(G.homeHint:GetText() or "")
+        check(#keys == 1 and keys[1] == key .. ": 2 waiting for you" and G.homeLeftOut == 0 or #keys == 0 and G.homeLeftOut == 1 and said:find("1 more row did not fit", 1, true),
+            "what waits has a row on Home, or a line says where it is: " .. table.concat(keys, " ") .. ", " .. said)
+        check(table.concat(side, " ") == "home calendar roster", "the list on the left is Home, the pins, then the Guild Roster: " .. table.concat(side, " "))
+        G.badgeCounts = was
         ui.pins = pins; G.layout()
     end
     -- 0.229.0: leftovers from the full check.
@@ -21115,8 +21139,7 @@ end
         local db = ns.panelEnv.db
         local frame = rumor.env.UDLBlackLedgerFrame
         local D, C = ns.MODERN, ns.MODERN_COLORS
-        check(ns.SKIN_REAL == "Modern" and ns.SKIN_ORDER[1] == "Modern" and ns.SKINS.Modern.window == 16, "Modern is the first skin and the default")
-        check(#ns.SKIN_ORDER == 6 and ns.SKINS.Rounded and ns.SKINS.Bone, "the older checks still have their skins")
+        check(ns.skinOf({}, true).name == "Modern" and ns.skinOf({}, true).window == 16, "Modern is the skin a new member has")
         check(D.width == 736 and D.height <= 500, "the window is 736 wide and never taller than 500")
         -- The palette of the design.
         local function hex(c) return ("%02X%02X%02X"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
@@ -21125,14 +21148,13 @@ end
         -- The edge: gold at the two corners, dark in the middle.
         local r0 = {ns.modernRamp(0)}; local r5 = {ns.modernRamp(.5)}; local r1 = {ns.modernRamp(1)}
         check(hex(r0) == "D8C5A7" and hex(r5) == "413326" and hex(r1) == "D8C5A7" and hex({ns.modernRamp(.16)}) == "82603C", "the edge runs gold, bronze, dark, bronze, gold")
-        check(ns.modernEdgeAt(0, 0, 736, 500) == 0 and ns.modernEdgeAt(736, 500, 736, 500) == 1, "from the top left corner to the bottom right")
         -- The tabs share the row.
         check(ns.modernTabWidth(8, 736) == 85 and ns.modernTabWidth(8, 736) * 8 + 4 * 7 <= 736 - 24 and ns.modernTabWidth(0, 736) == 0, "eight tabs fit the row evenly")
         -- Home's list.
         local hl = ns.modernHomeList({"plan", "gone", "roster"}, function(k) return k ~= "gone" end)
         check(#hl == 3 and hl[1].key == "home" and hl[2].key == "plan" and hl[2].view and hl[3].key == "roster", "Home's list is Home, then the pinned screens the member can open")
         -- The art is there, each file whole.
-        for _, f in ipairs({"Top", "Bottom", "CornerTL", "CornerTR", "CornerBR", "EdgeRing", "RampH", "RampV", "Rule", "Tab", "TabEdge", "TabOn", "Round", "RoundEdge", "RowOn", "Ring", "Emblem128", "Emblem256", "Icons", "Float", "Arc"}) do
+        for _, f in ipairs({"Top", "Bottom", "CornerTL", "CornerTR", "CornerBR", "EdgeRing", "RampH", "RampV", "Rule", "Tab", "TabEdge", "TabOn", "Round", "RoundEdge", "RowOn", "Ring", "Emblem128", "Icons", "Float", "Arc"}) do
             local h = io.open("addon/UDLBlackLedger/Media/Modern/" .. f .. ".tga", "rb")
             local head = h and h:read(18)
             local size = h and h:seek("end")
@@ -21141,27 +21163,21 @@ end
             check(head and head:byte(3) == 2 and head:byte(17) == 32 and size == 18 + w * ht * 4, "art " .. f .. " is a whole 32-bit picture")
         end
         for name in pairs({home = 1, mypath = 1, guild = 1, pvp = 1, pve = 1, order = 1, council = 1, settings = 1}) do check(ns.modernIcon(name) ~= nil, "tab " .. name .. " has an icon") end
-        -- Put on: one size, the tabs in a row, the old bar and footer gone.
-        local skin, w0, h0, menu = db.ui.skin, db.ui.width, db.ui.height, db.ui.menu
-        check(not G.modernOn(), "the older checks run on the Rounded skin")
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        ns.setFeature(db.ui, "skins", true)
+        -- One size, the tabs in a row, no title bar and no footer.
         if not G.nav then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
-        db.ui.skin = "Modern"; G.lookRedraw(); G.layout()
+        G.lookRedraw(); G.layout()
         local M = G.modern
-        check(G.modernOn() and M and M.on, "Modern is on")
-        check(frame:GetWidth() == 736 and frame:GetHeight() == 500 and db.ui.width == w0 and db.ui.height == h0, "the window takes the design's size, and the member's own size is kept for the other skins")
+        check(M and M.on, "the window is drawn")
+        check(frame:GetWidth() == 736 and frame:GetHeight() == 500, "the window takes the design's size")
         check(M.ring.shown and M.rule.shown and M.close.shown and M.gear.shown and M.edge.top.shown and M.tl.shown, "the ring, the rule, the round buttons, the edge and the wash are drawn")
-        check(not G.close.shown and not G.minimize.shown and not G.footBar.shown and not G.motto.shown and not frame.bannerFill.shown, "no red title bar, no footer, no square buttons")
         check(frame.emblem.texturePath:find("Modern\\Emblem128", 1, true), "the approved emblem sits in the ring")
         check(G.find.hint.text == "Go to anything", "the search says Go to anything")
         local shownTabs, y = 0, nil
         for _, tab in ipairs(G.TABS) do
             local b = G.tabButtons[tab.key]
-            if b.shown then shownTabs = shownTabs + 1; check(b:GetHeight() == 24 and b.mFill and b.mIcon.shown, "tab " .. tab.title .. " is 24 tall with its icon") end
+            if b.shown then shownTabs = shownTabs + 1; check(b:GetHeight() == 24 and b.mFill and (b.mIcon.shown or (b.badge:GetText() or "") ~= ""), "tab " .. tab.title .. " is 24 tall with its icon, or with a count in its place") end
         end
         check(shownTabs >= 2, "tabs are shown: " .. shownTabs)
-        check(not G.sideLine.shown and not G.sideTitle.shown and not G.tabRule.shown, "the list has no heading and no line beside it")
         -- Help explains the open screen.
         ns.panelEnv.showView("roster"); G.layout()
         local status = ns.panelEnv.status
@@ -21171,14 +21187,7 @@ end
         check(rumor.ns.panelEnv.cards.roster.mOn and rumor.ns.panelEnv.cards.roster.mOn.shown, "the open screen's row has the crimson fade")
         M.gear:GetScript("OnClick")(M.gear)
         check(G.nav.tab == "settings", "the round Settings button opens Settings")
-        -- And off again: everything back.
-        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
-        check(not G.modernOn() and not M.ring.shown and not M.edge.top.shown and G.close.shown and G.footBar.shown and frame.bannerFill.shown, "another skin puts the old window back")
-        check(frame:GetWidth() == w0 and frame.emblem.texturePath:find("Media\\Emblem64", 1, true) and G.find.hint.text == "Search", "its size, emblem and search too")
-        ns.setFeature(db.ui, "skins", false); G.lookRedraw(); G.layout()
-        check(not G.modernOn() and G.lookNow().name == "Bone", "with Skins off the window is the square one")
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
     end
     -- 0.233.0: Modern, bigger cards: a one line header, the design's colors on every card, dark buttons with one
     -- crimson one, a faint glow, and Home with the next step on a wide card.
@@ -21197,17 +21206,12 @@ end
         local h = io.open("addon/UDLBlackLedger/Media/Modern/Glow.tga", "rb")
         check(h and h:seek("end") == 18 + 64 * 64 * 4, "the glow's picture is whole")
         if h then h:close() end
-        local skin = db.ui.skin
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        ns.setFeature(db.ui, "skins", true)
         local frame = rumor.env.UDLBlackLedgerFrame
         local wasOpen = frame:IsShown()
         if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
-        local old = G.theme()
-        db.ui.skin = "Modern"; G.lookRedraw(); G.openTab("home"); G.layout()
-        check(G.modernOn(), "Modern is on")
+        G.lookRedraw(); G.openTab("home"); G.layout()
         local t = G.theme()
-        check(t ~= old and t.card[1] == ns.MODERN_THEME.card[1] and t.border[1] == ns.MODERN_THEME.border[1], "cards wear the design's colors, whatever theme was picked")
+        check(t.card[1] == ns.MODERN_THEME.card[1] and t.border[1] == ns.MODERN_THEME.border[1], "cards wear the design's colors")
         -- Home: the next step card, the lines in two columns, tiles without icons.
         local hero = G.mHero
         check(hero and hero.shown and hero:GetHeight() == ns.MODERN.hero, "Home opens with the next step card")
@@ -21215,9 +21219,8 @@ end
         local pick = G.whatNow()
         check((pick ~= nil) == (hero.open ~= nil) and hero.go.shown == (pick ~= nil), "its button is there only when there is a step")
         if pick then check(hero.go.udlMain == true and hero.words.text ~= "", "the step's button is the crimson one") end
-        check(not (G.ezNowRow and G.ezNowRow.shown), "the step is not said twice")
         local tiles = 0
-        for _, tile in ipairs(G.homeTiles) do if tile.shown then tiles = tiles + 1; check(not tile.icon.shown, "a tile has no icon in Modern") end end
+        for _, tile in ipairs(G.homeTiles) do if tile.shown then tiles = tiles + 1; check(not (tile.icon and tile.icon.shown), "a tile has no icon") end end
         check(tiles >= 3, "tiles shown: " .. tiles)
         check(G.overview.home.title.text == "HOME" and not G.overview.home.icon.shown, "Home's heading is one line")
         -- A screen: no icon, the title in capitals, the body higher.
@@ -21232,14 +21235,7 @@ end
         check(G.modernFailed == nil, "the shell draws on a screen with a main action")
         pe.showView("roster"); G.layout()
         check(G.mMainNow == nil and G.mainButton.udlMain ~= true, "leaving the screen takes the mark off")
-        -- Back to another skin.
-        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
-        check(G.headerIcon.shown and G.headerHigh == nil and G.theme().card[1] ~= ns.MODERN_THEME.card[1], "another skin has its icon, header and theme back")
         G.openTab("home"); G.layout()
-        check(not hero.shown and G.overview.home.title.text == "Welcome to the Black Ledger" and G.overview.home.icon.shown, "and Home as it was")
-        for _, tile in ipairs(G.homeTiles) do if tile.shown then check(tile.icon.shown, "a tile has its icon back") end end
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
     end
     -- 0.234.0: Modern, the Path screens: every screen has its own row, the three marks, the window 500 tall, and the
@@ -21253,19 +21249,14 @@ end
         for _, name in ipairs({"check", "ring", "lock", "plus"}) do check(ns.modernIcon(name) ~= nil, "the mark has its picture: " .. name) end
         for _, key in ipairs({"myrecord", "campaign", "myactivities", "readiness", "epic"}) do check(ns.MODERN_MAIN[key] ~= nil, "the screen names its one main action: " .. key) end
         -- The list has a row for every screen in Modern, unless the member set the switch.
-        local ui = {skin = "Modern", features = {}}
+        local ui = {features = {}}
         check(ns.featureOn(ui, "merges") == false and ns.mergeHost(ui, "plan") == nil, "Modern lists every screen: Plan my Path is not folded into My Path")
         ui.features.merges = true
         check(ns.featureOn(ui, "merges") == true and ns.MERGES.plan == "path", "the switch still folds them when the member turns it on")
-        ui = {skin = "Rounded", features = {}}
-        check(ns.featureOn(ui, "merges") == true, "another skin folds them as before")
-        local skin = db.ui.skin
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        ns.setFeature(db.ui, "skins", true)
         local frame = rumor.env.UDLBlackLedgerFrame
         local wasOpen = frame:IsShown()
         if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
-        db.ui.skin = "Modern"; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
         check(frame:GetHeight() == 500, "the window is 500 tall")
         -- Home's note leaves the bottom line when another screen opens.
         G.homeNote = "The list on the left is your pinned screens. Pin a screen from its Options."
@@ -21277,33 +21268,24 @@ end
         G.modernMark(tex, "check")
         check(tex.mMark == "check", "a check is drawn from the Modern icons")
         G.modernMark(tex, nil)
-        check(tex.mMark == nil, "and the texture is the older skins' own again")
+        check(tex.mMark == nil, "and off again")
         -- The locked card's button is the one crimson button while it shows, and never while it is hidden.
         local e = G.emptyState
         G.modernEmpty(e, true)
         check(e.button.udlMain == true, "a locked screen's one button is the main action")
         G.modernEmpty(e, false)
         check(e.button.udlMain == nil, "and not once the card is away")
-        db.ui.skin = "Rounded"; G.lookRedraw(); G.layout()
-        G.modernEmpty(e, true)
-        check(e.button.udlMain == nil, "nor in another skin")
         -- A screen may name two main actions: the first that shows wins.
         check(type(ns.MODERN_MAIN.judgments) == "table" and ns.modernMain("judgments", "Update evidence") and ns.modernMain("judgments", "Import judgment"), "Judgments names Update evidence first, then Import judgment")
         check(not ns.modernMain("judgments", "Paste"), "and no other button")
-        -- With the Skins switch off the look is not Modern, so merged screens keep their old default.
         local kept = db.ui.features and db.ui.features.merges
         if db.ui.features then db.ui.features.merges = nil end
-        db.ui.skin = "Modern"
-        ns.setFeature(db.ui, "skins", true)
         check(ns.featureOn(db.ui, "merges") == false, "Modern lists every screen when the member never set the switch")
-        ns.setFeature(db.ui, "skins", false)
-        check(ns.featureOn(db.ui, "merges") == true, "with Skins off the merged screens stay merged")
         if db.ui.features then db.ui.features.merges = kept end
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
     end
-    -- 0.235.0: Modern, the Guild screens. Each opens under Modern and under Rounded with no error, and the screens
+    -- 0.235.0: Modern, the Guild screens. Each opens and draws again with no error, and the screens
     -- that gained a main action name it.
     do
         local ns = rumor.ns
@@ -21315,26 +21297,19 @@ end
         for _, name in ipairs({"modernNews", "dailyModern", "askModern", "calModern", "postModern", "noticesModern", "pollsModern", "lfgModern", "recruitModernTop", "bountyCards", "placeBountyLay"}) do
             check(type(G[name]) == "function", "the Guild screen has its Modern layout: " .. name)
         end
-        local skinsOn = ns.featureOn(db.ui, "skins")
-        local skin = db.ui.skin
-        ns.setFeature(db.ui, "skins", true)
         local frame = rumor.env.UDLBlackLedgerFrame
         local wasOpen = frame:IsShown()
         if not wasOpen then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
         local screens = {"calendar", "postevent", "bounties", "placebounty", "daily", "guildmap", "news", "warchronicle", "guildnotices", "polls", "ask", "handbook", "words", "standings", "lfg", "recruitment"}
-        for _, look in ipairs({"Modern", "Rounded", "Modern"}) do
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            for _, key in ipairs(screens) do
-                if pe.views[key] and pe.cards[key] then
-                    local ok, err = pcall(pe.showView, key)
-                    check(ok, "the screen opens under " .. look .. ": " .. key .. " " .. tostring(err))
-                    local ok2, err2 = pcall(G.refresh)
-                    check(ok2, "and redraws under " .. look .. ": " .. key .. " " .. tostring(err2))
-                end
+        for _, key in ipairs(screens) do
+            if pe.views[key] and pe.cards[key] then
+                local ok, err = pcall(pe.showView, key)
+                check(ok, "the screen opens: " .. key .. " " .. tostring(err))
+                local ok2, err2 = pcall(G.refresh)
+                check(ok2, "and redraws: " .. key .. " " .. tostring(err2))
             end
         end
-        ns.setFeature(db.ui, "skins", skinsOn)
-        db.ui.skin = skin; G.lookRedraw(); G.openTab("home"); G.layout()
+        G.openTab("home"); G.layout()
         if not wasOpen then frame:Hide() end
     end
     -- 0.236.0: proof and help (ideas 235, 236, 237, 242).
@@ -21427,19 +21402,23 @@ end
         local starter = db.ui.features and db.ui.features.starter
         db.ui.features = db.ui.features or {}; db.ui.features.starter = false
         ns.setFeature(db.ui, "needs", true)
-        for _, look in ipairs({"Modern", "Rounded"}) do
-            local skin = db.ui.skin
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            G.needTab = "asks"
-            local ok, err = pcall(pe.showView, "lfg")
-            check(ok, "Looking for group opens on Asks under " .. look .. ": " .. tostring(err))
-            local ok2, shown = pcall(G.needDraw)
-            check(ok2 and shown == true, "and the Asks page draws under " .. look .. ": " .. tostring(shown))
-            db.ui.skin = skin
-        end
+        G.layout()
+        G.needTab = "asks"
+        local ok, err = pcall(pe.showView, "lfg")
+        check(ok, "Looking for group opens on Asks: " .. tostring(err))
+        local ok2, shown = pcall(G.needDraw)
+        check(ok2 and shown == true, "and the Asks page draws: " .. tostring(shown))
         check(G.needPane and G.needPane:IsShown(), "the Asks page lies over the group list")
         G.needTab = "groups"; pcall(G.needDraw)
         check(not G.needPane:IsShown(), "Groups brings the group list back")
+        -- 0.244.0: each tab opens by its own click, and stands out while it is open.
+        for _, want in ipairs({{"Asks", function() return G.needPane end}, {"Vouches", function() return G.subPanes.lfg.vouch end}, {"Groups"}}) do
+            for _, b in ipairs(G.subTabButtons.lfg) do if b:GetText() == want[1] then b:GetScript("OnClick")(b) end end
+            G.layout()
+            for _, b in ipairs(G.subTabButtons.lfg) do check((b.udlOpen == true) == (b:GetText() == want[1]), want[1] .. " open: " .. tostring(b:GetText())) end
+            if want[2] then check(want[2]() and want[2]():IsShown(), "a click opens " .. want[1]) end
+        end
+        check(not G.needPane:IsShown(), "and Groups puts it away")
         ns.setFeature(db.ui, "needs", false)
         local vouchWas = ns.featureOn(db.ui, "vouches")
         ns.setFeature(db.ui, "vouches", false)
@@ -21563,26 +21542,22 @@ end
         db.ui.features.starter = false
         check(G.myPid() == ns.nameId(pe.me) or G.myPid():match("^Player%-"), "this character has an ID")
         G.subTab = G.subTab or {}
-        for _, look in ipairs({"Modern", "Rounded"}) do
-            local skin = db.ui.skin
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            for _, s in ipairs({{"myrecord", "skills"}, {"myrecord", "concern"}, {"recruitment", "brought"}}) do
-                G.subTab[s[1]] = s[2]
-                local ok, err = pcall(pe.showView, s[1])
-                check(ok and G.subPanes[s[1]] and G.subPanes[s[1]][s[2]] and G.subPanes[s[1]][s[2]]:IsShown(), "the page opens under " .. look .. ": " .. s[1] .. " " .. s[2] .. " " .. tostring(err))
-                G.subTab[s[1]] = nil
-                pcall(pe.refresh)
-                check(not G.subPanes[s[1]][s[2]]:IsShown(), "and the screen comes back: " .. s[1])
-            end
-            G.needTab = "vouch"
-            check(pcall(pe.showView, "lfg") and G.subPanes.lfg.vouch:IsShown(), "Vouches opens on Looking for group under " .. look)
-            G.needTab = "groups"; pcall(pe.refresh)
-            G.hbIndex = -4
-            check(pcall(pe.showView, "handbook") and G.subPanes.handbook.rulings:IsShown(), "the Book of rulings opens in the Handbook under " .. look)
-            G.hbIndex = 0; pcall(pe.refresh)
-            check(not G.subPanes.handbook.rulings:IsShown(), "and Contents brings the Handbook back")
-            db.ui.skin = skin
+        G.layout()
+        for _, s in ipairs({{"myrecord", "skills"}, {"myrecord", "concern"}, {"recruitment", "brought"}}) do
+            G.subTab[s[1]] = s[2]
+            local ok, err = pcall(pe.showView, s[1])
+            check(ok and G.subPanes[s[1]] and G.subPanes[s[1]][s[2]] and G.subPanes[s[1]][s[2]]:IsShown(), "the page opens: " .. s[1] .. " " .. s[2] .. " " .. tostring(err))
+            G.subTab[s[1]] = nil
+            pcall(pe.refresh)
+            check(not G.subPanes[s[1]][s[2]]:IsShown(), "and the screen comes back: " .. s[1])
         end
+        G.needTab = "vouch"
+        check(pcall(pe.showView, "lfg") and G.subPanes.lfg.vouch:IsShown(), "Vouches opens on Looking for group")
+        G.needTab = "groups"; pcall(pe.refresh)
+        G.hbIndex = -4
+        check(pcall(pe.showView, "handbook") and G.subPanes.handbook.rulings:IsShown(), "the Book of rulings opens in the Handbook")
+        G.hbIndex = 0; pcall(pe.refresh)
+        check(not G.subPanes.handbook.rulings:IsShown(), "and Contents brings the Handbook back")
         ns.setFeature(db.ui, "skilltags", false); ns.setFeature(db.ui, "concerns", false)
         pcall(pe.showView, "myrecord")
         check(not G.subTabButtons.myrecord[2]:IsShown() and not G.subTabButtons.myrecord[1]:IsShown(), "with both switches off My guild record has no tabs")
@@ -21681,29 +21656,24 @@ end
         local starter = db.ui.features.starter
         db.ui.features.starter = false
         G.subTab = G.subTab or {}
-        for _, look in ipairs({"Modern", "Rounded"}) do
-            local skin = db.ui.skin
-            db.ui.skin = look; G.lookRedraw(); G.layout()
-            for _, view in ipairs({"battlegrounds", "warroom"}) do
-                G.subTab[view] = "after"
-                local ok, err = pcall(pe.showView, view)
-                local want = view ~= "warroom" or look == "Modern"
-                check(ok and (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown() or false) == want, "After opens on " .. view .. " under " .. look .. ": " .. tostring(want) .. " " .. tostring(err))
-                G.subTab[view] = nil
-                pcall(pe.refresh)
-                check(not (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown()), "and the screen comes back: " .. view)
-            end
-            pcall(pe.showView, "lfg")
-            check(G.heardText and G.heardText:IsShown() and (G.heardText:GetText() or ""):find("^Last heard"), "Looking for group has the Last heard line under " .. look)
-            pcall(pe.showView, "favor")
-            check(not G.heardText:IsShown(), "a screen of your own records has none")
-            pcall(pe.showView, "settings")
-            G.readsOpen = true; pcall(pe.refresh)
-            check(G.subPanes.settings and G.subPanes.settings.reads:IsShown(), "What the Ledger reads opens over Settings under " .. look)
-            G.readsOpen = nil; pcall(pe.refresh)
-            check(not G.subPanes.settings.reads:IsShown(), "and Back brings Settings back")
-            db.ui.skin = skin
+        G.layout()
+        for _, view in ipairs({"battlegrounds", "warroom"}) do
+            G.subTab[view] = "after"
+            local ok, err = pcall(pe.showView, view)
+            check(ok and G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown(), "After opens on " .. view .. ": " .. tostring(err))
+            G.subTab[view] = nil
+            pcall(pe.refresh)
+            check(not (G.subPanes[view] and G.subPanes[view].after and G.subPanes[view].after:IsShown()), "and the screen comes back: " .. view)
         end
+        pcall(pe.showView, "lfg")
+        check(G.heardText and G.heardText:IsShown() and (G.heardText:GetText() or ""):find("^Last heard"), "Looking for group has the Last heard line")
+        pcall(pe.showView, "favor")
+        check(not G.heardText:IsShown(), "a screen of your own records has none")
+        pcall(pe.showView, "settings")
+        G.readsOpen = true; pcall(pe.refresh)
+        check(G.subPanes.settings and G.subPanes.settings.reads:IsShown(), "What the Ledger reads opens over Settings")
+        G.readsOpen = nil; pcall(pe.refresh)
+        check(not G.subPanes.settings.reads:IsShown(), "and Back brings Settings back")
         ns.setFeature(db.ui, "lastheard", false)
         pcall(pe.showView, "lfg")
         check(not G.heardText:IsShown(), "with its switch off the Last heard line is gone")
@@ -21806,7 +21776,7 @@ end
         check(G.kindLine("whispers", d) == nil, "an old reset says nothing")
         for _, l in ipairs({G.kindLine("omens", od) or ""}) do check(#l <= 84, "the line fits its row") end
     end
-    -- 0.240.0: the final look, step 5. Three figures stand at the top of World PvP, Souls of the Slain and Battlegrounds in Modern.
+    -- 0.240.0: the final look, step 5. Three figures stand at the top of World PvP, Souls of the Slain and Battlegrounds.
     do
         local ns = rumor.ns
         local pe = ns.panelEnv
@@ -21817,8 +21787,6 @@ end
                 if a == "TOPLEFT" then return y end
             end
         end
-        local was = db.ui.skin
-        db.ui.skin = "Modern"; G.lookCached = nil
         ns.souls(db).held = 37
         pe.showView("souls"); pe.refresh()
         local F = pe.views.souls.figLook
@@ -21836,25 +21804,18 @@ end
         check(W and W.cells[3].label:GetText() == "on Kill on Sight" and W.cells[1].value:IsShown(), "World PvP shows honor kills, open bounties and Kill on Sight")
         check(topOf(rumor.env.UDLBlackLedgerWorldPvpScroll) <= -26 - G.FIG_TALL - 8, "and its list starts under them")
         check(G.figDrop("intel") == 0, "a screen with no figures gives them no room")
-        db.ui.skin = "Rounded"; G.lookCached = nil
-        pe.showView("souls"); pe.refresh()
-        check(not F.cells[1].value:IsShown() and topOf(area) == -26, "another skin shows no figures and the list is back where it stood")
-        pe.showView("worldpvp"); pe.refresh()
-        check(not W.cells[1].value:IsShown() and G.figDrop("worldpvp") == 0, "the same on World PvP, where the posters take no extra room")
         ns.souls(db).held = 0
-        db.ui.skin = was; G.lookCached = nil
         pe.showView("home"); pe.refresh()
     end
-    -- 0.240.0, step 5: filled lists, every pill, and a change of skin and back.
+    -- 0.240.0, step 5: filled lists and every pill.
     do
         local ns = rumor.ns
         local pe = ns.panelEnv
         local G, db, env = pe.G, pe.db, rumor.env
-        local was, wasRuns, wasGuild = db.ui.skin, db.runs, db.guildRuns
+        local wasRuns, wasGuild = db.runs, db.guildRuns
         local wr = ns.warRecord(db)
         local wasRecaps = wr.recaps
         local now = os.time()
-        local function skin(name) db.ui.skin = name; G.lookCached = nil end
         db.runs = {list = {}}
         for i = 1, 10 do db.runs.list[i] = {place = "Scarlet Monastery", kind = "party", start = now - i * 86400, minutes = 40 + i, bosses = {"A", "B"}, deaths = i, loot = {}, with = {"Morth", "Vigil"}} end
         wr.recaps = {}
@@ -21864,7 +21825,6 @@ end
             check(ok, key .. " draws with full lists: " .. tostring(why))
         end
         local KEYS = {"worldpvp", "intel", "souls", "warfront", "battlegrounds", "runs", "warroom", "hunted", "wars", "grounds", "season", "duels", "bonedeck", "bonegames"}
-        skin("Modern")
         for _, key in ipairs(KEYS) do errs(key) end
         -- The parts the redraw calls run inside pcall. Called bare here, so a fault in one shows.
         pe.showView("runs"); pe.refresh()
@@ -21894,33 +21854,22 @@ end
             local ok, why = pcall(G[fn])
             check(ok, key .. " draws its Modern parts: " .. tostring(why))
         end
-        -- Another skin in the same session: nothing of Modern stays.
-        skin("Rounded")
-        for _, key in ipairs(KEYS) do errs(key) end
-        pe.showView("runs"); pe.refresh()
-        check(not R.pane:IsShown() and not R.bar:IsShown() and env.UDLBlackLedgerRunsScroll:IsShown(), "another skin has the whole Dungeons and raids page back, also with a part chosen")
-        pe.showView("intel"); pe.refresh()
-        check(env.UDLBlackLedgerIntelScroll:IsShown(), "and the Enemy intelligence page")
-        skin("Modern")
-        for _, key in ipairs(KEYS) do errs(key) end
         G.runsPart, G.intelPart, G.wfPill = nil, nil, nil
         db.runs, db.guildRuns, wr.recaps = wasRuns, wasGuild, wasRecaps
-        skin(was)
         pe.showView("home"); pe.refresh()
     end
-    -- 0.241.0, step 6: Order and Council open with a list in Modern. Full and empty lists, the buttons on a line, the pages, another skin.
+    -- 0.241.0, step 6: Order and Council open with a list. Full and empty lists, the buttons on a line, the pages.
     do
         local ns = rumor.ns
         local pe = ns.panelEnv
         local G, db, env = pe.G, pe.db, rumor.env
-        local now, wasSkin, wasPractice = os.time(), db.ui.skin, G.practice
+        local now, wasPractice = os.time(), G.practice
         G.practice = nil
         local FIELDS = {"petitions", "examinations", "received", "chronicles", "campaigns", "campaignDeeds", "activities", "epics", "seals", "councilNotes"}
         local was = {}
         for _, f in ipairs(FIELDS) do was[f] = db[f] end
         local bk = ns.rosterBook(db)
         local wasLog, wasBans = bk.log, bk.bans
-        local function skin(name) db.ui.skin = name; G.lookCached = nil end
         local function open(key)
             G.lsOpen, G.lsAt, G.lsFault = nil, nil, nil
             local ok, why = pcall(function() pe.showView(key); pe.refresh(); pe.refresh() end)
@@ -21931,7 +21880,6 @@ end
         for key in pairs(G.LIST_SCREENS) do KEYS[#KEYS + 1] = key end
         table.sort(KEYS)
         check(#KEYS == 15, "15 screens open with a list")
-        skin("Modern")
         for _, f in ipairs(FIELDS) do db[f] = {} end
         bk.log, bk.bans = {}, {}
         for _, key in ipairs(KEYS) do
@@ -22014,19 +21962,9 @@ end
         P.pills[2].scripts.OnClick(P.pills[2])
         check(P.rows[1]:IsShown() and not P.rows[2]:IsShown() and P.rows[1].acts[1]:GetText() == "Open", "Judged shows the one judged deed")
         P.pills[1].scripts.OnClick(P.pills[1])
-        -- Another skin has the pages it had, with every piece back.
-        skin("Rounded")
-        for _, key in ipairs(KEYS) do
-            local pane = open(key)
-            check(not (pane and pane:IsShown()), key .. " has no list in another skin")
-        end
-        open("deeds")
-        check(pe.deedsHeading:IsShown() and shows("deeds", "Send judgment"), "another skin has the deed page's heading and button")
-        skin("Modern")
         for _, key in ipairs({"watch", "service", "decree", "membernotes", "postnotice", "reviews", "blooding"}) do open(key) end
         for _, f in ipairs(FIELDS) do db[f] = was[f] end
         bk.log, bk.bans = wasLog, wasBans
-        skin(wasSkin)
         G.practice, G.lsOpen, G.lsAt = wasPractice, nil, nil
         pe.showView("home"); pe.refresh()
     end
@@ -22103,17 +22041,17 @@ do
     local d = {sentAt = {q2 = 1000}, sentPetitions = {q2 = "x"}, judgments = {q2 = {status = "Verified", storedAt = 2000}}, credits = {}, seals = {}}
     check(tostring(ns.proofWhere(d, "q2", "Vigil", 5000)):find("Favor waits for 3 seals", 1, true), "Deed evidence says the Favor waits for its seals")
 end
--- 0.243.0, step 7 of the final look: Go to anything, Settings and the floating pieces, in Modern.
+-- 0.243.0, step 7 of the final look: Go to anything, Settings and the floating pieces.
 do
     local pe, env, ns = rumor.ns.panelEnv, rumor.env, rumor.ns
     local G, db = pe.G, pe.db
     local click = function(b) b.scripts.OnClick(b, "LeftButton") end
     local was = ns.copyTable(db.ui)
-    ns.setFeature(db.ui, "skins", true); ns.setFeature(db.ui, "find", true)
-    -- Every section of Settings stands on one page of Modern's list, and in one group of the other skins.
+    ns.setFeature(db.ui, "find", true)
+    -- Every section of Settings stands on one page of the list on the left.
     local seat = {}
     for _, g in ipairs(ns.MODERN_SETTINGS) do for _, p in ipairs(g.pills or {{"", g.sections}}) do for _, s in ipairs(p[2]) do seat[s] = (seat[s] or 0) + 1 end end end
-    for _, s in ipairs(G.settingSections) do check(seat[s.text] == 1, "section " .. s.text .. " stands on one Modern page") end
+    for _, s in ipairs(G.settingSections) do check(seat[s.text] == 1, "section " .. s.text .. " stands on one page") end
     for _, g in ipairs(G.SETTING_GROUPS) do for _, s in ipairs(g.sections) do check(seat[s] == 1, s .. " is on a page too") end end
     -- Words.
     check(ns.stLine("Theme", "Theme: Crimson") == "Crimson" and ns.stLine("Motion", "Motion: windows fade in") == "Windows fade in" and ns.stLine("A", "Other words") == "Other words", "a row's line leaves out its name")
@@ -22123,21 +22061,17 @@ do
         local l, r, t, b = ns.modernIcon(n)
         check(l and r - l == .25 and b - t == .125 and b <= 1, "icon " .. n .. " has its cell")
     end
-    db.ui.skin = "Modern"; G.lookRedraw()
+    G.lookRedraw()
     if not pe.frame:IsShown() then env.SlashCmdList.UDLBLACKLEDGER("") end
     G.openTab("home"); G.layout()
     -- Modern is the only skin, whatever was picked before.
-    local one = ns.ONE_SKIN
-    ns.ONE_SKIN = true
     for _, v in ipairs({"Rounded", "Bone", "Glass", "Nope"}) do check(ns.skinOf({skin = v}, true).name == "Modern" and ns.skinOf({skin = v, skinCorner = 50}, false).card == 9, v .. " reads as Modern") end
-    check(not ns.featureOn({features = {skins = false}}, "merges"), "the switch off is still Modern")
-    ns.ONE_SKIN = one
+    check(not ns.featureOn({features = {skins = false}}, "merges"), "with Look choices off it is still Modern")
     check(not G.choiceButtons["Skin"] and not G.runTest("skin"), "there is no skin to pick")
     -- Go to anything.
     G.find:SetText("souls"); G.refreshFind()
     local g = G.findPanel.go
     check(g and G.findPanel:IsShown() and #G.findResults > 1 and G.goAt == 1, "the search lists its matches, the first one chosen")
-    check(not G.findRows[1] or not G.findRows[1]:IsShown(), "the old list is put away")
     check(g.head:GetText() == 'BEST MATCHES FOR "SOULS"' and g.rows[1].enter:IsShown() and not g.rows[2].enter:IsShown(), "it says what it looked for, and Enter stands on the chosen row")
     G.goMove(1); check(G.goAt == 2 and g.rows[2].on.shown, "down moves the choice")
     G.goMove(-1); G.goMove(-1); check(G.goAt == #G.findResults, "up from the first goes to the last")
@@ -22187,6 +22121,23 @@ do
     for k = 1, chars.rows - 1 do
         for _, p in ipairs(G.settingParts[chars.row + k] or {}) do if p.x:GetObjectType() == "Button" and p.x:GetText() == "Set main" then setMain = p end end
         if G.settingName[chars.row + k] == "Clear main" then bare = k end
+    end
+    -- 0.244.0: a feature switch that shares its name with a list stays a switch.
+    do
+        G.stGo(1, 5); G.refreshSettings()
+        local flips = 0
+        for row, name in pairs(G.settingName) do if name == "Flood limit" or name == "Color blind palette" then
+            for _, p in ipairs(G.settingParts[row] or {}) do if type(rawget(p.x, "udlSwitch")) == "table" and p.x:GetObjectType() == "Button" then
+                local key = name == "Flood limit" and "flood" or "palettes"
+                local was = ns.featureOn(db.ui, key)
+                p.x:GetScript("OnClick")(p.x, "LeftButton")
+                check(ns.featureOn(db.ui, key) ~= was, name .. " turns over with a click")
+                ns.setFeature(db.ui, key, was)
+                flips = flips + 1
+            end end
+        end end
+        check(flips == 2, "both switches were found: " .. flips)
+        G.stGo(6, 1); G.refreshSettings()
     end
     check(G.mainBox:IsShown() and setMain and setMain.x.stEvened, "the main's name has its box beside its button")
     db.myMain = nil; G.refreshSettings()
@@ -22262,17 +22213,44 @@ do
     -- Float.
     G.openView("souls"); G.layout()
     check(G.floatGo and G.floatGo:IsShown() and #G.floatFor("souls") > 0 and #G.floatFor("polls") == 0, "a screen with a piece has Float, one without has none")
-    -- Another skin: all of it as it was.
-    db.ui.skin = "Rounded"; G.lookRedraw(); G.openTab("settings"); G.layout(); G.refreshSettings()
-    check(not (G.miniBar.pill and G.miniBar.pill:IsShown()) and G.miniBar.text:IsShown(), "another skin has its own folded window")
-    check(not (pe.views.settings.stBar and pe.views.settings.stBar:IsShown()) and win.label:GetText() == "Window", "and its own Settings page")
-    check(not setMain.x.stEvened, "and its own button widths")
-    G.find:SetText("souls"); G.refreshFind(); check(G.findRows[1]:IsShown() and not G.findPanel.go:IsShown(), "and its own search list"); G.find:SetText("")
-    check(#G.floatFor("souls") == 0, "and no Float button")
+    G.find:SetText("")
     for k in pairs(db.ui) do db.ui[k] = nil end
     for k, v in pairs(was) do db.ui[k] = v end
     db.bounties, G.nearby, G.intelLast = {}, {}, nil
     G.lookRedraw(); G.layout()
+end
+-- 0.244.0: one skin in the code, and the facts and tabs that had been lost on the way to it.
+do
+    local pe, env, ns = rumor.ns.panelEnv, rumor.env, rumor.ns
+    local G, db = pe.G, pe.db
+    check(ns.SKINS == nil or #(ns.SKIN_ORDER or {}) <= 1, "one skin")
+    check(ns.soulLine({by = "Vigil", kind = "soul", tier = "Epic", enemy = "Xar"}) == "Vigil took an Epic soul from Xar", "an before a vowel")
+    check(ns.soulLine({by = "Vigil", kind = "soul", tier = "Rare", enemy = "Xar"}) == "Vigil took a Rare soul from Xar", "a before the rest")
+    -- The enemy alert: ?? for a level the game hides, and what a returning killer did.
+    local keep = {near = G.nearby, last = G.intelLast, rev = ns.revenantOf, away = G.piecesAway}
+    G.piecesAway = function() return false end
+    G.nearby = {Xar = {class = "WARRIOR", level = -1}}
+    G.intelLast = {text = "x", at = env.time and env.time() or os.time(), kind = "kos", name = "Xar"}
+    G.enemyDraw()
+    if G.enemyPiece and G.enemyPiece:IsShown() then
+        check(G.enemyPiece.what:GetText():find("??", 1, true), "a hidden level reads ??: " .. tostring(G.enemyPiece.what:GetText()))
+        G.intelLast.kind = "revenant"; ns.revenantOf = function() return {killedUs = 4, killedMe = 1} end
+        G.enemyDraw()
+        check(G.enemyPiece.what:GetText():find("Killed 4 of us", 1, true), "a returning killer's count is said: " .. tostring(G.enemyPiece.what:GetText()))
+    else check(false, "the enemy alert shows") end
+    G.nearby, G.intelLast, ns.revenantOf, G.piecesAway = keep.near, keep.last, keep.rev, keep.away
+    G.enemyDraw()
+    -- Only another addon's bounties open: the page says so.
+    local out = G.outsideOpen
+    G.outsideOpen = function() return {{target = "Xar", copper = 10000, placer = "Rumor", ends = G.serverNow() + 7200}} end
+    check(G.bountyModernLines(nil, G.today())[2] == "  No bounty is open.", "the guild's own board is said to be empty")
+    G.outsideOpen = out
+    -- A table's letters stop at their own top size, and plain pages follow the member's.
+    local size, fonts = db.ui.textSize, db.ui.fonts
+    db.ui.textSize, db.ui.fonts = 22, "Guild"; G.appliedText = nil; G.applyFonts()
+    local _, a = G.rosterFont:GetFont()
+    check(a == 16, "the roster's letters stop growing: " .. tostring(a))
+    db.ui.textSize, db.ui.fonts = size, fonts; G.appliedText = nil; G.applyFonts()
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

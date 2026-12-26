@@ -239,7 +239,7 @@ function ns.chronicleText(f, voice, headline)
     local proc = voice ~= "plain"
     local head = trim(headline) ~= "" and trim(headline) or (proc and "Hear the deeds of the Undead Lords" or "UDL war report")
     lines[#lines+1] = head
-    lines[#lines+1] = (proc and "The week of %s, in the %s." or "Week of %s. %s."):format(date("%d %b", f.week), f.season or "War Season")
+    lines[#lines+1] = (proc and "The week of %s, %s." or "Week of %s. %s."):format(date("%d %b", f.week), proc and (f.season and "in " .. f.season or "in the War Season") or f.season or "War Season")
     if #f.wars > 0 then lines[#lines+1] = (proc and "Our wars: " or "Wars: ") .. table.concat(f.wars, ". ") .. "." end
     if #f.held > 0 then lines[#lines+1] = (proc and "Myrkul's banner flies over " or "Grounds held last week: ") .. table.concat(f.held, ", ") .. "." end
     if #f.grounds > 0 then lines[#lines+1] = "This week's grounds: " .. table.concat(f.grounds, ", ") .. "." end

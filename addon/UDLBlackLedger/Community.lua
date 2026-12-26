@@ -203,7 +203,7 @@ ns.ARMS_GAP = 30   -- seconds between two calls to arms of one member
 -- A Recruit's first steps ----------------------------------------------------------------------------
 -- Each is found from what the addon already sees; none awards Favor.
 ns.FIRST_STEPS = {
-    {key = "handbook", text = "Read the first three sections of the handbook (Guild, Handbook)"},
+    {key = "handbook", text = "Read the first three sections of the Handbook"},
     {key = "event", text = "Sign up for a guild event on the Calendar"},
     {key = "map", text = "Find your guildmates on the Guild Map"},
     {key = "activity", text = "Meet a Knight: report a Recruit activity, if one was given to you"},

@@ -185,10 +185,8 @@ function refreshChronicles()
         b.count:SetText(n > 0 and tostring(n) or "")
         b.count:SetTextColor(.85, .75, .55)
         if i == chronicleIndex then
-            if G.modernOn() then
-                local soft, gold = ns.MODERN_COLORS.soft, ns.MODERN_COLORS.gold
-                b.band:SetVertexColor(soft[1], soft[2], soft[3], 1); b.mark:SetVertexColor(gold[1], gold[2], gold[3], 1)
-            else b.band:SetVertexColor(.55, .38, .12, .35); b.mark:SetVertexColor(1, .82, 0, 1) end
+            local soft, gold = ns.MODERN_COLORS.soft, ns.MODERN_COLORS.gold
+            b.band:SetVertexColor(soft[1], soft[2], soft[3], 1); b.mark:SetVertexColor(gold[1], gold[2], gold[3], 1)
             b.mark:Show()
         elseif not mine then
             b.band:SetVertexColor(0, 0, 0, 0)
@@ -232,8 +230,7 @@ function refreshChronicles()
         return
     end
     local c = row.entry
-    chroniclesHeading:SetText("Progress Reports - " .. safeText(c.character) .. " - " .. safeText(c.rank or "") .. " - week " .. safeText(c.week))
-    if G.modernOn() then chroniclesHeading:SetText(("%s, %s, week %s"):format(safeText(c.character), safeText(c.rank or ""), safeText(tostring(c.week):match("W(%d+)") or c.week))) end
+    chroniclesHeading:SetText(("%s, %s, week %s"):format(safeText(c.character), safeText(c.rank or ""), safeText(tostring(c.week):match("W(%d+)") or c.week)))
     local lines = {safeText(c.text)}
     if c.log and c.log ~= "" then lines[#lines+1] = "\nGame log this week:\n" .. safeText(c.log) end
     lines[#lines+1] = "\nFeedback shared with " .. safeText(c.character) .. ": " .. (c.shared and "yes" or "no")
@@ -297,6 +294,7 @@ function G.buildService()
     serviceArea:SetScrollChild(G.serviceContent)
     G.serviceFont = label(G.serviceContent, 0)
     detailTexts[#detailTexts+1] = G.serviceFont
+    detailTexts.tables[G.serviceFont] = 14
     G.serviceFont:Hide()
     G.serviceRows, G.serviceFolded = {}, {}
 end
@@ -310,12 +308,9 @@ function refreshService()
     local given = ns.reviews and ns.reviews(db).given or 0
     local drills = 0
     for _, e in pairs(db.events or {}) do if e.kind == "Drill" and ns.sameName(e.organizer, me) and (db.attendance or {})[e.id] then drills = drills + 1 end end
-    serviceHeading:SetText("Service Record of " .. safeText(me) .. (given > 0 and (". Death Reviews given: " .. given) or "") .. (drills > 0 and (". Drills run: " .. drills) or ""))
-    if G.modernOn() then
-        -- 0.241.0: the title above already says whose screen it is.
-        local more = (given > 0 and ("Death Reviews given: " .. given .. ". ") or "") .. (drills > 0 and ("Drills run: " .. drills) or "")
-        serviceHeading:SetText(more ~= "" and more or "Service Record")
-    end
+    -- 0.241.0: the title above already says whose screen it is.
+    local more = (given > 0 and ("Death Reviews given: " .. given .. ". ") or "") .. (drills > 0 and ("Drills run: " .. drills) or "")
+    serviceHeading:SetText(more ~= "" and more or "Service Record")
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
     local items = {examinations = {}, squires = {}, campaigns = {}, testimony = {}, comments = {}, attended = {}}
     for _, e in ipairs(r.examinations) do
@@ -646,7 +641,7 @@ function G.refreshRosterBook()
         if #list == 0 then rows[#rows+1] = "  Nothing recorded yet." end
         for _, e in ipairs(list) do rows[#rows+1] = "  " .. safeText(ns.bookLine(e)) end
     else
-        G.bookHeading:SetText(G.modernOn() and "Roster Book" or "Roster Book: " .. G.BOOK_MODES[G.bookMode])
+        G.bookHeading:SetText("Roster Book")
         local tracked = 0
         for _ in pairs(book.members) do tracked = tracked + 1 end
         local days = db.ui.inactiveDays or ns.INACTIVE_DEFAULT
@@ -704,8 +699,6 @@ function G.buildDecree()
     G.decreeHeading = label(v, 0, "UDLFontNormalLarge")
     -- What a Decree is, above the form.
     G.decreeIntro = label(v, -26)
-    G.decreeWords = ("A Decree is an assignment a Knight posts on the Board of Unfinished Deaths (handbook section XI).\n- It says what to do, the Favor it is worth and how completion is checked\n- For example: a strike on enemies, supplies gathered, a dungeon cleared, recruits found\n- Set the reward before it begins. Select Copy to post, then paste it where the guild posts assignments")
-    G.decreeIntro:SetText(G.decreeWords)
     G.decreeIntro:SetTextColor(.80, .76, .70)
     G.decreeArea = scrollArea(v, "UDLBlackLedgerDecreeScroll", -100, 40, "BOTTOMRIGHT")
     G.decreeContent = CreateFrame("Frame", nil, G.decreeArea)
@@ -786,8 +779,7 @@ function G.refreshDecree()
     local width = math.max(300, (tonumber(G.decreeArea:GetWidth()) or 600) - 4)
     G.decreeContent:SetWidth(width)
     local y, labelW = 4, math.floor(math.min(200, width * .4))
-    -- 0.241.0: Modern says it in one plain line. The other skins keep the longer words, without the dots.
-    G.decreeIntro:SetText(G.modernOn() and "Fill in what the guild wants done, then Copy to post. Set the reward before it begins." or G.decreeWords)
+    G.decreeIntro:SetText("Fill in what the guild wants done, then Copy to post. Set the reward before it begins.")
     G.formIntro(G.decreeIntro, G.decreeArea)
     for _, r in ipairs(G.decreeRows) do
         r.label:ClearAllPoints()
@@ -1401,56 +1393,13 @@ function G.buildSettings()
     G.settingButton(r2, 394, 90, "Opacity +", function() ui().opacity = G.clamp(ui().opacity + 0.1, 0.3, 1) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r2]:SetText(("Background opacity: %d%%"):format(math.floor(ui().opacity * 100 + 0.5))) end
     G.settingSlide(r2, {name = "See through", from = .2, to = 1, step = .05, show = ns.solidWords, get = function() return ui().opacity end, set = function(v) ui().opacity = v end})
-    G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
-        function()
-            if G.modernOn() then return "Lock in place: Stops the window from being dragged", G.switchWord(ui().locked and true or false) end
-            return "Window: " .. (ui().locked and "locked" or "unlocked") .. ". Drag the corner to resize", ui().locked and "Unlock window" or "Lock window"
-        end)
+    G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
+        function() return "Lock in place: Stops the window from being dragged", G.switchWord(ui().locked and true or false) end)
     G.settingName[G.settingRows] = "Lock in place"
     G.settingChoice("Open on log in", "Off", function() ui().openOnLogin = not ui().openOnLogin end,
         function() return "When you enter the game, if something waits for you", G.switchWord(ui().openOnLogin) end)
-    G.settingChoice("Folded window", "Change", function()
-        ui().miniStyle = G.cycle(G.MINI_STYLES, ui().miniStyle or "name")
-        G.refreshMiniBar()
-    end, function()
-        return "Folded window: " .. ((ui().miniStyle or "name") == "emblem" and "the emblem only" or "the emblem and its name"),
-            (ui().miniStyle or "name") == "emblem" and "Show the name too" or "Show emblem only"
-    end)
-    G.settingGone()   -- not in Modern
-    local _, rm = G.settingRow("Folded window size")
-    G.settingButton(rm, 300, 90, "Size -", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) - 0.1, 0.6, 2); G.refreshMiniBar() end)
-    G.settingButton(rm, 394, 90, "Size +", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) + 0.1, 0.6, 2); G.refreshMiniBar() end)
-    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rm]:SetText(("Folded window size: %d%%"):format(math.floor((tonumber(ui().miniScale) or 1) * 100 + 0.5))) end
-    G.settingGone(nil, rm)   -- in Modern the status pill has its options with the other floating pieces
-    G.settingChoice("Folded window shows", "Change", function()
-        ui().miniOnly = not ui().miniOnly or nil
-        G.refreshMiniBar()
-    end, function()
-        return "Folded window shows: " .. (ui().miniOnly and "only when the window is folded" or "always, even with the window open"),
-            ui().miniOnly and "Show it always" or "Show when folded"
-    end)
-    G.settingGone()   -- not in Modern
-    G.settingChoice("Window size", "Compact window", function()
-        assert(G.featureOn("winsize"), "Window sizes is off in Settings, Feature switches")
-        local name = G.cycle(G.WINDOW_SIZE_NAMES, G.windowSizeName(ui()))
-        ui().width, ui().height = G.WINDOW_SIZES[name][1], G.WINDOW_SIZES[name][2]
-        -- Compact puts the tabs in the title bar, as the overhaul drew it. Standard gives back the menu you had.
-        if name == "Compact" then
-            if ui().menu ~= "bar" then ui().menuBefore = ui().menu or "side" end
-            ui().menu = "bar"
-        elseif ui().menu == "bar" and ui().menuBefore then
-            ui().menu, ui().menuBefore = ui().menuBefore, nil
-        end
-        return "Window: " .. name .. ". Type /bl test fit to see which screens fit"
-    end, function()
-        if not G.featureOn("winsize") then return "Window size: Window sizes is off in Feature switches", "Compact window" end
-        local name = G.windowSizeName(ui())
-        if G.modernOn() then return ("Window size: %d by %d in the Modern skin. Other skins use yours"):format(ns.MODERN.width, ns.MODERN.height), name == "Compact" and "Standard window" or "Compact window" end
-        return ("Window size: %d by %d, %s"):format(ui().width or 860, ui().height or 680, name), name == "Compact" and "Standard window" or "Compact window"
-    end)
-    G.settingGone()   -- not in Modern
     G.settingChoice("Size and place", "Reset window", function()
-        ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
+        ui().scale, ui().point = 1, nil
         frame:ClearAllPoints()
         frame:SetPoint("CENTER")
     end, function() return "Size and place", nil end)
@@ -1474,17 +1423,14 @@ function G.buildSettings()
     G.settingChoice("Color blind palette", "Standard", function() G.paletteNext() end,
         function() return "Color blind palette: " .. ns.paletteSample(), (ns.PALETTE_BY[ui().palette or "standard"] or ns.PALETTES[1]).name end)
     G.settingChoice("Lists", "Off", function() ui().compact = not ui().compact end,
-        function() return "Compact lists: more rows in the same room", G.switchWord(ui().compact) end)
+        function() return "Compact lists: lower cards on a tab's own page", G.switchWord(ui().compact) end)
 
     G.settingRow("Colors and shape", true)
-    G.settingChoice("Theme", "Next theme", function() ui().theme = G.cycle(G.THEME_ORDER, ui().theme); ui().themeChosen = true end,
-        function() return "Theme: " .. ui().theme, nil end)
-    G.settingGone()   -- Modern has its own
     G.settingChoice("Accent color", "Next color", function()
         ui().accent = G.cycle(ns.ACCENT_ORDER, ui().accent or "Theme")
         if ui().accent == "Theme" then ui().accent = nil end
         G.lookRedraw()
-    end, function() return "Accent color: " .. (ui().accent or "the theme's own"), "Next color" end)
+    end, function() return "Accent color: " .. (ui().accent or "as designed"), "Next color" end)
     local _, rc = G.settingRow("Corner size")
     G.settingButton(rc, 300, 90, "Corners -", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) - 25, 50, 150); G.lookRedraw() end)
     G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)
@@ -1494,29 +1440,17 @@ function G.buildSettings()
         function() return "Shadow under the window and trackers", G.switchWord(G.lookNow().shadow) end)
     G.settingChoice("Section cards", "On", function() ui().skinCards = not G.lookNow().cards; G.lookRedraw() end,
         function() return "Each section of a screen on its own card", G.switchWord(G.lookNow().cards) end)
-    -- 0.190.2: it reads what the skin draws, as Shadow and Cards do. Bone never has red buttons.
-    G.settingChoice("Red buttons", "On", function() ui().skinRed = not G.lookNow().red; G.lookRedraw() end,
-        function() return "Every button in the emblem's red. Off: the theme's own color", G.switchWord(G.lookNow().red) end)
-    G.settingGone()   -- Modern has its own
     G.settingChoice("Motion", "On", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", G.switchWord(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
-        function() return "Small buttons: icons from one set, or letters. Bone keeps letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
-    G.settingChoice("Menu", "Menu: side", function()
-        local places = G.featureOn("winsize") and {"side", "top", "bar"} or {"side", "top"}
-        ui().menu = G.cycle(places, ui().menu or "side")
-    end, function()
-        local m = ui().menu == "bar" and G.featureOn("winsize") and "bar" or ui().menu == "top" and "top" or "side"
-        return "Menu: " .. G.MENU_PLACES[m], "Menu: " .. m
-    end)
-    G.settingGone()   -- not in Modern
+        function() return "Small buttons: icons from one set, or letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
     G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
         function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
     G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,
         function()
             local n = 0
             for _ in pairs(ui().hidden) do n = n + 1 end
-            return ("Hidden screens: %d (Hide, Up and Down are on each screen's header)"):format(n), "Show hidden screens"
+            return ("Hidden screens: %d. Options on a screen hides or moves it"):format(n), "Show hidden screens"
         end)
 
     G.settingRow("The Path", true)
@@ -1633,7 +1567,7 @@ function G.buildSettings()
     for _, g in ipairs(ns.ICON_GROUPS) do
         local b
         b = G.settingChoice(g.many, "Choose icons", function() G.pickIcon(g.key, nil, b) end,
-            function() return g.key == "tracker" and "Trackers: an icon beside the title" or g.key == "tab" and "Menu tabs: Home, My Path and the rest" or "Screens: or select the icon beside a screen's title", nil end)
+            function() return g.key == "tracker" and "Trackers: an icon beside the title" or g.key == "tab" and "Menu tabs: Home, My Path and the rest" or "Screens: Calendar, Guild Roster and the rest", nil end)
     end
     G.settingChoice("Icons you changed", "Reset every icon", function() G.resetIcons() end,
         function() local n = ns.iconsChanged(ui()); return n == 0 and "Every icon is the first one" or (n .. (n == 1 and " icon" or " icons") .. " changed by you"), nil end)
@@ -1752,7 +1686,7 @@ function G.buildSettings()
     G.skinAll(G.settingsContent, views.settings)
 end
 
--- 0.241.0, step 6: the lists of the Order and Council tabs in Modern ------------------------------------------------
+-- 0.241.0, step 6: the lists of the Order and Council tabs -----------------------------------------------------------
 -- One line for each record with what can be done on it. A line opens the page the screen always had.
 
 -- What the list hid goes back before the screens draw, so each page decides again what it shows.
@@ -2043,24 +1977,23 @@ function G.lsDraw()
     local key = G.nav and G.nav.view
     if G.lsAt ~= key then G.lsAt, G.lsOpen = key, nil end
     local def, view = key and G.LIST_SCREENS[key], key and views[key]
-    if view and G.LIST_PANELS[key] then return G.lsPanel(view, _G[G.LIST_PANELS[key][1]], G.LIST_PANELS[key][2], G.modernOn(), G.LIST_PANELS[key][3]) end
+    if view and G.LIST_PANELS[key] then return G.lsPanel(view, _G[G.LIST_PANELS[key][1]], G.LIST_PANELS[key][2], true, G.LIST_PANELS[key][3]) end
     if not (def and view and db) then return end
-    local on = G.modernOn()
-    local spec = on and G.lsOpen ~= key and G[def[1]](key) or nil
-    if on and spec and spec.page then spec = nil end
+    local spec = G.lsOpen ~= key and G[def[1]](key) or nil
+    if spec and spec.page then spec = nil end
     local back = view.lsBack
-    if on and not spec and G.lsOpen == key and not back then
+    if not spec and G.lsOpen == key and not back then
         back = G.lsButton(view, 20)
         back:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 3)
         view.lsBack = back
     end
     if back then
-        back:SetShown(on and not spec and G.lsOpen == key)
+        back:SetShown(not spec and G.lsOpen == key)
         if back:IsShown() then G.lsFit(back, "Back to the list", G.lsBackToList) end
     end
     -- The panel behind an open line's page.
     local area = def[2] and _G[def[2]]
-    G.lsPanel(view, area, 3, on and not spec)
+    G.lsPanel(view, area, 3, not spec)
     if not spec then if view.lsPane then view.lsPane:Hide() end return end
     if key == "chronicles" and G.chronListBg then
         G.lsHide(G.chronListBg)
@@ -2159,7 +2092,7 @@ function G.lsReports(key)
             local function open() return G.lsOpenPage(key, function() chronicleIndex = i end) end
             local first = safeText(tostring(c.text or ""):gsub("%s+", " "))
             out[#out + 1] = {name = ("%s, week %s"):format(safeText(c.character), safeText(tostring(c.week):match("W(%d+)") or c.week)),
-                sub = first, chip = mine and "You commented" or nil, done = mine, mark = mine and "check" or "ring", open = open, acts = {{mine and "Open" or "Read", open}}}
+                sub = first, chip = mine and "You commented" or c.shared and "Feedback shared" or nil, done = mine, mark = mine and "check" or "ring", open = open, acts = {{mine and "Open" or "Read", open}}}
         end
     end
     return {rows = out, part = part, pills = {{"all", "All " .. #all, G.lsPill(key, "all")}, {"week", "This week", G.lsPill(key, "week")},

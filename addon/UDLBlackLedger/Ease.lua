@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.244.0"] = "One skin: the old skins are out of the files, and the faults found on the way are fixed",
     ["0.243.0"] = "The final look, step 7: the search, Settings and the floating pieces",
     ["0.242.0"] = "Outsiders kept out, and approvals told only once sealed",
     ["0.241.0"] = "The final look, step 6: Order and Council",
@@ -253,6 +254,7 @@ end
 ns.BUTTON_HELP = {
     ["Previous"] = "Shows the one before.", ["Next"] = "Shows the next one.",
     ["Import approved Path"] = "Reads the approved Path pasted in the box and makes it yours.",
+    ["Open"] = "Goes to where this waits for you.",
     ["Read the rule"] = "Opens the handbook rule for this quest.",
     ["Prepare evidence"] = "Opens Evidence with this quest chosen.",
     ["Capture Proof"] = "Takes a stamped screenshot as proof for this quest.",

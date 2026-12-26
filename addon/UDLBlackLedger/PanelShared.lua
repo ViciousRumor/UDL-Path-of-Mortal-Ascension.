@@ -382,10 +382,9 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         times, drawn = same and times + 1 or 1, now
         content:SetWidth(width)
         local segs = richParse(value, book)
-        -- 0.141.0: with a round skin each section is a card, its heading in gold and its count in a pill.
+        -- 0.141.0: each section is a card, its heading in gold and its count in a pill. Section cards off: a plain page.
         local cards = G.lookNow and G.lookNow().cards
         local theme, n, open = cards and G.theme(), 0, nil
-        local modern = cards and G.modernOn and G.modernOn() or false   -- 0.234.0: the page in the Modern skin
         local function close(at)
             if not open then return end
             local c = G.lookCard(content, n)
@@ -449,12 +448,12 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     G.paneHeads[r.text] = (size or 12) - 1
                 end
                 r.text:SetText((k == "header" or k == "quest") and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
-                -- Modern: a section's heading in capitals. A folded one keeps its plus.
-                if modern and k == "header" then r.text:SetText((folds[seg.text] and "+ " or "") .. string.upper(seg.text)) end
+                -- A section's heading in capitals. A folded one keeps its plus.
+                if cards and k == "header" then r.text:SetText((folds[seg.text] and "+ " or "") .. string.upper(seg.text)) end
                 local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
                     or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
-                if modern and (k == "check" or k == "chosen") then
+                if cards and (k == "check" or k == "chosen") then
                     local p = (k == "check" and seg.done) and ns.MODERN_COLORS.muted or (k == "chosen" and ns.MODERN_COLORS.gold or ns.MODERN_COLORS.text)
                     r.text:SetTextColor(p[1], p[2], p[3])
                 end
@@ -474,7 +473,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.text:SetTextColor(theme.accent[1], theme.accent[2], theme.accent[3])
                 elseif k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
                 elseif k == "note" then r.band:SetVertexColor(.42, .30, .14, .28)
-                elseif k == "chosen" and modern then r.band:SetVertexColor(ns.MODERN_COLORS.soft[1], ns.MODERN_COLORS.soft[2], ns.MODERN_COLORS.soft[3], .9)
+                elseif k == "chosen" and cards then r.band:SetVertexColor(ns.MODERN_COLORS.soft[1], ns.MODERN_COLORS.soft[2], ns.MODERN_COLORS.soft[3], .9)
                 elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
                 elseif k == "bullet" or k == "check" or k == "indent" or k == "num" then
                     stripe = not stripe
@@ -483,7 +482,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.mark:ClearAllPoints()
                 if k == "chosen" or k == "note" then
                     r.mark:SetPoint("TOPLEFT", 0, 0); r.mark:SetPoint("BOTTOMLEFT", 0, 0); r.mark:SetWidth(3)
-                    if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) elseif modern then r.mark:SetVertexColor(ns.MODERN_COLORS.gold[1], ns.MODERN_COLORS.gold[2], ns.MODERN_COLORS.gold[3], 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
+                    if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) elseif cards then r.mark:SetVertexColor(ns.MODERN_COLORS.gold[1], ns.MODERN_COLORS.gold[2], ns.MODERN_COLORS.gold[3], 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
                     r.mark:Show()
                 elseif k == "bullet" then
                     r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, -8); r.mark:SetSize(4, 4)
@@ -498,8 +497,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
                     r.icon:SetSize(16, 16)
                     r.icon:SetTexture((seg.done or seg.tick == "x") and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
-                    -- Modern: the same marks as everywhere. A gold check is done, a ring is not done yet.
-                    G.modernMark(r.icon, modern and ((seg.done or seg.tick == "x") and "check" or "ring") or nil)
+                    -- The same marks as everywhere. A gold check is done, a ring is not done yet.
+                    G.modernMark(r.icon, cards and ((seg.done or seg.tick == "x") and "check" or "ring") or nil)
                     r.icon:Show()
                 else r.icon:Hide() end
                 r:ClearAllPoints()
@@ -519,7 +518,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                             fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, -4)
                             fs:SetWidth(w)
                             if type(font) == "string" then fs:SetFont(font, (size or 12) - (k == "thead" and 1 or 0), flags) end
-                            fs:SetText((modern and k == "thead") and string.upper(v) or v)
+                            fs:SetText((cards and k == "thead") and string.upper(v) or v)
                             if k == "thead" then fs:SetTextColor(.73, .64, .57)
                             elseif c == 1 then fs:SetTextColor(.91, .76, .48)
                             elseif c == 3 and v:match("^%d") then fs:SetTextColor(1, .82, 0)
@@ -537,8 +536,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 else
                     r.c2:SetText(""); r.c2:Hide(); r.c3:SetText(""); r.c3:Hide()
                 end
-                -- Modern: a faint line under each row in place of the stripes.
-                local line = modern and (k == "bullet" or k == "check" or k == "indent" or k == "num" or k == "trow" or k == "thead")
+                -- On a card: a faint line under each row in place of the stripes.
+                local line = cards and (k == "bullet" or k == "check" or k == "indent" or k == "num" or k == "trow" or k == "thead")
                 if line then
                     if not r.rule then
                         r.rule = r:CreateTexture(nil, "BORDER")
@@ -558,8 +557,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 y = y + h + (k == "header" and 2 or 0)
             end
         end
-        -- 0.234.0: in Modern the last card reaches the foot of its page, so no empty band stands under it.
-        if open then y = y + 4; if modern then y = math.max(y, (tonumber(area:GetHeight()) or 0) - 10) end; close(y) end
+        -- 0.234.0: the last card reaches the foot of its page, so no empty band stands under it.
+        if open then y = y + 4; y = math.max(y, (tonumber(area:GetHeight()) or 0) - 10); close(y) end
         if content.lookCards then G.lookCardsHide(content, n + 1) end
         for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
         content:SetHeight(math.max(1, area:GetHeight(), y + 8))
@@ -889,8 +888,8 @@ function G.refresh()
     G.steps("myactivities", #mine)
     local my = mine[G.myActivity]
     G.myHeading:SetText(my and ("Your activity" .. G.ofCount(G.myActivity, #mine)) or "No activities yet")
-    if my and G.modernOn() then
-        -- 0.234.0: Modern lists every activity, the open one marked. A line opens its activity, as Previous and Next do.
+    if my then
+        -- 0.234.0: every activity is listed, the open one marked. A line opens its activity, as Previous and Next do.
         local lines, at = {"Activities:"}, {}
         for i, r in ipairs(mine) do
             local line = safeText(r.a.title) .. "  |cffc4b398From " .. safeText(r.a.knight) .. "|r"
@@ -915,7 +914,7 @@ function G.refresh()
             if hit then return function() G.myActivity = hit[1]; refresh() end, hit[2], "Shows this activity" end
         end)
     else
-        G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
+        G.myDetails("A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
     end
 
     G.refreshRecruit(rank)
@@ -1562,16 +1561,6 @@ function G.mergeBack(key)
         run = function() showView(ns.MERGES[key]) end}
 end
 
--- Settings, by section name.
-function G.settingsGoto(text)
-    local group = G.settingGroupOf(text)
-    if group then G.settingGroupSet(group.key, true) end
-    if ns.PVE_HEAD_ICONS[text] then G.headSet(text, true) end
-    G.openTab("settings")
-    G.settingsPlace()
-    for _, s in ipairs(G.settingSections or {}) do if s.text == text then G.settingsScrollTo(s.y); G.settingsMark(s) end end
-end
-
 function G.findSearch(text)
     local seen, out = {}, {}
     -- 0.105.0: a typed action comes first.
@@ -1589,77 +1578,6 @@ function G.findTip(r)
     GameTooltip:AddLine(safeText(r.item.label or r.item.text), 1, 1, 1, true)
     GameTooltip:AddLine(ns.SEARCH_TOGGLE[r.item.kind] and "Select to change it here" or "Select to open it", .8, .7, .5)
     GameTooltip:Show()
-end
-function G.refreshFind()
-    local text = G.find:GetText()
-    G.findResults = G.findSearch(text)
-    local n = #G.findResults
-    local typed = #(tostring(text or ""):gsub("%s", ""))
-    G.findNone:SetShown(n == 0 and typed > 1)
-    if n == 0 then
-        for _, r in ipairs(G.findRows) do r:Hide() end
-        G.findPanel:SetHeight(22)
-        G.findPanel:SetShown(typed > 1)
-        return
-    end
-    for i, it in ipairs(G.findResults) do
-        local r = G.findRows[i]
-        if not r then
-            r = CreateFrame("Button", nil, G.findPanel)
-            r:SetSize(376, 18)
-            r:SetPoint("TOPLEFT", G.findPanel, "TOPLEFT", 2, -2 - (i - 1) * 18)
-            r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-            r.text:SetPoint("LEFT", 4, 0)
-            r.text:SetPoint("RIGHT", -88, 0)
-            r.text:SetJustifyH("LEFT")
-            if r.text.SetWordWrap then r.text:SetWordWrap(false) end
-            r.kind = r:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
-            r.kind:SetPoint("RIGHT", -4, 0)
-            r.kind:SetJustifyH("RIGHT")
-            r:SetScript("OnClick", function(self) if self.item then G.findGo(self.item) end end)
-            r:SetScript("OnEnter", function(self) if self.item then G.findTip(self) end end)
-            r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            G.findRows[i] = r
-        end
-        r.item = it
-        r.text:SetText(safeText(it.label or it.text))
-        r.kind:SetText(ns.SEARCH_KINDS[it.kind] or it.kind)
-        r:Show()
-    end
-    for i = n + 1, #G.findRows do G.findRows[i]:Hide() end
-    G.findPanel:SetHeight(n * 18 + 4)
-    G.findPanel:Show()
-end
-
-function G.layoutRecent(rail, y)
-    local list = rail and G.featureOn("recent") and db.ui.recent or {}
-    local shown = 0
-    local floor = -((db.ui.height or 600) - 96)
-    for _, key in ipairs(list) do
-        if cards[key] and cards[key]:IsShown() and y - 22 - shown * 16 > floor then
-            shown = shown + 1
-            local r = G.recentRows[shown]
-            if not r then
-                r = CreateFrame("Button", nil, frame)
-                r:SetSize(116, 16)
-                r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-                r.text:SetPoint("LEFT", 2, 0)
-                r.text:SetPoint("RIGHT", -2, 0)
-                r.text:SetJustifyH("LEFT")
-                r:SetScript("OnClick", function(self) if self.key then showView(self.key) end end)
-                G.recentRows[shown] = r
-            end
-            r.key = key
-            r.text:SetText(safeText(G.titles[key] or key))
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y - 22 - (shown - 1) * 16)
-            r:Show()
-        end
-    end
-    for i = shown + 1, #G.recentRows do G.recentRows[i]:Hide() end
-    G.recentLabel:ClearAllPoints()
-    G.recentLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y - 6)
-    G.recentLabel:SetShown(shown > 0)
 end
 
 function G.helpLines(key)
@@ -1695,48 +1613,46 @@ function G.once(fn) fn() end
 
 function G.theme()
     if G.themePass then return G.themePass end   -- set for the length of one redraw (0.170.2)
-    local modern = G.modernOn and db and db.ui and G.modernOn()
-    local base = modern and ns.MODERN_THEME or G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"]
     -- The member's own accent color, where they chose one: the chosen tab, the main button and live values.
     local accent = db and db.ui and G.featureOn and G.featureOn("skins") and ns.skinAccent(db.ui)
-    if not accent then return base end
+    if not accent then return ns.MODERN_THEME end
     G.themeMix = G.themeMix or {}
-    local key = (modern and "Modern" or tostring(db.ui.theme)) .. "|" .. tostring(db.ui.accent)
-    if not G.themeMix[key] then G.themeMix[key] = setmetatable({accent = accent, activeBorder = accent, rule = accent}, {__index = base}) end
+    local key = tostring(db.ui.accent)
+    if not G.themeMix[key] then G.themeMix[key] = setmetatable({accent = accent, activeBorder = accent}, {__index = ns.MODERN_THEME}) end
     return G.themeMix[key]
 end
 
--- 0.109.0: skins. The member's skin with their choices, worked out once for each change.
+-- 0.109.0: the skin with the member's choices, worked out once for each change.
 function G.lookNow()
     if G.lookPass then return G.lookPass end
     local ui = db and db.ui or {}
     local on = not G.featureOn or G.featureOn("skins")
-    local key = tostring(ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(ui.skinRed) .. "|" .. tostring(on)
+    local key = tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(ui.skinCards) .. "|" .. tostring(on)
     if G.lookKey ~= key or not G.lookCached then
         G.lookKey, G.lookCached = key, ns.skinOf(ui, on)
     end
     return G.lookCached
 end
 
--- A card or a row: with a round skin its fill and border are drawn from the skin art.
+-- A card or a row: its fill and border are drawn from the skin art, or flat where the corner size is none.
 function G.lookItem(item)
     local look = G.lookNow()
     local h = item.GetHeight and item:GetHeight() or 0
     local radius = (type(h) == "number" and h > 34) and look.card or look.button
     if item.lookWas == look and item.lookRadius == radius then return end   -- 0.170.2
     item.lookWas, item.lookRadius = look, radius
-    local art = look.art and radius > 0
+    local art = radius > 0
     if art and not item.lookFill then
         item.lookFill = ns.skinMirror(item.background, ns.skinBox(item, item.background, "BORDER", 0, "Fill"))
         item.lookEdge = ns.skinMirror(item.border, ns.skinBox(item, item, "BORDER", 1, "EdgeSmall"))
     end
     if not item.lookFill then
-        item.border:SetAlpha(look.edge > 0 and 1 or 0)
+        item.border:SetAlpha(1)
         return
     end
     if art then item.lookFill:Fit(math.max(1, radius - 1)); item.lookEdge:Fit(radius) end
     ns.skinSwap(item.lookFill, art)
-    ns.skinSwap(item.lookEdge, art, look.edge > 0 and 1 or 0)
+    ns.skinSwap(item.lookEdge, art)
 end
 
 -- 0.141.0: any flat fill and edge, drawn round. radius 0: the flat pair as it was.
@@ -1754,7 +1670,6 @@ end
 -- A pill behind a short text: a count or a rank. on: shown now. The text keeps its own place.
 function G.lookPill(owner, fs, on, layer)
     local p = fs.lookPill
-    on = on and G.lookNow().art
     if not p then
         if not on then return end
         p = {at = owner:CreateTexture(nil, "BACKGROUND")}
@@ -1788,8 +1703,8 @@ function G.lookCard(host, i)
     c.drop:Fit(look.card, 1, 2); c.fill:Fit(look.card); c.edge:Fit(look.card)
     c.drop:SetColor(0, 0, 0, .40)
     c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, 1)
-    c.edge:SetColor(t.border[1], t.border[2], t.border[3], math.max(.35, look.edge))
-    c.drop:SetShown(look.shadow); c.fill:SetShown(true); c.edge:SetShown(look.edge > 0)
+    c.edge:SetColor(t.border[1], t.border[2], t.border[3], look.edge)
+    c.drop:SetShown(look.shadow); c.fill:SetShown(true); c.edge:SetShown(true)
     return c
 end
 function G.lookCardsHide(host, from)
@@ -1818,114 +1733,81 @@ end
 
 -- The window's small buttons.
 function G.lookIcons()
-    G.lookIcon(G.close, "close", G.close and G.close.label)
-    G.lookIcon(G.minimize, "minimize", G.minimize and G.minimize.label)
     G.lookIcon(G.gear, "gear", G.gear and G.gear.icon, 16)
     G.lookIcon(G.calPrev, "left", G.calPrev and G.calPrev.label)
     G.lookIcon(G.calNext, "right", G.calNext and G.calNext.label)
-    for _, b in pairs(G.helpButtons or {}) do G.lookIcon(b, "help", b.text) end
 end
 
 -- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
 function G.lookPanel(f, bg, edges, shadow)
     if not f or not bg then return end
     local look = G.lookNow()
-    local art = look.art
-    if art and not f.lookFill then
+    if not f.lookFill then
         f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)
         f.lookFill = ns.skinMirror(bg, ns.skinBox(f, bg, "BACKGROUND", -7, "Fill"))
         f.lookEdge = ns.skinBox(f, f, "BORDER", 1, "Edge")
         if edges and edges[1] then ns.skinMirror(edges[1], f.lookEdge) end
     end
-    for _, e in ipairs(edges or {}) do e:SetAlpha(art and 0 or (look.edge > 0 and 1 or 0)) end
-    if not f.lookFill then return end
-    if art then
-        f.lookFill:Fit(look.card); f.lookEdge:Fit(look.card); f.lookShadow:Fit(16, 10, 3)
-        if not f.lookEdge.flat then
-            local t = G.theme()
-            f.lookEdge:SetColor(t.accent[1], t.accent[2], t.accent[3], 1)
-        end
-        f.lookShadow:SetColor(0, 0, 0, .6)
+    for _, e in ipairs(edges or {}) do e:SetAlpha(0) end
+    f.lookFill:Fit(look.card); f.lookEdge:Fit(look.card); f.lookShadow:Fit(16, 10, 3)
+    if not f.lookEdge.flat then
+        local t = G.theme()
+        f.lookEdge:SetColor(t.accent[1], t.accent[2], t.accent[3], 1)
     end
-    f.lookFill.alpha, f.lookEdge.alpha = look.fill, look.edge
+    f.lookShadow:SetColor(0, 0, 0, .6)
+    f.lookEdge.alpha = look.edge
     f.lookFill:Paint(); f.lookEdge:Paint()
-    ns.skinSwap(f.lookFill, art)
-    f.lookEdge:SetShown(art)
-    f.lookShadow:SetShown(art and look.shadow and shadow ~= false)
+    ns.skinSwap(f.lookFill, true)
+    f.lookEdge:SetShown(true)
+    f.lookShadow:SetShown(look.shadow and shadow ~= false)
 end
 
 -- A tracker: the same window in small. alpha: the tracker's own see-through setting.
 function G.lookTracker(f, alpha)
     local look = G.lookNow()
-    local art = look.art
     G.lookIcon(f.closeButton, "close", f.closeButton and f.closeButton.text, 12)
     G.lookIcon(f.minButton, "minimize", f.minButton and f.minButton.text, 12)
     G.lookIcon(f.optButton, "sliders", f.optButton and f.optButton.text, 12)
     G.lookIcon(f.topButton, "list", f.topButton and f.topButton.text, 12)
-    if art and not f.lookFill then
+    if not f.lookFill then
         f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)
         f.lookFill = ns.skinMirror(f.bg, ns.skinBox(f, f.bg, "BACKGROUND", -7, "Fill"))
         f.lookBar = ns.skinMirror(f.bar, ns.skinBox(f, f.bar, "ARTWORK", 0, "Fill"))
         f.lookEdge = ns.skinMirror(f.edges[1], ns.skinBox(f, f, "ARTWORK", 1, "Edge"))
     end
-    for i, e in ipairs(f.edges) do e:SetAlpha(art and 0 or (look.edge > 0 and 1 or 0)) end
-    if not f.lookFill then return end
-    if art then
-        f.lookFill:Fit(look.window); f.lookEdge:Fit(look.window)
-        f.lookBar:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
-        f.lookShadow:Fit(16, 10, 3)
-        f.lookShadow:SetColor(0, 0, 0, .6 * (tonumber(alpha) or 1))
-    end
-    f.lookFill.alpha, f.lookEdge.alpha = look.fill, look.edge
-    ns.skinSwap(f.lookFill, art); ns.skinSwap(f.lookBar, art)
-    f.lookEdge:SetShown(art)
-    f.lookShadow:SetShown(art and look.shadow)
+    for _, e in ipairs(f.edges) do e:SetAlpha(0) end
+    f.lookFill:Fit(look.window); f.lookEdge:Fit(look.window)
+    f.lookBar:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
+    f.lookShadow:Fit(16, 10, 3)
+    f.lookShadow:SetColor(0, 0, 0, .6 * (tonumber(alpha) or 1))
+    f.lookEdge.alpha = look.edge
+    ns.skinSwap(f.lookFill, true); ns.skinSwap(f.lookBar, true)
+    f.lookEdge:SetShown(true)
+    f.lookShadow:SetShown(look.shadow)
 end
 
--- The window itself. Runs before the window is painted, so the art takes the theme's colors.
+-- The window itself. Runs before the window is painted, so the art takes its colors.
 function G.lookApply()
     local look = G.lookNow()
-    local art = look.art
-    if art and not G.lookParts then
-        local L = {}
+    local L = G.lookParts
+    if not L then
+        L = {}
         L.shadow = ns.skinBox(frame, frame, "BACKGROUND", -8, "Shadow", .375)
         L.fill = ns.skinMirror(frame.ledgerBg, ns.skinBox(frame, frame.ledgerBg, "BACKGROUND", -7, "Fill"))
-        L.band = ns.skinMirror(frame.bannerFill, ns.skinBox(frame, frame.bannerFill, "BACKGROUND", -5, "Fill"))
-        if G.footBar then L.foot = ns.skinMirror(G.footBar, ns.skinBox(frame, G.footBar, "BACKGROUND", -5, "Fill")) end
-        L.edge = ns.skinMirror(frame.edges[1], ns.skinBox(frame, frame, "OVERLAY", 0, "Edge"))
         G.lookParts = L
     end
-    local L = G.lookParts
-    for i = 1, 4 do frame.edges[i]:SetAlpha(art and 0 or 1) end
-    if L then
-        if art then
-            L.fill:Fit(look.window); L.edge:Fit(look.window)
-            L.band:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
-            if L.foot then L.foot:Fit(math.max(1, look.window - 1), 0, 0, "tltr") end
-            L.shadow:Fit(27, 18, 6)
-            L.shadow:SetColor(0, 0, 0, .7 * (db and db.ui.opacity or 1))
-        end
-        L.fill.alpha = look.fill
-        L.band.alpha = look.fill
-        ns.skinSwap(L.fill, art); ns.skinSwap(L.band, art)
-        if L.foot then L.foot.alpha = look.fill; ns.skinSwap(L.foot, art) end
-        L.edge:SetShown(art)
-        L.shadow:SetShown(art and look.shadow)
-    end
-    -- The main button: crimson with an edge in the accent color.
-    local m = G.mainButton
-    if m then
-        local radius = look.art and look.button or 0
-        -- 0.234.0: Modern paints this button itself (G.modernMainPaint). The round red box of the other skins stood
-        -- over that, so the header's button was crimson on every screen.
-        G.lookBox(m, m.fill, m.edge, look.name == "Modern" and 0 or radius)
-        for _, b in ipairs(G.groupTabs or {}) do G.lookBox(b, b.fill, b.edge, radius) end
+    L.fill:Fit(look.window)
+    L.shadow:Fit(27, 18, 6)
+    L.shadow:SetColor(0, 0, 0, .7 * (db and db.ui.opacity or 1))
+    ns.skinSwap(L.fill, true)
+    L.shadow:SetShown(look.shadow)
+    -- The main button itself is painted by G.modernMainPaint.
+    if G.mainButton then
+        for _, b in ipairs(G.groupTabs or {}) do G.lookBox(b, b.fill, b.edge, look.button) end
         for _, a in ipairs(G.editorAreas or {}) do if not G.pagesWait or a:IsVisible() ~= false then
             G.modernBand(a.udlFill, .10, .08, .09, 1)
-            G.lookBox(a, a.udlFill, a.udlEdge, radius, "BACKGROUND")
+            G.lookBox(a, a.udlFill, a.udlEdge, look.button, "BACKGROUND")
         end end
-        local a = db and G.featureOn("skins") and ns.skinAccent(db.ui) or {.79, .64, .30}
-        m.edge:SetVertexColor(a[1], a[2], a[3], 1)
     end
     if G.gearPanel then G.lookPanel(G.gearPanel, G.gearPanel.bg, G.gearPanel.edges) end
     if G.findPanel then G.lookPanel(G.findPanel, G.findPanel.bg, G.findPanel.edges) end
@@ -1971,11 +1853,10 @@ function G.motionPulse(region, on)
     if on then if not region.lookPulse:IsPlaying() then region.lookPulse:Play() end else region.lookPulse:Stop() end
 end
 
--- The splash: a round skin rounds it, and its top rule stops short of the corners.
+-- The splash: its top rule stops short of the round corners.
 function G.lookSplash(f)
     G.lookPanel(f, f.bg)
-    local look = G.lookNow()
-    local inset = look.art and look.card or 0
+    local inset = G.lookNow().card
     f.rule:ClearAllPoints()
     f.rule:SetPoint("TOPLEFT", inset, 0)
     f.rule:SetPoint("TOPRIGHT", -inset, 0)
@@ -2035,39 +1916,17 @@ function G.paint(item, active)
     end
 end
 
--- A row in a list on the left: no box, a bronze bar beside the open one.
+-- A row in a list on the left: no box, the open one on a crimson fade.
 function G.paintRow(item, active)
-    local t = G.theme()
     pcall(G.lookItem, item)
     item.border:SetVertexColor(0, 0, 0, 0)
-    if active then item.background:SetVertexColor(t.active[1], t.active[2], t.active[3], .55)
-    else item.background:SetVertexColor(0, 0, 0, 0) end
-    if item.bar then item.bar:SetShown(active) ; item.bar:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1) end
-    if item.titleText then
-        if active then item.titleText:SetTextColor(.97, .90, .78) else item.titleText:SetTextColor(.80, .73, .64) end
-    end
-    if G.modernOn() and not item.mPlain then G.modernRow(item, active) end
+    G.modernRow(item, active)
 end
 
--- The window's own colors for the chosen theme.
+-- The window's own ground.
 function G.paintWindow()
-    local t = G.theme()
-    local bg, rule, tint = t.background or {.07, .06, .06}, t.accent, t.banner
+    local bg = G.theme().background
     frame.ledgerBg:SetVertexColor(bg[1], bg[2], bg[3], db.ui.opacity)
-    frame.banner:SetVertexColor(math.min(1, tint[1]), math.min(1, tint[2]), math.min(1, tint[3]), 1)
-    -- The banner and the footer keep the guild's crimson (#5A0301) whatever theme is chosen.
-    local band = G.THEMES["Knight's Codex"].active
-    local look = G.lookNow()
-    frame.bannerFill:SetVertexColor(band[1], band[2], band[3], 1)
-    if G.footBar then G.footBar:SetVertexColor(band[1], band[2], band[3], 1) end
-    if G.railBg then
-        -- The side menu's strip is a shade darker than the window and just as see-through.
-        G.railBg:SetVertexColor(bg[1] * .8, bg[2] * .8, bg[3] * .8, db.ui.opacity)
-        G.railLine:SetVertexColor(rule[1], rule[2], rule[3], .25)
-    end
-    for _, line in ipairs({frame.ledgerRule, frame.edges[1], frame.edges[2], frame.edges[3], frame.edges[4], G.sideLine, G.tabRule, G.footRule}) do
-        if line then line:SetVertexColor(rule[1], rule[2], rule[3], line == G.sideLine and .35 * math.min(1, look.edge * 2) or look.edge) end
-    end
 end
 
 -- An icon from the game; a question mark if this client lacks it.
@@ -2328,8 +2187,8 @@ function G.fitRow(item, height)
     if showCaption then
         -- 0.229.0: in a low row the two lines sit closer, so the caption stays off the row's border.
         local low = height < 36
-        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, low and 2 or 0)
-        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, low and -1 or -3)
+        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, low and 1 or 0)
+        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, low and 0 or -3)
         item.caption:SetPoint("RIGHT", -40, 0)
     else
         item.label:SetPoint("LEFT", item.icon, "RIGHT", 8, 0)
@@ -3249,8 +3108,8 @@ end
 function G.refreshNotes()
     local name = G.memberName()
     G.notesHeading:SetText(name and ("Notes on " .. safeText(name)) or "Member Notes")
-    if not name and G.modernOn() then
-        -- 0.241.0: with no name chosen, Modern lists the newest notes on everyone. A line opens that member.
+    if not name then
+        -- 0.241.0: with no name chosen, the newest notes on everyone are listed. A line opens that member.
         local all, lines, go = {}, {"Newest notes:"}, {}
         for _, list in pairs(db.councilNotes or {}) do for _, n in pairs(list) do if not n.withdrawn then all[#all + 1] = n end end end
         table.sort(all, function(a, b) return tostring(a.at) > tostring(b.at) end)
@@ -3264,10 +3123,6 @@ function G.refreshNotes()
         lines[#lines + 1] = ""
         lines[#lines + 1] = "Only the Arch Lich and Officers see notes. A conduct warning needs three seals, and the member is told."
         G.notesDetails(table.concat(lines, "\n"), function(line) return go[line], nil, go[line] and "Opens this member's notes" or nil end)
-        return
-    end
-    if not name then
-        G.notesDetails("Type a member's name.\n• Notes here are shared only among the Arch Lich and Officers\n• Conduct warnings need the seals of the Arch Lich and two Officers\n• The member is told, and sees warnings on their Readiness screen")
         return
     end
     local m = roster[name]
@@ -3321,8 +3176,7 @@ end
 
 function G.bookSet(mode) G.bookMode = mode; G.bookName:SetText(""); refresh(); return G.BOOK_MODES[mode] .. "." end
 
--- 0.234.0: My guild record in the Modern skin, as cards: rank history, your other characters, the Blood Pact, your birthday.
--- The same facts as the older skins' page, one to a row.
+-- 0.234.0: My guild record as cards: rank history, your other characters, the Blood Pact, your birthday. One fact to a row.
 function G.myRecordModern(r, mine, bd)
     local rows = {"Rank history:"}
     rows[#rows+1] = ("• %s, your rank now"):format(safeText(tostring(mine.rankName or mine.rank or "no guild rank")))
@@ -3347,57 +3201,33 @@ function G.myRecordModern(r, mine, bd)
         rows[#rows+1] = ""
     end
     rows[#rows+1] = "Birthday:"
-    rows[#rows+1] = "• " .. (bd and (ns.birthdayText(bd) .. ". The guild sees the month and day only") or "Not shared. Type the month and day, like 03-14")
+    rows[#rows+1] = "• " .. (bd and (ns.birthdayText(bd) .. ". The guild sees the month and day only") or "Not shared. Type it like 03-14. The guild sees the month and day only")
     G.recordDetails(table.concat(rows, "\n"))
 end
 
 -- Modern: the birthday box stands on the buttons' line, and the page takes the room of the heading and the second line.
-function G.myRecordFoot(on)
+function G.myRecordFoot()
     local view, area = views.myrecord, _G.UDLBlackLedgerMyRecordScroll
-    if (view.mRow or false) == on then return end
-    view.mRow = on
+    if view.mRow then return end
+    view.mRow = true
     local box = G.birthdayField
     local function put(x, px, py) x:ClearAllPoints(); x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, py) end
-    put(box.label, 0, on and 12 or 42); put(box, on and 58 or 80, on and 8 or 38)
-    put(view.saveDay, on and 156 or 0, 5); put(view.clearDay, on and 280 or 124, 5); put(G.pactButton, on and 404 or 248, 5)
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, on and -6 or -26)
-    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, on and 40 or 72)
+    put(box.label, 0, 12); put(box, 58, 8)
+    put(view.saveDay, 156, 5); put(view.clearDay, 280, 5); put(G.pactButton, 404, 5)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -6)
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
 end
 
 function G.refreshMyRecord()
     local r = ns.myRecord(db, nil, time())
     local mine = roster[me] or {}
-    G.recordHeading:SetText("My guild record")
     G.pactButton:SetShown(G.featureOn("pacts"))
     G.pactButton:SetText(G.pactWord())
     local bd = ns.birthdayOf(db, me or "")
     views.myrecord.clearDay:SetShown(bd ~= nil)
-    G.myRecordFoot(G.modernOn())
-    if G.modernOn() then G.recordHeading:SetText(""); return G.myRecordModern(r, mine, bd) end
-    local rows = {("%s, %s."):format(safeText(me or "?"), safeText(tostring(mine.rankName or mine.rank or "no guild rank")))}
-    for _, l in ipairs(G.sagaAbout(me or "", true)) do rows[#rows+1] = l end
-    rows[#rows+1] = "In the guild, as your Black Ledger first saw you: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet") .. "."
-    local alts = ns.altsOf(db, me or "")
-    local main = ns.mainOf(db, me or "")
-    if not ns.sameName(main, me or "") then rows[#rows+1] = "Alt of " .. safeText(main) .. "." end
-    if #alts > 0 then rows[#rows+1] = "Your alts: " .. safeText(table.concat(alts, ", ")) .. "." end
-    rows[#rows+1] = ""
-    rows[#rows+1] = "Your rank changes:"
-    if #r.ranks == 0 then rows[#rows+1] = "  None seen yet." end
-    for _, c in ipairs(r.ranks) do rows[#rows+1] = ("  %s  %s (was %s)"):format(date("%d %b %Y", c.at), safeText(c.to), safeText(c.from)) end
-    rows[#rows+1] = ""
-    if G.featureOn("pacts") then
-        rows[#rows+1] = "Blood Pact:"
-        for _, l in ipairs(G.pactLines()) do rows[#rows+1] = "  " .. safeText(l) end
-        local board = G.pactBoardLines(5)
-        if #board > 0 then rows[#rows+1] = "  Pact board, longest unbroken first:" end
-        for _, l in ipairs(board) do rows[#rows+1] = "    " .. safeText(l) end
-        rows[#rows+1] = "  Breaking one waits 7 days. Earns Souls and Unbroken. Never Favor."
-        rows[#rows+1] = ""
-    end
-    rows[#rows+1] = "Birthday: " .. (bd and ns.birthdayText(bd) or "not shared") .. "."
-    rows[#rows+1] = "Month and day only, like 03-14. The guild sees it."
-    G.recordDetails(table.concat(rows, "\n"))
+    G.myRecordFoot()
+    G.recordHeading:SetText("")
+    G.myRecordModern(r, mine, bd)
 end
 
 function G.chooseDate(when)
@@ -3488,14 +3318,6 @@ function G.decreeBox(parent, key, multi, height)
     return box
 end
 
-function G.bannerWho()
-    local guild, rankName = nil, nil
-    if GetGuildInfo then guild, rankName = GetGuildInfo("player") end
-    local name = UnitName and UnitName("player")
-    if type(guild) ~= "string" or guild == "" or type(name) ~= "string" then return "" end
-    return "<" .. safeText(guild) .. "> - " .. safeText(name) .. (type(rankName) == "string" and rankName ~= "" and (" - " .. safeText(rankName)) or "")
-end
-
 -- A small square button in the bronze frame, like those on the banner.
 function G.squareButton(parent, text, width)
     local b = G.styledButton(parent)
@@ -3543,7 +3365,6 @@ function G.refreshMiniBar()
     G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or (open and "Select to fold" or "Select to open"))
     G.miniBar.waiting:SetTextColor(total > 0 and 1 or .66, total > 0 and .55 or .61, total > 0 and .45 or .54)
     G.styleMiniBar(total)
-    G.miniBar:SetShown(db.ui.miniOnly ~= true or not open)
 end
 
 function G.setMinimized(on)
@@ -3568,16 +3389,6 @@ function G.settingsSide()
     area:SetScrollChild(list)
     G.settingsSideList, G.settingsSideArea = list, area
     return list
-end
-
--- A tab in the side menu: its name only, the open one on crimson in gold.
-function G.paintRail(b, active)
-    local t = G.theme()
-    b.border:SetVertexColor(0, 0, 0, 0)
-    if active then b.background:SetVertexColor(t.active[1], t.active[2], t.active[3], .6)
-    else b.background:SetVertexColor(0, 0, 0, 0) end
-    if active then b.title:SetTextColor(t.accent[1] * 1.12, t.accent[2] * 1.12, t.accent[3] * 1.12)
-    else b.title:SetTextColor(.86, .79, .69) end
 end
 
 -- The game's red buttons, redrawn in the ledger's dark and bronze. Their text and behavior stay the same.
@@ -3641,7 +3452,7 @@ function G.paintInput(b)
     if b.udlLook == look and b.udlTheme == t then return end
     if b:IsVisible() == false then return end
     b.udlLook, b.udlTheme = look, t
-    local art = look.art and look.button > 0
+    local art = look.button > 0
     if art and not b.udlField then
         b.udlField = ns.skinBox(b, b.udlAt, "BACKGROUND", 0, "Fill")
         b.udlRim = ns.skinBox(b, b.udlAt, "BACKGROUND", 1, "EdgeSmall")
@@ -3660,7 +3471,7 @@ end
 -- 0.141.0: an On or Off button is a slide switch, with the word beside it. Any other word: the button as it was.
 function G.switchPaint(b, word)
     local look = G.lookNow()
-    local on = look.art and look.button > 0 and (word == "On" or word == "Off")
+    local on = look.button > 0 and (word == "On" or word == "Off")
     if not on and not b.udlSwitch then return end
     local s = b.udlSwitch
     if not s then
@@ -3717,77 +3528,62 @@ function G.skinLate(key)
     G.skinAll(views[key])
 end
 
--- 0.170.2: painted when it is first seen, and again only when the skin, the theme or its switch changed. Every redraw used
+-- 0.170.2: painted when it is first seen, and again only when the look, the accent or its switch changed. Every redraw used
 -- to paint all of them, about a thousand, open or not. G.theme and G.lookNow hand out the same table until a change.
+-- The open one of a row of tabs or pills: the soft crimson with a gold line. The crimson itself stays with a main action.
+function G.openPill(b, open)
+    open = open and true or false
+    if b.udlOpen == open then return end
+    b.udlOpen, b.udlLook = open, nil
+    if b.udlBorder then pcall(G.paintSkin, b) end
+end
 function G.paintSkin(b)
-    local t = G.theme()
-    local look, U = G.lookNow(), ns.UDL
-    local art = look.art and look.button > 0
+    local look, t, M = G.lookNow(), G.theme(), ns.MODERN_COLORS
+    local art = look.button > 0
     local switch = b.udlSwitch and b.udlSwitch.on or false
+    -- 0.233.0: one main button on a screen is crimson. The others are dark with a bronze edge.
     local main = b.udlMain == true
     if b.udlLook == look and b.udlTheme == t and b.udlWas == switch and b.udlMainWas == main then return end
     if b:IsVisible() == false then b.udlLook = nil return end   -- its OnShow paints it
     b.udlLook, b.udlTheme, b.udlWas, b.udlMainWas = look, t, switch, main
-    -- 0.160.0: every button with words wears the emblem's red with a bronze edge, not only the ones under a screen.
-    local red = look.red
-    -- 0.233.0: in Modern one main button on a screen is crimson. The others are dark with a bronze edge.
-    local modern = look.name == "Modern"
-    if modern then red = main end
-    if modern and not red then
-        local M = ns.MODERN_COLORS
-        b.udlBorder:SetVertexColor(M.border[1], M.border[2], M.border[3], 1)
-        b.udlFill:SetVertexColor(M.control[1], M.control[2], M.control[3], 1)
-    elseif red then
-        local k = .8 + .7 * look.edge
-        b.udlBorder:SetVertexColor(math.min(1, U.border[1] * k), math.min(1, U.border[2] * k), math.min(1, U.border[3] * k), 1)
-        b.udlFill:SetVertexColor(U.crimson[1], U.crimson[2], U.crimson[3], 1)
-    else
-        b.udlBorder:SetVertexColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
-        b.udlFill:SetVertexColor(t.card[1] * 1.5, t.card[2] * 1.4, t.card[3] * 1.4, 1)
-    end
-    -- A round skin draws the button from one picture: a bright edge around a darker face. The red one has its colors in it.
-    if art then
-        if not b.udlBox then b.udlBox = ns.skinBox(b, b, "BACKGROUND", 0, "Button") end
-        b.udlBox:Art(red and "ButtonRed" or "Button")
-        b.udlBox:Fit(look.button)
-        local k = .7 + .6 * look.edge
-        if red then b.udlBox:SetColor(1, 1, 1, 1)
-        elseif modern then b.udlBox:SetColor(ns.MODERN_COLORS.border[1], ns.MODERN_COLORS.border[2], ns.MODERN_COLORS.border[3], 1)
-        else b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1) end
-    end
-    if b.udlBox then b.udlBox:SetShown(art and not switch and not modern) end
-    -- 0.233.0: Modern's dark button: the control color with a bronze edge, corners of 7.
+    -- The flat face, which shows where the corner size is none.
+    local fill = main and ns.UDL.crimson or M.control
+    local k = main and .8 + .7 * look.edge or 1
+    b.udlBorder:SetVertexColor(math.min(1, M.border[1] * k), math.min(1, M.border[2] * k), math.min(1, M.border[3] * k), 1)
+    b.udlFill:SetVertexColor(fill[1], fill[2], fill[3], 1)
+    -- 0.233.0: the control color with a bronze edge, corners of 7.
     -- 0.236.0 (owner request): the crimson button is drawn as the open tab is, the same face and gold line.
-    local dark = modern and art and not switch
-    if dark and not b.udlDark then
+    local round = art and not switch
+    if round and not b.udlDark then
         b.udlDark = ns.skinBox(b, b, "BACKGROUND", 0, "Tab", .5, ns.MODERN_ART)
         b.udlDarkEdge = ns.skinBox(b, b, "BACKGROUND", 1, "TabEdge", .5, ns.MODERN_ART)
     end
     if b.udlDark then
-        if dark then
-            local M = ns.MODERN_COLORS
+        if round then
             b.udlDark:Lay(12); b.udlDarkEdge:Lay(12)
-            b.udlDark:Art(red and "TabOn" or "Tab")
-            if red then b.udlDark:SetColor(1, 1, 1, 1) else b.udlDark:SetColor(M.control[1], M.control[2], M.control[3], 1) end
-            local line = red and M.gold or M.border
+            b.udlDark:Art(main and "TabOn" or "Tab")
+            local face = b.udlOpen and M.soft or M.control
+            if main then b.udlDark:SetColor(1, 1, 1, 1) else b.udlDark:SetColor(face[1], face[2], face[3], 1) end
+            local line = (main or b.udlOpen) and M.gold or M.border
             b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1)
         end
-        b.udlDark:SetShown(dark); b.udlDarkEdge:SetShown(dark)
+        b.udlDark:SetShown(round); b.udlDarkEdge:SetShown(round)
     end
     -- A faint crimson glow around the main button, as the design shows it.
-    local glow = modern and red and art and not switch
+    local glow = main and round
     if glow and not b.udlGlow then b.udlGlow = ns.skinBox(b, b, "BACKGROUND", -2, "Glow", .5, ns.MODERN_ART) end
     if b.udlGlow then
-        if glow then b.udlGlow:Lay(12, 5); b.udlGlow:SetColor(ns.MODERN_COLORS.crimson[1], ns.MODERN_COLORS.crimson[2], ns.MODERN_COLORS.crimson[3], ns.MODERN.glow) end
+        if glow then b.udlGlow:Lay(12, 5); b.udlGlow:SetColor(M.crimson[1], M.crimson[2], M.crimson[3], ns.MODERN.glow) end
         b.udlGlow:SetShown(glow)
     end
-    b.udlBorder:SetAlpha((art or switch) and 0 or (look.edge > 0 and 1 or 0))
+    b.udlBorder:SetAlpha((art or switch) and 0 or 1)
     b.udlFill:SetAlpha((art or switch) and 0 or 1)
-    -- Light words on the dark face. The game's yellow stays with the Bone skin.
-    local font = look.name ~= "Bone" and UDLFontHighlight or UDLFontNormal
+    -- Light words on the dark face.
+    local font = UDLFontHighlight or UDLFontNormal
+    if b.udlOpen ~= nil and b.SetDisabledFontObject and font then b:SetDisabledFontObject(b.udlOpen and font or UDLFontDisable or font) end
     if font and b.SetNormalFontObject and b.udlFont ~= font then b.udlFont = font; b:SetNormalFontObject(font)
         if b.SetHighlightFontObject and UDLFontHighlight then b:SetHighlightFontObject(UDLFontHighlight) end
-        if b.SetDisabledFontObject and UDLFontDisable then b:SetDisabledFontObject(UDLFontDisable) end
+        if b.SetDisabledFontObject and UDLFontDisable and not b.udlOpen then b:SetDisabledFontObject(UDLFontDisable) end
     end
 end
 
@@ -3885,14 +3681,7 @@ function G.defaults()
         ui.startSet = (next(ui) == nil and next(account) == nil) and "new" or "old"
         if ui.startSet == "new" then ns.startNew(db) end
     end
-    local floorW, floorH = G.windowFloor(ui)
-    ui.width, ui.height = math.max(floorW, ui.width or 860), math.max(floorH, ui.height or 680)
     ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
-    if not ui.themeChosen then ui.theme = "Knight's Codex" end
-    ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Knight's Codex"
-    ui.menu = ui.menu or "side"
-    -- 0.232.0: the Modern skin is the default. A skin saved before it existed gives way once. Any skin can be picked again.
-    if not ui.modernSeen then ui.modernSeen = true; if ns.SKIN_DEFAULT == "Modern" then ui.skin = nil end end
     ui.minimapAngle = ui.minimapAngle or 225
     if ui.sounds == nil then ui.sounds = true end
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
@@ -4030,12 +3819,14 @@ function G.applyFonts()
     local guild = ui.fonts ~= "Game"
     local headFile, textFile = G.fontFiles()
     for _, t in ipairs(detailTexts) do
+        -- A table's letters stop growing where its columns and rows would run into each other.
+        local px = math.min(ui.textSize, detailTexts.tables[t] or ui.textSize)
         if guild then
-            t:SetFont(textFile, ui.textSize + 2, "")
+            t:SetFont(textFile, px + 2, "")
         else
             if UDLFontHighlight then t:SetFontObject(UDLFontHighlight) end
             local font, _, flags = t:GetFont()
-            if font then t:SetFont(font, ui.textSize, flags) end
+            if font then t:SetFont(font, px, flags) end
         end
     end
     -- Section headings on screens that are not open now: drawn again when they open, in the new font until then.
@@ -4053,52 +3844,19 @@ function G.applyFonts()
     end
 end
 
--- Whatever is open, sized to the window: the banner, the tabs, the list on the left, and on the right
--- the open screen, a tab's overview or Home.
--- 0.118.0: the title bar. Slim, it is 42 tall and the emblem is the member's size: Small 26, Medium 34, Large 40.
--- Off, the bar is 56 tall with the emblem at 46. Returns the bar's height and how far everything under it moves up.
-function G.titleBar()
-    local slim = G.featureOn("titlebar")
-    local barH = slim and 42 or 56
-    local size = slim and (G.EMBLEM_SIZES[db.ui.emblemSize or "Medium"] or 34) or 46
-    frame.banner:SetHeight(barH)
-    frame.bannerFill:SetHeight(barH)
-    frame.ledgerRule:ClearAllPoints()
-    frame.ledgerRule:SetPoint("TOPLEFT", 1, -(barH + 1))
-    frame.ledgerRule:SetPoint("TOPRIGHT", -1, -(barH + 1))
-    frame.emblem:SetSize(size, size)
-    frame.emblem:ClearAllPoints()
-    frame.emblem:SetPoint("TOPLEFT", 10, -(math.floor((barH - size) / 2) + 1))
-    G.close:ClearAllPoints()
-    G.close:SetPoint("TOPRIGHT", -10, slim and -9 or -10)
-    G.railBg:ClearAllPoints()
-    G.railBg:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -(barH + 2))
-    G.railBg:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 23)
-    G.barHeight, G.emblemSize = barH, size
-    return barH, 56 - barH
-end
-
 function G.layout()
     if not (db and db.ui and G.nav) then return end
     local ui = db.ui
-    local width, height
-    if G.sizing then
-        width, height = frame:GetWidth(), frame:GetHeight()
-    else
-        width, height = ui.width, ui.height
-        -- 0.232.0: the Modern skin has one size, as designed.
-        if G.modernOn() then width, height = ns.MODERN.width, ns.MODERN.height end
-        frame:SetSize(width, height)
-    end
-    local modern = G.modernOn()
+    local width, height = ns.MODERN.width, ns.MODERN.height   -- one size, as designed (0.232.0)
+    frame:SetSize(width, height)
     local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
     frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
     body:SetShown(G.nav.view ~= nil)
     G.header:SetShown(G.nav.view ~= nil)
     if not G.skinDone then G.skinAll(frame, nil, nil, G.pagesWait); G.skinDone = true end
-    -- A skin that fails to draw must never take the window with it: the square look still stands.
+    -- Art that fails to draw must never take the window with it.
     local ok, why = pcall(G.lookApply)
-    if not ok and not G.lookFailed then G.lookFailed = true; print("Black Ledger: the skin did not draw. Pick Bone in Settings, Look. " .. tostring(why)) end
+    if not ok and not G.lookFailed then G.lookFailed = true; print("Black Ledger: the window's art did not draw. " .. tostring(why)) end
     G.paintWindow()
     G.skinLate(G.nav.view)
     local lookNow, themeNow = G.lookNow(), G.theme()
@@ -4106,26 +3864,12 @@ function G.layout()
         if home == "all" or home:IsVisible() ~= false then for _, b in ipairs(list) do if b.udlLook ~= lookNow or b.udlTheme ~= themeNow then G.paintSkin(b) end end end
     end
     for _, b in ipairs(G.inputs or {}) do if b.udlLook ~= lookNow or b.udlTheme ~= themeNow then G.paintInput(b) end end
-    -- The banner picture keeps its shape: as the window widens, less of its height shows.
-    local barH, up = G.titleBar()
-    if modern then up = 100 - ns.MODERN.top end
-    local frac = math.min(1, (1024 / 128) / ((width - 2) / barH))
-    frame.banner:SetTexCoord(0, 1, (1 - frac) / 2, (1 + frac) / 2)
     G.applyFonts()
-    G.grip:SetShown(not ui.locked)
     local counts = G.badgeCounts()
     G.counts = counts
     local t = G.theme()
     for _, b in ipairs(G.squares or {}) do G.paint(b, false) end
-    -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
-    local x, compact = 10, ui.compact
-    -- 0.125.0: a third place for the tabs, in the title bar, as on the overhaul's 736 by 484 frame.
-    local bar = ui.menu == "bar" and G.featureOn("winsize") and not modern
-    local rail = ui.menu ~= "top" and not bar and not modern   -- Modern: the tabs in one row under the title bar
-    local railW, railY = 120, ((rail and G.featureOn("find")) and -92 or -66) + up
-    local barTabs = {}
-    -- 0.165.0: tabs across the top drop their icons when they would run into the Search box.
-    local tight = not rail and not bar and G.topTabsTight(width, counts)
+    -- The tabs: which of them show, and what waits in each. G.modernShell lays them out in one row.
     for _, tab in ipairs(G.TABS) do
         local any = not tab.cards
         local waiting = 0
@@ -4136,123 +3880,34 @@ function G.layout()
         local b = G.tabButtons[tab.key]
         b:SetShown(any)
         b.badge:SetText(waiting > 0 and tostring(waiting) or "")
-        if any then
-            local textWidth = b.title.GetStringWidth and b.title:GetStringWidth()
-            if type(textWidth) ~= "number" or textWidth <= 0 then textWidth = #tab.title * 7 end
-            local w = math.floor(textWidth + (tight and 18 or 44) + (waiting > 0 and 18 or 0))
-            b:ClearAllPoints()
-            if bar then
-                w = math.floor(textWidth + 16 + (waiting > 0 and 16 or 0))
-                b:SetSize(w, 24)
-                barTabs[#barTabs+1] = b
-            elseif rail then
-                if tab.key == "settings" then
-                    b:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 52)
-                else
-                    b:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, railY)
-                    railY = railY - 34
-                end
-                w = railW
-                b:SetSize(railW, 30)
-            elseif tab.key == "settings" then
-                b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -64 + up)
-                b:SetSize(w, 28)
-            else
-                b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -64 + up)
-                x = x + w + 4
-                b:SetSize(w, 28)
-            end
-            local active = G.nav.tab == tab.key
-            -- Down the side, tabs are names only, the open one in crimson; across the top they keep their icons and boxes.
-            b.icon:SetShown(not rail and not bar and not tight)
-            b.title:ClearAllPoints()
-            if rail then b.title:SetPoint("LEFT", 14, 0) elseif bar or tight then b.title:SetPoint("LEFT", 8, 0) else b.title:SetPoint("LEFT", b.icon, "RIGHT", 6, 0) end
-            if rail then G.paintRail(b, active) else G.paint(b, active) end
-            b.underline:SetShown(active and not rail)
-            b.underline:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
-        end
     end
-    -- In the title bar the tabs line up from the right, left of the fold and close buttons. The guild's name and
-    -- the reader's line give way when the tabs need their room.
-    local barLeft = G.placeBarTabs(barTabs, bar, width)
-    G.find:ClearAllPoints()
-    if rail then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -66 + up)
-    elseif bar then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -64 + up)
-    else
-        local last = G.tabButtons.settings
-        G.find:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(last:GetWidth() + 24), -68 + up)
-        G.find:SetWidth(math.max(50, math.min(112, width - last:GetWidth() - 24 - x - 8)))
-    end
-    if rail or bar then G.find:SetWidth(112) end
     G.find:SetShown(G.featureOn("find"))
     if not G.featureOn("find") then G.findPanel:Hide() end
-    pcall(G.layoutRecent, rail, railY)
-    for _, b in pairs(G.helpButtons) do
-        -- 0.202.0: on the title's line, where no button or text of the screen can cover it.
-        if not b.onTitle then
-            b.onTitle = true
-            b:SetSize(20, 20)
-            b:ClearAllPoints()
-            b:SetPoint("TOPRIGHT", G.header, "TOPRIGHT", -2, 2)
-        end
-        b:SetShown(G.featureOn("help"))
-    end
-    G.tabRule:ClearAllPoints()
-    G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96 + up)
-    G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96 + up)
-    G.tabRule:SetShown(not rail and not bar)
-    G.railBg:SetShown(rail)
-    G.railLine:SetShown(rail)
-    G.bannerSub:SetText(G.bannerWho())
-    -- The Path's own motto on the Path tab, the guild's battle cry everywhere else.
-    G.motto:SetText(G.nav.tab == "mypath" and G.MOTTO_PATH or G.MOTTO)
+    -- Help stands in the title bar, so the screens' own help buttons are away.
+    for _, b in pairs(G.helpButtons) do b:Hide() end
     if G.miniBar:IsShown() then pcall(G.refreshMiniBar) end
-    -- The message line starts after the side menu, so it never sits half on the menu's strip.
-    status:ClearAllPoints()
-    status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", rail and 152 or 14, 24)
-    status:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
-    -- In the text face when the guild's fonts are chosen, as on The Path mockup.
-    local _, textFace = G.fontFiles()
-    if textFace then G.bannerSub:SetFont(textFace, 15, "") elseif UDLFontHighlight then G.bannerSub:SetFontObject(UDLFontHighlight) end
-    -- The list of screens grows a little with the window; with the side menu it sits just right of it.
-    local sideX = rail and (10 + railW + 8) or 10
-    local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
-    -- With the menu down the side, the list of screens shows only once a screen is open: on Home it would repeat
-    -- the menu, and on a tab's overview it would repeat the overview's own cards.
+    -- The list of screens grows a little for a long name.
     if G.nav.view == "settings" then G.settingsLinkRows() end
-    sideWidth = math.max(sideWidth, G.sideNeed())
-    local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
-    G.side:SetShown(not sideOff)
-    G.sideLine:SetShown(not sideOff)
-    local top, bottom = ((rail or bar) and -66 or -100) + up, modern and ns.MODERN.foot or 52
-    if modern then sideWidth = math.max(ns.MODERN.listWidth, G.sideNeed() - 26) end
-    -- With the tabs in the title bar, Find a screen heads the list of screens.
-    local sideTop = (bar and G.featureOn("find")) and (top - 26) or top
+    local sideX, sideWidth = 10, math.max(ns.MODERN.listWidth, G.sideNeed() - 26)
+    local top, bottom = -ns.MODERN.top, ns.MODERN.foot
     G.side:ClearAllPoints()
-    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, sideTop)
+    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, top)
     G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX, bottom)
     G.side:SetWidth(sideWidth)
-    G.sideLine:ClearAllPoints()
-    G.sideLine:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX + sideWidth + 6, top)
-    G.sideLine:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX + sideWidth + 6, bottom)
     local currentTab
     for _, tab in ipairs(G.TABS) do if tab.key == G.nav.tab then currentTab = tab end end
     currentTab = currentTab or G.TABS[1]
     G.iconCheck()
-    G.setIconOf(G.sideIcon, "tab", currentTab.key, currentTab.icon)
-    G.sideTitle:SetText(currentTab.title)
-    G.sideTitle:SetWidth(math.max(40, sideWidth - 42))
-    local rowHeight = modern and ns.MODERN.rowHeight or (compact and 22 or 28)
-    -- Modern: no name over the list, the tab row says which tab is open.
-    local sideHead = modern and 0 or 38
+    -- No name over the list: the tab row says which tab is open.
+    local rowHeight = ns.MODERN.rowHeight
     local sideRows = 0
     for _, key in ipairs(currentTab.cards and G.tabCards(currentTab) or {}) do if cards[key]:IsShown() and not ns.mergeHost(ui, key) and not ui.hidden[key] then sideRows = sideRows + 1 end end
-    if sideRows > 0 then rowHeight = math.max(16, math.min(rowHeight, math.floor((height + sideTop - bottom - sideHead) / sideRows) - 2)) end
+    if sideRows > 0 then rowHeight = math.max(16, math.min(rowHeight, math.floor((height + top - bottom) / sideRows) - 2)) end
     -- 0.170.3: a tab that is not open, and Home while a screen is, wait until they are. Every way there lays the window out.
     local function seen(key) return not G.pagesWait or key == currentTab.key end
     local function placeSide(item, index)
         item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, -sideHead - (index - 1) * (rowHeight + 2))
+        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, -(index - 1) * (rowHeight + 2))
         item:SetSize(sideWidth, rowHeight)
         G.fitRow(item, rowHeight)
     end
@@ -4278,38 +3933,30 @@ function G.layout()
             if seen(tab.key) then G.paintRow(cards[key], G.nav.view == key or ns.mergeHost(ui, G.nav.view) == key) end
         end
     end
-    -- Home's list: every tab and how much waits there.
+    -- Home's list: Home, then the member's pinned screens. The tabs are in their row already.
     local homeIndex = 0
-    -- Modern: Home, then the member's pinned screens. The tabs are in their row already.
-    local homeList = {}
-    if modern then
-        homeList = ns.modernHomeList(ui.pins, function(key) return cards[key] ~= nil and cards[key]:IsShown() and not ui.hidden[key] end, "roster")
-    else
-        for _, tab in ipairs(G.TABS) do if tab.cards and G.tabButtons[tab.key]:IsShown() then homeList[#homeList+1] = {key = tab.key, tab = tab} end end
-    end
+    local homeList = ns.modernHomeList(ui.pins, function(key) return cards[key] ~= nil and cards[key]:IsShown() and not ui.hidden[key] end, "roster")
     for _, it in ipairs(homeList) do
-        local tab = it.tab
         if seen("home") then
             homeIndex = homeIndex + 1
             local b = G.homeSide[homeIndex]
             if not b then
                 b = G.listRow(G.sideFrames.home)
-                b:SetScript("OnClick", function(self) if self.viewKey then showView(self.viewKey) else G.openTab(self.tabKey) end end)
+                b:SetScript("OnClick", function(self) if self.viewKey then showView(self.viewKey) else G.openTab("home") end end)
                 G.homeSide[homeIndex] = b
                 G.appliedText = nil
             end
-            b.tabKey, b.viewKey = tab and tab.key or "home", it.view and it.key or nil
-            if tab then G.setIconOf(b.icon, "tab", tab.key, tab.icon) end
-            b.label:SetText(tab and tab.title or it.view and G.titles[it.key] or "Home")
-            b.badge:SetText(tab and G.tabButtons[tab.key].badge:GetText() or it.view and (counts[it.key] or 0) > 0 and tostring(counts[it.key]) or "")
+            b.viewKey = it.view and it.key or nil
+            b.label:SetText(it.view and G.titles[it.key] or "Home")
+            b.badge:SetText(it.view and (counts[it.key] or 0) > 0 and tostring(counts[it.key]) or "")
             b.mLaid = nil
             placeSide(b, homeIndex)   -- placed first, so a new row's name is not moved after it is painted
-            G.paintRow(b, it.key == "home" and modern)
+            G.paintRow(b, it.key == "home")
             b:Show()
         end
     end
     for i = homeIndex + 1, #G.homeSide do G.homeSide[i]:Hide() end
-    -- Settings' list: its groups, and the sections of an open group. Choosing one opens it or scrolls there.
+    -- Settings' list: its pages, and the sections of the open one. Choosing one opens it or scrolls there.
     if G.nav.view == "settings" then
         local list = G.settingsSideItems()
         for i, item in ipairs(list) do
@@ -4327,19 +3974,19 @@ function G.layout()
         end
         for i = #list + 1, #G.settingLinks do G.settingLinks[i]:Hide() end
         G.settingsSide():SetSize(sideWidth - 20, #list * (rowHeight + 2))
-        G.settingsSideArea:SetPoint("TOPLEFT", G.sideFrames.settings, "TOPLEFT", 0, -sideHead)
+        G.settingsSideArea:SetPoint("TOPLEFT", G.sideFrames.settings, "TOPLEFT", 0, 0)
         -- 0.233.0: the list ends on a whole row, so its last row is never cut in half.
         local high = tonumber(G.sideFrames.settings:GetHeight()) or 0
-        G.settingsSideArea:SetPoint("BOTTOMRIGHT", G.sideFrames.settings, "BOTTOMRIGHT", -20, high > sideHead and ((high - sideHead) % (rowHeight + 2)) or 0)
+        G.settingsSideArea:SetPoint("BOTTOMRIGHT", G.sideFrames.settings, "BOTTOMRIGHT", -20, high > 0 and high % (rowHeight + 2) or 0)
         G.settingsMarked = nil
         G.settingsMark()
     end
     -- The right side.
-    local left = sideOff and (sideX + 10) or (sideX + sideWidth + (modern and ns.MODERN.gap or 18))   -- 0.228.0: Home stands clear of the menu line
+    local left = sideX + sideWidth + ns.MODERN.gap
     local open = G.nav.view
-    local rowsTop = modern and -30 or -48   -- Modern: a one line heading (0.233.0)
+    local rowsTop = -30   -- under a one line heading (0.233.0)
     -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
-    local listHeight = compact and 32 or 44
+    local listHeight = ui.compact and 32 or 44
     local contentHeight = height + top - bottom
     local contentWidth = math.max(200, width - left - 12)
     local cols = math.max(1, math.min(3, math.floor((contentWidth + 8) / 320)))
@@ -4402,22 +4049,16 @@ function G.layout()
                 (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
         end
     end
-    if modern then pcall(G.modernOverview) end
+    pcall(G.modernOverview)
     -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
     -- anything waiting, then Guild News.
     if not G.pagesWait or (not open and G.nav.tab == "home") then
     rowsFor(0, 0)
     local homeTop = G.drawHomeTiles(G.tabFrames.home, rowsTop)
-    local homeKeys, listed = {}, {}
-    -- 0.228.0: what waits for you comes first, so a small window leaves out the least of it. Then the Guild Roster,
-    -- then your pins.
+    -- What waits for you takes a row here. The Guild Roster and the pins are in the list on the left (0.233.0).
+    local homeKeys = {}
     for _, key in ipairs(order) do
-        if (counts[key] or 0) > 0 and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
-    end
-    -- 0.233.0: in Modern the Guild Roster and the pins are in the list on the left, so only what waits takes a row here.
-    if not modern and cards.roster and cards.roster:IsShown() and not listed.roster then homeKeys[#homeKeys+1] = "roster"; listed.roster = true end
-    for _, key in ipairs(modern and {} or ui.pins) do
-        if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
+        if (counts[key] or 0) > 0 and cards[key]:IsShown() then homeKeys[#homeKeys+1] = key end
     end
     local shownRows = 0
     -- 0.165.0: Run setup stands at the foot of Home, so nothing else is drawn there.
@@ -4435,9 +4076,8 @@ function G.layout()
         b.key = key
         G.setIconOf(b.icon, "screen", key, G.ICONS[key])
         b.label:SetText(G.titles[key])
-        local n = counts[key] or 0
-        b.caption:SetText(n > 0 and (n .. " waiting for you") or (key == "roster" and "Everyone in the guild, by rank" or "Pinned"))
-        b.badge:SetText(n > 0 and tostring(n) or "")
+        b.caption:SetText(counts[key] .. " waiting for you")
+        b.badge:SetText(tostring(counts[key]))
         if placeRow(b, i, G.tabFrames.home, homeTop, foot) then shownRows = i end
     end
     G.homeLeftOut = #homeKeys - shownRows
@@ -4445,29 +4085,20 @@ function G.layout()
     local used = -rowsTop + homeTop + math.ceil(shownRows / cols) * (listHeight + 6)
     G.homeHint:ClearAllPoints()
     G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -used - 8)
-    -- The emblem shows only where it covers no row or text: the corner below Home's rows.
-    local room = contentHeight - used - 50
-    local size = math.min(ui.emblem == "Small" and 100 or 150, math.floor(room))
-    if ui.emblem == "Hidden" or modern then size = 0 end   -- Modern has the emblem in its ring
-    G.homeEmblem:SetShown(size >= 80)
-    if size >= 80 then G.homeEmblem:SetSize(size, size) end
-    G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
-    G.homeNews:SetText("")
-    G.homeNews:Hide()
-    G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. (modern and (" did not fit. Find " .. (G.homeLeftOut == 1 and "it under its tab. " or "them under their tabs. ")) or " did not fit. Make the window taller, or open them from the menu. ")) or "")
-        .. (modern and "The list on the left is your pinned screens. Pin a screen from its Options."
-        or #homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
-        or "Pin or unpin screens from each screen's header."))
+    G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", 0, 0)
+    local underTabs = G.homeLeftOut == 1 and "it under its tab. " or "them under their tabs. "
+    G.homeHint:SetText(G.altLine() .. (G.homeLeftOut > 0 and (ns.plural(G.homeLeftOut, "more row") .. " did not fit. Find " .. underTabs) or "")
+        .. "The list on the left is your pinned screens. Pin a screen from its Options.")
     G.homeRoom = contentHeight - used - 8 - foot
     G.homeHint:SetShown(G.homeRoom >= 28)
     -- 0.228.0: with no room for the hint, the bottom line says that rows were left out.
     -- 0.233.0: the note is Home's own. It leaves the bottom line when another screen opens.
     if G.homeNote and status:GetText() == G.homeNote and (open or G.nav.tab ~= "home" or G.homeLeftOut == 0) then status:SetText("") end
     if G.homeLeftOut > 0 and G.homeRoom < 28 and (status:GetText() or "") == "" and not open and G.nav.tab == "home" then
-        G.homeNote = ns.plural(G.homeLeftOut, "more row") .. (modern and " did not fit on Home. Find " .. (G.homeLeftOut == 1 and "it under its tab." or "them under their tabs.") or " did not fit on Home. Make the window taller, or open them from the menu.")
+        G.homeNote = ns.plural(G.homeLeftOut, "more row") .. " did not fit on Home. Find " .. (G.homeLeftOut == 1 and "it under its tab." or "them under their tabs.")
         status:SetText(G.homeNote)
-    elseif modern and G.homeRoom < 28 and (status:GetText() or "") == "" and not open and G.nav.tab == "home" then
-        -- Modern, with no room for the hint: the bottom line says what the list on the left is.
+    elseif G.homeRoom < 28 and (status:GetText() or "") == "" and not open and G.nav.tab == "home" then
+        -- With no room for the hint: the bottom line says what the list on the left is.
         G.homeNote = "The list on the left is your pinned screens. Pin a screen from its Options."
         status:SetText(G.homeNote)
     end
@@ -4501,7 +4132,7 @@ function G.layout()
     pcall(G.shapeDraw, open)
     function G.bodyPlace()
         body:ClearAllPoints()
-        body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - (G.headerHigh and (G.headerHigh + 6) or (G.headerTwo and 64 or 40)) + (G.headSame(open) and 22 or 0))
+        body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - ((G.headerHigh or 34) + 6) + (G.headSame(open) and 22 or 0))
         body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
         -- 0.228.0: the empty page stays under the header, also where the body moved up.
         if G.emptyState then
@@ -4514,9 +4145,9 @@ function G.layout()
     body:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
     if open then pcall(G.fitView, open); pcall(G.footFit, open) end   -- 0.228.0
-    -- 0.232.0: the Modern skin's shell, or everything back as it was under another skin.
+    -- 0.232.0: the round frame, the title bar and the row of tabs.
     local ok, why = pcall(G.modernShell, width, height)
-    if not ok and not G.modernFailed then G.modernFailed = true; print("Black Ledger: the Modern skin did not draw. Pick another in Settings, Look. " .. tostring(why)) end
+    if not ok and not G.modernFailed then G.modernFailed = true; print("Black Ledger: the window did not draw. " .. tostring(why)) end
     if G.updateMinimapButton then G.updateMinimapButton() end
 end
 
@@ -4696,7 +4327,7 @@ end
 function G.settingsFit()
     local room = G.settingsScroll:GetWidth()
     if type(room) ~= "number" or room < 200 then return end
-    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(db.ui.theme) .. "|" .. tostring(G.practiceSeen())
+    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(G.practiceSeen())
     room = room - 6
     G.settingsContent:SetWidth(room)
     if not G.settingParts then
@@ -4843,7 +4474,7 @@ function G.settingChoice(text, buttonText, fn, show)
     G.choiceButtons = G.choiceButtons or {}
     G.choiceButtons[text] = b
     G.settingName = G.settingName or {}
-    G.settingName[row] = text   -- 0.243.0: Modern shows a row's name in a column of its own
+    G.settingName[row] = text   -- 0.243.0: a row's name stands in a column of its own
     G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t); G.switchPaint(b, t) end end
     return b
 end
@@ -5225,8 +4856,6 @@ end
 function G.loadShared()
     local account = G.account()
     if not (account.shared and account.ui and db and db.ui) then return end
-    -- 0.233.0: the skin shared across characters gives way to Modern once too. Any skin can be picked again.
-    if not account.modernSeen then account.modernSeen = true; if ns.SKIN_DEFAULT == "Modern" then account.ui.skin = nil; db.ui.skin = nil end end
     for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil then db.ui[key] = account.ui[key] end end
 end
 
@@ -5294,7 +4923,6 @@ end
 function G.stripLook(bar, bg, r, g, b)
     G.skinAll(bar)
     local look = G.lookNow()
-    if not look.art then return end
     local box = ns.skinBox(bar, bar, "BACKGROUND", 0, "Fill")
     box:Fit(look.button, 0, 0, "blbr")
     box:SetColor(r, g, b, .95)
@@ -5334,8 +4962,7 @@ function G.tourDraw()
     if not t or t.offer and G.setupFrame and G.setupFrame:IsShown() then if G.ezBar then G.ezBar:Hide() end return end
     local bar = G.tourBar()
     local lift = (G.practiceBar and G.practiceBar:IsShown()) and 28 or 2
-    -- Modern: clear of the window's round corners.
-    local inset = G.modernOn() and ns.MODERN.strip or 0
+    local inset = ns.MODERN.strip   -- clear of the window's round corners
     bar:ClearAllPoints()
     bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", inset, lift)
     bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -inset, lift)
@@ -5600,7 +5227,7 @@ function G.launcherTooltip(tt)
     local total = 0
     for _, n in pairs(G.counts or {}) do total = total + n end
     tt:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
-    tt:AddLine("Click to open, right-click for " .. (G.modernOn() and "the menu" or "Settings") .. ".", .8, .8, .8)
+    tt:AddLine("Click to open, right-click for the menu.", .8, .8, .8)
 end
 
 function G.libs()
@@ -6439,20 +6066,6 @@ function G.checkLines()
     return out
 end
 
--- 0.124.0: the window's smallest size. With Window sizes on, Compact is allowed.
-function G.windowFloor(ui)
-    if ns.featureOn(ui, "winsize") then return G.WINDOW_SIZES.Compact[1], G.WINDOW_SIZES.Compact[2] end
-    return 810, 590
-end
-
-function G.windowSizeName(ui)
-    for _, name in ipairs(G.WINDOW_SIZE_NAMES) do
-        local s = G.WINDOW_SIZES[name]
-        if ui and ui.width == s[1] and ui.height == s[2] then return name end
-    end
-    return "Custom"
-end
-
 -- What on an open screen does not fit: text or a box below the screen's bottom edge, or over one of its buttons.
 -- Uses the game's own measures, so it says nothing outside the game. Lists inside scroll frames may run long.
 function G.fitProblems(key)
@@ -6524,12 +6137,8 @@ function G.eachScreen(fn)
     end
 end
 
--- Measures every screen at a window size.
-function G.fitCheck(width, height)
-    local ui = db.ui
-    local keepW, keepH = ui.width, ui.height
-    ui.width, ui.height = width, height
-    pcall(G.layout)
+-- Measures every screen. The window has one size.
+function G.fitCheck()
     local fit, bad, unmeasured = {}, {}, 0
     local back = G.eachScreen(function(key)
         local ok, found = pcall(G.fitProblems, key)
@@ -6537,8 +6146,6 @@ function G.fitCheck(width, height)
         elseif #found == 0 then fit[#fit+1] = key
         else bad[#bad+1] = {key = key, title = G.titles[key] or key, why = table.concat(found, ", ", 1, math.min(2, #found))} end
     end)
-    ui.width, ui.height = keepW, keepH
-    pcall(G.layout)
     back()
     return fit, bad, unmeasured
 end
@@ -6654,29 +6261,6 @@ function G.eightCmd()
         print(("|cffbb9a6eBlack Ledger:|r %d. %s: %s. %s"):format(i, r.name, ns.hueText(ok and "good" or "bad", ok and "8fce6a" or "e0604a") .. (ok and "passed|r" or "FAILED|r"), safeText(say)))
     end
     return ("%d of 8 passed on your %d screens as %s"):format(passed, count, G.practice and G.practice.as and ns.practiceLabel(G.practice.as) or tostring(me))
-end
-
--- 0.125.0: the tabs in the title bar, right to left from the fold button. Returns where the row starts, or nil.
-function G.placeBarTabs(list, bar, width)
-    G.bannerTitle:SetShown(true)
-    G.bannerSub:SetShown(true)
-    if not bar then return nil end
-    local total = 0
-    for _, b in ipairs(list) do total = total + b:GetWidth() + 2 end
-    local right = 10 + 2 * 24 + 8
-    local x = width - right - total
-    for _, b in ipairs(list) do
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -math.floor(((G.barHeight or 42) - 24) / 2))
-        x = x + b:GetWidth() + 2
-    end
-    local start = width - right - total
-    G.bannerSub:SetShown(false)
-    local titleW = G.bannerTitle.GetStringWidth and G.bannerTitle:GetStringWidth()
-    if type(titleW) ~= "number" or titleW <= 0 then titleW = #tostring(G.bannerTitle:GetText() or "") * 11 end
-    local titleRight = 10 + (G.emblemSize or 34) + 12 + titleW
-    G.bannerTitle:SetShown(titleRight + 8 <= start)
-    return start
 end
 
 -- 0.125.0, wider in 0.165.0: a row too wide for the screen packs to the left, then its text boxes and buttons narrow
@@ -6898,33 +6482,6 @@ function G.fitView(key)
     end
 end
 
--- 0.165.0: the open screen drawn again while the window's corner is dragged, at most eight times a second.
-function G.sizeTick(elapsed, now)
-    G.sizeWait = (G.sizeWait or 0) + (tonumber(elapsed) or 0)
-    if not now and (not G.sizeDirty or G.sizeWait < .12) then return end
-    G.sizeWait, G.sizeDirty = 0, nil
-    pcall(refresh)
-end
-
--- True when the tabs across the top, drawn with their icons, would reach the Search box or Settings.
-function G.topTabsTight(width, counts)
-    local total = 10
-    for _, tab in ipairs(G.TABS) do
-        local any, waiting = not tab.cards, 0
-        for _, key in ipairs(tab.cards or {}) do
-            if cards[key]:IsShown() and not db.ui.hidden[key] then any = true; waiting = waiting + (counts[key] or 0) end
-        end
-        if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
-        if any then
-            local t = G.tabButtons[tab.key].title
-            local w = t.GetStringWidth and t:GetStringWidth()
-            if type(w) ~= "number" or w <= 0 then w = #tab.title * 7 end
-            total = total + w + 48 + (waiting > 0 and 18 or 0)
-        end
-    end
-    return total + (G.featureOn("find") and 136 or 8) + 10 > width
-end
-
 -- The rows of Settings' list with their names, made before the list gets its width.
 function G.settingsLinkRows()
     for i, item in ipairs(G.settingsSideItems()) do
@@ -7008,15 +6565,6 @@ function G.settingHost(row)
         if s.row <= row then return s.host, s.row, s end
     end
 end
-function G.settingGroupOpen(key)
-    local open = db and db.ui and db.ui.settingsOpen
-    if type(open) ~= "table" then return key == G.SETTING_GROUPS[1].key end   -- untouched: only the first is open
-    return open[key] == true
-end
-function G.settingGroupSet(key, on)
-    if type(db.ui.settingsOpen) ~= "table" then db.ui.settingsOpen = {[G.SETTING_GROUPS[1].key] = true} end
-    db.ui.settingsOpen[key] = on or nil
-end
 -- The sections of a group that this member sees, in order.
 function G.settingGroupList(group)
     local out = {}
@@ -7025,123 +6573,11 @@ function G.settingGroupList(group)
     end
     return out
 end
-function G.settingGroupOf(name)
-    for _, g in ipairs(G.SETTING_GROUPS) do for _, n in ipairs(g.sections) do if n == name then return g end end end
-    return nil
-end
--- Put every group and section in its place, one under the other, with no gap for what is folded.
-function G.settingsPlace()
-    if not G.settingSections then return end
-    local y, room = 4, G.settingsContent:GetWidth()
-    for _, s in ipairs(G.settingSections) do s.y = nil end
-    for i, group in ipairs(G.SETTING_GROUPS) do
-        local h, list = G.settingHeads[i], G.settingGroupList(group)
-        if not h then
-            h = G.listRow(G.settingsContent, group.icon, true)
-            h.icon:ClearAllPoints(); h.icon:SetSize(18, 18); h.icon:SetPoint("LEFT", 8, 0)
-            h.label:ClearAllPoints(); h.label:SetPoint("LEFT", 34, 0)
-            h.caption:ClearAllPoints(); h.caption:SetPoint("LEFT", 230, 0); h.caption:SetPoint("RIGHT", -8, 0)
-            h:SetScript("OnClick", function() G.settingsToggle(group.key) end)
-            G.settingHeads[i] = h
-            h.mPlain = true   -- a heading inside the Settings screen, not a row of the list on the left
-        end
-        local open, names = G.settingGroupOpen(group.key), {}
-        for _, s in ipairs(list) do names[#names+1] = s.text end
-        h.label:SetText((open and "- " or "+ ") .. group.name)
-        local fits, less = math.floor((math.max(100, room - 4) - 238) / 5.6), 0
-        local line = table.concat(names, ", ")
-        while #line > fits and #names > 1 do
-            names[#names], less = nil, less + 1
-            line = table.concat(names, ", ") .. " and " .. less .. " more"
-        end
-        h.caption:SetText(#list > 1 and line or "")
-        h:ClearAllPoints()
-        h:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 1, -y)
-        h:SetSize(math.max(100, room - 4), 28)
-        G.paintRow(h, open)
-        h.y = y
-        y = y + 32
-        for _, s in ipairs(list) do
-            if open then
-                -- A group of one section needs no second heading.
-                local lone = #list == 1
-                s.label:SetShown(not lone)
-                s.host:ClearAllPoints()
-                s.host:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 0, -(y - (lone and 30 or 0)))
-                s.y, s.top = lone and h.y or y, y - (lone and 30 or 0)
-                y = y + (s.rows - (lone and 1 or 0)) * 30 + 8
-            end
-        end
-    end
-    for _, s in ipairs(G.settingSections) do s.host:SetShown(s.y ~= nil) end
-    G.settingsContent:SetHeight(y + 16)
-    pcall(G.settingsRowCards)
-end
--- 0.216.0: the list lights up the section you chose, or the one at the top of the page after you scroll.
-function G.settingsMark(pick)
-    local now = pick
-    if not now then
-        local top = (tonumber(G.settingsAt) or 0) + 40
-        for i, g in ipairs(G.SETTING_GROUPS) do
-            local h, open = G.settingHeads and G.settingHeads[i], G.settingGroupOpen(g.key)
-            local list = open and G.settingGroupList(g) or {}
-            if open and h and h.y and h.y <= top then now = g end
-            if #list > 1 then for _, s in ipairs(list) do if s.y and s.y <= top then now = s end end end
-        end
-    end
-    if now == G.settingsMarked then return end
-    G.settingsMarked = now
-    for i, b in ipairs(G.settingLinks) do
-        if b.item and b:IsShown() then
-            local on = now ~= nil and (b.item.section or b.item.group) == now
-            G.paintRow(b, on)
-            -- The list follows, so the lit name is in view.
-            local area = on and G.settingsSide():GetParent()
-            local tall, step = area and tonumber((area:GetHeight())), (tonumber((b:GetHeight())) or 28) + 2
-            if tall and tall > step then
-                local at = tonumber((area:GetVerticalScroll())) or 0
-                if (i - 1) * step < at then area:SetVerticalScroll((i - 1) * step)
-                elseif i * step > at + tall then area:SetVerticalScroll(math.ceil(i * step - tall)) end
-            end
-        end
-    end
-end
 function G.settingsScrollTo(y)
     if not (G.settingsScroll and G.settingsScroll.SetVerticalScroll) then return end
     G.settingsAt = math.max(0, y or 0)
     G.settingsScroll:SetVerticalScroll(G.settingsAt)
-    pcall(G.settingsRowCards)
 end
-function G.settingsToggle(key)
-    G.settingGroupSet(key, not G.settingGroupOpen(key))
-    G.layout()
-    return G.settingGroupOpen(key)
-end
--- Every group open, or every one folded.
-function G.settingsAll()
-    local all = G.settingsAllOpen()
-    for _, g in ipairs(G.SETTING_GROUPS) do G.settingGroupSet(g.key, not all) end
-    G.settingsScrollTo(0)
-    G.layout()
-end
-function G.settingsAllOpen()
-    for _, g in ipairs(G.SETTING_GROUPS) do if not G.settingGroupOpen(g.key) then return false end end
-    return true
-end
--- The list on the left: the groups, and the sections of those that are open.
-function G.settingsSideItems()
-    local out = {{text = G.settingsAllOpen() and "Fold all" or "Open all", run = function() G.settingsAll() end}}
-    for i, g in ipairs(G.SETTING_GROUPS) do
-        local open = G.settingGroupOpen(g.key)
-        out[#out+1] = {text = (open and "- " or "+ ") .. g.name, group = g, open = open, run = function()
-            if G.settingsToggle(g.key) then G.settingsScrollTo(G.settingHeads[i].y) end
-        end}
-        local list = open and G.settingGroupList(g) or {}
-        if #list > 1 then for _, s in ipairs(list) do out[#out+1] = {text = G.SECTION_SHORT[s.text] or s.text, section = s, run = function() G.settingsScrollTo(s.y); G.settingsMark(s) end} end end
-    end
-    return out
-end
-
 -- 0.160.0: one text of a card, in the member's font set. head: a heading's face. It follows a later change of the fonts
 -- on screens that are not open; the color is set after this, a game font brings its own.
 function G.face(fs, size, head)
@@ -7168,29 +6604,6 @@ function G.settingCardsFrom()
     local s = G.settingSections[#G.settingSections]
     s.cardFrom = s.rows
 end
--- Only the rows in view have a card drawn, and the same few cards follow the page as it moves.
-function G.settingsRowCards()
-    local host, n = G.settingsContent, 0
-    if not host then return end
-    if G.lookNow().cards and not G.modernOn() then   -- 0.243.0: Modern has one panel for a whole section
-        local from = tonumber(G.settingsAt) or 0
-        local to, room = from + (tonumber((G.settingsScroll:GetHeight())) or 400), tonumber((host:GetWidth())) or 510
-        for _, s in ipairs(G.settingSections or {}) do
-            if s.cardFrom and s.y and s.top then
-                local first = math.max(s.cardFrom, math.floor((from - s.top - 32) / 30))
-                for k = first, math.min(s.rows - 1, math.ceil((to - s.top) / 30)) do
-                    n = n + 1
-                    local c = G.lookCard(host, n)
-                    c.at:ClearAllPoints()
-                    c.at:SetPoint("TOPLEFT", host, "TOPLEFT", 1, -(s.top + k * 30 + 1))
-                    c.at:SetSize(room - 2, 28)
-                end
-            end
-        end
-    end
-    G.lookCardsHide(host, n + 1)
-end
-
 -- A small button on a text row, left of the row's own click (0.179.0). s: {text, run, tip}, or nil to hide it. Returns the room it takes.
 function G.rowSecond(r, s, pad)
     if not s then
@@ -7422,8 +6835,8 @@ function G.headSame(key)
     local head = view and view.udlHead
     -- The War Room draws its tiles in the place of its heading.
     if not head or key == "warroom" then return false end
-    -- 0.241.0: a list in Modern starts at the top of the page, so the page does not move up under the title.
-    if G.modernOn() and view.lsPane and view.lsPane:IsShown() and view.lsPane.whole then return false end
+    -- 0.241.0: a list starts at the top of the page, so the page does not move up under the title.
+    if view.lsPane and view.lsPane:IsShown() and view.lsPane.whole then return false end
     -- A screen that put its own heading away has something else in that place.
     if not head:IsShown() and not view.udlHeadOff then return false end
     local function plain(s) return (tostring(s or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")) end

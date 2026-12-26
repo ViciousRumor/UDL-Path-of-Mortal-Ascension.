@@ -8,52 +8,11 @@ function G.boardRows() return (ns.bountyBoard(db, G.today(), G.serverNow())) end
 function G.refreshBounties()
     ns.kosSettle(db)
     local today = G.today()
-    local rows, rankOf = ns.bountyBoard(db, today, G.serverNow())
+    local rows = ns.bountyBoard(db, today, G.serverNow())
     G.bounty = math.max(1, math.min(G.bounty, #rows))
     local selected = rows[G.bounty]
     G.bountyHeading:SetText("Bounty board of <Undead Lords>")
-    local lines = {}
     local rule = ns.bountyRule(db)
-    if #rows == 0 then lines[#lines+1] = "No bounties. " .. (rule.open and "Any member" or "Knights and Inner Council") .. " may place one under Place Bounty." end
-    for i, b in ipairs(rows) do
-        local state
-        local c = b.claim and b.claims and b.claims[b.claim]
-        if b.guildwide then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.gbLine(b); state = false
-        elseif b.auto then lines[#lines+1] = (i == G.bounty and "> " or "  ") .. G.autoBountyLine(b) .. G.lateText(b); state = false else
-        if b.status == "Withdrawn" then state = "withdrawn"
-        elseif b.status == "Removed" then state = "removed by " .. safeText(b.closedBy or "Inner Council")
-        elseif c then
-            local ok, named = ns.claimWitnessed(c)
-            state = "claimed by " .. safeText(c.hunter) .. (c.source == "honorable kill" and " (honorable kill)" or "")
-                .. (named > 0 and (" (%d of %d witnesses)"):format(ok, named) or " (no witnesses)")
-                .. (b.paid and " - paid" or " - not yet paid" .. G.lateText(b))
-        elseif b.expiresOn < today then state = "expired"
-        else state = "open until " .. b.expiresOn end
-        lines[#lines+1] = (i == G.bounty and "> " or "  ") .. safeText(b.target) .. " - " .. b.gold .. "g - placed by " .. safeText(b.placer) .. " - " .. state
-        end
-    end
-    if selected and selected.guildwide then for _, l in ipairs(G.gbMore(selected)) do lines[#lines+1] = l end
-    elseif selected then
-        lines[#lines+1] = "\n" .. safeText(selected.target) .. ": " .. (selected.reason ~= "" and safeText(selected.reason) or "no reason given")
-        if selected.revenge then
-            local c = selected.claim and selected.claims and selected.claims[selected.claim]
-            lines[#lines+1] = ("Revenge bonus: %dg more if %s makes the kill%s"):format(selected.revenge, safeText(selected.victim or "?"),
-                c and ns.sameName(c.hunter, selected.victim or "") and ". Owed: the victim took their revenge" or "")
-        end
-        local seen = db.sightings and db.sightings[ns.bountyName(selected.target)]
-        if seen then lines[#lines+1] = "Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. safeText(seen.at) end
-        for _, c in pairs(selected.claims or {}) do
-            local ok, named = ns.claimWitnessed(c)
-            lines[#lines+1] = "Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. safeText(c.killedAt)
-                .. ("; %d of %d named witnesses confirmed"):format(ok, named)
-        end
-    end
-    local hunters = ns.hunters(db)
-    if #hunters > 0 then
-        lines[#lines+1] = "\nHunters:"
-        for _, h in ipairs(hunters) do lines[#lines+1] = ("  %s - %d claimed - %dg paid"):format(safeText(h.name), h.claims, h.gold) end
-    end
-    if selected and selected.auto then for _, l in ipairs(G.autoBountyMore(selected)) do lines[#lines+1] = l end end
     local open = selected and selected.status == "Open" and not selected.claim
     local auto = selected and selected.auto or false
     G.pledgeBox:SetShown(open and auto or false); G.pledgeButton:SetShown(open and auto or false)
@@ -62,8 +21,6 @@ function G.refreshBounties()
     views.bounties.remove:SetShown(open and not auto and (roster[me] and roster[me].rank) == "Inner Council" or false)
     local mine = auto and selected.claim and ns.myPledge(selected, me)
     views.bounties.paid:SetShown(selected and selected.claim and not selected.paid and (ns.sameName(selected.placer, me) or (mine and not mine.paid)) or false)
-    G.placeHelp:SetText((rule.open and "Inner Council has opened bounties to every member: any member" or "Knights and Inner Council")
-        .. " may put a bounty on an enemy player and pledge gold. The hunter claims it by a sacrifice to Myrkul within two minutes of the kill. You mail the gold yourself.")
     local council = (roster[me] and roster[me].rank) == "Inner Council"
     if views.bounties.rule then
         views.bounties.rule:SetShown(council)
@@ -71,24 +28,19 @@ function G.refreshBounties()
     end
     G.bountyRuleLine = (rule.open and "Recruits, Initiates and Squires may place bounties" or "Only Knights and Inner Council may place bounties")
         .. (rule.by and (" (set by " .. safeText(rule.by) .. ")") or " (the default)") .. "."
-    lines[#lines+1] = "\n" .. G.bountyRuleLine
-    for _, line in ipairs(G.outsideLines(10)) do lines[#lines+1] = line end
     G.gbButtons(selected)
     G.gbPlaceDraw()
-    -- 0.234.0, Modern: the board is a row of wanted cards, the open one's facts stand under them, and Place Bounty is
-    -- one form on a panel. The older skins keep their list and their places.
+    -- 0.234.0: the board is a row of wanted cards, the open one's facts stand under them, and Place Bounty is
+    -- one form on a panel.
     local okCards, cardsHigh = pcall(G.bountyCards, rows, today)
-    if G.modernOn() then
-        local ok, said = pcall(G.bountyModernLines, selected, today)
-        if ok then lines = said end
-        if okCards and (cardsHigh or 0) > 0 then G.bountyHeading:SetText("") end
-    end
+    if okCards and (cardsHigh or 0) > 0 then G.bountyHeading:SetText("") end
+    local ok, lines = pcall(G.bountyModernLines, selected, today)
     pcall(G.placeBountyLay, rule)
-    G.bountyDetails(table.concat(lines, "\n"))
+    if ok then G.bountyDetails(table.concat(lines, "\n")) end
     views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
 end
 
--- 0.234.0, Modern: what a bounty's card and its facts say of its state. short: for the card.
+-- 0.234.0: what a bounty's card and its facts say of its state. short: for the card.
 function G.bountyState(b, today, short)
     local c = b.claim and b.claims and b.claims[b.claim]
     if b.guildwide then
@@ -99,7 +51,7 @@ function G.bountyState(b, today, short)
     end
     if b.status == "Withdrawn" then return "Withdrawn", "Closed" end
     if b.status == "Removed" then return "Removed by " .. safeText(b.closedBy or "Inner Council"), "Closed" end
-    if c and b.auto then return "Claimed by " .. safeText(c.hunter), "Claimed" end
+    if c and b.auto then return "Claimed by " .. safeText(c.hunter) .. (short and "" or G.lateText(b)), "Claimed" end
     if c then
         if short then return "Claimed by " .. safeText(c.hunter), b.paid and "Paid" or "Claimed" end
         return "Claimed by " .. safeText(c.hunter) .. (c.source == "honorable kill" and ", honorable kill" or "")
@@ -114,9 +66,9 @@ end
 -- Bounty > do. Returns how high the row is, 0 where there is none.
 function G.bountyCards(rows, today)
     local v = views.bounties
-    local on = G.modernOn() and #rows > 0
+    local on = #rows > 0
     local per = 3
-    if v.prev then v.prev:SetShown(not on or #rows > per); v.next:SetShown(not on or #rows > per) end
+    if v.prev then v.prev:SetShown(#rows > per); v.next:SetShown(#rows > per) end
     if not (on or v.mCards) then return 0 end
     v.mCards = v.mCards or {}
     local C = ns.MODERN_COLORS
@@ -198,10 +150,11 @@ function G.bountyCards(rows, today)
     return on and tall or 0
 end
 
--- Under the cards: the open bounty, the hunters, who may place, and the outside bounties. The same facts as the
--- older skins' page, each under its own heading.
+-- Under the cards: the open bounty, the hunters, who may place, and the outside bounties, each under
+-- its own heading.
 function G.bountyModernLines(selected, today)
-    local lines = {}
+    -- Only another addon's bounties are open: the page says the guild has none.
+    local lines = not selected and #G.outsideOpen() > 0 and {"Guild bounties:", "  No bounty is open.", ""} or {}
     if selected then
         lines[#lines+1] = safeText(selected.target) .. ":"
         if selected.guildwide then
@@ -253,13 +206,10 @@ function G.bountyModernLines(selected, today)
     return lines
 end
 
--- Place Bounty in Modern: one line of help, then the form on a panel that reaches down to the buttons. Each box
+-- Place Bounty: one line of help, then the form on a panel that reaches down to the buttons. Each box
 -- starts on the same edge, and the reason has the room that is left.
 function G.placeBountyLay(rule)
-    local on = G.modernOn()
     local v = views.placebounty
-    if not (on or v.mLaid) then return end
-    v.mLaid = on
     local target, gold, why = _G.UDLBlackLedgerBountyTarget, _G.UDLBlackLedgerBountyGold, _G.UDLBlackLedgerBountyReasonScroll
     if not (target and gold and why and G.placeGoldLabel and G.placeWhyLabel) then return end
     -- Each piece is placed afresh, so the row fitting (G.fitView) takes this place as its drawn place.
@@ -267,17 +217,6 @@ function G.placeBountyLay(rule)
         x:ClearAllPoints(); x:SetPoint("TOPLEFT", v, "TOPLEFT", px, py)
         if w then x:SetWidth(w) end
         x.udlFit, x.udlFitSet = nil, nil
-    end
-    if not on then
-        at(G.placeWho, 0, -52); at(target, 110, -48, 440)
-        at(G.placeGoldLabel, 0, -78); at(gold, 110, -74, 90)
-        at(G.revengeLabel, 214, -78); at(G.revengeGold, 314, -74, 60); at(G.revengeFor, 382, -78); at(G.revengeVictim, 446, -74, 104)
-        at(G.placeWhyLabel, 0, -104)
-        if UDLFontHighlight then G.placeWhyLabel:SetFontObject(UDLFontHighlight) end
-        why:ClearAllPoints()
-        why:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -124); why:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 60)
-        if v.mBox then v.mBox.fill:SetShown(false); v.mBox.edge:SetShown(false); v.mNote:Hide() end
-        return
     end
     local C = ns.MODERN_COLORS
     if UDLFontHighlightSmall then G.placeWhyLabel:SetFontObject(UDLFontHighlightSmall) end
@@ -1460,144 +1399,36 @@ function G.setWantedCount(n)
     refresh()
 end
 
-function G.makePoster(i, parent)
-    local p = CreateFrame("Frame", nil, parent or views.worldpvp)
-    p.bg = solidTexture(p, "BACKGROUND")
-    p.bg:SetAllPoints(p)
-    p.bg:SetVertexColor(.91, .85, .71, 1)
-    p.edge = solidTexture(p, "BORDER")
-    p.edge:SetPoint("TOPLEFT", -1, 1); p.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-    p.edge:SetVertexColor(.66, .54, .31, 1)
-    p.edge:SetDrawLayer("BACKGROUND", -1)   -- 0.240.0: behind the paper. Over it, it hid the paper and the dark words with it.
-    local function text()
+-- A Black List poster: a dark card with light words. G.warsModern draws the card behind it.
+function G.makePoster()
+    local C = ns.MODERN_COLORS
+    local p = CreateFrame("Frame", nil, views.wars)
+    local function text(size, head, y, color)
         local fs = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         fs:SetJustifyH("CENTER")
         if fs.SetWordWrap then fs:SetWordWrap(false) end
+        fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
+        fs:SetTextColor(color[1], color[2], color[3])
+        fs:SetPoint("TOPLEFT", p, "TOPLEFT", 6, y)
+        fs:SetPoint("TOPRIGHT", p, "TOPRIGHT", -6, y)
         return fs
     end
-    p.title, p.sub, p.name, p.who, p.count, p.seen, p.kos = text(), text(), text(), text(), text(), text(), text()
+    p.title, p.sub, p.name = text(15, true, -6, C.gold), text(9, true, -24, C.muted), text(13, true, -36, C.text)
+    p.who, p.count = text(11, false, -52, C.muted), text(11, false, -78, C.gold)
     p.title:SetText("WANTED")
-    p.mark = solidTexture(p, "ARTWORK")
-    p.kosBg = solidTexture(p, "ARTWORK")
-    p.kosBg:SetVertexColor(.56, .11, .07, 1)
+    if p.who.SetWordWrap then p.who:SetWordWrap(true) end
+    if p.who.SetMaxLines then p.who:SetMaxLines(2) end
     p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
     p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 6)
-    p.bounty:SetText("Place a bounty")
+    p.bounty:SetSize(84, 20)
+    p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))
+    p.bounty:SetText("Bounty")
     p.bounty:SetScript("OnClick", function(self)
         G.openTab("guild")
         showView("placebounty")
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)
     return p
-end
-
--- Lay a poster out large (top 3) or small (top 5 and 10).
-function G.layoutPoster(p, small)
-    if p.small == small then return end
-    p.small = small
-    local sizes = small and {title = 15, sub = 9, mark = 26, name = 13, who = 11, count = 11, seen = 10, kos = 9}
-        or {title = 20, sub = 10, mark = 40, name = 15, who = 13, count = 13, seen = 12, kos = 11}
-    local function font(fs, size, head, r, g, b)
-        fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
-        fs:SetTextColor(r, g, b)
-    end
-    font(p.title, sizes.title, true, .353, .012, .004)
-    font(p.sub, sizes.sub, true, .35, .23, .13)
-    font(p.name, sizes.name, true, .16, .09, .06)
-    font(p.who, sizes.who, false, .16, .09, .06)
-    font(p.count, sizes.count, false, .16, .09, .06)
-    font(p.seen, sizes.seen, false, .35, .23, .13)
-    font(p.kos, sizes.kos, true, .95, .92, .86)
-    p.mark:SetSize(sizes.mark, sizes.mark)
-    local y = small and -5 or -8
-    local steps = small and {{p.title, 18}, {p.sub, 12}, {p.mark, 30}, {p.name, 16}, {p.who, 14}, {p.count, 14}, {p.seen, 13}, {p.kos, 15}}
-        or {{p.title, 24}, {p.sub, 14}, {p.mark, 44}, {p.name, 20}, {p.who, 17}, {p.count, 17}, {p.seen, 16}, {p.kos, 18}}
-    for _, part in ipairs(steps) do
-        part[1]:ClearAllPoints()
-        part[1]:SetPoint("TOP", p, "TOP", 0, y)
-        if part[1] ~= p.mark then part[1]:SetPoint("LEFT", p, "LEFT", 4, 0); part[1]:SetPoint("RIGHT", p, "RIGHT", -4, 0) end
-        y = y - part[2]
-    end
-    p.kosBg:ClearAllPoints()
-    p.kosBg:SetPoint("TOPLEFT", p.kos, "TOPLEFT", small and 6 or 30, 2)
-    p.kosBg:SetPoint("BOTTOMRIGHT", p.kos, "BOTTOMRIGHT", small and -6 or -30, -2)
-    p.bounty:SetSize(small and 84 or 130, small and 20 or 24)
-    p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))
-    p.bounty:SetText(small and "Bounty" or "Place a bounty")
-end
-
-function G.drawPosters(wanted)
-    -- 0.240.0, Modern: a table on one panel stands in place of the posters.
-    if G.modernOn() then return G.worldpvpModern(wanted) end
-    G.worldpvpModern(nil)
-    G.posters = G.posters or {}
-    local count = G.wantedCount()
-    local small = count > 3
-    local cols = small and 5 or 3
-    local posterH = small and 168 or 214
-    local width = tonumber(views.worldpvp:GetWidth()) or 600
-    if width < 300 then width = 600 end
-    local gap = small and 8 or 12
-    local posterW = math.floor((width - 30 - (cols - 1) * gap) / cols)
-    local n = math.min(count, #wanted)
-    -- 0.142.0: the lists below need room. Large posters shrink first, and in a small window the names are lines instead.
-    local tall = (tonumber(frame:GetHeight()) or 0) - 172   -- the window without its title, header and footer
-    local drop = G.figDrop("worldpvp")   -- 0.240.0, Modern: the figures stand above the posters
-    local function room() return tall < 200 and 999 or tall - 108 - drop - math.ceil(n / cols) * (posterH + gap) end
-    local least = small and 40 or 130   -- a member who chose Top 5 or 10 asked for posters, so they give way last
-    if n > 0 and room() < least and not small then
-        small, cols, posterH, gap = true, 5, 168, 8
-        posterW = math.floor((width - 30 - (cols - 1) * gap) / cols)
-    end
-    if n > 0 and room() < least then n = 0 end
-    for i = 1, 10 do
-        local e = i <= n and wanted[i] or nil
-        local p = G.posters[i]
-        if e then
-            if not p then p = G.makePoster(i); G.posters[i] = p end
-            G.layoutPoster(p, small)
-            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
-            p:ClearAllPoints()
-            p:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 4 + col * (posterW + gap), -32 - drop - row * (posterH + gap))
-            p:SetSize(posterW, posterH)
-            p.sub:SetText(G.ROMAN[i] .. (db.ui.wantedAllTime and " - ALL TOLD" or " - THIS WEEK"))
-            local cc = RAID_CLASS_COLORS and e.class and RAID_CLASS_COLORS[tostring(e.class):upper()]
-            p.mark:SetVertexColor(cc and cc.r or .35, cc and cc.g or .30, cc and cc.b or .28, 1)
-            p.name:SetText(safeText(e.name))
-            p.who:SetText(safeText((e.class or "Class unknown") .. (e.guild and (" <" .. e.guild .. ">") or "")))
-            if e.killedUs == 0 and e.kosNote then p.count:SetText(safeText(e.kosNote))
-            else
-                p.count:SetText(small and ("Killed %d - we killed %d"):format(e.killedUs, e.weKilled)
-                    or ("Killed %d of us (%d member%s) - we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
-            end
-            -- Fair-fight tags (Recap.lua) lead the last line when the guild has seen any.
-            local tagLine = ns.tagText(e.tags)
-            p.seen:SetText((tagLine ~= "" and (tagLine .. ". ") or "")
-                .. (e.lastZone and e.lastZone ~= "" and ((small and "" or "Last seen in ") .. safeText(e.lastZone)) or "Not seen lately"))
-            -- 0.83.0: members of a guild at war carry a red war banner.
-            local atWar = ns.warOn(db, e.guild) ~= nil
-            p.kos:SetText(e.kos and (atWar and "KILL ON SIGHT, AT WAR" or "KILL ON SIGHT") or (atWar and "AT WAR" or ""))
-            p.kosBg:SetShown((e.kos or atWar) and true or false)
-            p.bounty.target = e.name
-            p:Show()
-        elseif p then
-            p:Hide()
-        end
-    end
-    -- The rest of the screen starts below the posters.
-    local rows = math.ceil(n / cols)
-    local area = _G.UDLBlackLedgerWorldPvpScroll
-    if area then
-        area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 3, n > 0 and -(32 + drop + rows * (posterH + gap) + 4) or -26 - drop)
-        area:SetPoint("BOTTOMRIGHT", views.worldpvp, "BOTTOMRIGHT", -26, 72)
-    end
-    -- The chosen count's button is the one that can't be pressed.
-    for i, b in ipairs(G.wantedButtons or {}) do
-        b.chosen = G.WANTED_COUNTS[i] == count
-        b:SetEnabled(not b.chosen)
-    end
-    return n
 end
 
 function G.refreshWorldPvp()
@@ -1607,8 +1438,8 @@ function G.refreshWorldPvp()
     ns.kosSettle(db)
     local wanted = ns.mostWanted(db, now, all, 10)
     G.wpHeading:SetText("Most Wanted")
-    local shown = G.drawPosters(wanted)
-    -- One Most Wanted list at a time: the posters. Text only when there is nobody to show.
+    local shown = G.worldpvpModern(wanted)
+    -- One Most Wanted list at a time: the table. Text only when there is nobody to show.
     local rows = {}
     -- An open call comes first: someone needs you now.
     local open = G.featureOn("rescuer") and G.rescueLines() or {}
@@ -1622,7 +1453,7 @@ function G.refreshWorldPvp()
         end
         rows[#rows+1] = ""
     end
-    -- 0.240.0, Modern: names the table had no room for stand here, so none is lost.
+    -- 0.240.0: names the table had no room for stand here, so none is lost.
     local rest = shown > 0 and shown < math.min(G.wantedCount(), #wanted)
     if shown == 0 or rest then
         rows[#rows+1] = rest and "More of the Most Wanted:" or (all and "All time" or "This week") .. ": the enemies who killed guild members most"
@@ -1704,7 +1535,7 @@ function G.refreshWorldPvp()
         fn, name, tip = G.killRowClick(text)
         if fn then return fn, name, tip end
         fn, name, tip = G.kosRowClick(text)
-        return fn, name, tip, G.worldpvpKosSeg(text, seg)   -- 0.240.0, Modern: the note at the right, Track beside it
+        return fn, name, tip, G.worldpvpKosSeg(text, seg)   -- 0.240.0: the note at the right, Track beside it
     end)
     G.mercyButton:SetShown(G.mercyOnNow())
     G.kosAdd:SetShown((ns.kosHandOK(db, myRank()))); G.kosRemove:SetShown(myRank() == "Inner Council"); G.kosName:SetShown(true)
@@ -1774,56 +1605,7 @@ function G.cycleHeart()
     return "Heartbeat: " .. G.heartName() .. "."
 end
 
-function G.refreshWarfront()
-    if G.wfModern() then return end   -- 0.240.0: the Modern skin draws the same facts as a table
-    local O, guild = _G.Overlord, G.myGuild()
-    G.wfHeading:SetText("War fronts")
-    G.wfOpen:SetShown(ns.warfrontReady(O) and true or false)
-    local rows = {}
-    if not ns.warfrontReady(O) then
-        rows[#rows+1] = "Overlord is not running. Install Overlord Forever to see its war fronts, keeps and outposts here."
-        rows[#rows+1] = "The Black Ledger only reads what Overlord already shows. It changes nothing in Overlord."
-    else
-        rows[#rows+1] = "Read from Overlord " .. safeText(ns.warfrontVersion(O)) .. ". Overlord's own window has more."
-        local ok, front = pcall(ns.warfrontFront, O)
-        if ok and front then
-            rows[#rows+1] = ""
-            rows[#rows+1] = ("Current front: %s. Alliance holds %d points, Horde %d."):format(safeText(front.name), front.held.Alliance, front.held.Horde)
-            for _, z in ipairs(front.zones) do
-                rows[#rows+1] = ("  %s%s: %s"):format(safeText(z.name), z.capital and " (capital)" or "",
-                    z.status == "in_progress" and ("being taken" .. (z.owner and (" by the " .. z.owner) or ""))
-                    or (z.owner and (z.status == "captured" and ("held by the " .. z.owner) or z.owner .. ", " .. z.status)) or z.status)
-            end
-        end
-        local sites = G.wfSites or select(2, pcall(ns.warfrontSites, O, _G.OverlordDB)) or {}
-        rows[#rows+1] = ""
-        rows[#rows+1] = "Keeps and outposts:"
-        if #sites == 0 then rows[#rows+1] = "  Overlord has none to show yet." end
-        for _, s in ipairs(sites) do
-            local line = ns.warfrontLine(s, guild)
-            rows[#rows+1] = "  " .. (ns.sameGuild(s.holder, guild) and ("|cffffd100" .. safeText(line) .. "|r") or safeText(line))
-        end
-    end
-    local active = ns.warfrontActive(ns.warfrontAlerts, time())
-    if #active > 0 then
-        rows[#rows+1] = ""
-        rows[#rows+1] = "Under attack now:"
-        for _, a in ipairs(active) do rows[#rows+1] = ("  %s, %d min ago, called by %s"):format(safeText(a.name), math.floor((time() - a.at) / 60), safeText(a.by)) end
-    end
-    rows[#rows+1] = ""
-    rows[#rows+1] = "Your captures:"
-    local log = type(db.warfrontLog) == "table" and db.warfrontLog or {}
-    if #log == 0 then rows[#rows+1] = "  None yet." end
-    for i, c in ipairs(log) do
-        if i > 10 then break end
-        rows[#rows+1] = ("  %s  %s (%s)"):format(date("%d %b %H:%M", c.at), safeText(c.name), ns.warfrontKindName(c.kind))
-    end
-    rows[#rows+1] = ""
-    rows[#rows+1] = "When we take a site with you there, a Proof Capture screenshot is taken. Inner Council verifies it. A capture alone earns no Favor."
-    G.wfDetails(table.concat(rows, "\n"))
-end
-
--- 0.240.0, the final look, step 5. War fronts in Modern: every place on one panel under the heads place, held by and
+-- 0.240.0, the final look, step 5. War fronts: every place on one panel under the heads place, held by and
 -- state, down to the foot of the screen. The pills pick ours or the contested ones. The first shows all, as before.
 -- One place of the table: a keep or outpost of Overlord.
 function G.wfSiteRow(s, guild)
@@ -1880,21 +1662,9 @@ function G.wfRowLook(r, e, cols)
     if fill then r.wfFill:SetColor(fill[1], fill[2], fill[3], 1) end
     r.wfFill:SetShown(fill and true or false)
 end
--- The "Open Overlord" button: beside the pills in Modern, at the foot of the screen in the other skins.
-function G.wfOpenAt(M, top)
-    if M.openTop == top then return end
-    M.openTop = top
-    local b = G.wfOpen
-    b.udlFit, b.udlFitSet = nil, nil
-    b:ClearAllPoints()
-    if top then b:SetSize(120, 22); b:SetPoint("TOPRIGHT", views.warfront, "TOPRIGHT", 0, -2)
-    else b:SetSize(150, 28); b:SetPoint("BOTTOMLEFT", views.warfront, "BOTTOMLEFT", 0, 5) end
-end
--- Draws the screen in Modern and answers true. In another skin it puts everything back and answers false.
-function G.wfModern()
-    local view, on = views.warfront, G.modernOn()
+function G.refreshWarfront()
+    local view = views.warfront
     local M = view.mWf
-    if not (on or M) then return false end
     local area = _G.UDLBlackLedgerWarfrontScroll
     if not M then
         M = {heads = {}, pills = {}}
@@ -1920,29 +1690,19 @@ function G.wfModern()
             if G.skin then pcall(G.skin, b, view) end
             M.pills[i] = b
         end
+        -- The "Open Overlord" button stands beside the pills.
+        local b = G.wfOpen
+        b.udlFit, b.udlFitSet = nil, nil
+        b:ClearAllPoints()
+        b:SetSize(120, 22); b:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -2)
         view.mWf = M
     end
     local O, guild = _G.Overlord, G.myGuild()
     local ready = ns.warfrontReady(O) and true or false
-    local tools = on and ready
-    M.back:SetShown(on); M.fill:SetShown(on); M.edge:SetShown(on)
-    for _, b in ipairs(M.pills) do b:SetShown(tools) end
+    M.fill:SetShown(true); M.edge:SetShown(true)
+    for _, b in ipairs(M.pills) do b:SetShown(ready) end
     G.wfOpen:SetShown(ready)
-    G.wfOpenAt(M, on)
-    if not on then
-        for _, h in ipairs(M.heads) do h:Hide() end
-        M.rule:Hide()
-        for _, r in ipairs(G.wfDetails(nil, "rows")) do G.wfRowLook(r) end
-        if M.top then
-            M.top = nil
-            area:ClearAllPoints()
-            area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
-            area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
-        end
-        return false
-    end
     local C = ns.MODERN_COLORS
-    G.wfHeading:SetText("")
     local pick = ready and G.wfPill or "all"
     -- The places. sites: keeps and outposts. zones: the points of the current front.
     local sites, zones, front = {}, {}, nil
@@ -2021,7 +1781,7 @@ function G.wfModern()
     -- The pills, the panel, the heads and the list, from the top down.
     local x = 0
     for _, b in ipairs(M.pills) do
-        if tools then
+        if ready then
             b:SetSize(math.ceil(G.wfWide(M.meter, b:GetText() or "")) + 22, 22)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", view, "TOPLEFT", x, -2)
@@ -2032,7 +1792,7 @@ function G.wfModern()
         end
     end
     local heads = #shown > 0
-    local panelTop = tools and -32 or -2
+    local panelTop = ready and -32 or -2
     local top = panelTop - (heads and 28 or 6)
     M.back:ClearAllPoints()
     M.back:SetPoint("TOPLEFT", view, "TOPLEFT", 0, panelTop)
@@ -2063,7 +1823,6 @@ function G.wfModern()
         if r:IsShown() and type(r.raw) == "string" and r.raw:sub(1, #G.WF_PLACE) == G.WF_PLACE then n = n + 1; e = shown[n] end
         G.wfRowLook(r, e, cols)
     end
-    return true
 end
 
 function G.warCtx() return {db = db, now = time(), me = me, zone = G.zoneName(), G = G} end
@@ -2130,7 +1889,7 @@ function G.warData()
     return ns.activeWars(db), ns.blacklistNow(db, time()), db.warHistory or {}
 end
 
--- Black List posters: black-framed WANTED posters across the top, five to a row.
+-- Black List posters: WANTED posters across the top, five to a row.
 function G.drawBlackList(list)
     local width = tonumber(views.wars:GetWidth()) or 600
     if width < 300 then width = 600 end
@@ -2140,25 +1899,18 @@ function G.drawBlackList(list)
         local e, p = list[i], G.blPosters[i]
         if e then
             if not p then
-                p = G.makePoster(i, views.wars)
-                p.edge:SetVertexColor(0, 0, 0, 1)
-                p.edge:SetPoint("TOPLEFT", -3, 3); p.edge:SetPoint("BOTTOMRIGHT", 3, -3)
+                p = G.makePoster()
                 G.blPosters[i] = p
             end
-            G.layoutPoster(p, true)
             p:ClearAllPoints()
             p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 6 + ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
             p:SetSize(w, h)
             p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
-            p.mark:SetVertexColor(.08, .06, .06, 1)
             p.name:SetText(safeText(e.name))
             p.who:SetText(safeText(e.reason))
             local slain = false
             for _, war in ipairs(ns.activeWars(db)) do if war.slain[e.name:lower()] then slain = true end end
             p.count:SetText(slain and "Slain in war" or "")
-            p.seen:SetText("")
-            p.kos:SetText("")
-            p.kosBg:Hide()
             p.bounty.target = e.name
             p:Show()
         elseif p then p:Hide() end
@@ -2453,8 +2205,7 @@ function G.refreshSeason()
     local week = math.floor((ns.resetWeekStart(now) - cur.start) / ns.WEEK) + 1
     local rows = {("Week %d of 4. Ends %s."):format(week, date("%d %b", cur.ends))}
     local have, need = ns.seasonProgress(db, cur.n)
-    -- 0.240.0, Modern: the goal as one plain fact, without the bar made of letters.
-    rows[#rows+1] = have and (G.modernOn() and ("Goal: %s, %d of %d"):format(ns.SEASON_GOALS[info.goal], have, need) or ("Goal: %s %d. %s %d"):format(ns.SEASON_GOALS[info.goal], need, ns.bar(have, need), have)) or "No season goal set yet."
+    rows[#rows+1] = have and ("Goal: %s, %d of %d"):format(ns.SEASON_GOALS[info.goal], have, need) or "No season goal set yet."
     local r = ns.seasonRecord(db, cur.n)
     rows[#rows+1] = ""
     rows[#rows+1] = "The guild's record:"
@@ -2597,26 +2348,20 @@ function G.refreshDuels()
     G.dgWinB:SetText(m and ("Won: " .. m.b) or "Won: second")
 end
 
--- 0.240.0: how much room the foot of Duel Grounds takes, so the list ends just above it. Every skin: the drill note
--- button on a third line no longer stands on the list. Modern: the open form sits right above the buttons and the
--- drill note button joins the organizer's line, so no empty band is left. Another skin gets its old places back.
+-- 0.240.0: how much room the foot of Duel Grounds takes, so the list ends just above it. The open form sits right
+-- above the buttons and the drill note button joins the organizer's line, so no empty band is left.
 function G.duelsFoot(org, foot)
     local w, now, view = G.dgOrgWidgets, G.formNow.duels, views.duels
     if not (org and w and w[15]) then return foot end
-    local on = G.modernOn()
-    local third = now == nil and w[15]:IsShown()
-    if not (on or view.dgLow) then return third and 96 or foot end
-    view.dgLow = on or nil
     local busy = w[11]:IsShown() or w[14]:IsShown()
-    local cupY = on and 64 or 98
-    local noteY = (on and not busy) and 38 or 72
+    local cupY = 64
+    local noteY = busy and 72 or 38
     local function put(x, px, py) x:ClearAllPoints(); x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, py) end
     put(G.dgName, 40, cupY); put(G.dgName.label, 0, cupY + 4)
     put(G.dgRule, 232, cupY); put(G.dgRule.label, 196, cupY + 4)
     put(G.dgPlace, 430, cupY); put(G.dgPlace.label, 390, cupY + 4)
     put(G.dgNote, 40, noteY); put(G.dgNote.label, 0, noteY + 4)
-    put(w[15], (on and now == nil) and 610 or 466, (on and (now == nil or not busy)) and 35 or 69)
-    if not on then return third and 96 or foot end
+    put(w[15], now == nil and 610 or 466, (now == nil or not busy) and 35 or 69)
     if now == "cup" then return 94 end
     if now == "drill" then return busy and 102 or 68 end
     return foot
@@ -5097,16 +4842,6 @@ function G.autoPays(b)
     local _, gold = ns.bountyPledges(b, b.claim ~= nil)
     return (b.souls or 0) .. " Souls" .. (gold > 0 and (" and %d gold"):format(gold) or "")
 end
-function G.autoBountyLine(b)
-    local c = b.claim and b.claims and b.claims[b.claim]
-    if c then
-        local list = ns.bountyPledges(b, true)
-        local due = 0
-        for _, p in ipairs(list) do if not p.paid then due = due + 1 end end
-        return ("%s: claimed by %s%s"):format(safeText(b.target), safeText(c.hunter), #list == 0 and "" or due == 0 and ", all shares paid" or (", %d share%s not yet paid"):format(due, due == 1 and "" or "s"))
-    end
-    return ("%s: %s. %s"):format(safeText(b.target), G.autoPays(b), safeText(b.reason))
-end
 function G.autoBountyMore(b)
     local out = {"Automatic: opened by a kill on a member. Closes when claimed, or when the name is taken off by hand."}
     for _, p in ipairs(ns.bountyPledges(b, b.claim ~= nil)) do
@@ -6864,7 +6599,7 @@ function G.wrDraw()
         local t, x = G.wrTile(i), 2 + (i - 1) * (w + gap)
         local ok, n = pcall(def.value, ctx)
         for _, fs in ipairs({t.n, t.name}) do fs:ClearAllPoints(); fs:Show() end
-        G.face(t.n, 21); G.face(t.name, look.size - 1)
+        G.face(t.n, 21); G.face(t.name, math.min(look.size - 1, #tiles > 4 and 12 or 14))
         t.n:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 7)
         t.name:SetPoint("TOPLEFT", G.wrHost, "TOPLEFT", x + 10, -y - 30)
         t.n:SetText(ok and tostring(n) or "?"); t.n:SetTextColor(U.gold[1], U.gold[2], U.gold[3])
@@ -7559,23 +7294,16 @@ function G.vwScreen()
     else
         local o = ns.vowOffer(db, now)
         if o then pick(("%s offers %s. Select to take them"):format(o.by, ns.vowNames(o.cards)), function() status:SetText(safeText(G.vwTake(o.cards))) end) end
-        -- 0.240.0, Modern: a short heading, and one fact a row. The same words.
-        if G.modernOn() then rows[#rows+1] = "Rules for the open world:"; rows[#rows+1] = "  Select a card to add it or take it out."
-        else rows[#rows+1] = "Rules for the open world. Select a card to add it or take it out:" end
+        rows[#rows+1] = "Rules for the open world:"; rows[#rows+1] = "  Select a card to add it or take it out."
         for _, c in ipairs(ns.VOW_CARDS) do
             local text = ("%s (%s): %s. +%d%% Souls"):format(c.name, c.plain, c.rule, c.bonus)
             if ns.vowHas(b.draft, c.key) then rows[#rows+1] = "> " .. safeText(text); go[safeText(text)] = function() ns.vowToggle(db, c.key); refresh() end
             else pick(text, function() ns.vowToggle(db, c.key); refresh() end) end
         end
     end
-    if G.modernOn() then
-        -- The two rules close the panel above them, so no line stands alone under it.
-        rows[#rows+1] = ("  Kills %d levels or more below you never count."):format(ns.VOW_FAR)
-        rows[#rows+1] = "  A broken card pays nothing and costs nothing."
-    else
-    rows[#rows+1] = ""
-    rows[#rows+1] = ("Kills %d levels or more below you never count. A broken card pays nothing and costs nothing."):format(ns.VOW_FAR)
-    end
+    -- The two rules close the panel above them, so no line stands alone under it.
+    rows[#rows+1] = ("  Kills %d levels or more below you never count."):format(ns.VOW_FAR)
+    rows[#rows+1] = "  A broken card pays nothing and costs nothing."
     if #b.done > 0 then rows[#rows+1] = ""; rows[#rows+1] = "Your last hands:" end
     for i, r in ipairs(b.done) do if i <= 5 then rows[#rows+1] = "  " .. safeText(ns.vowRecordLine(r)) end end
     G.bdDetails(table.concat(rows, "\n"), function(line) return go[line] end)
@@ -8910,10 +8638,6 @@ function G.gbPlaceDraw()
     v.where:SetText(G.placeZone and "Only in " .. G.placeZone or "Anywhere")
     G.placeWho:SetText(whole and "Enemy guild" or "Enemy player")
     for _, w in ipairs({G.revengeLabel, G.revengeFor, G.revengeGold, G.revengeVictim}) do w:SetShown(not whole) end
-    if whole then
-        local n = ns.gbShares(db.ui)
-        G.placeHelp:SetText(("Gold on a whole enemy guild, split over %d kills. At least %d gold. The same enemy counts once an hour, and grey kills never count. You mail each hunter yourself."):format(n, ns.gbLeast(n)))
-    end
 end
 function G.gbPlace(guild, gold, reason, days)
     assert(G.gbOnNow(), "Guild bounty is off in Settings, Feature switches")
@@ -8964,13 +8688,7 @@ function G.gbPayNext(b)
     return ("Marked paid: %d gold for %s. Mail it to %s if you have not already."):format(d.gold, safeText(d.enemy), safeText(d.hunter))
 end
 
--- On Bounties: its row, what it says when selected, and its buttons.
-function G.gbLine(b)
-    local now = G.serverNow()
-    local state = b.status ~= "Open" and (b.status == "Withdrawn" and "withdrawn" or "removed by " .. safeText(b.closed.by))
-        or ns.gbOpen(b, now) and "until " .. b.expiresOn or #ns.gbTaken(b) >= b.shares and "every kill claimed" or "expired"
-    return ("%s: guild bounty by %s, %s, %s"):format(safeText(b.target), safeText(b.placer), ns.gbShort(b), state)
-end
+-- On Bounties: what it says when selected, and its buttons.
 function G.gbMore(b)
     local out, now = {}, G.serverNow()
     local parts, taken = ns.gbParts(b)
@@ -9785,7 +9503,7 @@ function G.plateGuild(unit)
     return ok and G.readable(guild) and type(guild) == "string" and guild or nil
 end
 
--- 0.240.0, the final look, step 5. Modern: three figures in a row of small cards at the top of World PvP, Souls of the
+-- 0.240.0, the final look, step 5: three figures in a row of small cards at the top of World PvP, Souls of the
 -- Slain and Battlegrounds, as the approved pictures show. The number first, what it counts under it. Real figures only.
 function G.figCells(key)
     local now = time()
@@ -9802,13 +9520,13 @@ function G.figCells(key)
     end
 end
 function G.figDrop(key)
-    return G.modernOn() and G.FIG_AREAS[key] and G.FIG_TALL + 8 or 0
+    return G.FIG_AREAS[key] and G.FIG_TALL + 8 or 0
 end
 function G.figDraw()
     local open = G.nav and G.nav.view
     for key, name in pairs(G.FIG_AREAS) do
         local view, area = views[key], _G[name]
-        local on = G.modernOn() and key == open
+        local on = key == open
         local F = view and view.figLook
         if view and area and (on or F) then
             if not F then
@@ -9846,7 +9564,7 @@ function G.figDraw()
                     c.label:ClearAllPoints(); c.label:SetPoint("BOTTOMLEFT", box.at, "BOTTOMLEFT", 10, 7)
                     c.value:Show(); c.label:Show()
                 end
-                -- World PvP moves its own posters and list (G.drawPosters). The others step down here.
+                -- World PvP moves its own table and list (G.worldpvpModern). The others step down here.
                 if key ~= "worldpvp" and p then
                     F.set = base - G.FIG_TALL - 8
                     area:SetPoint(p, rel, rp, x, F.set)
@@ -9864,13 +9582,12 @@ function G.figDraw()
     end
 end
 
--- 0.240.0, the final look, step 5. Souls of the Slain in Modern: Myrkul's Hunger on one line with a bar, the recent souls
+-- 0.240.0, the final look, step 5. Souls of the Slain: Myrkul's Hunger on one line with a bar, the recent souls
 -- as rows with the day at the right, every other fact in a card of its own, and the one rule at the foot.
--- The same facts as the older skins show. Returns true when it wrote the page.
+-- Returns true: it wrote the page (G.refreshSouls asks).
 function G.soulsHex(c) return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
 function G.soulsModern()
     G.soulsBarOn = nil
-    if not G.modernOn() then return false end
     local s, g, now, server = ns.souls(db), ns.soulGuild(db), time(), G.serverNow()
     local C = ns.MODERN_COLORS
     local ink, dim = G.soulsHex(C.text), G.soulsHex(C.muted)
@@ -9988,7 +9705,7 @@ end
 function G.soulsBar()
     local view, area = views.souls, _G[G.FIG_AREAS.souls]
     local S = view and view.soulsLook
-    local on = G.modernOn() and G.nav and G.nav.view == "souls"
+    local on = G.nav and G.nav.view == "souls"
     if not (view and area) or not (on or S) then return end
     if not S then
         S = {note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")}
@@ -10041,9 +9758,9 @@ function G.soulsBar()
     r.soulsTrack:Show(); r.soulsFill:Show()
 end
 
--- 0.240.0, the final look, step 5. Modern: Most Wanted is a table on one panel under the figures of World PvP, in place
--- of the posters. A row says what a poster said: the rank, who, where last seen, the kills both ways, and the reward
--- when a bounty is open on that name. The rest of a poster is under the pointer. Other skins keep the posters.
+-- 0.240.0, the final look, step 5: Most Wanted is a table on one panel under the figures of World PvP. A row says
+-- the rank, who, where last seen, the kills both ways, and the reward when a bounty is open on that name. The rest is
+-- under the pointer.
 -- What is open on a name, in words for the Reward column. nil when nothing is.
 function G.worldpvpReward(name)
     local gold, souls, any = 0, 0, false
@@ -10084,7 +9801,7 @@ function G.worldpvpRow(M, i)
     r.rule:SetHeight(1)
     r.rule:SetPoint("TOPLEFT", r, "TOPLEFT", 8, 0)
     r.rule:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, 0)
-    -- The poster's own button: Place Bounty opens with this name filled in.
+    -- Place Bounty opens with this name filled in.
     r.bounty = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
     r.bounty:SetSize(58, 18)
     r.bounty:SetText("Bounty")
@@ -10119,19 +9836,10 @@ function G.worldpvpRow(M, i)
     M.rows[i] = r
     return r
 end
--- wanted: the list to draw, or nil under another skin, which hides the table. Returns how many names it shows.
+-- wanted: the list to draw. Returns how many names it shows.
 function G.worldpvpModern(wanted)
     local view = views.worldpvp
     local M = view.mWanted
-    if not wanted then
-        if M and M.on then
-            M.on = false
-            M.back:Hide(); M.fill:SetShown(false); M.edge:SetShown(false)
-            for _, h in ipairs(M.heads) do h:Hide() end
-            for _, r in ipairs(M.rows) do r:Hide() end
-        end
-        return 0
-    end
     if not M then
         M = {heads = {}, rows = {}}
         M.back = CreateFrame("Frame", nil, view)
@@ -10146,8 +9854,6 @@ function G.worldpvpModern(wanted)
         M.measure:Hide()
         view.mWanted = M
     end
-    M.on = true
-    for _, p in ipairs(G.posters or {}) do p:Hide() end
     local C = ns.MODERN_COLORS
     local all = db.ui.wantedAllTime
     G.wpHeading:SetText(all and "Most Wanted, all time" or "Most Wanted this week")
@@ -10292,13 +9998,14 @@ function G.worldpvpModern(wanted)
     for i, b in ipairs(G.wantedButtons or {}) do
         b.chosen = G.WANTED_COUNTS[i] == count
         b:SetEnabled(not b.chosen)
+        G.openPill(b, b.chosen)
     end
     return n
 end
--- A Kill on Sight line in Modern: the name and its note at the left, who set it at the right. A name a guildmate saw
+-- A Kill on Sight line: the name and its note at the left, who set it at the right. A name a guildmate saw
 -- in the last 30 minutes has Track beside it. A line too long for that stays as it is.
 function G.worldpvpKosSeg(text, seg)
-    if not (G.modernOn() and type(seg) == "table") then return nil end
+    if type(seg) ~= "table" then return nil end
     local plain = tostring(text or ""):gsub("^%s+", "")
     local name = G.kosLinks and G.kosLinks[(plain:match("^([^:%s]+)") or ""):lower()]
     local k = name and not name:find("^<") and ns.guildWar(db).kos[name]
@@ -10337,13 +10044,13 @@ function G.worldpvpKosSeg(text, seg)
     return second
 end
 
--- 0.240.0, the final look, step 5. Modern, War Room: the Room and After tabs have a line of their own, so they no
--- longer lie over the last number card. One line of help stands at its left. Other skins have no tabs here.
+-- 0.240.0, the final look, step 5. War Room: the Room and After tabs have a line of their own, so they no
+-- longer lie over the last number card. One line of help stands at its left.
 function G.warroomModern()
     local view, area = views.warroom, G.wrArea
     if not (view and area and G.nav and G.nav.view == "warroom") then return end
     local tabs = G.subTabButtons and G.subTabButtons.warroom
-    local on = G.modernOn() and G.lookNow().cards and tabs and tabs[2] and tabs[2]:IsShown() and true or false
+    local on = G.lookNow().cards and tabs and tabs[2] and tabs[2]:IsShown() and true or false
     if not (on or view.mRoomLine) then return end
     if not view.mRoomHint then
         view.mRoomHint = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
@@ -10360,43 +10067,27 @@ function G.warroomModern()
     end
 end
 
--- Modern, Wars: a Black List poster is a dark card with light words, its reason has two lines and nothing stands under
--- its Bounty button. The list reaches down to the buttons that show, and to the foot where none does.
+-- Wars: the card behind each Black List poster, and the places of the buttons. The list reaches down to the buttons
+-- that show, and to the foot where none does.
 function G.warsModern()
     local view, area = views.wars, _G.UDLBlackLedgerWarsScroll
     if not (view and area and G.nav and G.nav.view == "wars") then return end
-    local on = G.modernOn()
-    if not (on or view.mWars) then return end
-    view.mWars = on
-    local C = ns.MODERN_COLORS
     for i = 1, ns.BLACKLIST_MAX do
         local p = G.blPosters[i]
-        local box = (on and p and p:IsShown()) and G.lookCard(view, 30 + i) or (view.lookCards and view.lookCards[30 + i])
-        if box and not (on and p and p:IsShown()) then box.drop:SetShown(false); box.fill:SetShown(false); box.edge:SetShown(false) end
-        if p then
-            p.bg:SetShown(not on); p.edge:SetShown(not on); p.mark:SetShown(not on)
-            if p.who.SetWordWrap then p.who:SetWordWrap(on) end
-            if p.who.SetMaxLines then p.who:SetMaxLines(on and 2 or 1) end
-            if on and p:IsShown() then
-                box.at:ClearAllPoints()
-                box.at:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
-                box.at:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
-                for _, part in ipairs({{p.title, -6, C.gold}, {p.sub, -24, C.muted}, {p.name, -36, C.text}, {p.who, -52, C.muted}, {p.count, -78, C.gold}}) do
-                    part[1]:ClearAllPoints()
-                    part[1]:SetPoint("TOPLEFT", p, "TOPLEFT", 6, part[2])
-                    part[1]:SetPoint("TOPRIGHT", p, "TOPRIGHT", -6, part[2])
-                    part[1]:SetTextColor(part[3][1], part[3][2], part[3][3])
-                end
-            elseif not on then
-                p.small = nil
-                G.layoutPoster(p, true)
-            end
+        if p and p:IsShown() then
+            local box = G.lookCard(view, 30 + i)
+            box.at:ClearAllPoints()
+            box.at:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
+            box.at:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+        else
+            local box = view.lookCards and view.lookCards[30 + i]
+            if box then box.drop:SetShown(false); box.fill:SetShown(false); box.edge:SetShown(false) end
         end
     end
     local council = myRank() == "Inner Council"
     local busy = council and (G.formNow.wars ~= nil or (G.battleOn() and G.battleMode)) and true or false
     -- With no war on, Inner Council's three buttons stand on one row.
-    local one = on and council and not busy and not (G.warMineButton and G.warMineButton:IsShown()) and true or false
+    local one = council and not busy and not (G.warMineButton and G.warMineButton:IsShown()) and true or false
     if (view.mWarsOne or false) ~= one then
         view.mWarsOne = one
         for _, at in ipairs({{G.battleModeButton, 0}, {G.warCouncilButtons[11], 228}}) do
@@ -10405,14 +10096,13 @@ function G.warsModern()
             at[1].udlFit, at[1].udlFitSet = nil, nil
         end
     end
-    if not on then return end
     local foot = busy and 124 or one and 40 or council and 64 or (G.warMineButton and G.warMineButton:IsShown()) and 40 or 4
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
 end
 
--- 0.240.0, the final look, step 5. Modern, Battlegrounds: the recent matches are a table with column heads in the last
+-- 0.240.0, the final look, step 5. Battlegrounds: the recent matches are a table with column heads in the last
 -- panel of the page, newest first, and one muted line stands at the foot. The warband rows stand right above that line.
--- Other skins: the page and the foot as they always were.
+-- old: the function that writes the page (Trackers.lua).
 function G.battlegroundsCells(r)
     local n = function(v) return tonumber(v) or 0 end
     return {date("%d %b %H:%M", r.at), safeText(tostring(r.place or "Battleground")),
@@ -10423,13 +10113,8 @@ end
 function G.battlegroundsModern(old)
     local L = G.battlegroundsLook or {y = {}}
     G.battlegroundsLook = L
-    if not G.modernOn() then
-        old()
-        if L.on then L.on = false; G.battlegroundsFoot(); G.battlegroundsTable() end
-        return
-    end
     local text, link = G.ldCatch("bgDetails", old)
-    L.on, L.at = true, {}
+    L.at = {}
     -- Each match keeps one short line in the page, when and where. The table draws all it says over that line.
     local any, from = false, 1
     for i, r in ipairs(ns.warRecord(db).recaps) do
@@ -10467,16 +10152,15 @@ function G.battlegroundsTable()
         area:HookScript("OnSizeChanged", function() pcall(G.battlegroundsTable) end)
         area:HookScript("OnShow", function() pcall(G.battlegroundsTable) end)
     end
-    local on = L.on and G.modernOn()
     local C = ns.MODERN_COLORS
     local wide, found, head, title = {0, 0, 0, 0, 0, 0, 0}, {}, nil, nil
     for _, r in ipairs(rows) do
-        if on and r:IsShown() and r.raw == "Recent matches:" then title = r end
+        if r:IsShown() and r.raw == "Recent matches:" then title = r end
         if not r.bgHook then
             r.bgHook = true
             r:HookScript("OnClick", function() pcall(G.battlegroundsTable) end)
         end
-        local cells = on and r:IsShown() and r.raw and (L.at[r.raw] or (r.raw == G.BG_HEAD_LINE and G.BG_HEADS)) or nil
+        local cells = r:IsShown() and r.raw and (L.at[r.raw] or (r.raw == G.BG_HEAD_LINE and G.BG_HEADS)) or nil
         if cells and not r.bgCols then
             r.bgCols = {}
             for i = 1, 7 do
@@ -10533,8 +10217,7 @@ end
 -- The foot: the muted line, then the warband rows right above it, with no empty row between them.
 function G.battlegroundsFoot()
     local view, L = views.battlegrounds, G.battlegroundsLook
-    local on = G.modernOn()
-    if not L or not (on or L.note) then return end
+    if not L then return end
     if not L.note then
         L.note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         L.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 2, 6)
@@ -10546,7 +10229,6 @@ function G.battlegroundsFoot()
         L.high = {w[4], w[5], w[6], w[7], w[2], w[3]}
     end
     local C = ns.MODERN_COLORS
-    L.note:SetShown(on)
     L.note:SetText(db.ui.bgAlerts ~= false and "A recap shows by itself when a match ends. Turn that off in Settings, Alerts."
         or "The recap on screen is off. Turn it on in Settings, Alerts.")
     L.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
@@ -10554,18 +10236,12 @@ function G.battlegroundsFoot()
         for _, x in ipairs(list) do if x:IsShown() then return true end end
         return false
     end
-    -- Where each piece stands: the drawn place in other skins, one line higher and closed up in Modern.
-    local lowY, highY, listY = 5, 35, 66
-    if on then
-        local y = 5 + G.BG_NOTE_TALL
-        lowY = y
-        if any(L.low) then y = y + 30 end
-        highY = y
-        if any(L.high) then y = y + 30 end
-        listY = y + 1
-    end
+    -- Where each piece stands: closed up, one line higher than the note.
+    local lowY = 5 + G.BG_NOTE_TALL
+    local highY = lowY + (any(L.low) and 30 or 0)
+    local listY = highY + (any(L.high) and 30 or 0) + 1
     local function put(x, y)
-        if L.y[x] == y or (L.y[x] == nil and not on) then return end
+        if L.y[x] == y then return end
         local f = x.udlFit
         local _, _, _, px = x:GetPoint(1)
         if type(px) ~= "number" then return end
@@ -10586,7 +10262,6 @@ function G.battlegroundsFoot()
         G.wbList:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 2, listY)
         G.wbList:SetPoint("RIGHT", view, "RIGHT", -4, 0)
     end
-    if not on then return end
     local area = _G.UDLBlackLedgerBattlegroundsScroll
     if not area then return end
     local bottom = 5 + G.BG_NOTE_TALL + 2
@@ -10596,8 +10271,8 @@ function G.battlegroundsFoot()
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, bottom)
 end
 
--- 0.240.0, the final look, step 5. Modern, Enemy intelligence: pills choose the part of the page, and Nearby now is a
--- table on one panel. The first pill shows the whole page as it always was. Other skins draw as before.
+-- 0.240.0, the final look, step 5. Enemy intelligence: pills choose the part of the page, and Nearby now is a
+-- table on one panel. The first pill shows the whole page.
 -- The lines of the page that belong to one part. withSeen: the guild's sightings and Kill on Sight fit under the table.
 function G.intelSplit(text, part, withSeen)
     local out, tag = {}, "other"
@@ -10639,9 +10314,8 @@ function G.intelCells(e, now)
 end
 function G.intelModern()
     local view = views.intel
-    local on, L = G.modernOn(), view.intelLook
+    local L = view.intelLook
     local raw = G.intelRaw
-    if not (on or L) then return end
     if not L then
         L = {pills = {}, heads = {}, rows = {}}
         L.host = CreateFrame("Frame", nil, view)
@@ -10670,13 +10344,6 @@ function G.intelModern()
         L.foot = L.host:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         L.foot:SetJustifyH("LEFT")
         view.intelLook = L
-    end
-    L.host:SetShown(on)
-    for _, b in ipairs(L.pills) do b:SetShown(on) end
-    if not on then
-        L.back:Hide(); L.fill:SetShown(false); L.edge:SetShown(false)
-        if L.hid then L.hid = nil; local area = _G.UDLBlackLedgerIntelScroll; if area then area:Show() end end
-        return
     end
     local C = ns.MODERN_COLORS
     local part = G.intelPart or "all"

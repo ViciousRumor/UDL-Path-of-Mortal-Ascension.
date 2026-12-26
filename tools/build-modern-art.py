@@ -190,7 +190,7 @@ def main():
     save("Arc.tga", sheet)
     # The approved emblem, made smaller and centered on a clear square. The artwork is not changed.
     art = Image.open(os.path.join("design", "final-look", "emblem", "UDL emblem master.png")).convert("RGBA")
-    for size in (128, 256):
+    for size in (128,):
         scale = size / max(art.size)
         small = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
         sq = Image.new("RGBA", (size, size), (0, 0, 0, 0))

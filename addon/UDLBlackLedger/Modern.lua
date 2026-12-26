@@ -38,7 +38,6 @@ end
 
 -- The window's edge runs gold, bronze, dark, bronze, gold from the top left corner to the bottom right.
 -- t: how far along that line a point is, from 0 to 1.
-function ns.modernEdgeAt(x, y, width, height) return (x + y) / (width + height) end
 ns.MODERN_RAMP = {{0, "gold"}, {.16, "border"}, {.5, "divider"}, {.84, "border"}, {1, "gold"}}
 function ns.modernRamp(t)
     t = math.max(0, math.min(1, t))
@@ -74,16 +73,16 @@ function ns.modernHomeList(pins, canOpen, last)
     return out
 end
 
--- 0.233.0: the cards, rows and fields of every screen in the design's colors. The older skins keep their themes.
+-- 0.233.0: the cards, rows and fields of every screen in the design's colors.
 ns.MODERN_THEME = {card = {.110, .098, .086}, active = {.204, .071, .063}, border = {.255, .200, .149}, activeBorder = {.847, .773, .655},
-    background = {.051, .047, .043}, rule = {.847, .773, .655}, accent = {.847, .773, .655}, banner = {1, 1, 1}}
+    background = {.051, .047, .043}, accent = {.847, .773, .655}}
 -- A screen's header: the title and its line on one row where they fit, on two where they do not.
 ns.MODERN_HEAD = {one = 24, two = 38, tools = 24}
 function ns.modernHead(titleWidth, lineWidth, room)
     return (titleWidth + 10 + lineWidth <= room) and "beside" or "below"
 end
 
--- 0.233.0: the one main action of each screen, which Modern draws in crimson. The words a button starts with.
+-- 0.233.0: the one main action of each screen, drawn in crimson. The words a button starts with.
 -- A screen not named here has no main action: its buttons are all dark. "@main" is the header's own main button.
 ns.MODERN_MAIN = {
     -- 0.235.0: the Guild screens that had none
@@ -120,7 +119,7 @@ ns.GO_KINDS = {Do = "ACTION", Screen = "SCREEN", Setting = "SETTING", Switch = "
     Oath = "QUEST", Member = "MEMBER", Dungeon = "DUNGEON", Enemy = "ENEMY"}
 ns.GO_ICONS = {Do = "target", Setting = "settings", Switch = "settings", Tracker = "settings", Alert = "bell", Word = "doc", Guide = "help",
     Oath = "mypath", Member = "people", Dungeon = "pve", Enemy = "helm"}
--- Settings in Modern: the list at the left, and the pills of its first part. Every section stands on one page.
+-- Settings: the list at the left, and the pills of its first part. Every section stands on one page.
 ns.MODERN_SETTINGS = {
     {name = "Settings", pills = {{"Window", {"Window", "Look"}}, {"Look", {"Colors and shape", "Icons", "Login splash", "Behavior"}}, {"Text", {"Text"}},
         {"Sound", {"Notices", "Alert center", "Screen messages", "Myrkul speaks"}},
@@ -137,11 +136,11 @@ ns.MODERN_SETTINGS = {
 ns.PIECES = {{key = "pill", name = "Status pill"}, {key = "path", name = "My Path tracker"}, {key = "enemy", name = "Enemy alert"},
     {key = "proof", name = "One click proof"}, {key = "menu", name = "Minimap menu"}}
 ns.PIECE_FIRST = {scale = 1, alpha = .82, text = 12, locked = false, show = true}
-ns.PIECE_LINES = {pill = "Your Favor, next step and tonight. Off: only while the window is folded", path = "Your Path quests and what each still needs",
+ns.PIECE_LINES = {pill = "Your Favor, next step and tonight. Off: only while the window is closed", path = "Your Path quests and what each still needs",
     enemy = "A card when a wanted enemy is near", proof = "Asks to save the proof when a deed is done", menu = "The button by the minimap. Right-click it for the menu"}
 ns.MODERN_ROW = 28   -- one row of Settings
 ns.ENEMY_SHOWS, ns.PROOF_ASKS = 10, 60   -- seconds an enemy alert stands, and a proof question waits
 ns.MENU_ENTRIES = {{key = "deed", name = "Submit a deed", icon = "doc", view = "evidence"}, {key = "bounty", name = "Place a bounty", icon = "coin", view = "placebounty"},
     {key = "events", name = "Tonight's events", icon = "calendar", view = "calendar"}, {key = "who", name = "Who is online", icon = "people", view = "roster"},
     {key = "hide", name = "Hide all pieces", icon = "close"}, {key = "choose", name = "Choose buttons", icon = "settings"}}
-ns.FLOAT_OWN = {intelalert = true, proof = true}   -- these two have a piece of their own in Modern
+ns.FLOAT_OWN = {intelalert = true, proof = true}   -- these two have a piece of their own

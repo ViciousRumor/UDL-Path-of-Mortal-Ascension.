@@ -1,5 +1,5 @@
 -- Lists, for every screen in the Modern skin, which button is crimson. A screen may have one at most (ns.MODERN_MAIN).
--- Run from the repository root: SKIN=Modern lua5.1 tests/addon/buttons.lua Grave
+-- Run from the repository root: lua5.1 tests/addon/buttons.lua Grave
 local WHO = arg[1] or "Rumor"
 AFTER = function(c, G, ns, pe, env)
     local ui, frame = pe.db.ui, env.UDLBlackLedgerFrame

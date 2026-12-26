@@ -267,12 +267,10 @@ function G.calDetails(segments, keepScroll)
     if not keepScroll then G.calArea:SetVerticalScroll(0) end
 end
 
--- 0.234.0, Modern: a day's rows as the design draws them. A section heading is a line and capitals, with no band.
+-- 0.234.0: a day's rows as the design draws them. A section heading is a line and capitals, with no band.
 -- An event row carries the calendar mark. The day's heading holds the realm time at its right where both fit.
--- Other skins: the row as it was. Returns the row's height.
+-- Returns the row's height.
 function G.calModernRow(row, seg, h, width, i)
-    local on = G.modernOn()
-    if not (on or row.mLine) then return h end
     if not row.mLine then
         row.mLine = row:CreateTexture(nil, "BACKGROUND")
         row.mLine:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -285,11 +283,9 @@ function G.calModernRow(row, seg, h, width, i)
         row.mRight:SetJustifyH("RIGHT")
     end
     local C = ns.MODERN_COLORS
-    local line = on and (seg.band or seg.event) and i > 1
-    row.mLine:SetShown(line and true or false)
-    row.mIcon:SetShown(on and seg.icon and true or false)
+    row.mLine:SetShown((seg.band or seg.event) and i > 1 or false)
+    row.mIcon:SetShown(seg.icon and true or false)
     row.mRight:SetShown(false)
-    if not on then return h end
     row.mLine:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
     if seg.band then
         row.band:Hide()
@@ -325,20 +321,13 @@ function G.calModernRow(row, seg, h, width, i)
     return h
 end
 
--- Modern: one day's box. Days of other months are faint, and a dot stands for each guild event, up to three:
+-- One day's box. Days of other months are faint, and a dot stands for each guild event, up to three:
 -- gold where you have not answered, bronze where you have, or it is yours or cancelled.
 function G.calModernCell(c, cell, events, myId, today)
-    local on = G.modernOn()
-    if not (on or c.mDots) then return end
     c.mDots = c.mDots or {}
     c.day:ClearAllPoints()
-    if not on then
-        c.day:SetPoint("TOPLEFT", 4, -3)
-        for _, d in ipairs(c.mDots) do d:Hide() end
-        return
-    end
     local C = ns.MODERN_COLORS
-    -- A low box holds the day and its dots. A tall one, in a taller window, lists the events under the day as before.
+    -- A low box holds the day and its dots. A tall one, in a taller window, lists the events under the day.
     local low = (tonumber(c:GetHeight()) or 22) < 27
     if low then c.day:SetPoint("LEFT", 6, 0) else c.day:SetPoint("TOPLEFT", 4, -3) end
     for _, l in ipairs(c.lines) do l:SetTextColor(C.muted[1], C.muted[2], C.muted[3]) end
@@ -370,19 +359,11 @@ function G.calModernCell(c, cell, events, myId, today)
     for k = n + 1, #c.mDots do c.mDots[k]:Hide() end
 end
 
--- Modern: the panel behind the month, the weekdays in capitals over their columns, and the panel behind the day.
+-- The panel behind the month, the weekdays in capitals over their columns, and the panel behind the day.
 function G.calModern(cellW, gap, padX, gridBottom, week)
-    local on = G.modernOn()
     local cv = views.calendar
-    if not (on or cv.mGrid) then return end
-    -- The month's name in the size of the buttons beside it. Other skins get back the font the heading had.
-    if on and UDLFontNormal then
-        cv.mHeadWas = cv.mHeadWas or {G.calHeading:GetFont()}
-        G.calHeading:SetFontObject(UDLFontNormal)
-    elseif cv.mHeadWas then
-        if type(cv.mHeadWas[1]) == "string" then G.calHeading:SetFont(cv.mHeadWas[1], cv.mHeadWas[2], cv.mHeadWas[3]) end
-        cv.mHeadWas, G.appliedText = nil, nil
-    end
+    -- The month's name in the size of the buttons beside it.
+    if UDLFontNormal then G.calHeading:SetFontObject(UDLFontNormal) end
     if not cv.mGrid then
         for _, name in ipairs({"mGrid", "mDay"}) do
             local b = CreateFrame("Frame", nil, cv)
@@ -395,19 +376,14 @@ function G.calModern(cellW, gap, padX, gridBottom, week)
     for _, b in ipairs({cv.mGrid, cv.mDay}) do
         b.fill:Fit(G.lookNow().card); b.edge:Fit(G.lookNow().card)
         b.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); b.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
-        b.fill:SetShown(on); b.edge:SetShown(on)
+        b.fill:SetShown(true); b.edge:SetShown(true)
     end
     for i, w in ipairs(G.calWeekdays) do
-        w:SetText(on and ns.DAY_NAMES[i]:sub(1, 3):upper() or ns.DAY_NAMES[i]:sub(1, 3))
-        if on then
-            w:ClearAllPoints()
-            w:SetPoint("TOPLEFT", cv, "TOPLEFT", padX + (i - 1) * (cellW + gap) + math.max(0, math.floor((cellW - (tonumber((w:GetStringWidth())) or 0)) / 2)), -35)
-            w:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
-        else
-            w:SetTextColor(.73, .64, .57)
-        end
+        w:SetText(ns.DAY_NAMES[i]:sub(1, 3):upper())
+        w:ClearAllPoints()
+        w:SetPoint("TOPLEFT", cv, "TOPLEFT", padX + (i - 1) * (cellW + gap) + math.max(0, math.floor((cellW - (tonumber((w:GetStringWidth())) or 0)) / 2)), -35)
+        w:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
     end
-    if not on then return end
     cv.mGrid:ClearAllPoints()
     cv.mGrid:SetPoint("TOPLEFT", cv, "TOPLEFT", 0, -28)
     cv.mGrid:SetPoint("BOTTOMRIGHT", cv, "TOPRIGHT", 0, -gridBottom)
@@ -416,18 +392,11 @@ function G.calModern(cellW, gap, padX, gridBottom, week)
     cv.mDay:SetPoint("BOTTOMRIGHT", G.calArea, "BOTTOMRIGHT", 26, -5)
 end
 
--- Modern: New event at the top right of the month's row, the month's buttons to its left, where all of it fits.
--- Returns true when it stands there. Other skins, or too little room: it stays in the row at the foot.
-function G.calNewTop(on)
+-- New event at the top right of the month's row, the month's buttons to its left, where all of it fits.
+-- Returns true when it stands there. Too little room: it stays in the row at the foot.
+function G.calNewTop()
     local cv = views.calendar
     local b = cv.newEvent
-    if not on then
-        if b.mTop then b.mTop = nil; b:SetHeight(28); b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", 432, 37) end
-        return false
-    end
-    local off
-    -- Modern has Help in the title bar, so the row runs to the screen's edge.
-    off = 0
     local need = (tonumber((G.calHeading:GetStringWidth())) or 0) + 12
     for _, x in ipairs({b, G.calNext, G.calPrev, G.calToday, G.calCancelled, G.calFold}) do
         if x:IsShown() then need = need + (tonumber(x:GetWidth()) or 0) + 8 end
@@ -438,19 +407,19 @@ function G.calNewTop(on)
     end
     b.mTop = true
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", cv, "TOPRIGHT", off, 0)
+    -- Help is in the title bar, so the row runs to the screen's edge.
+    b:SetPoint("TOPRIGHT", cv, "TOPRIGHT", 0, 0)
     b:SetHeight(22)
     G.calNext:ClearAllPoints()
     G.calNext:SetPoint("RIGHT", b, "LEFT", -8, 0)
     return true
 end
 
--- 0.234.0, Modern: the New event form as the design draws it. One panel, a label and its control on each row,
--- the notes down to the foot, and Post event at the bottom right. Other skins: every piece where it was.
+-- 0.234.0: the New event form as the design draws it. One panel, a label and its control on each row,
+-- the notes down to the foot, and Post event at the bottom right.
 function G.postModern()
-    local on = G.modernOn()
     local v, L = views.postevent, G.postLabels
-    if not (on or v.mBack) or not (v.post and G.placePick and G.datePick) then return end
+    if not (v.post and G.placePick and G.datePick) then return end
     local notes, title = UDLBlackLedgerEventNotesScroll, UDLBlackLedgerEventTitle
     if not v.mBack then
         v.mBack = CreateFrame("Frame", nil, v)
@@ -463,11 +432,10 @@ function G.postModern()
     local b = v.mBack
     b.fill:Fit(G.lookNow().card); b.edge:Fit(G.lookNow().card)
     b.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); b.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
-    b.fill:SetShown(on); b.edge:SetShown(on)
-    v.mKind:SetShown(on); v.mHost:SetShown(on)
+    b.fill:SetShown(true); b.edge:SetShown(true)
     -- The labels in the size of the text beside them, as the design has them.
-    if UDLFontHighlight and UDLFontHighlightSmall then
-        for _, f in ipairs({L.where, L.date, L.time, L.title, v.mKind}) do f:SetFontObject(on and UDLFontHighlight or UDLFontHighlightSmall) end
+    if UDLFontHighlight then
+        for _, f in ipairs({L.where, L.date, L.time, L.title, v.mKind}) do f:SetFontObject(UDLFontHighlight) end
     end
     local function at(x, corner, px, py, w, h)
         x:ClearAllPoints()
@@ -475,25 +443,6 @@ function G.postModern()
         if w then x:SetWidth(w) end
         if h then x:SetHeight(h) end
     end
-    if not on then
-        if not v.mOn then return end
-        v.mOn = nil
-        G.postHelp:SetWidth(0)
-        at(G.postHelp, "TOPLEFT", 0, -24)
-        at(L.where, "TOPLEFT", 0, -72); at(L.date, "TOPLEFT", 0, -98); at(L.time, "TOPLEFT", 252, -98); at(L.title, "TOPLEFT", 0, -124)
-        at(L.notes, "TOPLEFT", 0, -150)
-        at(G.placePick, "TOPLEFT", 90, -67, 336); at(G.datePick, "TOPLEFT", 90, -93, 150); at(G.timePick, "TOPLEFT", 290, -93, 136)
-        at(title, "TOPLEFT", 96, -120, 330)
-        notes:ClearAllPoints()
-        notes:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -170); notes:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 60)
-        G.placeMenu:ClearAllPoints()
-        G.placeMenu:SetPoint("TOPLEFT", v, "TOPLEFT", 90, -91); G.placeMenu:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 90, 40)
-        G.placeMenu:SetWidth(336)
-        at(v.kind, "BOTTOMLEFT", 0, 5, 150, 28); at(v.size, "BOTTOMLEFT", 154, 5, 150, 28)
-        at(v.post, "BOTTOMLEFT", 308, 5, 120, 28); at(v.cancel, "BOTTOMLEFT", 432, 5, 90, 28)
-        return
-    end
-    v.mOn = true
     local W = tonumber(v:GetWidth()) or 0
     if W < 300 then W = 552 end
     local X, R = 130, 10                       -- where the controls begin, and the room at the right
@@ -577,9 +526,7 @@ function G.buildCalendarGrid()
     end)
     for i = 1, 7 do
         local w = views.calendar:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
-        w:SetText(ns.DAY_NAMES[i]:sub(1, 3))
-        w:SetTextColor(.73, .64, .57)
-        G.calWeekdays[i] = w
+        G.calWeekdays[i] = w   -- G.calModern gives it its name and color
     end
     for i = 1, 42 do
         local c = G.styledButton(views.calendar)
@@ -742,10 +689,9 @@ function G.makeHelp(key)
     G.helpButtons[key] = b
 end
 
--- 0.234.0, Modern: a notice is one row on one panel. A ring is not read yet, a check is read. Its first sentence
--- stands out, its day is at the right, and "New" marks one you had not opened. Other skins: nil.
+-- 0.234.0: a notice is one row on one panel. A ring is not read yet, a check is read. Its first sentence
+-- stands out, its day is at the right, and "New" marks one you had not opened.
 function G.noticesModern(rows, council)
-    if not G.modernOn() then return nil end
     local C = ns.MODERN_COLORS
     local function hex(c) return ("|cff%02x%02x%02x"):format(c[1] * 255 + .5, c[2] * 255 + .5, c[3] * 255 + .5) end
     local bright, soft, gold = hex(C.text), hex(C.muted), hex(C.gold)
@@ -781,39 +727,23 @@ function G.refreshNotices()
     local today = G.today()
     local council = myRank() == "Inner Council"
     local rows = ns.guildNotices(db, today)
-    local modern = G.modernOn()
-    local own = modern and not ns.mergeHost(db.ui, "postnotice")   -- Post Notice is its own screen
-    -- Modern: the heading only repeats the title, so the page puts it away and the panel moves up.
-    G.noticeHeading:SetText(modern and G.titles.guildnotices or ("Guild notices" .. (#rows > 0 and " - " .. #rows or "")))
-    local lines = {}
-    if #rows == 0 then lines[1] = council and (own and "No notices yet. Post Notice, under Council, sends one to the whole guild." or "No notices yet. Post notice, above, sends one to the whole guild.") or "No notices yet. What Inner Council posts shows here." end
-    local reading = G.nav and G.nav.view == "guildnotices"
-    for _, n in ipairs(rows) do
-        local reads = db.noticeReads and db.noticeReads[n.id]
-        local mine = reads and reads[tostring(me):lower()]
-        lines[#lines+1] = (mine or ns.sameName(n.author, me)) and "" or "NEW"
-        lines[#lines+1] = safeText(n.author) .. " - " .. safeText(n.postedAt)
-        lines[#lines+1] = safeText(n.text)
-        if council then
-            local read, notYet = ns.noticeReaders(db, n, roster)
-            lines[#lines+1] = ("Read by %d of %d%s"):format(#read, #read + #notYet,
-                #notYet > 0 and (" - not yet: " .. safeText(table.concat(notYet, ", "))) or "")
-        end
-        lines[#lines+1] = ""
-    end
+    local own = not ns.mergeHost(db.ui, "postnotice")   -- Post Notice is its own screen
+    -- The heading only repeats the title, so the page puts it away and the panel moves up.
+    G.noticeHeading:SetText(G.titles.guildnotices)
     -- The page is written before the reads are sent, so a notice you open now still says it is new.
     local page, link
-    if #rows > 0 then page, link = G.noticesModern(rows, council) end
+    if #rows > 0 then page, link = G.noticesModern(rows, council)
+    else page = council and (own and "No notices yet. Post Notice, under Council, sends one to the whole guild." or "No notices yet. Post notice, above, sends one to the whole guild.") or "No notices yet. What Inner Council posts shows here." end
+    local reading = G.nav and G.nav.view == "guildnotices"
     local area = _G.UDLBlackLedgerNoticeScroll
-    if area and (modern or area.udlModern) then
-        -- Modern: nothing stands under the page, so its panel reaches the foot.
-        area.udlModern = modern
+    if area then
+        -- Nothing stands under the page, so its panel reaches the foot.
         area:ClearAllPoints()
         area:SetPoint("TOPLEFT", views.guildnotices, "TOPLEFT", 3, -26)
         area:SetPoint("BOTTOMRIGHT", views.guildnotices, "BOTTOMRIGHT", -26, own and 4 or 48)
+        G.pageBack(views.guildnotices, area)
     end
-    if area then G.pageBack(views.guildnotices, area) end
-    G.noticeDetails(page or table.concat(lines, "\n"), link)
+    G.noticeDetails(page, link)
     for _, n in ipairs(rows) do
         local reads = db.noticeReads and db.noticeReads[n.id]
         local mine = reads and reads[tostring(me):lower()]
@@ -825,12 +755,11 @@ function G.refreshNotices()
         end
     end
     G.postNoticeHelp:SetText("Write a notice for the whole guild. Members see it under Guild, Guild Notices, and you see who has read it.")
-    -- Modern: the box starts right under that line, with no empty band between them.
+    -- The box starts right under that line, with no empty band between them.
     local box = _G.UDLBlackLedgerNoticeInputScroll
-    if box and (modern or box.udlModern) then
-        box.udlModern = modern
+    if box then
         local high = math.max(14, tonumber((G.postNoticeHelp:GetStringHeight())) or 14)
-        box:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 3, modern and -(high + 10) or -48)
+        box:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 3, -(high + 10))
     end
 end
 
@@ -958,12 +887,10 @@ function G.newsLocal(at)
     return date("%Y-%m-%d", t), date("%H:%M", t)
 end
 
--- 0.234.0, Modern: Guild News as one panel of rows, newest first. Each row has the icon of its kind, the news,
--- its kind in smaller words and the day on the right. A click chooses the row. Other skins: hidden.
+-- 0.234.0: Guild News as one panel of rows, newest first. Each row has the icon of its kind, the news,
+-- its kind in smaller words and the day on the right. A click chooses the row.
 function G.modernNews(list)
-    local on = G.modernOn()
     local L = G.newsList
-    if not (on or L) then return false end
     local v = views.news
     if not L then
         L = {rows = {}}
@@ -977,20 +904,6 @@ function G.modernNews(list)
         L.probe = L.content:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")   -- measures one line of news
         L.probe:Hide()
         G.newsList = L
-    end
-    -- The table's pieces stand aside in Modern and come back in another skin.
-    local t = G.newsTable
-    if on and UDLBlackLedgerNewsScroll then UDLBlackLedgerNewsScroll:Hide() end
-    if t then
-        t.area:SetShown(not on); t.rule:SetShown(not on)
-        for _, h in ipairs(t.heads) do h:SetShown(not on) end
-    end
-    G.newsHeading:SetShown(not on)
-    if v.prev then v.prev:SetShown(not on); v.next:SetShown(not on) end
-    L.area:SetShown(on)
-    if not on then
-        if v.pageBack then G.pageBack(v, L.area) end
-        return false
     end
     local item = list[G.newsIndex]
     local foot = item ~= nil and (myRank() == "Inner Council" or item.kind == "joined")
@@ -1103,43 +1016,12 @@ function G.modernNews(list)
     L.area:UpdateScrollChildRect()
     if not L.keep then L.area:SetVerticalScroll(0) end
     L.keep = nil
-    return true
 end
 
--- Guild News as a table: a group for each day, newest first, with the member in class colour.
 function G.refreshNews()
     local list = db.news or {}
     G.newsIndex = math.max(1, math.min(G.newsIndex, math.max(1, #list)))
-    G.newsHeading:SetText("Guild News - " .. #list)
-    local modern = G.modernNews(list)
-    if not modern and not G.newsTable then
-        UDLBlackLedgerNewsScroll:Hide()
-        G.newsTable = G.newTable({view = views.news, name = "UDLBlackLedgerNewsTable", top = -50, bottom = 48, store = "news",
-            sortKey = "at", sortDesc = true, onSelect = function(id) G.newsIndex = tonumber(id) or G.newsIndex; refresh() end,
-            columns = {{"at", .10, "Time"}, {"kind", .14, "Kind"}, {"who", .22, "Who"}, {"text", .54, "News"}}})
-    end
-    local today, groups, byDay = date("%Y-%m-%d"), {}, {}
-    for i, item in ipairs(modern and {} or list) do
-        local day, clockTime = G.newsLocal(item.at)
-        if not byDay[day] then
-            local y, mo, dd = tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7)), tonumber(day:sub(9, 10))
-            local title = day == today and "Today" or day == ns.shiftDay(today .. " 00:00", -1):sub(1, 10) and "Yesterday"
-                or ((y and mo and dd) and (ns.DAY_NAMES[ns.weekday(y, mo, dd) + 1] .. ", " .. ns.MONTH_NAMES[mo] .. " " .. dd) or day)
-            byDay[day] = {title = title, rows = {}}
-            groups[#groups+1] = byDay[day]
-        end
-        local m = roster[item.subject or ""] or {}
-        local cc = (item.class and G.classColor({classFile = tostring(item.class):upper():gsub("%s", "")})) or G.classColor(m)
-        local kc = G.newsColor(item.kind) or {.80, .76, .70}
-        local time_ = clockTime
-        table.insert(byDay[day].rows, {id = i, selected = i == G.newsIndex,
-            cells = {at = {time_, {.62, .56, .5}}, kind = {ns.NEWS_KINDS[item.kind] or item.kind, kc},
-                who = {safeText(m.display or item.subject or ""), cc}, text = {safeText(item.text)}},
-            sort = {at = tostring(item.at), kind = tostring(item.kind), who = tostring(item.subject or ""):lower(), text = tostring(item.text):lower()},
-            detail = safeText(item.text) .. "\n" .. safeText(tostring(item.at))})
-    end
-    if not modern then G.newsTable.draw(groups, #list == 0 and "Nothing yet. Shown here: promotions and demotions, new members and departures, level 60s, Knightings, completed deeds, bounties, events, notices and polls."
-        or "Select an item to read it in full. Officers can announce it in guild chat.\nColumns sort and resize like the Guild Roster.") end
+    G.modernNews(list)
     views.news.announce:SetShown(myRank() == "Inner Council" and list[G.newsIndex] ~= nil)
     local item = list[G.newsIndex]
     views.news.announce:SetText(item and item.kind == "joined" and "Welcome in guild chat" or "Announce in guild chat")
@@ -1209,59 +1091,31 @@ function G.refreshHandbook()
     area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, inSection and -54 or -26)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     if G.hbIndex == 0 then
-        G.hbHeading:SetText("The Sovereign Archive - " .. #list .. " sections")
-        local rows = {"The guild's working text, with Inner Council's amendments. Select a section to read it. Read sections are dimmed. Or type a word and select Find.", ""}
-        local index = {}
-        if ns.pvpGuide and G.featureOn("guide") then
-            rows[#rows+1] = "• PvP guide: what to do in PvP, in five lines"
-            index["PvP guide: what to do in PvP, in five lines"] = -1
-        end
-        if ns.pveGuide and G.featureOn("pveguide") then
-            rows[#rows+1] = "• Dungeon guide: what to do in dungeons and raids, in five lines"
-            index["Dungeon guide: what to do in dungeons and raids, in five lines"] = -2
-        end
-        if extra then
-            -- The list mark the index already uses, written by its bytes.
-            rows[#rows+1] = string.char(226, 128, 162) .. " " .. extra.name
-            index[extra.name] = -3
-        end
-        for _, p in ipairs(more) do
-            rows[#rows+1] = string.char(226, 128, 162) .. " " .. p.name
-            index[p.name] = p.index
-        end
+        -- The guides in one card and the sections in another. A check is a section already read.
+        G.hbHeading:SetText("")
+        local index, guides, sections = {}, {}, {}
+        local function guide(words, i) guides[#guides+1] = "[ ] " .. words; index[words] = i end
+        if ns.pvpGuide and G.featureOn("guide") then guide("PvP guide: what to do in PvP, in five lines", -1) end
+        if ns.pveGuide and G.featureOn("pveguide") then guide("Dungeon guide: what to do in dungeons and raids, in five lines", -2) end
+        if extra then guide(extra.name, -3) end
+        for _, p in ipairs(more) do guide(p.name, p.index) end
         for i, s in ipairs(list) do
-            rows[#rows+1] = (db.handbookRead and db.handbookRead[i] and "  " or "• ") .. safeText(s.title)
+            sections[#sections+1] = (db.handbookRead and db.handbookRead[i] and "[x] " or "[ ] ") .. safeText(s.title)
             index[safeText(s.title)] = i
         end
-        if G.modernOn() then
-            -- Modern: the guides in one card and the sections in another. A check is a section already read.
-            G.hbHeading:SetText("")
-            local guides, sections = {}, {}
-            for n = 3, #rows do
-                local words = rows[n]:gsub("^" .. string.char(226, 128, 162) .. " ", ""):gsub("^  ", "")
-                local i = index[words]
-                local to = i and i > 0 and sections or guides
-                to[#to+1] = (i and i > 0 and db.handbookRead and db.handbookRead[i] and "[x] " or "[ ] ") .. words
-            end
-            rows = {}
-            if #guides > 0 then
-                rows[1] = "Guides:"
-                for _, l in ipairs(guides) do rows[#rows+1] = l end
-            end
-            rows[#rows+1] = "The Sovereign Archive:"
-            for _, l in ipairs(sections) do rows[#rows+1] = l end
-            G.hbDetails(table.concat(rows, "\n"), function(text)
-                local i = index[text]
-                if not i then return end
-                local open = function() G.hbIndex = i; refresh() end
-                local tip = i > 0 and "Opens this section. A check means you have read it." or "Opens this page."
-                return open, "", tip, {text = "Read", run = open, tip = tip}
-            end)
-            return G.hbShape()
+        local rows = {}
+        if #guides > 0 then
+            rows[1] = "Guides:"
+            for _, l in ipairs(guides) do rows[#rows+1] = l end
         end
+        rows[#rows+1] = "The Sovereign Archive:"
+        for _, l in ipairs(sections) do rows[#rows+1] = l end
         G.hbDetails(table.concat(rows, "\n"), function(text)
             local i = index[text]
-            if i then return function() G.hbIndex = i; refresh() end end
+            if not i then return end
+            local open = function() G.hbIndex = i; refresh() end
+            local tip = i > 0 and "Opens this section. A check means you have read it." or "Opens this page."
+            return open, "", tip, {text = "Read", run = open, tip = tip}
         end)
     else
         local s = list[G.hbIndex]
@@ -1296,24 +1150,10 @@ function G.refreshHandbook()
     G.hbShape()
 end
 
--- Modern: one bar on top holds Contents, the section buttons, the word box and Find, so the page reaches the foot.
--- Other skins keep every piece where it was.
+-- One bar on top holds Contents, the section buttons, the word box and Find, so the page reaches the foot.
 function G.hbShape()
-    local view, area, on = views.handbook, UDLBlackLedgerHandbookScroll, G.modernOn()
+    local view, area = views.handbook, UDLBlackLedgerHandbookScroll
     local bar = view.hbBar
-    if not on then
-        if not (bar and bar.on) then return end
-        bar.on = false
-        bar:Hide(); bar.words:Hide()
-        G.hbHeading:ClearAllPoints(); G.hbHeading:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
-        G.hbFind:ClearAllPoints(); G.hbFind:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 296, 9); G.hbFind:SetWidth(140)
-        G.hbFindButton:ClearAllPoints(); G.hbFindButton:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 442, 5); G.hbFindButton:SetWidth(70)
-        G.hbContents:ClearAllPoints(); G.hbContents:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, 5); G.hbContents:SetWidth(90)
-        G.hbBack:ClearAllPoints(); G.hbBack:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -26); G.hbBack:SetWidth(80)
-        G.hbNext:ClearAllPoints(); G.hbNext:SetPoint("LEFT", G.hbBack, "RIGHT", 4, 0); G.hbNext:SetWidth(80)
-        G.guideAllButton:ClearAllPoints(); G.guideAllButton:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -26); G.guideAllButton:SetWidth(90)
-        return
-    end
     if not bar then
         bar = CreateFrame("Frame", nil, view)
         bar.fill = ns.skinBox(view, bar, "BACKGROUND", 1, "Fill")
@@ -1322,10 +1162,9 @@ function G.hbShape()
         bar.words:SetText("Search the Handbook")
         view.hbBar = bar
         -- The page draws its rows again when its size changes: the Read buttons go back to the card's edge.
-        area:HookScript("OnSizeChanged", function() if view.hbBar.on then G.hbReadEdge() end end)
-        area:HookScript("OnShow", function() if view.hbBar.on then G.hbReadEdge() end end)
+        area:HookScript("OnSizeChanged", G.hbReadEdge)
+        area:HookScript("OnShow", G.hbReadEdge)
     end
-    bar.on = true
     local H = 34
     bar:ClearAllPoints()
     bar:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
@@ -1335,7 +1174,6 @@ function G.hbShape()
     bar.fill:Fit(G.lookNow().card); bar.edge:Fit(G.lookNow().card)
     bar.fill:SetColor(p[1], p[2], p[3], 1); bar.edge:SetColor(d[1], d[2], d[3], 1)
     bar.fill:SetShown(true); bar.edge:SetShown(true)
-    bar:Show()
     -- From the left: the buttons this page has, each as wide as its words need.
     local x, last = 8, nil
     for _, b in ipairs({G.hbContents, G.guideAllButton, G.hbBack, G.hbNext}) do
@@ -1370,7 +1208,7 @@ function G.hbShape()
     G.hbReadEdge()
 end
 
--- Modern: each Read button stands on the right edge of its row.
+-- Each Read button stands on the right edge of its row.
 function G.hbReadEdge()
     for _, r in ipairs(G.hbDetails(nil, "rows")) do
         local b = r.second
@@ -1410,13 +1248,12 @@ function G.bottomField(parent, name, x, y, width, labelText)
     return box
 end
 
--- 0.234.0, Modern: the open poll is a panel of its own. The question, who asked, then one row for each answer with
+-- 0.234.0: the open poll is a panel of its own. The question, who asked, then one row for each answer with
 -- a ring (a check on yours), its votes, a bar and its share. Under it one panel lists the other polls, each a row
--- that opens it. Other skins: the rows as they were, and nil.
+-- that opens it. With no poll at all it returns nil.
 function G.pollsModern(list, p, council, area)
-    local on, view = G.modernOn(), views.polls
+    local view = views.polls
     local m = view.mPoll
-    if not (on or m) then return nil end
     local C = ns.MODERN_COLORS
     if not m then
         m = {card = CreateFrame("Frame", nil, view)}
@@ -1443,18 +1280,11 @@ function G.pollsModern(list, p, council, area)
         end
         view.mPoll = m
     end
-    m.fill:SetShown(on and p ~= nil); m.edge:SetShown(on and p ~= nil)
-    m.question:SetShown(on and p ~= nil); m.meta:SetShown(on and p ~= nil)
-    for i, b in ipairs(G.pollRows) do
-        for _, x in ipairs({b.mMark, b.mTrack, b.mFill, b.mShare}) do x:SetShown(on) end
-        b.band:SetVertexColor(.30, .22, .16, on and 0 or (i % 2 == 0 and .25 or .45))
-        b:SetHeight(22)
-        b.text:ClearAllPoints()
-        b.text:SetPoint("LEFT", 8, 0); b.text:SetPoint("RIGHT", -8, 0)
-    end
+    m.fill:SetShown(p ~= nil); m.edge:SetShown(p ~= nil)
+    m.question:SetShown(p ~= nil); m.meta:SetShown(p ~= nil)
+    for _, b in ipairs(G.pollRows) do b.band:SetVertexColor(.30, .22, .16, 0) end
     if area then area:Show(); G.pageBack(view, area) end
     if view.pageBack then view.pageBack:Show() end
-    if not on then return nil end
     local function hex(c) return ("|cff%02x%02x%02x"):format(c[1] * 255 + .5, c[2] * 255 + .5, c[3] * 255 + .5) end
     local bright, soft = hex(C.text), hex(C.muted)
     local top = -23                                   -- where a page's panel starts
@@ -1568,54 +1398,31 @@ function G.refreshPolls()
     G.pollIndex = math.max(1, math.min(G.pollIndex, math.max(1, #list)))
     local p = list[G.pollIndex]
     local council = myRank() == "Inner Council"
-    -- 0.234.0, Modern: the heading only repeats the title, so the page puts it away. The other polls are a list to
-    -- select from, so the two step buttons are not needed.
-    local modern = G.modernOn()
-    for _, b in ipairs(G.pollSteps) do b:SetShown(#list > 1 and not modern) end
-    G.pollHeading:SetText(modern and G.titles.polls or p and ("Poll %d of %d"):format(G.pollIndex, #list) .. (p.closed and "" or G.pollMine(p) and ". Select another answer to change yours" or ". Select your answer") or "Polls")
-    local rows = {}
-    if not p then rows[1] = "No polls yet.\n• Officers and the Arch Lich ask the guild here\n• Every member may vote\n• Polls are advice. Inner Council decides" end
-    if p then
-        local counts, total = ns.pollResults(db, p)
-        local mine = G.pollMine(p)
-        rows[#rows+1] = safeText(p.question)
-        rows[#rows+1] = "Asked by " .. safeText(p.by) .. " - " .. safeText(p.postedAt:sub(1, 10)) .. (p.closed and " - CLOSED" or "") .. " - " .. total .. (total == 1 and " vote" or " votes")
-        local two = #p.options > 4
-        for i, b in ipairs(G.pollRows) do
-            local o = p.options[i]
-            if o then
-                local right = two and i % 2 == 0
-                b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", views.polls, right and "TOP" or "TOPLEFT", right and 2 or 0, -100 - (two and math.ceil(i / 2) - 1 or i - 1) * 24)
-                b:SetPoint("RIGHT", views.polls, two and not right and "CENTER" or "RIGHT", two and not right and -2 or 0, 0)
-                b.text:SetText(safeText(o) .. " - " .. counts[i] .. (mine == i and " - your vote" or ""))
-                b:SetScript("OnClick", not p.closed and function()
-                    local ok, msg = G.pveDo(G.pollVote, p.id, i)
-                    refresh()
-                    return ok, msg
-                end or nil)
-            end
+    -- 0.234.0: the heading only repeats the title, so the page puts it away. The other polls are a list to select
+    -- from. The two step buttons show only where that list has no room (G.pollsModern).
+    for _, b in ipairs(G.pollSteps) do b:Hide() end
+    G.pollHeading:SetText(G.titles.polls)
+    for i, b in ipairs(G.pollRows) do
+        if p and p.options[i] then
+            b:SetScript("OnClick", not p.closed and function()
+                local ok, msg = G.pveDo(G.pollVote, p.id, i)
+                refresh()
+                return ok, msg
+            end or nil)
         end
     end
     for i, b in ipairs(G.pollRows) do b:SetShown(p ~= nil and p.options[i] ~= nil) end
-    local area = _G.UDLBlackLedgerPollScroll
-    if area then
-        area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.polls, "TOPLEFT", 3, -26)
-        if p then area:SetPoint("BOTTOMRIGHT", views.polls, "TOPRIGHT", -26, -96) else area:SetPoint("BOTTOMRIGHT", views.polls, "BOTTOMRIGHT", -26, 116) end
-    end
-    local page, link = G.pollsModern(list, p, council, area)
-    G.pollDetails(page or table.concat(rows, "\n"), link)
+    local page, link = G.pollsModern(list, p, council, _G.UDLBlackLedgerPollScroll)
+    G.pollDetails(page or "No polls yet.\n• Officers and the Arch Lich ask the guild here\n• Every member may vote\n• Polls are advice. Inner Council decides", link)
     for _, w in ipairs({G.pollQuestion, G.pollOptions, G.pollQuestion.label, G.pollOptions.label, views.polls.post}) do w:SetShown(council) end
     views.polls.close:SetShown(council and p ~= nil and not p.closed and ns.sameName(p.by, me) or false)
 end
 
 function G.myWeek() return ns.weekStats(db, time(), roster) end
 
--- Modern (0.234.0): the guild goal as one line with a bar, above the page. Returns where the page starts.
+-- 0.234.0: the guild goal as one line with a bar, above the page. Returns where the page starts.
 function G.standGoalBar(g)
-    local on, view, t = G.modernOn(), views.standings, G.standGoal
-    if not (on or t) then return -26 end
+    local view, t = views.standings, G.standGoal
     if not t then
         t = {name = label(view, 0, "UDLFontHighlight"), count = label(view, 0, "UDLFontNormal"), note = label(view, 0, "UDLFontHighlightSmall"),
             track = view:CreateTexture(nil, "ARTWORK"), fill = view:CreateTexture(nil, "OVERLAY")}
@@ -1623,8 +1430,6 @@ function G.standGoalBar(g)
         t.count:SetJustifyH("RIGHT")
         G.standGoal = t
     end
-    for _, x in pairs(t) do x:SetShown(on) end
-    if not on then return -26 end
     local C = ns.MODERN_COLORS
     t.name:SetText(("Guild goal: %d %s"):format(g.target, g.name))
     t.count:SetText(("%d OF %d"):format(g.total, g.target))
@@ -1651,9 +1456,9 @@ function G.standGoalBar(g)
     t.note:SetJustifyH("LEFT")
     return -(y + math.max(11, tonumber((t.note:GetStringHeight())) or 11) + 8)
 end
--- Modern: a place's number stands at the right of its row. "1. Name - 38" and "Name<tab>38" are both read.
+-- A place's number stands at the right of its row. "1. Name - 38" and "Name<tab>38" are both read.
 function G.standLink(line, seg)
-    if G.modernOn() and type(seg) == "table" and type(seg.text) == "string" then
+    if type(seg) == "table" and type(seg.text) == "string" then
         local words, right = seg.text:match("^(.-)\t(.+)$")
         if not words then words, right = seg.text:match("^(%d+%. .-) %- (%d+)$") end
         if words then seg.text, seg.right = words, right end
@@ -1664,21 +1469,12 @@ end
 function G.refreshStandings()
     local s = ns.standings(db, G.today())
     local board = ns.leaderboard(db, me, G.myWeek(), time(), db.ui.standings)
-    local modern = G.modernOn()
-    -- Modern: the screen's title already says Leaderboard, and the goal has its own line.
-    G.standHeading:SetText(modern and "" or "Leaderboard of <Undead Lords>")
-    local g = board.goal
-    local pct = math.min(100, math.floor(g.total * 100 / math.max(1, g.target)))
+    -- The screen's title already says Leaderboard, and the goal has its own line.
+    G.standHeading:SetText("")
     local area = _G.UDLBlackLedgerStandingsScroll
-    local top = G.standGoalBar(g)
+    local top = G.standGoalBar(board.goal)
     if area then area:SetPoint("TOPLEFT", views.standings, "TOPLEFT", 3, top) end
-    local rows = modern and {} or {
-        "Guild goal this week:",
-        ("  %d of %d %s (%d%%)%s"):format(g.total, g.target, g.name, pct, g.total >= g.target and ": reached!" or ""),
-        "  " .. (g.setBy and ("Set by " .. safeText(g.setBy) .. ". ") or "") .. "Every member's numbers count, ranked or not.",
-        "",
-    }
-    for _, r in ipairs({
+    local rows = {
         "Run of the week:",
         board.run and ("  %s in %s with %s (%d newer member%s along)"):format(safeText(board.run.by), safeText(board.run.place),
             safeText(table.concat(board.run.with, ", ")), board.run.newer, board.run.newer == 1 and "" or "s")
@@ -1686,55 +1482,35 @@ function G.refreshStandings()
         "",
         db.ui.standings and "You appear on the Leaderboard." or "You do not appear on the Leaderboard.\n• Only members who choose to appear are ranked\n• Select Appear on the Leaderboard below",
         "",
-    }) do rows[#rows+1] = r end
+    }
     pcall(G.soulStand, rows)
     pcall(G.rsStandRows, rows)
     local longer = {{"Bounties claimed", s.bounties}, {"Guild events attended (60 days)", s.attendance}, {"Path progress (Oath Favor)", s.path}}
-    if modern then
-        -- Modern: one panel for the week and one for the longer standings, first on the page. An empty list is one row.
-        local ranks = {"This week:"}
-        for _, c in ipairs(board.categories) do
-            ranks[#ranks+1] = "• " .. c.name .. (#c.top == 0 and "\tNobody yet" or "")
-            for i, r in ipairs(c.top) do ranks[#ranks+1] = ("  %d. %s\t%d"):format(i, safeText(r.name), r.value) end
-            -- With nobody listed your own number is 0, and the row already says so.
-            if db.ui.standings and #c.top > 0 then
-                ranks[#ranks+1] = c.mine and ("  You: %d of %d\t%d"):format(c.mine, c.count, c.myValue) or ("  You: %d so far"):format(c.myValue)
-            end
+    -- One panel for the week and one for the longer standings, first on the page. An empty list is one row.
+    local ranks = {"This week:"}
+    for _, c in ipairs(board.categories) do
+        ranks[#ranks+1] = "• " .. c.name .. (#c.top == 0 and "\tNobody yet" or "")
+        for i, r in ipairs(c.top) do ranks[#ranks+1] = ("  %d. %s\t%d"):format(i, safeText(r.name), r.value) end
+        -- With nobody listed your own number is 0, and the row already says so.
+        if db.ui.standings and #c.top > 0 then
+            ranks[#ranks+1] = c.mine and ("  You: %d of %d\t%d"):format(c.mine, c.count, c.myValue) or ("  You: %d so far"):format(c.myValue)
         end
-        ranks[#ranks+1] = ""
-        ranks[#ranks+1] = "Standings:"
-        for _, b in ipairs(longer) do
-            ranks[#ranks+1] = "• " .. b[1] .. (#b[2] == 0 and "\tNobody yet" or "")
-            for i, r in ipairs(b[2]) do if i <= 5 then ranks[#ranks+1] = ("  %d. %s\t%s"):format(i, safeText(r.name), safeText(r.text)) end end
-        end
-        ranks[#ranks+1] = ""
-        G.ntStand(rows)
-        for _, r in ipairs(rows) do ranks[#ranks+1] = r end
-        rows = ranks
-    else
-        for _, c in ipairs(board.categories) do
-            rows[#rows+1] = c.name .. " this week:"
-            if #c.top == 0 then rows[#rows+1] = "  Nobody yet" end
-            for i, r in ipairs(c.top) do rows[#rows+1] = ("  %d. %s - %d"):format(i, safeText(r.name), r.value) end
-            if db.ui.standings then
-                rows[#rows+1] = c.mine and ("  You: %d of %d (%d)"):format(c.mine, c.count, c.myValue) or ("  You: %d so far"):format(c.myValue)
-            end
-            rows[#rows+1] = ""
-        end
-        for _, b in ipairs(longer) do
-            rows[#rows+1] = b[1] .. ":"
-            if #b[2] == 0 then rows[#rows+1] = "  Nobody yet" end
-            for i, r in ipairs(b[2]) do if i <= 5 then rows[#rows+1] = ("  %d. %s - %s"):format(i, safeText(r.name), safeText(r.text)) end end
-            rows[#rows+1] = ""
-        end
-        G.ntStand(rows)
     end
-    G.standDetails(table.concat(rows, "\n"), G.standLink)
+    ranks[#ranks+1] = ""
+    ranks[#ranks+1] = "Standings:"
+    for _, b in ipairs(longer) do
+        ranks[#ranks+1] = "• " .. b[1] .. (#b[2] == 0 and "\tNobody yet" or "")
+        for i, r in ipairs(b[2]) do if i <= 5 then ranks[#ranks+1] = ("  %d. %s\t%s"):format(i, safeText(r.name), safeText(r.text)) end end
+    end
+    ranks[#ranks+1] = ""
+    G.ntStand(rows)
+    for _, r in ipairs(rows) do ranks[#ranks+1] = r end
+    G.standDetails(table.concat(ranks, "\n"), G.standLink)
     views.standings.toggle:SetText("Appear on the Leaderboard: " .. G.onOff(db.ui.standings))
     local council = myRank() == "Inner Council"
     G.goalKind:SetShown(council); G.goalTarget:SetShown(council); G.goalSet:SetShown(council)
-    -- Modern: the goal's box says what it is for when it is empty.
-    if modern then G.boxHint(G.goalTarget, "Goal number") end
+    -- The goal's box says what it is for when it is empty.
+    G.boxHint(G.goalTarget, "Goal number")
     local kind = ns.GOAL_KINDS[1]
     for _, k in ipairs(ns.GOAL_KINDS) do if k.key == db.ui.goalKind then kind = k end end
     G.goalKind:SetText("Goal: " .. kind.name)
@@ -1751,14 +1527,12 @@ function G.shareWeek(force)
     courier.broadcast(json)
 end
 
--- 0.234.0, Modern: where a task that is not done yet is done, when this member has that screen. id, screen, the word.
+-- 0.234.0: where a task that is not done yet is done, when this member has that screen. id, screen, the word.
 
--- Modern: Today with its bar, the tasks in one card, what came in under it, and the thanks row in a panel of its own
--- at the foot. Other skins: the boxes and the page stand where they always did.
+-- Today with its bar, the tasks in one card, what came in under it, and the thanks row in a panel of its own
+-- at the foot.
 function G.dailyModern(st)
-    local view, on = views.daily, G.modernOn()
-    local m = G.dailyM
-    if not (on or m) then return false end
+    local view, m = views.daily, G.dailyM
     local area = _G.UDLBlackLedgerDailyScroll
     if not m then
         m = {}
@@ -1778,23 +1552,8 @@ function G.dailyModern(st)
         m.hint:SetWordWrap(false)
         G.dailyM = m
     end
-    for _, x in ipairs({m.count, m.track, m.fill, m.box, m.head, m.hint}) do x:SetShown(on) end
-    m.boxFill:SetShown(on); m.boxEdge:SetShown(on)
+    m.boxFill:SetShown(true); m.boxEdge:SetShown(true)
     local who, why, button = G.thankWho, G.thankWhy, G.thankButton
-    if not on then
-        if m.on then
-            m.on = nil
-            for _, x in ipairs({who, why, button}) do x.udlFit, x.udlFitSet, x.udlLift = nil, nil, nil end
-            who:ClearAllPoints(); who:SetSize(170, 20); who:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 6, 40)
-            why:ClearAllPoints(); why:SetSize(300, 20); why:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 220, 40)
-            button:ClearAllPoints(); button:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 214, 5); button:SetWidth(90)
-            G.thankWhoLabel:SetText("Guildmate to thank")
-            area:ClearAllPoints()
-            area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 86)
-        end
-        return false
-    end
-    m.on = true
     local C = ns.MODERN_COLORS
     local done = 0
     for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
@@ -1879,33 +1638,11 @@ function G.dailyModern(st)
         if not (to and G.canReach(to[1])) then return nil end
         return function() G.openView(to[1]) end, to[2], "Opens " .. tostring(G.titles[to[1]] or to[2])
     end)
-    return true
 end
 
 function G.refreshDaily()
     if not G.thankPicker then G.thankPicker = true; G.attachMemberPicker(G.thankWho, "anyone") end
-    local st = ns.dailyStatus(db, time())
-    if G.dailyModern(st) then return end
-    G.dailyHeading:SetText("Daily tasks - " .. st.day)
-    local rows = {"Today's tasks (the same for every member, a new set each day at midnight UTC):"}
-    for _, t in ipairs(st.tasks) do
-        rows[#rows+1] = ("  %s %s%s"):format(t.done and "[done]" or "[    ]", t.text, t.goal and ("  (" .. t.progress .. " of " .. t.goal .. ")") or "")
-    end
-    rows[#rows+1] = ""
-    rows[#rows+1] = st.complete and "All three done today. Well reaped." or "Finish all three to keep your streak going."
-    rows[#rows+1] = ("Streak: %d day%s (your best: %d)"):format(st.streak, st.streak == 1 and "" or "s", st.best)
-    rows[#rows+1] = ""
-    local week = (db.thanked or {})[ns.weekKey(time())] or {}
-    local n = 0
-    for _, c in pairs(week) do n = n + c end
-    rows[#rows+1] = ("Thanks received: %d this week, %d in all."):format(n, db.thanksTotal or 0)
-    for i, t in ipairs(db.thanksLog or {}) do
-        if i > 5 then break end
-        rows[#rows+1] = "  " .. safeText(t.from) .. (t.reason ~= "" and (": " .. safeText(t.reason)) or "")
-    end
-    rows[#rows+1] = ""
-    rows[#rows+1] = "To thank a guildmate:\n• Choose them in Guildmate to thank\n• Add a few words if you like, then select Thank\n• Thanks show on their Daily tasks and count on the Leaderboard"
-    G.dailyDetails(table.concat(rows, "\n"))
+    G.dailyModern(ns.dailyStatus(db, time()))
 end
 
 -- A list of clickable rows under a screen's heading, for Looking for group and Ask the guild.
@@ -1934,13 +1671,11 @@ function G.rowList(view, top, count)
     return rows
 end
 
--- 0.234.0, Modern: Guild questions as the design has it. The question box and its two buttons on a card at the top,
+-- 0.234.0: Guild questions as the design has it. The question box and its two buttons on a card at the top,
 -- the week's questions on a card under it with a mark, who asked and how many answers, and the open question's
--- answers under the rows. Other skins: every piece back where it was made.
+-- answers under the rows.
 function G.askModern(list)
-    local on = G.modernOn()
     local view, m = views.ask, G.askM
-    if not (on or m) then return false end
     local area = _G.UDLBlackLedgerAskScroll
     local C = ns.MODERN_COLORS
     if not m then
@@ -1986,36 +1721,14 @@ function G.askModern(list)
         end
     end
     local hint = G.askBox.udlHint
-    for _, f in ipairs({m.top, m.card}) do
-        f:SetShown(on)
-        f.fill:SetShown(on); f.edge:SetShown(on)
-    end
-    for i, b in ipairs(G.askRows) do
-        b.mMark:SetShown(on); b.mBy:SetShown(on); b.mCount:SetShown(on); b.mLine:SetShown(on)
-        b.mOpen:SetShown(on); b.mPill.fill:SetShown(on); b.mPill.edge:SetShown(on)
+    for _, f in ipairs({m.top, m.card}) do f.fill:SetShown(true); f.edge:SetShown(true) end
+    for _, b in ipairs(G.askRows) do
+        b.mBy:Show()   -- hidden again below where the question takes its room
         b.hl:ClearAllPoints()
         b.text:ClearAllPoints()
         b:ClearAllPoints()
-        if not on then
-            b:SetHeight(22)
-            b:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -30 - (i - 1) * 24)
-            b:SetPoint("RIGHT", view, "RIGHT", 0, 0)
-            b.hl:SetAllPoints(b)
-            b.band:SetVertexColor(.30, .22, .16, i % 2 == 0 and .25 or .45)
-            b.text:SetPoint("LEFT", 8, 0); b.text:SetPoint("RIGHT", -8, 0)
-            b.text:SetTextColor(1, 1, 1)
-        end
     end
     G.askBox:ClearAllPoints(); G.askIt:ClearAllPoints(); G.answerIt:ClearAllPoints(); area:ClearAllPoints()
-    if not on then
-        if hint then hint:SetText("Your question") end
-        view.udlHead:Show()
-        G.askBox:SetSize(400, 20); G.askBox:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 6, 42)
-        G.askIt:SetSize(140, 28); G.askIt:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 0, 5)
-        G.answerIt:SetSize(140, 28); G.answerIt:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 144, 5)
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -230); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 72)
-        return false
-    end
     -- The top card: the box on the first line, the count and the two buttons on the second.
     if hint then hint:SetText("Type it here") end
     local nameW = math.ceil((m.name.GetStringWidth and m.name:GetStringWidth()) or 90)
@@ -2042,7 +1755,7 @@ function G.askModern(list)
     m.count:ClearAllPoints(); m.count:SetPoint("LEFT", m.top, "BOTTOMLEFT", 12, 10 + buttonH / 2)
     m.count:SetPoint("RIGHT", G.answerIt, "LEFT", -8, 0)
     m.count:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-    m.count:SetText(#list == 0 and "Questions stay for a week" or #list .. (#list == 1 and " question this week" or " questions this week"))
+    m.count:SetText(#list == 0 and "No question yet. Each stays for a week" or #list .. (#list == 1 and " question this week" or " questions this week"))
     view.udlHead:Hide()
     -- The rows.
     local rowH, shown, now = lineH + 4, 0, time()
@@ -2107,22 +1820,18 @@ function G.askModern(list)
     m.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
     m.rule:SetShown(shown > 0)
     area:SetPoint("TOPLEFT", m.card, "TOPLEFT", 12, -top - 8); area:SetPoint("BOTTOMRIGHT", m.card, "BOTTOMRIGHT", -28, 8)
-    return true
 end
 
 function G.refreshAsk()
     local list = ns.questions(db, time())
-    G.askHeading:SetText("Guild questions - " .. #list .. (#list == 1 and " question" or " questions"))
     if G.askSelected and not (db.questions or {})[G.askSelected] then G.askSelected = nil end
     G.askSelected = G.askSelected or (list[1] and list[1].id)
     G.answerIt:SetShown(G.askSelected ~= nil)
     db.askSeen = db.askSeen or {}
-    local modern = G.askModern(list)
+    G.askModern(list)
     for i, b in ipairs(G.askRows) do
         local q = list[i]
         if q then
-            if not modern then b.text:SetText(("%s%s: %s  (%d answer%s)"):format(q.id == G.askSelected and "> " or "", safeText(q.from), safeText(q.text),
-                #q.answers, #q.answers == 1 and "" or "s")) end
             b.id = q.id
             b:SetScript("OnClick", function(self) G.askSelected = self.id; refresh() end)
             b:Show()
@@ -2137,11 +1846,8 @@ function G.refreshAsk()
         rows[1] = safeText(q.from) .. " asks: " .. safeText(q.text)
         rows[2] = ""
         if #(q.answers or {}) == 0 then rows[#rows+1] = "No answers yet. If you know, answer below." end
-        for _, a in ipairs(q.answers or {}) do rows[#rows+1] = (modern and "• " or "- ") .. safeText(a.from) .. ": " .. safeText(a.text) end
-    else
-        G.askHeading:SetText("No questions this week. Ask the guild below")
+        for _, a in ipairs(q.answers or {}) do rows[#rows+1] = "• " .. safeText(a.from) .. ": " .. safeText(a.text) end
     end
-    if modern then views.ask.udlHead:Hide() end
     G.askDetails(table.concat(rows, "\n"))
 end
 
@@ -2464,18 +2170,13 @@ function G.refreshBoneGames()
         local week = ns.mondayWeek(now)
         local picking = ns.draftPicking(week, now)
         rows[#rows+1] = "Myrkul's Draft (weekly league of guildmates):"
-        -- 0.240.0, Modern: one fact a row, so no row wraps. The same words.
-        local modern = G.modernOn()
-        if modern and picking then
+        -- 0.240.0: one fact a row, so no row wraps.
+        if picking then
             rows[#rows+1] = ("  Picks are open for %s. Type a guildmate's name and select Draft."):format(ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now))
             rows[#rows+1] = ("  5 picks, never yourself, a member sits on at most %d teams."):format(ns.DRAFT_TEAMS_MAX)
-        elseif modern then
+        else
             rows[#rows+1] = "  Picks are closed. They open on Monday, server time."
             rows[#rows+1] = "  The week's scores lock on Sunday night."
-        else
-        rows[#rows+1] = picking and ("  Picks are open for %s. Type a guildmate's name and select Draft. 5 picks, never yourself, a member sits on at most %d teams."):format(
-            ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now), ns.DRAFT_TEAMS_MAX)
-            or "  Picks are closed. They open on Monday, server time. The week's scores lock on Sunday night."
         end
         local team = ns.draftOf(gdb, week).teams[mine]
         if team then
@@ -2493,12 +2194,8 @@ function G.refreshBoneGames()
         if n > 0 then rows[#rows+1] = ("  Drafted %d time%s this week. Each pays you %d Souls when the week locks."):format(n, n == 1 and "" or "s", ns.DRAFT_PICKED_SOULS) end
         local champion, points = ns.draftChampion(gdb, week - 1)
         if champion then rows[#rows+1] = ("  Last week's Draft Champion: %s, %s."):format(safeText(ns.nameWith(gdb, champion)), ns.plural(points, "point")) end
-        if modern then
-            rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3."
-            rows[#rows+1] = "  Also: a Lure catch 3, a dungeon clear 3, 10 Souls earned 1."
-        else
-        rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, 10 Souls earned 1."
-        end
+        rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3."
+        rows[#rows+1] = "  Also: a Lure catch 3, a dungeon clear 3, 10 Souls earned 1."
     end
     if #rows == 0 then rows[#rows+1] = "The Bone Games are switched off. Settings, Feature switches turns them on." end
     G.bnDetails(table.concat(rows, "\n"), function(text) return go[text] end)
@@ -3022,26 +2719,14 @@ function G.muCmd(word, rest)
 end
 
 function G.refreshSteps()
-    local rows, done, all = ns.firstSteps(db, me)
-    G.stepsHeading:SetText(("%d of %d first steps done"):format(done, all))
-    local lines = {"Recruits earn no Favor. These steps help you find your way. Each ticks itself when the Black Ledger sees it done.", ""}
-    -- 0.218.0: the steps come first. They stood under the week and the tour, below the page's edge.
-    for _, r in ipairs(rows) do lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text end
-    lines[#lines+1] = ""
-    if G.modernOn() then return G.modernSteps(rows, done, all) end
-    pcall(G.weekSteps, lines)
-    pcall(G.welcomeRows, lines)
-    lines[#lines+1] = "When you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
-    if G.stepsBar then G.modernStepsBar(false) end
-    G.stepsDetails(table.concat(lines, "\n"))
+    G.modernSteps(ns.firstSteps(db, me))
 end
 
--- 0.234.0: First Steps in the Modern skin. The count is a bar on the heading's line, the steps stand in one card,
+-- 0.234.0: First Steps. The count is a bar on the heading's line, the steps stand in one card,
 -- and a step not done yet opens the screen it names. The week, the tour and what comes next are cards below.
-function G.modernStepsBar(on, done, all)
+function G.modernStepsBar(done, all)
     local v = views.firststeps
     if not G.stepsBar then
-        if not on then return end
         local b = {}
         b.count = v:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         b.count:SetPoint("TOPRIGHT", v, "TOPRIGHT", -32, -4)
@@ -3057,8 +2742,6 @@ function G.modernStepsBar(on, done, all)
         G.stepsBar = b
     end
     local b = G.stepsBar
-    b.count:SetShown(on); b.track:SetShown(on); b.fill:SetShown(on)
-    if not on then return end
     local C = ns.MODERN_COLORS
     b.count:SetText(("%d OF %d DONE"):format(done, all))
     b.count:SetTextColor(C.text[1], C.text[2], C.text[3])
@@ -3075,7 +2758,7 @@ function G.modernStepsBar(on, done, all)
 end
 function G.modernSteps(rows, done, all)
     G.stepsHeading:SetText("First week")
-    G.modernStepsBar(true, done, all)
+    G.modernStepsBar(done, all)
     local lines, opens = {"Your steps:"}, {}
     for i, r in ipairs(rows) do
         lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text
@@ -3119,20 +2802,22 @@ end
 function G.newTable(opts)
     local t = {opts = opts, rows = {}, heads = {}}
     local v = opts.view
+    local inset = opts.store == "watch" and 7 or 0   -- 0.241.0: a table on a panel stands in from the panel's edge
     t.area = CreateFrame("ScrollFrame", opts.name, v, "UIPanelScrollFrameTemplate")
-    t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, opts.top or -50)
+    t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + inset, opts.top or -50)
     t.area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, opts.bottom or 48)
     t.content = CreateFrame("Frame", nil, t.area)
     t.content:SetSize(1, 1)
     t.area:SetScrollChild(t.content)
     t.font = label(t.content, 0)
     detailTexts[#detailTexts+1] = t.font
+    detailTexts.tables[t.font] = opts.store == "watch" and 12 or 14
     t.font:Hide()
     t.rule = v:CreateTexture(nil, "ARTWORK")
     t.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
     t.rule:SetVertexColor(.73, .64, .57, .5)
     t.rule:SetHeight(1)
-    t.rule:SetPoint("TOPLEFT", v, "TOPLEFT", 0, (opts.top or -50) + 4)
+    t.rule:SetPoint("TOPLEFT", v, "TOPLEFT", inset, (opts.top or -50) + 4)
     t.rule:SetPoint("TOPRIGHT", v, "TOPRIGHT", -26, (opts.top or -50) + 4)
     function t.state()
         db.ui.tables = type(db.ui.tables) == "table" and db.ui.tables or {}
@@ -3263,13 +2948,6 @@ function G.newTable(opts)
     function t.draw(groups, footer)
         t.last = {groups, footer}
         local st = t.state()
-        -- 0.241.0: a table on a panel (Modern) stands in from the panel's edge.
-        local inset = opts.store == "watch" and G.modernOn() and 7 or 0
-        if inset ~= (t.inset or 0) then
-            t.inset = inset
-            t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + inset, opts.top or -50)
-            t.rule:SetPoint("TOPLEFT", v, "TOPLEFT", inset, (opts.top or -50) + 4)
-        end
         local width = math.max(300, (tonumber(t.area:GetWidth()) or 600) - 4)
         t.content:SetWidth(width)
         local layout = t.layout()
@@ -3424,7 +3102,7 @@ end
 
 function G.refreshWatch()
     local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
-    G.watchHeading:SetText(G.modernOn() and "Watch" or "Members to look after")
+    G.watchHeading:SetText("Watch")
     local known = {}
     for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
     local function group(title, empty, list, describe)
@@ -3856,13 +3534,11 @@ function G.refreshRecruitRights(rank, width, top)
     return h + 6 + G.goodStrangers(width, top + h + 6, may)
 end
 
--- 0.234.0, Modern: one line of facts stands where the heading stood, as the screen's name is in the header already.
+-- 0.234.0: one line of facts stands where the heading stood, as the screen's name is in the header already.
 -- The list starts right under it and reaches the foot of the screen where no box stands there.
 function G.recruitModernTop(count, council)
     local view, area = views.recruitment, G.recruitArea
-    local on = G.modernOn()
     local line = view.mLine
-    if not (on or line) then return end
     if not line then
         line = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         line:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -1)
@@ -3871,9 +3547,9 @@ function G.recruitModernTop(count, council)
         view.mLine = line
     end
     local tabs = G.talkOn()
-    line:SetShown(on and not tabs)
+    line:SetShown(not tabs)
     local top = -26
-    if on and not tabs then
+    if not tabs then
         local C = ns.MODERN_COLORS
         G.recruitHeading:SetText("")
         line:SetText(ns.plural(count, "message") .. ". Select a channel under one to post it. Nothing is posted by itself."
@@ -3883,7 +3559,7 @@ function G.recruitModernTop(count, council)
     end
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
-    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, (on and not council) and 4 or 40)
+    area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, council and 40 or 4)
     area.udlLift = nil
 end
 
@@ -3892,8 +3568,6 @@ function G.refreshRecruit(rank)
     if G.pagesWait and not views.recruitment:IsShown() then return end   -- 0.170.2: drawn when it opens
     local lines = G.lines()
     local council = rank == "Inner Council"
-    G.recruitHeading:SetText(("Recruitment - %d messages"):format(#lines)
-        .. (db.recruitLinesAt and (" - guild wording set " .. db.recruitLinesAt:sub(1, 10)) or ""))
     G.recruitRefLabel:SetShown(council)
     UDLBlackLedgerRecruitReference:SetShown(council)
     G.recruitModernTop(#lines, council)
@@ -3965,26 +3639,21 @@ end
 function G.drawHomeTiles(parent, rowsTop)
     if not (db and me) then return 0 end
     local whatDo
-    -- 0.233.0: Modern opens Home with the next step on one wide card. Its line is not said twice.
-    local modern, hero = G.modernOn(), 0
-    G.heroOn = modern
-    if modern then rowsTop, hero = G.modernHero(parent, rowsTop) elseif G.mHero then G.mHero:Hide() end
+    -- 0.233.0: Home opens with the next step on one wide card. Its line is not said twice.
+    local hero
+    rowsTop, hero = G.modernHero(parent, rowsTop)
     rowsTop, whatDo = G.drawWhatDo(parent, rowsTop)
     if not G.homeTiles then
         G.homeTiles = {}
         for i, spec in ipairs(G.HOME_TILES) do
             local t = G.styledButton(parent)
-            t.icon = t:CreateTexture(nil, "ARTWORK")
-            t.icon:SetSize(30, 30)
-            t.icon:SetPoint("LEFT", 8, 0)
-            G.setIcon(t.icon, spec.icon)
             t.value = t:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
-            t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 8, 0)
+            t.value:SetPoint("TOPLEFT", t, "TOPLEFT", 10, -8)
             t.value:SetPoint("RIGHT", t, "RIGHT", -6, 0)
             t.value:SetJustifyH("LEFT")
             t.value:SetTextColor(1, .82, 0)
             t.label = t:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-            t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 8, 0)
+            t.label:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 10, 9)
             t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
             t.label:SetJustifyH("LEFT")
             t.label:SetTextColor(.75, .69, .61)
@@ -4026,18 +3695,6 @@ function G.drawHomeTiles(parent, rowsTop)
         t.value:SetText(d.value)
         t.label:SetText(d.label)
         t.open, t.want = d.open or false, d.want
-        -- Modern: no icon, so the words have the whole tile.
-        if t.mWas ~= modern then
-            t.mWas = modern
-            t.icon:SetShown(not modern)
-            t.value:ClearAllPoints(); t.label:ClearAllPoints()
-            if modern then
-                t.value:SetPoint("TOPLEFT", t, "TOPLEFT", 10, -8); t.label:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 10, 9)
-            else
-                t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 8, 0); t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 8, 0)
-            end
-            t.value:SetPoint("RIGHT", t, "RIGHT", -6, 0); t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
-        end
         G.paint(t, false)
         t.barBg:SetShown(d.bar ~= nil)
         t.barFill:SetShown(d.bar ~= nil and d.bar > 0)
@@ -4048,12 +3705,8 @@ function G.drawHomeTiles(parent, rowsTop)
         end
         t:Show()
     end
-    -- Modern: the next guild event under the tiles.
-    local event = 0
-    if modern then
-        local _, used = G.modernEvent(parent, rowsTop - rowsUsed * 52, G.runSetupButton:IsShown() and 32 or 0)
-        event = used
-    elseif G.mEvent then G.mEvent:Hide() end
+    -- The next guild event under the tiles.
+    local _, event = G.modernEvent(parent, rowsTop - rowsUsed * 52, G.runSetupButton:IsShown() and 32 or 0)
     return rowsUsed * 52 + 6 + whatDo + hero + event
 end
 
@@ -4095,13 +3748,14 @@ function G.drawHomeNews(parent, contentHeight)
     local items = db and db.news or {}
     local used = 0
     local y = 12
-    local function place(r, h)
+    -- more: what must fit under it too, so a heading never stands with nothing under it.
+    local function place(r, h, more)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", G.homeHint, "BOTTOMLEFT", 0, -y)
         r:SetPoint("RIGHT", G.homeHint, "RIGHT", 0, 0)
         r:SetHeight(h)
         -- 0.165.0: a row with no room left in the window is not drawn.
-        r:SetShown(not (G.homeRoom and G.homeHintTall() + y + h > G.homeRoom))
+        r:SetShown(not (G.homeRoom and G.homeHintTall() + y + h + (more or 0) > G.homeRoom))
         y = y + h
     end
     -- Most Wanted and Looking for group, when there is anything to show.
@@ -4115,7 +3769,7 @@ function G.drawHomeNews(parent, contentHeight)
         h.text:SetTextColor(.90, .80, .62)
         h.date:SetText(link)
         h.band:SetVertexColor(.30, .22, .16, .55)
-        place(h, 22)
+        place(h, 22, 20)
         for i, line in ipairs(lines) do
             used = used + 1
             local r = row(used)
@@ -4156,7 +3810,7 @@ function G.drawHomeNews(parent, contentHeight)
     head.text:SetTextColor(.90, .80, .62)
     head.date:SetText(#items > 0 and "all news >" or "")
     G.modernBand(head.band, .30, .22, .16, .55)
-    place(head, 22)
+    place(head, 22, 20)
     if #items == 0 then
         used = used + 1
         local r = row(used)
@@ -4242,7 +3896,7 @@ function G.makeMinimapButton()
         end
     end)
     b:SetScript("OnDragStart", function(self)
-        if G.modernOn() and G.pieceGet("menu", "locked") then return end
+        if G.pieceGet("menu", "locked") then return end
         self:SetScript("OnUpdate", function()
             local mx, my = Minimap:GetCenter()
             local cx, cy = GetCursorPosition()
@@ -4259,7 +3913,7 @@ function G.makeMinimapButton()
         local total = 0
         for _, n in pairs(G.counts or {}) do total = total + n end
         GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
-        GameTooltip:AddLine("Click to open, right-click for " .. (G.modernOn() and "the menu" or "Settings") .. ", drag to move.", .8, .8, .8)
+        GameTooltip:AddLine("Click to open, right-click for the menu, drag to move.", .8, .8, .8)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -4270,7 +3924,7 @@ end
 function G.updateMinimapButton()
     if G.ldbIcon and db and db.ui then
         db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
-        db.ui.ldbIcon.lock = G.modernOn() and G.pieceGet("menu", "locked") and true or nil
+        db.ui.ldbIcon.lock = G.pieceGet("menu", "locked") and true or nil
         if db.ui.minimapHidden then G.ldbIcon:Hide("UDLBlackLedger") else G.ldbIcon:Show("UDLBlackLedger") end
         local total = 0
         for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
@@ -5435,6 +5089,7 @@ function G.recruitTabs()
         b:SetShown(on)
         b:SetText(b.name .. (b.key == "interested" and new > 0 and " " .. new or ""))
         if b.key == G.recruitTab then pcall(b.LockHighlight, b) else pcall(b.UnlockHighlight, b) end
+        G.openPill(b, b.key == G.recruitTab)
     end
     G.recruitHeading:ClearAllPoints()
     G.recruitHeading:SetPoint("TOPLEFT", views.recruitment, "TOPLEFT", on and 206 or 0, on and -3 or 0)
