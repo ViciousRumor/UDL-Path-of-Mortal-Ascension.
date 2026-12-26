@@ -17424,6 +17424,27 @@ do
     G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "you have the Loot job"); check(PVE.press(rumor, "Pick", "Gargul") and rns.raidAddon(PE.db, "EV-practice-raid").by == PE.me, "the one with the Loot job picks")
     for _ = 1, 5 do G.practiceRaidLoot() end; PVE.has(PVE.box(rumor), "The Officers vote in private"); check(PVE.press(rumor, "I want it") and G.rl.need[rns.lowName(PE.me)] == true, "I want it"); PVE.lacks(PVE.box(rumor), "vote:"); PVE.lacks(PVE.box(rumor), "2 votes")
     PVE.close(rumor)
+    -- 0.252.0: practice leaves nothing up and sets nothing for the guild, and each of you gets the points once.
+    G, PE, rns = PVE.open(rumor); slash("practice knight")
+    for _ = 1, 10 do G.practiceRaidLoot() end
+    local pts = {}; for _, x in ipairs(rns.dkpList(PE.db)) do pts[#pts+1] = x.who .. " " .. x.pts end
+    check(table.concat(pts, ", ") == "Duskhelm 10, Graveth 10, Mournel 10, Sorrowin 10", "as a Knight: " .. table.concat(pts, ", "))
+    G.practiceRaidLoot(); G.practiceRaidLoot(); check(#rns.raidLines(PE.db) == 0 and rns.dkp(PE.db, "Duskhelm") == 0, "a new walk starts with an empty book")
+    G.openView("calendar"); for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
+    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]\n[Item up]")
+    for _ = 1, 4 do G.practiceRaidLoot() end; PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]"); PVE.lacks(PVE.cal(rumor), "[Item up]", "the Loot job puts nothing up under Loot Council")
+    G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "100 Souls to roll. You have 100."); check(G.rl and G.rl.item == "Practice Helm", "up")
+    slash("practice officer"); check(G.rl == nil, "not for the next character"); G.practiceRaidLoot(); PE.db.events["EV-practice-raid"].organizer = PE.me
+    rns.pvePart(PE.db, "rules")["EV-practice-raid"] = nil; PVE.has(rns.toJson({t = G.rlEventRows(PE.db.events["EV-practice-raid"])[1].text}), "Loot rule: not picked yet")
+    G.rlNew(5, "sr", "Practice Cloak", nil, "EV-practice-raid", "Sorrowin"); G.pveNext("dkp-cap"); check(G.pveNow("dkp-cap") == 20, "an amount waits")
+    slash("practice end"); check(G.rl == nil and G.pveNow("dkp-cap") == 0, "practice left no item up and no amount waiting")
+    G.pveTick(true); check(rns.pveNum(PE.db, "dkp-cap") == 0, "nothing set for the real guild")
+    G.rlNew(6, "sr", "Real Cloak", nil, "EV-x", "Grave"); slash("practice officer"); check(G.rl == nil, "your own item waits"); slash("practice end"); check(G.rl and G.rl.item == "Real Cloak", "and comes back"); G.rl = nil
+    PVE.close(rumor)
+    -- The organizer below Officer reads who picks the rule.
+    G, PE, rns = PVE.open(rumor); slash("practice knight"); G.practiceRaid("EV-practice-org", 45, 10, PE.me)
+    local first = G.rlEventRows(PE.db.events["EV-practice-org"]); check(first[1].text == "Loot rule: not picked yet. Inner Council picks it" and first[1].buttons == nil and first[2].text == "Loot addon: not picked yet", first[1].text)
+    PVE.close(rumor)
     check(not next(rumor.env.UDLBlackLedgerCharDB.pve and rumor.env.UDLBlackLedgerCharDB.pve.books or {}), "nothing real changed")
     slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
 end
@@ -17502,7 +17523,7 @@ do
     local function set(k, v) rns.pvePart(PE.db, "set")[k] = {v = v, by = "Rumor", at = 1} end
     set("dkp-name", 3); set("dkp-cap", 20); set("dkp-fade", 10); set("dkp-come", 50); set("dkp-boss", 5)
     local said, alert = nil, G.alert
-    for _ = 1, 8 do G.practiceRaidLoot() end
+    for _ = 1, 9 do G.practiceRaidLoot() end
     G.alert = function(key, words) if key == "raidpoints" then said = words end end
     PVE.step(G.practiceRaidLoot, "Attending gave each of you Bone Points. Bone Points are not Favor")
     G.alert = alert
@@ -18792,6 +18813,14 @@ do
     PVE.step(G.practiceContest, "most ore"); PVE.has(PVE.cal(rumor), "Counts: most ore, looted from"); PVE.step(G.practiceContest, "the hour begins"); heard("The contest has begun: most ore until ")
     PVE.step(G.practiceContest, "Only the ore counts"); check(track():find("You: 3. You are first", 1, true), track()); PVE.step(G.practiceContest, "two guildmates"); PVE.has(PVE.cal(rumor), "1. " .. PE.me .. ", 3"); PVE.has(PVE.cal(rumor), "3. Bonewick, 1")
     said = {}; pot = rns.souls(PE.db).held; PVE.step(G.practiceContest, "the hour is over"); heard(PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).held == pot + 10, "the most is paid")
+    -- 0.252.0: both times stand at once, a second walk pays again, and a Recruit is not their own guildmate.
+    slash("practice recruit"); for w = 1, 2 do
+        for _ = 1, 4 do G.practiceRace() end; PE.refresh(); PVE.has(PVE.cal(rumor), "1. Ashgrave, Bonewick, Duskhelm: cleared in 24:00"); PVE.has(PVE.cal(rumor), "2. Lichvane, Mournel: cleared in 25:40")
+        pot = rns.souls(PE.db).held; PVE.step(G.practiceRace, "the race is over"); check(rns.souls(PE.db).held == pot + 10, "race walk " .. w .. " pays")
+        for _ = 1, 4 do G.practiceContest() end; PE.refresh(); PVE.has(PVE.cal(rumor), "1. Bonewick, 3"); PVE.has(PVE.cal(rumor), "2. Duskhelm, 2"); PVE.has(PVE.cal(rumor), "3. Ashgrave, 1")
+        pot = rns.souls(PE.db).held; PVE.step(G.practiceContest, "the hour is over"); check(rns.souls(PE.db).held == pot + 10, "contest walk " .. w .. " pays")
+    end
+    slash("practice officer")
     -- Guild bingo.
     said = {}; PVE.step(G.practiceBingo, "this week's card"); check(#G.box.rows >= 6 and G.boxIs("bingo"), "the card is open"); PVE.has(PVE.box(rumor), "lines. Select a square")
     local width, left = {}, {}; for r2 = 1, 5 do for c = 1, 5 do local b = G.box.rows[r2].btn[c]; width[b:GetWidth()] = true end end local kinds = 0; for _ in pairs(width) do kinds = kinds + 1 end; check(kinds == 1, "25 squares of one size")
