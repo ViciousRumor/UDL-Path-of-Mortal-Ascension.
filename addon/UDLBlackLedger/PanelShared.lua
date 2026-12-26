@@ -810,6 +810,7 @@ end
 function G.waypointTo(pin)
     if not (type(pin) == "table" and tonumber(pin.mapID) and tonumber(pin.x) and tonumber(pin.y)) then return nil end
     local title = tostring(pin.name or "Waypoint")
+    if G.practice then G.practiceSay("in the real game this sets a map pin on " .. title .. "."); return "practice" end   -- your own pin stays
     if TomTom and TomTom.AddWaypoint then
         local ok = pcall(TomTom.AddWaypoint, TomTom, pin.mapID, pin.x, pin.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
         if ok then print("|cffbb9a6eBlack Ledger:|r TomTom arrow to " .. title .. "."); return "tomtom" end
@@ -5371,6 +5372,7 @@ function G.playAs(who)
     local c = ns.practicePerson(who)
     if not c then return false, "No practice character called " .. tostring(who) .. "." end
     if c.name ~= me then G.vow = nil end   -- 0.169.0: a vow stays with the character it was opened for
+    evidenceKey = nil   -- 0.252.0: the evidence on screen is of whoever wrote it
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
     P.as, ns.me = c, c.name
     pcall(G.payReset)
@@ -5387,6 +5389,9 @@ function G.endPractice()
     G.undoSettle()
     local P = G.practice
     if not P then return false, "Practice is off." end
+    G.practiceNoUndo()
+    pcall(G.practiceRunOut, P)
+    G.undoSettle()
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
     -- 0.171.0: your own vow waited while you practiced, if it still has time left.
     ns.me, G.vow = me, P.real.vow and P.real.vow.till >= time() and P.real.vow or nil
@@ -5395,7 +5400,6 @@ function G.endPractice()
     pcall(G.payReset)
     pcall(G.campHide)
     pcall(G.practiceClose)
-    G.hands = P.real.hands
     G.ownPretend = nil
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
     pcall(G.practiceGiveBack, P)
@@ -5403,6 +5407,9 @@ function G.endPractice()
     activeView = nil
     pcall(G.showPractice)
     pcall(refreshRoster)
+    -- 0.252.0: your own timers that came due meanwhile, and what the guild sent.
+    for _, fn in ipairs(P.late or {}) do pcall(fn) end
+    G.heardLate = P.heard
     if frame:IsShown() then refresh() end
     return true, "Practice is over. You are yourself again, and your records come in as usual."
 end
@@ -5410,11 +5417,57 @@ end
 -- 0.190.2: a box or question a practice character opened would act for whoever you are next, so it closes.
 function G.practiceClose()
     if G.boxHide then G.boxHide() end
-    if G.groupFrame then G.groupFrame:Hide() end
+    for _, key in ipairs(ns.PRACTICE_WINDOWS) do if G[key] then G[key]:Hide() end end
     G.rl, G.rlTop, G.pveWait = nil, nil, nil   -- 0.252.0: a practice item is not up for you, and a practice amount never reaches the guild
     G.askNow, G.hands = nil, nil   -- 0.197.0: a waiting question acts for whoever it was asked of
     if G.drawTracker then pcall(G.drawTracker, "waiting") end
 end
+-- 0.252.0: starting or ending practice cannot be taken back, so it offers no Undo.
+function G.practiceNoUndo()
+    if G.undoOn then G.undoOn.now = true; G.undoOn.courier.holding = nil end
+end
+-- 0.252.0: a timer belongs to whoever set it. One set before practice waits until practice is over. One set in practice
+-- runs in it, at the latest when it ends.
+function G.later(seconds, fn)
+    local P, wait = G.practice, {fn = fn}
+    if P then
+        P.timers, P.timerN = P.timers or {}, (P.timerN or 0) + 1
+        wait.n, P.timers[wait] = P.timerN, true
+    end
+    return _G.C_Timer.After(seconds, function()
+        if wait.done then return end
+        if P and P.timers then P.timers[wait] = nil end
+        if G.practice == P then return fn() end
+        if not P then G.practice.late = G.practice.late or {}; G.practice.late[#G.practice.late+1] = fn end
+    end)
+end
+function G.practiceRunOut(P)
+    for _ = 1, 4 do
+        local list = {}
+        for w in pairs(P.timers or {}) do list[#list+1] = w end
+        P.timers = nil
+        table.sort(list, function(a, b) return a.n < b.n end)
+        for _, w in ipairs(list) do w.done = true; pcall(w.fn) end
+    end
+end
+-- 0.252.0: records on the guild channel come once and are never sent again, so they wait here and are read after practice.
+function G.practiceHeard(...)
+    local P = G.practice
+    P.heard = P.heard or {}
+    if #P.heard < ns.PRACTICE_HEARD_MAX then P.heard[#P.heard+1] = {...} end
+end
+function G.practiceRead(all)
+    local list = not G.practice and G.heardLate
+    if not list then return end
+    local on = frame:GetScript("OnEvent")
+    for _ = 1, all and #list or ns.PRACTICE_HEARD_STEP do
+        G.heardAt = (G.heardAt or 0) + 1
+        local m = list[G.heardAt]
+        if not m then G.heardLate, G.heardAt = nil, nil; return end
+        pcall(on, frame, "CHAT_MSG_ADDON", unpack(m, 1, 4))
+    end
+end
+
 -- 0.190.2: practice shares the look (db.ui) and this session's memory with the real character. What a walk writes
 -- there by itself is kept when practice starts and put back when it ends.
 function G.practiceKeep(P)
@@ -5422,17 +5475,25 @@ function G.practiceKeep(P)
     for _, key in ipairs(ns.PRACTICE_KEEPS) do keep[key] = ns.copyTable(ui[key]) end
     for name in pairs(G.gm and G.gm.members or {}) do onMap[name] = true end
     P.real.ui, P.real.onMap = keep, onMap
-    P.real.heat, P.real.replay, P.real.fightSent, P.real.weekShared, P.real.rise, P.real.huSeen = ns.heat, G.rpState, G.fightSent, G.lastWeekShared, G.rise, G.huSeen
-    P.real.hands, G.hands = G.hands, nil
-    P.real.rl = G.rl
-    ns.heat, G.rpState, G.fightSent, G.rise, G.huSeen = {}, ns.replayState(), nil, nil, nil
+    P.real.memory, P.real.caches, P.real.open = {}, {}, {}
+    for _, key in ipairs(ns.PRACTICE_WINDOWS) do P.real.open[key] = G[key] and G[key]:IsShown() or nil end
+    for _, key in ipairs(ns.PRACTICE_MEMORY) do P.real.memory[key], G[key] = G[key], ns.PRACTICE_EMPTY[key] and {} or nil end
+    for _, key in ipairs(ns.PRACTICE_CACHES) do P.real.caches[key], ns[key] = ns[key], {} end
+    ns.bingoKept, ns.nightRisen, ns.dkpCache = nil, nil, nil
+    P.real.replay, P.real.weekShared, G.rpState = G.rpState, G.lastWeekShared, ns.replayState()
+    P.real.drafts, evidenceDrafts, evidenceKey = evidenceDrafts, {}, nil
 end
 function G.practiceGiveBack(P)
     local ui, keep = P.real.db.ui, P.real.ui
     if not keep then return end
     for _, key in ipairs(ns.PRACTICE_KEEPS) do ui[key] = keep[key] end
-    ns.heat, G.rpState, G.fightSent, G.lastWeekShared, G.rise, G.huSeen = P.real.heat, P.real.replay, P.real.fightSent, P.real.weekShared, P.real.rise, P.real.huSeen
-    G.rl = P.real.rl
+    for _, key in ipairs(ns.PRACTICE_MEMORY) do G[key] = P.real.memory[key] end
+    for _, key in ipairs(ns.PRACTICE_CACHES) do ns[key] = P.real.caches[key] end
+    G.rpState, G.lastWeekShared = P.real.replay, P.real.weekShared
+    evidenceDrafts, evidenceKey = P.real.drafts, nil
+    for key in pairs(P.real.open) do G[key]:Show() end
+    if P.real.open.companyBox then pcall(G.companyDraw) end
+    if P.real.open.groupFrame then pcall(G.groupDraw) end
     -- What practice enemies and guildmates left on the screen goes with them.
     for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.members[name] = nil end end
     G.intelList, G.intelLast = nil, nil
@@ -5506,11 +5567,26 @@ end
 
 function G.practiceShadow()
     local env = ns.panelEnv
-    G.practiceShadowed = {}
+    G.practiceShadowed, G.practiceWas = {}, {}
+    local function put(name, value)
+        G.practiceShadowed[#G.practiceShadowed+1] = name
+        G.practiceWas[name] = rawget(env, name)
+        rawset(env, name, value)
+    end
+    -- 0.252.0: nothing the addon does in practice reaches chat, a player or the group.
+    local function out(what)
+        return function(who) G.practiceSay("in the real game this " .. (what:find("%%s") and what:format(tostring(who)) or what) .. ".") end
+    end
+    if SendChatMessage then put("SendChatMessage", function(text, kind) G.practiceSay("in the real game this goes to " .. tostring(kind or "say"):lower() .. ": " .. tostring(text)) end) end
+    local party = {}
+    for name, what in pairs(ns.PRACTICE_CALLS_OUT) do
+        if type(_G[name]) == "function" then put(name, out(what)) end
+        party[name] = out(what)
+    end
+    if type(_G.C_PartyInfo) == "table" then put("C_PartyInfo", setmetatable({}, {__index = function(_, k) local real = _G.C_PartyInfo[k]; return real and (party[k] or real) end})) end
     local function wrap(name, argAt, fn)
         local real = _G[name]
-        G.practiceShadowed[#G.practiceShadowed+1] = name
-        rawset(env, name, function(...)
+        put(name, function(...)
             local e = G.practiceUnitOf((select(argAt, ...)))
             if e then return fn(e, real, ...) end
             if real then return real(...) end
@@ -5536,8 +5612,7 @@ function G.practiceShadow()
     end)
     -- Whether the practice enemy has you in its target.
     local realIsUnit = _G.UnitIsUnit
-    G.practiceShadowed[#G.practiceShadowed+1] = "UnitIsUnit"
-    rawset(env, "UnitIsUnit", function(a, b)
+    put("UnitIsUnit", function(a, b)
         local P = G.practice
         if P and P.enemy and b == "player" and (a == G.PRACTICE_UNIT .. "target" or (a == "targettarget" and P.enemy.targeted)) then
             return P.enemy.targetingMe == true
@@ -5547,8 +5622,8 @@ function G.practiceShadow()
 end
 
 function G.practiceUnshadow()
-    for _, name in ipairs(G.practiceShadowed or {}) do rawset(ns.panelEnv, name, nil) end
-    G.practiceShadowed = nil
+    for _, name in ipairs(G.practiceShadowed or {}) do rawset(ns.panelEnv, name, G.practiceWas[name]) end
+    G.practiceShadowed, G.practiceWas = nil, nil
 end
 
 function G.practiceSay(text)

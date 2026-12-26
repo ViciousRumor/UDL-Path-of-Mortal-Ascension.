@@ -3,6 +3,8 @@ local addonName, ns = ...
 -- Widgets, screens, buttons, switches, alerts, tests and events are made here. PanelStart.lua explains the files.
 setfenv(1, ns.panelEnv)
 -- 0.234.0: constants of the Modern Path screens. The screen files hold functions only.
+-- 0.252.0: a timer never acts for another character than the one that set it (G.later).
+if C_Timer and C_Timer.After then rawset(ns.panelEnv, "C_Timer", setmetatable({After = function(...) return G.later(...) end}, {__index = function(_, key) return _G.C_Timer[key] end})) end
 G.PLAN_MODERN = {tab = 36, strip = 20, band = 26, foot = 62, head = 15, cells = 23}
 G.PLAN_WIDTHS = {planSend = 190, prepare = 190, clear = 86, savePlan = 110, treeMode = 140, guide = 170, epicNext = 100}
 G.EPIC_STAGES = {"You and your Mentor choose and customize it", "Inner Council approves it", "You send your final offering", "Inner Council judges it"}
@@ -7978,8 +7980,8 @@ frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, ...)
     if event == "CHAT_MSG_ADDON" then
         if not G.guildOK() then return end
-        -- While practicing, real records wait: their senders send again until this character confirms.
-        if G.practice then return end
+        -- While practicing, real records wait and are read when practice ends.
+        if G.practice then if loaded == ns.PREFIX then G.practiceHeard(loaded, text, channel, sender) end return end
         if G.realmAnswer(loaded, text, channel, sender) then return end
         if G.otherRealm(sender, channel) then G.turnAway("realm"); return end
         if loaded == ns.GROUP_PREFIX then pcall(G.onGroupMessage, text, channel, sender); return end
@@ -8002,7 +8004,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
-    if event == "PLAYER_LOGOUT" then pcall(G.phylLogout); pcall(G.endSession); return end
+    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
