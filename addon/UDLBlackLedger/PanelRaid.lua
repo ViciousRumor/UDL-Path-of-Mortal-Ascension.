@@ -623,7 +623,7 @@ end
 
 -- One item is up -------------------------------------------------------------------------------------------------------
 function G.rlNew(token, rule, item, id, event, lead)
-    G.rl = {token = token, rule = rule, item = item, id = id, event = event, lead = lead, need = {}, rolls = {}, more = {}, early = {}, votes = {}, paid = {}, at = time(), price = ns.pveNum(db, "dkp-item"), why = ""}
+    G.rl = {token = token, rule = rule, item = item, id = id, event = event, lead = lead, need = {}, rolls = {}, more = {}, votes = {}, paid = {}, at = time(), price = ns.pveNum(db, "dkp-item"), why = ""}
     return G.rl
 end
 -- Souls roll (0.231.0). A member pays Souls to roll. The winner's stay spent, everyone else's return.
@@ -633,11 +633,15 @@ function G.rlPrice(event, top)
     if top then return r and r.top or ns.pveNum(db, "roll-top") end
     return r and r.price or ns.pveNum(db, "roll-souls")
 end
+-- 0.252.0: your addon rolls only once the raid's channel gives your payment back. So every addon, also an older one, hears it before
+-- the roll, and a roll before it counts for nobody.
 function G.rlPayRoll()
     local up = assert(G.rl, "No item is up")
     assert(up.rule == "souls", "This item is not under a Souls roll")
     assert(not G.inCombat or G.practice, "Roll after the fight. The raid does not hear you pay before that")
     local k, hold = ns.lowName(me), db.raidHold
+    assert(not (up.paid[k] and up.rolls[k]), "You already rolled " .. tostring(up.rolls[k]))
+    assert(not (up.threw and time() - up.threw < 3), "Your roll is on its way")
     if not (hold and hold.token == up.token) then
         assert(G.soulsOn(), "Souls are off in Settings.")
         if hold then G.rlFree(up); hold = db.raidHold end
@@ -649,15 +653,37 @@ function G.rlPayRoll()
         db.raidHold = {token = up.token, event = up.event, item = up.item, id = up.id, price = up.price, at = G.serverNow(), lead = up.lead}
         if G.drawTracker then pcall(G.drawTracker, "souls") end
     end
-    local early = #(up.early[k] or {})
-    up.paid[k], up.need[k], up.early[k] = true, true, nil
-    if G.practice then G.rlRolled(me, math.random(100)); return ("You paid %d Souls and rolled %d"):format(up.price, up.rolls[k]) end
-    G.groupSay("raidpaid", ns.raidItemText("paid", up.token, early))
+    if G.practice then
+        up.paid[k], up.need[k] = true, true
+        G.rlRolled(me, math.random(100))
+        return ("You paid %d Souls and rolled %d"):format(up.price, up.rolls[k])
+    end
+    up.toRoll = true
+    G.groupSay("raidpaid", ns.raidItemText("paid", up.token))
     G.groupDraw()
-    if up.rolls[k] then return "You already rolled " .. up.rolls[k] end
-    assert(RandomRoll, "You paid. The game has no roll here, so type /roll")
-    RandomRoll(1, 100)
-    return ("You paid %d Souls and roll"):format(up.price)
+    return ("You paid %d Souls. You roll once the raid hears it"):format(up.price)
+end
+-- Your own line came back from the raid's channel, so everyone has it.
+function G.rlOwnHeard(r)
+    local up, k = G.rl, ns.lowName(me)
+    if not (up and up.token == r.token and up.rule == "souls") then return end
+    if r.kind == "need" and not r.yes then up.need[k] = false
+    elseif r.kind == "paid" then
+        up.paid[k], up.need[k] = true, true
+        if up.toRoll then
+            up.toRoll = nil
+            if RandomRoll then up.threw = time(); RandomRoll(1, 100) end
+        end
+    else return end
+    G.boxFill(); G.groupDraw()
+end
+-- Under a Souls roll: did you pay and roll, and what your box says once you paid.
+function G.rlMyPay(up)
+    local k = ns.lowName(me)
+    local rolled = up.paid[k] == true and up.rolls[k] ~= nil
+    if rolled then return true, ("You paid %d Souls. They return unless you win"):format(up.price) end
+    if up.paid[k] or db.raidHold and db.raidHold.token == up.token then return false, ("You paid %d Souls. If no roll comes, press Pay and roll again"):format(up.price) end
+    return false
 end
 -- The item has a winner, or none: the Souls held for it stay spent or return.
 -- guess: nobody said so for sure, so the last ten such payments are kept until the book has a line with their number.
@@ -686,8 +712,10 @@ function G.rlFree(up)
     if not hold then return end
     local lead = tostring(hold.lead or "")
     local here = false
+    -- 0.252.0: one who is offline stays in the raid group, but cannot end the roll.
+    local away = (roster and roster[ns.shortName(lead)] or {}).online == false
     for _, n in ipairs(G.rlThere()) do here = here or ns.sameName(n, lead) end
-    if not here or ns.sameName(lead, me) and not ns.sameName(up.lead or "", me) then G.rlSettle(hold.token, nil, true) end
+    if away or not here or ns.sameName(lead, me) and not ns.sameName(up.lead or "", me) then G.rlSettle(hold.token, nil, true) end
 end
 -- 0.252.0: the loot book may know the winner when the raid's own word was missed, for example after a reload.
 -- A line with a roll's number ends that roll alone. One without, from an older addon, goes by name and time: with two items
@@ -818,8 +846,9 @@ function G.rlLeadBox(event)
         out[1] = {text = safeText(up.item), color = {.94, .84, .56}, buttons = {{"Say it", G.rlCall, nil, nil, "Tells the raid chat who rolls or asks"}, {"Drop", function() G.rlOver(); return "Nothing is up" end, nil, nil, "Takes the item down. Nothing is written"}}}
         if ns.reserveRule(up.rule) then out[#out+1] = {text = open and "Nobody here reserved it, so all who need it roll" or "They reserved it and roll"} end
         if up.rule == "souls" then
-            out[#out+1] = {text = ("%s: %d Souls to roll. Those who paid are listed"):format(up.top and "Top item" or "Item", up.price),
-                buttons = {{"Pay and roll", G.rlPayRoll, nil, up.paid[ns.lowName(me)] == true, "You pay like everyone. Only the winner's Souls stay spent"}}}
+            local rolled, said = G.rlMyPay(up)
+            out[#out+1] = {text = not rolled and said or ("%s: %d Souls to roll. Those who paid are listed"):format(up.top and "Top item" or "Item", up.price),
+                buttons = {{"Pay and roll", G.rlPayRoll, nil, rolled, "You pay like everyone. Only the winner's Souls stay spent"}}}
         end
         if up.rule == "dkp" then
             out[#out+1] = {text = ("Price: %d %s"):format(up.price, ns.ptsWord(db)), buttons = {{"Less", function() up.price = math.max(0, up.price - 5) end}, {"More", function() up.price = up.price + 5 end}}}
@@ -916,10 +945,10 @@ function G.rlItemBox()
             out[1] = {text = again, color = {.94, .84, .56}}
             out[2] = {buttons = {{"Roll", G.rlRoll}, {"Pass", function() return G.rlNeed(false) end, true}}}
         elseif up.rule == "souls" then
-            local paid = up.paid[ns.lowName(me)] == true
-            out[1] = {text = paid and ("You paid %d Souls. They return unless you win"):format(up.price)
+            local rolled, said = G.rlMyPay(up)
+            out[1] = {text = said
                 or ("%s: %d Souls to roll. You have %d. Only the winner pays"):format(up.top and "Top item" or "Item", up.price, ns.souls(db).held)}
-            out[2] = {buttons = {{"Pay and roll", G.rlPayRoll, nil, paid}, {"Pass", function() return G.rlNeed(false) end, true, mine == false}}}
+            out[2] = {buttons = {{"Pay and roll", G.rlPayRoll, nil, rolled}, {"Pass", function() return G.rlNeed(false) end, true, mine == false}}}
         elseif ns.reserveRule(up.rule) then
             local named = open
             for _, x in ipairs(rows) do named = named or ns.sameName(x.who, me) end
@@ -937,6 +966,7 @@ end
 function G.rlNeed(yes)
     local up = assert(G.rl, "No item is up")
     up.need[ns.lowName(me)] = yes
+    if not yes then up.toRoll = nil end
     if not G.practice then G.groupSay("raidneed", ns.raidItemText("need", up.token, yes)) end
     G.groupDraw()
     return yes and "You want it. The leader sees it" or "You pass"
@@ -967,8 +997,8 @@ end
 function G.rlRolled(who, n)
     local up, k = G.rl, ns.lowName(who)
     if not up then return end
-    -- A roll before paying is no roll. It is kept until the word of the payment says whether it came before or after.
-    local list = up.rule == "souls" and not up.paid[k] and up.early or up.rolls[k] and up.more
+    if up.rule == "souls" and not up.paid[k] then return end   -- a roll before paying is no roll
+    local list = up.rolls[k] and up.more
     if not list then up.rolls[k] = n   -- the first roll counts, and a later one only breaks a tie (ns.raidTie)
     else
         list[k] = list[k] or {}
@@ -1000,6 +1030,7 @@ function G.rlGroupHeard(text, sender)
     if not (r and G.rlOn()) then return nil end
     if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
         for k, m in pairs(G.groupBook().out) do if m.text == text then G.groupBook().out[k] = nil end end
+        G.rlOwnHeard(r)
         return r.kind
     end
     if r.kind == "up" then
@@ -1035,13 +1066,7 @@ function G.rlGroupHeard(text, sender)
     elseif r.kind == "paid" then
         local k = ns.lowName(sender)
         if G.rl.rule == "souls" then
-            if not G.rl.paid[k] then
-                -- 0.252.0: a roll made after paying may be heard before the payment is. Only those made before it are dropped.
-                local list = G.rl.early[k] or {}
-                G.rl.paid[k], G.rl.early[k] = true, nil
-                for i = r.early + 1, #list do G.rlRolled(ns.shortName(sender), list[i]) end
-            end
-            G.rl.need[k] = true
+            G.rl.paid[k], G.rl.need[k] = true, true
         end
         G.boxFill()
     elseif not ns.sameName(ns.shortName(sender), G.rl.lead or "") then return nil   -- 0.231.0: only its leader ends an item
