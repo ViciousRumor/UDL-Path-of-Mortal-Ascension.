@@ -17259,7 +17259,14 @@ do
     do -- 0.252.0: two raids in one evening
         local two = {events = {}, signups = {}, pve = {rules = {A = {rule = "sr", starts = "2027-01-15 18:00", org = "Morth"}, B = {rule = "sr", starts = "2027-01-15 20:00", org = "Grave"}}}}
         local at = "2027-01-15 19:30"
-        check(ns.raidTonight(two, at) == "B" and ns.raidTonight(two, at, "Vigil") == "B" and ns.raidTonight(two, at, "Morth") == "A", "the leader's own raid, else the later one")
+        check(ns.raidTonight(two, at) == "A" and ns.raidTonight(two, at, "Vigil") == "A" and ns.raidTonight(two, at, "Morth") == "A" and ns.raidTonight(two, at, "Grave") == "B", "the leader's own raid, else the one that has started")
+        check(ns.raidTonight(two, "2027-01-15 20:00") == "B" and ns.raidTonight(two, "2027-01-15 20:00", "Morth") == "A" and ns.raidTonight(two, "2027-01-15 17:30") == "A", "both started: the later one")
+        two.pve.rules.B.org = "Morth"; check(ns.raidTonight(two, at, "Morth") == "A" and ns.raidTonight(two, "2027-01-15 20:00", "Morth") == "B", "one leader, two raids")
+        check(ns.raidMark("A") == 65 and ns.raidMark("B") == 66 and ns.raidMark("EV-r") == 734, "the mark of a raid: " .. ns.raidMark("EV-r"))
+        check(ns.raidTonight(two, "2027-01-15 20:00", "Morth", 65) == "A" and ns.raidTonight(two, "2027-01-15 20:00", "Morth", 66) == "B" and ns.raidTonight(two, at, "Morth", 67) == nil, "the mark names the raid")
+        local token = ns.raidToken("A"); check(token >= 100000065 and token <= 999999065 and ns.raidTokenMark(token) == 65 and ns.raidTokenMark(999999) == nil, "an item's number carries it")
+        local said = ns.raidItemText("upsouls", token, false, 0, "Helm"); check(said == "RS:" .. ("%d"):format(token) .. ":0:0:Helm" and ns.raidItemRead(said).token == token and ns.raidItemRead(said).item == "Helm", "and the line is the one older versions read")
+        two.pve.rules.B.org = "Grave"
         two.signups.A = {vigil = {status = "Coming"}}; check(ns.raidTonight(two, at, "Vigil") == "A" and select(3, ns.raidTonight(two, at, "Vigil")) == true and not select(3, ns.raidTonight(two, at, "Bone")), "the raid you signed up for")
         check(ns.raidInTime(two, "A", at) and not ns.raidInTime(two, "A", "2027-01-16 09:00") and not ns.raidInTime(two, "C", at), "both raids are on")
     end
@@ -21313,6 +21320,102 @@ end
         s.held = 100; G.rlNew(506, "souls", "Boots of Ash", nil, "EV-x", "Grave"); G.rl.price = 100
         local fight = G.inCombat; G.inCombat = true; local ok3, why3 = pcall(G.rlPayRoll); G.inCombat = fight
         check(not ok3 and tostring(why3):find("Roll after the fight", 1, true) and s.held == 100 and not db.raidHold, "no paying in a fight")
+        -- 0.252.0: a payment ends once: the winner pays, everyone else has it back.
+        do
+            local env, RG = ns.panelEnv, rumor.env
+            local keep, T = {}, G.serverNow()
+            for _, k in ipairs({"serverNow", "groupSend", "rlThere", "pveIC", "pvePost", "gp", "rl", "rlHoldAt", "rlHoldFrom", "inCombat", "practice"}) do keep[k] = G[k] end
+            local rules, roster, fighting, oldLines, oldDone, roll = ns.pvePart(db, "rules"), env.roster, RG.UnitAffectingCombat, ns.raidLines, db.raidDone, RG.RandomRoll
+            local keptRules = {}; for id, x in pairs(rules) do keptRules[id] = x; end
+            for id in pairs(keptRules) do rules[id] = nil end
+            local clock, book, here, sent, refuse, combat = T, {}, {"Rumor", "Grave", "Hollow", "Vigil"}, {}, false, false
+            G.serverNow = function() return clock end
+            G.groupSend = function(t) if refuse then return false end sent[#sent+1] = t; return true end
+            G.rlThere = function() return here end
+            G.pveIC = function() return true end
+            G.inCombat, G.practice = false, nil
+            RG.UnitAffectingCombat = function() return combat end
+            RG.RandomRoll = function() end
+            ns.raidLines = function() table.sort(book, function(a, b) return a.l.at > b.l.at end); return book end
+            env.roster = {Rumor = {rank = "Inner Council"}, Grave = {rank = "Inner Council"}, Hollow = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
+            local now = G.realmNow()
+            local function rule(id, hours, price, org) rules[id] = {rule = "souls", n = 1, bonus = 10, price = price, top = 250, edge = 0, mats = 0, starts = ns.shiftWhen(now, hours), when = now, title = id, place = "", org = org, by = org, at = 1, log = {}} end
+            rule("EV-k1", -2, 100, "Grave")
+            local function fresh() db.raidHold, G.rl, G.gp, db.raidDone, s.held, s.spent, book, sent, clock = nil, nil, nil, nil, 1000, 0, {}, {}, T end
+            local function token(n, id) return n * 1000 + ns.raidMark(id or "EV-k1") end
+            local function hear(who, kind, t, ...) return G.rlGroupHeard(ns.raidItemText(kind, t, ...), who) end
+            local function pay() local fine, why = pcall(G.rlPayRoll); return fine, tostring(why) end
+            local function line(to, at, item) local l = {k = "item", event = "EV-k1", item = item or "Helm", to = to, at = at, rule = "souls"}; book[#book+1] = {l = l, by = "Grave", key = "grave|1", n = #book + 1}; return l end
+            local function late(l) G.rlLineHeard({what = "new", key = "grave|1", who = "Grave", record = {n = 1, k = l.k, event = l.event, item = l.item, to = l.to, at = l.at, rule = l.rule}}) end
+            local A, B, C = token(100001), token(100002), token(100003)
+
+            -- 1. A late line for the first Helm leaves the roll for the second alone.
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); check(pay() and s.held == 900, "paid for the first")
+            clock = T + 30; hear("Grave", "won", A, me); check(s.held == 900 and not db.raidHold, "won the first")
+            clock = T + 300; hear("Grave", "upsouls", B, false, 0, "Helm"); check(pay() and s.held == 800, "paid for the second")
+            clock = T + 305; late(line(me, T + 30)); check(db.raidHold and db.raidHold.token == B and s.held == 800 and G.rl and G.rl.token == B, "the late line ends nothing")
+            hear("Grave", "won", B, "Vigil"); check(s.held == 900 and not db.raidHold, "one won, one back: " .. s.held)
+            late(line("Vigil", T + 306)); check(s.held == 900, "its line pays nothing twice")
+            -- 3. Two of one name after a reload: the first line since you paid.
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); G.rl = nil
+            line(me, T - 60); line("Vigil", T + 400); line(me, T + 60); G.rlHoldAt = nil; clock = T + 600; G.rlHoldTick(); check(s.held == 900 and not db.raidHold, "won the first, so it stays spent: " .. s.held)
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); G.rl = nil
+            line(me, T + 400); line("Vigil", T + 60); G.rlHoldBook(); check(s.held == 1000 and not db.raidHold, "lost the first, so it returns: " .. s.held)
+
+            -- 2. Won and the next item in one fight: both are said, the winner first, and an item that waited is not said after its end.
+            fresh(); combat = true; G.rlUp("EV-k1", "Helm"); local t1 = G.rl.token; check(#sent == 0 and G.gp.out.raiditem ~= nil, "the fight holds it")
+            G.rlOver("Vigil"); check(G.gp.out.raiditem == nil and G.gp.out["raidend" .. t1].text == "RW:" .. t1 .. ":Vigil", "its end takes the place of its start")
+            G.rlUp("EV-k1", "Ring"); local t2 = G.rl.token; G.rlOver("Hollow"); G.rlUp("EV-k1", "Cloak"); local t3 = G.rl.token; combat = false; G.groupPump()
+            check(table.concat(sent, " ") == ("RW:%d:Vigil RW:%d:Hollow RS:%d:0:0:Cloak"):format(t1, t2, t3), "oldest first: " .. table.concat(sent, " "))
+            -- The game refuses: the next item waits until the end before it was taken.
+            fresh(); refuse = true; G.rlUp("EV-k1", "Helm"); t1 = G.rl.token; G.rlOver("Vigil"); G.rlUp("EV-k1", "Ring"); t2 = G.rl.token; check(#sent == 0, "refused")
+            refuse = false; G.gp.out["raidend" .. t1].next = G.gp.out["raidend" .. t1].next + 5; G.groupPump(); check(#sent == 0, "the item waits")
+            for _, m in pairs(G.gp.out) do m.next = 0 end; G.groupPump(); check(table.concat(sent, " ") == ("RW:%d:Vigil RS:%d:0:0:Ring"):format(t1, t2), "then both: " .. table.concat(sent, " "))
+            for _, text in ipairs({sent[1], sent[2]}) do G.rlGroupHeard(text, me) end; check(next(G.gp.out) == nil, "both came back")
+            -- A reload of the leader loses what waited: the end is said again before the next item. Three at most.
+            fresh(); G.gp = nil; combat = true; G.rlUp("EV-k1", "Helm"); t1 = G.rl.token; G.rlOver("Vigil"); G.rl, G.gp, combat = nil, nil, false
+            G.rlUp("EV-k1", "Ring"); check(table.concat(sent, " ") == ("RW:%d:Vigil RS:%d:0:0:Ring"):format(t1, G.rl.token), "said after the reload: " .. table.concat(sent, " "))
+            for i = 1, 4 do G.rlOver("Vigil"); G.rlUp("EV-k1", "Item " .. i) end; check(#db.raidDone == 3, "three ends are kept")
+
+            -- 4. The member's side. A new item from the same leader ends the old roll, and the winner still pays.
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); hear("Grave", "upsouls", B, false, 0, "Ring"); check(s.held == 1000 and not db.raidHold and pay() and s.held == 900 and db.raidHold.token == B, "back once, and free to roll")
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); G.rl = nil; hear("Grave", "won", A, me); hear("Grave", "upsouls", B, false, 0, "Ring"); hear("Grave", "won", A, me); check(s.held == 900 and not db.raidHold, "the winner pays once: " .. s.held)
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); clock = T + 60; line(me, T + 50); hear("Grave", "upsouls", B, false, 0, "Helm"); check(s.held == 900 and not db.raidHold, "the book knows a winner whose word was lost: " .. s.held)
+            -- An older addon's leader may have lost the word, so nothing is paid back on a guess.
+            fresh(); hear("Grave", "upsouls", 111111, false, 0, "Helm"); pay(); hear("Grave", "upsouls", 222222, false, 0, "Helm"); check(s.held == 900 and db.raidHold.token == 111111 and not pay(), "it waits for the book")
+            late(line(me, T + 1)); check(s.held == 900 and not db.raidHold, "which says you won")
+            -- Another Officer goes on: only once the old leader is gone.
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); hear("Hollow", "upsouls", C, false, 0, "Helm"); local fine, why = pay(); check(not fine and why:find("still held for Helm", 1, true) and s.held == 900, "the old leader is still here")
+            here = {"Rumor", "Hollow"}; check(pay() and s.held == 900 and db.raidHold.token == C, "the old leader left: back, and paid anew"); hear("Hollow", "over", C); check(s.held == 1000 and not db.raidHold, "all back: " .. s.held)
+            fresh(); hear("Grave", "upsouls", A, false, 0, "Helm"); pay(); line(me, T + 1); hear("Hollow", "upsouls", C, false, 0, "Helm"); check(pay() and s.held == 800, "the book is asked before anything returns: " .. s.held)
+            here = {"Rumor", "Grave", "Hollow", "Vigil"}
+            -- The leader's own Souls.
+            fresh(); G.rlUp("EV-k1", "Helm"); pay(); G.rl, G.gp = nil, nil; check(s.held == 900 and G.rlUp("EV-k1", "Helm") == "Helm is up" and s.held == 1000 and pay() and s.held == 900 and db.raidHold.token == G.rl.token, "up again after a reload")
+            t1 = G.rl.token; sent = {}; G.rlUp("EV-k1", "Ring"); check(s.held == 1000 and table.concat(sent, " ") == ("RX:%d RS:%d:0:0:Ring"):format(t1, G.rl.token), "a new item over one still up ends it for all: " .. table.concat(sent, " "))
+            pay(); G.rlOver(me); check(s.held == 900 and not db.raidHold, "the leader won"); G.rlUp("EV-k1", "Cloak"); check(s.held == 900, "and stays the payer")
+            pay(); G.rl = nil; hear("Hollow", "upsouls", C, false, 0, "Cloak"); check(s.held == 800 and pay() and s.held == 800 and db.raidHold.token == C, "yours is over when another leader goes on: " .. s.held)
+
+            -- 5. Two raids of one leader: the message says which.
+            fresh(); rules["EV-k1"].price = 50; rule("EV-k2", 0, 200, "Grave"); rules["EV-k2"].starts = ns.shiftWhen(now, -1)
+            hear("Grave", "upsouls", token(100004, "EV-k1"), false, 0, "Helm"); check(G.rl.event == "EV-k1" and G.rl.price == 50, "the first raid"); G.rl = nil
+            hear("Grave", "upsouls", token(100005, "EV-k2"), false, 0, "Helm"); check(G.rl.event == "EV-k2" and G.rl.price == 200, "the second"); G.rl = nil
+            hear("Grave", "upsouls", 333333, false, 0, "Helm"); check(G.rl.event == "EV-k2", "an older addon: the later start"); G.rl = nil
+            check(hear("Grave", "upsouls", token(100006, "EV-none"), false, 0, "Helm") == nil and G.rl == nil, "a raid you do not know")
+            G.rlUp("EV-k1", "Helm"); check(ns.raidTokenMark(G.rl.token) == ns.raidMark("EV-k1") and G.rl.price == 50, "the leader's item carries it")
+            rules["EV-k2"].starts = ns.shiftWhen(now, 1); G.rl = nil; hear("Grave", "upsouls", 333334, false, 0, "Helm"); check(G.rl.event == "EV-k1", "the raid that runs, not the next one")
+
+            -- 6. The same rule again sends nothing.
+            local posts, e = {}, {id = "EV-k3", startsAt = ns.shiftWhen(now, 5), title = "K", place = "P", organizer = "Grave"}
+            G.pvePost = function(schema, f) posts[#posts+1] = f; rules[f.event] = {}; for k, v in pairs(f) do rules[f.event][k] = v end return {what = "new"} end
+            check(G.rlPick(e, "souls") == "Loot rule: Souls roll" and #posts == 1 and posts[1].event == "EV-k3" and posts[1].price == ns.pveNum(db, "roll-souls") and posts[1].org == "Grave" and posts[1].when == now, "picked")
+            check(G.rlPick(e, "souls") == "Souls roll is already the rule" and #posts == 1, "again: nothing is sent")
+            for i, k in ipairs({"n", "bonus", "price", "top", "edge", "mats", "starts"}) do rules["EV-k3"][k] = k == "starts" and now or 99; G.rlPick(e, "souls"); check(#posts == i + 1, "sent when it differs: " .. k) end
+            check(G.rlPick(e, "sr") == "Loot rule: Soft Reserve" and #posts == 9, "another rule is sent")
+
+            for id in pairs(rules) do rules[id] = nil end; for id, x in pairs(keptRules) do rules[id] = x end
+            for _, k in ipairs({"serverNow", "groupSend", "rlThere", "pveIC", "pvePost", "gp", "rl", "rlHoldAt", "rlHoldFrom", "inCombat", "practice"}) do G[k] = keep[k] end
+            env.roster, RG.UnitAffectingCombat, ns.raidLines, db.raidDone, RG.RandomRoll, db.raidHold = roster, fighting, oldLines, oldDone, roll, nil
+        end
         -- The price is the one kept with the raid's rule.
         check(G.rlPrice("none") == 100 and G.rlPrice("none", true) == 250, "with no rule on file the guild's settings give the price")
         s.held, s.spent, s.earned, db.raidHold, G.rl = held, spent, earned, hold, rl

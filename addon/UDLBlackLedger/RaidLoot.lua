@@ -135,19 +135,25 @@ ns.addPveRecord("udl.raid-addon", {feature = "raidloot", keep = 60 * 86400, hear
     return r.event, ns.raidAddon(db, r.event) == list[k] and "new" or "known"
 end})
 -- The raid with a rule that is on now: from an hour before its start until ten hours after.
--- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then the later one.
+-- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then one that has started, then
+-- the later one. mark: only a raid with this mark (ns.raidMark).
 function ns.raidInTime(db, id, now)
     local r, e = ns.raidRule(db, id), db.events and db.events[id]
     local gap = r and ns.whenToMinutes(now) - ns.whenToMinutes(r.starts)
     return r ~= nil and gap >= -ns.RAID_EARLY and gap <= ns.RAID_LATE and not (e and e.cancelled)
 end
-function ns.raidTonight(db, now, who)
-    local best, bestMine
+function ns.raidTonight(db, now, who, mark)
+    local best, bestMine, bestOn
     for id, r in pairs(ns.pvePart(db, "rules")) do
-        if ns.raidInTime(db, id, now) then
+        if ns.raidInTime(db, id, now) and (mark == nil or ns.raidMark(id) == mark) then
+            local on = now >= r.starts
             local mine = who ~= nil and (ns.sameName(r.org, who) or ns.huntSigned(db, id, who) == "Coming")
             local old = best and ns.raidRule(db, best).starts
-            if not best or mine and not bestMine or mine == bestMine and (r.starts > old or r.starts == old and id < best) then best, bestMine = id, mine end
+            local first = not best
+            if best and mine ~= bestMine then first = mine
+            elseif best and on ~= bestOn then first = on
+            elseif best then first = r.starts > old or r.starts == old and id < best end
+            if first then best, bestMine, bestOn = id, mine, on end
         end
     end
     return best, best and ns.raidRule(db, best), bestMine
@@ -502,6 +508,16 @@ function ns.raidEdge(rows, edge, key, rankOf)
 end
 
 -- What the group hears about an item: up, a member's answer, and that it is over. Group messages are short.
+-- 0.252.0: the number of an item also says which raid it is for: six digits by chance, then the raid's mark of three.
+-- Older versions read it as any number. Theirs has six digits and says nothing about the raid.
+ns.ROLL_MARKED = 1000000
+function ns.raidMark(event)
+    local n = 0
+    for i = 1, #event do n = (n * 31 + event:byte(i)) % 1000 end
+    return n
+end
+function ns.raidToken(event) return math.random(100000, 999999) * 1000 + ns.raidMark(event) end
+function ns.raidTokenMark(token) return token >= ns.ROLL_MARKED and token % 1000 or nil end
 function ns.raidItemText(kind, token, a, b, c)
     if kind == "up" then return ("RI:%d:%s:%d:%s"):format(token, a, b or 0, c):sub(1, 250) end
     if kind == "need" then return ("RN:%d:%d"):format(token, a and 1 or 0) end
