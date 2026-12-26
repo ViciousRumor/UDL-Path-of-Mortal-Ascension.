@@ -26,12 +26,13 @@ end
 local function openOf(all, owner, now, but)
     local n = 0
     for id, e in pairs(all) do
-        if id ~= but and low(e.owner) == low(owner) and not e.closed and e.at + ns.NEED_DAYS * DAY > now then n = n + 1 end
+        if id ~= but and low(e.owner) == low(owner) and not e.closed and (e.at or 0) + ns.NEED_DAYS * DAY > now then n = n + 1 end
     end
     return n
 end
 local function prune(all, now)
-    for id, e in pairs(all) do if e.at + (ns.NEED_DAYS + 7) * DAY < now then all[id] = nil end end
+    -- 0.252.0: an ask saved without a real date goes too.
+    for id, e in pairs(all) do if not (e.at and e.at + (ns.NEED_DAYS + 7) * DAY >= now) then all[id] = nil end end
 end
 
 -- An ask. id: the owner's own short id. The owner's name is the sender's, never a field.
@@ -87,7 +88,7 @@ end})
 function ns.needList(db, now)
     local out = {}
     for id, e in pairs(ns.pvePart(db, "needs")) do
-        if not e.closed and e.at + ns.NEED_DAYS * DAY > now then
+        if not e.closed and (e.at or 0) + ns.NEED_DAYS * DAY > now then
             out[#out + 1] = {id = id, owner = e.owner, kind = e.kind, text = e.text, at = e.at, relayed = e.relayed}
         end
     end

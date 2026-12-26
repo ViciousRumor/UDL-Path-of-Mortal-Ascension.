@@ -275,7 +275,7 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
     elseif record.schema == "udl.guild-goal" then
         if member.rank ~= "Inner Council" then return nil, "only Inner Council sets the guild goal" end
         local target = math.floor(tonumber(record.target) or 0)
-        if not goalKind(record.kind) or target < 1 or target > 1000000 or type(record.week) ~= "string" then return nil, "invalid goal" end
+        if not goalKind(record.kind) or not (target >= 1 and target <= 1000000) or type(record.week) ~= "string" then return nil, "invalid goal" end
         db.goals = type(db.goals) == "table" and db.goals or {}
         db.goals[record.week] = {kind = record.kind, target = target, setBy = sender}
         return "guild-goal", record.week

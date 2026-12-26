@@ -17440,6 +17440,27 @@ do
     G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "you have the Loot job"); check(PVE.press(rumor, "Pick", "Gargul") and rns.raidAddon(PE.db, "EV-practice-raid").by == PE.me, "the one with the Loot job picks")
     for _ = 1, 5 do G.practiceRaidLoot() end; PVE.has(PVE.box(rumor), "The Officers vote in private"); check(PVE.press(rumor, "I want it") and G.rl.need[rns.lowName(PE.me)] == true, "I want it"); PVE.lacks(PVE.box(rumor), "vote:"); PVE.lacks(PVE.box(rumor), "2 votes")
     PVE.close(rumor)
+    -- 0.252.0: practice leaves nothing up and sets nothing for the guild, and each of you gets the points once.
+    G, PE, rns = PVE.open(rumor); slash("practice knight")
+    for _ = 1, 10 do G.practiceRaidLoot() end
+    local pts = {}; for _, x in ipairs(rns.dkpList(PE.db)) do pts[#pts+1] = x.who .. " " .. x.pts end
+    check(table.concat(pts, ", ") == "Duskhelm 10, Graveth 10, Mournel 10, Sorrowin 10", "as a Knight: " .. table.concat(pts, ", "))
+    G.practiceRaidLoot(); G.practiceRaidLoot(); check(#rns.raidLines(PE.db) == 0 and rns.dkp(PE.db, "Duskhelm") == 0, "a new walk starts with an empty book")
+    G.openView("calendar"); for i, e in ipairs(G.events()) do if e.id == "EV-practice-raid" then G.event, G.calOpenAt, G.calCollapsed = i, "up", false end end
+    G.practiceRaidLoot(); G.practiceRaidLoot(); PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]\n[Item up]")
+    for _ = 1, 4 do G.practiceRaidLoot() end; PE.refresh(); PVE.has(PVE.cal(rumor), "Your job: Loot\n[Loot book]"); PVE.lacks(PVE.cal(rumor), "[Item up]", "the Loot job puts nothing up under Loot Council")
+    G.practiceRaidLoot(); PVE.step(G.practiceRaidLoot, "the rule is now Souls roll"); PVE.has(PVE.box(rumor), "100 Souls to roll. You have 100."); check(G.rl and G.rl.item == "Practice Helm", "up")
+    slash("practice officer"); check(G.rl == nil, "not for the next character"); G.practiceRaidLoot(); PE.db.events["EV-practice-raid"].organizer = PE.me
+    rns.pvePart(PE.db, "rules")["EV-practice-raid"] = nil; PVE.has(rns.toJson({t = G.rlEventRows(PE.db.events["EV-practice-raid"])[1].text}), "Loot rule: not picked yet")
+    G.rlNew(5, "sr", "Practice Cloak", nil, "EV-practice-raid", "Sorrowin"); G.pveNext("dkp-cap"); check(G.pveNow("dkp-cap") == 20, "an amount waits")
+    slash("practice end"); check(G.rl == nil and G.pveNow("dkp-cap") == 0, "practice left no item up and no amount waiting")
+    G.pveTick(true); check(rns.pveNum(PE.db, "dkp-cap") == 0, "nothing set for the real guild")
+    G.rlNew(6, "sr", "Real Cloak", nil, "EV-x", "Grave"); slash("practice officer"); check(G.rl == nil, "your own item waits"); slash("practice end"); check(G.rl and G.rl.item == "Real Cloak", "and comes back"); G.rl = nil
+    PVE.close(rumor)
+    -- The organizer below Officer reads who picks the rule.
+    G, PE, rns = PVE.open(rumor); slash("practice knight"); G.practiceRaid("EV-practice-org", 45, 10, PE.me)
+    local first = G.rlEventRows(PE.db.events["EV-practice-org"]); check(first[1].text == "Loot rule: not picked yet. Inner Council picks it" and first[1].buttons == nil and first[2].text == "Loot addon: not picked yet", first[1].text)
+    PVE.close(rumor)
     check(not next(rumor.env.UDLBlackLedgerCharDB.pve and rumor.env.UDLBlackLedgerCharDB.pve.books or {}), "nothing real changed")
     slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
 end
@@ -17536,6 +17557,279 @@ do
     PE.refresh(); PVE.has(PVE.cal(rumor), "You have 30 Bone Points")
     rumor.env.GetServerTime = clock
     PVE.close(rumor)
+end
+do
+    -- 0.252.0: no double points, no forged loot lines, and the book of an Officer who left.
+    local ns = vigil.ns
+    local T0 = 1800000000
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}, Bone = {rank = "Recruit", online = true}, Rumor = {rank = "Inner Council", online = true}, Grave = {rank = "Inner Council", online = true}, Ash = {rank = "Inner Council", online = true}}
+    local function send(db, who, schema, f, roster, me)
+        f.schema, f.version, f.by, f.at = schema, 1, f.by or who, f.at or T0
+        return ns.receivePve(db, "", ns.decode(ns.toJson(f)), who, me or "Vigil", roster or crew, T0 + 9000)
+    end
+    local function rule(db, event, key, org, at) return send(db, "Rumor", "udl.raid-rule", {event = event, rule = key, n = 1, bonus = 10, when = "2027-01-14 10:00", starts = "2027-01-15 20:00", title = "Onyxia", place = "x", org = org or "Morth", at = at}) end
+    local function L(who, b, n, at, f) local r = {n = n, b = b, at = at, event = "EV-a", day = "2027-01-15"}; for k, v in pairs(f) do r[k] = v end return {who, r} end
+    local function put(db, x, roster) local r = {}; for k, v in pairs(x[2]) do r[k] = v end return send(db, x[1], "udl.raid-line", r, roster) end
+    local function state(db)   -- everything that counts, as one text
+        local out = {}
+        for _, p in ipairs(ns.dkpList(db, T0)) do out[#out+1] = p.who .. " " .. p.pts end
+        local s, b = ns.raidSum(db, "EV-a"), {}
+        for k in pairs(s.bosses) do b[#b+1] = k end
+        table.sort(b)
+        return table.concat(out, ", ") .. "; " .. (s.come and s.come.at - T0 or "none") .. "; " .. table.concat(b, ",")
+    end
+    local function orders(list)   -- every order these can come in
+        local out = {}
+        local function go(left, got)
+            if #left == 0 then out[#out+1] = got return end
+            for i = 1, #left do
+                local l, g = {}, {}
+                for j, x in ipairs(left) do if j ~= i then l[#l+1] = x end end
+                for _, x in ipairs(got) do g[#g+1] = x end
+                g[#g+1] = left[i]
+                go(l, g)
+            end
+        end
+        go(list, {})
+        return out
+    end
+
+    -- 1. Two Officers give the same points while neither hears the other.
+    local come = L("Rumor", 7, 1, T0 + 10, {k = "come", who = {"Morth", "Vigil"}, pts = 10})
+    local come2 = L("Grave", 3, 1, T0 + 20, {k = "come", who = {"Morth", "Vigil", "Bone"}, pts = 10})
+    local boss = L("Rumor", 7, 2, T0 + 40, {k = "boss", boss = "Onyxia", who = {"Vigil"}, pts = 5})
+    local boss2 = L("Grave", 3, 2, T0 + 30, {k = "boss", boss = "  onyxIA ", who = {"Vigil"}, pts = 6})
+    local other = L("Grave", 3, 3, T0 + 31, {k = "boss", boss = "Ragnaros", who = {"Vigil"}, pts = 1})
+    local n = 0
+    for _, o in ipairs(orders({come, come2, boss, boss2, other})) do
+        local d = {}
+        for _, x in ipairs(o) do check(put(d, x) == "pve", "each line is kept") end
+        n = n + 1
+        check(state(d) == "Vigil 17, Morth 10; 10; onyxia,ragnaros" and #ns.raidLines(d) == 5, "the earliest counts in any order: " .. state(d))
+    end
+    check(n == 120, "all orders")
+    local d = {}
+    for _, x in ipairs({come, come2, boss, boss2, other}) do put(d, x) end
+    local text = {}
+    for _, x in ipairs(ns.raidLines(d)) do text[x.key .. "#" .. x.n] = ns.raidLineText(x) end
+    check(text["grave|3#1"] == "01-15 Attending: 3 members, +10 points each. Does not count: Rumor gave it first (Grave)", text["grave|3#1"])
+    check(text["rumor|7#2"] == "01-15 Onyxia down: Vigil, +5 points each. Does not count: Grave gave it first (Rumor)", text["rumor|7#2"])
+    check(text["rumor|7#1"] == "01-15 Attending: 2 members, +10 points each (Rumor)", text["rumor|7#1"])
+    -- The counted line is corrected: the next one counts. In any order too.
+    local fix = L("Ash", 1, 1, T0 + 50, {k = "fix", ob = "rumor|7", of = 1, why = "Wrong list"})
+    for _, o in ipairs(orders({come, come2, fix})) do
+        local x = {}
+        for _, l in ipairs(o) do put(x, l) end
+        check(state(x) == "Bone 10, Morth 10, Vigil 10; 20; ", "the next one counts: " .. state(x))
+    end
+    put(d, fix); put(d, L("Ash", 1, 2, T0 + 60, {k = "fix", ob = "grave|3", of = 1, why = "Also wrong"}))
+    check(state(d) == "Vigil 7; none; onyxia,ragnaros", "both corrected, so it can be given again: " .. state(d))
+    -- The same second: the book's key decides, then the number. Another raid is another raid.
+    for _, o in ipairs(orders({L("Rumor", 7, 1, T0, {k = "come", who = {"Morth"}, pts = 1}), L("Grave", 3, 1, T0, {k = "come", who = {"Bone"}, pts = 2}), L("Grave", 3, 2, T0, {k = "come", who = {"Vigil"}, pts = 4}), L("Ash", 1, 1, T0, {k = "come", who = {"Ash"}, pts = 8, event = "EV-b"})})) do
+        local x = {}
+        for _, l in ipairs(o) do put(x, l) end
+        check(state(x) == "Ash 8, Bone 2; 0; ", "the same second: " .. state(x))
+    end
+    -- Points by hand are never taken for a double.
+    d = {}
+    put(d, L("Rumor", 7, 1, T0, {k = "give", who = {"Bone"}, pts = 3, why = "a"})); put(d, L("Grave", 3, 1, T0, {k = "give", who = {"Bone"}, pts = 3, why = "a"})); check(ns.dkp(d, "Bone", T0) == 6, "by hand, twice")
+
+    -- 2. A member's line needs the raid's rule, kept here.
+    local function item(who, num, at, more) local f = {k = "item", item = "Ring", to = "Bone", why = "x", rule = "sr"}; for k, v in pairs(more or {}) do f[k] = v end return L(who, 5, num, at or T0 + num, f) end
+    d, ns.raidMiss = {}, {}
+    local kind, why = put(d, item("Morth", 1)); check(kind == nil and why == "only the raid's leader or Inner Council writes this" and next(ns.raidBooks(d)) == nil, "no rule here, so nothing is written")
+    check(not ns.raidMissed("EV-b") and ns.raidMissed("EV-a") and not ns.raidMissed("EV-a"), "asked for once, when that raid's rule comes")
+    rule(d, "EV-a", "dkp"); check(put(d, item("Morth", 1)) == nil, "the line says Soft Reserve, the raid is DKP")
+    d = {}; rule(d, "EV-a", "sr")
+    check(put(d, item("Vigil", 1)) == nil and put(d, item("Morth", 1, nil, {pts = 5})) == nil and put(d, item("Morth", 1, nil, {k = "come", who = {"Morth"}, pts = 5})) == nil and put(d, item("Morth", 1, nil, {event = "EV-b"})) == nil, "another member, points, attendance and an unknown raid")
+    kind, why = put(d, item("Morth", 1)); check(kind == "pve" and why.what == "new" and ns.raidSum(d, "EV-a").items == 1, "the organizer")
+    ns.pvePart(d, "jobs")["EV-a"] = {list = {loot = "Vigil"}, by = "Morth", at = T0}
+    check(put(d, item("Vigil", 1)) == "pve" and ns.raidSum(d, "EV-a").items == 2, "the one with the loot job")
+    -- A member's correction: an item of their own, in the same raid.
+    local function mend(who, num, f) f.k, f.why = "fix", "x"; return put(d, L(who, 5, num, T0 + 20, f)) end
+    put(d, L("Rumor", 7, 1, T0, {k = "come", who = {"Bone"}, pts = 10})); rule(d, "EV-b", "sr")
+    check(mend("Morth", 2, {ob = "rumor|7", of = 1}) == nil and mend("Morth", 2, {ob = "vigil|5", of = 1}) == nil, "never a line of another book")
+    check(mend("Morth", 2, {ob = "morth|5", of = 1, event = "EV-b"}) == nil and mend("Morth", 2, {ob = "morth|5", of = 2}) == nil and mend("Morth", 2, {ob = "morth|5"}) == nil, "nor another raid, itself, or nothing")
+    check(mend("Morth", 2, {ob = "morth|5", of = 1}) == "pve" and ns.raidSum(d, "EV-a").items == 1, "their own item")
+    check(mend("Morth", 3, {ob = "morth|5", of = 2}) == nil, "a correction is no item")
+    kind, why = mend("Morth", 9, {ob = "morth|5", of = 4}); check(why.what == "gap" and ns.raidBooks(d)["morth|5"].wait[9] == nil, "its line is not here yet: it is asked for")
+    -- One who was an Officer: their old points cannot be corrected by themselves.
+    local was = {}; for k, v in pairs(crew) do was[k] = v end; was.Grave = {rank = "Knight", online = true}
+    put(d, L("Grave", 3, 1, T0, {k = "come", who = {"Morth"}, pts = 10, event = "EV-b"})); rule(d, "EV-b", "sr", "Grave", T0 + 1)
+    check(put(d, L("Grave", 3, 2, T0 + 1, {k = "fix", ob = "grave|3", of = 1, why = "x", event = "EV-b"}), was) == nil and put(d, L("Grave", 3, 2, T0 + 1, {k = "item", item = "Ring", rule = "sr", event = "EV-b"}), was) == "pve", "a former Officer writes as a member")
+    -- The rule comes after the lines: the ask gets them, whatever came first.
+    local w = {}; rule(w, "EV-a", "sr"); put(w, item("Morth", 1)); put(w, item("Morth", 2)); ns.pve(w).myBook = 5
+    local late = {}
+    put(late, item("Morth", 1)); rule(late, "EV-a", "sr")
+    kind, why = put(late, item("Morth", 2)); check(why.what == "gap" and ns.raidHave(late)["morth|5"] == 0, "the second waits for the first")
+    check(send(late, "Morth", "udl.raid-lines", {list = ns.myRaidLines(w, "Morth", ns.raidHas(ns.raidHave(late), "morth|5") + 1, 80, true)}) == "pve" and state(late) == state(w) and #ns.raidLines(late) == 2, "both are here")
+    -- Words of the wrong kind.
+    for _, f in ipairs({{pts = 1e300}, {who = {{}}}, {event = ("x"):rep(91)}, {n = 1.5}, {n = -1}, {b = -1}, {at = "x"}}) do
+        local x = {}
+        check(send(x, "Rumor", "udl.raid-lines", {list = {L("Rumor", 7, f.n or 1, f.at or T0, {k = "come", who = f.who or {"Bone"}, pts = f.pts or 1, event = f.event, b = f.b})[2]}}) == "pve" and next(ns.raidBooks(x)) == nil, "refused: " .. ns.toJson(f))
+    end
+    -- 0.252.0: text for a number, and numbers without end, are refused in all three records and stop nothing.
+    local function bad(key, v)
+        local f = L("Rumor", 7, 1, T0, {k = "come", who = {"Bone"}, pts = 5})[2]; f[key] = v
+        local x, a = {}, {}
+        for k, y in pairs(f) do a[k] = y end; a.schema, a.version, a.by = "udl.raid-line", 1, "Rumor"
+        check(ns.receivePve(x, "", a, "Rumor", "Vigil", crew, T0) == nil, "a line: " .. key .. " " .. tostring(v))
+        local good = L("Rumor", 7, 1, T0, {k = "come", who = {"Bone"}, pts = 3})[2]
+        check(ns.receivePve(x, "", {schema = "udl.raid-lines", version = 1, by = "Rumor", at = T0, list = {f, {}, 5, "x", good}}, "Rumor", "Vigil", crew, T0) == "pve" and ns.dkp(x, "Bone", T0) == 3, "a list: " .. key .. " " .. tostring(v))
+        f.b, x = key == "b" and v or 3, {}
+        if key ~= "b" then ns.receivePve(x, "", {schema = "udl.raid-relay", version = 1, by = "Rumor", at = T0, name = "Gone", b = 3, list = {f}}, "Rumor", "Vigil", crew, T0); check(#ns.raidLines(x) == 0 and next(ns.raidBooks(x)) == nil, "passed on: " .. key .. " " .. tostring(v)) end
+    end
+    local inf = 1 / 0
+    for _, key in ipairs({"at", "n", "b", "pts", "id", "of"}) do for _, v in ipairs({"5", "inf", "nan", "1e999", inf, -inf, inf - inf, {}, true}) do bad(key, v) end end
+    for key, list in pairs({pts = {10001, -10001, 1.5}, n = {0, 100001, 1.5}, b = {-1, 1.5}, of = {0, 1.5}, id = {-1, 1.5}, at = {-1, T0 + 601}, event = {5, {}}, day = {5, "2027-01-155"}, k = {"x", {}, 5}, who = {5, "x", {{}}}}) do for _, v in ipairs(list) do bad(key, v) end end
+    -- A saved book with such a line opens, and the lines after it keep their numbers.
+    d = {}
+    for i = 1, 5 do put(d, L("Rumor", 7, i, T0 + i, {k = "give", who = {"Bone"}, pts = i, why = "x"})) end
+    local lines = ns.raidBooks(d)["rumor|7"].lines
+    lines[2].at, lines[3].pts = tostring(T0), inf
+    put(d, L("Grave", 3, 1, T0 + 9, {k = "fix", ob = "rumor|7", of = 4, why = "x"}))
+    local seen = {}; for _, x in ipairs(ns.raidLines(d)) do if x.key == "rumor|7" then seen[#seen+1] = x.n .. (x.void and " void" or "") end end
+    check(table.concat(seen, ",") == "5,4 void,1" and ns.dkp(d, "Bone", T0) == 6 and ns.raidHave(d)["rumor|7"] == 5, "bad lines are passed over: " .. table.concat(seen, ","))
+    check(#ns.raidRelay(d, {}, {}, 80) == 2 and #ns.raidRelay(d, {}, {["rumor|7"] = 1}, 80) == 1, "and not passed on")
+    -- At most twenty books from one member.
+    d = {}; rule(d, "EV-a", "sr")
+    for i = 1, 25 do local x = item("Morth", 1); x[2].b = i; check((put(d, x) == "pve") == (i <= 20), "book " .. i) end
+
+    -- 3. Grave wrote the points and left. Rumor's addon has them.
+    local gone = {}; for k, v in pairs(crew) do if k ~= "Grave" then gone[k] = v end end
+    local r = {}
+    for i, x in ipairs({{k = "come", who = {"Bone"}, pts = 10, cap = 50, fade = 10}, {k = "boss", boss = "Onyxia", who = {"Bone"}, pts = 5}, {k = "item", item = "Ring", id = 7, to = "Bone", pts = 4, rule = "dkp", why = "w"}, {k = "give", who = {"Vigil"}, pts = 2, why = "y"}, {k = "fix", ob = "grave|3", of = 4, why = "z"}}) do put(r, L("Grave", 3, i, T0 + i, x)) end
+    put(r, L("Rumor", 7, 1, T0, {k = "give", who = {"Morth"}, pts = 1, why = "x"}))
+    put(r, L("Grave", 3, 8, T0 + 8, {k = "give", who = {"Bone"}, pts = 50, why = "ahead"}))
+    check(#ns.raidRelay(r, crew, {}, 80) == 0, "an Officer sends their own")
+    local out = ns.raidRelay(r, gone, {}, 80); check(#out == 1 and out[1].name == "Grave" and out[1].b == 3 and #out[1].list == 5, "Grave's five lines, not the one that still waits, and none of Rumor's")
+    check(#ns.raidRelay(r, was, {}, 80) == 1 and #ns.raidRelay(r, gone, {["grave|3"] = 5}, 80) == 0 and ns.raidRelay(r, gone, {["grave|3"] = 3}, 80)[1].list[1].n == 4 and #ns.raidRelay(r, gone, {}, 2)[1].list == 2, "stepped down, nothing missing, from a number on, and at most so many")
+    for _, bad in ipairs({-5, 2.5, "x", {}, 1e300, true}) do check(#ns.raidRelay(r, gone, {["grave|3"] = bad}, 80)[1].list == 5, "a strange number counts as none") end
+    check(#ns.raidRelay(r, gone, "x", 80)[1].list == 5 and ns.raidHas(nil, "x") == 0, "nor a strange list")
+    local function relay(db, who, x, roster, me) return send(db, who, "udl.raid-relay", {name = x.name, b = x.b, list = x.list}, roster or gone, me) end
+    local fresh = {}
+    check(relay(fresh, "Rumor", out[1]) == "pve" and ns.toJson(ns.raidBooks(fresh)["grave|3"].lines) == ns.toJson(ns.raidBooks(r)["grave|3"].lines) and ns.dkp(fresh, "Bone", T0) == 11, "the same lines, to the letter")
+    check(ns.raidLineText(ns.raidLines(fresh)[5]) == "01-15 Attending: Bone, +10 points each (Grave)", ns.raidLineText(ns.raidLines(fresh)[5]))
+    -- Who may, and about whom.
+    local empty = {}
+    check(relay(empty, "Morth", out[1]) == nil and relay(empty, "Rumor", out[1], crew) == nil and relay(empty, "Rumor", {name = "GRAVE", b = 3, list = out[1].list}, crew) == nil and relay(empty, "Rumor", {name = " Grave", b = 3, list = out[1].list}, crew) == nil and next(ns.raidBooks(empty)) == nil, "not from a member, and not about an Officer")
+    for _, x in ipairs({{name = 5, b = 3, list = {}}, {name = "", b = 3, list = {}}, {name = "Grave|x", b = 3, list = {}}, {name = ("x"):rep(41), b = 3, list = {}}, {name = "Grave", b = "x", list = {}}, {name = "Grave", b = 3, list = "x"}, {name = "Grave", b = 3}}) do check(relay(empty, "Rumor", x) == nil, "refused: " .. ns.toJson(x)) end
+    check(relay(empty, "Rumor", {name = "Grave", b = 3, list = {5, "x", {n = 1}, {n = 1, b = 3, at = T0 + 99999, k = "come", event = "EV-a", day = "2027-01-15", who = {"Bone"}, pts = 5}}}) == "pve" and next(ns.raidBooks(empty)) == nil, "each line is checked")
+    ns.pve(empty).myBook = 3; check(relay(empty, "Rumor", out[1], gone, "Grave") == nil, "nobody writes in my own book")
+    -- It fills what is missing and never replaces a line, also not one that waits.
+    local forged = {name = "Grave", b = 3, list = {}}
+    for i = 1, 3 do forged.list[i] = L("Grave", 3, i, T0, {k = "give", who = {"Vigil"}, pts = 1000, why = "forged"})[2] end
+    local before = ns.toJson(ns.raidBooks(fresh)["grave|3"].lines)
+    relay(fresh, "Ash", forged); check(ns.toJson(ns.raidBooks(fresh)["grave|3"].lines) == before, "a line stays as it is")
+    local half = {}
+    put(half, L("Grave", 3, 2, T0 + 2, {k = "boss", boss = "Onyxia", who = {"Bone"}, pts = 5})); relay(half, "Ash", {name = "Grave", b = 3, list = {forged.list[2]}}); relay(half, "Rumor", out[1])
+    check(ns.toJson(ns.raidBooks(half)["grave|3"].lines) == before, "a line that waits stays too")
+    -- A line in the list that names another book still goes in the named one.
+    local x = {}; local l1 = L("Rumor", 7, 1, T0, {k = "give", who = {"Vigil"}, pts = 9, why = "q"})[2]
+    relay(x, "Ash", {name = "Grave", b = 3, list = {l1}}); check(ns.raidHave(x)["grave|3"] == 1 and ns.raidHave(x)["rumor|7"] == nil and ns.raidHave(x)["ash|7"] == nil, "only the named book")
+    -- One Officer answers, and the next one at the next ask.
+    check(ns.raidRelayer(crew, "Vigil", 0) == "ash" and ns.raidRelayer(crew, "Vigil", 1) == "grave" and ns.raidRelayer(crew, "Vigil", 2) == "rumor" and ns.raidRelayer(crew, "Vigil", 3) == "ash", "by name, in turn")
+    check(ns.raidRelayer(crew, "Ash", 0) == "grave" and ns.raidRelayer(gone, "Ash", 1) == "rumor" and ns.raidRelayer({Vigil = crew.Vigil, Ash = {rank = "Inner Council"}}, "Vigil", 0) == nil, "never the one who asks, nor one who is away")
+    for _, bad in ipairs({-1, 1.5, "x", {}, 1e300}) do check(ns.raidRelayer(crew, "Vigil", bad) == nil, "a strange turn") end
+    check(ns.raidRelayer(crew, "Vigil", nil) == nil, "an older version")
+
+    -- 4. A member who had 0.251.0 kept lines without cap and weekly loss, and a rule without edge and materials.
+    local wdb, early, old = {pve = {myBook = 7}}, {}, {}
+    local W = 100
+    for i = 1, W do
+        local x = L("Rumor", 7, i, T0 + i, {k = "give", who = {"Bone"}, pts = 10, why = "x", cap = i > 85 and 40 or nil, fade = i > 85 and 10 or nil})
+        put(wdb, x); put(early, x); x[2].cap, x[2].fade = nil, nil; put(old, x)
+    end
+    check(ns.dkp(early, "Bone", T0) == 850 and ns.dkp(old, "Bone", T0) == 1000, "before: " .. ns.dkp(early, "Bone", T0) .. " " .. ns.dkp(old, "Bone", T0))
+    local asks = 0
+    for _ = 1, 6 do
+        local have = ns.raidHave(old, crew, "Vigil")["rumor|7"]
+        if have == W then break end
+        asks = asks + 1
+        local _, i = send(old, "Rumor", "udl.raid-lines", {list = ns.myRaidLines(wdb, "Rumor", have + 1, 80)})
+        check(i.what == (asks == 1 and "again" or "known"), "ask " .. asks .. ": " .. i.what)
+    end
+    check(asks == 2 and ns.dkp(old, "Bone", T0) == 850 and ns.toJson(old.pve.books) == ns.toJson(early.pve.books) and next(old.pve.refill) == nil, "two asks, the same book: " .. asks .. " " .. ns.dkp(old, "Bone", T0))
+    check(ns.raidHave(old, crew, "Vigil")["rumor|7"] == W and ns.raidHave(early, crew, "Vigil")["rumor|7"] == 0, "over for good, and each addon does it once")
+    -- Nothing to check: older lines, items, my own book, and lines that have both.
+    local none = {}
+    put(none, L("Rumor", 7, 1, ns.LOOT_STAMPED - 1, {k = "come", who = {"Bone"}, pts = 1})); put(none, L("Rumor", 7, 2, T0, {k = "item", item = "Ring", to = "Bone", pts = 1, rule = "dkp"})); put(none, L("Rumor", 7, 3, T0, {k = "come", who = {"Bone"}, pts = 1, cap = 5, fade = 5})); put(none, L("Grave", 3, 1, T0, {k = "come", who = {"Bone"}, pts = 1}))
+    check(ns.raidHave(none, crew, "Grave")["rumor|7"] == 3 and ns.raidHave(none, crew, "Grave")["grave|3"] == 1 and next(none.pve.refill) == nil, "nothing extra")
+    put(none, L("Rumor", 7, 4, T0 + 1, {k = "come", who = {"Bone"}, pts = 1})); check(ns.raidHave(none, crew, "Grave")["rumor|7"] == 4, "nor for lines that come later")
+    -- Filled from the writer alone, only what is empty, and only from the same line. The totals follow at once.
+    local function one(f) return L("Rumor", 7, 1, f.at or T0, {k = "come", who = {"Bone"}, pts = f.pts or 30, cap = f.cap, fade = f.fade}) end
+    local z = {}; put(z, one({})); check(ns.dkp(z, "Bone", T0) == 30, "no cap")
+    put(z, one({cap = 9, at = T0 + 1})); put(z, one({cap = 9, pts = 31})); relay(z, "Ash", {name = "Rumor", b = 7, list = {one({cap = 9})[2]}}, was); check(ns.dkp(z, "Bone", T0) == 30, "another line does not fill it")
+    put(z, one({cap = 20})); check(ns.dkp(z, "Bone", T0) == 20, "filled"); put(z, one({cap = 5, fade = 50})); local zl = ns.raidBooks(z)["rumor|7"].lines[1]; check(zl.cap == 20 and zl.fade == 50, "what is there stays")
+    -- A passed on line that lacks them is not checked yet: once Grave is an Officer again, Grave's own line fills it.
+    local lack = L("Grave", 3, 1, T0, {k = "come", who = {"Bone"}, pts = 30})
+    z = {}; relay(z, "Rumor", {name = "Grave", b = 3, list = {lack[2]}})
+    check(ns.raidHave(z, gone, "Vigil")["grave|3"] == 1 and z.pve.refill["grave|3"].done == 0, "nobody is asked while Grave is gone")
+    relay(z, "Rumor", {name = "Grave", b = 3, list = {lack[2]}}); check(ns.raidHave(z, crew, "Vigil")["grave|3"] == 0, "a second copy checks nothing, and Grave is asked when back")
+    put(z, L("Grave", 3, 1, T0, {k = "come", who = {"Bone"}, pts = 30, cap = 20})); check(ns.dkp(z, "Bone", T0) == 20 and ns.raidHave(z, crew, "Vigil")["grave|3"] == 1, "Grave's own line fills it")
+    -- The rule.
+    local function souls(db, who, at, more) local f = {event = "EV-s", rule = "souls", n = 1, bonus = 0, when = "2027-01-14 10:00", starts = "2027-01-15 20:00", title = "x", place = "x", org = "Morth", at = at}; for k, v in pairs(more or {}) do f[k] = v end return send(db, who, "udl.raid-rule", f) end
+    local ra, rb = {}, {}
+    local full = {price = 100, top = 200, edge = 1, mats = 2}
+    souls(ra, "Rumor", T0, full); souls(rb, "Rumor", T0)
+    local kept = ns.raidRule(rb, "EV-s"); kept.edge, kept.mats, kept.price, kept.top = nil, nil, nil, nil
+    souls(rb, "Grave", T0, full); souls(rb, "Rumor", T0 - 1, full); check(kept.edge == nil and kept.price == nil, "another Officer, or another moment")
+    souls(rb, "Rumor", T0, full); check(ns.toJson(ns.raidRule(rb, "EV-s")) == ns.toJson(ns.raidRule(ra, "EV-s")) and kept.edge == 1 and kept.mats == 2 and kept.price == 100 and kept.top == 200, "the same rule for both")
+    souls(rb, "Rumor", T0, {price = 5, top = 5, edge = 2, mats = 3}); check(kept.edge == 1 and kept.mats == 2 and kept.price == 100 and kept.top == 200, "what is there stays")
+
+    -- On Rumor's PC: the real answer, and nothing in practice.
+    local e, RP, rns = rumor.env, rumor.ns.panelEnv, rumor.ns
+    local G, rdb = RP.G, e.UDLBlackLedgerCharDB
+    local keep = {pve = rdb.pve, courier = RP.courier, roster = RP.roster, on = G.rlOn, now = G.serverNow, after = e.C_Timer.After, asked = G.rlAsked, asking = G.rlAsking, served = G.rlServed, practice = G.practice, draw = G.groupDraw}
+    local posts, calls, timers, clock = {}, {}, {}, T0 + 500
+    RP.courier = setmetatable({post = function(j, to) posts[#posts+1] = {j, to} end, broadcast = function(j) calls[#calls+1] = j end}, {__index = keep.courier})
+    e.C_Timer.After = function(secs, fn) timers[#timers+1] = {secs, fn} end
+    G.rlOn, G.serverNow, G.groupDraw = function() return true end, function() return clock end, function() end
+    local me = rns.shortName(RP.me)
+    RP.roster = {[RP.me] = {rank = "Inner Council", online = true}, Zed = {rank = "Inner Council", online = true}, Vigil = {rank = "Squire", online = true}}
+    rdb.pve = {books = ns.decode(ns.toJson({["grave|3"] = {by = "Grave", b = 3, lines = ns.raidBooks(r)["grave|3"].lines}}))}
+    rdb.pve.books["grave|3"].wait = {}
+    G.rlAsked, G.rlAsking, G.rlServed, G.practice = nil, nil, nil, nil
+    local mine = ns.raidRelayer(RP.roster, "Vigil", 0) == ns.lowName(me) and 0 or 1
+    local function ask(who, turn, have) posts = {}; G.rlAskHeard({who = who, record = {have = have or {}, turn = turn}}); return #posts end
+    check(ask("Vigil", 1 - mine) == 0, "the other Officer's turn")
+    G.practice = {}; check(ask("Vigil", mine) == 0, "practice sends nothing"); G.practice = nil
+    check(ask("Vigil", mine) == 1 and next(posts[1][2]) == "Vigil", "one answer, to that member alone")
+    local got = {}; local rec = ns.decode(posts[1][1])
+    check(rec.schema == "udl.raid-relay" and rec.name == "Grave" and rec.b == 3 and #rec.list == 5 and ns.receivePve(got, "", rec, me, "Vigil", RP.roster, clock) == "pve" and ns.dkp(got, "Bone", T0) == 11, "and it lands")
+    check(ask("Vigil", mine) == 0, "one answer a minute"); clock = clock + 60; check(ask("Vigil", mine, {["grave|3"] = 5}) == 0 and ask("Vigil", mine) == 1, "nothing missing sends nothing")
+    -- Long lines go in several records.
+    local long, names = rdb.pve.books["grave|3"].lines, {}
+    for i = 1, 80 do names[i] = ("N"):rep(36) .. i end
+    for i = 6, 90 do long[i] = {k = "give", event = "EV-a", day = "2027-01-15", place = "x", at = T0 + i, who = names, pts = 1, why = "x"} end
+    clock = clock + 60; ask("Vigil", mine); local total, most = 0, 0
+    for _, p in ipairs(posts) do most = math.max(most, #p[1]); local z = ns.decode(p[1]); total = total + #z.list; check(ns.receivePve(got, "", z, me, "Vigil", RP.roster, clock) == "pve", "each part lands") end
+    check(total == 80 and #posts > 10 and most <= 20000 and ns.raidHave(got)["grave|3"] == 80, "eighty lines at a time, no record over 20000: " .. total .. " in " .. #posts .. ", " .. most)
+    RP.roster[RP.me].rank = "Knight"; clock = clock + 60; check(ask("Vigil", 0) == 0 and ask("Vigil", 1) == 0, "a member passes on nothing")
+    -- My own lines once I am no Officer: up to the first one nobody would take from me.
+    rdb.pve.myBook = 9; rdb.pve.books[ns.lowName(me) .. "|9"] = {by = me, b = 9, wait = {}, lines = {{k = "item", event = "EV-a", day = "2027-01-15", place = "", at = T0, rule = "sr", item = "Ring"}, {k = "come", event = "EV-a", day = "2027-01-15", place = "", at = T0, who = {"Bone"}, pts = 5}}}
+    check(ask("Vigil", 0) == 1 and #ns.decode(posts[1][1]).list == 1, "the item alone"); clock = clock + 60; RP.roster[RP.me].rank = "Inner Council"; check(ask("Vigil", 1 - mine) == 1 and #ns.decode(posts[1][1]).list == 2, "an Officer sends all")
+    -- Asking: a turn higher each time, one timer, and five minutes between two asks.
+    G.rlAsk(); G.rlAsk(); check(ns.decode(calls[1]).turn == 0 and ns.decode(calls[2]).turn == 1, "in turn")
+    G.rlAsked, timers = nil, {}
+    for _ = 1, 50 do G.rlAskSoon() end; check(#timers == 1 and timers[1][1] == 20, "one ask for many lines"); timers[1][2](); check(#calls == 3 and G.rlAsked == clock, "asked")
+    clock = clock + 100; G.rlAskSoon(); check(#timers == 2 and timers[2][1] == 200, "not again within five minutes: " .. timers[2][1]); timers[2][2]()
+    -- A refused line is asked for when its rule comes, once.
+    timers, rns.raidMiss, clock = {}, {}, clock + 1000
+    local function hear(who, schema, f) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or clock; local k, i = rns.receivePve(rdb, "", ns.decode(ns.toJson(f)), who, me, RP.roster, clock); if k then G.pveHeard(i) end return k end
+    RP.roster.Morth, RP.roster.Grave = {rank = "Knight", online = true}, {rank = "Inner Council", online = true}
+    local function theRule(at) return hear("Grave", "udl.raid-rule", {event = "EV-a", rule = "sr", n = 1, bonus = 10, when = "2027-01-14 10:00", starts = "2027-01-15 20:00", title = "x", place = "x", org = "Morth", at = at}) end
+    check(hear("Morth", "udl.raid-line", item("Morth", 1)[2]) == nil and #timers == 0, "refused, and no ask yet")
+    check(theRule(T0) == "pve" and #timers == 1, "the rule came: ask"); timers[1][2](); theRule(T0); theRule(T0 + 1); check(#timers == 1, "once")
+    -- The loot job may come later too.
+    check(hear("Vigil", "udl.raid-line", item("Vigil", 1)[2]) == nil and hear("Morth", "udl.raid-jobs", {event = "EV-a", title = "x", place = "x", starts = "2027-01-15 20:00", org = "Morth", size = 40, jobs = {loot = "Vigil"}}) == "pve" and #timers == 2 and hear("Vigil", "udl.raid-line", item("Vigil", 1)[2]) == "pve", "the loot job came: ask")
+    -- A second attendance line tells nobody that they got points.
+    local alerts, alert = 0, G.alert; G.alert = function(key) if key == "raidpoints" then alerts = alerts + 1 end end
+    RP.roster.Ash = {rank = "Inner Council", online = true}; rdb.pve.books = {}
+    hear("Grave", "udl.raid-line", {n = 1, b = 3, k = "come", event = "EV-c", day = "2027-01-15", who = {me}, pts = 5, at = T0}); hear("Ash", "udl.raid-line", {n = 1, b = 1, k = "come", event = "EV-c", day = "2027-01-15", who = {me}, pts = 5, at = T0 + 1})
+    check(alerts == 1 and rns.dkp(rdb, me, T0) == 5, "told once: " .. alerts); G.alert = alert
+    rdb.pve, RP.courier, RP.roster, G.rlOn, G.serverNow, e.C_Timer.After, G.rlAsked, G.rlAsking, G.rlServed, G.practice, G.groupDraw = keep.pve, keep.courier, keep.roster, keep.on, keep.now, keep.after, keep.asked, keep.asking, keep.served, keep.practice, keep.draw
+    rns.raidMiss, ns.raidMiss, ns.dkpCache, rns.dkpCache = {}, {}, nil, nil
 end
 do
     -- 0.182.0: raid planning.
@@ -18526,6 +18820,11 @@ do
     PVE.lacks(runs2(), "Tier 0.5"); PVE.lacks(runs2(), "Class quests that need"); PVE.lacks(runs2(), "Spelunker"); PVE.lacks(PVE.cal(rumor), "Head of Onyxia. The buff"); check(board() == "" and not pcall(G.ulHeadBox, rns.unlocks(PE.db, "head")[2]) and not pcall(G.ulTierBox) and not pcall(G.ulSpelunkBox) and not pcall(G.ulDriveBox), "no lines, no boxes")
     G.refreshStandings(); check(not G.ulDrive:IsShown(), "no button"); rns.pvePart(PE.db, "headsaid").headofonyxia = nil; G.ulHeadTick(); G.practiceHear("Ashgrave", "udl.quest-help", {title = "Imp Delivery", place = ""}); check(#said == 0 and not G.box:IsShown(), "nothing in the background")
     for _, k in ipairs({"tiercrew", "spelunker", "headturn", "repdrive"}) do rns.setFeature(PE.db.ui, k, true) end; PVE.has(runs2(), "Tier 0.5 crew:", "the records stayed")
+    -- 0.252.0: a turn-in on the Calendar stays until its time when the switch goes off.
+    G.practice.steps.headturnin = nil; PVE.step(G.practiceHead, "you hold"); PVE.step(G.practiceHead, "does not work in raids"); local head = rns.unlocks(PE.db, "head")[2]; local turn = G.ulHeadSet(head)
+    rns.setFeature(PE.db.ui, "headturn", false); PE.refresh(); PVE.has(PVE.cal(rumor), "You hand it in. "); PVE.has(tostring((G.headRow(PE.db.ui, rns.FEATURE_BY.headturn))), "One on the Calendar stays until it is over")
+    said = {}; turn.startsAt = rns.shiftWhen(G.realmNow(), 14); G.ulHeadTick(); heard("headturn: Head of Onyxia is turned in at Orgrimmar"); check(#said == 1 and not pcall(G.ulHeadBox, head) and not pcall(G.ulHeadPost, head, rns.shiftWhen(G.realmNow(), 60)), "told once, and no new one")
+    turn.startsAt = rns.shiftWhen(G.realmNow(), -1); rns.evTurn = rns.evTurn + 1; check(#G.ulHeadRows(turn) == 0 and not G.evAny("headturn"), "over"); PE.db.events[turn.id] = nil; rns.setFeature(PE.db.ui, "headturn", true)
     rns.setFeature(PE.db.ui, "raidplan", false); rns.setFeature(PE.db.ui, "attunements", false); rns.setFeature(PE.db.ui, "briefings", false); PE.refresh(); PVE.lacks(PVE.cal(rumor), "Day one"); PVE.lacks(runs2(), "Attunement night"); PVE.lacks(runs2(), "Who can open it"); for _, k in ipairs({"raidplan", "attunements", "briefings"}) do rns.setFeature(PE.db.ui, k, true) end
     G.pveSet("guild:repdrive", 0); check(board() == "" and G.ulOff("repdrive") == "Reputation drive: turned off by Inner Council", "off for the guild beats on for a member"); G.pveSet("guild:repdrive", 1)
     for _, k in ipairs({"tiercrew", "spelunker", "headturn", "repdrive"}) do check(#rns.FEATURE_BY[k].line <= 110 and rns.FEATURE_BY[k].head == "Quests and unlocks", "its line in Settings") end
@@ -18804,6 +19103,14 @@ do
     PVE.step(G.practiceContest, "most ore"); PVE.has(PVE.cal(rumor), "Counts: most ore, looted from"); PVE.step(G.practiceContest, "the hour begins"); heard("The contest has begun: most ore until ")
     PVE.step(G.practiceContest, "Only the ore counts"); check(track():find("You: 3. You are first", 1, true), track()); PVE.step(G.practiceContest, "two guildmates"); PVE.has(PVE.cal(rumor), "1. " .. PE.me .. ", 3"); PVE.has(PVE.cal(rumor), "3. Bonewick, 1")
     said = {}; pot = rns.souls(PE.db).held; PVE.step(G.practiceContest, "the hour is over"); heard(PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).held == pot + 10, "the most is paid")
+    -- 0.252.0: both times stand at once, a second walk pays again, and a Recruit is not their own guildmate.
+    slash("practice recruit"); for w = 1, 2 do
+        for _ = 1, 4 do G.practiceRace() end; PE.refresh(); PVE.has(PVE.cal(rumor), "1. Ashgrave, Bonewick, Duskhelm: cleared in 24:00"); PVE.has(PVE.cal(rumor), "2. Lichvane, Mournel: cleared in 25:40")
+        pot = rns.souls(PE.db).held; PVE.step(G.practiceRace, "the race is over"); check(rns.souls(PE.db).held == pot + 10, "race walk " .. w .. " pays")
+        for _ = 1, 4 do G.practiceContest() end; PE.refresh(); PVE.has(PVE.cal(rumor), "1. Bonewick, 3"); PVE.has(PVE.cal(rumor), "2. Duskhelm, 2"); PVE.has(PVE.cal(rumor), "3. Ashgrave, 1")
+        pot = rns.souls(PE.db).held; PVE.step(G.practiceContest, "the hour is over"); check(rns.souls(PE.db).held == pot + 10, "contest walk " .. w .. " pays")
+    end
+    slash("practice officer")
     -- Guild bingo.
     said = {}; PVE.step(G.practiceBingo, "this week's card"); check(#G.box.rows >= 6 and G.boxIs("bingo"), "the card is open"); PVE.has(PVE.box(rumor), "lines. Select a square")
     local width, left = {}, {}; for r2 = 1, 5 do for c = 1, 5 do local b = G.box.rows[r2].btn[c]; width[b:GetWidth()] = true end end local kinds = 0; for _ in pairs(width) do kinds = kinds + 1 end; check(kinds == 1, "25 squares of one size")
@@ -18823,16 +19130,78 @@ do
     check(G.SAGA_MODES[G.sg.mode] == "First kills" and G.sgMode:GetText() == "Show: First kills", "the Saga Book shows it"); local title, cl = G.sagaChapter(); check(title:find("First kills", 1, true) and #cl >= 2, "and copies it"); G.sg.mode = 1; PE.refresh()
     G.boxHide(); slash("practice end"); G.boxHide()
     slash("practice reset"); slash("practice officer")
-    -- Off means gone, and the guild switch.
+    -- Off means gone for what you did not sign up for, and the guild switch.
     PVE.step(G.practiceRace, "posted a race"); PVE.step(G.practiceContest, "most ore")
+    local mine = PE.me:lower(); for _, id in ipairs({"EV-practice-race", "EV-practice-contest"}) do check(PE.db.signups[id][mine], id .. " is signed"); PE.db.signups[id][mine] = nil end
     for _, key in ipairs({"racenight", "contest", "bingo", "risencourt"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
-    for _, w in ipairs({"Every group enters", "Counts: most ore"}) do PVE.lacks(PVE.cal(rumor), w) end
-    said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and not table.concat(list, "/"):find("bingo", 1, true) and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
+    for _, w in ipairs({"Every group enters", "Counts: most ore"}) do for _, id in ipairs({"EV-practice-race", "EV-practice-contest"}) do G.practiceShow(id); PE.refresh(); PVE.lacks(PVE.cal(rumor), w) end end
+    said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and not table.concat(list, "/"):find("bingo", 1, true) and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntRiteOpen) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
     G.kind = 1; for _ = 1, #rns.EVENT_KINDS do G.kindNext(); check(G.ntKind() ~= "Race night" and G.ntKind() ~= "Guild contest", "not on the form") end; G.kind = 1
     for _, key in ipairs({"racenight", "contest", "bingo", "risencourt"}) do rns.setFeature(PE.db.ui, key, true) end
     for _, key in ipairs({"bingo", "contest"}) do check(rns.FEATURE_BY[key].guild, key); G.pveSet("guild:" .. key, 0); check(not G.featureOn(key), "off for the guild: " .. key); G.pveSet("guild:" .. key, 1); check(G.featureOn(key), "and on again") end
-    check(#sent == 0, "nothing is said in chat"); G.alert, env.SendChatMessage = keep, keepSay
+    -- 0.252.0: an event you signed up for stays until it is over when its switch goes off. Nothing new can be posted.
+    do
+        local ids = {racenight = "EV-practice-race", contest = "EV-practice-contest"}
+        local function off(on) for key in pairs(ids) do rns.setFeature(PE.db.ui, key, on == true) end; PE.refresh() end
+        local function cal(e) G.practiceShow(e.id); PE.refresh(); return PVE.cal(rumor) end
+        local function row(key) return tostring((G.headRow(PE.db.ui, rns.FEATURE_BY[key]))) end
+        G.practice.steps = {}; PVE.step(G.practiceRace, "posted a race"); PVE.step(G.practiceContest, "most ore"); off()
+        local race, con = PE.db.events[ids.racenight], PE.db.events[ids.contest]
+        PVE.has(cal(race), "Every group enters at"); PVE.has(cal(con), "Counts: most ore, looted from"); check(track():find("Race in ", 1, true) and track():find("Contest in ", 1, true), "the tracker counts down: " .. track())
+        PVE.has(row("racenight"), "One on the Calendar stays until it is over"); PVE.has(row("contest"), "One on the Calendar stays until it is over")
+        check(G.ntKindOff("Race night") and G.ntKindOff("Guild contest"), "not on the form"); G.kind = 1
+        for i, k in ipairs(rns.EVENT_KINDS) do if k == "Race night" or k == "Guild contest" then G.kind = i; local fine, why = pcall(G.ntFields, "2027-01-01 20:00"); check(not fine and tostring(why):find("is off in Settings", 1, true), k .. " cannot be posted: " .. tostring(why)) end end; G.kind = 1
+        -- The race: its start, your run, the result, and then nothing more.
+        local now = G.serverNow(); said = {}; race.from, race.to = now - 5, now + 7200; G.ntTick(); heard("racenight: Go! The race in The Deadmines has begun")
+        race.from = now - 1500; G.ntRaceRun({start = env.time() - 1500, place = "Deadmines", bosses = {{name = "Rhahk'Zor", at = env.time() - 100}, {name = "Edwin VanCleef", at = env.time() - 60}}}, {PE.me}, G.serverNow() - env.time()); G.ntTick()
+        heard("racenight: Your race: cleared in 24:00"); check(rns.pvePart(PE.db, "races")[race.id].list[mine], "your result is kept"); PVE.has(cal(race), "1. " .. PE.me .. ": cleared in 24:00")
+        local function again() local got = rns.myPve(PE.db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, PE.db.events[id:match("|(.+)$")]) end); return table.concat(got, "\n"):find('"event":"' .. race.id .. '"', 1, true) ~= nil end
+        check(again(), "and sent to those who come online"); G.practiceHear("Bonewick", "udl.race-run", {event = race.id, secs = 1540, n = 5, clear = 1, who = {"Bonewick"}})
+        rns.pvePart(PE.db, "paid").race = nil; said = {}; local held = rns.souls(PE.db).held; race.from, race.to = now - 7200, now - rns.NIGHT_SETTLE - 1; G.ntTick(); heard("racenight: Race: The Deadmines goes to " .. PE.me .. ": cleared in 24:00. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid as before")
+        said = {}; G.ntTick(); PVE.lacks(cal(race), "cleared in"); check(#said == 0 and not track():find("Race", 1, true) and again(), "over: quiet here, and the result still reaches those who were away"); PVE.lacks(row("racenight"), "stays until")
+        -- The contest: its start, your loot, the result.
+        said = {}; con.from, con.to = now, now + 3600; G.ntTick(); heard("contest: The contest has begun: most ore until ")
+        G.ntLoot("You receive loot: |cffffffff|Hitem:2770::::::::20:::::|h[Copper Ore]|h|rx3."); check(track():find("You: 3. You are first", 1, true), track()); G.practiceHear("Bonewick", "udl.contest", {event = con.id, n = 1})
+        rns.pvePart(PE.db, "paid").contest = nil; said = {}; held = rns.souls(PE.db).held; con.from, con.to = now - 3600 - rns.NIGHT_SETTLE, now - rns.NIGHT_SETTLE - 1; rns.contestBook(PE.db, con).sent = 0; local ntHeld = G.ntHeld; G.ntHeld = function() return true end; G.ntTick(); G.ntHeld = ntHeld
+        heard("contest: Contest: most ore: " .. PE.me .. " with 3. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid"); check(rns.pvePart(PE.db, "nightout")["contest" .. con.id].fields.n == 3, "a count held inside an instance waits"); G.ntTick(); check(next(rns.pvePart(PE.db, "nightout")) == nil, "and goes out")
+        said = {}; G.ntLoot("You receive loot: |cffffffff|Hitem:2770::::::::20:::::|h[Copper Ore]|h|rx3."); G.ntTick(); check(#said == 0 and track() == "" and rns.pvePart(PE.db, "contests")[con.id].mine == 3 and not G.evAny("contest") and not G.evAny("racenight"), "nothing more counts")
+        PVE.lacks(cal(con), "Counts: most ore")
+        -- With nothing that stays, a tick does not read the Calendar.
+        local read, evKey = 0, rns.evKey; rns.evKey = function(e) read = read + 1; return evKey(e) end; for _ = 1, 50 do G.ntTick() end; rns.evKey = evKey; check(read == 0, "the Calendar was read " .. read .. " times")
+        off(true)
+        -- Inner Council's switch: posted before it, for everyone. Posted after it, for nobody.
+        G.practice.steps = {}; PVE.step(G.practiceContest, "most ore"); con = PE.db.events[ids.contest]; PE.db.signups[ids.contest][mine] = nil; G.pveSet("guild:contest", 0)
+        check(G.evStays("contest", con) and G.evAny("contest"), "posted before"); PVE.has(cal(con), "Counts: most ore, looted from"); PVE.has(row("contest"), "Turned off by Inner Council. One on the Calendar stays until it is over")
+        local made = con.updatedAt; con.updatedAt = rns.timestamp(rns.guildOff("contest").at + 1); check(not G.evStays("contest", con), "posted after"); G.practiceSign(con, PE.me, "Damage", 1); rns.evTurn = rns.evTurn + 1; check(not G.evStays("contest", con) and not G.evAny("contest"), "also for who signed up"); con.updatedAt = made; G.pveSet("guild:contest", 1)
+        PE.db.events[ids.racenight], PE.db.events[ids.contest] = nil, nil
+    end
+    G.alert, env.SendChatMessage = keep, keepSay
     PVE.close(rumor)
+    -- Which events stay, on records alone.
+    do
+        local E, keepDb = rumor.ns, rumor.ns.pveDb
+        local d = {ui = {}, events = {}, signups = {}}; E.pveDb = function() return d end
+        local T = 1800000000; local function at(n) return E.timestamp(T + n) end
+        local function sign(status, when) d.signups.X = {rumor = {status = status, signedAt = at(when), since = nil}} end
+        local e = {id = "X", kind = E.CONTEST_KIND, title = "Contest", organizer = "Morth", updatedAt = at(0)}
+        local function kept() return E.evKept(d, d.ui, "contest", e, "Rumor") end
+        d.ui.evOff = {contest = at(100)}; d.ui.features = {contest = false}
+        check(kept() == false, "not signed up"); sign("Coming", 50); check(kept(), "coming"); sign("Tentative", 50); check(not kept(), "tentative is not coming"); sign("Declined", 50); check(not kept(), "declined")
+        sign("Coming", 200); check(kept(), "signed up later, posted before"); e.updatedAt = at(150); check(not kept(), "posted after"); sign("Coming", 90); check(kept(), "an organizer's fast clock changes nothing for who signed up before"); sign("Coming", 200); d.ui.evOff.contest = nil; check(kept(), "no time known: coming is enough")
+        d.signups.X, e.organizer = nil, "Rumor"; check(kept(), "your own"); d.ui.evOff.contest = at(100); check(not kept(), "your own, posted after"); e.updatedAt = at(0); check(kept(), "your own, posted before")
+        e.cancelled = true; check(not kept(), "cancelled"); e.cancelled = nil; check(not E.evKept(d, d.ui, "racenight", e, "Rumor") and not E.evKept(d, d.ui, "contest", nil, "Rumor"), "another switch, or no event")
+        e.organizer, d.ui.features.contest, d.ui.evOff = "Morth", true, nil; d.pve = {set = {["guild:contest"] = {v = 0, by = "Vigil", at = T + 100}}}
+        check(kept(), "the guild's switch: for everyone"); e.updatedAt = at(100); check(kept(), "to the second"); e.updatedAt = at(101); check(not kept(), "after it")
+        for _, bad in ipairs({"", "0", "2020", 5, false}) do e.updatedAt = bad; check(not kept(), "no usable time: " .. tostring(bad)) end
+        e.updatedAt, d.ui.features.contest = at(0), false; check(not kept(), "their own switch is off as well"); sign("Coming", 50); check(kept(), "and signed up")
+        -- The time of your own switch: kept when it goes off, not moved by a second Off, gone when it is on.
+        local u = {features = {contest = true}}; d.pve = nil; E.setFeature(u, "contest", false); local t = u.evOff.contest; check(type(t) == "string", "its time"); u.evOff.contest = at(1); E.setFeature(u, "contest", false); check(u.evOff.contest == at(1), "the first Off"); E.setFeature(u, "contest", true); check(u.evOff.contest == nil, "on again"); E.setFeature(u, "bingo", false); check(u.evOff.bingo == nil, "only for these three")
+        -- The way through for its alerts is narrow.
+        E.setFeature(u, "contest", false); E.setFeature(u, "bingo", false)
+        check(not E.alertGate(u, "contest", 1000, 12, {}, "a") and E.alertGate(u, "contest", 1000, 12, {}, "a", true) and not E.alertGate(u, "bingo", 1000, 12, {}, "a", true), "only for an event that stays")
+        E.setAlertLevel(u, "contest", "Off"); check(not E.alertGate(u, "contest", 1000, 12, {}, "a", true), "its own Off wins"); E.setAlertLevel(u, "contest", "Quiet"); check(E.alertGate(u, "contest", 1000, 12, {}, "a", true).quiet, "and Quiet")
+        E.pveDb = keepDb
+    end
     -- Fish is told by your own Fishing cast. Another cast, another caster or half a minute ends it.
     local keepSpell = env.C_Spell
     env.C_Spell = {GetSpellName = function(id) return id == 1 and "Fishing" or "Something else" end}
@@ -20881,8 +21250,77 @@ end
         check(ns.recordTyped({schema = "x", enemy = "Foe", zone = "Duskwood"}) and not ns.recordTyped({schema = "x", enemy = {}})
             and not ns.recordTyped({schema = "x", zone = 12}), "a record's names and places must be text")
         local texty = {schema = "x", at = "1000", sentAt = "2020-01-01T00:00:00Z"}
-        check(ns.recordDated(texty, 2000) and texty.at == 1000 and texty.sentAt == "2020-01-01T00:00:00Z", "a date sent as text is kept as a number")
+        check(ns.recordDated(texty, 1800000000) and texty.at == 1000 and texty.sentAt == "2020-01-01T00:00:00Z", "a date sent as text is kept as a number")
         check(not pcall(ns.decode, '{"at":1e999}') and not pcall(ns.decode, '{"at":-1e999}') and ns.decode('{"at":1e3}').at == 1000, "no infinite numbers")
+        -- 0.252.0: every other kind of record a fuzzer could break something with.
+        do
+            local crew = {Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}, Rumor = {rank = "Inner Council"}, Nan = {rank = "Recruit"}}
+            local now, iso = clock, ns.timestamp(clock)
+            local function hear(db, who, schema, f, by)
+                f.schema, f.version, f[by or "by"], f.at = schema, 1, who, f.at or now
+                return ns.receive(db, ns.toJson(f), who, "Rumor", crew)
+            end
+            for _, word in ipairs({"nan", "-nan", "inf", " INF ", "1e999", "-1e999"}) do
+                local kind, why = hear({}, "Bone", "udl.rep-share", {name = "Argent Dawn", standing = 6, have = word, max = 12000})
+                check(kind == nil and why == "unreadable", "no number that is none: " .. word)
+                check(not ns.recordFinite({list = {{deep = {word}}}}), "at any depth: " .. word)
+            end
+            check(ns.recordFinite({who = {"Nan"}, id = "5e999", eventId = "694e12340", note = "inf", n = "12", x = "0x10"}, crew) and not ns.recordFinite({who = {"Nan"}, id = "nan"}), "a member's name, an id and written words stay")
+            check(ns.recordTyped({id = 5, noteId = {}, name = ("x"):rep(200), text = ("x"):rep(900)}) and not ns.recordTyped({name = ("x"):rep(201)})
+                and not ns.recordTyped({id = {1}}) and not ns.recordTyped({eventId = ("x"):rep(201)}), "names and ids are short, and an id is no list")
+            -- Reputation: a whole standing, and a missing amount reads as 0.
+            local d = {}
+            check(hear(d, "Bone", "udl.rep-share", {name = "Argent Dawn", standing = 4.5}) == nil and hear(d, "Bone", "udl.rep-share", {name = "Argent Dawn", standing = 6, max = 12000}) == "pve", "a whole standing")
+            check(ns.repText(ns.pvePart(d, "reps").bone) == "Bone Honored 0 of 12000", ns.repText(ns.pvePart(d, "reps").bone))
+            check(ns.repText({name = "Bone", standing = 6, max = 12000}) == "Bone Honored 0 of 12000" and ns.repText({name = "Bone", standing = 4.5}) == "Bone Neutral", "a bad saved line reads")
+            ns.pvePart(d, "drive").name, ns.pvePart(d, "drive").goal = "Argent Dawn", 8
+            for i = 1, 12 do ns.pvePart(d, "reps")["m" .. i] = {name = "m" .. i, rep = "Argent Dawn", standing = 6, have = i % 2 == 0 and 0 / 0 or i, at = now} end
+            check(#ns.repNeeds(d) == 13, "a saved amount that is no number does not stop the list")
+            -- Runs, asks and pairs saved badly before.
+            check(ns.runText({place = "Deadmines", bosses = {}, minutes = 0 / 0, deaths = 1 / 0}) == "Deadmines: 0 min, 0 bosses, 0 deaths", "a bad saved run reads")
+            d = {}
+            check(hear(d, "Bone", "udl.run", {place = "Deadmines", bosses = {"Sneed"}, with = {"Ghoul"}, start = now - 4000, minutes = 1e300, deaths = 1e300}) == "run" and d.guildRuns[1].minutes == 9999 and d.guildRuns[1].deaths == 9999, "a run's counts end at 9999")
+            ns.pvePart(d, "needs").bad = {owner = "Ghoul", kind = "An item", text = "x"}
+            check(#ns.needList(d, now) == 0 and hear(d, "Bone", "udl.need", {id = "a1", kind = "An item", text = "A sword"}) == "pve" and ns.pvePart(d, "needs").bad == nil and #ns.needList(d, now) == 1, "an ask without a date goes")
+            ns.pvePart(d, "pairs")["bone|ghoul"] = {who = "Bone", with = "Ghoul", role = "Tank", yes = true, at = now}
+            ns.pvePart(d, "pairs")["ghoul|bone"] = {who = "Ghoul", with = "Bone", role = "Healer", yes = true, runs = 0 / 0, at = now}
+            check(#ns.goodPairs(d) == 1 and ns.goodPairs(d)[1].runs == 0 and ns.pairMine(d, "Bone")[1].runs == 0, "pairs saved without a count read")
+            -- One member's pairs and notes end, and the order they come in changes nothing.
+            local a, b = {}, {}
+            for i = 1, ns.PAIR_MOST + 5 do
+                hear(a, "Bone", "udl.good-pair", {with = "P" .. i, role = "Tank", yes = true, runs = 3, at = now - i})
+                local k = ns.PAIR_MOST + 6 - i
+                hear(b, "Bone", "udl.good-pair", {with = "P" .. k, role = "Tank", yes = true, runs = 3, at = now - k})
+            end
+            local n = 0
+            for k in pairs(ns.pvePart(a, "pairs")) do n = n + 1; check(ns.pvePart(b, "pairs")[k], "the same pairs: " .. k) end
+            check(n == ns.PAIR_MOST and not ns.pvePart(a, "pairs")["bone|p101"], "the newest pairs stay: " .. n)
+            for i = 1, ns.NOTE_MOST + 5 do hear(a, "Bone", "udl.boss-note", {dungeon = "Deadmines", boss = "Boss " .. i, text = "x", at = now - i}) end
+            n = 0
+            for _ in pairs(ns.pvePart(a, "notebook")) do n = n + 1 end
+            check(n == ns.NOTE_MOST, "the newest notes stay: " .. n)
+            -- Events, sign-ups, calls, bounties, polls and fights.
+            local function event(f)
+                f.id, f.kind, f.title, f.startsAt, f.size, f.updatedAt = "EV-f", "Dungeon", "x", "2099-01-01 20:00", 5, iso
+                return hear(d, "Bone", "udl.event", f, "organizer")
+            end
+            check(event({}) == nil and event({place = "Deadmines", notes = {1}}) == "event" and d.events["EV-f"].notes == nil, "an event has a place, and its notes are words")
+            check(hear(d, "Bone", "udl.event-signup", {eventId = "EV-f", role = "Tank", status = "Coming", signedAt = iso, note = {1}}, "character") == "signup" and d.signups["EV-f"].bone.note == nil, "a sign-up's note is words")
+            check(hear(d, "Bone", "udl.call", {zone = "Duskwood", mapID = {1}, x = "0.5", y = {}, at = iso}) == "call" and d.calls.bone.mapID == nil and d.calls.bone.x == 0.5 and d.calls.bone.y == nil, "a call's place is numbers")
+            check(hear(d, "Bone", "udl.gank", {kind = "killed", map = 1, x = 1, y = 1, zone = "Duskwood"}) == nil, "a fight names its enemy")
+            local function bounty(f) f.id, f.target, f.gold, f.expiresOn, f.status = "B-f", "Foe", 5, "2099-01-01", "Open"; return select(2, hear(d, "Rumor", "udl.bounty", f, "placer")) end
+            check(bounty({updatedAt = iso}) == "invalid bounty" and bounty({placedAt = iso}) == "invalid bounty" and bounty({placedAt = iso, updatedAt = iso, reason = {1}}) == "B-f" and d.bounties["B-f"].reason == nil, "a bounty has its dates")
+            check(select(2, hear(d, "Bone", "udl.bounty-claim", {bountyId = "B-f", target = "Foe", source = "honorable kill", killedAt = iso}, "hunter")) == "invalid claim", "a claim has an id")
+            check(hear(d, "Rumor", "udl.poll", {id = "P", question = "x", options = {"a", "b"}}) == nil and hear(d, "Rumor", "udl.poll", {id = "P", question = "x", options = {"a", {1}}, postedAt = iso}) == nil
+                and hear(d, "Rumor", "udl.poll", {id = "P", question = "x", options = {"a", "b"}, postedAt = iso}) == "poll", "a poll has a date and written choices")
+            d.polls.Old = {id = "Old", question = "x", options = {"a", "b"}}
+            check(#ns.polls(d) == 2, "a saved poll without a date does not stop the list")
+            check(select(2, hear(d, "Rumor", "udl.guild-goal", {week = "2026-W50", kind = "tasks", target = "nan"})) == "invalid goal", "a goal is a number")
+            -- Nothing without an id, and no list of numbers where a list of rows belongs.
+            for schema, f in pairs({["udl.escort"] = {from = "a", to = "b"}, ["udl.warband"] = {name = "x"}}) do check(hear(d, "Bone", schema, f) == nil, schema .. " needs an id") end
+            check(hear(d, "Rumor", "udl.tourney", {name = "x"}) == nil and hear(d, "Rumor", "udl.blooding", {recruits = {"Bone"}}) == nil, "a tournament and a Blooding need an id")
+            check(select(2, hear(d, "Bone", "udl.risen", {place = "Deadmines", start = 1, who = {"Bone"}, kills = {5}})) == "invalid kill", "a kill is a row")
+        end
         -- A boss marked by hand has to be one of the dungeon's bosses.
         local place
         for key, def in pairs(ns.DUNGEON_BOSSES) do if def.final then place = key break end end
