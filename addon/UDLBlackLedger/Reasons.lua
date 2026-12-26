@@ -254,7 +254,7 @@ function ns.timeFits(db, places, minutes)
 end
 
 -- Helping hand ---------------------------------------------------------------------------------------------------------
-ns.addPveSet({key = "helpsouls", name = "Helping hand: Souls", line = "For the last boss of a dungeon you had no reason to run, with a guildmate who had one", choices = {0, 1, 2, 3, 5, 8, 10}, default = 5, feature = "helpinghand"})
+ns.addPveSet({key = "helpsouls", name = "Helping hand: Souls", line = "For the last boss of a dungeon you did not need, with a guildmate who did", choices = {0, 1, 2, 3, 5, 8, 10}, default = 5, feature = "helpinghand"})
 ns.addPveSet({key = "helpday", name = "Helping hand: times a day", line = "How often a member earns it in one day", choices = {1, 2, 3}, default = 3, feature = "helpinghand"})
 ns.HELP_PAY = {key = "helping", souls = "helpsouls", limit = "helpday", per = "day"}
 function ns.helpWeek(db, week)

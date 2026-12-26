@@ -250,7 +250,13 @@ function G.calDetails(segments, keepScroll)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
         row:SetPoint("TOPRIGHT", G.calContent, "TOPRIGHT", 0, -y)
-        row.text:SetText(seg.text)
+        -- An open event's rows stand in from the left, and so does a line that wraps.
+        local text, inset = seg.text, seg.detail and not seg.band and not seg.icon and tostring(seg.text):find("^    ") and 10 or nil
+        if inset then
+            text = ("\n" .. text):gsub("\n    ", "\n"):sub(2)
+            row.text:SetPoint("TOPLEFT", inset, 0)
+        end
+        row.text:SetText(text)
         local c = seg.color or (seg.detail and {.80, .76, .70}) or {.92, .88, .82}
         row.text:SetTextColor(c[1], c[2], c[3])
         row.eventIndex, row.where = seg.event, seg.where
