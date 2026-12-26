@@ -1290,9 +1290,9 @@ function G.mapTick()
     local now = time()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
-    local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
+    local text = not G.practice and G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
     -- Positions are tried even inside instances: if the game drops one, the next replaces it.
-    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() and not G.practice then
+    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() then
         local ctl = G.libs().ctl
         if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
         else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
@@ -2093,7 +2093,7 @@ function G.refreshGrounds()
     rows[#rows+1] = "This week:"
     local go = {}
     for _, st in ipairs(list) do
-        local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and ns.hueText("bad", "ff4030") or "|cffd8cfc0"
+        local color = st.status == "Holding" and ns.hueText("good", "7fd17f") or st.status == "Slipping" and ns.hueText("bad", "ff4030") or "|cffd8cfc0"
         rows[#rows+1] = "\226\128\162 " .. color .. ns.groundLine(st) .. "|r"
         local top = {}
         for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
@@ -2680,7 +2680,7 @@ function G.crownPlates()
                 plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
                 plate.udlCrown:SetPoint("BOTTOM", plate, "TOP", 0, 2)
                 plate.udlCrown:SetText("Crown-thief")
-                plate.udlCrown:SetTextColor(1, .82, .2)
+                plate.udlCrown:SetTextColor(ns.hue("warn", 1, .72, .25))
             end
             if plate.udlCrown then plate.udlCrown:SetShown(mark and true or false) end
         end
@@ -2691,7 +2691,10 @@ function G.crownTooltip(tt, unit)
     if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
     local name = G.enemyIn(unit)
     local c = ns.crown(db)
-    if name and c.thief and ns.sameName(c.thief, name) then tt:AddLine("Crown-thief: kill them to reclaim the Crown of Bones", 1, .82, .2, true) end
+    if name and c.thief and ns.sameName(c.thief, name) then
+        local r, g, b = ns.hue("warn", 1, .72, .25)
+        tt:AddLine("Crown-thief: kill them to reclaim the Crown of Bones", r, g, b, true)
+    end
 end
 
 -- The guild rally point: set by the Arch Lich or an Officer where they stand.

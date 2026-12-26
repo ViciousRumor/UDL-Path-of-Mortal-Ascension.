@@ -965,7 +965,7 @@ local function lineButton(f, def, i)
     b:SetText(def.lineAction)
     b:SetScript("OnClick", function(self) G.trackerUsed(def.key); if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
     b:SetScript("OnEnter", function(self)
-        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); if self.line then GameTooltip:AddLine(ns.streamText and ns.streamText(self.line) or self.line, .91, .85, .76, true) end; GameTooltip:Show() end
+        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest", ns.goldText()); if self.line then GameTooltip:AddLine(ns.streamText and ns.streamText(self.line) or self.line, .91, .85, .76, true) end; GameTooltip:Show() end
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     b:Hide()
@@ -1017,7 +1017,7 @@ local function makeTracker(def)
         b:SetScript("OnDragStart", function() f:GetScript("OnDragStart")(f) end)
         b:SetScript("OnDragStop", function() f:GetScript("OnDragStop")(f) end)
         b:SetScript("OnEnter", function(self)
-            if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip); GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip, ns.goldText()); GameTooltip:Show() end
         end)
         b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         return b
@@ -1080,7 +1080,7 @@ local function makeTracker(def)
         end
         if #cut == 0 or not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(tostring(self.title and self.title:GetText() or "Tracker"))
+        GameTooltip:SetText(tostring(self.title and self.title:GetText() or "Tracker"), ns.goldText())
         for _, line in ipairs(cut) do GameTooltip:AddLine(line, .90, .86, .79, true) end
         GameTooltip:Show()
         self.cutTip = true
