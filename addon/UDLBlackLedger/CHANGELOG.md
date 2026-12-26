@@ -1,7 +1,7 @@
 # The Black Ledger: changes
 
 ## 0.246.0
-- The number beside a heading counts things in a list only, never lines of plain words. A heading that says 0 of 3 has no second number.
+- The number beside a heading counts things in a list and lines that open something, never plain words. A heading that says 0 of 3 has no second number.
 - Wanted posters on Wars: a long name stays on its poster.
 - Looking for group: no stray line on top and no empty row when nobody is listed.
 - Claimed Grounds: each zone is named once, with its roads under it.

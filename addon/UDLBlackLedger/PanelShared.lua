@@ -68,6 +68,7 @@ end
 -- A line that only says its section is empty ("Nobody on the list.", "None yet."): a heading does not count it.
 function G.saysEmpty(text)
     local word, after = tostring(text or ""):match("^(%a+)(.?.?)")
+    if word == "No" and tostring(text):find(" yet%.?$") then return true end
     if not (word == "No" or word == "None" or word == "Nobody" or word == "Nothing" or word == "Not") then return false end
     return after == "" or after:sub(1, 1) == "." or after:match("^ %l") ~= nil
 end
@@ -75,7 +76,7 @@ end
 -- A screen's details, drawn as rows from the text the screen writes: a title, section headings (lines
 -- ending in ":") that fold when selected, checklists ([x] / [  ]), bullets (•), the chosen item (> ),
 -- and paragraphs. Every screen that writes text this way gets the same look.
-function richParse(value, book)
+function richParse(value, book, link)
     local out, first = {}, true
     for line in (tostring(value or "") .. "\n"):gmatch("([^\n]*)\n") do
         local seg
@@ -302,7 +303,7 @@ function richParse(value, book)
         end
     end
     -- Each heading counts the items beneath it, up to the next gap or heading. 0.246.0: things in a list only,
-    -- never a line of plain words, and nothing where the heading says "0 of 3" itself. A list with a chosen line
+    -- and lines that open something, never a line of plain words, and nothing where the heading says "0 of 3" itself. A list with a chosen line
     -- counts every line of it.
     local LISTED = {bullet = true, num = true, trow = true, check = true, quest = true, chosen = true}
     for i, seg in ipairs(out) do
@@ -311,7 +312,9 @@ function richParse(value, book)
             for k = i + 1, #out do
                 local kk = out[k].kind
                 if kk == "gap" or kk == "header" then break end
-                if LISTED[kk] and not (kk == "bullet" and out[k].deep) then n = n + 1; only = out[k]; chosen = chosen or kk == "chosen"
+                local deep = tostring(out[k].raw or ""):find("^%s%s%s%s") ~= nil
+                local opens = kk == "indent" and not deep and link and (link(out[k].text, out[k]) or link(out[k].raw, out[k]))
+                if opens or LISTED[kk] and not (kk == "bullet" and deep) then n = n + 1; only = out[k]; chosen = chosen or kk == "chosen"
                 elseif kk == "indent" then plain = plain + 1 end
             end
             if chosen then n = n + plain end
@@ -387,7 +390,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         if same and times >= 2 then return end
         times, drawn = same and times + 1 or 1, now
         content:SetWidth(width)
-        local segs = richParse(value, book)
+        local segs = richParse(value, book, linker)
         -- 0.141.0: each section is a card, its heading in gold and its count in a pill. Section cards off: a plain page.
         local cards = G.lookNow and G.lookNow().cards
         local theme, n, open = cards and G.theme(), 0, nil

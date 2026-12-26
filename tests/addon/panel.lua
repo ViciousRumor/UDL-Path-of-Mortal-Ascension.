@@ -22248,11 +22248,13 @@ end
 -- 0.246.0: small fixes.
 do
     local ns, G, db, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv.db, rumor.ns.panelEnv
-    local function countOf(text)
-        for _, seg in ipairs(pe.richParse(text)) do if seg.kind == "header" then return seg.count end end
+    local function countOf(text, link)
+        for _, seg in ipairs(pe.richParse(text, nil, link)) do if seg.kind == "header" then return seg.count end end
     end
     check(countOf("Title\nThis week:\n  Plain words\n  More words") == 0, "plain words are not counted")
     check(countOf("Title\nThis week:\n\226\128\162 One\n    its words\n\226\128\162 Two") == 2, "things in a list are")
+    check(countOf("Title\nWarlord:\n  Venmira\n    her words\n  Plain", function(t) return t:find("Venmira") or t:find("words") end) == 1, "and lines that open something")
+    check(countOf("Title\nBlood Pact:\n\226\128\162 No Blood Pact yet\n  Breaking one waits") == 0, "no pact yet counts as none")
     check(countOf("Title\nLines:\n> One\n  Two\n  Three") == 3, "a list with a chosen line counts every line")
     check(countOf("Title\nActive wars, 1 of 2:\n\226\128\162 One") == 0, "a heading that counts itself has no second count")
     check(ns.battleWhen({when = "2026-12-28 20:00"}) == "28 Dec 20:00" and ns.battleWhen({when = "soon"}) == "soon", "a battle's start reads as a date")
