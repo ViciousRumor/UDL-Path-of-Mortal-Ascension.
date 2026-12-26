@@ -17569,9 +17569,10 @@ do
         local two, three = {{246, 300}, {246, 200}}, {{250, 300}, {250, 200}, {250, 200}}
         check(spot(100, 490, 600, 400, two, 1366, 768) == "494:600,744:600" and spot(700, 1090, 600, 400, two, 1366, 768) == "200:600,450:600", "right of the box, else left")
         check(spot(480, 870, 600, 400, three, 1366, 768) == "480:396,734:396,988:396" and spot(700, 1090, 300, 100, three, 1366, 768) == "604:604,858:604,1112:604", "else under it, else over it")
-        check(spot(480, 870, 600, 200, three, 1366, 768) == "480:768,734:768,988:768", "no free place: at the top edge")
+        check(spot(480, 870, 600, 200, three, 1366, 768) == "874:712,874:408,874:204", "one column")
+        check(spot(250, 640, 600, 200, three, 880, 700) == "118:300,372:300,626:300" and spot(250, 640, 500, 100, three, 880, 700) == "118:700,372:700,626:700", "no free place: at the edge with more room")
         check(spot(317, 707, 592, 200, {{250, 380}, {250, 200}}, 1024, 768) == "711:592,63:592", "one on each side")
-        check(spot(20, 410, 592, 200, {{250, 380}, {250, 200}, {250, 180}}, 760, 768) == "414:768,414:384,414:180", "one column")
+        check(spot(20, 410, 592, 200, {{250, 360}, {250, 200}, {250, 180}}, 760, 768) == "414:752,414:388,414:184", "one column on a narrow screen")
         -- Every place on many screens: whole on the screen, never over each other, and over the box only when nothing else is left.
         local covers = 0
         for _, sc in ipairs({{1024, 768}, {1280, 720}, {1366, 768}, {1706, 960}, {1920, 1080}}) do
@@ -17601,6 +17602,7 @@ do
             GetItemInfoInstant = function(ask) local id = tonumber(ask) or tonumber(tostring(ask):match("item:(%d+)")); if kinds[id] then return id, "Armor", "Misc", kinds[id], 777 end end}
         e.C_TooltipInfo = {GetInventoryItem = function(unit, slot) if unit == "player" and (slot == 11 or slot == 12) then return {id = slot} end end}
         e.C_Timer.After = function(s, fn) waits[#waits+1] = fn end
+        G.itemWait, G.itemTries = nil, nil
         G.rlLeadBox("EV-practice-raid"); G.rlUp("EV-practice-raid", LINK)
         G.boxFill(); check(G.box.title:GetText() == "Sample Leaf" and #waits >= 1, "the plain name until the game has read it")
         known = true; G.itemWait = nil; G.boxFill(); check(G.box.title:GetText() == "|T777:14:14|t " .. LINK and G.box.link:IsShown(), "then the link: " .. G.box.title:GetText())
@@ -17655,13 +17657,13 @@ do
         -- A made-up item, and one the game cannot show.
         G.rl.id, G.rl.item = nil, "Made up"; G.rlLeadBox("EV-practice-raid"); b.scripts.OnEnter(b); check(tips[1]:GetText() == "Made up" and not tips[2]:IsShown(), "an item without a link only says its name"); b.scripts.OnLeave(b)
         -- Who may send the link's numbers: its leader, for the same item, before or after it.
-        local up = G.rl; up.id, up.item, up.lead = 18703, "Sample Leaf", "Graveth"
+        local up = G.rl; up.id, up.item, up.lead = 18703, "Sample Leaf", "Morthane"
         G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Bonewick"); check(up.tail == nil, "not from another member")
         G.rlTail = nil; G.rl = nil
-        G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Graveth"); G.rlGroupHeard(rns.raidItemText("link", up.token, "18703:9"), "Bonewick")
+        G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Morthane"); G.rlGroupHeard(rns.raidItemText("link", up.token, "18703:9"), "Bonewick")
         G.rl = up; check(G.rlTailTake() and up.tail == tail, "it may come first, and another member's never takes its place"); check(not G.rlTailTake(), "taken once"); up.tail, G.rlTail = nil, nil
-        G.rlGroupHeard(rns.raidItemText("link", up.token, "5:1"), "Graveth"); check(up.tail == nil, "not for another item")
-        G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Graveth"); check(up.tail == tail and G.itemAsk(up) == "item:" .. tail and G.rl == up, "from its leader, and the item stays up")
+        G.rlGroupHeard(rns.raidItemText("link", up.token, "5:1"), "Morthane"); check(up.tail == nil, "not for another item")
+        G.rlGroupHeard(rns.raidItemText("link", up.token, tail), "Morthane"); check(up.tail == tail and G.itemAsk(up) == "item:" .. tail and G.rl == up, "from its leader, and the item stays up")
         -- The raid chat gets the link, or the name when the line is too long for it.
         local said; local say = G.practiceSay; G.practiceSay = function(t) said = t return t end
         G.rlSay(LINK .. ": roll", LINK, "Sample Leaf"); check(said == "to the raid: Sample Leaf: roll", said)
@@ -17753,7 +17755,10 @@ do
         -- Practice must not flush this one: the guild's messages are held, as inside an instance.
         local tick = G.pveTick; G.pveTick = function() end
         local place = PE.db.shareLocation; PE.db.ui.shareAsk = true; G.shareAsk()
+        local tails, tries = {}, {}; G.rlTail, G.itemTries, G.itemWait, G.itemPin = tails, tries, true, {id = 5, item = "Real helm"}
         slash("practice officer"); G.pveTick = tick
+        check(G.rlTail == nil and G.itemTries == nil and G.itemWait == nil and G.itemPin == nil, "nothing of your item is left in practice")
+        G.rlTail, G.itemTries, G.itemWait, G.itemPin = {x = 1}, {x = 5}, true, {id = 6, item = "Practice helm"}
         check(not G.shareFrame:IsShown(), "your own question about your place closes"); PE.db.ui.shareAsk = nil
         check(G.lastVictim == nil and G.askNow == nil and G.jobFor == nil and G.pveWait == nil and next(PE.evidenceDrafts) == nil, "practice starts with a memory of its own")
         waits[1](); check(#who == 0, "your own timer waits")
@@ -17771,6 +17776,7 @@ do
         check(table.concat(who, ", ") == "practice Graveth, mine Rumor", "each timer ran for who set it: " .. table.concat(who, ", "))
         theirs(); check(#who == 2, "and once")
         check(G.lastVictim == "Realfoe" and G.askNow == ask and G.jobFor == "Morth" and G.pveWait == want and G.prNow == nil and not G.seen.dawnbrand, "your own memory is back")
+        check(G.rlTail == tails and G.itemTries == tries and G.itemWait == true and G.itemPin == nil, "and what was asked of the game about your item"); G.rlTail, G.itemTries, G.itemWait = nil, nil, nil
         check(PE.evidenceDrafts["a/b"] == "My own words" and rns.toJson(rns.runs(PE.db)) == runs and not G.undoPending, "your draft and your run too, and no Undo is offered")
         check(rawget(PE, "C_PartyInfo") == nil and PE.SendChatMessage == env.SendChatMessage, "the game's calls are its own again")
         check(G.shareFrame:IsShown() and PE.db.ui.shareAsk == true and PE.db.shareLocation == place, "and is asked again"); G.shareFrame:Hide(); PE.db.ui.shareAsk = nil
