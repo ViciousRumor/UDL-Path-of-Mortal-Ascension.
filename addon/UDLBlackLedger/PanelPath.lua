@@ -3289,6 +3289,7 @@ function G.practiceReceiver(name)
             kind, reason = a, b
         end
         local c = P.couriers[name]
+        if c and name ~= me then ns.releaseSeals(P.dbs[name], c, name, P.roster) end
         -- 0.108.0: the practice guildmate answers what the member you play just did.
         if P.as and name == ns.practiceMate(P.as.name) and ns.sameName(sender, me) then pcall(G.practiceMateHeard, ns.decode(json)) end
         if kind == "witness-query" and c then c.post(reason, {[sender] = true}, "Witness answer") end

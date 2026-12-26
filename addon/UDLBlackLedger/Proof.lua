@@ -114,7 +114,7 @@ function ns.deedChip(state)
 end
 
 -- Where is my proof (0.236.0, idea 235): one line on Deed evidence after proof is sent. Counts only: how long it
--- waits, whether it is judged, how many seals the Favor has, and the usual wait. Never who has or has not sealed.
+-- waits, whether it is judged, whether the Favor waits for its seals, and the usual wait. Never who has or has not sealed.
 -- All of it is read from this member's own records: the day they sent, the judgment they hold, and the seals their
 -- addon was sent for their own Favor credit.
 ns.PROOF_WAIT_MIN = 2      -- judgments needed before a usual wait is said
@@ -166,7 +166,8 @@ function ns.proofWhere(db, id, me, now)
     else
         local n, need = ns.proofSeals(db, id, me)
         parts[#parts + 1] = "Judged and verified"
-        parts[#parts + 1] = ("Favor has %d of %d seals"):format(n or 0, need)
+        -- 0.242.0: a member's addon gets the Favor once all seals are on, so before that there is no count to show.
+        parts[#parts + 1] = n and ("Favor has %d of %d seals"):format(n, need) or ("Favor waits for %d seals"):format(need)
     end
     local usual = ns.proofUsualWait(db)
     parts[#parts + 1] = usual and ("Your usual wait is " .. ns.proofSpan(usual)) or "No usual wait known yet"
@@ -181,5 +182,5 @@ function ns.proofSample(sample, id, now, seals)
     local usual = ns.proofUsualWait(sample)
     local tail = usual and ("Your usual wait is " .. ns.proofSpan(usual)) or "No usual wait known yet"
     if state == "Sent" then return "Waiting " .. span .. ". Not judged yet. " .. tail end
-    return "Judged and verified. Favor has " .. seals .. " of 3 seals. " .. tail
+    return "Judged and verified. Favor waits for " .. seals .. " seals. " .. tail
 end

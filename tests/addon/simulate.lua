@@ -67,6 +67,7 @@ local function client(name)
         local kind, reason = ns.receive(db, json, sender, name, env.roster())
         c.log[#c.log+1] = {kind = kind, reason = reason, from = sender}
         -- A witness's addon answers Inner Council's question on its own.
+        ns.releaseSeals(db, c.courier, name, env.roster())
         if kind == "witness-query" then c.courier.post(reason, {[sender] = true}, "Witness answer") end
         return kind, reason
     end)
@@ -107,6 +108,7 @@ local function rosterOf() local copy = {}; for k, v in pairs(roster) do copy[k] 
 local function sealed(proposer, json, to, sealers)
     local wrapper, recipients = proposer.ns.seal(proposer.db, json, to, proposer.name, rosterOf())
     proposer.courier.post(wrapper, recipients, "Seal")
+    proposer.ns.releaseSeals(proposer.db, proposer.courier, proposer.name, rosterOf())
     settle()
     local key = proposer.ns.fingerprint(proposer.ns.minify(json))
     for _, name in ipairs(sealers or {"Hollow", "Grave"}) do
@@ -116,6 +118,7 @@ local function sealed(proposer, json, to, sealers)
             check(entry, name .. " received the record to seal")
             local w, r = c.ns.seal(c.db, entry.json, entry.to, c.name, rosterOf())
             c.courier.post(w, r, "Seal")
+            c.ns.releaseSeals(c.db, c.courier, c.name, rosterOf())
             settle()
         end
     end
@@ -285,10 +288,13 @@ settle()
 check(not vigil.db.path, "two Officers' seals without the Arch Lich approve nothing")
 check(refusedFrom(vigil, "Liar", "sender is not the Arch Lich or an Officer"), "a seal from someone without a seat is refused")
 check(refusedFrom(vigil, "Morth", "sender is not the Arch Lich or an Officer"), "a Knight's seal is refused")
-check(vigil.db.seals[skey] and not vigil.db.seals[skey].done, "the member holds the record unsealed")
+check(not (vigil.db.seals and vigil.db.seals[skey]) and not (morth.db.seals and morth.db.seals[skey]), "before three seals the member and the Mentor hold nothing")
+check(hollow.db.seals[skey] and not hollow.db.seals[skey].done, "Inner Council holds the record, not yet complete")
 -- The Arch Lich seals; the record takes effect everywhere.
 local w3, t3 = grave.ns.seal(grave.db, grave.db.seals[skey].json, grave.db.seals[skey].to, "Grave", rosterOf())
+check(not t3.Vigil and not t2.Vigil and not to.Vigil, "no seal is addressed to the member before the record is complete")
 grave.courier.post(w3, t3, "Seal")
+grave.ns.releaseSeals(grave.db, grave.courier, "Grave", rosterOf())
 settle()
 check(vigil.db.path and vigil.db.path.id == draftId and #vigil.db.path.quests > 15, "the member's addon loads the approved Path")
 check(vigil.db.decisions[draftId].status == "Approved", "the member sees the decision")
@@ -645,7 +651,8 @@ local skipped = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate",
 sealed(rumor, skipped, {Ashen = true})
 settle()
 check(refusedFrom(ashen, "Liar", "needs the seals of the Arch Lich and two Officers"), "a promotion from someone else is refused")
-check(refusedFrom(ashen, "Grave", "invalid promotion"), "a sealed promotion that skips a rank is still refused")
+local refusedSkip = refusedFrom(ashen, "Grave", "invalid promotion") or refusedFrom(ashen, "Hollow", "invalid promotion") or refusedFrom(ashen, "Rumor", "invalid promotion")
+check(refusedSkip, "a sealed promotion that skips a rank is still refused")
 check(not pcall(rumor.ns.buildPromotion, {character = "Ashen", from = "Initiate", reviewer = "Rumor", reference = "X"}),
     "a new Squire needs a Mentor")
 local promotion = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Rumor",

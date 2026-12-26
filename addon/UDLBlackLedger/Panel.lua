@@ -3711,7 +3711,7 @@ end})
 ns.addTest({key = "fights", about = "Sample warband, duel, tournament and escort alerts", run = function()
     G.alert("warband", "Sample: Morth calls a warband: Grave Shift, Warsong Gulch, 10", {force = true})
     G.alert("duelask", "Sample: Morth wants to duel a Mage", {force = true})
-    G.alert("tourney", "Sample: Semi-final: Zelax vs Syrric at the Orgrimmar gates", {force = true})
+    G.alert("tourney", "Sample: Semi-final: Duskhelm vs Lichvane at the Orgrimmar gates", {force = true})
     G.alert("escort", "Sample: Bone needs an escort: Tarren Mill to Undercity", {force = true})
     G.openView("duels")
     return "Fight samples shown"
@@ -5100,7 +5100,7 @@ ns.addTest({key = "proofwhere", about = "Where is my proof: the lines Deed evide
         credits = {}, seals = {}}
     local parts = {}
     parts[#parts+1] = "Sent 5 hours ago: " .. tostring(ns.proofSample(sample, "a", now, false))
-    parts[#parts+1] = "Verified, 2 seals: " .. tostring(ns.proofSample(sample, "b", now, 2))
+    parts[#parts+1] = "Verified: " .. tostring(ns.proofSample(sample, "b", now, 3))
     return table.concat(parts, " ")
 end})
 ns.addTest({key = "needs", about = "Ask the guild: puts two sample asks on Looking for group, Asks, for 60 seconds. Nothing is sent", run = function()
@@ -5638,7 +5638,7 @@ action(views.membernotes, 258, 180, "Withdraw my last note", function()
     refresh()
     return "Your note is withdrawn."
 end)
--- Chat tags: "(alt of Zelax)" before an alt's words in guild, group and whisper chat.
+-- Chat tags: "(alt of Duskhelm)" before an alt's words in guild, group and whisper chat.
 G.CHAT_TAG_EVENTS = {"CHAT_MSG_GUILD", "CHAT_MSG_OFFICER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
     "CHAT_MSG_WHISPER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER"}
 function G.chatFilter(_, _, msg, author, ...)
@@ -8128,6 +8128,8 @@ observed = {ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, ENCOUNTE
 
 -- What the addon does by itself after a record takes effect here.
 afterReceive = function(kind, reason)
+    -- 0.242.0: a record whose three seals are on now goes to the members it is about.
+    if courier then ns.releaseSeals(db, courier, me, roster) end
     pcall(G.newsFrom, kind, reason)
     if G.warReceived then pcall(G.warReceived, kind, reason) end
     if kind == "note-release" and courier then
@@ -8270,6 +8272,8 @@ afterReceive = function(kind, reason)
         if n and not n.withdrawn and not ns.sameName(n.author, me) then
             G.notice("guild", "Black Ledger: guild notice from " .. tostring(n.author) .. ": " .. tostring(n.text):sub(1, 120))
         end
+    elseif kind == "seal" and not (roster[me] and roster[me].seat) then
+        return -- a copy an older version sent early: a member is told once the seals are complete
     elseif kind == "seal" then
         G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
     elseif kind == "note-shared" then
@@ -8283,14 +8287,15 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         if not G.guildOK() then return end
         -- While practicing, real records wait: their senders send again until this character confirms.
         if G.practice then return end
-        if G.otherRealm(sender) then return end
+        if G.realmAnswer(loaded, text, channel, sender) then return end
+        if G.otherRealm(sender, channel) then G.turnAway("realm"); return end
         if loaded == ns.GROUP_PREFIX then pcall(G.onGroupMessage, text, channel, sender); return end
         -- Guild members' positions, on a prefix of their own.
         if loaded == ns.POS_PREFIX then
             if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end
             return
         end
-        if channel == "WHISPER" and G.stranger(sender) then return end
+        if channel == "WHISPER" and G.stranger(sender) then G.turnAway("stranger"); return end
         if channel == "WHISPER" and loaded == ns.PREFIX and G.riteInside() then G.can.instWhispers = (G.can.instWhispers or 0) + 1 end
         -- Records come by whisper; the calendar and bounty board by the guild channel.
         if courier and (channel == "WHISPER" or (channel == "GUILD" and type(text) == "string" and text:sub(1, 2) == "B:")) then

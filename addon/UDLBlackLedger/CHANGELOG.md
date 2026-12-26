@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.242.0
+- A whisper from another realm by someone with a member's name is refused, also where the guild list shows no realm.
+- No whisper is read before the guild list has loaded.
+- Warnings, Favor, promotions, judgments and other approvals stay inside Inner Council until all three seals are on. The members they are about get them after that.
+- Deed evidence says the Favor waits for 3 seals. It no longer counts them, since a member's addon holds nothing before the last one.
+- Members are never told that an approval awaits their seal.
+- /blackledger check says how many hidden messages were turned away since login.
+- Sample alerts use made up names only.
+- The Companion (0.3.1) works only in <Undead Lords>, refuses senders who are not on the guild list, and has a license file.
+
 ## 0.241.0
 - The final look, step 6: the Order screens and the Council screens. Look and layout only, in the Modern skin.
 - 15 of these screens now open with a list: one line per record, its state, and the button for the next step.
@@ -2280,7 +2290,7 @@ The window takes the look of The Path mockup, in the same Knight's Codex colours
 - **Service Record** is laid out as six tiles with an icon and a count (deeds examined, Squires mentored, campaigns led, campaign testimony, Progress Report comments, events attended) and a list under a header for each. Select a tile to show only its list (again to show all), and a header to fold its list. Long lines are cut off. Progress Report comments now list whose report and which week.
 
 ## 0.30.1
-- **Fixed: members who share a first name** (two "Syrric"s with different surnames) overwrote each other on the roster since 0.29.0, which could hide a member such as the Arch Lich. Each member keeps the whole roster name again. Only your own row is matched by your first name. Black Ledger versions still match members whose roster name has a surname.
+- **Fixed: members who share a first name** (two with different surnames) overwrote each other on the roster since 0.29.0, which could hide a member such as the Arch Lich. Each member keeps the whole roster name again. Only your own row is matched by your first name. Black Ledger versions still match members whose roster name has a surname.
 - **Grouped by rank / One list** on the Guild Roster: switch between a header per rank and everyone in one list, which then sorts as a whole by the chosen column. The choice is remembered.
 
 ## 0.30.0
@@ -2289,7 +2299,7 @@ The window takes the look of The Path mockup, in the same Knight's Codex colours
 
 ## 0.29.0
 - **Guild Roster as a table**: a header for each rank (Inner Council first) with how many members and how many online. Columns for name in class colour, level, class, rank or seat, where (online first, in green, offline with days away) and Black Ledger version (green, amber when old, or none). Select a rank to fold it, and a member to see time in rank, Mentor, Favor, requirements, alts and attendance beneath them.
-- **Fixed: members counted twice and versions not seen.** WoW: Forever's roster gives names with a surname ("Zelax Iceblood") while the game knows the character as "Zelax". The addon now treats them as one member, so your own row is no longer duplicated, guildmates' Black Ledger versions match their rows, and records sent by whisper go to the right name. The surname still shows on the roster.
+- **Fixed: members counted twice and versions not seen.** WoW: Forever's roster gives names with a surname ("Duskhelm Ashgrave") while the game knows the character as "Duskhelm". The addon now treats them as one member, so your own row is no longer duplicated, guildmates' Black Ledger versions match their rows, and records sent by whisper go to the right name. The surname still shows on the roster.
 
 ## 0.28.0
 - **Cancelled events drop off the Calendar** on their own, from the month grid, the day and the upcoming list. A line says how many are hidden, and **Show cancelled** beside Today brings them back (**Hide cancelled** hides them again). Members are still told in chat when an event is cancelled.

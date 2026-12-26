@@ -1,4 +1,4 @@
-# The Black Ledger 0.241.0
+# The Black Ledger 0.242.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -592,7 +592,8 @@ The Black Ledger works alongside other addons through the shared libraries they 
 - One Inner Council member can still request revision or reject, assign campaign quests and advance campaigns.
 
 1. The first Inner Council member makes the approval as usual (for example **Send decision** with *Approved*, or **Authorize Favor**).
-   - It is proposed, not yet in effect, and goes to the rest of Inner Council and to the members it concerns.
+   - It is proposed, not yet in effect, and goes to the rest of Inner Council only.
+   - The members it concerns get it, and are told, once all three seals are on.
 2. The others open **Seals**, read what is proposed and who has sealed it, and select **Seal**. Each seal re-sends the very same record.
 3. Every addon acts on the record only once it holds it sealed by the Arch Lich and two Officers, each confirmed by the game as the sender.
    - A seal from anyone else counts for nothing.

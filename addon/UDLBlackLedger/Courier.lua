@@ -22,7 +22,7 @@ local function short(name)
     return (tostring(name or ""):gsub("%-.*$", ""))
 end
 ns.shortName = short
--- A roster name as the game addresses it: "Zelax Iceblood-Realm" becomes "Zelax-Realm".
+-- A roster name as the game addresses it: "Duskhelm Ashgrave-Realm" becomes "Duskhelm-Realm".
 function ns.characterName(name)
     name = tostring(name or "")
     local base, realm = name:match("^([^%-]*)%-(.*)$")

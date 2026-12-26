@@ -95,7 +95,9 @@ local function newClient(player)
         After = function(_, fn) env.timers[#env.timers + 1] = fn end,
         NewTicker = function(_, fn) env.tickers[#env.tickers + 1] = fn; return {} end,
     }
-    env.IsInGuild = function() return true end
+    env.guildName = "Undead Lords"
+    env.IsInGuild = function() return env.guildName ~= nil end
+    env.GetGuildInfo = function() return env.guildName end
     env.IsInInstance = function() return env.game.instance ~= nil, env.game.instance or "none" end
     env.InCombatLockdown = function() return false end
     env.IsIndoors = function() return false end
@@ -711,5 +713,36 @@ bare.fire("PLAYER_LOGIN")
 bare.timers()
 bare.env.SlashCmdList.UDLCOMPANION("import")
 check(bare.said("no GatherMate2 data found"), "a member without the pack is told how to get it")
+
+-- 0.3.1: one guild, and only its members.
+do
+    local ns2, e = bare.ns or bare.env.ns, bare.env
+    local G2 = (ns2 or ns).G
+    e.SlashCmdList.UDLCOMPANION("")
+    local f = e.UDLCompanionFrame
+    check(f and f.shown, "the window opens in <Undead Lords>")
+    e.guildName = "Other Guild"
+    e.SlashCmdList.UDLCOMPANION("gear")
+    check(not f.shown and bare.said("for members of <Undead Lords>"), "in another guild the window stays shut and says why")
+    e.guildName = nil
+    e.SlashCmdList.UDLCOMPANION("")
+    check(not f.shown, "and in no guild")
+    e.guildName = "Undead Lords"
+end
+do
+    local z = function(c) return (ns.store.zone("ore", 1411) or {})[c] end
+    rumor.fire("CHAT_MSG_ADDON", "UDLGATH1", "N:o:1411:3200300000:1731:Copper Vein", "GUILD", "Stranger-Forever")
+    check(z(3200300000) == nil, "a sender who is not on the roster is refused")
+    env.guildName = "Other Guild"
+    rumor.fire("CHAT_MSG_ADDON", "UDLGATH1", "N:o:1411:3300300000:1731:Copper Vein", "GUILD", "Hollow-Forever")
+    check(z(3300300000) == nil, "nothing is taken while in another guild")
+    ns.sync.found("ore", 1411, 3400300000, {name = "Copper Vein"})
+    local n = #env.sent
+    rumor.tick(3)
+    check(#env.sent == n, "and nothing is sent there")
+    env.guildName = "Undead Lords"
+    rumor.fire("CHAT_MSG_ADDON", "UDLGATH1", "N:o:1411:3300300000:1731:Copper Vein", "GUILD", "Hollow-Forever")
+    check(z(3300300000) ~= nil, "back in the guild a member's find is kept")
+end
 
 print(("companion panel: %d checks passed"):format(passed))
