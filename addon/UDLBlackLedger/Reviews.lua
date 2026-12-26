@@ -40,6 +40,8 @@ function ns.buildReviewAnswer(me, ask, text, tip, now)
     return '{"schema":"udl.review-answer","version":1,"id":' .. ns.quote(ask.id) .. ',"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(ask.by)
         .. ',"text":' .. ns.quote(text) .. ',"tip":' .. ns.quote(tip) .. ',"class":' .. ns.quote(ask.class or "") .. ',"at":' .. math.floor(now) .. "}"
 end
+-- 0.252.0: what one member may fill. The newest stay.
+ns.REVIEWS_MOST, ns.TIPS_MOST = 200, 300
 function ns.receiveReview(db, record, sender, me, roster)
     local r = ns.reviews(db)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
@@ -51,6 +53,11 @@ function ns.receiveReview(db, record, sender, me, roster)
         for k, v in pairs(record) do keep[k] = v end
         keep.by = short(sender)
         r.inbox[record.id] = keep
+        local rows = {}
+        for id, x in pairs(r.inbox) do
+            if ns.sameName(x.by, sender) then rows[#rows+1] = {at = tonumber(x.at) or 0, key = id, drop = function() r.inbox[id] = nil end} end
+        end
+        ns.newestStay(rows, ns.REVIEWS_MOST)
         return "review-ask", record.id
     end
     local ask = r.mine[record.id]
@@ -131,6 +138,11 @@ function ns.receiveTip(db, record, sender, roster, now)
         local text = trim(record.text)
         if text == "" or #text > ns.TIP_MAX or type(record.id) ~= "string" then return nil, "invalid tip" end
         list[record.id] = list[record.id] or {by = short(sender), text = text, at = tonumber(record.at) or now, helpful = {}}
+        local rows = {}
+        for _, l in pairs(ns.tips(db)) do for id, t in pairs(l) do
+            if ns.sameName(t.by, sender) then rows[#rows+1] = {at = tonumber(t.at) or 0, key = id, drop = function() l[id] = nil end} end
+        end end
+        ns.newestStay(rows, ns.TIPS_MOST)
         return "tip", record.id
     end
     local t = list[record.id]
