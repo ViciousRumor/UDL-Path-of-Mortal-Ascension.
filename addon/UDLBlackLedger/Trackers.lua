@@ -1957,7 +1957,7 @@ G.slash = {
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
             "/bl raidloot - the item that is up, or the loot book. /bl raidloot and an item puts it up. /bl raidloot points",
-            "/bl practice raidloot - nine steps through a raid's loot: the rule, reserves, a roll, a vote, points, a correction",
+            "/bl practice raidloot - eleven steps through a raid's loot: the rule, reserves, the loot addon, a roll, a vote, points, a correction",
             "/bl raidplan - the next raid on the Calendar and its plan. /bl missed - what you missed, again",
             "/bl practice raidplan - six steps: 17 for 10 places, the plan, jobs, a night and a second night",
             "/bl practice missed, /bl practice buddy - what you missed at login, and a first raider's buddy in three steps",

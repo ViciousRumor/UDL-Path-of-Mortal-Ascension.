@@ -39,6 +39,13 @@ local low = ns.lowName
 local function isRule(r) return r == "sr" or r == "srb" end
 ns.reserveRule = isRule
 
+-- 0.252.0: what guild rank does and where materials go, in one short line, or nil. Votes decide under Loot Council.
+function ns.lootExtraLine(edge, mats, rule)
+    local out = {}
+    if (edge or 0) > 0 and not (edge == 2 and rule == "lc") then out[1] = ns.LOOT_EDGES[edge] end
+    if (mats or 0) > 0 then out[#out+1] = "Crafting materials: " .. ns.LOOT_MATS[mats]:lower() end
+    return #out > 0 and table.concat(out, ". ") or nil
+end
 function ns.raidRuleLine(r)
     local def = r and ns.RAID_RULE_BY[r.rule]
     if not def then return nil end
@@ -56,12 +63,15 @@ ns.addPveRecord("udl.raid-rule", {feature = "raidloot", council = true, keep = 6
     local e = db.events and db.events[r.event]
     local starts = e and e.startsAt or r.starts
     local late = r.when >= starts
-    local same = old and old.rule == r.rule and old.n == n and old.bonus == bonus
+    local function word(v, words) v = tonumber(v); return v and words[v] and v or 0 end
+    local edge, mats = word(r.edge, ns.LOOT_EDGES), word(r.mats, ns.LOOT_MATS)
+    local same = old and old.rule == r.rule and old.n == n and old.bonus == bonus and (old.edge or 0) == edge and (old.mats or 0) == mats
     local new = {rule = r.rule, n = n, bonus = bonus, by = ctx.who, at = r.at, when = r.when, late = late or nil, title = r.title:sub(1, 100),
         place = tostring(r.place or ""):sub(1, 80), starts = starts, org = r.org, log = old and old.log or {}}
     -- 0.231.0: a Souls roll keeps the two prices of the day it was picked.
     local function price(v) v = tonumber(v); return v and v >= 0 and v <= 10000 and math.floor(v) or nil end
     new.price, new.top = price(r.price), price(r.top)
+    new.edge, new.mats = edge, mats
     if old and not same then new.log[#new.log+1] = {rule = old.rule, n = old.n, by = old.by, when = old.when} end
     rules[r.event] = new
     return r.event, same and "known" or late and "late" or old and "changed" or "new"
@@ -71,8 +81,45 @@ function ns.raidRule(db, event) return db and type(db.pve) == "table" and db.pve
 function ns.raidLateLine(r)
     local last = r and r.log[#r.log]
     if not (r and r.late) then return nil end
-    return ("Changed after the start by %s at %s"):format(r.by, r.when:sub(12)) .. (last and ". It was " .. ns.RAID_RULE_BY[last.rule].name or "")
+    return ("Changed after the start by %s at %s"):format(r.by, r.when:sub(12)) .. (last and last.rule ~= r.rule and ". It was " .. ns.RAID_RULE_BY[last.rule].name or "")
 end
+-- Which loot addon a raid uses (0.252.0). No default. Each member's last pick is kept, and only the picks of Inner Council,
+-- the raid's organizer and the one with the Loot job count. That is read when it is shown, so an event or a job that
+-- comes later gives the same answer everywhere.
+ns.LOOT_ADDONS = {"Gargul", "None, the Black Ledger"}
+function ns.lootAddonName(x)
+    if type(x) ~= "string" then return nil end
+    x = x:sub(1, 200):gsub("[^%w %-_%.,'&%+!]", ""):gsub("%s+", " "):gsub("^ ", ""):sub(1, 24):gsub(" $", "")
+    return x:find("%w") and x or nil
+end
+function ns.raidAddonMay(db, event, who, council)
+    local e = db.events and db.events[event]
+    return council or e ~= nil and ns.sameName(e.organizer, who) or ns.raidJob(db, event, who, "loot") or false
+end
+function ns.raidAddon(db, event)
+    local best
+    for _, x in pairs(ns.pvePart(db, "addons")[event] or {}) do
+        if ns.raidAddonMay(db, event, x.by, x.council) and (not best or x.at > best.at or x.at == best.at and low(x.by) < low(best.by)) then best = x end
+    end
+    return best
+end
+ns.addPveRecord("udl.raid-addon", {feature = "raidloot", keep = 60 * 86400, heard = "rlHeard", id = function(r) return r.event end, take = function(db, r, ctx)
+    local name, at = ns.lootAddonName(r.addon), tonumber(r.at)
+    if not (type(r.event) == "string" and r.event ~= "" and #r.event <= 90 and name) then return nil, "invalid loot addon" end
+    local all = ns.pvePart(db, "addons")
+    for k, list in pairs(all) do
+        for w, x in pairs(list) do if ctx.now - x.at > 60 * 86400 then list[w] = nil end end
+        if not next(list) then all[k] = nil end
+    end
+    all[r.event] = all[r.event] or {}
+    local list, k = all[r.event], low(ctx.who)
+    local old, council = list[k], ctx.rank == "Inner Council"
+    if old and (old.at > at or old.at == at and old.addon <= name) then return r.event, "known" end
+    list[k] = {addon = name, by = ctx.who, at = at, council = council or nil}
+    -- Kept, but it counts only once its event or its job says this member may pick.
+    if not ns.raidAddonMay(db, r.event, ctx.who, council) then return nil, "only Inner Council, the raid's organizer or the one with the Loot job picks the loot addon" end
+    return r.event, ns.raidAddon(db, r.event) == list[k] and "new" or "known"
+end})
 -- The raid with a rule that is on now: from an hour before its start until ten hours after.
 -- 0.252.0: with two in one evening, the one `who` leads or signed up for comes first, then the later one.
 function ns.raidInTime(db, id, now)
@@ -318,8 +365,11 @@ end
 
 -- One item ----------------------------------------------------------------------------------------------------------
 -- up = {token, item, id, rule, event, need = {name -> true/false}, rolls = {name -> n}, votes = {officer -> name}}
--- there: names in the raid. Returns rows best first: {who, score, note}, whether the first two are even, and who may ask.
-function ns.raidRank(db, up, there)
+-- more = {name -> {later rolls}}, early = {name -> {rolls before paying}}
+-- there: names in the raid. Returns rows best first: {who, score, note}, whether the top is still even, and who may ask.
+-- rankOf(name): a member's guild rank, nil for a guest (0.252.0). Without it guild rank does nothing.
+local RANK_AT = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 5}
+function ns.raidRank(db, up, there, rankOf)
     local rows, here, names = {}, {}, {}
     for _, n in ipairs(there or {}) do here[low(n)] = ns.shortName(n) end
     local rule = ns.raidRule(db, up.event)
@@ -351,8 +401,8 @@ function ns.raidRank(db, up, there)
             row.note = up.rolls[k] and ("paid, rolled %d"):format(up.rolls[k]) or "paid, no roll yet"
             row.why = ("Paid %d Souls, %s"):format(up.price or 0, up.rolls[k] and "rolled " .. up.rolls[k] or "no roll read")
         elseif up.rule == "dkp" then
-            row.score = ns.dkp(db, n) + (up.rolls[k] or 0) / 1000
-            row.note = ns.plural(ns.dkp(db, n), "point") .. (up.rolls[k] and (", rolled %d"):format(up.rolls[k]) or "")
+            row.score = ns.dkp(db, n)
+            row.note = ns.plural(row.score, "point")   -- a roll counts only between even points: ns.raidTie
             row.why = "The most points, " .. ns.dkp(db, n)
         else
             row.score = votes[k] or 0
@@ -361,8 +411,83 @@ function ns.raidRank(db, up, there)
         end
         rows[#rows+1] = row
     end
-    table.sort(rows, function(a, b) if (a.score or -1) ~= (b.score or -1) then return (a.score or -1) > (b.score or -1) end return a.who < b.who end)
-    return rows, rows[2] ~= nil and rows[1].score ~= nil and rows[1].score == rows[2].score, open
+    local edge = rankOf and rule and rule.edge or 0
+    if edge > 0 then ns.raidEdge(rows, edge, up.rule, rankOf) end
+    table.sort(rows, function(a, b)
+        if (a.score ~= nil) ~= (b.score ~= nil) then return a.score ~= nil end
+        if (a.guest or false) ~= (b.guest or false) and a.score then return not a.guest end
+        if a.score ~= b.score then return a.score > b.score end
+        if a.rank ~= b.rank then return (a.rank or 0) > (b.rank or 0) end
+        return a.who < b.who
+    end)
+    return rows, ns.raidTie(rows, up), open
+end
+-- Edge 1: rank among equal scores, and the highest says why. Edge 2: guests after members, except under Loot Council.
+function ns.raidEdge(rows, edge, key, rankOf)
+    local function at(row) local r = rankOf(row.who); return r and (RANK_AT[r] or .5) or 0 end
+    for _, a in ipairs(rows) do
+        if edge == 2 and key ~= "lc" then a.guest = at(a) == 0 or nil
+        elseif edge == 1 and a.score and not (key == "lc" and a.score == 0) then a.rank = at(a) end
+    end
+    for _, a in ipairs(rows) do
+        local beats, top, over = false, true, false
+        for _, b in ipairs(rows) do
+            if a.rank and b ~= a and b.score == a.score then beats, top = beats or a.rank > b.rank, top and a.rank > b.rank end
+            over = over or b.guest and not a.guest and a.score and b.score and b.score >= a.score
+        end
+        if beats and top then a.tag = "higher rank at a tie" elseif over then a.tag = "members before guests" elseif a.guest then a.note = a.note .. ", guest" end
+        if over and key == "dkp" then a.why = "Has " .. a.note end   -- a guest here holds as many points or more
+    end
+    for _, a in ipairs(rows) do if a.tag then a.note = a.note .. ", " .. a.tag; if a.why ~= "" then a.why = a.why .. ", " .. a.tag end end end
+end
+
+-- 0.252.0: rolls that break a tie at the top. A member's own rolls count in the order they were made: the first is the roll for
+-- the item, and each later one belongs to the next tie that member stands in (under DKP the first one too). Nothing here asks
+-- when a line arrived, so a late "need", "paid" or roll of another member gives the same answer on every addon. A roll nobody
+-- needs changes nothing, and is not shown.
+-- rows: best first. Sets ties (the tie rolls made) and again (must roll now) on a row. Returns whether it is still even.
+function ns.raidTie(rows, up)
+    local a, group, off = rows[1], {}, up.rule == "dkp" and 0 or 1
+    if not (a and a.score) then return false end
+    for _, b in ipairs(rows) do if b.score == a.score and b.rank == a.rank and b.guest == a.guest then group[#group+1] = b end end
+    if up.rule == "lc" or #group < 2 then return #group > 1 end
+    -- Who passes gives way, while another is left.
+    local stay = {}
+    for i, b in ipairs(group) do b.at = i; if up.need[low(b.who)] ~= false then stay[#stay+1] = b end end
+    for _, b in ipairs(group) do b.ties = {}; b.gone = #stay > 0 and up.need[low(b.who)] == false or nil end
+    local left, even = #stay > 0 and stay or group, false
+    for round = 1, 21 do
+        if #left < 2 then break end
+        local best, open = 0, false
+        for _, b in ipairs(left) do
+            local k = low(b.who)
+            local n = off + round
+            local roll = n == 1 and up.rolls[k] or n > 1 and ((up.more or {})[k] or {})[n - 1] or nil
+            b.ties[round] = roll
+            if roll then best = math.max(best, roll) else b.again, open = true, true end
+        end
+        if open then even = true break end
+        local top = {}
+        for _, b in ipairs(left) do if b.ties[round] == best then top[#top+1] = b end end
+        left = top
+    end
+    table.sort(group, function(x, y)
+        if x.gone ~= y.gone then return not x.gone end
+        for i = 1, 21 do
+            local m, n = x.ties[i] or 0, y.ties[i] or 0
+            if m ~= n then return m > n end
+        end
+        return x.at < y.at
+    end)
+    for i, b in ipairs(group) do
+        rows[i] = b
+        if #b.ties > 0 then
+            local text = (#b.ties > 1 and ", tie rolls " or ", tie roll ") .. table.concat(b.ties, " and ")
+            b.note, b.why = b.note .. text, b.why .. text
+        end
+        if b.again then b.note = b.note .. (off + #b.ties == 0 and ", rolls now" or ", rolls again") end
+    end
+    return even or #left > 1
 end
 
 -- What the group hears about an item: up, a member's answer, and that it is over. Group messages are short.
@@ -371,7 +496,8 @@ function ns.raidItemText(kind, token, a, b, c)
     if kind == "need" then return ("RN:%d:%d"):format(token, a and 1 or 0) end
     -- 0.231.0, Souls roll. Older versions do not know these lines and ignore them.
     if kind == "upsouls" then return ("RS:%d:%d:%d:%s"):format(token, a and 1 or 0, b or 0, c):sub(1, 250) end
-    if kind == "paid" then return ("RP:%d"):format(token) end
+    -- 0.252.0: a = how many rolls this member made before paying. They count for nothing, on every addon the same.
+    if kind == "paid" then return (a or 0) > 0 and ("RP:%d:%d"):format(token, a) or ("RP:%d"):format(token) end
     if kind == "won" then return ("RW:%d:%s"):format(token, tostring(a)):sub(1, 250) end
     return ("RX:%d"):format(token)
 end
@@ -380,8 +506,8 @@ function ns.raidItemRead(text)
     if token then return ns.RAID_RULE_BY[rule] and {kind = "up", token = tonumber(token), rule = rule, id = tonumber(id) > 0 and tonumber(id) or nil, item = item} or nil end
     local st, top, sid, sitem = text:match("^RS:(%d+):([01]):(%d+):(.+)$")
     if st then return {kind = "up", token = tonumber(st), rule = "souls", top = top == "1", id = tonumber(sid) > 0 and tonumber(sid) or nil, item = sitem} end
-    local pt = text:match("^RP:(%d+)$")
-    if pt then return {kind = "paid", token = tonumber(pt)} end
+    local pt, early = text:match("^RP:(%d+):?(%d*)$")
+    if pt then return {kind = "paid", token = tonumber(pt), early = tonumber(early) or 0} end
     local wt, won = text:match("^RW:(%d+):(.+)$")
     if wt then return {kind = "won", token = tonumber(wt), who = won} end
     local t2, yes = text:match("^RN:(%d+):([01])$")
@@ -408,7 +534,7 @@ function ns.dkpRead(text)
     if not who or why == "" then return nil end
     return who, tonumber(pts), why
 end
-ns.PRACTICE_RAIDLOOT = {"rule", "reserve", "start", "item", "give", "council", "vote", "souls", "points", "fix"}
+ns.PRACTICE_RAIDLOOT = {"rule", "reserve", "addon", "start", "item", "give", "council", "vote", "souls", "points", "fix"}
 
 ns.addFeature({key = "raidloot", name = "Raid loot rules", line = "One loot rule for each raid, reserves, raid points, private votes and a loot book", group = "PvE", head = "Raid night", guild = true})
 ns.addAlert({key = "raidrule", name = "A raid's loot rule is set or changed", feature = "raidloot", group = "PvE", sound = "rush", cooldown = 0})
