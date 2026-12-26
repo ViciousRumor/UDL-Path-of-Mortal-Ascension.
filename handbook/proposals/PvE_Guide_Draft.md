@@ -105,9 +105,10 @@ Don't know a word? Select it.
 - A Souls roll costs 100 Souls, or 250 for a top item. Inner Council can change both.
 - Soft Reserve: open the raid on the Calendar, select Reserve and name an item. It closes when the raid starts.
 - DKP: you earn raid points for attending a raid and for each boss, and spend them on items. They are never Favor. Inner Council may give them another name.
-- Points for attending count once for each raid, and once for each boss, even if two Officers give them.
+- Points for attending and for a boss count once for each member, even if two Officers give them. The earliest line that names you counts.
 - Inner Council may set a cap, the most raid points you can hold, and a part of them you lose each Monday. A change counts from the next points given.
 - An item's name in a loot box is its real link. Put the mouse on it to see it beside what you wear. Click to keep both open.
+- You put the item up yourself? Say I want it, Roll or Pass in your own box.
 - Even at the top? Those members roll again until one is ahead. Under DKP, members with the same points roll. Under Loot Council the Officers decide.
 - Guild rank on raid items: Inner Council decides if it does nothing, breaks a tie, or puts members before guests. It is locked with the raid's loot rule.
 - Crafting materials: once Inner Council has picked, the raid shows where they go: a roll at the end, the guild bank, or the loot master decides.

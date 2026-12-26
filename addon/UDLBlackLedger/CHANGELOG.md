@@ -9,14 +9,15 @@ Raid points
 - Name of the points: raid points, Guild Points, Bone Points, Grave Points or loot points. They are never Favor.
 - The cap, the most points a member can hold, and the part of unused points lost each Monday. There is no cap and no loss until Inner Council sets one.
 - A new cap or weekly loss counts from the next points given. The change itself takes no points from anyone. From then on, the weekly loss is a part of all your unused points.
-- Points for attending count once for each raid, and once for each boss, also when two Officers give them. The first line counts. The other stays in the book and says so. Some totals go down on the day you update.
+- Two Officers gave points for the same raid or boss? They count once for each member, from the earliest line that names them. Every line stays in the book, and one that adds nobody says so. Some totals go down on the day you update.
 - The alert for new points also says how many you have.
-- When an Officer steps down or leaves, their loot book is passed on, so new members see the same points.
+- When an Officer steps down or leaves, their loot book, loot rules and loot settings are passed on, so new members see the same points.
 
 Raid items
 - Both rings, both trinkets and both one-handed weapons you wear show beside the item.
 - Click an item's name to keep its tooltips open. A second click closes them. Shift-click puts the link in your chat line.
 - It works in the loot book, for reserves and for items to put up. Say it sends the link to raid chat.
+- You put the item up? Your own box has I want it and Pass too, or Roll and Pass under a Soft Reserve.
 - Even at the top? The box asks those members to roll again, until one is ahead. Under DKP, members with the same points roll.
 - Guild rank on raid items: it does nothing, it breaks a tie, or members go before guests.
 - Crafting materials: rolled at the end, to the guild bank, or the loot master decides. The raid shows what was chosen.

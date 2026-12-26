@@ -837,7 +837,15 @@ function G.rlLeadBox(event)
         end
         local rows, tie, open = G.rlRows()
         out[1] = {text = "Who should get it", color = {.94, .84, .56}, buttons = {{"Say it", G.rlCall, nil, nil, "Tells the raid chat who rolls or asks"}, {"Drop", function() G.rlOver(); return "Nothing is up" end, nil, nil, "Takes the item down. Nothing is written"}}}
-        if ns.reserveRule(up.rule) then out[#out+1] = {text = open and "Nobody here reserved it, so all who need it roll" or "They reserved it and roll"} end
+        -- 0.252.0: whoever puts an item up may ask for it like everyone, with the same words as in G.rlItemBox.
+        local mine, again = up.need[ns.lowName(me)], tie and up.rule ~= "lc" and G.rlAgain(rows)
+        local pass = {"Pass", function() return G.rlNeed(false) end, nil, mine == false}
+        if ns.reserveRule(up.rule) then
+            local named = open
+            for _, x in ipairs(rows) do named = named or ns.sameName(x.who, me) end
+            out[#out+1] = {text = open and "Nobody here reserved it, so all who need it roll" or "They reserved it and roll",
+                buttons = named and not again and {{"Roll", G.rlRoll, nil, up.rolls[ns.lowName(me)] ~= nil}, pass} or nil}
+        end
         if up.rule == "souls" then
             out[#out+1] = {text = ("%s: %d Souls to roll. Those who paid are listed"):format(up.top and "Top item" or "Item", up.price),
                 buttons = {{"Pay and roll", G.rlPayRoll, nil, up.paid[ns.lowName(me)] == true, "You pay like everyone. Only the winner's Souls stay spent"}}}
@@ -845,10 +853,12 @@ function G.rlLeadBox(event)
         if up.rule == "dkp" then
             out[#out+1] = {text = ("Price: %d %s"):format(up.price, ns.ptsWord(db)), buttons = {{"Less", function() up.price = math.max(0, up.price - 5) end}, {"More", function() up.price = up.price + 5 end}}}
         end
+        if (up.rule == "dkp" or up.rule == "lc") and not again then
+            out[#out+1] = {text = up.rule == "dkp" and ("You have %d %s"):format(ns.dkp(db, me), ns.ptsWord(db)) or "Say if you want it", buttons = {{"I want it", function() return G.rlNeed(true) end, nil, mine == true}, pass}}
+        end
         if tie then
-            local again = up.rule ~= "lc" and G.rlAgain(rows)
             out[#out+1] = {text = up.rule == "lc" and "The votes are even" or G.rlTieText(rows), color = {.94, .60, .45}}
-            if again then out[#out+1] = {text = again, color = {.94, .84, .56}, buttons = {{"Roll", G.rlRoll}}} end
+            if again then out[#out+1] = {text = again, color = {.94, .84, .56}, buttons = {{"Roll", G.rlRoll}, pass}} end
         end
         for i, x in ipairs(rows) do
             local b = {{"Give", function() return G.rlGive(x.who, x.why) end}}
@@ -960,7 +970,7 @@ function G.rlNeed(yes)
     up.need[ns.lowName(me)] = yes
     if not G.practice then G.groupSay("raidneed", ns.raidItemText("need", up.token, yes)) end
     G.groupDraw()
-    return yes and "You want it. The leader sees it" or "You pass"
+    return yes and (ns.sameName(up.lead or "", me) and "You want it. Your name is on the list" or "You want it. The leader sees it") or "You pass"
 end
 -- The game rolls. The addon only reads the line it prints.
 function G.rlRoll()

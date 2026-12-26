@@ -17679,6 +17679,79 @@ do
     slash("test raidloot"); PVE.has(PVE.box(rumor), "Morth: rolled 71 and 10 bonus"); rumor.ns.panelEnv.G.boxHide(); rumor.ns.panelEnv.G.rl = nil
 end
 do
+    -- 0.252.0: whoever puts an item up may ask for it in their own box, under every rule.
+    local G, PE, rns = PVE.open(rumor)
+    local slash, ev = rumor.env.SlashCmdList.UDLBLACKLEDGER, "EV-practice-raid"
+    slash("practice officer"); G.practiceRaidLoot()
+    local my, mate = rns.lowName(PE.me), G.practice.party[1]
+    local function put(rule, item) G.rlPick(PE.db.events[ev], rule); G.rlUp(ev, item); G.rlLeadBox(ev); return PVE.box(rumor) end
+    G.rlReserve(ev, {{item = "Mine"}})
+    for _, rule in ipairs({"dkp", "lc"}) do
+        local words = rule == "dkp" and "You have 0 raid points\n[I want it]\n[Pass]" or "Say if you want it\n[I want it]\n[Pass]"
+        PVE.has(put(rule, "Test Ring"), words); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
+        check(PVE.press(rumor, "I want it") and G.rl.need[my] == true and G.boxIs("raidlead"), rule .. ": asked, and the box stays")
+        PVE.has(PVE.box(rumor), "[> I want it]\n[Pass]"); PVE.has(PVE.box(rumor), PE.me .. (rule == "dkp" and ": 0 points\n[Give]" or ": 0 votes\n[Vote]\n[Give]")); PVE.has(PE.status:GetText(), "Your name is on the list")
+        check(PVE.press(rumor, "Pass") and G.rl.need[my] == false and G.boxIs("raidlead"), rule .. ": passed"); PVE.has(PVE.box(rumor), "[I want it]\n[> Pass]"); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
+        G.rlOver()
+    end
+    -- Loot Council: an Officer who asks votes as before.
+    put("lc", "Test Ring"); PVE.press(rumor, "I want it"); G.rl.need[rns.lowName(mate)] = true; G.boxFill()
+    check(PVE.press(rumor, "Vote", mate) and G.rl.votes[my] == mate, "a vote for another"); PVE.has(PVE.box(rumor), mate .. ": 1 vote\n[> Vote]\n[Give]"); PVE.has(PVE.box(rumor), PE.me .. ": 0 votes\n[Vote]\n[Give]"); G.rlOver()
+    -- DKP: even with another, the leader rolls or passes in one row.
+    put("dkp", "Test Ring"); PVE.press(rumor, "I want it"); G.rl.need[rns.lowName(mate)] = true; G.boxFill()
+    PVE.has(PVE.box(rumor), "You are even. Roll now\n[Roll]\n[Pass]"); PVE.lacks(PVE.box(rumor), "I want it"); G.rlRolled(mate, 101)
+    check(PVE.press(rumor, "Roll") and G.rlRows()[1].who == mate and #G.rlRows()[2].ties == 1, "rolled for the tie"); PVE.has(PVE.box(rumor), "[> I want it]\n[Pass]"); G.rlOver()
+    put("dkp", "Test Ring"); PVE.press(rumor, "I want it"); G.rl.need[rns.lowName(mate)] = true; G.boxFill(); check(PVE.press(rumor, "Pass") and #G.rlRows() == 1 and G.rlRows()[1].who == mate, "or gives way"); G.rlOver()
+    -- Soft Reserve: Roll for who reserved it, or for all when nobody did.
+    for _, rule in ipairs({"sr", "srb"}) do
+        PVE.has(put(rule, "Mine"), "They reserved it and roll\n[Roll]\n[Pass]"); check(PVE.press(rumor, "Roll") and G.rl.rolls[my] ~= nil and G.rlRows()[1].who == PE.me, rule .. ": their own reserve")
+        local n = G.rl.rolls[my]; PVE.has(PVE.box(rumor), "[> Roll]\n[Pass]"); PVE.press(rumor, "Roll"); check(G.rl.rolls[my] == n and #(G.rl.more[my] or {}) == 0, "one roll"); G.rlOver()
+        PVE.has(put(rule, "Nobody's"), "Nobody here reserved it, so all who need it roll\n[Roll]\n[Pass]"); check(PVE.press(rumor, "Roll") and G.rlRows()[1].who == PE.me, rule .. ": open to all"); G.rlOver()
+        G.rl = nil; G.practiceHear(mate, "udl.raid-reserve", {event = ev, items = {{i = "Theirs"}}, when = G.realmNow()})
+        PVE.has(put(rule, "Theirs"), "They reserved it and roll\n" .. mate .. ": no roll yet"); PVE.lacks(PVE.box(rumor), "[Roll]"); PVE.lacks(PVE.box(rumor), "[Pass]"); G.rlOver()
+    end
+    PVE.has(put("souls", "Test Helm"), "[Pay and roll]"); PVE.lacks(PVE.box(rumor), "I want it"); PVE.lacks(PVE.box(rumor), "[Roll]"); G.rlOver()
+    PVE.close(rumor)
+    -- Three real addons: what the leader asks reaches the others, and all have the same order.
+    local cs, keep, heard = {rumor, vigil, morth}, {}, {}
+    local names = {Rumor = rumor, Vigil = vigil, Morth = morth}
+    local when = rumor.ns.panelEnv.G.realmNow()
+    for name, c in pairs(names) do
+        local P = c.ns.panelEnv; local g, d = P.G, P.db
+        keep[name] = {there = g.rlThere, say = g.groupSay, roll = c.env.RandomRoll, prac = g.practice, on = g.rlOn, tonight = g.rlTonight, rl = g.rl}
+        g.practice, g.rl = nil, nil
+        g.rlOn, g.rlThere = function() return true end, function() return {"Rumor", "Vigil", "Morth"} end
+        g.groupSay = function(_, text) heard[#heard+1] = name .. " " .. text; for _, o in pairs(names) do o.ns.panelEnv.G.rlGroupHeard(text, name .. "-Forever") end end
+        c.env.RandomRoll = function() for _, o in pairs(names) do o.ns.panelEnv.G.rlRolled(name, keep.next) end end
+    end
+    local function rule(key)
+        for _, c in ipairs(cs) do c.ns.pvePart(c.ns.panelEnv.db, "rules")["EV-lead"] = {rule = key, n = 1, bonus = 10, by = "Rumor", at = 1, when = when, starts = when, title = "Lead", place = "", org = "Rumor", log = {}, price = 100, top = 250, edge = 0, mats = 0} end
+    end
+    local function order(c) local out = {}; for _, x in ipairs(c.ns.panelEnv.G.rlRows()) do out[#out+1] = x.who .. ": " .. x.note end return table.concat(out, ", ") end
+    local function same(words, why) for _, c in ipairs(cs) do check(order(c) == words, why .. ": " .. order(c)) end end
+    local L = rumor.ns.panelEnv.G
+    for _, key in ipairs({"dkp", "lc"}) do
+        rule(key); L.rlUp("EV-lead", "Lead Ring"); L.rlLeadBox("EV-lead"); check(vigil.ns.panelEnv.G.rl and vigil.ns.panelEnv.G.rl.rule == key, key .. " is up everywhere")
+        check(PVE.press(rumor, "I want it"), "the leader asks"); check(heard[#heard] == ("Rumor RN:%d:1"):format(L.rl.token), heard[#heard])
+        same(key == "dkp" and "Rumor: 0 points" or "Rumor: 0 votes", key)
+        local V = vigil.ns.panelEnv.G; V.rlItemBox(); PVE.has(PVE.box(vigil), key == "lc" and "Rumor wants it" or "Rumor: 0 points"); check(PVE.press(vigil, "I want it"), "a member asks")
+        if key == "dkp" then
+            PVE.has(PVE.box(rumor), "You are even. Roll now\n[Roll]\n[Pass]"); keep.next = 40; PVE.press(rumor, "Roll"); keep.next = 70; V.rlRoll(); same("Vigil: 0 points, tie roll 70, Rumor: 0 points, tie roll 40", "the tie")
+        else
+            PVE.press(rumor, "Vote", "Vigil"); V.rlItemBox(); PVE.lacks(PVE.box(vigil), "vote:"); PVE.lacks(PVE.box(vigil), "1 vote"); check(next(V.rl.votes) == nil and next(morth.ns.panelEnv.G.rl.votes) == nil, "votes stay private")
+        end
+        PVE.press(rumor, "Pass"); check(V.rl.need.rumor == false, "and passes"); L.rlOver(); check(V.rl == nil, "down everywhere")
+    end
+    for _, key in ipairs({"sr", "srb"}) do
+        rule(key); L.rlUp("EV-lead", "Lead Ring"); L.rlLeadBox("EV-lead"); keep.next = 33; check(PVE.press(rumor, "Roll"), key .. ": the leader rolls"); same("Rumor: rolled 33", key); L.rlOver()
+    end
+    for name, c in pairs(names) do
+        local g, k = c.ns.panelEnv.G, keep[name]
+        g.boxHide(); c.ns.pvePart(c.ns.panelEnv.db, "rules")["EV-lead"] = nil
+        g.rlThere, g.groupSay, c.env.RandomRoll, g.practice, g.rlOn, g.rlTonight, g.rl = k.there, k.say, k.roll, k.prac, k.on, k.tonight, k.rl
+    end
+end
+do
     -- 0.252.0: the name of the points, the cap and the weekly loss.
     local ns = vigil.ns
     local MON = 1800230400   -- Monday 18 January 2027, 00:00 UTC
