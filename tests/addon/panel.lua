@@ -22245,5 +22245,30 @@ do
     check(ns.FEATURE_BY.deedqueue and ns.TEST_BY.fit and not ns.TEST_BY.titlebar, "the count that works and the fit test stay")
     check(db.ui.emblem == nil and db.ui.recent == nil, "nothing is saved for them")
 end
+-- 0.246.0: small fixes.
+do
+    local ns, G, db, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv.db, rumor.ns.panelEnv
+    local function countOf(text)
+        for _, seg in ipairs(pe.richParse(text)) do if seg.kind == "header" then return seg.count end end
+    end
+    check(countOf("Title\nThis week:\n  Plain words\n  More words") == 0, "plain words are not counted")
+    check(countOf("Title\nThis week:\n\226\128\162 One\n    its words\n\226\128\162 Two") == 2, "things in a list are")
+    check(countOf("Title\nLines:\n> One\n  Two\n  Three") == 3, "a list with a chosen line counts every line")
+    check(countOf("Title\nActive wars, 1 of 2:\n\226\128\162 One") == 0, "a heading that counts itself has no second count")
+    check(ns.battleWhen({when = "2026-12-28 20:00"}) == "28 Dec 20:00" and ns.battleWhen({when = "soon"}) == "soon", "a battle's start reads as a date")
+    -- A long name stays on its poster.
+    local keep = ns.blacklistNow
+    ns.blacklistNow = function() return {{name = "Gankorthemad", reason = "Kills recruits"}} end
+    G.openView("wars"); pe.refresh()
+    local p = G.blPosters[1]
+    check(p and p.shown and p.name.text == "Gankorthemad" and (tonumber((p.name:GetStringWidth())) or 0) <= p:GetWidth() - 10, "the name fits its poster")
+    ns.blacklistNow = keep; pe.refresh()
+    -- A switch that is part of another has no row while they are merged.
+    local row
+    for r, name in pairs(G.settingName) do if name == ns.FEATURE_BY.lockouts.name and G.settingMeta[r] and G.settingMeta[r].gone then row = r end end
+    check(row and G.settingMeta[row].gone() == (ns.switchHost(db.ui, "lockouts") ~= nil), "a merged switch leaves the list")
+    check(G.bnField.udlHint and G.groundPickField.udlHint, "both boxes say what goes in them")
+    G.openTab("home")
+end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

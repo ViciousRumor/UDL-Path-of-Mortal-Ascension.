@@ -1526,9 +1526,12 @@ function G.buildSettings()
         function() return "No notices in dungeons, raids, battlegrounds", G.switchWord(ui().quietInInstances) end)
     G.settingChoice("Big alerts", "Off", function() ui().bigAlerts = not ui().bigAlerts end,
         function() return "Flash important notices mid-screen", G.switchWord(ui().bigAlerts) end)
-    G.settingRow("Each kind of notice: its sound, and its color when it flashes mid-screen.")
     G.noticeButtons = {}
-    for _, kind in ipairs(G.NOTICE_KINDS) do
+    -- 0.246.0: records are chat lines with one switch, so they stand with the switches above, not among the rows of four.
+    local kinds = {"records"}
+    for _, kind in ipairs(G.NOTICE_KINDS) do if kind ~= "records" then kinds[#kinds+1] = kind end end
+    for i, kind in ipairs(kinds) do
+        if i == 2 then G.settingRow("Each kind of notice: its sound, and its color when it flashes mid-screen.") end
         local _, row = G.settingRow(G.NOTICE_NAMES[kind])
         G.noticeButtons[kind] = G.settingButton(row, 110, 76, "On", function()
             ui().notices[kind] = ui().notices[kind] == false

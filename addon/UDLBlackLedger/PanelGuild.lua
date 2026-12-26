@@ -363,6 +363,7 @@ end
 function G.calModern(cellW, gap, padX, gridBottom, week)
     local cv = views.calendar
     -- The month's name in the size of the buttons beside it.
+    G.calHeading.udlCentered = true
     if UDLFontNormal then G.calHeading:SetFontObject(UDLFontNormal) end
     if not cv.mGrid then
         for _, name in ipairs({"mGrid", "mDay"}) do

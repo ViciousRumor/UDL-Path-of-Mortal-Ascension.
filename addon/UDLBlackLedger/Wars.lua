@@ -281,9 +281,3 @@ function ns.topOf(map, n)
     while #out > (n or 5) do table.remove(out) end
     return out
 end
--- A bar of 20 for the goal: # done, _ to go.
-function ns.goalBar(w)
-    if w.goal ~= "kills" or (w.count or 0) <= 0 then return "" end
-    local done = math.min(20, math.floor(w.us.total * 20 / w.count))
-    return "[" .. ("#"):rep(done) .. ("_"):rep(20 - done) .. "]"
-end

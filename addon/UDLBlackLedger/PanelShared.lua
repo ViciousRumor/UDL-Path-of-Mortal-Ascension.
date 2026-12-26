@@ -301,15 +301,21 @@ function richParse(value, book)
             end
         end
     end
-    -- Each heading counts the items beneath it, up to the next gap or heading.
+    -- Each heading counts the items beneath it, up to the next gap or heading. 0.246.0: things in a list only,
+    -- never a line of plain words, and nothing where the heading says "0 of 3" itself. A list with a chosen line
+    -- counts every line of it.
+    local LISTED = {bullet = true, num = true, trow = true, check = true, quest = true, chosen = true}
     for i, seg in ipairs(out) do
         if seg.kind == "header" then
-            local n, only = 0, nil
+            local n, only, plain, chosen = 0, nil, 0, false
             for k = i + 1, #out do
                 local kk = out[k].kind
                 if kk == "gap" or kk == "header" then break end
-                if kk ~= "skip" and kk ~= "thead" then n = n + 1; only = out[k] end
+                if LISTED[kk] and not (kk == "bullet" and out[k].deep) then n = n + 1; only = out[k]; chosen = chosen or kk == "chosen"
+                elseif kk == "indent" then plain = plain + 1 end
             end
+            if chosen then n = n + plain end
+            if seg.text:find("%d+ of %d+") then n = 0 end
             if n == 1 and G.saysEmpty(only.text) then n = 0 end
             seg.count = n
         end
@@ -4566,7 +4572,10 @@ function G.buildFoundationSettings(ui)
                 local host = ns.switchHost(ui(), f.key)
                 if host then return G.settingTwo(G.addonName(f.name, f.key), "now part of " .. ns.FEATURE_BY[host].name), ns.featureOn(ui(), f.key) and "On" or "Off" end
                 return G.settingTwo(G.addonName(f.name, f.key), f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
-            end) end
+            end)
+            -- 0.246.0: a switch that is part of another one now has no row of its own.
+            if ns.SWITCH_MERGES[f.key] then G.settingGone(function() return ns.switchHost(ui(), f.key) ~= nil end) end
+        end
     end
     G.buildHeads(ui)
     G.buildAddonSettings()
@@ -6072,6 +6081,11 @@ function G.fitProblems(key)
     local buttons, found = {}, {}
     local function rect(w)
         local l, r, b, t = w.GetLeft and w:GetLeft(), w.GetRight and w:GetRight(), w.GetBottom and w:GetBottom(), w.GetTop and w:GetTop()
+        -- 0.246.0: centered words are as wide as they read, not as wide as the room they stand in.
+        if l and r and w.udlCentered and w.GetStringWidth then
+            local wide = tonumber((w:GetStringWidth())) or 0
+            if wide > 0 and wide < r - l then l, r = (l + r - wide) / 2, (l + r + wide) / 2 end
+        end
         if l and r and b and t then return l, r, b, t end
     end
     local function walk(w, depth, fn)

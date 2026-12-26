@@ -1907,6 +1907,11 @@ function G.drawBlackList(list)
             p:SetSize(w, h)
             p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
             p.name:SetText(safeText(e.name))
+            -- 0.246.0: a long name is drawn smaller, then in the narrow font, so it stays on its poster.
+            for _, f in ipairs({{G.FONT_HEAD, 13}, {G.FONT_HEAD, 12}, {G.FONT_HEAD, 11}, {G.FONT_TEXT, 12}, {G.FONT_TEXT, 11}, {G.FONT_TEXT, 10}, {G.FONT_TEXT, 9}}) do
+                p.name:SetFont(f[1], f[2], "")
+                if (tonumber((p.name:GetStringWidth())) or 0) <= w - 12 then break end
+            end
             p.who:SetText(safeText(e.reason))
             local slain = false
             for _, war in ipairs(ns.activeWars(db)) do if war.slain[e.name:lower()] then slain = true end end
@@ -1933,7 +1938,7 @@ function G.warScoreLines(rows, w)
         return n
     end
     rows[#rows+1] = ("<%s>%s:"):format(safeText(w.guild), week and ", this week" or "")
-    rows[#rows+1] = ("  We %d, they %d. %s %s"):format(sum(w.us), sum(w.them), ns.warGoalText(w), ns.goalBar(w))
+    rows[#rows+1] = ("  We %d, they %d. %s"):format(sum(w.us), sum(w.them), ns.warGoalText(w))
     rows[#rows+1] = "  " .. safeText(w.grievance)
     if G.warView.mine then
         rows[#rows+1] = ("  Your kills: %d. Your deaths: %d"):format(w.us.members[me] or 0, w.them.members[me] or 0)
@@ -2072,14 +2077,13 @@ function G.refreshGrounds()
     local go = {}
     for _, st in ipairs(list) do
         local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and ns.hueText("bad", "ff4030") or "|cffd8cfc0"
-        rows[#rows+1] = "  " .. color .. ns.groundLine(st) .. "|r"
+        rows[#rows+1] = "\226\128\162 " .. color .. ns.groundLine(st) .. "|r"
         local top = {}
         for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
         if st.kills + st.deaths > 0 or #top > 0 then rows[#rows+1] = ("    %s, %s%s"):format(ns.plural(st.kills, "kill"), ns.plural(st.deaths, "death"), #top > 0 and (". Present: " .. table.concat(top, ", ")) or "") end
         local roads, pin = G.rdLine(st.zone)
         if roads then
-            roads = pin and st.zone .. ": " .. roads or roads
-            rows[#rows+1] = (pin and "\226\128\162 " or "    ") .. safeText(roads)
+            rows[#rows+1] = "    " .. safeText(roads)
             go[safeText(roads)] = pin and function() status:SetText(safeText(pin())) end
         end
     end
@@ -4473,7 +4477,7 @@ function G.buildSightSettings(ui)
     local lineButtons, rLines = {}, nil
     for i, p in ipairs(ns.SPLASH_PIECES) do
         local col = (i - 1) % 6
-        if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or i == 7 and "Dim: off" or "") end
+        if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or i == 7 and "Dim is off" or "") end
         lineButtons[i] = G.settingButton(rLines, 100 + col * 77, 75, p.name, function() ns.splashPieceFlip(ui(), p.key) end)
     end
     G.settingChoice("Splash rows", "Cards", function() local c = ns.splashConf(ui()); c.cards = c.cards == false end,
@@ -9514,7 +9518,7 @@ function G.figCells(key)
         return {{s.held, "Souls you hold"}, {ns.earnedSince(s, now - 7 * 86400), "earned in 7 days"}, {s.earned, "earned in all"}}
     elseif key == "battlegrounds" then
         local week = ns.recapTotals(db, now - 7 * 86400)
-        return {{week.matches, "matches, 7 days"}, {week.wins, "won"}, {week.hk, "honorable kills"}}
+        return {{week.matches, "matches"}, {week.wins, "won"}, {week.hk, "honorable kills"}}
     end
 end
 function G.figDrop(key)
