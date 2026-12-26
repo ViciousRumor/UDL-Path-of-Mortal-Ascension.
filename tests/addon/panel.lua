@@ -18565,8 +18565,6 @@ do
     check(#bd.bosses == 2 and ns.court(d)["Barrow Deeps"].Chillhowl and ns.court(d)["Barrow Deeps"]["Umbrinoth the Deep"] and not ns.courtFull(d, bd) and #ns.firstKills(d) == 3, "a listed raid"); ns.BRIEFINGS["Barrow Deeps"] = kept
     local old = {ui = {}, guildRuns = {{place = "Ragefire Chasm", kind = "party", by = "Ash", with = {"Bone", "Grim"}, start = T0 - 9000, bosses = {"Bazzalan"}}, {place = "Uldaman", kind = "party", by = "Ash", with = {}, start = T0, bosses = {"Revelosh"}}}}
     ns.courtSeed(old); check(ns.court(old)["Ragefire Chasm"].Bazzalan and not ns.court(old).Uldaman, "runs from before count once")
-    -- The rite: exactly one sample, not approved.
-    local s, sl, parts = ns.riteScene(1, "Onyxia"); check(#ns.BOSS_RITES == 1 and s.approved == false and parts == 3 and sl[4].text == "Onyxia does not know it yet." and select(2, ns.riteScene(1))[4].text == "The one ahead does not know it yet.", "one sample scene")
 
     -- On screen, in practice.
     local G, PE, rns = PVE.open(rumor)
@@ -18612,21 +18610,17 @@ do
     fl[#fl][2](); PVE.fill(rumor, "FirstLine", "For the Lord of Bones."); PVE.press(rumor, "Save line"); check(not G.boxIs("firstline"), "saved"); PVE.step(G.practiceCourt, "wrote a line"); fl = G.ntFirstLines(); check(fl[#fl][1] == "> Remove a line" and fl[#fl - 1][1] == "> Change your line", fl[#fl][1])
     fl[#fl][2](); PVE.has(PVE.box(rumor), "She fell once."); PVE.press(rumor, "Remove", "She fell once."); PVE.lacks(PVE.box(rumor), "She fell once."); PVE.has(PVE.box(rumor), "For the Lord of Bones."); G.boxHide()
     check(G.SAGA_MODES[G.sg.mode] == "First kills" and G.sgMode:GetText() == "Show: First kills", "the Saga Book shows it"); local title, cl = G.sagaChapter(); check(title:find("First kills", 1, true) and #cl >= 2, "and copies it"); G.sg.mode = 1; PE.refresh()
-    -- Boss rite: a click for each line, nothing sent in practice, nothing of a sample outside it.
-    PVE.step(G.practiceBossRite, "the sample scene is open"); PVE.has(PVE.box(rumor), "Sample. It waits for the owner's approval, so this is practice only"); check(PVE.press(rumor, "Speak") and #sent == 0, "practice only")
-    PVE.step(G.practiceBossRite, "part 2"); PVE.has(PVE.box(rumor), "[Emote]"); check(track():find("Boss rite: The Offering", 1, true), track()); G.boxHide()
-    slash("practice end")
-    G.boxHide(); if not G.practice then G.ntRiteOpen(); PVE.has(PVE.box(rumor), "Nothing of it can be sent"); PVE.lacks(PVE.box(rumor), "[Speak]"); check(not pcall(G.ntRiteSay, 1) and #sent == 0 and #G.ntRites() == 0, "a sample is never sent"); G.boxHide() end
+    G.boxHide(); slash("practice end"); G.boxHide()
     slash("practice reset"); slash("practice officer")
     -- Off means gone, and the guild switch.
     PVE.step(G.practiceRace, "posted a race"); PVE.step(G.practiceContest, "most ore")
-    for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
-    for _, w in ipairs({"Every group enters", "Counts: most ore", "Boss rite"}) do PVE.lacks(PVE.cal(rumor), w) end
-    said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and not table.concat(list, "/"):find("bingo", 1, true) and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntRiteOpen) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
+    for _, key in ipairs({"racenight", "contest", "bingo", "risencourt"}) do rns.setFeature(PE.db.ui, key, false) end; PE.refresh()
+    for _, w in ipairs({"Every group enters", "Counts: most ore"}) do PVE.lacks(PVE.cal(rumor), w) end
+    said = {}; list = {"Run of the week:"}; G.ntStand(list); G.ntDeed("level"); G.ntSagaModes(); G.ntTick(); check(track() == "" and #said == 0 and not table.concat(list, "/"):find("bingo", 1, true) and #G.SAGA_MODES == 3 and not pcall(G.ntBingoBox) and not pcall(G.ntOpenSaga, G.NT_COURT), "nothing left: " .. track())
     G.kind = 1; for _ = 1, #rns.EVENT_KINDS do G.kindNext(); check(G.ntKind() ~= "Race night" and G.ntKind() ~= "Guild contest", "not on the form") end; G.kind = 1
-    for _, key in ipairs({"racenight", "contest", "bingo", "risencourt", "bossrite"}) do rns.setFeature(PE.db.ui, key, true) end
+    for _, key in ipairs({"racenight", "contest", "bingo", "risencourt"}) do rns.setFeature(PE.db.ui, key, true) end
     for _, key in ipairs({"bingo", "contest"}) do check(rns.FEATURE_BY[key].guild, key); G.pveSet("guild:" .. key, 0); check(not G.featureOn(key), "off for the guild: " .. key); G.pveSet("guild:" .. key, 1); check(G.featureOn(key), "and on again") end
-    G.alert, env.SendChatMessage = keep, keepSay
+    check(#sent == 0, "nothing is said in chat"); G.alert, env.SendChatMessage = keep, keepSay
     PVE.close(rumor)
     -- Fish is told by your own Fishing cast. Another cast, another caster or half a minute ends it.
     local keepSpell = env.C_Spell
@@ -18796,7 +18790,7 @@ do
             tiercrew = {{function() G.ulTierBox() end, "ultier"}, {function() G.ulCrewBox() end, "ulcrew"}}, spelunker = {{function() G.ulSpelunkBox() end, "ulspelunk"}}, headturn = {{"headturnin", 1, "ulhead"}},
             repdrive = {{function() G.ulDriveBox() end, "uldrive"}}, chartworld = {{function() G.ldFinishAsk(1440) end, "zonedone"}, {function() G.ztBox(1440) end, "zonerares"}}, guildcamp = {}, zoneweek = {{function() G.ldPickBox(1) end, "zonepick"}},
             boundfive = {{function() G.ldInviteBox() end, "boundpick"}}, quietnight = {{"quiet", 1, "splash"}}, racenight = {}, bingo = {{function() G.ntBingoBox() end, "bingo"}},
-            contest = {{function() G.ntCountBox() end, "contestwhat"}}, risencourt = {{function() G.ntLineBox(f1) end, "firstline"}}, bossrite = {{function() G.ntRiteOpen(1) end, "bossrite"}},
+            contest = {{function() G.ntCountBox() end, "contestwhat"}}, risencourt = {{function() G.ntLineBox(f1) end, "firstline"}},
         }
         local n, real = 0, 0
         for _, head in ipairs(ns.PVE_HEADS) do
@@ -18838,7 +18832,7 @@ do
                 if #(list or {}) == 0 then check(next(keys) == nil, f.key .. " has no box of its own") end
             end
         end
-        check(n == 35 and real >= 25, "35 switches, and a real box for each that has one: " .. n .. " " .. real)
+        check(n == 34 and real >= 24, "34 switches, and a real box for each that has one: " .. n .. " " .. real)
         -- The Boss plan is shared by three switches: it loses the part of each, and leaves with the last.
         fresh(); slash("practice bossplan"); PVE.has(PVE.box(c), "First boss\n[Flask]\n[Resist]\n[Jobs]")
         ns.setFeature(ui, "flaskcalls", false); PE.refresh(); PVE.has(PVE.box(c), "First boss\n[Resist]\n[Jobs]", "Flask calls off: no Flask button")
@@ -22244,6 +22238,27 @@ do
     end
     check(ns.FEATURE_BY.deedqueue and ns.TEST_BY.fit and not ns.TEST_BY.titlebar, "the count that works and the fit test stay")
     check(db.ui.emblem == nil and db.ui.recent == nil, "nothing is saved for them")
+end
+-- 0.252.0: Boss rite is gone, and what an older version saved for it does no harm.
+do
+    local ns, G, db = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv.db
+    local slash, frame = rumor.env.SlashCmdList.UDLBLACKLEDGER, rumor.ns.panelEnv.frame
+    check(not ns.FEATURE_BY.bossrite and not ns.TEST_BY.bossrite and not ns.BOX_SWITCH.bossrite and not ns.PRACTICE_WALKS.bossrite and not G.slash.bossrite, "no switch, sample, box, walk or word")
+    check(ns.BOSS_RITES == nil and ns.riteScene == nil and G.practiceBossRite == nil and G.ntRiteOpen == nil and ns.readScene ~= nil, "its scenes are gone, and the Sermon keeps its reader")
+    for _, name in ipairs(ns.EVENT_PARTS) do check(type(G[name]) == "function", "an event part that exists: " .. name) end
+    local had = db.ui.features
+    db.ui.features = {}; for k, v in pairs(had or {}) do db.ui.features[k] = v end
+    for _, v in ipairs({true, false}) do
+        db.ui.features.bossrite = v; rumor.ns.panelEnv.refresh(); G.ntTick(); G.applyFeatureCards()
+        ns.dropGone(db.ui); check(db.ui.features.bossrite == nil, "a saved switch is dropped: " .. tostring(v))
+    end
+    local r = ns.readSetupText("BLSETUP1|Old|f=bingo:1,bossrite:1|g=|t=|h=|q=0"); check(r and r.features.bingo == true and r.features.bossrite == nil, "an old setup text leaves it out")
+    db.ui.features = had
+    -- The word does what any unknown word does: it opens the window, and closes it.
+    for _, word in ipairs({"bossrite", "nosuchword"}) do
+        frame:Hide(); slash(word); check(frame:IsShown(), word .. " opens the window"); slash(word); check(not frame:IsShown(), word .. " closes it")
+    end
+    check(ns.TEST_BY.nosuchword == nil and G.runTest("bossrite") == nil and G.runTest("nosuchword") == nil, "no sample by that name")
 end
 -- 0.246.0: small fixes.
 do

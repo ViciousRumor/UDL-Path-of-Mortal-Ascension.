@@ -1,7 +1,7 @@
 local _, ns = ...
 
--- Events and lore (0.190.0): Race night, Guild contest and Guild bingo, three new Bone Cards, the Risen Court with the page
--- of first kills, and the Boss rite. Souls and prestige marks only. Built on Pve.lua, Calendar.lua, Rites.lua and Runs.lua.
+-- Events and lore (0.190.0): Race night, Guild contest and Guild bingo, three new Bone Cards, and the Risen Court with the
+-- page of first kills. Souls and prestige marks only. Built on Pve.lua, Calendar.lua, Rites.lua and Runs.lua.
 local low, plain = ns.lowName, ns.plainName
 local function clean(x, n) return (tostring(x or ""):gsub("[%c|]", " "):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, n or 60)) end
 -- A list of names from a record: each a short text, at most so many. nil when it is not one.
@@ -517,36 +517,16 @@ function ns.firstLines(x)
     return out
 end
 
--- Boss rite: short scenes for a group before a boss, in the way the Sermon writes them. {boss} is the next boss, when known. ----------
--- approved = true only once the owner has approved the scene. Until then nothing of it is ever sent.
-ns.BOSS_RITES = {
-    {key = "offering", title = "The Offering", approved = false, text = [[
-1: Be still. Something ahead still draws breath.
-2*: lays a finger bone on the ground and bows their head.
-3: Myrkul, Lord of Bones, we bring you one more.
-2: {boss} does not know it yet.
-1*: draws the sign of the skull in the dust.
-3: Rise, Undead Lords. Collect what is owed.]]},
-}
-function ns.riteScene(i, boss)
-    local s = ns.BOSS_RITES[i]
-    if not s then return nil end
-    local lines, parts = ns.readScene((s.text:gsub("{boss}", function() return boss and clean(boss) or "The one ahead" end)))
-    return s, lines, parts
-end
-
 ns.PRACTICE_RACE = {"posted", "go", "inside", "results", "over"}
 ns.PRACTICE_CONTEST = {"posted", "start", "loot", "rivals", "over"}
 ns.PRACTICE_BINGO = {"card", "deed", "line"}
 ns.PRACTICE_CARDS = {"hand", "same", "break"}
 ns.PRACTICE_COURT = {"raised", "full", "raid", "lines"}
-ns.PRACTICE_RITE = {"scene", "speak"}
 
 ns.addFeature({key = "racenight", name = "Race night", line = "Groups start one dungeon at the same moment. Results come after they leave", group = "PvE", head = "Events and lore"})
 ns.addFeature({key = "bingo", name = "Guild bingo", line = "One card for the guild each week, on the Leaderboard. A line pays Souls", group = "PvE", head = "Events and lore", guild = true})
 ns.addFeature({key = "contest", name = "Guild contest", line = "One hour from the Calendar: most fish, most ore, or most of one item", group = "PvE", head = "Events and lore", guild = true})
 ns.addFeature({key = "risencourt", name = "The Risen Court", line = "Bosses raised for Myrkul and the First kill page, in the Saga Book", group = "PvE", head = "Events and lore"})
-ns.addFeature({key = "bossrite", name = "Boss rite", line = "Short scenes a group speaks before a boss, line by line, only when you click", group = "PvE", head = "Events and lore"})
 ns.addAlert({key = "racenight", name = "Race night: the start, and the result", feature = "racenight", group = "PvE", sound = "horn", cooldown = 0})
 ns.addAlert({key = "bingo", name = "Guild bingo: a line is finished", feature = "bingo", group = "PvE", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "contest", name = "Guild contest: the start, and the result", feature = "contest", group = "PvE", sound = "horn", cooldown = 0})

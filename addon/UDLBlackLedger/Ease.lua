@@ -388,7 +388,6 @@ ns.BUTTON_HELP = {
     ["Put out fire"] = "Takes your campfire off every member's map.",
     ["Use item"] = "The contest counts this item.",
     ["Save line"] = "Your line on the page of this first kill.",
-    ["Boss rite"] = "Short scenes a group speaks before a boss.",
     ["Copy to post"] = "Puts the Decree's words in a box to copy.",
     ["Save entry"] = "Keeps this page as you filled it in.",
     ["Fill from the Ledger"] = "Fills in what the Black Ledger already knows.",
