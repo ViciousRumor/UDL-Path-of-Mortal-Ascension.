@@ -282,7 +282,6 @@ ns.WORDS = {
     {"The Risen Court", "Every boss the guild kills is raised to serve Myrkul. See who is raised and who is missing", "Saga Book"},
     {"Raiser of the Court", "A prestige mark. You helped raise a boss of a dungeon whose every boss is raised", "Season"},
     {"First kills", "The guild's first kill of each raid boss: who was there, how many pulls and a line from each", "Saga Book"},
-    {"Boss rite", "A short scene a group speaks before a boss, one click for each line", "Current run tracker"},
     {"Souls leaderboard", "Each member's Souls held now and earned in all, for those who run the Black Ledger", "Leaderboard"},
     {"Medals", "With a guildmate: a banner for a first try, a dungeon with no deaths or a new best time", "Souls of the Slain"},
     {"First try", "A medal. A boss died on the first pull your group made on it. Pays once for each boss", "Souls of the Slain"},
@@ -397,7 +396,7 @@ ns.SCREEN_WORDS = {
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer of Bones", "Myrkul's Draft", "Draft Champion"},
     saga = {"The Risen Court", "First kills", "Saga Book", "Epithets"},
     standings = {"The Reaping", "Reputation drive"},
-    runs = {"Rise again", "Boss rite", "Attunement night", "Who can open it", "Class quest help", "Tier 0.5 crew", "Spelunker run", "Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
+    runs = {"Rise again", "Attunement night", "Who can open it", "Class quest help", "Tier 0.5 crew", "Spelunker run", "Stay or go", "Dungeon fill-in", "Word of thanks", "Worth going back", "Wanted gear", "Bad luck list", "Helping hand", "Dungeon mastery", "Time to play", "Hold the pull", "Getting closer", "Wipe breather", "Boss notebook", "What kills us", "Boss quiz", "Flask calls", "Boss jobs", "Resist check", "Finish the raid", "Group quests", "Elite quest groups", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Keys and attunements", "Unfinished business", "Raid fill-ins", "Raid ID", "Boss briefing", "Summon line", "Ready check plus", "Group pace", "Time check", "First run bonus", "What went wrong", "Ghost run"},
     bonedeck = {"One Calling", "Borrowed Hands", "The Least Shall Lead", "Bone Deck", "Bone Card", "PvP cards", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Quiet night", "Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }

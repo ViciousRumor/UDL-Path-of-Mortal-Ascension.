@@ -636,7 +636,7 @@ function ns.findItems(items, query, limit)
 end
 -- 0.245.0: options that did nothing any more are gone, and so is what was saved for them.
 ns.GONE_UI = {"emblem", "emblemSize", "mandatoryEdge", "duelPublic", "recent"}
-ns.GONE_SWITCHES = {"recent", "winsize", "titlebar"}
+ns.GONE_SWITCHES = {"recent", "winsize", "titlebar", "bossrite"}
 function ns.dropGone(ui)
     for _, k in ipairs(ns.GONE_UI) do ui[k] = nil end
     if type(ui.features) == "table" then for _, k in ipairs(ns.GONE_SWITCHES) do ui.features[k] = nil end end

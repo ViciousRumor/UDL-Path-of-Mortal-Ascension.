@@ -218,7 +218,7 @@ function G.ntContestTick(now)
     end
 end
 
--- The Current run tracker: a race, a contest and the Boss rite. ------------------------------------------------------------------------
+-- The Current run tracker: a race and a contest. ------------------------------------------------------------------------
 function G.ntTrackRows(add)
     if not (db and db.ui and me) then return end
     local now, a = G.serverNow(), ns.runs(db).active
@@ -247,7 +247,6 @@ function G.ntTrackRows(add)
             end
         end
     end
-    if G.ntRiteNow() then add({"Boss rite: " .. safeText(ns.BOSS_RITES[G.ntRites()[1]].title), nil, "ntrite", "Open"}) end
 end
 
 -- Guild bingo. ---------------------------------------------------------------------------------------------------------------------------
@@ -485,66 +484,6 @@ function G.ntCutBox(f)
     end})
 end
 
--- Boss rite. -----------------------------------------------------------------------------------------------------------------------------------
--- The scenes that may be spoken: those the owner approved, and in practice the sample too.
-function G.ntRites()
-    local out = {}
-    if G.ntOn("bossrite") then for i, s in ipairs(ns.BOSS_RITES) do if s.approved or G.practice then out[#out+1] = i end end end
-    return out
-end
-function G.ntRiteNow() return #G.ntRites() > 0 and (G.practice and G.practice.rite or not G.practice and G.groupSize() > 1 and (G.instanceKind() == "party" or G.instanceKind() == "raid")) or false end
-function G.ntRiteBoss()
-    local a = ns.runs(db).active
-    if G.rrNext and G.instanceKind() == "raid" then local ok, boss = pcall(G.rrNext); if ok and boss then return boss end end
-    local place = a and ns.briefingDungeon(a.place)
-    return place and ns.nextBoss(ns.briefingBosses(db, place), a.bosses) or nil
-end
-function G.ntRiteOpen(i)
-    assert(G.ntOn("bossrite"), G.pveOffLine("bossrite"))
-    G.ntRiteAt, G.ntRiteSaid = i or G.ntRites()[1] or 1, {}
-    G.ntRitePart = G.ntRitePart or 1
-    return G.pveBox({key = "bossrite", title = function() return "Boss rite: " .. ns.BOSS_RITES[G.ntRiteAt].title end, line = function()
-        if ns.BOSS_RITES[G.ntRiteAt].approved then return "Agree who has which part. Nothing is said until you click" end
-        return "Sample. It waits for the owner's approval" .. (G.practice and ", so this is practice only" or ". Nothing of it can be sent")
-    end, rows = G.ntRiteLines})
-end
-function G.ntRiteLines()
-    local s, lines, parts = ns.riteScene(G.ntRiteAt, G.ntRiteBoss())
-    local out, may, pick = {}, s.approved or G.practice ~= nil, {}
-    G.ntRitePart = math.min(G.ntRitePart, parts)
-    if #ns.BOSS_RITES > 1 then out[1] = {text = ("Scene %d of %d"):format(G.ntRiteAt, #ns.BOSS_RITES), buttons = {{"Next scene", function() G.ntRiteAt, G.ntRiteSaid = G.ntRiteAt % #ns.BOSS_RITES + 1, {} end}}} end
-    if may then
-        for i = 1, parts do pick[i] = {"Part " .. i, function() G.ntRitePart = i end, false, G.ntRitePart == i, "See part " .. i .. " with its buttons."} end
-        out[#out+1] = {buttons = pick}
-    end
-    for n, l in ipairs(lines) do
-        local mine = may and l.part == G.ntRitePart
-        for k, w in ipairs(ns.wrapWords(l.text, 50)) do
-            out[#out+1] = {text = (k == 1 and l.part .. ": " .. (l.emote and "(emote) " or "") or "    ") .. w, color = G.ntRiteSaid[n] and {.55, .52, .47} or mine and {.94, .84, .56} or nil,
-                buttons = k == 1 and mine and {{l.emote and "Emote" or "Speak", function() return G.ntRiteSay(n) end, false, false, l.emote and "Your character does this, for all near you." or "Your character says this, for all near you."}} or nil}
-        end
-    end
-    return out
-end
-function G.ntRiteSay(n)
-    assert(G.ntOn("bossrite"), G.pveOffLine("bossrite"))
-    local s, lines = ns.riteScene(G.ntRiteAt, G.ntRiteBoss())
-    local l = assert(s and lines[n], "No such line")
-    assert(s.approved or G.practice, "This sample waits for the owner's approval. Nothing was sent")
-    if G.practice then G.practiceSay((l.emote and "you emote: " or "you say: ") .. l.text)
-    else
-        assert(G.chatLocked() ~= true, "The game holds chat in here now. Try again after the fight")
-        SendChatMessage(l.text, l.emote and "EMOTE" or "SAY")
-    end
-    G.ntRiteSaid[n] = true
-    return nil
-end
--- Beside the Sermon, on its event.
-function G.ntRiteRows(e)
-    if not (G.ntOn("bossrite") and e.kind == "Sermon") or e.cancelled then return {} end
-    return {{text = "Boss rite: a short scene for a group before a boss", buttons = {{"Boss rite", function() G.ntRiteOpen() end, "Short scenes a group speaks before a boss."}}}}
-end
-
 -- The Bone Deck's new cards need the classes and the leader's level.
 function G.ntCtx(ctx)
     if G.practice and G.ntPretend then return G.ntPretend end
@@ -589,7 +528,7 @@ function G.ntTick()
     end
     -- The tracker counts by itself while a race or a contest is near.
     local rows = {}
-    if G.ntOn("racenight") or G.ntOn("contest") or G.ntOn("bossrite") then pcall(G.ntTrackRows, function(r) rows[#rows+1] = r[1] end) end
+    if G.ntOn("racenight") or G.ntOn("contest") then pcall(G.ntTrackRows, function(r) rows[#rows+1] = r[1] end) end
     local text = table.concat(rows, "\n")
     if text ~= G.ntShown then G.ntShown = text; G.groupDraw() end
 end
@@ -773,22 +712,4 @@ function G.practiceCourt()
         G.ntOpenSaga(G.NT_FIRST)
     end
     return G.practiceTold("court", n, #ns.PRACTICE_COURT, line)
-end
-function G.practiceBossRite()
-    local P, step, n = G.practiceStep("bossrite", ns.PRACTICE_RITE, G.ntOn("bossrite"), "Boss rite")
-    if not P then return false, step end
-    P.rite = true
-    local line
-    if step == "scene" then
-        G.ntRitePart = 1
-        G.ntRiteOpen()
-        line = "the sample scene is open. Pick a part and click its lines. In practice nothing is sent"
-    else
-        if not G.boxIs("bossrite") then G.ntRiteOpen() end
-        G.ntRitePart = 2
-        G.boxFill()
-        line = "part 2 of the scene: one emote and one line to speak"
-    end
-    G.groupDraw()
-    return G.practiceTold("bossrite", n, #ns.PRACTICE_RITE, line)
 end
