@@ -571,7 +571,8 @@ function G.stEven(s, picks)
     return out, math.min(wide, 200)
 end
 function G.stDress(s, room)
-    local C, picks = ns.MODERN_COLORS, G.stPicks()
+    -- A feature switch that shares its name with a list (Flood limit) stays a switch.
+    local C, picks = ns.MODERN_COLORS, #ns.headFeatures(s.text) > 0 and {} or G.stPicks()
     local nameW, at, step = 124, 140, ns.MODERN_ROW
     G.face(s.label, 11, true)
     s.label:SetText(s.text:upper())
@@ -602,7 +603,7 @@ function G.stDress(s, room)
             n = G.floatText(s.host, 13, false, C.text)
             n:SetWidth(nameW)
             if n.SetWordWrap then n:SetWordWrap(true) end
-            if n.SetMaxLines then n:SetMaxLines(2) end
+            if n.SetMaxLines then n:SetMaxLines(3) end
             s.stNames[k] = n
         end
         f:SetShown(not gone)
@@ -641,7 +642,7 @@ function G.stDress(s, room)
             -- A row whose words take two lines is a little taller, so no line touches the next row.
             if not quiet then tall = tonumber((f:GetStringHeight())) or 0 end
             if n then tall = math.max(tall, tonumber((n:GetStringHeight())) or 0) end
-            local high = tall > 20 and step + 7 or step
+            local high = tall > 36 and math.ceil(tall) + 8 or tall > 20 and step + 7 or step
             local y = -deep - high / 2
             deep = deep + high
             for _, p in ipairs(shown) do

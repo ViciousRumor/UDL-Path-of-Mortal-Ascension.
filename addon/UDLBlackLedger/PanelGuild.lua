@@ -5089,6 +5089,7 @@ function G.recruitTabs()
         b:SetShown(on)
         b:SetText(b.name .. (b.key == "interested" and new > 0 and " " .. new or ""))
         if b.key == G.recruitTab then pcall(b.LockHighlight, b) else pcall(b.UnlockHighlight, b) end
+        G.openPill(b, b.key == G.recruitTab)
     end
     G.recruitHeading:ClearAllPoints()
     G.recruitHeading:SetPoint("TOPLEFT", views.recruitment, "TOPLEFT", on and 206 or 0, on and -3 or 0)

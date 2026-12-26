@@ -2322,7 +2322,7 @@ function G.lfgModern()
     if head ~= "" then
         local pre = head:find("sign%-up") ~= nil
         M.count = head:gsub("^Looking for group %- ", "")
-        M.words = M.count .. (pre and ". Select a sign-up to join or leave, a member to whisper them." or ". Select a member to whisper them.")
+        M.words = M.count .. (pre and ". Select one to join or whisper" or ". Select one to whisper")
         G.lfgHeading:SetText(""); G.lfgHelp:SetText("")
     end
     M.line:SetText(M.words or "")
@@ -7399,7 +7399,7 @@ ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt
     empty = function()
         if #G.boardRows() > 0 or #G.outsideOpen() > 0 then return nil end
         if cards.placebounty:IsShown() then
-            return "No bounty is open. Mark an enemy for death and the guild hunts them", "Place bounty", function() showView("placebounty") end
+            return "No bounty is open. Mark an enemy for death and the guild hunts them"
         end
         return "No bounty is open. Knights and Inner Council place them here"
     end})

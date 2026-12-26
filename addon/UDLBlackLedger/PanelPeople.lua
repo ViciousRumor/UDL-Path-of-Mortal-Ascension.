@@ -39,6 +39,7 @@ function G.subTabs(viewKey, list, heading)
                     b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(#shown - n) * 65, 2)
                     b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
                     if b.SetEnabled then b:SetEnabled(b.key ~= G.subTab[viewKey]) end
+                    G.openPill(b, b.key == G.subTab[viewKey])
                     b:Show()
                 end
             end
@@ -67,6 +68,7 @@ function G.subPane(viewKey, id)
         P.head:SetPoint("TOPLEFT", 2, -5)
         P.head:SetJustifyH("LEFT")
         all[id] = P
+        G.skinnedView = nil   -- its buttons and boxes are made now, so the next layout dresses them
     end
     P:ClearAllPoints()
     P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
@@ -535,7 +537,7 @@ function G.peopleRecruitDraw()
     local view = views.recruitment
     if on and not G.broughtButton then
         local b = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
-        b:SetSize(62, 20)
+        b:SetSize(72, 22)
         b:SetScript("OnClick", function() G.subTab.recruitment = G.subTab.recruitment ~= "brought" and "brought" or nil; refresh() end)
         if G.skin then pcall(G.skin, b) end
         G.broughtButton = b
@@ -545,7 +547,7 @@ function G.peopleRecruitDraw()
     if G.broughtButton then
         local b = G.broughtButton
         b:ClearAllPoints()
-        b:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 2)
+        b:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 0)
         b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
         b:SetText(tab == "brought" and "Lines" or "Brought")
         b:SetShown(on)

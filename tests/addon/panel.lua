@@ -21411,6 +21411,14 @@ end
         check(G.needPane and G.needPane:IsShown(), "the Asks page lies over the group list")
         G.needTab = "groups"; pcall(G.needDraw)
         check(not G.needPane:IsShown(), "Groups brings the group list back")
+        -- 0.244.0: each tab opens by its own click, stands out while it is open, and its buttons are dressed.
+        for _, want in ipairs({{"Asks", function() return G.needPane end}, {"Vouches", function() return G.subPanes.lfg.vouch end}, {"Groups"}}) do
+            for _, b in ipairs(G.subTabButtons.lfg) do if b:GetText() == want[1] then b:GetScript("OnClick")(b) end end
+            G.layout()
+            for _, b in ipairs(G.subTabButtons.lfg) do check((b.udlOpen == true) == (b:GetText() == want[1]), want[1] .. " open: " .. tostring(b:GetText())) end
+            if want[2] then check(want[2]() and want[2]():IsShown(), "a click opens " .. want[1]) end
+        end
+        check(rawget(G.needPane.close, "udlSkinned") and not G.needPane:IsShown(), "the Asks page is dressed, and Groups puts it away")
         ns.setFeature(db.ui, "needs", false)
         local vouchWas = ns.featureOn(db.ui, "vouches")
         ns.setFeature(db.ui, "vouches", false)
@@ -22113,6 +22121,23 @@ do
     for k = 1, chars.rows - 1 do
         for _, p in ipairs(G.settingParts[chars.row + k] or {}) do if p.x:GetObjectType() == "Button" and p.x:GetText() == "Set main" then setMain = p end end
         if G.settingName[chars.row + k] == "Clear main" then bare = k end
+    end
+    -- 0.244.0: a feature switch that shares its name with a list stays a switch.
+    do
+        G.stGo(1, 5); G.refreshSettings()
+        local flips = 0
+        for row, name in pairs(G.settingName) do if name == "Flood limit" or name == "Color blind palette" then
+            for _, p in ipairs(G.settingParts[row] or {}) do if type(rawget(p.x, "udlSwitch")) == "table" and p.x:GetObjectType() == "Button" then
+                local key = name == "Flood limit" and "flood" or "palettes"
+                local was = ns.featureOn(db.ui, key)
+                p.x:GetScript("OnClick")(p.x, "LeftButton")
+                check(ns.featureOn(db.ui, key) ~= was, name .. " turns over with a click")
+                ns.setFeature(db.ui, key, was)
+                flips = flips + 1
+            end end
+        end end
+        check(flips == 2, "both switches were found: " .. flips)
+        G.stGo(6, 1); G.refreshSettings()
     end
     check(G.mainBox:IsShown() and setMain and setMain.x.stEvened, "the main's name has its box beside its button")
     db.myMain = nil; G.refreshSettings()

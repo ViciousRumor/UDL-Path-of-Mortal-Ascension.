@@ -3530,6 +3530,13 @@ end
 
 -- 0.170.2: painted when it is first seen, and again only when the look, the accent or its switch changed. Every redraw used
 -- to paint all of them, about a thousand, open or not. G.theme and G.lookNow hand out the same table until a change.
+-- The open one of a row of tabs or pills: the soft crimson with a gold line. The crimson itself stays with a main action.
+function G.openPill(b, open)
+    open = open and true or false
+    if b.udlOpen == open then return end
+    b.udlOpen, b.udlLook = open, nil
+    if b.udlBorder then pcall(G.paintSkin, b) end
+end
 function G.paintSkin(b)
     local look, t, M = G.lookNow(), G.theme(), ns.MODERN_COLORS
     local art = look.button > 0
@@ -3555,8 +3562,9 @@ function G.paintSkin(b)
         if round then
             b.udlDark:Lay(12); b.udlDarkEdge:Lay(12)
             b.udlDark:Art(main and "TabOn" or "Tab")
-            if main then b.udlDark:SetColor(1, 1, 1, 1) else b.udlDark:SetColor(M.control[1], M.control[2], M.control[3], 1) end
-            local line = main and M.gold or M.border
+            local face = b.udlOpen and M.soft or M.control
+            if main then b.udlDark:SetColor(1, 1, 1, 1) else b.udlDark:SetColor(face[1], face[2], face[3], 1) end
+            local line = (main or b.udlOpen) and M.gold or M.border
             b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1)
         end
         b.udlDark:SetShown(round); b.udlDarkEdge:SetShown(round)
@@ -3572,9 +3580,10 @@ function G.paintSkin(b)
     b.udlFill:SetAlpha((art or switch) and 0 or 1)
     -- Light words on the dark face.
     local font = UDLFontHighlight or UDLFontNormal
+    if b.udlOpen ~= nil and b.SetDisabledFontObject and font then b:SetDisabledFontObject(b.udlOpen and font or UDLFontDisable or font) end
     if font and b.SetNormalFontObject and b.udlFont ~= font then b.udlFont = font; b:SetNormalFontObject(font)
         if b.SetHighlightFontObject and UDLFontHighlight then b:SetHighlightFontObject(UDLFontHighlight) end
-        if b.SetDisabledFontObject and UDLFontDisable then b:SetDisabledFontObject(UDLFontDisable) end
+        if b.SetDisabledFontObject and UDLFontDisable and not b.udlOpen then b:SetDisabledFontObject(UDLFontDisable) end
     end
 end
 

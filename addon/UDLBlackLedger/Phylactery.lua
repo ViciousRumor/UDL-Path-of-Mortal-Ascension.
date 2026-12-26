@@ -292,7 +292,8 @@ ns.PHYL_RULES = {
     {"You must be alive, there and fighting, with a guildmate from start to finish", "good"},
     {"You lose it if you die, or leave before that end", "bad"},
     {"You lose it if you turn the Black Ledger off during the run", "bad"},
-    {"Only the stake back if no guildmate's addon confirms it, or someone is 5 levels above the dungeon", "warn"},
+    {"Only the stake back if no guildmate's addon confirms it", "warn"},
+    {"Only the stake back if someone is 5 levels above the dungeon", "warn"},
     {"One bonus every 12 hours for all your characters", "warn"},
 }
 ns.PRACTICE_PHYL = {"make", "enter", "win", "paid", "break"}

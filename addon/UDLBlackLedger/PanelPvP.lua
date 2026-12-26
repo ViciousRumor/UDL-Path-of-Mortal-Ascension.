@@ -9998,6 +9998,7 @@ function G.worldpvpModern(wanted)
     for i, b in ipairs(G.wantedButtons or {}) do
         b.chosen = G.WANTED_COUNTS[i] == count
         b:SetEnabled(not b.chosen)
+        G.openPill(b, b.chosen)
     end
     return n
 end

@@ -1041,9 +1041,9 @@ end
 function G.needTabs()
     -- 0.237.0: the tabs are the shared ones, and Vouches is the third.
     G.subTab = G.subTab or {}
-    if G.needTab then G.subTab.lfg = G.needTab end
+    -- A page asked for by name is opened once. After that the tabs decide.
+    if G.needTab then G.subTab.lfg = G.needTab; G.needTab = nil end
     local tab = G.subTabs("lfg", {{"groups", "Groups", true}, {"asks", "Asks", G.needOn()}, {"vouch", "Vouches", G.featureOn("vouches")}}, G.lfgHeading)
-    G.needTab = tab
     G.needTabButtons = G.subTabButtons.lfg
     if tab == "vouch" then pcall(G.vouchPane) else G.subPane("lfg", nil) end
     return tab == "asks"
@@ -1079,6 +1079,7 @@ function G.needDraw()
         G.boxHint(P.helper, "Who helped")
         P.close = action(P, 0, 90, "Close ask", function() return G.needClose() end)
         G.needPane = P
+        G.skinnedView = nil   -- made now, so the next layout dresses it
     end
     P:ClearAllPoints()
     P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
