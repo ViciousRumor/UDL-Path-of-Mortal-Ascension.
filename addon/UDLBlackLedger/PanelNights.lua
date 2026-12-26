@@ -28,8 +28,10 @@ function G.evAny(key)
 end
 -- The book of a race or a contest that still waits for its result: is it told to you? An event may leave the Calendar before that.
 function G.evBook(key, id, b)
-    if G.ntOn(key) then return true end
     local e = db.events and db.events[id]
+    if e and e.cancelled then ns.nightOff(db, e) end
+    if b.off then return false end   -- 0.252.0: cancelled, so nobody wins
+    if G.ntOn(key) then return true end
     if e then b.stays = G.evStays(key, e) or nil end
     return b.stays == true
 end
@@ -68,9 +70,11 @@ function G.ntComing(e) return ns.huntSigned(db, e.id, me) == "Coming" end
 -- 0.252.0: may the winner be told here? In practice at once, else when nothing is missing. Second: is it sure.
 function G.ntReady(b, now)
     if G.practice then return now >= b.to + ns.NIGHT_SETTLE, true end
+    local old = ns.nightOld(b, now, ns.pvePart(db, "nightfirst").at)
     if not G.ntOutAt then return false end
-    return ns.nightReady(b, me, now, G.ntOutAt)
+    return ns.nightReady(b, me, now, G.ntOutAt, old)
 end
+function G.ntOffRows(e) return G.serverNow() >= e.from and {{text = "Cancelled. No winner", color = {.94, .84, .56}}} or {} end
 function G.ntToldAt(e) return ns.shiftWhen(e.ends, ns.NIGHT_SETTLE / 60):sub(12, 16) end
 -- After the end, until the winner is told: when that is.
 function G.ntToldRow(e, b, out)
@@ -78,13 +82,23 @@ function G.ntToldRow(e, b, out)
     if now <= e.to or b and b.told then return end
     out[#out+1] = {text = now < e.to + ns.NIGHT_SETTLE and ("The winner is told at %s"):format(G.ntToldAt(e)) or "Waiting for every result. The winner is told then", color = {.94, .84, .56}}
 end
--- Just before that, one who signed up and was there says whose results it holds, so who was away knows what is missing.
+-- Just before that, one who signed up says whose results it holds, so who was away knows what is missing. One who came out of an
+-- instance or online later says it once it has listened long enough, for the time that everyone was away.
+function G.ntSayNow(b, now)
+    if G.practice or not G.ntOutAt or G.ntHeld() or now > b.to + ns.NIGHT_WAIT then return false end
+    return now >= math.max(b.to + ns.NIGHT_SETTLE - ns.NIGHT_LAST + 15, G.ntOutAt > b.to and G.ntOutAt + ns.NIGHT_HEAR or 0) + (#ns.shortName(me) * 7) % 20
+end
+-- One who knows that it was cancelled says that instead, for those who have not heard it.
+function G.ntSayOff(b, schema, now)
+    if not b.off or b.saidOff or b.told or not (b.coming or {})[ns.lowName(me)] or not G.ntSayNow(b, now) then return end
+    b.saidOff = true
+    pcall(G.pvePost, schema, {event = b.id, off = 1, since = G.ntOutAt})
+end
 function G.ntSayHeld(e, b, schema, now)
-    if b.saidHeld or G.practice or not G.ntComing(e) or not G.ntOutAt or G.ntOutAt > e.to + ns.NIGHT_SETTLE - ns.NIGHT_HEAR then return end
-    if now < e.to + ns.NIGHT_SETTLE - ns.NIGHT_LAST + 15 + (#ns.shortName(me) * 7) % 20 or now > e.to + ns.NIGHT_WAIT or G.ntHeld() then return end
+    if b.saidHeld or not G.ntComing(e) or not G.ntSayNow(b, now) then return end
     b.saidHeld = true
     local who, v = ns.nightHeld(b)
-    if #who > 0 then pcall(G.pvePost, schema, {event = e.id, who = who, v = v}) end
+    if #who > 0 then pcall(G.pvePost, schema, {event = e.id, who = who, v = v, since = G.ntOutAt}) end
 end
 function G.ntMinutes(secs) local m = math.max(1, math.ceil(secs / 60)); return m < 60 and m .. " min" or ("%d h %02d min"):format(math.floor(m / 60), m % 60) end
 function G.ntClock(e, to) return (to and e.ends or e.startsAt):sub(12, 16) end
@@ -157,11 +171,14 @@ function G.ntWhen(e) return (e.kind == ns.RACE_KIND or e.kind == ns.CONTEST_KIND
 -- Race night. ------------------------------------------------------------------------------------------------------------------------
 function G.ntRace(e) return ns.pvePart(db, "races")[e.id] end
 function G.ntRaceRows(e)
-    if not (e.kind == ns.RACE_KIND and e.from and G.evStays("racenight", e)) or e.cancelled then return {} end
+    if not (e.kind == ns.RACE_KIND and e.from and G.evStays("racenight", e)) then return {} end
+    if e.cancelled and not (G.ntRace(e) or {}).won then return G.ntOffRows(e) end
     local out, now, teams = {}, G.serverNow(), ns.raceTeams(G.ntRace(e))
     if now < e.from then return {{text = ("Every group enters at %s, and the clock starts then"):format(G.ntClock(e)), color = {.94, .84, .56}}} end
     if #teams == 0 then out[1] = {text = now <= e.to and "The race is on. Results come as groups leave" or "No group sent a result" .. ((G.ntRace(e) or {}).told and "" or " yet")} end
-    for i, t in ipairs(teams) do if i <= 8 then out[#out+1] = {text = ("%d. %s"):format(i, safeText(ns.raceLine(t))), color = i == 1 and {.94, .84, .56} or nil} end end
+    local first, even = ns.raceFirst(teams)   -- groups that are even stand in one row
+    if first then out[#out+1] = {text = "1. " .. safeText(ns.raceLine(first)), color = {.94, .84, .56}} end
+    for i = even + 1, math.min(#teams, 8) do out[#out+1] = {text = ("%d. %s"):format(i, safeText(ns.raceLine(teams[i])))} end
     if #teams == 1 and (G.ntRace(e) or {}).told then out[#out+1] = {text = "One group came back. A win needs two groups"} end
     G.ntToldRow(e, G.ntRace(e), out)
     return out
@@ -195,15 +212,17 @@ function G.ntRaceTick(now)
         if left <= 0 then G.ntSayHeld(e, ns.raceBook(db, e), "udl.race-held", now) end
     end
     for id, b in pairs(ns.pvePart(db, "races")) do
+        G.ntSayOff(b, "udl.race-held", now)
         local ready, sure = false, false
         if ns.nightOpen(b) and G.evBook("racenight", id, b) then ready, sure = G.ntReady(b, now) end
         if ready then
             local teams = ns.raceTeams(b)
+            local first = ns.raceFirst(teams)
             ns.nightTold(b, sure and #teams >= 2)
             ns.evTurn = ns.evTurn + 1
             if b.won then
-                local paid = ns.nightAmong(teams[1].who, me) and G.ntPay(ns.RACE_PAY, id) or ""
-                if now < b.to + ns.NIGHT_WAIT + 86400 then G.alert("racenight", ("%s goes to %s%s"):format(safeText(b.title), safeText(ns.raceLine(teams[1])), paid), {subject = id .. "won", stays = true}) end
+                local paid = ns.nightAmong(first.who, me) and G.ntPay(ns.RACE_PAY, id) or ""
+                if now < b.to + ns.NIGHT_WAIT + 86400 then G.alert("racenight", ("%s goes to %s%s"):format(safeText(b.title), safeText(ns.raceLine(first)), paid), {subject = id .. "won", stays = true}) end
             end
         end
     end
@@ -242,7 +261,8 @@ function G.ntLoot(text)
 end
 function G.ntContest(e) return ns.pvePart(db, "contests")[e.id] end
 function G.ntContestRows(e)
-    if not (e.kind == ns.CONTEST_KIND and e.from and G.evStays("contest", e)) or e.cancelled then return {} end
+    if not (e.kind == ns.CONTEST_KIND and e.from and G.evStays("contest", e)) then return {} end
+    if e.cancelled and not (G.ntContest(e) or {}).won then return G.ntOffRows(e) end
     local out, now, board = {{text = ("Counts: %s, looted from %s to %s"):format(safeText(ns.contestName(e.count)), G.ntClock(e), G.ntClock(e, true)), color = {.94, .84, .56}}}, G.serverNow(), ns.contestBoard(G.ntContest(e))
     if now < e.from then return out end
     if #board == 0 then out[2] = {text = "Nothing counted yet"} end
@@ -268,6 +288,7 @@ function G.ntContestTick(now)
         end
     end
     for id, b in pairs(ns.pvePart(db, "contests")) do
+        G.ntSayOff(b, "udl.contest-held", now)
         local ready, sure = false, false
         if ns.nightOpen(b) and G.evBook("contest", id, b) then ready, sure = G.ntReady(b, now) end
         if ready then
@@ -579,6 +600,8 @@ end
 function G.ntTick()
     if not (db and db.ui and me) then return end
     local now = G.serverNow()
+    local first = ns.pvePart(db, "nightfirst")
+    if not (first.at or G.practice) then first.at = now end   -- the first login with 0.252.0 or later
     G.ntOutAt = not G.ntHeld() and (G.ntOutAt or now) or nil   -- since when the guild is heard without a break
     if G.evAny("racenight") then pcall(G.ntRaceTick, now) end
     if G.evAny("contest") then pcall(G.ntContestTick, now) end

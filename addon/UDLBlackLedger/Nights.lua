@@ -20,6 +20,7 @@ ns.NIGHT_SETTLE = 1800         -- seconds after the end before a result is told:
 ns.NIGHT_LAST = 60             -- results close this long before that, so the last one is with everyone in time
 ns.NIGHT_HEAR = 300            -- how long an addon that was away listens before it tells
 ns.NIGHT_WAIT = 3 * 86400      -- it waits no longer than this for what it missed, and results are sent again as long
+ns.NIGHT_LATER = 86400         -- after this, lists of those who came after the end are enough, when nobody who was there is heard
 ns.NIGHT_TRACK = 120           -- how long the tracker says that a contest is over
 ns.NIGHT_KEEP = 35 * 86400     -- how long a finished race or contest is kept
 ns.RACE_LONG = {60, 90, 120, 180}   -- minutes a race stays open
@@ -44,7 +45,7 @@ end
 local function book(db, part, e)
     local all = ns.pvePart(db, part)
     local b = all[e.id]
-    if not b then b = {id = e.id, list = {}}; all[e.id] = b end
+    if not b then b = {id = e.id, list = {}, made = true}; all[e.id] = b end
     b.title, b.place, b.count, b.from, b.to, b.org = e.title, e.place, e.count, e.from, e.to, e.organizer
     -- 0.252.0: who is coming, kept here too: a result may still come after the event has left the Calendar.
     if db.signups and db.signups[e.id] then
@@ -54,6 +55,13 @@ local function book(db, part, e)
     return b
 end
 local TRIMMED = {"races", "contests"}
+-- A cancelled race or contest has no winner (0.252.0). Its book keeps that after the event has left the Calendar. One already told stays.
+function ns.nightOff(db, e)
+    local part = e.kind == ns.RACE_KIND and "races" or e.kind == ns.CONTEST_KIND and "contests"
+    if not (part and e.from and e.to) then return end
+    local b = ns.pvePart(db, part)[e.id] or book(db, part, e)
+    if not b.won and ns.sameName(b.org, e.organizer) then b.off, b.stays = true, nil end
+end
 function ns.nightTrim(db, now)
     for _, part in ipairs(TRIMMED) do
         local all = ns.pvePart(db, part)
@@ -84,13 +92,18 @@ function ns.nightHeld(b)
     return who, v
 end
 -- Shortly before the winner is told, those who signed up say whose results they hold. That is never a result itself. It only
--- makes an addon that was away wait for what it missed, three days at most.
+-- makes an addon that was away wait for what it missed, three days at most. since: from when on they heard the guild without a break.
+-- off = 1: they know that it was cancelled. It weighs like a missing result, so one who has not heard of it names nobody.
 for key, x in pairs({racenight = {"udl.race-held", ns.RACE_KIND, "races"}, contest = {"udl.contest-held", ns.CONTEST_KIND, "contests"}}) do
 ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) return r.event end, take = function(db, r, ctx)
-    local e = event(db, r.event, x[2])
-    if not e then return nil, "no such event" end
-    local who = names(r.who, 80)
-    if not (who and type(r.v) == "table" and #r.v == #who and r.at >= e.to) then return nil, "invalid list" end
+    local e, off = event(db, r.event, x[2]), r.off == 1
+    if not e then
+        local gone = off and db.events and db.events[r.event]
+        if gone and gone.kind == x[2] and gone.cancelled then return gone.id, "new" end   -- known here too
+        return nil, "no such event"
+    end
+    local who, vals = off and {} or names(r.who, 80), off and {} or r.v
+    if not (who and type(vals) == "table" and #vals == #who and r.at >= e.to and type(r.since) == "number" and r.since >= 0 and r.since <= r.at) then return nil, "invalid list" end
     if not coming(db, e, ctx.who) then return nil, "not signed up" end
     local b = book(db, x[3], e)
     b.held = b.held or {}
@@ -98,33 +111,59 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
     if old and old.at >= r.at then return e.id, "known" end
     local list = {}
     for i, n in ipairs(who) do
-        local v = tonumber(r.v[i])
-        if not v then return nil, "invalid list" end
+        local v = tonumber(vals[i])
+        -- Only what can be true: a count, or a time at which a result can have been sent.
+        if not v or v ~= v then return nil, "invalid list" end
+        if key == "contest" and (v < 1 or v > 20000) or key == "racenight" and (v < e.from - 60 or ns.nightLate(e, v)) then return nil, "invalid list" end
         list[low(n)] = v
     end
-    b.held[low(ctx.who)] = {at = r.at, list = list}
+    b.held[low(ctx.who)] = {at = r.at, since = r.since, list = list, off = off or nil}
     return e.id, "new"
 end})
 end
 -- May this addon tell the winner now, and is it sure of it? since: from when on it heard the guild without a break. me: what others
 -- hold of you is never waited for. An addon that is not sure after three days names nobody, so it never names another winner.
-function ns.nightReady(b, me, now, since)
+-- old: it ended before this version came (ns.nightOld), so nobody may ever say what is missing. What came in is enough then.
+function ns.nightReady(b, me, now, since, old)
     local tell = b.to + ns.NIGHT_SETTLE
     if now < tell then return false end
-    local heard, missed, away = false, false, since > tell - ns.NIGHT_HEAR
+    local mine, away = low(me), since > b.to
+    local heard, there, says, has, lacks = false, 0, {}, false, false
     for who, h in pairs(b.held or {}) do
-        if who ~= low(me) then
+        if who ~= mine and h.off then says[1] = (says[1] or 0) + 1
+        elseif who ~= mine then
+            local was, n = (h.since or now) <= b.to, 0   -- was there from the end on
             heard = true
-            for n, v in pairs(h.list) do
-                local x = b.list[n]
-                if n ~= low(me) and (b.coming or {})[n] and (not x or (b.count and x.n or x.at) < v) then missed = true end
+            if was then there = there + 1 end
+            for name, v in pairs(h.list) do
+                n = n + 1
+                local x = b.list[name]
+                if name == mine then has = has or was
+                elseif (b.coming or {})[name] and (not x or (b.count and x.n or x.at) < v) then says[name] = (says[name] or 0) + 1 end
             end
+            -- With two results and none of yours, a winner was told there without you.
+            if was and n >= 2 and not h.list[mine] then lacks = true end
         end
     end
-    -- Away when it was told: listen first, and hear from one who was there.
-    if away and now - since < ns.NIGHT_HEAR then return false end
-    if missed or away and not heard then return now >= b.to + ns.NIGHT_WAIT, false end
+    -- One list alone counts only while fewer than three were heard from those who were there: one member cannot stop everyone.
+    local missed = false
+    for _, k in pairs(says) do if k > 1 or there < 3 then missed = true end end
+    if away and now - since < ns.NIGHT_HEAR then return false end   -- listen first
+    if away and there == 0 and not old then
+        -- Nobody who was there is heard. Those who came later are enough once all who signed up have said it, or after a day.
+        local all = heard
+        for name in pairs(b.coming or {}) do all = all and (name == mine or (b.held or {})[name] ~= nil) end
+        if not all and not (heard and now >= b.to + ns.NIGHT_LATER) then missed = true end
+    end
+    if missed then return now >= b.to + ns.NIGHT_WAIT, false end
+    if away and lacks and not has then b.list[mine] = nil end   -- yours never reached them
     return true, true
+end
+-- Did it end before this member's first login with 0.252.0, or while they had an older version? The others told it on the older one
+-- then, and send no lists. first: when 0.252.0 was here first. An older version made the book when it has no mark.
+function ns.nightOld(b, now, first)
+    if now < b.to then b.made = true end
+    return not b.made or b.to <= (first or 0)
 end
 -- Is there something to tell now? Told without a winner, it is looked at again when one more result has come.
 function ns.nightOpen(b)
@@ -235,6 +274,26 @@ ns.addPveRecord("udl.race-run", {feature = "racenight", keep = ns.NIGHT_WAIT, he
     b.list[low(ctx.who)] = {by = ctx.who, secs = math.floor(secs), n = math.floor(n), clear = r.clear == 1, who = who, at = r.at}
     return e.id, "new"
 end})
+-- What a group's reports say together (0.252.0). One report is taken as it is. With more, the result is the best one that two members
+-- reached, so one alone cannot make the group better. Its time is the slowest among the reports with that result. A time does not count
+-- when two others with that result had left before it was over: the run cannot have taken that long.
+local function together(list, from)
+    local best = {}
+    for i, r in ipairs(list) do best[i] = r end
+    table.sort(best, function(x, y)
+        if x.clear ~= y.clear then return x.clear end
+        if x.n ~= y.n then return x.n > y.n end
+        return x.by < y.by
+    end)
+    local p, same, secs = best[math.min(2, #best)], {}, 0
+    for _, r in ipairs(best) do if r.clear == p.clear and (p.clear or r.n == p.n) then same[#same+1] = r end end
+    for _, r in ipairs(same) do
+        local left = 0
+        for _, o in ipairs(same) do if o ~= r and from and o.at < from + r.secs - 60 then left = left + 1 end end
+        if left < 2 then secs = math.max(secs, r.secs) end
+    end
+    return p.n, p.clear, secs
+end
 -- The groups of a race, best first. Reports by members of one group are one group.
 function ns.raceTeams(b)
     local runs, teams = {}, {}
@@ -246,12 +305,10 @@ function ns.raceTeams(b)
         for _, x in ipairs(teams) do for _, o in ipairs(x.from) do if not t and among(o.who, r.by) and among(r.who, o.by) then t = x end end end
         if t then
             join(t.who, r.who, 40)
-            if r.clear and not t.clear or r.clear == t.clear and (r.n > t.n or r.n == t.n and r.secs < t.secs) then t.secs = r.secs end
-            t.n, t.clear = math.max(t.n, r.n), t.clear or r.clear
             t.from[#t.from+1] = r
-        else teams[#teams+1] = {who = join({}, r.who, 40), secs = r.secs, n = r.n, clear = r.clear, from = {r}} end
+        else teams[#teams+1] = {who = join({}, r.who, 40), from = {r}} end
     end
-    for _, t in ipairs(teams) do table.sort(t.who) end
+    for _, t in ipairs(teams) do t.n, t.clear, t.secs = together(t.from, b.from); table.sort(t.who) end
     table.sort(teams, function(x, y)
         if x.clear ~= y.clear then return x.clear end
         if not x.clear and x.n ~= y.n then return x.n > y.n end
@@ -260,8 +317,20 @@ function ns.raceTeams(b)
     end)
     return teams
 end
+-- The first place, or every group that shares it, and how many groups that is.
+function ns.raceFirst(teams)
+    local a, names, who, n = teams[1], {}, {}, 0
+    for _, t in ipairs(teams) do
+        if t.clear == a.clear and (a.clear or t.n == a.n) and t.secs == a.secs then
+            n = n + 1
+            names[n] = table.concat(t.who, ", ")
+            join(who, t.who, 400)
+        end
+    end
+    return a and {who = who, names = table.concat(names, ", and "), n = a.n, clear = a.clear, secs = a.secs}, n
+end
 function ns.raceTime(secs) secs = math.floor(secs); return secs >= 3600 and ("%d:%02d:%02d"):format(secs / 3600, secs % 3600 / 60, secs % 60) or ("%d:%02d"):format(secs / 60, secs % 60) end
-function ns.raceLine(t) return ("%s: %s"):format(table.concat(t.who, ", "), t.clear and "cleared in " .. ns.raceTime(t.secs) or ns.plural(t.n, "boss", "bosses") .. " in " .. ns.raceTime(t.secs)) end
+function ns.raceLine(t) return ("%s: %s"):format(t.names or table.concat(t.who, ", "), t.clear and "cleared in " .. ns.raceTime(t.secs) or ns.plural(t.n, "boss", "bosses") .. " in " .. ns.raceTime(t.secs)) end
 
 -- Guild contest ---------------------------------------------------------------------------------------------------------------
 -- What counts, as one text on the event: fish, ore, or item:number:name.

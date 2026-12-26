@@ -607,7 +607,7 @@ end
 
 -- One item ----------------------------------------------------------------------------------------------------------
 -- up = {token, item, id, rule, event, need = {name -> true/false}, rolls = {name -> n}, votes = {officer -> name}}
--- more = {name -> {later rolls}}, early = {name -> {rolls before paying}}
+-- more = {name -> {later rolls}}
 -- there: names in the raid. Returns rows best first: {who, score, note}, whether the top is still even, and who may ask.
 -- rankOf(name): a member's guild rank, nil for a guest (0.252.0). Without it guild rank does nothing.
 local RANK_AT = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 5}
@@ -748,8 +748,7 @@ function ns.raidItemText(kind, token, a, b, c)
     if kind == "need" then return ("RN:%d:%d"):format(token, a and 1 or 0) end
     -- 0.231.0, Souls roll. Older versions do not know these lines and ignore them.
     if kind == "upsouls" then return ("RS:%d:%d:%d:%s"):format(token, a and 1 or 0, b or 0, c):sub(1, 250) end
-    -- 0.252.0: a = how many rolls this member made before paying. They count for nothing, on every addon the same.
-    if kind == "paid" then return (a or 0) > 0 and ("RP:%d:%d"):format(token, a) or ("RP:%d"):format(token) end
+    if kind == "paid" then return ("RP:%d"):format(token) end
     -- 0.252.0: the numbers of an item with a random ending, so everyone sees the same item. Older versions ignore it.
     if kind == "link" then return ("RK:%d:%s"):format(token, a) end
     if kind == "won" then return ("RW:%d:%s"):format(token, tostring(a)):sub(1, 250) end
@@ -760,8 +759,8 @@ function ns.raidItemRead(text)
     if token then return ns.RAID_RULE_BY[rule] and {kind = "up", token = tonumber(token), rule = rule, id = tonumber(id) > 0 and tonumber(id) or nil, item = item} or nil end
     local st, top, sid, sitem = text:match("^RS:(%d+):([01]):(%d+):(.+)$")
     if st then return {kind = "up", token = tonumber(st), rule = "souls", top = top == "1", id = tonumber(sid) > 0 and tonumber(sid) or nil, item = sitem} end
-    local pt, early = text:match("^RP:(%d+):?(%d*)$")
-    if pt then return {kind = "paid", token = tonumber(pt), early = tonumber(early) or 0} end
+    local pt = text:match("^RP:(%d+)$")
+    if pt then return {kind = "paid", token = tonumber(pt)} end
     local lt, tail = text:match("^RK:(%d+):([%d:%-]+)$")
     if lt then return #tail <= 180 and {kind = "link", token = tonumber(lt), tail = tail} or nil end
     local wt, won = text:match("^RW:(%d+):(.+)$")
