@@ -55,6 +55,50 @@ local function event(db, id, kind)
     return e and e.kind == kind and not e.cancelled and e.from and e.to and e or nil
 end
 
+-- An event on the Calendar stays until it is over when its switch goes off (0.252.0) ---------------------------------------------
+-- The switches it holds for, and where the event's results are kept.
+ns.EV_STAY = {racenight = "races", contest = "contests", headturn = "headsaid"}
+ns.evTurn = 0   -- counts what may change the answer: a Calendar record, a switch
+function ns.evKey(e)
+    return e.kind == ns.RACE_KIND and "racenight" or e.kind == ns.CONTEST_KIND and "contest"
+        or type(e.title) == "string" and e.title:find(ns.HEAD_TITLE, 1, true) == 1 and "headturn" or nil
+end
+-- When the member's own switch went off, by this computer's clock. on: it is on again. went: it goes off now.
+function ns.evOwn(ui, key, on, went)
+    ui.evOff = type(ui.evOff) == "table" and ui.evOff or {}
+    if on then ui.evOff[key] = nil elseif went then ui.evOff[key] = ns.timestamp() end
+    ns.evTurn = ns.evTurn + 1
+end
+-- Was it posted by then? An event is never edited, so updatedAt is when it was posted, by its organizer's own clock.
+local cuts = {}
+local function postedBy(e, key, at)
+    local c = cuts[key]
+    if not c or c.at ~= at then c = {at = at, text = ns.timestamp(at)}; cuts[key] = c end
+    return type(e.updatedAt) == "string" and e.updatedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d") ~= nil and e.updatedAt <= c.text
+end
+-- With the switch off: does this event belong to those that stay? For the guild's switch: posted before it went off, for everyone.
+-- For the member's own: they posted it or are coming, and it stood on the Calendar before. With no time known, the first is enough.
+function ns.evKept(db, ui, key, e, me)
+    if type(e) ~= "table" or e.cancelled or ns.evKey(e) ~= key then return false end
+    local off = ns.guildOff(key)
+    if off then
+        if not postedBy(e, key, off.at) then return false end
+        if ns.ownOn(ui, key) then return true end
+    end
+    local s = db.signups and db.signups[e.id] and db.signups[e.id][low(me)]
+    local coming = s and s.status == "Coming"
+    if not (coming or ns.sameName(e.organizer, me)) then return false end
+    local since = type(ui.evOff) == "table" and ui.evOff[key]
+    if type(since) ~= "string" then return true end
+    return type(e.updatedAt) == "string" and e.updatedAt <= since or coming and tostring(s.since or s.signedAt) <= since or false
+end
+-- A race or a contest is over once its result is told, a head once its time has come.
+function ns.evOver(db, key, e, realmNow)
+    if key == "headturn" then return e.startsAt < realmNow end
+    local b = ns.pvePart(db, ns.EV_STAY[key])[e.id]
+    return b ~= nil and b.told == true
+end
+
 -- Race night ----------------------------------------------------------------------------------------------------------------
 -- The dungeon of a race, and its wing: "Scarlet Monastery: Library" is a wing of the Scarlet Monastery.
 function ns.racePlace(place)
@@ -442,8 +486,8 @@ ns.addPveRecord("udl.risen", {feature = "risencourt", keep = 365 * 86400, heard 
     if not (type(r.place) == "string" and #r.place <= 60 and who and among(who, ctx.who) and type(r.kills) == "table" and #r.kills <= 30) then return nil, "invalid record" end
     local kills = {}
     for i, k in ipairs(r.kills) do
-        local t = tonumber(k.t)
-        if not (type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
+        local t = type(k) == "table" and tonumber(k.t)
+        if not (t and type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
         kills[i] = {n = k.n, t = math.floor(t), p = tonumber(k.p) and math.min(999, math.max(0, math.floor(k.p))) or nil}
     end
     local new, full, changed, p = ns.courtRaise(db, r.place, r.raid == 1, kills, who)

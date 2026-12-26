@@ -69,11 +69,12 @@ function ns.profileTrackers(ui, p)
     return on
 end
 
-function ns.featureOn(ui, key)
+-- own: the member's own switch, whatever Inner Council set for the guild.
+function ns.featureOn(ui, key, own)
     key = ns.switchHost(ui, key) or key
     local def = ns.FEATURE_BY[key]
     if not def then return true end
-    if def.guild and ns.guildOff(key) then return false end   -- 0.181.0: turned off by Inner Council
+    if def.guild and not own and ns.guildOff(key) then return false end   -- 0.181.0: turned off by Inner Council
     local v = nil
     if ui and type(ui.features) == "table" then v = ui.features[key] end
     if v == nil then
@@ -112,8 +113,10 @@ function ns.startNew(db)
 end
 -- Login shows the splash or the chat line, never both.
 function ns.loginShows(splashShown, lineOn) return (not splashShown) and lineOn ~= false end
+function ns.ownOn(ui, key) return ns.featureOn(ui, key, true) end
 function ns.setFeature(ui, key, on)
     key = ns.switchHost(ui, key) or key
+    if ns.EV_STAY[key] then ns.evOwn(ui, key, on, not on and ns.ownOn(ui, key)) end   -- 0.252.0: an event on the Calendar stays
     ui.features = type(ui.features) == "table" and ui.features or {}
     ui.features[key] = on and true or false
 end
@@ -322,9 +325,10 @@ function ns.quietNow(ui, now, hour)
     return false
 end
 -- Whether an alert goes out now, and how. Returns nil when it is silenced, else its settings.
-function ns.alertGate(ui, key, now, hour, last, subject)
+-- stays: it is about an event that stays until it is over (0.252.0), so only the feature's switch is passed over.
+function ns.alertGate(ui, key, now, hour, last, subject, stays)
     local def = ns.ALERT_BY[key]
-    if def and def.feature and not ns.featureOn(ui, def.feature) then return nil, "feature off" end
+    if def and def.feature and not (stays and ns.EV_STAY[def.feature]) and not ns.featureOn(ui, def.feature) then return nil, "feature off" end
     local c = ns.alertConf(ui, key)
     if not c.on then return nil, "alert off" end
     if ns.quietNow(ui, now, hour) then return nil, "quiet" end

@@ -1450,7 +1450,7 @@ function G.alert(key, text, opt)
     if hush and not (db.ui.profile == "quiet" and (db.ui.setupGroups or {}).PvP and G.featureOn("quietacts")) then return nil, "quiet profile" end
     local c, why
     if opt.force then c = ns.alertConf(db.ui, key)
-    else c, why = ns.alertGate(db.ui, key, time(), tonumber(date("%H")), G.alertLast, opt.subject) end
+    else c, why = ns.alertGate(db.ui, key, time(), tonumber(date("%H")), G.alertLast, opt.subject, opt.stays) end
     if not c then return nil, why end
     -- Over the flood limit: no banner, sound or line. It waits in /bl more.
     if not (opt.force or opt.noChat) and not G.floodOK("|cffbb9a6eBlack Ledger:|r " .. text, ns.URGENT_ALERT[key]) then return true end

@@ -119,9 +119,11 @@ function ns.runEnd(db, now)
     return recap
 end
 
+-- 0.252.0: a saved count that is missing, not a number or endless reads as 0.
+function ns.saneCount(n) n = tonumber(n); return n and n == n and math.abs(n) < 1e9 and n or 0 end
 function ns.runText(rc)
-    local parts = {("%s: %d min, %d boss%s"):format(tostring(rc.place), rc.minutes, #rc.bosses, #rc.bosses == 1 and "" or "es")}
-    parts[#parts+1] = ("%d death%s"):format(rc.deaths or 0, rc.deaths == 1 and "" or "s")
+    local parts = {("%s: %d min, %d boss%s"):format(tostring(rc.place), ns.saneCount(rc.minutes), #rc.bosses, #rc.bosses == 1 and "" or "es")}
+    parts[#parts+1] = ("%d death%s"):format(ns.saneCount(rc.deaths), rc.deaths == 1 and "" or "s")
     if rc.with and #rc.with > 1 then parts[#parts+1] = "with " .. table.concat(rc.with, ", ") end
     return table.concat(parts, ", ")
 end
@@ -172,8 +174,8 @@ function ns.receiveRun(db, record, sender, roster, now)
     if not (start >= 0 and start <= (tonumber(now) or 0) + 86400) then start = 0 end
     local bosses, with = {}, {}
     for i, b in ipairs(record.bosses) do if i <= 30 and type(b) == "string" then bosses[#bosses+1] = b:sub(1, 60) end end
-    local minutes = math.max(1, math.floor(tonumber(record.minutes) or 1))
-    local deaths = math.max(0, math.floor(tonumber(record.deaths) or 0))
+    local minutes = math.min(9999, math.max(1, math.floor(tonumber(record.minutes) or 1)))
+    local deaths = math.min(9999, math.max(0, math.floor(tonumber(record.deaths) or 0)))
     for _, g in ipairs(db.guildRuns) do
         if g.place == record.place and math.abs((g.start or 0) - start) < 600 then
             g.reporters = g.reporters or {}
@@ -213,7 +215,7 @@ function ns.guildRecords(db)
     local by = {}
     for _, g in ipairs(db.guildRuns or {}) do
         local t = by[g.place]
-        if not t or #g.bosses > #t.bosses or (#g.bosses == #t.bosses and g.minutes < t.minutes) then by[g.place] = g end
+        if not t or #g.bosses > #t.bosses or (#g.bosses == #t.bosses and ns.saneCount(g.minutes) < ns.saneCount(t.minutes)) then by[g.place] = g end
     end
     local list = {}
     for _, g in pairs(by) do if #g.bosses > 0 then list[#list+1] = g end end
