@@ -179,6 +179,9 @@ function ns.receiveTourneyState(db, record, sender, roster, now)
     if not organizer(member.rank) then return nil, "Knights and Inner Council run tournaments" end
     local old = type(record.id) == "string" and all[record.id]
     if old == false or old and not ns.sameName(old.organizer, sender) then return nil, "only the organizer runs the bracket" end
+    -- A started bracket never goes back to sign-ups or to fewer results.
+    if old and old.state ~= "Sign-ups" and type(record.won) == "table"
+        and (record.started ~= true or #record.won < #ns.decode(ns.buildTourneyState(old)).won) then return "tourney-known", old.id end
     if type(record.fighters) ~= "table" or type(record.won) ~= "table" or #record.fighters > ns.TOURNEY_SIZES.max then return nil, "invalid tournament" end
     local t = {id = record.id, organizer = short(sender), name = tostring(record.name):sub(1, 40), format = record.format == "double" and "double" or "single",
         bestOf = tonumber(record.bestOf) == 3 and 3 or 1, rule = tostring(record.rule or ""):sub(1, 120), place = tostring(record.place or ""):sub(1, 60),

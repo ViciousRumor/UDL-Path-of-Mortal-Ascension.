@@ -11,6 +11,12 @@ local function on(kind) return function(r) return kind .. ":" .. low(r.by) .. ":
 -- council: only while you are Inner Council. still: is it still worth sending. votes: every seat sends the same record, so the seals do the counting.
 -- A warband counts until a few hours after it starts.
 local function bandOn(db, r, now) local w = ns.warbands(db)[r.id]; return w and w.open and now < math.max(w.startsAt or 0, w.at or 0) + 6 * 3600 end
+-- Leaving is told on after the warband closed too, or who was away would see it open.
+local function bandMoved(db, r, now)
+    if r.kind == "join" then return bandOn(db, r, now) end
+    local w = ns.warbands(db)[r.id]
+    return w and now < math.max(w.startsAt or 0, w.at or 0) + 6 * 3600
+end
 local function warOn(db, r) local w = ns.wars(db)[r.id]; return w and w.status == "Active" end
 ns.KEPT = {
     ["udl.war-declare"] = {council = true, days = 28, votes = true, key = function(r) return "war:" .. tostring(r.id) end, still = warOn},
@@ -18,7 +24,7 @@ ns.KEPT = {
     ["udl.blacklist"] = {council = true, days = 28, votes = true, key = function(r) return "black:" .. tostring(r.season) .. ":" .. low(r.name) end,
         still = function(_, r, now) return tonumber(r.season) == ns.season(now).n end},
     ["udl.chronicle-optout"] = {days = 400, stay = true, key = on("optout")},
-    ["udl.grounds-pick"] = {council = true, days = 7, key = function(r) return "grounds:" .. tostring(r.week) end,
+    ["udl.grounds-pick"] = {council = true, days = 7, key = function(r) return (r.auto and "groundsauto:" or "grounds:") .. tostring(r.week) end,
         still = function(_, r, now) return tonumber(r.week) == ns.resetWeekStart(now) end},
     ["udl.guild-goal"] = {council = true, days = 8, key = function(r) return "goal:" .. tostring(r.week) end},
     ["udl.season-set"] = {council = true, days = 28, key = function(r) return "season:" .. tostring(r.season) end,
@@ -63,7 +69,7 @@ ns.KEPT = {
     ["udl.tourney-move"] = {days = 14, key = function(r) return (r.kind == "join" or r.kind == "leave") and "cup:" .. low(r.by) .. ":" .. tostring(r.id) or nil end,
         still = function(db, r) local t = ns.tourneys(db)[r.id]; return t and t.state == "Sign-ups" end},
     ["udl.warband"] = {days = 7, key = on("warband"), still = bandOn},
-    ["udl.warband-move"] = {days = 7, key = on("warbandmove"), still = bandOn},
+    ["udl.warband-move"] = {days = 7, key = on("warbandmove"), still = bandMoved},
 }
 
 local function rule(json)
@@ -94,9 +100,14 @@ function ns.keep(db, json, now)
     db.keptSeq = (tonumber(db.keptSeq) or 0) + 1
     kept[key] = {json = json, f = f, at = now, n = db.keptSeq, till = now + def.days * DAY, stay = def.stay}
     note(db, def, key, r, json, now)
-    local list = {}
-    for k, v in pairs(kept) do if not v.stay then list[#list+1] = {k = k, n = v.n or 0} end end
-    table.sort(list, function(a, b) return a.n > b.n end)
+    local list, all, runs = {}, {}, 0
+    for k, v in pairs(kept) do if not v.stay then all[#all+1] = {k = k, n = v.n or 0} end end
+    table.sort(all, function(a, b) return a.n > b.n end)
+    -- Dungeon runs keep 10 places at most, so they never push out what matters more.
+    for _, e in ipairs(all) do
+        if e.k:sub(1, 4) == "run:" then runs = runs + 1 end
+        if e.k:sub(1, 4) == "run:" and runs > 10 then kept[e.k] = nil else list[#list+1] = e end
+    end
     for i = ns.KEPT_MAX + 1, #list do kept[list[i].k] = nil end
     return true
 end
@@ -148,7 +159,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if not def or def.votes then return ns.keptReceive(db, json, sender, me, roster, sealed) end
     local have = book(db, "keptKnown")[key]
     if have then
-        if have.f == print1(json) then return "kept-known", key end
+        if have.f == print1(json) and r.schema ~= "udl.tourney-move" then return "kept-known", key end
         if tonumber(r.at) and have.at and tonumber(r.at) < have.at then return "kept-known", key end
     end
     local kind, reason = ns.keptReceive(db, json, sender, me, roster, sealed)

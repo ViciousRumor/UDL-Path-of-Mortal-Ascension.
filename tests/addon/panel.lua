@@ -22532,6 +22532,31 @@ do
         sendGuild = function(_, text) out[#out+1] = text:match("%u%u+$") end}, function() end)
     post.later = true; post.broadcast("CATCHUP"); post.later = nil; post.broadcast("CALL"); post.flush(1); post.flush(1)
     check(out[1] == "CALL" and out[2] == "CATCHUP", "a Call to Arms goes before a catch-up")
+    out = {}; local plain = {}
+    post = ns.newCourier(here, {now = function() return now end, random = function() return 7 end, roster = function() return crew end, send = function() end,
+        sendGuild = function(_, text) plain[#plain+1] = text:match('udl%.[%a-]+') end}, function() end)
+    post.later = true; post.broadcast(ns.buildGoal("Rumor", "kills", 5, now)); post.broadcast(ns.buildTourneyState(ns.tourneys(D("Morth"))[id])); post.later = nil
+    post.broadcast(ns.buildTourneyMove("Morth", id, "start", {seed = 1})); post.flush(9)
+    check(table.concat(plain, " "):find("^udl.tourney%-state .*udl.tourney%-move .*udl.guild%-goal"), "an older record leaves before what is new about it: " .. table.concat(plain, " "))
+    -- A state from before the start undoes nothing, and a sign-up its organizer missed comes back.
+    check(hear("Vigil", (ns.buildTourneyState(t):gsub('"started":true', '"started":false'):gsub('"won":%b[]', '"won":[]')), "Morth") == "tourney-known" and ns.tourneys(late)[id].state == "Done", "a started bracket stays started")
+    local cup2 = ns.buildTourney("Morth", "Skull Cup", "single", 1, "", "", now + 1); local id2 = ns.decode(cup2).id
+    local join = ns.buildTourneyMove("Bone", id2, "join")
+    hear("Vigil", cup2, "Morth"); hear("Vigil", join, "Bone"); ns.tourneys(late)[id2].fighters = {}
+    hear("Vigil", join, "Bone"); check(#ns.tourneys(late)[id2].fighters == 1, "the same sign-up counts again after it was lost")
+    -- A warband closed while a member was away closes for them too.
+    local band = ns.buildWarband("Ghoul", "Bone Guard", "Any", 10, 0, now); local bid = ns.decode(band).id
+    make("Ghoul", band); hear("Vigil", band, "Ghoul"); make("Ghoul", ns.buildWarbandMove("Ghoul", bid, "leave", nil, now + 1))
+    comeOnline("Vigil"); check(not ns.warbands(late)[bid].open, "a closed warband closes for who was away")
+    -- Grounds: a pick stands against the week's own, whichever comes first.
+    local zones = ns.autoGrounds(late, ns.resetWeekStart(now)); local mineToo = {zones[3], zones[1], zones[2]}
+    local own, auto = ns.buildGroundsPick("Rumor", mineToo, now), ns.buildGroundsPick("Grave", {zones[1], zones[2], zones[3]}, now + 60, true)
+    hear("Vigil", auto, "Grave"); hear("Vigil", own, "Rumor"); check(select(3, ns.groundsFor(late, now)).by == "Rumor", "a pick replaces the week's own")
+    check(not hear("Vigil", (auto:gsub('"at":%d+', '"at":' .. now + 90)), "Grave") and select(3, ns.groundsFor(late, now)).by == "Rumor", "and is never replaced by it")
+    -- Many dungeon runs never push out what matters more.
+    local busy = {ui = {}}; ns.keep(busy, ns.buildGoal("Rumor", "kills", 5, now), now)
+    for i = 1, 70 do ns.keep(busy, ns.buildRun("Rumor", {place = "Deadmines", kind = "Dungeon", minutes = 40, bosses = {}, with = {"Rumor"}, start = now - i * 5000}, now), now) end
+    local n = 0; for _ in pairs(busy.kept) do n = n + 1 end; check(n == 11, "runs keep 10 places: " .. n)
     -- In the addon itself: one answer a minute, and who comes in between waits for the next.
     local pe = rumor.ns.panelEnv
     local G, sent, waits, after = pe.G, 0, {}, rumor.env.C_Timer.After

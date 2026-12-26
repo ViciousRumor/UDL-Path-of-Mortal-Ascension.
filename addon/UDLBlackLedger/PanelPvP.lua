@@ -2147,9 +2147,11 @@ function G.groundsTick()
         end
         -- Inner Council's addon announces the week's grounds when nobody picked, so every member counts the same three.
         local _, week, pick = ns.groundsFor(db, now)
-        if pick.auto and not pick.sent and now - week > 600 and courier and G.guildOK() and roster[me] and (roster[me].seat == "Officer" or roster[me].seat == "Arch Lich") then
+        -- Not in the first minutes: a pick made while you were away may be on its way.
+        G.groundsFrom = G.groundsFrom or now
+        if pick.auto and not pick.sent and now - G.groundsFrom >= 180 and now - week > 600 and courier and G.guildOK() and roster[me] and (roster[me].seat == "Officer" or roster[me].seat == "Arch Lich") then
             pick.sent = true
-            courier.broadcast(ns.buildGroundsPick(me, {pick.zones[1], pick.zones[2], pick.zones[3]}, now))
+            courier.broadcast(ns.buildGroundsPick(me, {pick.zones[1], pick.zones[2], pick.zones[3]}, G.serverNow(), true))
         end
     end
     pcall(G.fightTick, now)
@@ -2682,7 +2684,7 @@ function G.setRally()
     assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers set the rally point.")
     local map, x, y = G.myMapSpot()
     assert(map, "Your position cannot be read here. Stand in the open world.")
-    local json = ns.buildCrown(me, "rally", {zone = G.zoneName(), map = map, x = x * 10000, y = y * 10000}, time())
+    local json = ns.buildCrown(me, "rally", {zone = G.zoneName(), map = map, x = x * 10000, y = y * 10000}, G.serverNow())
     ns.receiveCrown(db, ns.decode(json), me, roster, time())
     if courier and G.guildOK() then courier.broadcast(json) end
     return "Guild rally point set in " .. G.zoneName() .. "."

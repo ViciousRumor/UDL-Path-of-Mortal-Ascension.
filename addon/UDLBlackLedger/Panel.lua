@@ -2958,7 +2958,7 @@ G.groundCouncil = {G.groundPickField, G.groundPickField.label,
     end)}
 function G.groundsSend(zones)
         assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
-        local json = ns.buildGroundsPick(me, zones, time())
+        local json = ns.buildGroundsPick(me, zones, G.serverNow())
         local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, time())
         assert(kind, tostring(why))
         courier.broadcast(json)
@@ -2987,7 +2987,7 @@ end)
 G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCount.label, G.seasonGoalButton,
     action(views.season, 298, 110, "Set season", function()
         assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
-        local json = ns.buildSeasonSet(me, ns.season(time()).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), time())
+        local json = ns.buildSeasonSet(me, ns.season(time()).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), G.serverNow())
         local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, time())
         assert(kind, tostring(why))
         courier.broadcast(json)

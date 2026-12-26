@@ -156,6 +156,17 @@ function ns.newCourier(db, env, onReceive)
         end
     end
 
+    -- Catch-ups about the same thing leave before what is new about it, or the older record would undo the newer one.
+    local function before(about)
+        if not about or not courier.slow[1] then return end
+        local rest = {}
+        for _, message in ipairs(courier.slow) do
+            local into = message.about == about and courier.queue or rest
+            into[#into+1] = message
+        end
+        courier.slow = rest
+    end
+
     -- Send a record to every online guild member at once on the guild's hidden addon channel. No
     -- confirmations and no retries: used for the calendar and the bounty board, which re-send on request.
     function courier.broadcast(json)
@@ -167,8 +178,10 @@ function ns.newCourier(db, env, onReceive)
         local hold = courier.holding
         -- later: catch-ups for who comes online. They leave when nothing else waits, so a Call to Arms never waits for them.
         local into = hold and {} or courier.later and courier.slow or courier.queue
+        local about = tostring(json):match('"schema"%s*:%s*"udl%.(%a+)')
+        if into == courier.queue then before(about) end
         for part = 1, parts do
-            into[#into+1] = {GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))}
+            into[#into+1] = {about = about, GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))}
         end
         if hold then
             hold.sent = hold.sent + 1
@@ -207,6 +220,7 @@ function ns.newCourier(db, env, onReceive)
         local now, roster = env.now(), env.roster()
         for _, what in ipairs(hold.order) do
             if type(what) == "table" then
+                before(what[1] and what[1].about)
                 for _, message in ipairs(what) do courier.queue[#courier.queue+1] = message end
             else
                 courier.held[what] = nil
