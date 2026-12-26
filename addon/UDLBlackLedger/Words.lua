@@ -215,7 +215,14 @@ ns.WORDS = {
     -- 0.97.0
     {"Raid loot rules", "Inner Council picks one loot rule for a raid. It shows on the event before you sign up", "Calendar"},
     {"Soft Reserve", "You reserve an item before the raid. Only those who reserved it roll for it", "Calendar"},
-    {"DKP", "Raid points for coming and for bosses, spent on raid items. Not Favor, not gold", "Calendar"},
+    {"DKP", "A loot rule: you earn raid points for coming and for bosses, and spend them on items", "Calendar"},
+    {"Raid points", "The points of the DKP rule. Inner Council may give them another name. Not Favor, not gold", "Calendar"},
+    {"Cap and weekly loss", "The most raid points you can hold, and the part you lose each Monday. Inner Council may set both", "Calendar"},
+    {"Rank breaks a tie", "When two members are even on a raid item, the higher guild rank goes first. Inner Council may choose it", "Calendar"},
+    {"Members before guests", "On a raid item, guild members go before guests from outside. Inner Council may choose it", "Calendar"},
+    {"Crafting materials", "Where a raid's materials go: a roll at the end, the guild bank or the loot master's choice", "Calendar"},
+    {"Loot master", "The member with the Loot job in a raid. They may pick the raid's loot addon", "Calendar"},
+    {"Loot addon", "The addon a raid uses for its loot, such as Gargul. The event names it. Nothing is picked for you", "Calendar"},
     {"Loot Council", "The Officers in the raid vote in private on who gets an item. You see the winner and why", "Calendar"},
     {"Souls roll", "You pay Souls to roll on a raid item. The highest roll wins and only the winner pays", "Calendar"},
     {"Raid loot book", "Who got what, when and why. A correction is a new line, and the old one stays", "Calendar"},
@@ -364,7 +371,7 @@ ns.OLD_NAMES = {
 }
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Loot Council", "Souls roll", "Raid loot book", "Sermon", "Your own time"},
+    calendar = {"Race night", "Guild contest", "Head turn-in", "Day one plan", "Boss plan", "Last pull", "Right size tonight", "Fair bench", "Shared lead", "Finish the raid", "Raid buddy", "Raid loot rules", "Soft Reserve", "DKP", "Raid points", "Cap and weekly loss", "Rank breaks a tie", "Members before guests", "Crafting materials", "Loot master", "Loot addon", "Loot Council", "Souls roll", "Raid loot book", "Sermon", "Your own time"},
     warroom = {"War missions", "Hold, Strike, Scout", "Trespass", "War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Debt of Mercy", "Last seen", "Camping card", "Most Wanted", "Kill on Sight", "Guild strikes", "Fair-fight tags", "Private K/D", "Call to Arms", "Right rescuer", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
