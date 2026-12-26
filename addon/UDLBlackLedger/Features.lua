@@ -81,8 +81,8 @@ function ns.featureOn(ui, key)
         -- First-time setup (0.129.0) opens the groups the member chose, Start small or not.
         local chosen = type(ui and ui.setupGroups) == "table" and ui.setupGroups[def.group] == true
         if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] and not chosen and not ns.STARTER_FREE[key] then return false end
-        -- 0.234.0: the Modern skin lists every screen, as its approved pictures do. The switch still decides when set.
-        if key == "merges" and ns.skinOf and ns.skinOf(ui).name == "Modern" and (ns.ONE_SKIN or ns.featureOn(ui, "skins")) then return false end
+        -- 0.234.0: every screen is listed, as the approved pictures show. The switch still decides when set.
+        if key == "merges" then return false end
         return def.default
     end
     return v == true

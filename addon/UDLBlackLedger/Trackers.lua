@@ -844,7 +844,7 @@ end
 function G.trackerCards(key)
     local ui = G.trackerUi()
     local s = ui and ui.trackers[key]
-    return s ~= nil and G.lookNow ~= nil and G.lookNow().art and G.trackerOpt(ui, s, "cards") and true or false
+    return s ~= nil and G.trackerOpt(ui, s, "cards") and true or false
 end
 local function rowCard(f, i)
     local c = f.cards[i]
@@ -2242,7 +2242,7 @@ G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle"
 G.slash.search = function(rest) G.searchOpen(rest); return "search" end
 G.slash.find = G.slash.search
 -- 0.106.0: the one layout mode. /bl layout, /bl layout done, /bl layout undo
--- 0.243.0: one skin. The command opens the choices the look still has.
+-- 0.243.0: the command opens the choices of the look.
 G.slash.skin = function()
     G.openView("settings"); G.settingsGoto("Look")
     return "skin"
@@ -2531,7 +2531,7 @@ do
     for _, w in ipairs({"tonight", "rolecall", "goodpair", "learnrun", "staygo", "wordthanks"}) do G.slash[w] = G.slash[w] or told(w) end
 end
 G.oldCwLfg = G.refreshLfg
-function G.refreshLfg() G.oldCwLfg(); G.cwScreen(); if G.lfgModern then G.lfgModern() end end
+function G.refreshLfg() G.oldCwLfg(); G.cwScreen(); G.lfgModern() end
 G.oldCwCapRows = G.capRows
 function G.capRows(max)
     local out = G.oldCwCapRows(max)
@@ -3155,11 +3155,11 @@ G.onGameTest = function(event, ...)
 end
 G.comfortMatchOld = G.matchupText
 G.matchupText = function(...) return G.afterMatchup(G.comfortMatchOld(...)) end
--- 0.240.0: Battlegrounds in Modern: the recent matches as a table, and the foot closed up (PanelPvP.lua).
+-- 0.240.0: Battlegrounds: the recent matches as a table, and the foot closed up (PanelPvP.lua).
 G.bgLookOld = G.refreshBattlegrounds
 function G.refreshBattlegrounds() return G.battlegroundsModern(G.bgLookOld) end
 
--- Dungeons and raids in Modern: pills choose the part shown, and a part is a table on one panel (PanelPvE.lua).
+-- Dungeons and raids: pills choose the part shown, and a part is a table on one panel (PanelPvE.lua).
 G.runsLookOld = G.refreshRuns
 G.refreshRuns = function(...)
     local a, b = G.runsLookOld(...)
@@ -3167,7 +3167,7 @@ G.refreshRuns = function(...)
     return a, b
 end
 
--- 0.240.0, step 5: the War Room and Wars in Modern (PanelPvP.lua). Wars before the window is laid out, the War Room after.
+-- 0.240.0, step 5: the War Room and Wars (PanelPvP.lua). Wars before the window is laid out, the War Room after.
 G.warsLayoutOld = G.layout
 G.layout = function(...)
     pcall(G.warsModern)
@@ -3176,24 +3176,21 @@ G.layout = function(...)
     return a, b
 end
 
--- 0.240.0: Enemy intelligence in Modern (G.intelModern in PanelPvP.lua). The page text waits for the part the pills chose.
+-- 0.240.0: Enemy intelligence (G.intelModern in PanelPvP.lua). The page text waits for the part the pills chose.
 G.intelDetailsOld = G.intelDetails
-G.intelDetails = function(text, linker)
-    if not G.modernOn() then return G.intelDetailsOld(text, linker) end
-    G.intelRaw = {text, linker}
-end
+G.intelDetails = function(text, linker) G.intelRaw = {text, linker} end
 G.intelRefreshOld = G.refreshIntel
 G.refreshIntel = function()
     G.intelRaw = nil
     local ok, err = pcall(G.intelRefreshOld)
     local ok2, err2 = pcall(G.intelModern)
-    -- The page is never left empty: what the screen wrote is shown whole when the Modern pass did not take it.
+    -- The page is never left empty: what the screen wrote is shown whole when G.intelModern did not take it.
     if G.intelRaw then local raw = G.intelRaw; G.intelRaw = nil; G.intelDetailsOld(raw[1], raw[2]) end
     if not ok then error(err, 0) end
     if not ok2 then error(err2, 0) end
 end
 
--- 0.241.0, step 6: the Order and Council lists in Modern (G.lsDraw, PanelOrder.lua). They stand before the window is laid out.
+-- 0.241.0, step 6: the Order and Council lists (G.lsDraw, PanelOrder.lua). They stand before the window is laid out.
 G.lsRedrawOld = G.redraw
 G.redraw = function(...)
     pcall(G.lsRestore)
@@ -3206,22 +3203,16 @@ G.layout = function(...)
     return G.lsLayoutOld(...)
 end
 
--- 0.243.0, step 7 of the final look (PanelFloat.lua): Go to anything in Modern.
-G.goRefreshOld = G.refreshFind
-G.refreshFind = function()
-    if G.modernOn() then return G.goDraw() end
-    G.goOff()
-    return G.goRefreshOld()
-end
+-- 0.243.0, step 7 of the final look (PanelFloat.lua): Go to anything.
+G.refreshFind = G.goDraw
 G.goShellOld = G.modernShell
 G.modernShell = function(...)
     G.goShellOld(...)
     G.goChip()
 end
--- Settings in Modern: pages with pills, one panel for a section, sliders and lists.
-G.stFitOld, G.stPlaceOld, G.stItemsOld, G.stMarkOld, G.stGotoOld = G.settingsFit, G.settingsPlace, G.settingsSideItems, G.settingsMark, G.settingsGoto
+-- Settings: pages with pills, one panel for a section, sliders and lists. G.settingsFit still sizes the page first.
+G.stFitOld = G.settingsFit
 G.settingsFit = function()
-    if not G.modernOn() then G.stOff(); return G.stFitOld() end
     for _ = 1, 2 do
         G.stFitOld()
         G.stFit()
@@ -3229,10 +3220,7 @@ G.settingsFit = function()
         if not G.stTurn then break end
     end
 end
-G.settingsPlace = function() if G.modernOn() then return G.stPlace() end return G.stPlaceOld() end
-G.settingsSideItems = function() if G.modernOn() then return G.stSideItems() end return G.stItemsOld() end
-G.settingsMark = function(pick) if G.modernOn() then return G.stMark(pick) end return G.stMarkOld(pick) end
-G.settingsGoto = function(text) if G.modernOn() then return G.stGoto(text) end return G.stGotoOld(text) end
+G.settingsPlace, G.settingsSideItems, G.settingsMark, G.settingsGoto = G.stPlace, G.stSideItems, G.stMark, G.stGoto
 -- The floating pieces.
 G.pillRefreshOld = G.refreshMiniBar
 G.refreshMiniBar = function()
@@ -3241,13 +3229,13 @@ G.refreshMiniBar = function()
 end
 do
     local drag = G.miniBar:GetScript("OnDragStart")
-    G.miniBar:SetScript("OnDragStart", function(self) if not (G.modernOn() and G.pieceGet("pill", "locked")) then drag(self) end end)
+    G.miniBar:SetScript("OnDragStart", function(self) if not G.pieceGet("pill", "locked") then drag(self) end end)
 end
 G.floatAlertOld = G.intelAlert
 G.intelAlert = function(...)
     local a = G.floatAlertOld(...)
     pcall(G.enemyDraw)
-    if C_Timer and G.modernOn() then C_Timer.After(ns.ENEMY_SHOWS + 1, function() pcall(G.enemyDraw) end) end
+    if C_Timer then C_Timer.After(ns.ENEMY_SHOWS + 1, function() pcall(G.enemyDraw) end) end
     return a
 end
 G.floatAutoOld = G.autoProof
@@ -3256,10 +3244,10 @@ G.autoProof = function(questId, why)
     if d and d.ui and d.ui.autoProof == false then return G.proofAsk(questId, why) end
     return G.floatAutoOld(questId, why)
 end
--- In Modern the enemy alert is a piece of its own, so the tracker of that name says nothing.
+-- The enemy alert is a piece of its own, so the tracker of that name says nothing.
 G.floatIntelOnly = G.TRACKER_BY.intelalert.only
 G.TRACKER_BY.intelalert.only = function(...)
-    if G.modernOn() and G.pieceGet("enemy", "show") then return false end
+    if G.pieceGet("enemy", "show") then return false end
     return G.floatIntelOnly(...)
 end
 G.floatLookOld = G.lookTracker
