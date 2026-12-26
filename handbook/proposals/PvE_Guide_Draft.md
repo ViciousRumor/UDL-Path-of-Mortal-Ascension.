@@ -107,7 +107,7 @@ Don't know a word? Select it.
 - DKP: you earn raid points for attending a raid and for each boss, and spend them on items. They are never Favor. Inner Council may give them another name.
 - Points for attending and for a boss count once for each member, even if two Officers give them. The earliest line that names you counts.
 - Inner Council may set a cap, the most raid points you can hold, and a part of them you lose each Monday. A change counts from the next points given.
-- An item's name in a loot box is its real link. Put the mouse on it to see it beside what you wear. Click to keep both open.
+- An item's name in a loot box is its real link. Put the mouse on it to see it beside what you wear. Click to keep them open. The item's x closes them all, the x on one you wear closes that one.
 - You put the item up yourself? Say I want it, Roll or Pass in your own box.
 - Even at the top? Those members roll again until one is ahead. Under DKP, members with the same points roll. Under Loot Council the Officers decide.
 - Guild rank on raid items: Inner Council decides if it does nothing, breaks a tie, or puts members before guests. It is locked with the raid's loot rule.

@@ -15,7 +15,9 @@ Raid points
 
 Raid items
 - Both rings, both trinkets and both one-handed weapons you wear show beside the item.
-- Click an item's name to keep its tooltips open. A second click closes them. Shift-click puts the link in your chat line.
+- Click an item's name to keep its tooltips open. Each then has its own x: the item's x closes them all, the x on one you wear closes that one. A second click on the name closes them all too.
+- A long item name in a list takes a second line.
+- Shift-click an item's name to put its link in your chat line.
 - It works in the loot book, for reserves and for items to put up. Say it sends the link to raid chat.
 - You put the item up? Your own box has I want it and Pass too, or Roll and Pass under a Soft Reserve.
 - Even at the top? The box asks those members to roll again, until one is ahead. Under DKP, members with the same points roll.

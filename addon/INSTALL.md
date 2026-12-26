@@ -45,7 +45,7 @@
 - **Raid loot**
   - Inner Council picks one loot rule for a raid on the Calendar: Soft Reserve, Soft Reserve with bonus, DKP, Loot Council or Souls roll. It shows before anyone signs up.
   - The addon says who should get an item and writes it in the raid loot book. It never hands anything out. A person does.
-  - An item's name in a loot box is its real link. The mouse over it shows its tooltip beside what you wear. Click keeps both open, shift-click links it in chat.
+  - An item's name in a loot box is its real link. The mouse over it shows its tooltip beside what you wear. Click keeps them open, each with its own x to close it. Shift-click links it in chat.
   - Members who are even at the top roll again. Under Loot Council the Officers decide.
   - The name of the raid points, a cap, a weekly loss, what guild rank does and where crafting materials go are set in Settings, Guild switches and amounts. Only Inner Council can change them.
   - `/blackledger raidloot` opens the item that is up, or the loot book.
