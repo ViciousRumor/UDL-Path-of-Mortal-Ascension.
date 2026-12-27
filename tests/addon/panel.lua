@@ -24781,6 +24781,11 @@ end
         local n = 0
         for _, s in ipairs(ns.LEDGER_READS) do for _, l in ipairs(s.lines) do n = n + 1; check(#l <= 84, "a fact fits one line: " .. l) end end
         check(#ns.LEDGER_READS == 4 and n >= 16, "the page has its four parts")
+        -- 0.258.0: the owner approved these six word for word (Decide 261).
+        local function says(part, line) for _, l in ipairs(ns.LEDGER_READS[part].lines) do if l == line then return true end end end
+        for _, l in ipairs({"Your professions, reputation, raid lockouts and the game's calendar.", "Your place on the map, the gear you wear and how worn it is.",
+            "Your gold total, only when you pay a bounty: is it enough, and did it leave.", "Your own health at a kill, and buffs on you or an enemy, when the game shows them."}) do check(says(1, l), "It reads: " .. l) end
+        for _, l in ipairs({"Health, power or auras the game keeps secret in a fight.", "Your bank. It never moves gold or items."}) do check(says(2, l), "It never reads: " .. l) end
         -- 245
         local dh = {}
         check(ns.heardLine(dh, "lfg", t) == "Last heard: nothing yet" and ns.heardLine(dh, "favor", t) == nil, "only a screen with shared records has the line")

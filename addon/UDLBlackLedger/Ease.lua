@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.258.0"] = "Settings, What it reads names everything the addon reads: six lines are new or corrected",
     ["0.257.0"] = "New buttons on fourteen places, such as Start a run, Show on map, Recap, a notice's Preview and a day for an activity",
     ["0.256.0"] = "Type /bl and a screen's name to open it, words you did not send stay after a reload, and each Settings page can be reset",
     ["0.255.0"] = "A group kill counts once on a ground, tournaments can be cancelled, and a kill before a withdrawal still pays",

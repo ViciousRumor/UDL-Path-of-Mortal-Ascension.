@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.258.0
+- **Settings, What it reads is exact now.** Only the words changed, not what the addon reads.
+- New under It reads: professions, reputation, lockouts, the calendar, your place on the map and your gear.
+- New under It reads: your gold total when you pay a bounty, your health at a kill, and buffs the game shows.
+- It never reads health, power or auras the game keeps secret, nor your bank.
+
 ## 0.257.0
 - **The controls the approved pictures show.** Each has its own switch in Settings, Feature switches, and starts on.
 
