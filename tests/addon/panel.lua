@@ -10116,6 +10116,11 @@ do
         check(#new() == 1 and select(2, rns.pathSealLine(rdb, "Vigil")) == 2, "another Officer's approval is the second seal on the same proposal")
         check(re.status.text:find("was proposed already. Sealed. Still needs the Arch Lich", 1, true), "it says so: " .. tostring(re.status.text))
         check(not rns.openProposal(rdb, (entry.json:gsub('"status":"Approved"', '"status":"Other"'))), "a record that says something else is its own proposal")
+        local back = entry.json:gsub('"status":"Approved"', '"status":"Other"')
+        local kept = entry.json
+        entry.json = back
+        check(rns.openProposal(rdb, back) and not rns.openProposal(rdb, (back:gsub('"notes":"', '"notes":"Also this. '))), "two Officers who ask for different changes make two proposals")
+        entry.json = kept
         local warn = rns.describeSeal({json = rns.buildConductWarning({member = "Vigil", reason = "Left a raid without a word", reference = "R1", by = "Rumor"}), sealers = {Rumor = "Officer"}})
         check(warn:find("Give a conduct warning - Vigil\nReason: Left a raid without a word\n", 1, true) == 1, "a warning to seal says what it is for: " .. warn)
         local seats = rns.describeSeal({json = rns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R2", by = "Rumor"}), sealers = {Rumor = "Officer"}})

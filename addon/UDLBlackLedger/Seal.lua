@@ -247,7 +247,9 @@ function ns.pathSealLine(db, character)
     return "None yet. It needs the Arch Lich and two Officers", 0
 end
 
--- 0.253.0: the open proposal that says the same as this record. Only who wrote it, when and in what words may differ.
+-- 0.253.0: the open proposal that says the same as this record. Only who wrote it, when and under which reference may differ.
+-- What must change is the member's to read, so a decision that sends something back is the same only with the same notes.
+local function sentBack(r) return r.status ~= "Approved" and r.status ~= "Verified" and type(r.review) == "table" and r.review.notes or nil end
 local function same(a, b, top)
     if type(a) ~= "table" or type(b) ~= "table" then return a == b end
     for k, v in pairs(a) do if not (top and (k == "review" or k == "authorization")) and not same(v, b[k]) then return false end end
@@ -259,7 +261,7 @@ function ns.openProposal(db, json)
     if not (ok and ns.SEAL_ONCE[r.schema]) then return nil end
     for _, row in ipairs(ns.pendingSeals(db)) do
         local okR, other = pcall(ns.decode, row.entry.json)
-        if okR and same(r, other, true) then return row end
+        if okR and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
     end
 end
 ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,
