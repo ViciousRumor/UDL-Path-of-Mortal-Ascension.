@@ -2096,7 +2096,7 @@ function G.gamesTick()
     G.gamesTickAt = now
     local week = ns.mondayWeek(now)
     local g = ns.games(db)
-    if (G.gamesTrimAt or 0) < now - 3600 then G.gamesTrimAt = now; ns.draftTrim(db, now); ns.sagaTrim(db, now) end
+    if (G.gamesTrimAt or 0) < now - 3600 then G.gamesTrimAt = now; ns.draftTrim(db, now, me); ns.sagaTrim(db, now) end
     -- Inner Council's addons answer what the Ledger can answer by itself, and close last week's Draft.
     if G.council() and courier and G.guildOK() and not G.holdGuild() then
         if G.featureOn("oracle") then
