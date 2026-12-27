@@ -1626,7 +1626,7 @@ function G.dailyModern(st)
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 3 + boxH)
     -- The page: the tasks, then the thanks that came in.
-    local lines, at = {"The same for every member, new at midnight UTC:"}, {}
+    local lines, at = {("The same for every member, new in %s:"):format(G.spanText(86400 - time() % 86400))}, {}
     for _, task in ipairs(st.tasks) do
         local line = task.text .. (task.goal and ("  (" .. task.progress .. " of " .. task.goal .. ")") or "")
         lines[#lines+1] = (task.done and "[x] " or "[ ] ") .. line
@@ -1974,7 +1974,7 @@ function G.gameSend(kind, fields)
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.buildGame(me, kind, fields, G.serverNow())
     local k, r = ns.receiveGame(db, ns.decode(json), me, roster, G.serverNow(), me)
-    assert(k and k ~= "game-none", r or "Not saved")
+    assert(k and k ~= "game-none", r or "Not saved. Try again in a moment.")
     courier.broadcast(json)
     pcall(G.onGameHeard, k, r, true)
     return k, r
@@ -2565,7 +2565,7 @@ function G.premadeSend(kind, t)
     local now = G.serverNow()
     local json = ns.buildPremade(kind, me, t, now)
     local k, why = ns.receivePremade(db, json, ns.decode(json), me, roster, now)
-    assert(k and k ~= "premade-old", why or "Not saved")
+    assert(k and k ~= "premade-old", why or "Not saved. Try again in a moment.")
     courier.broadcast(json)
     if G.nav and G.nav.view == "lfg" then pcall(refresh) end
     return k
@@ -2652,14 +2652,14 @@ function G.welcomeRows(lines)
     lines[#lines+1] = type(mentor) == "string" and mentor ~= "" and ("Your Mentor: " .. safeText(mentor) .. ".")
         or ("Your Mentor: named when you plan your Path." .. (#knights > 0 and (" Knights online now: " .. table.concat(knights, ", ") .. ".") or " Any Knight will help until then."))
     local oaths = ns.firstOaths(3)
-    if #oaths > 0 then lines[#lines+1] = "Your first three Oaths as an Initiate: " .. safeText(table.concat(oaths, ", ")) .. "." end
+    if #oaths > 0 then lines[#lines+1] = "Your first three quests as an Initiate: " .. safeText(table.concat(oaths, ", ")) .. "." end
     lines[#lines+1] = ""
 end
 
 function G.welcomeAlert(force)
     if not (db and (force or (myRank() == "Recruit" and not db.welcomeTold and G.featureOn("welcome")))) then return end
     db.welcomeTold = true
-    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: a short tour, your Mentor and your first three Oaths", {force = force})
+    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: a short tour, your Mentor and your first three quests", {force = force})
     return true
 end
 

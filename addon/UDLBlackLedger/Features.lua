@@ -165,10 +165,10 @@ ns.addFeature({key = "speedcheck", name = "Speed check", line = "Times the Black
 ns.addFeature({key = "killevent", name = "Kill event test", line = "A test that counts what a game event says about killing blows", group = "PvP"})
 ns.addFeature({key = "undo", name = "Undo", line = "Take back what you just sent or removed, for a few seconds", group = "Getting around"})
 ns.addFeature({key = "flood", name = "Flood limit", line = "At most 8 lines a minute in chat. The rest wait in /bl more", group = "Getting around"})
-ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Pick one in Look", group = "Getting around"})
+ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Pick one in Settings, Text", group = "Getting around"})
 ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each tracker, and for screens on a tab's own page", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies, to restore in a click", group = "Getting around"})
-ns.addFeature({key = "starter", name = "Start small", line = "Shows only the Path, Calendar, Roster and Notices. Off shows everything", group = "Getting around", default = false})
+ns.addFeature({key = "starter", name = "Simple mode", line = "Shows only the Path, Calendar, Roster and Notices. Off shows everything", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its Sacrifice button", group = "PvE"})
 ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time. Off shows three side by side", group = "Getting around"})
@@ -417,8 +417,8 @@ ns.SETUP_FOCUS = {
     {key = "all", name = "All of it", groups = {PvP = true, PvE = true, Guild = true, ["Guild life"] = true}, profile = "hunter"},
 }
 ns.SETUP_AMOUNT = {
-    {key = "quiet", name = "Quiet", line = "Start small, and one tracker: what waits for you"},
-    {key = "normal", name = "Normal", line = "Start small, with what you chose and its trackers"},
+    {key = "quiet", name = "Quiet", line = "Simple mode, and one tracker: what waits for you"},
+    {key = "normal", name = "Normal", line = "Simple mode, with what you chose and its trackers"},
     {key = "everything", name = "Everything", line = "Every screen your rank has, with what you chose and its trackers"},
 }
 ns.SETUP_FOCUS_BY, ns.SETUP_AMOUNT_BY = {}, {}
@@ -656,7 +656,7 @@ end
 -- The "?" on every screen: three short facts. Screens without their own use their caption.
 ns.HELP = {
     plan = {"Pick your Sworn Oaths and mandatory quests.", "Send the Path to Inner Council for approval.", "Nothing counts until Inner Council approves it."},
-    path = {"Your approved Path, as Inner Council sealed it.", "Load the approval Inner Council sends you.", "Each quest on it is binding."},
+    path = {"Your approved Path, as Inner Council sealed it.", "The approval arrives here by itself.", "Each quest on it is binding."},
     quests = {"Every quest on your approved Path.", "Capture Proof takes a stamped screenshot.", "Pick a quest to see its objectives and evidence."},
     evidence = {"Describe what you did and attach the game log.", "Show your evidence code in screenshots.", "Inner Council judges. A Knight may examine."},
     judgments = {"Inner Council's answer on each quest.", "Revision required means try again with more evidence.", "Verified quests count toward your rank."},
@@ -692,7 +692,7 @@ ns.HELP = {
     mentor = {"Your Squires' Paths.", "Attach a note for Inner Council.", "Notes advise, they approve nothing."},
     orderexams = {"Every Knight's examinations.", "Approve or suggest changes.", "Inner Council only."},
     ordermentor = {"Every Mentor's Squires.", "Approve or suggest changes.", "Inner Council only."},
-    guildnotices = {"Notices from Inner Council.", "Mark each one read.", "The newest is first."},
+    guildnotices = {"Notices from Inner Council.", "Opening this screen tells Inner Council you read them.", "The newest is first."},
     postnotice = {"Tell the whole guild.", "Members see it on Home.", "You see who has read it."},
     news = {"What happened in the guild lately.", "Joins, promotions, deeds and more.", "Say welcome with one button."},
     handbook = {"The Sovereign Archive, the guild's working text.", "22 sections with Inner Council amendments.", "The original stays as history."},
@@ -721,20 +721,20 @@ ns.HELP = {
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
     words = {"Every name the Black Ledger uses, in one line.", "Type a name in Search to jump here.", "The ? on each screen lists its names."},
     wars = {"Wars Inner Council declared, with the score.", "Kills count only on members of that guild.", "Earns Souls. Favor only through a War Oath."},
-    warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
-    worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
+    warroom = {"Everything in PvP at a glance.", "Select a panel name to open its screen.", "Choose panels and their order in Settings."},
+    worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask a Knight or your Mentor about a death."},
     intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
     souls = {"Every honorable kill takes a soul.", "One total, 50 a day at most. Dying takes nothing.", "Souls never count as Favor."},
     warfront = {"Fronts, keeps and outposts from the Overlord addon.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
     battlegrounds = {"Your recap after every match.", "Warbands fill a group by role.", "Guild group wins feed the guild group Oaths."},
     runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game.", "Keys, attunements, lockouts and boss cards are at the top."},
     ask = {"Ask the guild anything.", "Answer others.", "Good answers get thanks."},
-    firststeps = {"Your first week in the guild.", "A few steps to get started.", "Your Blooding shows here."},
-    watch = {"Members to look after.", "Add a note on why.", "Inner Council only."},
+    firststeps = {"Your first week in the guild.", "A few steps to get started.", "Each step ticks itself."},
+    watch = {"Members to look after.", "The Why column gives the reason.", "Inner Council only."},
     membernotes = {"Private notes on members.", "Shared only among Inner Council.", "Conduct warnings need three seals."},
     rosterbook = {"The guild's history: joins, ranks, notes.", "Inactive members, bans and birthdays.", "Inner Council only."},
     myrecord = {"Your rank changes and alts.", "Share your birthday, month and day.", "Prestige marks and escorts show here."},
-    settings = {"Your window, look, behavior and notices.", "Feature switches turn modules on or off.", "Profiles set up trackers in one click."},
+    settings = {"Your window, look, text, sounds and trackers.", "Features turns each part on or off.", "Profiles set up trackers in one click."},
 }
 function ns.helpFor(key, caption)
     local h = ns.HELP[key]
@@ -827,7 +827,7 @@ ns.addFeature({key = "shopping", name = "Shopping list", line = "A list of raid 
 ns.addFeature({key = "chatlinks", name = "Chat links", line = "Oaths, bounties and runs as links in chat", group = "Getting around"})
 ns.addFeature({key = "rarecalls", name = "Rare spawn calls", line = "A rare or world boss you see is told to guildmates in the zone", group = "Guild life"})
 ns.addFeature({key = "premades", name = "Warband sign-up", line = "Sign up for a battleground group on Looking for group", group = "PvP"})
-ns.addFeature({key = "welcome", name = "Welcome for new members", line = "A Recruit's tour, Mentor and first three Oaths on First Steps", group = "Getting around"})
+ns.addFeature({key = "welcome", name = "Welcome for new members", line = "A Recruit's tour, Mentor and first three quests on First Steps", group = "Getting around"})
 ns.addFeature({key = "enemytooltip", name = "Enemy tooltip line", line = "Kill on Sight, wanted, and kills on us, on an enemy's tooltip", group = "PvP"})
 ns.addFeature({key = "platemarks", name = "Nameplate marks", line = "A skull over Kill on Sight and wanted enemies, a coin over bounties", group = "PvP"})
 ns.addFeature({key = "autokos", name = "Automatic names", line = "An enemy who kills a member in the open world joins Kill on Sight at once", group = "PvP"})
