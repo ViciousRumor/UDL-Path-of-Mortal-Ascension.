@@ -38,6 +38,8 @@ Events
 - A cancelled Race night or Guild contest has no winner, and pays nobody.
 - Inner Council turns Guild contest off? A contest already on the Calendar still runs to its end, for everyone. Nobody can post a new one.
 - You turn off Race night, Guild contest or Head turn-in yourself? One you had posted or signed up for still runs to its end for you.
+- An Officer who left or stepped down: the loot rules and guild amounts they set still reach members who missed them, under their name.
+- Out of a raid or dungeon, your addon asks for the loot book lines you missed in there.
 - The Boss rite is gone, with its scenes, its button and its switch.
 
 Fixes

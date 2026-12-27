@@ -70,8 +70,10 @@ function ns.buildSignup(event, character, role, status, note, clock, since)
         .. (status == "Coming" and type(since) == "string" and ',"comingSince":' .. ns.quote(since) or "") .. "}"
 end
 
-function ns.buildCalendarSync(by, clock)
-    return '{"schema":"udl.calendar-sync","version":1,"by":' .. ns.quote(by) .. ',"askedAt":' .. ns.quote(ns.timestamp(clock)) .. "}"
+-- marks, turn (0.252.0): what is here of former Officers' settings and loot rules, and whose turn it is to answer.
+function ns.buildCalendarSync(by, clock, marks, turn)
+    return '{"schema":"udl.calendar-sync","version":1,"by":' .. ns.quote(by) .. ',"askedAt":' .. ns.quote(ns.timestamp(clock))
+        .. (marks and turn and ',"pve":' .. ns.quote(marks) .. ',"turn":' .. ("%d"):format(turn) or "") .. "}"
 end
 
 -- 0.252.0: what one member may fill. The newest stay.
@@ -82,6 +84,7 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
     ns.evTurn = ns.evTurn + 1
     if record.schema == "udl.calendar-sync" then
         if not ns.sameName(record.by, sender) then return nil, "not the sender's own request" end
+        ns.syncAsk = {who = sender, marks = record.pve, turn = record.turn}
         return "calendar-sync", sender
     elseif record.schema == "udl.event" then
         if not (type(record.id) == "string" and KINDS[record.kind] and ns.validWhen(record.startsAt)

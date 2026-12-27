@@ -4199,7 +4199,7 @@ function startCourier()
     C_Timer.NewTicker(0.1, function() G.timed("heartbeat", G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
-    C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
+    C_Timer.After(15, function() pcall(G.sendHello); G.askGuild() end)
     C_Timer.After(40, function() pcall(G.battleCatchUp) end)
     C_Timer.After(45, function() pcall(G.syncLogin) end)
     C_Timer.After(50, function() pcall(G.rlAsk) end)
@@ -4276,7 +4276,8 @@ function G.onZone()
     if G.wasInside and not inside and courier then
         C_Timer.After(8, function()
             pcall(G.sendHello)
-            courier.broadcast(ns.buildCalendarSync(me))
+            G.askGuild()
+            pcall(G.rlLeft)
             G.lastAuto = {}
             pcall(G.autoAttendance)
         end)
