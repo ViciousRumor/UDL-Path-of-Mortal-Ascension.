@@ -20903,6 +20903,19 @@ do
     check(ns.comboLeft(s, 10000) == 900 and ns.comboLeft(s, 10890) == 10 and ns.comboLeft(s, 9990) == 900 and ns.comboLeft(s, 5000) == 0, "a combo ends when the clock goes back")
 end
 do
+    -- 0.253.0: a stake taken back with Undo returns, also when Souls were earned in between.
+    local ns, now = vigil.ns, 1800000000
+    local d = {ui = {}}
+    local s = ns.souls(d)
+    ns.earnSouls(s, 30, now)
+    local seen = ns.journalStart({d})
+    ns.spendSouls(s, 20)
+    local changes = ns.journalEnd(seen)
+    ns.earnSouls(s, 4, now)
+    ns.journalUndo(changes)
+    check(s.held == 34 and s.earned == 34 and s.spent == 0, "the stake is back and the kill stays: " .. s.held .. " " .. s.earned .. " " .. s.spent)
+end
+do
     -- 0.192.0: Medals, Rise again and Zone trophies.
     local ns, e = vigil.ns, vigil.env
     local G, T0 = ns.panelEnv.G, 1800000000
