@@ -1757,6 +1757,22 @@ do
     gui3.scale = 1
     G3.loadShared()
     check(math.abs(gui3.scale - kept) < 1e-9, "another character loads them")
+    -- 0.253.0: a choice put back to the first one reaches the other characters too, and one made outside Settings is kept.
+    local keepPalette, keepAccent = gui3.palette, gui3.accent
+    gui3.palette, gui3.accent = nil, nil
+    G3.saveShared()
+    gui3.palette, gui3.accent = "redgreen", "Bone"
+    G3.loadShared()
+    check(gui3.palette == nil and gui3.accent == nil, "the standard palette and accent are shared as well")
+    account.unset = nil
+    gui3.palette = "redgreen"
+    G3.loadShared()
+    check(gui3.palette == "redgreen", "a choice an older version did not share is left alone")
+    gui3.palette, gui3.accent = keepPalette, keepAccent
+    ghoul.env.SlashCmdList.UDLBLACKLEDGER("scale 1.3")
+    ghoul.event("PLAYER_LOGOUT")
+    check(math.abs(account.ui.scale - 1.3) < 1e-9, "a size set with /bl scale is shared at log out")
+    gui3.scale = kept; G3.saveShared()
 end
 -- Guild Map choices: dot size, names, pausing sharing in PvP.
 do

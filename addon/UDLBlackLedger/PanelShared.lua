@@ -4949,13 +4949,19 @@ function G.saveShared()
     local account = G.account()
     if not (account.shared and db and db.ui) then return end
     account.ui = account.ui or {}
-    for _, key in ipairs(G.SHARED_KEYS) do account.ui[key] = db.ui[key] end
+    -- 0.253.0: a choice put back to the first one is stored as nothing, so it is noted for the other characters.
+    account.unset = {}
+    for _, key in ipairs(G.SHARED_KEYS) do
+        account.ui[key] = db.ui[key]
+        if db.ui[key] == nil then account.unset[key] = true end
+    end
 end
 
 function G.loadShared()
     local account = G.account()
     if not (account.shared and account.ui and db and db.ui) then return end
-    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil then db.ui[key] = account.ui[key] end end
+    local unset = type(account.unset) == "table" and account.unset or {}
+    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil or unset[key] then db.ui[key] = account.ui[key] end end
 end
 
 -- Hide in combat, open on login, event reminders and big alerts.
