@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.256.0"] = "Type /bl and a screen's name to open it, words you did not send stay after a reload, and each Settings page can be reset",
     ["0.255.0"] = "A group kill counts once on a ground, tournaments can be cancelled, and a kill before a withdrawal still pays",
     ["0.254.0"] = "Seals can be withdrawn, verified quests carry over, and Souls that found the day full wait",
     ["0.253.0"] = "Checked at every rank: bounties, seals and screens that follow your guild rank",
@@ -166,7 +167,34 @@ end
 ns.LINK_RUN_SECONDS = 1800      -- a Run link acts for this long after its author posted it
 function ns.linkParse(link)
     local kind, id = tostring(link or ""):match("^addon:UDLBlackLedger:(%a+):(.+)$")
-    if kind and ns.LINK_KINDS[kind] then return kind, id end
+    if kind and (ns.LINK_KINDS[kind] or ns.LINK_OWN[kind]) then return kind, id end
+end
+-- 0.256.0 (Decide 234): a link the addon puts in its own chat lines. It never travels: ns.linkify does not make one
+-- from another player's words. "Settings, Window" in a line becomes a link that opens Settings there.
+-- names: the pages and sections of Settings, longest first. Returns the line and how many links it has.
+ns.LINK_OWN = {Setting = true}
+function ns.settingLinks(text, names)
+    local out, at, n = {}, 1, 0
+    while true do
+        local s, e = text:find("Settings, ", at, true)
+        if not s then break end
+        local best
+        if text:sub(math.max(1, s - 3), s - 1) ~= "|h[" then
+            for _, name in ipairs(names) do
+                if text:sub(e + 1, e + #name) == name and not text:sub(e + #name + 1, e + #name + 1):match("%w") then best = name; break end
+            end
+        end
+        if best then
+            out[#out + 1] = text:sub(at, s - 1)
+            out[#out + 1] = ("|cffbb9a6e|Haddon:UDLBlackLedger:Setting:%s|h[Settings, %s]|h|r"):format(best, best)
+            at, n = e + #best + 1, n + 1
+        else
+            out[#out + 1] = text:sub(at, e)
+            at = e + 1
+        end
+    end
+    out[#out + 1] = text:sub(at)
+    return table.concat(out), n
 end
 -- An Oath by a few letters of its name.
 function ns.findOath(text)
@@ -263,6 +291,7 @@ end
 -- Hover help: one line for every button ---------------------------------------------------------------------
 -- Keyed by the button's name, or the part before its colon. "screen|name" wins over the plain name.
 ns.BUTTON_HELP = {
+    ["Reset this page"] = "Puts your own choices on this page back to the start. Undo takes it back.",
     ["Previous"] = "Shows the one before.", ["Next"] = "Shows the next one.",
     ["Import approved Path"] = "Reads the approved Path pasted in the box and makes it yours.",
     ["Open"] = "Goes to where this waits for you.",

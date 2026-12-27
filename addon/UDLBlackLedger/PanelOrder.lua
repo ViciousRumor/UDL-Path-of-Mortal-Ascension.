@@ -1276,7 +1276,7 @@ function G.buildSettings()
     G.settingChoice("Trackers in combat", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
         function() return "Hide trackers while you fight", G.switchWord(G.trackerUi().trackerHideCombat) end)
     G.settingChoice("Trackers in instances", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
-        function() return "Hide trackers in dungeons, raids and battlegrounds (Current run stays)", G.switchWord(G.trackerUi().trackerHideInstance) end)
+        function() return ("Hide in dungeons, raids and battlegrounds. %d made for them stay"):format(G.instanceStays()), G.switchWord(G.trackerUi().trackerHideInstance) end)
     G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
     G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers() end, function() return "Put every tracker back in its first place and size", nil end)
@@ -1394,7 +1394,7 @@ function G.buildSettings()
         function() return "Lock in place: Stops the window from being dragged", G.switchWord(ui().locked and true or false) end)
     G.settingName[G.settingRows] = "Lock in place"
     G.settingChoice("Open on log in", "Off", function() ui().openOnLogin = not ui().openOnLogin end,
-        function() return "When you enter the game, if something waits for you", G.switchWord(ui().openOnLogin) end)
+        function() return "Opens Home when you enter the game, if something waits for you", G.switchWord(ui().openOnLogin) end)
     G.settingChoice("Size and place", "Reset window", function()
         ui().scale, ui().point = 1, nil
         frame:ClearAllPoints()

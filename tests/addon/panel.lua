@@ -5275,7 +5275,8 @@ do
     end
     local mine = VP.whatDoLines()
     check(#mine == 5 and mine[1].text == vns.whatDo.Squire[1].text, "Vigil, a Squire, sees the Squire's five lines")
-    check(#morth.ns.panel.whatDoLines() == 5 and morth.ns.panel.whatDoLines()[1].text == vns.whatDo.Knight[1].text, "Morth, a Knight, sees the Knight's")
+    -- 0.256.0 (Decide 259): the duty steps are approved, so a Knight has one more line, which opens the Handbook.
+    check(#morth.ns.panel.whatDoLines() == 6 and morth.ns.panel.whatDoLines()[1].text == vns.whatDo.Knight[1].text and morth.ns.panel.whatDoLines()[6].opens == "Handbook", "Morth, a Knight, sees the Knight's, and the line for the duty steps")
     VP.openTab("home")
     check(VP.whatDoRows and VP.whatDoRows[1].text.text == "1. " .. vns.whatDo.Squire[1].text and not VP.whatDoRows[1].text.text:find("Opens", 1, true), "the lines sit at the top of Home without their Opens notes")
     VP.whatDoRows[2].scripts.OnClick(VP.whatDoRows[2])
@@ -5758,7 +5759,7 @@ do
     check(tostring(slash(vigil, "whispers refuse 2")) and vw.refusedOn == vw.day and vw.list[2].text ~= "You have never slain a Druid. Do it before midnight." and not VP.whRefuse.shown,
         "/bl whispers refuse 2 swaps it, once a day")
     slash(vigil, "test whispers")
-    check(anyText(vigil, "Whispers of Myrkul: sample") and anyText(vigil, "You have never slain a Druid in Ashenvale") and #vw.list == 3 and vw.streak == 1,
+    check(anyText(vigil, "Today: sample") and anyText(vigil, "You have never slain a Druid in Ashenvale") and #vw.list == 3 and vw.streak == 1,
         "/bl test whispers shows sample contracts and leaves yours alone")
     VP.openView("runs")
     check(VP.myrkulSampleDb == nil, "leaving the screen drops the sample")
@@ -9517,8 +9518,8 @@ do
     check(#ns.SHAPE_PARTS == 9 and ns.FEATURE_BY.gear ~= nil and ns.TEST_BY.shape ~= nil, "the shape has nine parts, a switch and a test")
     -- The gear lists what belongs to the open screen and nothing else.
     VP.openView("souls")
-    check(VP.gear.shown and not VP.gearPanel.shown and not VP.mainButton.shown and not VP.emptyState.shown,
-        "the gear shows on a screen. No screen has a main button or an empty state yet")
+    check(not VP.gear.shown and not VP.gearPanel.shown and not VP.mainButton.shown and not VP.emptyState.shown,
+        "0.256.0 (Decide 255): the header has no gear of its own. No screen has a main button or an empty state yet")
     local rows = VP.gearRowsNow("souls")
     local kinds, names = {}, {}
     for _, r in ipairs(rows) do kinds[r.kind] = (kinds[r.kind] or 0) + 1; names[r.name] = r end
@@ -9557,7 +9558,7 @@ do
     end
     -- Another screen closes the panel. The gear is not on Settings.
     VP.openView("handbook")
-    check(not VP.gearPanel.shown and VP.gearKey == nil and VP.gear.shown, "opening another screen closes the gear panel")
+    check(not VP.gearPanel.shown and VP.gearKey == nil, "opening another screen closes the gear panel")
     VP.gear.scripts.OnClick(VP.gear)
     VP.gear.scripts.OnClick(VP.gear)
     check(not VP.gearPanel.shown, "selecting the gear again closes it")
@@ -9582,7 +9583,7 @@ do
     check(not VP.gear.shown, "Screen settings off hides the gear")
     ns.setFeature(VP.state().ui, "gear", true)
     VP.layout()
-    check(VP.gear.shown, "and on shows it")
+    check(not VP.gear.shown and VP.modern.gear.shown, "0.256.0 (Decide 255): on, the one gear of the title bar opens them. The header has none")
     -- A screen states its parts: one line, a main button, an empty state.
     local ran = 0
     local keepHandbook = ns.SHAPES.handbook   -- 0.120.0: the Handbook has its own shape. It is put back below.
@@ -12288,7 +12289,7 @@ do
     from = #ve.printed
     check(vns.TEST_BY.eight.run():find("5 of 8", 1, true), "three planted faults are caught")
     local text = table.concat(ve.printed, "\n", from + 1)
-    check(text:find("feature Souls of the Slain has no line", 1, true) and text:find("Undo is off in Settings", 1, true) and text:find("Flood limit is off in Settings", 1, true), "and named")
+    check(text:find("feature Souls of the Slain has no line", 1, true) and text:find("Undo is off in ", 1, true) and text:find("Flood limit is off in ", 1, true), "and named")   -- 0.256.0 (Decide 234): the place in Settings is a link now
     vns.FEATURE_BY.souls.line = keepLine
     vns.setFeature(vdb.ui, "undo", true)
     check(vns.TEST_BY.flood.run():find("Flood limit is off", 1, true), "/bl test flood says when it is off")
@@ -15317,13 +15318,14 @@ do
     local VP, vdb = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
     local kept, asked = vdb.questions, VP.askSelected
     local full = {}
-    for i = 1, 20 do full[i] = {from = "Morth", text = "Answer " .. i} end
+    for i = 1, 20 do full[i] = {from = "Member" .. i, text = "Answer " .. i} end   -- 0.256.0: three a member, so twenty members
     vdb.questions = {q1 = {from = "Bone", text = "Where?", at = "x", seen = vigil.env.time(), answers = full}}
     VP.askSelected = "q1"; VP.askBox:SetText("In Undercity")
     VP.answerIt.scripts.OnClick(VP.answerIt)
     check(#full == 20 and VP.askBox:GetText() == "In Undercity", "a full question keeps your words in the box")
     full[20] = nil
     VP.answerIt.scripts.OnClick(VP.answerIt)
+    full = vdb.questions.q1.answers
     check(#full == 20 and full[20].text == "In Undercity" and VP.askBox:GetText() == "", "with room it is taken and the box is clear")
     network()
     vdb.questions, VP.askSelected = kept, asked
@@ -21694,7 +21696,7 @@ do
     for _, w in ipairs({"want", "raidloot", "job"}) do local old = G.slash[w]; G.slash[w] = function(r) got[w] = r; return w end; slash(w .. " |Hitem:12:0|h[Fancy Hat]|h"); G.slash[w] = old; check(got[w] == "|Hitem:12:0|h[Fancy Hat]|h", w .. ": " .. tostring(got[w])) end
     -- Off says so, with the right heading.
     for _, k in ipairs({"flaskcalls", "bossjobs", "resist"}) do ns.setFeature(ui, k, false) end
-    local at = #e.printed; slash("bossplan"); PVE.has(said(at), "are off in Settings, Raid night"); for _, k in ipairs({"flaskcalls", "bossjobs", "resist"}) do ns.setFeature(ui, k, true) end
+    local at = #e.printed; slash("bossplan"); PVE.has(said(at), "are off in "); PVE.has(said(at), "[Settings, Raid night]"); for _, k in ipairs({"flaskcalls", "bossjobs", "resist"}) do ns.setFeature(ui, k, true) end
     ns.setFeature(ui, "holdpull", false); local ok, why = pcall(G.bpHold); check(not ok and tostring(why):find("Raid night"), "hold: " .. tostring(why)); ns.setFeature(ui, "holdpull", true)
     -- One kill counts once.
     local runs = ns.runs(pe.db); local act, seen = runs.active, G.can.bossEvents
@@ -23375,9 +23377,11 @@ end
     do
         local pe, G = vigil.ns.panelEnv, vigil.ns.panelEnv.G
         G.openView("whispers")
-        check(not G.whHeading.shown, "Whispers says its name once")
-        G.whHeading:SetText("Whispers of Myrkul: sample"); check(G.whHeading.shown, "a sample still says so")
-        G.whHeading:SetText("Whispers of Myrkul"); check(not G.whHeading.shown, "and goes again")
+        check(G.whHeading.text == "Today" and G.whHeading.shown, "Whispers says its name once, and Today over its rows")   -- 0.256.0
+        G.openView("warchronicle")
+        check(not G.wcHeading.shown, "War Chronicle says its name once")
+        G.wcHeading:SetText("War Chronicle: sample"); check(G.wcHeading.shown, "a sample still says so")
+        G.wcHeading:SetText("War Chronicle"); check(not G.wcHeading.shown, "and goes again")
         G.openView("worldpvp"); check(G.wpHeading.shown, "a heading with buttons beside it stays")
         local s = pe.richParse("> [  ] Easy: one\n> [x] Hard: two\n> Plain")
         check(s[1].tick == "o" and s[1].text == "Easy: one" and s[2].tick == "x" and s[3].tick == nil and s[3].text == "Plain", "a chosen row keeps its tick box")
@@ -24357,6 +24361,7 @@ end
         M.help:GetScript("OnClick")(M.help)
         check((status.text or "") ~= "", "Help says what the open screen is for: " .. tostring(status.text))
         check(rumor.ns.panelEnv.cards.roster.mOn and rumor.ns.panelEnv.cards.roster.mOn.shown, "the open screen's row has the crimson fade")
+        G.openTab("home")   -- 0.256.0 (Decide 255): on a screen the one gear opens that screen's settings first
         M.gear:GetScript("OnClick")(M.gear)
         check(G.nav.tab == "settings", "the round Settings button opens Settings")
         G.openTab("home"); G.layout()
@@ -24672,10 +24677,12 @@ end
         local d2 = {}
         check(ns.receivePeopleRecord(d2, json, rec, "Rumor", "Rumor", r, true, t) == "people-sealed" and #ns.myPeopleRecords(d2) == 1, "the sealed ruling is said again to those who come online")
         -- 239 Duty steps
-        check(#ns.DUTY_STEPS == 0 and #G.hbMorePages() >= 0, "duty steps ship empty until the owner approves the text")
+        -- 0.256.0 (Decide 259): the owner approved the text, so the table is full. This check puts it back as it found it.
+        local dutyReal = ns.DUTY_STEPS
+        check(#ns.DUTY_STEPS == 5 and #G.hbMorePages() >= 0, "duty steps hold the five jobs the owner approved")
         ns.DUTY_STEPS = {{job = "Judge a deed", ranks = {"Inner Council"}, steps = {{text = "Open the deed", opens = "Deeds"}}}, {job = "Lead", ranks = {"Knight"}, steps = {{text = "Post it", opens = "The Blooding"}}}}
         check(#ns.dutyJobs("Inner Council") == 1 and #ns.dutyJobs("Knight") == 1 and #ns.dutyJobs("Squire") == 0, "a job shows for its ranks only")
-        ns.DUTY_STEPS = {}
+        ns.DUTY_STEPS = dutyReal
         -- 240 Raise a concern
         local dR, dV, dM = {}, {}, {}
         local function takeTo(dbx, as, schema, f, sender)
@@ -27618,5 +27625,981 @@ do
     for i = #back, 1, -1 do back[i]() end
     for _, c in ipairs({rumor, morth, vigil}) do c.ns.panelEnv.G.openTab("home") end
     R.status:SetText("")
+end
+do
+    -- 0.256.0, the owner's answers on alerts, Home and forms (Decide 196, 238, 239, 241, 243, 244, 245 and 247 to 251).
+    local ns = rumor.ns
+    local R, H, A, V = rumor.ns.panelEnv, hollow.ns.panelEnv, grave.ns.panelEnv, vigil.ns.panelEnv
+    local G, db, env = R.G, R.db, rumor.env
+    local click = function(b) b.scripts.OnClick(b, "LeftButton") end
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    local wasView = G.nav and G.nav.view
+
+    -- Decide 239: Spent or lost shows only once Souls were spent or lost. No gap is left where it stood.
+    do
+        local s = ns.souls(db)
+        local spent = s.spent
+        local function rowsFrom(words)
+            local out, from = {}
+            for i, r in ipairs(G.soulsDetails(nil, "rows")) do
+                if r.shown and r.text.text == words then from = i end
+                if r.shown and from and i > from and #out < 3 then out[#out+1] = r end
+            end
+            return out
+        end
+        local function onPage(words)
+            for _, r in ipairs(G.soulsDetails(nil, "rows")) do if r.shown and r.text.text:find(words, 1, true) then return true end end
+        end
+        s.spent = 0; G.openView("souls")
+        local zero = rowsFrom("YOUR SOULS")
+        check(not onPage("Spent or lost") and zero[1] and zero[1].text.text:find("^Today"), "with nothing spent or lost the line is gone and Today stands first: " .. tostring(zero[1] and zero[1].text.text))
+        local top = zero[1] and select(5, zero[1]:GetPoint(1))
+        check(onPage("Souls earned") or onPage("soul board"), "the other lines of Souls of the Slain stay")
+        s.spent = 7; G.openView("souls")
+        local seven = rowsFrom("YOUR SOULS")
+        check(seven[1] and seven[1].text.text == "Spent or lost: 7." and seven[2].text.text:find("^Today"), "once Souls were spent or lost the line shows again")
+        check(top and select(5, seven[1]:GetPoint(1)) == top, "the first line under Your Souls stands at the same height either way, so no gap is left")
+        s.spent = spent
+    end
+
+    -- Decide 241: the place, date, time and name menus are round, by the same call as the Settings lists.
+    do
+        local ref = G.floatPanel(env.CreateFrame("Frame"))
+        ref.fit(1, ns.MODERN_COLORS.gold)
+        G.newEvent()
+        local menus = {place = G.placeMenu, date = G.dateMenu, time = G.timeMenu, name = G.memberMenu}
+        click(G.placePick)
+        check(G.placeMenu:IsShown() and G.placeMenu.panel and G.placeMenu.panel.back.shown and G.placeMenu.panel.edge.shown, "the place menu opens on its round panel")
+        click(G.datePick); click(G.timePick)
+        G.memberMenu:Show()
+        for name, m in pairs(menus) do
+            local p = m.panel
+            check(p and p.back.size == ref.back.size and p.edge.size == ref.edge.size and p.back.art == "Float" and p.edge.art == "Edge", "the " .. name .. " menu has the corners of a Settings list")
+            local c = p and p.edge.color or {}
+            check(c[1] == ns.MODERN_COLORS.gold[1] and c[2] == ns.MODERN_COLORS.gold[2] and c[3] == ns.MODERN_COLORS.gold[3], "the " .. name .. " menu has the gold line of a Settings list")
+        end
+        local h = io.open("addon/UDLBlackLedger/PanelGuild.lua"); local skin = h:read("*a"):match("function G%.popupSkin%(f%)(.-)\nend\n"); h:close()
+        check(skin and skin:find("G.floatPanel(f)", 1, true) and not skin:find("WHITE8X8", 1, true), "the menus' skin draws no square ground and no square edge")
+        h = io.open("addon/UDLBlackLedger/Panel.lua"); local made = h:read("*a"); h:close()
+        check(made:find("G.popupSkin(G.placeMenu)", 1, true), "the place menu takes the one skin of the other three")
+        G.closePopups(); G.memberMenu:Hide()
+        G.openView("calendar")
+    end
+
+    -- Decide 243: the setting says how many trackers stay in a dungeon, raid or battleground, counted from the code.
+    do
+        local n = 0
+        for key in pairs(G.INSTANCE_OK) do if G.TRACKER_BY[key] then n = n + 1 end end
+        check(n >= 10 and G.instanceStays() == n, "the trackers that stay are counted from the list: " .. n)
+        local at = G.stAt
+        G.stGoto("Trackers")
+        local line = "Hide in dungeons, raids and battlegrounds. %d made for them stay"
+        check(anyText(rumor, line:format(n)), "Trackers in instances names the " .. n .. " that stay")
+        check(not anyText(rumor, "(Current run stays)"), "the old line that named one tracker is gone")
+        G.INSTANCE_OK.daily = true
+        G.refreshSettings()
+        check(G.instanceStays() == n + 1 and anyText(rumor, line:format(n + 1)) and not anyText(rumor, line:format(n)), "one more tracker made for those places and the line counts it")
+        G.INSTANCE_OK.daily = nil
+        G.refreshSettings()
+        check(anyText(rumor, line:format(n)), "and the line is back at " .. n)
+        local stays, hides = G.trackerOptionLines("run"), G.trackerOptionLines("daily")
+        check(stays[#stays] == "Stays in dungeons, raids and battlegrounds", "a tracker made for those places says in its own choices that it stays: " .. tostring(stays[#stays]))
+        check(hides[#hides]:find("^Hide in dungeons, raids and battlegrounds: "), "any other tracker keeps its choice: " .. tostring(hides[#hides]))
+        G.stAt = at
+    end
+
+    -- Decide 251: admitted again on the day of the recorded entry. The record written later counts, in any order.
+    do
+        local day, t1 = "2026-12-27", 1798365600
+        local t2, t0 = t1 + 3600, t1 - 3600
+        local crew = {Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+        local function adm(ref, now, on) return ns.decode(ns.buildAdmission({character = "Bone", reviewer = "Rumor", reference = ref, admittedOn = on or day, now = now})) end
+        local function pro(now) return ns.decode(ns.buildPromotion({character = "Bone", reviewer = "Rumor", reference = "BL-P", from = "Initiate", mentor = "Morth", effectiveOn = day, now = now})) end
+        local d = {}
+        ns.receiveRank(d, adm("BL-A", t1), "Rumor", "Vigil", crew)
+        check(d.members.bone.rank == "Initiate" and d.members.bone.entry == day and d.members.bone.at == ns.timestamp(t1), "an admission keeps the moment it was written")
+        ns.rankMeets(d, {Bone = {rank = "Initiate"}})
+        check(ns.unadmittedRecruit(d, "Bone", crew), "one who held the rank and is a Recruit again waits for a new admission")
+        ns.receiveRank(d, adm("BL-B", t2), "Rumor", "Vigil", crew)
+        check(not ns.unadmittedRecruit(d, "Bone", crew) and d.members.bone.entry == day and d.members.bone.at == ns.timestamp(t2), "admitted again on the same day, they are admitted")
+        ns.rankMeets(d, {Bone = {rank = "Initiate"}})
+        ns.receiveRank(d, adm("BL-A", t1), "Rumor", "Vigil", crew)
+        check(ns.unadmittedRecruit(d, "Bone", crew) and d.members.bone.at == ns.timestamp(t2), "the older record of that day, come again, replaces nothing")
+        ns.receiveRank(d, adm("BL-B", t2), "Rumor", "Vigil", crew)
+        check(ns.unadmittedRecruit(d, "Bone", crew), "and the same record twice changes nothing")
+        -- The other order, on another addon: the same end.
+        local e = {}
+        ns.receiveRank(e, adm("BL-B", t2), "Rumor", "Vigil", crew)
+        ns.receiveRank(e, adm("BL-A", t1), "Rumor", "Vigil", crew)
+        check(e.members.bone.rank == "Initiate" and e.members.bone.entry == day and e.members.bone.at == ns.timestamp(t2) and not ns.unadmittedRecruit(e, "Bone", crew),
+            "whichever record arrives first, every addon ends with the later one")
+        -- An entry kept by an older version has no moment: it is read from the sealed record, kept 30 days.
+        local old = {members = {bone = {rank = "Initiate", entry = day, met = "Initiate"}},
+            seals = {a = {done = true, schema = "udl.admission", json = ns.buildAdmission({character = "Bone", reviewer = "Rumor", reference = "BL-A", admittedOn = day, now = t1})}}}
+        check(ns.rankKeptAt(old, old.members.bone, "bone") == ns.timestamp(t1), "the moment of an older entry is read from its sealed record")
+        ns.receiveRank(old, adm("BL-A", t1), "Rumor", "Vigil", crew)
+        check(ns.unadmittedRecruit(old, "Bone", crew), "its own record again admits nobody")
+        ns.receiveRank(old, adm("BL-B", t2), "Rumor", "Vigil", crew)
+        check(not ns.unadmittedRecruit(old, "Bone", crew) and old.members.bone.at == ns.timestamp(t2), "an entry kept by an older version takes the later record of its day")
+        local bare = {members = {bone = {rank = "Initiate", entry = day, met = "Initiate"}}}
+        ns.receiveRank(bare, adm("BL-B", t2), "Rumor", "Vigil", crew)
+        check(ns.unadmittedRecruit(bare, "Bone", crew), "with no moment to compare, a record of the same day changes nothing")
+        ns.receiveRank(bare, adm("BL-C", t2 + 86400, "2026-12-28"), "Rumor", "Vigil", crew)
+        check(not ns.unadmittedRecruit(bare, "Bone", crew) and bare.members.bone.entry == "2026-12-28", "and a later day still admits, as before")
+        -- The member's own addon, and their Path.
+        local own = {udlRank = "Initiate", rankEntry = day, rankMet = "Initiate", members = {bone = {rank = "Initiate", entry = day, met = "Initiate", at = ns.timestamp(t1)}}, path = {id = "kept", rank = "Initiate"}}
+        ns.receiveRank(own, adm("BL-B", t2), "Rumor", "Bone", crew)
+        check(own.rankMet == nil and own.rankEntry == day and own.path and own.path.id == "kept", "the member's own addon takes it too and leaves their Path alone")
+        -- One who left as a Squire and starts again as an Initiate on the day of their promotion.
+        local s = {}
+        ns.receiveRank(s, adm("BL-0", t0 - 40 * 86400, "2026-11-17"), "Rumor", "Vigil", crew)
+        ns.receiveRank(s, pro(t0), "Rumor", "Vigil", crew)
+        check(s.members.bone.rank == "Squire" and s.members.bone.entry == day and s.members.bone.at == ns.timestamp(t0), "promoted to Squire that day")
+        ns.receiveRank(s, adm("BL-B", t2), "Rumor", "Vigil", crew)
+        check(s.members.bone.rank == "Initiate" and s.members.bone.entry == day and s.members.bone.at == ns.timestamp(t2), "admitted again that same day, they start as an Initiate")
+        ns.receiveRank(s, pro(t0), "Rumor", "Vigil", crew)
+        check(s.members.bone.rank == "Initiate", "the promotion written before that admission does not raise them again")
+        local r = {}
+        ns.receiveRank(r, adm("BL-B", t2), "Rumor", "Vigil", crew)
+        ns.receiveRank(r, pro(t0), "Rumor", "Vigil", crew)
+        check(r.members.bone.rank == "Initiate" and r.members.bone.at == ns.timestamp(t2), "the same on an addon that heard the admission first")
+        ns.receiveRank(r, pro(t2 + 60), "Rumor", "Vigil", crew)
+        check(r.members.bone.rank == "Squire", "a promotion written after it counts")
+    end
+
+    -- Decide 196 and 245: two choices of the member's own beside Do not disturb. Each starts as the addon behaved before.
+    do
+        local ui = db.ui
+        local sounds, files, banners, spoken, said = 0, {}, 0, 0, {}
+        local oldSound, oldFile, oldBig, oldSpeak, oldVoice, oldFlood, oldDied = rawget(env, "PlaySound"), rawget(env, "PlaySoundFile"), G.bigAlert, G.speak, G.vcSay, G.floodOK, G.vcOldDied
+        local wasLast, wasKill = G.intelLast, G.vcKill
+        env.PlaySound = function() sounds = sounds + 1 end
+        env.PlaySoundFile = function(f) files[#files+1] = f; return true end
+        G.bigAlert, G.speak, G.floodOK = function() banners = banners + 1 end, function() spoken = spoken + 1 end, function() return true end
+        G.vcSay = function(line) said[#said+1] = line; return false end
+        G.vcOldDied = function() end   -- the death line alone: nothing of a real death is written
+        local keys = {"bigAlerts", "intelSpeech", "intelSound", "sounds", "dndUntil", "quietInInstances", "dndAlerts", "dndSounds", "soulSounds", "quietHours"}
+        local was = {}
+        for _, k in ipairs(keys) do was[k] = ui[k] end
+        ui.bigAlerts, ui.intelSpeech, ui.intelSound, ui.sounds, ui.quietInInstances, ui.soulSounds, ui.quietHours = true, true, true, true, nil, nil, nil
+        ui.dndAlerts, ui.dndSounds = nil, nil
+        local function alerts()
+            sounds, banners, spoken = 0, 0, 0
+            G.intelAlert("Kill on Sight: Hushfoe near you", "kos", "Hushfoe")
+            G.notice("sightings", "Black Ledger: Hushfoe was seen.")
+            return sounds, banners, spoken
+        end
+        local function own()
+            files, said = {}, {}
+            G.soulSound("cheated")
+            G.vcKill = {muted = "rush"}; G.vcAfterKill(true)
+            G.bbOldDied()
+            return #files, table.concat(said, " ")
+        end
+        local s0, b0, p0 = alerts()
+        check(s0 == 2 and b0 == 2 and p0 == 1, ("outside Do not disturb an enemy alert and a notice play: %d %d %d"):format(s0, b0, p0))
+        ui.dndUntil = env.time() + 600
+        check(G.quietTime() and G.hushed() and not G.hushedSounds(), "nothing chosen: alerts and notices are muted, your own sounds are not")
+        local s1, b1, p1 = alerts()
+        check(s1 == 0 and b1 == 0 and p1 == 0, ("nothing chosen, Do not disturb mutes them as since 0.253.0: %d %d %d"):format(s1, b1, p1))
+        check(G.intelLast.name == "Hushfoe" and env.printed[#env.printed]:find("Hushfoe was seen", 1, true), "the tracker and the chat line still tell it")
+        local f1, said1 = own()
+        check(f1 == 2 and said1 == "kill death", ("nothing chosen, kill and death sounds play in Do not disturb as before: %d, %s"):format(f1, said1))
+        -- The first choice: enemy alerts and guild notices play.
+        ui.dndAlerts = false
+        check(not G.hushed() and G.quietTime(), "the member chose that they play")
+        local s2, b2, p2 = alerts()
+        check(s2 == s0 and b2 == b0 and p2 == p0, ("then an enemy alert and a notice play in Do not disturb: %d %d %d"):format(s2, b2, p2))
+        check(select(2, ns.alertGate({dndUntil = env.time() + 600, dndAlerts = false}, "warhorn", env.time(), 12, {})) == "quiet", "the Alert center stays silent in Do not disturb, the War horn too")
+        ui.dndAlerts = nil
+        -- The second choice: kill and death sounds are silent.
+        ui.dndSounds = false
+        check(G.hushedSounds() and G.hushed(), "the member chose silence for their own sounds")
+        local f2, said2 = own()
+        check(f2 == 0 and said2 == "", ("then no kill and no death sound plays in Do not disturb: %d, %s"):format(f2, said2))
+        ui.dndUntil = nil
+        local f3, said3 = own()
+        check(f3 == 2 and said3 == "kill death" and not G.hushedSounds(), "and they play again once Do not disturb is over")
+        -- Quiet hours count as Do not disturb does.
+        local quiet = ns.quietNow
+        ns.quietNow = function() return true, "Quiet hours" end
+        local f4 = own()
+        ui.dndAlerts = false
+        local s4, b4 = alerts()
+        check(f4 == 0 and s4 == s0 and b4 == b0, "both choices hold in quiet hours as well")
+        ns.quietNow = quiet
+        ui.dndAlerts, ui.dndSounds = nil, nil
+        -- In Settings, beside Do not disturb, each with its own short line.
+        local at = G.stAt
+        G.stGoto("Alert center")
+        local a, k = G.choiceButtons["Enemy alerts, notices"], G.choiceButtons["Kill and death sounds"]
+        check(a and k and a.text == "Muted" and k.text == "They play", "the two choices stand in the Alert center and start as before: " .. tostring(a and a.text) .. ", " .. tostring(k and k.text))
+        check(anyText(rumor, "In Do not disturb and quiet hours"), "each says in one line when it counts")
+        click(a); G.refreshSettings()
+        check(ui.dndAlerts == false and a.text == "They play" and ui.dndSounds == nil, "one click and enemy alerts and notices play")
+        click(a); G.refreshSettings()
+        check(ui.dndAlerts == nil and a.text == "Muted", "another and they are muted again")
+        click(k); G.refreshSettings()
+        check(ui.dndSounds == false and k.text == "Muted" and ui.dndAlerts == nil, "one click and kill and death sounds are muted")
+        click(k); G.refreshSettings()
+        check(ui.dndSounds == nil and k.text == "They play", "another and they play again")
+        G.stAt = at
+        for _, key in ipairs(keys) do ui[key] = was[key] end
+        env.PlaySound, env.PlaySoundFile, G.bigAlert, G.speak, G.vcSay, G.floodOK, G.vcOldDied = oldSound, oldFile, oldBig, oldSpeak, oldVoice, oldFlood, oldDied
+        G.intelLast, G.vcKill = wasLast, wasKill
+        if G.drawTracker then pcall(G.drawTracker, "intelalert") end
+    end
+
+    if wasView then G.openView(wasView) end
+end
+do
+    -- 0.256.0, the owner's answers on forms and lists (Decide 238, 244, 247, 248, 249 and 250).
+    local ns, env = rumor.ns, rumor.env
+    local pe, G = ns.panelEnv, ns.panelEnv.G
+    local db = pe.db
+    if not env.UDLBlackLedgerFrame.shown then rumor.slash("") end
+    local wasView, wasAfter = G.nav and G.nav.view, env.C_Timer.After
+
+    -- 238: Whispers has the look of Daily tasks: Today, the bar and the count, then the rows with their marks.
+    G.openView("daily")
+    check(G.dailyHeading.text == "Today" and G.dailyM.count.text:find("^%d OF 3 DONE$") and G.dailyM.track.shown, "Daily tasks opens with Today, a bar and the count: " .. tostring(G.dailyM.count.text))
+    G.openView("whispers")
+    G.myrkulSampleDb = {}
+    ns.whisperSample(G.myrkulSampleDb, G.localDay(G.serverNow()), G.serverNow())
+    pe.refresh()
+    check(G.whHeading.text == "Today: sample" and G.wh.count.text == "1 OF 3 DONE" and G.wh.fill.shown, "Whispers opens the same way: " .. tostring(G.wh.count.text))
+    local marks, done = 0, 0
+    for _, r in ipairs(G.whDetails(nil, "rows")) do
+        if r.shown and r.rowKind == "check" then marks = marks + 1; if r.count.text == "Done" then done = done + 1 end end
+    end
+    check(marks == 3 and done == 1, ("each whisper is a row with its mark, and a kept one says Done: %d, %d"):format(marks, done))
+    G.myrkulSampleDb = nil; pe.refresh()
+
+    -- 244: the first banner stays 2 seconds, and the next ones follow in their order.
+    do
+        local ui, timers = db.ui, {}
+        local place, on = ui.bannerPlace, ns.featureOn(ui, "alertlook")
+        local pick; for _, p in ipairs(ns.BANNER_PLACES) do if p.point then pick = pick or p.key end end
+        ns.setFeature(ui, "alertlook", true); ui.bannerPlace = pick
+        env.C_Timer.After = function(sec, fn) timers[#timers+1] = {sec, fn} end
+        if G.bannerFrame then G.bannerFrame:Hide() end
+        local function due(sec) local now = timers; timers = {}; for _, t in ipairs(now) do if t[1] == sec then t[2]() else timers[#timers+1] = t end end end
+        G.bigAlert("One"); G.bigAlert("Two"); G.bigAlert("Three")
+        check(G.bannerFrame.text.text == "One" and G.bannerFrame.shown, "a second banner does not take the first one's place at once")
+        due(2); check(G.bannerFrame.text.text == "Two", "after 2 seconds the second shows")
+        due(2); check(G.bannerFrame.text.text == "Three", "then the third")
+        due(2); due(5); check(not G.bannerFrame.shown, "and the last one goes after its 5 seconds")
+        G.bigAlert("Four"); check(G.bannerFrame.shown and G.bannerFrame.text.text == "Four", "a banner later on shows at once")
+        for i = 1, 9 do G.bigAlert("More " .. i) end
+        check(#G.bannerFrame.wait == G.BANNERS_WAIT and G.bannerFrame.wait[#G.bannerFrame.wait][1] == "More 9", "only the newest four wait")
+        G.bannerFrame.wait = {}; G.bannerFrame:Hide()
+        ui.bannerPlace = place; ns.setFeature(ui, "alertlook", on)
+        env.C_Timer.After = wasAfter
+    end
+
+    -- 247: the list of questions scrolls, and one member gives a question three answers.
+    do
+        local kept, sel = db.questions, G.askSelected
+        db.questions = {}
+        local now = env.time()
+        local function iso(back) return os.date("!%Y-%m-%dT%H:%M:%SZ", now - (back or 0)) end
+        for i = 1, 14 do db.questions["S" .. i] = {from = "Bone", text = "Question " .. i, at = iso(i * 60), seen = now - i * 60, answers = {}} end
+        G.askSelected = "S1"
+        G.openView("ask"); pe.refresh()
+        local rows = 0
+        for _, b in ipairs(G.askRows) do if b.shown and b.text.text:find("^Question") then rows = rows + 1 end end
+        check(rows == 14, "every question of the week has its row: " .. rows)
+        local d = {questions = {Q = {from = "Bone", text = "Where?", at = iso(60), seen = now, answers = {}}}}
+        local function answer(who, text, back)
+            local record = {schema = "udl.answer", version = 1, id = "Q", from = who, text = text, at = iso(back)}
+            return ns.receiveSocial(d, "", record, who, "Rumor", pe.roster, now)
+        end
+        check(answer("Vigil", "one", 50) and answer("Vigil", "two", 40) and answer("Vigil", "three", 30), "three answers of one member are taken")
+        local kind, why = answer("Vigil", "four", 20)
+        check(kind == nil and why == "a member gives one question three answers" and #d.questions.Q.answers == 3, "a fourth is refused: " .. tostring(why))
+        check(answer("Morth", "mine", 10) and #d.questions.Q.answers == 4 and ns.answersBy(d, "Q", "Vigil") == 3, "another member still answers")
+        db.questions, G.askSelected = kept, sel
+    end
+
+    -- 248: the Sermon box keeps words not saved yet, through its arrows, closing and a reload, until Save scene.
+    do
+        local scenes, at = db.scenes, G.sceneAt
+        db.scenes, db.sceneDrafts, G.sceneAt = nil, nil, 1
+        local p = G.sermonBox or G.sermonMake()
+        p.shownScene = nil
+        G.sermonScene(0); p:Show()
+        local first, words = p.text.text, "1: Words not saved\n2: Nor these"
+        p.text:SetText(words); p.title:SetText("My scene")
+        G.sermonScene(1); check(p.text.text ~= words, "the arrow shows the next scene")
+        G.sermonScene(-1); check(p.text.text == words and p.title.text == "My scene", "and back again the words are there")
+        G.sermonScene(1); G.sermonScene(-1); p.scripts.OnHide(p)
+        check(db.sceneDrafts and db.sceneDrafts[1].text == words and not (db.scenes and db.scenes[1]), "closed, they wait in the saved file and the scene is as it was")
+        p.shownScene = nil; p.text:SetText(""); G.sermonScene(0)
+        check(p.text.text == words, "after a reload they are back")
+        G.sermonSave(); G.sermonDraft()
+        check(db.scenes[1].text == words and not (db.sceneDrafts and db.sceneDrafts[1]), "Save scene saves them and nothing waits any more")
+        p.text:SetText(first); p:Hide(); p.shownScene = nil
+        db.scenes, db.sceneDrafts, G.sceneAt = scenes, nil, at
+    end
+
+    -- 249: a ready reply is told on while its author is away, by the first Inner Council member in line, and by one only.
+    do
+        local book, sent, cast = ns.talkBook(db), {}, pe.courier.broadcast
+        local kept, was = book.replies, {}
+        book.replies = {hello = {text = "Hail", at = 5, by = "Hollow", json = "REPLY"}}
+        local heard, status = pe.courier, ns.addonStatus
+        ns.addonStatus = function() return "same" end
+        for n, m in pairs(pe.roster) do was[n] = m.online end
+        local function told(hollow, grave)
+            sent = {}
+            for n, m in pairs(pe.roster) do m.online = ns.sameName(n, "Hollow") and hollow or ns.sameName(n, "Grave") and grave or ns.sameName(n, "Rumor") end
+            heard.broadcast = function(json) sent[#sent+1] = json end
+            G.replyTell()
+            heard.broadcast = cast
+            return #sent
+        end
+        check(told(true, false) == 0, "the author is online and tells it themselves")
+        check(told(false, false) == 1 and sent[1] == "REPLY", "the author is away: this addon tells it")
+        check(told(false, true) == 0, "two are online: only the first in line tells it")
+        for n, m in pairs(pe.roster) do m.online = was[n] end
+        book.replies, ns.addonStatus = kept, status
+    end
+
+    -- 250: words typed and not sent yet come back after a reload. What the addon put in a box is not kept.
+    do
+        local function typed(box, text) rawset(box, "text", text); if box.scripts.OnTextChanged then box.scripts.OnTextChanged(box, true) end end
+        local keep, made, had = db.typed, G.typedMade, {}
+        for _, b in ipairs(G.typedBoxes) do had[b] = {b.text, rawget(b, "udlGiven")} end
+        local n, skipped = 0, {}
+        for i, b in ipairs(G.typedBoxes) do
+            if G.typedKey(b) then n = n + 1; rawset(b, "text", "Mine " .. i) else skipped[#skipped+1] = b:GetName() or ("no name " .. tostring(rawget(b, "parentFrame") and b.parentFrame.name)) end
+        end
+        local keys, twice = {}, {}
+        for _, b in ipairs(G.typedBoxes) do local k = G.typedKey(b); if k then if keys[k] then twice[#twice+1] = k end keys[k] = true end end
+        check(#twice == 0, "no two boxes share a name: " .. table.concat(twice, ", "))
+        G.typedMade = {}; db.typed = nil; G.typedSave()
+        local count = 0; for _ in pairs(db.typed or {}) do count = count + 1 end
+        check(count == n and n > 60, ("every such box is kept at logout: %d of %d"):format(count, n))
+        for _, name in ipairs(skipped) do check(not name:find("^no name"), "a box without a name: " .. name) end
+        -- The next login: the boxes are empty, and each gets its own words back once.
+        for _, b in ipairs(G.typedBoxes) do if G.typedKey(b) then rawset(b, "text", ""); b.udlGiven = "" end end
+        G.typedMade = {}; G.typedBack()
+        local back = 0
+        for i, b in ipairs(G.typedBoxes) do if G.typedKey(b) and b.text == "Mine " .. i then back = back + 1 end end
+        check(back == n, ("and all are back after it: %d of %d"):format(back, n))
+        -- Sent or cleared, the words are gone at the next logout. A box the addon filled is not the member's.
+        for _, b in ipairs(G.typedBoxes) do if G.typedKey(b) then b:SetText("") end end
+        G.thankWhy:SetText("Set by the addon"); G.typedSave()
+        check(db.typed == nil, "cleared boxes and words the addon wrote are not kept")
+        -- Practice: your own words stand again after it, and practice words are not kept.
+        typed(G.thankWhy, "My own thanks")
+        local before = G.typedNow()
+        typed(G.thankWhy, "Practice words"); typed(G.askBox, "Practice question")
+        G.typedAfter(before)
+        check(G.thankWhy.text == "My own thanks" and G.askBox.text == "", "practice leaves no words behind, and yours stand again")
+        for b, w in pairs(had) do rawset(b, "text", w[1]); b.udlGiven = w[2] end
+        db.typed, G.typedMade = keep, made
+    end
+    if wasView then G.openView(wasView) end
+end
+
+do
+    -- 0.256.0, the owner's answers on commands, Settings and first steps (Decide 233 to 237, 242, 253 to 256 and 259).
+    local ns = rumor.ns
+    local function click(b) b.scripts.OnClick(b, "LeftButton") end
+    -- Every chat line a command makes, for one member. A check before this one left a print of its own on Vigil's panel.
+    local function heard(c, fn)
+        local out, P = {}, c.ns.panelEnv
+        local keep, own = c.env.print, rawget(P, "print")
+        c.env.print = function(...) out[#out + 1] = tostring((...)) end
+        local ok, err = pcall(fn)
+        c.env.print = keep
+        rawset(P, "print", own)
+        if not ok then error(err, 0) end
+        return out, table.concat(out, "\n")
+    end
+    local function home(c)
+        if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
+        c.ns.panelEnv.G.openTab("home")
+    end
+    for _, c in ipairs({vigil, morth, rumor, bone, grave}) do home(c) end
+
+    -- Decide 259: the duty steps are the draft the owner approved, word for word.
+    do
+        local G = rumor.ns.panelEnv.G
+        local f = io.open("docs/drafts/duty-steps.md")
+        local jobs, lines, job = 0, 0, nil
+        for line in (f and f:read("*a") or ""):gmatch("[^\n]+") do
+            local name, ranks = line:match("^## (.-) %((.-)%)$")
+            local i, text, opens = line:match("^(%d+)%. (.-) Opens: (.+)$")
+            if name then
+                jobs = jobs + 1
+                job = ns.DUTY_STEPS[jobs]
+                check(job and job.job == name and table.concat(job.ranks, " or ") == ranks, "the job and its ranks are the draft's: " .. name)
+            elseif i then
+                lines = lines + 1
+                local s = job and job.steps[tonumber(i)]
+                check(s and s.text == text and s.opens == opens, "the step is the draft's, word for word: " .. text)
+            end
+        end
+        if f then f:close(); check(jobs == 5 and lines == 21, "the draft has five jobs and 21 lines: " .. jobs .. ", " .. lines) end
+        local steps = 0
+        for _, j in ipairs(ns.DUTY_STEPS) do
+            check(#j.steps <= ns.DUTY_MOST, "a job has five lines at most: " .. j.job)
+            for _, s in ipairs(j.steps) do
+                steps = steps + 1
+                check(G.whatDoKey(s.opens), "a step opens a real screen: " .. s.opens)
+                local bad = false
+                for _, mark in ipairs({"\226\128\148", "\226\128\147", "\226\128\166", "\194\183", "\226\134\146", "%.%.%."}) do bad = bad or s.text:find(mark) ~= nil end
+                check(not bad, "a step keeps the text rules: " .. s.text)
+            end
+        end
+        check(#ns.DUTY_STEPS == 5 and steps == 21, "five jobs and 21 steps are in the addon")
+        check(#ns.dutyJobs("Knight") == 3 and #ns.dutyJobs("Inner Council") == 3 and #ns.dutyJobs("Squire") == 0 and #ns.dutyJobs("Recruit") == 0, "Knights and Inner Council have three jobs each, the other ranks none")
+        local page = false
+        for _, p in ipairs(morth.ns.panelEnv.G.hbMorePages()) do page = page or p.index == -5 end
+        check(page and #vigil.ns.panelEnv.G.hbMorePages() < #morth.ns.panelEnv.G.hbMorePages(), "the Handbook lists Duty steps for a Knight, and not for a Squire")
+    end
+
+    -- Decide 256: Merged screens start on for a new member. A member from before keeps what they have.
+    do
+        local pe, env = vigil.ns.panelEnv, vigil.env
+        local keepDb, keepAccount = pe.db, env.UDLBlackLedgerAccountDB
+        local fresh, alt, old = {}, {}, {ui = {startSet = "old", scale = 1}}
+        pe.db, env.UDLBlackLedgerAccountDB = fresh, {}
+        pe.G.defaults()
+        env.UDLBlackLedgerAccountDB = keepAccount
+        pe.db = alt; pe.G.defaults()
+        pe.db = old; pe.G.defaults()
+        check(fresh.ui.startSet == "new" and fresh.ui.features.merges == true and ns.featureOn(fresh.ui, "merges") and vigil.ns.mergeHost(fresh.ui, "plan") == "path",
+            "a character with no saved settings, on an account with none, starts with Merged screens on")
+        check(alt.ui.startSet == "old" and not ns.featureOn(alt.ui, "merges") and vigil.ns.mergeHost(alt.ui, "plan") == nil, "a new character on an account that has the Black Ledger keeps them off")
+        check(not (old.ui.features and old.ui.features.merges ~= nil) and not ns.featureOn(old.ui, "merges"), "a member from before who never touched the switch keeps them off")
+        check(not ns.featureOn({startSet = "new", features = {starter = true, handsfree = true}}, "merges"), "so does a member who was new under an earlier version")
+        check(ns.featureOn({startSet = "old", features = {merges = true}}, "merges") and not ns.featureOn({startSet = "new", features = {merges = false}}, "merges"), "a choice the member made stands")
+        fresh.ui.features.merges = false
+        pe.db = fresh; pe.G.defaults()
+        check(fresh.ui.features.merges == false, "a new member who turns them off keeps them off at the next log in")
+        pe.db = keepDb
+        local reset = {features = {merges = false, souls = true}}
+        ns.resetSetup(reset, {})
+        check(reset.features.merges == true and reset.features.starter == true, "Reset to the start gives what a new member has")
+        check(keepDb.ui.startSet == "old" and not ns.featureOn(keepDb.ui, "merges") == not (keepDb.ui.features and keepDb.ui.features.merges), "the members of these checks are from before")
+    end
+
+    -- Decide 254: Open on log in always opens Home, never the screen that was open last.
+    do
+        local P = vigil.ns.panelEnv
+        local G, ui, f = P.G, P.db.ui, vigil.env.UDLBlackLedgerFrame
+        local keepOpen, keepCounts = ui.openOnLogin, G.badgeCounts
+        G.openView("quests")
+        check(ui.view == "quests", "the screen that was open last is kept for /bl")
+        f:Hide()
+        ui.openOnLogin = true
+        G.badgeCounts = function() return {calendar = 1} end
+        G.loginCheck()
+        check(f.shown and G.nav.tab == "home" and G.nav.view == nil and P.activeView == nil and not P.views.quests.shown, "with something waiting the window opens on Home")
+        f:Hide()
+        G.badgeCounts = function() return {} end
+        G.loginCheck()
+        check(not f.shown, "with nothing waiting it stays closed")
+        G.badgeCounts = function() return {calendar = 1} end
+        vigil.env.SlashCmdList.UDLBLACKLEDGER()
+        G.openView("quests")
+        G.loginCheck()
+        check(f.shown and G.nav.view == "quests", "a window the member opened already is left where it is")
+        f:Hide()
+        ui.openOnLogin = false
+        G.loginCheck()
+        check(not f.shown, "with the setting off nothing opens")
+        ui.openOnLogin, G.badgeCounts = keepOpen, keepCounts
+        home(vigil)
+        G.openTab("settings"); G.stGo(1, 1)
+        check(anyText(vigil, "Opens Home when you enter the game, if something waits for you"), "the setting says that it opens Home")
+        G.openTab("home")
+    end
+
+    -- Decide 236: in Simple mode the PvP and PvE tabs stay, and each says in one line how to turn its screens on.
+    do
+        local P = bone.ns.panelEnv
+        local G, ui = P.G, P.db.ui
+        local keepFeatures, keepGroups = ui.features, ui.setupGroups
+        ui.features = {}   -- the switches a check before this one turned on would bring their screens along
+        local function tab(key) G.nav = {tab = key}; P.activeView = nil; G.apply() end
+        local function line(key) local o = G.overview[key]; return o.shut and o.shut.shown and o.shut.text or nil end
+        ns.setFeature(ui, "starter", true); ui.setupGroups = nil
+        G.openTab("home")
+        check(G.tabButtons.pvp.shown and G.tabButtons.pve.shown and G.tabButtons.guild.shown, "in Simple mode the PvP and PvE tabs are in the row of tabs")
+        check(not P.cards.worldpvp.shown and not P.cards.runs.shown, "their screens stay off the menu")
+        click(G.tabButtons.pvp)
+        check(G.nav.tab == "pvp" and G.nav.view == nil and line("pvp") == "PvP is hidden by Simple mode. Turn Simple mode off in Settings, Window", "the PvP tab says how to turn it on: " .. tostring(line("pvp")))
+        click(G.tabButtons.pve)
+        check(G.nav.tab == "pve" and G.nav.view == nil and line("pve") == "PvE is hidden by Simple mode. Turn Simple mode off in Settings, Window", "the PvE tab says how to turn it on: " .. tostring(line("pve")))
+        tab("guild")
+        check(line("guild") == nil, "a tab that has screens says nothing of the kind")
+        local onWindow = false
+        G.openTab("settings"); G.settingsGoto("Window")
+        for _, s in ipairs(G.stSections()) do
+            for k = 0, s.rows - 1 do onWindow = onWindow or (s.text == "Window" and G.settingName[s.row + k] == "Simple mode") end
+        end
+        check(onWindow and G.choiceButtons["Simple mode"] ~= nil, "the setting it names is Simple mode, on Settings, Window")
+        ui.setupGroups = {PvP = true}
+        tab("pvp")
+        check(G.tabButtons.pvp.shown and P.cards.worldpvp.shown and line("pvp") == nil and G.tabButtons.pve.shown, "with PvP chosen in setup its tab has its screens and no such line")
+        tab("pve")
+        check(line("pve") ~= nil, "and PvE still says its line")
+        ui.setupGroups = nil
+        ns.setFeature(ui, "starter", false)
+        tab("pvp")
+        check(G.tabButtons.pvp.shown and P.cards.worldpvp.shown and line("pvp") == nil, "with Simple mode off the PvP tab has its screens and the line is gone")
+        tab("pve")
+        check(P.cards.runs.shown and line("pve") == nil, "and so has PvE")
+        ui.features, ui.setupGroups = keepFeatures, keepGroups
+        G.openTab("home")
+    end
+
+    -- Decide 237: a Recruit walks a shorter tour. The other ranks walk every screen, as before.
+    do
+        local P = bone.ns.panelEnv
+        local G, ui = P.G, P.db.ui
+        local keep = {ui.tourOffered, ui.tourDone, ui.features.starter, ui.setupGroups, ui.hidden.calendar}
+        check(P.roster[P.me].rank == "Recruit", "Bone is a Recruit")
+        local keys = G.tourList()
+        check(table.concat(keys, " ") == "firststeps chronicle myactivities guildnotices calendar roster guildmap handbook", "a Recruit's tour has the eight screens a Recruit uses, tab by tab: " .. table.concat(keys, " "))
+        local every = 0
+        for _, t in ipairs(G.TABS) do for _, key in ipairs(t.cards or {}) do if P.cards[key].shown and not ui.hidden[key] then every = every + 1 end end end
+        check(#keys < every, "it is shorter than the Recruit's " .. every .. " screens")
+        for _, key in ipairs(keys) do check(#(G.helpLines(key) or {}) > 0, "a stop has its facts: " .. key) end
+        ui.tourOffered, ui.tourDone = nil, nil
+        G.tour = nil
+        check(G.tourOffer() == true and anyText(bone, "New here? The tour shows the screens a Recruit uses, with three facts on each."), "the offer says what the Recruit's tour shows")
+        local said = G.tourNext()
+        check(said:find("The tour walks 8 screens", 1, true) and G.tour.at == 1 and G.nav.view == "firststeps", "it starts on First Steps: " .. tostring(said))
+        local walked = {G.nav.view}
+        for _ = 2, #keys do G.tourNext(); walked[#walked + 1] = G.nav.view end
+        check(table.concat(walked, " ") == table.concat(keys, " "), "Next screen walks the stops in order: " .. table.concat(walked, " "))
+        G.tourNext()
+        check(G.tour == nil and ui.tourDone == true, "and the last one finishes the tour")
+        ui.hidden.calendar = true
+        check(not table.concat(G.tourList(), " "):find("calendar", 1, true), "a screen the Recruit hid is no stop")
+        ui.hidden.calendar = keep[5]
+        ns.setFeature(ui, "starter", true); ui.setupGroups = nil
+        G.openTab("home")
+        check(not P.cards.guildmap.shown and not P.cards.handbook.shown and table.concat(G.tourList(), " ") == table.concat(keys, " "), "in Simple mode the stops are the same, as a step opens them all the same")
+        ui.features.starter, ui.setupGroups = keep[3], keep[4]
+        ui.tourOffered, ui.tourDone = keep[1], keep[2]
+        G.openTab("home")
+        for _, c in ipairs({vigil, morth, rumor}) do
+            local Q = c.ns.panelEnv
+            local all, want = Q.G.tourList(), {}
+            for _, t in ipairs(Q.G.TABS) do for _, key in ipairs(t.cards or {}) do if Q.cards[key].shown and not Q.db.ui.hidden[key] then want[#want + 1] = key end end end
+            check(#all > 8 and table.concat(all, " ") == table.concat(want, " "), "another rank walks every screen it has, as before: " .. c.name .. " " .. #all)
+        end
+    end
+
+    -- Decide 233: every screen opens by /bl and its name. The walk takes every screen, for five ranks.
+    do
+        -- These names begin with a command word that does something else, so the command keeps them. Saga Book opens by /bl saga.
+        local TAKEN = {["watch"] = "watch", ["saga book"] = "saga"}
+        for _, c in ipairs({bone, vigil, morth, rumor, grave}) do
+            local P = c.ns.panelEnv
+            local G = P.G
+            local opened, refused = 0, 0
+            for key, title in pairs(G.titles) do
+                local name = title:lower()
+                if key ~= "settings" and P.cards[key] and not TAKEN[name] then
+                    G.openTab("home")
+                    local may = G.nameMay(key)
+                    local out, all = heard(c, function() c.env.SlashCmdList.UDLBLACKLEDGER(name) end)
+                    if may then
+                        opened = opened + 1
+                        check(G.nav.view == key, c.name .. ": /bl " .. name .. " opens " .. title .. ": " .. tostring(G.nav.view) .. " " .. all)
+                    else
+                        refused = refused + 1
+                        check(G.nav.view == nil and #out == 1 and all:find(title, 1, true) and not all:find("no command is called that", 1, true),
+                            c.name .. ": /bl " .. name .. " says in one line that " .. title .. " is not theirs: " .. tostring(G.nav.view) .. " " .. all)
+                    end
+                elseif TAKEN[name] then
+                    check(G.slash[TAKEN[name]] ~= nil, "the command word keeps its place: " .. TAKEN[name])
+                end
+                check(G.slash[name] == nil or name == "wars" or name == "settings" or name == "watch", "a screen's name is no new command word: " .. name)
+            end
+            check(opened > 10, c.name .. " opened " .. opened .. " screens by name and was refused " .. refused)
+            G.openTab("home")
+        end
+        local P = bone.ns.panelEnv
+        local G = P.G
+        local out, all = heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("deeds") end)
+        check(#out == 1 and all:find("Deeds is not for your guild rank", 1, true) and G.nav.view == nil, "a Recruit is told that Deeds is not for their rank: " .. all)
+        heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("  Guild   MAP ") end)
+        check(G.nav.view == "guildmap", "capitals and spaces do not matter")
+        heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("home") end)
+        check(G.nav.view == nil and G.nav.tab == "home", "/bl home opens Home")
+        heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("first steps") end)
+        check(G.nav.view == "firststeps", "/bl first steps opens First Steps")
+        heard(vigil, function() vigil.env.SlashCmdList.UDLBLACKLEDGER("blooding") end)
+        check(vigil.ns.panelEnv.G.nav.view == "blooding", "The Blooding opens without its first word too")
+        heard(vigil, function() vigil.env.SlashCmdList.UDLBLACKLEDGER("saga") end)
+        check(vigil.ns.panelEnv.G.nav.view == "saga", "Saga Book opens by /bl saga, as before")
+        out, all = heard(vigil, function() vigil.env.SlashCmdList.UDLBLACKLEDGER("calendr") end)
+        check(#out == 1 and all:find("no command is called that", 1, true), "a word that is no screen and no command is still unknown")
+        local keepStarter, keepGroups = P.db.ui.features.starter, P.db.ui.setupGroups
+        ns.setFeature(P.db.ui, "starter", true); P.db.ui.setupGroups = nil
+        G.openTab("home")
+        heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("handbook") end)
+        check(G.nav.view == "handbook", "a screen that Simple mode alone hides opens by its name all the same")
+        P.db.ui.features.starter, P.db.ui.setupGroups = keepStarter, keepGroups
+        G.openTab("home"); vigil.ns.panelEnv.G.openTab("home")
+    end
+
+    -- Decide 242: a command always answers, also with its notice turned off.
+    do
+        local P = rumor.ns.panelEnv
+        local G, ui = P.G, P.db.ui
+        local keepNotices = ui.notices
+        ui.notices = setmetatable({}, {__index = function() return false end})
+        local out = heard(rumor, function() G.notice("records", "Black Ledger: a line nobody asked for") end)
+        check(#out == 0, "a notice that is turned off stays silent by itself")
+        out = heard(rumor, function() rumor.env.SlashCmdList.UDLBLACKLEDGER("sacrifice") end)
+        check(#out == 1 and out[1]:find("Black Ledger", 1, true), "/bl sacrifice answers with its notice off: " .. tostring(out[1]))
+        check(G.typed == nil, "and the next notice is held again")
+        -- Every command word: it says a line, or something on screen changes.
+        local SKIP = {practice = true, test = true, killtest = true, gametest = true, eight = true, speed = true, layout = true, setup = true, reset = true, undo = true, replay = true}
+        local function seen()
+            local n, len = 0, 0
+            for _, w in ipairs(rumor.env.frames) do if w.shown then n = n + 1; len = len + #tostring(w.text or "") end end
+            return n .. "/" .. len .. "/" .. tostring(G.nav.view) .. "/" .. tostring(G.nav.tab)
+        end
+        local words, silent = {}, {}
+        for w in pairs(G.slash) do if not SKIP[w] then words[#words + 1] = w end end
+        table.sort(words)
+        local account = rumor.env.UDLBlackLedgerAccountDB or {}
+        for _, w in ipairs(words) do
+            home(rumor)
+            P.status:SetText("")
+            local before, note = seen(), ns.journalStart({P.db, account})
+            local said = heard(rumor, function() pcall(rumor.env.SlashCmdList.UDLBLACKLEDGER, w) end)
+            if #said == 0 and seen() == before then silent[#silent + 1] = w end
+            pcall(G.undoSettle)
+            rumor.env.sent = {}
+            ns.journalUndo(ns.journalEnd(note))
+            if G.box and G.box:IsShown() then G.box:Hide() end
+        end
+        check(#silent == 0, "every command word answers with all notices off: " .. table.concat(silent, " "))
+        check(#words > 140, "the walk took " .. #words .. " command words")
+        ui.notices = keepNotices
+        home(rumor)
+        P.refresh()
+    end
+
+    -- Decide 234: a chat line that names a place in Settings carries a link, and a click opens Settings there.
+    do
+        local P = rumor.ns.panelEnv
+        local G, ui, f = P.G, P.db.ui, rumor.env.UDLBlackLedgerFrame
+        local names = G.settingPlaces()
+        local line, n = ns.settingLinks("Wars is off. Turn on Wars in Settings, Feature switches", names)
+        check(n == 1 and line == "Wars is off. Turn on Wars in |cffbb9a6e|Haddon:UDLBlackLedger:Setting:Feature switches|h[Settings, Feature switches]|h|r", "the place becomes a link: " .. line)
+        check(select(2, ns.settingLinks(line, names)) == 0, "a line that has its link gets no second one")
+        line, n = ns.settingLinks("See Settings, Claimed Grounds and seasons. Then Settings, Wars", names)
+        check(n == 2 and line:find("Setting:Claimed Grounds and seasons|h", 1, true) and line:find("Setting:Wars|h", 1, true), "the longest name wins, and two places give two links: " .. line)
+        check(select(2, ns.settingLinks("Settings, Windows and Settings, nothing", names)) == 0, "words that are no place in Settings stay plain")
+        check(select(2, ns.linkify("[UDL Setting Window: Settings, Window]", "Morth")) == 0, "another player's words never make such a link")
+        check(ns.linkParse("addon:UDLBlackLedger:Setting:Raid night") == "Setting", "the click reads the link")
+        local keepLinks = ui.features.chatlinks
+        ns.setFeature(ui, "chatlinks", true)
+        local out = heard(rumor, function() P.print("|cffbb9a6eBlack Ledger:|r Merged screens are off in Settings, Feature switches") end)
+        check(#out == 1 and out[1]:find("|Haddon:UDLBlackLedger:Setting:Feature switches|h[Settings, Feature switches]|h", 1, true), "a chat line of the panel is linked: " .. tostring(out[1]))
+        out = heard(rumor, function() rumor.env.SlashCmdList.UDLBLACKLEDGER("alert zzqq") end)
+        check(#out == 1 and out[1]:find("No alert is called that. |cffbb9a6e|Haddon:UDLBlackLedger:Setting:Alert center|h[Settings, Alert center]|h|r lists them all", 1, true), "a command's answer is linked: " .. tostring(out[1]))
+        out = heard(rumor, function() G.notice("seals", "Black Ledger: see Settings, Notices") end)
+        check(#out == 1 and out[1]:find("Setting:Notices|h", 1, true), "a notice is linked: " .. tostring(out[1]))
+        P.status:SetText(G.shutLine("deeds") .. " Settings, Window")
+        check(not P.status:GetText():find("|H", 1, true), "the line at the foot of the window is not chat and stays plain")
+        P.status:SetText("")
+        ns.setFeature(ui, "chatlinks", false)
+        out = heard(rumor, function() P.print("Black Ledger: Merged screens are off in Settings, Feature switches") end)
+        check(out[1] == "Black Ledger: Merged screens are off in Settings, Feature switches", "with Chat links off the line is plain")
+        check(G.linkClick("addon:UDLBlackLedger:Setting:Window") == nil, "and a click does nothing")
+        ns.setFeature(ui, "chatlinks", true)
+        f:Hide()
+        check(G.linkClick("addon:UDLBlackLedger:Setting:Raid night") == "Raid night" and f.shown and G.nav.view == "settings", "a click opens the window on Settings")
+        for _, name in ipairs(names) do
+            G.openTab("home")
+            local got = G.linkClick("addon:UDLBlackLedger:Setting:" .. name)
+            local there = not G.stFind(name)
+            for _, s in ipairs(G.stSections()) do there = there or s.text == name end
+            check(got == name and G.nav.view == "settings" and there, "the link opens Settings at " .. name)
+        end
+        check(#names > 60, "Settings has " .. #names .. " places a line can name")
+        G.openTab("home")
+        check(G.linkClick("addon:UDLBlackLedger:Setting:No such place") == nil and G.nav.view == nil, "a place Settings does not have opens nothing")
+        ui.features.chatlinks = keepLinks
+        G.stGo(1, 1)
+        G.openTab("home")
+    end
+
+    -- Decide 255: one gear on every screen, in the title bar. It opens what the header's gear opened.
+    do
+        local P = rumor.ns.panelEnv
+        local G, ui = P.G, P.db.ui
+        local M = G.modern
+        local keepGear = ui.features.gear
+        ns.setFeature(ui, "gear", true)
+        local two, seen = {}, 0
+        for _, key in ipairs(P.order) do
+            if P.cards[key].shown then
+                G.openView(key)
+                seen = seen + 1
+                if G.gear.shown or not M.gear.shown then two[#two + 1] = key end
+            end
+        end
+        check(#two == 0 and seen > 40, "each of " .. seen .. " screens shows the one gear of the title bar: " .. table.concat(two, " "))
+        G.openView("souls")
+        check(#G.gearRowsNow("souls") > 0 and G.gearOwns(), "Souls of the Slain has settings of its own")
+        click(M.gear)
+        check(G.gearPanel.shown and G.gearKey == "souls" and G.nav.view == "souls" and G.gearPanel.title.text == "Souls of the Slain settings", "there the gear opens the screen's own settings")
+        click(G.gearPanel.all)
+        check(G.nav.view == "settings" and not G.gearPanel.shown, "and their last row opens Settings, so nothing is out of reach")
+        G.openView("souls"); click(M.gear); click(M.gear)
+        check(not G.gearPanel.shown and G.nav.view == "souls", "the gear closes them again")
+        G.openView("deeds")
+        check(#G.gearRowsNow("deeds") == 0, "Deeds has no settings of its own")
+        click(M.gear)
+        check(G.nav.view == "settings" and not G.gearPanel.shown, "there the gear opens Settings at once")
+        G.openTab("home"); click(M.gear)
+        check(G.nav.view == "settings", "on Home the gear opens Settings")
+        ns.setFeature(ui, "gear", false)
+        G.openView("souls"); click(M.gear)
+        check(G.nav.view == "settings" and not G.gear.shown, "with Screen settings off the gear opens Settings")
+        ui.features.gear = keepGear
+        G.stGo(1, 1)
+        G.openTab("home")
+    end
+
+    -- Decide 235: Daily tasks follow the member's own midnight. No deed counts for two days.
+    do
+        local DAY, U = 86400, 20800
+        local keepOff = ns.ownOffset
+        local off = 0
+        check(type(keepOff) == "function" and keepOff(U * DAY) == rumor.ns.panelEnv.G.localOffset(U * DAY), "the panel gives Daily tasks the member's own time, the one Whispers use")
+        ns.ownOffset = function() return off end
+        local function apart(db)
+            local list = {}
+            for d, w in pairs(db.daily.wins) do list[#list + 1] = {d, w.from, w.till} end
+            table.sort(list, function(a, b) return a[1] < b[1] end)
+            for i = 2, #list do if list[i][2] < list[i - 1][3] then return false, list[i][1] end end
+            for _, w in ipairs(list) do if w[3] < w[2] then return false, w[1] end end
+            return true
+        end
+        -- With no time of its own a day is the UTC day, as before.
+        local db = {}
+        local d, from, till = ns.dailyDay(db, U * DAY + 3600)
+        check(d == U and from == U * DAY and till == (U + 1) * DAY and ns.dailyStatus(db, U * DAY + 3600).day == ns.dayKey(U * DAY), "on UTC time nothing changes")
+        -- The day the change first takes effect, west of UTC (5 hours behind): the UTC day goes on to the member's own midnight.
+        off = -5 * 3600
+        db = {}
+        d, from, till = ns.dailyDay(db, U * DAY + 20 * 3600)
+        check(d == U and from == U * DAY and till == (U + 1) * DAY + 5 * 3600, "west of UTC the first day is the UTC day, and it ends at the member's own midnight")
+        d, from = ns.dailyDay(db, till)
+        check(d == U + 1 and from == (U + 1) * DAY + 5 * 3600 and apart(db), "the next day begins there")
+        db = {}
+        d, from, till = ns.dailyDay(db, U * DAY + 2 * 3600)
+        check(d == U and till == (U + 1) * DAY + 5 * 3600, "also when UTC has turned and the member's own date has not")
+        -- East of UTC (10 hours ahead), late in the UTC day: that day ends at UTC midnight, then the member's own day begins.
+        off = 10 * 3600
+        db = {}
+        d, from, till = ns.dailyDay(db, U * DAY + 20 * 3600)
+        check(d == U and from == U * DAY and till == (U + 1) * DAY, "east of UTC the first day ends at UTC midnight")
+        d, from, till = ns.dailyDay(db, (U + 1) * DAY + 60)
+        check(d == U + 1 and from == (U + 1) * DAY and till == (U + 2) * DAY - 10 * 3600 and apart(db), "and the member's own day begins there, shorter once")
+        -- Every task done by deeds in the hour around a midnight pays one day, never two.
+        local function deeds(t)
+            local log = {}
+            for i = 1, 12 do log[#log + 1] = {t = t, kind = "kills", data = {gain = 1}} end
+            for _, kind in ipairs({"boss", "level", "skill", "group", "greet", "thanks"}) do log[#log + 1] = {t = t, kind = kind, data = {name = "Morth"}} end
+            log[#log + 1] = {t = t, kind = "instance", with = {"Morth", "Vigil"}}
+            log[#log + 1] = {t = t, kind = "battleground", detail = "Battleground finished", data = {won = true}}
+            return log
+        end
+        local function paid(db) local n = 0; for _ in pairs(db.daily.days or {}) do n = n + 1 end return n end
+        -- A time zone that moves east in the middle of a day.
+        off = 2 * 3600
+        db = {}
+        ns.dailyDay(db, U * DAY + 3600)
+        local T = (U + 1) * DAY - 5 * 3600
+        db.log = deeds(T)
+        check(ns.dailyStatus(db, T + 60).complete and paid(db) == 1, "the deeds finish today's tasks")
+        off = 9 * 3600
+        local st = ns.dailyStatus(db, T + 120)
+        check(st.day == ns.dayKey(U * DAY) and paid(db) == 1, "the zone moves east and the member's date is tomorrow: the day that began goes on")
+        local over = db.daily.wins[U].till
+        st = ns.dailyStatus(db, over + 60)
+        check(st.day == ns.dayKey((U + 1) * DAY) and not st.complete and paid(db) == 1 and st.from == over and apart(db), "tomorrow begins where today ended, and the same deeds do not finish it")
+        check(ns.weekStats(db, over + 60, {}).tasks == 3, "the Leaderboard counts the three tasks once: " .. ns.weekStats(db, over + 60, {}).tasks)
+        -- A time zone that moves west after a new day began.
+        off = 9 * 3600
+        db = {}
+        ns.dailyDay(db, U * DAY)
+        T = (U + 1) * DAY - 9 * 3600 + 600
+        db.log = deeds(T)
+        check(ns.dailyStatus(db, T + 60).day == ns.dayKey((U + 1) * DAY) and paid(db) == 1, "a new day began and its tasks are done")
+        off = -8 * 3600
+        st = ns.dailyStatus(db, T + 120)
+        check(st.day == ns.dayKey((U + 1) * DAY) and st.complete and paid(db) == 1, "the zone moves west and the member's date is yesterday: the day that began goes on")
+        st = ns.dailyStatus(db, (U + 1) * DAY + 3 * 3600)
+        check(st.day == ns.dayKey((U + 1) * DAY) and paid(db) == 1 and apart(db), "it runs to its own midnight in the new zone, and pays nothing more")
+        st = ns.dailyStatus(db, (U + 2) * DAY + 8 * 3600 + 60)
+        check(st.day == ns.dayKey((U + 2) * DAY) and not st.complete and paid(db) == 1 and apart(db), "then the next day begins, with its tasks open")
+        -- The computer's clock moved forward and back.
+        off = 3600
+        db = {}
+        ns.dailyDay(db, U * DAY + 7200)
+        T = U * DAY + 3 * 3600
+        db.log = deeds(T)
+        check(ns.dailyStatus(db, T + 60).complete and paid(db) == 1, "today is done")
+        st = ns.dailyStatus(db, T + 3 * DAY)
+        check(st.day == ns.dayKey((U + 3) * DAY) and not st.complete and paid(db) == 1, "the clock put three days ahead opens a day, and the old deeds do not finish it")
+        st = ns.dailyStatus(db, T + 300)
+        check(st.day == ns.dayKey(U * DAY) and st.complete and paid(db) == 1 and apart(db), "the clock put back is today again, paid once")
+        st = ns.dailyStatus(db, T - 2 * DAY)
+        check(st.day == ns.dayKey((U - 2) * DAY) and not st.complete and paid(db) == 1 and apart(db), "the clock put two days back opens no day that today's deeds finish")
+        check(ns.weekStats(db, T + 300, {}).tasks <= 3, "and the week counts today's tasks once")
+        -- Many moves of clock and zone: the days never overlap.
+        local seed, bad = 7, nil
+        local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n end
+        db = {}
+        local now = U * DAY
+        for i = 1, 600 do
+            if rnd(5) == 0 then off = (rnd(27) - 12) * 3600 end
+            now = now + rnd(9) * 3600 - (rnd(11) == 0 and rnd(60) * 3600 or 0)
+            local a, b, c = ns.dailyDay(db, now)
+            local ok, which = apart(db)
+            if not ok or not (b <= now and now < c) and not (b == c) then bad = bad or (i .. " day " .. tostring(which or a)) end
+        end
+        check(not bad, "600 moves of the clock and the time zone leave no two days overlapping: " .. tostring(bad))
+        -- The Souls limits keep the server day: the day key itself did not change.
+        off = -8 * 3600
+        check(ns.dayKey(U * DAY + 3600) == os.date("!%Y-%m-%d", U * DAY + 3600) and ns.dayKey(U * DAY + 3600) ~= ns.dayKey(U * DAY - 60), "the day key the Souls limits use is still the UTC date")
+        ns.ownOffset = keepOff
+    end
+
+    -- Decide 253: Reset this page, on every Settings page. Only the member's own choices on that page.
+    do
+        local function flat(v, skip, seen, out)
+            out, seen = out or {}, seen or {}
+            if type(v) ~= "table" then out[#out + 1] = tostring(v) return out end
+            if seen[v] then out[#out + 1] = "(seen)" return out end
+            seen[v] = true
+            local keys = {}
+            for k in pairs(v) do if v ~= skip.at or k ~= skip.key then keys[#keys + 1] = k end end
+            table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+            for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "="; flat(v[k], skip, seen, out) end
+            out[#out + 1] = ";"
+            seen[v] = nil
+            return out
+        end
+        for _, c in ipairs({rumor, bone}) do
+            local P = c.ns.panelEnv
+            local G, db = P.G, P.db
+            local view = P.views.settings
+            local keepUi, keepAt = ns.copyTable(db.ui), G.stAt
+            local account = c.env.UDLBlackLedgerAccountDB
+            G.openTab("settings")
+            local pages, with, place = 0, 0, nil
+            for g, group in ipairs(ns.MODERN_SETTINGS) do
+                for p = 1, #(group.pills or {1}) do
+                    G.stGo(g, p)
+                    pages = pages + 1
+                    local b = view.stReset
+                    local name = group.pills and group.pills[p][1] or group.name
+                    local own = #G.stResetList() > 0
+                    check(b and b.shown == own, c.name .. ": Reset this page shows on " .. name .. " when the page has choices of the member's own")
+                    if own then
+                        with = with + 1
+                        local at = table.concat({b.points[1][1], tostring(b.points[1][3]), tostring(b.points[1][4]), tostring(b.points[1][5]), tostring(b.width), tostring(b.height)}, " ")
+                        place = place or at
+                        check(at == place and b.text == "Reset this page" and b.points[1][2] == view, "it stands at the same place on " .. name .. ": " .. at)
+                        -- A choice on every listed place of the page, then the press. Nothing but the member's settings may change.
+                        for _, s in ipairs(G.stResetList()) do
+                            for _, path in ipairs(ns.PAGE_RESET[s]) do
+                                local t, parts = db.ui, {}
+                                for part in path:gmatch("[^.]+") do parts[#parts + 1] = part end
+                                for i = 1, #parts - 1 do
+                                    if parts[i] ~= "*" then t[parts[i]] = type(t[parts[i]]) == "table" and t[parts[i]] or {}; t = t[parts[i]] else t = nil break end
+                                end
+                                if t and parts[#parts] ~= "*" and type(t[parts[#parts]]) ~= "table" and path ~= "scale" and path ~= "textSize" and path ~= "fonts" then t[parts[#parts]] = "zz" end
+                            end
+                        end
+                        local skip = {at = db, key = "ui"}
+                        local before, beforeAccount, sent = table.concat(flat(db, skip)), table.concat(flat(account or {}, {})), #c.env.sent
+                        local ok = pcall(click, b)
+                        local after = table.concat(flat(db, skip))
+                        check(ok and after == before, c.name .. ": the press on " .. name .. " changes no record, no rule of the guild and nothing but the member's settings")
+                        check(table.concat(flat(account or {}, {})) == beforeAccount and #c.env.sent == sent, "nothing of the account changes and nothing is sent, on " .. name)
+                        for _, s in ipairs(G.stResetList()) do
+                            for _, path in ipairs(ns.PAGE_RESET[s]) do
+                                if not path:find("[.*]") then check(db.ui[path] ~= "zz", name .. ": " .. path .. " is put back") end
+                            end
+                        end
+                        pcall(G.undoSettle)
+                    else
+                        check(name == "Your records" or name == "Keys", "only a page with nothing of the member's own has no button: " .. name)
+                    end
+                end
+            end
+            check(pages == 12 and with == 11, c.name .. ": " .. with .. " of " .. pages .. " pages have the button")
+            for k in pairs(db.ui) do db.ui[k] = nil end
+            for k, v in pairs(keepUi) do db.ui[k] = v end
+            G.defaults()
+            G.stAt = keepAt
+            pcall(G.drawTrackers); P.refresh(); G.apply()
+            G.openTab("home")
+        end
+        -- What it puts back and what it leaves, and Undo.
+        local P = rumor.ns.panelEnv
+        local G, db, view = P.G, P.db, P.views.settings
+        local keepUi = ns.copyTable(db.ui)
+        local keepUndo = db.ui.features.undo
+        ns.setFeature(db.ui, "undo", true)
+        G.openTab("settings"); G.stGo(1, 1)
+        db.ui.scale, db.ui.opacity, db.ui.locked, db.ui.openOnLogin = 1.2, .6, true, true
+        db.ui.textSize, db.ui.features.wars, db.ui.gankShare = 14, false, false
+        click(view.stReset)
+        check(db.ui.scale == 1 and db.ui.opacity == 1 and not db.ui.locked and not db.ui.openOnLogin, "Window: size, see through, lock and log in are back at the start")
+        check(db.ui.textSize == 14 and db.ui.features.wars == false and db.ui.gankShare == false, "a choice of another page stays")
+        check((P.status.text or ""):find("Your choices on this page are back to the start", 1, true), "the window says so: " .. tostring(P.status.text))
+        check(G.undoPending and G.undoNow() == "Undone: Reset this page" and db.ui.scale == 1.2 and db.ui.locked == true and db.ui.opacity == .6, "Undo takes the reset back")
+        click(view.stReset); pcall(G.undoSettle)
+        click(view.stReset)
+        check((P.status.text or ""):find("Nothing on this page was changed", 1, true), "a second press finds nothing to put back")
+        pcall(G.undoSettle)
+        -- Feature switches: every switch of the page, but not Simple mode, which is on the Window page, and no sharing choice.
+        for g, group in ipairs(ns.MODERN_SETTINGS) do for p, pill in ipairs(group.pills or {}) do if pill[1] == "Features" then G.stGo(g, p) end end end
+        local start = db.ui.startSet
+        db.ui.startSet = "old"
+        db.ui.features.wars, db.ui.features.starter, db.ui.features.merges, db.ui.features.handsfree = false, true, true, true
+        click(view.stReset); pcall(G.undoSettle)
+        check(db.ui.features.wars == nil and db.ui.features.merges == nil and db.ui.features.handsfree == nil, "Features: a member from before has every switch unset again")
+        check(db.ui.features.starter == true and db.ui.gankShare == false and db.ui.textSize == 14, "Simple mode, a sharing choice and the text size stay")
+        db.ui.startSet = "new"
+        db.ui.features.wars, db.ui.features.merges = false, false
+        click(view.stReset); pcall(G.undoSettle)
+        check(db.ui.features.wars == nil and db.ui.features.merges == true and db.ui.features.handsfree == true, "a new member gets the switches a new member starts with")
+        db.ui.startSet = start
+        check(ns.PAGE_RESET["Guild switches and amounts"] == nil and ns.PAGE_RESET["Practice"] == nil and ns.PAGE_RESET["Records"] == nil and ns.PAGE_RESET["Profiles"] == nil
+            and ns.PAGE_RESET["Characters"] == nil and ns.PAGE_RESET["This character"] == nil and ns.PAGE_RESET["Keys"] == nil, "the guild's switches, practice, records, profiles and keys are on no list")
+        for section, list in pairs(ns.PAGE_RESET) do
+            check(G.stFind(section) ~= nil, "a list belongs to a section of Settings: " .. section)
+            for _, path in ipairs(list) do check(not path:find("Share", 1, true) and path ~= "kosSync" and path ~= "chronicleOut", "no sharing choice is on a list: " .. path) end
+        end
+        check(ns.buttonHelp("settings", "Reset this page") ~= nil and view.stReset ~= G.mainButton and view.stReset.helpName == "Reset this page", "it has a hover tip and is not the main button")
+        for k in pairs(db.ui) do db.ui[k] = nil end
+        for k, v in pairs(keepUi) do db.ui[k] = v end
+        db.ui.features.undo = keepUndo
+        G.defaults()
+        G.stGo(1, 1)
+        pcall(G.drawTrackers); P.refresh(); G.apply()
+        G.openTab("home")
+    end
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

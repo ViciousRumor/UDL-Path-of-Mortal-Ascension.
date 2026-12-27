@@ -1,5 +1,6 @@
 local _, ns = ...
 local G = ns.panel
+local print = function(...) return ns.panelEnv.print(...) end   -- 0.256.0 (Decide 234): chat lines go through the panel's own print
 
 -- Trackers: small windows that float outside the main window, each following one thing (daily tasks,
 -- the guild goal, world PvP, Most Wanted, who is looking for a group, the current run, what waits for
@@ -1183,6 +1184,13 @@ end
 G.PART_FIRST = {intelalert = true, ferry = true}   -- what asks for you now stands on top
 G.PART_HEADS = {wanted = function() return "Most Wanted, top " .. G.wantedCount() end, lastword = function() return "The last word" end}
 G.INSTANCE_OK = {run = true, dungeon = true, hunt = true, marking = true, leaders = true, proof = true, intelalert = true, bountykill = true, souls = true, mapmembers = true}
+-- 0.256.0 (owner, Decide 243): how many trackers stay in a dungeon, raid or battleground, counted from the list above
+-- and from what is added to it later, so the Settings line never names a number by hand.
+function G.instanceStays()
+    local n = 0
+    for key in pairs(G.INSTANCE_OK) do if G.TRACKER_BY[key] then n = n + 1 end end
+    return n
+end
 function G.trackerPartHidden(ui, host, part)
     local s = ui.trackers[host]
     return s ~= nil and type(s.hide) == "table" and s.hide["part:" .. part] ~= nil
@@ -1748,7 +1756,11 @@ function G.trackerOptionLines(key)
     local s = ui.trackers[key]
     local lines = {}
     for _, st in ipairs(G.TRACKER_STEPS) do lines[#lines+1] = st.label .. ": " .. st.show(G.trackerOpt(ui, s, st.name)) end
-    for _, tg in ipairs(G.TRACKER_TOGGLES) do lines[#lines+1] = tg.label .. ": " .. (G.trackerOpt(ui, s, tg.name) and "yes" or "no") end
+    for _, tg in ipairs(G.TRACKER_TOGGLES) do
+        lines[#lines+1] = tg.label .. ": " .. (G.trackerOpt(ui, s, tg.name) and "yes" or "no")
+        -- 0.256.0 (owner, Decide 243): a tracker made for those places stays there, and its own choice says so.
+        if tg.name == "hideInstance" and G.INSTANCE_OK[key] then lines[#lines] = "Stays in dungeons, raids and battlegrounds" end
+    end
     return lines
 end
 local function menuButton(parent, text, width, fn)
@@ -2312,7 +2324,10 @@ G.slash.fill = function(rest) return say(G.fillCmd, rest) end
 G.slash.gather = function(rest) return say(G.gatherCmd, rest) end
 G.slash.likely = function() return say(G.likelyTell) end
 G.slash.pace = function(rest) if tostring(rest or ""):match("%S") then return say(G.pacePick, rest) end return say(function() G.groupAsk("pace", true); return "Pick your pace" end) end
-G.slash.first = function(rest) return say(G.firstTick, tostring(rest or ""):lower():find("role", 1, true) and "role" or "here") end
+G.slash.first = function(rest)
+    -- 0.256.0 (Decide 233): /bl first steps opens First Steps. /bl first here and /bl first role are as before.
+    if tostring(rest or ""):lower():match("^%s*steps%s*$") then return G.nameOpen("firststeps") end
+    return say(G.firstTick, tostring(rest or ""):lower():find("role", 1, true) and "role" or "here") end
 G.slash.wipe = function(rest) if tostring(rest or ""):match("%d") then return say(G.wipeVote, rest:match("%d")) end return say(function() G.groupAsk("wipe", true); return "Pick one answer" end) end
 G.slash.speed = function(rest) return say(G.speedCmd, rest) end
 G.slash.icon = function(rest) return say(G.iconCmd, rest) end

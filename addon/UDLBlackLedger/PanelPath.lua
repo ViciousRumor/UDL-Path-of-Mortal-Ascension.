@@ -2784,37 +2784,52 @@ function G.whisperRows(wdb, brief)
     return rows
 end
 
+-- 0.256.0: the look of Daily tasks. Today with its bar, the whispers with their marks in one card, and how they work under it.
 function G.refreshWhispers()
     local wdb, now = G.myrkulDb(), G.serverNow()
     local w = ns.whispers(wdb)
-    G.whHeading:SetText(G.myrkulSampleDb and "Whispers of Myrkul: sample" or "Whispers of Myrkul")
+    local on = G.featureOn("whispers")
+    local done = 0
+    for _, wsp in ipairs(w.list) do if wsp.done then done = done + 1 end end
+    local headH = G.todayBar(views.whispers, G.wh, G.whHeading, done, #w.list, G.myrkulSampleDb and "Today: sample" or "Today")
+    local area = _G.UDLBlackLedgerWhispersScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.whispers, "TOPLEFT", 0, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", views.whispers, "BOTTOMRIGHT", -26, 40)
+    G.wh.sel = math.max(1, math.min(G.wh.sel, math.max(1, #w.list)))
+    local sel = w.list[G.wh.sel]
+    local may = not G.myrkulSampleDb and w.refusedOn ~= w.day
+    local refuse = may and sel ~= nil and not sel.done and sel.slot ~= "seventh"
     local rows, go = {}, {}
-    if not G.featureOn("whispers") then rows[#rows+1] = "The Whispers of Myrkul are switched off. Settings, Feature switches turns them on."; rows[#rows+1] = "" end
+    if not on then rows[#rows+1] = "The Whispers of Myrkul are switched off. Settings, Feature switches turns them on."; rows[#rows+1] = "" end
+    rows[#rows+1] = ("They end at midnight, in %s:"):format(G.spanText(G.toMidnight(now)))
+    if #w.list == 0 then rows[#rows+1] = "Myrkul is silent. Whispers come within a minute of logging in." end
+    for i, line in ipairs(G.whisperRows(wdb)) do
+        line = safeText(line):gsub("^%[%s+%]", "[ ]")
+        rows[#rows+1] = (refuse and i == G.wh.sel and "> " or "") .. line
+        go[line:gsub("^%[[ x]%]%s*", "")] = i
+    end
+    rows[#rows+1] = ""
     rows[#rows+1] = ("Devotion streak: %d day%s. Best %d. Whispers kept: %d."):format(w.streak, w.streak == 1 and "" or "s", math.max(w.bestStreak or 0, w.streak), w.done)
     local paused = G.kindLine and G.kindLine("whispers", wdb)
     if paused then rows[#rows+1] = paused end
-    rows[#rows+1] = ("They end at midnight, in %s. Each pays Souls. The first adds 1 for each streak day, up to %d. Never Favor."):format(G.spanText(G.toMidnight(now)), ns.WHISPER_STREAK_BONUS)
-    rows[#rows+1] = ""
-    rows[#rows+1] = "Today:"
-    if #w.list == 0 then rows[#rows+1] = "  Myrkul is silent. Whispers come within a minute of logging in." end
-    G.wh.sel = math.max(1, math.min(G.wh.sel, math.max(1, #w.list)))
-    for i, line in ipairs(G.whisperRows(wdb)) do
-        line = safeText(line)
-        rows[#rows+1] = (i == G.wh.sel and "> " or "  ") .. line
-        go[line] = function() G.wh.sel = i; refresh() end
-    end
-    rows[#rows+1] = ""
-    if w.mood == "revenge" then rows[#rows+1] = "Myrkul sees you losing this week. The hard whisper is revenge."
-    elseif w.mood == "pride" then rows[#rows+1] = "Myrkul sees you winning this week. The hard whisper tests your pride." end
-    rows[#rows+1] = w.refusedOn == w.day and "You refused one whisper today. The rest stand." or "You may refuse one whisper a day. Another takes its place."
-    if w.refuseRun >= ns.WHISPER_REFUSE_RUN then rows[#rows+1] = ("You refused %d days in a row. The easy whisper is hard today."):format(w.refuseRun) end
+    rows[#rows+1] = "How they work:"
+    local function add(text) rows[#rows+1] = "\226\128\162 " .. text end
+    add(("Each pays Souls. The first adds 1 for each streak day, up to %d. Never Favor."):format(ns.WHISPER_STREAK_BONUS))
+    if w.mood == "revenge" then add("Myrkul sees you losing this week. The hard whisper is revenge.")
+    elseif w.mood == "pride" then add("Myrkul sees you winning this week. The hard whisper tests your pride.") end
+    add(w.refusedOn == w.day and "You refused one whisper today. The rest stand." or "You may refuse one whisper a day. Another takes its place.")
+    if w.refuseRun >= ns.WHISPER_REFUSE_RUN then add(("You refused %d days in a row. The easy whisper is hard today."):format(w.refuseRun)) end
     local left = ns.WHISPER_SEVENTH - w.streak % ns.WHISPER_SEVENTH
-    rows[#rows+1] = w.list[4] and ("The Seventh Whisper is here. It pays %d Souls and cannot be refused."):format(ns.WHISPER_SOULS.seventh)
-        or ("The Seventh Whisper comes every %d streak days and pays %d Souls. Next in %d day%s."):format(ns.WHISPER_SEVENTH, ns.WHISPER_SOULS.seventh, left, left == 1 and "" or "s")
-    rows[#rows+1] = ("Myrkul's Devoted (prestige mark): a %d day streak."):format(ns.WHISPER_MARK)
-    G.whDetails(table.concat(rows, "\n"), function(text) return go[text] end)
-    local sel = w.list[G.wh.sel]
-    G.whRefuse:SetShown(not G.myrkulSampleDb and sel ~= nil and not sel.done and sel.slot ~= "seventh" and w.refusedOn ~= w.day)
+    add(w.list[4] and ("The Seventh Whisper is here. It pays %d Souls and cannot be refused."):format(ns.WHISPER_SOULS.seventh)
+        or ("The Seventh Whisper comes every %d streak days and pays %d Souls. Next in %d day%s."):format(ns.WHISPER_SEVENTH, ns.WHISPER_SOULS.seventh, left, left == 1 and "" or "s"))
+    add(("Myrkul's Devoted (prestige mark): a %d day streak."):format(ns.WHISPER_MARK))
+    G.whDetails(table.concat(rows, "\n"), function(text, seg)
+        local i = go[text] or go[(tostring(text):gsub("^%[[ x]%]%s*", ""))]
+        if not i then return nil end
+        if w.list[i].done then if type(seg) == "table" then seg.right = "Done" end return nil end
+        return function() G.wh.sel = i; refresh() end, may and w.list[i].slot ~= "seventh" and "Choose" or nil
+    end)
+    G.whRefuse:SetShown(refuse and true or false)
 end
 
 function G.whisperRefuse(index)
@@ -2955,6 +2970,7 @@ function G.fillMemberMenu(box, kind)
             b:SetScript("OnClick", function(self)
                 if type(self.value) == "string" and G.memberTarget then
                     G.memberTarget:SetText(self.value)
+                    G.memberTarget.udlGiven = nil   -- a name the member picked is theirs, as typed words are
                     G.memberMenu:Hide()
                 end
             end)
@@ -3099,6 +3115,7 @@ function G.linkClick(link)
     local kind, id = ns.linkParse(link)
     if not kind or not (db and G.featureOn("chatlinks")) then return nil end
     G.can.links = (G.can.links or 0) + 1
+    if kind == "Setting" then return G.settingOpen(id) end   -- 0.256.0 (Decide 234)
     local msg
     if kind == "Oath" then
         local q = ns.catalog[id]

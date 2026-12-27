@@ -94,7 +94,8 @@ function G.modernBuild()
     M.pillIcon:SetSize(14, 14)
     G.modernTint(M.pillIcon, C.gold)
     M.close = G.modernRound("close", "Close", function() frame:Hide(); G.refreshMiniBar() end)
-    M.gear = G.modernRound("settings", "Settings", function() G.openTab("settings") end)
+    -- 0.256.0 (Decide 255): the one gear. On a screen with settings of its own it opens them, and their last row leads to Settings.
+    M.gear = G.modernRound("settings", function() return G.gearOwns() and "This screen's settings" or "Settings" end, function() G.gearClick() end)
     M.help = G.modernRound("?", "Help for this screen", function() return G.modernHelp() end)
     M.shown = {M.rule, M.ring, M.sub, M.pill, M.pillIcon, M.close, M.gear, M.help}
     G.modern = M

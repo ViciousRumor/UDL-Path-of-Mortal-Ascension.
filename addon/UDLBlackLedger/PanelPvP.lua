@@ -787,6 +787,7 @@ function G.serverNow() return GetServerTime and GetServerTime() or time() end
 -- Our own sounds, with the raid warning sound if the game cannot play the file.
 function G.soulSound(name)
     if not (db and db.ui) or db.ui.soulSounds == false then return end
+    if G.hushedSounds() then return end   -- 0.256.0: silent in Do not disturb and quiet hours, where the member chose so
     -- Myrkul speaks: his line for the kill stands in for the Bloodrush and rare soul sounds.
     if G.vcKill and (name == "rush" or name == "legendary") then G.vcKill.muted = name; return end
     local ok, played = false, false
@@ -9829,7 +9830,8 @@ function G.soulsModern()
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Your Souls:"
-    item(("Spent or lost: %d."):format(s.spent))
+    -- 0.256.0 (owner, Decide 239): a zero here says nothing, so the line shows once Souls were spent or lost.
+    if (tonumber(s.spent) or 0) > 0 then item(("Spent or lost: %d."):format(s.spent)) end
     item(G.soulsTodayLine())
     item((ns.comboText(s, now) or "No kill combo now") .. ". A death or 15 minutes without a kill ends it.")
     local medals = G.mdSoulLine()

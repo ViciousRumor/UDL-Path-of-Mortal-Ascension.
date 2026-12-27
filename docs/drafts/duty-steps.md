@@ -1,8 +1,6 @@
-# Duty steps: draft for the owner to approve
+# Duty steps: approved
 
-Status: DRAFT. Not in the addon. The addon ships with an empty list (`ns.DUTY_STEPS` in `People.lua`) and shows nothing until this text is approved.
-
-How to approve: change any line, then say "approved". The lines then go into `ns.DUTY_STEPS` word for word.
+Status: APPROVED by the owner on December 27, 2026 (Decide 259). In the addon since 0.256.0, in `ns.DUTY_STEPS` in `People.lua`, word for word.
 
 Rules these lines follow: five lines a job at most, plain words, each line opens the screen named after it.
 
@@ -36,8 +34,3 @@ Rules these lines follow: five lines a job at most, plain words, each line opens
 2. Set the loot rule before the first pull and say it in raid chat. Opens: Dungeons and raids
 3. Check who is ready before each boss. Opens: Dungeons and raids
 4. After the raid, thank the group and note what went wrong. Opens: Dungeons and raids
-
-## Questions for the owner
-- Are these the right five jobs, and the right rank for each?
-- "Seal a Path": is it three seals, as written, or one approval?
-- Is there a guild rule for raid loot that line 2 of "Run a raid" should name?

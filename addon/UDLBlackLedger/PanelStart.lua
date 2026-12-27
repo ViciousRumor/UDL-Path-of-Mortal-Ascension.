@@ -21,3 +21,19 @@ G = {pickWait = {}, filter = 1, activity = 1, template = 1, myActivity = 1, mess
 -- The panel files, in load order.
 ns.PANEL_FILES = {"PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua",
     "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua"}
+
+-- 0.256.0: every text box is known here, so words not sent yet come back after a reload. What the addon put in a box
+-- is not the member's own: a box is kept only while it says something else. G.typedSave and G.typedBack in PanelShared.lua.
+G.typedBoxes = {}
+rawset(ns.panelEnv, "CreateFrame", function(kind, ...)
+    local x = _G.CreateFrame(kind, ...)
+    if kind == "EditBox" then
+        local set = x.SetText
+        x.udlSet = set
+        x.SetText = function(self, text, ...) self.udlGiven = tostring(text or ""); return set(self, text, ...) end
+        x.udlGiven = ""
+        G.typedBoxes[#G.typedBoxes+1] = x
+        if db and G.typedOne and C_Timer and C_Timer.After then _G.C_Timer.After(0, function() pcall(G.typedOne, x) end) end
+    end
+    return x
+end)

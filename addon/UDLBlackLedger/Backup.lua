@@ -17,7 +17,7 @@ local SKIP = {backupPrevious = true, restoreParts = true}
 -- ns.SAVED_BOOKS are always tables. In ns.SAVED_ROWS every entry is a table. An
 -- empty record in a list goes too, while an empty entry under a name stays: an event nobody signed up for has one.
 ns.SAVED_BOOKS, ns.SAVED_ROWS = {}, {}
-for name in ([[ads after askSeen avengers avoid awayMemo backupPrevious banner birthdays blacklist bloodMoon board bonds bountyPending
+for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backupPrevious banner birthdays blacklist bloodMoon board bonds bountyPending
     bountyRule bringme camp cap chronicleDrafts chronicleOptOut cityRaid company creditsIssued crown daily decreeDraft duels entryDrafts epicCredit
     epicDone escortPairs escorts evidenceCodes evidenceDrafts fillin firstRuns firstSteps folded frames games gameTest gatekeeper gather gatesOpened
     ghost ghostCleared ghostMine goals goodStrangers grounds guests guildSetup guildWar handbookRead heard hunt hunted intel jobLists joinedOn
