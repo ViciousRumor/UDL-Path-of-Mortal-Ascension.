@@ -36,6 +36,9 @@ Raids, dungeons and battles
 - A member who waited for a place is not called absent.
 - Guild battles and tournaments: called off is final, and the one who wrote it hears the answer.
 - Warbands: the waiting list says so, keeps your place and can be left.
+- One dungeon run counts once, also when a member came late or left and came back. The First run bonus stays yours.
+- Unfinished business keeps a boss that fell after you left. `/bl unfinished done NAME` takes that dungeon, not number 1.
+- Logging out inside a dungeon ends the run then, unless you are back within 30 minutes.
 
 Loot windows and small pop-ups
 - They look like the main window: its title font, its colors, round text boxes and the addon's own x.
@@ -51,6 +54,10 @@ Screens
 - Seals and the Council lists keep the line you opened, while records arrive.
 
 Saved data
+- A guild message still waiting when you reload or log out goes out at your next login.
+- One damaged part of the saved file starts empty. The rest stays, and the window opens.
+- The lists of enemies keep 1000 names. Kill on Sight and names with your note always stay.
+- The Council lists open faster with many finished seals.
 - Samples never stay in your records, not even when you log out while one shows.
 - `/bl setup backup` works. A backup made in practice is kept with your own.
 - Shared settings also carry a color you put back to the first one.
