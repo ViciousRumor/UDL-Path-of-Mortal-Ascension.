@@ -226,6 +226,8 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local deed = deeds[key] or {assignment = ns.jsonPart(minified, "assignment"), character = a.character,
             questId = a.questId, campaign = a.campaign, leader = a.leader, operationCreatedAt = a.operationCreatedAt}
         if deed.status == "Verified" then return "campaign-petition", key end
+        -- 0.253.0: evidence that arrives after its own judgment keeps that judgment.
+        if deed.judgment and ns.jsonPart(deed.judgment, "petition") == minified then deed.petition = minified; return "campaign-petition", key end
         deed.petition, deed.testimony, deed.status, deed.judgment = minified, nil, "Petitioned", nil
         deeds[key] = deed
         return "campaign-petition", key
@@ -255,6 +257,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local key = assignmentKey(a)
         local deed = deeds[key] or {character = a.character, questId = a.questId, campaign = a.campaign, leader = a.leader,
             operationCreatedAt = a.operationCreatedAt}
+        if ns.keptIsNewer(deed.judgment, record) then return "campaign-judgment", key end
         deed.judgment, deed.status = minified, record.status
         deeds[key] = deed
         return "campaign-judgment", key

@@ -287,6 +287,8 @@ local function keptIsNewer(keptJson, record)
     return type(a) == "string" and type(b) == "string" and a > b
 end
 
+ns.keptIsNewer = keptIsNewer
+
 local function petitionKey(p)
     return (tostring(p.character):lower() .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId))
 end
@@ -494,7 +496,7 @@ ns.PATHS_MOST, ns.PETITIONS_MOST = 40, 300
 function ns.keepOpen(book, who, when, most)
     local rows = {}
     for key, e in pairs(book) do
-        if type(e) == "table" and not e.status and not e.decision and not e.judgment and ns.sameName(e.character or "", who) then
+        if type(e) == "table" and not e.status and not e.decision and not e.judgment and not e.sent and ns.sameName(e.character or "", who) then
             rows[#rows+1] = {at = tostring(e[when] or ""), key = tostring(key), drop = function() book[key] = nil end}
         end
     end
@@ -674,7 +676,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
                 reference=record.review.reference, from=sender, receivedAt=time()}
             if record.status == "Approved" then
                 local okPath, path = pcall(ns.approvedPath, record, me)
-                if okPath then ns.storePath(db, path) end
+                -- 0.253.0: an approval heard late never takes the place of a newer Path, or of the Path of a higher rank.
+                if okPath and ns.pathIsNext(db, path, me, myRank) then ns.storePath(db, path) end
             end
             return "decision", key
         end
