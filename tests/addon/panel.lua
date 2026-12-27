@@ -8201,6 +8201,187 @@ do
     ns.catalog["T-1"], ns.catalog["T-2"] = nil, nil; ns.questsChanged()
 end
 do
+    -- 0.253.0: the Path, the Epic Quest and the campaigns hold whatever order records arrive in.
+    local ns, now = vigil.ns, 1797000000
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council", seat = "Officer"}, Ash = {rank = "Initiate"}, Bone = {rank = "Recruit"}}
+    local realTime = vigil.env.time
+    vigil.env.time = function(t) return t and realTime(t) or now end
+    local function plan(who, rank, at)
+        local r, picks, set, per, legacy = ns.PICK_RULES[rank], {}, {}, {0, 0, 0}, 0
+        local function add(id)
+            if set[id] or #picks >= r.picks then return end
+            local q = ns.catalog[id]
+            set[id] = true; picks[#picks+1] = id
+            per[ns.branchOf(q.activity)] = per[ns.branchOf(q.activity)] + 1
+            if q.activity == "Legacy" then legacy = legacy + 1 end
+        end
+        local pool = ns.pickable(rank)
+        for _, id in ipairs(pool) do if ns.catalog[id].activity == "Legacy" and legacy < r.legacy then add(id) end end
+        for _, id in ipairs(pool) do if per[ns.branchOf(ns.catalog[id].activity)] < r.perBranch then add(id) end end
+        for _, id in ipairs(pool) do add(id) end
+        local oaths, chosen, favor = {}, {}, 0
+        for _ = 1, 20 do
+            for _, id in ipairs(ns.questsFor(rank, "Elective")) do
+                if favor < ns.PICK_TARGETS[rank].oath and not chosen[id] and ns.treeCanAdd(rank, id, chosen) then
+                    chosen[id] = true; oaths[#oaths+1] = id; favor = favor + ns.catalog[id].favor
+                end
+            end
+        end
+        return ns.buildPlan({rank = rank, character = who, picks = picks, electives = oaths, mentor = rank == "Squire" and "Morth" or nil, now = at})
+    end
+    local function decide(p, at) return ns.buildDecision(p, nil, {outcome = "Approved", reference = "r", reviewer = "Rumor", now = at}) end
+    local function hear(db, json, from, me) return ns.receive(db, json, from, me, crew, true) end
+    -- A Path heard late.
+    local old, new, low = plan("Vigil", "Squire", now - 9000), plan("Vigil", "Squire", now - 5000), plan("Vigil", "Initiate", now - 9500)
+    local db = {judgments = {}, ui = {}}
+    check(hear(db, decide(old, now - 8000), "Rumor", "Vigil") == "decision" and db.path.rank == "Squire", "the Path is loaded")
+    db.sentPetitions, db.sentAt = {x = "y"}, {x = 1}
+    check(hear(db, decide(new, now - 4000), "Rumor", "Vigil") == "decision" and db.path.id == ns.decode(new).draftId, "a newer Path takes its place")
+    check(not db.sentPetitions and not db.sentAt, "nothing is sent yet for a new Path")
+    hear(db, decide(low, now - 9400), "Rumor", "Vigil")
+    check(db.path.rank == "Squire", "a late Initiate approval does not replace a Squire's Path")
+    local db2 = {judgments = {}, ui = {}}
+    hear(db2, decide(new, now - 4000), "Rumor", "Vigil"); hear(db2, decide(old, now - 8000), "Rumor", "Vigil")
+    check(db2.path.id == ns.decode(new).draftId, "an older approval that comes late does not replace the newer Path")
+    -- Inner Council counts the newest of two approved Paths, in any order.
+    for _, order in ipairs({{old, new}, {new, old}}) do
+        local c = {}
+        for _, p in ipairs(order) do hear(c, decide(p, p == old and now - 8000 or now - 4000), "Rumor", "Rumor") end
+        check(ns.approvedPlan(c, "Vigil", "Squire") == ns.decode(new).draftId, "the newest approved Path counts")
+    end
+    -- A picked Mandatory quest gives a pick's Favor on the Member Record too.
+    local c, ash, want = {petitions = {}}, plan("Ash", "Initiate", now - 9000), 0
+    hear(c, decide(ash, now - 8000), "Rumor", "Rumor")
+    local d = ns.decode(ash)
+    for _, id in ipairs(d.mandatoryQuestIds) do
+        c.petitions[ns.petitionKey({character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id})] = {character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id, status = "Verified", credit = "{}"}
+        want = want + ns.questFavor(id, true)
+    end
+    check(tostring(ns.prefillRecord(c, "Ash", crew).mandatoryFavor) == tostring(want), "the Member Record counts " .. want)
+    -- The Epic Quest.
+    local approved, chapters = decide(new, now - 4000), {}
+    for i = 1, 6 do chapters[i] = "do " .. i end
+    local draftId = ns.decode(new).draftId
+    local cust = ns.buildEpicCustomization(approved, {mentor = "Morth", chapters = chapters, benefit = "b", evidence = "e", reference = "x", questId = ns.questsFor("Squire", "Epic")[1], now = now - 3900})
+    local review = ns.buildEpicReview(cust, {outcome = "Approved", reviewer = "Rumor", reference = "r", now = now - 3800})
+    local function offer(text, at) return ns.buildEpicPetition(review, {done = {1, 1, 1, 1, 1, 1}, evidence = text, now = at}) end
+    local one, two = offer("one", now - 3700), offer("two", now - 3500)
+    local back = ns.buildEpicJudgment(one, {outcome = "Revision required", reviewer = "Rumor", reference = "r", notes = "more", now = now - 3600})
+    local r = {}
+    hear(r, new, "Vigil", "Rumor"); hear(r, approved, "Rumor", "Rumor")
+    for _, m in ipairs({{cust, "Morth"}, {review, "Rumor"}, {one, "Vigil"}, {back, "Rumor"}}) do check(hear(r, m[1], m[2], "Rumor") == "epic", "an Epic Quest record is heard") end
+    local e = r.epics[draftId]
+    local again = {}
+    for _, m in ipairs({{new, "Vigil"}, {approved, "Rumor"}, {cust, "Morth"}, {review, "Rumor"}, {one, "Vigil"}, {back, "Rumor"}}) do hear(again, m[1], m[2], "Rumor") end
+    check(hear(again, two, "Vigil", "Rumor") == "epic", "a final offering that was sent back is taken again")
+    hear(r, one, "Vigil", "Rumor"); hear(r, cust, "Morth", "Rumor"); hear(r, review, "Rumor", "Rumor")
+    check(e.status == "Revision required" and e.judgment and e.review, "records heard again do not undo the judgment")
+    check(hear(r, two, "Vigil", "Rumor") == "epic" and e.status == "Offered" and not e.judgment, "a final offering that was sent back can come again")
+    hear(r, ns.buildEpicReview(cust, {outcome = "Approved", reviewer = "Rumor", reference = "again", now = now - 3000}), "Rumor", "Rumor")
+    check(e.petition and e.status == "Offered", "the same chapters approved twice keep the offering")
+    check(ns.subjectOf(ns.decode(back)) == "Vigil", "a seal on the final judgment names the Squire")
+    -- New chapters are not done yet.
+    local v = {judgments = {}, ui = {}, epicDone = {true}}
+    hear(v, approved, "Rumor", "Vigil"); hear(v, review, "Rumor", "Vigil")
+    check(v.epicDone == nil, "ticks of older chapters go")
+    v.epicDone = {true}; hear(v, review, "Rumor", "Vigil")
+    check(v.epicDone, "ticks stay when the same chapters are heard again")
+    -- A note's consent is its Mentor's alone.
+    crew.Hollow = {rank = "Knight"}
+    local consent = {schema = "udl.mentor-note-consent", version = 1, noteId = "bl-1|Morth|1", character = "Vigil", mentor = "Hollow"}
+    check(ns.receiveNoteShare({}, consent, "Hollow", "Vigil", "Squire", "Knight", true) == nil, "nobody consents for another Mentor's note")
+    consent.mentor, consent.noteId = "Morth", ns.noteId({draft = {draftId = "bl-1"}, note = {mentor = "Morth", recordedAt = "1"}})
+    check(ns.receiveNoteShare({}, consent, "Morth", "Vigil", "Squire", "Knight", true) == "note-share", "the note's own Mentor does")
+    -- A campaign deed keeps its newest judgment.
+    local quest
+    for id, q in pairs(ns.catalog) do if q.category == "Campaign" and q.rank == "Squire" and (not quest or id < quest) then quest = id end end
+    local op = ns.toJson({schema = "udl.campaign-operation", status = "Active", campaign = ns.catalog[quest].campaign, createdAt = ns.timestamp(now - 900), leader = "Morth"})
+    local given = ns.buildAssignment(op, {rank = "Squire", questId = quest, character = "Vigil", reviewer = "Rumor", reference = "r", now = now - 800})
+    local proof = ns.buildCampaignPetition(given, {evidence = "one", now = now - 700})
+    local function judge(outcome, at) return ns.buildCampaignJudgment(proof, nil, {outcome = outcome, reviewer = "Rumor", reference = "r", notes = "more", now = at}) end
+    local k = {}
+    hear(k, given, "Rumor", "Rumor"); hear(k, judge("Revision required", now - 500), "Rumor", "Rumor")
+    check(hear(k, proof, "Vigil", "Rumor") == "campaign-petition", "the evidence is heard")
+    local _, deed = next(k.campaignDeeds)
+    check(deed.status == "Revision required" and deed.judgment and deed.petition, "evidence that comes after its judgment keeps it")
+    hear(k, judge("Rejected", now - 600), "Rumor", "Rumor")
+    check(deed.status == "Revision required", "an older judgment does not replace a newer one")
+    check(ns.subjectOf(ns.decode(judge("Verified", now))) == "Vigil", "a seal on a campaign deed names the member")
+    -- What one member may leave with a Knight for examination ends, and what the Knight examined stays.
+    local x = {}
+    for i = 1, ns.PETITIONS_MOST + 5 do
+        local rec = {character = "Vigil", rank = "Squire", draftId = ("d%04d"):format(i), questId = quest}
+        ns.keepForExamination(x, "{}", rec)
+        if i == 1 then x.examinations[ns.petitionKey(rec)].sent = true end
+    end
+    local held = 0
+    for _ in pairs(x.examinations) do held = held + 1 end
+    check(held == ns.PETITIONS_MOST + 1 and x.examinations[ns.petitionKey({character = "Vigil", rank = "Squire", draftId = "d0001", questId = quest})], "a Knight keeps no more than the limit, " .. held)
+    vigil.env.time = realTime
+end
+do
+    -- 0.253.0: an Oath reads locked by the Marrow picked for this Path, and a Marrow quest's tooltip says each line once.
+    local ns, G, vdb = vigil.ns, vigil.ns.panelEnv.G, vigil.env.UDLBlackLedgerCharDB
+    local saved, savedJ = vdb.path, vdb.judgments
+    local r, picks, per = ns.PICK_RULES.Squire, {}, {0, 0, 0}
+    for _, id in ipairs(ns.pickable("Squire")) do
+        local b = ns.branchOf(ns.catalog[id].activity)
+        if per[b] < 5 and #picks < r.picks then per[b] = per[b] + 1; picks[#picks+1] = id end
+    end
+    local oath
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do if not oath and ns.treeCanAdd("Squire", id, {}) then oath = id end end
+    local quests, judged = {}, {}
+    for _, id in ipairs(picks) do quests[#quests+1] = id; judged[id] = {status = "Verified"} end
+    quests[#quests+1] = oath
+    vdb.path = {id = "p", character = "Vigil", rank = "Squire", quests = quests, picks = true, mandatory = picks, recordedAt = "2026-01-01T00:00:00.000Z", storedAt = 0}
+    vdb.judgments = judged
+    check(G.gateFor(oath) and not ns.treeEvidenceOpen(oath, G.verifiedSet()), "the Oath is open by the picks alone")
+    local env = ns.panelEnv
+    local rank, planning = env.planRank, G.treePlanning
+    env.planRank, G.treePlanning = "Squire", nil
+    G.drawPlanTreeFull()
+    local found = false
+    for _, n in pairs(G.treeNodes) do if n.shown and n.questId == oath then found = true; check(not n.workLocked, "the Bone Tree shows it open") end end
+    check(found, "the Oath is on the Bone Tree")
+    -- The Epic Quest's Favor counts on the way to Knight, and a closed deed names what it waits for.
+    local credit, before = vdb.epicCredit, nil
+    vdb.epicCredit = nil; before = tonumber(G.journeyText(3, "Squire"):match("(%d+) / %d+ Favor"))
+    vdb.epicCredit = "{}"
+    check(tonumber(G.journeyText(3, "Squire"):match("(%d+) / %d+ Favor")) == before + 100, "the Epic Quest's 100 Favor is counted")
+    vdb.epicCredit, vdb.judgments = credit, {}
+    local _, why = G.gateFor(oath)
+    for _, view in ipairs({"memberrecord", "evaluation", "decree"}) do
+        check(env.views[view] and not ns.buttonHelp(view, "Clear", "Clear"):find("plan", 1, true), "Clear on " .. view .. " says what it empties")
+    end
+    check(why and G.answerText(oath):find(why, 1, true), "a closed Oath says why")
+    -- The list of the Path shows a pick's Favor.
+    local open, input = G.pathOpen, ns.panelEnv.pathInput
+    local typed = input:GetText()
+    G.pathOpen = nil; input:SetText("")
+    G.pathListDraw(vdb.path)
+    local list, take, wrong, n = G.pathList, nil, 0, 0
+    G.pathList = function(words, f) take = {words, f} end
+    G.pathListDraw(vdb.path)
+    G.pathList, G.pathOpen = list, open; input:SetText(typed or "")
+    for line in take[1]:gmatch("[^\n]+") do
+        local seg = {}
+        if take[2](line:sub(5), seg) then
+            n = n + 1
+            if n <= #picks and seg.right ~= "15 Favor" then wrong = wrong + 1 end
+        end
+    end
+    check(n == #quests and wrong == 0, "a pick shows 15 Favor on My Path, " .. wrong .. " of " .. n .. " do not")
+    -- An offering on its way is said.
+    local epics = vdb.epics
+    vdb.epics = {p = {petition = "{}"}}
+    check(env.describeEpic({own = true, draftId = "p"}):find("Your final offering is sent", 1, true), "the Squire reads that the offering is sent")
+    vdb.epics = epics
+    local seen = {}
+    for _, l in ipairs(G.treeTooltipLines({questId = picks[1]})) do check(not seen[l[1]], "the tooltip says it once: " .. tostring(l[1])); seen[l[1]] = true end
+    env.planRank, G.treePlanning = rank, planning
+    vdb.path, vdb.judgments = saved, savedJ
+end
+do
     -- Alliance leaders (proposed December 17, 2026): a dead leader in the target waits for the sacrifice.
     local vdb = vigil.env.UDLBlackLedgerCharDB
     check(vigil.ns.leaderLive(), "leader kills are on: their Oaths are approved")

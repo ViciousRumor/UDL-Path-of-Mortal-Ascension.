@@ -152,6 +152,10 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if okPlan and type(held) == "table" and held.mentor and not ns.sameName(held.mentor, sender) then return nil, "not from the assigned Mentor" end
         local on = db.epics and db.epics[record.draftId]
         if on and on.status == "Verified" then return "epic", record.draftId end
+        -- 0.253.0: chapters that arrive after the decision on them, or after newer ones, change nothing.
+        if on and on.customization == minified then return "epic", record.draftId end
+        local okOn, kept = pcall(ns.decode, on and on.customization or "")
+        if okOn and type(kept.createdAt) == "string" and type(record.createdAt) == "string" and kept.createdAt > record.createdAt then return "epic", record.draftId end
         local entry = epicEntry(db, record.draftId, record)
         entry.customization, entry.status, entry.review, entry.petition, entry.judgment = minified, "Customized", nil, nil, nil
         return "epic", record.draftId
@@ -167,9 +171,18 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
+        -- 0.253.0: a decision heard again, or after a newer one or its own judgment, changes nothing.
+        local on = db.epics and db.epics[c.draftId]
+        if on and (on.status == "Verified" or on.review == minified or ns.keptIsNewer(on.review, record)
+            or on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified) then return "epic", c.draftId end
+        local chapters = ns.jsonPart(minified, "customization")
+        -- The same chapters approved twice keep the final offering made on them.
+        if on and on.customization == chapters and record.status == "Approved" and (on.petition or on.judgment) then return "epic", c.draftId end
         local entry = epicEntry(db, c.draftId, c)
-        entry.customization = ns.jsonPart(minified, "customization")
-        entry.review, entry.status = minified, record.status
+        -- New chapters are not done yet.
+        if ns.sameName(c.character, me) and entry.customization ~= chapters then db.epicDone = nil end
+        entry.customization = chapters
+        entry.review, entry.status, entry.petition, entry.judgment = minified, record.status, nil, nil
         return "epic", c.draftId
     elseif record.schema == "udl.epic-judgment" then
         local c = record.packet and record.packet.review and record.packet.review.customization
@@ -178,6 +191,7 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
             return nil, "not for this character"
         end
         local entry = epicEntry(db, c.draftId, c)
+        if ns.keptIsNewer(entry.judgment, record) then return "epic", c.draftId end
         entry.judgment, entry.status = minified, record.status
         if record.status == "Verified" then
             if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = true end
@@ -203,10 +217,10 @@ function ns.receiveEpicPetition(db, json, record, sender, me, roster)
     -- 0.228.0: only an Epic Quest whose sealed approval this addon holds can be offered.
     local on = db.epics and db.epics[c.draftId]
     if not (on and on.review) then return nil, "no approved Epic Quest on file here" end
-    -- It is the Squire's own, and one that was sent back is not offered.
-    if not ns.sameName(on.character, sender) or on.status == "Revision required" or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
-    local entry = on
-    if entry.status == "Verified" then return "epic", c.draftId end
-    entry.petition, entry.status = ns.minify(json), "Offered"
+    -- It is the Squire's own, and chapters that were sent back are not offered. An offering that was sent back may come again (0.253.0).
+    if not ns.sameName(on.character, sender) or on.status == "Revision required" and not on.judgment or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
+    local entry, offering = on, ns.minify(json)
+    if entry.status == "Verified" or entry.judgment and ns.jsonPart(entry.judgment, "packet") == offering then return "epic", c.draftId end
+    entry.petition, entry.status, entry.judgment = offering, "Offered", nil
     return "epic", c.draftId
 end
