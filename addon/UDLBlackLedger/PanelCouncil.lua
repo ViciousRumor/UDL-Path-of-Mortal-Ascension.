@@ -342,6 +342,13 @@ end
 -- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
 -- shared: afterReceive
 function propose(json, to, label)
+    -- 0.253.0: another Officer proposed the same already. This adds a seal to it and starts no second proposal.
+    local row = ns.openProposal(db, json)
+    if row then
+        assert(not sealedByMe(row.entry), "Your seal is on this already. It waits for the others under Seals")
+        G.sealJoined = G.sealRow(row)
+        return "seal"
+    end
     local wrapper, recipients, kind, reason = ns.seal(db, json, to, me, roster)
     courier.post(wrapper, recipients, label)
     if afterReceive then afterReceive(kind, reason) end
@@ -539,7 +546,7 @@ function G.lsSeals(key)
         local mine = sealedByMe(row.entry)
         local arch, officers = ns.sealCount(row.entry)
         local function open() return G.lsOpenPage(key, function() sealIndex = i end) end
-        out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub(" %- ", ", ")), open = open, done = mine,
+        out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
             chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
             acts = mine and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
     end

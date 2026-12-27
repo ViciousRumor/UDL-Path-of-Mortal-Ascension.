@@ -10091,6 +10091,24 @@ do
     cv.sealPath.scripts.OnClick(cv.sealPath)
     local line, n = rns.pathSealLine(rdb, "Vigil")
     check(n >= 1 and line:find("Officers 1 of 2", 1, true) and re.status.text:find("proposed", 1, true), "Seal this Path proposes the approval and the line counts the seals")
+    do
+        -- 0.253.0: the same approval is not proposed twice. A second press is told so, and another Officer's press is a seal.
+        local function new() local list = {}; for k, x in pairs(rdb.seals) do if not before[k] then list[#list + 1] = x end end return list end
+        cv.sealPath.scripts.OnClick(cv.sealPath)
+        check(#new() == 1 and re.status.text == "Your seal is on this already. It waits for the others under Seals", "a second press starts no second proposal: " .. tostring(re.status.text))
+        local entry = new()[1]
+        entry.sealers = {Hollow = true}
+        singleLine[2]:SetText("another reference")
+        cv.sealPath.scripts.OnClick(cv.sealPath)
+        check(#new() == 1 and select(2, rns.pathSealLine(rdb, "Vigil")) == 2, "another Officer's approval is the second seal on the same proposal")
+        check(re.status.text:find("was proposed already. Sealed. Still needs the Arch Lich", 1, true), "it says so: " .. tostring(re.status.text))
+        check(not rns.openProposal(rdb, (entry.json:gsub('"status":"Approved"', '"status":"Other"'))), "a record that says something else is its own proposal")
+        local warn = rns.describeSeal({json = rns.buildConductWarning({member = "Vigil", reason = "Left a raid without a word", reference = "R1", by = "Rumor"}), sealers = {Rumor = "Officer"}})
+        check(warn:find("Give a conduct warning - Vigil\nReason: Left a raid without a word\n", 1, true) == 1, "a warning to seal says what it is for: " .. warn)
+        local seats = rns.describeSeal({json = rns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R2", by = "Rumor"}), sealers = {Rumor = "Officer"}})
+        check(seats:find("Set who holds the seats", 1, true) == 1 and seats:find("Arch Lich: Grave\nOfficers: Rumor, Hollow\n", 1, true), "a seat list to seal names the seats: " .. seats)
+        for _, line in ipairs(RP.lsSeals("seals").rows) do check(not line.sub:find("..", 1, true), "one full stop is enough: " .. line.sub) end
+    end
     for k in pairs(rdb.seals or {}) do if not before[k] then rdb.seals[k] = nil end end
     -- The Mentor.
     re.mentorIndex = 999
@@ -21681,7 +21699,11 @@ do
     local lp = R.state().ui.lastPace
     for _, who in ipairs({"practice officer", "practice squire"}) do
         slash(who)
-        for i = 1, 8 do local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why)) end
+        for i = 1, 8 do
+            local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why))
+            -- 0.253.0: a practice Squire was told to play a Squire.
+            if who == "practice squire" then check(not tostring(why):find("Play a practice", 1, true), "a practice Squire is a Squire: " .. tostring(why)) end
+        end
         if R.boxHide then R.boxHide() end
     end
     slash("practice end"); check(R.state().ui.lastPace == lp, "practice keeps your own pace")
