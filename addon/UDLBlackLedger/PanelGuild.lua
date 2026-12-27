@@ -4103,7 +4103,7 @@ function startCourier()
             return kind
         end
         if kind == "recover-request" then
-            courier.post(reason, {[sender] = true}, "Recovered records")
+            ns.sendRecovered(reason, function(json) courier.post(json, {[sender] = true}, "Recovered records") end)
             return kind
         end
         if kind == "hunted-ask" then

@@ -3169,7 +3169,7 @@ function G.practiceReceiver(name)
         -- 0.108.0: the practice guildmate answers what the member you play just did.
         if P.as and name == ns.practiceMate(P.as.name) and ns.sameName(sender, me) then pcall(G.practiceMateHeard, ns.decode(json)) end
         if kind == "witness-query" and c then c.post(reason, {[sender] = true}, "Witness answer") end
-        if kind == "recover-request" and c then c.post(reason, {[sender] = true}, "Recovered records") end
+        if kind == "recover-request" and c then ns.sendRecovered(reason, function(part) c.post(part, {[sender] = true}, "Recovered records") end) end
         if kind and name == me then
             pcall(afterReceive, kind, reason)
             if not ns.sameName(sender, me) then pcall(G.heardBonds, kind, reason, sender) end
