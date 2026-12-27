@@ -4724,6 +4724,7 @@ ns.addTest({key = "camping", about = "The camping card for a sample enemy, for 3
     return "The card shows for 30 seconds. Its buttons send nothing"
 end})
 ns.addTest({key = "sightings", about = "Guild sightings: three sample enemies on Enemy intelligence for 30 seconds", run = function()
+    G.sampleBack("sightings")
     local now, real = G.serverNow(), db
     local kept = ns.sights(db)
     real.sights = {dawnbrand = {name = "Dawnbrand", level = 60, class = "PALADIN", guild = "Silver Hand", zone = "Durotar", mapID = 1, x = .42, y = .31, by = "Morth", at = now - 60},
@@ -4732,7 +4733,7 @@ ns.addTest({key = "sightings", about = "Guild sightings: three sample enemies on
     G.alert("tracked", "Sample: Dawnbrand seen near here: Durotar, 42, 31, by Morth", {force = true})
     G.openView("intel")
     G.sightSample = true
-    C_Timer.After(30, function()
+    G.sampleStands("sightings", 30, function()
         G.sightSample = nil
         real.sights = kept
         if frame:IsShown() then refresh() end
@@ -4912,7 +4913,7 @@ ns.addTest({key = "rankready", about = "Rank ready: a sample alert that a member
     return "A sample rank ready alert went out. Inner Council hears it once for each member and rank"
 end})
 ns.addTest({key = "backups", about = "Settings backups: how many are kept, and the newest", run = function()
-    local list = db.settingsBackups or {}
+    local list = G.ownRecords().settingsBackups or {}
     return #list == 0 and "No settings backups yet. One is kept each day at login, ten at most"
         or ("%s. Newest %s. Settings, Profiles restores one"):format(ns.plural(#list, "settings backup"), date("%d %b %H:%M", list[1].at))
 end})
@@ -4944,12 +4945,12 @@ ns.addTest({key = "comfort", about = "Comfort: a sample Back from a break page, 
     return "The sample page is on your screen. Select any line to close it. It is private to you."
 end})
 ns.addTest({key = "people", about = "People: a sample ruling in the Handbook and a sample count on Recruitment, for 60 seconds", run = function()
-    local now, br = G.serverNow(), ns.pvePart(db, "brought")
+    local now, br, book = G.serverNow(), ns.pvePart(db, "brought"), ns.rulings(db)
     br["n:sample one"] = {name = "Sample one", source = "A guild event", at = now - 40 * 86400, joined = now - 40 * 86400}
-    ns.rulings(db).sample1 = {id = "sample1", title = "Sample: main characters roll first", text = "In guild raids a main character rolls before an alt.",
+    book.sample1 = {id = "sample1", title = "Sample: main characters roll first", text = "In guild raids a main character rolls before an alt.",
         reason = "Members asked for one clear rule.", discipline = false, at = now - 3 * 86400}
-    C_Timer.After(60, function()
-        br["n:sample one"], ns.rulings(db).sample1 = nil, nil
+    G.sampleStands("people", 60, function()
+        br["n:sample one"], book.sample1 = nil, nil
         if frame and frame:IsShown() then pcall(refresh) end
     end)
     G.hbIndex = -4
@@ -4971,7 +4972,7 @@ ns.addTest({key = "needs", about = "Ask the guild: puts two sample asks on Looki
     local all, now = ns.pvePart(db, "needs"), G.serverNow()
     all["sample#1"] = {owner = "Sample member", kind = ns.NEED_KINDS[2], text = "Sample: a Runecloth Bag, I have the cloth", at = now - 3600}
     all["sample#2"] = {owner = "Sample member", kind = ns.NEED_KINDS[3], text = "Sample: a hand with an elite quest", at = now - 2 * 86400}
-    C_Timer.After(60, function() all["sample#1"], all["sample#2"] = nil, nil; if G.needPane and G.needPane:IsShown() then pcall(G.needDraw) end end)
+    G.sampleStands("needs", 60, function() all["sample#1"], all["sample#2"] = nil, nil; if G.needPane and G.needPane:IsShown() then pcall(G.needDraw) end end)
     G.needTab = "asks"
     G.openView("lfg")
     return "Two sample asks stand on Looking for group, Asks, for 60 seconds. They are on this computer only."
@@ -7402,6 +7403,7 @@ end
 G.stOldApply = G.apply
 function G.apply()
     pcall(G.stSync, true)
+    pcall(G.placeChanged)
     local r = G.stOldApply()
     if ns.stream.on then pcall(G.stWalk, frame) end
     pcall(G.stCover)
@@ -7807,7 +7809,7 @@ G.cards = cards
 G.views = views
 
 frame:SetScript("OnShow", function() if not G.opening then G.layout() end; pcall(G.refreshMiniBar) end)
-frame:HookScript("OnHide", function() pcall(G.refreshMiniBar) end)
+frame:HookScript("OnHide", function() pcall(G.refreshMiniBar); pcall(G.leavePlace) end)
 UIParent:HookScript("OnSizeChanged", function()
     if frame:IsShown() then G.layout() end
 end)
@@ -8043,7 +8045,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
-    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); return end
+    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
@@ -8160,7 +8162,7 @@ _G.SLASH_UDLBLACKLEDGER1 = "/blackledger"
 _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
 -- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
-G.SLASH_KEEPS = {want = true, raidloot = true, job = true}
+G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true}
 SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")

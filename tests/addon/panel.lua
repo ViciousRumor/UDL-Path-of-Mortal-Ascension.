@@ -1757,6 +1757,22 @@ do
     gui3.scale = 1
     G3.loadShared()
     check(math.abs(gui3.scale - kept) < 1e-9, "another character loads them")
+    -- 0.253.0: a choice put back to the first one reaches the other characters too, and one made outside Settings is kept.
+    local keepPalette, keepAccent = gui3.palette, gui3.accent
+    gui3.palette, gui3.accent = nil, nil
+    G3.saveShared()
+    gui3.palette, gui3.accent = "redgreen", "Bone"
+    G3.loadShared()
+    check(gui3.palette == nil and gui3.accent == nil, "the standard palette and accent are shared as well")
+    account.unset = nil
+    gui3.palette = "redgreen"
+    G3.loadShared()
+    check(gui3.palette == "redgreen", "a choice an older version did not share is left alone")
+    gui3.palette, gui3.accent = keepPalette, keepAccent
+    ghoul.env.SlashCmdList.UDLBLACKLEDGER("scale 1.3")
+    ghoul.event("PLAYER_LOGOUT")
+    check(math.abs(account.ui.scale - 1.3) < 1e-9, "a size set with /bl scale is shared at log out")
+    gui3.scale = kept; G3.saveShared()
 end
 -- Guild Map choices: dot size, names, pausing sharing in PvP.
 do
@@ -2924,6 +2940,33 @@ do
     G.applyGuildLock()
     check(not G.guildGone and drawn == 2, "back in the guild the trackers come back: " .. drawn)
     env.GetGuildInfo, env.IsInGuild, G.drawTrackers, env.print = keep[1], keep[2], keep[3], oldPrint
+end
+do
+    -- 0.253.0: in another guild its roster is never read, the pill goes, and no window or line opens by itself.
+    local G, env, pe = morth.ns.panel, morth.env, morth.ns.panelEnv
+    local db, keep = pe.db, {env.GetGuildInfo, G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow, env.UDLBlackLedgerFrame.shown}
+    local called, news = 0, #(db.news or {})
+    G.loginLine = function() called = called + 1 end
+    G.spShow = function() called = called + 1 return {} end
+    table.insert(guild, {name = "Boneman-Forever", rank = "Member", index = 3, online = true})
+    env.UDLBlackLedgerFrame:Hide()
+    env.GetGuildInfo = function() return "Bone Lords", "Member", 3 end
+    pe.refreshRoster()
+    check(next(pe.roster) == nil and #(db.news or {}) == news and not (db.knownMembers or {}).boneman, "another guild's roster is not read, and none of its members reach the news")
+    G.applyGuildLock()
+    check(not G.miniBar.shown, "the pill is gone outside the guild")
+    G.onLauncherClick("RightButton")
+    check(not (G.menuPiece and G.menuPiece.shown) and not env.UDLBlackLedgerFrame.shown, "and a right click on the minimap button opens no menu")
+    pe.roster = {Morth = {rank = "Officer", index = 1}}   -- a roster read before the game named the guild
+    G.ezLogin, G.ezTickAt, G.ezStart, G.spTried, G.spStart = nil, nil, 1, nil, 1
+    G.ezTick(); G.spTick()
+    check(called == 0 and not G.ezLogin and not G.spTried, "no login line, question or splash outside the guild")
+    table.remove(guild)
+    env.GetGuildInfo = keep[1]
+    G.applyGuildLock(); pe.refreshRoster()
+    check(pe.roster.Morth and G.miniBar.shown, "back in the guild the roster and the pill are back")
+    G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow = keep[2], keep[3], keep[4], keep[5], keep[6]
+    if keep[7] then env.UDLBlackLedgerFrame:Show() end
 end
 do
     -- 0.253.0: a rank that goes takes its open screen along, also when the screen was kept from before a reload.
@@ -6687,6 +6730,126 @@ do
     unV(); unM()
 end
 
+-- 0.253.0, every button and command pressed: a command says what it did, and only what it did.
+do
+    local V, vns, env = vigil.ns.panel, vigil.ns, vigil.env
+    local vdb = vns.panelEnv.db
+    local function slash(text) local n = #env.printed; env.SlashCmdList.UDLBLACKLEDGER(text); return table.concat(env.printed, "\n", n + 1) end
+    local keptScale, keptLock, keptDnd, keptUnder = vdb.ui.scale, V.trackerUi().trackerLocked, vdb.ui.dndUntil, vdb.ui.quietUnder
+    -- A note.
+    check(slash("note Nobodyhere"):find("no note on Nobodyhere", 1, true), "a note that is not there is not said to be removed")
+    check(slash("note xyzzy Camps Durotar"):find("note saved on xyzzy", 1, true) and vns.enemyNote(vdb, "Xyzzy") == "Camps Durotar", "a note typed in small letters is the same enemy's")
+    check(slash("note XYZZY Fled twice"):find("note saved", 1, true) and vns.enemyNote(vdb, "Xyzzy") == "Fled twice" and vns.enemyNote(vdb, "xyzzy") == "Fled twice", "and is written over, not doubled")
+    check(slash("note Xyzzy"):find("note on Xyzzy removed", 1, true) and vns.enemyNote(vdb, "xyzzy") == nil, "one that is there is removed")
+    V.kosName:SetText("Nobodyhere")
+    local ok, why = pcall(V.saveEnemyNote)
+    check(not ok and why:find("There is no note on Nobodyhere", 1, true), "the screen's button says so too")
+    V.kosName:SetText("")
+    -- The scale.
+    vdb.ui.scale = 1
+    check(slash("scale"):find("like /bl scale 1.2. It is 1 now.", 1, true) and vdb.ui.scale == 1, "scale alone tells the scale")
+    check(slash("scale 0.8"):find("scale is 0.8.", 1, true) and vdb.ui.scale == 0.8, "a number sets it and says so")
+    check(slash("scale 5"):find("scale is 2.", 1, true) and vdb.ui.scale == 2, "too large a number gives the largest")
+    vdb.ui.scale = keptScale; V.layout()
+    -- On and off mean on and off.
+    vdb.ui.dndUntil = nil
+    check(slash("dnd off"):find("Alerts are back on", 1, true) and vdb.ui.dndUntil == nil, "dnd off never mutes")
+    slash("dnd on"); slash("dnd on")
+    check(vdb.ui.dndUntil ~= nil, "dnd on twice stays on")
+    slash("dnd")
+    check(vdb.ui.dndUntil == nil, "dnd alone switches")
+    V.trackerUi().trackerLocked = false
+    check(slash("lock off"):find("trackers unlocked", 1, true) and V.trackerUi().trackerLocked == false, "lock off never locks")
+    slash("lock on"); slash("lock on")
+    check(V.trackerUi().trackerLocked == true, "lock on twice stays locked")
+    vdb.ui.dndUntil, V.trackerUi().trackerLocked = keptDnd, keptLock
+    local oldMine, oldMark, oldOut, did = V.ldMyCamp, V.ldCampMark, V.ldCampOut, {}
+    V.ldCampMark, V.ldCampOut = function() did[#did+1] = "mark"; return "marked" end, function() did[#did+1] = "out"; return "out" end
+    V.ldMyCamp = function() return nil end
+    check(slash("campfire off"):find("You marked no campfire", 1, true) and #did == 0, "campfire off marks none")
+    slash("campfire on")
+    V.ldMyCamp = function() return {name = "Vigil"} end
+    check(slash("campfire on"):find("Your campfire is marked already", 1, true) and #did == 1 and did[1] == "mark", "campfire on takes none off")
+    slash("campfire off")
+    check(#did == 2 and did[2] == "out", "campfire off takes it off")
+    V.ldMyCamp, V.ldCampMark, V.ldCampOut = oldMine, oldMark, oldOut
+    -- A quiet night's list.
+    local oldAlone = V.ldAlone
+    vns.setFeature(vdb.ui, "quietnight", true)
+    V.ldAlone = function() return {{text = "Whisper: Lay eyes on 3 enemies."}, {text = "Fish"}} end
+    check(slash("quiet"):find("Alone you could: 1. Whisper: Lay eyes on 3 enemies. 2. Fish", 1, true), "its lines end in one period")
+    V.ldAlone, vdb.ui.quietUnder = oldAlone, keptUnder
+    -- Interested: a player's name, as it was typed.
+    local R = rumor.ns.panel
+    local function rslash(text) local n = #rumor.env.printed; rumor.env.SlashCmdList.UDLBLACKLEDGER(text); return table.concat(rumor.env.printed, "\n", n + 1) end
+    local oldPut, put = R.talkPut, nil
+    R.talkPut = function(e) put = e; return e end
+    for _, w in ipairs({"5", "%s", "Bad:Name"}) do check(rslash("interested " .. w):find("A player's name has letters only", 1, true) and not put, "not a name: " .. w) end
+    check(rslash("interested Newface"):find("Newface is on Interested", 1, true) and put.name == "Newface", "the name keeps its capital")
+    R.talkPut, R.talkPick = oldPut, nil
+    rumor.ns.talkBook(rumor.ns.panelEnv.db).asked.newface = nil
+    -- Back never leads to the screen it is pressed on.
+    if not env.UDLBlackLedgerFrame.shown then slash("") end
+    V.openView("daily")
+    V.history[#V.history+1] = {tab = V.nav.tab, view = "lfg"}
+    V.history[#V.history+1] = {tab = V.nav.tab, view = "daily"}
+    V.goBack()
+    check(V.nav.view == "lfg", "Back leaves the open screen at the first press")
+    -- What a screen opened leaves with it, and with the window.
+    local win = env.UDLBlackLedgerFrame
+    local function both() V.pickList("Sample pick", "One of two", {"One", "Two"}, nil, function() end); V.exportParts = {"text"}; V.showExport(1) end
+    both()
+    check(V.boxIs("pick") and V.box.shown and V.exportPop.shown, "a list of choices and the copy box are open")
+    V.apply()
+    check(V.box.shown and V.exportPop.shown, "drawing the same screen again keeps them")
+    V.openView("daily")
+    check(not V.box.shown and not V.exportPop.shown, "another screen closes both")
+    both()
+    win:Hide()
+    if win.scripts.OnHide and V.box.shown then win.scripts.OnHide(win) end
+    check(not V.box.shown and not V.exportPop.shown, "closing the window closes both")
+    V.pveBox({key = "sampleown", title = "Own", line = "Own", rows = function() return {{"A line"}} end})
+    V.leavePlace()
+    check(V.box.shown, "a box with a life of its own stays")
+    V.boxHide()
+    -- A command that opens something in the window opens the window.
+    for _, w in ipairs({"setup copy", "alert", "guide"}) do
+        win:Hide(); slash(w)
+        check(win.shown, "/bl " .. w .. " opens the window")
+    end
+    check(V.nav.view == "handbook", "the guide is the open screen")
+    V.exportPop:Hide()
+    -- A sign-up posted twice in one second: one goes out, and the answer is words.
+    local board, sentOut, oldCast = vns.premades(vdb), 0, vns.panelEnv.courier.broadcast
+    local had = {}
+    for id in pairs(board) do had[id] = true end
+    vns.setFeature(vdb.ui, "premades", true)
+    vns.panelEnv.courier.broadcast = function() sentOut = sentOut + 1 end
+    local pok, pwhy = pcall(V.premadePost, "Alterac Valley 20")
+    local pok2, pwhy2 = pcall(V.premadePost, "Alterac Valley 20")
+    vns.panelEnv.courier.broadcast = oldCast
+    check(pok and not pok2 and sentOut == 1 and tostring(pwhy2):find("You just posted a sign-up", 1, true), "a second click posts nothing and says so: " .. tostring(pwhy) .. " / " .. tostring(pwhy2))
+    for id in pairs(board) do if not had[id] then board[id] = nil end end
+    -- The splash with every line off says why it does not show.
+    local oldLines = vns.splashLines
+    vns.splashLines = function() return {} end
+    V.openTab("settings"); V.refreshSettings()
+    local function find(f, words) if rawget(f, "text") == words and f.scripts.OnClick then return f end for _, k in ipairs(rawget(f, "kids") or {}) do local x = find(k, words); if x then return x end end end
+    local sb = find(win, "Show the splash")
+    if sb then sb.scripts.OnClick(sb) end
+    check(sb and tostring(vns.panelEnv.status.text):find("Every line of the splash is turned off", 1, true), "Show the splash says why nothing shows: " .. tostring(sb and vns.panelEnv.status.text))
+    vns.splashLines = oldLines
+    -- An empty box never proposes to remove a Gatekeeper nobody named.
+    local rdb, rns = rumor.ns.panelEnv.db, rumor.ns
+    local keptGate, oldName = rdb.gatekeeper, rns.gatekeeperName
+    if not R.gateBox then rns.setFeature(rdb.ui, "concerns", true); R.openView("watch"); R.watchGate() end
+    rns.gatekeeperName = function() return nil end
+    R.gateBox:SetText("")
+    local gok, gwhy = pcall(R.gatekeeperPropose)
+    check(not gok and tostring(gwhy):find("Nobody is Gatekeeper. Write a member's name first", 1, true), "an empty box with no Gatekeeper proposes nothing: " .. tostring(gwhy))
+    rns.gatekeeperName, rdb.gatekeeper = oldName, keptGate
+end
+
 do
     -- Ease (0.96.0): What should I do now, search, the tour, the login line, hover help, key bindings, WeakAuras, the display bar,
     -- AtlasLoot, the shopping list and chat links.
@@ -6761,6 +6924,12 @@ do
     end
     VP.ezBar.skip.scripts.OnClick(VP.ezBar.skip)
     check(VP.tour == nil and not VP.ezBar.shown and not vdb.ui.tourDone, "Skip tour ends it")
+    -- 0.253.0: the switch ends a tour that is running.
+    slash(vigil, "tour")
+    vns.setFeature(vdb.ui, "tour", false)
+    VP.tourDraw()
+    check(VP.tour == nil and not VP.ezBar.shown, "Guided tour switched off takes the running tour away")
+    vns.setFeature(vdb.ui, "tour", true)
     slash(vigil, "tour")
     for _ = 1, #keys do VP.tourNext() end
     check(VP.tour == nil and vdb.ui.tourDone == true, "walking every screen finishes the tour")
@@ -8664,9 +8833,11 @@ do
     check(shots == 1, "the screenshot is taken once the stamp is up")
     local rec = vdb.proofs[1]
     check(rec and rec.state == "Pending" and rec.file:match("^WoWScrnShot_%d%d%d%d%d%d_%d%d%d%d%d%d%.jpg$"), "the record waits for the game, with the file name the game will use")
+    check(not VP.miniBar.shown, "the status pill is not in the picture")
     vigil.event("SCREENSHOT_SUCCEEDED")
     runTimers()
     check(rec.state == "Captured" and vigil.env.UDLBlackLedgerFrame.shown and VP.trackerFrames.path.shown, "once saved, the windows come back")
+    check(VP.miniBar.shown, "and the pill too")
     check(trackerHas("Proof saved") and trackerHas(rec.file) and trackerHas("Post it in the proof channel in Discord."), "the notice names the file and the proof channel")
     local told = false
     for _, l in ipairs(vigil.env.printed) do if l:find(rec.file, 1, true) and l:find("Screenshots folder", 1, true) then told = true end end
@@ -9310,6 +9481,18 @@ do
     check(not VP.gearPanel.shown, "selecting the gear again closes it")
     VP.openView("settings")
     check(not VP.gear.shown, "Settings has no gear")
+    -- 0.253.0: a switch Inner Council turned off for the guild is refused in the gear and in search too, and yours stays as it was.
+    do
+        local db, gns, was = vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.ns.guildOff
+        local own = db.ui.features.raidloot
+        gns.guildOff = function(key) return key == "raidloot" and {by = "Grave"} or was(key) end
+        db.ui.features.raidloot = false
+        VP.gearFlip({kind = "feature", key = "raidloot", name = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "the gear refuses it and says why")
+        VP.searchFlip({kind = "Switch", key = "raidloot", text = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "and so does search")
+        db.ui.features.raidloot, gns.guildOff = own, was
+    end
     -- The switch.
     VP.openView("souls")
     ns.setFeature(VP.state().ui, "gear", false)
@@ -11167,6 +11350,9 @@ do
     vns.resetSetup(reset, {"waiting", "run"})
     check(reset.features.starter == true and reset.features.souls == nil and not reset.hidden.lfg and reset.trackers.waiting.shown
         and reset.setupAsk == true, "Reset to the start is a new install's setup, and asks the questions again")
+    local fresh = {ui = {}}
+    vns.startNew(fresh)
+    for key, on in pairs(fresh.ui.features) do check(reset.features[key] == on, "Reset to the start has the switch of a new install: " .. key) end
     -- On Vigil: a named setup, the offer, copy and paste.
     local keepUi = {}
     for k, v in pairs(vdb.ui) do keepUi[k] = v end
@@ -11212,6 +11398,19 @@ do
     vigil.ns.panelEnv.refresh()
 end
 
+do
+    -- 0.253.0: a sample that stands among your records never stays: not when it is shown twice, and not when you log out meanwhile.
+    local G, ns, pe = vigil.ns.panel, vigil.ns, vigil.ns.panelEnv
+    local db, keep = pe.db, pe.db.sights
+    local mine = {realfoe = {name = "Realfoe", level = 60, zone = "Durotar", mapID = 1, x = .4, y = .3, by = "Morth", at = G.serverNow()}}
+    db.sights = mine
+    G.runTest("sightings"); G.runTest("sightings"); G.runTest("people"); G.runTest("needs")
+    check(db.sights.dawnbrand and ns.rulings(db).sample1 and (not G.featureOn("needs") or ns.pvePart(db, "needs")["sample#1"]), "the samples stand")
+    vigil.event("PLAYER_LOGOUT")
+    check(db.sights == mine and mine.realfoe and not mine.dawnbrand, "your own sightings are back at log out")
+    check(not ns.rulings(db).sample1 and not ns.pvePart(db, "brought")["n:sample one"] and not ns.pvePart(db, "needs")["sample#1"], "and no sample is saved")
+    db.sights = keep
+end
 -- 0.131.0: the guild setup, settings backups, and the rank ready alert.
 do
     local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
@@ -11240,6 +11439,19 @@ do
     check(vns.backupSettings(db, 1000, 72000) and not vns.backupSettings(db, 2000, 72000), "one backup a day")
     for i = 1, 12 do vns.backupSettings(db, 1000 + i * 100000) end
     check(#db.settingsBackups == 10 and db.settingsBackups[1].at > db.settingsBackups[2].at, "ten backups at most, newest first")
+    -- 0.253.0: /bl setup backup keeps one, and in practice it is kept with your own records.
+    do
+        local kept = rdb.settingsBackups
+        rdb.settingsBackups = nil
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        check(#(rdb.settingsBackups or {}) == 1, "/bl setup backup keeps a backup")
+        check(RP.startPractice("Knight"), "practice starts")
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        local persona = rumor.ns.panelEnv.db
+        check(persona ~= rdb and #(persona.settingsBackups or {}) == 0 and #rdb.settingsBackups == 2, "a backup made in practice is yours, not the practice character's")
+        RP.endPractice()
+        rdb.settingsBackups = kept
+    end
     db.settingsBackups[3].ui.width = 512
     db.ui.width = 900
     vns.restoreSettings(db, 3, 99999999)
@@ -24807,6 +25019,10 @@ do
     check(e and e:IsShown() and e.name:GetText() == "GAPFOE IS NEAR" and e.chip:IsShown() and e.what:GetText() == "Rogue 60" and e.pay:GetText() == "Bounty 25 gold", "the alert says who, how strong and what is on their head")
     check(not G.TRACKER_BY.intelalert.only(db), "the old alert tracker stays quiet")
     G.proofHiding = true; G.piecesDraw(); check(not e:IsShown(), "a proof's picture has no pieces in it"); G.proofHiding = nil
+    -- 0.253.0: the window is closed for the picture, and the pill does not stand in for it.
+    pe.frame:Hide(); G.refreshMiniBar(); check(G.miniBar:IsShown(), "the pill stands in for the closed window")
+    G.proofHiding = true; G.piecesDraw(); check(not G.miniBar:IsShown(), "but not in a proof's picture"); G.proofHiding = nil
+    G.piecesDraw(); env.SlashCmdList.UDLBLACKLEDGER("")
     G.pieceSet("enemy", "show", false); check(not e:IsShown() and G.TRACKER_BY.intelalert.only(db), "switched off, the tracker speaks again"); G.pieceSet("enemy", "show", true)
     G.intelLast.at = G.intelLast.at - 60; G.piecesDraw(); check(not e:IsShown(), "it goes by itself")
     -- One click proof: only with Auto proof off.

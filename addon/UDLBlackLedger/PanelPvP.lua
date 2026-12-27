@@ -1593,6 +1593,7 @@ function G.saveEnemyNote()
     end
     name = name and name:gsub("%s+$", "") or ""
     assert(name ~= "", "Type Name: your note, or target the enemy and type the note.")
+    assert(note ~= "" or ns.enemyNote(db, name), "There is no note on " .. name .. ". Type Name: your note")
     local kept = ns.setEnemyNote(db, name, note)
     G.kosName:SetText("")
     refresh()
@@ -4448,7 +4449,7 @@ function G.spShow(given, again)
 end
 
 function G.spTick()
-    if not (db and db.ui and me) then return end
+    if not (db and db.ui and me) or G.guildGone then return end
     local now = time()
     G.spStart = G.spStart or now
     -- When this character was last in the game, for Since you were away. Read once, then kept fresh.
@@ -4565,7 +4566,7 @@ function G.buildSightSettings(ui)
     G.settingChoice("Quiet night", "Under 5 online", function() ui().quietUnder = ns.cycleNext(ns.QUIET_UNDER, G.ldUnder()) end,
         function() return "Quiet night: three things to do alone when few are online", "Under " .. G.ldUnder() .. " online" end)
     local _, rShow = G.settingRow("See it now")
-    G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
+    G.settingButton(rShow, 300, 220, "Show the splash", function() assert(#G.spShow() > 0, "Every line of the splash is turned off") end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         for i, p in ipairs(ns.SPLASH_PIECES) do G.piecePaint(lineButtons[i], p.name, ns.splashPieceOn(ui(), p.key)) end
     end

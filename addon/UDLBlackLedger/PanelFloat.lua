@@ -989,7 +989,8 @@ function G.pillDraw()
     p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
     p.panel.show(true)
     local on = G.pieceGet("pill", "show")
-    bar:SetShown(not frame:IsShown() or on and not G.proofHiding or false)
+    -- 0.253.0: away for a proof's picture and outside the guild, also while the window is closed.
+    bar:SetShown((on or not frame:IsShown()) and not G.proofHiding and not G.guildGone)
 end
 
 -- An enemy worth knowing about: who, how strong, and what is on their head. The game tells an addon no distance.
@@ -1164,6 +1165,7 @@ function G.menuShow(anchor)
 end
 -- What a right click on the button by the minimap does. True says the click is taken.
 function G.menuRight(anchor)
+    if G.guildGone then return false end   -- 0.253.0: outside the guild the click says why nothing opens
     G.menuShow(anchor)
     return true
 end
