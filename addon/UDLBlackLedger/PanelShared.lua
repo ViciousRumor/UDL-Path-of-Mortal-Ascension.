@@ -1636,7 +1636,7 @@ function G.publishGuildSetup()
     local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
     courier.broadcast(json)
-    return "Your setup is now the guild setup. New members are offered it first"
+    return G.heldAfter("Your setup is now the guild setup. New members are offered it first")   -- 0.263.0
 end
 
 -- 0.253.0: a practice character wears your own settings, so their backups are kept with your records, not with that character's.
@@ -6385,6 +6385,13 @@ function G.guildState()
 end
 
 function G.guildOK() return G.guildState() == "ok" end
+-- 0.263.0: why something for the guild cannot be done now. Before, these lines blamed held guild messages.
+function G.guildWhy()
+    local state = G.guildState()
+    if state == "pending" then return "Still reading your guild from the game. Try again in a moment." end
+    if state == "locked" then return G.LOCKED_TEXT end
+    return "Not ready yet. Try again in a moment."
+end
 
 -- Leaving the guild closes the window.
 function G.applyGuildLock()
@@ -6420,6 +6427,14 @@ function G.heldInside() return G.instanceKind() ~= nil and G.holdGuild() == true
 -- 0.259.0: one ending for every line that says the guild is told: now, when you leave, or after the fight.
 function G.toldGuild()
     return "The guild is told" .. (G.heldInside() and " when you leave" or G.holdGuild() and " after the fight" or "")
+end
+
+-- 0.263.0: a line about something the guild is told, said while guild messages wait: it ends with when the guild hears it.
+function G.heldAfter(text)
+    text = tostring(text)
+    if not G.holdGuild() then return text end
+    local dot = text:sub(-1) == "."
+    return (dot and text:sub(1, -2) or text) .. ". " .. G.toldGuild() .. (dot and "." or "")
 end
 
 function G.trial()

@@ -520,8 +520,14 @@ function G.refreshBlooding()
     for i, w in ipairs(G.blWidgets) do w:SetShown(knight and (i ~= 6 or mine)) end
 end
 
+-- 0.263.0: your level for an escort. A practice character asks at the level of a practice run and escorts at its own,
+-- so one person can ask and take on any route.
+function G.esLevel(asking)
+    if G.practiceSends() then return asking and G.mdLevel() or roster[me] and roster[me].level or 0 end
+    return UnitLevel and tonumber(G.readableOr(UnitLevel("player"))) or 0
+end
 function G.esSend(json)
-    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+    assert(courier and G.guildOK(), G.guildWhy())
     local k, why = ns.receiveEscort(db, ns.decode(json), me, roster, me, time())
     assert(k, tostring(why))
     courier.broadcast(json)

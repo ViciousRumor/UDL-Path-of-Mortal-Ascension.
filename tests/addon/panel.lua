@@ -2913,6 +2913,20 @@ do
     check(not morth.ns.panel.guildOK(), "in another guild nothing is sent or received")
     morth.env.GetGuildInfo = function() return nil end
     check(morth.env.SlashCmdList.UDLBLACKLEDGER() == "pending" and tostring(printed[2]):find("still reading your guild", 1, true), "before the game names the guild, it asks to wait")
+    -- 0.263.0: a button for the guild then says the same, not that guild messages are held.
+    do
+        local MG = morth.ns.panel
+        local ok, why = pcall(MG.esSend, "{}")
+        check(not ok and tostring(why):find("Still reading your guild from the game. Try again in a moment.", 1, true) and MG.guildWhy():find("^Still reading"),
+            "0.263.0: with the guild not read yet, an ask for the guild says so: " .. tostring(why))
+        morth.env.GetGuildInfo = function() return "Bone Lords", "Member", 3 end
+        check(MG.guildWhy() == MG.LOCKED_TEXT, "0.263.0: in another guild it says whom the Black Ledger serves")
+        local src = ""
+        for _, f in ipairs({"Panel", "PanelGuild", "PanelOrder", "PanelPvE", "PanelPvP"}) do
+            local h = assert(io.open("addon/UDLBlackLedger/" .. f .. ".lua")); src = src .. h:read("*a"); h:close()
+        end
+        check(not src:find('guildOK(), "Guild messages are held', 1, true), "0.263.0: no button blames held messages for a guild that is not read")
+    end
     morth.env.GetGuildInfo = function() return "Undead Lords", "Knight", 2 end
     morth.env.SlashCmdList.UDLBLACKLEDGER()
     check(morth.env.UDLBlackLedgerFrame.shown, "back in <Undead Lords>, the window opens")
@@ -27065,6 +27079,9 @@ do
         check(ok and line == "Sign-up posted: Warsong Gulch in 20 min. The guild is told when you leave" and plain(line), "230: inside, the sign-up says the guild is told when you leave: " .. tostring(line))
         -- 0.259.0: the other lines that say the guild is told use the same ending.
         check(G.toldGuild() == "The guild is told when you leave", "0.259.0: inside, one ending for all: " .. G.toldGuild())
+        -- 0.263.0: a line about something the guild is told ends with when, while it waits.
+        check(G.heldAfter("Thornbite is on the guild's Kill on Sight list.") == "Thornbite is on the guild's Kill on Sight list. The guild is told when you leave."
+            and G.heldAfter("Accepted") == "Accepted. The guild is told when you leave", "0.263.0: inside, such a line says when the guild is told: " .. G.heldAfter("Accepted"))
         G.openView("calendar")
         for i, e in ipairs(G.events()) do if e.startsAt == "2030-02-01 20:01" then G.event = i end end
         local cb = V.views.calendar.cancel
@@ -27078,6 +27095,8 @@ do
         check(not src:find('The guild is told."', 1, true), "0.259.0: no screen writes the ending by hand")
         inside(vigil, nil)
         check(G.toldGuild() == "The guild is told", "0.259.0: outside it is told now")
+        check(G.heldAfter("Accepted.") == "Accepted." and not src:find('The guild can see it"', 1, true) and not src:find('The guild is told"\n', 1, true),
+            "0.263.0: outside the line is as it was, and no screen says by hand that the guild is told")
         network(); clock = clock + 5
         for id in pairs(board) do if not had[id] then pcall(G.premadeSend, "cancel", {id = id}) end end
         network(); clock = clock + 5
@@ -30400,6 +30419,17 @@ do
     check(said() == "Arrived. Your escorts are thanked with Souls." and rns.escorts(PE.db)[eid].state == "Arrived" and rns.escorts(ddb)[eid].state == "Arrived",
         "with the group it ends the escort for both: " .. said())
     typed("group off")
+    -- 0.263.0: a practice character asks at the level of a practice run, so the Knight may take any route.
+    clock = clock + 5
+    typed("squire"); RP.openView("lfg"); RP.esFrom:SetText("Durotar"); RP.esTo:SetText("Orgrimmar")
+    rumor.click("Escort needed")
+    local low
+    for _, x in pairs(rns.escorts(PE.db)) do if x.from == "Durotar" then low = x end end
+    check(low and low.level == 24 and RP.esLevel(true) == 24 and RP.esLevel() == 60, "the practice Squire asks at level 24 and would escort at 60")
+    typed("knight"); ticks(); RP.openView("lfg")
+    rumor.click("Take")
+    check(said() == "You escort Mournel from Durotar to Orgrimmar. Group with them.", "and the practice Knight takes a route through no contested zone: " .. said())
+    RP.undoSettle(); ticks()
 
     -- 5. The Blooding: a Recruit's kill counts for First Blood with the Knight in the practice group.
     typed("knight"); RP.openView("blooding")

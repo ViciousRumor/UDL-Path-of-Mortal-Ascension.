@@ -2585,7 +2585,7 @@ G.askIt = action(views.ask, 0, 140, "Ask", function()
     G.askSelected = id
     G.askBox:SetText("")
     refresh()
-    return "Your question is with every online guild member. Answers appear here."
+    return G.heldAfter("Your question is with every online guild member. Answers appear here.")   -- 0.263.0
 end)
 G.answerIt = action(views.ask, 144, 140, "Answer it", function()
     local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -3081,7 +3081,7 @@ G.groundCouncil = {G.groundPickField, G.groundPickField.label,
         return G.groundsSend(zones)
     end)}
 function G.groundsSend(zones)
-        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        assert(courier and G.guildOK(), G.guildWhy())
         local json = ns.buildGroundsPick(me, zones, G.serverNow())
         local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, time())
         assert(kind, tostring(why))
@@ -3110,7 +3110,7 @@ G.seasonGoalButton = action(views.season, 114, 180, "Goal: Grounds held", functi
 end)
 G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCount.label, G.seasonGoalButton,
     action(views.season, 298, 110, "Set season", function()
-        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        assert(courier and G.guildOK(), G.guildWhy())
         local json = ns.buildSeasonSet(me, ns.season(time()).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), G.serverNow())
         local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, time())
         assert(kind, tostring(why))
@@ -3161,7 +3161,7 @@ end})
 G.avengeThank = action(views.souls, 288, 130, "Thank avenger", function()
     local a = db.avengers and db.avengers[1]
     assert(a and not a.thanked, "Nobody to thank")
-    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+    assert(courier and G.guildOK(), G.guildWhy())
     a.thanked = true
     local json = ns.buildThanks(me, a.by, "Avenged me against " .. a.enemy, time())
     ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
@@ -3190,7 +3190,7 @@ G.rvTip.label:SetPoint("BOTTOMLEFT", views.reviews, "BOTTOMLEFT", 374, 48)
 G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.label,
     action(views.reviews, 0, 110, "Next death", function() G.rv.death = G.rv.death + 1; if G.rv.death > 5 then G.rv.death = 1 end; refresh() end),
     action(views.reviews, 114, 140, "Ask for review", function()
-        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        assert(courier and G.guildOK(), G.guildWhy())
         local deaths = {}
         for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
         local d = deaths[G.rv.death]
@@ -3210,7 +3210,7 @@ G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.l
 G.rvAnswerWidgets = {G.rvAnswer, G.rvAnswer.label, G.rvTip, G.rvTip.label,
     action(views.reviews, 0, 110, "Next request", function() G.rv.ask = G.rv.ask + 1; if G.rv.ask > #G.inboxList() then G.rv.ask = 1 end; refresh() end),
     action(views.reviews, 114, 100, "Answer", function()
-        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        assert(courier and G.guildOK(), G.guildWhy())
         local v = G.inboxList()[G.rv.ask]
         assert(v, "There is no request to answer")
         local json = ns.buildReviewAnswer(me, v, G.rvAnswer:GetText(), G.rvTip:GetText(), time())
@@ -3236,7 +3236,7 @@ G.mClass = 1
 G.tipField = G.bottomField(views.intel, "UDLBlackLedgerTip", 34, 42, 330, "Tip")
 G.mClassButton = action(views.intel, 370, 110, "Tips for: Warrior", function() G.pickList("Tips for", "The enemy class the tips are for", ns.ENEMY_CLASSES, ns.ENEMY_CLASSES[G.mClass], function(_, i) G.mClass = i end) end, 34)
 G.postTip = action(views.intel, 484, 80, "Post tip", function()
-    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+    assert(courier and G.guildOK(), G.guildWhy())
     local json = ns.buildTip(me, ns.ENEMY_CLASSES[G.mClass], G.tipField:GetText(), time())
     local k, why = ns.receiveTip(db, ns.decode(json), me, roster, time())
     assert(k, tostring(why))
@@ -3421,7 +3421,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
     end, 30),
     action(views.duels, 292, 84, "Start", function()
         local t = G.myTourney(true); assert(t, "You run no tournament")
-        assert(G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        assert(G.guildOK(), G.guildWhy())
         local json = ns.buildTourneyMove(me, t.id, "start", {seed = time()})
         local k, why = ns.receiveTourney(db, ns.decode(json), me, roster, time())
         assert(k, tostring(why))
@@ -3449,7 +3449,7 @@ G.dgAskBtn = action(views.duels, 0, 110, "Against: Anyone", function()
     G.pickList("Against", "The class you want to duel", list, list[G.dgAskClass], function(_, i) G.dgAskClass = i end)
 end)
 action(views.duels, 114, 130, "Looking for a duel", function()
-    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+    assert(courier and G.guildOK(), G.guildWhy())
     local json = ns.buildDuelAsk(me, G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1], ns.DUEL_ASK_MINUTES, time())
     ns.receiveDuelAsk(db, ns.decode(json), me, roster, time())
     courier.broadcast(json)
@@ -3477,7 +3477,7 @@ G.blShepherd = G.bottomField(views.blooding, "UDLBlackLedgerBloodShepherd", 360,
 G.blShepherd.label:SetPoint("BOTTOMLEFT", views.blooding, "BOTTOMLEFT", 296, 48)
 G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.label,
     action(views.blooding, 0, 160, "Begin the Blooding", function()
-        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        assert(courier and G.guildOK(), G.guildWhy())
         local list = {}
         for part in tostring(G.blRecruits:GetText()):gmatch("[^,%s]+") do list[#list+1] = part end
         local json = ns.buildBlooding(me, list, G.blShepherd:GetText(), time())
@@ -3489,7 +3489,7 @@ G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.labe
         return "The Blooding begins."
     end),
     action(views.blooding, 164, 120, "Sign next step", function()
-        assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+        assert(courier and G.guildOK(), G.guildWhy())
         for _, b in pairs(ns.bloodings(db)) do
             if ns.sameName(b.knight, me) then
                 for _, r in ipairs(b.recruits) do
@@ -3520,7 +3520,7 @@ G.esTo = G.bottomField(views.lfg, "UDLBlackLedgerEscortTo", 224, 40, 110, "To")
 G.esTo.label:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 198, 44)
 G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
     action(views.lfg, 380, 110, "Escort needed", function()
-        G.esSend(ns.buildEscort(me, G.esFrom:GetText(), G.esTo:GetText(), UnitLevel and UnitLevel("player") or 0, time()))
+        G.esSend(ns.buildEscort(me, G.esFrom:GetText(), G.esTo:GetText(), G.esLevel(true), time()))
         G.esFrom:SetText(""); G.esTo:SetText("")
         return "Guildmates see you need an escort."
     end, 31),
@@ -3599,7 +3599,7 @@ action(views.warchronicle, 308, 140, "Recruitment line", function()
     G.showExport(1)
 end)
 G.wcSend = action(views.warchronicle, 452, 130, "Send to guild", function()
-    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+    assert(courier and G.guildOK(), G.guildWhy())
     local json = ns.buildWarChronicle(me, ns.resetWeekStart(time()), G.wcVoice or "proclamation", G.wcHeadline:GetText(), G.serverNow())
     local k, why = ns.receiveWarChronicle(db, ns.decode(json), me, roster)
     assert(k, tostring(why))
@@ -3656,7 +3656,7 @@ function G.warReceived(kind, reason)
     elseif kind == "fight-note" then G.notice("guild", "Black Ledger: " .. tostring(reason))
     elseif kind == "escort" then
         local e = ns.escorts(db)[reason]
-        if e and not ns.sameName(e.by, me) and ns.mayEscort(e, UnitLevel and UnitLevel("player") or 0) then
+        if e and not ns.sameName(e.by, me) and ns.mayEscort(e, G.esLevel()) then
             G.alert("escort", ("%s needs an escort: %s to %s"):format(e.by, e.from, e.to), {subject = reason})
         end
     elseif kind == "escort-done" then

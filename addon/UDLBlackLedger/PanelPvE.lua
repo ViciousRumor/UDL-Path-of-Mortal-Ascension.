@@ -1052,7 +1052,7 @@ function G.gtDb() return G.gtSample or db end
 -- Inner Council clears one boss time for the whole guild: /bl ghost clear Stratholme, Baron.
 function G.ghostClear(text)
     assert(G.council(), "Only Inner Council clears a guild time")
-    assert(courier and G.guildOK(), "Guild messages are held right now. Try again outside, or after the fight")
+    assert(courier and G.guildOK(), G.guildWhy())
     local placeText, bossText = tostring(text or ""):match("^(.-),%s*(.+)$")
     assert(placeText and bossText ~= "", "Type /bl ghost clear, the place, a comma and the boss")
     local place = assert(G.ghostPlace(placeText), "No guild times for that place")
@@ -3564,7 +3564,7 @@ function G.avoidRemove(name)
     local kind, why = ns.receiveAvoid(db, json, ns.decode(json), me, roster, at)
     assert(kind, why)
     if courier then courier.broadcast(json) end
-    return name .. " was removed for the whole guild"
+    return G.heldAfter(name .. " was removed for the whole guild")   -- 0.263.0
 end
 function G.avoidCmd(rest)
     assert(G.playOn(), "Play with new players is off in Settings, Feature switches")

@@ -443,7 +443,7 @@ function G.ulHeadPost(x, when)
     G.announced[e.id] = true
     courier.broadcast(json)
     G.practiceShow(e.id)
-    return ("%s: %s. The guild reads it on the Calendar"):format(x.name, when)
+    return G.heldAfter(("%s: %s. The guild reads it on the Calendar"):format(x.name, when))   -- 0.263.0
 end
 function G.ulHeadRows(e)
     local x = not e.cancelled and G.evStays("headturn", e) and ns.headOf(db, e)
