@@ -447,6 +447,8 @@ ns.BUTTON_HELP = {
     ["Seal this Path"] = "Proposes the approval and adds your seal. It needs the Arch Lich and two Officers.",
     ["Open the full tree"] = "Lists every quest on the Squire's Path by branch. Select again for the summary.",
     ["Clear"] = "Empties your plan. Select it again to undo, until your next pick. Nothing is sent.",
+    ["memberrecord|Clear"] = "Empties this form. Saved entries stay.", ["evaluation|Clear"] = "Empties this form. Saved entries stay.",
+    ["decree|Clear"] = "Empties this decree. It cannot be undone.",
     ["Save my plan"] = "Keeps your plan on this character. Proof opens once you are an Initiate.",
     ["Prepare for Ascension"] = "Opens the ready check: what your Path still needs before it is sent.",
     ["Show my Path"] = "Shows your approved Path on the tree.", ["What do these mean?"] = "Explains each part of the planner.",

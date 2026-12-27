@@ -8314,6 +8314,68 @@ do
     vigil.env.time = realTime
 end
 do
+    -- 0.253.0: an Oath reads locked by the Marrow picked for this Path, and a Marrow quest's tooltip says each line once.
+    local ns, G, vdb = vigil.ns, vigil.ns.panelEnv.G, vigil.env.UDLBlackLedgerCharDB
+    local saved, savedJ = vdb.path, vdb.judgments
+    local r, picks, per = ns.PICK_RULES.Squire, {}, {0, 0, 0}
+    for _, id in ipairs(ns.pickable("Squire")) do
+        local b = ns.branchOf(ns.catalog[id].activity)
+        if per[b] < 5 and #picks < r.picks then per[b] = per[b] + 1; picks[#picks+1] = id end
+    end
+    local oath
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do if not oath and ns.treeCanAdd("Squire", id, {}) then oath = id end end
+    local quests, judged = {}, {}
+    for _, id in ipairs(picks) do quests[#quests+1] = id; judged[id] = {status = "Verified"} end
+    quests[#quests+1] = oath
+    vdb.path = {id = "p", character = "Vigil", rank = "Squire", quests = quests, picks = true, mandatory = picks, recordedAt = "2026-01-01T00:00:00.000Z", storedAt = 0}
+    vdb.judgments = judged
+    check(G.gateFor(oath) and not ns.treeEvidenceOpen(oath, G.verifiedSet()), "the Oath is open by the picks alone")
+    local env = ns.panelEnv
+    local rank, planning = env.planRank, G.treePlanning
+    env.planRank, G.treePlanning = "Squire", nil
+    G.drawPlanTreeFull()
+    local found = false
+    for _, n in pairs(G.treeNodes) do if n.shown and n.questId == oath then found = true; check(not n.workLocked, "the Bone Tree shows it open") end end
+    check(found, "the Oath is on the Bone Tree")
+    -- The Epic Quest's Favor counts on the way to Knight, and a closed deed names what it waits for.
+    local credit, before = vdb.epicCredit, nil
+    vdb.epicCredit = nil; before = tonumber(G.journeyText(3, "Squire"):match("(%d+) / %d+ Favor"))
+    vdb.epicCredit = "{}"
+    check(tonumber(G.journeyText(3, "Squire"):match("(%d+) / %d+ Favor")) == before + 100, "the Epic Quest's 100 Favor is counted")
+    vdb.epicCredit, vdb.judgments = credit, {}
+    local _, why = G.gateFor(oath)
+    for _, view in ipairs({"memberrecord", "evaluation", "decree"}) do
+        check(env.views[view] and not ns.buttonHelp(view, "Clear", "Clear"):find("plan", 1, true), "Clear on " .. view .. " says what it empties")
+    end
+    check(why and G.answerText(oath):find(why, 1, true), "a closed Oath says why")
+    -- The list of the Path shows a pick's Favor.
+    local open, input = G.pathOpen, ns.panelEnv.pathInput
+    local typed = input:GetText()
+    G.pathOpen = nil; input:SetText("")
+    G.pathListDraw(vdb.path)
+    local list, take, wrong, n = G.pathList, nil, 0, 0
+    G.pathList = function(words, f) take = {words, f} end
+    G.pathListDraw(vdb.path)
+    G.pathList, G.pathOpen = list, open; input:SetText(typed or "")
+    for line in take[1]:gmatch("[^\n]+") do
+        local seg = {}
+        if take[2](line:sub(5), seg) then
+            n = n + 1
+            if n <= #picks and seg.right ~= "15 Favor" then wrong = wrong + 1 end
+        end
+    end
+    check(n == #quests and wrong == 0, "a pick shows 15 Favor on My Path, " .. wrong .. " of " .. n .. " do not")
+    -- An offering on its way is said.
+    local epics = vdb.epics
+    vdb.epics = {p = {petition = "{}"}}
+    check(env.describeEpic({own = true, draftId = "p"}):find("Your final offering is sent", 1, true), "the Squire reads that the offering is sent")
+    vdb.epics = epics
+    local seen = {}
+    for _, l in ipairs(G.treeTooltipLines({questId = picks[1]})) do check(not seen[l[1]], "the tooltip says it once: " .. tostring(l[1])); seen[l[1]] = true end
+    env.planRank, G.treePlanning = rank, planning
+    vdb.path, vdb.judgments = saved, savedJ
+end
+do
     -- Alliance leaders (proposed December 17, 2026): a dead leader in the target waits for the sacrifice.
     local vdb = vigil.env.UDLBlackLedgerCharDB
     check(vigil.ns.leaderLive(), "leader kills are on: their Oaths are approved")

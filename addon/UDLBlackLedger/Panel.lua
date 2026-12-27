@@ -1207,8 +1207,6 @@ function G.treeTooltipLines(n)
         lines[#lines+1] = {"On your Path. Can't be removed.", ns.bodyText()}
         local pb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
         if pb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. pb.name .. " can begin.", ns.bodyText(true)} end
-        local mb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
-        if mb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. mb.name .. " can begin.", ns.bodyText(true)} end
     elseif q.category == "Elective" then
         lines[#lines+1] = {q.rank .. " - Sworn Oath", .85, .32, .24}
         lines[#lines+1] = {"You choose it. Required once your Path is approved.", ns.bodyText()}
@@ -6349,8 +6347,9 @@ action(views.campaign, 278, 190, "Send campaign evidence", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = myCampaignRow()
     assert(row, "You have no campaign quest")
+    assert(row.deed.status ~= "Verified", "This campaign quest is verified already")
     local json = ns.buildCampaignPetition(row.deed.assignment, {evidence = UDLBlackLedgerCampaignEvidence:GetText()})
-    row.deed.petition = json
+    row.deed.petition, row.deed.testimony, row.deed.status = json, nil, nil   -- sent again, it waits again
     local to = ns.recipientsFor({schema = "udl.campaign-petition"}, roster)
     to[row.deed.leader] = true
     courier.post(json, to, "Campaign deed")
