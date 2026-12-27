@@ -1,5 +1,52 @@
 # The Black Ledger: changes
 
+## 0.253.0
+- **Checked at every rank.** Every screen, button and command was tried as each rank, in a simulated game. This version is what that found.
+- **Update together, before January 1.** The week that holds New Year is one week now. 0.252.0 splits it, so a Progress Report started on December 31 would leave your editor.
+- **No rule changed.** Favor, Souls and points are worth what they were.
+
+Fair play
+- Bounties: each hunter has one claim, the terms you promised stay, and a paid claim stands.
+- One matter has one proposal. A second Officer who proposes the same thing adds their seal to it. Every proposal says what it is about.
+- An old record that arrives late never undoes a newer one: ranks, Paths, deeds and Epic Quests.
+- Nobody can take over another member's question, review request, comment, attendance list or Sermon.
+- Bone Deck: only the member who dealt the hand closes it.
+- A deed counts as witnessed only when somebody named in its log says so, and never by its own member.
+- One member can no longer fill the guild's lists with made-up names, hunts, claims or vouches.
+
+Your rank
+- Screens, trackers, your Path and your records follow your guild rank at once, up or down.
+- A character in another guild reads nothing of that guild, and shows no pill, menu or splash.
+- A switch Inner Council turned off stays as it is. The gear and the search say so.
+
+Alerts and trackers
+- Do not disturb and quiet hours now also mute enemy alerts and guild notices. Their chat lines and trackers stay.
+- A Call to Arms from inside a dungeon, raid or battleground is not sent, and says why. It used to ring after you left.
+- Trackers you never moved stand apart from each other, on the screen.
+- Boxes that ask no longer cover each other. In combat, a new question waits for the one that is open.
+
+Raids, dungeons and battles
+- Two raids in one evening, a raid that was called off, and members who sit out are each counted right.
+- A member who waited for a place is not called absent.
+- Guild battles and tournaments: called off is final, and the one who wrote it hears the answer.
+- Warbands: the waiting list says so, keeps your place and can be left.
+
+Screens
+- Cards, lists, tabs and buttons share one left line and one right line. Buttons in a row share one width where they fit.
+- Large text: names, titles and long questions no longer run under a button or a pill.
+- Menus close with the screen that opened them, and end inside the window.
+- Back needs one press.
+- Seals and the Council lists keep the line you opened, while records arrive.
+
+Saved data
+- Samples never stay in your records, not even when you log out while one shows.
+- `/bl setup backup` works. A backup made in practice is kept with your own.
+- Shared settings also carry a color you put back to the first one.
+
+Commands
+- `/bl help` is short. A word it does not know says so.
+- off means off for `/bl campfire`, `/bl dnd` and `/bl lock`.
+
 ## 0.252.0
 - **Raid loot is Inner Council's to set.** The new choices are in Settings, Guild switches and amounts. Until one is changed, they do nothing new.
 - **Update together.** Everyone should have 0.252.0 before Inner Council sets a cap or a weekly loss, and before the first Race night. Members on 0.251.0 see other raid points and may see another winner.
