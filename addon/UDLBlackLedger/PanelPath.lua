@@ -398,6 +398,7 @@ function G.captureProof(questId, source)
     if G.trackerMenu then G.trackerMenu:Hide() end
     G.proofHiding = true
     if G.drawTrackers then G.drawTrackers() end
+    G.piecesDraw()
     C_Timer.After(0.3, function()
         local p = G.proof
         if not (p and p.mode == "stamp") then return end
@@ -419,6 +420,7 @@ function G.proofDone(ok)
     p.until_ = time() + 30
     G.proofHiding = nil
     if p.shown.frame then frame:Show() end
+    G.piecesDraw()
     if G.drawTrackers then G.drawTrackers() end
     if ok then
         print("|cffbb9a6eBlack Ledger:|r proof saved as " .. p.rec.file .. ". Upload it from your Screenshots folder and post it in the proof channel in Discord.")

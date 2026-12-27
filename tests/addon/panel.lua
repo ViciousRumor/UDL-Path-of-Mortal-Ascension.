@@ -8336,9 +8336,11 @@ do
     check(shots == 1, "the screenshot is taken once the stamp is up")
     local rec = vdb.proofs[1]
     check(rec and rec.state == "Pending" and rec.file:match("^WoWScrnShot_%d%d%d%d%d%d_%d%d%d%d%d%d%.jpg$"), "the record waits for the game, with the file name the game will use")
+    check(not VP.miniBar.shown, "the status pill is not in the picture")
     vigil.event("SCREENSHOT_SUCCEEDED")
     runTimers()
     check(rec.state == "Captured" and vigil.env.UDLBlackLedgerFrame.shown and VP.trackerFrames.path.shown, "once saved, the windows come back")
+    check(VP.miniBar.shown, "and the pill too")
     check(trackerHas("Proof saved") and trackerHas(rec.file) and trackerHas("Post it in the proof channel in Discord."), "the notice names the file and the proof channel")
     local told = false
     for _, l in ipairs(vigil.env.printed) do if l:find(rec.file, 1, true) and l:find("Screenshots folder", 1, true) then told = true end end
@@ -24160,6 +24162,10 @@ do
     check(e and e:IsShown() and e.name:GetText() == "GAPFOE IS NEAR" and e.chip:IsShown() and e.what:GetText() == "Rogue 60" and e.pay:GetText() == "Bounty 25 gold", "the alert says who, how strong and what is on their head")
     check(not G.TRACKER_BY.intelalert.only(db), "the old alert tracker stays quiet")
     G.proofHiding = true; G.piecesDraw(); check(not e:IsShown(), "a proof's picture has no pieces in it"); G.proofHiding = nil
+    -- 0.253.0: the window is closed for the picture, and the pill does not stand in for it.
+    pe.frame:Hide(); G.refreshMiniBar(); check(G.miniBar:IsShown(), "the pill stands in for the closed window")
+    G.proofHiding = true; G.piecesDraw(); check(not G.miniBar:IsShown(), "but not in a proof's picture"); G.proofHiding = nil
+    G.piecesDraw(); env.SlashCmdList.UDLBLACKLEDGER("")
     G.pieceSet("enemy", "show", false); check(not e:IsShown() and G.TRACKER_BY.intelalert.only(db), "switched off, the tracker speaks again"); G.pieceSet("enemy", "show", true)
     G.intelLast.at = G.intelLast.at - 60; G.piecesDraw(); check(not e:IsShown(), "it goes by itself")
     -- One click proof: only with Auto proof off.
