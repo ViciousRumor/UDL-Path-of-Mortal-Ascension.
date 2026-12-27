@@ -2604,7 +2604,7 @@ function G.unRunRows(rows, go)
     if hidden > 0 then put(G.unAll and "Leave hidden ones out" or ("Show %d hidden"):format(hidden), "all:") end
     rows[#rows+1] = ""
 end
--- /bl unfinished lists them. ask 1, hide 1, done 1 and private do what they say.
+-- /bl unfinished lists them. ask 1, hide 1, done 1 and private do what they say. A dungeon's name does as well as its number.
 function G.unCmd(rest)
     assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
     local word, arg = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
@@ -2615,7 +2615,10 @@ function G.unCmd(rest)
     end
     local list = G.unList()
     if word == "ask" or word == "hide" or word == "done" then
-        local s = assert(list[tonumber(arg) or 1], "There is no number " .. arg)
+        local s = list[arg == "" and 1 or tonumber(arg) or 0]
+        -- 0.253.0: a name picks that dungeon. Before, any name picked number 1.
+        if not s and not tonumber(arg) then for _, x in ipairs(list) do if not s and x.place:lower():find(arg, 1, true) then s = x end end end
+        assert(s, tonumber(arg) and "There is no number " .. arg or arg == "" and "Nothing left unfinished at your level" or "No unfinished dungeon at your level is named " .. arg)
         return G.unClick((word == "done" and "tick" or word) .. ":" .. s.place)
     end
     if #list == 0 then return "Nothing left unfinished at your level" end

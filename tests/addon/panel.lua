@@ -13322,6 +13322,17 @@ do
     ns.setFeature(vdb.ui, "unfinished", true)
     check(ns.TEST_BY.unfinished.run():find("samples", 1, true) and VP.unHomeLine():find("Morth and 1 more need it too", 1, true), "/bl test unfinished shows samples")
     VP.unSample = nil
+    do -- 0.253.0: a dungeon's name picks that dungeon, never number 1.
+        ns.unfinBook(vdb).hidden = {}
+        local first, second = VP.unList()[1].place, VP.unList()[2] and VP.unList()[2].place
+        check(first == "Scholomance" or first == "Stratholme", "the first on the list: " .. first)
+        VP.unCmd("hide " .. first); local left = VP.unList()[1].place
+        check(left ~= first and left == second, "its name hides it: " .. left)
+        VP.unHide(first)
+        check(VP.unCmd("done " .. second:lower()) == second .. ": all bosses ticked" and VP.unList()[1].place == first and not VP.unList()[2], "a name ticks the dungeon named, not number 1")
+        check(select(2, pcall(VP.unCmd, "done nowhere")):find("No unfinished dungeon at your level is named nowhere", 1, true) and VP.unList()[1].place == first, "an unknown name ticks nothing")
+        check(select(2, pcall(VP.unCmd, "done 9")):find("There is no number 9", 1, true), "nor does a number off the list")
+    end
     vdb.unfinished, mdb.unfinished = wasV, wasM
     VP.alert, MP.alert, VP.unOnline = vAlert, mAlert, wasOnline
     -- Practice, one player.
