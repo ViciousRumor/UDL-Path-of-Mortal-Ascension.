@@ -24762,7 +24762,7 @@ do
 end
 do
     -- 0.253.0: in practice a sign-up of one character alerts the one you play.
-    local G = PVE.open(rumor); slash(rumor, "practice squire")
+    local G = PVE.open(rumor); rumor.env.SlashCmdList.UDLBLACKLEDGER("practice squire")
     local from, heard, alert = G.practiceReceiver(G.practice.as.name), {}, G.alert
     G.alert = function(kind, text) heard[#heard+1] = kind .. ": " .. text end
     from(rumor.ns.buildPremade("post", "Duskhelm", {id = "Duskhelm-1", bg = "Warsong Gulch", start = G.serverNow() + 1200}, G.serverNow()), "Duskhelm")
