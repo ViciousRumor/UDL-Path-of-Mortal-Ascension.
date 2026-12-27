@@ -10,6 +10,7 @@ ns.HUNT_LONG = {30, 60, 120, 180, 240, 480, 1440, 2880}     -- minutes to choose
 ns.HUNT_SAME = 30             -- the same enemy within this many seconds is one death
 ns.HUNT_SETTLE = 120          -- seconds after the end before the result is told
 ns.HUNT_KEEP = 35 * 86400
+ns.HUNT_UNKNOWN = 30         -- hunts one member may tell of that are not on the Calendar here
 ns.HUNT_MOST = 150            -- most kills one member sends
 ns.HUNT_ZONES = {"Alterac Mountains", "Arathi Highlands", "Ashenvale", "Azshara", "Badlands", "Blasted Lands", "Burning Steppes", "Darkshore",
     "Deadwind Pass", "Desolace", "Dun Morogh", "Durotar", "Duskwood", "Dustwallow Marsh", "Eastern Plaguelands", "Elwynn Forest", "Felwood",
@@ -112,7 +113,18 @@ function ns.receiveHunt(db, r, sender, roster, now)
     if e and (e.cancelled or e.from ~= r.from or e.to ~= r.to) then return nil, "not the hunt on the Calendar" end
     local h = ns.hunts(db)[r.id]
     if h and (h.from ~= r.from or h.to ~= r.to) then return nil, "not the hunt that is known" end
-    h = h or entry(db, r)
+    if not h then
+        h = entry(db, r)
+        if not e then
+            h.from1 = low(sender)
+            local rows = {}
+            for id, x in pairs(ns.hunts(db)) do
+                if x.from1 == h.from1 and not (db.events and db.events[id]) then rows[#rows+1] = {at = x.from, key = id, drop = function() ns.hunts(db)[id] = nil end} end
+            end
+            ns.newestStay(rows, ns.HUNT_UNKNOWN)
+            if not ns.hunts(db)[r.id] then return nil, "too many hunts" end
+        end
+    end
     if r.schema == "udl.hunt-list" then
         local l, at, list = mine(h, sender), tonumber(r.at) or 0, {}
         if l.done and l.at >= at then return "hunt-known", h.id end

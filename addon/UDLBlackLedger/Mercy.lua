@@ -6,6 +6,7 @@ ns.MERCY_SECONDS = 86400
 ns.MERCY_EACH = 3
 ns.MERCY_REASONS = {"Let me live", "Helped me", "Fair fight"}
 ns.MERCY_REASON_MAX = 40
+ns.MERCY_ENDS = 50            -- ends kept of one member
 
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
@@ -81,6 +82,9 @@ function ns.receiveMercy(db, json, record, sender, roster, now, today)
         if b.ends[key] and b.ends[key].at >= at then return nil, "known already" end
         local was = m and ns.mercyOn(db, name, now, today)
         b.ends[key] = {at = at, by = by, name = name, giver = m and key == k and m.by or nil, json = ns.minify(json)}
+        local rows = {}
+        for id, e in pairs(b.ends) do if low(e.by) == low(by) then rows[#rows+1] = {at = e.at, key = id, drop = function() b.ends[id] = nil end} end end
+        ns.newestStay(rows, ns.MERCY_ENDS)
         if was and not ns.mercyOn(db, name, now, today) then b.marks[k] = nil; return "mercy-end", {by = by, name = m.name, giver = m.by} end
         return "mercy-end-early", nil
     end

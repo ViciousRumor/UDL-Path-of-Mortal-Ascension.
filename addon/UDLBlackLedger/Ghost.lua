@@ -18,6 +18,7 @@ ns.GHOST_MIN = 20               -- seconds: a boss down sooner than this after t
 ns.GHOST_MAX = 6 * 3600
 ns.GHOST_BOSSES = 30
 ns.GHOST_PLACES = 60
+ns.GHOST_ODD = 30               -- names one member may hold in a place that are not on its boss list
 
 function ns.ghosts(db)
     db.ghost = type(db.ghost) == "table" and db.ghost or {}
@@ -77,6 +78,14 @@ function ns.receiveGhost(db, record, sender, roster, now)
             place[name] = {s = s, by = who, at = tonumber(record.at) or now}
         end
     end
+    -- 0.253.0: made-up boss names fill a place only so far.
+    local listed, rows = {}, {}
+    local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[ns.placeKey and ns.placeKey(record.place) or record.place]
+    for _, b in ipairs(def and def.bosses or {}) do listed[b] = true end
+    for name, t in pairs(place) do
+        if t.by == who and not listed[name] then rows[#rows+1] = {at = tonumber(t.at) or 0, key = name, drop = function() place[name] = nil end} end
+    end
+    ns.newestStay(rows, ns.GHOST_ODD)
     return "ghost", {place = record.place, by = who, new = new}
 end
 -- Inner Council clears a bad time (0.102.0). The addon cannot check a reported time, so a wrong one stays the

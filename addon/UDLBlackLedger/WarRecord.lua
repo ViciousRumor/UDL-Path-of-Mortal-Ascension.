@@ -152,7 +152,9 @@ function ns.noteWarEvent(db, record, sender, now)
     local e = g.enemies[name] or {killedUs = 0, weKilled = 0, week = {}, victims = {}}
     if record.class and record.class ~= "" then e.class = record.class end
     if record.guild and record.guild ~= "" then e.guild = record.guild end
-    local week = type(record.week) == "string" and record.week or ns.weekKey(now)
+    -- 0.253.0: a week there was. A made-up one filled the enemy's list and showed nowhere.
+    local week = ns.weekKey(now)
+    for back = 1, 4 do if record.week == ns.weekKey(now - back * 7 * 86400) then week = record.week; break end end
     e.week[week] = e.week[week] or {killedUs = 0, weKilled = 0}
     if record.kind == "death" then
         e.killedUs = e.killedUs + 1
