@@ -12447,6 +12447,14 @@ do
     -- First run: only the member's own tick, checked first.
     vdb.runs.list = {{place = "The Deadmines", bosses = {"Rhahk'Zor"}, start = clock - 90000, minutes = 30}}
     check(select(2, pcall(VP.firstTick, "here")):find("earlier run here", 1, true), "your own records are checked first")
+    do -- 0.253.0: stepping out and coming back is the same run, so the bonus is not lost.
+        local a = ns.runs(vdb).active
+        vdb.runs.list = {{place = a.place, bosses = {"Rhahk'Zor"}, start = a.start - 1500, minutes = 20}}
+        check(VP.firstTick("here"):find("10 Souls", 1, true) and VP.firstTick("here") == "Taken off", "back in the same run, it is still your first time")
+        a.bosses = {{name = "Rhahk'Zor", at = a.start}}
+        check(not pcall(VP.firstTick, "here"), "the same boss again means there was an earlier run")
+        a.bosses = {}; go()
+    end
     vdb.runs.list = {}
     check(BP.firstTick("here"):find("10 Souls", 1, true), "Bone ticks First time here")
     go()
@@ -22429,6 +22437,32 @@ end
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Sneed"}) == list[1], "back inside within two hours, new bosses: the same run")
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + ns.RUN_AGAIN, {"Sneed"}) == nil, "after two hours it is a new run")
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Rhahk'Zor"}) == nil, "the same boss again means a new run")
+        do -- 0.253.0: when the run began, and first time here after stepping out.
+            check(ns.runBegan(runs, "Deadmines", 2800, {"Sneed"}) == 1000 and ns.runBegan(runs, "Deadmines", 2800, {"Rhahk'Zor"}) == 2800, "a run entered again began with its first visit")
+            check(ns.runBegan({runs = {list = {{place = "Deadmines", start = 2800, minutes = 10, bosses = {"Sneed"}}, list[1]}}}, "Deadmines", 4000, {"Gilnid"}) == 1000, "over two visits too")
+            check(ns.runBegan({runs = {list = {{place = "Deadmines", start = 2800, minutes = 10, bosses = {"Sneed"}}, {place = "Deadmines", start = 1000, minutes = 20, bosses = {"Sneed"}}}}}, "Deadmines", 4000, {}) == 2800, "a boss killed in both visits parts them")
+        end
+        do -- 0.253.0: who came late, or came back, reports the same run.
+            local crew = {Bone = {}, Vigil = {}, Morth = {}, Ghoul = {}}
+            local T, final = 1765400000, "Edwin VanCleef"
+            local function told(order)
+                local d = {ui = {}}
+                local r = {
+                    all = {by = "Bone", place = "Deadmines", minutes = 60, bosses = {"Rhahk'Zor", "Sneed", final}, with = {"Vigil"}, start = T},
+                    late = {by = "Morth", place = "Deadmines", minutes = 30, bosses = {"Sneed", final}, with = {"Bone"}, start = T + 1800},
+                    nextRun = {by = "Bone", place = "Deadmines", minutes = 8, bosses = {final}, with = {"Vigil"}, start = T + 3610},
+                    other = {by = "Ghoul", place = "Deadmines", minutes = 30, bosses = {final}, with = {"Rumor"}, start = T + 1800}}
+                for _, k in ipairs(order) do ns.receiveRun(d, r[k], r[k].by, crew, T + 3700) end
+                return d
+            end
+            for _, order in ipairs({{"all", "late"}, {"late", "all"}, {"late", "all", "late", "all"}}) do
+                local d = told(order); local g = d.guildRuns[1]
+                check(#d.guildRuns == 1 and g.start == T and g.minutes == 60 and #g.bosses == 3 and g.reporters.Morth and g.reporters.Bone, "one run in the list, the whole one: " .. table.concat(order, " "))
+                check(ns.masteryBook(d).Deadmines.n == 1, "and one clear for Dungeon mastery: " .. table.concat(order, " "))
+            end
+            check(#told({"all", "nextRun"}).guildRuns == 2 and ns.masteryBook(told({"all", "nextRun"})).Deadmines.n == 2, "a quick next run is a run of its own")
+            check(#told({"all", "other"}).guildRuns == 2 and ns.masteryBook(told({"all", "other"})).Deadmines.n == 2, "another group at the same time too")
+        end
         -- The whisper count stands before the text.
         check(ns.whisperLine({slot = "hard", text = "Five souls before midnight", need = 5, have = 2}):find("2 of 5: Five souls before midnight$"),
             "a whisper's count comes before its text")
