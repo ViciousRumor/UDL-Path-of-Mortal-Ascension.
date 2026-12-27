@@ -3419,6 +3419,7 @@ do
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
     rumor.env.UDLBlackLedgerKosName:SetText("Shadowstab")
+    check(not pcall(rumor.ns.panelEnv.G.sendKos, false, "Nobodyknown", ""), "0.253.0: a name that is not on the list is not taken off it")
     rumor.click("Take off list")
     network()
     check(not vigil.ns.guildWar(vdb).kos.Shadowstab, "Inner Council takes a name off for everyone")
@@ -6526,6 +6527,18 @@ do
     check(VP.tour and VP.tour.at == 1 and #VP.tour.keys == #keys and anyText(vigil, "Tour 1 of " .. #keys .. ": "), "Start tour opens the first screen with its facts")
     VP.ezBar.next.scripts.OnClick(VP.ezBar.next)
     check(VP.tour.at == 2 and anyText(vigil, "Tour 2 of " .. #keys .. ": "), "Next screen moves on")
+    -- 0.253.0: the tour goes tab by tab, and never comes back to a tab it left.
+    do
+        local left, now, back = {}, nil, nil
+        for _, key in ipairs(keys) do
+            local tab = VP.tabOf[key]
+            if tab ~= now then if left[tab] then back = key end if now then left[now] = true end now = tab end
+        end
+        check(VP.tabOf[keys[1]] == "mypath" and not back, "the tour starts on the Path tab and walks tab by tab: " .. tostring(back))
+        local from = #vigil.env.printed
+        slash(vigil, "version")
+        check(vigil.env.printed[from + 1]:find("Version " .. VP.myVersion, 1, true), "/bl version says which one this is")
+    end
     VP.ezBar.skip.scripts.OnClick(VP.ezBar.skip)
     check(VP.tour == nil and not VP.ezBar.shown and not vdb.ui.tourDone, "Skip tour ends it")
     slash(vigil, "tour")
@@ -11247,6 +11260,7 @@ do
     real.pump(); real.flush(20)
     check(#env.sent == 0 and queued() == q and #RP.undoPending.order == 2, "what it sends waits")
     check(RP.undoNow():find("Undone: Sample send. Nothing was sent", 1, true) and outbox() == before and queued() == q and rdb.undoList[1] == one and not RP.undoBtn.shown, "Undo drops it unsent and puts the records back")
+    check(rumor.ns.panelEnv.status:GetText():find("Undone: Sample send", 1, true), "0.253.0: the line at the bottom of the window says so, by the command too")
     check(RP.undoNow() == "Nothing to undo", "once only")
     -- Left alone, it goes when the time is over. The next action lets the one before go.
     RP.undoRun("Sample send", function() real.post('{"schema":"udl.sample"}', {Vigil = true}, "Sample") end)

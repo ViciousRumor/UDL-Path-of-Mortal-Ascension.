@@ -1594,6 +1594,9 @@ end
 function G.sendKos(add, name, reason)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings. Turn it on to change the guild's list.")
+    if not add then
+        assert(ns.kosFind(db, name), name .. " is not on the Kill on Sight list.")
+    end
     local json = ns.buildKos(me, name, add, reason or "", ns.kosStamp(db, name, G.serverNow()))
     local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster)
     assert(kind == "kos", tostring(why or "Not saved"):gsub("^%l", string.upper))

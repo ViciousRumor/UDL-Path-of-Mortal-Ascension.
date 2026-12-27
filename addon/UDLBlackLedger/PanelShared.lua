@@ -2364,7 +2364,9 @@ function G.undoNow()
     if G.nav and G.nav.view == p.view and evidenceKey == p.key then
         for _, b in ipairs(p.boxes) do if b[1]:GetText() == "" then b[1]:SetText(b[2]) end end
     end
-    return ("Undone: %s"):format(p.name) .. ((p.sent > 0 or #p.chat > 0) and ". Nothing was sent" or "")
+    local line = ("Undone: %s"):format(p.name) .. ((p.sent > 0 or #p.chat > 0) and ". Nothing was sent" or "")
+    status:SetText(line)   -- 0.253.0: /bl undo too, or the window keeps saying the thing was done
+    return line
 end
 
 function G.openMatch(t)
@@ -4964,12 +4966,16 @@ function G.whatNow()
 end
 
 -- The guided tour: each screen once, with its three facts, Next and Skip.
+-- 0.253.0: tab by tab, in the order the tabs and their cards stand.
 function G.tourList()
-    local keys = {}
-    for _, key in ipairs(order) do
+    local keys, had = {}, {}
+    local function add(key)
         local c = cards[key]
-        if c and c:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) then keys[#keys+1] = key end
+        if had[key] or not c or not c:IsShown() or db.ui.hidden and db.ui.hidden[key] then return end
+        had[key], keys[#keys+1] = true, key
     end
+    for _, tab in ipairs(G.TABS) do for _, key in ipairs(tab.cards or {}) do add(key) end end
+    for _, key in ipairs(order) do add(key) end
     return keys
 end
 
