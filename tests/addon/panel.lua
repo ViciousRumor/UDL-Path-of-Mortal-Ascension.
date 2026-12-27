@@ -13246,6 +13246,12 @@ do
     for place in pairs(ns.DUNGEON_BOSSES) do local r = ns.DUNGEON_LEVELS[place]; check(r and r[1] < r[2] and r[2] <= 60, "a level range for " .. place) end
     local u = {runs = {list = {{place = "The Deadmines", start = 1, bosses = {"Rhahk'Zor", "Sneed", "Gilnid"}, minutes = 9}}}, guildRuns = {{place = "Wailing Caverns", by = "Bone", with = {"Bone", "Vigil"}, bosses = {"Kresh"}}, {place = "Ragefire Chasm", by = "Bone", with = {"Bone"}, bosses = {"Bazzalan"}}}}
     check(ns.unfinSeed(u, "Vigil") == 4 and ns.unfinSeed(u, "Vigil") == 0, "your own runs and the guild runs you were in are counted, once")
+    do -- 0.253.0: you left early, so the bosses the group killed after that are still yours to do.
+        local e = {runs = {list = {{place = "Deadmines", start = 1000, minutes = 20, bosses = {"Rhahk'Zor"}}}}, guildRuns = {{place = "Deadmines", by = "Bone", with = {"Vigil"}, start = 1000, minutes = 60, bosses = {"Rhahk'Zor", "Edwin VanCleef"}}}}
+        check(ns.unfinSeed(e, "Vigil") == 1 and not ns.unfinState(e, "Deadmines").finished, "a boss that fell after you left is not ticked")
+        e.guildRuns[1].start = 90000
+        check(ns.unfinSeed(e, "Vigil") == 1 and ns.unfinState(e, "Deadmines").finished, "another run you were in still counts")
+    end
     local list = ns.unfinList(u, 18)
     local names = {}
     for _, s in ipairs(list) do names[#names+1] = s.place end

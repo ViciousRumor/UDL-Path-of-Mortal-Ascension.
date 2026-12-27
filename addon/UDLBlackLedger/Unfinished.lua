@@ -42,9 +42,15 @@ function ns.unfinSeed(db, me)
     local n = 0
     local function add(place, bosses) for _, b in ipairs(bosses or {}) do if ns.unfinDone(db, place, type(b) == "table" and b.name or b) then n = n + 1 end end end
     for _, rc in ipairs(ns.runs(db).list) do add(rc.place, rc.bosses) end
+    -- 0.253.0: your own record of a run says what you saw fall. The group's report also has the bosses after you left.
+    local function own(g)
+        for _, rc in ipairs(ns.runs(db).list) do
+            if ns.placeKey(rc.place) == ns.placeKey(g.place) and ns.runOverlap(rc, g) then return true end
+        end
+    end
     for _, g in ipairs(db.guildRuns or {}) do
-        local there = ns.sameName(g.by, me)
-        for _, w in ipairs(g.with or {}) do if ns.sameName(w, me) then there = true end end
+        local there = ns.sameName(g.by, me) and not own(g)
+        for _, w in ipairs(g.with or {}) do if ns.sameName(w, me) then there = not own(g) end end
         if there then add(g.place, g.bosses) end
     end
     local a = ns.runs(db).active
