@@ -4301,6 +4301,40 @@ do
     env.UIParent.width, env.UIParent.height, env.geometry = W, H, nil
 end
 do
+    -- 0.253.0: a quiet hour is quiet, and nothing on a nameplate stands on another mark.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    -- Do not disturb: an enemy alert and a guild notice make no sound and no banner. The chat line stays.
+    local sounds, banners, spoken = 0, 0, 0
+    local oldSound, oldFile, oldBig, oldSay, oldVoice, oldFlood = rawget(env, "PlaySound"), rawget(env, "PlaySoundFile"), G.bigAlert, G.speak, G.vcSay, G.floodOK
+    env.PlaySound = function() sounds = sounds + 1 end
+    G.bigAlert, G.speak, G.vcSay, G.floodOK = function() banners = banners + 1 end, function() spoken = spoken + 1 end, function() return false end, function() return true end
+    local was = {db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.dndUntil, db.ui.quietInInstances}
+    db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.quietInInstances = true, true, true, true, nil
+    db.ui.dndUntil = env.time() + 60
+    G.intelAlert("Kill on Sight: Quietfoe near you", "kos", "Quietfoe")
+    G.notice("sightings", "Black Ledger: Quietfoe was seen.")
+    check(sounds == 0 and banners == 0 and spoken == 0, ("do not disturb: %d sounds, %d banners, %d spoken"):format(sounds, banners, spoken))
+    check(G.intelLast.name == "Quietfoe" and env.printed[#env.printed]:find("Quietfoe was seen", 1, true), "the tracker and the chat line still tell it")
+    db.ui.dndUntil = nil
+    G.intelAlert("Kill on Sight: Loudfoe near you", "kos", "Loudfoe")
+    G.notice("sightings", "Black Ledger: Loudfoe was seen.")
+    check(sounds == 2 and banners == 2 and spoken == 1, "and both are back after it")
+    db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.dndUntil, db.ui.quietInInstances = was[1], was[2], was[3], was[4], was[5], was[6]
+    env.PlaySound, env.PlaySoundFile, G.bigAlert, G.speak, G.vcSay, G.floodOK = oldSound, oldFile, oldBig, oldSay, oldVoice, oldFlood
+    -- The word Crown-thief stands over the mark of the same nameplate.
+    local plate, plates, crown, enemyIn, exists = env.CreateFrame("Frame"), rawget(env, "C_NamePlate"), ns.crown(db), G.enemyIn, rawget(env, "UnitExists")
+    local thief, feature = crown.thief, G.featureOn
+    G.featureOn = function() return true end
+    plate.udlMark = plate:CreateTexture(); plate.udlMark:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+    env.C_NamePlate = {GetNamePlateForUnit = function(u) return u == "nameplate1" and plate or nil end}
+    env.UnitExists, G.enemyIn, crown.thief = function(u) return u == "nameplate1" end, function() return "Thiefy" end, "Thiefy"
+    G.crownPlates()
+    check(plate.udlCrown and plate.udlCrown.shown and select(2, plate.udlCrown:GetPoint(1)) == plate.udlMark, "Crown-thief stands over the mark")
+    plate.udlMark:Hide(); G.crownPlates()
+    check(select(2, plate.udlCrown:GetPoint(1)) == plate, "and right on the nameplate without one")
+    env.C_NamePlate, env.UnitExists, G.enemyIn, crown.thief, G.crownPlated, G.featureOn = plates, exists, enemyIn, thief, nil, feature
+end
+do
     -- Wars and the Black List (0.83.0): declared with three seals, counted from the kill reports.
     local RP, rdb, vdb, vns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, vigil.ns
     local now = vigil.env.time()

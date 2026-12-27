@@ -836,7 +836,7 @@ function G.revenantCheck(list)
         local r = ns.revenantOf(db, e.name)
         if r and time() - (G.revenantAlerted[e.name] or 0) >= ns.REVENANT_REALERT then
             G.revenantAlerted[e.name] = time()
-            G.soulSound("revenant")
+            if not G.hushed() then G.soulSound("revenant") end
             G.intelAlert(("REVENANT: %s returns. Killed %d of us"):format(e.name, r.killedUs), "revenant", e.name)
             G.shareSoul("revenant", {enemy = e.name, zone = G.zoneName()})
         end
@@ -2686,9 +2686,14 @@ function G.crownPlates()
             if mark and not plate.udlCrown then
                 G.crownPlated = true
                 plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
-                plate.udlCrown:SetPoint("BOTTOM", plate, "TOP", 0, 2)
                 plate.udlCrown:SetText("Crown-thief")
                 plate.udlCrown:SetTextColor(ns.hue("warn", 1, .72, .25))
+            end
+            if mark then
+                -- 0.253.0: over the coin or skull when one stands above the nameplate, never on it.
+                local m = plate.udlMark
+                plate.udlCrown:ClearAllPoints()
+                plate.udlCrown:SetPoint("BOTTOM", m and m:IsShown() and m:GetPoint(1) == "BOTTOM" and m or plate, "TOP", 0, 2)
             end
             if plate.udlCrown then plate.udlCrown:SetShown(mark and true or false) end
         end
@@ -7705,6 +7710,7 @@ function G.cardMake(name, place, width, rows)
     if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)

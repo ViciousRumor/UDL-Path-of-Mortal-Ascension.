@@ -919,9 +919,14 @@ function G.onIntelCast(unit, a, b)
     if not e then return end
     G.intelAlert(("STEALTH: %s just vanished near you"):format(e.name), "stealth", e.name)
 end
+-- 0.253.0: Do not disturb or quiet hours now: no sound, no speech and no banner. Trackers and chat lines stay.
+function G.hushed()
+    return db and db.ui and ns.quietNow(db.ui, time(), tonumber(date("%H"))) or false
+end
 -- The alert banner (a floating window like the others), a sound and, if chosen, speech.
 function G.intelAlert(text, kind, name)
     G.intelLast = {text = text, kind = kind, name = name, at = time()}
+    if G.hushed() then if G.drawTracker then pcall(G.drawTracker, "intelalert") end return end
     if db.ui.intelSound ~= false and PlaySound and not (G.vcSay and G.vcSay("enemyseen")) then
         pcall(PlaySound, kind == "stealth" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
         if kind == "stealth" then pcall(PlaySound, 8959) end
@@ -1292,6 +1297,7 @@ function G.notice(kind, text)
     if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
     if not G.floodOK(text, ns.URGENT_NOTICE[kind]) then return end
     print(text)
+    if G.hushed() then return end
     if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
     -- 0.134.0: a sound of its own for this kind of notice, or none.
     local own = ns.lookOf(ui, kind).snd
@@ -5227,7 +5233,7 @@ end
 G.ecOldIntelAlert = G.intelAlert
 function G.intelAlert(text, kind, name)
     local r = G.ecOldIntelAlert(text, kind, name)
-    if kind == "kos" and db.ui.bigAlerts then pcall(G.bigAlert, ns.streamText(text)) end
+    if kind == "kos" and db.ui.bigAlerts and not G.hushed() then pcall(G.bigAlert, ns.streamText(text)) end
     return r
 end
 G.SP_READ = {}
