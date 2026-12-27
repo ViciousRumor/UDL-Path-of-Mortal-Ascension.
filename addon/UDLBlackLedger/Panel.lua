@@ -3361,11 +3361,11 @@ action(views.duels, 114, 130, "Looking for a duel", function()
 end)
 G.dgCancel = action(views.duels, 396, 90, "Close form", function() G.formEnd("duels"); refresh(); return "" end)
 G.dgJoin = action(views.duels, 248, 70, "Sign up", function()
-    local t = G.myTourney(false); assert(t and t.state == "Sign-ups", "No tournament is taking sign-ups")
+    local t = assert(G.cupOpen(false), "No tournament is taking sign-ups")
     G.tourneySend(ns.buildTourneyMove(me, t.id, "join")); return "You are signed up for " .. t.name .. "."
 end)
 G.dgQuit = action(views.duels, 322, 70, "Sign out", function()
-    local t = G.myTourney(false); assert(t and t.state == "Sign-ups", "No tournament is taking sign-ups")
+    local t = assert(G.cupOpen(true), "You are signed up for no tournament")
     G.tourneySend(ns.buildTourneyMove(me, t.id, "leave")); return "Signed out of " .. t.name .. "."
 end)
 
@@ -3524,15 +3524,15 @@ function G.warReceived(kind, reason)
                 if ns.sameName(t.champion, me) then G.markEarned(ns.earnMark(db, "champion", time(), t.id)) end
                 local info = ns.seasonInfo(db, ns.season(tonumber(t.at) or time()).n)
                 info.champions = type(info.champions) == "table" and info.champions or {}
-                local listed = false
-                for _, c in ipairs(info.champions) do if c:find(t.name, 1, true) then listed = true end end
-                if not listed then info.champions[#info.champions+1] = t.champion .. " (" .. t.name .. ")" end
+                -- 0.253.0: by the whole line. "Cup" stood in "Cup 2" too, and its champion was left out.
+                local listed, line = false, t.champion .. " (" .. t.name .. ")"
+                for _, c in ipairs(info.champions) do listed = listed or c == line end
+                if not listed then info.champions[#info.champions+1] = line end
             end
             local m = select(2, ns.nextMatch(db, me, t))
             local round = t.rounds[#t.rounds] or {}
-            local open = 0
-            for _, x in ipairs(round) do if not x.bye then open = open + 1 end end
-            local stage = open == 1 and "Final" or open == 2 and "Semi-final" or ("Round " .. #t.rounds)
+            -- A bye counts: with three fighters left, the one match is no final.
+            local stage = #round == 1 and "Final" or #round == 2 and "Semi-final" or ("Round " .. #t.rounds)
             local told = m and m.id .. t.id .. m.a .. m.b   -- with the names: a bracket put right is told again
             if m and not G.announced[told] then
                 G.announced[told] = true

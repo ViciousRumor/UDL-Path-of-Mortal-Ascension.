@@ -2335,7 +2335,17 @@ end
 function G.myTourney(org)
     local best
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+        if t.state ~= "Done" and not ns.tourneyOld(t, time()) and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+    end
+    return best
+end
+-- The newest tournament with open sign-ups that you are in, or are not in yet.
+function G.cupOpen(joined)
+    local best
+    for _, t in pairs(ns.tourneys(db)) do
+        local listed = false
+        for _, f in ipairs(t.fighters) do listed = listed or ns.sameName(f, me) end
+        if t.state == "Sign-ups" and listed == joined and not ns.tourneyOld(t, time()) and (not best or t.at > best.at) then best = t end
     end
     return best
 end
@@ -2356,7 +2366,7 @@ function G.refreshDuels()
     rows[#rows+1] = "Tournaments:"
     local any = false
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" or (t.at or 0) > now - 7 * 86400 then
+        if t.state ~= "Done" and not ns.tourneyOld(t, now) or (t.at or 0) > now - 7 * 86400 then
             any = true
             for _, l in ipairs(ns.tourneyLines(t)) do rows[#rows+1] = "  " .. safeText(l) end
         end

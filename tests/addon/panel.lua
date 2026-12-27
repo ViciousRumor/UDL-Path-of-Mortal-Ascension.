@@ -15599,6 +15599,47 @@ do
     leave:GetScript("OnClick")(leave)
     check(#w.waiting == 1 and w.waiting[1].name == "Bone" and #w.members == 5, "and you are off it")
 
+    -- Tournaments.
+    local function cup(name, at, state, fighters)
+        local id = "TR-morth-" .. name
+        vdb.tourneys = vdb.tourneys or {}
+        vdb.tourneys[id] = {id = id, organizer = "Morth", name = name, format = "single", bestOf = 1, rule = "", place = "", at = at, fighters = fighters, losses = {}, rounds = {}, state = state}
+        return vdb.tourneys[id]
+    end
+    cup("Old", clock - 30, "Sign-ups", {"Vigil"}); cup("New", clock, "Sign-ups", {"Bone"})
+    VG.openView("duels")
+    check(VG.dgJoin.shown and VG.dgQuit.shown, "you may sign up for one and out of another")
+    VG.dgQuit:GetScript("OnClick")(VG.dgQuit)
+    check(#vdb.tourneys["TR-morth-Old"].fighters == 0 and #vdb.tourneys["TR-morth-New"].fighters == 1 and not VG.dgQuit.shown, "Sign out takes you out of the one you are in")
+    vdb.tourneys["TR-morth-New"].state = "Running"; vdb.tourneys["TR-morth-New"].rounds = {{{id = "1-1", a = "Bone", b = "Rumor"}}}
+    VG.refreshDuels(); check(VG.dgJoin.shown and VG.cupOpen(false).name == "Old", "a newer one that runs does not hide the sign-up of another")
+    local old = ns.copyTable(vdb.tourneys["TR-morth-Old"])
+    mdb.tourneys = {[old.id] = old}
+    check(MG.myTourney(true) == old, "its organizer has it open"); old.at = clock - ns.TOURNEY_KEEP
+    check(MG.myTourney(true) == nil, "after 14 days it is over, and the organizer can post the next")
+    -- Three fighters left: one match and a bye are no final.
+    local three = cup("Cup", clock, "Running", {"Vigil", "Bone", "Rumor"}); three.rounds[1] = ns.tourneyPair(three)
+    heard = {}; VG.announced = VG.announced or {}
+    VG.warReceived("tourney-move", three.id)
+    check(#heard == 1 and heard[1]:find("^tourney: Semi%-final: Vigil vs Bone"), "with a bye it is a semi-final: " .. tostring(heard[1]))
+    -- Two champions in one season, one name inside the other.
+    local info = ns.seasonInfo(vdb, ns.season(clock).n)
+    local had = info.champions; info.champions = {"Bone (Cup 2)"}
+    three.state, three.champion = "Done", "Rumor"; VG.warReceived("tourney-move", three.id); VG.warReceived("tourney-move", three.id)
+    check(table.concat(info.champions, ";") == "Bone (Cup 2);Rumor (Cup)", "each champion once: " .. table.concat(info.champions, ";"))
+    info.champions = had
+    -- The organizer hears of a duel. In a best of 3 one win decides nothing.
+    local best = {id = "TR-morth-9", organizer = "Morth", name = "Best", format = "single", bestOf = 3, rule = "", place = "", at = clock, fighters = {"Vigil", "Bone"}, losses = {}, rounds = {{{id = "1-1", a = "Vigil", b = "Bone"}}}, state = "Running"}
+    mdb.tourneys = {[best.id] = best}; heard = {}
+    MG.onSystemLine("Vigil has defeated Bone in a duel"); MG.onSystemLine("Bone has defeated Vigil in a duel"); MG.onSystemLine("Vigil has defeated Bone in a duel")
+    check(table.concat(heard, ";") == "tourney: Vigil beat Bone. Best of 3: 2 wins decide the match;tourney: Bone beat Vigil. Best of 3: 2 wins decide the match;tourney: Vigil beat Bone. Confirm with Won: Vigil on Duel Grounds", "two wins decide: " .. table.concat(heard, ";"))
+    -- The drill note goes to the last drill that was held.
+    mdb.events = {a = {id = "a", kind = "Drill", organizer = "Morth", startsAt = "2020-01-01 20:00"}, b = {id = "b", kind = "Drill", organizer = "Morth", startsAt = "2020-01-02 20:00", cancelled = true},
+        c = {id = "c", kind = "Drill", organizer = "Morth", startsAt = "2099-01-01 20:00"}}
+    mdb.attendance = {a = {names = {"Vigil"}}}
+    local e, who = MG.lastDrill()
+    check(e and e.id == "a" and who[1] == "Vigil", "not one to come and not a cancelled one: " .. tostring(e and e.id))
+
     for c, k in pairs(kept) do
         local G = c.ns.panel
         G.alert, G.questInvite, c.env.game.inInstance, c.env.game.kind = k.alert, k.invite, k.inside, k.kind
