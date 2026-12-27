@@ -10381,18 +10381,20 @@ do
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, true) end
         c.env.geometry = true
         local G = c.ns.panel
-        -- The month's name is a label as wide as the screen, so its words are what counts beside the buttons of its row.
-        -- The harness counts six pixels a letter, and the line under Enemy intelligence is in the small font, under five.
-        rawset(G.calHeading, "GetStringWidth", function(self) return #self.text * 6 end)
-        rawset(G.calHeading, "GetRight", function(self) return self:GetLeft() + self:GetStringWidth() end)
-        G.openView("intel")
-        local foot = c.ns.panelEnv.views.intel.intelLook.foot
-        rawset(foot, "GetRight", function(self) return self:GetLeft() + #self.text * 5 end)
+        -- 0.253.0: nothing is helped along here, so /bl test fit says the same. The month's name still counts where its words are:
+        -- with a longer one it would run under the buttons of its row.
         local fit, bad = G.fitCheck(c.ns.MODERN.width, c.ns.MODERN.height)
         local names = {}
         for _, b in ipairs(bad) do names[#names+1] = b.key .. ": " .. b.why end
         check(#fit > 30 and #bad == 0, c.ns.panelEnv.me .. "'s screens fit: " .. table.concat(names, "; "))
-        rawset(G.calHeading, "GetStringWidth", nil); rawset(G.calHeading, "GetRight", nil); rawset(foot, "GetRight", nil)
+        local said = c.ns.TEST_BY.fit.run()
+        check(said == ("Screens that fit: %d of %d."):format(#fit, #fit), "/bl test fit says so too: " .. tostring(said))
+        G.openView("calendar")
+        check(#G.fitProblems("calendar") == 0, "the month's name is measured where it stands")
+        local month = G.calHeading:GetText()
+        G.calHeading:SetText(("December "):rep(6))
+        check((G.fitProblems("calendar")[1] or ""):find("December .* sits over a button"), "and one that runs under the buttons is still named")
+        G.calHeading:SetText(month)
         c.env.geometry = nil
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, false) end
     end

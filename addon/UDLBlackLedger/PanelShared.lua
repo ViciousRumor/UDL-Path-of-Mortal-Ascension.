@@ -6205,13 +6205,14 @@ function G.fitProblems(key)
     local floor = view and body.GetBottom and body:GetBottom()
     if not floor then return nil end
     local edge = body.GetRight and body:GetRight()
-    local buttons, found = {}, {}
+    local buttons, found, own = {}, {}, {}   -- own: the words a button wears
     local function rect(w)
         local l, r, b, t = w.GetLeft and w:GetLeft(), w.GetRight and w:GetRight(), w.GetBottom and w:GetBottom(), w.GetTop and w:GetTop()
-        -- 0.246.0: centered words are as wide as they read, not as wide as the room they stand in.
-        if l and r and w.udlCentered and w.GetStringWidth then
+        -- 0.253.0: words at the left of a wide room are as wide as they read, not as wide as that room.
+        if l and r and w.udlLeftWords then
             local wide = tonumber((w:GetStringWidth())) or 0
-            if wide > 0 and wide < r - l then l, r = (l + r - wide) / 2, (l + r + wide) / 2 end
+            if wide <= 0 then wide = #tostring(w:GetText() or "") * 6 end
+            if wide > 0 and wide < r - l then r = l + wide end
         end
         if l and r and b and t then return l, r, b, t end
     end
@@ -6227,7 +6228,11 @@ function G.fitProblems(key)
             end
         end
     end
-    walk(view, 0, function(x) if x.helpName then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t, x.helpName} end end end)
+    walk(view, 0, function(x)
+        local name = x.helpName or x.square and x.label and x.label:GetText()   -- 0.253.0: the small dark buttons too
+        if x.square and x.label then own[x.label] = true end
+        if name then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t, name} end end
+    end)
     for i, a in ipairs(buttons) do
         for j = i + 1, #buttons do
             local c = buttons[j]
@@ -6243,7 +6248,7 @@ function G.fitProblems(key)
         local name = tostring(text or (x.GetText and x:GetText()) or kind):sub(1, 30)
         if b < floor - 2 then found[#found+1] = name .. " runs past the bottom"; return end
         if edge and r > edge + 2 then found[#found+1] = name .. " runs past the right edge"; return end
-        if x.helpName then return end
+        if x.helpName or x.square or own[x] then return end
         for _, a in ipairs(buttons) do
             if l < a[2] - 1 and r > a[1] + 1 and b < a[4] - 1 and t > a[3] + 1 then found[#found+1] = name .. " sits over a button"; return end
         end

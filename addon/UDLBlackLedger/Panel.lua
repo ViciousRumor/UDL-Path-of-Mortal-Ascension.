@@ -2270,7 +2270,7 @@ G.INTEL_COLS = {0, .19, .42, .64, .80}
 -- How each section of the page starts, and the part it belongs to. "seen" shows on Fight map, and under the table when there is room.
 G.INTEL_MARKS = {{"Seen only as far", "foot"}, {"Myrkul's Omens", "map"}, {"Nearby now:", "table"}, {"Tracking ", "seen"}, {"Seen by the guild", "seen"},
     {"Kill on Sight", "seen"}, {"Gank map", "map"}, {"After-action reports", "after"}, {"Matchups", "after"}}
-G.INTEL_FOOT = "The game only shows enemies in sight: nameplates, target, mouseover, focus and group targets."
+G.INTEL_FOOT = "Only enemies in sight show: nameplates, target, mouseover, focus and group targets."
 G.INTEL_SOURCES = {nameplate = "Nameplate", target = "Your target", mouseover = "Mouseover", focus = "Your focus", cast = "Stealth cast"}
 function G.lfgModern()
     local view, rows = views.lfg, G.lfgRows
