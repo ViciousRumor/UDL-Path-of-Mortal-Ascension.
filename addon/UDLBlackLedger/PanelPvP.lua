@@ -2843,8 +2843,10 @@ end
 function G.soulsTodayLine()
     local s = ns.souls(db)
     local function part(k, set) local most = ns.soulMost(set); return most > 0 and ("%d of %d"):format(ns.soulRoomUsed(s, k), most) or "no limit" end
-    if ns.soulMost("soulsday") + ns.soulMost("killsday") + ns.soulMost("bonusday") + ns.soulMost("runsday") == 0 then return "Today: no limit on Souls." end
-    return ("Today: %s Souls. Kills %s, kill bonuses %s, dungeons %s."):format(part("all", "soulsday"), part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
+    local top = part("all", "soulsday")
+    top = top == "no limit" and "no limit on Souls" or top .. " Souls"
+    if ns.soulMost("soulsday") <= 0 and ns.soulMost("killsday") <= 0 and ns.soulMost("bonusday") <= 0 and ns.soulMost("runsday") <= 0 then return "Today: no limit on Souls." end
+    return ("Today: %s. Kills %s, kill bonuses %s, dungeons %s."):format(top, part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
 end
 -- 0.230.0: kill bonuses share one top for the day, and so does what dungeons pay. Returns what was paid.
 function G.addBonusSouls(n, once)

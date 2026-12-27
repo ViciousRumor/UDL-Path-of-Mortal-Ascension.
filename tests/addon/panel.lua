@@ -4190,7 +4190,7 @@ do
     check(#hours == 24 and sum == 3 and #ns.busiestHours(hours, 3) == 1 and #ns.pressureBar(hours) == 26, "a 24-hour bar of when a zone is busy")
     VP.apply()
     local wr = ns.warRoomText(vdb.ui, VP.warCtx())
-    check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kills, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
+    check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kill, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
         and wr:find("Guild fights:", 1, true) and wr:find("Bounties:", 1, true) and wr:find("Your week:", 1, true), "the War Room shows every panel")
     local link
     for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == "Zone pressure" then link = r end end
@@ -10996,6 +10996,8 @@ do
     VP.showTrackerOptions("pvp")
     local m, f = VP.trackerMenu, VP.trackerFrames.pvp
     check(m.shown and f and f.shown and not m.reset.shown, "a hidden tracker shows while its choices are open")
+    check(m.undo:GetWidth() == m.close:GetWidth() and select(4, m.undo:GetPoint(1)) == 172 and select(4, m.close:GetPoint(1)) == 172 + m.undo:GetWidth() + 4
+        and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "without Reset, Undo and Close leave no hole and end at the edge")
     local function part(name) for _, b in ipairs(m.parts) do if b.shown and b.part and b.part.name == name then return b end end end
     local function says(text) for _, l in ipairs(f.lines) do if l.shown and tostring(l.text):find(text, 1, true) then return true end end return false end
     check(part("Last 24 h") and part("The first line") and says("Last 24 h") and m.width == 616, "its lines are listed beside its look")
@@ -11004,6 +11006,7 @@ do
     check(not says("Last 24 h") and says("7 days") and part("Last 24 h").text == "Hidden: Last 24 h", "selecting a line hides it at once")
     m.color.scripts.OnClick(m.color); m.color.scripts.OnClick(m.color)
     check(m.color.text == "Color: Gold" and m.reset.shown, "the color steps through the list")
+    check(m.undo:GetWidth() == 50 and select(4, m.undo:GetPoint(1)) == 226 and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "with Reset, three small buttons end at the edge")
     VP.setTrackerOpt("pvp", "lines", 1)
     check(says("Streak") and not says("7 days"), "Lines at most keeps the first ones")
     m.undo.scripts.OnClick(m.undo)
@@ -14977,7 +14980,7 @@ do
     local function row(text) for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == text then return r end end end
     check(VP.wrArea.shown and not VP.wrFlat.shown, "the War Room is on cards")
     check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls held" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
-    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 deaths", "the Hunted with their tier")
+    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 death", "the Hunted with their tier")
     check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
     local l = ns.warLayout(ui)
     check(l.order[1] == "warmissions" and l.order[2] == "trespass" and l.order[3] == "hunted" and l.order[4] == "crown" and l.order[5] == "bounties" and l.order[6] == "wars", "what to do today leads, then the mockup's three panels")
@@ -17882,6 +17885,17 @@ do
     local sec; for _, s in ipairs(G.settingSections) do if s.text == "Raid night" then sec = s end end
     check(sec and sec.rows == 1 and sec.label:GetText():find("^Raid night, %d+ of %d+ on$"), "folded, one row: " .. tostring(sec and sec.label:GetText()))
     G.settingsGoto("Raid night"); check(G.headOpen("Raid night") and sec.rows == 1 + #rns.headFeatures("Raid night"), "a search opens it: " .. sec.rows)
+    -- 0.253.0: on the page itself the heading keeps its count, and the names of its switches fold with it.
+    do
+        local all, up = #rns.headFeatures("Raid night"), 0
+        PE.refresh(); check(sec.label:GetText() == ("RAID NIGHT, %d OF %d ON"):format(all, all), "the count stands on the page: " .. tostring(sec.label:GetText()))
+        for _, n in pairs(sec.stNames) do if n:IsShown() then up = up + 1 end end
+        check(up == all, "open, every name: " .. up)
+        G.headSet("Raid night", false); PE.refresh(); up = 0
+        for _, n in pairs(sec.stNames) do if n:IsShown() then up = up + 1 end end
+        check(up == 0 and sec.rows == 1, "folded, no name is left over the next heading: " .. up)
+        G.headSet("Raid night", true); PE.refresh()
+    end
     G.headAll(pdb().ui, "Raid night", false); check(not G.featureOn("raidloot"), "All off"); G.headAll(pdb().ui, "Raid night", true); check(G.featureOn("raidloot"), "All on")
     local hit; for _, it in ipairs(rns.searchToggles(pdb().ui, {}, {})) do if it.key == "raidloot" then hit = it end end
     check(hit and hit.section == "Raid night" and hit.label == "Raid loot rules: On", "Search finds the switch")
@@ -22807,6 +22821,14 @@ end
         ns.soulsShut = nil
         ns.setFeature(db.ui, "souls", true)
         sd.room = nil
+        do
+            local real = ns.soulMost
+            ns.soulMost = function() return 0 end
+            check(G.soulsTodayLine() == "Today: no limit on Souls.", "no limit is said once: " .. G.soulsTodayLine())
+            ns.soulMost = function(k) return k == "runsday" and 25 or 0 end
+            check(G.soulsTodayLine() == "Today: no limit on Souls. Kills no limit, kill bonuses no limit, dungeons 0 of 25.", "one limit stays named: " .. G.soulsTodayLine())
+            ns.soulMost = real
+        end
         check(G.soulsTodayLine() == "Today: 0 of 50 Souls. Kills 0 of 25, kill bonuses 0 of 15, dungeons 0 of 25.", "the Souls screen says what today gave and may give: " .. G.soulsTodayLine())
         check(not G.soulsFull() and not G.soulsFull("runs"), "an empty day has room")
         check(G.addRunSouls(20) == 20 and G.addRunSouls(20) == 5 and G.soulsFull("runs") and not G.soulsFull(), "dungeons are full at 25, the day is not")

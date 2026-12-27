@@ -145,11 +145,8 @@ function G.buildHeads(ui)
             G.settingRefresh[#G.settingRefresh+1] = function()
                 local on = 0
                 for _, f in ipairs(list) do if ns.featureOn(ui(), f.key) then on = on + 1 end end
-                label:SetText(("%s, %d of %d on"):format(head, on, #list))
-                -- 0.228.0: in a narrow window the count is shorter, so the heading stays on one line.
-                local wide = tonumber(label.GetUnboundedStringWidth and label:GetUnboundedStringWidth() or label:GetStringWidth()) or 0
-                local has = tonumber((label:GetWidth())) or 0
-                if has > 0 and wide > has then label:SetText(("%s, %d/%d"):format(head, on, #list)) end
+                section.counted, section.countedShort = ("%s, %d of %d on"):format(head, on, #list), ("%s, %d/%d"):format(head, on, #list)
+                label:SetText(section.counted)
                 fold:SetText(G.headOpen(head) and "Fold" or "Open")
             end
         end
