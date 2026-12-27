@@ -371,6 +371,8 @@ function G.calModern(cellW, gap, padX, gridBottom, week)
     -- The month's name in the size of the buttons beside it.
     G.calHeading.udlLeftWords = true
     if UDLFontNormal then G.calHeading:SetFontObject(UDLFontNormal) end
+    -- 0.253.0: on the middle of those buttons.
+    G.calHeading:ClearAllPoints(); G.calHeading:SetPoint("TOPLEFT", cv, "TOPLEFT", 0, -3); G.calHeading:SetPoint("TOPRIGHT", cv, "TOPRIGHT", 0, -3)
     if not cv.mGrid then
         for _, name in ipairs({"mGrid", "mDay"}) do
             local b = CreateFrame("Frame", nil, cv)

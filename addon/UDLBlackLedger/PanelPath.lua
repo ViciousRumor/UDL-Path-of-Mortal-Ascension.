@@ -2366,7 +2366,7 @@ function G.pageBack(view, area)
     local b = view.pageBack
     if not b then
         b = CreateFrame("Frame", nil, view)
-        b:SetPoint("TOPLEFT", area, "TOPLEFT", -3, 3)
+        b:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 3)   -- 0.253.0: the page itself begins on the left line
         b:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, -3)
         if b.SetFrameLevel and view.GetFrameLevel then b:SetFrameLevel(view:GetFrameLevel()) end
         b.fill = ns.skinBox(b, b, "BACKGROUND", 1, "Fill"):Section()

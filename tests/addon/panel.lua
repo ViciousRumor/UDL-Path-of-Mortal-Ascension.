@@ -24287,6 +24287,12 @@ do
         if area and area:IsShown() then seen = seen + 1; check(near(area:GetLeft(), pe.views[d[1]]:GetLeft()), d[1] .. " begins on the screen's left line: " .. tostring(area:GetLeft() - pe.views[d[1]]:GetLeft())) end
     end
     check(seen >= 4, "enough lists were looked at: " .. seen)
+    -- The panel behind a page begins there too, and the month's name stands on the middle of its buttons.
+    G.openView("guildnotices"); G.layout()
+    local back = pe.views.guildnotices.pageBack
+    check(back and near(back:GetLeft(), pe.views.guildnotices:GetLeft()), "the panel behind Guild Notices begins on the left line")
+    G.openView("calendar"); G.layout()
+    check(near(G.calHeading:GetTop() - 7, middle(G.calToday) + 1), "the month's name stands beside Today: " .. tostring(G.calHeading:GetTop()) .. ", " .. tostring(middle(G.calToday)))
     -- Columns fill the row to its end.
     for _, W in ipairs({552, 551, 560}) do local n, w, gap = G.footColumns(W); check(near(n * w + (n - 1) * gap, W), "columns fill " .. W) end
     G.openView("worldpvp"); G.layout()
