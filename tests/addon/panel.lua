@@ -15330,7 +15330,7 @@ do
     check(art():find("Tab$") and not b.udlGlow.shown, "and dark again")
     -- The War Room.
     ui.warroom = nil
-    vdb.bounties = {a = {id = "a", status = "Open", target = "Bigfoe", gold = 60, placedAt = "1", expiresOn = "2099-01-01"}, b = {id = "b", status = "Open", target = "Smallfoe", gold = 25, placedAt = "2", expiresOn = "2099-01-01"}}
+    vdb.bounties = {a = {id = "a", status = "Open", target = "Bigfoe", gold = 60, placedAt = ns.timestamp(now - 20), expiresOn = "2099-01-01"}, b = {id = "b", status = "Open", target = "Smallfoe", gold = 25, placedAt = ns.timestamp(now - 10), expiresOn = "2099-01-01"}}
     vdb.hunted = nil
     ns.hunted(vdb).foes = {Topfoe = {name = "Topfoe", class = "ROGUE", might = 12, kills = 12, falls = 1, tier = 4, peak = 4, since = 1}}
     vdb.souls = nil
