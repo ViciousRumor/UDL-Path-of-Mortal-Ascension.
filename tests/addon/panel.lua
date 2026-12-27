@@ -4245,7 +4245,9 @@ do
     local W, H = env.UIParent.width, env.UIParent.height
     env.UIParent.width, env.UIParent.height, env.geometry, ui.trackersOff = 1920, 1080, true, nil
     -- Layout mode shows every tracker. Each has its own place, all of it on the screen, on a wide and on a small screen.
-    for _, s in pairs(ui.trackers) do s.point, s.opts, s.minimized = nil, nil, nil end
+    local features = ui.features
+    ui.features = ns.copyTable(features or {}); ui.features.partmerge = true
+    for _, s in pairs(ui.trackers) do s.point, s.opts, s.minimized, s.shown = nil, nil, nil, false end
     for _, t in pairs(G.trackerFrames) do t:Hide(); t.freeAt = nil end
     for _, size in ipairs({{1920, 1080}, {1365, 768}}) do
         rawset(env.UIParent, "GetWidth", function() return size[1] end); rawset(env.UIParent, "GetHeight", function() return size[2] end)
@@ -4293,6 +4295,7 @@ do
     def.lines = lines
     for k in pairs(ui.trackers) do ui.trackers[k] = kept[k] end
     ui.trackersOff = on
+    ui.features = features
     for _, t in pairs(G.trackerFrames) do t.placedAt, t.freeAt = "", nil end
     G.drawTrackers()
     -- /bl setup backup.
