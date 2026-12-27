@@ -10110,7 +10110,7 @@ do
         cv.sealPath.scripts.OnClick(cv.sealPath)
         check(#new() == 1 and re.status.text == "Your seal is on this already. It waits for the others under Seals", "a second press starts no second proposal: " .. tostring(re.status.text))
         local entry = new()[1]
-        entry.sealers = {Hollow = true}
+        entry.sealers = {Hollow = "Officer"}
         singleLine[2]:SetText("another reference")
         cv.sealPath.scripts.OnClick(cv.sealPath)
         check(#new() == 1 and select(2, rns.pathSealLine(rdb, "Vigil")) == 2, "another Officer's approval is the second seal on the same proposal")
