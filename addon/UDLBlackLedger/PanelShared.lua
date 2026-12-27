@@ -1519,8 +1519,9 @@ function G.playSound(name)
     if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
 end
 
-function G.dndToggle()
-    if tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil then db.ui.dndUntil = nil; return "Alerts are back on." end
+-- want: "on" or "off" from the command, which says which one. Anything else switches.
+function G.dndToggle(want)
+    if want == "off" or want ~= "on" and tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil then db.ui.dndUntil = nil; return "Alerts are back on." end
     db.ui.dndUntil = time() + 3600
     return "Do not disturb: every alert is muted for one hour."
 end
@@ -3774,6 +3775,8 @@ function G.goBack()
     -- In a handbook section, Back returns to the handbook's contents first.
     if G.nav and G.nav.view == "handbook" and (G.hbIndex or 0) ~= 0 then G.hbIndex = 0; refresh(); return end
     local last = table.remove(G.history)
+    -- 0.253.0: the place you are at is no way back. Pressing Back did nothing then.
+    while last and G.nav and last.view == G.nav.view and last.tab == G.nav.tab do last = table.remove(G.history) end
     if not last then last = {tab = G.nav and G.nav.tab ~= "settings" and G.nav.tab or "home"} end
     if last.view then G.nav = {tab = last.tab, view = last.view} else G.nav = {tab = last.tab} end
     activeView = G.nav.view
@@ -4844,6 +4847,7 @@ end
 
 -- /bl alert and a few letters of its name: opens that alert's choices.
 function G.alertCmd(rest)
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end   -- 0.253.0: it said the Alert center is open with the window closed
     local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if want == "reset" then return G.resetAlerts() end
     if want ~= "" then

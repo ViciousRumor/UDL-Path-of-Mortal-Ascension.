@@ -607,6 +607,8 @@ function G.ldTick()
     if (G.ldTellAt or 0) <= time() - 20 then G.ldTellAt = time(); pcall(G.ldChartTell) end
 end
 function G.ldCmd(word, rest)
+    if word == "campfire" and rest == "off" then assert(G.ldMyCamp(), "You marked no campfire") end
+    if word == "campfire" and rest == "on" then assert(not G.ldMyCamp(), "Your campfire is marked already") end
     if word == "campfire" then return G.ldCampToggle() end
     if word == "zones" then
         assert(G.ldZonesOn(), "Chart the world and Zone of the week are off in Settings, " .. ns.FEATURE_BY.zoneweek.head)
@@ -627,7 +629,7 @@ function G.ldCmd(word, rest)
         return "Quiet night: when fewer than " .. db.ui.quietUnder .. " members are online"
     end
     local out = {}
-    for i, x in ipairs(G.ldAlone()) do out[i] = i .. ". " .. x.text end
+    for i, x in ipairs(G.ldAlone()) do out[i] = i .. ". " .. x.text:gsub("%.$", "") end
     return "Alone you could: " .. table.concat(out, ". ")
 end
 

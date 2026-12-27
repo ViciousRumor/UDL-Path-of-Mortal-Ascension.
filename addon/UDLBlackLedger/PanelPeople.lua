@@ -436,6 +436,7 @@ function G.gatekeeperPropose()
     local typed = (G.gateBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local name = typed ~= "" and G.peopleName(typed) or ""
     assert(name, typed .. " is not on the guild roster.")
+    assert(name ~= "" or ns.gatekeeperName(db, roster), "Nobody is Gatekeeper. Write a member's name first")
     propose(ns.buildGatekeeper(me, name, G.serverNow()), {}, "Gatekeeper")
     G.gateBox:SetText("")
     return sealMessage(name ~= "" and (name .. " as Gatekeeper") or "No Gatekeeper")

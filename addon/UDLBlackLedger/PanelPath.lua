@@ -3025,6 +3025,7 @@ end
 
 -- custom: {title = function(i, n), help = function(i, n)} for text that is not a Discord post.
 function G.showExport(i, custom)
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end   -- 0.253.0: the box stands in the window. /bl setup copy showed nothing with it closed
     G.exportPart, G.exportCustom = i, custom
     G.restoreButton:Hide()
     if G.useSetupButton then G.useSetupButton:Hide() end

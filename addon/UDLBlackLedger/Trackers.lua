@@ -2067,10 +2067,10 @@ G.slash = {
         G.setTracker(rest, not G.trackerShown(rest))
         return "tracker"
     end,
-    lock = function()
+    lock = function(rest)
         local ui = G.trackerUi(); if not ui then return end
         G.clearTrackerOpt("locked")
-        ui.trackerLocked = not ui.trackerLocked
+        if rest == "on" then ui.trackerLocked = true elseif rest == "off" then ui.trackerLocked = false else ui.trackerLocked = not ui.trackerLocked end
         print("|cffbb9a6eBlack Ledger:|r trackers " .. (ui.trackerLocked and "locked." or "unlocked."))
         return "lock"
     end,
@@ -2079,6 +2079,7 @@ G.slash = {
         local name, text = tostring(rest or ""):match("^%s*(%S+)%s*(.*)$")
         if not (db and name) then print("|cffbb9a6eBlack Ledger:|r /blackledger note <Name> <your note>"); return end
         name = name:gsub(":$", "")
+        if text == "" and not ns.enemyNote(db, name) then print("|cffbb9a6eBlack Ledger:|r no note on " .. G.cleanLine(name) .. "."); return end
         local kept = ns.setEnemyNote(db, name, text)
         print("|cffbb9a6eBlack Ledger:|r " .. (kept and ("note saved on " .. name .. ". Only you can see it.") or ("note on " .. name .. " removed.")))
         return "note"
@@ -2087,9 +2088,10 @@ G.slash = {
     scale = function(rest)
         local db = G.state()
         local n = tonumber(rest)
-        if not (db and db.ui and n) then return end
-        db.ui.scale = G.clamp(n, 0.6, 2)
-        if G.layout then G.layout() end
+        if not (db and db.ui) then return end
+        if n then db.ui.scale = G.clamp(n, 0.6, 2) end
+        if n and G.layout then G.layout() end
+        print(("|cffbb9a6eBlack Ledger:|r The window's scale is %s. /bl scale takes 0.6 to 2."):format(("%.2f"):format(tonumber(db.ui.scale) or 1):gsub("%.?0+$", "")))
         return "scale"
     end,
     reset = function()
@@ -2130,7 +2132,7 @@ G.slash.setup = function(rest)
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
     return ok
 end
-G.slash.dnd = function() print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle()); return "dnd" end
+G.slash.dnd = function(rest) print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle(rest)); return "dnd" end
 BINDING_NAME_UDLBLACKLEDGER_PROFILE = "Next Black Ledger profile"
 BINDING_NAME_UDLBLACKLEDGER_DND = "Mute Black Ledger alerts for one hour"
 function UDLBlackLedger_NextProfile() G.slash.profile("") end
@@ -2246,7 +2248,7 @@ G.slash.attunements = G.slash.keys
 G.slash.briefing = function(rest) return say(G.kyCmd, "briefing " .. tostring(rest or "")) end
 G.slash.ready = function() return say(G.kyCmd, "ready") end
 G.slash.bonedeck = G.slash.rite
-G.slash.guide = function(rest) G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
+G.slash.guide = function(rest) if not UDLBlackLedgerFrame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
 BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"
 function UDLBlackLedger_LureBite() G.slash.lure("bite") end
 BINDING_NAME_UDLBLACKLEDGER_WRAITH = "Send what your Wraith sees to the guild"
