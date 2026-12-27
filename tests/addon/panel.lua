@@ -10184,7 +10184,7 @@ do
     -- A campaign's reference may hold a bracket.
     do
         local op = ns.buildOperation({campaign = ns.CAMPAIGNS[1], start = "2026-12-01", ["end"] = "2026-12-31", leader = "Morth", objectives = "o", reviewer = "Rumor", reference = "R"})
-        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "Thread [12 \\ \"a]"})
+        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "Thread [12 \\ \"a"})
         op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "next"})
         local ok, r = pcall(ns.decode, op)
         check(ok and #r.history == 2 and r.history[1].reference:find("Thread [12", 1, true) and r.history[2].reference == "next" and r.status == "Active", "a bracket in a reference does no harm: " .. tostring(r))
@@ -10202,6 +10202,17 @@ do
         local bundle = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":[' .. ns.quote(json) .. "]}"
         ns.receive(vd, bundle, "Hollow", "Vigil", crew, false); ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
         check(vd.recovery.applied[json] == "refused" and vd.recovery.seen[json].rumor and vd.recovery.seen[json].hollow, "a refused record is kept to try again")
+    end
+    -- The approval of an older Path that comes late leaves the newer one.
+    do
+        local seen
+        for _, e in pairs(rumor.env.UDLBlackLedgerCharDB.received) do if e.status == "Approved" and e.decision and e.rank == "Squire" then seen = e end end
+        check(seen, "an approved Squire Path to test with")
+        for at, stays in pairs({["2099-01-01T00:00:00Z"] = true, ["2000-01-01T00:00:00Z"] = false}) do
+            local d = {path = {id = "bl-2-Vigil", rank = "Squire", recordedAt = at, quests = {}}}
+            local kind, why = ns.receive(d, seen.decision, ns.decode(seen.decision).review.reviewer, seen.character, crew, true)
+            check(kind == "decision" and (d.path.id == "bl-2-Vigil") == stays, "only an older Path is replaced: " .. tostring(why) .. " " .. d.path.id)
+        end
     end
     -- Of two approved Paths the one approved last counts.
     do
