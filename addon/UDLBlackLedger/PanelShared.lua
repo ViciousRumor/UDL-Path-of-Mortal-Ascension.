@@ -315,12 +315,15 @@ function richParse(value, book, link)
                 if kk == "gap" or kk == "header" then break end
                 local deep = tostring(out[k].raw or ""):find("^%s%s%s%s") ~= nil
                 local opens = kk == "indent" and not deep and link and (link(out[k].text, out[k]) or link(out[k].raw, out[k]))
-                if opens or LISTED[kk] and not (kk == "bullet" and deep) then n = n + 1; only = out[k]; chosen = chosen or kk == "chosen"
-                elseif kk == "indent" then plain = plain + 1 end
+                -- 0.253.0: a line that only opens a page, and a sentence under the list, are no entries.
+                if tostring(out[k].text):find("^Open [Tt]he ") then
+                elseif opens or LISTED[kk] and not (kk == "bullet" and deep) then n = n + 1; only = out[k]; chosen = chosen or kk == "chosen"
+                elseif kk == "indent" and not tostring(out[k].text):find("%.$") then plain = plain + 1 end
             end
             if chosen then n = n + plain end
             if seg.text:find("%d+ of %d+") then n = 0 end
-            if n == 1 and G.saysEmpty(only.text) then n = 0 end
+            local alone = n == 1 and tostring(only.raw or only.text) or ""   -- a line that says nothing is there, or how to begin
+            if n == 1 and (G.saysEmpty(only.text) or alone:find(": none yet", 1, true) or alone:find("You have not begun", 1, true) or alone:find("Link up to", 1, true)) then n = 0 end
             seg.count = n
         end
     end
@@ -1103,7 +1106,7 @@ function G.shutLine(key)
             end
         end
     end
-    if G.starterShut(key) then return title .. " is hidden by Start small. Turn Start small off in Settings, Feature switches" end
+    if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
     return title .. " is not open to you yet"
 end
 -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
@@ -3263,10 +3266,10 @@ function G.myRecordModern(r, mine, bd)
     rows[#rows+1] = ""
     if G.featureOn("pacts") then
         rows[#rows+1] = "Blood Pact:"
-        for _, l in ipairs(G.pactLines()) do rows[#rows+1] = "• " .. safeText(l) end
+        for i, l in ipairs(G.pactLines()) do rows[#rows+1] = (i == 1 and "• " or "  ") .. safeText(l) end
         local board = G.pactBoardLines(5)
         if #board > 0 then rows[#rows+1] = "  Pact board, longest unbroken first" end
-        for _, l in ipairs(board) do rows[#rows+1] = "• " .. safeText(l) end
+        for _, l in ipairs(board) do rows[#rows+1] = "    • " .. safeText(l) end
         rows[#rows+1] = "  Breaking one waits 7 days. Earns Souls and Unbroken. Never Favor."
         rows[#rows+1] = ""
     end
@@ -4475,7 +4478,7 @@ function G.settingsFit()
                 if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false else most = math.max(most, G.wordsWidth(p.x) + 12) end
             end
             local n = #parts
-            local span = math.max(n == 1 and parts[1].x.udlNarrow and 130 or n <= 2 and col or (n == 3 or lead > 4 and (math.floor((col - 4) / 2) + 4) * n - 4 <= room - 8 - lead) and (math.floor((col - 4) / 2) + 4) * n - 4 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
+            local span = math.max(n == 1 and parts[1].x.udlNarrow and (tonumber(parts[1].x.udlNarrow) or 130) or n <= 2 and col or (n == 3 or lead > 4 and (math.floor((col - 4) / 2) + 4) * n - 4 <= room - 8 - lead) and (math.floor((col - 4) / 2) + 4) * n - 4 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
             if plain and span <= room - 8 - lead then
                 table.sort(parts, function(a, b) return a.px < b.px end)
                 evenAt, evenW = room - 8 - span, math.floor((span - (n - 1) * 4) / n)
@@ -5248,7 +5251,7 @@ function G.ezCheckLines(out)
     out[#out+1] = not AtlasLoot and "  AtlasLoot: not installed. Oaths show no boss loot."
         or G.can.atlas == "shared" and "  AtlasLoot: installed and its loot lists are readable."
         or G.can.atlas == "closed" and "  AtlasLoot: installed, but its loot lists are not readable here. Oaths show no boss loot."
-        or "  AtlasLoot: installed. Point at an Oath that names a boss on the Bone Tree, then check again."
+        or "  AtlasLoot: installed. Point at an Oath that names a boss in Plan my Path, then check again."
     out[#out+1] = G.can.auctionator == "made" and "  Auctionator: the shopping list was made there."
         or not Auctionator and "  Auctionator: not installed. /bl shop lists the items in chat."
         or G.can.auctionator == "closed" and "  Auctionator: installed, but it did not take the list. /bl shop lists the items in chat."

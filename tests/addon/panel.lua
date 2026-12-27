@@ -7096,9 +7096,12 @@ do
     slash(vigil, "lastword 10 Nobody")
     network()
     check(vs.held == 70 and vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "a second last word names the enemy by hand")
+    local said, keepPrint = "", vigil.env.print
+    vigil.env.print = function(...) said = said .. tostring((...)) .. "\n" end
     slash(vigil, "lastword end")
+    vigil.env.print = keepPrint
     network()
-    check(vs.held == 80 and heard("lastword: Nobody killed Nobody for you in time. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
+    check(vs.held == 80 and heard("lastword: Nobody killed Nobody for you in time. Your 10 Souls return") == 0 and said:find("taken back. Your 10 Souls return", 1, true) and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
     later()
     vs.times = nil
     slash(vigil, "lastword 10 Latefoe")
@@ -8500,6 +8503,41 @@ do
     vigil.env.SlashCmdList.UDLBLACKLEDGER("reset")
     check(vui.scale == 1 and vui.trackerWidth == 230, "/blackledger reset puts things back")
 end
+-- 0.253.0: short help in chat, a word it does not know, one name for Simple mode, and words that match what the addon does.
+do
+    local G, ns, f = vigil.ns.panel, vigil.ns, vigil.env.UDLBlackLedgerFrame
+    local out, keep = {}, vigil.env.print
+    vigil.env.print = function(...) out[#out+1] = tostring((...)) end
+    local function said(text) for i = #out, 1, -1 do out[i] = nil end vigil.env.SlashCmdList.UDLBLACKLEDGER(text); return #out, table.concat(out, "\n") end
+    local n, all = said("help")
+    check(n == 8 and all:find("/bl help all", 1, true) and all:find("/bl search", 1, true), "/bl help is eight lines: " .. n)
+    n, all = said("help raid")
+    local about = n > 1 and n < 25
+    for _, line in ipairs(out) do about = about and line:lower():find("raid", 1, true) ~= nil and not line:find("/bl practice", 1, true) end
+    check(about, "/bl help raid shows only lines about raids: " .. n)
+    n, all = said("help all")
+    check(n > 80 and not all:find("|[prgl][a-z]*|") and not all:find("|run", 1, true), "/bl help all shows them all, with no word the game would eat: " .. n)
+    n, all = said("help zzqq")
+    check(n == 1 and all:find("No command is about that", 1, true), "a word nothing is about says so")
+    n, all = said("calendr")
+    check(n == 1 and all:find("no command is called that", 1, true) and all:find("/bl search calendr", 1, true) and f.shown, "a word it does not know says so and leaves the window open")
+    local was = G.state().ui.scale
+    n, all = said("scale")
+    check(n == 1 and all:find("/bl scale 1.2", 1, true) and G.state().ui.scale == was, "/bl scale with no number says what to type")
+    n = said("practice")
+    check(n == 0 and not f.shown, "/bl practice is still nothing of its own to a member")
+    vigil.env.print = keep
+    vigil.env.SlashCmdList.UDLBLACKLEDGER()
+    check(f.shown, "/bl alone opens the window")
+    check(ns.FEATURE_BY.starter.name == "Simple mode" and ns.wordFind("Start small") == nil, "Simple mode has one name")
+    check(ns.BUTTON_HELP["Set the goal"]:find("Knights", 1, true) == nil and ns.BUTTON_HELP["Name Gatekeeper"], "a button's help names who may press it")
+    local tips = ""
+    for _, t in ipairs(ns.SPLASH_TIPS) do tips = tips .. t[1] .. "\n" end
+    check(tips:find("Sacrifice to Myrkul within two minutes", 1, true) and not tips:find("targeting them", 1, true), "the bounty tip says how a claim works")
+    check(table.concat(ns.HELP.path, " "):find("Load the approval", 1, true) == nil and table.concat(ns.HELP.warroom, " "):find("says Open", 1, true) == nil, "the ? facts match the screens")
+    G.openView("daily")
+    check(anyText(vigil, "new in", true) and not anyText(vigil, "UTC"), "Daily tasks counts down to the new ones")
+end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.
 do
@@ -9528,7 +9566,7 @@ do
     ui.features.starter = nil
     VP.openView("path")
     check(cards.worldpvp.shown and cards.runs.shown and cards.polls.shown, "Start small off: every screen is back")
-    check(ns.wordFind("Start small") ~= nil and ns.wordFind("Report from the game log") ~= nil, "the new names are in Words and names")
+    check(ns.wordFind("Simple mode") ~= nil and ns.wordFind("Report from the game log") ~= nil, "the new names are in Words and names")
     -- The Quiet profile reaches the trackers of a new install.
     local tui = {trackers = {}, startQuiet = true}
     local keys = {}
@@ -15627,7 +15665,7 @@ do
     check(ns.hushPractice("Nothing was sent. /bl practice talk walks through each part") == "Nothing was sent." and ns.hushPractice("In practice, an enemy") == nil and ns.aboutPractice("Practice duels with guildmates") == false, "only what speaks of practice mode goes")
     local out, oldPrint = {}, env.print
     env.print = function(...) out[#out+1] = tostring((...)) end
-    slash(vigil, "help"); slash(vigil, "test"); slash(vigil, "words")
+    slash(vigil, "help all"); slash(vigil, "test"); slash(vigil, "words")
     env.print = oldPrint
     check(#out > 40 and not table.concat(out, "\n"):find("/bl practice", 1, true) and not table.concat(out, "\n"):find(" practice,", 1, true), "a member reads nothing of it")
     local seen = false
@@ -22784,7 +22822,7 @@ end
         for k, v in pairs(keep) do ns.PVE_SET_BY[k].default = v end
         sd.room, ns.soulsShut = room, shut
         ns.setFeature(db.ui, "souls", on ~= false)
-        check(G.soulsTodayLine():find("no limit", 1, true), "with no top the line says no limit")
+        check(G.soulsTodayLine() == "Today: no limit on Souls.", "with no top the line says so once: " .. G.soulsTodayLine())
         -- Amounts that fit under the bonus top.
         check(ns.PVE_SET_BY.blacksouls.default == 10 and ns.PVE_SET_BY.shieldmost.default == 15, "a Black List kill pays 10 and the Shield 15 at most, inside the 15 a day")
     end
@@ -24231,9 +24269,10 @@ do
     end
     local r = ns.readSetupText("BLSETUP1|Old|f=bingo:1,bossrite:1|g=|t=|h=|q=0"); check(r and r.features.bingo == true and r.features.bossrite == nil, "an old setup text leaves it out")
     db.ui.features = had
-    -- The word does what any unknown word does: it opens the window, and closes it.
+    -- The word does what any unknown word does: it says so, and the window stays as it is (0.253.0).
     for _, word in ipairs({"bossrite", "nosuchword"}) do
-        frame:Hide(); slash(word); check(frame:IsShown(), word .. " opens the window"); slash(word); check(not frame:IsShown(), word .. " closes it")
+        frame:Hide(); check(slash(word) == "unknown" and not frame:IsShown(), word .. " does not open the window")
+        frame:Show(); check(slash(word) == "unknown" and frame:IsShown(), word .. " does not close it"); frame:Hide()
     end
     check(ns.TEST_BY.nosuchword == nil and G.runTest("bossrite") == nil and G.runTest("nosuchword") == nil, "no sample by that name")
 end
@@ -24248,6 +24287,25 @@ do
     check(countOf("Title\nWarlord:\n  Venmira\n    her words\n  Plain", function(t) return t:find("Venmira") or t:find("words") end) == 1, "and lines that open something")
     check(countOf("Title\nBlood Pact:\n\226\128\162 No Blood Pact yet\n  Breaking one waits") == 0, "no pact yet counts as none")
     check(countOf("Title\nLines:\n> One\n  Two\n  Three") == 3, "a list with a chosen line counts every line")
+    check(countOf("Title\nOracle:\n  Stake 5 to 20 Souls.\n> One\n  Best record: no one yet.") == 1, "but not the sentences around it (0.253.0)")
+    check(countOf("Title\nBingo:\n  0 of 25\n\226\128\162 Open the bingo card") == 0, "nor a line that only opens a page")
+    for _, l in ipairs({"Levels 50 to 60 (yours): none yet. Inner Council picks one", "You have not begun. Select to set your step", "Link up to five characters that level together"}) do
+        check(countOf("Title\nThis one:\n\226\128\162 " .. l) == 0, "nor a line that says how to begin: " .. l)
+    end
+    G.openView("settings"); G.settingsGoto("Trackers"); G.settingsFit()
+    local wides, choices = {}, 0
+    for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "Choices" and w.udlNarrow then choices = choices + 1; wides[math.floor(w:GetWidth() + .5)] = true end end
+    local one = next(wides)
+    check(choices > 30 and one and next(wides, one) == nil, "every Choices button in Trackers has one width (0.253.0)")
+    local rec, notices = G.choiceButtons["Records"], pe.db.ui.notices
+    local before = notices.records
+    check(rec and rec.scripts.OnClick, "Records under Notices is a switch with its own line")
+    rec.scripts.OnClick(rec); G.refreshSettings(); local first = notices.records ~= false
+    rec.scripts.OnClick(rec); G.refreshSettings()
+    check(first ~= (notices.records ~= false) and rec:GetText() == G.switchWord(notices.records ~= false), "and it turns and says so")
+    notices.records = before
+    G.openView("souls"); pe.refresh()
+    check(not anyText(rumor, "without warning") and (anyText(rumor, "It wakes four times a day for 20 minutes. Next: ") or anyText(rumor, "The first to slay one feeds it") or anyText(rumor, "Fed by")), "Souls of the Slain names the next Hunger, as the War Room does")
     check(countOf("Title\nActive wars, 1 of 2:\n\226\128\162 One") == 0, "a heading that counts itself has no second count")
     check(ns.battleWhen({when = "2026-12-28 20:00"}) == "28 Dec 20:00" and ns.battleWhen({when = "soon"}) == "soon", "a battle's start reads as a date")
     -- A long name stays on its poster.
