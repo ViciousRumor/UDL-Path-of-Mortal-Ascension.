@@ -12,6 +12,89 @@ ns.BACKUP_PART = 20000
 -- Kept out of a backup: the safety copy of a previous restore and half-pasted parts.
 local SKIP = {backupPrevious = true, restoreParts = true}
 
+-- 0.253.0: a saved file that is damaged. One part of the wrong kind stopped the whole window, with no way out but
+-- deleting the file. Such a part is dropped at login and starts empty, and every other record stays.
+-- ns.SAVED_BOOKS are always tables. In ns.SAVED_ROWS every entry is a table with something in it.
+ns.SAVED_BOOKS, ns.SAVED_ROWS = {}, {}
+for name in ([[account ads after askSeen avengers avoid awayMemo backupPrevious banner birthdays blacklist bloodMoon board bonds bountyPending
+    bountyRule bringme camp cap chronicleDrafts chronicleOptOut cityRaid company creditsIssued crown daily decreeDraft duels entryDrafts epicCredit
+    epicDone escortPairs escorts evidenceCodes evidenceDrafts fillin firstRuns firstSteps folded frames games gameTest gatekeeper gather gatesOpened
+    ghost ghostCleared ghostMine goals goodStrangers grounds guests guildSetup guildWar handbookRead heard hunt hunted intel jobLists joinedOn
+    judgmentRecords kept keptKnown keptTold keyBook killTest knownMembers lastSeen lastSession lastWords lean left lfg likely linesVotes logState marks
+    matchKills matchups memberEntries mercy missing myAlts myPlan myRecord myRecruit myRecruitTitle newsJson noticeReads oathFind omens pastAsked path
+    peopleVotes phylactery planChoices planPicks posted pressure proofs pve questBook questions queue raidBack raidDone raidHold rally rankReadyNoted
+    rares recentKills recoverAnswered recovery recruitLines recruitRights refusedAlts replays restoreParts reviews rites roads rosterBook rulings runs
+    sacrifices saga savedWarbands scenes seasons seatList seatVotes seen sentAt sentPetitions sermon settingsBackups soulGuild souls strike talk tally
+    thanked thanksLog tips titles ui unfinished unsent verifiedSeen votes vows war warChronicle warfrontLog watchMinutes whispers wingProgress
+    wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
+for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
+    events examinations guildBattles guildBounties guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
+    orderReviews outbox petitions polls premades received seals sightings sights signups tourneys warbands warHistory wars
+    witness]]):gmatch("%a+") do ns.SAVED_ROWS[#ns.SAVED_ROWS+1] = name end
+-- The parts of ui that are tables, and those that are not.
+ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices = "table", opened = "table", order = "table", pins = "table", recent = "table",
+    reminded = "table", seen = "table", tables = "table", trackers = "table", trackerUse = "table", warroom = "table",
+    height = "number", minimapAngle = "number", opacity = "number", reminder = "number", scale = "number", textSize = "number", trackerAlpha = "number",
+    trackerLines = "number", trackerScale = "number", trackerText = "number", trackerWidth = "number", width = "number",
+    defaultRole = "string", dotSize = "string", emblem = "string", fonts = "string", menu = "string", profile = "string", tab = "string", theme = "string",
+    view = "string"}
+ns.SAVED_WORDS = {chronicleLog = "string", mentor = "string", myMain = "string", rankEntry = "string", recruitLinesAt = "string", recruitLinesJson = "string",
+    udlRank = "string", courierSeq = "number", keptSeq = "number", lfgUntil = "number", recentHK = "number", restoredAt = "number", thanksTotal = "number"}
+-- The parts of those books that are tables. The book's own reader starts a missing one again.
+ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told", cap = "asked asks members", crown = "glory mine reclaims reigns status thefts",
+    bonds = "answered asks broke calls claims gone lures mine pairs saves spots wardens", daily = "days", duels = "asks list", games = "draft oracle seer",
+    grounds = "days held picks weeks", guildWar = "book enemies kos seen", hunt = "kills pending", hunted = "foes skulls", intel = "aar ganks seenGank",
+    keyBook = "cards members ticks turned", lastWords = "all", left = "members taken told", logState = "skills zones", marks = "counts fought names seasons",
+    myRecord = "ranks", omens = "cells classes foes marked recent", phylactery = "paid payouts seen words", questBook = "logs starters",
+    reviews = "inbox mine", rites = "draft guild mine records", rosterBook = "bans former log members", runs = "list",
+    saga = "chain deeds epithets lines pins seen", soulGuild = "board feed hunger seen", souls = "codex log ranks recent rush tiers", tally = "members track",
+    unfinished = "asks done hidden members", war = "deaths enemies kills recaps", whispers = "list", wraith = "nights reported"}
+ns.SAVED_NUMBERS = {logState = "kills", war = "bestStreak streak", souls = "bestRush earned held run spent", myRecord = "firstSeen"}
+-- Books whose entries are all of one kind, and what an entry of a list must hold.
+ns.SAVED_OF = {awayMemo = "number", evidenceCodes = "string", folded = "table", heard = "number", judgmentRecords = "string", newsJson = "string", seen = "number"}
+ns.SAVED_HOLDS = {outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"}}
+-- A book that is no use without these is dropped whole.
+ns.SAVED_NEEDS = {path = "mandatory quests", decreeDraft = "class ranks tier"}
+local function mend(t, k, kind)
+    if t[k] == nil or type(t[k]) == kind and t[k] == t[k] then return 0 end
+    t[k] = nil
+    return 1
+end
+-- The saved data to use, and how many parts were dropped.
+function ns.mendSaved(db)
+    if type(db) ~= "table" then return nil, db == nil and 0 or 1 end
+    local n = 0
+    for _, k in ipairs(ns.SAVED_BOOKS) do n = n + mend(db, k, "table") end
+    for _, k in ipairs(ns.SAVED_ROWS) do
+        n = n + mend(db, k, "table")
+        local rows, list = db[k], type(db[k]) == "table" and #db[k] or 0
+        if rows then
+            for i = list, 1, -1 do if type(rows[i]) ~= "table" or next(rows[i]) == nil then table.remove(rows, i); n = n + 1 end end
+            for id, row in pairs(rows) do if type(row) ~= "table" or next(row) == nil then rows[id] = nil; n = n + 1 end end
+        end
+    end
+    for k, parts in pairs(ns.SAVED_PARTS) do
+        if db[k] then for part in parts:gmatch("%a+") do n = n + mend(db[k], part, "table") end end
+    end
+    for k, parts in pairs(ns.SAVED_NUMBERS) do
+        if db[k] then for part in parts:gmatch("%a+") do n = n + mend(db[k], part, "number") end end
+    end
+    for k, kind in pairs(ns.SAVED_OF) do
+        if db[k] then for id in pairs(db[k]) do n = n + mend(db[k], id, kind) end end
+    end
+    for k, holds in pairs(ns.SAVED_HOLDS) do
+        for id, row in pairs(db[k] or {}) do
+            for part, kind in pairs(holds) do if type(row[part]) ~= kind and db[k][id] then db[k][id] = nil; n = n + 1 end end
+        end
+    end
+    for k, parts in pairs(ns.SAVED_NEEDS) do
+        for part in parts:gmatch("%a+") do if db[k] and db[k][part] == nil then db[k] = nil; n = n + 1 end end
+    end
+    for k, kind in pairs(ns.SAVED_WORDS) do n = n + mend(db, k, kind) end
+    if db.ui then for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end end
+    return db, n
+end
+
 -- A compact text form for saved-variable tables. Strings are percent-encoded so the text holds no "|"
 -- (which the game's text boxes treat as a code), no spaces or line breaks and none of the format's marks.
 local function pct(s)
