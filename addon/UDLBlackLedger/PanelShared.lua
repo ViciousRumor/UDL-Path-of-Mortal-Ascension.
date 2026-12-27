@@ -8,15 +8,16 @@ function safeText(text)
     return (tostring(text):gsub("|", "||"))
 end
 
-function scrollArea(parent, name, top, bottom, bottomPoint)
+-- 0.253.0: it begins on the line where the title, the tiles and the foot's buttons begin. left: inside a card of its own.
+function scrollArea(parent, name, top, bottom, bottomPoint, left)
     local area = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
-    area:SetPoint("TOPLEFT", parent, "TOPLEFT", 3, top)
+    area:SetPoint("TOPLEFT", parent, "TOPLEFT", left or 0, top)
     area:SetPoint("BOTTOMRIGHT", parent, bottomPoint or "BOTTOMRIGHT", -26, bottom)
     return area
 end
 
 function editor(parent, name, top, bottom, bottomPoint, onChange)
-    local area = scrollArea(parent, name .. "Scroll", top, bottom, bottomPoint)
+    local area = scrollArea(parent, name .. "Scroll", top, bottom, bottomPoint, 1)   -- its rim is 1 wide
     local background = area:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints(area)
     background:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -385,14 +386,16 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         if G.pagesWait and area:IsVisible() == false then waits = (keep and waits ~= "new") and "keep" or "new" return end
         waits = nil
         if ns.stream and ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
-        local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
+        -- 0.253.0: the page starts at the window's left line. Its cards stand on that line, its rows 3 in.
+        local side = 3
+        local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4 - side)
         local font, size, flags = text:GetFont()
         local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
             G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
         if same and times >= 2 then return end
         times, drawn = same and times + 1 or 1, now
-        content:SetWidth(width)
+        content:SetWidth(width + side)
         local segs = richParse(value, book, linker)
         -- 0.141.0: each section is a card, its heading in gold and its count in a pill. Section cards off: a plain page.
         local cards = G.lookNow and G.lookNow().cards
@@ -401,12 +404,14 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             if not open then return end
             local c = G.lookCard(content, n)
             c.at:ClearAllPoints()
-            c.at:SetPoint("TOPLEFT", content, "TOPLEFT", 1, -open)
+            c.at:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -open)
             c.at:SetPoint("BOTTOMRIGHT", content, "TOPRIGHT", -2, -at)
             open = nil
         end
         local headFont = cards and G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or nil
         local near = G.near(2)
+        -- 0.253.0: what stands beside a line stays on the middle of its first line, at every text size.
+        local drop = math.max(0, math.floor(((tonumber(size) or 12) - 12) * .6 + .5))
         local y, used, folded, stripe, questFolded = 0, 0, false, false, false
         for _, seg in ipairs(segs) do
             if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
@@ -441,10 +446,12 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.go = r.go or false
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
-                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or 4
+                local beside = ((k == "header" or k == "quest") and 0 or near) - drop
+                r.beside = beside
+                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or (open and 10 or 4)
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, (k == "header" or k == "quest") and -3 or near - 3)
-                local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or 6
+                local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or (open and 9 or 6)
                 -- 0.179.0: a row may carry a small button beside its click.
                 if second or r.second then rightPad = rightPad + G.rowSecond(r, second, rightPad) end
                 r.text:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
@@ -473,7 +480,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and (r.goText or ">")) or "")
                 local pill = cards and k == "header" and (seg.count or 0) > 0
                 r.count:ClearAllPoints()
-                r.count:SetPoint("TOPRIGHT", pill and -14 or -8, pill and -5 or -4)
+                r.count:SetPoint("TOPRIGHT", pill and -14 or -8, (pill and -5 or -4) + beside)
                 if pill or r.count.lookPill then G.lookPill(r, r.count, pill) end
                 r.band:ClearAllPoints()
                 r.band:SetPoint("TOPLEFT", open and 4 or 0, 0)
@@ -498,16 +505,16 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) elseif cards then r.mark:SetVertexColor(ns.MODERN_COLORS.gold[1], ns.MODERN_COLORS.gold[2], ns.MODERN_COLORS.gold[3], 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
                     r.mark:Show()
                 elseif k == "bullet" then
-                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, near - 8); r.mark:SetSize(4, 4)
+                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, beside - 8); r.mark:SetSize(4, 4)
                     r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
                 else r.mark:Hide() end
                 r.num:ClearAllPoints()
-                r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, -4)
+                r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, beside - 4)
                 r.num:SetText(k == "num" and seg.num and (seg.num .. ".") or "")
                 r.num:SetTextColor(.91, .76, .48)
                 r.icon:ClearAllPoints()
                 if k == "check" or seg.tick then
-                    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
+                    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, beside - 2)
                     r.icon:SetSize(16, 16)
                     r.icon:SetTexture((seg.done or seg.tick == "x") and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
                     -- The same marks as everywhere. A gold check is done, a ring is not done yet.
@@ -515,7 +522,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.icon:Show()
                 else r.icon:Hide() end
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+                r:SetPoint("TOPLEFT", content, "TOPLEFT", side, -y)
                 r:SetPoint("RIGHT", content, "RIGHT", 0, 0)
                 -- Table rows: the first cell in the row's own text, the others beside it.
                 local tableH
@@ -3280,7 +3287,7 @@ function G.myRecordFoot()
     local function put(x, px, py) x:ClearAllPoints(); x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, py) end
     put(box.label, 0, 12); put(box, 58, 8)
     put(view.saveDay, 156, 5); put(view.clearDay, 280, 5); put(G.pactButton, 404, 5)
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -6)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -6)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
 end
 
@@ -6249,13 +6256,14 @@ function G.fitProblems(key)
     local floor = view and body.GetBottom and body:GetBottom()
     if not floor then return nil end
     local edge = body.GetRight and body:GetRight()
-    local buttons, found = {}, {}
+    local buttons, found, own = {}, {}, {}   -- own: the words a button wears
     local function rect(w)
         local l, r, b, t = w.GetLeft and w:GetLeft(), w.GetRight and w:GetRight(), w.GetBottom and w:GetBottom(), w.GetTop and w:GetTop()
-        -- 0.246.0: centered words are as wide as they read, not as wide as the room they stand in.
-        if l and r and w.udlCentered and w.GetStringWidth then
+        -- 0.253.0: words at the left of a wide room are as wide as they read, not as wide as that room.
+        if l and r and w.udlLeftWords then
             local wide = tonumber((w:GetStringWidth())) or 0
-            if wide > 0 and wide < r - l then l, r = (l + r - wide) / 2, (l + r + wide) / 2 end
+            if wide <= 0 then wide = #tostring(w:GetText() or "") * 6 end
+            if wide > 0 and wide < r - l then r = l + wide end
         end
         if l and r and b and t then return l, r, b, t end
     end
@@ -6271,7 +6279,11 @@ function G.fitProblems(key)
             end
         end
     end
-    walk(view, 0, function(x) if x.helpName then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t, x.helpName} end end end)
+    walk(view, 0, function(x)
+        local name = x.helpName or x.square and x.label and x.label:GetText()   -- 0.253.0: the small dark buttons too
+        if x.square and x.label then own[x.label] = true end
+        if name then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t, name} end end
+    end)
     for i, a in ipairs(buttons) do
         for j = i + 1, #buttons do
             local c = buttons[j]
@@ -6287,7 +6299,7 @@ function G.fitProblems(key)
         local name = tostring(text or (x.GetText and x:GetText()) or kind):sub(1, 30)
         if b < floor - 2 then found[#found+1] = name .. " runs past the bottom"; return end
         if edge and r > edge + 2 then found[#found+1] = name .. " runs past the right edge"; return end
-        if x.helpName then return end
+        if x.helpName or x.square or own[x] then return end
         for _, a in ipairs(buttons) do
             if l < a[2] - 1 and r > a[1] + 1 and b < a[4] - 1 and t > a[3] + 1 then found[#found+1] = name .. " sits over a button"; return end
         end
@@ -6714,7 +6726,7 @@ function G.formIntro(text, area)
     local view = area:GetParent() or text.parent
     if type(view) ~= "table" then return end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(26 + math.ceil(h) + 8))
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(26 + math.ceil(h) + 8))
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
 end
 
@@ -6723,7 +6735,7 @@ function G.formButton(b, content, x, y, labelW, width, n)
     b.udlWide = b.udlWide or b:GetWidth() or 100
     local w = math.min(b.udlWide, width - labelW)
     if n then
-        local each = math.floor((width - labelW - (n - 1) * 8) / n)
+        local each = (width - labelW - (n - 1) * 8) / n
         w = each >= G.wordsWidth(b) + 12 and each or width - labelW
     end
     if x > labelW and x + w > width then x, y = labelW, y + 26 end
@@ -6811,7 +6823,7 @@ function G.rowSecond(r, s, pad)
     b:SetText(s.text)
     b:SetSize(w, 15)
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + 2), -2)
+    b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + 2), (r.beside or 0) - 3)
     b:Show()
     return w + 6
 end
@@ -6823,7 +6835,7 @@ end
 function G.footColumns(W, n)
     local gap = 4
     n = n or math.max(3, math.min(12, math.floor((W + gap) / (68 + gap))))
-    return n, math.floor((W - gap * (n - 1)) / n), gap
+    return n, (W - gap * (n - 1)) / n, gap   -- 0.253.0: not rounded, so the last column ends where the screen does
 end
 function G.wordsWidth(x)
     local fs = x.udlLabel and x or x.GetFontString and x:GetFontString()

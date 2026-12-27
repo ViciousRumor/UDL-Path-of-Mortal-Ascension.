@@ -10530,18 +10530,20 @@ do
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, true) end
         c.env.geometry = true
         local G = c.ns.panel
-        -- The month's name is a label as wide as the screen, so its words are what counts beside the buttons of its row.
-        -- The harness counts six pixels a letter, and the line under Enemy intelligence is in the small font, under five.
-        rawset(G.calHeading, "GetStringWidth", function(self) return #self.text * 6 end)
-        rawset(G.calHeading, "GetRight", function(self) return self:GetLeft() + self:GetStringWidth() end)
-        G.openView("intel")
-        local foot = c.ns.panelEnv.views.intel.intelLook.foot
-        rawset(foot, "GetRight", function(self) return self:GetLeft() + #self.text * 5 end)
+        -- 0.253.0: nothing is helped along here, so /bl test fit says the same. The month's name still counts where its words are:
+        -- with a longer one it would run under the buttons of its row.
         local fit, bad = G.fitCheck(c.ns.MODERN.width, c.ns.MODERN.height)
         local names = {}
         for _, b in ipairs(bad) do names[#names+1] = b.key .. ": " .. b.why end
         check(#fit > 30 and #bad == 0, c.ns.panelEnv.me .. "'s screens fit: " .. table.concat(names, "; "))
-        rawset(G.calHeading, "GetStringWidth", nil); rawset(G.calHeading, "GetRight", nil); rawset(foot, "GetRight", nil)
+        local said = c.ns.TEST_BY.fit.run()
+        check(said == ("Screens that fit: %d of %d."):format(#fit, #fit), "/bl test fit says so too: " .. tostring(said))
+        G.openView("calendar")
+        check(#G.fitProblems("calendar") == 0, "the month's name is measured where it stands")
+        local month = G.calHeading:GetText()
+        G.calHeading:SetText(("December "):rep(6))
+        check((G.fitProblems("calendar")[1] or ""):find("December .* sits over a button"), "and one that runs under the buttons is still named")
+        G.calHeading:SetText(month)
         c.env.geometry = nil
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, false) end
     end
@@ -24344,6 +24346,75 @@ do
     check(row and G.settingMeta[row].gone() == (ns.switchHost(db.ui, "lockouts") ~= nil), "a merged switch leaves the list")
     check(G.bnField.udlHint and G.groundPickField.udlHint, "both boxes say what goes in them")
     G.openTab("home")
+end
+-- 0.253.0: one left line, one right line and one middle for what stands together.
+do
+    local G, ns, db, pe, env = rumor.ns.panelEnv.G, rumor.ns, rumor.ns.panelEnv.db, rumor.ns.panelEnv, rumor.env
+    local frame, was = env.UDLBlackLedgerFrame, db.ui.textSize
+    if not frame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    env.geometry = true
+    local function near(a, b) return a and b and math.abs(a - b) < .6 end
+    local function middle(f) return (f:GetTop() + f:GetBottom()) / 2 end
+    G.openView("daily"); G.layout()
+    -- The tabs begin and end where the screens under them do.
+    local first, last
+    for _, tab in ipairs(G.TABS) do local b = G.tabButtons[tab.key]; if b:IsShown() then first, last = first or b, b end end
+    check(near(first:GetLeft() - frame:GetLeft(), 12) and near(frame:GetRight() - last:GetRight(), 12), "the tabs' row ends 12 in on both sides")
+    -- The buttons on the title's line, and what they stand beside.
+    check(near(G.toolsToggle:GetTop(), G.back:GetTop()) and near(G.toolsToggle:GetTop(), G.header:GetTop()), "Options and Back stand at the top of the title's line")
+    -- Lists begin on the screen's own left line.
+    local seen = 0
+    for _, d in ipairs({{"daily", "UDLBlackLedgerDailyScroll"}, {"handbook", "UDLBlackLedgerHandbookScroll"}, {"wars", "UDLBlackLedgerWarsScroll"}, {"battlegrounds", "UDLBlackLedgerBattlegroundsScroll"}, {"intel", "UDLBlackLedgerIntelScroll"}, {"path", "UDLBlackLedgerPathScroll"}}) do
+        local area = env[d[2]]
+        G.openView(d[1]); G.layout()
+        if area and area:IsShown() then seen = seen + 1; check(near(area:GetLeft(), pe.views[d[1]]:GetLeft()), d[1] .. " begins on the screen's left line: " .. tostring(area:GetLeft() - pe.views[d[1]]:GetLeft())) end
+    end
+    check(seen >= 4, "enough lists were looked at: " .. seen)
+    -- The panel behind a page begins there too, and the month's name stands on the middle of its buttons.
+    G.openView("guildnotices"); G.layout()
+    local back = pe.views.guildnotices.pageBack
+    check(back and near(back:GetLeft(), pe.views.guildnotices:GetLeft()), "the panel behind Guild Notices begins on the left line")
+    G.openView("calendar"); G.layout()
+    check(near(G.calHeading:GetTop() - 7, middle(G.calToday) + 1), "the month's name stands beside Today: " .. tostring(G.calHeading:GetTop()) .. ", " .. tostring(middle(G.calToday)))
+    -- Columns fill the row to its end.
+    for _, W in ipairs({552, 551, 560}) do local n, w, gap = G.footColumns(W); check(near(n * w + (n - 1) * gap, W), "columns fill " .. W) end
+    G.openView("worldpvp"); G.layout()
+    check(near(G.wantedButtons[3]:GetRight(), pe.views.worldpvp:GetRight()), "Top 10 ends where the screen does")
+    G.openView("daily"); G.layout()
+    check(G.thankButton:GetHeight() == 22, "Thank is as high as its boxes")
+    G.openView("watch"); pe.refresh()
+    if G.gateButton then check(G.gateButton:GetHeight() == 22, "Name Gatekeeper is as high as its box") end
+    -- The buttons of one list are one width.
+    local W, r1, r2 = {}
+    local host = env.CreateFrame("Frame")
+    host:SetSize(500, 200)
+    local keepFit = G.lsFit
+    G.lsFit = function(b, text) local w = #text * 10; b:SetText(text); b:SetWidth(w); b:Show(); return w end
+    local function row() return {acts = {env.CreateFrame("Button", nil, host), env.CreateFrame("Button", nil, host)}, chip = host:CreateFontString(), chipEdge = {SetShown = function() end}, mark = host:CreateTexture(), name = host:CreateFontString(), sub = host:CreateFontString()} end
+    r1, r2 = row(), row()
+    for _ = 1, 2 do
+        pcall(G.lsDrawRow, r1, {acts = {{"Admit", print}}, name = "A"}, 400, nil, W)
+        pcall(G.lsDrawRow, r2, {acts = {{"Open", print}}, name = "B"}, 400, nil, W)
+    end
+    check(r1.acts[1]:GetWidth() == 50 and r2.acts[1]:GetWidth() == 50, "Admit and Open are one width: " .. tostring(r1.acts[1]:GetWidth()) .. ", " .. tostring(r2.acts[1]:GetWidth()))
+    G.lsFit = keepFit
+    -- A name with no room beside its chip takes the line, and the chip's word follows it.
+    G.openView("warroom"); pe.refresh()
+    local r, look = G.wrRow(1), {text = "text", head = "head", size = 12}
+    for _, fs in ipairs({r.left, r.chip}) do rawset(fs, "GetStringWidth", function(self) return #tostring(self.text or "") * 10 end) end
+    G.wrPut(r, {"Mwammwoggmum", chip = "Warlord"}, 0, 0, 180, look)
+    check(r.left:GetText() == "Mwammwoggmum, Warlord" and not r.chip:IsShown(), "a long name keeps clear of its chip: " .. tostring(r.left:GetText()))
+    G.wrPut(r, {"Bone", chip = "Warlord"}, 0, 0, 180, look)
+    check(r.left:GetText() == "Bone" and r.chip:IsShown() and r.chip:GetText() == "Warlord", "a short one stands beside it")
+    for _, fs in ipairs({r.left, r.chip}) do rawset(fs, "GetStringWidth", nil) end
+    -- What stands beside a line follows the text size: down with the first line's middle.
+    local function besideAt(size)
+        db.ui.textSize = size; G.applyFonts(); G.openView("battlegrounds"); pe.refresh()
+        for _, x in ipairs(G.bgDetails(nil, "rows")) do if x.beside then return x.beside end end
+    end
+    local small, large = besideAt(12), besideAt(22)
+    check(small and large and small - large == 6, "marks and counts stand 6 lower at the largest text: " .. tostring(small) .. ", " .. tostring(large))
+    db.ui.textSize = was; G.applyFonts(); env.geometry = nil; pe.refresh(); G.openTab("home")
 end
 -- 0.247.0: text size, section cards, corner size and compact lists work on every screen.
 do

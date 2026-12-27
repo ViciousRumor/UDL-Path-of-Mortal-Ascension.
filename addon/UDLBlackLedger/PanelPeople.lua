@@ -240,7 +240,7 @@ function G.peopleRecordDraw()
     if tab == "skills" then G.skillPane() elseif tab == "concern" then G.concernPane() else G.subPane("myrecord", nil) end
     -- The page starts at the top of the screen, so it steps down a line while the tab buttons stand there.
     local area, tabs = _G.UDLBlackLedgerMyRecordScroll, G.featureOn("skilltags") or G.featureOn("concerns")
-    if area then area:SetPoint("TOPLEFT", views.myrecord, "TOPLEFT", 3, tabs and -28 or -6) end
+    if area then area:SetPoint("TOPLEFT", views.myrecord, "TOPLEFT", 0, tabs and -28 or -6) end
     return tab
 end
 
@@ -389,7 +389,7 @@ function G.dutyPage()
     G.hbContents:SetShown(true); G.hbBack:SetShown(true); G.hbNext:SetShown(false)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -54)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     G.hbHeading:SetText("Duty steps")
     local lines, opens = {}, {}
@@ -446,6 +446,7 @@ function G.watchGate()
         G.gateBox = field(views.watch, 0, 0, 150, 40)
         G.boxHint(G.gateBox, "Member, or empty for none")
         G.gateButton = action(views.watch, 0, 130, "Name Gatekeeper", function() return G.gatekeeperPropose() end)
+        G.gateButton:SetHeight(22)   -- 0.253.0: as high as its box
         G.gateLine = views.watch:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     end
     if not G.gateBox then return end

@@ -75,7 +75,7 @@ function G.bountyCards(rows, today)
     local W = tonumber(v:GetWidth()) or 0
     if W < 300 then W = 549 end
     local gap, pad = 8, 8
-    local w = math.floor((W - gap * (per - 1)) / per)
+    local w = (W - gap * (per - 1)) / per
     -- The cards follow the member's text size a little way, so three still stand side by side.
     local ts = G.clamp(db.ui.textSize or 12, 10, 14)
     local first = math.floor((G.bounty - 1) / per) * per
@@ -144,7 +144,7 @@ function G.bountyCards(rows, today)
     -- The facts of the open bounty start under the cards.
     local area = _G.UDLBlackLedgerBountyScroll
     if area then
-        area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, on and -(tall + 8) or -26)
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", 0, on and -(tall + 8) or -26)
         area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 40)
     end
     return on and tall or 0
@@ -1840,7 +1840,7 @@ function G.refreshWarfront()
     if M.top ~= top then
         M.top = top
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 8)
     end
     G.wfDetails(table.concat(lines, "\n"))
@@ -1931,7 +1931,7 @@ function G.drawBlackList(list)
                 G.blPosters[i] = p
             end
             p:ClearAllPoints()
-            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 6 + ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
+            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
             p:SetSize(w, h)
             p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
             p.name:SetText(safeText(e.name))
@@ -1952,7 +1952,7 @@ function G.drawBlackList(list)
     local area = _G.UDLBlackLedgerWarsScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 3, rows > 0 and -(32 + rows * (h + gap) + 2) or -26)
+        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 0, rows > 0 and -(32 + rows * (h + gap) + 2) or -26)
         area:SetPoint("BOTTOMRIGHT", views.wars, "BOTTOMRIGHT", -26, myRank() == "Inner Council" and 124 or 40)
     end
 end
@@ -6606,17 +6606,29 @@ function G.wrPut(r, row, x, y, width, look)
     r:EnableMouse(r.open ~= nil or r.act ~= nil)
     local head = row.head
     say(r.left, row[1], head and look.head or look.text, look.size - (head and 1 or 0), head and G.theme().accent or U.text)
-    say(r.chip, row.chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
-    G.lookPill(r, r.chip, row.chip ~= nil)
+    -- 0.253.0: a name too long to stand beside its chip takes the whole line, and the chip's word follows it.
+    local words, chip = row[1], row.chip
+    if chip then
+        local most = 0
+        for word in tostring(words):gmatch("%S+") do
+            say(r.left, word, look.text, look.size, U.text)
+            most = math.max(most, tonumber((r.left:GetStringWidth())) or 0)
+        end
+        say(r.chip, chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
+        if most > width - (tonumber((r.chip:GetStringWidth())) or 0) - 22 then words, chip = words .. ", " .. chip, nil end
+        say(r.left, words, look.text, look.size, U.text)
+    end
+    say(r.chip, chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
+    G.lookPill(r, r.chip, chip ~= nil)
     local taken = 0
-    if row.chip then taken = (tonumber((r.chip:GetStringWidth())) or #row.chip * 7) + 22 end
+    if chip then taken = (tonumber((r.chip:GetStringWidth())) or #chip * 7) + 22 end
     say(r.right, row.right, look.text, look.size - 1, row.gold and U.gold or U.muted)
     r.right:ClearAllPoints()
     r.right:SetPoint("TOPRIGHT", -taken, -4)
     if row.right then
         local with = taken + (tonumber((r.right:GetStringWidth())) or #row.right * 6) + 8
         if width - with < 90 then
-            say(r.left, row[1] .. ", " .. row.right, look.text, look.size, U.text)
+            say(r.left, words .. ", " .. row.right, look.text, look.size, U.text)
             say(r.right, nil, look.text, look.size - 1, U.muted)
         else taken = with end
     end
@@ -6652,9 +6664,9 @@ function G.wrDraw()
     end
     -- The numbers.
     local tiles = ns.warTilesShown(ui)
-    local w = #tiles > 0 and math.floor((W - gap * (#tiles - 1)) / #tiles) or 0
+    local w = #tiles > 0 and (W - gap * (#tiles - 1)) / #tiles or 0
     for i, def in ipairs(tiles) do
-        local t, x = G.wrTile(i), 2 + (i - 1) * (w + gap)
+        local t, x = G.wrTile(i), (i - 1) * (w + gap)
         local ok, n = pcall(def.value, ctx)
         for _, fs in ipairs({t.n, t.name}) do fs:ClearAllPoints(); fs:Show() end
         G.face(t.n, 21); G.face(t.name, math.min(look.size - 1, #tiles > 4 and 12 or 14))
@@ -6669,7 +6681,7 @@ function G.wrDraw()
     -- The panels, each on its card, in the shorter column.
     local two = W >= 400
     local lw = two and math.floor((W - gap) * 1.25 / 2.25) or W
-    local cols = {{x = 2, w = lw, y = y}, two and {x = 2 + lw + gap, w = W - lw - gap, y = y} or nil}
+    local cols = {{x = 0, w = lw, y = y}, two and {x = lw + gap, w = W - lw - gap, y = y} or nil}
     local compact = ns.warLayout(ui).compact
     for _, p in ipairs(ns.warPanelsShown(ui)) do
         local col = cols[2] and cols[2].y < cols[1].y and cols[2] or cols[1]
@@ -9608,7 +9620,7 @@ function G.figDraw()
                 local width = tonumber(view:GetWidth()) or 0
                 if width < 300 then width = 552 end
                 local gap = 8
-                local colW = math.floor((width + gap) / 3)
+                local colW = (width + gap) / 3
                 local top = key == "worldpvp" and -26 or base
                 for i, c in ipairs(F.cells) do
                     local box = G.lookCard(view, 20 + i)
@@ -10056,7 +10068,7 @@ function G.worldpvpModern(wanted)
     local area = _G.UDLBlackLedgerWorldPvpScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, shown and (top - headHigh - n * rowHigh - 6 - 8) or top)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, shown and (top - headHigh - n * rowHigh - 6 - 8) or top)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
     end
     for i, b in ipairs(G.wantedButtons or {}) do
@@ -10118,7 +10130,7 @@ function G.warroomModern()
     if not (on or view.mRoomLine) then return end
     if not view.mRoomHint then
         view.mRoomHint = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-        view.mRoomHint:SetPoint("TOPLEFT", view, "TOPLEFT", 5, -4)
+        view.mRoomHint:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -4)
         view.mRoomHint:SetJustifyH("LEFT")
         view.mRoomHint:SetText("Select a panel name to open its screen")
     end
@@ -10127,7 +10139,7 @@ function G.warroomModern()
     view.mRoomHint:SetShown(on)
     if view.mRoomLine ~= on then
         view.mRoomLine = on
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, on and -24 or 0)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, on and -24 or 0)
     end
 end
 
@@ -10551,7 +10563,7 @@ function G.intelModern()
     local text = raw and G.intelSplit(raw[1], part, withSeen) or nil
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -areaTop)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -areaTop)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, footY)
         if raw and text == "" then L.hid = true; area:Hide() elseif L.hid then L.hid = nil; area:Show() end
     end

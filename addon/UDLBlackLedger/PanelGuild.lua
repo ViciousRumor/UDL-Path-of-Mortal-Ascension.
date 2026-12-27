@@ -369,8 +369,10 @@ end
 function G.calModern(cellW, gap, padX, gridBottom, week)
     local cv = views.calendar
     -- The month's name in the size of the buttons beside it.
-    G.calHeading.udlCentered = true
+    G.calHeading.udlLeftWords = true
     if UDLFontNormal then G.calHeading:SetFontObject(UDLFontNormal) end
+    -- 0.253.0: on the middle of those buttons.
+    G.calHeading:ClearAllPoints(); G.calHeading:SetPoint("TOPLEFT", cv, "TOPLEFT", 0, -3); G.calHeading:SetPoint("TOPRIGHT", cv, "TOPRIGHT", 0, -3)
     if not cv.mGrid then
         for _, name in ipairs({"mGrid", "mDay"}) do
             local b = CreateFrame("Frame", nil, cv)
@@ -753,7 +755,7 @@ function G.refreshNotices()
     if area then
         -- Nothing stands under the page, so its panel reaches the foot.
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.guildnotices, "TOPLEFT", 3, -26)
+        area:SetPoint("TOPLEFT", views.guildnotices, "TOPLEFT", 0, -26)
         area:SetPoint("BOTTOMRIGHT", views.guildnotices, "BOTTOMRIGHT", -26, own and 4 or 48)
         G.pageBack(views.guildnotices, area)
     end
@@ -773,7 +775,7 @@ function G.refreshNotices()
     local box = _G.UDLBlackLedgerNoticeInputScroll
     if box then
         local high = math.max(14, tonumber((G.postNoticeHelp:GetStringHeight())) or 14)
-        box:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 3, -(high + 10))
+        box:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 1, -(high + 10))
     end
 end
 
@@ -1102,7 +1104,7 @@ function G.refreshHandbook()
     G.hbNext:SetShown(inSection and G.hbIndex < #list)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, inSection and -54 or -26)
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, inSection and -54 or -26)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     if G.hbIndex == 0 then
         -- The guides in one card and the sections in another. A check is a section already read.
@@ -1181,8 +1183,8 @@ function G.hbShape()
     end
     local H = 34
     bar:ClearAllPoints()
-    bar:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
-    bar:SetPoint("TOPRIGHT", view, "TOPRIGHT", -31, 0)
+    bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
+    bar:SetPoint("TOPRIGHT", view, "TOPRIGHT", -32, 0)
     bar:SetHeight(H)
     local p, d = ns.MODERN_COLORS.panel, ns.MODERN_COLORS.divider
     bar.fill:Fit(G.lookNow().card); bar.edge:Fit(G.lookNow().card)
@@ -1217,7 +1219,7 @@ function G.hbShape()
     local top = H + 6
     if named then top = H + 12 + math.max(16, math.ceil(tonumber((G.hbHeading:GetStringHeight())) or 16)) end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -top)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 4)
     G.hbReadEdge()
 end
@@ -1228,7 +1230,7 @@ function G.hbReadEdge()
         local b = r.second
         if b and b:IsShown() and r.rowKind == "check" then
             b:ClearAllPoints()
-            b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -9, -2)
+            b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -10, (r.beside or 0) - 3)
         end
     end
 end
@@ -1241,7 +1243,7 @@ function G.refreshHandbookPage(page)
     G.hbNext:SetShown(false)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -54)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     G.hbHeading:SetText(safeText(page.name))
     G.hbDetails(safeText(page.text), nil, true)
@@ -1389,7 +1391,7 @@ function G.pollsModern(list, p, council, area)
     end
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, bottom)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, bottom)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
         -- Six long answers may take the whole screen. Then the list is not shown.
         local room = viewH - foot + bottom >= 24
@@ -1487,7 +1489,7 @@ function G.refreshStandings()
     G.standHeading:SetText("")
     local area = _G.UDLBlackLedgerStandingsScroll
     local top = G.standGoalBar(board.goal)
-    if area then area:SetPoint("TOPLEFT", views.standings, "TOPLEFT", 3, top) end
+    if area then area:SetPoint("TOPLEFT", views.standings, "TOPLEFT", 0, top) end
     local rows = {
         "Run of the week:",
         board.run and ("  %s in %s with %s (%d newer member%s along)"):format(safeText(board.run.by), safeText(board.run.place),
@@ -1573,7 +1575,7 @@ function G.dailyModern(st)
     for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
     local width = tonumber(view:GetWidth()) or 0
     if width < 300 then width = 552 end
-    local left, right = 4, 33   -- the cards' own edges on the page
+    local left, right = 0, 32   -- the cards' own edges on the page
     -- Today, its bar and the count.
     G.dailyHeading:SetText("Today")
     m.count:ClearAllPoints(); m.count:SetPoint("TOPRIGHT", view, "TOPRIGHT", -right, -3)
@@ -1615,7 +1617,7 @@ function G.dailyModern(st)
     for _, x in ipairs({who, why, button}) do x.udlFit, x.udlFitSet, x.udlLift = nil, nil, nil; x:ClearAllPoints() end
     who:SetSize(whoW, 20); who:SetPoint("BOTTOMLEFT", m.box, "BOTTOMLEFT", pad + 2, foot)
     why:SetSize(math.max(60, boxW - pad - buttonW - 10 - whyX), 20); why:SetPoint("BOTTOMLEFT", m.box, "BOTTOMLEFT", whyX, foot)
-    button:SetWidth(buttonW); button:SetPoint("LEFT", why, "RIGHT", 10, 0)
+    button:SetSize(buttonW, 22); button:SetPoint("LEFT", why, "RIGHT", 10, 0)
     m.head:ClearAllPoints(); m.head:SetPoint("TOPLEFT", m.box, "TOPLEFT", pad, -6)
     m.hint:SetText("Thanks show on their Daily tasks and count on the Leaderboard")
     m.hint:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
@@ -1624,7 +1626,7 @@ function G.dailyModern(st)
     m.hint:SetWidth(math.max(1, room))
     m.hint:SetShown(G.modernWide(m.hint) <= room)   -- large text: the heading alone
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 3 + boxH)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 3 + boxH)
     -- The page: the tasks, then the thanks that came in.
     local lines, at = {("The same for every member, new in %s:"):format(G.spanText(86400 - time() % 86400))}, {}
     for _, task in ipairs(st.tasks) do
@@ -1959,7 +1961,7 @@ function G.refreshGuide()
     G.guideAllButton:SetText(G.guideAll and "Fold all" or "Open all")
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -54)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     G.hbHeading:SetText(G.guideKind == "pve" and "Dungeon guide" or "PvP guide")
     local text, go = G.guideText()
@@ -3593,7 +3595,7 @@ function G.recruitModernTop(count, council)
         top = -(math.max(14, tonumber(line.GetStringHeight and line:GetStringHeight()) or 14) + 7)
     end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, council and 40 or 4)
     area.udlLift = nil
 end
@@ -3606,7 +3608,7 @@ function G.refreshRecruit(rank)
     G.recruitRefLabel:SetShown(council)
     UDLBlackLedgerRecruitReference:SetShown(council)
     G.recruitModernTop(#lines, council)
-    local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 4)
+    local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 6)
     G.recruitContent:SetWidth(width)
     -- 0.157.0: the Interested tab takes the place of the ads.
     if G.recruitTabs() then
@@ -3718,7 +3720,7 @@ function G.drawHomeTiles(parent, rowsTop)
     end
     -- Five or six tiles sit three to a row.
     local cols = width < 520 and 2 or (#shown > 4 and 3 or 4)
-    local tileW = math.floor((width - (cols - 1) * 8) / cols)
+    local tileW = (width - (cols - 1) * 8) / cols
     local rowsUsed = 0
     for i, t in ipairs(shown) do
         local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
