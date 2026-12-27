@@ -3550,8 +3550,8 @@ function G.warReceived(kind, reason)
             if ns.sameName(n, me) then
                 local souls = ns.pveNum(db, "escortsouls")
                 if not (G.soulsOn() and souls > 0 and ns.soulTimes(ns.souls(db), "escort", ns.pveNum(db, "escortday"), G.serverNow())) then souls = 0 end
-                G.addSouls(souls)
-                G.alert("escort", ("%s arrived safely%s"):format(e.by, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = reason .. "done"})
+                souls = G.addSouls(souls)
+                G.alert("escort", ("%s arrived safely%s"):format(e.by, G.soulsSaid(souls)), {subject = reason .. "done"})
                 G.markEarned(ns.earnMark(db, "passage", time()))
             end
         end

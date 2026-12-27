@@ -174,7 +174,7 @@ function G.ztCheck(map)
     local souls = ns.trophyTake(db, map, G.serverNow())
     if not souls then return nil end
     if not G.soulsOn() then souls = 0 end
-    if souls > 0 then G.addSouls(souls) end
+    souls = G.addSouls(souls) or 0
     G.alert("zonetrophy", ("Zone trophy: every rare in %s is dead%s"):format(G.ldZoneNamed(map), souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = "trophy" .. tostring(map)})
     if frame and frame:IsShown() then refresh() end
     return souls

@@ -20916,6 +20916,45 @@ do
     check(s.held == 34 and s.earned == 34 and s.spent == 0, "the stake is back and the kill stays: " .. s.held .. " " .. s.earned .. " " .. s.spent)
 end
 do
+    -- 0.253.0: an alert names the Souls that were paid, not those the day's top held back.
+    local ns, e = vigil.ns, vigil.env
+    local G, db = ns.panelEnv.G, e.UDLBlackLedgerCharDB
+    local kept, said = {souls = db.souls, alert = G.alert, cap = db.cap, paid = G.capPaid, asked = G.capAsked, me = G.capMe, bonus = ns.capBonus, zone = G.zoneName}, {}
+    G.alert = function(key, text) said[key] = text end
+    local now, most = G.serverNow(), {}
+    for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do most[k] = ns.PVE_SET_BY[k].default; ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].real end
+    local function left(n)   -- a new day with room for n more Souls
+        db.souls = nil
+        local s = ns.souls(db)
+        ns.earnSouls(s, ns.soulMost("soulsday") - n, now)
+        said = {}
+        return s
+    end
+    left(0); check(G.soulsSaid(G.addSouls(5)) == "" and G.soulsSaid(nil) == "", "nothing paid, nothing said")
+    left(1); check(G.soulsSaid(G.addSouls(5)) == ". 1 Soul", "one paid, one said")
+    left(2); check(G.addBonusSouls(5) == 2, "a bonus is cut by the day too")
+    left(2); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 2 Souls", "match goal, cut: " .. tostring(said.matchgoal))
+    left(0); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. Today's Souls are earned", "match goal, full: " .. tostring(said.matchgoal))
+    left(9); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 3 Souls", "match goal, paid: " .. tostring(said.matchgoal))
+    local s = left(4)
+    local had = s.held
+    G.onGameHeard("game-seal", {souls = 30, staked = 20, won = true, p = {id = "full", result = "yes"}})
+    check(s.held == had + 24 and said.oraclepaid == "The bones said Yes. Your 20 Souls return as 24", "the Oracle: " .. tostring(said.oraclepaid) .. " " .. (s.held - had))
+    -- The cap bonus: a reload on the final scoreboard is the same match.
+    db.cap, G.capPaid, G.capAsked = nil, nil, nil
+    G.capMe = function() return true, 1000, 1000 end
+    G.zoneName = function() return "Warsong Gulch" end
+    ns.capBonus = function() return "Morth", 2 end
+    left(3); check(G.capMatch({"Morth"}) == "Morth" and said.capbonus == "You are capped and helped Morth: 3 bonus Souls. 2 more today", "paid, and what was paid is said: " .. tostring(said.capbonus))
+    left(40); G.capPaid, G.capAsked = nil, nil
+    local was = ns.souls(db).held
+    check(G.capMatch({"Morth"}) == nil and ns.souls(db).held == was, "a reload does not pay the same match again")
+    G.capPaid = nil
+    check(G.capMatch({"Morth"}) == "Morth" and ns.souls(db).held > was, "the next match pays")
+    for k, n in pairs(most) do ns.PVE_SET_BY[k].default = n end
+    db.souls, G.alert, db.cap, G.capPaid, G.capAsked, G.capMe, ns.capBonus, G.zoneName = kept.souls, kept.alert, kept.cap, kept.paid, kept.asked, kept.me, kept.bonus, kept.zone
+end
+do
     -- 0.192.0: Medals, Rise again and Zone trophies.
     local ns, e = vigil.ns, vigil.env
     local G, T0 = ns.panelEnv.G, 1800000000

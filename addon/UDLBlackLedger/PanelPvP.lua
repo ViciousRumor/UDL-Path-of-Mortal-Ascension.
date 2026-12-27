@@ -1165,10 +1165,10 @@ function G.claimBounty(bounty, entry)
     end
     local worth = bounty.paysSouls and G.soulsOn() and bounty.souls or 0
     local souls = ns.killBest(db, entry.name, entry.at, worth)
-    if souls > 0 then G.addBonusSouls(souls) end
+    local got = G.addBonusSouls(souls)
     local list, gold = ns.bountyPledges(bounty, true)
     G.notice("bounties", ("Black Ledger: bounty claimed! %s offered to Myrkul. %s.%s"):format(entry.name,
-        souls > 0 and ns.plural(souls, "Soul") or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
+        got > 0 and ns.plural(got, "Soul") or souls > 0 and "Today's Souls for kill bonuses are earned" or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
         #list > 0 and (" %d gold pledged by %d member%s, mailed by each."):format(gold, #list, #list == 1 and "" or "s") or ""))
 end
 
@@ -2306,8 +2306,7 @@ end
 -- You were avenged: a small share for the fallen, once a day.
 function G.shieldFallen(rec)
     local souls = G.featureOn("shield") and G.soulsOn() and ns.shieldFallen(db, rec, G.serverNow()) or 0
-    G.addSouls(souls)
-    return souls
+    return G.addSouls(souls) or 0
 end
 
 function G.buildValorSettings(ui)
@@ -2590,8 +2589,8 @@ function G.crownHook(x, sender)
         local w = ns.wraith(db)
         w.assists = w.assists + 1
         local pays = G.soulsOn() and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
-        if pays then ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) end
-        G.alert("wraithassist", ns.crownText(x) .. (pays and (": %d Souls"):format(ns.WRAITH_SOULS) or ""), {subject = x.enemy})
+        local got = pays and ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) or 0
+        G.alert("wraithassist", ns.crownText(x) .. (got > 0 and ": " .. ns.plural(got, "Soul") or ""), {subject = x.enemy})
         if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
         return
     end
@@ -2816,6 +2815,8 @@ function G.addSouls(n)
     if G.drawTracker then pcall(G.drawTracker, "souls") end
     return got
 end
+-- 0.253.0: the end of a line that tells of a payment. got: what was paid, which the day's top may have cut. Nothing paid, nothing said.
+function G.soulsSaid(got) return (tonumber(got) or 0) > 0 and ". " .. ns.plural(got, "Soul") or "" end
 -- 0.230.1: said once, whichever payment reaches the day's top.
 function G.soulsDayCheck()
     local s, most = ns.souls(db), ns.soulMost("soulsday")
@@ -2951,9 +2952,9 @@ function G.bondOnKill(victim, zone)
     if ikind == "pvp" or ikind == "arena" or ikind == "party" or ikind == "raid" then return end
     local call = ns.answerCall(db, me, zone, victim, time())
     if not call then return end
-    G.addBonusSouls(ns.CALL_SOULS, true)
+    local got = G.addBonusSouls(ns.CALL_SOULS, true)
     pcall(G.whisperEvent, "call", {zone = zone, enemy = victim})
-    G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead. %d Souls"):format(call.by, victim, ns.CALL_SOULS), {subject = call.by .. call.at})
+    G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead%s"):format(call.by, victim, G.soulsSaid(got)), {subject = call.by .. call.at})
 end
 
 function G.bondHook(x, sender)
@@ -2986,8 +2987,8 @@ function G.bondHook(x, sender)
             table.insert(m.saveLog, 1, {caller = x.caller, at = now, how = x.how})
             while #m.saveLog > 80 do table.remove(m.saveLog) end
             local pays = ns.soulTimes(ns.souls(db), "save|" .. x.caller, ns.SOUL_PAIR, G.serverNow())
-            if pays then G.addBonusSouls(ns.WARDEN_SAVE_SOULS) end
-            G.alert("wardensave", ("You saved %s%s"):format(x.caller, pays and (". %d Souls"):format(ns.WARDEN_SAVE_SOULS) or ""), {subject = x.caller .. now})
+            local got = pays and G.addBonusSouls(ns.WARDEN_SAVE_SOULS) or 0
+            G.alert("wardensave", ("You saved %s%s"):format(x.caller, G.soulsSaid(got)), {subject = x.caller .. now})
             local w = b.wardens[ns.shortName(me):lower()]
             if w and ns.wardenRank(w.saves) >= #ns.WARDEN_RANKS then G.markEarned(ns.earnMark(db, "keeper", now)) end
         elseif ns.sameName(x.caller, me) then
@@ -2999,8 +3000,8 @@ function G.bondHook(x, sender)
         if not role then return end
         local souls = (ns.sameName(x.by, me) and ns.LURE_CATCH_SOULS or 0) + (role == "bait" and ns.soulTimes(ns.souls(db), "bait|" .. x.enemy, ns.SOUL_SAME, G.serverNow()) and ns.LURE_BAIT_SOULS or 0)
         if ns.sameName(x.by, me) then m.catches = m.catches + 1 end
-        G.addBonusSouls(souls)
-        G.alert("lurecatch", ns.bondText(x) .. (souls > 0 and (". %d Souls"):format(souls) or ""), {subject = x.enemy .. now})
+        souls = G.addBonusSouls(souls)
+        G.alert("lurecatch", ns.bondText(x) .. G.soulsSaid(souls), {subject = x.enemy .. now})
         local tier = ns.huntedTier and ns.huntedTier(db, x.enemy) or 0
         if tier >= 3 then G.alert("trapsprung", ("Trap sprung: the Lure caught %s, a %s of The Hunted"):format(x.enemy, ns.HUNTED_TIERS[tier].name), {subject = x.enemy .. now}) end
     end
@@ -3033,8 +3034,8 @@ function G.onBondHeard(kind, r, own)
             if ns.sameName(r.warden, me) then
                 ns.bonds(db).mine.answers = ns.bonds(db).mine.answers + 1
                 local pays = r.fast and ns.soulTimes(ns.souls(db), "fast|" .. r.caller, ns.SOUL_PAIR, G.serverNow())
-                if pays then G.addBonusSouls(ns.WARDEN_FAST_SOULS) end
-                G.alert("wardenarrive", ("You reached %s in %d s%s"):format(r.caller, r.secs, pays and (". Fast response: %d Souls"):format(ns.WARDEN_FAST_SOULS) or ""), {subject = r.caller .. now})
+                local got = pays and G.addBonusSouls(ns.WARDEN_FAST_SOULS) or 0
+                G.alert("wardenarrive", ("You reached %s in %d s%s"):format(r.caller, r.secs, got > 0 and ". Fast response: " .. ns.plural(got, "Soul") or ""), {subject = r.caller .. now})
             end
         end
     elseif kind == "bond-save" then
@@ -3463,8 +3464,8 @@ function G.bondTick()
             local m = ns.bonds(db).mine
             local bonus = r.grade == "Clean" and not r.baitDied and ns.soulTimes(ns.souls(db), "clean", ns.SOUL_SAME, G.serverNow())
             if r.grade == "Clean" then m.cleans = m.cleans + 1 end
-            if bonus then G.addBonusSouls(ns.LURE_CLEAN_SOULS) end
-            G.alert("lurereport", ns.lureReportLine(r) .. (bonus and (". %d Souls"):format(ns.LURE_CLEAN_SOULS) or ""), {subject = r.id .. r.at})
+            local got = bonus and G.addBonusSouls(ns.LURE_CLEAN_SOULS) or 0
+            G.alert("lurereport", ns.lureReportLine(r) .. G.soulsSaid(got), {subject = r.id .. r.at})
             if m.cleans >= ns.LURE_MARK then G.markEarned(ns.earnMark(db, "spider", now)) end
         end
         G.bondDraw()
@@ -7288,13 +7289,14 @@ function G.vwEnd()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing changes" end
     local r = ns.vowEnd(db, G.serverNow())
+    local full = false
     if r.souls > 0 then
-        local s = ns.souls(db)
-        ns.earnSouls(s, r.souls, G.serverNow())
+        r.souls = ns.earnSouls(ns.souls(db), r.souls, G.serverNow())   -- the record keeps what was paid
+        full = r.souls <= 0
         G.soulSound("legendary")
     end
     G.vwDraw()
-    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or r.late and ". Today's hands are paid" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
+    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or full and ". Today's Souls are earned" or r.late and ". Today's hands are paid" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
 end
 function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
@@ -9336,8 +9338,8 @@ function G.cityHeard(d, what, zone, sender, now)
     -- Those in the raid at the last kill are paid, once a week.
     if what == "done" and G.cityMates() >= ns.CITY_MATES and G.cityWith(sender) and not ns.cityPaid(db, now) then
         ns.cityBook(db).paidAt = now
-        G.addSoulsOnce(ns.CITY_SOULS)
-        G.alert("cityraid", ("City raid done: %d enemies killed in %s. %d Souls"):format(ns.CITY_KILLS, zone, ns.CITY_SOULS), {subject = zone .. now})
+        local got = G.addSoulsOnce(ns.CITY_SOULS)
+        G.alert("cityraid", ("City raid done: %d enemies killed in %s%s"):format(ns.CITY_KILLS, zone, G.soulsSaid(got)), {subject = zone .. now})
         G.markEarned(ns.earnMark(db, "cityraider", now))
     end
     if G.drawTracker then pcall(G.drawTracker, "leaders") end

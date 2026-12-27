@@ -53,8 +53,8 @@ function G.miAdd(key, zone, name)
     if n < need then return n, need end
     local souls = ns.pvePay(db, ns.MISSION_PAY, G.serverNow())
     ns.missionClear(db)
-    G.addSoulsOnce(souls)
-    G.alert("warmission", ("Mission done: %s in %s. %s"):format(ns.MISSION_BY[key].name, zone, ns.plural(souls, "Soul")), {subject = key .. zone})
+    souls = G.addSoulsOnce(souls) or 0
+    G.alert("warmission", ("Mission done: %s in %s%s"):format(ns.MISSION_BY[key].name, zone, G.soulsSaid(souls)), {subject = key .. zone})
     if frame:IsShown() then refresh() end
     return need, need, souls
 end
@@ -177,8 +177,8 @@ end
 function G.tpHear(what, town, souls)
     local t = ns.trespass(db, G.serverNow())
     if what == "done" then
-        G.addSouls(souls)
-        G.alert("trespass", ("Trespass: you lived in %s. %d of %d towns, %s"):format(town, #t.done, ns.TRESPASS_TOWNS, ns.plural(souls, "Soul")), {subject = town})
+        souls = G.addSouls(souls) or 0
+        G.alert("trespass", ("Trespass: you lived in %s. %d of %d towns%s"):format(town, #t.done, ns.TRESPASS_TOWNS, souls > 0 and ", " .. ns.plural(souls, "Soul") or ""), {subject = town})
     elseif what == "fell" then
         G.alert("trespass", ("Trespass: %s is closed to you today. Other towns are open"):format(town), {subject = town .. "fell"})
     end
@@ -280,7 +280,12 @@ function G.mgIsOver()
 end
 function G.mgTell(souls, line)
     if souls > 0 then
-        G.addSouls(souls)
+        local got, g = G.addSouls(souls) or 0, ns.matchGoal(db)
+        if got < souls then   -- the day's top cut it: say what was paid
+            local cut = got > 0 and ns.plural(got, "Soul") or "Today's Souls are earned"
+            line = line:gsub("%d+ Souls?$", cut)
+            g.last = g.last and g.last:gsub("%d+ Souls?$", cut)
+        end
         G.alert("matchgoal", "Match goal " .. line)
     elseif line then G.notice("records", "Black Ledger: match goal " .. line .. ".") end
     if frame:IsShown() then refresh() end
