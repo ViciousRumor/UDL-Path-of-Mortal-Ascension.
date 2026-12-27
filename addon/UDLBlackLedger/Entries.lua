@@ -73,7 +73,7 @@ function ns.prefillRecord(db, character, roster)
     end
     local out = {character = character, rank = rank, entry = member.entry, mentor = member.mentor}
     if rank ~= "Initiate" and rank ~= "Squire" then return out end
-    local quests, draftId = ns.approvedDraft(db, character, rank)
+    local draftId, quests = ns.approvedPlan(db, character, rank)
     local done, mandatory, elective = {}, 0, 0
     for _, entry in pairs(db.petitions or {}) do
         if ns.sameName(entry.character, character) and entry.draftId == draftId and draftId then
@@ -82,7 +82,8 @@ function ns.prefillRecord(db, character, roster)
                 done[#done+1] = entry.questId:match("(%d+)$") or entry.questId
             end
             if quest and entry.credit then
-                if quest.category == "Mandatory" then mandatory = mandatory + ns.questFavor(entry.questId, quests.mandatoryPicks == true) else elective = elective + quest.favor end
+                -- 0.253.0: a picked Mandatory quest gives the Favor of a pick.
+                if quest.category == "Mandatory" then mandatory = mandatory + ns.questFavor(entry.questId, quests and quests.mandatoryPicks == true) else elective = elective + quest.favor end
             end
         end
     end

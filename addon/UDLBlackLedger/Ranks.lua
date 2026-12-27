@@ -156,25 +156,25 @@ function ns.myReadiness(db, rank)
         verified = verified, credited = credited, epicVerified = db.epicVerified, picks = path and path.picks})
 end
 
--- 0.253.0: the Path a member walks at this rank, as Inner Council holds it: of several approved, the one approved last.
-function ns.approvedDraft(db, character, rank)
-    local key, draft, last
-    for id, entry in pairs(db.received or {}) do
-        if entry.status == "Approved" and entry.rank == rank and ns.sameName(entry.character, character) then
-            local ok, d = pcall(ns.decode, entry.plan or "")
-            local okR, r = pcall(ns.decode, entry.decision or "")
-            local at = okR and type(r) == "table" and type(r.review) == "table" and tostring(r.review.recordedAt or "") or ""
-            if ok and type(d) == "table" and (not last or at > last or at == last and tostring(id) > tostring(key)) then key, draft, last = id, d, at end
+-- 0.253.0: a member's approved Path of a rank, the newest when Inner Council approved more than one. Returns its key and draft.
+function ns.approvedPlan(db, character, rank)
+    local key, draft, at
+    for k, entry in pairs(db.received or {}) do
+        if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
+            local ok, d = pcall(ns.decode, entry.plan)
+            local okD, decided = pcall(ns.decode, entry.decision or "")
+            local when = (okD and type(decided.review) == "table" and tostring(decided.review.recordedAt) or "") .. "|" .. tostring(k)
+            if ok and type(d) == "table" and (not at or when > at) then key, draft, at = k, d, when end
         end
     end
-    return draft, key
+    return key, draft
 end
 
 -- What an Inner Council member's addon knows about another member.
 function ns.councilReadiness(db, character, rank)
     local member = db.members and db.members[character:lower()] or {}
     local quests, picks
-    local draft, draftId = ns.approvedDraft(db, character, rank)
+    local draftId, draft = ns.approvedPlan(db, character, rank)
     if draft then
         quests, picks = {}, draft.mandatoryPicks == true
         for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
@@ -232,6 +232,8 @@ function ns.receiveRank(db, record, sender, me, roster)
         db.members[key] = member
         if ns.sameName(record.character, me) then db.rankEntry, db.rankMet = entryDay, nil end
     end
+    -- 0.253.0: a promotion from before the day the member started again is of their old time, however late it comes.
+    if held > 0 and held < want and tostring(entryDay) < tostring(member.entry or "") then return "promotion", key end
     if held == want or (held > want and tostring(entryDay) <= tostring(member.entry or db.rankEntry or "")) then return record.schema == "udl.admission" and "admission" or "promotion", key end
     member.rank, member.entry, member.met = rank, entryDay, nil
     member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
@@ -244,6 +246,7 @@ function ns.receiveRank(db, record, sender, me, roster)
             db.history[#db.history+1] = {rank = db.path and db.path.rank or record.previousRank, path = db.path, judgments = db.judgments,
                 credits = db.credits, promotedOn = record.effectiveOn or record.admittedOn}
             db.path, db.judgments, db.credits, db.myPlan, db.planChoices, db.sentPetitions = nil, {}, {}, nil, nil, nil
+            db.planPicks, db.epicDone = nil, nil
             db.epicVerified, db.epicCredit = nil, nil
             db.mentor = member.mentor
         end

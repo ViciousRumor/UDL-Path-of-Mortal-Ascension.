@@ -790,7 +790,7 @@ function ns.missedReserves(db, who, item, id, starts)
     end
     local n = 0
     for event, r in pairs(ns.pvePart(db, "rules")) do
-        if r.rule == "srb" and r.starts < starts and r.starts > won and not (there[event] and not there[event][low(who)]) and not (db.events and db.events[event] and db.events[event].cancelled) then
+        if r.rule == "srb" and r.starts < starts and r.starts > won and not (there[event] and not there[event][low(who)]) and not ns.raidWasOff(db, event) then
             for _, x in ipairs(ns.reservesOf(db, event, who)) do if ns.sameItem(x.item, x.id, item, id) then n = n + 1 break end end
         end
     end
@@ -828,6 +828,7 @@ function ns.raidRank(db, up, there, rankOf)
             local bonus = missed * (rule and rule.bonus or 0)
             row.score = roll and roll + bonus or nil
             row.note = roll and (bonus > 0 and ("rolled %d and %d bonus"):format(roll, bonus) or ("rolled %d"):format(roll)) or bonus > 0 and ("no roll yet, %d bonus"):format(bonus) or "no roll yet"
+            row.passes = up.need[k] == false or nil   -- shown behind the note (G.rlNote)
             row.why = (open and "Nobody reserved it, " or "Reserved it, ") .. row.note
         elseif up.rule == "souls" then
             -- Only a roll made after paying counts.

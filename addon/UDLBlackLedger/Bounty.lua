@@ -26,9 +26,11 @@ local function hold(db, bountyId, json, sender)
         end
         if #waiting == 0 then db.bountyPending[id] = nil end
     end
+    local list, text = db.bountyPending[bountyId] or {}, ns.minify(json)
+    -- A hunter tells the same claim again at each login. It waits once, or its copies use up what the hunter may fill.
+    for _, item in ipairs(list) do if item.json == text and ns.sameName(item.sender, sender) then return "bounty-waiting", bountyId end end
     if n >= ns.BOUNTY_WAIT_MOST or #bountyId > 120 then return nil, "too many wait" end
-    local list = db.bountyPending[bountyId] or {}
-    if #list < 20 then list[#list+1] = {json = ns.minify(json), sender = sender, at = clock} end
+    if #list < 20 then list[#list+1] = {json = text, sender = sender, at = clock} end
     db.bountyPending[bountyId] = list
     return "bounty-waiting", bountyId
 end
@@ -295,6 +297,8 @@ function ns.bountyBoard(db, today, now)
     -- 0.253.0: none outlasts the longest choice by more than those 30 days. One dated 9999 stayed on the board for good.
     local oldest = ns.timestamp(ns.kosClock() - (ns.BOUNTY_DAYS[#ns.BOUNTY_DAYS] + 31) * 86400)
     for id, b in pairs(db.bounties or {}) do
+        -- 0.253.0: a bounty kept from an older version, where an earlier kill had taken the claim after the gold was paid.
+        if b.paid and not b.auto and b.claims and b.claims[b.paidClaim or ""] then b.claim = b.paidClaim end
         -- Bounties are cleared 30 days after they expire or close.
         if b.expiresOn < ns.shiftDay(today, -30) or not b.auto and tostring(b.placedAt) < oldest then db.bounties[id] = nil
         elseif not (b.auto and not b.claim and b.status ~= "Open") then rows[#rows+1] = b end

@@ -45,7 +45,7 @@ function LINES(w, text, width)
     local n = 0
     local ww = rawget(w, "kSetWordWrap")
     if ww and ww[1] == false then return select(2, tostring(text or ""):gsub("\n", "")) + 1 end
-    for line in (tostring(text or "") .. "\n"):gmatch("(.-)\n") do n = n + math.max(1, math.ceil((TEXTWIDTH(w, line) - 2) / math.max(1, width or 1))) end
+    for line in (tostring(text or "") .. "\n"):gmatch("(.-)\n") do n = n + math.max(1, math.ceil((TEXTWIDTH(w, line) - 1) / math.max(1, width or 1))) end
     local most = rawget(w, "kSetMaxLines")
     return most and tonumber(most[1]) and tonumber(most[1]) > 0 and math.min(n, most[1]) or n
 end
@@ -141,7 +141,7 @@ local function visit(f, strata, level, alpha, clip)
     end
     if l and f.kind == "Button" and type(f.text) == "string" and f.text ~= "" then
         local face = rawget(f, "kSetNormalFontObject")
-        add({what = "words", order = key("OVERLAY", 0), box = {l, t, r, b}, text = f.text, color = TEXTCOLOR(f, face and face[1] or "GameFontNormal"), alpha = alpha, clip = clip, light = rawget(f, "kSetNormalFontObject") ~= nil, switch = type(rawget(f, "udlSwitch")) == "table" and f.udlSwitch.on or false})
+        add({what = "words", order = key("OVERLAY", 0), box = {l, t, r, b}, text = f.text, size = FONTOF(f)[2], color = TEXTCOLOR(f, face and face[1] or "GameFontNormal"), alpha = alpha, clip = clip, light = rawget(f, "kSetNormalFontObject") ~= nil, switch = type(rawget(f, "udlSwitch")) == "table" and f.udlSwitch.on or false})
     end
     for _, x in ipairs(rawget(f, "regs") or {}) do
         local xa = rawget(x, "kSetAlpha")

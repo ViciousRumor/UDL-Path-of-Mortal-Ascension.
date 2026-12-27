@@ -96,6 +96,13 @@ function ns.warbandOf(db, me)
     end
     return nil
 end
+-- The open warband whose waiting list you are on.
+function ns.warbandWaits(db, me)
+    for _, w in pairs(ns.warbands(db)) do
+        if w.open then for _, m in ipairs(w.waiting) do if ns.sameName(m.name, me) then return w end end end
+    end
+    return nil
+end
 function ns.openWarbands(db)
     local out = {}
     for _, w in pairs(ns.warbands(db)) do if w.open then out[#out+1] = w end end

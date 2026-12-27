@@ -334,7 +334,8 @@ function G.proofStrength(entry)
     local logged = ns.parseLogLines(evidence)
     for _, item in ipairs(logged) do
         local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
-        for _, answer in pairs(answers) do if answer == true then return "witnessed" end end
+        -- 0.253.0: only the word of one the log names, never the member's own.
+        for _, name in ipairs(item.with) do if answers[name] == true and not ns.sameName(name, entry.character) then return "witnessed" end end
     end
     for _ in pairs(ns.parseMatches(evidence)) do return "matched" end
     if #logged > 0 then return "log only" end
@@ -359,7 +360,7 @@ end
 -- shared: afterReceive
 function propose(json, to, label)
     -- 0.253.0: another Officer proposed the same already. This adds a seal to it and starts no second proposal.
-    local row = ns.openProposal(db, json)
+    local row = ns.openProposal(db, json, roster)
     if row then
         assert(not sealedByMe(row.entry), "Your seal is on this already. It waits for the others under Seals")
         G.sealJoined = G.sealRow(row)
@@ -594,6 +595,11 @@ function G.lsCouncil(key)
     end
     return {rows = out, foot = "Approve adds your seal. The Path is live after three seals.", empty = "Paths from Recruits, Initiates and Squires arrive here by themselves."}
 end
+-- 0.253.0: what a deed gives on the member's own Path: a picked Mandatory quest gives a pick's Favor.
+function G.deedFavor(e)
+    local _, plan = ns.approvedPlan(db, e.character, e.rank)
+    return ns.questFavor(e.questId, plan and plan.mandatoryPicks == true)
+end
 function G.lsDeeds(key)
     local part, out, wait, judged = G.LIST_PART[key] or "wait", {}, 0, 0
     for i, row in ipairs(petitionRows()) do
@@ -611,7 +617,7 @@ function G.lsDeeds(key)
                 return function() return G.lsOpenPage(key, function() deedIndex = i; judgmentIndex = pick or judgmentIndex end, box) end
             end
             out[#out + 1] = {name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status and "check" or "ring",
-                sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. q.favor .. " Favor") or ""),
+                sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. G.deedFavor(e) .. " Favor") or ""),
                 chip = e.status and (e.credit and "Favor given" or safeText(e.status)) or nil,
                 acts = e.status and {{"Open", open()}} or {{"Ask for a fix", open(2, deedNotes)}, {"Verify", open(1)}}}
         end
@@ -705,7 +711,7 @@ function G.lsBook(key)
     local out = spec.rows
     local function pill(part, words) spec.pills[#spec.pills + 1] = {part, words, function() return G.bookSet(part) end} end
     pill("log", "History"); pill("inactive", "Inactive " .. #inactive); pill("bans", "Bans " .. #bans); pill("birthdays", "Birthdays")
-    if G.lnOn() then pill("deep", "Rests on one") end
+    if G.lnOn() then pill("deep", "One person deep") end
     local function pick(name) return function() G.bookName:SetText(name); refresh() end end
     if mode == "log" then
         spec.heads, spec.cols = {"When", "Who", "What"}, {0, .20, .42}

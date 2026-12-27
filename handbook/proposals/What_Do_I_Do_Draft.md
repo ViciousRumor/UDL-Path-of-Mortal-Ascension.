@@ -8,7 +8,7 @@ Draft for the owner, December 18, 2026 (Simplify tab, row 9). For the Black Ledg
 2. Sign up for a guild event. (Opens: Calendar)
 3. Find your guildmates. (Opens: Guild Map)
 4. Read what the guild expects. (Opens: Handbook)
-5. Ready to join? Ask a Knight about admission. (Opens: Guild Roster)
+5. Ready to become an Initiate? Ask a Knight about admission. (Opens: Guild Roster)
 
 ## Initiate
 

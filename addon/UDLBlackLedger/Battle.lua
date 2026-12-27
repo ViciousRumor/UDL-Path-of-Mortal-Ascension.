@@ -66,10 +66,12 @@ function ns.receiveBattle(db, r, sender, roster, now)
             local n, have = tonumber(res:match("(%d+)$")), old.res and tonumber(old.res:match("(%d+)$")) or -1
             if n > have then old.res = res end
         end
-        if at <= old.at then return "battle-known", r.id end
+        -- 0.253.0: called off is the last word, whichever of two messages comes first.
+        local off = r.status == "Off" and old.status ~= "Off"
+        if at <= old.at and not off then return "battle-known", r.id end
         -- An accepted battle keeps its terms: only its state may change.
         if old.status == "Off" then return nil, "called off" end
-        old.status, old.at, old.accepter = r.status, at, trim(r.accepter) ~= "" and trim(r.accepter) or nil
+        old.status, old.at, old.accepter = r.status, math.max(at, old.at), trim(r.accepter) ~= "" and trim(r.accepter) or nil
         return "battle", r.id
     end
     list[r.id] = {id = r.id, by = trim(r.by), guild = trim(r.guild):sub(1, 40), zone = trim(r.zone):sub(1, 60), map = whole(r.map, 0, 99999), x = whole(r.x, 0, 10000) / 10000,
