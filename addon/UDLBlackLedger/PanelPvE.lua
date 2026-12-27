@@ -1486,7 +1486,8 @@ function G.groupFill()
         b:SetWidth(w)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 - more or -44) - (row - 1) * 24)
-        b:SetText(on and ("> " .. text) or text)
+        b:SetText(text)
+        b.udlPick, b.udlFirst = on and true or false, false
         b.act, b.closes = act, closes
         b:Show()
     end
@@ -1498,6 +1499,7 @@ function G.groupFill()
         f.line:SetText(safeText(q.line))
         more = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 26))
         for i, x in ipairs(q.buttons) do put(1, i, #q.buttons, x[1], x[2], true) end
+        if G.boxYes(q.buttons) then f.buttons[1].udlFirst = true end
         rows = 1.4
     elseif f.kind == "wipe" then
         f.title:SetText("What went wrong?")
@@ -1538,7 +1540,7 @@ function G.groupFill()
     for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
     f:SetHeight(50 + rows * 24 + more)
     pcall(G.lookPanel, f, f.bg)
-    for i = 1, n do pcall(G.skin, f.buttons[i]) end
+    for i = 1, n do G.boxLook(f.buttons[i], f.buttons[i].udlPick, f.buttons[i].udlFirst) end
 end
 -- Show the box, unless the member wants the questions on the tracker only.
 function G.groupAsk(kind, force)

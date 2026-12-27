@@ -659,12 +659,12 @@ function G.refreshCalendar()
         color = ns.MODERN_COLORS.gold, head = true, right = "Realm time " .. now:sub(12, 16) .. G.ownText(now)}}
     local blizzard = G.blizzardOn(y, m, dd)
     local brief = week and #(blizzard or {}) == 0   -- a short window leaves out what has nothing to say
-    if not brief then segs[#segs+1] = {text = "In the game today", color = {.94, .84, .56}, band = {.42, .30, .14, .30}} end
+    if not brief then segs[#segs+1] = {text = "In the game today", color = {.847, .773, .655}, band = {.42, .30, .14, .30}} end
     if brief then
     elseif blizzard == nil then segs[#segs+1] = {text = "  This game client has no in-game calendar to read from."}
     elseif #blizzard == 0 then segs[#segs+1] = {text = "  Nothing listed.", color = {.66, .61, .54}}
     else for _, title in ipairs(blizzard) do segs[#segs+1] = {text = "  • " .. safeText(title), color = ns.MODERN_COLORS.gold} end end
-    segs[#segs+1] = {text = "Guild events this day", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
+    segs[#segs+1] = {text = "Guild events this day", color = {.847, .773, .655}, band = {.42, .30, .14, .30}}
     local indexOf = {}
     for i, e in ipairs(events) do indexOf[e] = i end
     local function eventRow(e, when, where)
@@ -686,7 +686,7 @@ function G.refreshCalendar()
     for _, e in ipairs(todays) do eventRow(e, e.startsAt:sub(12, 16), "day") end
     -- Every guild event still to come, so none is missed in another month.
     if #events > 0 then
-        segs[#segs+1] = {text = "Upcoming guild events (select one to open it)", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
+        segs[#segs+1] = {text = "Upcoming guild events (select one to open it)", color = {.847, .773, .655}, band = {.42, .30, .14, .30}}
         for _, e in ipairs(events) do eventRow(e, e.startsAt, "up") end
     end
     if (G.hiddenCancelled or 0) > 0 and not db.ui.showCancelled then
@@ -2274,6 +2274,9 @@ G.WF_PLACE, G.WF_TEXT, G.WF_MUTED = "  |cffe8d9c1", "  |cFFe8d9c1", "  |cffc4b39
 G.FIG_AREAS = {worldpvp = "UDLBlackLedgerWorldPvpScroll", souls = "UDLBlackLedgerSoulsScroll", battlegrounds = "UDLBlackLedgerBattlegroundsScroll"}
 G.FIG_TALL = 44
 -- Dungeons and raids: the pills that choose the part shown, and the heads of each part's table.
+-- The words that say no: the button before one of these, in a pair, is a pop-up's main button.
+G.BOX_NO = {["Not now"] = true, ["Pass"] = true, ["Not yet"] = true, ["No thanks"] = true, ["Later"] = true, ["Not this time"] = true,
+    ["Decline"] = true, ["Close"] = true, ["Remove"] = true}
 G.RUNS_PARTS = {{"all", "Everything"}, {"mine", "My runs"}, {"guild", "Guild runs"}, {"fastest", "Fastest clears"}}
 G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, guild = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"},
     fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"}}
@@ -3186,7 +3189,7 @@ G.undoBtn:SetScript("OnClick", function() status:SetText(G.undoNow()) end)
 G.undoBtn:SetScript("OnEnter", function(self)
     if not (GameTooltip and G.undoPending) then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine("Take back: " .. tostring(G.undoPending.name), .94, .84, .56)
+    GameTooltip:AddLine("Take back: " .. tostring(G.undoPending.name), .847, .773, .655)
     GameTooltip:AddLine("It has not been sent yet. Your records go back as they were.", .95, .90, .82, true)
     GameTooltip:Show()
 end)
@@ -6904,7 +6907,7 @@ end
 G.bannerTitle = frame:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
 G.bannerTitle:SetPoint("LEFT", frame.emblem, "RIGHT", 12, 0)
 G.bannerTitle:SetText("THE BLACK LEDGER")
-detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerTitle, size = 20, obj = "UDLFontNormalLarge", color = {.94, .84, .56}}
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerTitle, size = 20, obj = "UDLFontNormalLarge", color = {.847, .773, .655}}
 G.miniBar = CreateFrame("Button", "UDLBlackLedgerMiniBar", UIParent)
 G.miniBar:SetSize(196, 52)
 G.miniBar:SetPoint("TOP", UIParent, "TOP", 0, -120)
@@ -6942,7 +6945,7 @@ G.miniBar.count:SetTextColor(1, .35, .3)
 G.miniBar:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("The Black Ledger", .94, .84, .56)
+    GameTooltip:AddLine("The Black Ledger", .847, .773, .655)
     GameTooltip:AddLine(self.waiting:GetText() or "", ns.bodyText())
     GameTooltip:Show()
 end)

@@ -6,7 +6,7 @@ setfenv(1, ns.panelEnv)
 -- Shared by all of it ---------------------------------------------------------------------------------------------------
 function G.ulOn(key) return db and db.ui and me and G.featureOn(key) or false end
 function G.ulOff(key) return ns.FEATURE_BY[key].head and G.pveOffLine(key) or ns.FEATURE_BY[key].name .. " is off in Settings, Feature switches" end
-function G.ulGold() return {.94, .84, .56} end
+function G.ulGold() return {.847, .773, .655} end
 function G.ulMuted() return {.66, .61, .54} end
 -- "Morth, Bone and 3 more"
 function G.ulNames(list, most)

@@ -1454,7 +1454,7 @@ function G.drawTracker(key)
             -- With a color blind palette, a danger line says so with a mark as well.
             local words = ns.paletteNow and row[2] == "red" and ("! " .. row[1]) or row[1]
             fs:SetText(ns.streamText and ns.streamText(words) or words)
-            if row[2] == "gold" then fs:SetTextColor(.94, .84, .56)
+            if row[2] == "gold" then fs:SetTextColor(.847, .773, .655)
             elseif row[2] == "red" then fs:SetTextColor(ns.hue("bad", 1, .45, .40))
             else fs:SetTextColor(.90, .86, .79) end
             fs:Show()

@@ -64,6 +64,7 @@ function G.itemTips()
         t.x = CreateFrame("Button", nil, t.head, "UIPanelCloseButton")
         t.x:SetSize(18, 18)
         t.x:SetPoint("RIGHT", t.head, "RIGHT", 0, 0)
+        G.lookClose(t.x)
         t.x:SetScript("OnClick", function() G.itemClose(t) end)
         G.itemTip[i] = t
     end
@@ -187,7 +188,14 @@ function G.itemTitle(f, x)
         local a, b = nil, nil
         if name ~= "" then a, b = text:find(name, 1, true) end
         f.title:SetText(a and text:sub(1, a - 1) .. link .. text:sub(b + 1) or link)
-    else G.itemLater(ask) end
+    else
+        -- The game has not read it yet, or only its name was typed: in brackets, so it still looks like what it is.
+        local text, name = tostring(f.title:GetText() or ""), safeText(x.item or "")
+        local a, b = nil, nil
+        if name ~= "" then a, b = text:find(name, 1, true) end
+        if a and text:sub(a - 1, a - 1) ~= "[" then f.title:SetText(text:sub(1, a - 1) .. "[" .. name .. "]" .. text:sub(b + 1)) end
+        G.itemLater(ask)
+    end
     if not f.link then f.link = G.itemHit(f) end
     f.link.item = x
     f.link:ClearAllPoints()

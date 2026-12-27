@@ -11506,7 +11506,7 @@ do
     local f = VP.foldOffer()
     local offered = VP.foldList and #VP.foldList or 0
     if offered > 0 then
-        check(f.shown and f.title.text:find("you never opened this month", 1, true), "the monthly question names how many")
+        check(f.shown and f.title.text:find("never opened this month", 1, true), "the monthly question names how many")
         f.yes.scripts.OnClick(f.yes)
         check(not f.shown and vdb.ui.folded and next(vdb.ui.folded) ~= nil, "Fold them away folds them")
         check(vns.unfold(vdb.ui) == offered, "Bring them back brings every folded screen back")
@@ -16892,7 +16892,7 @@ do
     G.setTracker("lfg", true); G.trackerUseTick()
     s.trackerUse.lfg.used, s.trackerUse.lfg.days, s.foldAskedAt = env.time() - 40 * 86400, 12, nil
     check(G.foldOffer() and G.foldAnswer(false):find("Asked again in a month", 1, true) and G.trackerShown("lfg") and not G.foldOffer(), "Keep them keeps it, and waits a month")
-    check(ns.TEST_BY.foldaway.run() and G.foldFrame.title.text == "Fold away 1 screen and 1 tracker you did not use this month?", "/bl test foldaway shows both")
+    check(ns.TEST_BY.foldaway.run() and G.foldFrame.title.text == "Fold away 1 screen and 1 tracker not used this month?", "/bl test foldaway shows both")
     G.foldFrame.no.scripts.OnClick(G.foldFrame.no)
     G.setTracker("lfg", keep.shown)
     s.trackerUse, s.foldedTrackers, s.foldAskedAt, s.openedSince, s.trackersOff, u.lfg.minimized = keep.use, keep.folded, keep.asked, keep.since, keep.off, keep.mini
@@ -18179,9 +18179,24 @@ function PVE.box(c)   -- every word in the box now
     out[1] = tostring(f.title:GetText()) .. "\n" .. (f.line:IsShown() and tostring(f.line:GetText()) or "")
     for _, r in ipairs(f.rows) do
         if r.fs:IsShown() then out[#out+1] = tostring(r.fs:GetText()) end
-        for _, b in ipairs(r.btn) do if b:IsShown() then out[#out+1] = "[" .. tostring(b:GetText()) .. "]" end end
+        for _, b in ipairs(r.btn) do if b:IsShown() then out[#out+1] = (b.udlOpen and "[> " or "[") .. tostring(b:GetText()) .. "]" end end
     end
     return table.concat(out, "\n")
+end
+-- 0.253.0: the pop-ups look like the window: heading font, the addon's x, round text boxes, a pick in soft red, one main button.
+function PVE.looks(c)
+    local G = c.ns.panelEnv.G
+    local f, main = G.box, 0
+    local file, head = f.title:GetFont(), G.fontFiles()
+    check(not head or file == head, "the title has the heading font: " .. tostring(file))
+    check(f.close.lookIcon ~= nil, "the close button is the addon's x")
+    for _, x in pairs(f.inputs) do if x:IsShown() and rawget(x, "Left") then check(rawget(x, "udlSkinned") == true, "its text box is round") end end
+    for _, r in ipairs(f.rows) do for _, b in ipairs(r.btn) do if b:IsShown() then
+        check(not tostring(b:GetText()):find("^> "), "no mark before " .. tostring(b:GetText()))
+        if b.udlMain then main = main + 1; check(not b.udlOpen, "a pick is not the main button") end
+    end end end
+    check(main <= 1, "one main button at most: " .. main)
+    return main
 end
 function PVE.press(c, text, near)   -- the first button with this text, in the row whose words hold near
     local f = c.ns.panelEnv.G.box
@@ -18572,7 +18587,7 @@ do
     do
         G.pveSet("loot-edge", 2); G.pveSet("loot-mats", 1); local ev = pdb().events["EV-practice-raid"]
         G.rlRuleBox(ev); PVE.has(PVE.box(rumor), "Members before guests. Crafting materials: rolled at the end"); PVE.press(rumor, "Pick", "Soft Reserve with bonus")
-        G.pveSet("loot-edge", 0); G.pveSet("loot-mats", 0); local r1 = rns.raidRule(pdb(), ev.id); check(r1.edge == 2 and r1.mats == 1, "kept with the rule")
+        G.pveSet("loot-edge", 0); G.pveSet("loot-mats", 0); local r1 = rns.raidRule(pdb(), ev.id); check(r1.edge == 2 and r1.mats == 1, "kept with the rule"); G.rlRuleBox(ev); PVE.has(PVE.box(rumor), "[> Pick]"); G.pveSet("loot-edge", 2); G.pveSet("loot-mats", 1); G.rlRuleBox(ev); PVE.has(PVE.box(rumor), "[> Picked]"); PVE.press(rumor, "Picked"); G.pveSet("loot-edge", 0); G.pveSet("loot-mats", 0)
         G.rlRuleBox(ev); PVE.lacks(PVE.box(rumor), "Crafting materials"); G.boxHide(); PE.refresh(); PVE.has(PVE.cal(rumor), "Members before guests. Crafting materials: rolled at the end")
         PVE.step(G.practiceRaidLoot, "Pick the loot addon this raid uses"); check(G.boxIs("raidaddon"), "its box")
         check(PVE.press(rumor, "Pick", "None, the Black Ledger") and not G.boxIs("raidaddon"), "picked"); PE.refresh(); PVE.has(PVE.cal(rumor), "Loot addon: None, the Black Ledger\n[Change]")
@@ -18863,7 +18878,7 @@ do
     G.rlReserve(ev, {{item = "Mine"}})
     for _, rule in ipairs({"dkp", "lc"}) do
         local words = rule == "dkp" and "You have 0 raid points\n[I want it]\n[Pass]" or "Say if you want it\n[I want it]\n[Pass]"
-        PVE.has(put(rule, "Test Ring"), words); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
+        PVE.has(put(rule, "Test Ring"), words); check(PVE.looks(rumor) == 1, "one main button"); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
         check(PVE.press(rumor, "I want it") and G.rl.need[my] == true and G.boxIs("raidlead"), rule .. ": asked, and the box stays")
         PVE.has(PVE.box(rumor), "[> I want it]\n[Pass]"); PVE.has(PVE.box(rumor), PE.me .. (rule == "dkp" and ": 0 points\n[Give]" or ": 0 votes\n[Vote]\n[Give]")); PVE.has(PE.status:GetText(), "Your name is on the list")
         check(PVE.press(rumor, "Pass") and G.rl.need[my] == false and G.boxIs("raidlead"), rule .. ": passed"); PVE.has(PVE.box(rumor), "[I want it]\n[> Pass]"); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
@@ -18885,7 +18900,7 @@ do
         G.rl = nil; G.practiceHear(mate, "udl.raid-reserve", {event = ev, items = {{i = "Theirs"}}, when = G.realmNow()})
         PVE.has(put(rule, "Theirs"), "They reserved it and roll\n" .. mate .. ": no roll yet"); PVE.lacks(PVE.box(rumor), "[Roll]"); PVE.lacks(PVE.box(rumor), "[Pass]"); G.rlOver()
     end
-    PVE.has(put("souls", "Test Helm"), "[Pay and roll]"); PVE.lacks(PVE.box(rumor), "I want it"); PVE.lacks(PVE.box(rumor), "[Roll]"); G.rlOver()
+    PVE.has(put("souls", "Test Helm"), "[Pay and roll]"); PVE.looks(rumor); G.rlRuleBox(rumor.ns.panelEnv.db.events[ev] or {id = ev, title = "Test", startsAt = G.realmNow()}); PVE.looks(rumor); PVE.has(PVE.box(rumor), "[> "); G.rlReserveBox(ev); PVE.looks(rumor); G.rlBook("items"); PVE.looks(rumor); PVE.has(PVE.box(rumor), "[> Items]"); PVE.lacks(PVE.box(rumor), "I want it"); PVE.lacks(PVE.box(rumor), "[Roll]"); G.rlOver()
     PVE.close(rumor)
     -- Three real addons: what the leader asks reaches the others, and all have the same order.
     local cs, keep, heard = {rumor, vigil, morth}, {}, {}
@@ -20349,7 +20364,7 @@ do
     PVE.step(G.practiceWanted, "you picked Longest wait goes first"); PVE.has(track(), "Practice Blade: "); PVE.has(track(), " 6, " .. rns.shortName(PE.me) .. " 3, "); check(G.ltRow()[1]:find("Longest wait goes first", 1, true) and G.ltRow()[1]:find("All agree", 1, true), "agreed: " .. G.ltRow()[1])
     PVE.step(G.practiceWanted, "the boss fell"); check(G.ltBar.shown and G.ltBar.text:GetText():find("Loot: Longest wait goes first\nPractice Blade: ", 1, true), "beside the roll: " .. tostring(G.ltBar.text:GetText())); G.ltShow(5, 1); check(not G.ltBar.text:GetText():find("\n", 1, true), "another rule stands alone")
     local labels = {}; G.ltFill(function(row, col, cols, name) labels[#labels+1] = row .. "/" .. col .. "/" .. cols .. " " .. name end, 0); check(table.concat(labels, ",") == "1/1/2 Need to wear,1/2/2 One Need each,2/1/2 All Greed,2/2/2 Ask first,3/1/1 Longest wait goes first,4/1/1 Say it in party chat", "the fifth rule has a row of its own: " .. table.concat(labels, ","))
-    G.groupAsk("pace", true); check(G.groupFrame.shown and G.groupFrame.buttons[15]:IsShown() and G.groupFrame.buttons[14]:GetText() == "> Longest wait goes first", "the group box holds them all: " .. tostring(G.groupFrame.buttons[14]:GetText())); G.groupFrame:Hide()
+    G.groupAsk("pace", true); check(G.groupFrame.shown and G.groupFrame.buttons[15]:IsShown() and G.groupFrame.buttons[14]:GetText() == "Longest wait goes first" and G.groupFrame.buttons[14].udlOpen, "the group box holds them all: " .. tostring(G.groupFrame.buttons[14]:GetText())); G.groupFrame:Hide()
     PVE.step(G.practiceWanted, "It left your list by itself"); heard("wantgot: You have Practice Blade after 3 runs. It is off your Wanted gear"); check(#rns.wants(PE.db) == 0, "off the list")
     -- Who can use this.
     PVE.step(G.practiceWhoUse, "sample gear lies in your bags"); PVE.has(PVE.box(rumor), "Practice Boots, from level 55\n    Ashgrave, Rogue 60\n[Whisper]"); PVE.has(PVE.box(rumor), "    Duskhelm, Paladin 60, wants it"); PVE.lacks(PVE.box(rumor), "Practice Robe")

@@ -174,6 +174,40 @@ end
 
 -- The small box of the PvE build: a title, a line, and rows of words and buttons. ------------------------------------
 -- spec: key, title, line, rows() -> {{text, color, buttons = {{text, fn, closes, lit, tip}}} or {input = name, hint, value, ok, fn}}.
+-- 0.253.0: a button with main = true (or an input's main = true for its button) is the box's one crimson button.
+-- The title of a pop-up: the heading font of the window, one step smaller, as on the trackers.
+function G.headFont(fs)
+    local head = G.fontFiles()
+    local base = _G.UDLFontNormal
+    local _, size, flags = nil, nil, nil
+    if base and base.GetFont then _, size, flags = base:GetFont() end
+    if head then fs:SetFont(head, math.max(8, (tonumber(size) or 12) - 1), flags or "") elseif base then fs:SetFontObject(base) end
+    fs:SetTextColor(ns.goldText())
+end
+-- The look of one button in a pop-up: crimson when it is the main one, soft red with a gold line when it is the pick.
+function G.boxLook(b, picked, main)
+    b.udlMain = main and not picked or nil
+    pcall(G.skin, b)
+    G.openPill(b, picked)
+    if b.udlBorder then pcall(G.paintSkin, b) end
+end
+-- The first of a yes and no pair is the main one. Equal choices have none.
+function G.boxYes(btns)
+    return #btns > 1 and G.BOX_NO[btns[#btns][1]] and btns[1] or nil
+end
+-- Which button of these rows is the main one.
+function G.boxMain(list)
+    local pair, only, all = nil, nil, 0
+    for _, r in ipairs(list) do
+        if r.input and r.ok then
+            all, only = all + 1, r
+            if r.main then return r end
+        end
+        for _, d in ipairs(r.buttons or {}) do all = all + 1; if d.main then return d end end
+        if not r.text and not r.input and r.buttons then pair = pair or G.boxYes(r.buttons) end
+    end
+    return pair or all == 1 and only or nil
+end
 function G.boxMake()
     if G.box then return G.box end
     local f = CreateFrame("Frame", "UDLBlackLedgerPveBox", UIParent)
@@ -196,7 +230,6 @@ function G.boxMake()
     f.bg:SetVertexColor(.051, .047, .043, .96)
     f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOPLEFT", 12, -10)
-    f.title:SetTextColor(.847, .773, .655)
     f.title:SetWidth(346)   -- 0.252.0: a long name takes a second line and never runs under the close button
     f.title:SetJustifyH("LEFT")
     f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
@@ -271,6 +304,7 @@ function G.boxFill()
     if not s then return end
     local ok, rows = pcall(s.rows)
     if not ok or not rows then return G.boxHide() end
+    G.headFont(f.title)
     f.title:SetText(type(s.title) == "function" and s.title() or s.title)
     G.itemTitle(f, s.item and s.item())
     local line = type(s.line) == "function" and s.line() or s.line
@@ -298,7 +332,7 @@ function G.boxFill()
     if pages > 1 then
         list[#list+1] = {text = ("Page %d of %d"):format(f.page, pages), buttons = {{"Back", function() f.page = f.page - 1 end}, {"More", function() f.page = f.page + 1 end}}}
     end
-    local y, W = 32 + down, 390
+    local y, W, main = 32 + down, 390, G.boxMain(list)
     -- 0.182.1: one width for the buttons beside the lines. Too wide for the box: one width for each place from the right.
     local count, wide, places, quarter, names = 0, 52, {}, 1, 0
     for _, r in ipairs(list) do
@@ -317,30 +351,30 @@ function G.boxFill()
     if line then y = y + math.max(14, (tonumber((f.line:GetStringHeight())) or 12) + 4) end
     for i, r in ipairs(list) do
         local row = G.boxRow(i)
-        local btns, right = r.buttons or {}, W - 10
+        local btns, right = r.buttons or {}, W - 12
         if r.input then
             local x = G.boxInput(r.input)
             if not x.used and x.of ~= s then x.of = s; x:SetText(r.value or "") end
             x.used = true
-            btns = r.ok and {{r.ok, r.fn, r.closes, nil, r.tip}} or {}
+            btns = r.ok and {{r.ok, r.fn, r.closes, nil, r.tip, main = main == r}} or {}
             x.enter = r.ok and function() G.pveDo(r.fn); G.boxFill() end or nil
             r.text = r.hint
         end
         local full = not r.text and #btns > 0
         -- A row of buttons alone: two stand over four, and three over four leave the last place free.
         local cols = full and (quarter % #btns == 0 and #btns or quarter) or 1
-        local each = full and (W - 20 - (cols - 1) * 4) / cols or nil
-        if full then right = 10 + #btns * (each + 4) - 4 end
+        local each = full and (W - 24 - (cols - 1) * 4) / cols or nil
+        if full then right = 12 + #btns * (each + 4) - 4 end
         for j = #btns, 1, -1 do
             local d, b = btns[j], G.boxBtn(row, j)
             local w = each or same and wide or places[#btns - j + 1]
-            b:SetText(d[4] and "> " .. d[1] or d[1])
+            b:SetText(d[1])
             b:SetWidth(w)
             b.act, b.closes, b.tip = d[2], d[3], d[5]
             b:ClearAllPoints()
             b:SetPoint("TOPRIGHT", f, "TOPLEFT", right, -y)
             b:Show()
-            pcall(G.skin, b)
+            G.boxLook(b, d[4], d.main or d == main)
             right = right - w - 4
         end
         for j = #btns + 1, #row.btn do row.btn[j]:Hide() end
@@ -353,12 +387,13 @@ function G.boxFill()
             row.fs:SetWidth(math.max(1, label))
             x:ClearAllPoints()
             x:SetPoint("TOPLEFT", f, "TOPLEFT", 18 + label, -y)
-            x:SetWidth(math.max(60, room - label - 8))
+            x:SetWidth(math.max(60, room - label - (#btns > 0 and 8 or 4)))   -- alone it ends where the buttons end
             x:Show()
+            pcall(G.skinInput, x)
         else row.fs:SetWidth(math.max(1, room)) end
         if row.fs.SetWordWrap then row.fs:SetWordWrap(r.item ~= nil) end   -- a long item name takes a second line
         row.fs:SetText(r.text or "")
-        local c = r.color or {.92, .88, .82}
+        local c = r.color or ns.MODERN_COLORS.text
         row.fs:SetTextColor(c[1], c[2], c[3])
         row.fs:SetShown(r.text ~= nil)
         G.itemRow(f, row, r.text and r.item, y, room)
@@ -492,14 +527,19 @@ function G.rlLeads(event, r)
     r = r or ns.raidRule(db, event)
     return r ~= nil and (G.pveIC() or ns.reserveRule(r.rule) and (ns.sameName(r.org, me) or G.rpJob(event, "loot"))) or false
 end
-function G.rlPick(e, key)
-    assert(G.rlOn(), G.pveOffLine("raidloot"))
-    assert(G.pveIC(), "Only Inner Council picks a raid's loot rule")
+-- The rule as it would be written now, and whether the raid has exactly that already.
+function G.rlNewRule(e, key)
     local old = ns.raidRule(db, e.id)
     local new = {rule = key, n = ns.pveNum(db, "sr-items"), bonus = ns.pveNum(db, "sr-bonus"), price = ns.pveNum(db, "roll-souls"), top = ns.pveNum(db, "roll-top"), edge = ns.pveNum(db, "loot-edge"), mats = ns.pveNum(db, "loot-mats"), starts = e.startsAt}
     -- 0.252.0: the same rule again is not sent. After the event moved it is, as the rule keeps the start.
     local same = old ~= nil
     for k, v in pairs(new) do if same and (old[k] or (k == "edge" or k == "mats") and 0) ~= v then same = false end end
+    return new, same, old
+end
+function G.rlPick(e, key)
+    assert(G.rlOn(), G.pveOffLine("raidloot"))
+    assert(G.pveIC(), "Only Inner Council picks a raid's loot rule")
+    local new, same, old = G.rlNewRule(e, key)
     if same then G.boxHide("raidrule") return ns.RAID_RULE_BY[key].name .. " is already the rule" end
     new.event, new.when, new.title, new.place, new.org, new.at = e.id, G.realmNow(), e.title, e.place, e.organizer, math.max(G.serverNow(), old and old.at + 1 or 0)
     local info = G.pvePost("udl.raid-rule", new)
@@ -513,10 +553,10 @@ function G.rlRuleBox(e)
         rows = function()
             local out = {}
             for _, def in ipairs(ns.RAID_RULES) do
-                out[#out+1] = {text = def.name .. ": " .. def.line, buttons = {{late and "Change" or "Pick", function() return G.rlPick(e, def.key) end, true, r and r.rule == def.key, def.line}}}
+                out[#out+1] = {text = def.name .. ": " .. def.line, buttons = {{r and r.rule == def.key and select(2, G.rlNewRule(e, def.key)) and "Picked" or late and "Change" or "Pick", function() return G.rlPick(e, def.key) end, true, r and r.rule == def.key, def.line}}}
             end
             local extra = ns.lootExtraLine(ns.pveNum(db, "loot-edge"), ns.pveNum(db, "loot-mats"))
-            if extra then out[#out+1] = {text = extra, color = {.94, .84, .56}} end
+            if extra then out[#out+1] = {text = extra, color = {.847, .773, .655}} end
             return out
         end})
 end
@@ -575,14 +615,14 @@ function G.rlEventRows(e)
     local r, out = ns.raidRule(db, e.id), {}
     if e.cancelled or e.kind ~= "Raid" and not r then return out end
     local _, name, does = ns.raidRuleLine(r)
-    if not G.rlOn() then return r and {{text = "Loot rule: " .. name, color = {.94, .84, .56}}, {text = does}} or out end
+    if not G.rlOn() then return r and {{text = "Loot rule: " .. name, color = {.847, .773, .655}}, {text = does}} or out end
     local late = G.realmNow() >= e.startsAt
     if not r then
         if G.pveIC() then out[1] = {text = "Loot rule: not picked yet", buttons = {{"Pick a rule", function() G.rlRuleBox(e) end, "Inner Council picks one rule. It shows here before anyone signs up"}}}
         elseif ns.sameName(e.organizer, me) then out[1] = {text = "Loot rule: not picked yet. Inner Council picks it"} end
         return G.rlAddonRow(e, out)
     end
-    out[1] = {text = "Loot rule: " .. name .. (late and ". Locked" or ""), color = {.94, .84, .56},
+    out[1] = {text = "Loot rule: " .. name .. (late and ". Locked" or ""), color = {.847, .773, .655},
         buttons = G.pveIC() and {{"Change", function() G.rlRuleBox(e) end, late and "The raid has started. A change is shown to everyone" or "Free to change until the start"}} or nil}
     out[2] = {text = does}
     if r.late then out[#out+1] = {text = ns.raidLateLine(r), color = {.94, .60, .45}} end
@@ -648,7 +688,7 @@ function G.rlReserveBox(event)
             end}}}
         end
         if #mine < r.n or r.n == 1 then
-            out[#out+1] = {input = "Reserve", hint = "Item name or link", ok = "Reserve", fn = function()
+            out[#out+1] = {input = "Reserve", hint = "Item name or link", ok = "Reserve", main = true, fn = function()
                 local msg = G.rlReserveAdd(event, G.boxText("Reserve"))
                 G.box.inputs.Reserve:SetText("")
                 return msg
@@ -883,6 +923,8 @@ function G.rlSay(text, link, name)
 end
 -- A member who reserved the item and passes says so, so nobody waits for their roll.
 function G.rlNote(x) return x.passes and (x.score and x.note .. ", passes" or "passes") or x.note end
+-- Someone rolled, asked or has votes, so giving it is the next step.
+function G.rlSure(x, up) return x.score ~= nil and (up.rule ~= "lc" or x.score > 0) end
 function G.rlLeadBox(event)
     local r = ns.raidRule(db, event)
     return G.pveBox({key = "raidlead", title = function() return G.rl and G.rl.event == event and not G.rl.done and safeText(G.rl.item) or "Who should get it" end,
@@ -890,7 +932,7 @@ function G.rlLeadBox(event)
         local up, out = G.rl, {}
         if not (up and up.event == event and not up.done) then
             for _, s in ipairs(G.rlSeen or {}) do local n, id = ns.itemFrom(s); out[#out+1] = {text = safeText(n or s), item = {item = n, id = id, tail = ns.itemTail(s)}, buttons = {{"Put up", function() return G.rlUp(event, s) end}}} end
-            out[#out+1] = {input = "Item", hint = "Item name or link", ok = "Put up", fn = function() return G.rlUp(event, G.boxText("Item")) end}
+            out[#out+1] = {input = "Item", hint = "Item name or link", ok = "Put up", main = true, fn = function() return G.rlUp(event, G.boxText("Item")) end}
             if r and r.rule == "souls" then
                 out[#out+1] = {text = ("The next item costs %d Souls to roll"):format(G.rlPrice(event, G.rlTop == true)),
                     buttons = {{"Top item", function() G.rlTop = not G.rlTop end, nil, G.rlTop == true, "A top item costs more Souls to roll"}}}
@@ -898,7 +940,7 @@ function G.rlLeadBox(event)
             return out
         end
         local rows, tie, open = G.rlRows()
-        out[1] = {text = "Who should get it", color = {.94, .84, .56}, buttons = {{"Say it", G.rlCall, nil, nil, "Tells the raid chat who rolls or asks"}, {"Drop", function() G.rlOver(); return "Nothing is up" end, nil, nil, "Takes the item down. Nothing is written"}}}
+        out[1] = {text = "Who should get it", color = {.847, .773, .655}, buttons = {{"Say it", G.rlCall, nil, nil, "Tells the raid chat who rolls or asks", main = not (rows[1] and G.rlSure(rows[1], up))}, {"Drop", function() G.rlOver(); return "Nothing is up" end, nil, nil, "Takes the item down. Nothing is written"}}}
         -- 0.252.0: whoever puts an item up may ask for it like everyone, with the same words as in G.rlItemBox.
         local mine, again = up.need[ns.lowName(me)], tie and up.rule ~= "lc" and G.rlAgain(rows)
         local pass = {"Pass", function() return G.rlNeed(false) end, nil, mine == false}
@@ -921,10 +963,10 @@ function G.rlLeadBox(event)
         end
         if tie then
             out[#out+1] = {text = up.rule == "lc" and "The votes are even" or G.rlTieText(rows), color = {.94, .60, .45}}
-            if again then out[#out+1] = {text = again, color = {.94, .84, .56}, buttons = {{"Roll", G.rlRoll}, pass}} end
+            if again then out[#out+1] = {text = again, color = {.847, .773, .655}, buttons = {{"Roll", G.rlRoll}, pass}} end
         end
         for i, x in ipairs(rows) do
-            local b = {{"Give", function() return G.rlGive(x.who, x.why) end}}
+            local b = {{"Give", function() return G.rlGive(x.who, x.why) end, main = i == 1 and G.rlSure(x, up)}}
             if up.rule == "lc" then table.insert(b, 1, {"Vote", function() return G.rlVote(x.who) end, nil, up.votes[ns.lowName(me)] ~= nil and ns.sameName(up.votes[ns.lowName(me)], x.who)}) end
             out[#out+1] = {text = safeText(x.who) .. ": " .. G.rlNote(x), color = i == 1 and x.score and {.60, .85, .55} or nil, buttons = b}
         end
@@ -1009,7 +1051,7 @@ function G.rlItemBox()
         local mine = up.need[ns.lowName(me)]
         local again = tie and up.rule ~= "lc" and G.rlAgain(rows)
         if again then
-            out[1] = {text = again, color = {.94, .84, .56}}
+            out[1] = {text = again, color = {.847, .773, .655}}
             out[2] = {buttons = {{"Roll", G.rlRoll}, {"Pass", function() return G.rlNeed(false) end, true}}}
         elseif up.rule == "souls" then
             local rolled, said = G.rlMyPay(up)
@@ -1239,7 +1281,7 @@ function G.rlPointsBox(event)
     return G.pveBox({key = "raidpoints", title = function() return ns.ptsWord(db, true) end, line = "For the members in the raid now. Every line stays in the book", rows = function()
         local sum, there, out = ns.raidSum(db, event), #G.rlThere(), {}
         out[1] = {text = sum.come and ("Attending: given to %s"):format(ns.plural(sum.there, "member")) or ("Attending: %d each for %s"):format(ns.pveNum(db, "dkp-come"), ns.plural(there, "member")),
-            buttons = not sum.come and {{"Give", function() return G.rlCome(event) end}} or nil}
+            buttons = not sum.come and {{"Give", function() return G.rlCome(event) end, main = true}} or nil}
         local a = ns.runs(db).active
         for _, b in ipairs(a and a.bosses or {}) do
             if not sum.bosses[ns.raidBoss(b.name)] then out[#out+1] = {text = ("%s: %d each"):format(safeText(b.name), ns.pveNum(db, "dkp-boss")), buttons = {{"Give", function() return G.rlBoss(event, b.name) end}}} end
@@ -1270,7 +1312,7 @@ function G.rlBook(view)
         end
         if G.rlView == "points" then
             local limits, waits = ns.dkpLimits(db)
-            for _, p in ipairs(ns.dkpList(db)) do out[#out+1] = {text = ("%s: %d %s"):format(safeText(p.who), p.pts, ns.ptsWord(db)), color = ns.sameName(p.who, me) and {.94, .84, .56} or nil} end
+            for _, p in ipairs(ns.dkpList(db)) do out[#out+1] = {text = ("%s: %d %s"):format(safeText(p.who), p.pts, ns.ptsWord(db)), color = ns.sameName(p.who, me) and {.847, .773, .655} or nil} end
             if #out == 1 then out[2] = {text = "Nobody has " .. ns.ptsWord(db) .. " yet"} end
             if G.rlMore then table.insert(out, 2, {stay = true, text = "Older lines are still coming, so these totals will change", color = {.94, .60, .45}}) end
             if limits then table.insert(out, 2, {stay = true, text = limits}) end
@@ -1678,7 +1720,7 @@ function G.rpSizeRows(e)
     if not s or s.event ~= e.id then return nil end
     for _, col in ipairs(G.rpCols(s)) do
         local c = G.rpCount(s, col[2])
-        if col[2] == "raid" then out[#out+1] = {stay = true, text = ("R, raid: %d of %d, %s, %s"):format(c.n, e.size, ns.plural(c.Tank, "tank"), ns.plural(c.Healer, "healer")), color = c.n > e.size and {.94, .60, .45} or {.94, .84, .56}}
+        if col[2] == "raid" then out[#out+1] = {stay = true, text = ("R, raid: %d of %d, %s, %s"):format(c.n, e.size, ns.plural(c.Tank, "tank"), ns.plural(c.Healer, "healer")), color = c.n > e.size and {.94, .60, .45} or {.847, .773, .655}}
         elseif col[2] == "bench" then if c.n > 0 then out[#out+1] = {stay = true, text = "-, sitting out: " .. c.n, color = {.77, .70, .60}} end
         elseif c.n > 0 or col[2] == 1 then
             local short = c.Tank == 0 and "no tank" or c.Healer == 0 and "no healer" or c.n > 5 and "too many" or nil
@@ -1973,7 +2015,7 @@ end
 function G.rpEventRows(e)
     local out = {}
     if e.cancelled or e.kind ~= "Raid" or not G.rpOn() then return out end
-    local gold = {.94, .84, .56}
+    local gold = {.847, .773, .655}
     local started, leads, plan = G.realmNow() >= e.startsAt, G.rpLeads(e), ns.raidPlan(db, e.id)
     local signs, again = ns.signList(db, e), ns.pvePart(db, "again")[e.id]
     local mine
@@ -2121,7 +2163,7 @@ function G.rbEventRows(e)
     for _, x in pairs(ns.pvePart(db, "pupils")) do if x.event == e.id and not x.state then asks[#asks+1] = x end end
     table.sort(asks, function(a, b) return a.who < b.who end)
     for _, x in ipairs(asks) do
-        out[#out+1] = {text = safeText(x.who) .. " asks you to be their raid buddy", color = {.94, .84, .56},
+        out[#out+1] = {text = safeText(x.who) .. " asks you to be their raid buddy", color = {.847, .773, .655},
             buttons = {{"Yes", function() return G.rbAnswer(x, true) end, "Their first raid. You answer their questions"}, {"Not this time", function() return G.rbAnswer(x, false) end, "They may ask someone else"}}}
     end
     local sign = db.signups and db.signups[e.id] and db.signups[e.id][ns.lowName(me)]
@@ -2509,7 +2551,7 @@ function G.rrJobsBox(e, boss)
         if #w.members == 0 then out[5] = {text = "Nobody is coming yet"} end
         for _, m in ipairs(w.members) do
             local job = ns.jobOf(w, m.name)
-            out[#out+1] = {text = safeText(m.name) .. ", " .. tostring(m.role) .. (job and ": " .. safeText(job) or ""), color = job and {.94, .84, .56} or nil,
+            out[#out+1] = {text = safeText(m.name) .. ", " .. tostring(m.role) .. (job and ": " .. safeText(job) or ""), color = job and {.847, .773, .655} or nil,
                 buttons = {{job == pen and "Take" or "Give", function() ns.giveJob(w, me, m.name, job == pen and "" or pen) end}}}
         end
         return out

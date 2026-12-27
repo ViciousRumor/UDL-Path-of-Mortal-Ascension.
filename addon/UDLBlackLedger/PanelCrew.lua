@@ -81,7 +81,7 @@ function G.cwPickBox()
         local out, mine = {}, ns.pickBy(db, me, G.serverNow())
         local list = G.cwTonight()
         for i, x in ipairs(list) do
-            out[#out+1] = {text = ("%s: %s, %d online fit"):format(x.place, ns.plural(x.votes, "vote"), x.fit), color = i == 1 and x.votes > 0 and {.94, .84, .56} or nil,
+            out[#out+1] = {text = ("%s: %s, %d online fit"):format(x.place, ns.plural(x.votes, "vote"), x.fit), color = i == 1 and x.votes > 0 and {.847, .773, .655} or nil,
                 buttons = {{"Vote", function() return G.cwVote(x.place) end, false, mine == x.place, "One tap votes. Another tap takes it back"}}}
             local why = {("Level %d to %d"):format(x.from, x.to)}
             local ok, more = false, nil
@@ -166,7 +166,7 @@ function G.cwPairBox()
         for _, p in ipairs(G.cwPairs()) do
             local who = safeText(p.name)
             if p.state == "offer" or p.state == "asks" then
-                out[#out+1] = {text = (p.state == "asks" and "%s agreed. %d runs together" or "You and %s, %d runs together"):format(who, p.runs), color = {.94, .84, .56},
+                out[#out+1] = {text = (p.state == "asks" and "%s agreed. %d runs together" or "You and %s, %d runs together"):format(who, p.runs), color = {.847, .773, .655},
                     buttons = {{"Agree", function() return G.cwPairSay(p.name, true) end, false, nil, "The guild sees the pair once both agree"}, {"Not now", function() return G.cwPairSay(p.name, false) end}}}
             elseif p.state ~= "no" then
                 out[#out+1] = {text = p.state == "pair" and ("You and %s are a good pair, %d runs"):format(who, p.runs) or ("Waiting for %s to agree"):format(who), color = p.state == "pair" and {.56, .88, .60} or nil,
@@ -285,11 +285,11 @@ function G.cwLearnBox()
         local here = G.cwLearnNow()
         if here then
             local n, need = G.cwAgreed()
-            out[#out+1] = {text = ("Your group: %s. %d of %d agreed to go slow"):format(safeText(here.who) .. " learns " .. ns.CREW_WORD[here.role], n, need), color = n >= need and {.56, .88, .60} or {.94, .84, .56},
+            out[#out+1] = {text = ("Your group: %s. %d of %d agreed to go slow"):format(safeText(here.who) .. " learns " .. ns.CREW_WORD[here.role], n, need), color = n >= need and {.56, .88, .60} or {.847, .773, .655},
                 buttons = {{"I agree", G.cwAgree, false, G.gp and G.gp.slowMine, "Agree before you go in"}}}
         end
         if mine then
-            out[#out+1] = {text = ("You learn %s: %s%s"):format(ns.CREW_WORD[mine.role], safeText(mine.place), mine.starts and ", " .. mine.starts or ""), color = {.94, .84, .56}, buttons = {{"Stop", G.cwLearnStop, false, nil, "Takes it off everyone's list"}}}
+            out[#out+1] = {text = ("You learn %s: %s%s"):format(ns.CREW_WORD[mine.role], safeText(mine.place), mine.starts and ", " .. mine.starts or ""), color = {.847, .773, .655}, buttons = {{"Stop", G.cwLearnStop, false, nil, "Takes it off everyone's list"}}}
             local list = ns.learnHelpers(mine)
             for _, h in ipairs(list) do out[#out+1] = {text = G.cwHelperText(h, mine), buttons = G.cwTwo(h.who)} end
             if #list == 0 then out[#out+1] = {text = "Nobody answered yet"} end
@@ -330,7 +330,7 @@ function G.cwEventRows(e)
     local t = ns.learnTeacher(x)
     local mine = ns.sameName(x.who, me)
     local h = x.helpers[ns.lowName(me)]
-    out[1] = {text = ("Learning run: %s %s. %s"):format(mine and "you learn" or safeText(x.who) .. " learns", ns.CREW_WORD[x.role], t and safeText(t.who) .. " teaches" or "Nobody teaches yet"), color = t and {.56, .88, .60} or {.94, .84, .56},
+    out[1] = {text = ("Learning run: %s %s. %s"):format(mine and "you learn" or safeText(x.who) .. " learns", ns.CREW_WORD[x.role], t and safeText(t.who) .. " teaches" or "Nobody teaches yet"), color = t and {.56, .88, .60} or {.847, .773, .655},
         buttons = mine and {{"Stop", G.cwLearnStop}} or {{h and h.how == "teach" and "Not teaching" or "I can teach", function() return G.cwLearnAnswer(x, "teach") end, "You have done this role before"}}}
     return out
 end
@@ -393,7 +393,7 @@ function G.cwGoBox()
         end
         out[1] = {stay = true, buttons = {{"Stay to the end", function() return G.cwGoStay(true) end, false, go and go.stay}, {"Leave after my boss", function() return G.cwGoStay(false) end, false, go and not go.stay}}}
         for _, x in ipairs(G.cwGoes()) do if x ~= go then out[#out+1] = {stay = true, text = safeText(x.name) .. " " .. safeText(ns.goWords(x)), color = x.stay and {.56, .88, .60} or {.88, .62, .50}} end end
-        out[#out+1] = {text = place .. ":", color = {.94, .84, .56}, buttons = not inside and {{"Elsewhere", function() G.groupBook().cwPlace = nil; G.seatPlace = nil; return "Pick the dungeon" end}} or nil}
+        out[#out+1] = {text = place .. ":", color = {.847, .773, .655}, buttons = not inside and {{"Elsewhere", function() G.groupBook().cwPlace = nil; G.seatPlace = nil; return "Pick the dungeon" end}} or nil}
         for _, boss in ipairs(ns.DUNGEON_BOSSES[place].bosses) do
             out[#out+1] = {text = "   " .. boss, buttons = {{"I came for it", function() return G.cwGoPick(boss) end, G.cwBack, go and go.boss == boss}}}
         end

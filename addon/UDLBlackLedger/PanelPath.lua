@@ -1547,7 +1547,7 @@ function G.drawPlanTreeFull()
         head:SetWidth(paneW - 20)
         head:SetJustifyH("LEFT")
         head:SetText(pane.title)
-        head:SetTextColor(.94, .84, .56)
+        head:SetTextColor(.847, .773, .655)
         -- The branch's Favor, like points spent in a talent tree: chosen while planning, verified once approved.
         local branchFavor = 0
         for tier, ids in pairs(panes[pi]) do

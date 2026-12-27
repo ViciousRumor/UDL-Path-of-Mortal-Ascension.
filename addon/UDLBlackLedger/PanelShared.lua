@@ -1212,7 +1212,7 @@ function G.shareAsk()
         G.shareFrame = f
     end
     pcall(G.lookPanel, f, f.bg)
-    pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    G.boxLook(f.yes, false, true); G.boxLook(f.no, false, false)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -1383,7 +1383,7 @@ function G.foldOffer(force)
     local f = G.foldFrame
     if not f then
         f = CreateFrame("Frame", "UDLBlackLedgerFoldAsk", UIParent)
-        f:SetSize(440, 96)
+        f:SetSize(470, 96)
         f:SetPoint("TOP", UIParent, "TOP", 0, -176)
         if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
         f:EnableMouse(true)
@@ -1413,10 +1413,10 @@ function G.foldOffer(force)
     for _, key in ipairs(trackers) do if #names < 3 then names[#names+1] = key == "sample" and "Sample tracker" or (G.TRACKER_BY[key].title .. " tracker") end end
     local all = #list + #trackers
     f.title:SetText(("Fold away %s %s?"):format(G.foldCount(#list, #trackers),
-        #trackers == 0 and "you never opened this month" or #list == 0 and "with nothing new this month" or "you did not use this month"))
+        #trackers == 0 and "never opened this month" or #list == 0 and "with nothing new this month" or "not used this month"))
     f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Profiles brings them back")
     pcall(G.lookPanel, f, f.bg)
-    pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    G.boxLook(f.yes, false, true); G.boxLook(f.no, false, false)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -1838,9 +1838,22 @@ function G.lookIcons()
     G.lookIcon(G.calNext, "right", G.calNext and G.calNext.label)
 end
 
+-- The game's own close button on a pop-up: the addon's x in its place.
+function G.lookClose(b, size)
+    if type(b) ~= "table" or b.lookIcon or not b.GetNormalTexture or b.GetText and tostring(b:GetText() or "") ~= "" then return end
+    G.lookIcon(b, "close", nil, 12)
+    if not b.lookIcon then return end
+    if size then b:SetSize(size, size) end
+    for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
+        local t = b[get] and b[get](b)
+        if type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+    end
+end
 -- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
 function G.lookPanel(f, bg, edges, shadow)
     if not f or not bg then return end
+    G.lookClose(f.close, 24)
+    if f.title then G.headFont(f.title) end   -- 0.253.0: every pop-up has the window's heading font
     local look = G.lookNow()
     if not f.lookFill then
         f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)

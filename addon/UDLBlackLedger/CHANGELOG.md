@@ -13,6 +13,12 @@ Fair play
 - Bone Deck: only the member who dealt the hand closes it.
 - A deed counts as witnessed only when somebody named in its log says so, and never by its own member.
 - One member can no longer fill the guild's lists with made-up names, hunts, claims or vouches.
+- A Mentor or a campaign leader must be a Knight or Inner Council, as the handbook says.
+
+Souls
+- The Draft and Oracle weeks turn over on Monday with every other week. Undo gives a stake back.
+- An alert names what was paid, and the bonus at the daily cap comes once.
+- An Epic offering that was sent back can be offered again.
 
 Your rank
 - Screens, trackers, your Path and your records follow your guild rank at once, up or down.
@@ -30,6 +36,12 @@ Raids, dungeons and battles
 - A member who waited for a place is not called absent.
 - Guild battles and tournaments: called off is final, and the one who wrote it hears the answer.
 - Warbands: the waiting list says so, keeps your place and can be left.
+
+Loot windows and small pop-ups
+- They look like the main window: its title font, its colors, round text boxes and the addon's own x.
+- One crimson button is the next step, such as I want it or Give. Your pick is soft red with a gold line.
+- An item in the title stands in brackets until the game has read it. Then it is the real link.
+- The loot rule in use says Picked.
 
 Screens
 - Cards, lists, tabs and buttons share one left line and one right line. Buttons in a row share one width where they fit.
