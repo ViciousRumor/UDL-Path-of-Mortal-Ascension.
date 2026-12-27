@@ -329,7 +329,7 @@ function G.boxFill()
         local full = not r.text and #btns > 0
         -- A row of buttons alone: two stand over four, and three over four leave the last place free.
         local cols = full and (quarter % #btns == 0 and #btns or quarter) or 1
-        local each = full and math.floor((W - 20 - (cols - 1) * 4) / cols) or nil
+        local each = full and (W - 20 - (cols - 1) * 4) / cols or nil
         if full then right = 10 + #btns * (each + 4) - 4 end
         for j = #btns, 1, -1 do
             local d, b = btns[j], G.boxBtn(row, j)

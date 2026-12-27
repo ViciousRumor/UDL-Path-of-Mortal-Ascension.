@@ -1184,7 +1184,7 @@ function G.shareAsk()
     local f = G.shareFrame
     if not f then
         f = CreateFrame("Frame", "UDLBlackLedgerShareAsk", UIParent)
-        f:SetSize(420, 96)
+        f:SetSize(470, 96)   -- 0.253.0: was 420, its line took a second row at large text
         f:SetPoint("TOP", UIParent, "TOP", 0, -176)   -- 0.228.0: clear of the folded window
         if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
         f:EnableMouse(true)
@@ -1197,7 +1197,7 @@ function G.shareAsk()
         f.title:SetText("Share your place on the Guild Map?")
         f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
-        f.line:SetWidth(390)
+        f.line:SetWidth(450)
         f.line:SetText("Guild members see your dot on their map. Asked once. Settings, Guild Map changes it later")
         f.yes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         f.yes:SetSize(150, 22)
@@ -3347,10 +3347,7 @@ function G.openDateMenu(target, anchor)
     if G.dateMenu:IsShown() and G.dateTarget == target then G.dateMenu:Hide(); return end
     G.closePopups(G.dateMenu)
     G.dateTarget = target
-    G.dateMenu:SetParent(anchor:GetParent())
-    G.dateMenu:ClearAllPoints()
-    G.dateMenu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
-    G.dateMenu:SetFrameLevel(60)
+    G.menuAt(G.dateMenu, anchor, anchor:GetObjectType() == "EditBox" and -6 or 0, 196)
     local y, m = target:GetText():match("^(%d%d%d%d)%-(%d%d)")
     if not y then y, m = G.realmNow():match("^(%d%d%d%d)%-(%d%d)") end
     G.dateMonth = {y = tonumber(y), m = tonumber(m)}
@@ -3589,14 +3586,14 @@ function G.switchPaint(b, word)
     local fs = b.GetFontString and b:GetFontString()
     if type(fs) == "table" then
         fs:ClearAllPoints()
-        if on then fs:SetPoint("RIGHT", b, "RIGHT", -44, 0) else fs:SetPoint("CENTER") end
+        if on then fs:SetPoint("RIGHT", b, "RIGHT", -42, 0) else fs:SetPoint("CENTER") end
     end
     s.waits = G.pagesWait and b:IsVisible() == false or nil
     if s.waits then return end
     if not s.at then
         if not on then return end
         s.at = b:CreateTexture(nil, "BACKGROUND")
-        s.at:SetPoint("RIGHT", -2, 0)
+        s.at:SetPoint("RIGHT", 0, 0)   -- 0.253.0: ends where the buttons end
         s.at:SetSize(36, 18)
         s.fill = ns.skinBox(b, s.at, "BORDER", 2, "Fill")
         s.edge = ns.skinBox(b, s.at, "BORDER", 3, "EdgeSmall")
@@ -4390,12 +4387,18 @@ function G.settingTables(room)
         local spare = room - 8 - lead - sum
         if spare < 0 and lead > 60 then lead, spare = 60, spare + lead - 60 end
         if spare < -6 * buttons then return end
-        local add, x, xs, ws = math.floor(spare / buttons), nil, {}, {}
-        x = room - 8 - sum - add * buttons
+        -- 0.253.0: the buttons' columns are one width where they can be, and the last ends at the edge.
+        local xs, ws, words, wide = {}, {}, {}, 4 * (buttons - 1) + spare
         for i, w in ipairs(need) do
-            ws[i] = kinds[i] and w + add or w
-            xs[i], x = x, x + ws[i] + 4
+            if kinds[i] then words[#words+1] = w + math.min(0, spare / buttons); wide = wide + w end
         end
+        words = G.evenWidths(words, wide, 4)
+        local at = 0
+        for i, w in ipairs(need) do
+            if kinds[i] then at = at + 1; w = words[at] end
+            ws[i] = w
+        end
+        for i = #ws, 1, -1 do xs[i] = (xs[i + 1] or room - 4) - 4 - ws[i] end
         for _, r in ipairs(rows) do out[r.row] = {xs = xs, ws = ws} end
     end
     for _, s in ipairs(G.settingSections or {}) do
@@ -4409,6 +4412,10 @@ function G.settingTables(room)
         close()
     end
     return out
+end
+-- 0.253.0: the widths a button in Settings can have.
+function G.widthStep(w)
+    return w <= 96 and 96 or w <= 120 and 120 or w <= 144 and 144 or w <= 172 and 172 or w <= 200 and 200 or w
 end
 -- One width for each block of rows: its single buttons fill it, pairs share it, and a third stands one column further left.
 function G.settingsEven()
@@ -4426,10 +4433,9 @@ function G.settingsEven()
                 if plain and parts and #parts == 1 and not parts[1].x.udlNarrow then one = math.max(one, math.min(220, need))
                 elseif plain and parts and (#parts == 2 or #parts == 3) then half = math.max(half, need) end
             end
-            local w = math.max(one, math.ceil(half) * 2 + 4)
-            -- Three widths for the plain rows, so sections under each other line up too.
-            if block[1] == 0 then w = w <= 148 and 148 or w <= 184 and 184 or w <= 220 and 220 or w
-            elseif half > 0 then w = math.ceil(half) * 2 + 4 end
+            local w = math.max(one, half > 0 and G.widthStep(math.ceil(half)) * 2 + 4 or 0)
+            -- 0.253.0: in steps, in both blocks, so sections under each other line up too.
+            w = G.widthStep(w)
             for k = block[1], block[2] do even[s.row + k] = w end
         end
     end
@@ -4454,6 +4460,7 @@ function G.settingsFit()
                     local list = G.settingParts[row] or {}
                     G.settingParts[row] = list
                     list[#list+1] = {x = x, px = px, py = py, w = x:GetWidth()}
+                    if x:GetObjectType() == "EditBox" then x:SetHeight(22) end   -- 0.253.0: drawn as high as the button beside it
                 end
             end
         end
@@ -4513,7 +4520,7 @@ function G.settingsFit()
             local span = math.max(n == 1 and parts[1].x.udlNarrow and (tonumber(parts[1].x.udlNarrow) or 130) or n <= 2 and col or (n == 3 or lead > 4 and (math.floor((col - 4) / 2) + 4) * n - 4 <= room - 8 - lead) and (math.floor((col - 4) / 2) + 4) * n - 4 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
             if plain and span <= room - 8 - lead then
                 table.sort(parts, function(a, b) return a.px < b.px end)
-                evenAt, evenW = room - 8 - span, math.floor((span - (n - 1) * 4) / n)
+                evenAt, evenW = room - 8 - span, (span - (n - 1) * 4) / n
             end
             -- 0.215.0: a button with a box beside it starts where the other rows start.
             if not plain and n == 2 and parts[1].x:GetObjectType() == "Button" and parts[2].x:GetObjectType() == "EditBox" then
@@ -6772,11 +6779,18 @@ function G.formButton(b, content, x, y, labelW, width, n)
     end
     if x > labelW and x + w > width then x, y = labelW, y + 26 end
     b:SetWidth(w)
-    b:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+    b:SetPoint("TOPLEFT", content, "TOPLEFT", x, 1 - y)   -- 0.253.0: level with a box, which is drawn 1 above its place
     return x + w + 8, y
 end
 
 -- A form's row is as tall as its label when the label wraps.
+-- 0.253.0: a form's label. One line stands level with the middle of its box, more lines start at its top.
+function G.formLabelAt(text, parent, x, y, width)
+    text:SetWidth(width)
+    text:SetJustifyH("LEFT")
+    local h = text.GetStringHeight and tonumber((text:GetStringHeight())) or 0
+    text:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y - (h > 0 and h <= 20 and 10 - h / 2 or 4))
+end
 function G.formRowTall(text, height)
     local h = text.GetStringHeight and text:GetStringHeight()
     return type(h) == "number" and math.max(height, math.ceil(h) + 10) or height
@@ -6868,6 +6882,25 @@ function G.footColumns(W, n)
     local gap = 4
     n = n or math.max(3, math.min(12, math.floor((W + gap) / (68 + gap))))
     return n, (W - gap * (n - 1)) / n, gap   -- 0.253.0: not rounded, so the last column ends where the screen does
+end
+-- 0.253.0: buttons side by side. One width where they fit in the room, else the short ones share what the long ones leave.
+-- A button may give 4 of the room beside its words, so one a little longer is no different width.
+function G.evenWidths(need, room, gap)
+    local n, sum, most, out = #need, 0, 0, {}
+    room = room - gap * (n - 1)
+    for i, w in ipairs(need) do out[i] = w; sum = sum + w; most = math.max(most, w) end
+    if n == 0 or sum > room then return out end
+    if most * n <= room then for i = 1, n do out[i] = most end return out end
+    local level, left, count, done = 0, room, n, {}
+    repeat
+        level = left / count
+        local again
+        for i, w in ipairs(need) do
+            if not done[i] and w > level + 4 then done[i] = true; left = left - w; count = count - 1; again = true end
+        end
+    until not again or count == 0
+    for i = 1, n do if not done[i] then out[i] = level end end
+    return out
 end
 function G.wordsWidth(x)
     local fs = x.udlLabel and x or x.GetFontString and x:GetFontString()

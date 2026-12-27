@@ -921,7 +921,7 @@ local function cardLay(f, i, row, y, o)
             under = o.text + 6
             c.chip:ClearAllPoints()
             c.chip:SetPoint("BOTTOMRIGHT", c.at, "BOTTOMRIGHT", -right - 4, 6)
-        else right = right + chip end
+        else right = right + chip + 5 end   -- 0.253.0: the quiet line keeps 8 from the pill, it kept 3
         fs:SetText(name)
     end
     G.lookPill(f, c.chip, d.chip ~= nil)

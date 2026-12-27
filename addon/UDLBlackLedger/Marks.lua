@@ -452,6 +452,11 @@ function ns.splashSplit(line)
     local text = tostring(line.text or "")
     if line.kind == "you" or line.kind == "news" then return head, text end
     if line.kind == "missed" then return text:match("^(.-): (.+)$") end
+    -- 0.253.0: a page of its own, as Back from a break, names each line itself. The name was left out before.
+    if not line.kind then
+        local name, rest = text:match("^([^:]-): (.+)$")
+        return name or "", ((rest or text):gsub("^%l", string.upper))
+    end
     if text == "Nothing is waiting for you" then return head, "Nothing right now" end
     -- The line's own opening words say what the heading already says.
     local fact = text:match("^[^:]-: (.+)$") or text

@@ -1814,9 +1814,12 @@ function G.refreshWarfront()
     end
     -- The pills, the panel, the heads and the list, from the top down.
     local x = 0
-    for _, b in ipairs(M.pills) do
+    local need = {}
+    for i, b in ipairs(M.pills) do need[i] = math.ceil(G.wfWide(M.meter, b:GetText() or "")) + 22 end
+    need = G.evenWidths(need, (tonumber((view:GetWidth())) or 552) - 126, 5)   -- 0.253.0: one width
+    for i, b in ipairs(M.pills) do
         if ready then
-            b:SetSize(math.ceil(G.wfWide(M.meter, b:GetText() or "")) + 22, 22)
+            b:SetSize(need[i], 22)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", view, "TOPLEFT", x, -2)
             -- The open pill: the muted crimson face with a gold line. The crimson itself stays with a main action.
@@ -8483,7 +8486,7 @@ function G.campShow(name)
 end
 function G.campHide() G.camp = nil; if G.campCard then G.campCard:Hide() end return "Closed" end
 function G.campMake()
-    local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 384, 0)   -- 0.228.0: was 372, two buttons touched
+    local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 388, 0)   -- 0.253.0: 8 between all of its pieces
     f.closed = G.campHide
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30)
     f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 100)
@@ -8495,7 +8498,7 @@ function G.campMake()
     f.gold:SetAutoFocus(false)
     f.gold:SetNumeric(true)
     f.gold:SetMaxLetters(5)
-    f.gold:SetPoint("LEFT", f.call, "RIGHT", 10, 0)
+    f.gold:SetPoint("LEFT", f.call, "RIGHT", 14, 0)
     f.gold:SetScript("OnEscapePressed", f.gold.ClearFocus)
     f.gold:SetText(tostring(db.ui.campGold or 5))
     -- The Release Spirit window stands in the dialog layer near the top. This card is in a lower layer, below the middle.
@@ -8543,8 +8546,8 @@ function G.campDraw()
     f.bounty:SetShown(offer ~= nil)
     f.gold:SetShown(offer == "pledge")
     f.bounty:ClearAllPoints()
-    if offer == "pledge" then f.bounty:SetText("Pledge gold"); f.bounty:SetPoint("LEFT", f.gold, "RIGHT", 6, 0)
-    elseif offer == "place" then f.bounty:SetText("Place bounty"); f.bounty:SetPoint("LEFT", f.call, "RIGHT", 6, 0) end
+    if offer == "pledge" then f.bounty:SetText("Pledge gold"); f.bounty:SetPoint("LEFT", f.gold, "RIGHT", 8, 0)
+    elseif offer == "place" then f.bounty:SetText("Place bounty"); f.bounty:SetPoint("LEFT", f.call, "RIGHT", 8, 0) end
     f.line:SetText(safeText(c.say or offer == "pledge" and "Killed you twice in 5 minutes. An automatic bounty is open"
         or b and ("Killed you twice in 5 minutes. %s put %d gold on them"):format(b.placer, b.gold) or "Killed you twice in 5 minutes. Nothing is sent until you press"))
     G.can.camp = true
@@ -10461,12 +10464,11 @@ function G.intelModern()
     local part = G.intelPart or "all"
     local near = part == "near"
     -- The pills, in a row at the top left. The chosen one wears the soft crimson and a gold line.
-    local x = 0
-    for _, b in ipairs(L.pills) do
-        local fs = b.GetFontString and b:GetFontString()
-        local tw = tonumber(fs and fs.GetStringWidth and (fs:GetStringWidth())) or 0
-        if tw <= 0 then tw = #tostring(b:GetText() or "") * 6.5 end
-        local w = math.floor(tw + 26)
+    local x, need = 0, {}
+    for i, b in ipairs(L.pills) do need[i] = math.ceil(G.wordsWidth(b)) + 26 end
+    need = G.evenWidths(need, tonumber((view:GetWidth())) or 552, 6)   -- 0.253.0: one width
+    for i, b in ipairs(L.pills) do
+        local w = need[i]
         b:SetWidth(w)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", view, "TOPLEFT", x, -24)

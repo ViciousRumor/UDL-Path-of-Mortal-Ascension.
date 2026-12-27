@@ -23285,7 +23285,7 @@ end
         db.seals.testwait.held = "later"; check(G.rankWaiting("Bone") == false, "one set aside is not waiting"); db.seals.testwait = nil
         -- The pop-ups open clear of the folded window, and the camping card is wide enough.
         check(ns.PLAN_PAGE_LEAST == 236, "the ready check knows the height it needs")
-        local f = G.campMake and G.campMake(); check(f and f.width == 384, "the camping card is 384 wide: " .. tostring(f and f.width))
+        local f = G.campMake and G.campMake(); check(f and f.width == 388, "the camping card is 388 wide: " .. tostring(f and f.width))
         -- A run does not end while you are dead outside.
         local dead, inst, runs = e.UnitIsDeadOrGhost, {e.game.inInstance, e.game.kind, e.game.instanceName}, db.runs
         db.runs = nil
@@ -25023,6 +25023,61 @@ do
     end
     local small, large = besideAt(12), besideAt(22)
     check(small and large and small - large == 6, "marks and counts stand 6 lower at the largest text: " .. tostring(small) .. ", " .. tostring(large))
+    -- The small ones: widths in steps, labels level with their box, menus that end inside the window.
+    local function sums(need, room, gap) return table.concat(G.evenWidths(need, room, gap), " ") end
+    check(sums({50, 60, 70}, 300, 5) == "70 70 70", "buttons side by side are one width where they fit: " .. sums({50, 60, 70}, 300, 5))
+    check(sums({40, 100, 50}, 210, 5) == "50 100 50", "else the short ones share what the long one leaves: " .. sums({40, 100, 50}, 210, 5))
+    check(sums({80, 80, 80}, 200, 5) == "80 80 80", "none is made narrower than its words")
+    check(G.widthStep(97) == 120 and G.widthStep(144) == 144 and G.widthStep(173) == 200 and G.widthStep(240) == 240, "a button in Settings has one of five widths")
+    G.openView("settings"); G.stGo(1, 1); G.refreshSettings(); pcall(G.layout)
+    local seen, odd = {}, {}
+    for _, s in ipairs(G.settingSections) do
+        local even, wide = G.stEven(s, G.stPicks())
+        if next(even) and wide ~= G.widthStep(wide) then odd[#odd + 1] = s.text .. " " .. wide end
+        seen[#seen + 1] = wide
+    end
+    check(#seen > 20 and #odd == 0, "every panel's buttons stand on a step: " .. table.concat(odd, ", "))
+    for _, key in ipairs({"memberrecord", "decree"}) do
+        G.openView(key); pcall(G.layout)
+        local off, n = {}, 0
+        for _, r in ipairs(key == "decree" and G.decreeRows or G.FORMS[key].rowList) do
+            local first = r.build and r.build[1]
+            if not r.heading and first and not first.multi and first.formKind ~= "calc" then
+                local _, _, _, _, ly = r.label:GetPoint(1)
+                local _, _, _, _, by = first:GetPoint(1)
+                local h = r.label:GetStringHeight()
+                if first:GetObjectType() == "Button" then by = by - 1 end
+                n = n + 1
+                if h <= 20 and math.abs((ly - h / 2) - (by - 10)) > .6 then off[#off + 1] = r.label:GetText() end
+            end
+        end
+        check(n > 4, key .. ": its rows were read: " .. n)
+        check(#off == 0, key .. ": each label is level with its box: " .. table.concat(off, ", "))
+    end
+    -- Back from a break names each line.
+    local name, rest = ns.splashSplit({text = "Rank news: you are Squire"})
+    check(name == "Rank news" and rest == "You are Squire", "Back from a break keeps the name of each line")
+    name, rest = ns.splashSplit({text = "Select here to close"})
+    check(name == "" and rest == "Select here to close", "a line with no name is whole")
+    -- A menu under a box in a list stands on the screen, not in the list, which would cut it off.
+    local function fake(parent, kind, top, bottom)
+        return {GetParent = function() return parent end, GetObjectType = function() return kind end, GetTop = function() return top end, GetBottom = function() return bottom end}
+    end
+    local view = fake(frame, "Frame", 480, 20)
+    local box = fake(fake(fake(view, "ScrollFrame", 400, 100), "Frame", 400, 0), "EditBox", 152, 130)
+    local menu = {}
+    function menu:SetParent(p) self.parent = p end
+    function menu:ClearAllPoints() end
+    function menu:SetHeight(h) self.high = h end
+    function menu:SetPoint(...) self.at = {...} end
+    function menu:SetFrameLevel() end
+    local top, bottom = rawget(frame, "GetTop"), rawget(frame, "GetBottom")
+    rawset(frame, "GetTop", function() return 500 end); rawset(frame, "GetBottom", function() return 0 end)
+    G.menuAt(menu, box, -6, 196)
+    check(menu.parent == view and menu.at[1] == "BOTTOMLEFT" and menu.high == 196, "a calendar with no room under its box opens upward")
+    G.menuAt(menu, box, -6, 260, 110)
+    check(menu.at[1] == "TOPLEFT" and menu.high == 120, "a list of names under its box ends inside the window: " .. tostring(menu.high))
+    rawset(frame, "GetTop", top); rawset(frame, "GetBottom", bottom)
     db.ui.textSize = was; G.applyFonts(); env.geometry = nil; pe.refresh(); G.openTab("home")
 end
 -- 0.253.0: world PvP says what happened, and its buttons do what they say.

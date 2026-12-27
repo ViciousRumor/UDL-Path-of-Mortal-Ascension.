@@ -2996,10 +2996,7 @@ function G.attachMemberPicker(box, kind)
         if G.memberMenu:IsShown() and G.memberTarget == box then G.memberMenu:Hide(); return end
         G.closePopups(G.memberMenu)
         G.memberTarget = box
-        G.memberMenu:SetParent(box:GetParent())
-        G.memberMenu:ClearAllPoints()
-        G.memberMenu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -4, -2)
-        G.memberMenu:SetFrameLevel(60)
+        G.menuAt(G.memberMenu, box, -6, 260, 160)
         G.fillMemberMenu(box, kind)
         G.memberMenu:Show()
     end)
