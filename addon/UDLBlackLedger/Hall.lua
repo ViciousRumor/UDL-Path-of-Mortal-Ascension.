@@ -174,13 +174,14 @@ function ns.buildAttendance(input)
         '"organizer":' .. ns.quote(input.event.organizer), '"by":' .. ns.quote(input.by),
         '"present":[' .. table.concat(names, ",") .. "]", '"takenAt":' .. ns.quote(ns.timestamp(input.clock))}, ",") .. "}"
 end
--- Who signed up as coming but was not there, and who came without signing up.
+-- Who had a place but was not there, and who came without signing up.
 function ns.attendanceCompare(db, event)
     local a = db.attendance and db.attendance[event.id]
     if not a then return nil end
     local absent, unsigned, signed = {}, {}, {}
+    ns.eventRoster(db, event)   -- 0.253.0: marks who waits, as one without a place is not absent
     for k, s in pairs(db.signups and db.signups[event.id] or {}) do
-        if s.status == "Coming" then signed[k] = true; if not a.present[k] then absent[#absent+1] = s.character end end
+        if s.status == "Coming" then signed[k] = true; if not a.present[k] and not s.waiting then absent[#absent+1] = s.character end end
     end
     for k, name in pairs(a.names) do if not signed[k] then unsigned[#unsigned+1] = name end end
     table.sort(absent); table.sort(unsigned)

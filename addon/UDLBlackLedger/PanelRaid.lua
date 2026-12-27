@@ -631,6 +631,7 @@ function G.rlReserveAdd(event, text)
     for _, x in ipairs(ns.reservesOf(db, event, me)) do items[#items+1] = x end
     -- With one reserve, a new item takes the place of the old one.
     if r and r.n == 1 then items = {} end
+    for _, x in ipairs(items) do assert(not ns.sameItem(x.item, x.id, name, id), "You reserved that item already") end
     items[#items+1] = {item = name, id = id}
     return G.rlReserve(event, items)
 end
@@ -880,6 +881,8 @@ function G.rlSay(text, link, name)
     G.chatLine(text:sub(1, 250), channel)
     return "Said in raid chat"
 end
+-- A member who reserved the item and passes says so, so nobody waits for their roll.
+function G.rlNote(x) return x.passes and (x.score and x.note .. ", passes" or "passes") or x.note end
 function G.rlLeadBox(event)
     local r = ns.raidRule(db, event)
     return G.pveBox({key = "raidlead", title = function() return G.rl and G.rl.event == event and not G.rl.done and safeText(G.rl.item) or "Who should get it" end,
@@ -923,7 +926,7 @@ function G.rlLeadBox(event)
         for i, x in ipairs(rows) do
             local b = {{"Give", function() return G.rlGive(x.who, x.why) end}}
             if up.rule == "lc" then table.insert(b, 1, {"Vote", function() return G.rlVote(x.who) end, nil, up.votes[ns.lowName(me)] ~= nil and ns.sameName(up.votes[ns.lowName(me)], x.who)}) end
-            out[#out+1] = {text = safeText(x.who) .. ": " .. x.note, color = i == 1 and x.score and {.60, .85, .55} or nil, buttons = b}
+            out[#out+1] = {text = safeText(x.who) .. ": " .. G.rlNote(x), color = i == 1 and x.score and {.60, .85, .55} or nil, buttons = b}
         end
         if up.rule == "lc" then
             out[#out+1] = {text = "The Officers here vote. Members never see votes", buttons = {{"Ask them", G.rlAskVotes, nil, nil, "Each Officer in the raid gets the names and votes alone"}}}
@@ -1016,14 +1019,14 @@ function G.rlItemBox()
         elseif ns.reserveRule(up.rule) then
             local named = open
             for _, x in ipairs(rows) do named = named or ns.sameName(x.who, me) end
-            out[1] = {text = open and "Nobody reserved it. Roll if you need it" or named and (up.rolls[ns.lowName(me)] and "You reserved it, and you rolled" or "You reserved it. Roll now") or "Others reserved it, so you do not roll"}
-            if named then out[2] = {buttons = {{"Roll", G.rlRoll, nil, up.rolls[ns.lowName(me)] ~= nil}, {"Pass", function() return G.rlNeed(false) end, true}}} end
+            out[1] = {text = open and "Nobody reserved it. Roll if you need it" or named and (up.rolls[ns.lowName(me)] and "You reserved it, and you rolled" or mine == false and "You reserved it, and you pass" or "You reserved it. Roll now") or "Others reserved it, so you do not roll"}
+            if named then out[2] = {buttons = {{"Roll", G.rlRoll, nil, up.rolls[ns.lowName(me)] ~= nil}, {"Pass", function() return G.rlNeed(false) end, true, mine == false}}} end
         else
             out[1] = {text = up.rule == "dkp" and ("You have %d %s. It costs about %d"):format(ns.dkp(db, me), ns.ptsWord(db), up.price) or "Say if you want it. The Officers vote in private"}
             out[2] = {buttons = {{"I want it", function() return G.rlNeed(true) end, nil, mine == true}, {"Pass", function() return G.rlNeed(false) end, true, mine == false}}}
         end
         if tie and up.rule ~= "lc" and not again then out[#out+1] = {text = G.rlTieText(rows), color = {.94, .60, .45}} end
-        for i, x in ipairs(rows) do if i <= 6 then out[#out+1] = {text = safeText(x.who) .. (up.rule == "lc" and " wants it" or ": " .. x.note)} end end
+        for i, x in ipairs(rows) do if i <= 6 then out[#out+1] = {text = safeText(x.who) .. (up.rule == "lc" and " wants it" or ": " .. G.rlNote(x))} end end
         return out
     end})
 end
@@ -1614,13 +1617,19 @@ function G.rpBase(e, more)
     more.event, more.title, more.place, more.starts, more.org, more.size = e.id or e.event, e.title, e.place, e.startsAt or e.starts, e.organizer or me, e.size
     return more
 end
--- Tonight's raid on the Calendar: from an hour before its start to ten hours after.
+-- Tonight's raid on the Calendar: from an hour before its start to ten hours after. 0.253.0: with two in one evening, the one
+-- you stand in comes first, then one you lead or signed up for, then one that has started, then the later one.
 function G.rpTonight()
-    local now, best = ns.whenToMinutes(G.realmNow()), nil
+    local now, best, top = ns.whenToMinutes(G.realmNow()), nil, -1
+    local run = not G.practice and ns.runs(db).active or nil
     if G.practice and G.prNow and db.events and db.events[G.prNow] then return db.events[G.prNow] end
     for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
         local since = now - ns.whenToMinutes(e.startsAt)
-        if e.kind == "Raid" and not e.cancelled and since >= -ns.RAID_EARLY and since <= ns.RAID_LATE then best = e end
+        if e.kind == "Raid" and not e.cancelled and since >= -ns.RAID_EARLY and since <= ns.RAID_LATE then
+            local mine = ns.sameName(e.organizer, me) or ns.huntSigned(db, e.id, me) == "Coming"
+            local n = (run and ns.samePlace(run.place, e.place) and 4 or 0) + (mine and 2 or 0) + (since >= 0 and 1 or 0)
+            if n >= top then best, top = e, n end
+        end
     end
     return best
 end
@@ -1707,7 +1716,8 @@ function G.rpConfirm(e)
 end
 function G.rpPlaceLine(p, name)
     local at = ns.planPlace(p, name)
-    if at == "raid" then return "the raid" elseif at == "bench" then return "sitting out. You are first in line next time" end
+    if at == "raid" then return "the raid" end
+    if at == "bench" then return ns.planWill(p, name) and "sitting out, as you offered" or "sitting out. You are first in line next time" end
     if not at then return nil end
     local with = {}
     for _, n in ipairs(p.groups[at]) do if not ns.sameName(n, name) then with[#with+1] = n end end
@@ -1816,7 +1826,7 @@ function G.rpNote(e, text)
     return "Written down for those who missed it"
 end
 function G.rpJobButtons(e, job)
-    if job == "invites" then return {{"Fill-ins", function() local msg = G.fillOpen(e.place); G.openView("runs"); return msg end, "Guildmates who could take a free place"}, {"Invite", function() return G.inviteComing(e) end, "Invites those who have a place. You need to be a raid assistant"}}
+    if job == "invites" then return {{"Fill-ins", function() local msg = G.fillOpen(e.place); G.openView("runs"); return msg end, "Guildmates who could take a free place. You need to be a raid assistant"}, {"Invite", function() return G.inviteComing(e) end, "Invites those who have a place. You need to be a raid assistant"}}
     elseif job == "pulls" then return {{"Ready check", function() G.gameReadyCheck(); return "Ready check" end, "You need to be a raid assistant"}}
     elseif job == "loot" then
         if not (G.rlOn() and ns.raidRule(db, e.id)) then return nil end
@@ -1927,6 +1937,7 @@ function G.rpAgainHeard(info)
     if not asked or mine or a.starts < G.realmNow() then return end
     local line = ("%s, %s. Left: %s"):format(safeText(a.title), a.starts, G.rpNames(a.left))
     G.alert("raidagain", line, {subject = info.key})
+    if not ns.alertConf(db.ui, "raidagain").on then return end
     local function answer(word) return function() return G.signFor(info.key, word) end end
     local function show() return G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(a.starts, G.rpNames(a.left)), rows = function()
         return {{text = "You were there the first night. Come again?"}, {buttons = {{"Coming", answer("Coming"), true}, {"Tentative", answer("Tentative"), true}, {"Not this time", answer("Declined"), true}}}}
@@ -1977,7 +1988,7 @@ function G.rpEventRows(e)
         out[#out+1] = {text = ("%d coming for %d places"):format(#signs, e.size), color = gold, buttons = {{"Right size", function() G.rpSizeBox(e) end, fit == "over" and "A raid of the right size, and dungeon groups for the rest" or "Too few for the raid: dungeon groups instead"}}}
     end
     if mine and not started and (fit == "over" or plan) and ns.planPlace(plan, me) ~= "raid" then
-        out[#out+1] = {text = mine.will and "You said you can sit out" or mine.owed > 0 and "You sat out before, so you are offered a place first" or "More are coming than there are places",
+        out[#out+1] = {text = mine.will and "You said you can sit out" or mine.owed > 0 and "You sat out before, so you are offered a place first" or fit == "over" and "More are coming than there are places" or "You may offer to sit out",
             buttons = {{mine.will and "I want a place" or "I can sit out", function() return G.rpSit(e, not mine.will) end, mine.will and "Counts for a place first next time" or "The leader asks you last. It does not count as sitting out"}}}
     end
     if leads and not plan and fit == "over" then
@@ -2079,6 +2090,7 @@ function G.rbAskHeard(info)
     local x = ns.pvePart(db, "pupils")[info.key]
     if not (x and G.rbOn()) then return end
     G.alert("raidbuddy", ("%s goes on a first raid, %s, and asks you to be their buddy"):format(safeText(x.who), safeText(x.title)), {subject = info.key .. x.at})
+    if not ns.alertConf(db.ui, "raidbuddy").on then return end   -- the event asks too
     G.pveBox({key = "buddyask", title = x.who .. " asks for a raid buddy", line = x.title .. ", " .. x.starts, rows = function()
         return {{text = "Their first raid. You answer their questions"}, {buttons = {{"Yes", function() return G.rbAnswer(x, true) end, true}, {"Not this time", function() return G.rbAnswer(x, false) end, true}}}}
     end})
@@ -2104,6 +2116,14 @@ end
 function G.rbEventRows(e)
     local out = {}
     if e.cancelled or e.kind ~= "Raid" or not G.rbOn() or G.realmNow() >= e.startsAt then return out end
+    -- 0.253.0: who asked you and has no answer yet, as the box may be closed.
+    local asks = {}
+    for _, x in pairs(ns.pvePart(db, "pupils")) do if x.event == e.id and not x.state then asks[#asks+1] = x end end
+    table.sort(asks, function(a, b) return a.who < b.who end)
+    for _, x in ipairs(asks) do
+        out[#out+1] = {text = safeText(x.who) .. " asks you to be their raid buddy", color = {.94, .84, .56},
+            buttons = {{"Yes", function() return G.rbAnswer(x, true) end, "Their first raid. You answer their questions"}, {"Not this time", function() return G.rbAnswer(x, false) end, "They may ask someone else"}}}
+    end
     local sign = db.signups and db.signups[e.id] and db.signups[e.id][ns.lowName(me)]
     if not (sign and sign.status ~= "Declined") then return out end
     local bring = {"What to bring", function() G.rbBring() end, "A short list"}
@@ -2111,9 +2131,9 @@ function G.rbEventRows(e)
         local mine, nextOne = ns.pvePart(db, "buddy")[e.id], ns.buddyNext(db, e.id, me)
         mine = type(mine) == "table" and mine or nil
         local done = {"I have raided", function() ns.pvePart(db, "buddy").raided = true; return "Noted. Your addon asks no more" end, "Your addon saw no raid of yours yet"}
-        if mine and mine.state == "yes" then out[1] = {text = "Your raid buddy: " .. safeText(mine.who), color = {.56, .88, .60}, buttons = {bring, {"No buddy", function() return G.rbDrop(e) end, "They are told"}}}
-        elseif mine and mine.state == "asked" then out[1] = {text = "You asked " .. safeText(mine.who) .. " to be your raid buddy", buttons = {bring, {"Take it back", function() return G.rbDrop(e) end}}}
-        else out[1] = {text = nextOne and "Your first raid? " .. safeText(nextOne) .. " can be your buddy" or "Your first raid? Nobody has offered to help yet",
+        if mine and mine.state == "yes" then out[#out+1] = {text = "Your raid buddy: " .. safeText(mine.who), color = {.56, .88, .60}, buttons = {bring, {"No buddy", function() return G.rbDrop(e) end, "They are told"}}}
+        elseif mine and mine.state == "asked" then out[#out+1] = {text = "You asked " .. safeText(mine.who) .. " to be your raid buddy", buttons = {bring, {"Take it back", function() return G.rbDrop(e) end}}}
+        else out[#out+1] = {text = nextOne and "Your first raid? " .. safeText(nextOne) .. " can be your buddy" or "Your first raid? Nobody has offered to help yet",
             buttons = {done, bring, nextOne and {"Ask them", function() return G.rbAsk(e) end, "They may say no"} or nil}} end
         return out
     end
@@ -2121,7 +2141,7 @@ function G.rbEventRows(e)
     helps = helps and helps.yes
     local pupils = {}
     for _, x in pairs(ns.pvePart(db, "pupils")) do if x.event == e.id and x.state == "yes" then pupils[#pupils+1] = x.who end end
-    out[1] = {text = #pupils > 0 and "You are the raid buddy of " .. G.rpNames(pupils) or helps and "You offered to help a first raider" or "Help a first raider at this raid?",
+    out[#out+1] = {text = #pupils > 0 and "You are the raid buddy of " .. G.rpNames(pupils) or helps and "You offered to help a first raider" or "Help a first raider at this raid?",
         buttons = {{helps and "Not this time" or "I will help", function() return G.rbHelp(e, not helps) end, "A first raider may ask you. You can still say no"}}}
     return out
 end
@@ -2562,9 +2582,9 @@ function G.rrResistTell(e)
 end
 -- The boss card on Dungeons and raids: your part in the next raid there.
 function G.rrCardLines(place, boss)
-    local out, best = {}, nil
-    for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
-        if not best and e.kind == "Raid" and not e.cancelled and ns.samePlace(e.place, place) then best = e end
+    local out, best, now = {}, nil, ns.whenToMinutes(G.realmNow())
+    for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do   -- it holds yesterday's raids too
+        if not best and e.kind == "Raid" and not e.cancelled and ns.samePlace(e.place, place) and now - ns.whenToMinutes(e.startsAt) <= ns.RAID_LATE then best = e end
     end
     if not best then return out end
     local job = G.rrOn("bossjobs") and ns.bossJob(db, best.id, boss, me)

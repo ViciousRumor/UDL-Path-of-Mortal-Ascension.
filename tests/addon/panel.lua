@@ -19184,6 +19184,94 @@ do
     RG.msShow, RG.msStart, RG.spAwaySince, RG.msDone, rdb.pve = show, start, since, was, keep
 end
 do
+    -- 0.253.0, raids, as a Squire with practice off: what the event, the tracker and the boxes say.
+    local ns, env, G = vigil.ns, vigil.env, vigil.ns.panelEnv.G
+    local db, _, me = vigil.ns.panel.state()
+    check(not G.practice and me == "Vigil", "practice is off")
+    local keep = {pve = db.pve, events = db.events, signups = db.signups, now = G.realmNow, alert = G.alert, post = G.pvePost, active = ns.runs(db).active, leads = G.fillLeads, helper = env.UnitIsGroupAssistant, conf = ns.alertConf}
+    local at, day = "2027-01-15 21:10", "2027-01-15 "
+    G.realmNow = function() return at end
+    G.alert = function() return true end
+    ns.runs(db).active = nil
+    local function raid(id, place, starts, org) return {id = id, organizer = org or "Morth", kind = "Raid", title = id, place = place, startsAt = starts, size = 10, updatedAt = "1"} end
+    local function sign(id, who, role) db.signups[id] = db.signups[id] or {}; db.signups[id][who:lower()] = {character = who, role = role or "Damage", status = "Coming", signedAt = "1"} end
+    local function row(rows, words) for _, r in ipairs(rows) do if r.text:find(words, 1, true) then return r end end end
+    local function said(rows) local out = {}; for i, r in ipairs(rows) do out[i] = r.text end return table.concat(out, " / ") end
+    db.pve, db.signups = {}, {}
+    -- Two raids in one evening: the later one does not take the tracker of the raid you are in.
+    db.events = {A = raid("A", "Molten Core", day .. "20:00"), B = raid("B", "Onyxia's Lair", day .. "22:00")}
+    check(G.rpTonight().id == "A", "the one that has started")
+    sign("B", "Vigil"); check(G.rpTonight().id == "B", "the one you signed up for")
+    ns.runs(db).active = {place = "Molten Core", kind = "raid", start = 1, bosses = {}, with = {}}; check(G.rpTonight().id == "A", "the one you stand in")
+    ns.runs(db).active = nil; db.signups = {}; at = day .. "22:00"; check(G.rpTonight().id == "B", "both started: the later one")
+    -- The boss card tells of the next raid, not of yesterday's.
+    at = "2027-01-16 12:00"; db.events = {A = raid("A", "Molten Core", day .. "20:00"), C = raid("C", "Molten Core", "2027-01-20 20:00")}
+    ns.pvePart(db, "bossjobs").x = {event = "A", boss = "Lucifron", jobs = {vigil = "Interrupt"}, at = 1}; ns.pvePart(db, "bossjobs").y = {event = "C", boss = "Lucifron", jobs = {vigil = "Off tank"}, at = 1}
+    check(table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/") == "Your job on 01-20: Off tank", table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/"))
+    -- Sitting out: who offered is not promised the next place, and too few is not too many.
+    at = day .. "12:00"; db.events = {A = raid("A", "Molten Core", day .. "20:00")}; sign("A", "Vigil")
+    local plan = {event = "A", title = "A", starts = day .. "20:00", raid = {"Morth"}, groups = {}, bench = {"Vigil", "Bone"}, will = {"Vigil"}, by = "Morth", at = 1}
+    check(G.rpPlaceLine(plan, "Vigil") == "sitting out, as you offered" and G.rpPlaceLine(plan, "Bone") == "sitting out. You are first in line next time", "sitting out")
+    plan.raid, plan.bench, plan.will, plan.groups = {}, {}, {}, {{"Vigil", "Morth"}}; ns.pvePart(db, "plans").A = plan
+    local rows = G.rpEventRows(db.events.A); check(row(rows, "You may offer to sit out") and not row(rows, "More are coming"), said(rows))
+    for i = 1, 11 do sign("A", "Mate" .. i) end
+    rows = G.rpEventRows(db.events.A); check(row(rows, "More are coming than there are places") and not row(rows, "You may offer"), said(rows))
+    -- A raid that was called off: nobody sat out, and no reserve was missed, also once the Calendar forgot it.
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}}
+    local d = {ui = {}, events = {}, signups = {}}
+    local function event(id, starts, cancelled)
+        local json = ns.buildEvent({id = id, organizer = "Morth", kind = "Raid", place = "Molten Core", title = id, startsAt = starts, size = 10, clock = 1, cancelled = cancelled, cancelledBy = cancelled and "Morth" or nil})
+        return ns.receiveCalendar(d, json, ns.decode(json), "Morth", "Vigil", crew)
+    end
+    for i, id in ipairs({"E1", "E2"}) do
+        event(id, "2027-01-0" .. i .. " 20:00")
+        ns.pvePart(d, "plans")[id] = {event = id, starts = "2027-01-0" .. i .. " 20:00", raid = {}, groups = {}, bench = {"Vigil"}, will = {}, by = "Morth", at = 1}
+        ns.pvePart(d, "rules")[id] = {rule = "srb", n = 1, bonus = 10, starts = "2027-01-0" .. i .. " 20:00", org = "Morth", at = 1, log = {}}
+        ns.pvePart(d, "reserves")[id] = {vigil = {who = "Vigil", items = {{item = "Blade"}}, when = "2027-01-01 10:00", at = 1}}
+    end
+    local function owed() return ns.benchOwed(d, "Vigil", "2027-01-09 20:00") .. " " .. ns.missedReserves(d, "Vigil", "Blade", nil, "2027-01-09 20:00") end
+    check(owed() == "4 2", "two raids: " .. owed())
+    check(event("E2", "2027-01-02 20:00", true) == "event" and d.events.E2.cancelled and owed() == "2 1", "one is called off: " .. owed())
+    check(#ns.upcomingEvents(d, "2027-01-08 12:00") == 0 and d.events.E2 == nil and owed() == "2 1", "and stays so: " .. owed())
+    for i = 1, 120 do event(("F%03d"):format(i), ("2027-03-01 %02d:%02d"):format(math.floor(i / 60), i % 60), true) end
+    local n = 0; for _ in pairs(ns.pvePart(d, "calledoff")) do n = n + 1 end; check(n == ns.CALLED_OFF_MOST, "a hundred for each organizer: " .. n)
+    -- Soft Reserve: one item once, and a pass that everyone reads.
+    G.pvePost = function(schema, f) if schema == "udl.raid-reserve" then ns.pvePart(db, "reserves")[f.event] = {vigil = {who = "Vigil", items = {{item = f.items[1].i}}, when = at, at = 1}} end end
+    ns.pvePart(db, "rules").A = {rule = "sr", n = 2, bonus = 0, starts = day .. "20:00", org = "Morth", title = "A", at = 1, log = {}}
+    G.rlReserveAdd("A", "Blade"); local fine, why = pcall(G.rlReserveAdd, "A", "blade"); check(not fine and tostring(why):find("You reserved that item already", 1, true), "twice: " .. tostring(why))
+    local up = {token = 1, rule = "sr", event = "A", item = "Blade", need = {vigil = false}, rolls = {}, votes = {}}
+    check(G.rlNote(ns.raidRank(db, up, {"Vigil", "Morth"})[1]) == "passes", "who passes is not waited for"); up.rolls.vigil = 40; check(G.rlNote(ns.raidRank(db, up, {"Vigil"})[1]) == "rolled 40, passes", "also after a roll")
+    up.need = {}; check(G.rlNote(ns.raidRank(db, up, {"Vigil"})[1]) == "rolled 40", "and nothing else changes")
+    -- A first raider's question stands on the event until it is answered, also with its alert off.
+    local boxes, box, sent = 0, G.pveBox, {}
+    G.pveBox = function() boxes = boxes + 1 end; G.pvePost = function(schema, f, to) sent[#sent+1] = schema .. " " .. tostring(f.yes) .. " " .. next(to) end
+    ns.pvePart(db, "pupils")["A|bone"] = {who = "Bone", event = "A", title = "A", starts = day .. "20:00", at = 1}
+    ns.alertConf = function(ui, key) if key == "raidbuddy" or key == "raidagain" then return {on = false} end return keep.conf(ui, key) end
+    G.rbAskHeard({key = "A|bone"}); check(boxes == 0, "its alert is off, so no box")
+    ns.pvePart(db, "again").A = {of = "Z", left = {"One"}, who = {"Vigil"}, title = "A", place = "x", starts = day .. "20:00", by = "Morth", at = 1}; db.signups = {}
+    G.rpAgainHeard({what = "new", key = "A"}); check(boxes == 0, "nor for a second night")
+    ns.alertConf = keep.conf; G.rbAskHeard({key = "A|bone"}); check(boxes == 1, "on: the box")
+    rows = G.rbEventRows(db.events.A); check(#rows == 1 and rows[1].text == "Bone asks you to be their raid buddy" and rows[1].buttons[1][1] == "Yes" and rows[1].buttons[2][1] == "Not this time", said(rows))
+    rows[1].buttons[1][2](); check(sent[1] == "udl.buddy-answer true Bone" and #G.rbEventRows(db.events.A) == 0, "answered: " .. tostring(sent[1]))
+    G.pveBox = box
+    -- The Invites job finds fill-ins, as its line says, once the leader made its holder an assistant.
+    at = day .. "19:45"; G.fillLeads = function() return false end
+    env.UnitIsGroupAssistant = function() return true end; check(not G.fillMay(), "an assistant without the job")
+    ns.pvePart(db, "jobs").A = {list = {invites = "Vigil"}, by = "Morth", at = 1}; check(G.fillMay() and pcall(G.fillOpen, "Molten Core") and ns.fillBook(db).mine.place == "Molten Core", "with it")
+    env.UnitIsGroupAssistant = function() return false end; fine, why = pcall(G.fillOpen, "Molten Core"); check(not fine and tostring(why):find("or a raid assistant with the Invites job", 1, true), "no assistant yet: " .. tostring(why))
+    ns.fillBook(db).mine = nil
+    -- Attendance: who waited for a place is not called absent.
+    do
+        local e = raid("S", "Molten Core", day .. "20:00"); e.size = 2
+        local a = {events = {S = e}, signups = {S = {}}, attendance = {S = {present = {morth = true}, names = {morth = "Morth"}}}}
+        for i, n in ipairs({"Morth", "Bone", "Vigil"}) do a.signups.S[n:lower()] = {character = n, role = "Damage", status = "Coming", signedAt = tostring(i)} end
+        local _, absent, unsigned = ns.attendanceCompare(a, e); check(table.concat(absent, ",") == "Bone" and #unsigned == 0, "absent: " .. table.concat(absent, ","))
+    end
+    -- Two raids of today: the nearer one names the place, the same on each look.
+    db.events.B = raid("B", "Onyxia's Lair", day .. "23:00"); check(G.fillEvent().id == "A", "the nearer"); at = day .. "22:45"; check(G.fillEvent().id == "B", "and later the other")
+    db.pve, db.events, db.signups, G.realmNow, G.alert, G.pvePost, ns.runs(db).active, G.fillLeads, env.UnitIsGroupAssistant = keep.pve, keep.events, keep.signups, keep.now, keep.alert, keep.post, keep.active, keep.leads, keep.helper
+end
+do
     -- 0.182.1: buttons stand in equal places, in every window.
     local G = rumor.ns.panel
     local function fake(words, box)

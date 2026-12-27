@@ -2018,13 +2018,21 @@ function G.fillLeads()
     local lead = UnitIsGroupLeader("player")
     return not G.readable(lead) or lead == true
 end
+-- Who may look for a fill-in: the leader, or a raid assistant with the Invites job, as the game lets both invite.
+function G.fillMay()
+    if G.fillLeads() then return true end
+    local e = G.rpTonight()
+    return e ~= nil and G.rpJob(e.id, "invites") and _G.UnitIsGroupAssistant ~= nil and G.readableOr(_G.UnitIsGroupAssistant("player")) == true
+end
 -- The raid event of today at most 6 hours around now, for the place and the roles members signed up as.
 function G.fillEvent(place)
     local now = ns.whenToMinutes(G.realmNow())
+    local best, gap
     for _, e in pairs(db.events or {}) do
-        if e.kind == "Raid" and not e.cancelled and math.abs(ns.whenToMinutes(e.startsAt) - now) <= 360 and (not place or ns.samePlace(e.place, place)) then return e end
+        local off = math.abs(ns.whenToMinutes(e.startsAt) - now)
+        if e.kind == "Raid" and not e.cancelled and off <= 360 and (not place or ns.samePlace(e.place, place)) and (not best or off < gap or off == gap and e.id < best.id) then best, gap = e, off end
     end
-    return nil
+    return best
 end
 function G.fillPlace()
     if G.practice and G.practice.fillPlace then return G.practice.fillPlace end
@@ -2055,7 +2063,7 @@ end
 -- Look for a member: from the Calendar, the Dungeons and raids screen or /bl fill healer.
 function G.fillOpen(place, role)
     assert(G.fillOn(), "Raid fill-ins is off in Settings, Feature switches")
-    assert(G.fillLeads(), "Only the raid leader looks for fill-ins, because the leader invites")
+    assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, looks for fill-ins")
     place = assert(place or G.fillPlace(), "Go into the raid first, or choose a raid on the Calendar")
     ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = time(), asked = {}, yes = {}, invited = {}}
     G.fillDraw()
@@ -2071,7 +2079,7 @@ function G.fillRole()
 end
 function G.fillAsk()
     assert(not G.fillSample, "This is a sample")
-    assert(G.fillLeads(), "Only the raid leader asks, because the leader invites")
+    assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, asks")
     local m, now = assert(ns.fillBook(db).mine, "You are not looking for a fill-in"), time()
     assert(now - (m.askedAt or 0) >= ns.FILL_GAP, "You asked a moment ago")
     assert(G.practice or G.chatLocked() ~= true, "Messages wait during this fight. Whisper them, or ask again after it")
@@ -2102,7 +2110,7 @@ function G.fillWhisperTo(name)
     error("That member is no longer listed")
 end
 function G.fillInvite(name)
-    assert(G.fillLeads(), "Only the raid leader invites")
+    assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, invites")
     local m = ns.fillBook(db).mine
     local msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
     if m then m.invited[name:lower()] = true end
