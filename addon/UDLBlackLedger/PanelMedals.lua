@@ -293,7 +293,7 @@ function G.practiceMedals()
     return G.practiceTold("medals", n, #ns.PRACTICE_MEDALS, line)
 end
 function G.practiceRiseAgain()
-    local P, step, n = G.practiceStep("rise", ns.PRACTICE_RISE, G.mdOn("riseagain"), "Rise again")
+    local P, step, n = G.practiceStep("rise", ns.PRACTICE_RISEAGAIN, G.mdOn("riseagain"), "Rise again")
     if not P then return false, step end
     local run, line = ns.runs(db).active, nil
     if step ~= "wipe" and not (run and P.riseRun) then P.steps.rise.n = 0; return false, "The practice raid is gone. Type /bl practice riseagain to start again." end
@@ -323,7 +323,7 @@ function G.practiceRiseAgain()
     end
     G.groupDraw()
     if frame and frame:IsShown() then refresh() end
-    return G.practiceTold("riseagain", n, #ns.PRACTICE_RISE, line)
+    return G.practiceTold("riseagain", n, #ns.PRACTICE_RISEAGAIN, line)
 end
 function G.practiceTrophy()
     local P, step, n = G.practiceStep("trophy", ns.PRACTICE_TROPHY, G.mdOn("chartworld"), "Chart the world")

@@ -247,6 +247,26 @@ function ns.pathSealLine(db, character)
     return "None yet. It needs the Arch Lich and two Officers", 0
 end
 
+-- 0.253.0: the open proposal that says the same as this record. Only who wrote it, when and under which reference may differ.
+-- What must change is the member's to read, so a decision that sends something back is the same only with the same notes.
+local function sentBack(r) return r.status ~= "Approved" and r.status ~= "Verified" and type(r.review) == "table" and r.review.notes or nil end
+local function same(a, b, top)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, v in pairs(a) do if not (top and (k == "review" or k == "authorization")) and not same(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil and not (top and (k == "review" or k == "authorization")) then return false end end
+    return true
+end
+function ns.openProposal(db, json)
+    local ok, r = pcall(ns.decode, json)
+    if not (ok and ns.SEAL_ONCE[r.schema]) then return nil end
+    for _, row in ipairs(ns.pendingSeals(db)) do
+        local okR, other = pcall(ns.decode, row.entry.json)
+        if okR and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
+    end
+end
+ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,
+    ["udl.epic-review"] = true, ["udl.epic-judgment"] = true, ["udl.campaign-judgment"] = true}
+
 function ns.pendingSeals(db)
     local rows = {}
     for key, entry in pairs(db.seals or {}) do
@@ -277,6 +297,8 @@ local LABELS = {
     ["udl.blacklist"] = "Change the Black List",
     ["udl.ruling"] = "Publish a ruling",
     ["udl.gatekeeper"] = "Name the Gatekeeper",
+    ["udl.conduct-warning"] = "Give a conduct warning",
+    ["udl.council-seats"] = "Set who holds the seats",
 }
 
 function ns.describeSeal(entry)
@@ -304,6 +326,14 @@ function ns.describeSeal(entry)
         lines[#lines+1] = tostring(r.title) .. (r.discipline and " (discipline, no names)" or "")
         lines[#lines+1] = tostring(r.text)
         lines[#lines+1] = "Reason: " .. tostring(r.reason)
+    end
+    -- 0.253.0: nobody seals a warning without its reason, or a seat list without its names.
+    if r.schema == "udl.conduct-warning" then lines[#lines+1] = "Reason: " .. tostring(r.reason) end
+    if r.schema == "udl.council-seats" then
+        lines[#lines+1] = "Arch Lich: " .. tostring(r.archLich)
+        local names = {}
+        for i, n in ipairs(type(r.officers) == "table" and r.officers or {}) do names[i] = tostring(n) end
+        lines[#lines+1] = "Officers: " .. table.concat(names, ", ")
     end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
         for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end

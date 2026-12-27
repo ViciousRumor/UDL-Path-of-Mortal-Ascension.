@@ -1296,7 +1296,7 @@ function G.drawTracker(key)
     local sample = false
     if G.layoutOn or (preview and key ~= "proof") then sample, hide = hide, false end
     local mini = s.minimized and not (G.layoutOn or preview)
-    if hide then if f then f:Hide() end return end
+    if hide or G.guildGone then if f then f:Hide() end return end
     local function o(name) return G.trackerOpt(ui, s, name) end
     local look = ns.featureOn(ui, "trackerlook")
     local tint = look and ns.pickOf(ns.ALERT_COLORS, o("tint"))
@@ -2232,6 +2232,8 @@ G.slash.lastword = function(rest) return say(G.pfCmd, "lastword", rest) end
 G.slash.oath = function(rest) return say(G.pfCmd, "oath", rest) end
 G.slash.match = function(rest) return say(G.pfCmd, "match", rest) end
 G.slash.now = function(rest) return say(G.ezCmd, "now", rest) end
+-- 0.253.0: which version this is, for a member who reports a fault.
+G.slash.version = function() say(function() return "Version " .. (G.myVersion or "unknown") end) return "version" end
 G.slash.tour = function(rest) return say(G.ezCmd, "tour", rest) end
 G.slash.link = function(rest) return say(G.ezCmd, "link", rest) end
 G.slash.shop = function(rest) return say(G.ezCmd, "shop", rest) end

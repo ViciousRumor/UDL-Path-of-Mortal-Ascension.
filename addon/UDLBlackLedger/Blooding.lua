@@ -151,15 +151,20 @@ function ns.mayEscort(e, level)
     if ns.isGround and (ns.isGround(e.from) or ns.isGround(e.to)) then return true end
     return (tonumber(level) or 0) >= (tonumber(e.level) or 0) + ns.ESCORT_LEVELS
 end
+ns.ESCORTS_MOST = 40
 function ns.receiveEscort(db, record, sender, roster, me, now)
     local member = roster[sender]
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local all = ns.escorts(db)
     if record.schema == "udl.escort" then
         if type(record.id) ~= "string" then return nil, "invalid record" end
-        all[record.id] = all[record.id] or {id = record.id, by = short(sender), from = tostring(record.from), to = tostring(record.to),
+        all[record.id] = all[record.id] or {id = record.id, by = short(sender), from = tostring(record.from):sub(1, 60), to = tostring(record.to):sub(1, 60),
             level = tonumber(record.level) or 0, at = tonumber(record.at) or now, escorts = {}, state = "Open"}
         for k, e in pairs(all) do if (e.at or 0) < now - 86400 then all[k] = nil end end
+        -- 0.253.0: one traveller asks only so often.
+        local rows = {}
+        for k, e in pairs(all) do if ns.sameName(e.by, sender) then rows[#rows+1] = {at = e.at or 0, key = k, drop = function() all[k] = nil end} end end
+        ns.newestStay(rows, ns.ESCORTS_MOST)
         return "escort", record.id
     end
     local e = all[record.id]

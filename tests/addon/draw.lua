@@ -11,6 +11,8 @@ local function swap(a, b)
 end
 WIDE = dofile(widths)
 swap(file:match('ui = {startSet = "old", features = {[^}]*}}'), "ui = nil")
+-- The guild of the panel test has no Initiate. Ash is one, for every script that starts here.
+if who == "Ash" then swap("local guild = {\n", "local guild = {\n    {name = \"Ash-Forever\", rank = \"Initiate\", index = 4, online = true},\n"); swap("local classes = {", "local classes = {Ash = \"MAGE\", ") end
 -- Setters the stand-in game ignores are kept, and each widget learns its place in the paint order.
 swap("            if small then return nil end\n            return noop", [[
             if small then return nil end

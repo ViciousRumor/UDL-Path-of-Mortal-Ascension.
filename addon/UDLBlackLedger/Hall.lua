@@ -334,6 +334,16 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         db.noticeReads[record.noticeId] = db.noticeReads[record.noticeId] or {}
         local reads = db.noticeReads[record.noticeId]
         if not reads[key(sender)] then reads[key(sender)] = {at = record.readAt, json = ns.minify(json)} end
+        -- 0.253.0: a receipt for a notice not here yet waits, but one member fills only so many.
+        local rows = {}
+        for id, list in pairs(db.noticeReads) do
+            local mine = not (db.guildNotices and db.guildNotices[id]) and list[key(sender)]
+            if mine then rows[#rows+1] = {at = mine.at, key = id, drop = function()
+                list[key(sender)] = nil
+                if not next(list) then db.noticeReads[id] = nil end
+            end} end
+        end
+        ns.newestStay(rows, ns.READS_MOST)
         return "notice-read", record.noticeId
     elseif record.schema == "udl.attendance" then
         if not (type(record.eventId) == "string" and type(record.present) == "table" and type(record.takenAt) == "string"
@@ -348,6 +358,8 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         if not (byOrganizer or byCouncil) then return nil, "only the organizer or Inner Council takes attendance" end
         db.attendance = db.attendance or {}
         local old = db.attendance[record.eventId]
+        -- 0.253.0: once the event left the Calendar, the list on file says whose event it was.
+        if old and not event and not ns.sameName(old.organizer, record.organizer) then return nil, "wrong organizer" end
         if old and old.takenAt >= record.takenAt then return "attendance", record.eventId end
         local present, names = {}, {}
         for _, n in ipairs(record.present) do
@@ -371,6 +383,7 @@ function ns.setupFor(db, me, name)
     return g.json
 end
 
+ns.READS_MOST = 100
 -- What this character re-sends when someone comes online: its hello, its notices, its receipts and the
 -- attendance it took, all within the keeping time.
 function ns.myHallRecords(db, me, today)

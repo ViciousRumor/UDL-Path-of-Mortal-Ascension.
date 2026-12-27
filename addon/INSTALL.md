@@ -1,4 +1,4 @@
-# The Black Ledger 0.252.0
+# The Black Ledger 0.253.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -9,7 +9,7 @@
 - The Black Ledger works only for members of **<Undead Lords>**.
 - In any other guild, or before you are tagged into the guild, it does not open: `/blackledger` says so in chat, and it sends and reads nothing.
 - Recruits install it, then open it once they have their guild invitation.
-- Everyone should have 0.252.0 before Inner Council sets a cap or a weekly loss for raid points, and before the first Race night. Members on 0.251.0 see other raid points and may see another winner.
+- Everyone should have 0.252.0 or newer before Inner Council sets a cap or a weekly loss for raid points, and before the first Race night. Members on 0.251.0 see other raid points and may see another winner.
 
 ## World PvP and battlegrounds (PvP tab)
 

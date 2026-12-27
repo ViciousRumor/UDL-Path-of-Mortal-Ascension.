@@ -2906,6 +2906,78 @@ do
     morth.env.GetGuildInfo, morth.env.IsInGuild, morth.env.print = nil, nil, oldPrint
 end
 do
+    -- 0.253.0: a member who leaves the guild is out of it at once: no window, no trackers, no alerts, no commands.
+    local G, env, oldPrint, printed = morth.ns.panel, morth.env, morth.env.print, {}
+    local keep = {env.GetGuildInfo, env.IsInGuild, G.drawTrackers}
+    local drawn = 0
+    G.drawTrackers = function(...) drawn = drawn + 1 return keep[3](...) end
+    env.print = function(t) printed[#printed+1] = tostring(t) end
+    env.GetGuildInfo, env.IsInGuild = function() return nil end, function() return false end
+    check(G.guildState() == "locked", "no guild is locked, not still reading: " .. tostring(G.guildState()))
+    G.applyGuildLock()
+    check(G.guildGone and drawn == 1, "the trackers are drawn again when the guild is gone: " .. drawn)
+    for key, f in pairs(G.trackerFrames or {}) do check(not f.shown, "no tracker stays outside the guild: " .. key) end
+    check(env.SlashCmdList.UDLBLACKLEDGER("next") == "locked" and printed[#printed]:find("serves <Undead Lords> alone", 1, true), "a command outside the guild says why it does nothing")
+    env.GetGuildInfo, env.IsInGuild = function() return "Undead Lords", "Knight", 2 end, function() return true end
+    G.applyGuildLock()
+    check(not G.guildGone and drawn == 2, "back in the guild the trackers come back: " .. drawn)
+    env.GetGuildInfo, env.IsInGuild, G.drawTrackers, env.print = keep[1], keep[2], keep[3], oldPrint
+end
+do
+    -- 0.253.0: a rank that goes takes its open screen along, also when the screen was kept from before a reload.
+    local pe, G = hollow.ns.panelEnv, hollow.ns.panel
+    local seat
+    for _, m in ipairs(guild) do if m.name == "Hollow-Forever" then seat = m end end
+    local rank, index = seat.rank, seat.index
+    if not hollow.env.UDLBlackLedgerFrame.shown then hollow.env.SlashCmdList.UDLBLACKLEDGER() end
+    for _, key in ipairs({"council", "deeds", "ranks", "seals", "membernotes", "postnotice", "decree"}) do
+        seat.rank, seat.index = rank, index; hollow.event("GUILD_ROSTER_UPDATE")
+        G.openView(key)
+        check(G.nav.view == key and pe.views[key].shown, "an Officer opens " .. key)
+        seat.rank, seat.index = "Squire", 3; hollow.event("GUILD_ROSTER_UPDATE"); pe.refresh()
+        check(G.nav.view == nil and not pe.views[key].shown, key .. " closes when the rank is gone")
+        check(pe.status:GetText():find("is not for your guild rank", 1, true), key .. " says why it closed: " .. pe.status:GetText())
+    end
+    G.nav = {tab = "council", view = "seals"}; G.apply()
+    check(G.nav.view == nil and not pe.views.seals.shown, "nor does it open from before a reload")
+    seat.rank, seat.index = "Knight", 2; hollow.event("GUILD_ROSTER_UPDATE"); G.openView("decree")
+    check(G.nav.view == "decree", "a Knight keeps the screens a Knight has")
+    seat.rank, seat.index = rank, index; hollow.event("GUILD_ROSTER_UPDATE"); G.openView("seals")
+    check(G.nav.view == "seals", "and an Officer theirs"); G.openTab("home")
+end
+do
+    -- 0.253.0: which rank a member's own Path follows, as the guild rank and the sealed record come and go.
+    local pe, G = vigil.ns.panelEnv, vigil.ns.panel
+    local d, seat = pe.db, nil
+    for _, m in ipairs(guild) do if m.name == "Vigil-Forever" then seat = m end end
+    local rank, index, held, met, path = seat.rank, seat.index, d.udlRank, d.rankMet, d.path
+    local function at(guildRank, i, record, was) seat.rank, seat.index = guildRank, i; d.udlRank, d.rankMet = record, was; vigil.event("GUILD_ROSTER_UPDATE") return G.pathRank() end
+    check(at("Recruit", 5, "Initiate") == "Initiate", "an admission counts before the guild rank follows")
+    check(at("Initiate", 4, "Initiate") == "Initiate" and d.rankMet == "Initiate", "then the guild rank meets it")
+    check(at("Recruit", 5, "Initiate", "Initiate") == "Recruit", "a Recruit again after that is a Recruit")
+    check(at("Squire", 3, "Knight") == "Knight", "a Knight by record plans no Squire Path")
+    d.path = {rank = "Initiate", quests = {"UDL-I-0001"}, approvalReference = "x"}
+    check(at("Squire", 3, "Squire") == "Squire" and G.walkedPath() == d.path, "a Squire walks their Path")
+    check(at("Knight", 2, "Squire") == "Knight" and G.walkedPath() == nil, "a Knight set by hand walks no old Path")
+    check(at("Officer", 1, "Initiate") == "Inner Council" and G.walkedPath() == nil, "nor does an Officer")
+    seat.rank, seat.index, d.udlRank, d.rankMet, d.path = rank, index, held, met, path; vigil.event("GUILD_ROSTER_UPDATE")
+end
+do
+    -- 0.253.0: a sealed admission is not asked for again, and one who left and came back is.
+    local ns_ = rumor.ns
+    local d = {members = {ghoul = {rank = "Initiate", entry = "2026-12-01"}}}
+    check(ns_.rankAhead(d, "Ghoul", "Recruit") == "Initiate" and select(2, ns_.rankAhead(d, "Ghoul", "Recruit")) == "2026-12-01", "sealed, and the guild rank is behind")
+    check(not ns_.unadmittedRecruit(d, "Ghoul", {Ghoul = {rank = "Recruit"}}), "no second admission while the guild rank is behind")
+    ns_.rankMeets(d, {Ghoul = {rank = "Initiate"}})
+    check(d.members.ghoul.met == "Initiate" and ns_.rankAhead(d, "Ghoul", "Recruit") == nil, "once met, nothing is behind")
+    check(ns_.unadmittedRecruit(d, "Ghoul", {Ghoul = {rank = "Recruit"}}), "who came back as a Recruit waits for an admission")
+    check(rumor.ns.panel.rankSaid("Nobody", "Initiate") == "Nobody is an Initiate. Now change their guild rank in the guild window.", "a sealed one names the next step")
+    local was = rumor.ns.panel.rankWaiting
+    rumor.ns.panel.rankWaiting = function() return true end
+    check(rumor.ns.panel.rankSaid("Nobody", "Initiate") == "Nobody to Initiate waits for seals. Change their guild rank after the third seal.", "one that waits does not send you to the guild window")
+    rumor.ns.panel.rankWaiting = was
+end
+do
     -- Records: back up, restore and undo, and recover from the guild.
     local ns_ = vigil.ns
     local tricky = {a = "pipes | and ; braces {} and 100% and\nlines", n = 12, f = 0.25, neg = -3, yes = true, no = false, list = {"x", "y z"}}
@@ -3419,6 +3491,7 @@ do
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
     rumor.env.UDLBlackLedgerKosName:SetText("Shadowstab")
+    check(not pcall(rumor.ns.panelEnv.G.sendKos, false, "Nobodyknown", ""), "0.253.0: a name that is not on the list is not taken off it")
     rumor.click("Take off list")
     network()
     check(not vigil.ns.guildWar(vdb).kos.Shadowstab, "Inner Council takes a name off for everyone")
@@ -6526,6 +6599,18 @@ do
     check(VP.tour and VP.tour.at == 1 and #VP.tour.keys == #keys and anyText(vigil, "Tour 1 of " .. #keys .. ": "), "Start tour opens the first screen with its facts")
     VP.ezBar.next.scripts.OnClick(VP.ezBar.next)
     check(VP.tour.at == 2 and anyText(vigil, "Tour 2 of " .. #keys .. ": "), "Next screen moves on")
+    -- 0.253.0: the tour goes tab by tab, and never comes back to a tab it left.
+    do
+        local left, now, back = {}, nil, nil
+        for _, key in ipairs(keys) do
+            local tab = VP.tabOf[key]
+            if tab ~= now then if left[tab] then back = key end if now then left[now] = true end now = tab end
+        end
+        check(VP.tabOf[keys[1]] == "mypath" and not back, "the tour starts on the Path tab and walks tab by tab: " .. tostring(back))
+        local from = #vigil.env.printed
+        slash(vigil, "version")
+        check(vigil.env.printed[from + 1]:find("Version " .. VP.myVersion, 1, true), "/bl version says which one this is")
+    end
     VP.ezBar.skip.scripts.OnClick(VP.ezBar.skip)
     check(VP.tour == nil and not VP.ezBar.shown and not vdb.ui.tourDone, "Skip tour ends it")
     slash(vigil, "tour")
@@ -10019,6 +10104,29 @@ do
     cv.sealPath.scripts.OnClick(cv.sealPath)
     local line, n = rns.pathSealLine(rdb, "Vigil")
     check(n >= 1 and line:find("Officers 1 of 2", 1, true) and re.status.text:find("proposed", 1, true), "Seal this Path proposes the approval and the line counts the seals")
+    do
+        -- 0.253.0: the same approval is not proposed twice. A second press is told so, and another Officer's press is a seal.
+        local function new() local list = {}; for k, x in pairs(rdb.seals) do if not before[k] then list[#list + 1] = x end end return list end
+        cv.sealPath.scripts.OnClick(cv.sealPath)
+        check(#new() == 1 and re.status.text == "Your seal is on this already. It waits for the others under Seals", "a second press starts no second proposal: " .. tostring(re.status.text))
+        local entry = new()[1]
+        entry.sealers = {Hollow = true}
+        singleLine[2]:SetText("another reference")
+        cv.sealPath.scripts.OnClick(cv.sealPath)
+        check(#new() == 1 and select(2, rns.pathSealLine(rdb, "Vigil")) == 2, "another Officer's approval is the second seal on the same proposal")
+        check(re.status.text:find("was proposed already. Sealed. Still needs the Arch Lich", 1, true), "it says so: " .. tostring(re.status.text))
+        check(not rns.openProposal(rdb, (entry.json:gsub('"status":"Approved"', '"status":"Other"'))), "a record that says something else is its own proposal")
+        local back = entry.json:gsub('"status":"Approved"', '"status":"Other"')
+        local kept = entry.json
+        entry.json = back
+        check(rns.openProposal(rdb, back) and not rns.openProposal(rdb, (back:gsub('"notes":"', '"notes":"Also this. '))), "two Officers who ask for different changes make two proposals")
+        entry.json = kept
+        local warn = rns.describeSeal({json = rns.buildConductWarning({member = "Vigil", reason = "Left a raid without a word", reference = "R1", by = "Rumor"}), sealers = {Rumor = "Officer"}})
+        check(warn:find("Give a conduct warning - Vigil\nReason: Left a raid without a word\n", 1, true) == 1, "a warning to seal says what it is for: " .. warn)
+        local seats = rns.describeSeal({json = rns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R2", by = "Rumor"}), sealers = {Rumor = "Officer"}})
+        check(seats:find("Set who holds the seats", 1, true) == 1 and seats:find("Arch Lich: Grave\nOfficers: Rumor, Hollow\n", 1, true), "a seat list to seal names the seats: " .. seats)
+        for _, line in ipairs(RP.lsSeals("seals").rows) do check(not line.sub:find("..", 1, true), "one full stop is enough: " .. line.sub) end
+    end
     for k in pairs(rdb.seals or {}) do if not before[k] then rdb.seals[k] = nil end end
     -- The Mentor.
     re.mentorIndex = 999
@@ -11249,6 +11357,7 @@ do
     real.pump(); real.flush(20)
     check(#env.sent == 0 and queued() == q and #RP.undoPending.order == 2, "what it sends waits")
     check(RP.undoNow():find("Undone: Sample send. Nothing was sent", 1, true) and outbox() == before and queued() == q and rdb.undoList[1] == one and not RP.undoBtn.shown, "Undo drops it unsent and puts the records back")
+    check(rumor.ns.panelEnv.status:GetText():find("Undone: Sample send", 1, true), "0.253.0: the line at the bottom of the window says so, by the command too")
     check(RP.undoNow() == "Nothing to undo", "once only")
     -- Left alone, it goes when the time is over. The next action lets the one before go.
     RP.undoRun("Sample send", function() real.post('{"schema":"udl.sample"}', {Vigil = true}, "Sample") end)
@@ -14667,6 +14776,26 @@ do
     check(#rumor.env.chat == sent and not rdb.avoid, "practice sends nothing and keeps nothing")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.253.0: practice walks one after another. Talk took Krag into the guild, and play then failed with an error.
+    local RP, slash = rumor.ns.panel, rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice"); slash("practice graveth")
+    for _ = 1, 7 do check(RP.practiceSlash("talk"), "practice talk walks") end
+    check(rumor.ns.panelEnv.roster.Krag, "talk ends with Krag in the practice guild")
+    for i, want in ipairs({"has the healer's seat", "told to invite Krag", "asks once"}) do
+        local ok, why = RP.practiceSlash("play")
+        check(ok and tostring(why):find(want, 1, true), "play after talk, step " .. i .. ": " .. tostring(why))
+    end
+    RP.askNow = nil
+    check(RP.practiceSlash("talk") and not rumor.ns.panelEnv.roster.Krag and RP.askNow, "a second talk asks about Krag again")
+    -- Rise together walked with the steps of Rise again, so every step was the countdown.
+    slash("practice mournel")
+    for i, want in ipairs({"fell in one place", "released and run", "all three are back", "the countdown runs"}) do
+        local ok, why = RP.practiceSlash("rise")
+        check(ok and tostring(why):find(("Step %d of 4"):format(i), 1, true) and tostring(why):find(want, 1, true), "practice rise " .. i .. ": " .. tostring(why))
+    end
+    slash("practice end")
 end
 do
     -- 0.159.0: recruiting, step 4: Stay (Stay.lua), rule by rule.
@@ -21591,7 +21720,11 @@ do
     local lp = R.state().ui.lastPace
     for _, who in ipairs({"practice officer", "practice squire"}) do
         slash(who)
-        for i = 1, 8 do local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why)) end
+        for i = 1, 8 do
+            local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why))
+            -- 0.253.0: a practice Squire was told to play a Squire.
+            if who == "practice squire" then check(not tostring(why):find("Play a practice", 1, true), "a practice Squire is a Squire: " .. tostring(why)) end
+        end
         if R.boxHide then R.boxHide() end
     end
     slash("practice end"); check(R.state().ui.lastPace == lp, "practice keeps your own pace")
@@ -23669,6 +23802,8 @@ end
         check(#KEYS == 15, "15 screens open with a list")
         for _, f in ipairs(FIELDS) do db[f] = {} end
         bk.log, bk.bans = {}, {}
+        local knights = pe.G.RANK_SCREENS.examine
+        pe.G.RANK_SCREENS.examine = nil   -- Examinations is a Knight's screen. Its list is measured here all the same
         for _, key in ipairs(KEYS) do
             local P = open(key)
             if key ~= "operations" and key ~= "activities" and key ~= "ranks" and key ~= "rosterbook" then
@@ -23750,6 +23885,7 @@ end
         check(P.rows[1]:IsShown() and not P.rows[2]:IsShown() and P.rows[1].acts[1]:GetText() == "Open", "Judged shows the one judged deed")
         P.pills[1].scripts.OnClick(P.pills[1])
         for _, key in ipairs({"watch", "service", "decree", "membernotes", "postnotice", "reviews", "blooding"}) do open(key) end
+        pe.G.RANK_SCREENS.examine = knights
         for _, f in ipairs(FIELDS) do db[f] = was[f] end
         bk.log, bk.bans = wasLog, wasBans
         G.practice, G.lsOpen, G.lsAt = wasPractice, nil, nil
@@ -24520,5 +24656,100 @@ do
     G.lastSyncReply = 0; pcall(due[2]); check(sent > was, "and it comes")
     pe.courier.broadcast, rumor.env.C_Timer.After = cast, after
     pe.db.kept, pe.db.keptKnown = nil, nil
+end
+do
+    -- 0.253.0: what a member with a changed addon could take over, count up or fill.
+    local ns, now = rumor.ns, rumor.ns.panelEnv.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}}
+    local function hear(d, who, schema, f, by, me)
+        f.schema, f.version = schema, 1
+        f[by or "by"] = f[by or "by"] or who
+        return ns.receive(d, ns.toJson(f), who, me or "Rumor", crew)
+    end
+    local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end; return n end
+    local function iso(back) return ns.timestamp(now - (back or 0)) end
+    -- What one member wrote stays theirs.
+    local d = {}
+    check(hear(d, "Bone", "udl.question", {id = "Q", text = "Where?", at = iso(60)}, "from") == "question" and hear(d, "Ghoul", "udl.question", {id = "Q", text = "Changed", at = iso()}, "from") == nil
+        and d.questions.Q.from == "Bone" and d.questions.Q.text == "Where?", "nobody takes over another member's question")
+    check(hear(d, "Bone", "udl.review-ask", {id = "R", to = "Rumor", question = "Why?", at = now - 60}) == "review-ask" and hear(d, "Ghoul", "udl.review-ask", {id = "R", to = "Rumor", question = "Changed", at = now}) == nil
+        and ns.reviews(d).inbox.R.question == "Why?", "nor their request for a review")
+    local function comment(who, text) return hear(d, who, "udl.chronicle-comment", {character = "Vigil", week = "2026-W50", id = "C", text = text, commentedAt = iso()}, "author") end
+    check(comment("Rumor", "Good") == "comment" and comment("Morth", "Changed") == nil and comment("Rumor", "Better") == "comment" and select(2, next(d.chronicles)).comments.C.text == "Better", "nor a comment on a Progress Report")
+    local function present(who, organizer, back) return hear(d, who, "udl.attendance", {eventId = "EV", organizer = organizer, title = "Raid", startsAt = "2026-01-01 20:00", present = {who}, takenAt = iso(back)}) end
+    check(present("Morth", "Morth", 60) == "attendance" and present("Ghoul", "Ghoul", 0) == nil and d.attendance.EV.organizer == "Morth" and d.attendance.EV.present.morth, "nor who was at their event, once it left the Calendar")
+    check(present("Morth", "Morth", 30) == "attendance" and present("Rumor", "Morth", 0) == "attendance" and d.attendance.EV.by == "Rumor", "its organizer and Inner Council still correct it")
+    -- Thanks count three a week, in weeks there were.
+    d = {}
+    local function thank(week) return hear(d, "Bone", "udl.thanks", {to = "Rumor", reason = "Fun", week = week, at = iso()}, "from") end
+    for i = 1, 5 do check((thank(ns.weekKey(now)) == "thanks") == (i <= 3), "thanks " .. i) end
+    check(thank("x") == nil and thank("2020-01-06") == nil and thank(ns.weekKey(now + 30 * 86400)) == nil and thank(ns.timestamp(now):sub(1, 10) .. "x") == nil, "no made-up week")
+    check(thank(ns.weekKey(now - 7 * 86400)) == "thanks" and d.thanksTotal == 4 and #d.thanksLog == 4 and count(d.thanked) == 2, "last week's thanks count: " .. tostring(d.thanksTotal))
+    -- A bounty: what was promised stays, and each hunter claims once.
+    d = {}
+    local function bounty(who, id, f)
+        f.id, f.target, f.gold, f.status = id, f.target or "Foe", f.gold or 5, f.status or "Open"
+        f.placedAt, f.updatedAt, f.expiresOn = f.placedAt or iso(3 * 86400), f.updatedAt or iso(3 * 86400), f.expiresOn or ns.timestamp(now + 86400):sub(1, 10)
+        return hear(d, who, "udl.bounty", f, "placer")
+    end
+    local function claim(who, id, back) return hear(d, who, "udl.bounty-claim", {bountyId = "B", id = id or "B|" .. who:lower(), target = "Foe", source = "honorable kill", killedAt = iso(back or 3600)}, "hunter") end
+    check(bounty("Morth", "Bad", {expiresOn = "9999"}) == nil and bounty("Morth", "Bad", {placedAt = "x"}) == nil and d.bounties.Bad == nil, "a bounty has real dates")
+    check(bounty("Morth", "Long", {expiresOn = "9999-01-01", placedAt = iso(62 * 86400)}) == "bounty" and bounty("Morth", "Last", {expiresOn = "9999-01-01", placedAt = iso(60 * 86400)}) == "bounty", "a far date is heard")
+    ns.bountyBoard(d, ns.timestamp(now):sub(1, 10)); check(not d.bounties.Long and d.bounties.Last, "and leaves the board 61 days after it was placed")
+    check(bounty("Morth", "B", {gold = 500}) == "bounty" and bounty("Morth", "B", {gold = 1, target = "Other", updatedAt = iso(10)}) == "bounty" and d.bounties.B.gold == 500 and d.bounties.B.target == "Foe", "the promised gold and the name stay")
+    check(claim("Bone", "mine") == nil and claim("Bone") == "bounty-claim" and claim("Bone", "B|ghoul", 7200) == nil and count(d.bounties.B.claims) == 1, "one claim for each hunter")
+    check(claim("Vigil", nil, 1800) == "bounty-claim" and d.bounties.B.claim == "B|bone", "the first kill has it")
+    check(hear(d, "Morth", "udl.bounty-paid", {bountyId = "B", claimId = "B|bone", paidAt = iso(60)}, "placer") == "bounty-paid" and claim("Ghoul", nil, 9000) == "bounty-claim" and d.bounties.B.claim == "B|bone",
+        "an earlier kill told after the gold was paid takes nothing")
+    check(bounty("Morth", "B", {status = "Withdrawn", gold = 1, updatedAt = iso(5)}) == "bounty" and d.bounties.B.status == "Withdrawn" and d.bounties.B.gold == 500, "closing it changes nothing else")
+    check(bounty("Morth", "Over", {placedAt = iso(9 * 86400), updatedAt = iso(9 * 86400), expiresOn = ns.timestamp(now - 5 * 86400):sub(1, 10)}) == "bounty"
+        and select(2, hear(d, "Bone", "udl.bounty-claim", {bountyId = "Over", id = "Over|bone", target = "Foe", source = "honorable kill", killedAt = iso(60)}, "hunter")) == "the bounty had run out", "a kill after it ran out is no claim")
+    -- What one member may fill, and a second member still gets in.
+    d = {}
+    for i = 1, ns.BOUNTY_WAIT_MOST + 5 do hear(d, "Bone", "udl.bounty-claim", {bountyId = "W" .. i, id = "W" .. i .. "|bone", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") end
+    check(count(d.bountyPending) == ns.BOUNTY_WAIT_MOST and hear(d, "Ghoul", "udl.bounty-claim", {bountyId = "G", id = "G|ghoul", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") == "bounty-waiting", "claims for no bounty end: " .. count(d.bountyPending))
+    for _, list in pairs(d.bountyPending) do for _, item in ipairs(list) do item.at = item.at - 15 * 86400 end end
+    check(hear(d, "Bone", "udl.bounty-claim", {bountyId = "New", id = "New|bone", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") == "bounty-waiting" and count(d.bountyPending) == 1, "what waited two weeks goes")
+    for i = 1, ns.SIGHTINGS_MOST + 5 do hear(d, "Bone", "udl.bounty-sighting", {target = "Foe" .. i, zone = "Durotar", at = iso(i)}) end
+    check(count(d.sightings) == ns.SIGHTINGS_MOST and d.sightings.foe1, "sightings end, the newest stay")
+    for i = 1, ns.QUESTIONS_MOST + 5 do hear(d, "Bone", "udl.question", {id = "Q" .. i, text = "x", at = iso(i)}, "from") end
+    check(count(d.questions) == ns.QUESTIONS_MOST and d.questions.Q1, "and questions")
+    for i = 1, ns.READS_MOST + 5 do hear(d, "Bone", "udl.notice-read", {noticeId = "N" .. i, readAt = iso(i)}, "reader") end
+    check(count(d.noticeReads) == ns.READS_MOST and d.noticeReads.N1, "and receipts for notices nobody posted")
+    for i = 1, ns.WARBANDS_MOST + 5 do hear(d, "Bone", "udl.warband", {id = "WB" .. i, name = "x", size = 1e9, at = now - i}) end
+    check(count(ns.warbands(d)) == ns.WARBANDS_MOST and ns.warbands(d).WB1.size == 40, "and warbands, of a size there is")
+    for i = 1, ns.ESCORTS_MOST + 5 do hear(d, "Bone", "udl.escort", {id = "ES" .. i, from = ("a"):rep(500), to = "b", level = 10, at = now - i}) end
+    check(count(ns.escorts(d)) == ns.ESCORTS_MOST and #ns.escorts(d).ES1.from == 60, "and asks for an escort")
+    local paths = {done = {character = "Vigil", status = "Approved", madeAt = "2020"}, judged = {character = "Vigil", decision = "x", madeAt = "2020"}, other = {character = "Morth", madeAt = "2020"}}
+    for i = 1, 8 do paths["P" .. i] = {character = "Vigil", madeAt = iso(i)} end
+    ns.keepOpen(paths, "Vigil", "madeAt", 5); check(count(paths) == 8 and paths.done and paths.judged and paths.other and paths.P5 and not paths.P6, "Paths end, and none with a decision goes")
+    local week = ns.mondayWeek(now)
+    hear(d, "Bone", "udl.bonegame", {kind = "pick", week = week + 50, pick = "Morth", at = now}); hear(d, "Bone", "udl.bonegame", {kind = "pick", week = week - 9, pick = "Morth", at = ns.mondayStart(week - 9) + 60})
+    check(count(ns.games(d).draft) == 0, "no Draft week that was made up")
+    -- The group's test line: a flood of asks gets one answer.
+    do
+        local e = rumor.ns.panelEnv; local G, sent = e.G, 0; local was, held, practice = G.groupSend, G.groupAnswered, G.practice
+        G.groupSend, G.groupAnswered, G.practice = function() sent = sent + 1 end, nil, nil
+        for i = 1, 20 do G.onGroupMessage("T:" .. i, "PARTY", "Bone") end
+        check(sent == 1, "one answer, not " .. sent); G.onGroupMessage("T:21", "PARTY", "Ghoul"); check(sent == 2, "and one to another member")
+        G.groupSend, G.groupAnswered, G.practice = was, held, practice
+    end
+    -- Away for more than 30 days: your open stake waits for you.
+    local g = ns.games({}); local old = now - 40 * 86400
+    local d2 = {games = g}
+    g.oracle.mine = {id = "mine", type = "ask", subject = "x", text = "x", at = old, closes = old + 86400, stakes = {Rumor = {side = "yes", souls = 20, mult = 200, at = old}}}
+    g.oracle.other = {id = "other", type = "ask", subject = "x", text = "x", at = old, closes = old + 86400, stakes = {Bone = {side = "yes", souls = 20, mult = 200, at = old}}}
+    ns.draftTrim(d2, now, "Rumor"); check(g.oracle.mine and not g.oracle.other, "a stake not returned yet keeps its prophecy")
+    g.oracle.mine.stakes.Rumor.paid = true; ns.draftTrim(d2, now, "Rumor"); check(not g.oracle.mine, "and lets it go once returned")
+end
+do
+    -- 0.253.0: in practice a sign-up of one character alerts the one you play.
+    local G = PVE.open(rumor); slash(rumor, "practice squire")
+    local from, heard, alert = G.practiceReceiver(G.practice.as.name), {}, G.alert
+    G.alert = function(kind, text) heard[#heard+1] = kind .. ": " .. text end
+    from(rumor.ns.buildPremade("post", "Duskhelm", {id = "Duskhelm-1", bg = "Warsong Gulch", start = G.serverNow() + 1200}, G.serverNow()), "Duskhelm")
+    G.alert = alert; local text = table.concat(heard, " | ")
+    check(text:find("premade: Sign-up: Warsong Gulch", 1, true) and text:find("led by Duskhelm", 1, true), "the sign-up alert comes in practice: " .. text)
+    PVE.close(rumor)
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

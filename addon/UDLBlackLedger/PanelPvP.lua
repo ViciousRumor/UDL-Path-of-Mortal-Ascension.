@@ -546,7 +546,12 @@ function G.onGroupMessage(text, channel, sender)
     if kind == "T" then
         if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
             if t and t.token == token and not t.ms then t.ms = math.floor(((GetTime and GetTime() or time()) - t.at) * 1000 + .5) end
-        elseif G.featureOn("gametests") then G.groupSend(ns.groupTestText("R", token)) end
+        elseif G.featureOn("gametests") then
+            -- 0.253.0: one answer to each member every 3 seconds. A flood of asks once made the whole group answer each.
+            local who, now = ns.shortName(sender), time()
+            G.groupAnswered = G.groupAnswered or {}
+            if now - (G.groupAnswered[who] or 0) >= 3 then G.groupAnswered[who] = now; G.groupSend(ns.groupTestText("R", token)) end
+        end
     elseif t and t.token == token and not t.done and not ns.sameName(ns.shortName(sender), ns.shortName(me)) then
         t.others = t.others + 1
     end
@@ -1072,7 +1077,7 @@ function G.inBattleground()
     return inside and kind == "pvp" or false
 end
 
-function G.huntRank() return (db and (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or (roster[me] and roster[me].rank) end
+function G.huntRank() return db and G.pathRank() or nil end
 
 function G.onHuntKill()
     if not (db and G.inBattleground() and ns.huntLive()) then return end
@@ -1594,6 +1599,9 @@ end
 function G.sendKos(add, name, reason)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings. Turn it on to change the guild's list.")
+    if not add then
+        assert(ns.kosFind(db, name), name .. " is not on the Kill on Sight list.")
+    end
     local json = ns.buildKos(me, name, add, reason or "", ns.kosStamp(db, name, G.serverNow()))
     local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster)
     assert(kind == "kos", tostring(why or "Not saved"):gsub("^%l", string.upper))
@@ -2648,7 +2656,7 @@ function G.crownTick()
     risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
     if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
         local s = ns.souls(db)
-        if G.miAwake() and ns.soulTimes(s, "glory", ns.pveNum(db, "crownday"), G.serverNow()) then ns.earnSouls(s, ns.CROWN_SOULS) end
+        if G.miAwake() and ns.soulTimes(s, "glory", ns.pveNum(db, "crownday"), G.serverNow()) then ns.earnSouls(s, ns.CROWN_SOULS, G.serverNow()) end
     end
     if (c.mine.reign or 0) >= ns.CROWN_MARK then G.markEarned(ns.earnMark(db, "crownbearer", now)) end
     pcall(G.crownStatus)
@@ -3802,7 +3810,7 @@ end
 function G.oathFound()
     if G.pfSample then return G.pfSample.oath end
     if not (db and me and G.featureOn("oathfind")) then return nil end
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rank = G.pathRank()
     if rank ~= "Initiate" and rank ~= "Squire" then return nil end
     local skip, done = G.ofSkip()
     return (ns.oathFindToday(db, rank, G.serverNow(), G.today(), skip, done))
@@ -6484,6 +6492,7 @@ function G.practiceTalk()
         G.recruitTab = "interested"
         if step == "whisper" then
             b.people, b.asked = {}, {}
+            roster.Krag, roster.Wulfgar = nil, nil   -- 0.253.0: a second walk meets them as strangers again
             ns.adBook(db).last = now
             G.talkHeard("Krag", "Warrior")
             line = "Krag, a stranger, whispered you after your ad. The box asks once: add them to Interested?"
@@ -7293,7 +7302,7 @@ function G.vwEnd()
     local r = ns.vowEnd(db, G.serverNow())
     if r.souls > 0 then
         local s = ns.souls(db)
-        ns.earnSouls(s, r.souls)
+        ns.earnSouls(s, r.souls, G.serverNow())
         G.soulSound("legendary")
     end
     G.vwDraw()

@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.253.0"] = "Checked at every rank: bounties, seals and screens that follow your guild rank",
     ["0.252.0"] = "Inner Council sets how raid points work, and a tie for an item is rolled again",
     ["0.251.0"] = "What you share now reaches members who were away",
     ["0.250.0"] = "Tonight's haul: your Souls, best moment and closest goal as you log out",
