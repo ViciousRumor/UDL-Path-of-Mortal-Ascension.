@@ -551,8 +551,8 @@ function G.onGroupMessage(text, channel, sender)
         elseif G.featureOn("gametests") then
             -- 0.253.0: one answer to each member every 3 seconds. A flood of asks once made the whole group answer each.
             local who, now = ns.shortName(sender), time()
-            G.groupAnswered = G.groupAnswered or {}
-            if math.abs(now - (G.groupAnswered[who] or 0)) >= 3 then G.groupAnswered[who] = now; G.groupSend(ns.groupTestText("R", token)) end
+            G.groupReplied = G.groupReplied or {}
+            if math.abs(now - (G.groupReplied[who] or 0)) >= 3 then G.groupReplied[who] = now; G.groupSend(ns.groupTestText("R", token)) end
         end
     elseif t and t.token == token and not t.done and not ns.sameName(ns.shortName(sender), ns.shortName(me)) then
         t.others = t.others + 1
@@ -1815,9 +1815,12 @@ function G.refreshWarfront()
     end
     -- The pills, the panel, the heads and the list, from the top down.
     local x = 0
-    for _, b in ipairs(M.pills) do
+    local need = {}
+    for i, b in ipairs(M.pills) do need[i] = math.ceil(G.wfWide(M.meter, b:GetText() or "")) + 22 end
+    need = G.evenWidths(need, (tonumber((view:GetWidth())) or 552) - 126, 5)   -- 0.253.0: one width
+    for i, b in ipairs(M.pills) do
         if ready then
-            b:SetSize(math.ceil(G.wfWide(M.meter, b:GetText() or "")) + 22, 22)
+            b:SetSize(need[i], 22)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", view, "TOPLEFT", x, -2)
             -- The open pill: the muted crimson face with a gold line. The crimson itself stays with a main action.
@@ -2325,8 +2328,7 @@ end
 -- You were avenged: a small share for the fallen, once a day.
 function G.shieldFallen(rec)
     local souls = G.featureOn("shield") and G.soulsOn() and ns.shieldFallen(db, rec, G.serverNow()) or 0
-    G.addSouls(souls)
-    return souls
+    return G.addSouls(souls) or 0
 end
 
 function G.buildValorSettings(ui)
@@ -2619,8 +2621,8 @@ function G.crownHook(x, sender)
         local w = ns.wraith(db)
         w.assists = w.assists + 1
         local pays = G.soulsOn() and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
-        if pays then ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) end
-        G.alert("wraithassist", ns.crownText(x) .. (pays and (": %d Souls"):format(ns.WRAITH_SOULS) or ""), {subject = x.enemy})
+        local got = pays and ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) or 0
+        G.alert("wraithassist", ns.crownText(x) .. (got > 0 and ": " .. ns.plural(got, "Soul") or ""), {subject = x.enemy})
         if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
         return
     end
@@ -2850,6 +2852,8 @@ function G.addSouls(n)
     if G.drawTracker then pcall(G.drawTracker, "souls") end
     return got
 end
+-- 0.253.0: the end of a line that tells of a payment. got: what was paid, which the day's top may have cut. Nothing paid, nothing said.
+function G.soulsSaid(got) return (tonumber(got) or 0) > 0 and ". " .. ns.plural(got, "Soul") or "" end
 -- 0.230.1: said once, whichever payment reaches the day's top.
 function G.soulsDayCheck()
     local s, most = ns.souls(db), ns.soulMost("soulsday")
@@ -2878,8 +2882,6 @@ function G.addBonusSouls(n, once)
     n = ns.soulRoom(ns.souls(db), "bonus", n, ns.soulMost("bonusday"), G.serverNow())
     return (once and G.addSoulsOnce(n) or not once and G.addSouls(n)) or 0
 end
--- What a payment adds to its line: nothing when nothing was paid.
-function G.soulsSaid(n) return (n or 0) > 0 and ". " .. ns.plural(n, "Soul") or "" end
 function G.addRunSouls(n)
     if not (G.soulsOn() and n and n > 0) then return 0 end
     n = ns.soulRoom(ns.souls(db), "runs", n, ns.soulMost("runsday"), G.serverNow())
@@ -7343,13 +7345,14 @@ function G.vwEnd()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing changes" end
     local r = ns.vowEnd(db, G.serverNow())
+    local full = false
     if r.souls > 0 then
-        local s = ns.souls(db)
-        ns.earnSouls(s, r.souls, G.serverNow())
+        r.souls = ns.earnSouls(ns.souls(db), r.souls, G.serverNow())   -- the record keeps what was paid
+        full = r.souls <= 0
         G.soulSound("legendary")
     end
     G.vwDraw()
-    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or r.late and ". Today's hands are paid" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
+    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or full and ". Today's Souls are earned" or r.late and ". Today's hands are paid" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
 end
 function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
@@ -8484,7 +8487,7 @@ function G.campShow(name)
 end
 function G.campHide() G.camp = nil; if G.campCard then G.campCard:Hide() end return "Closed" end
 function G.campMake()
-    local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 384, 0)   -- 0.228.0: was 372, two buttons touched
+    local f = G.cardMake("UDLBlackLedgerCamping", "campAt", 388, 0)   -- 0.253.0: 8 between all of its pieces
     f.closed = G.campHide
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30)
     f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 100)
@@ -8496,7 +8499,7 @@ function G.campMake()
     f.gold:SetAutoFocus(false)
     f.gold:SetNumeric(true)
     f.gold:SetMaxLetters(5)
-    f.gold:SetPoint("LEFT", f.call, "RIGHT", 10, 0)
+    f.gold:SetPoint("LEFT", f.call, "RIGHT", 14, 0)
     f.gold:SetScript("OnEscapePressed", f.gold.ClearFocus)
     f.gold:SetText(tostring(db.ui.campGold or 5))
     -- The Release Spirit window stands in the dialog layer near the top. This card is in a lower layer, below the middle.
@@ -8544,8 +8547,8 @@ function G.campDraw()
     f.bounty:SetShown(offer ~= nil)
     f.gold:SetShown(offer == "pledge")
     f.bounty:ClearAllPoints()
-    if offer == "pledge" then f.bounty:SetText("Pledge gold"); f.bounty:SetPoint("LEFT", f.gold, "RIGHT", 6, 0)
-    elseif offer == "place" then f.bounty:SetText("Place bounty"); f.bounty:SetPoint("LEFT", f.call, "RIGHT", 6, 0) end
+    if offer == "pledge" then f.bounty:SetText("Pledge gold"); f.bounty:SetPoint("LEFT", f.gold, "RIGHT", 8, 0)
+    elseif offer == "place" then f.bounty:SetText("Place bounty"); f.bounty:SetPoint("LEFT", f.call, "RIGHT", 8, 0) end
     f.line:SetText(safeText(c.say or offer == "pledge" and "Killed you twice in 5 minutes. An automatic bounty is open"
         or b and ("Killed you twice in 5 minutes. %s put %d gold on them"):format(b.placer, b.gold) or "Killed you twice in 5 minutes. Nothing is sent until you press"))
     G.can.camp = true
@@ -9399,8 +9402,8 @@ function G.cityHeard(d, what, zone, sender, now)
     -- Those in the raid at the last kill are paid, once a week.
     if what == "done" and G.cityMates() >= ns.CITY_MATES and G.cityWith(sender) and not ns.cityPaid(db, now) then
         ns.cityBook(db).paidAt = now
-        G.addSoulsOnce(ns.CITY_SOULS)
-        G.alert("cityraid", ("City raid done: %d enemies killed in %s. %d Souls"):format(ns.CITY_KILLS, zone, ns.CITY_SOULS), {subject = zone .. now})
+        local got = G.addSoulsOnce(ns.CITY_SOULS)
+        G.alert("cityraid", ("City raid done: %d enemies killed in %s%s"):format(ns.CITY_KILLS, zone, G.soulsSaid(got)), {subject = zone .. now})
         G.markEarned(ns.earnMark(db, "cityraider", now))
     end
     if G.drawTracker then pcall(G.drawTracker, "leaders") end
@@ -10462,12 +10465,11 @@ function G.intelModern()
     local part = G.intelPart or "all"
     local near = part == "near"
     -- The pills, in a row at the top left. The chosen one wears the soft crimson and a gold line.
-    local x = 0
-    for _, b in ipairs(L.pills) do
-        local fs = b.GetFontString and b:GetFontString()
-        local tw = tonumber(fs and fs.GetStringWidth and (fs:GetStringWidth())) or 0
-        if tw <= 0 then tw = #tostring(b:GetText() or "") * 6.5 end
-        local w = math.floor(tw + 26)
+    local x, need = 0, {}
+    for i, b in ipairs(L.pills) do need[i] = math.ceil(G.wordsWidth(b)) + 26 end
+    need = G.evenWidths(need, tonumber((view:GetWidth())) or 552, 6)   -- 0.253.0: one width
+    for i, b in ipairs(L.pills) do
+        local w = need[i]
         b:SetWidth(w)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", view, "TOPLEFT", x, -24)

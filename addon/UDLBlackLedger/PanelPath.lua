@@ -2689,9 +2689,9 @@ end
 function G.whisperPaid(list)
     local w = ns.whispers(db)
     for _, x in ipairs(list) do
-        G.addSoulsOnce(x.souls)
-        G.alert(x.whisper.slot == "seventh" and "whispers" or "whisperdone", ("%s kept: %s %d Souls. Devotion streak %d"):format(
-            x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper", x.whisper.text, x.souls, w.streak), {subject = tostring(w.day) .. x.whisper.text})
+        local got = G.addSoulsOnce(x.souls)
+        G.alert(x.whisper.slot == "seventh" and "whispers" or "whisperdone", ("%s kept: %s%s Devotion streak %d"):format(
+            x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper", x.whisper.text, (tonumber(got) or 0) > 0 and " " .. ns.plural(got, "Soul") .. "." or "", w.streak), {subject = tostring(w.day) .. x.whisper.text})
     end
     if #list > 0 then
         if w.streak >= ns.WHISPER_MARK then G.markEarned(ns.earnMark(db, "devoted", G.serverNow())) end
@@ -2715,8 +2715,8 @@ function G.myrkulKill(victim, class, zone, pack)
     if G.inInstance() then return nil end
     pcall(G.whisperEvent, "kill", {enemy = victim, class = class, zone = zone, pack = pack})
     if G.featureOn("omens") and zone ~= "" and ns.omenAt(db, zone, G.serverNow()).level >= 4 then
-        G.addBonusSouls(ns.OMEN_KILL_SOULS)
-        return ("Bloodtide kill: %d bonus Souls"):format(ns.OMEN_KILL_SOULS)
+        local got = G.addBonusSouls(ns.OMEN_KILL_SOULS)
+        return got > 0 and ("Bloodtide kill: %s"):format(ns.plural(got, "bonus Soul")) or nil
     end
 end
 
@@ -2877,8 +2877,9 @@ function G.lwPayDue()
                 rec.paidMe = true
                 -- 0.230.0: two last words a day pay you, and none above the top stake.
                 local pay = ns.soulTimes(ns.souls(db), "lastwordpaid", ns.LASTWORD_PAID, now) and (tonumber(rec.stake) or 0) or 0
-                ns.unrested(G.addSouls, pay)
-                G.alert("lastword", pay > 0 and ("You killed %s for %s: %d Souls from their last word"):format(rec.enemy, rec.by, pay)
+                local got = ns.unrested(G.addSouls, pay) or 0
+                G.alert("lastword", got > 0 and ("You killed %s for %s: %s from their last word"):format(rec.enemy, rec.by, ns.plural(got, "Soul"))
+                    or pay > 0 and ("You killed %s for %s. Today's Souls are earned"):format(rec.enemy, rec.by)
                     or ("You killed %s for %s. Two last words a day pay Souls"):format(rec.enemy, rec.by), {subject = rec.id .. "mine"})
                 G.lwDraw()
             end
@@ -2998,10 +2999,7 @@ function G.attachMemberPicker(box, kind)
         if G.memberMenu:IsShown() and G.memberTarget == box then G.memberMenu:Hide(); return end
         G.closePopups(G.memberMenu)
         G.memberTarget = box
-        G.memberMenu:SetParent(box:GetParent())
-        G.memberMenu:ClearAllPoints()
-        G.memberMenu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -4, -2)
-        G.memberMenu:SetFrameLevel(60)
+        G.menuAt(G.memberMenu, box, -6, 260, 160)
         G.fillMemberMenu(box, kind)
         G.memberMenu:Show()
     end)
@@ -3179,7 +3177,7 @@ function G.practiceReceiver(name)
         -- 0.108.0: the practice guildmate answers what the member you play just did.
         if P.as and name == ns.practiceMate(P.as.name) and ns.sameName(sender, me) then pcall(G.practiceMateHeard, ns.decode(json)) end
         if kind == "witness-query" and c then c.post(reason, {[sender] = true}, "Witness answer") end
-        if kind == "recover-request" and c then c.post(reason, {[sender] = true}, "Recovered records") end
+        if kind == "recover-request" and c then ns.sendRecovered(reason, function(part) c.post(part, {[sender] = true}, "Recovered records") end) end
         if kind and name == me then
             pcall(afterReceive, kind, reason)
             if not ns.sameName(sender, me) then pcall(G.heardBonds, kind, reason, sender) end

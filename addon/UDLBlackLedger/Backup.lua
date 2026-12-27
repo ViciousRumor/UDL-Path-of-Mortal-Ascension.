@@ -285,8 +285,24 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
         table.sort(group)
         for _, json in ipairs(group) do list[#list+1] = ns.quote(json) end
     end
-    return '{"schema":"udl.recover-bundle","version":1,"character":' .. ns.quote(sender)
-        .. ',"records":[' .. table.concat(list, ",") .. "]}", #list
+    -- 0.253.0: a whole Path with its deeds is more than one message holds, so it goes in several, one to a line.
+    local bundles, part, size = {}, {}, 0
+    local function close()
+        bundles[#bundles+1] = '{"schema":"udl.recover-bundle","version":1,"character":' .. ns.quote(sender)
+            .. ',"records":[' .. table.concat(part, ",") .. "]}"
+        part, size = {}, 0
+    end
+    for _, json in ipairs(list) do
+        if #part > 0 and size + #json > ns.RECOVER_PART then close() end
+        part[#part+1], size = json, size + #json + 1
+    end
+    if #part > 0 or #bundles == 0 then close() end
+    return table.concat(bundles, "\n"), #list
+end
+ns.RECOVER_PART = 24000
+-- Each bundle is a message of its own. post(json) sends one.
+function ns.sendRecovered(bundles, post)
+    for json in tostring(bundles):gmatch("[^\n]+") do pcall(post, json) end
 end
 
 -- Who signed a record: the reviewer of a decision or judgment, or the officer who authorized Favor.
@@ -313,10 +329,15 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     db.recovery.applied = db.recovery.applied or {}
     local ready = {}
     for _, json in ipairs(record.records) do
-        if type(json) == "string" and not db.recovery.applied[json] then
+        if type(json) == "string" and db.recovery.applied[json] ~= true then
             local seen = db.recovery.seen[json] or {}
             seen[sender:lower()] = true
             db.recovery.seen[json] = seen
+        end
+    end
+    -- 0.253.0: all that was sent so far, since a judgment may arrive before the Path it belongs to.
+    for json, seen in pairs(db.recovery.seen) do
+        if db.recovery.applied[json] ~= true then
             local ok, inner = pcall(ns.decode, json)
             if ok and type(inner) == "table" and ORDER[inner.schema] then
                 local count, bySigner = 0, ns.sameName(signer(inner), sender)
@@ -336,10 +357,10 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
         for name in pairs(roster) do if ns.sameName(name, signer(r.record)) then from = name end end
         if from then
             local kind = ns.receive(db, r.json, from, me, roster, true)
-            if kind then restored = restored + 1 end
+            -- One that is refused is tried again with the next bundle.
+            if kind then restored, db.recovery.applied[r.json], db.recovery.seen[r.json] = restored + 1, true, nil end
         end
-        db.recovery.applied[r.json] = true
-        db.recovery.seen[r.json] = nil
+        db.recovery.applied[r.json] = db.recovery.applied[r.json] or "refused"
     end
     db.recovery.restored = (db.recovery.restored or 0) + restored
     return "recover-bundle", restored

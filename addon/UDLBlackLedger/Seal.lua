@@ -130,6 +130,15 @@ function ns.sealsWanted(entry)
     return table.concat(wanted, " and ")
 end
 
+-- 0.253.0: what a record still waits for, in words. With all three seals on it may still wait, and then it says for what.
+function ns.sealsLeft(entry)
+    local wanted = ns.sealsWanted(entry)
+    if wanted ~= "" then return "Still needs " .. wanted .. "." end
+    if entry.held then return "All three seals are on it, but it is not taken here yet: " .. tostring(entry.held) .. "." end
+    local ok, r = pcall(ns.decode, entry.json)
+    return "All three seals are on it. It takes effect here once the seal of " .. tostring(ok and ns.reviewerOf(r) or "its maker") .. " arrives."
+end
+
 -- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
 function ns.receiveSeal(db, record, sender, me, roster)
     local member = roster[sender]
@@ -262,11 +271,21 @@ end
 
 -- 0.253.0: the open proposal that says the same as this record. Only who wrote it, when and under which reference may differ.
 -- What must change is the member's to read, so a decision that sends something back is the same only with the same notes.
+-- 0.253.0: who wrote it, when and under which reference, for the kinds that keep them outside the review. Everything else
+-- must be the same: another note, piece of work or week is a proposal of its own.
+local SAID = {
+    ["udl.mentor-note-approval"] = {approver = true, reference = true, approvedAt = true},
+    ["udl.chronicle-share"] = {by = true, at = true},
+    ["udl.council-seats"] = {by = true, reference = true, recordedAt = true},
+    ["udl.gatekeeper"] = {by = true, at = true, id = true},   -- the id is only the time
+}
 local function sentBack(r) return r.status ~= "Approved" and r.status ~= "Verified" and type(r.review) == "table" and r.review.notes or nil end
 local function same(a, b, top)
     if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for k, v in pairs(a) do if not (top and (k == "review" or k == "authorization")) and not same(v, b[k]) then return false end end
-    for k in pairs(b) do if a[k] == nil and not (top and (k == "review" or k == "authorization")) then return false end end
+    local said = top and (SAID[a.schema] or {})
+    local function skip(k) return top and (k == "review" or k == "authorization" or said[k]) end
+    for k, v in pairs(a) do if not skip(k) and not same(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil and not skip(k) then return false end end
     return true
 end
 -- One whose maker left Inner Council can never take effect, so nobody is sent to it.
@@ -282,6 +301,9 @@ function ns.openProposal(db, json, roster)
 end
 ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,
     ["udl.epic-review"] = true, ["udl.epic-judgment"] = true, ["udl.campaign-judgment"] = true}
+
+-- 0.253.0: and what else two Officers may propose about one matter.
+for _, schema in ipairs({"udl.order-review", "udl.mentor-note-approval", "udl.chronicle-share", "udl.council-seats", "udl.gatekeeper"}) do ns.SEAL_ONCE[schema] = true end
 
 function ns.pendingSeals(db)
     local rows = {}
@@ -360,6 +382,6 @@ function ns.describeSeal(entry)
     local sealers = {}
     for _, name in ipairs(nameList(entry.sealers)) do sealers[#sealers+1] = name .. " (" .. entry.sealers[name] .. ")" end
     lines[#lines+1] = "\nSealed by: " .. table.concat(sealers, ", ")
-    lines[#lines+1] = entry.done and "Complete." or ("Still needs " .. ns.sealsWanted(entry) .. ".")
+    lines[#lines+1] = entry.done and "Complete." or ns.sealsLeft(entry)
     return table.concat(lines, "\n")
 end

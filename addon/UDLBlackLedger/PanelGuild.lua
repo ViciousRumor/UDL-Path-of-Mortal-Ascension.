@@ -485,7 +485,8 @@ function G.postModern()
     notes:ClearAllPoints()
     notes:SetPoint("TOPLEFT", v, "TOPLEFT", X + 1, -y - 1); notes:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -R - 22, 38)
     at(v.post, "BOTTOMRIGHT", -R, 8, 120, 22); at(v.cancel, "BOTTOMRIGHT", -R - 126, 8, 90, 22)
-    at(v.mHost, "BOTTOMLEFT", R, 13)
+    -- 0.253.0: on the panel, so the foot's own row does not pull it out to the panel's edge.
+    v.mHost:ClearAllPoints(); v.mHost:SetPoint("BOTTOMLEFT", v.mBack, "BOTTOMLEFT", R, 13)
 end
 
 -- Clicking an event opens its details beneath it; clicking it again closes them.
@@ -2054,14 +2055,14 @@ function G.draftPayout(week)
     local pay = ns.draftPay(db, week, me)
     if not pay then return end
     local champion, points = ns.draftChampion(db, week)
+    local got = G.addSouls(pay.souls)
     if pay.champion then
         G.markEarned(ns.earnMark(db, "draftchampion", G.serverNow(), "week" .. week))
-        G.alert("draftchampion", ("You are Draft Champion with %s. %s"):format(ns.plural(points, "point"), ns.plural(pay.souls, "Soul")), {subject = "champ" .. week})
+        G.alert("draftchampion", ("You are Draft Champion with %s%s"):format(ns.plural(points, "point"), G.soulsSaid(got)), {subject = "champ" .. week})
     else
         G.alert("draftchampion", ("Draft Champion: %s with %s%s"):format(champion, ns.plural(points, "point"),
-            pay.drafted > 0 and (". You were drafted %d time%s: %d Souls"):format(pay.drafted, pay.drafted == 1 and "" or "s", pay.souls) or ""), {subject = "champ" .. week})
+            pay.drafted > 0 and (". You were drafted %d time%s%s"):format(pay.drafted, pay.drafted == 1 and "" or "s", (tonumber(got) or 0) > 0 and ": " .. ns.plural(got, "Soul") or "") or ""), {subject = "champ" .. week})
     end
-    if pay.souls > 0 then G.addSouls(pay.souls) end
 end
 
 function G.onGameHeard(kind, r, own)
@@ -2074,8 +2075,8 @@ function G.onGameHeard(kind, r, own)
             local on = G.featureOn("oracle")
             if r.won then
                 G.returnSouls(r.staked)
-                G.addSouls(r.souls - r.staked)
-                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.souls), {subject = r.p.id}) end
+                local got = G.addSouls(r.souls - r.staked) or 0
+                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.staked + got), {subject = r.p.id}) end
                 local rec = ns.games(db).seer[mine]
                 if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
             elseif on then
@@ -3142,6 +3143,11 @@ function G.memberCells(name, issue, issueSort)
     }
 end
 
+-- 0.253.0: for the order of Last report, also over a new year. Larger is longer ago, none at all the largest.
+function G.reportAge(week)
+    return week and 1e6 - ((tonumber(week:sub(1, 4)) or 0) * 53 + (tonumber(week:match("W(%d+)")) or 0)) or 1e6
+end
+
 function G.refreshWatch()
     local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
     G.watchHeading:SetText("Watch")
@@ -3167,7 +3173,7 @@ function G.refreshWatch()
         group("Paths with no new deed evidence for 21 days or more", "none", stalled,
             function(a) return a.days .. " days without evidence", a.days end),
         group("Weekly Progress Report missing last week", "none", overdue,
-            function(a) return a.last and ("last report " .. a.last) or "no report yet", a.last and (1000 - (tonumber(a.last:match("W(%d+)")) or 0)) or 9999 end),
+            function(a) return a.last and ("last report " .. a.last) or "no report yet", G.reportAge(a.last) end),
         group("Recruits' first steps", "no Recruits", recruits, function(a)
             local h = db.hellos and db.hellos[a.name:lower()]
             local done, all = tostring(h and h.steps or ""):match("(%d+)/(%d+)")
@@ -3181,6 +3187,7 @@ end
 -- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
 function G.callToArms()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.practice or not G.guildGone, G.LOCKED_TEXT)   -- 0.253.0: the key said sent on a character outside the guild
     -- 0.253.0: a call made inside waited, and rang when its caller came out again.
     assert(G.practice or not G.holdGuild(), "Guild messages wait in here, so nobody would hear you. Call outside")
     assert(time() - (G.lastCall or 0) >= 60, "You called the guild less than a minute ago")
@@ -3298,6 +3305,32 @@ function G.popupSkin(f)
     end
 end
 
+-- 0.253.0: a menu under its box. Inside a list it stands on the screen itself, so the list does not cut it off,
+-- and it opens upward, or lower than drawn, where the window ends. least: how low it may be, or nothing when it cannot shrink.
+function G.menuAt(menu, box, x, tall, least)
+    local home, list, up = box:GetParent(), nil, box
+    for _ = 1, 12 do
+        up = up and up.GetParent and up:GetParent()
+        if not up or up == UIParent or up == frame then break end
+        if up.GetObjectType and up:GetObjectType() == "ScrollFrame" then list = up end
+    end
+    if list and up == frame then home = list:GetParent() end
+    menu:SetParent(home)
+    menu:ClearAllPoints()
+    menu:SetHeight(tall)
+    local top, bottom = tonumber((box:GetTop())), tonumber((box:GetBottom()))
+    local high, low = tonumber((frame:GetTop())), tonumber((frame:GetBottom()))
+    local under = up == frame and bottom and low and bottom - 2 - low - 8 or tall
+    local over = up == frame and top and high and high - 8 - top - 2 or 0
+    if under < (least or tall) and over > under then
+        menu:SetPoint("BOTTOMLEFT", box, "TOPLEFT", x, 2)
+        if least and over < tall then menu:SetHeight(math.max(least, over)) end
+    else
+        menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", x, -2)
+        if least and under < tall then menu:SetHeight(math.max(least, under)) end
+    end
+    menu:SetFrameLevel(60)
+end
 function G.closePopups(except)
     for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu, G.memberMenu}) do if f and f ~= except then f:Hide() end end
 end
@@ -4126,7 +4159,7 @@ function startCourier()
             return kind
         end
         if kind == "recover-request" then
-            courier.post(reason, {[sender] = true}, "Recovered records")
+            ns.sendRecovered(reason, function(json) courier.post(json, {[sender] = true}, "Recovered records") end)
             return kind
         end
         if kind == "hunted-ask" then

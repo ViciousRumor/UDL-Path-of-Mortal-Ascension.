@@ -43,7 +43,7 @@ ns.WORDS = {
     {"First-time setup", "Two questions on a new install: what you do most, and Quiet, Normal or Everything on screen", "Settings"},
     {"Council deed count", "With Merged screens on, the Campaign Deeds button on Deeds says how many wait", "Settings"},
     {"Proof strength", "Witnessed: a guildmate confirmed it. Matched proof: shared records agree. Log only. Picture only", "Settings"},
-    {"Seal all waiting", "Seals every record still waiting on you, one seal each. Two rounds of seals stay as they are", "Settings"},
+    {"Seal all waiting", "Seals every record still waiting on you. A deed and its Favor are sealed one after the other", "Settings"},
     {"Deed states", "Open, Proof taken, Sent, Revision asked, Rejected, Verified, Favor authorized, Closed", "Settings"},
     {"Deed page", "Deed evidence with Inner Council's answer below and one main button for the next step", "Settings"},
     {"Website route folded", "The proof and judgment boxes of the website route, folded under By hand", "Settings"},

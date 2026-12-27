@@ -84,9 +84,25 @@ function describePetition(entry)
     return table.concat(rows, "\n")
 end
 
+-- 0.253.0: the line that is open stays the open one while records arrive and the list moves. Returns its place now.
+-- id: what names a row for good. gone: called when it left the list, so nothing said about it counts for the next.
+function G.keepPick(key, rows, index, id, gone)
+    G.picks = G.picks or {}
+    local last = G.picks[key]
+    if last and last.index == index and not (rows[index] and id(rows[index]) == last.id) then
+        local at
+        for i, row in ipairs(rows) do if id(row) == last.id then at = i end end
+        if at then index = at elseif gone then gone() end
+    end
+    index = math.max(1, math.min(index, #rows))
+    G.picks[key] = rows[index] and {index = index, id = id(rows[index])} or nil
+    return index
+end
+function G.rowKey(row) return row.key end
+
 function refreshCouncil()
     local rows = entries("asCouncil")
-    councilIndex = math.max(1, math.min(councilIndex, #rows))
+    councilIndex = G.keepPick("council", rows, councilIndex, G.rowKey)
     G.steps("council", #rows)
     local row = rows[councilIndex]
     councilHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
@@ -112,7 +128,7 @@ end
 
 function refreshDeeds()
     local rows = petitionRows()
-    deedIndex = math.max(1, math.min(deedIndex, #rows))
+    deedIndex = G.keepPick("deeds", rows, deedIndex, G.rowKey)
     G.steps("deeds", #rows)
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
@@ -143,7 +159,7 @@ end
 function refreshRanks()
     if G.pagesWait and not views.ranks:IsShown() then return end   -- 0.170.3
     local rows = rankRows()
-    rankIndex = math.max(1, math.min(rankIndex, #rows))
+    rankIndex = G.keepPick("ranks", rows, rankIndex, function(r) return r.name .. " " .. r.rank end, function() rankConfirmed = false end)
     G.steps("ranks", #rows)
     local row = rows[rankIndex]
     views.ranks.admit:SetShown(row and row.rank == "Recruit" or false)
@@ -179,7 +195,7 @@ end
 
 function refreshTrials()
     local rows = trialRows()
-    trialIndex = math.max(1, math.min(trialIndex, #rows))
+    trialIndex = G.keepPick("trials", rows, trialIndex, function(r) return r.draftId end)
     G.steps("trials", #rows)
     local row = rows[trialIndex]
     local offered = row and (row.entry.status == "Offered" or row.entry.status == "Verified")
@@ -227,7 +243,7 @@ function refreshOperations()
     local op = row.op
     local nextState = ns.CAMPAIGN_STATES[({Prepared = 2, Scheduled = 3, Active = 4, ["Under Review"] = 5})[op.status] or 6]
     views.operations.advance:SetText(nextState and ("Advance to " .. nextState) or "Concluded")
-    local rank = memberRank(UDLBlackLedgerOpMember:GetText())
+    local rank = memberRank(G.peopleName(UDLBlackLedgerOpMember:GetText()) or "")
     local quests = (rank == "Initiate" or rank == "Squire") and ns.campaignQuests(op.campaign, rank) or {}
     campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
     local quest = ns.catalog[quests[campaignQuestIndex] or ""]
@@ -242,7 +258,7 @@ end
 
 function refreshCampaignDeeds()
     local rows = deedRowsWhere(function(d) return d.petition ~= nil end)
-    cdeedIndex = math.max(1, math.min(cdeedIndex, #rows))
+    cdeedIndex = G.keepPick("cdeeds", rows, cdeedIndex, G.rowKey)
     G.steps("cdeeds", #rows)
     local row = rows[cdeedIndex]
     local outcomes = {"Verified", "Revision required", "Rejected"}
@@ -254,7 +270,7 @@ end
 
 function refreshSeals()
     local rows = ns.pendingSeals(db)
-    sealIndex = math.max(1, math.min(sealIndex, #rows))
+    sealIndex = G.keepPick("seals", rows, sealIndex, G.rowKey)
     G.steps("seals", #rows)
     local row = rows[sealIndex]
     local seat = roster[me] and roster[me].seat
@@ -287,7 +303,7 @@ function G.sealRow(row)
     courier.post(wrapper, recipients, "Seal")
     if afterReceive then afterReceive(kind, reason) end
     return row.entry.done and "Sealed. The seals are complete and the record takes effect."
-        or ("Sealed. Still needs " .. ns.sealsWanted(row.entry) .. ".")
+        or ("Sealed. " .. ns.sealsLeft(row.entry))
 end
 
 -- Records still waiting on this character's seal.

@@ -568,7 +568,8 @@ function G.stEven(s, picks)
             if #shown == 2 then out[box] = true end
         end
     end
-    return out, math.min(wide, 200)
+    -- 0.253.0: in steps, so the panels of a page line up or clearly differ.
+    return out, math.min(200, G.widthStep(wide))
 end
 function G.stDress(s, room)
     -- A feature switch that shares its name with a list (Flood limit) stays a switch.
@@ -581,6 +582,10 @@ function G.stDress(s, room)
     s.label:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
     s.label:ClearAllPoints()
     s.label:SetPoint("TOPLEFT", s.host, "TOPLEFT", 11, -11)
+    -- 0.253.0: the heading's own buttons end where the rows' buttons end.
+    for _, p in ipairs(G.settingShown(s.row) or {}) do
+        p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", s.host, "TOPLEFT", (p.at or p.px) - 3, p.py)
+    end
     local deep = step
     local even, wide = G.stEven(s, picks)
     for k = 1, s.rows - 1 do

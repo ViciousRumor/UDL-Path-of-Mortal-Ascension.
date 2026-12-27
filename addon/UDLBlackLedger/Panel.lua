@@ -587,6 +587,7 @@ function G.refreshCalendar()
     G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
     G.calCancelled:ClearAllPoints(); G.calCancelled:SetPoint("RIGHT", G.calToday, "LEFT", -8, 0)
     G.calCancelled.label:SetText(db.ui.showCancelled == true and "Hide cancelled" or "Show cancelled")
+    G.calCancelled:SetWidth(math.max(94, math.ceil(tonumber((G.calCancelled.label:GetStringWidth())) or 0) + 16))
     -- 0.228.0: the two short buttons give the month's name its room.
     G.calToday:SetWidth(64); G.calFold:SetWidth(64)
     G.calFold:ClearAllPoints(); G.calFold:SetPoint("RIGHT", G.calCancelled, "LEFT", -8, 0)
@@ -3562,8 +3563,8 @@ function G.warReceived(kind, reason)
             if ns.sameName(n, me) then
                 local souls = ns.pveNum(db, "escortsouls")
                 if not (G.soulsOn() and souls > 0 and ns.soulTimes(ns.souls(db), "escort", ns.pveNum(db, "escortday"), G.serverNow())) then souls = 0 end
-                G.addSouls(souls)
-                G.alert("escort", ("%s arrived safely%s"):format(e.by, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = reason .. "done"})
+                souls = G.addSouls(souls)
+                G.alert("escort", ("%s arrived safely%s"):format(e.by, G.soulsSaid(souls)), {subject = reason .. "done"})
                 G.markEarned(ns.earnMark(db, "passage", time()))
             end
         end
@@ -3868,7 +3869,7 @@ function G.refreshRuns()
     local recs = ns.guildRecords(db)
     if #recs == 0 then rows[#rows+1] = "  None yet." end
     for _, g in ipairs(recs) do
-        rows[#rows+1] = ("  %s: %d min, %d boss%s, led by %s%s"):format(safeText(g.place), g.minutes, #g.bosses, #g.bosses == 1 and "" or "es",
+        rows[#rows+1] = ("  %s: %d min, %d boss%s, led by %s%s"):format(safeText(g.place), ns.saneCount(g.minutes), #g.bosses, #g.bosses == 1 and "" or "es",
             safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
     end
     rows[#rows+1] = ""
@@ -5729,6 +5730,10 @@ end)
 G.timePick:SetScript("OnClick", function()
     if G.timeMenu:IsShown() then G.timeMenu:Hide(); return end
     G.closePopups(G.timeMenu)
+    -- 0.253.0: as wide as its button, and it ends inside the window.
+    G.timeMenu:SetWidth(math.max(130, tonumber((G.timePick:GetWidth())) or 0))
+    G.timeContent:SetWidth(G.timeMenu:GetWidth() - 34)
+    G.menuAt(G.timeMenu, G.timePick, 0, 188, 160)
     local chosen, at = UDLBlackLedgerEventTime:GetText(), 1
     for i, b in ipairs(G.timeItems) do
         G.chosenRow(b, b.time == chosen)
@@ -5998,7 +6003,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
     assert(ns.councilReadiness(db, row.name, row.rank).ready, "The list above shows a requirement that is not met yet")
     assert(rankConfirmed, "Read the list above, then select I checked this")
-    local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
+    local mentor = row.rank == "Initiate" and G.knightTyped(rankMentor:GetText()) or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
         reference = G.refText(rankReference, row.name)}), row.name, mentor)
     return G.rankSaid(row.name, ns.NEXT_RANK[row.rank])
@@ -6242,7 +6247,7 @@ views.operations.prepare = action(views.operations, 348, 150, "Prepare campaign"
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council prepares campaigns")
     local json = ns.buildOperation({campaign = ns.CAMPAIGNS[newCampaign], start = UDLBlackLedgerOpStart:GetText(), ["end"] = UDLBlackLedgerOpEnd:GetText(),
-        leader = UDLBlackLedgerOpLeader:GetText(), objectives = UDLBlackLedgerOpObjectives:GetText(), reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
+        leader = G.knightTyped(UDLBlackLedgerOpLeader:GetText()), objectives = UDLBlackLedgerOpObjectives:GetText(), reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local everyone = {}
     for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
@@ -6254,7 +6259,7 @@ end)
 views.operations.quest = action(views.operations, 124, 220, "Quest", function()
     campaignQuestIndex = campaignQuestIndex + 1
     local row = opRow()
-    local rank = memberRank(UDLBlackLedgerOpMember:GetText())
+    local rank = memberRank(G.peopleName(UDLBlackLedgerOpMember:GetText()) or "")
     local count = row and (rank == "Initiate" or rank == "Squire") and #ns.campaignQuests(row.op.campaign, rank) or 1
     if campaignQuestIndex > count then campaignQuestIndex = 1 end
     refresh()
@@ -6278,7 +6283,8 @@ views.operations.assign = action(views.operations, 488, 100, "Assign", function(
     assert(myRank() == "Inner Council", "Only Inner Council assigns campaign quests")
     local row = opRow()
     assert(row, "Choose a campaign")
-    local member = (UDLBlackLedgerOpMember:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
+    -- 0.253.0: the name as the roster writes it, or the assignment never reaches the member.
+    local member = G.peopleName(UDLBlackLedgerOpMember:GetText()) or ""
     local rank = memberRank(member)
     assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
     local questId = ns.campaignQuests(row.op.campaign, rank)[campaignQuestIndex]

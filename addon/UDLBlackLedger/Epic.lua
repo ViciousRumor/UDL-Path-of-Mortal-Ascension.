@@ -173,6 +173,8 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         end
         -- 0.253.0: a decision heard again, or after a newer one or its own judgment, changes nothing.
         local on = db.epics and db.epics[c.draftId]
+        -- The judgment may come first. The Squire needs the approval beside it to offer again.
+        if on and not on.review and on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified then on.review = minified end
         if on and (on.status == "Verified" or on.review == minified or ns.keptIsNewer(on.review, record)
             or on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified) then return "epic", c.draftId end
         local chapters = ns.jsonPart(minified, "customization")

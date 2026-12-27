@@ -1021,7 +1021,7 @@ if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKL
 rumor.click("Campaigns")
 rumor.env.UDLBlackLedgerOpStart:SetText("2026-12-01")
 rumor.env.UDLBlackLedgerOpEnd:SetText("2026-12-31")
-rumor.env.UDLBlackLedgerOpLeader:SetText("Morth")
+rumor.env.UDLBlackLedgerOpLeader:SetText("morth")
 rumor.env.UDLBlackLedgerOpObjectives:SetText("Raid the crossroads twice a week.")
 rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1")
 rumor.click("Prepare campaign")
@@ -1032,7 +1032,7 @@ for _, step in ipairs({"Scheduled", "Active"}) do
 end
 local opKey, op = next(council.campaigns)
 check(op.status == "Active", "the campaign is active")
-rumor.env.UDLBlackLedgerOpMember:SetText("Bone")
+rumor.env.UDLBlackLedgerOpMember:SetText("bone")
 rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1-BONE")
 rumor.click("Assign")
 network()
@@ -10720,6 +10720,141 @@ do
     re.refresh()
 end
 
+do
+    -- 0.253.0: Inner Council's records, whatever order they come in, and the line that is open stays the open one.
+    local ns, G = rumor.ns, rumor.ns.panelEnv.G
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council", seat = "Officer"},
+        Hollow = {rank = "Inner Council", seat = "Officer"}, Grave = {rank = "Inner Council", seat = "Arch Lich"}}
+    local T0 = 1765400000
+    -- The Epic Quest: what was sent back is offered again, and a decision that comes late undoes nothing.
+    do
+        local function review(status, at, by) return {outcome = status, status = status, reviewer = by or "Rumor", role = "Inner Council", reference = "R", notes = "", recordedAt = ns.timestamp(at)} end
+        local cust = {schema = "udl.epic-customization", version = 1, draftId = "bl-1-Vigil", character = "Vigil", mentor = "Morth"}
+        local function rec(schema, status, at, extra)
+            local r = {schema = schema, version = 1, status = status, favorAwarded = false, review = review(status, at)}
+            for k, v in pairs(extra) do r[k] = v end
+            return ns.toJson(r)
+        end
+        local approved = rec("udl.epic-review", "Approved", T0, {customization = cust})
+        local packet = {schema = "udl.epic-petition", version = 1, character = "Vigil", review = ns.decode(approved)}
+        local back = rec("udl.epic-judgment", "Revision required", T0 + 100, {packet = packet})
+        local good = rec("udl.epic-judgment", "Verified", T0 + 200, {packet = packet})
+        local d = {epics = {}}
+        local function hear(json) return ns.receiveEpic(d, json, ns.decode(json), "Rumor", "Rumor", crew) end
+        local function offer(more)
+            local p = {evidence = more}
+            for k, v in pairs(packet) do p[k] = v end
+            return ns.receiveEpicPetition(d, ns.toJson(p), p, "Vigil", "Rumor", crew)
+        end
+        local e = function() return d.epics["bl-1-Vigil"] end
+        check(hear(approved) == "epic" and offer() == "epic" and e().status == "Offered", "an approved Epic Quest is offered")
+        hear(approved); check(e().status == "Offered", "the same approval once more leaves the offering")
+        hear(back); check(e().status == "Revision required", "it is sent back")
+        offer(); check(e().status == "Revision required", "the offering already judged, heard again, changes nothing")
+        check(offer("more") == "epic" and e().status == "Offered", "and offered again: " .. tostring(e().status))
+        hear(good); hear(back)
+        check(e().status == "Verified", "an older judgment that comes late undoes nothing: " .. tostring(e().status))
+        hear(approved); check(e().status == "Verified" and e().judgment, "nor does the approval before it")
+        d.epics = {}; hear(back); hear(approved)
+        check(e().status == "Revision required" and e().review == ns.minify(approved) and offer("more") == "epic" and e().status == "Offered", "a judgment that comes before its approval still lets the Squire offer again")
+        d.epics = {}; hear(approved)
+        hear(rec("udl.epic-review", "Revision required", T0 + 10, {customization = cust}))
+        check(offer() == nil and e().status == "Revision required", "chapters that were sent back are still not offered")
+    end
+    -- A campaign's reference may hold a bracket.
+    do
+        local op = ns.buildOperation({campaign = ns.CAMPAIGNS[1], start = "2026-12-01", ["end"] = "2026-12-31", leader = "Morth", objectives = "o", reviewer = "Rumor", reference = "R"})
+        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "Thread [12 \\ \"a"})
+        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "next"})
+        local ok, r = pcall(ns.decode, op)
+        check(ok and #r.history == 2 and r.history[1].reference:find("Thread [12", 1, true) and r.history[2].reference == "next" and r.status == "Active", "a bracket in a reference does no harm: " .. tostring(r))
+    end
+    -- Recovery: more than one message holds goes in several, and what is refused is tried again.
+    do
+        local d = {received = {p = {character = "Vigil", decision = '{"schema":"x","n":0}'}}, petitions = {}}
+        for i = 1, 60 do d.petitions[i] = {character = "Vigil", judgment = ns.toJson({schema = "y", n = i, text = ("a"):rep(900)})} end
+        local out, n = ns.receiveRecoverRequest(d, ns.decode(ns.buildRecoverRequest("Vigil", T0)), "Vigil", "Rumor", crew, T0)
+        local parts, held = 0, 0
+        ns.sendRecovered(out, function(json) parts = parts + 1; held = held + #ns.decode(json).records; check(#json < 32000, "each part fits one message: " .. #json) end)
+        check(n == 61 and held == 61 and parts == 3, "a whole Path comes back in three parts: " .. parts .. " with " .. held)
+        local vd = {recovery = {askedAt = clock}}
+        local json = '{"schema":"udl.favor-credit"}'
+        local bundle = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":[' .. ns.quote(json) .. "]}"
+        ns.receive(vd, bundle, "Hollow", "Vigil", crew, false); ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
+        check(vd.recovery.applied[json] == "refused" and vd.recovery.seen[json].rumor and vd.recovery.seen[json].hollow, "a refused record is kept to try again")
+    end
+    -- The approval of an older Path that comes late leaves the newer one.
+    do
+        local seen
+        for _, e in pairs(rumor.env.UDLBlackLedgerCharDB.received) do if e.status == "Approved" and e.decision and e.rank == "Squire" then seen = e end end
+        check(seen, "an approved Squire Path to test with")
+        for at, stays in pairs({["2099-01-01T00:00:00Z"] = true, ["2000-01-01T00:00:00Z"] = false}) do
+            local d = {path = {id = "bl-2-Vigil", rank = "Squire", recordedAt = at, quests = {}}}
+            local kind, why = ns.receive(d, seen.decision, ns.decode(seen.decision).review.reviewer, seen.character, crew, true)
+            check(kind == "decision" and (d.path.id == "bl-2-Vigil") == stays, "only an older Path is replaced: " .. tostring(why) .. " " .. d.path.id)
+        end
+    end
+    -- Of two approved Paths the one approved last counts.
+    do
+        local function path(at) return {status = "Approved", rank = "Squire", character = "Vigil", plan = '{"at":' .. at .. "}", decision = ns.toJson({review = {recordedAt = ns.timestamp(at)}})} end
+        for _, ids in ipairs({{"a", "b", "c"}, {"c", "b", "a"}, {"b", "c", "a"}}) do
+            local d = {received = {[ids[1]] = path(T0), [ids[2]] = path(T0 + 900), [ids[3]] = path(T0 + 5)}}
+            local key, draft = ns.approvedPlan(d, "vigil", "Squire")
+            check(key == ids[2] and draft.at == T0 + 900, "the Path approved last counts: " .. tostring(key))
+        end
+    end
+    -- Seals: two Officers, one review of a Knight's work. All three seals on and still waiting says for what.
+    do
+        local function work(by, at) return ns.toJson({schema = "udl.order-review", version = 1, kind = "k", knight = "Morth", member = "Vigil", at = 5, review = {outcome = "Approved", reviewer = by, reference = by, notes = "", recordedAt = ns.timestamp(at)}}) end
+        local d = {seals = {x = {json = work("Rumor", T0), sealers = {Rumor = true}}}}
+        check(ns.openProposal(d, work("Hollow", T0 + 60)), "a second Officer joins the review of a Knight's work")
+        d.seals.x.json = ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R1", by = "Rumor", clock = T0})
+        check(ns.openProposal(d, ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R2", by = "Hollow", clock = T0 + 60})), "and the same seat list")
+        check(not ns.openProposal(d, ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Bone"}, reference = "R2", by = "Hollow", clock = T0 + 60})), "another seat list is its own proposal")
+        local e = {json = d.seals.x.json, sealers = {Grave = "Arch Lich", Hollow = "Officer", Bone = "Officer"}}
+        check(ns.sealsLeft(e) == "All three seals are on it. It takes effect here once the seal of Rumor arrives.", ns.sealsLeft(e))
+        e.held = "invalid record"
+        check(ns.sealsLeft(e) == "All three seals are on it, but it is not taken here yet: invalid record.", ns.sealsLeft(e))
+        -- What differs in anything but who, when and the reference is its own proposal: a note above all.
+        local function alone(a, b) d.seals.x.json = a; return not ns.openProposal(d, b) end
+        local function note(at, mentor, who, by, when) return ns.buildNoteApproval(ns.toJson({draft = {draftId = "bl-1-Vigil", character = who or "Vigil"},
+            note = {mentor = mentor or "Morth", recordedAt = ns.timestamp(at)}}), by or "Rumor", by or "Rumor", when or T0) end
+        check(not alone(note(T0), note(T0, nil, nil, "Hollow", T0 + 60)), "two approvals of one Mentor note are one")
+        check(alone(note(T0), note(T0 + 60)) and alone(note(T0), note(T0, "Ash")) and alone(note(T0), note(T0, nil, "Bone")), "another note, Mentor or Squire is its own proposal")
+        local function week(who, w, by) return ns.buildChronicleShare({character = who, week = w, shared = true, by = by, now = T0}) end
+        check(not alone(week("Vigil", "2026-W50", "Rumor"), week("Vigil", "2026-W50", "Hollow")) and alone(week("Vigil", "2026-W50", "Rumor"), week("Vigil", "2026-W51", "Rumor"))
+            and alone(week("Vigil", "2026-W50", "Rumor"), week("Bone", "2026-W50", "Rumor")), "so is another week or member")
+        local gate = ns.buildGatekeeper
+        check(not alone(gate("Rumor", "Morth", T0), gate("Hollow", "Morth", T0 + 60)) and alone(gate("Rumor", "Morth", T0), gate("Rumor", "Bone", T0)), "and another Gatekeeper")
+        check(alone(work("Rumor", T0), (work("Rumor", T0):gsub('"member":"Vigil"', '"member":"Bone"'))), "and the work on another member")
+        check(alone('{"schema":"udl.favor-credit","id":"a"}', '{"schema":"udl.favor-credit","id":"b"}'), "an id counts for every other record")
+        e.sealers = {Rumor = "Officer"}; check(ns.sealsLeft(e):find("^Still needs the Arch Lich"), ns.sealsLeft(e))
+    end
+    -- The open line follows its member. One that is gone takes "I checked this" with it.
+    do
+        local gone, id = 0, function(r) return r end
+        local function keep(rows, i) return G.keepPick("test", rows, i, id, function() gone = gone + 1 end) end
+        check(keep({"b", "c"}, 2) == 2 and keep({"a", "b", "c"}, 2) == 3 and gone == 0, "a new line above leaves the open one open")
+        check(keep({"a", "b", "c"}, 1) == 1 and keep({"b", "c"}, 1) == 1 and gone == 1, "one that left the list is gone")
+        G.picks.test = nil
+        local re, rdb = rumor.ns.panelEnv, rumor.env.UDLBlackLedgerCharDB
+        local was, at = rdb.received, re.councilIndex
+        local plan
+        for _, e in pairs(was) do if e.status == "Approved" and e.rank == "Squire" then plan = e.plan end end
+        rdb.received = {two = {plan = plan, asCouncil = true, character = "Vigil", rank = "Squire", receivedAt = 5}}
+        G.picks.council = nil; re.councilIndex = 1; re.refreshCouncil()
+        rdb.received.one = {plan = plan, asCouncil = true, character = "Bone", rank = "Initiate", receivedAt = 1}
+        re.refreshCouncil()
+        check(re.entries("asCouncil")[re.councilIndex].key == "two", "the open Path stays Vigil's when another comes in above it")
+        rdb.received, re.councilIndex, G.picks.council = was, at, nil
+        re.refreshCouncil()
+    end
+    -- Watch: the last report of December is older than the first of January.
+    check(G.reportAge("2027-W01") < G.reportAge("2026-W52") and G.reportAge("2026-W52") < G.reportAge("2026-W51") and G.reportAge("2026-W51") < G.reportAge(nil), "Last report sorts over a new year")
+    -- A Knight's name in any letter case.
+    check(G.knightTyped(" morth ") == "Morth" and G.knightTyped("") == "" and not pcall(G.knightTyped, "Vigil") and not pcall(G.knightTyped, "Nobodyhere"), "a Knight is named as the roster writes it")
+end
+
 -- 0.118.0: the slim title bar and the emblem's size.
 do
     local VP, ns = vigil.ns.panel, vigil.ns
@@ -12799,7 +12934,7 @@ do
     VP.gameTestCmd("group"); later()
     check(ns.gameTestAnswer(vdb, "fight") == false and ns.gameTestAnswer(vdb, "group") == true, "in a fight it is a test of its own, blocked when nothing is heard")
     env.sent = {}
-    VP.groupAnswered = {Morth = vigil.env.time() + 500}   -- the computer's clock was set back since
+    VP.groupReplied = {Morth = vigil.env.time() + 500}   -- the computer's clock was set back since
     vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, "T:77", "PARTY", "Morth-Forever")
     check(#env.sent == 1 and env.sent[1][2] == "R:77", "a guildmate's test is answered")
     env.sent = {}
@@ -21763,6 +21898,76 @@ do
     G.enemyIn, e.UnitIsDeadOrGhost, G.shareWar, G.bondOnKill, G.lastVictim, G.lastVictimAt, G.bigAlert = kept.en, kept.dead, kept.share, kept.bl, kept.last, kept.at, kept.alert
 end
 do
+    -- 0.253.0: the soul board's week turns on Monday, and the week before stays for the Draft and the Oracle.
+    local ns = vigil.ns
+    local mon = ns.mondayStart(ns.mondayWeek(1800000000))
+    local d = {ui = {}}
+    local function bank(who, day, n) ns.noteSoul(d, {kind = "bank", amount = n, at = mon + day * 86400 + 60}, who, mon + day * 86400 + 60) end
+    local function on(day) local out = {} for _, b in ipairs(ns.soulBoard(d, mon + day * 86400 + 120)) do out[#out+1] = b.name .. " " .. b.souls end return table.concat(out, ", ") end
+    bank("Vigil", 0, 20); bank("Vigil", 3, 10); bank("Vigil", 6, 5)
+    check(on(0) == "Vigil 35" and on(6) == "Vigil 35" and on(7) == "", "Monday to Sunday is one week: " .. on(0) .. " | " .. on(6) .. " | " .. on(7))
+    check(ns.draftPoints(d, "Vigil", ns.mondayWeek(mon)) == math.floor(35 / 10), "the Draft counts the Souls of the whole week: " .. tostring(ns.draftPoints(d, "Vigil", ns.mondayWeek(mon))))
+    bank("Vigil", 7, 8); bank("Vigil", 6, 6)
+    check(on(7) == "Vigil 8" and on(6) == "Vigil 41", "a late report counts for its own week: " .. on(7) .. " | " .. on(6))
+    bank("Vigil", 14, 1); bank("Vigil", 6, 7)
+    check(on(14) == "Vigil 1" and on(7) == "Vigil 8" and on(6) == "", "two weeks are kept")
+    -- A clock set back does not keep a kill combo alive.
+    local s = {run = 5, runAt = 10000}
+    check(ns.comboLeft(s, 10000) == 900 and ns.comboLeft(s, 10890) == 10 and ns.comboLeft(s, 9990) == 900 and ns.comboLeft(s, 5000) == 0, "a combo ends when the clock goes back")
+end
+do
+    -- 0.253.0: a stake taken back with Undo returns, also when Souls were earned in between.
+    local ns, now = vigil.ns, 1800000000
+    local d = {ui = {}}
+    local s = ns.souls(d)
+    ns.earnSouls(s, 30, now)
+    local seen = ns.journalStart({d})
+    ns.spendSouls(s, 20)
+    local changes = ns.journalEnd(seen)
+    ns.earnSouls(s, 4, now)
+    ns.journalUndo(changes)
+    check(s.held == 34 and s.earned == 34 and s.spent == 0, "the stake is back and the kill stays: " .. s.held .. " " .. s.earned .. " " .. s.spent)
+end
+do
+    -- 0.253.0: an alert names the Souls that were paid, not those the day's top held back.
+    local ns, e = vigil.ns, vigil.env
+    local G, db = ns.panelEnv.G, e.UDLBlackLedgerCharDB
+    local kept, said = {souls = db.souls, alert = G.alert, cap = db.cap, paid = G.capPaid, asked = G.capAsked, me = G.capMe, bonus = ns.capBonus, zone = G.zoneName}, {}
+    G.alert = function(key, text) said[key] = text end
+    local now, most = G.serverNow(), {}
+    for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do most[k] = ns.PVE_SET_BY[k].default; ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].real end
+    local function left(n)   -- a new day with room for n more Souls
+        db.souls = nil
+        local s = ns.souls(db)
+        ns.earnSouls(s, ns.soulMost("soulsday") - n, now)
+        said = {}
+        return s
+    end
+    left(0); check(G.soulsSaid(G.addSouls(5)) == "" and G.soulsSaid(nil) == "", "nothing paid, nothing said")
+    left(1); check(G.soulsSaid(G.addSouls(5)) == ". 1 Soul", "one paid, one said")
+    left(2); check(G.addBonusSouls(5) == 2, "a bonus is cut by the day too")
+    left(2); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 2 Souls", "match goal, cut: " .. tostring(said.matchgoal))
+    left(0); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. Today's Souls are earned", "match goal, full: " .. tostring(said.matchgoal))
+    left(9); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 3 Souls", "match goal, paid: " .. tostring(said.matchgoal))
+    local s = left(4)
+    local had = s.held
+    G.onGameHeard("game-seal", {souls = 30, staked = 20, won = true, p = {id = "full", result = "yes"}})
+    check(s.held == had + 24 and said.oraclepaid == "The bones said Yes. Your 20 Souls return as 24", "the Oracle: " .. tostring(said.oraclepaid) .. " " .. (s.held - had))
+    -- The cap bonus: a reload on the final scoreboard is the same match.
+    db.cap, G.capPaid, G.capAsked = nil, nil, nil
+    G.capMe = function() return true, 1000, 1000 end
+    G.zoneName = function() return "Warsong Gulch" end
+    ns.capBonus = function() return "Morth", 2 end
+    left(3); check(G.capMatch({"Morth"}) == "Morth" and said.capbonus == "You are capped and helped Morth: 3 bonus Souls. 2 more today", "paid, and what was paid is said: " .. tostring(said.capbonus))
+    left(40); G.capPaid, G.capAsked = nil, nil
+    local was = ns.souls(db).held
+    check(G.capMatch({"Morth"}) == nil and ns.souls(db).held == was, "a reload does not pay the same match again")
+    G.capPaid = nil
+    check(G.capMatch({"Morth"}) == "Morth" and ns.souls(db).held > was, "the next match pays")
+    for k, n in pairs(most) do ns.PVE_SET_BY[k].default = n end
+    db.souls, G.alert, db.cap, G.capPaid, G.capAsked, G.capMe, ns.capBonus, G.zoneName = kept.souls, kept.alert, kept.cap, kept.paid, kept.asked, kept.me, kept.bonus, kept.zone
+end
+do
     -- 0.192.0: Medals, Rise again and Zone trophies.
     local ns, e = vigil.ns, vigil.env
     local G, T0 = ns.panelEnv.G, 1800000000
@@ -23497,7 +23702,7 @@ end
         db.seals.testwait.held = "later"; check(G.rankWaiting("Bone") == false, "one set aside is not waiting"); db.seals.testwait = nil
         -- The pop-ups open clear of the folded window, and the camping card is wide enough.
         check(ns.PLAN_PAGE_LEAST == 236, "the ready check knows the height it needs")
-        local f = G.campMake and G.campMake(); check(f and f.width == 384, "the camping card is 384 wide: " .. tostring(f and f.width))
+        local f = G.campMake and G.campMake(); check(f and f.width == 388, "the camping card is 388 wide: " .. tostring(f and f.width))
         -- A run does not end while you are dead outside.
         local dead, inst, runs = e.UnitIsDeadOrGhost, {e.game.inInstance, e.game.kind, e.game.instanceName}, db.runs
         db.runs = nil
@@ -25239,6 +25444,61 @@ do
     end
     local small, large = besideAt(12), besideAt(22)
     check(small and large and small - large == 6, "marks and counts stand 6 lower at the largest text: " .. tostring(small) .. ", " .. tostring(large))
+    -- The small ones: widths in steps, labels level with their box, menus that end inside the window.
+    local function sums(need, room, gap) return table.concat(G.evenWidths(need, room, gap), " ") end
+    check(sums({50, 60, 70}, 300, 5) == "70 70 70", "buttons side by side are one width where they fit: " .. sums({50, 60, 70}, 300, 5))
+    check(sums({40, 100, 50}, 210, 5) == "50 100 50", "else the short ones share what the long one leaves: " .. sums({40, 100, 50}, 210, 5))
+    check(sums({80, 80, 80}, 200, 5) == "80 80 80", "none is made narrower than its words")
+    check(G.widthStep(97) == 120 and G.widthStep(144) == 144 and G.widthStep(173) == 200 and G.widthStep(240) == 240, "a button in Settings has one of five widths")
+    G.openView("settings"); G.stGo(1, 1); G.refreshSettings(); pcall(G.layout)
+    local seen, odd = {}, {}
+    for _, s in ipairs(G.settingSections) do
+        local even, wide = G.stEven(s, G.stPicks())
+        if next(even) and wide ~= G.widthStep(wide) then odd[#odd + 1] = s.text .. " " .. wide end
+        seen[#seen + 1] = wide
+    end
+    check(#seen > 20 and #odd == 0, "every panel's buttons stand on a step: " .. table.concat(odd, ", "))
+    for _, key in ipairs({"memberrecord", "decree"}) do
+        G.openView(key); pcall(G.layout)
+        local off, n = {}, 0
+        for _, r in ipairs(key == "decree" and G.decreeRows or G.FORMS[key].rowList) do
+            local first = r.build and r.build[1]
+            if not r.heading and first and not first.multi and first.formKind ~= "calc" then
+                local _, _, _, _, ly = r.label:GetPoint(1)
+                local _, _, _, _, by = first:GetPoint(1)
+                local h = r.label:GetStringHeight()
+                if first:GetObjectType() == "Button" then by = by - 1 end
+                n = n + 1
+                if h <= 20 and math.abs((ly - h / 2) - (by - 10)) > .6 then off[#off + 1] = r.label:GetText() end
+            end
+        end
+        check(n > 4, key .. ": its rows were read: " .. n)
+        check(#off == 0, key .. ": each label is level with its box: " .. table.concat(off, ", "))
+    end
+    -- Back from a break names each line.
+    local name, rest = ns.splashSplit({text = "Rank news: you are Squire"})
+    check(name == "Rank news" and rest == "You are Squire", "Back from a break keeps the name of each line")
+    name, rest = ns.splashSplit({text = "Select here to close"})
+    check(name == "" and rest == "Select here to close", "a line with no name is whole")
+    -- A menu under a box in a list stands on the screen, not in the list, which would cut it off.
+    local function fake(parent, kind, top, bottom)
+        return {GetParent = function() return parent end, GetObjectType = function() return kind end, GetTop = function() return top end, GetBottom = function() return bottom end}
+    end
+    local view = fake(frame, "Frame", 480, 20)
+    local box = fake(fake(fake(view, "ScrollFrame", 400, 100), "Frame", 400, 0), "EditBox", 152, 130)
+    local menu = {}
+    function menu:SetParent(p) self.parent = p end
+    function menu:ClearAllPoints() end
+    function menu:SetHeight(h) self.high = h end
+    function menu:SetPoint(...) self.at = {...} end
+    function menu:SetFrameLevel() end
+    local top, bottom = rawget(frame, "GetTop"), rawget(frame, "GetBottom")
+    rawset(frame, "GetTop", function() return 500 end); rawset(frame, "GetBottom", function() return 0 end)
+    G.menuAt(menu, box, -6, 196)
+    check(menu.parent == view and menu.at[1] == "BOTTOMLEFT" and menu.high == 196, "a calendar with no room under its box opens upward")
+    G.menuAt(menu, box, -6, 260, 110)
+    check(menu.at[1] == "TOPLEFT" and menu.high == 120, "a list of names under its box ends inside the window: " .. tostring(menu.high))
+    rawset(frame, "GetTop", top); rawset(frame, "GetBottom", bottom)
     db.ui.textSize = was; G.applyFonts(); env.geometry = nil; pe.refresh(); G.openTab("home")
 end
 -- 0.253.0: world PvP says what happened, and its buttons do what they say.
@@ -25321,6 +25581,12 @@ do
     E.IsInInstance = inside
     E.UDLBlackLedger_CallToArms()
     check(tostring(lines[2]):find("Call to arms sent to the guild", 1, true) and d.calls.rumor, "outside it goes: " .. tostring(lines[2]))
+    -- On a character outside the guild it says so and sends nothing.
+    local gone = G.guildGone
+    G.lastCall, G.guildGone, d.calls.rumor = nil, true, nil
+    E.UDLBlackLedger_CallToArms()
+    check(tostring(lines[3]):find("serves <Undead Lords> alone", 1, true) and G.lastCall == nil and not d.calls.rumor, "outside the guild nothing is called: " .. tostring(lines[3]))
+    G.guildGone = gone
     G.lastCall, E.print, d.calls.rumor = call, printed, nil
     -- Escort duty: one you are too low for does not hide the next, and an ended one stays ended.
     local list, send, took, lvl = d.escorts, G.esSend, nil, pe.roster.Rumor.level
@@ -25741,11 +26007,11 @@ do
     check(count(ns.games(d).draft) == 0, "no Draft week that was made up")
     -- The group's test line: a flood of asks gets one answer.
     do
-        local e = rumor.ns.panelEnv; local G, sent = e.G, 0; local was, held, practice = G.groupSend, G.groupAnswered, G.practice
-        G.groupSend, G.groupAnswered, G.practice = function() sent = sent + 1 end, nil, nil
+        local e = rumor.ns.panelEnv; local G, sent = e.G, 0; local was, held, practice = G.groupSend, G.groupReplied, G.practice
+        G.groupSend, G.groupReplied, G.practice = function() sent = sent + 1 end, nil, nil
         for i = 1, 20 do G.onGroupMessage("T:" .. i, "PARTY", "Bone") end
         check(sent == 1, "one answer, not " .. sent); G.onGroupMessage("T:21", "PARTY", "Ghoul"); check(sent == 2, "and one to another member")
-        G.groupSend, G.groupAnswered, G.practice = was, held, practice
+        G.groupSend, G.groupReplied, G.practice = was, held, practice
     end
     -- Away for more than 30 days: your open stake waits for you.
     local g = ns.games({}); local old = now - 40 * 86400

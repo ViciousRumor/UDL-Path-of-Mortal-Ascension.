@@ -291,7 +291,8 @@ end
 
 -- Kill combos: each kill counts one more time, up to five. A death or 15 minutes without a kill ends it.
 ns.COMBO_TOP, ns.COMBO_GAP = 5, 900
-function ns.comboLeft(s, now) return s.run > 0 and s.runAt and math.max(0, ns.COMBO_GAP - (now - s.runAt)) or 0 end
+-- A clock set back ends it too (0.253.0), or it would never run out.
+function ns.comboLeft(s, now) return s.run > 0 and s.runAt and now - s.runAt >= -60 and math.min(ns.COMBO_GAP, math.max(0, ns.COMBO_GAP - (now - s.runAt))) or 0 end
 function ns.soulCombo(s, tier, now)
     s.run = ns.comboLeft(s, now) > 0 and s.run + 1 or 1
     s.runAt = now
@@ -398,7 +399,8 @@ function ns.buildSoul(me, kind, fields, now)
     parts[#parts+1] = ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
     return table.concat(parts)
 end
-local function weekKey(at) return math.floor((tonumber(at) or 0) / (7 * 86400)) end
+-- 0.253.0: weeks turn on Monday, as everywhere else (ns.mondayWeek). They turned on Thursday, so the Draft and the Oracle lost days.
+local function weekKey(at) return math.floor((math.floor((tonumber(at) or 0) / 86400) + 3) / 7) end
 ns.SOUL_REPORT = 2000      -- the most one report adds to the week's board
 function ns.noteSoul(db, record, sender, now)
     local kind, at = record.kind, tonumber(record.at)
@@ -413,8 +415,11 @@ function ns.noteSoul(db, record, sender, now)
         local amount = math.max(0, math.min(ns.SOUL_REPORT, math.floor(tonumber(record.amount) or 0)))
         local wk = weekKey(at)
         local b = g.board[name]
-        if not b or b.week ~= wk then b = {week = wk, souls = 0}; g.board[name] = b end
-        b.souls = b.souls + amount
+        -- The week before stays, for the Draft and the Oracle are settled on Monday. A late report counts for its own week.
+        if not b or wk > b.week then b = {week = wk, souls = 0, was = b and {week = b.week, souls = b.souls}}; g.board[name] = b end
+        if wk < b.week and (not b.was or wk > b.was.week) then b.was = {week = wk, souls = 0} end
+        local w = wk == b.week and b or b.was and wk == b.was.week and b.was
+        if w then w.souls = w.souls + amount end
     elseif kind == "hunger" then
         local id = tostring(record.id or "")
         if not id:match("^%d+%-%d$") then return nil, "invalid Hunger" end
@@ -435,7 +440,8 @@ end
 function ns.soulBoard(db, now)
     local out, wk = {}, weekKey(now)
     for name, b in pairs(ns.soulGuild(db).board) do
-        if b.week == wk and b.souls > 0 then out[#out+1] = {name = name, souls = b.souls} end
+        local w = b.week == wk and b or b.was and b.was.week == wk and b.was
+        if w and w.souls > 0 then out[#out+1] = {name = name, souls = w.souls} end
     end
     table.sort(out, function(a, b) if a.souls ~= b.souls then return a.souls > b.souls end return a.name < b.name end)
     return out
