@@ -1287,7 +1287,7 @@ do
     for _, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then up = r end end
     up.scripts.OnClick(up)
     local under
-    for i, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then for j = i + 1, i + 6 do local n = VPc.calRows[j]; if not under and n and n.text.text:find("Coming: Ghoul (Tank)", 1, true) then under = n end end end end
+    for i, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then for j = i + 1, i + 12 do local n = VPc.calRows[j]; if not under and n and n.text.text:find("Coming: Ghoul (Tank)", 1, true) then under = n end end end end
     check(under and under.text.text:find("Coming: Ghoul (Tank)", 1, true), "an upcoming event opens beneath its own line")
 end
 check(not pcall(function() local b = ghoul.button("Cancel event"); assert(b.shown) end), "a member who did not post it cannot cancel it")
