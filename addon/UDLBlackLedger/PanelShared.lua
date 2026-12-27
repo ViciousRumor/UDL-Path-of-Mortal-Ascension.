@@ -1478,16 +1478,18 @@ function G.publishGuildSetup()
     return "Your setup is now the guild setup. New members are offered it first"
 end
 
+-- 0.253.0: a practice character wears your own settings, so their backups are kept with your records, not with that character's.
+function G.ownRecords() return G.practice and G.practice.real.db or db end
 -- Backups of settings: once a day at login, ten kept. G.backupPick is the one Restore uses.
 function G.settingsBackupTick()
     if not (db and db.ui and G.featureOn("setupbackups")) then return false end
-    return ns.backupSettings(db, time(), 20 * 3600)
+    return ns.backupSettings(G.ownRecords(), time(), 20 * 3600)
 end
 
 function G.restoreSettingsBackup()
-    local list = db.settingsBackups or {}
+    local list = G.ownRecords().settingsBackups or {}
     local i = math.max(1, math.min(G.backupPick or 1, #list))
-    local at = ns.restoreSettings(db, i, time())
+    local at = ns.restoreSettings(G.ownRecords(), i, time())
     G.backupPick = 1
     if G.drawTrackers then G.drawTrackers() end
     refresh(); G.apply()
@@ -1661,6 +1663,24 @@ function G.helpLines(key)
 end
 
 -- /bl test: sample alerts and screens for each feature, with made-up data that is never saved or sent.
+-- 0.253.0: a sample that stands among your saved records for a while. back takes it out again: after that many seconds,
+-- before the same sample stands a second time, and at log out, so it never stays in the saved records.
+function G.sampleStands(key, seconds, back)
+    G.samplesUp = G.samplesUp or {}
+    G.samplesUp[key] = back
+    C_Timer.After(seconds, function() if G.samplesUp[key] == back then G.sampleBack(key) end end)
+end
+function G.sampleBack(key)
+    local back = G.samplesUp and G.samplesUp[key]
+    if not back then return false end
+    G.samplesUp[key] = nil
+    pcall(back)
+    return true
+end
+function G.samplesBack()
+    for key in pairs(ns.copyTable(G.samplesUp or {})) do G.sampleBack(key) end
+    pcall(G.wrSampleEnd)
+end
 function G.runTest(word)
     word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if word == "" then
@@ -4721,13 +4741,13 @@ function G.buildFoundationSettings(ui)
     G.settingButton(ps, 428, 130, "Reset to the start", function() print("|cffbb9a6eBlack Ledger:|r " .. G.resetSetup()) end)
     local _, pb = G.settingRow("Settings backups")
     G.settingButton(pb, 274, 60, "Older", function()
-        local n = #(db.settingsBackups or {})
+        local n = #(G.ownRecords().settingsBackups or {})
         G.backupPick = n > 0 and (G.backupPick or 1) % n + 1 or 1
     end)
     G.settingButton(pb, 338, 120, "Restore settings", function() local ok, msg = pcall(G.restoreSettingsBackup); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
-    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(db, time()); G.backupPick = 1 end)
+    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(G.ownRecords(), time()); G.backupPick = 1 end)
     G.settingRefresh[#G.settingRefresh+1] = function()
-        local list = db.settingsBackups or {}
+        local list = G.ownRecords().settingsBackups or {}
         local b = list[math.max(1, math.min(G.backupPick or 1, #list))]
         G.settingLabels[pb]:SetText(b and ("Settings backups: %d. Restore picks %s"):format(#list, date("%d %b %H:%M", b.at)) or "Settings backups: none yet")
     end
@@ -4769,7 +4789,7 @@ function G.tryAlert(key)
 end
 
 function G.resetAlerts()
-    if G.featureOn("setupbackups") then ns.backupSettings(db, time()) end
+    if G.featureOn("setupbackups") then ns.backupSettings(G.ownRecords(), time()) end
     ns.resetAlert(db.ui)
     if G.alertMenu and G.alertMenu:IsShown() then G.alertMenuDraw() end
     return "Every alert has its first look again." .. (G.featureOn("setupbackups") and " Settings, Profiles brings yours back." or "")
@@ -4977,13 +4997,19 @@ function G.saveShared()
     local account = G.account()
     if not (account.shared and db and db.ui) then return end
     account.ui = account.ui or {}
-    for _, key in ipairs(G.SHARED_KEYS) do account.ui[key] = db.ui[key] end
+    -- 0.253.0: a choice put back to the first one is stored as nothing, so it is noted for the other characters.
+    account.unset = {}
+    for _, key in ipairs(G.SHARED_KEYS) do
+        account.ui[key] = db.ui[key]
+        if db.ui[key] == nil then account.unset[key] = true end
+    end
 end
 
 function G.loadShared()
     local account = G.account()
     if not (account.shared and account.ui and db and db.ui) then return end
-    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil then db.ui[key] = account.ui[key] end end
+    local unset = type(account.unset) == "table" and account.unset or {}
+    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil or unset[key] then db.ui[key] = account.ui[key] end end
 end
 
 -- Hide in combat, open on login, event reminders and big alerts.
@@ -5015,7 +5041,7 @@ end
 
 function G.loginCheck()
     G.applyGuildLock()
-    if not (db and db.ui and db.ui.openOnLogin) or frame:IsShown() then return end
+    if not (db and db.ui and db.ui.openOnLogin) or G.guildGone or frame:IsShown() then return end
     local total = 0
     for _, n in pairs(G.badgeCounts()) do total = total + n end
     if total > 0 then
@@ -5091,6 +5117,8 @@ function G.tourBar()
 end
 
 function G.tourDraw()
+    -- 0.253.0: switched off in Settings, a tour that is running or offered ends.
+    if G.tour and not G.featureOn("tour") then G.tour = nil end
     local t = G.tour
     -- One thing at a time: the offer waits until the setup window is closed.
     if not t or t.offer and G.setupFrame and G.setupFrame:IsShown() then if G.ezBar then G.ezBar:Hide() end return end
@@ -5297,7 +5325,7 @@ function G.ezCheckLines(out)
 end
 
 function G.ezTick()
-    if not (db and db.ui and me) then return end
+    if not (db and db.ui and me) or G.guildGone then return end
     local now = time()
     if (G.ezTickAt or 0) > now - 5 then return end
     G.ezTickAt = now
@@ -5319,6 +5347,7 @@ function G.ezTick()
     pcall(G.tourOffer)
     if (G.rankReadyAt or 0) < now - 60 then G.rankReadyAt = now; pcall(G.rankReadyTick) end
     if G.tour and not frame:IsShown() and not G.tour.offer then G.tourEnd(false) end
+    if G.tour and not G.featureOn("tour") then G.tourDraw() end
 end
 
 function G.ezCmd(word, rest)
@@ -6003,6 +6032,7 @@ function G.applyGuildLock()
     end
     -- 0.253.0: the trackers go with it, and come back with the guild.
     if changed and G.drawTrackers then pcall(G.drawTrackers) end
+    if changed then pcall(G.piecesDraw) end
 end
 
 -- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.

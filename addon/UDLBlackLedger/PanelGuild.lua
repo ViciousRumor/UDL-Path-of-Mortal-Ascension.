@@ -4013,6 +4013,8 @@ end
 
 function refreshRoster()
     if G.practice then return end
+    -- 0.253.0: another guild's roster is never read, so its members never land in the news or the Roster Book.
+    if G.guildState() == "locked" then roster, G.duplicates, G.rosterRead = {}, {}, 0 return end
     local duplicates
     local ok, r, d = pcall(ns.readRoster, me)
     roster, duplicates = ok and r or {}, ok and d or {}
@@ -4021,7 +4023,7 @@ function refreshRoster()
     G.addSelf(roster)
     if db then
         -- 0.228.0: a roster the game has not filled yet is not compared, so the first full one never reads as everyone joining.
-        local ch = G.rosterRead > 0 and ns.rosterChanges(db, roster, time()) or {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
+        local ch = G.rosterRead > 0 and G.guildOK() and ns.rosterChanges(db, roster, time()) or {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
         local function cls(name) local m = roster[name]; return m and (m.classFile or m.class) or nil end
         local function shown(name) local m = roster[name]; return m and m.display or name end
         for _, name in ipairs(ch.joined) do

@@ -37,9 +37,17 @@ function G.gearRowsNow(key)
     return ns.gearRows(key, db.ui, G.TRACKERS or {}, G.shapeTrackersShown())
 end
 
+-- 0.253.0: a switch Inner Council turned off for the guild is not flipped behind the member's back. True when it was refused.
+function G.guildOffSaid(key)
+    if not ns.guildOff(key) then return false end
+    status:SetText((ns.FEATURE_BY[key] and ns.FEATURE_BY[key].name or key) .. " is turned off by Inner Council.")
+    return true
+end
+
 -- One gear row is selected: flip what it names.
 function G.gearFlip(row)
     if row.kind == "feature" then
+        if G.guildOffSaid(row.key) then return row.name end
         ns.setFeature(db.ui, row.key, not ns.featureOn(db.ui, row.key))
         G.saveShared()
     elseif row.kind == "tracker" then
@@ -425,6 +433,7 @@ end
 -- A switch, a tracker or an alert found by search flips where it is found.
 function G.searchFlip(it)
     if it.kind == "Switch" then
+        if G.guildOffSaid(it.key) then return it.key end
         ns.setFeature(db.ui, it.key, not ns.featureOn(db.ui, it.key))
         G.saveShared()
     elseif it.kind == "Tracker" then

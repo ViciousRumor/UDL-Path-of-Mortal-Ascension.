@@ -1757,6 +1757,22 @@ do
     gui3.scale = 1
     G3.loadShared()
     check(math.abs(gui3.scale - kept) < 1e-9, "another character loads them")
+    -- 0.253.0: a choice put back to the first one reaches the other characters too, and one made outside Settings is kept.
+    local keepPalette, keepAccent = gui3.palette, gui3.accent
+    gui3.palette, gui3.accent = nil, nil
+    G3.saveShared()
+    gui3.palette, gui3.accent = "redgreen", "Bone"
+    G3.loadShared()
+    check(gui3.palette == nil and gui3.accent == nil, "the standard palette and accent are shared as well")
+    account.unset = nil
+    gui3.palette = "redgreen"
+    G3.loadShared()
+    check(gui3.palette == "redgreen", "a choice an older version did not share is left alone")
+    gui3.palette, gui3.accent = keepPalette, keepAccent
+    ghoul.env.SlashCmdList.UDLBLACKLEDGER("scale 1.3")
+    ghoul.event("PLAYER_LOGOUT")
+    check(math.abs(account.ui.scale - 1.3) < 1e-9, "a size set with /bl scale is shared at log out")
+    gui3.scale = kept; G3.saveShared()
 end
 -- Guild Map choices: dot size, names, pausing sharing in PvP.
 do
@@ -2924,6 +2940,33 @@ do
     G.applyGuildLock()
     check(not G.guildGone and drawn == 2, "back in the guild the trackers come back: " .. drawn)
     env.GetGuildInfo, env.IsInGuild, G.drawTrackers, env.print = keep[1], keep[2], keep[3], oldPrint
+end
+do
+    -- 0.253.0: in another guild its roster is never read, the pill goes, and no window or line opens by itself.
+    local G, env, pe = morth.ns.panel, morth.env, morth.ns.panelEnv
+    local db, keep = pe.db, {env.GetGuildInfo, G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow, env.UDLBlackLedgerFrame.shown}
+    local called, news = 0, #(db.news or {})
+    G.loginLine = function() called = called + 1 end
+    G.spShow = function() called = called + 1 return {} end
+    table.insert(guild, {name = "Boneman-Forever", rank = "Member", index = 3, online = true})
+    env.UDLBlackLedgerFrame:Hide()
+    env.GetGuildInfo = function() return "Bone Lords", "Member", 3 end
+    pe.refreshRoster()
+    check(next(pe.roster) == nil and #(db.news or {}) == news and not (db.knownMembers or {}).boneman, "another guild's roster is not read, and none of its members reach the news")
+    G.applyGuildLock()
+    check(not G.miniBar.shown, "the pill is gone outside the guild")
+    G.onLauncherClick("RightButton")
+    check(not (G.menuPiece and G.menuPiece.shown) and not env.UDLBlackLedgerFrame.shown, "and a right click on the minimap button opens no menu")
+    pe.roster = {Morth = {rank = "Officer", index = 1}}   -- a roster read before the game named the guild
+    G.ezLogin, G.ezTickAt, G.ezStart, G.spTried, G.spStart = nil, nil, 1, nil, 1
+    G.ezTick(); G.spTick()
+    check(called == 0 and not G.ezLogin and not G.spTried, "no login line, question or splash outside the guild")
+    table.remove(guild)
+    env.GetGuildInfo = keep[1]
+    G.applyGuildLock(); pe.refreshRoster()
+    check(pe.roster.Morth and G.miniBar.shown, "back in the guild the roster and the pill are back")
+    G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow = keep[2], keep[3], keep[4], keep[5], keep[6]
+    if keep[7] then env.UDLBlackLedgerFrame:Show() end
 end
 do
     -- 0.253.0: a rank that goes takes its open screen along, also when the screen was kept from before a reload.
@@ -6881,6 +6924,12 @@ do
     end
     VP.ezBar.skip.scripts.OnClick(VP.ezBar.skip)
     check(VP.tour == nil and not VP.ezBar.shown and not vdb.ui.tourDone, "Skip tour ends it")
+    -- 0.253.0: the switch ends a tour that is running.
+    slash(vigil, "tour")
+    vns.setFeature(vdb.ui, "tour", false)
+    VP.tourDraw()
+    check(VP.tour == nil and not VP.ezBar.shown, "Guided tour switched off takes the running tour away")
+    vns.setFeature(vdb.ui, "tour", true)
     slash(vigil, "tour")
     for _ = 1, #keys do VP.tourNext() end
     check(VP.tour == nil and vdb.ui.tourDone == true, "walking every screen finishes the tour")
@@ -8784,9 +8833,11 @@ do
     check(shots == 1, "the screenshot is taken once the stamp is up")
     local rec = vdb.proofs[1]
     check(rec and rec.state == "Pending" and rec.file:match("^WoWScrnShot_%d%d%d%d%d%d_%d%d%d%d%d%d%.jpg$"), "the record waits for the game, with the file name the game will use")
+    check(not VP.miniBar.shown, "the status pill is not in the picture")
     vigil.event("SCREENSHOT_SUCCEEDED")
     runTimers()
     check(rec.state == "Captured" and vigil.env.UDLBlackLedgerFrame.shown and VP.trackerFrames.path.shown, "once saved, the windows come back")
+    check(VP.miniBar.shown, "and the pill too")
     check(trackerHas("Proof saved") and trackerHas(rec.file) and trackerHas("Post it in the proof channel in Discord."), "the notice names the file and the proof channel")
     local told = false
     for _, l in ipairs(vigil.env.printed) do if l:find(rec.file, 1, true) and l:find("Screenshots folder", 1, true) then told = true end end
@@ -9430,6 +9481,18 @@ do
     check(not VP.gearPanel.shown, "selecting the gear again closes it")
     VP.openView("settings")
     check(not VP.gear.shown, "Settings has no gear")
+    -- 0.253.0: a switch Inner Council turned off for the guild is refused in the gear and in search too, and yours stays as it was.
+    do
+        local db, gns, was = vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.ns.guildOff
+        local own = db.ui.features.raidloot
+        gns.guildOff = function(key) return key == "raidloot" and {by = "Grave"} or was(key) end
+        db.ui.features.raidloot = false
+        VP.gearFlip({kind = "feature", key = "raidloot", name = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "the gear refuses it and says why")
+        VP.searchFlip({kind = "Switch", key = "raidloot", text = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "and so does search")
+        db.ui.features.raidloot, gns.guildOff = own, was
+    end
     -- The switch.
     VP.openView("souls")
     ns.setFeature(VP.state().ui, "gear", false)
@@ -11287,6 +11350,9 @@ do
     vns.resetSetup(reset, {"waiting", "run"})
     check(reset.features.starter == true and reset.features.souls == nil and not reset.hidden.lfg and reset.trackers.waiting.shown
         and reset.setupAsk == true, "Reset to the start is a new install's setup, and asks the questions again")
+    local fresh = {ui = {}}
+    vns.startNew(fresh)
+    for key, on in pairs(fresh.ui.features) do check(reset.features[key] == on, "Reset to the start has the switch of a new install: " .. key) end
     -- On Vigil: a named setup, the offer, copy and paste.
     local keepUi = {}
     for k, v in pairs(vdb.ui) do keepUi[k] = v end
@@ -11332,6 +11398,19 @@ do
     vigil.ns.panelEnv.refresh()
 end
 
+do
+    -- 0.253.0: a sample that stands among your records never stays: not when it is shown twice, and not when you log out meanwhile.
+    local G, ns, pe = vigil.ns.panel, vigil.ns, vigil.ns.panelEnv
+    local db, keep = pe.db, pe.db.sights
+    local mine = {realfoe = {name = "Realfoe", level = 60, zone = "Durotar", mapID = 1, x = .4, y = .3, by = "Morth", at = G.serverNow()}}
+    db.sights = mine
+    G.runTest("sightings"); G.runTest("sightings"); G.runTest("people"); G.runTest("needs")
+    check(db.sights.dawnbrand and ns.rulings(db).sample1 and (not G.featureOn("needs") or ns.pvePart(db, "needs")["sample#1"]), "the samples stand")
+    vigil.event("PLAYER_LOGOUT")
+    check(db.sights == mine and mine.realfoe and not mine.dawnbrand, "your own sightings are back at log out")
+    check(not ns.rulings(db).sample1 and not ns.pvePart(db, "brought")["n:sample one"] and not ns.pvePart(db, "needs")["sample#1"], "and no sample is saved")
+    db.sights = keep
+end
 -- 0.131.0: the guild setup, settings backups, and the rank ready alert.
 do
     local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
@@ -11360,6 +11439,19 @@ do
     check(vns.backupSettings(db, 1000, 72000) and not vns.backupSettings(db, 2000, 72000), "one backup a day")
     for i = 1, 12 do vns.backupSettings(db, 1000 + i * 100000) end
     check(#db.settingsBackups == 10 and db.settingsBackups[1].at > db.settingsBackups[2].at, "ten backups at most, newest first")
+    -- 0.253.0: /bl setup backup keeps one, and in practice it is kept with your own records.
+    do
+        local kept = rdb.settingsBackups
+        rdb.settingsBackups = nil
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        check(#(rdb.settingsBackups or {}) == 1, "/bl setup backup keeps a backup")
+        check(RP.startPractice("Knight"), "practice starts")
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        local persona = rumor.ns.panelEnv.db
+        check(persona ~= rdb and #(persona.settingsBackups or {}) == 0 and #rdb.settingsBackups == 2, "a backup made in practice is yours, not the practice character's")
+        RP.endPractice()
+        rdb.settingsBackups = kept
+    end
     db.settingsBackups[3].ui.width = 512
     db.ui.width = 900
     vns.restoreSettings(db, 3, 99999999)
@@ -24927,6 +25019,10 @@ do
     check(e and e:IsShown() and e.name:GetText() == "GAPFOE IS NEAR" and e.chip:IsShown() and e.what:GetText() == "Rogue 60" and e.pay:GetText() == "Bounty 25 gold", "the alert says who, how strong and what is on their head")
     check(not G.TRACKER_BY.intelalert.only(db), "the old alert tracker stays quiet")
     G.proofHiding = true; G.piecesDraw(); check(not e:IsShown(), "a proof's picture has no pieces in it"); G.proofHiding = nil
+    -- 0.253.0: the window is closed for the picture, and the pill does not stand in for it.
+    pe.frame:Hide(); G.refreshMiniBar(); check(G.miniBar:IsShown(), "the pill stands in for the closed window")
+    G.proofHiding = true; G.piecesDraw(); check(not G.miniBar:IsShown(), "but not in a proof's picture"); G.proofHiding = nil
+    G.piecesDraw(); env.SlashCmdList.UDLBLACKLEDGER("")
     G.pieceSet("enemy", "show", false); check(not e:IsShown() and G.TRACKER_BY.intelalert.only(db), "switched off, the tracker speaks again"); G.pieceSet("enemy", "show", true)
     G.intelLast.at = G.intelLast.at - 60; G.piecesDraw(); check(not e:IsShown(), "it goes by itself")
     -- One click proof: only with Auto proof off.

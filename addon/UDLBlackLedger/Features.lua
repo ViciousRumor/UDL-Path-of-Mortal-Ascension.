@@ -573,7 +573,7 @@ end
 
 -- Reset to the start: what a new install has, and the setup asked again. The look and the records stay.
 function ns.resetSetup(ui, allKeys)
-    ui.features = {starter = true}
+    ui.features = {starter = true, handsfree = true}   -- 0.253.0: Hands-free too, as on a new install
     ui.setupGroups, ui.setup, ui.folded = nil, nil, nil
     ui.foldedTrackers, ui.trackerUse = nil, nil
     ui.hidden, ui.order = {}, {}
