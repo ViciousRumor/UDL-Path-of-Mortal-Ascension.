@@ -1,5 +1,51 @@
 # The Black Ledger: changes
 
+## 0.252.0
+- **Raid loot is Inner Council's to set.** The new choices are in Settings, Guild switches and amounts. Until one is changed, they do nothing new.
+- **Update together.** Everyone should have 0.252.0 before Inner Council sets a cap or a weekly loss, and before the first Race night. Members on 0.251.0 see other raid points and may see another winner.
+- **Real items in the loot boxes.** An item's name is the game's own link with its picture. Put the mouse on it: its tooltip opens, with what you wear in that place right beside it.
+
+Raid points
+- Name of the points: raid points, Guild Points, Bone Points, Grave Points or loot points. They are never Favor.
+- The cap, the most points a member can hold, and the part of unused points lost each Monday. There is no cap and no loss until Inner Council sets one.
+- A new cap or weekly loss counts from the next points given. The change itself takes no points from anyone. From then on, the weekly loss is a part of all your unused points.
+- Two Officers gave points for the same raid or boss? They count once for each member, from the earliest line that names them. Every line stays in the book, and one that adds nobody says so. Some totals go down on the day you update.
+- The alert for new points also says how many you have.
+- When an Officer steps down or leaves, their loot book, loot rules and loot settings are passed on, so new members see the same points.
+
+Raid items
+- Both rings, both trinkets and both one-handed weapons you wear show beside the item.
+- Click an item's name to keep its tooltips open. Each then has its own x: the item's x closes them all, the x on one you wear closes that one. A second click on the name closes them all too.
+- A long item name in a list takes a second line.
+- Shift-click an item's name to put its link in your chat line.
+- It works in the loot book, for reserves and for items to put up. Say it sends the link to raid chat.
+- You put the item up? Your own box has I want it and Pass too, or Roll and Pass under a Soft Reserve.
+- Even at the top? The box asks those members to roll again, until one is ahead. Under DKP, members with the same points roll.
+- Guild rank on raid items: it does nothing, it breaks a tie, or members go before guests.
+- Crafting materials: rolled at the end, to the guild bank, or the loot master decides. The raid shows what was chosen.
+- Guild rank and materials are locked with the raid's loot rule. A later change in Settings does not touch a raid that has its rule.
+- Loot addon: each raid on the Calendar can name the one it uses, such as Gargul, or the Black Ledger alone. The member with the Loot job, the organizer or Inner Council picks it. Nothing is picked for you.
+- Souls roll: the Souls you pay are settled once for each item. Missed who won? The loot book tells your addon.
+- Souls roll: a roll made before you pay does not count, for anyone.
+- Two raids in one evening: an item goes to the right raid.
+
+Events
+- Race night and Guild contest: the winner is told 30 minutes after the end, so a group still inside can send its result.
+- Was your addon away then? It waits until it has every result, 3 days at most. If one is still missing then, it names nobody.
+- Race night: only the results of members who signed up count.
+- Race night: when a group's members report different times for the same bosses, the slowest counts.
+- Race night: two groups with the same result both win, and both are paid.
+- A cancelled Race night or Guild contest has no winner, and pays nobody.
+- Inner Council turns Guild contest off? A contest already on the Calendar still runs to its end, for everyone. Nobody can post a new one.
+- You turn off Race night, Guild contest or Head turn-in yourself? One you had posted or signed up for still runs to its end for you.
+- An Officer who left or stepped down: the loot rules and guild amounts they set still reach members who missed them, under their name.
+- Out of a raid or dungeon, your addon asks for the loot book lines you missed in there.
+- The Boss rite is gone, with its scenes, its button and its switch.
+
+Fixes
+- A record with a broken number, name or date is refused. It can no longer stop a list or a screen.
+- Practice: a practice item is gone when practice ends, and a practice amount never reaches the guild.
+
 ## 0.251.0
 - **Nobody misses it.** What you share with the guild now reaches members who were away, when you are both online.
 - Wars, truces and the Black List. Before, whoever missed one of the three seals never saw them.

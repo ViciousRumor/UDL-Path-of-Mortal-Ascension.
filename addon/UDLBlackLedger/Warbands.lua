@@ -45,6 +45,7 @@ function ns.receiveWarband(db, record, sender, roster, now)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local all = ns.warbands(db)
     if record.schema == "udl.warband" then
+        if type(record.id) ~= "string" then return nil, "invalid warband" end
         if all[record.id] then return "warband", record.id end
         all[record.id] = {id = record.id, leader = short(sender), name = tostring(record.name), bg = tostring(record.bg or "Any"),
             size = math.floor(tonumber(record.size) or 10), startsAt = tonumber(record.startsAt) or 0, at = tonumber(record.at) or now,

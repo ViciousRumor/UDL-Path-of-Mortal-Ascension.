@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.252.0"] = "Inner Council sets how raid points work, and a tie for an item is rolled again",
     ["0.251.0"] = "What you share now reaches members who were away",
     ["0.250.0"] = "Tonight's haul: your Souls, best moment and closest goal as you log out",
     ["0.249.0"] = "Every button in Settings says why when it refuses",
@@ -362,10 +363,11 @@ ns.BUTTON_HELP = {
     ["Take the cards"] = "Starts your hand of PvP cards. Your own kills count from now.",
     ["End the hand"] = "Ends your hand and pays the cards you kept.", ["Offer"] = "Offers these cards to guildmates in your group.",
     ["Dismiss"] = "Closes the card. It comes back for this enemy after 10 minutes at the soonest.",
+    ["Pick"] = "Shows what you can pick, or picks the one beside it.",
     ["Pick a rule"] = "Picks how loot goes at this raid. Shown before anyone signs up.",
     ["Loot book"] = "Who got what at raids, when and why.",
     ["Item up"] = "Say an item dropped and see who should get it.",
-    ["Give points"] = "Raid points for attending and for each boss down.",
+    ["Give points"] = "Points for attending and for each boss down.",
     ["Change mine"] = "Change what you reserved. Closed once the raid starts.",
     ["Right size"] = "A raid of the right size and dungeon groups for the rest. You can move anyone.",
     ["Second night"] = "Another night for the same members, for the bosses still standing.",
@@ -388,7 +390,6 @@ ns.BUTTON_HELP = {
     ["Put out fire"] = "Takes your campfire off every member's map.",
     ["Use item"] = "The contest counts this item.",
     ["Save line"] = "Your line on the page of this first kill.",
-    ["Boss rite"] = "Short scenes a group speaks before a boss.",
     ["Copy to post"] = "Puts the Decree's words in a box to copy.",
     ["Save entry"] = "Keeps this page as you filled it in.",
     ["Fill from the Ledger"] = "Fills in what the Black Ledger already knows.",

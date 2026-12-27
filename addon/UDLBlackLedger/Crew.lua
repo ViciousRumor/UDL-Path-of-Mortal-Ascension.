@@ -121,6 +121,7 @@ function ns.pairScan(db, me)
     end
     return n
 end
+ns.PAIR_MOST = 100   -- healers and tanks one member names
 ns.addPveRecord("udl.good-pair", {feature = "rolecall", keep = 90 * DAY, heard = "cwPairHeard", id = function(r) return low(r.with) end, take = function(db, r, ctx)
     if type(r.with) ~= "string" or r.with == "" or #r.with > 40 or ns.sameName(r.with, ctx.who) or r.role ~= "Tank" and r.role ~= "Healer" then return nil, "invalid record" end
     local said = ns.pvePart(db, "pairs")
@@ -129,6 +130,9 @@ ns.addPveRecord("udl.good-pair", {feature = "rolecall", keep = 90 * DAY, heard =
     if not newer(said[key], r) then return key, "known" end
     local stop = r.yes ~= true and r.at or said[key] and said[key].stop or nil
     said[key] = {stop = stop, who = ctx.who, with = ns.shortName(clean(r.with, 40)), role = r.role, yes = r.yes == true, runs = math.min(9999, math.floor(tonumber(r.runs) or 0)), at = r.at}
+    local rows = {}
+    for k, x in pairs(said) do if low(x.who) == low(ctx.who) then rows[#rows+1] = {at = x.at, key = k, drop = function() said[k] = nil end} end end
+    ns.newestStay(rows, ns.PAIR_MOST)
     return key, "new"
 end})
 function ns.pairSaid(db, a, b) return ns.pvePart(db, "pairs")[low(a) .. "|" .. low(b)] end
@@ -141,7 +145,7 @@ function ns.isPair(db, a, b) return ns.pairYes(db, a, b) and ns.pairYes(db, b, a
 function ns.goodPairs(db)
     local out = {}
     for _, x in pairs(ns.pvePart(db, "pairs")) do
-        if x.role == "Tank" and ns.isPair(db, x.who, x.with) then out[#out+1] = {tank = x.who, healer = x.with, runs = math.max(x.runs, ns.pairSaid(db, x.with, x.who).runs)} end
+        if x.role == "Tank" and ns.isPair(db, x.who, x.with) then out[#out+1] = {tank = x.who, healer = x.with, runs = math.max(ns.saneCount(x.runs), ns.saneCount(ns.pairSaid(db, x.with, x.who).runs))} end
     end
     table.sort(out, function(a, b) if a.runs ~= b.runs then return a.runs > b.runs end return a.tank < b.tank end)
     return out
@@ -156,7 +160,7 @@ function ns.pairMine(db, me)
         local mine, theirs = ns.pairYes(db, me, who), ns.pairYes(db, who, me)
         local state = mine and theirs and "pair" or mine and "asked" or theirs and not (no[who] and no[who] >= b.at) and "asks"
             or (no[who] or a and a.stop or b and b.stop) and "no" or "offer"
-        out[#out+1] = {name = name, role = a and a.role or role, runs = runs, state = state}
+        out[#out+1] = {name = name, role = a and a.role or role, runs = ns.saneCount(runs), state = state}
     end
     for who, x in pairs(ns.pvePart(db, "pairruns")) do if x.n >= ns.PAIR_RUNS then add(who, x.name or who:gsub("^%l", string.upper), x.role, x.n) end end
     for _, x in pairs(ns.pvePart(db, "pairs")) do

@@ -37,6 +37,7 @@ function ns.receiveBlooding(db, record, sender, roster, now)
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local all = ns.bloodings(db)
     if record.schema == "udl.blooding" then
+        if type(record.id) ~= "string" then return nil, "invalid record" end
         if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "a Knight leads the Blooding" end
         if type(record.recruits) ~= "table" or #record.recruits < 1 or #record.recruits > 3 then return nil, "1 to 3 Recruits" end
         local b = {id = record.id, knight = short(sender), shepherd = record.shepherd ~= "" and short(record.shepherd) or nil, at = tonumber(record.at) or now,
@@ -155,6 +156,7 @@ function ns.receiveEscort(db, record, sender, roster, me, now)
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local all = ns.escorts(db)
     if record.schema == "udl.escort" then
+        if type(record.id) ~= "string" then return nil, "invalid record" end
         all[record.id] = all[record.id] or {id = record.id, by = short(sender), from = tostring(record.from), to = tostring(record.to),
             level = tonumber(record.level) or 0, at = tonumber(record.at) or now, escorts = {}, state = "Open"}
         for k, e in pairs(all) do if (e.at or 0) < now - 86400 then all[k] = nil end end

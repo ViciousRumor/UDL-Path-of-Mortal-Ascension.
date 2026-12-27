@@ -121,7 +121,7 @@ function G.drawRoster(rows, viewerRank)
                 c.rank:SetTextColor(.92, .88, .82)
                 if r.keyNote then
                     c.status:SetText(r.keyNote)
-                    c.status:SetTextColor(1, .82, 0)
+                    c.status:SetTextColor(ns.goldText())
                 elseif r.online then
                     c.status:SetText(r.zone and r.zone ~= "" and safeText(r.zone) or "Online")   -- 0.248.0: the zone alone. Green is online
                     c.status:SetTextColor(ns.hue("good", .45, .85, .45))
@@ -250,7 +250,13 @@ function G.calDetails(segments, keepScroll)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
         row:SetPoint("TOPRIGHT", G.calContent, "TOPRIGHT", 0, -y)
-        row.text:SetText(seg.text)
+        -- An open event's rows stand in from the left, and so does a line that wraps.
+        local text, inset = seg.text, seg.detail and not seg.band and not seg.icon and tostring(seg.text):find("^    ") and 10 or nil
+        if inset then
+            text = ("\n" .. text):gsub("\n    ", "\n"):sub(2)
+            row.text:SetPoint("TOPLEFT", inset, 0)
+        end
+        row.text:SetText(text)
         local c = seg.color or (seg.detail and {.80, .76, .70}) or {.92, .88, .82}
         row.text:SetTextColor(c[1], c[2], c[3])
         row.eventIndex, row.where = seg.event, seg.where
@@ -490,6 +496,13 @@ function G.calClick(index, where)
 end
 
 function G.realmNow()
+    -- 0.252.0: the once a second scans ask up to ten times. They are one moment, so the first answer serves them all.
+    if G.scanning and G.scanSaid then return G.scanSaid end
+    local said = G.realmRead()
+    if G.scanning then G.scanSaid = said end
+    return said
+end
+function G.realmRead()
     local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
     if t and t.year then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
     return date("%Y-%m-%d %H:%M")
@@ -668,7 +681,7 @@ function G.makeHelp(key)
     b:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText(G.titles[key] or "Settings")
+        GameTooltip:SetText(G.titles[key] or "Settings", ns.goldText())
         local cap = cards[key] and cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()
         for _, line in ipairs(ns.helpFor(key, cap)) do GameTooltip:AddLine(line, .92, .86, .74, true) end
         -- 0.86.1: the names this screen uses, one line each.
@@ -951,7 +964,7 @@ function G.modernNews(list)
             r:SetScript("OnEnter", function(self)
                 if not GameTooltip then return end
                 GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-                GameTooltip:AddLine(self.tipKind)
+                GameTooltip:AddLine(self.tipKind, ns.goldText())
                 GameTooltip:AddLine(self.tipWhen, C.muted[1], C.muted[2], C.muted[3])
                 GameTooltip:Show()
             end)
@@ -2947,7 +2960,7 @@ function G.newTable(opts)
             for k, col in ipairs(opts.columns) do
                 local text = self.cells[col[1]]:GetText()
                 if text and text ~= "" then
-                    if k == 1 then GameTooltip:AddLine(text) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
+                    if k == 1 then GameTooltip:AddLine(text, ns.goldText()) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
                 end
             end
             GameTooltip:Show()
@@ -3232,9 +3245,8 @@ function G.fillPlaceMenu()
         b:SetPoint("TOPLEFT", G.placeContent, "TOPLEFT", 0, -y)
         b:SetPoint("RIGHT", G.placeContent, "RIGHT", 0, 0)
         b.text:SetText(text)
-        if isHeader then b.text:SetTextColor(.73, .64, .57)
-        elseif name and name == chosen then b.text:SetTextColor(1, .82, 0)
-        else b.text:SetTextColor(.95, .90, .82) end
+        if isHeader then b.text:SetTextColor(.73, .64, .57) end
+        G.chosenRow(b, not isHeader and name ~= nil and name == chosen, isHeader)
         b:EnableMouse(not isHeader)
         b.place = text
         b:SetScript("OnClick", onClick)
@@ -3318,7 +3330,7 @@ function G.fillDateMenu()
         elseif cell.date == today then b.mark:SetVertexColor(.30, .22, .16, .9)
         else b.mark:SetVertexColor(0, 0, 0, 0) end
         if past then b.text:SetTextColor(.48, .45, .42)
-        elseif cell.date == chosen then b.text:SetTextColor(1, .82, 0)
+        elseif cell.date == chosen then b.text:SetTextColor(ns.goldText())
         elseif cell.inMonth then b.text:SetTextColor(.95, .90, .82)
         else b.text:SetTextColor(.55, .50, .45) end
     end
@@ -3625,7 +3637,7 @@ function G.refreshRecruit(rank)
             local full, nights = G.adText(i)
             c.count:SetText(#full .. " / 255" .. (nights and " with guild nights" or ""))
             c.tag:SetText(own and "your wording" or i == 0 and "from the Calendar" or (text == "" and "blank: write your message" or "guild wording"))
-            if own then c.tag:SetTextColor(1, .82, 0) else c.tag:SetTextColor(.62, .56, .5) end
+            if own then c.tag:SetTextColor(ns.goldText()) else c.tag:SetTextColor(.62, .56, .5) end
             -- 0.228.0: the title box ends before the letter count, however narrow the card.
             local taken = (tonumber((c.count:GetStringWidth())) or 60) + (tonumber((c.tag:GetStringWidth())) or 90) + 12 + 8
             c.title:SetWidth(math.max(80, math.min(240, width - (i == 0 and 10 or 30) - taken - 10)))
@@ -3674,7 +3686,7 @@ function G.drawHomeTiles(parent, rowsTop)
             t.value:SetPoint("TOPLEFT", t, "TOPLEFT", 10, -8)
             t.value:SetPoint("RIGHT", t, "RIGHT", -6, 0)
             t.value:SetJustifyH("LEFT")
-            t.value:SetTextColor(1, .82, 0)
+            t.value:SetTextColor(ns.goldText())
             t.label = t:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             t.label:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 10, 9)
             t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
@@ -3932,11 +3944,11 @@ function G.makeMinimapButton()
     b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("The Black Ledger")
+        GameTooltip:SetText("The Black Ledger", ns.goldText())
         local total = 0
         for _, n in pairs(G.counts or {}) do total = total + n end
-        GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
-        GameTooltip:AddLine("Click to open, right-click for the menu, drag to move.", .8, .8, .8)
+        GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", ns.bodyText())
+        GameTooltip:AddLine("Click to open, right-click for the menu, drag to move.", ns.mutedText())
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -4176,7 +4188,7 @@ function startCourier()
         G.refreshSoon()
         return kind, reason
     end)
-    C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else courier.flush(1) end end)
+    C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else pcall(G.practiceRead); courier.flush(1) end end)
     -- The guild map.
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.POS_PREFIX) end
     G.gm = ns.newGuildMap(G.mapApi())
@@ -4187,7 +4199,7 @@ function startCourier()
     C_Timer.NewTicker(0.1, function() G.timed("heartbeat", G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
-    C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
+    C_Timer.After(15, function() pcall(G.sendHello); G.askGuild() end)
     C_Timer.After(40, function() pcall(G.battleCatchUp) end)
     C_Timer.After(45, function() pcall(G.syncLogin) end)
     C_Timer.After(50, function() pcall(G.rlAsk) end)
@@ -4204,7 +4216,9 @@ end
 
 -- Everything that looks around once a second. One failing part never stops the next.
 function G.scanTick()
+    G.scanning, G.scanSaid = true, nil
     for _, name in ipairs(G.SCANS) do pcall(G[name]) end
+    G.scanning, G.scanSaid = nil, nil
     if G.refreshDue then G.refreshSoon(true) end
 end
 
@@ -4262,7 +4276,8 @@ function G.onZone()
     if G.wasInside and not inside and courier then
         C_Timer.After(8, function()
             pcall(G.sendHello)
-            courier.broadcast(ns.buildCalendarSync(me))
+            G.askGuild()
+            pcall(G.rlLeft)
             G.lastAuto = {}
             pcall(G.autoAttendance)
         end)

@@ -690,10 +690,14 @@ function G.recordDeath(death, recap)
 end
 
 function G.intelUnits()
-    local units = {"target", "mouseover", "focus"}
-    for i = 1, 40 do units[#units+1] = "nameplate" .. i end
-    local raid = IsInRaid and IsInRaid()
+    local raid = IsInRaid and IsInRaid() and true or false
     local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    -- 0.252.0: the same list until the group's size or kind changes.
+    local kept = G.intelKept
+    if kept and kept.raid == raid and kept.n == n then return kept end
+    local units = {"target", "mouseover", "focus", raid = raid, n = n}
+    G.intelKept = units
+    for i = 1, 40 do units[#units+1] = "nameplate" .. i end
     for i = 1, n do units[#units+1] = (raid and "raid" or "party") .. i .. "target" end
     return units
 end
@@ -726,7 +730,7 @@ function G.intelScan()
     G.intelList = list
     pcall(G.revenantCheck, list)
     pcall(G.crownPlates)
-    if G.drawTracker then pcall(G.drawTracker, "nearby"); pcall(G.drawTracker, "intelalert") end
+    if G.drawTracker then pcall(G.drawTracker, "nearby"); if not ns.trackerHost(db.ui, "intelalert") then pcall(G.drawTracker, "intelalert") end end   -- inside Nearby enemies it was just drawn
 end
 
 -- Speech, when the member turns it on, through the game's own text to speech.
@@ -914,7 +918,7 @@ function G.soulTick()
             pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60), ns.lookColor(db.ui, "hunger"))
         end
     end
-    if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "fights"); pcall(G.drawTracker, "ferry") end
+    if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "fights"); if not ns.trackerHost(db.ui, "ferry") then pcall(G.drawTracker, "ferry") end end
 end
 
 function G.heartTick()
@@ -1277,21 +1281,24 @@ function G.mapApi()
         UIParent = UIParent, HBD_SHOW_WORLD = HBD_PINS_WORLDMAP_SHOW_WORLD}
 end
 
+-- A map the marks can be drawn on now, by the same rule as the painter's.
+function G.mapSeen(map) return map and map.IsShown and map:IsShown() and map.GetCanvas and map.GetMapID and true or false end
+
 -- Every two seconds: forget silent members, share this character's position, and redraw the dots.
 function G.mapTick()
     if not (db and G.gm) then return end
     local now = time()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
-    local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
+    local text = not G.practice and G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
     -- Positions are tried even inside instances: if the game drops one, the next replaces it.
-    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() and not G.practice then
+    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() then
         local ctl = G.libs().ctl
         if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
         else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
     end
     local show = db.showGuildMap ~= false
-    local size = ({Small = 7, Medium = 10, Large = 14})[db.ui.dotSize] or 10
+    local size = db.ui.dotSize == "Small" and 7 or db.ui.dotSize == "Large" and 14 or 10
     local pins = G.libs().pins
     if pins and G.painter.hbd then
         -- HereBeDragons (bundled, or brought by another map addon) places the dots through the map's own pins:
@@ -1310,31 +1317,34 @@ function G.mapTick()
     end
     pcall(G.painter.canvas, "zone", show and BattlefieldMapFrame, math.max(6, size - 2))
     -- The gank map: where guild members were set upon or killed by enemy players, in the chosen time window.
+    -- 0.252.0: with no map open there is nowhere to draw marks, so none are worked out. The dots left are still hidden.
+    local seen, none = G.mapSeen(WorldMapFrame) or G.mapSeen(BattlefieldMapFrame), G.NO_MARKS
     local win = ns.GANK_WINDOWS[db.ui.gankWindow or 1] or ns.GANK_WINDOWS[1]
-    local marks = db.ui.gankMap ~= false and ns.gankMarks(db, now, win.seconds) or {}
+    local marks = seen and db.ui.gankMap ~= false and ns.gankMarks(db, now, win.seconds) or none
     pcall(G.painter.marks, "gank-world", WorldMapFrame, marks, size + 2)
     pcall(G.painter.marks, "gank-zone", BattlefieldMapFrame, marks, size)
     -- 0.88.0: the Crown of Bones on its holder, and the guild rally point.
-    local relics = G.crownMarks and G.crownMarks() or {}
+    local relics = seen and G.crownMarks and G.crownMarks() or none
     pcall(G.painter.marks, "crown-world", WorldMapFrame, relics, size + 6)
     pcall(G.painter.marks, "crown-zone", BattlefieldMapFrame, relics, size + 4)
     -- 0.164.0: where the guild strikes together.
-    local strike = G.skMarks()
+    local strike = seen and G.skMarks() or none
     pcall(G.painter.marks, "strike-world", WorldMapFrame, strike, size + 6)
     pcall(G.painter.marks, "strike-zone", BattlefieldMapFrame, strike, size + 4)
     -- Overlord's keeps and outposts, when Overlord runs: ours gold, Alliance blue, Horde red.
-    local sites = db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or {}
+    local sites = seen and db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or none
     pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
     pcall(G.painter.marks, "sites-zone", BattlefieldMapFrame, sites, size + 2)
     -- 0.84.0: UDL's banner on grounds held last week, and the optional pressure tint.
-    local banners = db.ui.groundBanners ~= false and G.featureOn("grounds") and ns.groundBanners(db, time()) or {}
+    local banners = seen and db.ui.groundBanners ~= false and G.featureOn("grounds") and ns.groundBanners(db, time()) or none
     pcall(G.painter.marks, "grounds-world", WorldMapFrame, banners, size + 8)
     pcall(G.painter.marks, "grounds-zone", BattlefieldMapFrame, banners, size + 6)
     -- 0.166.0: the roads into this week's grounds, gold while a member is near.
-    local okRoads, roads = pcall(G.rdMarks)
-    pcall(G.painter.marks, "roads-world", WorldMapFrame, okRoads and roads or {}, size)
-    pcall(G.painter.marks, "roads-zone", BattlefieldMapFrame, okRoads and roads or {}, size)
-    local heat = db.ui.mapHeat == true and G.featureOn("pressure") and ns.groundHeat(db, time()) or {}
+    local okRoads, roads
+    if seen then okRoads, roads = pcall(G.rdMarks) end
+    pcall(G.painter.marks, "roads-world", WorldMapFrame, okRoads and roads or none, size)
+    pcall(G.painter.marks, "roads-zone", BattlefieldMapFrame, okRoads and roads or none, size)
+    local heat = seen and db.ui.mapHeat == true and G.featureOn("pressure") and ns.groundHeat(db, time()) or none
     pcall(G.painter.marks, "heat-world", WorldMapFrame, heat, size + 10)
     pcall(G.painter.marks, "heat-zone", BattlefieldMapFrame, heat, size + 8)
     if G.drawTracker then pcall(G.drawTracker, "mapmembers") end
@@ -2083,7 +2093,7 @@ function G.refreshGrounds()
     rows[#rows+1] = "This week:"
     local go = {}
     for _, st in ipairs(list) do
-        local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and ns.hueText("bad", "ff4030") or "|cffd8cfc0"
+        local color = st.status == "Holding" and ns.hueText("good", "7fd17f") or st.status == "Slipping" and ns.hueText("bad", "ff4030") or "|cffd8cfc0"
         rows[#rows+1] = "\226\128\162 " .. color .. ns.groundLine(st) .. "|r"
         local top = {}
         for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
@@ -2647,6 +2657,7 @@ end
 
 -- The Crown-thief: an alert when seen, a line on their tooltip, and a mark over their nameplate.
 function G.crownThiefSeen(unit, name)
+    if type(db.crown) ~= "table" or not db.crown.thief then return end
     if not G.featureOn("crown") then return end
     local c = ns.crown(db)
     if not (c.thief and ns.sameName(c.thief, name)) then return end
@@ -2657,6 +2668,7 @@ function G.crownPlates()
     if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return end
     local c = ns.crown(db)
     local thief = G.featureOn("crown") and c.thief
+    if not thief and not G.crownPlated then return end   -- 0.252.0: no thief, and no plate was ever marked
     for i = 1, 40 do
         local unit = "nameplate" .. i
         local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
@@ -2664,10 +2676,11 @@ function G.crownPlates()
             local name = UnitExists and UnitExists(unit) and G.enemyIn(unit)
             local mark = thief and name and ns.sameName(name, thief)
             if mark and not plate.udlCrown then
+                G.crownPlated = true
                 plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
                 plate.udlCrown:SetPoint("BOTTOM", plate, "TOP", 0, 2)
                 plate.udlCrown:SetText("Crown-thief")
-                plate.udlCrown:SetTextColor(1, .82, .2)
+                plate.udlCrown:SetTextColor(ns.hue("warn", 1, .72, .25))
             end
             if plate.udlCrown then plate.udlCrown:SetShown(mark and true or false) end
         end
@@ -2678,7 +2691,10 @@ function G.crownTooltip(tt, unit)
     if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
     local name = G.enemyIn(unit)
     local c = ns.crown(db)
-    if name and c.thief and ns.sameName(c.thief, name) then tt:AddLine("Crown-thief: kill them to reclaim the Crown of Bones", 1, .82, .2, true) end
+    if name and c.thief and ns.sameName(c.thief, name) then
+        local r, g, b = ns.hue("warn", 1, .72, .25)
+        tt:AddLine("Crown-thief: kill them to reclaim the Crown of Bones", r, g, b, true)
+    end
 end
 
 -- The guild rally point: set by the Arch Lich or an Officer where they stand.

@@ -1251,20 +1251,29 @@ function G.groupReset() G.gp = nil; if G.groupFrame and G.groupFrame.kind ~= "as
 
 -- Say something to the group. It is tried again until the game hands it back, and once you are outside if it is held in here.
 function G.groupSay(kind, text)
-    G.groupBook().out[kind] = {text = text, tries = 0, next = 0}
+    local b = G.groupBook()
+    b.said = (b.said or 0) + 1
+    b.out[kind] = {text = text, tries = 0, next = 0, kind = kind, n = b.said}
     return G.groupPump()
 end
+-- 0.252.0: oldest first. An item that goes up waits until the end of every item before it was sent.
 function G.groupPump()
     local b = G.gp
     if not b or G.practice then return end
     local now = time()
-    for _, m in pairs(b.out) do
+    local list, open = {}, false
+    for _, m in pairs(b.out) do list[#list+1] = m end
+    table.sort(list, function(x, y) return x.n < y.n end)
+    for _, m in ipairs(list) do
+        local ends = m.kind:find("^raidend") ~= nil
         local inside = G.instanceKind() ~= nil
-        if m.next <= now and not (inside and m.tries >= 3) and not (UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player"))) then
-            m.tries = inside and m.tries + 1 or m.tries
+        if m.next <= now and not (inside and m.tries >= 3) and not (open and m.kind == "raiditem") and not (UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player"))) then
             m.next = now + 10
-            G.groupSend(m.text)
+            local gone = G.groupSend(m.text) ~= false
+            m.sent = m.sent or gone
+            if inside and (gone or not ends) then m.tries = m.tries + 1 end   -- the end of an item is tried until the game takes it
         end
+        if ends and not m.sent then open = true end
     end
 end
 
@@ -1645,7 +1654,6 @@ function G.groupLine(what)
     if what == "bpnow" then return G.bpOpen() end
     if what == "rswho" then return G.pveDo(G.rsWhoBox) end
     if tostring(what):find("^cw%a+$") then return G.pveDo(G.cwTrackClick, what) end
-    if what == "ntrite" then return G.pveDo(G.ntRiteOpen) end
     if tostring(what):find("^raidjob:") then return G.pveDo(G.rpTrackClick, what) end
     local head, rest = tostring(what):match("^(%a+):(.*)$")
     if head == "fill" or head == "unfin" or head == "seat" then
@@ -1999,7 +2007,7 @@ function G.fillRaid()
         local name = UnitName(unit)
         if not G.readable(name) or not name then return nil end
         local role = UnitGroupRolesAssigned and G.readableOr(UnitGroupRolesAssigned(unit))
-        out[ns.shortName(name):lower()] = {name = ns.shortName(name), role = ({TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage"})[role or ""]}
+        out[ns.shortName(name):lower()] = {name = ns.shortName(name), role = G.FILL_ROLES[role or ""]}
     end
     return out, n
 end

@@ -69,14 +69,16 @@ function ns.profileTrackers(ui, p)
     return on
 end
 
-function ns.featureOn(ui, key)
-    key = ns.switchHost(ui, key) or key
+-- own: the member's own switch, whatever Inner Council set for the guild.
+function ns.featureOn(ui, key, own)
+    if ns.SWITCH_MERGES[key] then key = ns.switchHost(ui, key) or key end
     local def = ns.FEATURE_BY[key]
     if not def then return true end
-    if def.guild and ns.guildOff(key) then return false end   -- 0.181.0: turned off by Inner Council
-    local v = nil
-    if ui and type(ui.features) == "table" then v = ui.features[key] end
+    if def.guild and not own and ns.guildOff(key) then return false end   -- 0.181.0: turned off by Inner Council
+    local set, v = ui and ui.features, nil
+    if type(set) == "table" then v = set[key] else set = nil end
     if v == nil then
+        if not (set and set.starter == true and ns.STARTER_GROUPS[def.group]) then return key ~= "merges" and def.default end
         -- Start small (0.112.0): a new member's switches for PvP, PvE and guild life wait until they are turned on.
         -- First-time setup (0.129.0) opens the groups the member chose, Start small or not.
         local chosen = type(ui and ui.setupGroups) == "table" and ui.setupGroups[def.group] == true
@@ -112,8 +114,10 @@ function ns.startNew(db)
 end
 -- Login shows the splash or the chat line, never both.
 function ns.loginShows(splashShown, lineOn) return (not splashShown) and lineOn ~= false end
+function ns.ownOn(ui, key) return ns.featureOn(ui, key, true) end
 function ns.setFeature(ui, key, on)
     key = ns.switchHost(ui, key) or key
+    if ns.EV_STAY[key] then ns.evOwn(ui, key, on, not on and ns.ownOn(ui, key)) end   -- 0.252.0: an event on the Calendar stays
     ui.features = type(ui.features) == "table" and ui.features or {}
     ui.features[key] = on and true or false
 end
@@ -322,9 +326,10 @@ function ns.quietNow(ui, now, hour)
     return false
 end
 -- Whether an alert goes out now, and how. Returns nil when it is silenced, else its settings.
-function ns.alertGate(ui, key, now, hour, last, subject)
+-- stays: it is about an event that stays until it is over (0.252.0), so only the feature's switch is passed over.
+function ns.alertGate(ui, key, now, hour, last, subject, stays)
     local def = ns.ALERT_BY[key]
-    if def and def.feature and not ns.featureOn(ui, def.feature) then return nil, "feature off" end
+    if def and def.feature and not (stays and ns.EV_STAY[def.feature]) and not ns.featureOn(ui, def.feature) then return nil, "feature off" end
     local c = ns.alertConf(ui, key)
     if not c.on then return nil, "alert off" end
     if ns.quietNow(ui, now, hour) then return nil, "quiet" end
@@ -636,7 +641,7 @@ function ns.findItems(items, query, limit)
 end
 -- 0.245.0: options that did nothing any more are gone, and so is what was saved for them.
 ns.GONE_UI = {"emblem", "emblemSize", "mandatoryEdge", "duelPublic", "recent"}
-ns.GONE_SWITCHES = {"recent", "winsize", "titlebar"}
+ns.GONE_SWITCHES = {"recent", "winsize", "titlebar", "bossrite"}
 function ns.dropGone(ui)
     for _, k in ipairs(ns.GONE_UI) do ui[k] = nil end
     if type(ui.features) == "table" then for _, k in ipairs(ns.GONE_SWITCHES) do ui.features[k] = nil end end

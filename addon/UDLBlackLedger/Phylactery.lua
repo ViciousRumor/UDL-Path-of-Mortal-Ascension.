@@ -26,10 +26,11 @@ ns.PHYL_AGAIN = 7200            -- a run left unfinished this lately cannot be p
 local function low(name) return ns.shortName(tostring(name or "")):lower() end
 ns.PHYL_KINDS = {pvp = "battleground", party = "dungeon", raid = "raid"}
 
+local BOOK = {"seen", "words", "paid", "payouts"}
 function ns.phylactery(db)
     db.phylactery = type(db.phylactery) == "table" and db.phylactery or {}
     local p = db.phylactery
-    for _, k in ipairs({"seen", "words", "paid", "payouts"}) do p[k] = type(p[k]) == "table" and p[k] or {} end
+    for _, k in ipairs(BOOK) do p[k] = type(p[k]) == "table" and p[k] or {} end
     p.won, p.broken, p.lostSouls = tonumber(p.won) or 0, tonumber(p.broken) or 0, tonumber(p.lostSouls) or 0
     -- The old kind, a pot carried for a multiplier, is gone.
     p.on, p.called, p.banked, p.shattered, p.best = nil, nil, nil, nil, nil

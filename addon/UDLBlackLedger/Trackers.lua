@@ -761,13 +761,18 @@ function G.trackerUi()
     ui.trackerScale, ui.trackerAlpha, ui.trackerText = ui.trackerScale or 1, ui.trackerAlpha or .85, ui.trackerText or 12
     ui.trackerWidth, ui.trackerLines, ui.trackerTint = ui.trackerWidth or 230, ui.trackerLines or LINES, ui.trackerTint or "game"
     if ui.trackerCards == nil then ui.trackerCards = true end
-    for i, t in ipairs(G.TRACKERS) do
-        local s = ui.trackers[t.key]
-        if type(s) ~= "table" then
-            s = {shown = t.default == true}
-            ui.trackers[t.key] = s
+    -- 0.252.0: every tracker is given its settings once for each list, not at every look. Nothing takes one out of a list,
+    -- and a restored backup, a setup or another character brings a list of its own.
+    if G.trackersReady ~= ui.trackers or G.trackersReadyN ~= #G.TRACKERS then
+        for i, t in ipairs(G.TRACKERS) do
+            local s = ui.trackers[t.key]
+            if type(s) ~= "table" then
+                s = {shown = t.default == true}
+                ui.trackers[t.key] = s
+            end
+            s.slot = s.slot or i
         end
-        s.slot = s.slot or i
+        G.trackersReady, G.trackersReadyN = ui.trackers, #G.TRACKERS
     end
     -- A new install starts on the Quiet profile (Decide row 142). The others stay one click away in Settings, Profiles.
     if ui.startQuiet then
@@ -960,7 +965,7 @@ local function lineButton(f, def, i)
     b:SetText(def.lineAction)
     b:SetScript("OnClick", function(self) G.trackerUsed(def.key); if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
     b:SetScript("OnEnter", function(self)
-        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest"); if self.line then GameTooltip:AddLine(ns.streamText and ns.streamText(self.line) or self.line, .91, .85, .76, true) end; GameTooltip:Show() end
+        if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest", ns.goldText()); if self.line then GameTooltip:AddLine(ns.streamText and ns.streamText(self.line) or self.line, .91, .85, .76, true) end; GameTooltip:Show() end
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     b:Hide()
@@ -1012,7 +1017,7 @@ local function makeTracker(def)
         b:SetScript("OnDragStart", function() f:GetScript("OnDragStart")(f) end)
         b:SetScript("OnDragStop", function() f:GetScript("OnDragStop")(f) end)
         b:SetScript("OnEnter", function(self)
-            if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip); GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip, ns.goldText()); GameTooltip:Show() end
         end)
         b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         return b
@@ -1075,7 +1080,7 @@ local function makeTracker(def)
         end
         if #cut == 0 or not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(tostring(self.title and self.title:GetText() or "Tracker"))
+        GameTooltip:SetText(tostring(self.title and self.title:GetText() or "Tracker"), ns.goldText())
         for _, line in ipairs(cut) do GameTooltip:AddLine(line, .90, .86, .79, true) end
         GameTooltip:Show()
         self.cutTip = true
@@ -1265,24 +1270,22 @@ function G.drawTracker(key)
         if not G.trackerPass then G.drawTracker(ns.trackerHost(ui, key)) end
         return
     end
+    -- 0.252.0: a tracker that is off and was never drawn has nothing to work out, unless its choices or layout mode are open.
+    if not s.shown and not f and key ~= "proof" and not G.layoutOn and not (G.trackerMenu and G.trackerMenu.key == key) then return end
     if key == "run" and ns.trackerHost(ui, "dungeon") then def = G.mergedRunDef() end
     local quiet = s.quiet and ns.levelsOn(ui)
-    local o = function(name)
-        if quiet and (name == "hideCombat" or name == "hideInstance") then return true end
-        return G.trackerOpt(ui, s, name)
-    end
     local db = G.state()
-    local away = o("hideInstance") and IsInInstance and select(1, IsInInstance()) and true or false
+    local away = (quiet or G.trackerOpt(ui, s, "hideInstance")) and IsInInstance and select(1, IsInInstance()) and true or false
     -- While its choices are open a tracker shows, so each change is seen as it is made.
     local preview = G.trackerMenu and G.trackerMenu.key == key and G.trackerMenu:IsShown() and not G.proofHiding
     local parts
     if G.MERGE_HOSTS[key] and ns.partsMerged(ui) then
         -- A hidden tracker whose choices are open draws its parts too, so its lines can be chosen.
         parts = (s.shown or preview) and G.liveParts(ui, key, db, away) or {}
-        def = G.mergedDef(key, parts, o("lines"))
+        def = G.mergedDef(key, parts, G.trackerOpt(ui, s, "lines"))
     end
     if f then f.liveDef = def end
-    local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
+    local hide = not s.shown or (G.inCombat and (quiet or G.trackerOpt(ui, s, "hideCombat"))) or (ui.trackersOff == true)
         or (parts and #parts == 0)
         or (not parts and (away and not G.INSTANCE_OK[key] or def.only and not def.only(db)))
         or (G.proofHiding and key ~= "proof")
@@ -1293,10 +1296,11 @@ function G.drawTracker(key)
     local sample = false
     if G.layoutOn or (preview and key ~= "proof") then sample, hide = hide, false end
     local mini = s.minimized and not (G.layoutOn or preview)
+    if hide then if f then f:Hide() end return end
+    local function o(name) return G.trackerOpt(ui, s, name) end
     local look = ns.featureOn(ui, "trackerlook")
     local tint = look and ns.pickOf(ns.ALERT_COLORS, o("tint"))
     tint = tint and tint.rgb
-    if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
     f.liveDef = def
     local t = G.theme()
@@ -1957,7 +1961,7 @@ G.slash = {
             "/bl practice strike - five steps through Strike together",
             "/bl practice loot - a loot rule, everyone agrees, then a roll",
             "/bl raidloot - the item that is up, or the loot book. /bl raidloot and an item puts it up. /bl raidloot points",
-            "/bl practice raidloot - nine steps through a raid's loot: the rule, reserves, a roll, a vote, points, a correction",
+            "/bl practice raidloot - eleven steps through a raid's loot: the rule, reserves, the loot addon, a roll, a vote, a Souls roll, points, a correction",
             "/bl raidplan - the next raid on the Calendar and its plan. /bl missed - what you missed, again",
             "/bl practice raidplan - six steps: 17 for 10 places, the plan, jobs, a night and a second night",
             "/bl practice missed, /bl practice buddy - what you missed at login, and a first raider's buddy in three steps",
@@ -2000,13 +2004,11 @@ G.slash = {
             "/bl practice quiet - two steps: few members online, then enough",
             "/bl bingo - this week's guild bingo card",
             "/bl court - the Risen Court in the Saga Book. /bl court first shows the first raid kills",
-            "/bl bossrite - short scenes for a group before a boss, spoken only by click",
             "/bl practice race - five steps: posted, the start, inside, both results, the winner",
             "/bl practice contest - five steps: posted, the start, your loot, your rivals, the winner",
             "/bl practice bingo - three steps: the card, your own square, a finished line",
             "/bl practice newcards - three steps: the three new Bone Cards, a locked hand, two broken cards",
             "/bl practice court - four steps: raised bosses, a full dungeon, a first raid kill, its lines",
-            "/bl practice bossrite - two steps: the sample scene, and the lines of part 2",
             "/bl practice phylactery - five steps: put in, enter, the end boss dies, it pays, one that breaks",
             "/bl medals - your medals, on Souls of the Slain",
             "/bl practice medals - four steps: a first try, nobody fell, with a Bone Card, a new best",
@@ -2782,7 +2784,7 @@ end ldLoad() end
 G.KIND_COLORS["Race night"], G.KIND_COLORS["Guild contest"] = {.52, .80, .62}, {.86, .79, .69}
 ns.nightDeed = function(key) return G.ntDeed(key) end
 ns.EVENT_PARTS = ns.EVENT_PARTS or {}
-for _, name in ipairs({"ntRaceRows", "ntContestRows", "ntRiteRows"}) do table.insert(ns.EVENT_PARTS, name) end
+for _, name in ipairs({"ntRaceRows", "ntContestRows"}) do table.insert(ns.EVENT_PARTS, name) end
 G.oldNtKindNext, G.oldNtSizePress, G.oldNtFormDraw, G.oldNtFields, G.oldNtWhen = G.kindNext, G.huntSizePress, G.huntFormDraw, G.huntFields, G.huntWhen
 function G.kindNext()
     repeat G.oldNtKindNext() until not G.ntKindOff(G.ntKind())
@@ -2844,7 +2846,6 @@ end
 G.NT_COURT, G.NT_FIRST = "The Risen Court", "First kills"
 G.slash.bingo = function() local ok, msg = G.pveDo(G.ntBingoBox) return not ok and msg or nil end
 G.slash.court = function(rest) local ok, msg = G.pveDo(G.ntOpenSaga, tostring(rest):find("first", 1, true) and G.NT_FIRST or G.NT_COURT) return ok and msg or nil end
-G.slash.bossrite = function() local ok, msg = G.pveDo(G.ntRiteOpen) return not ok and msg or nil end
 ns.addTest({key = "racenight", about = "Race night: how the start and a result show", run = function()
     G.alert("racenight", "Sample: Go! The race in The Deadmines has begun", {force = true})
     G.alert("racenight", "Sample: Race: The Deadmines goes to Morth, Vigil: cleared in 28:45", {force = true})
@@ -2863,10 +2864,6 @@ ns.addTest({key = "risencourt", about = "The Risen Court: how a raised boss show
     G.pveDo(G.ntOpenSaga, G.NT_COURT)
     G.alert("risencourt", "Sample: Bazzalan rises in Ragefire Chasm. Raised by Vigil, Morth, Bone", {force = true})
     return "A sample alert, and the page is open. Nothing is sent"
-end})
-ns.addTest({key = "bossrite", about = "Boss rite: the scenes, and which wait for approval", run = function()
-    G.pveDo(G.ntRiteOpen)
-    return "The scene is open. Nothing is said until you click, and nothing of a sample is ever sent"
 end})
 ns.addTest({key = "addons", about = "Settings, Features: every other addon, whether it runs, and what uses it", run = function()
     G.openTab("settings")

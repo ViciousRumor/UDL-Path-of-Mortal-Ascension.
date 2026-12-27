@@ -458,7 +458,7 @@ end
 ns.STANDINGS = {"Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted"}
 ns.addPveRecord("udl.rep-drive", {feature = "repdrive", council = true, keep = 365 * 86400, heard = "ulDriveHeard", id = function() return "drive" end, take = function(db, r, ctx)
     local goal = tonumber(r.goal)
-    if not (text(r.name, 60, true) and text(r.places or "", 160, true) and goal and goal >= 5 and goal <= 8) then return nil, "invalid drive" end
+    if not (text(r.name, 60, true) and text(r.places or "", 160, true) and goal and goal >= 5 and goal <= 8 and goal % 1 == 0) then return nil, "invalid drive" end
     local p = ns.pvePart(db, "drive")
     if (p.at or 0) >= r.at then return "drive", "known" end
     p.name, p.places, p.goal, p.by, p.at = clean(r.name), clean(r.places, 160), goal, ctx.who, r.at
@@ -467,10 +467,11 @@ end})
 function ns.repDrive(db) local p = ns.pvePart(db, "drive"); return p.name and p.name ~= "" and p or nil end
 ns.addPveRecord("udl.rep-share", {feature = "repdrive", keep = 60 * 86400, heard = "ulHeard", id = function() return "me" end, take = function(db, r, ctx)
     local s = tonumber(r.standing)
-    if not (text(r.name, 60) and s and s >= 0 and s <= 8 and tonumber(r.have or 0) and tonumber(r.max or 0)) then return nil, "invalid record" end
+    local have, most = tonumber(r.have or 0), tonumber(r.max or 0)
+    if not (text(r.name, 60) and s and s >= 0 and s <= 8 and s % 1 == 0 and have and most and math.abs(have) < 1e6 and math.abs(most) < 1e6) then return nil, "invalid record" end
     local all = ns.pvePart(db, "reps")
     if all[low(ctx.who)] and all[low(ctx.who)].at >= r.at then return ctx.who, "known" end
-    all[low(ctx.who)] = s > 0 and {name = ctx.who, rep = clean(r.name), standing = s, have = tonumber(r.have), max = tonumber(r.max), at = r.at} or {name = ctx.who, rep = "", standing = 0, at = r.at}
+    all[low(ctx.who)] = s > 0 and {name = ctx.who, rep = clean(r.name), standing = s, have = have, max = most, at = r.at} or {name = ctx.who, rep = "", standing = 0, at = r.at}
     return ctx.who, "new"
 end})
 -- Who shared their standing: those who still need it, the nearest to the goal first, and those who are there.
@@ -482,13 +483,14 @@ function ns.repNeeds(db, gone)
     end
     table.sort(need, function(a, b)
         if a.standing ~= b.standing then return a.standing > b.standing end
-        if (a.have or 0) ~= (b.have or 0) then return (a.have or 0) > (b.have or 0) end
+        local x, y = ns.saneCount(a.have), ns.saneCount(b.have)
+        if x ~= y then return x > y end
         return a.name < b.name
     end)
     table.sort(done, function(a, b) return a.name < b.name end)
     return need, done
 end
-function ns.repText(x) return x.name .. " " .. ns.STANDINGS[x.standing] .. ((x.max or 0) > 0 and (" %d of %d"):format(x.have, x.max) or "") end
+function ns.repText(x) return x.name .. " " .. (ns.STANDINGS[math.floor(ns.saneCount(x.standing))] or "") .. (ns.saneCount(x.max) > 0 and (" %d of %d"):format(ns.saneCount(x.have), x.max) or "") end
 
 -- Day one --------------------------------------------------------------------------------------------------------------------------
 ns.DAY_SIZES = {5, 10, 20, 40}

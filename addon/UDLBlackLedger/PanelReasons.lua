@@ -242,7 +242,7 @@ function G.rsWantRows()
         out[1] = {input = "WantItem", hint = "Item, by link", ok = "Add", fn = function() return G.rsWantType(G.boxText("WantItem")) end, tip = "Shift-click an item or type its name"}
         if AtlasLoot then out[2] = {text = "Or pick it from AtlasLoot", buttons = {{"Browse", function() G.rsWantStep({pick = true}) end}}} end
         for _, w in ipairs(ns.wants(db)) do
-            out[#out+1] = {text = w.name .. ", " .. w.place .. (w.runs > 0 and ", " .. ns.plural(w.runs, "run") or ""), buttons = {{"Remove", function() return G.rsWantDrop(w) end}}}
+            out[#out+1] = {item = {item = w.name, id = w.id}, text = w.name .. ", " .. w.place .. (w.runs > 0 and ", " .. ns.plural(w.runs, "run") or ""), buttons = {{"Remove", function() return G.rsWantDrop(w) end}}}
         end
         out[#out+1] = {text = db.ui.rsPrivate and "Your list is private" or "Your list is shared", stay = true, buttons = {{db.ui.rsPrivate and "Share" or "Hide", G.rsPrivacy, false, nil, "Guildmates see what you want, or only you do"}}}
         return out
@@ -256,7 +256,7 @@ function G.rsWantRows()
         local list = G.rsAtlas(n.boss)
         for _, x in ipairs(list or {}) do
             local has = ns.wantFind(db, x.name or "", x.id)
-            out[#out+1] = {text = x.name or "Reading the name", buttons = {{has and "Remove" or "Mark", function()
+            out[#out+1] = {item = {item = x.name, id = x.id}, text = x.name or "Reading the name", buttons = {{has and "Remove" or "Mark", function()
                 if has then return G.rsWantDrop(has) end
                 assert(x.name, "The game is still reading this item. Try again in a moment")
                 return G.rsWantSave({name = x.name, id = x.id, place = n.place, boss = n.boss}, true)

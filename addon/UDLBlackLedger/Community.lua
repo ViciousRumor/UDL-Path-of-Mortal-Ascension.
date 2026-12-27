@@ -149,7 +149,7 @@ function ns.polls(db)
     for _, p in pairs(db.polls or {}) do rows[#rows+1] = p end
     table.sort(rows, function(a, b)
         if a.closed ~= b.closed then return not a.closed end
-        return a.postedAt > b.postedAt
+        return tostring(a.postedAt or "") > tostring(b.postedAt or "")
     end)
     return rows
 end
@@ -291,6 +291,7 @@ function ns.buildConductWarning(input)
 end
 
 -- Receiving ------------------------------------------------------------------------------------------
+ns.VOTES_MOST = 500   -- 0.252.0: votes of one member, the newest stay
 function ns.receiveCommunity(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
     local council = roster[sender] and roster[sender].rank == "Inner Council"
@@ -306,7 +307,8 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         return "news", added and record.key or nil
     elseif record.schema == "udl.poll" then
         if not (type(record.id) == "string" and type(record.question) == "string" and type(record.options) == "table"
-            and #record.options >= 2 and #record.options <= 6) then return nil, "invalid poll" end
+            and #record.options >= 2 and #record.options <= 6 and type(record.postedAt) == "string") then return nil, "invalid poll" end
+        for _, o in ipairs(record.options) do if type(o) ~= "string" then return nil, "invalid poll" end end
         if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council asks the guild" end
         db.polls = db.polls or {}
         local old = db.polls[record.id]
@@ -327,6 +329,11 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         local old = db.votes[record.pollId][key(sender)]
         if old and old.votedAt >= record.votedAt then return "vote", record.pollId end
         db.votes[record.pollId][key(sender)] = {choice = record.choice, votedAt = record.votedAt, json = ns.minify(json)}
+        local rows, mine = {}, key(sender)
+        for id, l in pairs(db.votes) do
+            if l[mine] then rows[#rows+1] = {at = tostring(l[mine].votedAt), key = id, drop = function() l[mine] = nil; if not next(l) then db.votes[id] = nil end end} end
+        end
+        ns.newestStay(rows, ns.VOTES_MOST)
         return "vote", record.pollId
     elseif record.schema == "udl.call" then
         if not (ns.sameName(record.by, sender) and type(record.at) == "string") then return nil, "not the sender's own call" end
@@ -337,7 +344,7 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         -- 0.228.0: one call a member in half a minute, so nobody floods the guild with them.
         local heard = time and time() or 0
         if type(old) == "table" and old.heardAt and heard - old.heardAt >= 0 and heard - old.heardAt < ns.ARMS_GAP then return "call", nil end
-        db.calls[key(sender)] = {heardAt = heard, by = record.by, zone = record.zone, mapID = record.mapID, x = record.x, y = record.y, at = record.at,
+        db.calls[key(sender)] = {heardAt = heard, by = record.by, zone = record.zone, mapID = tonumber(record.mapID), x = tonumber(record.x), y = tonumber(record.y), at = record.at,
             enemy = (tonumber(record.enemyLevel) or 0) > 0 and tonumber(record.enemyLevel) or nil}
         return "call", sender
     elseif record.schema == "udl.call-answer" then

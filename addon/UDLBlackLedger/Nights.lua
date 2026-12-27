@@ -1,7 +1,7 @@
 local _, ns = ...
 
--- Events and lore (0.190.0): Race night, Guild contest and Guild bingo, three new Bone Cards, the Risen Court with the page
--- of first kills, and the Boss rite. Souls and prestige marks only. Built on Pve.lua, Calendar.lua, Rites.lua and Runs.lua.
+-- Events and lore (0.190.0): Race night, Guild contest and Guild bingo, three new Bone Cards, and the Risen Court with the
+-- page of first kills. Souls and prestige marks only. Built on Pve.lua, Calendar.lua, Rites.lua and Runs.lua.
 local low, plain = ns.lowName, ns.plainName
 local function clean(x, n) return (tostring(x or ""):gsub("[%c|]", " "):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, n or 60)) end
 -- A list of names from a record: each a short text, at most so many. nil when it is not one.
@@ -16,7 +16,12 @@ ns.nightAmong = among
 local function join(a, b, most) for _, n in ipairs(b) do if not among(a, n) and #a < most then a[#a+1] = ns.shortName(n) end end return a end
 
 ns.RACE_KIND, ns.CONTEST_KIND = "Race night", "Guild contest"
-ns.NIGHT_SETTLE = 120          -- seconds after the end before a result is told
+ns.NIGHT_SETTLE = 1800         -- seconds after the end before a result is told: a group inside sends its result when it leaves
+ns.NIGHT_LAST = 60             -- results close this long before that, so the last one is with everyone in time
+ns.NIGHT_HEAR = 300            -- how long an addon that was away listens before it tells
+ns.NIGHT_WAIT = 3 * 86400      -- it waits no longer than this for what it missed, and results are sent again as long
+ns.NIGHT_LATER = 86400         -- after this, lists of those who came after the end are enough, when nobody who was there is heard
+ns.NIGHT_TRACK = 120           -- how long the tracker says that a contest is over
 ns.NIGHT_KEEP = 35 * 86400     -- how long a finished race or contest is kept
 ns.RACE_LONG = {60, 90, 120, 180}   -- minutes a race stays open
 ns.CONTEST_MINUTES = 60
@@ -40,19 +45,183 @@ end
 local function book(db, part, e)
     local all = ns.pvePart(db, part)
     local b = all[e.id]
-    if not b then b = {id = e.id, list = {}}; all[e.id] = b end
+    if not b then b = {id = e.id, list = {}, made = true}; all[e.id] = b end
     b.title, b.place, b.count, b.from, b.to, b.org = e.title, e.place, e.count, e.from, e.to, e.organizer
+    -- 0.252.0: who is coming, kept here too: a result may still come after the event has left the Calendar.
+    if db.signups and db.signups[e.id] then
+        b.coming = {}
+        for k, x in pairs(db.signups[e.id]) do if x.status == "Coming" then b.coming[k] = true end end
+    end
     return b
 end
+local TRIMMED = {"races", "contests"}
+-- A cancelled race or contest has no winner (0.252.0). Its book keeps that after the event has left the Calendar. One already told stays.
+function ns.nightOff(db, e)
+    local part = e.kind == ns.RACE_KIND and "races" or e.kind == ns.CONTEST_KIND and "contests"
+    if not (part and e.from and e.to) then return end
+    local b = ns.pvePart(db, part)[e.id] or book(db, part, e)
+    if not b.won and ns.sameName(b.org, e.organizer) then b.off, b.stays = true, nil end
+end
 function ns.nightTrim(db, now)
-    for _, part in ipairs({"races", "contests"}) do
+    for _, part in ipairs(TRIMMED) do
         local all = ns.pvePart(db, part)
         for id, b in pairs(all) do if now > (b.to or 0) + ns.NIGHT_KEEP then all[id] = nil end end
     end
 end
 local function event(db, id, kind)
     local e = type(id) == "string" and db.events and db.events[id]
-    return e and e.kind == kind and not e.cancelled and e.from and e.to and e or nil
+    if e then return e.kind == kind and not e.cancelled and e.from and e.to and e or nil end
+    local b = type(id) == "string" and ns.pvePart(db, kind == ns.RACE_KIND and "races" or "contests")[id]
+    return b and b.from and b.to and {id = id, kind = kind, title = b.title, place = b.place, count = b.count, from = b.from, to = b.to, organizer = b.org} or nil
+end
+local function coming(db, e, who)
+    if db.signups and db.signups[e.id] then return ns.huntSigned(db, e.id, who) == "Coming" end
+    local b = ns.pvePart(db, e.kind == ns.RACE_KIND and "races" or "contests")[e.id]
+    return b ~= nil and b.coming ~= nil and b.coming[low(who)] == true
+end
+
+-- When a result counts and when it is told (0.252.0) --------------------------------------------------------------------------
+-- A result counts by the time its maker sent it, so every addon keeps the same ones, whenever they arrive.
+function ns.nightLate(e, at) return at > e.to + ns.NIGHT_SETTLE - ns.NIGHT_LAST end
+-- What an addon holds of a race or a contest: names, and for each the count, or when the result was made.
+function ns.nightHeld(b)
+    local who, v = {}, {}
+    for _, x in pairs(b.list) do who[#who+1] = x.by end
+    table.sort(who)
+    for i, n in ipairs(who) do local x = b.list[low(n)]; v[i] = b.count and x.n or x.at end
+    return who, v
+end
+-- Shortly before the winner is told, those who signed up say whose results they hold. That is never a result itself. It only
+-- makes an addon that was away wait for what it missed, three days at most. since: from when on they heard the guild without a break.
+-- off = 1: they know that it was cancelled. It weighs like a missing result, so one who has not heard of it names nobody.
+for key, x in pairs({racenight = {"udl.race-held", ns.RACE_KIND, "races"}, contest = {"udl.contest-held", ns.CONTEST_KIND, "contests"}}) do
+ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) return r.event end, take = function(db, r, ctx)
+    local e, off = event(db, r.event, x[2]), r.off == 1
+    if not e then
+        local gone = off and db.events and db.events[r.event]
+        if gone and gone.kind == x[2] and gone.cancelled then return gone.id, "new" end   -- known here too
+        return nil, "no such event"
+    end
+    local who, vals = off and {} or names(r.who, 80), off and {} or r.v
+    if not (who and type(vals) == "table" and #vals == #who and r.at >= e.to and type(r.since) == "number" and r.since >= 0 and r.since <= r.at) then return nil, "invalid list" end
+    if not coming(db, e, ctx.who) then return nil, "not signed up" end
+    local b = book(db, x[3], e)
+    b.held = b.held or {}
+    local old = b.held[low(ctx.who)]
+    if old and old.at >= r.at then return e.id, "known" end
+    local list = {}
+    for i, n in ipairs(who) do
+        local v = tonumber(vals[i])
+        -- Only what can be true: a count, or a time at which a result can have been sent.
+        if not v or v ~= v then return nil, "invalid list" end
+        if key == "contest" and (v < 1 or v > 20000) or key == "racenight" and (v < e.from - 60 or ns.nightLate(e, v)) then return nil, "invalid list" end
+        list[low(n)] = v
+    end
+    b.held[low(ctx.who)] = {at = r.at, since = r.since, list = list, off = off or nil}
+    return e.id, "new"
+end})
+end
+-- May this addon tell the winner now, and is it sure of it? since: from when on it heard the guild without a break. me: what others
+-- hold of you is never waited for. An addon that is not sure after three days names nobody, so it never names another winner.
+-- old: it ended before this version came (ns.nightOld), so nobody may ever say what is missing. What came in is enough then.
+function ns.nightReady(b, me, now, since, old)
+    local tell = b.to + ns.NIGHT_SETTLE
+    if now < tell then return false end
+    local mine, away = low(me), since > b.to
+    local heard, there, says, has, lacks = false, 0, {}, false, false
+    for who, h in pairs(b.held or {}) do
+        if who ~= mine and h.off then says[1] = (says[1] or 0) + 1
+        elseif who ~= mine then
+            local was, n = (h.since or now) <= b.to, 0   -- was there from the end on
+            heard = true
+            if was then there = there + 1 end
+            for name, v in pairs(h.list) do
+                n = n + 1
+                local x = b.list[name]
+                if name == mine then has = has or was
+                elseif (b.coming or {})[name] and (not x or (b.count and x.n or x.at) < v) then says[name] = (says[name] or 0) + 1 end
+            end
+            -- With two results and none of yours, a winner was told there without you.
+            if was and n >= 2 and not h.list[mine] then lacks = true end
+        end
+    end
+    -- One list alone counts only while fewer than three were heard from those who were there: one member cannot stop everyone.
+    local missed = false
+    for _, k in pairs(says) do if k > 1 or there < 3 then missed = true end end
+    if away and now - since < ns.NIGHT_HEAR then return false end   -- listen first
+    if away and there == 0 and not old then
+        -- Nobody who was there is heard. Those who came later are enough once all who signed up have said it, or after a day.
+        local all = heard
+        for name in pairs(b.coming or {}) do all = all and (name == mine or (b.held or {})[name] ~= nil) end
+        if not all and not (heard and now >= b.to + ns.NIGHT_LATER) then missed = true end
+    end
+    if missed then return now >= b.to + ns.NIGHT_WAIT, false end
+    if away and lacks and not has then b.list[mine] = nil end   -- yours never reached them
+    return true, true
+end
+-- Did it end before this member's first login with 0.252.0, or while they had an older version? The others told it on the older one
+-- then, and send no lists. first: when 0.252.0 was here first. An older version made the book when it has no mark.
+function ns.nightOld(b, now, first)
+    if now < b.to then b.made = true end
+    return not b.made or b.to <= (first or 0)
+end
+-- Is there something to tell now? Told without a winner, it is looked at again when one more result has come.
+function ns.nightOpen(b)
+    if not b.told then return true end
+    if b.won or not b.toldN then return false end
+    local n = 0
+    for _ in pairs(b.list) do n = n + 1 end
+    return n > b.toldN
+end
+-- It is told now, for good. won: there is a winner. Results that come later change nothing.
+function ns.nightTold(b, won)
+    local n = 0
+    for _ in pairs(b.list) do n = n + 1 end
+    b.told, b.won, b.toldN = true, won or nil, n
+end
+
+-- An event on the Calendar stays until it is over when its switch goes off (0.252.0) ---------------------------------------------
+-- The switches it holds for, and where the event's results are kept.
+ns.EV_STAY = {racenight = "races", contest = "contests", headturn = "headsaid"}
+ns.evTurn = 0   -- counts what may change the answer: a Calendar record, a switch
+function ns.evKey(e)
+    return e.kind == ns.RACE_KIND and "racenight" or e.kind == ns.CONTEST_KIND and "contest"
+        or type(e.title) == "string" and e.title:find(ns.HEAD_TITLE, 1, true) == 1 and "headturn" or nil
+end
+-- When the member's own switch went off, by this computer's clock. on: it is on again. went: it goes off now.
+function ns.evOwn(ui, key, on, went)
+    ui.evOff = type(ui.evOff) == "table" and ui.evOff or {}
+    if on then ui.evOff[key] = nil elseif went then ui.evOff[key] = ns.timestamp() end
+    ns.evTurn = ns.evTurn + 1
+end
+-- Was it posted by then? An event is never edited, so updatedAt is when it was posted, by its organizer's own clock.
+local cuts = {}
+local function postedBy(e, key, at)
+    local c = cuts[key]
+    if not c or c.at ~= at then c = {at = at, text = ns.timestamp(at)}; cuts[key] = c end
+    return type(e.updatedAt) == "string" and e.updatedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d") ~= nil and e.updatedAt <= c.text
+end
+-- With the switch off: does this event belong to those that stay? For the guild's switch: posted before it went off, for everyone.
+-- For the member's own: they posted it or are coming, and it stood on the Calendar before. With no time known, the first is enough.
+function ns.evKept(db, ui, key, e, me)
+    if type(e) ~= "table" or e.cancelled or ns.evKey(e) ~= key then return false end
+    local off = ns.guildOff(key)
+    if off then
+        if not postedBy(e, key, off.at) then return false end
+        if ns.ownOn(ui, key) then return true end
+    end
+    local s = db.signups and db.signups[e.id] and db.signups[e.id][low(me)]
+    local coming = s and s.status == "Coming"
+    if not (coming or ns.sameName(e.organizer, me)) then return false end
+    local since = type(ui.evOff) == "table" and ui.evOff[key]
+    if type(since) ~= "string" then return true end
+    return type(e.updatedAt) == "string" and e.updatedAt <= since or coming and tostring(s.since or s.signedAt) <= since or false
+end
+-- A race or a contest is over once its result is told, a head once its time has come.
+function ns.evOver(db, key, e, realmNow)
+    if key == "headturn" then return e.startsAt < realmNow end
+    local b = ns.pvePart(db, ns.EV_STAY[key])[e.id]
+    return b ~= nil and b.told == true
 end
 
 -- Race night ----------------------------------------------------------------------------------------------------------------
@@ -90,17 +259,41 @@ function ns.raceResult(e, zone, bosses, off)
     if n == 0 then return nil, "no boss down" end
     return {secs = math.max(1, math.floor((clear or last) - e.from)), n = n, clear = clear ~= nil}
 end
-ns.addPveRecord("udl.race-run", {feature = "racenight", keep = 3 * 86400, heard = "ntRaceHeard", id = function(r) return r.event end, take = function(db, r, ctx)
+ns.addPveRecord("udl.race-run", {feature = "racenight", keep = ns.NIGHT_WAIT, heard = "ntRaceHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     local e = event(db, r.event, ns.RACE_KIND)
     if not e then return nil, "no such race" end
     local secs, n, who = tonumber(r.secs), tonumber(r.n), names(r.who, 40)
     if not (secs and secs >= 1 and secs <= e.to - e.from and n and n >= 1 and n <= 30 and who and among(who, ctx.who)) then return nil, "invalid result" end
+    -- 0.252.0: from one who signed up, and not before the run can have ended.
+    if not coming(db, e, ctx.who) then return nil, "not signed up" end
+    if r.at < e.from + secs - 60 then return nil, "too early" end
+    if ns.nightLate(e, r.at) then return nil, "too late" end
     local b = book(db, "races", e)
     local old = b.list[low(ctx.who)]
-    if old and old.at >= r.at then return e.id, "known" end
+    if b.won or old and old.at >= r.at then return e.id, "known" end
     b.list[low(ctx.who)] = {by = ctx.who, secs = math.floor(secs), n = math.floor(n), clear = r.clear == 1, who = who, at = r.at}
     return e.id, "new"
 end})
+-- What a group's reports say together (0.252.0). One report is taken as it is. With more, the result is the best one that two members
+-- reached, so one alone cannot make the group better. Its time is the slowest among the reports with that result. A time does not count
+-- when two others with that result had left before it was over: the run cannot have taken that long.
+local function together(list, from)
+    local best = {}
+    for i, r in ipairs(list) do best[i] = r end
+    table.sort(best, function(x, y)
+        if x.clear ~= y.clear then return x.clear end
+        if x.n ~= y.n then return x.n > y.n end
+        return x.by < y.by
+    end)
+    local p, same, secs = best[math.min(2, #best)], {}, 0
+    for _, r in ipairs(best) do if r.clear == p.clear and (p.clear or r.n == p.n) then same[#same+1] = r end end
+    for _, r in ipairs(same) do
+        local left = 0
+        for _, o in ipairs(same) do if o ~= r and from and o.at < from + r.secs - 60 then left = left + 1 end end
+        if left < 2 then secs = math.max(secs, r.secs) end
+    end
+    return p.n, p.clear, secs
+end
 -- The groups of a race, best first. Reports by members of one group are one group.
 function ns.raceTeams(b)
     local runs, teams = {}, {}
@@ -108,14 +301,14 @@ function ns.raceTeams(b)
     table.sort(runs, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.by < y.by end)
     for _, r in ipairs(runs) do
         local t
-        for _, x in ipairs(teams) do if among(x.who, r.by) then t = x end end
+        -- One group: each names the other. A member who ran twice does not join two groups into one.
+        for _, x in ipairs(teams) do for _, o in ipairs(x.from) do if not t and among(o.who, r.by) and among(r.who, o.by) then t = x end end end
         if t then
             join(t.who, r.who, 40)
-            if r.clear and not t.clear or r.clear == t.clear and (r.n > t.n or r.n == t.n and r.secs < t.secs) then t.secs = r.secs end
-            t.n, t.clear = math.max(t.n, r.n), t.clear or r.clear
-        else teams[#teams+1] = {who = join({}, r.who, 40), secs = r.secs, n = r.n, clear = r.clear} end
+            t.from[#t.from+1] = r
+        else teams[#teams+1] = {who = join({}, r.who, 40), from = {r}} end
     end
-    for _, t in ipairs(teams) do table.sort(t.who) end
+    for _, t in ipairs(teams) do t.n, t.clear, t.secs = together(t.from, b.from); table.sort(t.who) end
     table.sort(teams, function(x, y)
         if x.clear ~= y.clear then return x.clear end
         if not x.clear and x.n ~= y.n then return x.n > y.n end
@@ -124,8 +317,20 @@ function ns.raceTeams(b)
     end)
     return teams
 end
+-- The first place, or every group that shares it, and how many groups that is.
+function ns.raceFirst(teams)
+    local a, names, who, n = teams[1], {}, {}, 0
+    for _, t in ipairs(teams) do
+        if t.clear == a.clear and (a.clear or t.n == a.n) and t.secs == a.secs then
+            n = n + 1
+            names[n] = table.concat(t.who, ", ")
+            join(who, t.who, 400)
+        end
+    end
+    return a and {who = who, names = table.concat(names, ", and "), n = a.n, clear = a.clear, secs = a.secs}, n
+end
 function ns.raceTime(secs) secs = math.floor(secs); return secs >= 3600 and ("%d:%02d:%02d"):format(secs / 3600, secs % 3600 / 60, secs % 60) or ("%d:%02d"):format(secs / 60, secs % 60) end
-function ns.raceLine(t) return ("%s: %s"):format(table.concat(t.who, ", "), t.clear and "cleared in " .. ns.raceTime(t.secs) or ns.plural(t.n, "boss", "bosses") .. " in " .. ns.raceTime(t.secs)) end
+function ns.raceLine(t) return ("%s: %s"):format(t.names or table.concat(t.who, ", "), t.clear and "cleared in " .. ns.raceTime(t.secs) or ns.plural(t.n, "boss", "bosses") .. " in " .. ns.raceTime(t.secs)) end
 
 -- Guild contest ---------------------------------------------------------------------------------------------------------------
 -- What counts, as one text on the event: fish, ore, or item:number:name.
@@ -158,15 +363,16 @@ function ns.contestHit(count, text, fishing)
     if what == "ore" then return name:find(" Ore$") and n or 0 end
     return what == "item" and ns.sameItem(want, wantId, name, id) and n or 0
 end
-ns.addPveRecord("udl.contest", {feature = "contest", keep = 2 * 86400, heard = "ntContestHeard", id = function(r) return r.event end, take = function(db, r, ctx)
+ns.addPveRecord("udl.contest", {feature = "contest", keep = ns.NIGHT_WAIT, heard = "ntContestHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     local e = event(db, r.event, ns.CONTEST_KIND)
     if not e then return nil, "no such contest" end
     local n = tonumber(r.n)
     if not (n and n >= 1 and n <= 20000 and r.at >= e.from) then return nil, "invalid count" end
-    if ns.huntSigned(db, e.id, ctx.who) ~= "Coming" then return nil, "not signed up" end
+    if ns.nightLate(e, r.at) then return nil, "too late" end
+    if not coming(db, e, ctx.who) then return nil, "not signed up" end
     local b = book(db, "contests", e)
     local old = b.list[low(ctx.who)]
-    if old and old.n >= n then return e.id, "known" end
+    if b.won or old and old.n >= n then return e.id, "known" end
     b.list[low(ctx.who)] = {by = ctx.who, n = math.floor(n), at = r.at}
     return e.id, "new"
 end})
@@ -175,6 +381,12 @@ function ns.contestAdd(db, e, me, n, now)
     b.mine = (b.mine or 0) + n
     b.list[low(me)] = {by = ns.shortName(me), n = b.mine, at = now}
     return b.mine
+end
+-- Your own board counts what the others heard of you: a count that never left in time is no count for them.
+function ns.contestClose(b, me)
+    if not b.mine then return end
+    local x = b.list[low(me)]
+    if (b.sent or 0) <= 0 then b.list[low(me)] = nil elseif x then x.n = b.sent end
 end
 function ns.contestBoard(b)
     local out = {}
@@ -437,8 +649,8 @@ ns.addPveRecord("udl.risen", {feature = "risencourt", keep = 365 * 86400, heard 
     if not (type(r.place) == "string" and #r.place <= 60 and who and among(who, ctx.who) and type(r.kills) == "table" and #r.kills <= 30) then return nil, "invalid record" end
     local kills = {}
     for i, k in ipairs(r.kills) do
-        local t = tonumber(k.t)
-        if not (type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
+        local t = type(k) == "table" and tonumber(k.t)
+        if not (t and type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
         kills[i] = {n = k.n, t = math.floor(t), p = tonumber(k.p) and math.min(999, math.max(0, math.floor(k.p))) or nil}
     end
     local new, full, changed, p = ns.courtRaise(db, r.place, r.raid == 1, kills, who)
@@ -517,36 +729,16 @@ function ns.firstLines(x)
     return out
 end
 
--- Boss rite: short scenes for a group before a boss, in the way the Sermon writes them. {boss} is the next boss, when known. ----------
--- approved = true only once the owner has approved the scene. Until then nothing of it is ever sent.
-ns.BOSS_RITES = {
-    {key = "offering", title = "The Offering", approved = false, text = [[
-1: Be still. Something ahead still draws breath.
-2*: lays a finger bone on the ground and bows their head.
-3: Myrkul, Lord of Bones, we bring you one more.
-2: {boss} does not know it yet.
-1*: draws the sign of the skull in the dust.
-3: Rise, Undead Lords. Collect what is owed.]]},
-}
-function ns.riteScene(i, boss)
-    local s = ns.BOSS_RITES[i]
-    if not s then return nil end
-    local lines, parts = ns.readScene((s.text:gsub("{boss}", function() return boss and clean(boss) or "The one ahead" end)))
-    return s, lines, parts
-end
-
 ns.PRACTICE_RACE = {"posted", "go", "inside", "results", "over"}
 ns.PRACTICE_CONTEST = {"posted", "start", "loot", "rivals", "over"}
 ns.PRACTICE_BINGO = {"card", "deed", "line"}
 ns.PRACTICE_CARDS = {"hand", "same", "break"}
 ns.PRACTICE_COURT = {"raised", "full", "raid", "lines"}
-ns.PRACTICE_RITE = {"scene", "speak"}
 
 ns.addFeature({key = "racenight", name = "Race night", line = "Groups start one dungeon at the same moment. Results come after they leave", group = "PvE", head = "Events and lore"})
 ns.addFeature({key = "bingo", name = "Guild bingo", line = "One card for the guild each week, on the Leaderboard. A line pays Souls", group = "PvE", head = "Events and lore", guild = true})
 ns.addFeature({key = "contest", name = "Guild contest", line = "One hour from the Calendar: most fish, most ore, or most of one item", group = "PvE", head = "Events and lore", guild = true})
 ns.addFeature({key = "risencourt", name = "The Risen Court", line = "Bosses raised for Myrkul and the First kill page, in the Saga Book", group = "PvE", head = "Events and lore"})
-ns.addFeature({key = "bossrite", name = "Boss rite", line = "Short scenes a group speaks before a boss, line by line, only when you click", group = "PvE", head = "Events and lore"})
 ns.addAlert({key = "racenight", name = "Race night: the start, and the result", feature = "racenight", group = "PvE", sound = "horn", cooldown = 0})
 ns.addAlert({key = "bingo", name = "Guild bingo: a line is finished", feature = "bingo", group = "PvE", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "contest", name = "Guild contest: the start, and the result", feature = "contest", group = "PvE", sound = "horn", cooldown = 0})
