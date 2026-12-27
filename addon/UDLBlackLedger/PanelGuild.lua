@@ -485,7 +485,8 @@ function G.postModern()
     notes:ClearAllPoints()
     notes:SetPoint("TOPLEFT", v, "TOPLEFT", X + 1, -y - 1); notes:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -R - 22, 38)
     at(v.post, "BOTTOMRIGHT", -R, 8, 120, 22); at(v.cancel, "BOTTOMRIGHT", -R - 126, 8, 90, 22)
-    at(v.mHost, "BOTTOMLEFT", R, 13)
+    -- 0.253.0: on the panel, so the foot's own row does not pull it out to the panel's edge.
+    v.mHost:ClearAllPoints(); v.mHost:SetPoint("BOTTOMLEFT", v.mBack, "BOTTOMLEFT", R, 13)
 end
 
 -- Clicking an event opens its details beneath it; clicking it again closes them.
@@ -3298,6 +3299,32 @@ function G.popupSkin(f)
     end
 end
 
+-- 0.253.0: a menu under its box. Inside a list it stands on the screen itself, so the list does not cut it off,
+-- and it opens upward, or lower than drawn, where the window ends. least: how low it may be, or nothing when it cannot shrink.
+function G.menuAt(menu, box, x, tall, least)
+    local home, list, up = box:GetParent(), nil, box
+    for _ = 1, 12 do
+        up = up and up.GetParent and up:GetParent()
+        if not up or up == UIParent or up == frame then break end
+        if up.GetObjectType and up:GetObjectType() == "ScrollFrame" then list = up end
+    end
+    if list and up == frame then home = list:GetParent() end
+    menu:SetParent(home)
+    menu:ClearAllPoints()
+    menu:SetHeight(tall)
+    local top, bottom = tonumber((box:GetTop())), tonumber((box:GetBottom()))
+    local high, low = tonumber((frame:GetTop())), tonumber((frame:GetBottom()))
+    local under = up == frame and bottom and low and bottom - 2 - low - 8 or tall
+    local over = up == frame and top and high and high - 8 - top - 2 or 0
+    if under < (least or tall) and over > under then
+        menu:SetPoint("BOTTOMLEFT", box, "TOPLEFT", x, 2)
+        if least and over < tall then menu:SetHeight(math.max(least, over)) end
+    else
+        menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", x, -2)
+        if least and under < tall then menu:SetHeight(math.max(least, under)) end
+    end
+    menu:SetFrameLevel(60)
+end
 function G.closePopups(except)
     for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu, G.memberMenu}) do if f and f ~= except then f:Hide() end end
 end

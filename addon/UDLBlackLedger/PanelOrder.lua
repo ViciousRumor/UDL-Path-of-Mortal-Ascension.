@@ -784,15 +784,13 @@ function G.refreshDecree()
     G.formIntro(G.decreeIntro, G.decreeArea)
     for _, r in ipairs(G.decreeRows) do
         r.label:ClearAllPoints()
-        r.label:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", 0, -y - 4)
-        r.label:SetWidth(labelW - 8)
-        r.label:SetJustifyH("LEFT")
+        G.formLabelAt(r.label, G.decreeContent, 0, y, labelW - 8)
         local x = labelW
         local n = #r.build
         for _, w in ipairs(r.build) do
             w:ClearAllPoints()
             if w.boxHeight then
-                local wide = (w.picker and 30) or 0
+                local wide = (w.picker and 28) or 0
                 local each = (width - labelW - (n - 1) * 8) / n - wide
                 if r.build[2] == ui.sacredPick and w == ui.sacred then each = width - labelW - 58 end
                 if w.multi then
@@ -979,20 +977,17 @@ function G.refreshForm(key)
         if r.heading then
             r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 6)
             r.label:SetWidth(width)
-        else
-            r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 4)
-            r.label:SetWidth(labelW - 8)
-        end
-        r.label:SetJustifyH("LEFT")
+            r.label:SetJustifyH("LEFT")
+        else G.formLabelAt(r.label, f.content, 0, y, labelW - 8) end
         local x, n = labelW, #r.build
-        local each = math.floor((width - labelW - (n - 1) * 8) / math.max(1, n))
+        local each = (width - labelW - (n - 1) * 8) / math.max(1, n)
         for _, w in ipairs(r.build) do
             w:ClearAllPoints()
             if w.formKind == "calc" then
                 w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y - 4)
                 w:SetWidth(width - labelW)
             elseif w.formKind == "box" then
-                local wide = type(w.picker) == "table" and 30 or 0
+                local wide = type(w.picker) == "table" and 28 or 0
                 local boxW = each - wide
                 if w.multi == true then
                     w.bg:ClearAllPoints()
@@ -1798,10 +1793,16 @@ function G.lsInk(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 -- The pills over a list. Returns how far down the list starts under them.
 function G.lsPills(P, spec, y)
     local C, at = ns.MODERN_COLORS, 0
+    local need = {}
     for i, pill in ipairs(spec.pills or {}) do
-        local b = P.pills[i]
-        if not b then b = G.lsButton(P, 20); P.pills[i] = b end
-        local w = G.lsFit(b, pill[2], pill[3])
+        if not P.pills[i] then P.pills[i] = G.lsButton(P, 20) end
+        need[i] = G.lsFit(P.pills[i], pill[2], pill[3])
+    end
+    local room = tonumber(P:GetWidth()) or 0
+    need = G.evenWidths(need, room > 200 and room or 552, 6)   -- 0.253.0: one width
+    for i, pill in ipairs(spec.pills or {}) do
+        local b, w = P.pills[i], need[i]
+        b:SetWidth(w)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", P, "TOPLEFT", at, -y)
         at = at + w + 6

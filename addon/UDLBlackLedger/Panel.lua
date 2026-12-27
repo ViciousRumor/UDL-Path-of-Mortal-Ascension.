@@ -587,6 +587,7 @@ function G.refreshCalendar()
     G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
     G.calCancelled:ClearAllPoints(); G.calCancelled:SetPoint("RIGHT", G.calToday, "LEFT", -8, 0)
     G.calCancelled.label:SetText(db.ui.showCancelled == true and "Hide cancelled" or "Show cancelled")
+    G.calCancelled:SetWidth(math.max(94, math.ceil(tonumber((G.calCancelled.label:GetStringWidth())) or 0) + 16))
     -- 0.228.0: the two short buttons give the month's name its room.
     G.calToday:SetWidth(64); G.calFold:SetWidth(64)
     G.calFold:ClearAllPoints(); G.calFold:SetPoint("RIGHT", G.calCancelled, "LEFT", -8, 0)
@@ -5724,6 +5725,10 @@ end)
 G.timePick:SetScript("OnClick", function()
     if G.timeMenu:IsShown() then G.timeMenu:Hide(); return end
     G.closePopups(G.timeMenu)
+    -- 0.253.0: as wide as its button, and it ends inside the window.
+    G.timeMenu:SetWidth(math.max(130, tonumber((G.timePick:GetWidth())) or 0))
+    G.timeContent:SetWidth(G.timeMenu:GetWidth() - 34)
+    G.menuAt(G.timeMenu, G.timePick, 0, 188, 160)
     local chosen, at = UDLBlackLedgerEventTime:GetText(), 1
     for i, b in ipairs(G.timeItems) do
         G.chosenRow(b, b.time == chosen)
