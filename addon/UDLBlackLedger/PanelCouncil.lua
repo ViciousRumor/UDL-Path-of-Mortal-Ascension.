@@ -398,6 +398,199 @@ function propose(json, to, label)
     return kind
 end
 
+-- 0.260.0: the three seals alone, /bl practice seals. You play the Arch Lich or an Officer. The two other seat holders
+-- seal, hold their seal back or propose, each in their own practice records, through the functions the buttons use.
+-- What waits on the practice wire is delivered now, as the practice second does, so the next step finds it there.
+function G.practiceCouncilSettle()
+    local P = G.practice
+    if not P then return end
+    G.undoSettle()   -- a seal given on the screen waits out the undo time. The next step lets it go
+    for _ = 1, 10 do
+        G.practiceTick()
+        local busy = #P.wire > 0
+        for _, c in pairs(P.couriers) do if #c.queue > 0 then busy = true end end
+        if not busy then break end
+    end
+end
+-- The open line of a record under Seals for whoever is played now, and its place in the list.
+function G.practiceCouncilRow(key)
+    for i, row in ipairs(ns.pendingSeals(db)) do if row.key == key then return row, i end end
+end
+-- "2 of 3", counted as the Seals list counts.
+function G.practiceCouncilCount(entry)
+    local arch, officers = ns.sealCount(entry)
+    return ("%d of %d"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), ns.SEALS.archLich + ns.SEALS.officers)
+end
+-- Seals opens, on this record when it still waits.
+function G.practiceCouncilShow(key)
+    local _, i = G.practiceCouncilRow(key)
+    if i then
+        sealIndex = i
+        if G.picks then G.picks.seals = nil end
+    end
+    G.openView("seals")
+end
+-- Whoever is played now proposes the practice Recruit's admission, or the seat list as the practice roster shows it:
+-- the checks and builders of Admit as Initiate and Propose seat list, and the same propose. Returns its key under Seals.
+function G.practiceCouncilPropose(what, recruit)
+    local P = assert(G.practice, "Practice is off. Type /bl practice first.")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local base, n, to, label, day = ns.PRACTICE_COUNCIL_REF .. ", by " .. me, 1, {}, "Seat list", nil
+    local function build(reference)
+        if what == "admit" then return ns.buildAdmission({character = recruit, reviewer = me, reference = reference, admittedOn = day}) end
+        local arch, officers = ns.seatsFromRoster(roster)
+        return ns.buildSeatList({archLich = arch, officers = officers, by = me, reference = reference})
+    end
+    if what == "admit" then
+        assert(roster[recruit] and roster[recruit].rank == "Recruit", "Choose a Recruit")
+        assert(not G.rankWaiting(recruit), "An admission of " .. recruit .. " already waits for seals. Seal or withdraw it under Seals first")
+        -- An earlier walk admitted them: the day on record stays, so a walk never moves it. One who rose further is left alone.
+        local kept, own = db.members and db.members[recruit:lower()] or {}, P.dbs[recruit] or {}
+        assert((kept.rank or "Initiate") == "Initiate" and (own.udlRank or "Initiate") == "Initiate", recruit .. " has risen past Initiate in practice. /bl practice reset starts the practice guild fresh")
+        to, label, day = {[recruit] = true}, "Rank", kept.rank and kept.entry or own.rankEntry
+    end
+    local json = build(base)
+    -- The same words twice in one second would be the same record, so the reference tells them apart.
+    while db.seals and db.seals[ns.fingerprint(ns.minify(json))] do
+        n = n + 1
+        json = build(("%s (%d)"):format(base, n))
+    end
+    if what ~= "admit" then assert(not ns.openProposal(db, json, roster), "A seat list already waits for seals. Seal or withdraw it under Seals first") end
+    propose(json, to, label)
+    return ns.fingerprint(ns.minify(json))
+end
+-- Another seat holder gives their own seal, in their own records, through the function of the Seal button.
+function G.practiceCouncilSeal(name, key)
+    assert(G.practice, "Practice is off. Type /bl practice first.")
+    local ok, msg = G.practiceAs(name, function()
+        return G.sealRow(assert(G.practiceCouncilRow(key), name .. " does not hold this proposal"))
+    end)
+    if not ok then error(msg, 0) end
+    G.practiceCouncilSettle()
+    return msg
+end
+-- What an earlier walk left waiting is withdrawn by whoever proposed it, so every walk starts with nothing of its own open.
+function G.practiceCouncilClear(seats)
+    assert(G.practice, "Practice is off. Type /bl practice first.")
+    local function mine()
+        for _, row in ipairs(ns.pendingSeals(db)) do
+            local ok, r = pcall(ns.decode, row.entry.json)
+            local ref = ok and type(r) == "table" and ((type(r.review) == "table" and r.review.reference) or r.reference)
+            if type(ref) == "string" and ref:find(ns.PRACTICE_COUNCIL_REF, 1, true) == 1 and ns.canWithdraw(row.entry, me) then G.sealWithdraw(row) end
+        end
+    end
+    for _, name in ipairs(seats) do
+        if name == me then mine() else G.practiceAs(name, mine) end
+    end
+    G.practiceCouncilSettle()
+end
+function G.practiceCouncil()
+    local P, step, n = G.practiceStep("council", ns.PRACTICE_COUNCIL, true, "Inner Council")
+    if not P then return false, step end
+    local s, seat = P.steps.council, roster[me] and roster[me].seat
+    local recruit, others = nil, {}
+    for _, c in ipairs(ns.PRACTICE_CAST) do
+        local m = roster[c.name]
+        if c.rank == "Recruit" then recruit = recruit or c.name end
+        if c.name ~= me and m and (m.seat == "Arch Lich" or m.seat == "Officer") then others[#others+1] = c.name end
+    end
+    if not ((seat == "Arch Lich" or seat == "Officer") and #others >= 2 and recruit) then
+        s.n = 0
+        return false, "Only the Arch Lich and Officers seal. Play one of them: /bl practice officer, /bl practice second officer or /bl practice arch lich."
+    end
+    local first, second = others[1], others[2]
+    local seats, W, line = {me, first, second}, P.council, nil
+    local ok, err = pcall(function()
+        assert(step == "propose" or (W and W.who == me), "This walk has no proposal of yours")
+        if step == "propose" then
+            -- 1. You propose. The other two hold it in their own records, waiting on them.
+            G.practiceCouncilClear(seats)
+            W = {who = me}
+            P.council = W
+            W.a = G.practiceCouncilPropose("admit", recruit)
+            G.practiceCouncilSettle()
+            local row = assert(G.practiceCouncilRow(W.a), "The admission does not wait under Seals")
+            for _, name in ipairs(others) do
+                local e = P.dbs[name].seals and P.dbs[name].seals[W.a]
+                assert(e and not e.done and not e.sealers[name], name .. " has not received the proposal")
+            end
+            G.practiceCouncilShow(W.a)
+            line = ("you proposed to admit %s as an Initiate. Seals shows it with %s seals. %s and %s hold it too, and it waits on them"):format(recruit, G.practiceCouncilCount(row.entry), first, second)
+        elseif step == "second" then
+            -- 2. The first of the other two seals it.
+            G.practiceCouncilSeal(first, W.a)
+            local e = assert(db.seals and db.seals[W.a], "The admission is gone")
+            G.practiceCouncilShow(W.a)
+            line = ("%s sealed it: %s seals. %s Nothing has taken effect"):format(first, G.practiceCouncilCount(e), ns.sealsLeft(e))
+        elseif step == "third" then
+            -- 3. The second seals it. Each of the three then sends their seal to the Recruit, as ns.releaseSeals does.
+            G.practiceCouncilSeal(second, W.a)
+            local e, took = db.seals and db.seals[W.a], 0
+            for _, name in ipairs(seats) do
+                local d = P.dbs[name]
+                local m = d.members and d.members[recruit:lower()]
+                if m and m.rank == "Initiate" and d.seals and d.seals[W.a] and d.seals[W.a].done then took = took + 1 end
+            end
+            assert(e and e.done and took == #seats and P.dbs[recruit].udlRank == "Initiate", "The admission has not taken effect everywhere. " .. (e and ns.sealsLeft(e) or ""))
+            G.practiceCouncilShow()
+            line = ("%s sealed it: %s seals. It took effect: %s is an Initiate in the records of all three seat holders and in %s's own. Practice records only"):format(second, G.practiceCouncilCount(e), recruit, recruit)
+        elseif step == "refused" then
+            -- 4. A second proposal. One seals it and one does not. Nothing rejects a proposal: it waits.
+            W.b = G.practiceCouncilPropose("seats")
+            G.practiceCouncilSettle()
+            G.practiceCouncilSeal(first, W.b)
+            local row = assert(G.practiceCouncilRow(W.b), "The seat list does not wait under Seals")
+            local e = P.dbs[second].seals and P.dbs[second].seals[W.b]
+            assert(e and not e.done and not e.sealers[second], second .. " has not received the proposal")
+            G.practiceCouncilShow(W.b)
+            line = ("you proposed the seat list. %s sealed it and %s gives no seal. A proposal cannot be rejected: it waits with %s seals. %s Nothing takes effect"):format(first, second, G.practiceCouncilCount(row.entry), ns.sealsLeft(row.entry))
+        elseif step == "withdraw" then
+            -- 5. You withdraw it, here or on the screen before this step.
+            local e = assert(db.seals and db.seals[W.b], "The seat list is gone")
+            local byHand = e.withdrawn ~= nil
+            if not byHand then G.sealWithdraw(assert(G.practiceCouncilRow(W.b), "The seat list no longer waits under Seals")) end
+            G.practiceCouncilSettle()
+            for _, name in ipairs(others) do
+                local o = P.dbs[name].seals and P.dbs[name].seals[W.b]
+                assert(o and o.withdrawn, name .. " still holds the proposal")
+            end
+            G.practiceCouncilShow()
+            line = ("you withdrew the seat list%s. It is gone from Seals and from the records of %s and %s. The seals on it are void and nothing took effect"):format(byHand and " on the screen" or "", first, second)
+        elseif step == "theirs" then
+            -- 6. Another seat holder proposes, the third seals, and it waits on you.
+            local okP, key = G.practiceAs(second, function() return G.practiceCouncilPropose("seats") end)
+            if not okP then error(key, 0) end
+            W.c = key
+            G.practiceCouncilSettle()
+            G.practiceCouncilSeal(first, W.c)
+            local row = assert(G.practiceCouncilRow(W.c), "The seat list of " .. second .. " has not arrived")
+            assert(not sealedByMe(row.entry), "Your seal is on it already")
+            G.practiceCouncilShow(W.c)
+            line = ("%s proposed the seat list and %s sealed it: %s seals. It waits on you. Select Seal under Seals, or the next step seals it for you"):format(second, first, G.practiceCouncilCount(row.entry))
+        else
+            -- 7. Your seal is the third: given on the screen, or here.
+            local e = assert(db.seals and db.seals[W.c], "The seat list of " .. second .. " is gone")
+            local byHand = sealedByMe(e)
+            if not byHand then G.sealRow(assert(G.practiceCouncilRow(W.c), "The seat list no longer waits under Seals")) end
+            G.practiceCouncilSettle()
+            for _, name in ipairs(seats) do
+                local d = P.dbs[name]
+                local o = d.seals and d.seals[W.c]
+                assert(o and o.done and not o.withdrawn and d.seatList, "The seat list has not taken effect for " .. name .. ". " .. (o and ns.sealsLeft(o) or ""))
+            end
+            G.practiceCouncilShow()
+            P.council = nil
+            line = ("%s: %s seals. The seat list is sealed in the records of all three seat holders. Nothing of this walk waits under Seals"):format(byHand and "you sealed it on the screen" or "the walk sealed it for you", G.practiceCouncilCount(e))
+        end
+    end)
+    if not ok then
+        s.n = 0
+        if frame:IsShown() then refresh() end
+        return false, (tostring(err):gsub("^.-:%d+: ", ""):gsub("%.?%s*$", "")) .. ". The walk starts again: /bl practice seals"
+    end
+    return G.practiceTold("seals", n, #ns.PRACTICE_COUNCIL, line)
+end
+
 -- This character's own rank comes straight from the game too, so the Black Ledger knows it even when the
 -- roster list has not loaded or hides this character's row.
 function G.addSelf(r)

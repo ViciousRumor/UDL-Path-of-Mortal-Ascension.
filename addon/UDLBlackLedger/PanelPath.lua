@@ -3195,8 +3195,10 @@ function G.practiceReceiver(name)
             if not ok then error(a, 0) end
             kind, reason = a, b
         end
+        if kind then pcall(G.practiceCaught, name, kind, json) end   -- 0.260.0: noted, for the line when one who was away is back
         local c = P.couriers[name]
         if c and name ~= me then ns.releaseSeals(P.dbs[name], c, name, P.roster) end
+        pcall(G.practiceGot, name, kind, reason, json, sender)   -- 0.260.0: for /bl practice heard
         -- 0.108.0: the practice guildmate answers what the member you play just did.
         if P.as and name == ns.practiceMate(P.as.name) and ns.sameName(sender, me) then pcall(G.practiceMateHeard, ns.decode(json)) end
         if kind == "witness-query" and c then c.post(reason, {[sender] = true}, "Witness answer") end
@@ -3207,12 +3209,164 @@ function G.practiceReceiver(name)
             if kind == "recruit-rights" then pcall(G.recruitTold, mayWas) end
             -- 0.253.0: a sign-up tells the practice character too.
             if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
+            -- 0.260.0: a Bone Deck message tells the practice character too.
+            if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         end
         if kind and kind ~= "witness-query" and kind ~= "recover-request" and G.featureOn("practicelines") then
             G.notice("records", ("Black Ledger practice: %s received %s from %s."):format(name, ns.practiceWhat(kind), sender))
         end
         return kind, reason
     end
+end
+
+-- 0.260.0: what each practice character's addon took from the one you play, oldest first, for /bl practice heard.
+-- A record it turned away is counted with its reason.
+function G.practiceGot(name, kind, reason, json, sender)
+    local P = G.practice
+    local from = P and P.as and P.as.name
+    if not from or name == from or not ns.sameName(sender, from) or not G.featureOn("practiceworld") then return end
+    P.got = P.got or {}
+    local g = P.got[name] or {n = {}, no = {}, why = {}}
+    P.got[name] = g
+    if not kind then
+        g.no[from], g.why[from] = (g.no[from] or 0) + 1, tostring(reason or "")
+        return
+    end
+    g.n[from] = (g.n[from] or 0) + 1
+    g[#g+1] = {from = from, line = ns.practiceGotLine(kind, ns.decode(json))}
+    if #g > ns.PRACTICE_GOT_MAX then table.remove(g, 1) end
+end
+
+-- How many guild messages wait in a practice character's courier. Each counts once, whatever its parts.
+function G.practiceWaiting(name)
+    local P = G.practice
+    local c, seen, n = P and P.couriers[name], {}, 0
+    for _, m in ipairs(c and c.queue or {}) do
+        if m.whole and not seen[m.whole] then seen[m.whole] = true; n = n + 1 end
+    end
+    return n
+end
+
+-- Whether this practice character is the one inside. Only while the Practice world switch is on.
+function G.practiceIn(name)
+    local P = G.practice
+    return P ~= nil and P.inside ~= nil and P.inside == name and G.featureOn("practiceworld")
+end
+
+-- 0.260.0: practice lets you send where the real game holds guild messages, as nothing leaves your computer. Not while
+-- /bl practice inside is on: then the addon refuses what it refuses inside a real dungeon.
+function G.practiceOpen()
+    local P = G.practice
+    return P ~= nil and not G.practiceIn(me)
+end
+
+-- Whether this practice character's guild messages wait now. The addon's own rule says, asked as the one who is inside.
+function G.practiceHeld(name)
+    if not G.practiceIn(name) then return false end
+    if name == me then return G.holdGuild() == true end
+    local ok, held = G.practiceAs(name, G.holdGuild)
+    return ok and held == true
+end
+
+-- What the addon reads to tell that guild messages are held, shadowed while a practice character is inside, as
+-- G.practiceShadow does for the rest. The one who is inside is in a dungeon. Whether messaging is locked the game
+-- cannot say here, so the addon holds guild messages by its rule for instances. Anyone else is where you really are.
+-- Each name is put back when you leave, or with the rest when practice ends.
+function G.practiceInsideShadow(on)
+    local P, env, list, was = G.practice, ns.panelEnv, G.practiceShadowed, G.practiceWas
+    if not (P and list and was) then return end
+    for _, s in ipairs(P.insideOn or {}) do
+        rawset(env, s.name, s.under)
+        if s.listed then
+            was[s.name] = nil
+            for i = #list, 1, -1 do if list[i] == s.name then table.remove(list, i); break end end
+        end
+    end
+    P.insideOn = nil
+    if not on then return end
+    P.insideOn = {}
+    local function put(name, value)
+        local s = {name = name, under = rawget(env, name), listed = true}
+        for _, n in ipairs(list) do if n == name then s.listed = false end end
+        if s.listed then list[#list+1], was[name] = name, s.under end
+        P.insideOn[#P.insideOn+1] = s
+        rawset(env, name, value)
+        return s.under
+    end
+    local under
+    under = put("IsInInstance", function(...)
+        if G.practiceIn(me) then return true, "party" end
+        local real = under or _G.IsInInstance
+        if real then return real(...) end
+        return false, "none"
+    end)
+    if _G.InChatMessagingLockdown then put("InChatMessagingLockdown", false) end
+    local chat = rawget(env, "C_ChatInfo") or _G.C_ChatInfo
+    if type(chat) == "table" and chat.InChatMessagingLockdown then
+        put("C_ChatInfo", setmetatable({}, {__index = function(_, k) if k ~= "InChatMessagingLockdown" then return chat[k] end end}))
+    end
+end
+
+-- /bl practice inside [off]: the one you play is inside a dungeon, where guild messages are held, until you type it again.
+function G.practiceInside(word)
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if word ~= "" and word ~= "on" and word ~= "off" then return false, "Type /bl practice inside to go in, and /bl practice inside off to leave." end
+    local who = P.inside
+    -- Leaving is always possible. Going in needs the Practice world switch.
+    if not G.featureOn("practiceworld") and not (who and word ~= "on") then return false, "Practice world is off in Settings, Feature switches." end
+    if who and word ~= "on" then
+        local n = G.practiceWaiting(who)
+        P.inside = nil
+        G.practiceInsideShadow(false)
+        if G.drawTrackers then pcall(G.drawTrackers) end
+        if frame:IsShown() then refresh() end
+        return true, G.practiceSay(("%s outside again. %s."):format(who == me and "you are" or who .. " is",
+            n == 0 and "No guild message waited" or ns.plural(n, "held guild message") .. (n == 1 and " goes" or " go") .. " out now"))
+    end
+    if word == "off" then return true, G.practiceSay("you are outside. Guild messages go out at once.") end
+    if not who then
+        P.inside = me
+        G.practiceInsideShadow(true)
+        if G.drawTrackers then pcall(G.drawTrackers) end
+        if frame:IsShown() then refresh() end
+    end
+    local n = G.practiceWaiting(P.inside)
+    return true, G.practiceSay(("%s inside a dungeon, where guild messages are held. %s. Type /bl practice inside off to leave."):format(
+        P.inside == me and "you are" or P.inside .. " is", n == 0 and "None waits yet" or ns.plural(n, "guild message") .. (n == 1 and " waits" or " wait")))
+end
+
+-- /bl practice heard [name]: what a practice guildmate's addon took from you in this practice, newest first.
+function G.practiceHeardBy(word)
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local c = ns.practicePerson(word == "" and ns.practiceMate(P.as.name) or word)
+    if not c then return false, "No practice character called " .. safeText(word) .. "." end
+    if c.name == me then return false, "That is you. Name a practice guildmate, like " .. ns.practiceMate(me) .. "." end
+    local g = P.got and P.got[c.name] or {n = {}, no = {}, why = {}}
+    local total, shown = g.n[me] or 0, 0
+    for i = #g, 1, -1 do
+        if shown < ns.PRACTICE_GOT_SHOWN and g[i].from == me then
+            shown = shown + 1
+            print("|cffbb9a6eBlack Ledger:|r " .. safeText(g[i].line))
+        end
+    end
+    local line = total == 0 and (c.name .. "'s addon heard nothing from you yet.")
+        or ("%s's addon heard %s from you%s."):format(c.name, ns.plural(total, "record"), shown > 0 and shown < total and (". The newest %s listed"):format(shown == 1 and "one is" or shown .. " are") or shown > 1 and ", newest first" or "")
+    -- Why, when it is known: they are away, you are inside, or their addon turned it away.
+    local m, waits, no = P.roster[c.name], P.inside == me and G.practiceWaiting(me) or 0, g.no[me] or 0
+    if m and m.online == false then line = line .. " " .. c.name .. " is offline."
+    elseif P.inside == me then
+        line = line .. (" You are inside, where guild messages are held. %s."):format(waits == 0 and "None waits yet" or ns.plural(waits, "guild message") .. (waits == 1 and " waits" or " wait"))
+    end
+    if no > 0 then
+        local why = safeText(g.why[me] or ""):sub(1, 60)
+        line = line .. (" It turned away %d%s."):format(no, why ~= "" and (", the last as: " .. why) or "")
+    end
+    return true, G.practiceSay(line)
 end
 
 function G.backUp()

@@ -2160,6 +2160,14 @@ G.slash = {
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
             "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
             "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
+            "/bl practice away [name] - a practice guildmate goes offline. /bl practice back [name]: they catch up",
+            "/bl practice inside - you are in a dungeon, where guild messages wait. /bl practice inside off leaves",
+            "/bl practice heard [name] - what that practice guildmate's addon got from you",
+            "/bl practice dungeon - eight steps through a whole Deadmines run, from the hand to the Rite Record",
+            "/bl practice pact - six steps through a Blood Pact: swear, a pact kill, both vows, break",
+            "/bl practice warden - seven steps through the Wardens: join, watch, a call, arrive, a save, being saved",
+            "/bl practice lure - seven steps through the Lure: Bait, Snares, the bite, catches, the report",
+            "/bl practice seals - seven steps through the three seals as a seat holder: propose, seal, withdraw",
         }) do
             if (want == "all" or line:lower():find(want, 1, true)) and (not ns.aboutPractice(line) or G.practiceShown()) then say(line) end
         end

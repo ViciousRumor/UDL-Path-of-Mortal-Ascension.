@@ -151,3 +151,61 @@ function ns.hushPractice(text)
     if tail and not ns.aboutPractice(tail) then out[#out+1] = tail end
     return #out > 0 and table.concat(out, " ") or nil
 end
+
+-- 0.260.0: a practice guildmate goes offline and logs back in. /bl practice away [name], /bl practice back [name].
+ns.PRACTICE_WALKS.away = "practiceAway"
+ns.PRACTICE_WALKS.back = "practiceBack"
+ns.PRACTICE_CATCH_TICKS = 12   -- seconds of the practice tick that pass at once while the one who came back catches up
+-- 0.260.0: the Lure alone, in seven steps. You are the Bait, and two practice characters are the Snares.
+ns.PRACTICE_LURE = {"open", "roles", "bite", "snare", "catch", "report", "eaten"}
+ns.PRACTICE_WALKS.lure = "practiceLure"
+-- 0.260.0: the three seals in steps, alone: /bl practice seals. The record of each step, and how its reference starts.
+ns.PRACTICE_COUNCIL = {"propose", "second", "third", "refused", "withdraw", "theirs", "yours"}
+ns.PRACTICE_COUNCIL_REF = "Practice walk"
+ns.PRACTICE_WALKS.seals = "practiceCouncil"
+-- 0.260.0: /bl practice inside puts the one you play inside a dungeon, where guild messages are held.
+-- /bl practice heard [name] lists what a practice guildmate's addon took from you.
+ns.PRACTICE_WALKS.inside = "practiceInside"
+ns.PRACTICE_WALKS.heard = "practiceHeardBy"
+-- The game's zone events note whether you were inside. Yours comes back as it was when practice ends.
+ns.PRACTICE_MEMORY[#ns.PRACTICE_MEMORY+1] = "wasInside"
+ns.PRACTICE_GOT_MAX = 40    -- records kept for each practice character
+ns.PRACTICE_GOT_SHOWN = 8   -- of them listed, newest first
+-- A record's name by its schema, and the field that tells one from the next. Any other record is named by its
+-- kind (ns.practiceWhat) or by its schema's own words.
+local GOT = {["udl.call"] = {"Call to Arms", "zone"}, ["udl.call-answer"] = {"Call to Arms answer", "to"}, ["udl.war-event"] = {"World PvP report", "enemy"},
+    ["udl.premade"] = {"Warband sign-up", "bg"}, ["udl.bounty"] = {"Bounty", "target"}, ["udl.poll"] = {"Poll", "question"},
+    ["udl.guild-goal"] = {"Guild goal", "kind"}, ["udl.event"] = {"Event", "title"}, ["udl.hello"] = {"Hello", "addon"}, ["udl.lfg"] = {"Looking for group", "kind"},
+    ["udl.bond"] = {"Bond", "kind"}, ["udl.kos"] = {"Kill on Sight", "enemy"}, ["udl.run"] = {"Run", "place"}, ["udl.ascension-plan"] = {"Path", "rank"}}
+local GOT_DETAIL = {"zone", "bg", "title", "place", "boss", "dungeon", "target", "enemy", "question", "name", "character", "to", "kind", "id"}
+-- "Call to Arms: Tanaris"
+function ns.practiceGotLine(kind, record)
+    record = type(record) == "table" and record or {}
+    local schema = tostring(record.schema or "")
+    local known = GOT[schema]
+    local what = known and known[1]
+    if not what then
+        what = KINDS[kind] and ns.practiceWhat(kind):gsub("^an? ", "") or schema:gsub("^udl%.", ""):gsub("%-", " ")
+        what = what == "" and "Record" or what:sub(1, 1):upper() .. what:sub(2)
+    end
+    local detail = known and record[known[2]]
+    for _, key in ipairs(GOT_DETAIL) do
+        if type(detail) == "string" and detail ~= "" or type(detail) == "number" then break end
+        detail = record[key]
+    end
+    if not (type(detail) == "string" and detail ~= "" or type(detail) == "number") then return what end
+    return what .. ": " .. tostring(detail):gsub("%s+", " "):sub(1, 40)
+end
+-- 0.260.0: /bl practice pact, the Blood Pact fights for one player. You and the practice guildmate swear, kill side
+-- by side, each fall once and avenge the other, then you break the pact.
+ns.PRACTICE_PACT = {"swear", "kill", "fall", "vow", "avenged", "break"}
+ns.PRACTICE_WALKS.pact = "practicePact"
+-- 0.260.0: a whole dungeon run alone, one step for each /bl practice dungeon. Three cards a party of three may hold,
+-- and an item the Deadmines drops.
+ns.PRACTICE_DUNGEON = {"door", "hand", "boss", "wipe", "loot", "left", "last", "leave"}
+ns.PRACTICE_DUNGEON_CARDS = {"chain", "norest", "four"}
+ns.PRACTICE_DUNGEON_ITEM = {id = 2589, name = "Linen Cloth"}
+ns.PRACTICE_WALKS.dungeon = "practiceDungeon"
+-- 0.260.0: the Wardens of the Veil walked alone, /bl practice warden (G.practiceWarden, PanelPvP.lua).
+ns.PRACTICE_WARDEN = {"join", "watch", "call", "arrive", "save", "turn", "leave"}
+ns.PRACTICE_WALKS.warden = "practiceWarden"

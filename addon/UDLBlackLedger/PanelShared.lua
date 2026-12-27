@@ -5712,6 +5712,7 @@ function G.practiceEnv(name)
         end,
         sendGuild = function(prefix, text)
             if not G.practice then return end
+            if G.practiceHeld(name) then return "held" end   -- 0.260.0: /bl practice inside
             for _, c in ipairs(ns.PRACTICE_CAST) do
                 if c.name ~= name then ns.practiceSend(G.practice.wire, name, c.name, prefix, text) end
             end
@@ -5722,12 +5723,13 @@ end
 function G.practiceTick()
     local P = G.practice
     if not P then return end
-    for _, c in pairs(P.couriers) do c.pump(); c.flush(50) end
+    local away = P.away   -- 0.260.0: who is offline sends nothing, and nothing reaches them
+    for n, c in pairs(P.couriers) do if not (away and away[n]) then c.pump(); c.flush(50) end end
     local wire = P.wire
     P.wire = {}
     for _, m in ipairs(wire) do
         local c = P.couriers[m.to]
-        if c then c.onMessage(m.prefix, m.text, m.from) end
+        if c and not (away and away[m.to]) then c.onMessage(m.prefix, m.text, m.from) end
     end
     if #wire > 0 and frame:IsShown() then refresh() end
     -- The practice guildmate acts on what it heard.
@@ -5746,6 +5748,7 @@ function G.playAs(who)
     if not P then return false, "Practice is off." end
     local c = ns.practicePerson(who)
     if not c then return false, "No practice character called " .. tostring(who) .. "." end
+    if P.away and P.away[c.name] then G.practiceSay(G.practiceReturn(c.name)) end   -- 0.260.0: one who is away comes back first
     if c.name ~= me then G.vow = nil end   -- 0.169.0: a vow stays with the character it was opened for
     evidenceKey = nil   -- 0.252.0: the evidence on screen is of whoever wrote it
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
@@ -6008,6 +6011,7 @@ function G.practiceSay(text)
     text = "Practice: " .. text
     print("|cffbb9a6eBlack Ledger:|r " .. text)
     status:SetText(safeText(text))
+    if G.practice then G.practice.said = text end
     return text
 end
 
@@ -6119,7 +6123,7 @@ end
 -- What the practice guildmate does about what you just did, a moment later.
 function G.practiceMateHeard(record)
     local P = G.practice
-    if not P or P.acting or P.mateOff or not G.featureOn("practiceworld") then return end
+    if not P or P.acting or P.mateOff or P.telling or not G.featureOn("practiceworld") then return end   -- 0.260.0: told again is not answered again
     local mate = ns.practiceMate(P.as.name)
     local deed, d = ns.practiceMateDeed(record, mate, me)
     if not deed then return end
@@ -6131,6 +6135,7 @@ function G.practiceMateDo(t)
     local P = G.practice
     local mate, ok, err = t.mate
     if not ns.sameName(t.from, me) then return end
+    if P.away and P.away[mate] then return end   -- 0.260.0: who went offline meanwhile does nothing
     if t.deed == "call" then
         local e = (P.enemy and P.enemy.near and P.enemy) or ns.practiceEnemy("")
         local from, zone = t.from, t.d.zone
@@ -6162,6 +6167,107 @@ function G.practiceMateDo(t)
     if frame:IsShown() then refresh() end
 end
 
+-- 0.260.0: a deed for your game log. In practice it goes to the practice character's log, never to your own.
+function G.logDeed(kind, detail, data)
+    if not G.practice then return G.observer and G.observer.add(kind, detail, data) end
+    db.log = db.log or {}
+    local entry = {id = ("%xp%03x"):format(time(), #db.log % 4096), t = time(), kind = kind, detail = detail, zone = G.zoneName(), with = {}, data = data}
+    db.log[#db.log+1] = entry
+    return entry
+end
+
+-- 0.260.0: a practice guildmate goes offline and logs back in, so one person can test what a guildmate who was away
+-- receives later. Away: the practice roster has them offline, so guild messages pass them by, whispers wait in the
+-- sender's courier as for any offline member, and they send nothing. Back: online again, and the real catch-up runs.
+-- Who the word names: any practice character but the one you play. No name is your practice guildmate.
+function G.practiceOther(more)
+    local P = G.practice
+    if not P then return nil, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return nil, "Practice world is off in Settings, Feature switches." end
+    more = (tostring(more or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+    local c = ns.practicePerson(more ~= "" and more or ns.practiceMate(P.as.name))
+    if not c then return nil, "No practice character called " .. more .. "." end
+    if c.name == P.as.name then return nil, "You play " .. c.name .. ". Name another practice character." end
+    return P, c.name, more ~= "" and " " .. c.name:lower() or ""
+end
+function G.practiceAway(more)
+    local P, name, word = G.practiceOther(more)
+    if not P then return false, name end
+    P.away = P.away or {}
+    if P.away[name] then return false, name .. " is offline already. Bring them back with /bl practice back" .. word .. "." end
+    P.away[name] = time()
+    P.roster[name].online = false
+    if frame:IsShown() then refresh() end
+    return true, G.practiceSay(name .. " went offline. Guild messages pass them by and whispers wait for them. Next: /bl practice back" .. word)
+end
+function G.practiceBack(more)
+    local P, name, word = G.practiceOther(more)
+    if not P then return false, name end
+    if not (P.away and P.away[name]) then return false, name .. " is online already. Send them offline with /bl practice away" .. word .. "." end
+    return true, G.practiceSay(G.practiceReturn(name) .. " Play them to see: /bl practice " .. name:lower())
+end
+-- One practice character tells again what it made, as G.syncReply has every addon do when a guildmate comes online, and
+-- sends that one member what is for them alone.
+function G.practiceTellAgain(name, who)
+    local function tell()
+        courier.later = true
+        pcall(G.syncTell)
+        courier.later = nil
+        if who then pcall(G.untell, who) end
+    end
+    if name == me then return pcall(tell) end
+    return G.practiceAs(name, tell)
+end
+-- Every record a practice character received and kept is noted while practice lasts, so the line for one who came
+-- back counts what is new to them: not what they had heard before they left, and not the same record twice.
+function G.practiceCaught(name, kind, json)
+    local P = G.practice
+    if not P or kind == "kept-known" then return end
+    P.had = P.had or {}
+    P.had[name] = P.had[name] or {}
+    if P.had[name][json] then return end
+    P.had[name][json] = true
+    local got = P.caught
+    if not (got and got.name == name) then return end
+    local what = ns.practiceWhat(kind)
+    what = what == "a record" and (tostring(kind):gsub("%-", " ")) or (what:gsub("^an? ", ""))
+    got.n, got.kinds[what] = got.n + 1, (got.kinds[what] or 0) + 1
+end
+-- The return itself. Their addon says hello, every character online tells again what it made, and the seconds this
+-- takes in the game pass at once: the practice tick runs until nothing is on its way. Returns the line.
+function G.practiceReturn(name)
+    local P = G.practice
+    G.undoSettle()   -- nothing is told again while it can still be taken back, and a login offers no Undo
+    G.practiceNoUndo()
+    P.away[name] = nil
+    P.roster[name].online = true
+    P.caught, P.telling = {name = name, n = 0, kinds = {}}, true
+    G.practiceAs(name, G.sendHello)
+    for _, c in ipairs(ns.PRACTICE_CAST) do
+        if c.name ~= name and not P.away[c.name] then
+            -- The one you play hears the hello itself. For the others it is heard here, so what waits for the member goes.
+            if c.name ~= me then G.practiceAs(c.name, function() G.onHello(name) end) end
+            G.practiceTellAgain(c.name, name)
+        end
+    end
+    G.practiceTellAgain(name)
+    local busy = true
+    for _ = 1, ns.PRACTICE_CATCH_TICKS do
+        if not busy then break end
+        pcall(G.practiceTick)
+        busy = #P.wire > 0
+        for n, c in pairs(P.couriers) do if not P.away[n] and (c.queue[1] or c.slow[1]) then busy = true end end
+    end
+    local got, list = P.caught, {}
+    P.caught, P.telling = nil, nil
+    for what, n in pairs(got.kinds) do list[#list+1] = what .. " " .. n end
+    table.sort(list)
+    if frame:IsShown() then refresh() end
+    return ("%s is back online and received %s while catching up%s.%s"):format(name,
+        got.n == 0 and "nothing new" or got.n == 1 and "1 record" or got.n .. " records", got.n > 0 and ": " .. table.concat(list, ", ") or "",
+        busy and " More is still on its way." or "")
+end
+
 -- /blackledger practice [character or rank | end | reset | enemy | kill | death | mate]
 function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
@@ -6173,7 +6279,8 @@ function G.practiceSlash(rest)
     local ok, why
     local word, more = rest:match("^(%S+)%s*(.-)$")
     if ns.PRACTICE_WALKS[word or ""] or word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" or word == "kos" or word == "call" or word == "run" or word == "premade" or word == "gather" or word == "battle" or word == "fill" or word == "unfinished" or word == "bringme" or word == "loot" or word == "camp" or word == "sights" or word == "danger" or word == "mail" or word == "pvpcards" or word == "queue" or word == "blind" or word == "rise" or word == "strike" or word == "runswith" or word == "jobs" or word == "calls" or word == "capped" or word == "newcomer" or word == "spare" or word == "totals" or word == "meet" or word == "talk" or word == "play" or word == "stay" or word == "journey" then
-        if ns.PRACTICE_WALKS[word] then ok, why = G[ns.PRACTICE_WALKS[word]]()
+        if G.practice then G.practice.said = nil end
+        if ns.PRACTICE_WALKS[word] then ok, why = G[ns.PRACTICE_WALKS[word]](more)   -- 0.260.0: away and back take a name
         elseif word == "enemy" then ok, why = G.practiceEnemy(more)
         elseif word == "kill" then ok, why = G.practiceKill()
         elseif word == "kos" then ok, why = G.practiceKos()
@@ -6214,7 +6321,8 @@ function G.practiceSlash(rest)
                 ok, why = true, G.practiceSay("your practice guildmate is " .. ns.practiceMate(G.practice.as.name) .. (G.practice.mateOff and ", standing down." or ", ready."))
             end
         else ok, why = G.practiceDeath() end
-        if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(why)) end
+        -- 0.260.0: a refusal the walk has said itself (G.practiceSay) is not printed a second time.
+        if not ok and not (G.practice and G.practice.said == why) then print("|cffbb9a6eBlack Ledger:|r " .. tostring(why)) end
         return ok, why
     end
     if rest == "end" or rest == "stop" or rest == "off" then ok, why = G.endPractice()

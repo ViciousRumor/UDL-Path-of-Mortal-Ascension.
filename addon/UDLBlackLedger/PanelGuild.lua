@@ -3344,7 +3344,7 @@ function G.callToArms()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(G.practice or not G.guildGone, G.LOCKED_TEXT)   -- 0.253.0: the key said sent on a character outside the guild
     -- 0.253.0: a call made inside waited, and rang when its caller came out again.
-    assert(G.practice or not G.holdGuild(), "Guild messages wait in here, so nobody would hear you. Call outside")
+    assert(G.practiceOpen() or not G.holdGuild(), "Guild messages wait in here, so nobody would hear you. Call outside")
     assert(time() - (G.lastCall or 0) >= 60, "You called the guild less than a minute ago")
     G.lastCall = time()
     local pos = G.gm and G.gm.myPosition()
@@ -5856,7 +5856,7 @@ end
 function G.wardenAsk(by)
     G.alert("wardenask", by .. " asks to join the Wardens of the Veil", {subject = by})
     if not ns.alertConf(db.ui, "wardenask").on then return end
-    G.askOne({key = "warden", title = "Wardens of the Veil", line = by .. " asks to join the Wardens",
+    G.askOne({key = "warden", who = by, title = "Wardens of the Veil", line = by .. " asks to join the Wardens",
         buttons = {{"Approve", function() G.askDone("warden"); return G.wardenCmd("approve " .. by) end}, {"Not now", function() G.askDone("warden"); return "The War Room keeps the request" end}}})
 end
 function G.watchPick()

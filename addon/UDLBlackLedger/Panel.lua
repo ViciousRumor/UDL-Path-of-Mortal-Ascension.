@@ -2266,7 +2266,7 @@ G.thankButton = action(views.daily, 214, 90, "Thank", function()
         end
     end
     courier.post(ns.buildThanks(me, target, G.thankWhy:GetText(), time()), {[target] = true}, "Thanks")
-    G.observer.add("thanks", "Thanked " .. target, {name = target})
+    G.logDeed("thanks", "Thanked " .. target, {name = target})
     G.thankWho:SetText(""); G.thankWhy:SetText("")
     refresh()
     return "Your thanks are on their way to " .. target .. "."
@@ -4232,8 +4232,8 @@ end})
 -- Your dungeon group (0.145.0): a run's start and end, and its final boss.
 G.oldGroupTrackRun = G.trackRun
 function G.trackRun()
-    -- A practice run is walked with /bl practice run, not by where you stand.
-    if G.practice and G.practice.party then return end
+    -- A practice run is walked with /bl practice run, not by where you stand. 0.260.0: /bl practice inside starts none.
+    if G.practice and (G.practice.party or G.practice.inside) then return end
     local was = db and ns.runs(db).active
     G.oldGroupTrackRun()
     local a = db and ns.runs(db).active
@@ -7978,7 +7978,7 @@ function G.syncReply()
 end
 -- What goes to one member alone, once.
 function G.untell(who)
-    if G.practice then return end
+    if G.practice and not G.practice.telling then return end   -- 0.260.0: in practice only when a guildmate comes back
     for _, u in ipairs(ns.untold(db, me, who, roster, time())) do courier.post(u.json, {[ns.shortName(who)] = true}, u.label) end
 end
 -- You came online: what you made meanwhile goes to who is here already.
@@ -8154,7 +8154,9 @@ afterReceive = function(kind, reason)
     elseif kind == "seal" and not (roster[me] and roster[me].seat) then
         return -- a copy an older version sent early: a member is told once the seals are complete
     elseif kind == "seal" then
-        G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
+        -- 0.260.0: one you have sealed already waits on the others, not on you.
+        local e = db.seals and db.seals[reason]
+        if not (e and sealedByMe(e)) then G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.") end
     elseif kind == "note-shared" then
         G.notice("records", "Black Ledger: your Mentor's note is shared with you under Mentor Notes.")
     end
