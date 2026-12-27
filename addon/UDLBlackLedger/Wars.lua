@@ -37,8 +37,11 @@ function ns.activeWars(db)
     table.sort(out, function(a, b) return a.declaredAt < b.declaredAt end)
     return out
 end
+-- A guild's name as the game gives it. Members write <Guild> elsewhere, so the marks go.
+local function guildName(s) return trim(trim(s):gsub("^<", ""):gsub(">$", "")) end
 function ns.warOn(db, guild)
-    if trim(guild) == "" then return nil end
+    guild = guildName(guild)
+    if guild == "" then return nil end
     for _, w in ipairs(ns.activeWars(db)) do if ns.sameGuild(w.guild, guild) then return w end end
     return nil
 end
@@ -47,7 +50,7 @@ end
 
 -- Records ------------------------------------------------------------------------------------------------------------
 function ns.buildWarDeclare(by, guild, grievance, goal, count, ends, now)
-    guild, grievance = trim(guild), trim(grievance)
+    guild, grievance = guildName(guild), trim(grievance)
     assert(guild ~= "", "Name the Alliance guild")
     assert(grievance ~= "", "Give the grievance in one line")
     assert(#grievance <= 120, "Keep the grievance to 120 letters")

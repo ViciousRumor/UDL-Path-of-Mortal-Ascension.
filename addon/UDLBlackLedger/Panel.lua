@@ -2552,10 +2552,10 @@ G.wpAllTime = action(views.worldpvp, 0, 150, "Show: this week", function() db.ui
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
 G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
-    showView("placebounty")
     local name = G.kosName:GetText()
     if name and name:find("<", 1, true) and G.gbOnNow() then return G.gbForm(name) end
     G.placeGuild = nil
+    showView("placebounty")
     if name and name ~= "" and UDLBlackLedgerBountyTarget then UDLBlackLedgerBountyTarget:SetText(name) end
 end)
 G.killAnnounceButton = action(views.worldpvp, 452, 170, "Kill announcements: on", function()
@@ -2816,7 +2816,7 @@ G.warCouncilButtons = {
     action(views.wars, 228, 100, "Declare war", function()
         if G.formNow.wars ~= "war" and G.warGuild:GetText() == "" then return G.formOpen("wars", "war") end
         local json = ns.buildWarDeclare(me, G.warGuild:GetText(), G.warGrievance:GetText(), G.warGoal, G.warCount:GetText(), nil, time())
-        return G.proposeWar(json, "War on <" .. G.warGuild:GetText() .. ">")
+        return G.proposeWar(json, "War on <" .. ns.decode(json).guild .. ">")
     end, 30),
     action(views.wars, 332, 150, "Goal: Kill count", function()
         G.warGoal = ({kills = "blacklist", blacklist = "open", open = "kills"})[G.warGoal]
@@ -3415,13 +3415,18 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
         return "Guildmates see you need an escort."
     end, 31),
     action(views.lfg, 494, 70, "Take", function()
+        local low = false
         for _, e in ipairs(ns.openEscorts(db, time())) do
-            if not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)] then
+            -- 0.253.0: one you are too low for does not stand in the way of the next.
+            local mine = not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)]
+            local may = mine and ns.mayEscort(e, roster[me] and roster[me].level)
+            if mine and not may then low = true end
+            if may then
                 G.esSend(ns.buildEscortMove(me, e.id, "take"))
                 return "You escort " .. e.by .. " from " .. e.from .. " to " .. e.to .. ". Group with them."
             end
         end
-        error("No escort to take")
+        error(low and "Escorts are 10 levels higher, unless the route crosses a contested zone" or "No escort to take")
     end, 31),
     action(views.lfg, 568, 80, "Arrived", function()
         local e = G.myEscort(); assert(e, "You asked for no escort")
@@ -5563,8 +5568,9 @@ G.pactButton = action(views.myrecord, 248, 120, "Offer a pact", function() retur
 _G.BINDING_NAME_UDLBLACKLEDGER_CALL = "Call guildmates to arms"
 function _G.UDLBlackLedger_CallToArms()
     local ok, message = pcall(G.callToArms)
-    status:SetText(tostring(ok and message or ns.plainError(message)))
-    if ok then print("Black Ledger: " .. message) end
+    message = tostring(ok and message or ns.plainError(message))
+    status:SetText(message)
+    print("Black Ledger: " .. message)   -- 0.253.0: the key says why it sent nothing, too
 end
 
 -- Post Event's Where list: Forever's dungeons, raids and battlegrounds are the only choices.
@@ -6627,7 +6633,8 @@ action(views.placebounty, 472, 140, "Place bounty", function()
     local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
         reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
         revenge = revenge > 0 and revenge or nil, victim = revenge > 0 and victim or nil})
-    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    assert(kind == "bounty", tostring(why))
     courier.broadcast(json)
     for _, f in ipairs({UDLBlackLedgerBountyTarget, UDLBlackLedgerBountyGold, UDLBlackLedgerBountyReason, G.revengeGold, G.revengeVictim}) do f:SetText("") end
     refresh()
