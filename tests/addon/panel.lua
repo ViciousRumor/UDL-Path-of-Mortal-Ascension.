@@ -4378,7 +4378,7 @@ do
         local old, held = G[name], false
         G[name] = nil
         local real = env.CreateFrame
-        env.CreateFrame = function(...) local w = real(...); rawset(w, "SetClampedToScreen", function(_, v) held = held or v == true end); return w end
+        env.CreateFrame = function(kind, title, ...) local w = real(kind, title and title .. "Again", ...); rawset(w, "SetClampedToScreen", function(_, v) held = held or v == true end); return w end
         make()
         env.CreateFrame, G[name] = real, old
         check(held, name .. " stays on the screen")
@@ -6669,7 +6669,7 @@ do
     -- The welcome and the sample.
     check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has a tour and three first Oaths")
     VP.openView("firststeps")
-    check(anyText(vigil, "WHERE THINGS ARE") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
+    check(anyText(vigil, "WHERE THINGS ARE") and anyText(vigil, "Your first three quests"), "First Steps opens with the welcome")
     vns.setFeature(vdb.ui, "welcome", false)
     VP.openView("firststeps")
     check(not anyText(vigil, "WHERE THINGS ARE"), "the welcome hides with its switch")
@@ -7688,7 +7688,9 @@ do
     scan(env.UDLBlackLedgerFrame)
     check(#leaks == 0 and masked, "the window shows numbers, not names: " .. table.concat(leaks, " | "))
     VP.openView("council")
-    check(VP.stCoverFrame and VP.stCoverFrame.shown ~= false and anyText(vigil, "Streamer mode: this screen is hidden"), "a Council screen is covered")
+    check(VP.nav.view ~= "council", "a Squire has no Council screen at all")
+    VP.openView("myrecord")
+    check(VP.stCoverFrame and VP.stCoverFrame.shown ~= false and anyText(vigil, "Streamer mode: this screen is hidden"), "a private screen is covered")
     VP.openView("roster")
     check(VP.stCoverFrame.shown == false, "an open screen is not")
     VP.openView("evidence")
@@ -12585,6 +12587,7 @@ do
     VP.gameTestCmd("group"); later()
     check(ns.gameTestAnswer(vdb, "fight") == false and ns.gameTestAnswer(vdb, "group") == true, "in a fight it is a test of its own, blocked when nothing is heard")
     env.sent = {}
+    VP.groupAnswered = {Morth = vigil.env.time() + 500}   -- the computer's clock was set back since
     vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, "T:77", "PARTY", "Morth-Forever")
     check(#env.sent == 1 and env.sent[1][2] == "R:77", "a guildmate's test is answered")
     env.sent = {}

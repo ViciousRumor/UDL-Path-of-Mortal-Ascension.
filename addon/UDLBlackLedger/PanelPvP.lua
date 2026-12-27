@@ -552,7 +552,7 @@ function G.onGroupMessage(text, channel, sender)
             -- 0.253.0: one answer to each member every 3 seconds. A flood of asks once made the whole group answer each.
             local who, now = ns.shortName(sender), time()
             G.groupAnswered = G.groupAnswered or {}
-            if now - (G.groupAnswered[who] or 0) >= 3 then G.groupAnswered[who] = now; G.groupSend(ns.groupTestText("R", token)) end
+            if math.abs(now - (G.groupAnswered[who] or 0)) >= 3 then G.groupAnswered[who] = now; G.groupSend(ns.groupTestText("R", token)) end
         end
     elseif t and t.token == token and not t.done and not ns.sameName(ns.shortName(sender), ns.shortName(me)) then
         t.others = t.others + 1
