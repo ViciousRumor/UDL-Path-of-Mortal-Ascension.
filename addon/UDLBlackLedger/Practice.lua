@@ -167,10 +167,13 @@ ns.PRACTICE_WALKS.seals = "practiceCouncil"
 -- /bl practice heard [name] lists what a practice guildmate's addon took from you.
 ns.PRACTICE_WALKS.inside = "practiceInside"
 ns.PRACTICE_WALKS.heard = "practiceHeardBy"
+ns.PRACTICE_WALKS.group = "practiceGroupWord"   -- 0.261.0
+ns.PRACTICE_WALKS.samelayer = "practiceSameLayer"   -- 0.261.0: the practice guildmate asks you for an invite
 -- The game's zone events note whether you were inside. Yours comes back as it was when practice ends.
 ns.PRACTICE_MEMORY[#ns.PRACTICE_MEMORY+1] = "wasInside"
 ns.PRACTICE_GOT_MAX = 40    -- records kept for each practice character
 ns.PRACTICE_GOT_SHOWN = 8   -- of them listed, newest first
+ns.PRACTICE_TOLD_MAX = 4    -- 0.261.0: alerts listed under one record: what that guildmate was told about it
 -- A record's name by its schema, and the field that tells one from the next. Any other record is named by its
 -- kind (ns.practiceWhat) or by its schema's own words.
 local GOT = {["udl.call"] = {"Call to Arms", "zone"}, ["udl.call-answer"] = {"Call to Arms answer", "to"}, ["udl.war-event"] = {"World PvP report", "enemy"},
@@ -202,7 +205,7 @@ ns.PRACTICE_PACT = {"swear", "kill", "fall", "vow", "avenged", "break"}
 ns.PRACTICE_WALKS.pact = "practicePact"
 -- 0.260.0: a whole dungeon run alone, one step for each /bl practice dungeon. Three cards a party of three may hold,
 -- and an item the Deadmines drops.
-ns.PRACTICE_DUNGEON = {"door", "hand", "boss", "wipe", "loot", "left", "last", "leave"}
+ns.PRACTICE_DUNGEON = {"door", "hand", "boss", "wipe", "again", "loot", "left", "last", "leave"}   -- 0.261.0: again, a second wipe
 ns.PRACTICE_DUNGEON_CARDS = {"chain", "norest", "four"}
 ns.PRACTICE_DUNGEON_ITEM = {id = 2589, name = "Linen Cloth"}
 ns.PRACTICE_WALKS.dungeon = "practiceDungeon"

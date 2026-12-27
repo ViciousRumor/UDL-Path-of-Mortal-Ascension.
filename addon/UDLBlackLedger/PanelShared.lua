@@ -2685,9 +2685,7 @@ end
 function G.riteOnKill(victim)
     local b, role = ns.myBlooding(db, me)
     if not b or role ~= "recruit" then return end
-    local grouped = false
-    for _, n in ipairs(G.groupGuildmates()) do if ns.sameName(n, b.knight) then grouped = true end end
-    if grouped then G.claimRite("blood") end
+    if G.groupedWith(b.knight) then G.claimRite("blood") end   -- 0.261.0: or with them in /bl practice group
     if ns.kosFind(db, victim) then G.claimRite("answer") end
 end
 
@@ -2696,9 +2694,7 @@ function G.fightTick(now)
     if (G.warTrimAt or 0) < now - 3600 then G.warTrimAt = now; pcall(ns.warTrim, db, now) end
     local b, role = ns.myBlooding(db, me)
     if b and role == "recruit" and ns.isGround(G.zoneName()) then
-        local grouped = false
-        for _, n in ipairs(G.groupGuildmates()) do if ns.sameName(n, b.knight) then grouped = true end end
-        if grouped then
+        if G.groupedWith(b.knight) then
             db.watchMinutes = type(db.watchMinutes) == "table" and db.watchMinutes or {}
             db.watchMinutes[b.id] = (db.watchMinutes[b.id] or 0) + 1
             if db.watchMinutes[b.id] >= ns.WATCH_MINUTES then pcall(G.claimRite, "watch") end
@@ -3105,6 +3101,12 @@ end
 function G.layerInvite(name)
     name = name and name ~= "" and name or G.lyAsking()[1]
     assert(name, "Nobody asked")
+    -- 0.261.0: a practice guildmate is no player, so nobody is invited.
+    if G.practice then
+        G.lyAsks[name] = nil
+        if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+        return "In the real game this invites " .. name
+    end
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "Invites are not available here")
     invite(name)
@@ -5672,6 +5674,7 @@ function G.state() return db, roster, me end
 
 -- Open the main window on one screen, from a tracker, a key binding or a slash command.
 function G.openView(key)
+    if G.practice and G.practice.catch then return end   -- 0.261.0: read for a practice guildmate, so no screen opens
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
     if not frame:IsShown() then return end
     if key == "settings" then G.openTab("settings"); return end

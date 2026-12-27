@@ -1598,13 +1598,19 @@ function G.practiceRaidLoot()
         if not ns.raidAddon(db, id) then hear(officer, "udl.raid-addon", {event = id, addon = "Gargul"}) end
         local at = ns.shiftWhen(G.realmNow(), -1)
         db.events[id].startsAt, ns.raidRule(db, id).starts = at, at
-        for _, r in pairs(ns.pvePart(db, "reserves")[id] or {}) do r.when = ns.shiftWhen(at, -1) end
-        line = "the raid started. The rule is locked and reserves are closed"
+        -- 0.261.0: they arrived before the start too. Typed within a minute, the walk read them as late.
+        for _, r in pairs(ns.pvePart(db, "reserves")[id] or {}) do r.when, r.seen, r.seenAt = ns.shiftWhen(at, -1), nil, nil end
+        -- 0.261.0: one reserve was made in time and arrives only now. The loot master reads that it came late.
+        local late = hear(officer, "udl.raid-reserve", {event = id, items = {{i = "Practice Blade"}}, when = ns.shiftWhen(at, -1)})
+        line = "the raid started. The rule is locked and reserves are closed" .. (late and ns.reserveLate(db, id, officer) and (". A reserve by %s arrived only now"):format(officer) or "")
     elseif step == "item" then
         G.rlNew(1, "srb", "Practice Blade", nil, id, officer)
         G.rlRolled(mate, 57); G.rlRolled(other, 91)
+        local late = ns.reserveLate(db, id, officer)
+        if late then G.rlRolled(officer, 31) end
         G.rlItemBox()
-        line = ("Practice Blade is up. %s reserved it and rolled 57. %s rolled 91 but did not reserve it"):format(mate, other)
+        line = ("Practice Blade is up. %s reserved it and rolled 57. %s rolled 91 but did not reserve it%s"):format(mate, other,
+            late and (". %s rolled 31, and the box reads reserve came late"):format(officer) or "")
     elseif step == "give" then
         local rows = G.rl and G.rlRows() or {}
         local to, why = rows[1] and rows[1].who or mate, rows[1] and rows[1].score and rows[1].why or "Reserved it, rolled 57"

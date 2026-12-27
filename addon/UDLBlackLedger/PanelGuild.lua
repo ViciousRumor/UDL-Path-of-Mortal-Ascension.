@@ -891,7 +891,14 @@ function G.takeAttendance(e, quiet)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(G.canTakeAttendance(e), "Attendance is taken by the organizer or Inner Council, from half an hour before the start")
     local names, n = G.groupNames()
-    assert(n > 0, "You are not in a group. Take attendance once the group is formed.")
+    -- 0.261.0: in practice the group is the party of a walk, or /bl practice group.
+    local with = G.practiceGroup()
+    if with then
+        names = {me}
+        for _, name in ipairs(with) do names[#names+1] = name end
+        n = #names
+    end
+    assert(n > 0, G.practice and "You are not in a group. In practice, type /bl practice group first" or "You are not in a group. Take attendance once the group is formed.")
     -- Taken more than once (before entering, after leaving): keep everyone seen in any of them.
     local old = db.attendance and db.attendance[e.id]
     if old and ns.sameName(old.by, me) then
