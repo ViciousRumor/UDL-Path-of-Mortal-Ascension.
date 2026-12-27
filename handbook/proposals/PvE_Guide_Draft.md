@@ -164,4 +164,4 @@ Don't know a word? Select it.
 - A warning when you enter a dungeon or join a group with gear close to breaking.
 - The Current run tracker names who still needs a summon, with Ask a warlock.
 - /bl shop makes a shopping list of raid supplies, in Auctionator when you have it.
-- With AtlasLoot installed, an Oath that names a boss lists its loot on the Bone Tree.
+- With AtlasLoot installed, an Oath that names a boss lists its loot in Plan my Path.

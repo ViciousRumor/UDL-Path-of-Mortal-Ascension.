@@ -689,7 +689,7 @@ function G.lsBook(key)
     local out = spec.rows
     local function pill(part, words) spec.pills[#spec.pills + 1] = {part, words, function() return G.bookSet(part) end} end
     pill("log", "History"); pill("inactive", "Inactive " .. #inactive); pill("bans", "Bans " .. #bans); pill("birthdays", "Birthdays")
-    if G.lnOn() then pill("deep", "Rests on one") end
+    if G.lnOn() then pill("deep", "One person deep") end
     local function pick(name) return function() G.bookName:SetText(name); refresh() end end
     if mode == "log" then
         spec.heads, spec.cols = {"When", "Who", "What"}, {0, .20, .42}

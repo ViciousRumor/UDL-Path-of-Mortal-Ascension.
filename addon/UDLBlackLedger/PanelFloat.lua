@@ -575,7 +575,9 @@ function G.stDress(s, room)
     local C, picks = ns.MODERN_COLORS, (s.text == "Feature switches" or #ns.headFeatures(s.text) > 0) and {} or G.stPicks()
     local nameW, at, step = 124, 140, ns.MODERN_ROW
     G.face(s.label, 11, true)
-    s.label:SetText(s.text:upper())
+    s.label:SetText((s.counted or s.text):upper())
+    -- With a large font the shorter count, so the heading never runs under its buttons.
+    if s.countedShort and (tonumber((s.label:GetStringWidth())) or 0) > 280 then s.label:SetText(s.countedShort:upper()) end
     s.label:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
     s.label:ClearAllPoints()
     s.label:SetPoint("TOPLEFT", s.host, "TOPLEFT", 11, -11)
@@ -661,6 +663,8 @@ function G.stDress(s, room)
             elseif pick and shown[1] then G.stPickRow(s, shown[1], pick, name, room, at, y) end
         end
     end
+    -- 0.253.0: the names of a folded heading fold with it.
+    for k, n in pairs(s.stNames or {}) do if k >= s.rows then n:Hide() end end
     s.host:SetWidth(room)
     local cards = G.lookNow().cards
     s.tall = deep + 6

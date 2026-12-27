@@ -770,6 +770,16 @@ end
 
 function G.soulsOn() return db ~= nil and db.ui ~= nil and db.ui.soulsOff ~= true end
 
+-- 0.253.0: the next Myrkul's Hunger and its time, the same words on the War Room and on Souls of the Slain.
+function G.hungerNext(now)
+    local today = now - now % 86400
+    for d = 0, 1 do
+        for _, n in ipairs(ns.hungerDay(today + d * 86400)) do
+            if n.start > now then return ("Next: %s at %s"):format(ns.hungerText(n), date("%H:%M", n.start)) end
+        end
+    end
+    return "No Hunger today."
+end
 function G.serverNow() return GetServerTime and GetServerTime() or time() end
 
 -- Our own sounds, with the raid warning sound if the game cannot play the file.
@@ -2833,7 +2843,10 @@ end
 function G.soulsTodayLine()
     local s = ns.souls(db)
     local function part(k, set) local most = ns.soulMost(set); return most > 0 and ("%d of %d"):format(ns.soulRoomUsed(s, k), most) or "no limit" end
-    return ("Today: %s Souls. Kills %s, kill bonuses %s, dungeons %s."):format(part("all", "soulsday"), part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
+    local top = part("all", "soulsday")
+    top = top == "no limit" and "no limit on Souls" or top .. " Souls"
+    if ns.soulMost("soulsday") <= 0 and ns.soulMost("killsday") <= 0 and ns.soulMost("bonusday") <= 0 and ns.soulMost("runsday") <= 0 then return "Today: no limit on Souls." end
+    return ("Today: %s. Kills %s, kill bonuses %s, dungeons %s."):format(top, part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
 end
 -- 0.230.0: kill bonuses share one top for the day, and so does what dungeons pay. Returns what was paid.
 function G.addBonusSouls(n, once)
@@ -3874,7 +3887,8 @@ function G.lwSettle(force)
         -- Paid back. Kept so that a kill from before this moment, heard later from the avenger, takes it again.
         rec.back, rec.endedAt = true, now
         ns.returnSouls(s, rec.stake)
-        G.alert("lastword", ("Nobody killed %s for you in time. Your %d Souls return"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"})
+        -- 0.253.0: taken back by hand, the command's own answer is the one line.
+        if not force then G.alert("lastword", ("Nobody killed %s for you in time. Your %d Souls return"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"}) end
         G.lwDraw()
         return "back"
     end
@@ -3967,7 +3981,8 @@ function G.pfCmd(word, rest)
         end
         if sub == "end" then
             assert(ns.lastWordMine(db, me), "You have no last word standing")
-            return G.lwSettle(true) == "paid" and "Your last word was already avenged" or "Your last word is taken back"
+            local stake = ns.lastWordMine(db, me).stake
+            return G.lwSettle(true) == "paid" and "Your last word was already avenged" or ("Your last word is taken back. Your %d Souls return"):format(stake)
         end
         return G.lwLeave(rest)
     end
@@ -9647,7 +9662,7 @@ function G.soulsModern()
         right[rows[1]] = ("%d of %d min"):format(math.floor(passed / 60), math.floor(ns.HUNGER_LENGTH / 60))
         G.soulsBarOn = passed / ns.HUNGER_LENGTH
     else
-        rows[1] = "Myrkul's Hunger rests. Four times a day it wakes without warning, for 20 minutes."
+        rows[1] = "Myrkul's Hunger rests. It wakes four times a day for 20 minutes. " .. G.hungerNext(server):gsub("%.$", "") .. "."
     end
     if G.haulOn() then
         rows[#rows+1] = ""
@@ -10278,8 +10293,8 @@ function G.battlegroundsFoot()
         L.high = {w[4], w[5], w[6], w[7], w[2], w[3]}
     end
     local C = ns.MODERN_COLORS
-    L.note:SetText(db.ui.bgAlerts ~= false and "A recap shows by itself when a match ends. Turn that off in Settings, Alerts."
-        or "The recap on screen is off. Turn it on in Settings, Alerts.")
+    L.note:SetText(db.ui.bgAlerts ~= false and "A recap shows by itself when a match ends. Turn that off in Settings, Screen messages."
+        or "The recap on screen is off. Turn it on in Settings, Screen messages.")
     L.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     local function any(list)
         for _, x in ipairs(list) do if x:IsShown() then return true end end

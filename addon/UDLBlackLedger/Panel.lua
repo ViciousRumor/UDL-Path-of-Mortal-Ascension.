@@ -2351,7 +2351,7 @@ function G.lfgModern()
     if head ~= "" then
         local pre = head:find("sign%-up") ~= nil
         M.count = head:gsub("^Looking for group %- ", "")
-        M.words = M.count .. (pre and ". Select one to join or whisper" or ". Select one to whisper")
+        M.words = M.count .. (M.count:find("^0 ") and "" or pre and ". Select one to join or whisper" or ". Select one to whisper")
         G.lfgHeading:SetText(""); G.lfgHelp:SetText("")
     end
     M.line:SetText(M.words or "")
@@ -2726,13 +2726,7 @@ end})
 G.warPanel({key = "hunger", title = "Myrkul's Hunger", feature = "souls", open = "souls", lines = function(c)
     local h = ns.hungerNow(c.now)
     if h then return {("Now: %s, %d min left"):format(ns.hungerText(h), math.ceil((h.ends - c.now) / 60))} end
-    local today = c.now - c.now % 86400
-    local list = ns.hungerDay(today)
-    for _, n in ipairs(ns.hungerDay(today + 86400)) do list[#list+1] = n end
-    for _, n in ipairs(list) do
-        if n.start > c.now then return {("Next: %s at %s"):format(ns.hungerText(n), date("%H:%M", n.start))} end
-    end
-    return {"No Hunger today."}
+    return {G.hungerNext(c.now)}
 end})
 G.warPanel({key = "fights", title = "Guild fights", feature = "souls", open = "souls", lines = function(c)
     local out = {}
@@ -3602,7 +3596,7 @@ end, rows = function(c, compact)
     local out, thief = {}, ns.crown(c.db).thief
     for i, f in ipairs(ns.huntedLadder(c.db)) do
         if i > (compact and 2 or 5) then break end
-        out[i] = {f.name, right = (thief and ns.sameName(thief, f.name) and "Crown-thief, " or "") .. ("%d kills, %d deaths"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}
+        out[i] = {f.name, right = (thief and ns.sameName(thief, f.name) and "Crown-thief, " or "") .. (ns.plural(f.kills, "kill") .. ", " .. ns.plural(f.falls, "death")), chip = ns.tierName(f.tier)}
     end
     if #out == 0 then out[1] = "No enemy on the ladder yet." end
     local s = ns.hunted(c.db).skulls[1]
@@ -7707,7 +7701,7 @@ end})
 ns.addTest({key = "start", about = "A new member's start: the Guild Map question opens, and a line says what a new member sees", run = function()
     db.ui.shareAsk = true
     G.shareAsk()
-    return "A new member starts with the Path, Calendar, Roster and Notices, on the Quiet profile. The Guild Map question is open: your answer is kept. Start small is "
+    return "A new member starts with the Path, Calendar, Roster and Notices, on the Quiet profile. The Guild Map question is open: your answer is kept. Simple mode is "
         .. G.onOff(db.ui.features and db.ui.features.starter == true) .. " for you"
 end})
 -- The window fades in when it opens, where motion is on.
@@ -8155,6 +8149,11 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     -- 0.253.0: outside the guild no command runs. Check still does.
     if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return "locked" end
     if word ~= "" and G.slash and G.slash[word] then return G.undoRun(word, function() return G.slash[word](rest) end, "slash") end
+    -- 0.253.0: a word it does not know says so. The window stays as it is.
+    if word ~= "" then
+        print("|cffbb9a6eBlack Ledger:|r no command is called that. /bl help shows the main ones, /bl search " .. word:gsub("|", "") .. " looks for it.")
+        return "unknown"
+    end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
     local state = G.guildState()
