@@ -152,6 +152,8 @@ end
 
 -- Under the cards: the open bounty, the hunters, who may place, and the outside bounties, each under
 -- its own heading.
+-- A record's own stamp as a member reads it, in their own time.
+function G.stampSaid(at) local t = ns.stampTime(at); return t and date("%d %b %H:%M", t) or safeText(at) end
 function G.bountyModernLines(selected, today)
     -- Only another addon's bounties are open: the page says the guild has none.
     local lines = not selected and #G.outsideOpen() > 0 and {"Guild bounties:", "  No bounty is open.", ""} or {}
@@ -176,10 +178,10 @@ function G.bountyModernLines(selected, today)
                     c and ns.sameName(c.hunter, selected.victim or "") and ". Owed: the victim took their revenge" or "")
             end
             local seen = db.sightings and db.sightings[ns.bountyName(selected.target)]
-            if seen then lines[#lines+1] = "  Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. safeText(seen.at) end
+            if seen then lines[#lines+1] = "  Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. G.stampSaid(seen.at) end
             for _, c in pairs(selected.claims or {}) do
                 local ok, named = ns.claimWitnessed(c)
-                lines[#lines+1] = "  Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. safeText(c.killedAt)
+                lines[#lines+1] = "  Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. G.stampSaid(c.killedAt)
                 lines[#lines+1] = named > 0 and ("  %d of %d named witnesses confirmed for %s"):format(ok, named, safeText(c.hunter))
                     or ("  No witnesses named for " .. safeText(c.hunter))
             end
@@ -1154,8 +1156,13 @@ function G.claimBounty(bounty, entry)
     local at = bounty.auto and G.serverNow() - (time() - entry.at) or entry.at
     local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = at, witnesses = entry.with, source = entry.source})
     local kind, id = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    if not kind then
+        -- 0.253.0: withdrawn, run out or refused: nothing was claimed, and it says so.
+        G.notice("bounties", ("Black Ledger: %s offered to Myrkul. No bounty claimed: %s."):format(entry.name, tostring(id)))
+        return
+    end
     courier.broadcast(json)
-    if not bounty.auto then
+    if not bounty.auto and bounty.claim == id then
         G.notice("bounties", "Black Ledger: bounty claimed! " .. entry.name .. " offered to Myrkul. " .. tostring(bounty.placer) .. " pledged " .. bounty.gold .. " gold.")
         return
     end
@@ -1165,10 +1172,10 @@ function G.claimBounty(bounty, entry)
     end
     local worth = bounty.paysSouls and G.soulsOn() and bounty.souls or 0
     local souls = ns.killBest(db, entry.name, entry.at, worth)
-    if souls > 0 then G.addBonusSouls(souls) end
+    local paid = G.addBonusSouls(souls)
     local list, gold = ns.bountyPledges(bounty, true)
     G.notice("bounties", ("Black Ledger: bounty claimed! %s offered to Myrkul. %s.%s"):format(entry.name,
-        souls > 0 and ns.plural(souls, "Soul") or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
+        paid > 0 and ns.plural(paid, "Soul") or souls > 0 and "No more bonus Souls today" or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
         #list > 0 and (" %d gold pledged by %d member%s, mailed by each."):format(gold, #list, #list == 1 and "" or "s") or ""))
 end
 
@@ -1436,9 +1443,9 @@ function G.makePoster()
     p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
     p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 6)
     p.bounty:SetSize(84, 20)
-    p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))
     p.bounty:SetText("Bounty")
     p.bounty:SetScript("OnClick", function(self)
+        G.placeGuild = nil
         showView("placebounty")
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)
@@ -1935,6 +1942,7 @@ function G.drawBlackList(list)
             for _, war in ipairs(ns.activeWars(db)) do if war.slain[e.name:lower()] then slain = true end end
             p.count:SetText(slain and "Slain in war" or "")
             p.bounty.target = e.name
+            p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))   -- 0.253.0: each time, as ranks and the placing rule change
             p:Show()
         elseif p then p:Hide() end
     end
@@ -2841,6 +2849,8 @@ function G.addBonusSouls(n, once)
     n = ns.soulRoom(ns.souls(db), "bonus", n, ns.soulMost("bonusday"), G.serverNow())
     return (once and G.addSoulsOnce(n) or not once and G.addSouls(n)) or 0
 end
+-- What a payment adds to its line: nothing when nothing was paid.
+function G.soulsSaid(n) return (n or 0) > 0 and ". " .. ns.plural(n, "Soul") or "" end
 function G.addRunSouls(n)
     if not (G.soulsOn() and n and n > 0) then return 0 end
     n = ns.soulRoom(ns.souls(db), "runs", n, ns.soulMost("runsday"), G.serverNow())
@@ -2951,9 +2961,9 @@ function G.bondOnKill(victim, zone)
     if ikind == "pvp" or ikind == "arena" or ikind == "party" or ikind == "raid" then return end
     local call = ns.answerCall(db, me, zone, victim, time())
     if not call then return end
-    G.addBonusSouls(ns.CALL_SOULS, true)
+    local souls = G.addBonusSouls(ns.CALL_SOULS, true)   -- 0.253.0: the line names what was paid, here and below
     pcall(G.whisperEvent, "call", {zone = zone, enemy = victim})
-    G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead. %d Souls"):format(call.by, victim, ns.CALL_SOULS), {subject = call.by .. call.at})
+    G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead%s"):format(call.by, victim, G.soulsSaid(souls)), {subject = call.by .. call.at})
 end
 
 function G.bondHook(x, sender)
@@ -2986,8 +2996,8 @@ function G.bondHook(x, sender)
             table.insert(m.saveLog, 1, {caller = x.caller, at = now, how = x.how})
             while #m.saveLog > 80 do table.remove(m.saveLog) end
             local pays = ns.soulTimes(ns.souls(db), "save|" .. x.caller, ns.SOUL_PAIR, G.serverNow())
-            if pays then G.addBonusSouls(ns.WARDEN_SAVE_SOULS) end
-            G.alert("wardensave", ("You saved %s%s"):format(x.caller, pays and (". %d Souls"):format(ns.WARDEN_SAVE_SOULS) or ""), {subject = x.caller .. now})
+            local souls = pays and G.addBonusSouls(ns.WARDEN_SAVE_SOULS) or 0
+            G.alert("wardensave", ("You saved %s%s"):format(x.caller, G.soulsSaid(souls)), {subject = x.caller .. now})
             local w = b.wardens[ns.shortName(me):lower()]
             if w and ns.wardenRank(w.saves) >= #ns.WARDEN_RANKS then G.markEarned(ns.earnMark(db, "keeper", now)) end
         elseif ns.sameName(x.caller, me) then
@@ -2999,8 +3009,8 @@ function G.bondHook(x, sender)
         if not role then return end
         local souls = (ns.sameName(x.by, me) and ns.LURE_CATCH_SOULS or 0) + (role == "bait" and ns.soulTimes(ns.souls(db), "bait|" .. x.enemy, ns.SOUL_SAME, G.serverNow()) and ns.LURE_BAIT_SOULS or 0)
         if ns.sameName(x.by, me) then m.catches = m.catches + 1 end
-        G.addBonusSouls(souls)
-        G.alert("lurecatch", ns.bondText(x) .. (souls > 0 and (". %d Souls"):format(souls) or ""), {subject = x.enemy .. now})
+        souls = G.addBonusSouls(souls)
+        G.alert("lurecatch", ns.bondText(x) .. G.soulsSaid(souls), {subject = x.enemy .. now})
         local tier = ns.huntedTier and ns.huntedTier(db, x.enemy) or 0
         if tier >= 3 then G.alert("trapsprung", ("Trap sprung: the Lure caught %s, a %s of The Hunted"):format(x.enemy, ns.HUNTED_TIERS[tier].name), {subject = x.enemy .. now}) end
     end
@@ -3033,8 +3043,8 @@ function G.onBondHeard(kind, r, own)
             if ns.sameName(r.warden, me) then
                 ns.bonds(db).mine.answers = ns.bonds(db).mine.answers + 1
                 local pays = r.fast and ns.soulTimes(ns.souls(db), "fast|" .. r.caller, ns.SOUL_PAIR, G.serverNow())
-                if pays then G.addBonusSouls(ns.WARDEN_FAST_SOULS) end
-                G.alert("wardenarrive", ("You reached %s in %d s%s"):format(r.caller, r.secs, pays and (". Fast response: %d Souls"):format(ns.WARDEN_FAST_SOULS) or ""), {subject = r.caller .. now})
+                local souls = pays and G.addBonusSouls(ns.WARDEN_FAST_SOULS) or 0
+                G.alert("wardenarrive", ("You reached %s in %d s%s"):format(r.caller, r.secs, souls > 0 and ". Fast response: " .. ns.plural(souls, "Soul") or ""), {subject = r.caller .. now})
             end
         end
     elseif kind == "bond-save" then
@@ -3079,7 +3089,7 @@ function G.wardenCmd(rest)
         G.bondSend("warden-seal", {member = name, ok = word == "approve" and 1 or 0})
         return word == "approve" and (name .. " is a Warden of the Veil.") or (name .. " is off the Wardens.")
     end
-    G.openView("worldpvp")
+    G.openView("warroom")
     return "Join, leave, approve and set a watch on the War Room, under Wardens of the Veil"
 end
 
@@ -3463,8 +3473,8 @@ function G.bondTick()
             local m = ns.bonds(db).mine
             local bonus = r.grade == "Clean" and not r.baitDied and ns.soulTimes(ns.souls(db), "clean", ns.SOUL_SAME, G.serverNow())
             if r.grade == "Clean" then m.cleans = m.cleans + 1 end
-            if bonus then G.addBonusSouls(ns.LURE_CLEAN_SOULS) end
-            G.alert("lurereport", ns.lureReportLine(r) .. (bonus and (". %d Souls"):format(ns.LURE_CLEAN_SOULS) or ""), {subject = r.id .. r.at})
+            local souls = bonus and G.addBonusSouls(ns.LURE_CLEAN_SOULS) or 0
+            G.alert("lurereport", ns.lureReportLine(r) .. G.soulsSaid(souls), {subject = r.id .. r.at})
             if m.cleans >= ns.LURE_MARK then G.markEarned(ns.earnMark(db, "spider", now)) end
         end
         G.bondDraw()
@@ -8464,7 +8474,8 @@ function G.campBounty()
         return msg
     end
     assert(offer == "place", "A bounty on " .. c.name .. " is open already")
-    -- Opens the form with the name written in. You send it there.
+    -- Opens the form with the name written in. You send it there. 0.253.0: on one enemy, not a whole guild.
+    G.placeGuild = nil
     if frame:IsShown() then showView("placebounty") else G.openView("placebounty") end
     if UDLBlackLedgerBountyTarget then UDLBlackLedgerBountyTarget:SetText(c.name) end
     G.campHide()
@@ -9854,6 +9865,7 @@ function G.worldpvpRow(M, i)
     r.bounty:SetSize(58, 18)
     r.bounty:SetText("Bounty")
     r.bounty:SetScript("OnClick", function(self)
+        G.placeGuild = nil
         showView("placebounty")
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)

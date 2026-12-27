@@ -24262,6 +24262,105 @@ do
     check(G.bnField.udlHint and G.groundPickField.udlHint, "both boxes say what goes in them")
     G.openTab("home")
 end
+-- 0.253.0: world PvP says what happened, and its buttons do what they say.
+do
+    local ns, G, d, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB, rumor.ns.panelEnv
+    local now, clockWas = rumor.env.time(), nil
+    local said, told, was = {}, {}, {notice = G.notice, alert = G.alert, most = ns.soulMost, times = ns.souls(d).times, best = ns.souls(d).best, shut = ns.soulsShut, sync = d.ui.features}
+    G.notice = function(_, text) said[#said+1] = text end
+    G.alert = function(key, text) told[key] = text return true end
+    for _, k in ipairs({"souls", "calls", "wardens", "lure"}) do ns.setFeature(d.ui, k, true) end
+    -- A placed bounty that ended, one that another hunter had first, and one that is yours.
+    local function placed(id, over)
+        local b = {id = id, placer = "Morth", target = "Foe", gold = 50, status = "Open", placedAt = ns.timestamp(now - 3600), updatedAt = ns.timestamp(now - 3600), expiresOn = ns.timestamp(now + 86400):sub(1, 10)}
+        for k, v in pairs(over or {}) do b[k] = v end
+        d.bounties[id] = b
+        said = {}
+        G.claimBounty(b, {name = "Foe", zone = "Durotar", at = now, with = {}, source = "honorable kill"})
+        d.bounties[id] = nil
+        return tostring(said[1])
+    end
+    check(placed("J1", {status = "Withdrawn"}) == "Black Ledger: Foe offered to Myrkul. No bounty claimed: bounty is closed.", "a withdrawn bounty promises no gold: " .. said[1])
+    check(placed("J2", {claim = "J2|bone", claims = {["J2|bone"] = {hunter = "Bone", killedAt = ns.timestamp(now - 60), witnesses = {}}}}) == "Black Ledger: another hunter claimed Foe first.", "nor one another hunter had first: " .. said[1])
+    check(placed("J3") == "Black Ledger: bounty claimed! Foe offered to Myrkul. Morth pledged 50 gold.", "your own claim says the gold: " .. said[1])
+    -- The Souls in a line are the Souls that were paid.
+    local s, full = ns.souls(d), false
+    ns.soulMost = function(key) if full then return key == "bonusday" and 1 or 0 end return 0 end
+    ns.soulsShut = nil
+    local function lines()
+        told, s.times = {}, nil
+        table.insert(ns.bonds(d).calls, 1, {by = "Bone", zone = "Durotar", at = now, arrived = {}})
+        G.bondOnKill("Foe", "Durotar")
+        G.bondHook({kind = "save", warden = "Rumor", caller = "Bone", how = "kill", enemy = "Foe"}, "Rumor")
+        G.onBondHeard("bond-arrive", {warden = "Rumor", caller = "Bone", secs = 20, fast = true})
+        G.bondHook({kind = "catch", by = "Rumor", enemy = "Foe", lure = {bait = "Bone", snares = {"Rumor"}}}, "Rumor")
+        table.remove(ns.bonds(d).calls, 1)
+        return table.concat({tostring(told.callanswered), tostring(told.wardensave), tostring(told.wardenarrive), tostring(told.lurecatch)}, "; ")
+    end
+    local got = lines()
+    check(got == "You answered Bone's Call to Arms: Foe is dead. 3 Souls; You saved Bone. 5 Souls; You reached Bone in 20 s. Fast response: 2 Souls; The Lure caught Foe. Killed by Rumor. 2 Souls", "paid: " .. got)
+    ns.soulRoom(s, "bonus", 1, 1, now); full = true
+    local held = s.held
+    got = lines()
+    check(s.held == held and got == "You answered Bone's Call to Arms: Foe is dead; You saved Bone; You reached Bone in 20 s; The Lure caught Foe. Killed by Rumor", "a full day pays nothing and says nothing of Souls: " .. got)
+    ns.soulMost, ns.soulsShut, s.times, s.best = was.most, was.shut, was.times, was.best
+    if s.room then s.room.n.bonus = nil end
+    G.notice, G.alert = was.notice, was.alert
+    -- The stamps on Bounties read as dates.
+    local b = {id = "J4", placer = "Morth", target = "Stampfoe", gold = 5, status = "Open", placedAt = ns.timestamp(now), expiresOn = "2099-01-01", claims = {x = {hunter = "Bone", killedAt = ns.timestamp(now), zone = "Durotar", witnesses = {}}}}
+    d.sightings = d.sightings or {}; d.sightings[ns.bountyName("Stampfoe")] = {by = "Bone", zone = "Durotar", at = ns.timestamp(now)}
+    local text = table.concat(G.bountyModernLines(b, G.today()), "\n")
+    d.sightings[ns.bountyName("Stampfoe")] = nil
+    local day = rumor.env.date("%d %b %H:%M", now)
+    check(text:find("Last seen in Durotar by Bone at " .. day, 1, true) and text:find("Killing blow by Bone in Durotar at " .. day, 1, true) and not text:find("000Z", 1, true), "a bounty's times read as dates: " .. text)
+    -- /bl warden opens the screen its words name.
+    G.openView("home"); G.wardenCmd("")
+    check(G.nav.view == "warroom", "/bl warden opens the War Room: " .. tostring(G.nav.view))
+    -- A poster's Bounty button follows the rank and the placing rule, and opens the form for one enemy.
+    local list, may = ns.blacklistNow, ns.canPlaceBounty
+    ns.blacklistNow = function() return {{name = "Gankor", reason = "Kills recruits"}} end
+    ns.canPlaceBounty = function() return false end
+    G.openView("wars"); pe.refresh()
+    check(G.blPosters[1].shown and not G.blPosters[1].bounty.shown, "no Bounty on a poster for who may not place one")
+    ns.canPlaceBounty = may; pe.refresh()
+    check(G.blPosters[1].bounty.shown, "and it comes back")
+    G.placeGuild = true
+    G.blPosters[1].bounty.scripts.OnClick(G.blPosters[1].bounty)
+    check(not G.placeGuild and G.placeWho.text == "Enemy player" and rumor.env.UDLBlackLedgerBountyTarget:GetText() == "Gankor", "a poster's Bounty is on that enemy, not on a guild of that name")
+    ns.blacklistNow = list
+    G.placeGuild = true
+    G.kosName:SetText("Gankor"); G.openView("worldpvp"); G.wpBounty.scripts.OnClick(G.wpBounty)
+    check(not G.placeGuild and G.placeWho.text == "Enemy player", "Place a bounty draws the form it will send: " .. tostring(G.placeWho.text))
+    G.kosName:SetText(""); rumor.env.UDLBlackLedgerBountyTarget:SetText("")
+    -- A Call to Arms from inside would ring late, so it is not sent. The key says why.
+    local E, lines, inside, call, printed = rumor.env, {}, rumor.env.IsInInstance, G.lastCall, rumor.env.print
+    G.lastCall, E.print = nil, function(t) lines[#lines+1] = tostring(t) end
+    E.IsInInstance = function() return true, "party" end
+    if d.calls then d.calls.rumor = nil end
+    E.UDLBlackLedger_CallToArms()
+    check(lines[1] == "Black Ledger: Guild messages wait in here, so nobody would hear you. Call outside" and G.lastCall == nil and not (d.calls and d.calls.rumor), "no Call to Arms from inside: " .. tostring(lines[1]))
+    E.IsInInstance = inside
+    E.UDLBlackLedger_CallToArms()
+    check(tostring(lines[2]):find("Call to arms sent to the guild", 1, true) and d.calls.rumor, "outside it goes: " .. tostring(lines[2]))
+    G.lastCall, E.print, d.calls.rumor = call, printed, nil
+    -- Escort duty: one you are too low for does not hide the next, and an ended one stays ended.
+    local list, send, took, lvl = d.escorts, G.esSend, nil, pe.roster.Rumor.level
+    d.escorts = {A = {id = "A", by = "Bone", from = "Orgrimmar", to = "Undercity", level = 58, at = now - 9, escorts = {}, state = "Open"},
+        B = {id = "B", by = "Ghoul", from = "Orgrimmar", to = "Undercity", level = 10, at = now - 5, escorts = {}, state = "Open"}}
+    G.esSend, pe.roster.Rumor.level = function(json) took = ns.decode(json).id end, 60
+    local ok, why = pcall(G.esWidgets[7].act or G.esWidgets[7].scripts.OnClick, G.esWidgets[7])
+    check(took == "B", "Take takes the one you may: " .. tostring(took) .. " " .. tostring(why))
+    G.esSend, pe.roster.Rumor.level = send, lvl
+    local function move(kind, who) return ns.receiveEscort(d, ns.decode(ns.buildEscortMove(who, "B", kind)), who, {Ghoul = {level = 10}, Rumor = {level = 60}}, "Rumor", now) end
+    check(move("take", "Rumor") == "escort-move" and move("cancel", "Ghoul") == "escort-done" and move("take", "Rumor") == nil and d.escorts.B.state == "Cancelled", "a late Take opens no ended escort: " .. d.escorts.B.state)
+    d.escorts = list
+    -- A guild written as <Guild> is that guild.
+    local war = ns.decode(ns.buildWarDeclare("Rumor", " <Silver Oath> ", "They camp recruits", "kills", 50, nil, now))
+    check(war.guild == "Silver Oath" and war.id == ("war-%d-silveroath"):format(now), "a war on <Silver Oath> is on Silver Oath: " .. war.guild)
+    local w = {wars = {x = {id = "x", guild = "Silver Oath", status = "Active", declaredAt = now, us = {total = 0}, them = {total = 0}, slain = {}}}}
+    check(ns.warOn(w, "<silver oath>") == w.wars.x and ns.warOn(w, "<>") == nil, "and a truce finds it")
+    G.openTab("home")
+end
 -- 0.247.0: text size, section cards, corner size and compact lists work on every screen.
 do
     local ns, G, db, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv.db, rumor.ns.panelEnv
