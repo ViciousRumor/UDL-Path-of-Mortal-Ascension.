@@ -436,6 +436,7 @@ function G.postModern()
         v.mBack.edge = ns.skinBox(v, v.mBack, "BACKGROUND", 2, "Edge"):Section()
         v.mKind = small(v, 10, 0, "Kind")
         v.mHost = small(v, 10, 0, "Your name shows as the host")
+        if v.mHost.SetJustifyH then v.mHost:SetJustifyH("LEFT") end
     end
     local C = ns.MODERN_COLORS
     local b = v.mBack

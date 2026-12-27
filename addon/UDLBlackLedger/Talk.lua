@@ -173,7 +173,9 @@ function ns.replyText(db, r)
     local text = own and own.text ~= "" and own.text or r.text
     if r.key ~= "nights" then return text end
     local nights = ns.nightsOn(db)
-    return nights and text .. " Guild nights: " .. nights .. "." or nil
+    local full = nights and text .. " Guild nights: " .. nights .. "." or nil
+    if full and #full > 255 then full = text .. " Nights: " .. nights .. "." end   -- 0.253.0: a chat line ends at 255 letters
+    return full
 end
 
 -- Past members. Inner Council's addons only: never in a guild message, a file of the project or the website ----------------------

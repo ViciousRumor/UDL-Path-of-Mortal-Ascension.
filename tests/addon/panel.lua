@@ -14928,6 +14928,12 @@ do
     check(ns.replyText(cd, rep[1]) == nil and ns.replyText(cd, rep[2]) == rep[2].text, "Our nights is hidden while Guild nights are off, and nothing else is")
     local j = ns.buildAdSetup("Rumor", "nights", {on = true, text = "Tuesday, 8 PM ET"}, now); ns.receiveAds(cd, j, ns.decode(j), "Rumor", "Rumor", r, now)
     check(ns.replyText(cd, rep[1]) == "We ride together on these nights. Guild nights: Tuesday, 8 PM ET.", "on, it carries them")
+    do
+        -- 0.253.0: the longest words of Inner Council and the longest nights still fit one chat line.
+        local x = {talk = {replies = {nights = {text = ("w"):rep(ns.TALK_REPLY_MAX), at = 1}}}, ads = {nights = {on = true, text = ("n"):rep(ns.NIGHTS_MAX)}}}
+        local line = ns.replyText(x, rep[1])
+        check(line and #line <= 255 and line:find(("n"):rep(ns.NIGHTS_MAX) .. ".", 1, true), "one chat line: " .. tostring(line and #line))
+    end
     local function reply(who, key, text, at) local x = ns.buildReply(who, key, text, at); return ns.receiveReply(cd, x, ns.decode(x), who, r, now) end
     check(reply("Rumor", "what", "We hunt.", now) and ns.replyText(cd, rep[2]) == "We hunt." and not reply("Hollow", "what", "Late", now - 1) and not reply("Morth", "what", "Mine", now + 1) and not reply("Rumor", "other", "x", now + 1)
         and not reply("Rumor", "ride", ("x"):rep(201), now + 1), "Inner Council edits them, the newest stands")
