@@ -2909,6 +2909,8 @@ do
     -- 0.253.0: a member who leaves the guild is out of it at once: no window, no trackers, no alerts, no commands.
     local G, env, oldPrint, printed = morth.ns.panel, morth.env, morth.env.print, {}
     local keep = {env.GetGuildInfo, env.IsInGuild, G.drawTrackers}
+    env.GetGuildInfo, env.IsInGuild = function() return "Undead Lords", "Knight", 2 end, function() return true end
+    G.applyGuildLock()
     local drawn = 0
     G.drawTrackers = function(...) drawn = drawn + 1 return keep[3](...) end
     env.print = function(t) printed[#printed+1] = tostring(t) end
@@ -2950,7 +2952,8 @@ do
     local pe, G = vigil.ns.panelEnv, vigil.ns.panel
     local d, seat = pe.db, nil
     for _, m in ipairs(guild) do if m.name == "Vigil-Forever" then seat = m end end
-    local rank, index, held, met, path = seat.rank, seat.index, d.udlRank, d.rankMet, d.path
+    local rank, index, held, met, path, book, seats = seat.rank, seat.index, d.udlRank, d.rankMet, d.path, d.rosterBook, d.seatList
+    d.seatList = nil   -- a sealed seat list without Vigil would give the Officer no standing
     local function at(guildRank, i, record, was) seat.rank, seat.index = guildRank, i; d.udlRank, d.rankMet = record, was; vigil.event("GUILD_ROSTER_UPDATE") return G.pathRank() end
     check(at("Recruit", 5, "Initiate") == "Initiate", "an admission counts before the guild rank follows")
     check(at("Initiate", 4, "Initiate") == "Initiate" and d.rankMet == "Initiate", "then the guild rank meets it")
@@ -2959,8 +2962,8 @@ do
     d.path = {rank = "Initiate", quests = {"UDL-I-0001"}, approvalReference = "x"}
     check(at("Squire", 3, "Squire") == "Squire" and G.walkedPath() == d.path, "a Squire walks their Path")
     check(at("Knight", 2, "Squire") == "Knight" and G.walkedPath() == nil, "a Knight set by hand walks no old Path")
-    check(at("Officer", 1, "Initiate") == "Inner Council" and G.walkedPath() == nil, "nor does an Officer")
-    seat.rank, seat.index, d.udlRank, d.rankMet, d.path = rank, index, held, met, path; vigil.event("GUILD_ROSTER_UPDATE")
+    check(at("Officer", 1, "Initiate") == "Inner Council" and G.walkedPath() == nil, "nor does an Officer: " .. tostring(G.pathRank()) .. " " .. tostring(G.walkedPath()))
+    seat.rank, seat.index, d.udlRank, d.rankMet, d.path = rank, index, held, met, path; d.seatList = seats; vigil.event("GUILD_ROSTER_UPDATE"); d.rosterBook = book
 end
 do
     -- 0.253.0: a sealed admission is not asked for again, and one who left and came back is.
@@ -10110,7 +10113,7 @@ do
         cv.sealPath.scripts.OnClick(cv.sealPath)
         check(#new() == 1 and re.status.text == "Your seal is on this already. It waits for the others under Seals", "a second press starts no second proposal: " .. tostring(re.status.text))
         local entry = new()[1]
-        entry.sealers = {Hollow = true}
+        entry.sealers = {Hollow = "Officer"}
         singleLine[2]:SetText("another reference")
         cv.sealPath.scripts.OnClick(cv.sealPath)
         check(#new() == 1 and select(2, rns.pathSealLine(rdb, "Vigil")) == 2, "another Officer's approval is the second seal on the same proposal")
