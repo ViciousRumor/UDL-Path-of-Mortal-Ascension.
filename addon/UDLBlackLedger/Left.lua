@@ -78,8 +78,13 @@ function ns.receiveLeftTake(db, json, record, sender, me, roster)
     local rank = roster[me] and roster[me].rank
     local b, k = ns.leftBook(db), low(record.name)
     if rank ~= "Knight" and rank ~= "Inner Council" and not b.members[k] then return nil, "not for you" end
-    if b.taken[k] then return nil, "taken already" end
-    b.taken[k] = {by = short(sender), name = short(record.name), at = tonumber(record.at) or 0, json = json}
+    -- 0.253.0: only a member can be taken. Two who take at once: the first stands on every addon.
+    local known = false
+    for name in pairs(roster) do if low(name) == k then known = true end end
+    if not known then return nil, "not a guild member" end
+    local old, at = b.taken[k], tonumber(record.at) or 0
+    if old and (old.at < at or old.at == at and low(old.by) <= low(sender)) then return nil, "taken already" end
+    b.taken[k] = {by = short(sender), name = short(record.name), at = at, json = json}
     return "newcomer-take", b.taken[k]
 end
 

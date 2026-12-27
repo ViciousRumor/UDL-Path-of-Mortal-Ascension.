@@ -25527,4 +25527,91 @@ do
     check(text:find("premade: Sign-up: Warsong Gulch", 1, true) and text:find("led by Duskhelm", 1, true), "the sign-up alert comes in practice: " .. text)
     PVE.close(rumor)
 end
+do
+    -- 0.253.0: what the third look at these rules found: whose word counts, and what one member may fill.
+    local ns, now = rumor.ns, rumor.ns.panelEnv.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}}
+    local d
+    local function hear(who, schema, f, by)
+        f.schema, f.version = schema, 1
+        f[by or "by"], f.at = f[by or "by"] or who, f.at or now
+        return ns.receive(d, ns.toJson(f), who, "Rumor", crew)
+    end
+    local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end; return n end
+    -- The Bone Deck: only the one who dealt the hand changes or closes it.
+    d = {}
+    local function rite(who, kind, f) f.kind, f.id = kind, f.id or "H"; return hear(who, "udl.bonerite", f) end
+    local function record(who, id) return rite(who, "record", {id = id, leader = who, place = "Deadmines", bosses = 40, minutes = 5, start = now}) end
+    check(rite("Morth", "hand", {cards = "chain", party = "Morth,Bone,Rumor", place = "Deadmines"}) == "rite-hand", "a hand is dealt")
+    check(rite("Bone", "hand", {cards = "coin", party = "Morth,Bone,Rumor", place = "Deadmines"}) == "rite-none" and ns.rites(d).hand.leader == "Morth", "nobody deals it over")
+    check(record("Bone") == nil and ns.rites(d).hand and #ns.rites(d).records == 0, "nor closes it, with Souls for bosses nobody killed")
+    check(record("Morth") == "rite-record" and not ns.rites(d).hand and #ns.rites(d).records == 1, "its leader closes it")
+    for i = 1, ns.RITE_LEADER_MOST + 5 do record("Bone", "B" .. i) end
+    check(#ns.rites(d).guild == ns.RITE_LEADER_MOST + 1 and ns.rites(d).guild[1].id == "B" .. ns.RITE_LEADER_MOST + 5 and ns.rites(d).guild[#ns.rites(d).guild].id == "H", "one leader fills a part of the list")
+    -- Witnesses: never the member themselves, and only one the log names.
+    d = {}
+    local function answer(who, id, member) return hear(who, "udl.witness-answer", {id = id, member = member or "Vigil", confirmed = true}, "witness") end
+    check(answer("Vigil", "L1") == nil and answer("Morth", "L1") == "witness-answer", "nobody is their own witness")
+    d.petitions = {x = {character = "Vigil"}}
+    for i = 1, ns.WITNESS_MOST + 5 do answer("Bone", "X" .. i, "Nobody" .. i) end
+    check(answer("Bone", "L1") == "witness-answer" and count(d.witness) < ns.WITNESS_MOST and d.witness["vigil|L1"].Bone and d.witness["vigil|L1"].Morth, "answers about nobody's evidence go: " .. count(d.witness))
+    do
+        local G, real = rumor.ns.panelEnv.G, ns.parseLogLines
+        local db = rumor.ns.panelEnv.db; local held = db.witness
+        ns.parseLogLines = function() return {{id = "L9", with = {"Morth", "Vigil"}}} end
+        local entry = {character = "Vigil", json = '{"evidence":"x"}'}
+        db.witness = {["vigil|L9"] = {Bone = true, Vigil = true}}; local other = G.proofStrength(entry)
+        db.witness = {["vigil|L9"] = {Morth = true}}; local named = G.proofStrength(entry)
+        db.witness, ns.parseLogLines = held, real
+        check(other ~= "witnessed" and named == "witnessed", "a proof is witnessed by one the log names: " .. tostring(other) .. ", " .. tostring(named))
+    end
+    -- Two Knights take a new member at once: the first stands, whichever is heard first.
+    for _, order in ipairs({{"Morth", "Hollow"}, {"Hollow", "Morth"}}) do
+        d = {}
+        for _, who in ipairs(order) do hear(who, "udl.newcomer-take", {name = "Bone", at = who == "Morth" and now - 5 or now}) end
+        check(ns.leftBook(d).taken.bone.by == "Morth", "the first take stands")
+    end
+    check(hear("Morth", "udl.newcomer-take", {name = "Nobody"}) == nil and count(ns.leftBook(d).taken) == 1, "a name that is no member is not taken")
+    -- A bonus needs a guildmate's word, and nobody turns that word to another run.
+    d = {}
+    local function phyl(who, f) return hear(who, "udl.phyl", f) end
+    phyl("Vigil", {what = "paid", id = "R1", bonus = 5, at = now - 700, with = "Morth"}); phyl("Morth", {what = "word", id = "R1", to = "Vigil", word = "ok"})
+    ns.tallyBook(d).members.morth = {name = "Morth", at = now}   -- was online since, so silence is no excuse
+    check(ns.phylUnproven(d, "Vigil", now) == 0, "a confirmed bonus counts")
+    phyl("Bone", {what = "word", id = "R1", to = "Ghoul", word = "no"})
+    check(ns.phylUnproven(d, "Vigil", now) == 0, "and still does after another's word")
+    ns.phylactery(d).words.R1 = {at = now, to = "vigil", by = {morth = "ok"}}; phyl("Bone", {what = "word", id = "R1", to = "Ghoul", word = "no"})
+    check(ns.phylUnproven(d, "Vigil", now) == 0, "also a word kept from 0.252.0")
+    for i = 1, ns.PHYL_MOST + 5 do phyl("Bone", {what = "word", id = "W" .. i, to = "Ghoul", word = "ok"}) end
+    check(count(ns.phylactery(d).words) <= ns.PHYL_MOST + 1 and ns.phylactery(d).words.R1.by.morth, "words end, and none of another member")
+    -- What one member may fill.
+    d = {}
+    for n = 1, 4 do
+        local f = {place = "Deadmines", bosses = {"Rhahk'Zor"}, secs = {900 - n}, at = now + n}
+        for i = 1, 20 do f.bosses[i + 1], f.secs[i + 1] = "Made up " .. n .. "." .. i, 100 end
+        check(hear("Bone", "udl.ghost", f) == "ghost", "times are heard")
+    end
+    check(count(ns.ghosts(d).Deadmines) == ns.GHOST_ODD + 1 and ns.ghosts(d).Deadmines["Rhahk'Zor"].s == 896 and ns.ghosts(d).Deadmines["Made up 4.1"], "made-up bosses end, a real one stays")
+    for i = 1, ns.AVOID_NAMES + 5 do hear("Bone", "udl.avoid", {name = "Foe" .. string.char(97 + math.floor(i / 26), 97 + i % 26), reason = "x", at = now - i}) end
+    check(count(ns.avoidBook(d).shared) == ns.AVOID_NAMES and ns.avoidBook(d).shared.foeab, "names to avoid end: " .. count(ns.avoidBook(d).shared))
+    for i = 1, ns.MERCY_ENDS + 5 do hear("Bone", "udl.mercy-end", {enemy = "Foe" .. i, at = now - i}) end
+    check(count(ns.mercyBook(d).ends) == ns.MERCY_ENDS and ns.mercyBook(d).ends["foe1|bone"], "ends of mercy end: " .. count(ns.mercyBook(d).ends))
+    local function hunt(who, id, from) return hear(who, "udl.hunt-list", {id = id, place = "Anywhere", title = "x", from = from, to = from + 3600, list = ""}) end
+    for i = 1, ns.HUNT_UNKNOWN + 5 do hunt("Bone", "HU" .. i, now - 7200 - i) end
+    check(count(ns.hunts(d)) == ns.HUNT_UNKNOWN and ns.hunts(d).HU1 and hunt("Ghoul", "HG", now - 90000) == "hunt", "hunts nobody planned end, another member's is heard: " .. count(ns.hunts(d)))
+    d.events = {EV = {id = "EV", kind = ns.HUNT_KIND, from = now - 990000, to = now - 986400, place = "Anywhere"}}
+    check(hunt("Bone", "EV", now - 990000) == "hunt" and ns.hunts(d).EV, "one on the Calendar always")
+    for i = 1, ns.VOUCH_MOST + 5 do hear("Morth", "udl.vouch", {forName = "Vigil", role = "tank", place = "Place " .. i, on = true, pid = ns.nameId("Morth"), at = now - i}) end
+    local slots = select(2, next(ns.pvePart(d, "vouches"))) or {}
+    check(count(slots) == ns.VOUCH_MOST and slots["tank|Place 1"], "vouches end: " .. count(slots))
+    for i = 1, 105 do hear("Bone", "udl.day-ready", {day = "Day " .. i, yes = true, role = "Tank", at = now - i}) end
+    check(count(ns.pvePart(d, "dayready")) == 100 and ns.pvePart(d, "dayready")["Day 1"], "answers for a day end: " .. count(ns.pvePart(d, "dayready")))
+    for i = 1, 55 do hear("Bone", "udl.quest-help", {title = "Quest " .. i, place = "Durotar", at = now - i}) end
+    check(count(ns.pvePart(d, "helpasks")) == 50 and ns.pvePart(d, "helpasks")["bone|" .. ns.unlockKey("Quest 1")], "asks for quest help end: " .. count(ns.pvePart(d, "helpasks")))
+    -- A fight counts in a week there was.
+    for i = 1, 5 do hear("Bone", "udl.war-event", {kind = "kill", enemy = "Foe", zone = "Durotar", week = "Week " .. i, at = ns.timestamp(now - i)}) end
+    hear("Bone", "udl.war-event", {kind = "kill", enemy = "Foe", zone = "Durotar", week = ns.weekKey(now - 7 * 86400), at = ns.timestamp(now - 9)})
+    local weeks = ns.guildWar(d).enemies.Foe.week
+    check(count(weeks) == 2 and weeks[ns.weekKey(now)].weKilled == 5 and weeks[ns.weekKey(now - 7 * 86400)].weKilled == 1, "no made-up week: " .. count(weeks))
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -221,6 +221,7 @@ end
 -- Records ----------------------------------------------------------------------------------------------------------------------
 -- ask: the holder's run. word: a guildmate's answer, heard by all. paid: the bonus, so every addon can check it.
 ns.PHYL_WORDS = {ok = true, died = true, no = true}
+ns.PHYL_MOST = 200            -- words kept of one member
 ns.addPveRecord("udl.phyl", {feature = "phylactery", keep = ns.PHYL_SEEN, heard = "phylHeard", id = function(r) return r.what .. tostring(r.id) .. tostring(r.to or "") end,
     take = function(db, r, ctx)
         local id, p = tostring(r.id or ""):sub(1, 60), ns.phylactery(db)
@@ -233,7 +234,16 @@ ns.addPveRecord("udl.phyl", {feature = "phylactery", keep = ns.PHYL_SEEN, heard 
             if not ns.PHYL_WORDS[r.word or ""] or low(r.to) == low(ctx.who) then return nil, "no such word" end
             local w = p.words[id] or {at = ctx.now, by = {}}
             p.words[id] = w
-            w.to = low(r.to); w.by[low(ctx.who)] = r.word
+            -- 0.253.0: each word names its own runner, so nobody turns another's word away from them.
+            w.tos = w.tos or {}
+            for by in pairs(w.by) do w.tos[by] = w.tos[by] or w.to end
+            local mine = low(ctx.who)
+            w.to = w.to or low(r.to); w.tos[mine], w.by[mine] = low(r.to), r.word
+            local rows = {}
+            for i, x in pairs(p.words) do
+                if x.by[mine] then rows[#rows+1] = {at = x.at, key = i, drop = function() x.by[mine] = nil; if not next(x.by) then p.words[i] = nil end end} end
+            end
+            ns.newestStay(rows, ns.PHYL_MOST)
             if p.now and p.now.id == id and p.now.state == "done" and ns.sameName(r.to, ctx.me) and p.now.mates[low(ctx.who)] then
                 p.now.words[low(ctx.who)] = {word = r.word, at = ctx.now}
             end
@@ -255,7 +265,7 @@ function ns.phylUnproven(db, who, now)
     for id, x in pairs(p.payouts) do
         if ns.sameName(x.who, who) and now - x.at > 600 then
             local w, good = p.words[id], false
-            if w and w.to == low(who) then for by, word in pairs(w.by) do if word == "ok" and by ~= low(who) then good = true end end end
+            for by, word in pairs(w and w.by or {}) do if word == "ok" and by ~= low(who) and (w.tos and w.tos[by] or w.to) == low(who) then good = true end end
             local mate = not good and x.with and ns.tallyBook(db).members[low(x.with)]
             local silent = x.with and ns.sameName(x.with, who) == false and not (mate and mate.at > x.at + 600)
             if not good and not (silent and now - x.at < 7 * 86400) then n = n + x.bonus end

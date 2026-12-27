@@ -318,7 +318,8 @@ function G.proofStrength(entry)
     local logged = ns.parseLogLines(evidence)
     for _, item in ipairs(logged) do
         local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
-        for _, answer in pairs(answers) do if answer == true then return "witnessed" end end
+        -- 0.253.0: only the word of one the log names, never the member's own.
+        for _, name in ipairs(item.with) do if answers[name] == true and not ns.sameName(name, entry.character) then return "witnessed" end end
     end
     for _ in pairs(ns.parseMatches(evidence)) do return "matched" end
     if #logged > 0 then return "log only" end
