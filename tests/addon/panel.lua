@@ -15640,6 +15640,19 @@ do
     local e, who = MG.lastDrill()
     check(e and e.id == "a" and who[1] == "Vigil", "not one to come and not a cancelled one: " .. tostring(e and e.id))
 
+    -- Guild battles: called off is the last word in either order, and the writer hears the answer.
+    local b = {id = "gb-1-x", by = "Rumor", guild = "Silver Oath", zone = "Ashenvale", map = 0, x = 0, y = 0, radius = 0, when = "2099-01-02 20:00", start = clock + 5000, minutes = 60, team = 10, rules = "", status = "Challenge", at = clock}
+    local yes, off = ns.copyTable(b), ns.copyTable(b)
+    yes.status, yes.accepter, yes.at, off.status, off.at = "Accepted", "Grave", clock + 9, "Off", clock + 5
+    for _, order in ipairs({{yes, off}, {off, yes}}) do
+        local d = {}
+        ns.receiveBattle(d, ns.decode(ns.buildBattle(b, "Rumor")), "Rumor", R, clock)
+        for _, x in ipairs(order) do ns.receiveBattle(d, ns.decode(ns.buildBattle(x, "Grave")), "Grave", R, clock) end
+        check(d.guildBattles[b.id].status == "Off", "called off, whichever comes first")
+    end
+    rdb.guildBattles = {[b.id] = yes}; heard = {}; RG.onBattle("battle", b.id)
+    check(#heard == 1 and heard[1]:find("^battlenew: <Silver Oath> accepted our guild battle"), "who wrote the challenge hears that another marked it accepted")
+
     for c, k in pairs(kept) do
         local G = c.ns.panel
         G.alert, G.questInvite, c.env.game.inInstance, c.env.game.kind = k.alert, k.invite, k.inside, k.kind
