@@ -26159,7 +26159,9 @@ do
     -- 0.253.0: log out during a sample pressed twice: your own records are what is saved, and the queue is kept.
     local ns, G, e, db = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv, rumor.env.UDLBlackLedgerCharDB
     local function press(key) for _, t in ipairs(ns.TESTS) do if t.key == key then t.run() end end end
+    G.samplesBack()   -- a sample an earlier block left showing is not this member's own list
     local real = ns.sights(db)
+    check(not real.dawnbrand, "the list to keep is the member's own")
     press("sightings"); press("sightings"); press("needs"); press("people")
     check(db.sights ~= real and ns.pvePart(db, "needs")["sample#1"] and ns.rulings(db).sample1, "the samples stand")
     e.courier.broadcast('{"schema":"udl.notice","text":"left"}')
