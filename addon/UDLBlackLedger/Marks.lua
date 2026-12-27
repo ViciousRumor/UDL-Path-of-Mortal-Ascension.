@@ -291,20 +291,20 @@ ns.SPLASH_REPAIR = 30           -- percent: a lower piece is worth a line
 ns.SPLASH_BAGS = 4              -- free slots: fewer is worth a line
 -- Tip of the day: one a day, in turn. Each opens the screen it is about.
 ns.SPLASH_TIPS = {
-    {"Home shows What should I do now: your best next step in one line", nil},
+    {"Home shows your next step in one line", nil},
     {"A Call to Arms from World PvP tells the whole guild where you fight", "worldpvp"},
     {"Kill on Sight warns every member when someone who killed one of us is near", "intel"},
     {"Kills within 15 minutes of each other build a combo, up to five times the Souls", "souls"},
     {"Lock a Bone Deck hand at the dungeon door for more Souls from the run", "bonedeck"},
     {"Keep all of today's Whispers to grow your streak", "whispers"},
     {"The Guild map shows guildmates in your zone and where enemies were seen", "guildmap"},
-    {"A bounty is claimed when the target dies with you targeting them", "bounties"},
+    {"Killed a bounty target? Press Sacrifice to Myrkul within two minutes to claim it", "bounties"},
     {"Looking for group lists guildmates who need the same dungeon", "lfg"},
     {"Every alert has its own sound, banner and voice in Settings, Alert center", "settings"},
     {"Streamer mode hides member names. /bl streamer turns it on or off", "settings"},
     {"Each nameplate mark has its own icon, size and place in Settings", "settings"},
     {"The Calendar lists guild events. Sign up so the leader can plan", "calendar"},
-    {"The War Room shows who holds the Crown of Bones and where the Blood Moon rises", "warroom"},
+    {"The War Room shows who holds the Crown of Bones and whether a Blood Moon is up", "warroom"},
 }
 function ns.splashTip(day)
     local t = ns.SPLASH_TIPS[(math.floor(tonumber(day) or 0) % #ns.SPLASH_TIPS) + 1]
