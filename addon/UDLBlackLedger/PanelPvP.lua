@@ -6484,6 +6484,7 @@ function G.practiceTalk()
         G.recruitTab = "interested"
         if step == "whisper" then
             b.people, b.asked = {}, {}
+            roster.Krag, roster.Wulfgar = nil, nil   -- 0.253.0: a second walk meets them as strangers again
             ns.adBook(db).last = now
             G.talkHeard("Krag", "Warrior")
             line = "Krag, a stranger, whispered you after your ad. The box asks once: add them to Interested?"

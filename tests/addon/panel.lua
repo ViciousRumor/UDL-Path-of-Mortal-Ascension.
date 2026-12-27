@@ -14739,6 +14739,26 @@ do
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 do
+    -- 0.253.0: practice walks one after another. Talk took Krag into the guild, and play then failed with an error.
+    local RP, slash = rumor.ns.panel, rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice"); slash("practice graveth")
+    for _ = 1, 7 do check(RP.practiceSlash("talk"), "practice talk walks") end
+    check(rumor.ns.panelEnv.roster.Krag, "talk ends with Krag in the practice guild")
+    for i, want in ipairs({"has the healer's seat", "told to invite Krag", "asks once"}) do
+        local ok, why = RP.practiceSlash("play")
+        check(ok and tostring(why):find(want, 1, true), "play after talk, step " .. i .. ": " .. tostring(why))
+    end
+    RP.askNow = nil
+    check(RP.practiceSlash("talk") and not rumor.ns.panelEnv.roster.Krag and RP.askNow, "a second talk asks about Krag again")
+    -- Rise together walked with the steps of Rise again, so every step was the countdown.
+    slash("practice mournel")
+    for i, want in ipairs({"fell in one place", "released and run", "all three are back", "the countdown runs"}) do
+        local ok, why = RP.practiceSlash("rise")
+        check(ok and tostring(why):find(("Step %d of 4"):format(i), 1, true) and tostring(why):find(want, 1, true), "practice rise " .. i .. ": " .. tostring(why))
+    end
+    slash("practice end")
+end
+do
     -- 0.159.0: recruiting, step 4: Stay (Stay.lua), rule by rule.
     local ns = vigil.ns
     local function score(with, friends) return ns.weekScore(ns.weekNames(with), ns.weekNames(friends)) end
@@ -23739,6 +23759,8 @@ end
         check(#KEYS == 15, "15 screens open with a list")
         for _, f in ipairs(FIELDS) do db[f] = {} end
         bk.log, bk.bans = {}, {}
+        local knights = pe.G.RANK_SCREENS.examine
+        pe.G.RANK_SCREENS.examine = nil   -- Examinations is a Knight's screen. Its list is measured here all the same
         for _, key in ipairs(KEYS) do
             local P = open(key)
             if key ~= "operations" and key ~= "activities" and key ~= "ranks" and key ~= "rosterbook" then
@@ -23820,6 +23842,7 @@ end
         check(P.rows[1]:IsShown() and not P.rows[2]:IsShown() and P.rows[1].acts[1]:GetText() == "Open", "Judged shows the one judged deed")
         P.pills[1].scripts.OnClick(P.pills[1])
         for _, key in ipairs({"watch", "service", "decree", "membernotes", "postnotice", "reviews", "blooding"}) do open(key) end
+        pe.G.RANK_SCREENS.examine = knights
         for _, f in ipairs(FIELDS) do db[f] = was[f] end
         bk.log, bk.bans = wasLog, wasBans
         G.practice, G.lsOpen, G.lsAt = wasPractice, nil, nil

@@ -3441,6 +3441,7 @@ function G.practicePlay()
         for i, e in ipairs(G.events()) do if e.id == id then G.event, G.calLastEvent = i, nil end end
     end
     local function guest(minutes) event(minutes); if #ns.guestsOf(db, id) == 0 then local json = ns.buildGuest(me, id, "Krag", "Healer", G.serverNow()); ns.receiveGuest(db, json, ns.decode(json), me, roster, G.serverNow()) end end
+    roster.Krag = nil   -- 0.253.0: an earlier practice walk may have taken Krag into the guild. Here Krag is a stranger
     local ok, err = pcall(function()
         if step == "guest" then
             db.guests = nil
