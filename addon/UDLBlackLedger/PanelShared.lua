@@ -2235,6 +2235,9 @@ function G.fitRow(item, height)
 end
 
 function sealMessage(what)
+    local joined = G.sealJoined
+    G.sealJoined = nil
+    if joined then return what .. " was proposed already. " .. joined end
     return what .. " proposed. It takes effect once the Arch Lich and two Officers have sealed it under Seals."
 end
 

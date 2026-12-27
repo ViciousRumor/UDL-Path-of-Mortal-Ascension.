@@ -275,6 +275,7 @@ function G.practiceClicks()
             local rec = ns.newProof(db, {questId = pick, questName = ns.catalog[pick].name, character = me, rank = P.as.rank}, time(), "jpg")
             ns.finishProof(db, rec.id, true)
             line = "proof is saved for " .. ns.catalog[pick].name .. ". Open on Waiting for you shows its evidence page"
+        elseif P.as.rank == "Initiate" or P.as.rank == "Squire" then line = "this needs an approved Path, and yours is not approved yet"
         else line = "this needs an approved Path. Play a practice Initiate or Squire to see it" end
     elseif step == "ground" then
         P.party = nil
