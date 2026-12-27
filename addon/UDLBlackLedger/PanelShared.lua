@@ -6273,6 +6273,14 @@ end
 
 -- /blackledger practice [character or rank | end | reset | enemy | kill | death | mate]
 function G.practiceSlash(rest)
+    -- 0.264.0: a walk that stops on a rule answers with that rule, in words. Before, it could show a Lua error.
+    local ran, ok, why = pcall(G.practiceSlashRun, rest)
+    if ran then return ok, why end
+    why = G.pveWords(ok)
+    print("|cffbb9a6eBlack Ledger:|r " .. why)
+    return false, why
+end
+function G.practiceSlashRun(rest)
     rest = tostring(rest or ""):lower()
     if not G.practiceShown() then
         local why = "Practice mode is off. Settings, Practice turns it on. For Inner Council"

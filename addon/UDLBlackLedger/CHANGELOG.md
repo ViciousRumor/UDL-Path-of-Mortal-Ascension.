@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.264.0
+- **A practice command never shows a Lua error.** `/bl practice calls` did, inside a dungeon. It now says Leader calls work in the open world only.
+- Any practice command that stops on a rule now answers with that rule, in words.
+- `/bl practice heard` names 24 kinds of record as members know them. Bone Deck, not Bonerite.
+
 ## 0.263.0
 - **More lines tell the truth inside a dungeon.** Guild messages wait in there. Ten lines said the guild knew already. Now they end with The guild is told when you leave, or after the fight.
 - They are: the Blood Moon, sparing an enemy, Kill on Sight, the guild rally point, Ask the guild, the guild setup, and four more.

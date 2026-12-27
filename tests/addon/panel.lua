@@ -30565,4 +30565,90 @@ do
     re.GetGuildInfo, re.IsInGuild, re.game.inInstance, re.game.kind = keep.info, keep.inGuild, keep.inside, keep.kind
     if re.UDLBlackLedgerFrame.shown ~= keep.shown then re.SlashCmdList.UDLBLACKLEDGER("") end
 end
+do
+    -- 0.264.0: every practice word, typed to its end as every practice character, answers in plain words.
+    local RP, rdb, re, rns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, rumor.env, rumor.ns
+    local function typed(words)
+        local at, out = #re.printed, {}
+        local ran, ok, line = pcall(re.SlashCmdList.UDLBLACKLEDGER, "practice " .. words)
+        for i = at + 1, #re.printed do out[#out+1] = tostring(re.printed[i]) end
+        if not ran then return nil, "ERROR " .. tostring(ok), table.concat(out, "\n") end
+        return ok, tostring(line), table.concat(out, "\n")
+    end
+    local keep = {zone = re.game.zone, party = re.game.party, features = rns.copyTable(rdb.ui.features), mode = rdb.ui.practiceMode, shown = re.UDLBlackLedgerFrame.shown,
+        store = re.UDLBlackLedgerPracticeDB, lfgKind = rdb.ui.lfgKind, info = re.GetGuildInfo, inGuild = re.IsInGuild, inside = re.game.inInstance, kind = re.game.kind}
+    re.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    re.IsInGuild = function() return true end
+    re.game.inInstance, re.game.kind = false, nil
+    rdb.ui.features = {}
+    if not RP.practiceShown() then RP.practiceSwitch() end
+    if RP.practice then typed("end") end
+    typed("reset")
+    local words = {}
+    for w in pairs(rns.PRACTICE_WALKS) do words[#words+1] = w end
+    for _, w in ipairs({"enemy", "kill", "kos", "call", "run", "premade", "gather", "battle", "fill", "unfinished", "bringme", "jobs", "rise", "loot", "camp", "sights", "danger", "mail", "pvpcards",
+        "queue", "blind", "strike", "runswith", "calls", "capped", "newcomer", "spare", "totals", "meet", "talk", "play", "stay", "journey", "death"}) do words[#words+1] = w end
+    table.sort(words)
+    local function odd(t)
+        t = tostring(t)
+        return t:find("ERROR ", 1, true) or t:find("attempt to", 1, true) or t:find("%.lua:%d") or t:find("table: ", 1, true) or t:find("function: ", 1, true) or t:find("%f[%a]nil%f[%A]")
+            or t:find("%%[sd]") or t:find("%.%.") or t:find(" %.") or t:find("\194\183", 1, true) or t:find("\226\128[\147\148\166]") or t:find("\226\134\146", 1, true)
+    end
+    -- As the Officer, outside and then inside a dungeon, where guild messages are held.
+    local bad, n = {}, 0
+    for _, where in ipairs({"outside", "inside"}) do
+        typed("reset"); typed("officer")
+        if where == "inside" then typed("inside") end
+        for _, w in ipairs(words) do
+            if w ~= "inside" then
+                local last
+                for _ = 1, where == "inside" and 4 or 10 do
+                    local ok, line, all = typed(w)
+                    n = n + 1
+                    for _, t in ipairs({line, all}) do if odd(t) and #bad < 6 then bad[#bad+1] = where .. " " .. w .. ": " .. t:gsub("\n", " // "):sub(1, 300) end end
+                    if line == last then break end
+                    last = line
+                end
+                if not RP.practice then typed("officer"); if where == "inside" then typed("inside") end end
+            end
+        end
+    end
+    check(#bad == 0 and n > 200, "0.264.0: " .. n .. " practice commands as the Officer, outside and inside a dungeon, answer in plain words: " .. table.concat(bad, " | "))
+    -- With every feature switched off, each word still answers in plain words.
+    typed("reset"); typed("end")
+    for _, f in ipairs(rns.FEATURES) do if f.key ~= "practiceworld" then rns.setFeature(rdb.ui, f.key, false) end end
+    if not RP.practiceShown() then print("XPLORE practice hidden with all off") end
+    bad, n = {}, 0
+    typed("knight")
+    for _, w in ipairs(words) do
+        for _ = 1, 2 do
+            local ok, line, all = typed(w)
+            n = n + 1
+            for _, t in ipairs({line, all}) do if odd(t) and #bad < 6 then bad[#bad+1] = w .. ": " .. t:gsub("\n", " // "):sub(1, 300) end end
+        end
+        if not RP.practice then typed("knight") end
+    end
+    check(#bad == 0 and n > 150, "0.264.0: " .. n .. " practice commands with every feature off answer in plain words: " .. table.concat(bad, " | "))
+    typed("reset"); typed("end")
+    rdb.ui.features = {}
+    -- What a guildmate got is named as a member knows it.
+    typed("reset"); typed("squire"); typed("mate off")
+    for _ = 1, 3 do typed("dungeon") end
+    local _, _, heard = typed("heard knight")
+    check(heard:find("Bone Deck: ", 1, true) and not heard:find("Bonerite", 1, true), "0.264.0: heard names a Bone Deck record by its name: " .. heard:gsub("\n", " // "):sub(1, 300))
+    typed("reset"); typed("officer"); typed("inside")
+    local okc, linec = typed("calls")
+    check(okc == false and linec == "Leader calls work in the open world only. Leave the dungeon first.", "0.264.0: inside a dungeon the calls walk says why it does not run: " .. tostring(linec))
+    typed("inside off")
+    check(rns.practiceGotLine(nil, {schema = "udl.bloodmoon", kind = "start"}) == "Blood Moon: start" and rns.practiceGotLine(nil, {schema = "udl.lastword", enemy = "Thornbite"}) == "The last word: Thornbite"
+        and rns.practiceGotLine(nil, {schema = "udl.escort", from = "Durotar"}) == "Escort", "0.264.0: and other records too, while a plain word stays as it was")
+    if RP.practice then RP.endPractice() end
+    typed("reset")
+    RP.boxHide()
+    if RP.groupFrame then RP.groupFrame:Hide() end
+    rdb.ui.features, rdb.ui.practiceMode, rdb.ui.lfgKind = keep.features, keep.mode, keep.lfgKind
+    re.game.zone, re.game.party, re.UDLBlackLedgerPracticeDB = keep.zone, keep.party, keep.store
+    re.GetGuildInfo, re.IsInGuild, re.game.inInstance, re.game.kind = keep.info, keep.inGuild, keep.inside, keep.kind
+    if re.UDLBlackLedgerFrame.shown ~= keep.shown then re.SlashCmdList.UDLBLACKLEDGER("") end
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
