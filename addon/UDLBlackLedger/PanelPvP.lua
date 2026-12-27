@@ -4405,7 +4405,7 @@ function G.spShow(given, again)
 end
 
 function G.spTick()
-    if not (db and db.ui and me) then return end
+    if not (db and db.ui and me) or G.guildGone then return end
     local now = time()
     G.spStart = G.spStart or now
     -- When this character was last in the game, for Since you were away. Read once, then kept fresh.

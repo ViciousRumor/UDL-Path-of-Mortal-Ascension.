@@ -4969,7 +4969,7 @@ end
 
 function G.loginCheck()
     G.applyGuildLock()
-    if not (db and db.ui and db.ui.openOnLogin) or frame:IsShown() then return end
+    if not (db and db.ui and db.ui.openOnLogin) or G.guildGone or frame:IsShown() then return end
     local total = 0
     for _, n in pairs(G.badgeCounts()) do total = total + n end
     if total > 0 then
@@ -5251,7 +5251,7 @@ function G.ezCheckLines(out)
 end
 
 function G.ezTick()
-    if not (db and db.ui and me) then return end
+    if not (db and db.ui and me) or G.guildGone then return end
     local now = time()
     if (G.ezTickAt or 0) > now - 5 then return end
     G.ezTickAt = now
@@ -5957,6 +5957,7 @@ function G.applyGuildLock()
     end
     -- 0.253.0: the trackers go with it, and come back with the guild.
     if changed and G.drawTrackers then pcall(G.drawTrackers) end
+    if changed then pcall(G.piecesDraw) end
 end
 
 -- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.

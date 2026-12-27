@@ -2924,6 +2924,33 @@ do
     env.GetGuildInfo, env.IsInGuild, G.drawTrackers, env.print = keep[1], keep[2], keep[3], oldPrint
 end
 do
+    -- 0.253.0: in another guild its roster is never read, the pill goes, and no window or line opens by itself.
+    local G, env, pe = morth.ns.panel, morth.env, morth.ns.panelEnv
+    local db, keep = pe.db, {env.GetGuildInfo, G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow, env.UDLBlackLedgerFrame.shown}
+    local called, news = 0, #(db.news or {})
+    G.loginLine = function() called = called + 1 end
+    G.spShow = function() called = called + 1 return {} end
+    table.insert(guild, {name = "Boneman-Forever", rank = "Member", index = 3, online = true})
+    env.UDLBlackLedgerFrame:Hide()
+    env.GetGuildInfo = function() return "Bone Lords", "Member", 3 end
+    pe.refreshRoster()
+    check(next(pe.roster) == nil and #(db.news or {}) == news and not (db.knownMembers or {}).boneman, "another guild's roster is not read, and none of its members reach the news")
+    G.applyGuildLock()
+    check(not G.miniBar.shown, "the pill is gone outside the guild")
+    G.onLauncherClick("RightButton")
+    check(not (G.menuPiece and G.menuPiece.shown) and not env.UDLBlackLedgerFrame.shown, "and a right click on the minimap button opens no menu")
+    pe.roster = {Morth = {rank = "Officer", index = 1}}   -- a roster read before the game named the guild
+    G.ezLogin, G.ezTickAt, G.ezStart, G.spTried, G.spStart = nil, nil, 1, nil, 1
+    G.ezTick(); G.spTick()
+    check(called == 0 and not G.ezLogin and not G.spTried, "no login line, question or splash outside the guild")
+    table.remove(guild)
+    env.GetGuildInfo = keep[1]
+    G.applyGuildLock(); pe.refreshRoster()
+    check(pe.roster.Morth and G.miniBar.shown, "back in the guild the roster and the pill are back")
+    G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow = keep[2], keep[3], keep[4], keep[5], keep[6]
+    if keep[7] then env.UDLBlackLedgerFrame:Show() end
+end
+do
     -- 0.253.0: a rank that goes takes its open screen along, also when the screen was kept from before a reload.
     local pe, G = hollow.ns.panelEnv, hollow.ns.panel
     local seat
