@@ -13,10 +13,22 @@ local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "
 local function base(name) return (tostring(name or ""):gsub("%-.*$", "")):lower() end
 ns.bountyName = base
 
+-- 0.253.0: what waits for a bounty that is not here yet. One member fills only so much of it.
+ns.BOUNTY_WAIT_MOST, ns.BOUNTY_WAIT_DAYS, ns.BOUNTIES_MOST, ns.SIGHTINGS_MOST = 100, 14, 200, 100
 local function hold(db, bountyId, json, sender)
     db.bountyPending = db.bountyPending or {}
+    local n, clock = 0, ns.kosClock()
+    for id, waiting in pairs(db.bountyPending) do
+        for i = #waiting, 1, -1 do
+            local item = waiting[i]
+            item.at = item.at or clock
+            if clock - item.at > ns.BOUNTY_WAIT_DAYS * 86400 then table.remove(waiting, i) elseif ns.sameName(item.sender, sender) then n = n + 1 end
+        end
+        if #waiting == 0 then db.bountyPending[id] = nil end
+    end
+    if n >= ns.BOUNTY_WAIT_MOST or #bountyId > 120 then return nil, "too many wait" end
     local list = db.bountyPending[bountyId] or {}
-    if #list < 20 then list[#list+1] = {json = ns.minify(json), sender = sender} end
+    if #list < 20 then list[#list+1] = {json = ns.minify(json), sender = sender, at = clock} end
     db.bountyPending[bountyId] = list
     return "bounty-waiting", bountyId
 end
@@ -170,13 +182,22 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
             and roster[sender] and roster[sender].rank == "Inner Council"
         if not (byPlacer or byCouncil) then return nil, "only the placer posts or withdraws a bounty" end
         local old = db.bounties[record.id]
+        -- 0.253.0: real dates only.
+        if not record.placedAt:find("^%d%d%d%d%-%d%d%-%d%dT") or not record.expiresOn:find("^%d%d%d%d%-%d%d%-%d%d$") then return nil, "invalid bounty" end
         if old and not ns.sameName(old.placer, record.placer) then return nil, "bounty belongs to someone else" end
         if not old and byPlacer and not ns.canPlaceBounty(db, roster[sender] and roster[sender].rank, record.placedAt) then
             return nil, "only Knights and Inner Council place bounties"
         end
         if old and old.status ~= "Open" and record.status == "Open" then return nil, "bounty is closed" end
         if old and old.updatedAt >= record.updatedAt and not (record.status ~= "Open" and old.status == "Open") then return "bounty", record.id end
-        local keep = old or {}
+        -- 0.253.0: what was promised stays. A bounty sent again closes it and changes nothing else.
+        if old then
+            if record.status == "Open" then return "bounty", record.id end
+            old.json, old.status, old.updatedAt = ns.minify(json), record.status, record.updatedAt
+            old.closedBy = type(record.closedBy) == "string" and record.closedBy or nil
+            return "bounty", record.id
+        end
+        local keep = {}
         keep.json, keep.id, keep.placer, keep.target, keep.reason = ns.minify(json), record.id, record.placer, record.target, type(record.reason) == "string" and record.reason or nil
         keep.gold, keep.placedOn, keep.expiresOn, keep.status = record.gold, record.placedOn, record.expiresOn, record.status
         keep.closedBy = type(record.closedBy) == "string" and record.closedBy or nil
@@ -186,6 +207,12 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         keep.revenge = rg and rg >= 1 and rg <= ns.BOUNTY_MAX_GOLD and math.floor(rg) or nil
         keep.victim = keep.revenge and type(record.victim) == "string" and record.victim or nil
         db.bounties[record.id] = keep
+        local rows = {}
+        for id, b in pairs(db.bounties) do
+            if not b.auto and ns.sameName(b.placer, record.placer) then rows[#rows+1] = {at = b.placedAt, key = id, drop = function() db.bounties[id] = nil end} end
+        end
+        ns.newestStay(rows, ns.BOUNTIES_MOST)
+        if not db.bounties[record.id] then return nil, "too many bounties" end
         -- Claims, confirmations or payment that arrived before the bounty itself.
         replay(db, record.id, me, roster, today)
         return "bounty", record.id
@@ -208,12 +235,16 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         if b.status ~= "Open" and not b.auto then return nil, "bounty is closed" end
         b.claims = b.claims or {}
         if b.claims[record.id] then return "bounty-claim", record.id end
+        -- 0.253.0: one claim for each hunter, for a kill on a real date before the bounty ran out.
+        if record.id:lower() ~= (b.id .. "|" .. tostring(record.hunter)):lower() then return nil, "invalid claim" end
+        if not record.killedAt:find("^%d%d%d%d%-%d%d%-%d%dT") then return nil, "invalid claim" end
+        if not b.auto and record.killedAt:sub(1, 10) > ns.shiftDay(b.expiresOn, 1) then return nil, "the bounty had run out" end
         local witnesses = {}
-        for _, w in ipairs(type(record.witnesses) == "table" and record.witnesses or {}) do witnesses[base(w)] = false end
+        for i, w in ipairs(type(record.witnesses) == "table" and record.witnesses or {}) do if i <= 40 then witnesses[base(w)] = false end end
         b.claims[record.id] = {json = ns.minify(json), hunter = record.hunter, killedAt = record.killedAt, zone = record.zone,
             witnesses = witnesses, source = record.source}
-        -- The first kill claims the bounty.
-        if not b.claim or record.killedAt < b.claims[b.claim].killedAt then b.claim = record.id end
+        -- The first kill claims the bounty. 0.253.0: once its gold is paid, the paid claim stands.
+        if not b.claim or not b.paid and record.killedAt < b.claims[b.claim].killedAt then b.claim = record.id end
         -- 0.142.0: an automatic bounty closes here, and the next kill on a member opens the next one (Strikes.lua).
         if b.auto then ns.autoClaimed(db, b, me); ns.kosSettle(db) end
         replay(db, record.bountyId, me, roster, today)
@@ -238,6 +269,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         end
         if not ns.sameName(b.placer, sender) or not ns.sameName(record.placer, sender) then return nil, "only the placer marks it paid" end
         if not (b.claims and b.claims[record.claimId]) then return hold(db, record.bountyId, json, sender) end
+        b.claim = record.claimId
         b.paid, b.paidClaim, b.paidAt, b.paidJson = true, record.claimId, record.paidAt, ns.minify(json)
         return "bounty-paid", record.bountyId
     end
@@ -247,16 +279,24 @@ end
 function ns.receiveSighting(db, record, sender)
     if not ns.sameName(record.by, sender) or type(record.target) ~= "string" then return nil, "not the sender's own sighting" end
     db.sightings = db.sightings or {}
+    if #record.target > 60 then return nil, "invalid sighting" end
     db.sightings[base(record.target)] = {by = record.by, zone = record.zone, at = record.at}
+    local rows = {}
+    for name, x in pairs(db.sightings) do
+        if ns.sameName(x.by, sender) then rows[#rows+1] = {at = tostring(x.at or ""), key = name, drop = function() db.sightings[name] = nil end} end
+    end
+    ns.newestStay(rows, ns.SIGHTINGS_MOST)
     return "bounty-sighting", record.target
 end
 
 -- The board: open bounties first, newest first; then claimed and closed ones.
 function ns.bountyBoard(db, today, now)
     local rows = {}
+    -- 0.253.0: none outlasts the longest choice by more than those 30 days. One dated 9999 stayed on the board for good.
+    local oldest = ns.timestamp(ns.kosClock() - (ns.BOUNTY_DAYS[#ns.BOUNTY_DAYS] + 31) * 86400)
     for id, b in pairs(db.bounties or {}) do
         -- Bounties are cleared 30 days after they expire or close.
-        if b.expiresOn < ns.shiftDay(today, -30) then db.bounties[id] = nil
+        if b.expiresOn < ns.shiftDay(today, -30) or not b.auto and tostring(b.placedAt) < oldest then db.bounties[id] = nil
         elseif not (b.auto and not b.claim and b.status ~= "Open") then rows[#rows+1] = b end
     end
     -- 0.178.0: bounties on a whole guild stand among them. now: the server's clock.
