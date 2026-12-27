@@ -14441,6 +14441,18 @@ do
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 do
+    -- 0.253.0: the week that holds New Year is one week, in the draft, on the report and on Watch.
+    local ns = vigil.ns
+    local function at(y, m, d, h) return os.time({year = y, month = m, day = d, hour = h or 12}) end
+    check(ns.chronicleWeek(at(2026, 12, 28, 0)) == "2026-W52" and ns.chronicleWeek(at(2026, 12, 29)) == "2026-W52" and ns.chronicleWeek(at(2027, 1, 3, 23)) == "2026-W52", "Monday December 28 to Sunday January 3 is one week: " .. ns.chronicleWeek(at(2027, 1, 2)))
+    check(ns.chronicleWeek(at(2027, 1, 4, 0)) == "2027-W01" and ns.chronicleWeek(at(2026, 12, 27, 23)) == "2026-W51", "the weeks beside it keep their names")
+    local wd = {chronicles = {x = {character = "Bone", week = ns.chronicleWeek(at(2026, 12, 29))}}}
+    local _, _, late = ns.watchList(wd, {Bone = {rank = "Recruit"}}, at(2027, 1, 8))
+    check(#late == 0, "a report of December 29 is last week's on January 8")
+    _, _, late = ns.watchList(wd, {Bone = {rank = "Recruit"}}, at(2027, 1, 12))
+    check(#late == 1 and late[1].name == "Bone", "and overdue a week later")
+end
+do
     -- 0.157.0: recruiting, step 2: Talk (Talk.lua), rule by rule.
     local ns = vigil.ns
     local DAY, now = 86400, 10000000
