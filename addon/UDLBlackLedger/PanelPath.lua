@@ -3174,6 +3174,8 @@ function G.practiceReceiver(name)
             pcall(afterReceive, kind, reason)
             if not ns.sameName(sender, me) then pcall(G.heardBonds, kind, reason, sender) end
             if kind == "recruit-rights" then pcall(G.recruitTold, mayWas) end
+            -- 0.253.0: a sign-up tells the practice character too.
+            if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
         end
         if kind and kind ~= "witness-query" and kind ~= "recover-request" and G.featureOn("practicelines") then
             G.notice("records", ("Black Ledger practice: %s received %s from %s."):format(name, ns.practiceWhat(kind), sender))
