@@ -14451,6 +14451,20 @@ do
     check(#late == 0, "a report of December 29 is last week's on January 8")
     _, _, late = ns.watchList(wd, {Bone = {rank = "Recruit"}}, at(2027, 1, 12))
     check(#late == 1 and late[1].name == "Bone", "and overdue a week later")
+    -- 0.253.0: an answer to a question that is full says so, and is not sent.
+    local VP, vdb = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
+    local kept, asked = vdb.questions, VP.askSelected
+    local full = {}
+    for i = 1, 20 do full[i] = {from = "Morth", text = "Answer " .. i} end
+    vdb.questions = {q1 = {from = "Bone", text = "Where?", at = "x", seen = vigil.env.time(), answers = full}}
+    VP.askSelected = "q1"; VP.askBox:SetText("In Undercity")
+    VP.answerIt.scripts.OnClick(VP.answerIt)
+    check(#full == 20 and VP.askBox:GetText() == "In Undercity", "a full question keeps your words in the box")
+    full[20] = nil
+    VP.answerIt.scripts.OnClick(VP.answerIt)
+    check(#full == 20 and full[20].text == "In Undercity" and VP.askBox:GetText() == "", "with room it is taken and the box is clear")
+    network()
+    vdb.questions, VP.askSelected = kept, asked
 end
 do
     -- 0.157.0: recruiting, step 2: Talk (Talk.lua), rule by rule.
