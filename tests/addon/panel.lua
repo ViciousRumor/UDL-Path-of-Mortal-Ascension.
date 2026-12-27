@@ -14465,6 +14465,21 @@ do
     check(#full == 20 and full[20].text == "In Undercity" and VP.askBox:GetText() == "", "with room it is taken and the box is clear")
     network()
     vdb.questions, VP.askSelected = kept, asked
+    -- 0.253.0: a second Sermon of the same leader ends the first for its readers, and nobody takes the one you lead.
+    local RP, mdb, rdb = rumor.ns.panel, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    for _, c in ipairs({vigil, morth, rumor}) do c.env.UDLBlackLedgerCharDB.sermon = nil; c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruitmeet", true) end
+    RP.sermonStart("One", "1: A.\n2: B.", {"Morth", "Vigil"}); network()
+    check(vdb.sermon and vdb.sermon.title == "One", "the first is on")
+    clock = clock + 1
+    RP.sermonStart("Two", "1: A.\n2: B.", {"Morth", "Rumor"}); network()
+    check(not vdb.sermon and mdb.sermon and mdb.sermon.title == "Two" and rdb.sermon.title == "Two" and rdb.sermon.lead, "the second ends the first for who is not in it")
+    local other = {id = "Morth-9", title = "Three", cast = {"Rumor", "Morth"}, lines = {{who = "Rumor", text = "A."}, {who = "Morth", text = "B."}}}
+    local r = {Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
+    check(not ns.receiveSermon(rdb, ns.decode(ns.buildSermonPart("Morth", other, "Rumor")), "Morth", "Rumor", r, clock) and rdb.sermon.title == "Two" and rdb.sermon.lead, "the leader keeps Skip and Stop")
+    check(ns.receiveSermon(vdb, ns.decode(ns.buildSermonPart("Morth", {id = "Morth-9", title = "Three", cast = {"Vigil", "Morth"}, lines = {{who = "Vigil", text = "A."}}}, "Vigil")), "Morth", "Vigil", r, clock) == "sermon" and vdb.sermon.title == "Three", "who leads none still gets a part")
+    RP.sermonLine("stop"); network()
+    check(not rdb.sermon and not mdb.sermon, "and Stop ends it")
+    vdb.sermon = nil
 end
 do
     -- 0.157.0: recruiting, step 2: Talk (Talk.lua), rule by rule.

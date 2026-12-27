@@ -4826,6 +4826,8 @@ function G.sermonStart(title, text, names)
     for i, l in ipairs(lines) do s.lines[i] = {who = cast[l.part], text = l.text, emote = l.emote} end
     local mine = {}
     for i, l in ipairs(s.lines) do if ns.sameName(l.who, me) then mine[#mine+1] = {n = i, emote = l.emote, text = l.text} end end
+    -- 0.253.0: the Sermon you still lead ends for its readers first.
+    if db.sermon and db.sermon.lead then G.sermonCue(0, true) end
     db.sermon = {id = s.id, by = ns.shortName(me), title = s.title, total = #s.lines, done = 0, cast = cast, mine = mine, at = time(), lead = s.lines}
     for _, name in ipairs(cast) do if not ns.sameName(name, me) then courier.post(ns.buildSermonPart(me, s, name), {[name] = true}, "Sermon part") end end
     G.onSermon("sermon", db.sermon)
