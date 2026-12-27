@@ -27,7 +27,7 @@ end
 
 function G.describeActivity(a)
     local lines = {safeText(a.title) .. " - for " .. safeText(a.recruit) .. " - from " .. safeText(a.knight),
-        "Given " .. safeText(a.assignedAt) .. " - no Favor", "", safeText(a.objectives)}
+        "Given " .. safeText(a.assignedAt) .. " - no Favor" .. G.dueFact(a), "", safeText(a.objectives)}
     if a.proof and a.proof ~= "" then lines[#lines+1] = "Proof: " .. safeText(a.proof) end
     lines[#lines+1] = "\n" .. (a.report and ("Report: " .. safeText(a.report)) or "No report yet.")
     if a.ack then lines[#lines+1] = "Acknowledged by " .. safeText(a.ackBy) .. (a.ackNote and a.ackNote ~= "" and (": " .. safeText(a.ackNote)) or "") end
@@ -755,6 +755,20 @@ function G.buildDecree()
     row("Additional Squire objectives, one per line", {ui.squireObjectives}, 62)
     row("How it is checked", {ui.verify}); row("Expected benefit", {ui.benefit})
     action(v, 0, 140, "Copy to post", function() return G.exportDecree() end)
+    -- 0.257.0: the picture's two buttons. The draft was always kept as you type. Save draft says so and keeps it at once.
+    v.saveDraft = action(v, 258, 100, "Save draft", function()
+        local kept = 0
+        for _, key in ipairs(G.DECREE_FIELDS) do
+            if ui[key] then
+                local words = ui[key]:GetText() or ""
+                G.decreeDraft()[key] = words
+                if words:find("%S") then kept = kept + 1 end
+            end
+        end
+        assert((G.decreeDraft().name or ""):find("%S") or kept > 3, "Nothing is filled in yet")
+        return "The draft is kept on this character. Nothing was sent."
+    end)
+    v.postBoard = action(v, 362, 150, "Post to the Board", function() return G.decreePost() end)
     action(v, 144, 110, "Clear", function()
         db.decreeDraft = nil
         for _, key in ipairs(G.DECREE_FIELDS) do if ui[key] then ui[key]:SetText("") end end
@@ -781,6 +795,7 @@ function G.refreshDecree()
     G.decreeContent:SetWidth(width)
     local y, labelW = 4, math.floor(math.min(200, width * .4))
     G.decreeIntro:SetText("Fill in what the guild wants done, then Copy to post. Set the reward before it begins.")
+    G.decreeButtons()
     G.formIntro(G.decreeIntro, G.decreeArea)
     for _, r in ipairs(G.decreeRows) do
         r.label:ClearAllPoints()
@@ -903,6 +918,7 @@ function G.buildForm(key)
                 end)
                 w.formKind, w.bg, w.multi, w.boxHeight = "box", bg, multi, (multi and extra) or 20
                 w.syncing = false
+                if key == "evaluation" and ns.EVAL_KEYS[field] then w.score = G.scoreSlider(c, w, key, field) end   -- 0.257.0
                 if kind == "member" then G.attachMemberPicker(w, extra) end
                 if kind == "date" then G.attachDatePicker(w) end
                 if multi then height = (extra or 46) + 8 end
@@ -910,7 +926,7 @@ function G.buildForm(key)
             end
             built[#built+1] = w
         end
-        f.rowList[i] = {label = l, build = built, height = spec[3] == "heading" and 24 or height, heading = spec[3] == "heading"}
+        f.rowList[i] = {score = spec[2][1] and spec[2][1][1], label = l, build = built, height = spec[3] == "heading" and 24 or height, heading = spec[3] == "heading"}
     end
     f.listHeading = c:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.listHeading:SetTextColor(.90, .80, .62)
@@ -971,6 +987,7 @@ function G.refreshForm(key)
     local width = math.max(300, (tonumber(f.area:GetWidth()) or 600) - 4)
     f.content:SetWidth(width)
     local y, labelW = 4, math.floor(math.min(260, width * .48))
+    if key == "memberrecord" then y = y + G.recordFigures(f, d.character, width) end   -- 0.257.0
     G.formIntro(f.introText, f.area)
     for _, r in ipairs(f.rowList) do
         r.label:ClearAllPoints()
@@ -1000,6 +1017,7 @@ function G.refreshForm(key)
                     w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x + 6, -y)
                     w:SetWidth(boxW - 6)
                 end
+                if w.score then G.scorePlace(w, f.content, x, y, each, d[r.score]) end
                 x = x + each + 8
             else
                 x, y = G.formButton(w, f.content, x, y, labelW, width, n)
@@ -1079,6 +1097,42 @@ function G.decreeText()
     lines[#lines+1] = ""
     lines[#lines+1] = "*Recorded in the Black Ledger*"
     return table.concat(lines, "\n")
+end
+
+-- 0.257.0: the finished Decree as a guild notice. Its name is the title, and it stays until its last day where it names one.
+-- Inner Council alone posts to the guild, as with every notice. A Knight copies it, as before.
+function G.decreeMayPost() return G.featureOn("decreepost") and myRank() == "Inner Council" end
+function G.decreeButtons()
+    local v = views.decree
+    v.saveDraft:SetShown(G.featureOn("decreedraft"))
+    v.postBoard:SetShown(G.decreeMayPost())
+end
+function G.decreeNotice()
+    local d = G.decreeDraft()
+    local text = G.decreeText():gsub("%*%*", ""):gsub("\n%*(.-)%*", "\n%1"):gsub("\n\n+", "\n")
+    local title, rest = text:match("^([^\n]+)\n(.+)$")
+    rest = rest:gsub("\nRecorded in the Black Ledger$", "")
+    if #title > ns.NOTICE_TITLE_MOST then rest = title .. "\n" .. rest; title = "A Decree" end
+    assert(#rest <= 600, ("A notice holds 600 letters and this Decree has %d. Shorten it, or use Copy to post"):format(#rest))
+    local last = tostring(d.finish or "")
+    if not (ns.dayOk(last) and last <= ns.shiftDay(G.today(), ns.HALL_KEEP_DAYS)) then last = "" end
+    assert(last == "" or last >= G.today(), "This Decree's last day is past. Pick another")
+    return ns.buildGuildNotice({author = me, title = title, text = rest, showUntil = last})
+end
+function G.decreePost()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council posts to the guild. Copy to post is yours")
+    assert(G.featureOn("decreepost"), "Decree to the guild is off in Settings, Feature switches")
+    local json = G.decreeNotice()
+    G.pveBox({key = "decreepost", title = "Post this Decree", line = "The whole guild reads it on Guild Notices", rows = function()
+        return {{buttons = {{"Post it", function()
+            ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            courier.broadcast(json)
+            refresh()
+            return G.noticeSentLine("Decree posted. It stands on Guild Notices.")
+        end, true}, {"Not now", function() return "Nothing was sent" end, true}}}}
+    end})
+    return "Read it over, then confirm"
 end
 
 function G.exportDecree()
@@ -2124,7 +2178,7 @@ function G.lsActivities(key)
         local a = row.a
         local waits = a.report and not a.ack
         local function open() return G.lsOpenPage(key, function() G.activity = i end) end
-        out[i] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(a.assignedAt):sub(1, 10),
+        out[i] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(a.assignedAt):sub(1, 10) .. G.dueFact(a),
             chip = a.ack and "Done" or waits and "Reported" or "Not done yet", done = not waits, mark = a.ack and "check" or "ring", open = open,
             acts = {{waits and "Check it" or "Open", open}}}
     end

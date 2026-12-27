@@ -78,6 +78,7 @@ function G.pveNext(key)
     G.pveWait[key] = {v = ns.cycleNext(def.choices, G.pveNow(key)), at = time()}
 end
 function G.pveTick(all)
+    if G.dueCheck then pcall(G.dueCheck) end
     for key, w in pairs(G.pveWait or {}) do
         if all or time() - w.at >= 5 then
             G.pveWait[key] = nil

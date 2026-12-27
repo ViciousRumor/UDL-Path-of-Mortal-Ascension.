@@ -492,6 +492,23 @@ small(views.activities, 0, -162, "Recruit")
 field(views.activities, 60, -158, 160, 100, "UDLBlackLedgerActivityRecruit")
 label(views.activities, -186):SetText("Activity (pick a template, or write your own)")
 editor(views.activities, "UDLBlackLedgerActivityText", -206, 60)
+-- 0.257.0: a day for the activity, or none. The day stands in a box nobody sees, as on Post Notice.
+G.dueLabel = small(views.activities, 268, -162, "Day")
+G.dueBox = field(views.activities, 300, -158, 110, 10, "UDLBlackLedgerActivityDue")
+G.dueBox:Hide()
+G.duePick = CreateFrame("Button", "UDLBlackLedgerActivityDuePick", views.activities, "UIPanelButtonTemplate")
+G.duePick:SetSize(180, 22)
+G.duePick:SetPoint("TOPLEFT", views.activities, "TOPLEFT", 300, -157)
+G.duePick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+G.duePick.helpName, G.duePick.helpParent = "Activity day", views.activities
+G.duePick:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+G.duePick:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+G.duePick:SetScript("OnClick", function(self, button)
+    if button == "RightButton" then return G.dueClear() end
+    G.openDateMenu(G.dueBox, self)
+end)
+G.dueBox.udlPicked = function() G.dueDraw() end
+G.dueBox.udlLastDay = function() return ns.shiftDay(G.today(), 365) end
 G.myHeading = label(views.myactivities, 0, "UDLFontNormalLarge")
 G.myDetails = scrollText(views.myactivities, "UDLBlackLedgerMyActivityScroll", -26, -180, "TOPRIGHT")
 do
@@ -1886,18 +1903,55 @@ G.noticeDetails = scrollText(views.guildnotices, "UDLBlackLedgerNoticeScroll", -
 G.postNoticeHelp = label(views.postnotice, 0)
 G.postNoticeHelp:SetPoint("TOPRIGHT", -22, 0)   -- beside the ?
 G.postNoticeInput = editor(views.postnotice, "UDLBlackLedgerNoticeInput", -48, 48)
-action(views.postnotice, 0, 130, "Post notice", function()
+-- 0.257.0: a title, the last day the notice shows, and a look at it before it goes. Each has its own switch.
+-- The day is kept in a box nobody sees, as the event form keeps its day, so Undo gives it back with the rest.
+G.noticeLabels = {title = small(views.postnotice, 0, -30, "Title"), last = small(views.postnotice, 0, -56, "Show until"), text = small(views.postnotice, 0, -82, "Notice")}
+G.noticeTitle = field(views.postnotice, 96, -26, 330, ns.NOTICE_TITLE_MOST, "UDLBlackLedgerNoticeTitle")
+if G.pickWait then G.pickWait[#G.pickWait+1] = {G.noticeTitle, "Optional. A few words that stand first"} else G.boxHint(G.noticeTitle, "Optional. A few words that stand first") end
+G.noticeTitle:HookScript("OnTextChanged", function(_, typed) if typed and G.noticePreviewOn then G.noticePreviewDraw() end end)
+G.noticeUntil = field(views.postnotice, 96, -52, 110, 10, "UDLBlackLedgerNoticeUntil")
+G.noticeUntil:Hide()
+G.noticeUntil.udlLastDay = function() return ns.shiftDay(G.today(), ns.HALL_KEEP_DAYS) end
+G.noticeUntil.udlPicked = function() G.noticeForm() end
+G.noticeUntilPick = CreateFrame("Button", "UDLBlackLedgerNoticeUntilPick", views.postnotice, "UIPanelButtonTemplate")
+G.noticeUntilPick:SetSize(200, 22)
+G.noticeUntilPick:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 96, -52)
+G.noticeUntilPick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+G.noticeUntilPick.helpName, G.noticeUntilPick.helpParent = "Show until", views.postnotice
+G.noticeUntilPick:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+G.noticeUntilPick:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+G.noticeUntilPick:SetScript("OnClick", function(self, button)
+    if button == "RightButton" then
+        G.noticeUntil:SetText("")
+        if G.dateMenu:IsShown() and G.dateTarget == G.noticeUntil then G.dateMenu:Hide() end
+        G.noticeForm()
+        return
+    end
+    G.openDateMenu(G.noticeUntil, self)
+end)
+G.noticePreviewPage = scrollText(views.postnotice, "UDLBlackLedgerNoticePreviewScroll", -48, 48)
+views.postnotice.post = action(views.postnotice, 0, 130, "Post notice", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Officers and the Arch Lich post guild notices")
-    local json = ns.buildGuildNotice({author = me, text = G.postNoticeInput:GetText()})
+    local json = G.noticeJson()
     local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
     courier.broadcast(json)
     G.postNoticeInput:SetText("")
+    G.noticeTitle:SetText("")
+    G.noticeUntil:SetText("")
+    G.noticePreviewOn = nil
     refresh()
-    return "Notice posted. Members online now see it. Others receive it when they log in."
+    return G.noticeSentLine("Notice posted.")
 end)
-action(views.postnotice, 134, 170, "Withdraw my latest", function()
+views.postnotice.preview = action(views.postnotice, 308, 100, "Preview", function()
+    if G.noticePreviewOn then G.noticePreviewOn = nil; refresh(); return "Back to your words. Nothing was sent." end
+    G.noticeJson()   -- what cannot be posted cannot be previewed, and says why
+    G.noticePreviewOn = true
+    refresh()
+    return "This is how members will see it. Nothing is sent until you post it."
+end)
+views.postnotice.withdraw = action(views.postnotice, 134, 170, "Withdraw my latest", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     for _, n in ipairs(ns.guildNotices(db, G.today())) do
         if ns.sameName(n.author, me) then
@@ -2307,17 +2361,25 @@ G.RUNS_PARTS = {{"all", "Everything"}, {"mine", "My runs"}, {"guild", "Guild run
 G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, guild = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"},
     fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"}}
 G.RUNS_COLS = {0, .30, .42, .53, .63, .81, 1}   -- where each column starts, as a share of the panel
+-- 0.257.0: My runs with its Proof column (switch runproof): the same six columns and the chip at the right.
+G.RUNS_PROOF_COLS = {0, .286, .377, .480, .587, .698, .885, 1}
+G.RUNS_PROOF_CHIPS = {Saved = {"gold", "gold"}, None = {"border", "muted"}}
 -- 0.240.0: the columns of Most Wanted on World PvP. Reward stands only while a bounty is open on a listed name.
 G.WORLDPVP_HEADS = {"MOST WANTED", "WHO", "LAST SEEN", "KILLED US", "WE KILLED", "REWARD"}
 -- 0.240.0: Battlegrounds. The heads of the table of recent matches, the line of the page that becomes them,
 -- and the room the muted line at the foot takes.
 G.BG_HEADS = {"WHEN", "MATCH", "RESULT", "KILLING BLOWS", "HONORABLE KILLS", "DEATHS", "HONOR"}
+G.BG_RECAP_HEADS = {"WHEN", "MATCH", "RESULT", "KILLING BLOWS", "WITH GUILDMATES"}   -- 0.257.0: with Recap on the row, which holds the rest
 G.BG_HEAD_LINE = "  When, match, result, killing blows, honorable kills, deaths, honor"
 G.BG_NOTE_TALL = 16
 -- 0.240.0: Enemy intelligence has pills that choose the part of the page, and Nearby now as a table (G.intelModern).
 G.INTEL_PARTS = {{"all", "Everything"}, {"near", "Nearby now"}, {"map", "Fight map"}, {"after", "After a fight"}}
-G.INTEL_HEADS = {"WHO", "CLASS AND LEVEL", "GUILD", "SEEN", "THREAT"}
-G.INTEL_COLS = {0, .19, .42, .64, .80}
+-- 0.257.0: the fourth column says how far, in the three steps the game answers out of combat. The game gives no yards
+-- for an enemy, so an enemy it gave no step for shows how they were seen.
+G.INTEL_HEADS = {"WHO", "CLASS AND LEVEL", "GUILD", "HOW FAR", "THREAT"}
+G.INTEL_COLS = {0, .19, .42, .63, .80}
+G.INTEL_FAR = {["under 10 yd"] = "Under 10 yards", ["under 30 yd"] = "Under 30 yards", ["over 30 yd"] = "Over 30 yards"}
+G.INTEL_CHIP_WIDE = 78
 -- How each section of the page starts, and the part it belongs to. "seen" shows on Fight map, and under the table when there is room.
 G.INTEL_MARKS = {{"Seen only as far", "foot"}, {"Myrkul's Omens", "map"}, {"Nearby now:", "table"}, {"Tracking ", "seen"}, {"Seen by the guild", "seen"},
     {"Kill on Sight", "seen"}, {"Gank map", "map"}, {"After-action reports", "after"}, {"Matchups", "after"}}
@@ -2639,9 +2701,11 @@ function G.refreshIntel()
         for _, l in ipairs(G.omenRows()) do rows[#rows+1] = l end
         rows[#rows+1] = ""
     end
-    local list = ns.intelNearby(G.nearby, db, time(), G.intelLevel("player"))
+    -- 0.257.0: with enemy alerts off nothing is read, and the list says so.
+    local list = db.ui.intelOff and {} or ns.intelNearby(G.nearby, db, time(), G.intelLevel("player"))
     rows[#rows+1] = "Nearby now:"
-    if #list == 0 then rows[#rows+1] = "  No enemy players in sight." end
+    if db.ui.intelOff then rows[#rows+1] = "  Enemy alerts are off, so nearby enemies are not read."
+    elseif #list == 0 then rows[#rows+1] = "  No enemy players in sight." end
     for i, e in ipairs(list) do
         if i > 10 then break end
         local first, second = ns.enemyLine(e), nil
@@ -6736,12 +6800,16 @@ action(views.activities, 328, 120, "Give activity", function()
     local t = ns.RECRUIT_TEMPLATES[G.template]
     if not title then title, objectives = t and t.name or "Voluntary activity", text end
     if (objectives or ""):match("^%s*$") and t then title, objectives = t.name, t.objectives end
-    local json = ns.buildRecruitActivity({recruit = recruit, knight = me, title = title, objectives = objectives, proof = t and t.proof or ""})
+    -- 0.257.0: the day the Knight named, when the Activity day switch is on. None is the usual.
+    local due = G.dueTyped()
+    local json = ns.buildRecruitActivity({recruit = recruit, knight = me, title = title, objectives = objectives, proof = t and t.proof or "",
+        due = due, today = G.today()})
     ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
     courier.post(json, ns.recruitReaders(roster, me, recruit), "Recruit activity")
     UDLBlackLedgerActivityText:SetText("")
+    G.dueClear()
     refresh()
-    return "Activity sent to " .. safeText(recruit) .. ". It carries no Favor."
+    return "Activity sent to " .. safeText(recruit) .. ". It carries no Favor." .. (due and (" Its day is " .. ns.dayWords(due) .. ".") or "")
 end)
 views.activities.ack = action(views.activities, 452, 130, "Acknowledge", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -7625,7 +7693,10 @@ ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and 
             local rows = {}
             pcall(G.questRunRows, rows, {})
             if #rows > 0 then return nil end
-            return "No run is recorded yet. Enter a dungeon and the Black Ledger times it and counts its bosses"
+            -- 0.257.0: the empty card carries Start a run while its switch is on.
+            local start = G.startRunOn()
+            return "No run is recorded yet. Enter a dungeon and the Black Ledger times it and counts its bosses", start and "Start a run" or nil,
+                start and function() return G.startRunClick() end or nil
         end
     end})
 ns.shape("bonedeck", {line = "Dungeon rule cards: pick up to five, run by them, and take more Souls", section = "Bone Deck"})
@@ -8071,8 +8142,9 @@ afterReceive = function(kind, reason)
     elseif kind == "guild-notice" and reason and not G.announced[reason] then
         G.announced[reason] = true
         local n = db.guildNotices and db.guildNotices[reason]
-        if n and not n.withdrawn and not ns.sameName(n.author, me) then
-            G.notice("guild", "Black Ledger: guild notice from " .. tostring(n.author) .. ": " .. tostring(n.text):sub(1, 120))
+        -- 0.257.0: one that came after its own last day is not told. A title stands before the words.
+        if n and ns.noticeShown(n, G.today()) and not ns.sameName(n.author, me) then
+            G.notice("guild", "Black Ledger: guild notice from " .. tostring(n.author) .. ": " .. ((n.title and (tostring(n.title) .. ". ") or "") .. tostring(n.text)):sub(1, 120))
         end
     elseif kind == "seal-withdrawn" then
         local e = db.seals and db.seals[reason]

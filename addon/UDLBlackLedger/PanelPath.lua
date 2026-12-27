@@ -388,12 +388,14 @@ function G.evidenceSendLine(questId)
     return #parts > 0 and table.concat(parts, " ") or "Proof to copy"
 end
 
-function G.captureProof(questId, source)
+-- run (0.257.0): {start, place, line} when the proof is of a run that just ended. The stamp shows its line.
+function G.captureProof(questId, source, run)
     if not db then return end
     assert(Screenshot, "The game does not offer screenshots here")
     if G.proof and G.proof.mode == "stamp" then return "A proof is being taken. Wait a moment." end
     local info = G.proofQuestFor(questId)
     info.source = source
+    if type(run) == "table" then info.run, info.place, info.runLine = run.start, run.place, run.line end
     local format = GetCVar and select(2, pcall(GetCVar, "screenshotFormat")) or nil
     local shown = {frame = frame:IsShown()}
     G.proof = {mode = "stamp", info = info, at = time(), format = type(format) == "string" and format or nil, shown = shown}

@@ -104,7 +104,7 @@ ns.MODERN_MAIN = {
     judgments = {"Update evidence", "Import judgment"}, chronicle = "Publish",
     calendar = "New event", guildnotices = "@main", postnotice = "Post notice", polls = "Post poll", ask = "Ask",
     lfg = {"Ask the guild", "I'm ready"}, guildmap = "Call to Arms", bonegames = "Post question", warchronicle = "Send to guild",
-    bonedeck = "Draw 3",
+    bonedeck = "Draw 3", runs = "Start a run",
     worldpvp = "Call to arms", warroom = {"Send answers", "Change answers", "Call to arms"}, bounties = "@main", placebounty = "Place bounty",
     battlegrounds = {"Send answers", "Change answers", "New warband"}, wars = "Declare war", grounds = "Pick grounds", duels = "Looking for a duel",
     season = "Set season", blooding = "Begin the Blooding",
@@ -148,7 +148,7 @@ ns.PIECES = {{key = "pill", name = "Status pill"}, {key = "path", name = "My Pat
     {key = "proof", name = "One click proof"}, {key = "menu", name = "Minimap menu"}}
 ns.PIECE_FIRST = {scale = 1, alpha = .82, text = 12, locked = false, show = true}
 ns.PIECE_LINES = {pill = "Your Favor, next step and tonight. Off: only while the window is closed", path = "Your Path quests and what each still needs",
-    enemy = "A card when a wanted enemy is near", proof = "Asks to save the proof when a deed is done", menu = "The button by the minimap. Right-click it for the menu"}
+    enemy = "A card when a wanted enemy is near", proof = "Asks to save the proof when a deed or a run is done", menu = "The button by the minimap. Right-click it for the menu"}
 ns.MODERN_ROW = 28   -- one row of Settings
 ns.ENEMY_SHOWS, ns.PROOF_ASKS = 10, 60   -- seconds an enemy alert stands, and a proof question waits
 ns.MENU_ENTRIES = {{key = "deed", name = "Submit a deed", icon = "doc", view = "evidence"}, {key = "bounty", name = "Place a bounty", icon = "coin", view = "placebounty"},

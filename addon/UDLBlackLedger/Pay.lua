@@ -37,6 +37,26 @@ function ns.payDebts(db, me)
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end if a.id ~= b.id then return a.id < b.id end return a.claim < b.claim end)
     return out
 end
+-- 0.257.0: the gold others still owe you for kills you claimed, as this Black Ledger knows it. The addon holds no gold.
+function ns.payOwedTo(db, me)
+    local sum = 0
+    for _, b in pairs(db.bounties or {}) do
+        local c = type(b) == "table" and b.claim and b.claims and b.claims[b.claim]
+        if c and ns.sameName(c.hunter, me) then
+            if b.auto then for _, p in ipairs((ns.bountyPledges(b, true))) do if not p.paid then sum = sum + (tonumber(p.gold) or 0) end end
+            elseif ns.bountyOwed(b) and not b.paid and not ns.sameName(b.placer, me) then
+                sum = sum + (tonumber(b.gold) or 0) + (b.revenge and ns.sameName(me, b.victim or "") and tonumber(b.revenge) or 0)
+            end
+        end
+    end
+    if not (db.ui and not ns.featureOn(db.ui, "guildbounty")) then
+        for _, b in pairs(ns.gbBook(db)) do
+            local parts, taken = ns.gbParts(b)
+            for i, c in ipairs(taken) do if ns.sameName(c.by, me) then sum = sum + (ns.gbWaits(parts[i], c)) end end
+        end
+    end
+    return sum
+end
 -- One mail for each hunter (0.177.0): debts to the same hunter become one, with the single ones kept in parts.
 function ns.payTogether(debts)
     local out, by = {}, {}

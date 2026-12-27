@@ -1189,11 +1189,13 @@ function G.enemyDraw()
 end
 
 -- One click proof: with Auto proof off, a deed the Black Ledger sees done asks once. Save takes the picture.
-function G.proofAsk(questId, why)
-    if not (db and db.path and questId and G.pieceGet("proof", "show")) then return end
-    G.proofAsked = {id = questId, why = why, at = time()}
+-- run (0.257.0): the run that just ended, {start, place, line}. It asks with or without a deed on the Path.
+function G.proofAsk(questId, why, run)
+    if not (db and (run or db.path and questId) and G.pieceGet("proof", "show")) then return end
+    G.proofAsked = {id = questId, why = why, at = time(), run = run}
     G.proofAskDraw()
     if C_Timer then C_Timer.After(ns.PROOF_ASKS + 1, function() G.proofAskDraw() end) end
+    return true
 end
 function G.proofAskDraw()
     local a, f = G.proofAsked, G.proofPiece
@@ -1208,7 +1210,7 @@ function G.proofAskDraw()
             local ask = G.proofAsked
             G.proofAsked = nil
             f:Hide()
-            if ask then G.captureProof(ask.id, ask.why or "piece") end
+            if ask then G.captureProof(ask.id, ask.why or "piece", ask.run) end
         end)
         f.go:SetPoint("RIGHT", f, "RIGHT", -34, 0)
         f.no = CreateFrame("Button", nil, f)
@@ -1220,7 +1222,7 @@ function G.proofAskDraw()
     end
     local q = ns.catalog[a.id]
     G.face(f.words, (tonumber(G.pieceGet("proof", "text")) or 12) + 1, false)
-    f.words:SetText((q and safeText(q.name) or "Deed") .. " done. Save the proof?")
+    f.words:SetText(a.run and (safeText(a.run.place) .. " run over. Save the proof?") or (q and safeText(q.name) or "Deed") .. " done. Save the proof?")
     G.pieceLay(f)
     f:Show()
     pcall(G.skin, f.go); pcall(G.paintSkin, f.go)

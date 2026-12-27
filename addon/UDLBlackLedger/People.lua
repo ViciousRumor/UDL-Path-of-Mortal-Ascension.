@@ -457,3 +457,130 @@ function ns.broughtOf(db, name)
     local e = ns.pvePart(db, "brought")[ns.idOf(db, name)]
     return e and e.source or nil
 end
+
+-- 0.257.0: four controls the designer's pictures show (owner: "Build them") ----------------------------------------
+-- A. A day on a Recruit activity. It informs and reminds once. Nothing counts it, and nothing closes after it.
+-- The handbook names no time for a Recruit activity, so none is set unless the Knight picks one.
+ns.addFeature({key = "activitydue", name = "Activity day", line = "A Knight may name a day for a Recruit activity. It reminds once and never counts", group = "Guild"})
+-- "YYYY-MM-DD" of a day that exists.
+function ns.dayOk(day)
+    if type(day) ~= "string" then return false end
+    local y, m, d = day:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    if not y or m < 1 or m > 12 or d < 1 or d > 31 then return false end
+    local y2, m2, d2 = ns.addDays(y, m, d, 0)
+    return y2 == y and m2 == m and d2 == d
+end
+-- A day in a few words: "Fri, Jan 1".
+function ns.dayWords(day)
+    if not ns.dayOk(day) then return nil end
+    local y, m, d = day:match("^(%d+)%-(%d+)%-(%d+)$")
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    return ("%s, %s %d"):format(ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3), ns.MONTH_NAMES[m]:sub(1, 3), d)
+end
+-- The day a Recruit activity may name: from the day before it was given (clocks differ) to a year on.
+function ns.dueFits(due, assignedAt)
+    local given = tostring(assignedAt or ""):sub(1, 10)
+    if not (ns.dayOk(due) and ns.dayOk(given)) then return false end
+    return due >= ns.shiftDay(given, -1) and due <= ns.shiftDay(given, 366)
+end
+-- Whether to remind now: the day before or the day itself, once, and only while nothing was reported.
+-- After the day nothing is said at all.
+function ns.dueRemind(a, today)
+    if type(a) ~= "table" or not ns.dayOk(a.due) or a.report or a.ack or a.dueTold then return false end
+    return today == a.due or today == ns.shiftDay(a.due, -1)
+end
+
+-- B. The figures on top of a Member Record: only numbers this Black Ledger holds about that member.
+-- Favor shown is Favor that Inner Council already authorized with a credit. Nothing here awards any.
+ns.addFeature({key = "recordfigures", name = "Member Record figures", line = "Up to four numbers this Black Ledger holds, on top of a Member Record", group = "Guild"})
+ns.FIGURE_REPORT_RANKS = {Recruit = true, Initiate = true, Squire = true}
+-- viewer: the rank of who looks. Judgments and Favor credits reach Inner Council alone, so a Knight sees neither.
+-- Returns a list of {number, words}. A number this Black Ledger does not hold is left out, never shown as 0.
+function ns.memberFigures(db, roster, character, viewer, today)
+    local out, who = {}, nil
+    for name in pairs(roster or {}) do if ns.sameName(name, character) or low(name) == low(tostring(character or "")) then who = name end end
+    if not who or (viewer ~= "Inner Council" and viewer ~= "Knight") then return out end
+    local rank = roster[who].rank
+    local onPath = rank == "Initiate" or rank == "Squire"
+    local mine = {}
+    for _, entry in pairs(db.petitions or {}) do
+        if type(entry) == "table" and ns.sameName(entry.character, who) and entry.rank == rank and ns.catalog[entry.questId or ""] then mine[#mine + 1] = entry end
+    end
+    if onPath and viewer == "Inner Council" then
+        local draftId, draft = ns.approvedPlan(db, who, rank)
+        if draftId then
+            local picks, favor, verified, paid, told = type(draft) == "table" and draft.mandatoryPicks == true, 0, 0, {}, {}
+            for _, entry in ipairs(mine) do
+                if ns.deedCounts(entry, who, rank, draftId, draft) then
+                    if entry.status == "Verified" and not told[entry.questId] then told[entry.questId] = true; verified = verified + 1 end
+                    if entry.credit and not paid[entry.questId] then paid[entry.questId] = true; favor = favor + ns.questFavor(entry.questId, picks) end
+                end
+            end
+            local epic = db.epics and db.epics[draftId]
+            if rank == "Squire" and type(epic) == "table" and epic.credit then favor = favor + 100 end
+            out[#out + 1] = {favor, "Favor authorized"}
+            out[#out + 1] = {verified, verified == 1 and "deed verified" or "deeds verified"}
+        end
+    elseif onPath then
+        local seen, n = {}, 0
+        for _, entry in ipairs(mine) do if not seen[entry.questId] then seen[entry.questId] = true; n = n + 1 end end
+        out[#out + 1] = {n, n == 1 and "deed sent in" or "deeds sent in"}
+    end
+    if ns.FIGURE_REPORT_RANKS[rank] then
+        local n = 0
+        for _, c in pairs(db.chronicles or {}) do if type(c) == "table" and c.json and ns.sameName(c.character, who) then n = n + 1 end end
+        out[#out + 1] = {n, n == 1 and "report kept here" or "reports kept here"}
+    end
+    local kept = db.members and (db.members[low(who)] or db.members[tostring(character or ""):lower()])
+    if type(kept) == "table" and kept.rank == rank and ns.dayOk(kept.entry) and ns.dayOk(today) and kept.entry <= today then
+        local days = math.floor((ns.whenToMinutes(today .. " 00:00") - ns.whenToMinutes(kept.entry .. " 00:00")) / 1440 + .5)
+        out[#out + 1] = {days, (days == 1 and "day as " or "days as ") .. rank}
+    end
+    return out
+end
+
+-- C. Mentor Evaluation: the handbook's scale is 0 to 10, and the slider keeps it. The saved entry is what a typed box gives.
+ns.addFeature({key = "evalsliders", name = "Evaluation sliders", line = "Mentor Evaluation scores are set with sliders, 0 to 10 as the handbook says", group = "Guild"})
+ns.EVAL_KEYS = {}
+for _, c in ipairs(ns.EVAL_CRITERIA or {}) do ns.EVAL_KEYS[c.key] = true end
+-- A score as the form keeps it: a whole number from 0 to 10, or nil.
+function ns.evalScore(v)
+    local n = tonumber(v)
+    if not n or n ~= math.floor(n) or n < 0 or n > 10 then return nil end
+    return n
+end
+
+-- D. Watch: a short word from Inner Council to a member listed there. Whispered to that member alone, on a click.
+ns.WORD_TEXT = 200    -- letters in one word
+ns.WORD_KEEP = 5      -- words of one sender a member keeps, the newest
+ns.WORD_DAYS = 30     -- days a word stays on My guild record
+ns.addFeature({key = "watchword", name = "Send a word", line = "Inner Council can send a short private word to a member listed on Watch", group = "Guild"})
+ns.addPveRecord("udl.word", {feature = "watchword", council = true, heard = "wordHeard", label = "A word", take = function(db, r, ctx)
+    if ctx.own then return nil, "your own word" end
+    if not ns.featureOn(db.ui, "watchword") then return nil, "switched off" end
+    local text = clean(r.text, ns.WORD_TEXT)
+    if type(r.id) ~= "string" or not r.id:match("^[%w]+$") or #r.id > 24 or not text then return nil, "invalid word" end
+    if type(r.to) ~= "string" or not (ns.sameName(r.to, ctx.me) or low(r.to) == low(ctx.me)) then return nil, "not for this member" end
+    local all = ns.pvePart(db, "words")
+    local key = low(ctx.who) .. "#" .. r.id
+    if all[key] then return key, "known" end
+    all[key] = {from = ctx.who, text = text, at = math.min(r.at, ctx.now)}
+    local rows = {}
+    for k, w in pairs(all) do
+        if type(w) ~= "table" or (tonumber(w.at) or 0) + ns.WORD_DAYS * DAY < ctx.now then all[k] = nil
+        elseif low(tostring(w.from)) == low(ctx.who) then rows[#rows + 1] = {at = w.at, key = k, drop = function() all[k] = nil end} end
+    end
+    ns.newestStay(rows, ns.WORD_KEEP)
+    if not all[key] then return key, "known" end
+    return key, "word"
+end})
+-- The words a member keeps, newest first.
+function ns.wordsIn(db, now)
+    local out = {}
+    for key, w in pairs(ns.pvePart(db, "words")) do
+        if type(w) == "table" and type(w.text) == "string" and (tonumber(w.at) or 0) + ns.WORD_DAYS * DAY >= now then out[#out + 1] = {key = key, from = w.from, text = w.text, at = w.at} end
+    end
+    table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.key < b.key end)
+    return out
+end

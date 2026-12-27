@@ -30,7 +30,7 @@ function ns.newProof(db, p, at, format)
     local list = ns.proofs(db)
     local rec = {id = ("P%d-%d"):format(at, #list + 1), questId = p.questId, questName = p.questName, branch = p.branch,
         character = p.character, rank = p.rank, code = p.code, source = p.source or "button", at = at, file = ns.proofFileName(at, format),
-        state = "Pending"}
+        state = "Pending", run = p.run, place = p.place}
     table.insert(list, 1, rec)
     while #list > ns.PROOF_MAX do table.remove(list) end
     return rec
@@ -77,6 +77,43 @@ function ns.proofLogLines(db, questId, since)
         end
     end
     return lines
+end
+
+-- Run proof (0.257.0, the owner's answer "Build them" on the Proof column of Dungeons and raids). A run's proof is a
+-- capture that saved while the run lasted, or one taken as it ended, which carries the run's start and place. It is a
+-- screenshot the member uploads, as every capture is. It is a claim, never verification.
+ns.RUN_PROOF_LATE = 180      -- seconds after its end a run may still get its proof
+function ns.runProofOf(db, rc)
+    if type(rc) ~= "table" then return nil end
+    local start = tonumber(rc.start) or 0
+    local last = start + ns.saneCount(rc.minutes) * 60 + 60
+    for _, r in ipairs(ns.proofs(db)) do
+        if r.state == "Captured" then
+            if r.run then
+                if r.run == start and r.place == rc.place then return r end
+            elseif start > 0 and (tonumber(r.at) or 0) >= start and r.at <= last then return r end
+        end
+    end
+    return nil
+end
+-- The word in the Proof column.
+function ns.runProofWord(db, rc) return ns.runProofOf(db, rc) and "Saved" or "None" end
+-- The run in one line, for the proof stamp.
+function ns.runProofLine(rc)
+    local bosses, deaths = #(rc.bosses or {}), ns.saneCount(rc.deaths)
+    return ("%s: %d min, %d boss%s, %d death%s"):format(tostring(rc.place), ns.saneCount(rc.minutes), bosses, bosses == 1 and "" or "es", deaths, deaths == 1 and "" or "s")
+end
+-- Whether a run that just ended may get its proof now: a boss fell, it ended moments ago and no proof stands for it yet.
+function ns.runProofDue(db, rc, now)
+    if type(rc) ~= "table" or #(rc.bosses or {}) == 0 then return false end
+    if (tonumber(now) or 0) - ((tonumber(rc.start) or 0) + ns.saneCount(rc.minutes) * 60) > ns.RUN_PROOF_LATE then return false end
+    return ns.runProofOf(db, rc) == nil
+end
+-- What stands under My runs. way: "auto", "ask" or nil when the question has nowhere to show.
+function ns.runProofNote(way)
+    if way == "auto" then return "When a run ends the addon saves its proof by itself. Auto proof is on." end
+    if way == "ask" then return "When a run ends the addon asks once: save the proof? One click." end
+    return "One click proof is hidden in Settings, so no run asks for its proof."
 end
 
 -- One deed, one state (0.127.0, owner, Decide row 152). The same eight words everywhere a deed's state shows.

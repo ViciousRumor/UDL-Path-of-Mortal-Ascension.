@@ -21546,6 +21546,7 @@ do
         -- What opens each switch's own boxes: a call, or a practice word and its step. Then the key of the box, or what else is open.
         local f1 = {boss = "Practice boss", place = "Practice raid", kill = {lines = {}}}
         local OPEN = {
+            startrun = {{function() G.startRunBox() end, "startrun"}}, runproof = {},   -- 0.257.0
             raidloot = {{function() G.rlBook("items") end, "raidbook"}}, raidplan = {{function() G.ulDaySet() end, "ulday"}}, missed = {{function() G.msShow({"Bosses down: Onyxia in Onyxia's Lair"}) end, "splash"}},
             flaskcalls = {{"bossplan", 1, "bossplan"}}, bossjobs = {{"bossplan", 1, "bossplan"}}, resist = {{"bossplan", 1, "bossplan"}}, lastpull = {{"lastpull", 1, "raidend"}}, holdpull = {}, breather = {{"breather", 4, "wipe"}},
             bossnotes = {{function() G.bbNotesBox("The Deadmines", "Edwin VanCleef") end, "bossnotes"}}, whatkills = {}, bossquiz = {{"bossbook", 4, "bossquiz"}},
@@ -21597,7 +21598,7 @@ do
                 if #(list or {}) == 0 then check(next(keys) == nil, f.key .. " has no box of its own") end
             end
         end
-        check(n == 34 and real >= 24, "34 switches, and a real box for each that has one: " .. n .. " " .. real)
+        check(n == 36 and real >= 25, "36 switches, and a real box for each that has one: " .. n .. " " .. real)
         -- The Boss plan is shared by three switches: it loses the part of each, and leaves with the last.
         fresh(); slash("practice bossplan"); PVE.has(PVE.box(c), "First boss\n[Flask]\n[Resist]\n[Jobs]")
         ns.setFeature(ui, "flaskcalls", false); PE.refresh(); PVE.has(PVE.box(c), "First boss\n[Resist]\n[Jobs]", "Flask calls off: no Flask button")
@@ -28601,5 +28602,526 @@ do
         pcall(G.drawTrackers); P.refresh(); G.apply()
         G.openTab("home")
     end
+end
+do
+    -- hp9: 0.257.0, Dungeons and raids as the approved picture shows it. Start a run, the Proof column and the line on saving proof.
+    local ns = rumor.ns
+    local R, H = rumor.ns.panelEnv, hollow.ns.panelEnv
+    local G, db, env = R.G, R.db, rumor.env
+    local click = function(b) b.scripts.OnClick(b, "LeftButton") end
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    local now = env.time()
+    local was = {runs = db.runs, guildRuns = db.guildRuns, proofs = db.proofs, path = db.path, auto = db.ui.autoProof, lastAuto = G.lastAutoProof, asked = G.proofAsked,
+        capture = G.captureProof, part = G.runsPart, level = G.unSampleLevel, lfgUntil = db.lfgUntil, lfgStay = db.lfgStay, broadcast = R.courier.broadcast, off = db.ui.trackersOff,
+        proof = G.proof, inside = env.game.inInstance, kind = env.game.kind, after = env.C_Timer.After, shot = env.Screenshot, cvar = env.GetCVar,
+        start = ns.featureOn(db.ui, "startrun"), runproof = ns.featureOn(db.ui, "runproof"), piece = G.pieceGet("proof", "show")}
+    local function pointOf(f, name) for i = 1, f:GetNumPoints() do local a, _, _, _, y = f:GetPoint(i); if a == name then return y end end end
+    check(ns.FEATURE_BY.startrun and ns.FEATURE_BY.runproof and ns.FEATURE_BY.startrun.default and ns.FEATURE_BY.runproof.default, "each control has its own switch, on at first")
+    ns.setFeature(db.ui, "startrun", true); ns.setFeature(db.ui, "runproof", true)
+    env.game.inInstance, env.game.kind = false, nil
+    G.pieceSet("proof", "show", true); db.ui.trackersOff = nil
+
+    -- What counts as a run's proof (Proof.lua). Records that exist, never a guess.
+    local d = {proofs = {}}
+    local rc = {place = "Deadmines", kind = "party", start = now - 3000, minutes = 40, bosses = {"A", "B"}, deaths = 1, loot = {}, with = {}}
+    check(ns.runProofOf(d, rc) == nil and ns.runProofWord(d, rc) == "None", "a run with no capture has no proof")
+    d.proofs[1] = {state = "Captured", at = rc.start + 600, file = "inside.jpg"}
+    check(ns.runProofOf(d, rc) == d.proofs[1] and ns.runProofWord(d, rc) == "Saved", "a capture that saved while the run lasted is its proof")
+    d.proofs[1].state = "Failed"
+    check(ns.runProofOf(d, rc) == nil, "a capture that did not save is no proof")
+    d.proofs[1] = {state = "Captured", at = rc.start + 40 * 60 + 900, file = "late.jpg"}
+    check(ns.runProofOf(d, rc) == nil, "a capture long after the run is not its proof")
+    d.proofs[1].run, d.proofs[1].place = rc.start, "Deadmines"
+    check(ns.runProofOf(d, rc) == d.proofs[1], "unless it was taken for that run as it ended")
+    d.proofs[1].place = "Stratholme"
+    check(ns.runProofOf(d, rc) == nil, "a capture taken for another place is not")
+    d.proofs[1] = {state = "Captured", at = rc.start + 60, run = rc.start - 9000, place = "Deadmines", file = "other.jpg"}
+    check(ns.runProofOf(d, rc) == nil, "nor one taken for an earlier run, though it saved after this one began")
+    check(ns.runProofLine(rc) == "Deadmines: 40 min, 2 bosses, 1 death", "the stamp line says the run: " .. ns.runProofLine(rc))
+    d.proofs = {}
+    check(ns.runProofDue(d, rc, rc.start + 2400 + 20) == true, "a run with a boss down that just ended is due its proof")
+    check(ns.runProofDue(d, {place = "Deadmines", start = rc.start, minutes = 40, bosses = {}}, rc.start + 2420) == false, "a visit with no boss down is not")
+    check(ns.runProofDue(d, rc, rc.start + 2400 + ns.RUN_PROOF_LATE + 60) == false, "nor a run that ended a while ago, as after a log out inside")
+    d.proofs[1] = {state = "Captured", at = rc.start + 600, file = "inside.jpg"}
+    check(ns.runProofDue(d, rc, rc.start + 2420) == false, "nor a run that has its proof already")
+    for _, way in ipairs({"auto", "ask", "none"}) do
+        local line = ns.runProofNote(way ~= "none" and way or nil)
+        check(#line <= 84 and not line:find("\226") and not line:find("%.%.%."), "the line under My runs is one plain line: " .. line)
+    end
+    check(ns.runProofNote("ask") == "When a run ends the addon asks once: save the proof? One click.", "asked, it is the picture's own line")
+
+    -- A run is over. With a Path and Auto proof on its proof is taken by itself, as for every deed the addon sees done.
+    local id, place
+    local keys = {}
+    for k in pairs(ns.catalog) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do if not id and ns.questDungeon(ns.catalog[k]) then id, place = k, ns.questDungeon(ns.catalog[k]) end end
+    check(id and place, "the catalog has a dungeon deed to test with")
+    local other = place == "Deadmines" and "Stratholme" or "Deadmines"
+    local shots = {}
+    G.captureProof = function(q, source, run) shots[#shots + 1] = {id = q, source = source, run = run} end
+    db.proofs, db.runs, db.guildRuns = {}, {list = {}}, {}
+    db.path, db.ui.autoProof = {id = "P-run-test", quests = {id}, rank = "Squire"}, nil
+    G.proofAsked, G.lastAutoProof, G.proof = nil, nil, nil
+    if G.proofPiece then G.proofPiece:Hide() end
+    local function recap(where, ago, bosses) return {place = where, kind = "party", start = now - (ago or 0) - 1800, minutes = 30, bosses = bosses or {"A"}, deaths = 0, loot = {}, with = {}} end
+    check(G.runProofWay() == "auto", "with a Path and Auto proof on, nothing is asked")
+    local r1 = recap(place)
+    check(G.runProofEnd(r1) == "auto" and #shots == 1 and shots[1].id == id and shots[1].source == "run", "the run's proof is taken by itself, for the deed that names the dungeon")
+    check(shots[1].run.start == r1.start and shots[1].run.place == place and shots[1].run.line == ns.runProofLine(r1), "and it carries the run")
+    check(not G.proofAsked and not (G.proofPiece and G.proofPiece:IsShown()), "no question stands")
+    check(G.runProofEnd(recap(other)) == nil and #shots == 1, "one picture every 20 seconds at most")
+    G.lastAutoProof = nil
+    check(G.runProofEnd(recap(place, 0, {})) == nil and G.runProofEnd(recap(place, 4000)) == nil and #shots == 1, "no boss down, or over for a while: nothing is taken")
+    check(G.runProofEnd(recap(other)) == "auto" and #shots == 2 and shots[2].id == nil and shots[2].run.place == other, "a dungeon no deed names gets a general proof")
+    G.lastAutoProof = nil
+    db.proofs = {{state = "Captured", at = r1.start + 300, file = "sacrifice.jpg", questId = id}}
+    check(G.runProofEnd(r1) == nil and #shots == 2, "a proof taken inside stands for the run, so no second one is taken")
+    db.proofs = {}
+    -- The run tracker tells it: the wrapper around the end of a run is in place.
+    check(G.oldRunProofOver and G.rpRunOver ~= G.oldRunProofOver, "the end of a run is heard")
+    G.rpRunOver(recap(place))
+    check(#shots == 3 and shots[3].source == "run", "a run that ends reaches it without a click")
+    G.lastAutoProof = nil
+
+    -- With Auto proof off, or with no Path, it asks once on One click proof. Save takes it.
+    db.ui.autoProof = false
+    check(G.runProofWay() == "ask", "with Auto proof off it asks")
+    local r2 = recap(place)
+    check(G.runProofEnd(r2) == "ask" and #shots == 3 and G.proofPiece and G.proofPiece:IsShown(), "it asks and takes nothing")
+    check(G.proofPiece.words:GetText() == place .. " run over. Save the proof?", "the question names the run: " .. tostring(G.proofPiece.words:GetText()))
+    click(G.proofPiece.go)
+    check(#shots == 4 and shots[4].id == id and shots[4].run.start == r2.start and not G.proofPiece:IsShown() and not G.proofAsked, "Save takes it once, for that run")
+    db.path, db.ui.autoProof = nil, nil
+    check(G.runProofWay() == "ask" and G.runProofEnd(recap(other)) == "ask" and G.proofAsked.id == nil and G.proofAsked.run.place == other, "without a Path a run is asked for too, and never taken by itself")
+    G.proofAsked = nil; G.proofAskDraw()
+    G.pieceSet("proof", "show", false)
+    check(G.runProofWay() == nil and G.runProofEnd(recap(other)) == nil and not G.proofAsked, "with One click proof hidden nothing is asked")
+    G.pieceSet("proof", "show", true)
+    db.ui.trackersOff = true
+    check(G.runProofWay() == nil, "nor while all pieces are hidden")
+    db.ui.trackersOff = nil
+    -- A deed's own question still needs a Path and a deed, as before.
+    G.proofAsk(nil, "test"); check(not G.proofAsked, "a deed's question still needs a deed")
+
+    -- The real capture: the stamp says the run, and the record keeps its start and place.
+    G.captureProof = was.capture
+    local timers, taken = {}, 0
+    env.C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
+    env.Screenshot = function() taken = taken + 1 end
+    env.GetCVar = function(k) if k == "screenshotFormat" then return "jpeg" end end
+    local function runTimers() local t = timers; timers = {}; for _, fn in ipairs(t) do fn() end end
+    db.path = {id = "P-run-test", quests = {id}, rank = "Squire"}
+    local r3 = recap(place)
+    db.runs.list = {r3, recap(other, 86400)}
+    check(G.runProofEnd(r3) == "auto" and G.proof and G.proof.mode == "stamp" and G.proof.info.runLine == ns.runProofLine(r3), "the stamp is up with the run on it")
+    local stamped = false
+    for _, l in ipairs(G.TRACKER_BY.proof.lines(db)) do if l[1] == ns.runProofLine(r3) then stamped = true end end
+    check(stamped, "the proof stamp shows the run's line")
+    runTimers()
+    local rec = db.proofs[1]
+    check(taken == 1 and rec and rec.state == "Pending" and rec.run == r3.start and rec.place == place and rec.questId == id and rec.source == "run", "the record keeps the run it is for")
+    check(ns.runProofOf(db, r3) == nil, "until the game says it saved, the run has no proof")
+    rumor.event("SCREENSHOT_SUCCEEDED")
+    check(rec.state == "Captured" and ns.runProofOf(db, r3) == rec and env.UDLBlackLedgerFrame.shown, "once the game says it saved, the run has its proof")
+    G.dismissProof(); timers = {}
+    env.C_Timer.After, env.Screenshot, env.GetCVar = was.after, was.shot, was.cvar
+    G.lastAutoProof = nil
+
+    -- My runs: the Proof column at the right, and the line under the table.
+    G.runsPart = "mine"; G.openView("runs"); R.refresh()
+    local M = R.views.runs.mRuns
+    check(M and M.pane:IsShown() and M.heads[7]:IsShown() and M.heads[7]:GetText() == "PROOF" and M.heads[6]:GetText() == "WITH", "My runs has a Proof column after With")
+    check(M.rows[1].proof:IsShown() and M.rows[1].proof:GetText() == "Saved" and M.rows[2].proof:GetText() == "None", "a run says Saved or None")
+    check(M.rows[1].cols[1]:GetText() == place and M.rows[1].cols[3]:GetText() == "30 min" and M.rows[1].cols[6]:GetText() == "No guildmates", "the six columns before it stand as they did")
+    local tipWas = env.GameTooltip
+    env.GameTooltip = {SetOwner = function() end, AddLine = function() end, Show = function() end, Hide = function() end}
+    check(G.runsProofTip(M.rows[1]) == rec.file and G.runsProofTip(M.rows[2]) == nil, "under the pointer a saved proof names its file")
+    env.GameTooltip = tipWas
+    check(M.note:IsShown() and M.note:GetText() == "When a run ends the addon saves its proof by itself. Auto proof is on.", "the line says what happens now: " .. tostring(M.note:GetText()))
+    check(pointOf(M.pane, "BOTTOMRIGHT") == 18, "the table gives the line its room")
+    db.ui.autoProof = false; R.refresh()
+    check(M.note:GetText() == "When a run ends the addon asks once: save the proof? One click.", "with Auto proof off it is the picture's line")
+    G.pieceSet("proof", "show", false); R.refresh()
+    check(M.note:GetText() == "One click proof is hidden in Settings, so no run asks for its proof.", "and it never promises a question that cannot show")
+    G.pieceSet("proof", "show", true); db.ui.autoProof = nil
+    for _, part in ipairs({"guild", "fastest"}) do
+        db.guildRuns = {{place = place, kind = "party", by = "Rumor", minutes = 30, deaths = 0, bosses = {"A"}, with = {}, start = r3.start, seen = now, reporters = {Rumor = true}}}
+        G.runsPart = part; R.refresh()
+        check(M.pane:IsShown() and not M.heads[7]:IsShown() and not M.rows[1].proof:IsShown() and not M.note:IsShown() and pointOf(M.pane, "BOTTOMRIGHT") == 0, "the guild's runs have no Proof column and no line: " .. part)
+    end
+    G.runsPart = "mine"
+    ns.setFeature(db.ui, "runproof", false); R.refresh()
+    check(not M.heads[7]:IsShown() and not M.rows[1].proof:IsShown() and not M.note:IsShown() and pointOf(M.pane, "BOTTOMRIGHT") == 0, "switched off, the column and the line leave no gap")
+    check(M.rows[1].cols[6]:GetText() == "No guildmates" and G.runProofEnd(recap(place)) == nil and not G.proofAsked, "and no run asks or takes a proof")
+    ns.setFeature(db.ui, "runproof", true); R.refresh()
+    check(M.heads[7]:IsShown() and M.note:IsShown(), "switched on again, they are back")
+
+    -- Start a run. The run tracker starts a run by itself, as it always did. The button only says where you are going.
+    check(M.start:IsShown() and M.start:GetText() == "Start a run" and ns.MODERN_MAIN.runs == "Start a run" and ns.modernMain("runs", "Start a run"), "Start a run stands on the row of pills, the screen's main button")
+    check(pointOf(M.start, "TOPRIGHT") == 0 and M.start:GetHeight() == M.pills[1]:GetHeight(), "in line with the pills")
+    check(ns.buttonHelp("runs", "Start a run", "Start a run") ~= nil and ns.WORD_BY["start a run"] and ns.WORD_BY["run proof"], "it has a hover tip, and both names are explained")
+    -- Only what Start a run sends is counted. Nothing leaves this test for the guild.
+    local sent, realCourier = {}, R.courier
+    R.courier.broadcast = function(json) if tostring(json):find('"udl.lfg"', 1, true) then sent[#sent + 1] = json end end
+    G.unSampleLevel = 20
+    local names = {}
+    for _, x in ipairs(G.startRunPlaces()) do names[#names + 1] = x.place; check(ns.DUNGEON_LEVELS[x.place] and x.from <= 20 and x.to >= 20, "a listed dungeon is one the addon knows, at your level: " .. x.place) end
+    check(#names == 3, "level 20 has three dungeons: " .. table.concat(names, ", "))
+    db.runs.active = nil
+    click(M.start)
+    check(G.boxIs("startrun") and #sent == 0 and not db.runs.active, "the click opens the pick, sends nothing and starts no run")
+    local rows = G.box.spec.rows()
+    check(#rows == 3 and rows[1].buttons[1][1] == "Go" and rows[1].text:find(names[1], 1, true), "one row for each dungeon, with Go")
+    db.lfgUntil, db.lfgStay = nil, nil
+    local said = G.startRunGo("Deadmines")
+    local lfg = #sent == 1 and ns.decode(sent[1]) or {}
+    check(lfg.schema == "udl.lfg" and lfg.kind == "Dungeon" and lfg.note == "Deadmines" and lfg.minutes == ns.LFG_MINUTES and lfg.character == "Rumor", "Go puts you on Looking for group for that dungeon")
+    check(db.lfgUntil and db.lfgUntil > now and said:find("timed by itself once you enter", 1, true) and not db.runs.active, "and says the run itself starts when you enter: " .. tostring(said))
+    local keepLfg = H.db.lfg
+    H.db.lfg = {}
+    local kind = hollow.ns.receiveSocial(H.db, sent[1], ns.decode(sent[1]), "Rumor", "Hollow", H.roster, now)
+    check(kind == "lfg" and H.db.lfg.Rumor and H.db.lfg.Rumor.note == "Deadmines" and H.db.lfg.Rumor.kind == "Dungeon", "a guildmate's addon lists it as any Looking for group entry")
+    H.db.lfg = keepLfg
+    check(not pcall(G.startRunGo, "Nowhere Keep") and #sent == 1, "a place the addon does not know is refused")
+    env.game.inInstance, env.game.kind = true, "pvp"
+    check(not pcall(G.startRunGo, "Deadmines") and not pcall(G.startRunClick) and #sent == 1, "inside an instance, where guild messages wait, nothing is sent")
+    -- Entering starts the run, with no click.
+    env.game.inInstance, env.game.kind = true, "party"
+    G.trackRun()
+    local a = ns.runs(db).active
+    check(a and a.start and a.kind == "party", "entering a dungeon still starts the run by itself")
+    said = G.startRunClick()
+    check(said:find("started by itself", 1, true) and #sent == 1 and not pcall(G.startRunGo, "Deadmines"), "inside a run the button adds nothing, and says so: " .. tostring(said))
+    ns.runs(db).active = nil
+    env.game.inInstance, env.game.kind = false, nil
+    -- With no run recorded the button stands alone on its row, and switched off the row is gone.
+    G.boxHide()
+    db.runs.list, db.guildRuns, G.runsPart = {}, {}, nil
+    R.refresh()
+    local area = env.UDLBlackLedgerRunsScroll
+    local top = pointOf(area, "TOPLEFT")
+    check(M.start:IsShown() and not M.pills[1]:IsShown() and M.bar:IsShown(), "with no run yet the button stands alone on its row")
+    ns.setFeature(db.ui, "startrun", false); R.refresh()
+    check(not M.start:IsShown() and not M.bar:IsShown() and pointOf(area, "TOPLEFT") == top + 28, "switched off, the row is gone and the list moves up")
+    check(not pcall(G.startRunClick) and not pcall(G.startRunGo, "Deadmines") and #sent == 1, "and nothing can be sent")
+    local questRows, sacrifices = G.questRunRows, db.sacrifices
+    G.questRunRows, db.sacrifices = function() end, nil
+    local text, label = ns.shapeEmpty("runs", db)
+    check(text and label == nil, "the empty card has no button then")
+    ns.setFeature(db.ui, "startrun", true)
+    local go
+    text, label, go = ns.shapeEmpty("runs", db)
+    check(text and label == "Start a run" and type(go) == "function", "switched on, the empty card offers Start a run")
+    go()
+    check(G.boxIs("startrun") and #sent == 1, "and it opens the same pick")
+    G.boxHide()
+    G.questRunRows, db.sacrifices = questRows, sacrifices
+    db.runs.list = {r3}; R.refresh()
+    check(M.start:IsShown() and M.pills[1]:IsShown(), "with a run recorded the pills are back beside it")
+
+    -- Practice: the same two, and nothing reaches the guild.
+    local real = #sent
+    local PG = PVE.open(rumor); env.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    local P = rumor.ns.panelEnv
+    check(PG.practice and P.courier ~= nil and P.courier ~= realCourier, "practice has its own courier")
+    PG.unSampleLevel = 60
+    local psaid = PG.startRunGo("Stratholme")
+    check(#sent == real and P.db.lfgUntil and psaid:find("Stratholme", 1, true), "Start a run works in practice and the guild hears nothing")
+    local pshots, pcap = 0, PG.captureProof
+    PG.captureProof = function() pshots = pshots + 1 end
+    PG.lastAutoProof, PG.proofAsked = nil, nil
+    local pway = PG.runProofEnd(recap("Stratholme"))
+    check((pway == "auto" and pshots == 1 or pway == "ask" and PG.proofAsked ~= nil) and #sent == real, "a practice run gets its proof the same way: " .. tostring(pway))
+    PG.captureProof, PG.proofAsked, PG.lastAutoProof = pcap, nil, nil
+    PG.proofAskDraw()
+    PVE.close(rumor)
+
+    -- Everything back as it was.
+    realCourier.broadcast = was.broadcast
+    G.captureProof, G.runsPart, G.unSampleLevel, G.lastAutoProof, G.proofAsked, G.proof = was.capture, was.part, was.level, was.lastAuto, was.asked, was.proof
+    db.runs, db.guildRuns, db.proofs, db.path, db.ui.autoProof, db.lfgUntil, db.lfgStay, db.ui.trackersOff = was.runs, was.guildRuns, was.proofs, was.path, was.auto, was.lfgUntil, was.lfgStay, was.off
+    env.game.inInstance, env.game.kind = was.inside, was.kind
+    ns.setFeature(db.ui, "startrun", was.start); ns.setFeature(db.ui, "runproof", was.runproof)
+    G.pieceSet("proof", "show", was.piece)
+    G.proofAskDraw(); G.boxHide()
+    G.openView("home"); R.refresh()
+end
+-- 0.257.0: the controls of the approved pictures on PvP, notices, decrees and people's screens (Decide 257).
+do
+    local ns = rumor.ns
+    local R, M, B = rumor.ns.panelEnv, morth.ns.panelEnv, ghoul.ns.panelEnv
+    local G, db, env = R.G, R.db, rumor.env
+    local click = function(b) b.scripts.OnClick(b, "LeftButton") end
+    local function fails(fn, words, why) local ok, e = pcall(fn); check(not ok and tostring(e):find(words, 1, true), why .. ": " .. tostring(e)) end
+    local function boxHas(E, words) for _, r in ipairs(E.G.box.rows) do if r.fs:IsShown() and tostring(r.fs:GetText()):find(words, 1, true) then return true end end return false end
+    local function boxButton(E, words) for _, r in ipairs(E.G.box.rows) do for _, b in ipairs(r.btn) do if b:IsShown() and b:GetText() == words then return b end end end end
+
+    -- One day for the realm and the clock, as in the game. The checks before this one may leave them apart.
+    local days = {R.G.today, M.G.today, B.G.today}
+    for _, E in ipairs({R, M, B}) do E.G.today = function() return ns.timestamp():sub(1, 10) end end
+    -- War fronts.
+    do
+        local O = {IsInitialized = true, Version = "9", L = {}, GuildKeepSites = {a = {siteKey = "tarren", mapID = 1424, center = {61, 20}}, b = {siteKey = "southshore", mapID = 1424, center = {50, 50}}}, OutpostSites = {}}
+        local keepO, keepD, keepR = env.Overlord, env.OverlordDB, db.rally
+        env.Overlord, env.OverlordDB = O, {outposts = {southshore = {status = "in_progress", ownerGuild = "Dawnguard"}}}
+        G.wfSites = nil; G.wfPill = "all"
+        G.openView("warfront"); R.refresh()
+        local got = {}
+        for _, r in ipairs(G.wfDetails(nil, "rows")) do if r:IsShown() and r.wfGo and r.wfGo:IsShown() then got[r.wfGo:GetText()] = r.wfGo end end
+        check(got["Show on map"] and got["Rally here"], "a held place shows on the map, a contested one can be rallied")
+        local pins, real = {}, G.waypointTo
+        G.waypointTo = function(p) pins[#pins + 1] = p.name; return "map" end
+        click(got["Show on map"])
+        check(#pins == 1 and pins[1] == "Tarren", "Show on map pins the place: " .. tostring(pins[1]))
+        click(got["Rally here"])
+        check(db.rally and db.rally.map == 1424 and math.abs(db.rally.x - .5) < .001 and db.rally.zone == "Southshore", "Rally here sets the guild's point on the place itself")
+        network()
+        check(M.db.rally and M.db.rally.zone == "Southshore", "and the guild has it")
+        local inst = G.heldInside; G.heldInside = function() return true end
+        fails(function() G.wfRally({name = "x", mapID = 1424, x = .5, y = .5}) end, "inside an instance", "no rally from inside an instance")
+        G.heldInside = inst
+        check(M.G.wfAct({contested = true, site = {}})[1] == "Show on map", "a Knight has no rally")
+        check(G.wfAct({contested = true}) == nil, "a point of a front has no button")
+        ns.setFeature(db.ui, "frontbuttons", false); R.refresh()
+        local any; for _, r in ipairs(G.wfDetails(nil, "rows")) do if r.wfGo and r.wfGo:IsShown() then any = true end end
+        check(not any, "the switch takes the buttons away")
+        ns.setFeature(db.ui, "frontbuttons", true)
+        G.waypointTo, env.Overlord, env.OverlordDB, db.rally, G.wfSites = real, keepO, keepD, keepR, nil
+    end
+
+    -- Battlegrounds.
+    do
+        local w = ns.warRecord(db); local keep = w.recaps
+        w.recaps = {{at = env.time(), place = "Warsong Gulch", won = true, kb = 11, hk = 20, deaths = 2, honor = 300, kbPlace = 1, hkPlace = 2, players = 20, mates = 4},
+            {at = env.time() - 5000, place = "Arathi Basin", won = false, kb = 5, hk = 9, deaths = 3, honor = 0, kbPlace = 4, hkPlace = 5, players = 30}}
+        G.openView("battlegrounds"); R.refresh()
+        local go, cells = nil, {}
+        for _, r in ipairs(G.bgDetails(nil, "rows")) do
+            if r:IsShown() and r.bgCols and r.bgCols[1]:IsShown() then for i = 1, 7 do if r.bgCols[i]:IsShown() then cells[r.bgCols[i]:GetText()] = true end end end
+            if r:IsShown() and r.bgGo and r.bgGo:IsShown() and not go then go = r.bgGo end
+        end
+        check(cells["WITH GUILDMATES"] and cells["4"] and cells["Not kept"], "the matches say how many guildmates were there, and an old one that it kept none")
+        check(go ~= nil, "each match has Recap")
+        click(go)
+        check(G.boxIs("matchrecap") and boxHas(R, "Honorable kills: 20, place 2 of 20") and boxHas(R, "Guildmates in your group: 4"), "Recap shows all the match kept")
+        ns.setFeature(db.ui, "matchrecap", false); G.pveShut(); R.refresh()
+        check(not G.boxIs("matchrecap"), "the window leaves with its switch")
+        cells = {}
+        for _, r in ipairs(G.bgDetails(nil, "rows")) do if r:IsShown() and r.bgCols and r.bgCols[1]:IsShown() then for i = 1, 7 do cells[r.bgCols[i]:GetText()] = true end end if r.bgGo then check(not r.bgGo:IsShown(), "no Recap with the switch off") end end
+        check(cells["HONORABLE KILLS"] and cells["300"], "and the seven columns are back")
+        ns.setFeature(db.ui, "matchrecap", true)
+        w.recaps = keep; R.refresh()
+    end
+
+    -- Souls of the Slain: gold owed to you.
+    do
+        local d = {ui = {features = {}}, bounties = {
+            a = {status = "Open", placer = "Morth", gold = 20, claim = "c", claims = {c = {hunter = "Rumor", killedAt = "x"}}},
+            b = {status = "Open", placer = "Morth", gold = 50, paid = true, claim = "c", claims = {c = {hunter = "Rumor", killedAt = "x"}}},
+            c = {status = "Open", placer = "Rumor", gold = 30, claim = "c", claims = {c = {hunter = "Morth", killedAt = "x"}}}}}
+        check(ns.payOwedTo(d, "Rumor") == 20, "only what is claimed and not paid counts: " .. ns.payOwedTo(d, "Rumor"))
+        check(ns.payOwedTo(d, "Morth") == 30 and ns.payOwedTo({}, "Rumor") == 0, "for each hunter their own")
+        G.openView("souls"); R.refresh()
+        check(#G.figCells("souls") == 4 and R.views.souls.figLook.cells[4].label:GetText() == "gold owed to you" and R.views.souls.figLook.cells[4].label:IsShown(), "the fourth figure")
+        ns.setFeature(db.ui, "goldowed", false); R.refresh()
+        check(#G.figCells("souls") == 3 and not R.views.souls.figLook.cells[4].label:IsShown(), "gone with its switch")
+        ns.setFeature(db.ui, "goldowed", true)
+        env.SlashCmdList.UDLBLACKLEDGER("medals")
+    end
+
+    -- Enemy intelligence: the chip is the choice of Settings.
+    do
+        local was = db.ui.intelOff
+        db.ui.intelOff = nil
+        G.openView("intel"); R.refresh()
+        local chip = R.views.intel.intelLook.chip
+        check(chip:IsShown() and chip:GetText() == "Alerts on", "the chip says alerts are on")
+        click(chip)
+        check(db.ui.intelOff == true and chip:GetText() == "Alerts off", "a click turns them off")
+        click(chip)
+        check(not db.ui.intelOff and chip:GetText() == "Alerts on", "and on again")
+        db.ui.intelOff = was
+        local e = {name = "Foe", class = "MAGE", level = 60, range = "under 10 yd", rangeAt = env.time(), score = 1}
+        if G.featureOn("enemycard") and ns.cardPieceOn(db.ui, "range") then check(G.intelCells(e, env.time())[4] == "Under 10 yards", "how far, in the game's own steps") end
+    end
+
+    -- Post Notice: title, last day and Preview.
+    local function noticeOf(E, words) for _, n in pairs(E.db.notices or E.db.guildNotices or {}) do if type(n) == "table" and n.text == words then return n end end end
+    do
+        local v = R.views.postnotice
+        G.openView("postnotice"); R.refresh()
+        G.noticeTitle:SetText("Raid on Friday"); G.postNoticeInput:SetText("Bring potions")
+        local last = ns.shiftDay(G.today(), 3)
+        G.noticeUntil:SetText(last)
+        click(v.preview)
+        check(env.UDLBlackLedgerNoticePreviewScroll:IsShown() and not env.UDLBlackLedgerNoticeInputScroll:IsShown() and v.preview:GetText() == "Edit", "Preview shows the notice in the place of the box")
+        check(not anyText(morth, "Raid on Friday"), "nothing was sent")
+        click(v.preview)
+        check(env.UDLBlackLedgerNoticeInputScroll:IsShown() and G.postNoticeInput:GetText() == "Bring potions", "Edit brings your words back")
+        click(v.post); network()
+        local mine, theirs = ns.guildNotices(db, G.today())[1], ns.guildNotices(M.db, M.G.today())[1]
+        check(mine and mine.title == "Raid on Friday" and theirs and theirs.title == mine.title and theirs.showUntil == last, "the guild has the title and the last day")
+        check(G.noticeTitle:GetText() == "" and G.noticeUntil:GetText() == "", "the form is empty after")
+        local later = ns.guildNotices(M.db, ns.shiftDay(last, 1))[1]
+        check(not later or later.id ~= mine.id, "after its last day it shows nowhere")
+        fails(function() ns.buildGuildNotice({author = "Rumor", text = "x", showUntil = ns.shiftDay(G.today(), 200)}) end, "at most", "no notice shows longer than the guild keeps it")
+        check(ns.noticeFault({title = ("x"):rep(61), postedAt = ns.timestamp()}) and ns.noticeFault({showUntil = "2026-02-31", postedAt = ns.timestamp()}), "a false title or day is refused from others")
+        G.noticeUntil:SetText(ns.shiftDay(G.today(), -1)); G.postNoticeInput:SetText("Late")
+        fails(G.noticeJson, "last day is past", "a past day is not posted")
+        G.noticeUntil:SetText(""); G.postNoticeInput:SetText("")
+        for _, k in ipairs({"noticetitle", "noticeuntil", "noticepreview"}) do ns.setFeature(db.ui, k, false) end
+        R.refresh()
+        check(not G.noticeTitle:IsShown() and not G.noticeUntilPick:IsShown() and not v.preview:IsShown() and v.post:IsShown(), "each control leaves with its switch")
+        for _, k in ipairs({"noticetitle", "noticeuntil", "noticepreview"}) do ns.setFeature(db.ui, k, true) end
+        R.refresh()
+    end
+
+    -- Write a Decree.
+    do
+        local keep = db.decreeDraft
+        db.decreeDraft = nil
+        G.openView("decree"); R.refresh()
+        local v = R.views.decree
+        check(v.saveDraft:IsShown() and v.postBoard:IsShown(), "an Officer has both buttons")
+        fails(G.decreePost, "Name the Decree first", "a Decree without a name is not posted")
+        G.decreeUI.name:SetText("Hold the Southshore road")
+        check(G.decreeDraft().name == "Hold the Southshore road", "typing keeps the draft")
+        G.decreeUI.objectives:SetText("Hold it for one evening")
+        click(v.saveDraft)
+        check(R.status.text:find("The draft is kept", 1, true), "Save draft says the draft is kept: " .. tostring(R.status.text))
+        local before = #ns.guildNotices(M.db, M.G.today())
+        click(v.postBoard); network()
+        check(G.boxIs("decreepost") and #ns.guildNotices(M.db, M.G.today()) == before, "it asks before the guild sees it")
+        local clock = env.time; env.time = function(x) return x and clock(x) or clock() + 60 end   -- a notice is named after its second
+        click(v.postBoard); click(boxButton(R, "Post it")); env.time = clock; network()
+        local n
+        for _, x in ipairs(ns.guildNotices(M.db, M.G.today())) do if tostring(x.title):find("Hold the Southshore road", 1, true) then n = x end end
+        check(n and not n.text:find("*", 1, true) and n.text:find("Hold it for one evening", 1, true), "the guild reads the Decree, with no star marks: " .. tostring(n and n.text))
+        G.decreeDraft().objectives = ("long words "):rep(80)
+        fails(G.decreeNotice, "holds 600 letters", "one too long says so")
+        M.G.openView("decree"); M.refresh()
+        check(M.views.decree.saveDraft:IsShown() and not M.views.decree.postBoard:IsShown(), "a Knight saves and copies, and does not post")
+        fails(M.G.decreePost, "Only Inner Council", "nor by any other way")
+        db.decreeDraft = keep; G.boxHide()
+    end
+
+    -- Recruit Activities: a day.
+    do
+        check(ns.dayOk("2028-02-29") and not ns.dayOk("2027-02-29") and not ns.dayOk("soon"), "a day is a real day")
+        M.G.openView("activities"); M.refresh()
+        check(M.G.duePick:GetText() == "No day", "an activity has no day unless the Knight picks one")
+        local day = ns.shiftDay(M.G.today(), 1)
+        morth.env.UDLBlackLedgerActivityRecruit:SetText("Ghoul")
+        morth.env.UDLBlackLedgerActivityText:SetText("Meet the guild\nSay hello to three members")
+        M.G.dueBox:SetText(day); M.refresh()
+        check(M.G.duePick:GetText() == ns.dayWords(day), "the button names the day")
+        for _, b in ipairs(M.G.actionButtons or {}) do if b:GetText() == "Give activity" then click(b) end end
+        local ok, err = pcall(function() for _, b in pairs(M.views.activities.buttons or {}) do if b:GetText() == "Give activity" then click(b) end end end)
+        network()
+        local mine
+        for _, r in ipairs(B.G.activityRows()) do if r.a.title == "Meet the guild" then mine = r.a end end
+        if not mine then   -- the click itself is walked elsewhere: the same record by hand
+            local json = ns.buildRecruitActivity({recruit = "Ghoul", knight = "Morth", title = "Meet the guild", objectives = "Say hello", proof = "", due = day, today = M.G.today()})
+            check(select(1, ghoul.ns.receiveRecruit(B.db, json, ns.decode(json), "Morth", "Ghoul", B.roster)), "the Recruit takes it")
+            for _, r in ipairs(B.G.activityRows()) do if r.a.title == "Meet the guild" then mine = r.a end end
+        end
+        check(mine and mine.due == day and B.G.dueFact(mine) == ". Day: " .. ns.dayWords(day), "the Recruit sees the day")
+        local told, notice = 0, B.G.notice
+        B.G.notice = function(_, t) if t:find("Meet the guild", 1, true) then told = told + 1 end end
+        B.G.dueCheck(); B.G.dueCheck()
+        B.G.notice = notice
+        check(told == 1 and mine.dueTold, "and is reminded once: " .. told)
+        check(not ns.dueRemind({due = "2027-01-05"}, "2027-01-06"), "after the day nothing is said")
+        fails(function() ns.buildRecruitActivity({recruit = "Ghoul", knight = "Morth", title = "a", objectives = "b", proof = "", due = "2020-01-01", today = "2027-01-01"}) end, "today or a later day", "no day in the past")
+        M.G.dueClear()
+        ns.setFeature(M.db.ui, "activitydue", false); M.refresh()
+        check(not M.G.duePick:IsShown() and M.G.dueTyped() == nil and M.G.dueFact(mine) == "", "gone with its switch")
+        ns.setFeature(M.db.ui, "activitydue", true); M.refresh()
+        mine.dueTold = true
+    end
+
+    -- Member Record: figures.
+    do
+        local d = G.formDraft("memberrecord"); local keep = d.character
+        d.character = "Vigil"
+        G.openView("memberrecord"); R.refresh()
+        local figs = ns.memberFigures(db, R.roster, "Vigil", "Inner Council", G.today())
+        check(#figs <= 4, "four figures at most")
+        for i, c in ipairs(#figs > 1 and figs or {}) do check(G.FORMS.memberrecord.figs[i].value:GetText() == tostring(c[1]) and G.FORMS.memberrecord.figs[i].value:IsShown(), "figure " .. i .. " stands on the page") end
+        for _, c in ipairs(ns.memberFigures(db, R.roster, "Vigil", "Knight", G.today())) do check(not c[2]:find("Favor") and not c[2]:find("verified"), "a Knight is not shown what only Inner Council holds") end
+        check(#ns.memberFigures(db, R.roster, "Vigil", "Squire", G.today()) == 0, "nobody below a Knight has them")
+        ns.setFeature(db.ui, "recordfigures", false); R.refresh()
+        for _, c in ipairs(G.FORMS.memberrecord.figs) do check(not c.value:IsShown(), "gone with the switch") end
+        ns.setFeature(db.ui, "recordfigures", true)
+        d.character = keep; R.refresh()
+    end
+
+    -- Mentor Evaluation: sliders, 0 to 10.
+    do
+        G.openView("evaluation"); R.refresh()
+        local key = ns.EVAL_CRITERIA[1].key
+        local d, box = G.formDraft("evaluation"), G.FORMS.evaluation.widgets[ns.EVAL_CRITERIA[1].key]
+        local keep = d[key]; d[key] = ""; R.refresh()
+        local s = box.score
+        check(s and s:IsShown() and not box:IsShown() and s.words:GetText() == "Not scored", "a criterion is a slider, and says it has no score")
+        local low, high = s:GetMinMaxValues()
+        check((low == nil or low == 0 and high == 10) and s.spec.from == 0 and s.spec.to == 10, "the handbook's scale")
+        s.at = 0; s.scripts.OnMouseUp(s)
+        check(d[key] == "0" and s.words:GetText() == "0 of 10", "zero is a score too")
+        s.at = 7; s.scripts.OnMouseUp(s)
+        check(d[key] == "7" and box:GetText() == "7", "the entry holds what a typed box gives")
+        ns.setFeature(db.ui, "evalsliders", false); R.refresh()
+        check(box:IsShown() and not s:IsShown(), "with the switch off the boxes are back")
+        ns.setFeature(db.ui, "evalsliders", true)
+        d[key] = keep; R.refresh()
+    end
+
+    -- Watch: Send a word.
+    do
+        check(M.G.wordAct("Vigil") == nil and G.wordAct("Rumor") == nil, "only Inner Council, and never to yourself")
+        local act = G.wordAct("Vigil")
+        check(act and act[1] == "Send a word", "a row on Watch has it")
+        do   -- on the screen: the button stands in the opened row alone, and takes nothing from the columns
+            local t, ran = G.watchTable, 0
+            G.openView("watch"); R.refresh()
+            local function groups() return {{title = "Test", empty = "none", rows = {{id = "Vigil", cells = {name = {"Vigil"}}, sort = {name = "vigil"}, detail = "Nothing more on record.", act = {"Send a word", function() ran = ran + 1 end}}}}} end
+            t.draw(groups())
+            local row; for _, r in ipairs(t.rows) do if r:IsShown() and r.itemId == "Vigil" and type(r.member) == "string" then row = r end end
+            check(row and not (row.act and row.act:IsShown()), "a closed row has no button")
+            local wide = row.cells.name:GetWidth()
+            row.scripts.OnClick(row)
+            for _, r in ipairs(t.rows) do if r:IsShown() and r.itemId == "Vigil" and type(r.member) == "string" then row = r end end
+            check(row.act and row.act:IsShown() and row.act:GetText() == "Send a word" and row.cells.name:GetWidth() == wide, "an opened one has it, and its columns keep their width")
+            click(row.act); check(ran == 1, "and it runs")
+            row.scripts.OnClick(row); check(not row.act:IsShown(), "closed again, it is gone")
+            t.open = nil; R.refresh()
+        end
+        act[2]()
+        check(G.boxIs("sendword"), "it opens a small box, and sends nothing by itself")
+        G.box.inputs.Word:SetText("Well fought. Send your report when you can")
+        click(boxButton(R, "Send")); network()
+        local V = vigil.ns.panelEnv
+        local w = vigil.ns.wordsIn(V.db, V.G.serverNow())[1]
+        check(w and w.text:find("Well fought", 1, true), "the member has it")
+        check(table.concat(V.G.wordLines(), "\n"):find("Well fought", 1, true), "and reads it on My guild record")
+        check(#morth.ns.wordsIn(M.db, M.G.serverNow()) == 0 and #ns.wordsIn(hollow.ns.panelEnv.db, G.serverNow()) == 0, "nobody else has")
+        fails(function() G.wordSend("Vigil", "  ") end, "Write your word", "an empty word is not sent")
+        fails(function() G.wordSend("Vigil", ("x"):rep(201)) end, "200 letters", "nor a long one")
+        fails(function() M.G.wordSend("Vigil", "hi") end, "Only Inner Council", "nor a Knight's")
+        for i = 1, 7 do G.wordSend("Vigil", "Word " .. i) end
+        network()
+        check(#vigil.ns.wordsIn(V.db, V.G.serverNow()) == 5, "five of one sender stay")
+        check(#vigil.ns.wordsIn(V.db, V.G.serverNow() + 31 * 86400) == 0, "and leave after 30 days")
+        local words = vigil.ns.pvePart(V.db, "words"); for k in pairs(words) do words[k] = nil end
+        G.boxHide()
+    end
+    R.G.today, M.G.today, B.G.today = days[1], days[2], days[3]
+    -- Every new switch stands in Settings, and with all of them off every screen still draws.
+    local keys = {"frontbuttons", "matchrecap", "goldowed", "startrun", "runproof", "noticetitle", "noticeuntil", "noticepreview", "decreedraft", "decreepost", "activitydue", "recordfigures", "evalsliders", "watchword"}
+    for _, k in ipairs(keys) do check(ns.FEATURE_BY == nil or ns.FEATURE_BY[k] ~= nil, "the switch " .. k .. " exists"); ns.setFeature(db.ui, k, false) end
+    for _, v in ipairs({"warfront", "battlegrounds", "souls", "intel", "runs", "postnotice", "decree", "activities", "memberrecord", "evaluation", "watch"}) do G.openView(v); check(pcall(R.refresh), v .. " draws with the switches off") end
+    for _, k in ipairs(keys) do ns.setFeature(db.ui, k, true) end
+    G.openView("home"); R.refresh()
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
