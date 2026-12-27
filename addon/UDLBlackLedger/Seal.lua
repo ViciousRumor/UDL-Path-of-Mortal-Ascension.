@@ -256,12 +256,15 @@ local function same(a, b, top)
     for k in pairs(b) do if a[k] == nil and not (top and (k == "review" or k == "authorization")) then return false end end
     return true
 end
-function ns.openProposal(db, json)
+-- One whose maker left Inner Council can never take effect, so nobody is sent to it.
+function ns.openProposal(db, json, roster)
     local ok, r = pcall(ns.decode, json)
     if not (ok and ns.SEAL_ONCE[r.schema]) then return nil end
     for _, row in ipairs(ns.pendingSeals(db)) do
         local okR, other = pcall(ns.decode, row.entry.json)
-        if okR and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
+        local maker = okR and roster and tostring(ns.reviewerOf(other)):lower()
+        for name, m in pairs(maker and roster or {}) do if m.seat and name:lower() == maker then maker = nil break end end
+        if okR and not maker and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
     end
 end
 ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,
