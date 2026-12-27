@@ -4241,6 +4241,148 @@ do
     vdb.pressure = nil
 end
 do
+    -- 0.253.0: outside the window. Unmoved trackers stand apart, and titles and names fit.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    local ui = G.trackerUi()
+    local kept, on = ns.copyTable(ui.trackers), ui.trackersOff
+    local W, H = env.UIParent.width, env.UIParent.height
+    env.UIParent.width, env.UIParent.height, env.geometry, ui.trackersOff = 1920, 1080, true, nil
+    -- Layout mode shows every tracker. Each has its own place, all of it on the screen, on a wide and on a small screen.
+    for _, s in pairs(ui.trackers) do s.point, s.opts, s.minimized = nil, nil, nil end
+    for _, t in pairs(G.trackerFrames) do t:Hide(); t.freeAt = nil end
+    for _, size in ipairs({{1920, 1080}, {1365, 768}}) do
+        rawset(env.UIParent, "GetWidth", function() return size[1] end); rawset(env.UIParent, "GetHeight", function() return size[2] end)
+        G.layoutOn = true; G.drawTrackers(); G.layoutOn = false
+        local list, off, over = {}, 0, 0
+        for _, f in pairs(G.trackerFrames) do if f:IsShown() and f.freeAt then list[#list+1] = {f.freeAt[1] - f.width, f.freeAt[1], f.freeAt[2] - f.height, f.freeAt[2]} end end
+        for i, a in ipairs(list) do
+            if a[1] < -size[1] or a[3] < -size[2] then off = off + 1 end
+            for j = i + 1, #list do local b = list[j]; if a[1] < b[2] and b[1] < a[2] and a[3] < b[4] and b[3] < a[4] then over = over + 1 end end
+        end
+        check(#list > 30 and off == 0 and over == 0, ("%d trackers on %d x %d: %d off the screen, %d on another"):format(#list, size[1], size[2], off, over))
+    end
+    rawset(env.UIParent, "GetWidth", nil); rawset(env.UIParent, "GetHeight", nil)
+    -- One alone takes the first place, whatever its number. It stays there while it shows.
+    for _, s in pairs(ui.trackers) do s.shown = false end
+    G.drawTrackers()
+    ui.trackers.path.shown = true; G.drawTracker("path")
+    local f = G.trackerFrames.path
+    local _, _, _, x, y = f:GetPoint(1)
+    check(f.shown and x == -40 and y == -200, "a tracker alone takes the first place: " .. tostring(y))
+    ui.trackers.path.opts = {scale = 2}; G.drawTracker("path")
+    _, _, _, x, y = f:GetPoint(1)
+    check(x == -20 and y == -100, "at twice the size it stands in the same place")
+        -- A title gets smaller letters until it fits beside the buttons.
+    ui.trackers.path.opts = {width = 160, text = 20}
+    rawset(f.title, "GetUnboundedStringWidth", function(self) return #self.text * self.fontSize end)
+    G.drawTracker("path")
+    check(f.title.fontSize == 12 and #f.title.text * 13 > 160 - 8 - 66, "a long title fits its line: " .. tostring(f.title.fontSize))
+    ui.trackers.path.opts.width = 420; G.drawTracker("path")
+    check(f.title.fontSize == 16, "with room it is as tall as its bar allows")
+    rawset(f.title, "GetUnboundedStringWidth", nil)
+    -- A name too long to stand beside its pill keeps its line, and the pill goes under it.
+    local def, lines = G.TRACKER_BY.path, G.TRACKER_BY.path.lines
+    def.lines = function() return {{"Wondermammow", "red", card = {name = "Wondermammow", sub = "0 kills", chip = "Kill on sight", red = true}}} end
+    ui.trackers.path.opts = {width = 230, text = 20, cards = true}
+    G.drawTracker("path")
+    local chip, line = f.cards[1].chip, f.lines[1]
+    rawset(chip, "GetStringWidth", function() return 110 end)
+    rawset(line, "GetUnboundedStringWidth", function(self) return #self.text * 9 end)
+    G.drawTracker("path"); local low = f.height
+    check(chip:GetPoint(1) == "BOTTOMRIGHT" and line.width == 230 - 12 - 10 and line.text == "Wondermammow", "the pill stands under a long name")
+    ui.trackers.path.opts.width = 420; G.drawTracker("path")
+    check(chip:GetPoint(1) == "RIGHT" and f.height == low - 26, "and beside it when there is room")
+    rawset(line, "GetUnboundedStringWidth", nil); rawset(chip, "GetStringWidth", nil)
+    def.lines = lines
+    for k in pairs(ui.trackers) do ui.trackers[k] = kept[k] end
+    ui.trackersOff = on
+    for _, t in pairs(G.trackerFrames) do t.placedAt, t.freeAt = "", nil end
+    G.drawTrackers()
+    -- /bl setup backup.
+    local saved = ns.copyTable(db.settingsBackups or {})
+    check(G.slash.setup("backup") == true and env.printed[#env.printed]:find("Your settings are backed up", 1, true), "/bl setup backup makes a backup")
+    env.UIParent.width, env.UIParent.height, env.geometry = W, H, nil
+end
+do
+    -- 0.253.0: a quiet hour is quiet, and nothing on a nameplate stands on another mark.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    -- Do not disturb: an enemy alert and a guild notice make no sound and no banner. The chat line stays.
+    local sounds, banners, spoken = 0, 0, 0
+    local oldSound, oldFile, oldBig, oldSay, oldVoice, oldFlood = rawget(env, "PlaySound"), rawget(env, "PlaySoundFile"), G.bigAlert, G.speak, G.vcSay, G.floodOK
+    env.PlaySound = function() sounds = sounds + 1 end
+    G.bigAlert, G.speak, G.vcSay, G.floodOK = function() banners = banners + 1 end, function() spoken = spoken + 1 end, function() return false end, function() return true end
+    local was = {db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.dndUntil, db.ui.quietInInstances}
+    db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.quietInInstances = true, true, true, true, nil
+    db.ui.dndUntil = env.time() + 60
+    G.intelAlert("Kill on Sight: Quietfoe near you", "kos", "Quietfoe")
+    G.notice("sightings", "Black Ledger: Quietfoe was seen.")
+    check(sounds == 0 and banners == 0 and spoken == 0, ("do not disturb: %d sounds, %d banners, %d spoken"):format(sounds, banners, spoken))
+    check(G.intelLast.name == "Quietfoe" and env.printed[#env.printed]:find("Quietfoe was seen", 1, true), "the tracker and the chat line still tell it")
+    db.ui.dndUntil = nil
+    G.intelAlert("Kill on Sight: Loudfoe near you", "kos", "Loudfoe")
+    G.notice("sightings", "Black Ledger: Loudfoe was seen.")
+    check(sounds == 2 and banners == 2 and spoken == 1, "and both are back after it")
+    db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.dndUntil, db.ui.quietInInstances = was[1], was[2], was[3], was[4], was[5], was[6]
+    env.PlaySound, env.PlaySoundFile, G.bigAlert, G.speak, G.vcSay, G.floodOK = oldSound, oldFile, oldBig, oldSay, oldVoice, oldFlood
+    -- The word Crown-thief stands over the mark of the same nameplate.
+    local plate, plates, crown, enemyIn, exists = env.CreateFrame("Frame"), rawget(env, "C_NamePlate"), ns.crown(db), G.enemyIn, rawget(env, "UnitExists")
+    local thief, feature = crown.thief, G.featureOn
+    G.featureOn = function() return true end
+    plate.udlMark = plate:CreateTexture(); plate.udlMark:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+    env.C_NamePlate = {GetNamePlateForUnit = function(u) return u == "nameplate1" and plate or nil end}
+    env.UnitExists, G.enemyIn, crown.thief = function(u) return u == "nameplate1" end, function() return "Thiefy" end, "Thiefy"
+    G.crownPlates()
+    check(plate.udlCrown and plate.udlCrown.shown and select(2, plate.udlCrown:GetPoint(1)) == plate.udlMark, "Crown-thief stands over the mark")
+    plate.udlMark:Hide(); G.crownPlates()
+    check(select(2, plate.udlCrown:GetPoint(1)) == plate, "and right on the nameplate without one")
+    env.C_NamePlate, env.UnitExists, G.enemyIn, crown.thief, G.crownPlated, G.featureOn = plates, exists, enemyIn, thief, nil, feature
+end
+do
+    -- 0.253.0: the boxes outside the window: none covers another, and all can be reached.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    local W, H = env.UIParent.width, env.UIParent.height
+    env.UIParent.width, env.UIParent.height, env.geometry = 1920, 1080, true
+    -- Boxes that ask at the same time stand under each other.
+    local ask, off, at, boxAt, combat = db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat
+    for _, k in ipairs({"groupFrame", "shareFrame", "setupFrame", "foldFrame", "box"}) do if G[k] then G[k]:Hide() end end
+    db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat = true, nil, nil, nil, false
+    local share = G.shareAsk()
+    local function q(key) return {key = key, waited = true, title = "Ask " .. key, line = "A line", buttons = {{"Yes", function() return "ok" end}}} end
+    local group = G.askOne(q("fill"))
+    local box = G.pveBox({key = "sampleq", title = "Sample", line = "A line", rows = function() return {{"One"}} end})
+    check(share:GetTop() == 904 and group:GetTop() == share:GetBottom() - 6 and box:GetTop() == group:GetBottom() - 6, "three boxes, one under the other")
+    share:Hide(); G.askOne(q("fill"))
+    check(group:GetTop() == 802, "an open box does not jump when it is asked again")
+    -- A question of three lines moves its button down, and the box grows with it.
+    local tall = group.height
+    rawset(group.line, "GetStringHeight", function() return 40 end); G.groupFill()
+    check(select(5, group.buttons[1]:GetPoint(1)) == -68 and group.height == tall + 14, "a long question never runs under its buttons")
+    rawset(group.line, "GetStringHeight", nil); G.groupFill()
+    -- In combat no new question comes, so the open box keeps its own and still closes when that is answered.
+    G.inCombat = true
+    check(G.askOne({key = "queue", title = "Later", line = "", buttons = {}}) == nil and G.askNow.key == "fill", "the box keeps its question in combat")
+    G.askDone("fill")
+    check(not group:IsShown(), "and its answer closes it")
+    G.boxHide()
+    db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat, G.askNow = ask, off, at, boxAt, combat, nil
+    -- The box after a run whose place is not known.
+    local met = G.companyNow
+    G.companyNow = {mode = "run", list = {}, page = 1}
+    check(pcall(G.companyDraw, true) and G.companyBox.line.text:find("^Your last run%. "), "the box after a run opens without a place")
+    G.companyNow = met; G.companyBox:Hide()
+    -- A box dragged on a bigger screen can still be reached on a smaller one.
+    for name, make in pairs({groupFrame = G.groupFrameMake, ltBar = G.ltBarMake, companyBox = G.companyMake, card = function() return G.cardMake("UDLBlackLedgerTestCard", "testCardAt", 200, 1) end}) do
+        local old, held = G[name], false
+        G[name] = nil
+        local real = env.CreateFrame
+        env.CreateFrame = function(...) local w = real(...); rawset(w, "SetClampedToScreen", function(_, v) held = held or v == true end); return w end
+        make()
+        env.CreateFrame, G[name] = real, old
+        check(held, name .. " stays on the screen")
+    end
+    env.UIParent.width, env.UIParent.height, env.geometry = W, H, nil
+end
+do
     -- Wars and the Black List (0.83.0): declared with three seals, counted from the kill reports.
     local RP, rdb, vdb, vns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, vigil.ns
     local now = vigil.env.time()

@@ -379,11 +379,11 @@ function G.pveBox(spec)
     local f = G.boxMake()
     f.spec, f.page = spec, 1
     for _, x in pairs(f.inputs) do x.of = nil end
-    f:ClearAllPoints()
-    local at = db.ui.pveBoxAt
-    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -176) end
+    local at, open = db.ui.pveBoxAt, f:IsShown()
+    if type(at) == "table" then f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else G.askPlace(f, open) end
     f:Show()
     G.boxFill()
+    if type(at) ~= "table" and not open then G.askPlace(f); G.itemCheck() end   -- its height is known now
     return f
 end
 function G.boxIs(key) return G.box ~= nil and G.box:IsShown() and G.box.spec ~= nil and G.box.spec.key == key end

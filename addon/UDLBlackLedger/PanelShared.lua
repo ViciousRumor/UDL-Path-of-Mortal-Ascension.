@@ -1156,6 +1156,29 @@ function G.shareAnswer(yes)
         or "Your place stays private. Settings, Guild Map turns sharing on"
 end
 
+-- 0.253.0: a box that asks opens under the other open ones, never on top of them. keep: it is open and stays where it is.
+function G.askPlace(f, keep)
+    local y = keep and f.askY or nil
+    if not y then
+        y = -176
+        local W, H = tonumber((UIParent:GetWidth())) or 0, tonumber((UIParent:GetHeight())) or 0
+        local w, h = tonumber((f:GetWidth())) or 0, tonumber((f:GetHeight())) or 0
+        local others = {}
+        for _, key in ipairs({"groupFrame", "shareFrame", "setupFrame", "foldFrame", "box"}) do
+            local x = G[key]
+            if x and x ~= f and x:IsShown() then
+                local l, r, b, t = x:GetLeft(), x:GetRight(), x:GetBottom(), x:GetTop()
+                if type(l) == "number" and type(r) == "number" and type(b) == "number" and type(t) == "number" and l < (W + w) / 2 and r > (W - w) / 2 then others[#others+1] = {b - H, t - H} end
+            end
+        end
+        table.sort(others, function(a, b) return a[2] > b[2] end)
+        for _, o in ipairs(others) do if y > o[1] and y - h < o[2] then y = o[1] - 6 end end
+        if y - h < -H then y = -176 end
+        f.askY = y
+    end
+    f:ClearAllPoints()
+    f:SetPoint("TOP", UIParent, "TOP", 0, y)
+end
 function G.shareAsk()
     if not (db and db.ui and db.ui.shareAsk) then return nil end
     local f = G.shareFrame
@@ -1190,6 +1213,7 @@ function G.shareAsk()
     end
     pcall(G.lookPanel, f, f.bg)
     pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    G.askPlace(f, f:IsShown())
     f:Show()
     return f
 end
@@ -1262,6 +1286,7 @@ function G.setupDraw()
     pcall(G.tourDraw)
     pcall(G.lookPanel, f, f.bg)
     for _, b in ipairs(f.buttons) do pcall(G.skin, b) end
+    G.askPlace(f, f:IsShown())
     f:Show()
     return f
 end
@@ -1392,6 +1417,7 @@ function G.foldOffer(force)
     f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Profiles brings them back")
     pcall(G.lookPanel, f, f.bg)
     pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    G.askPlace(f, f:IsShown())
     f:Show()
     return f
 end
