@@ -1860,13 +1860,31 @@ if C_Timer and C_Timer.NewTicker then
 end
 
 -- Slash commands: /blackledger <word>. Plain /blackledger opens or closes the window.
+G.HELP_FIRST = {
+    "/bl - open or close the Black Ledger",
+    "/bl now - what to do next",
+    "/bl waiting - open the first line on Waiting for you",
+    "/bl search and a word - find a screen, a setting or a member",
+    "/bl undo - take back what you just sent, while its Undo button counts down",
+    "/bl tour - the guided tour. /bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
+    "/bl reset - put the window and trackers back where they started",
+    "/bl help and a word - the commands about it, like /bl help raid. /bl help all shows every command",
+}
 G.slash = {
-    help = function()
+    -- 0.253.0: /bl help is the few a member needs. A word shows the lines about it, and all shows every line.
+    help = function(rest)
+        local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local shown = 0
+        local function say(line) print("|cffbb9a6eBlack Ledger:|r " .. line); shown = shown + 1 end
+        if want == "" then
+            for _, line in ipairs(G.HELP_FIRST) do say(line) end
+            return "help"
+        end
         for _, line in ipairs({
             "/blackledger - open or close the Black Ledger",
-            "/blackledger pvp | pve | daily | lfg | wanted | board | settings - open that screen",
+            "/blackledger pvp, pve, daily, lfg, wanted, board or settings - open that screen",
             "/blackledger trackers - hide or show all trackers",
-            "/blackledger tracker <daily|goal|pvp|wanted|lfg|run|waiting> - show or hide one tracker",
+            "/blackledger tracker daily, goal, pvp, wanted, lfg, run or waiting - show or hide one tracker",
             "/blackledger lock - lock or unlock the trackers",
             "/blackledger mini - close the window and show the status pill",
             "/blackledger scale <0.6-2> - the window's scale",
@@ -1941,7 +1959,7 @@ G.slash = {
             "/bl quickbounty - a bounty on your target, as the key does. /bl undo takes it back",
             "/bl track Name - a map pin where the guild last saw an enemy. /bl track stop",
             "/bl test - sample alerts and screens for each feature",
-            "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
+            "/blackledger practice <rank>, end or reset - Inner Council: play every rank alone",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
@@ -2051,7 +2069,10 @@ G.slash = {
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
             "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
             "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
-        }) do if not ns.aboutPractice(line) or G.practiceShown() then print("|cffbb9a6eBlack Ledger:|r " .. line) end end
+        }) do
+            if (want == "all" or line:lower():find(want, 1, true)) and (not ns.aboutPractice(line) or G.practiceShown()) then say(line) end
+        end
+        if shown == 0 then say("No command is about that. /bl search and a word looks through every screen and setting") end
         return "help"
     end,
     trackers = function()
@@ -2087,7 +2108,8 @@ G.slash = {
     scale = function(rest)
         local db = G.state()
         local n = tonumber(rest)
-        if not (db and db.ui and n) then return end
+        if not (db and db.ui) then return end
+        if not n then print("|cffbb9a6eBlack Ledger:|r type a number from 0.6 to 2, like /bl scale 1.2. It is " .. (tonumber(db.ui.scale) or 1) .. " now."); return "scale" end
         db.ui.scale = G.clamp(n, 0.6, 2)
         if G.layout then G.layout() end
         return "scale"
