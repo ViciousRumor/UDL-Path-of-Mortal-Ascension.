@@ -2328,8 +2328,7 @@ end
 -- You were avenged: a small share for the fallen, once a day.
 function G.shieldFallen(rec)
     local souls = G.featureOn("shield") and G.soulsOn() and ns.shieldFallen(db, rec, G.serverNow()) or 0
-    G.addSouls(souls)
-    return souls
+    return G.addSouls(souls) or 0
 end
 
 function G.buildValorSettings(ui)
@@ -2622,8 +2621,8 @@ function G.crownHook(x, sender)
         local w = ns.wraith(db)
         w.assists = w.assists + 1
         local pays = G.soulsOn() and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
-        if pays then ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) end
-        G.alert("wraithassist", ns.crownText(x) .. (pays and (": %d Souls"):format(ns.WRAITH_SOULS) or ""), {subject = x.enemy})
+        local got = pays and ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) or 0
+        G.alert("wraithassist", ns.crownText(x) .. (got > 0 and ": " .. ns.plural(got, "Soul") or ""), {subject = x.enemy})
         if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
         return
     end
@@ -2853,6 +2852,8 @@ function G.addSouls(n)
     if G.drawTracker then pcall(G.drawTracker, "souls") end
     return got
 end
+-- 0.253.0: the end of a line that tells of a payment. got: what was paid, which the day's top may have cut. Nothing paid, nothing said.
+function G.soulsSaid(got) return (tonumber(got) or 0) > 0 and ". " .. ns.plural(got, "Soul") or "" end
 -- 0.230.1: said once, whichever payment reaches the day's top.
 function G.soulsDayCheck()
     local s, most = ns.souls(db), ns.soulMost("soulsday")
@@ -2881,8 +2882,6 @@ function G.addBonusSouls(n, once)
     n = ns.soulRoom(ns.souls(db), "bonus", n, ns.soulMost("bonusday"), G.serverNow())
     return (once and G.addSoulsOnce(n) or not once and G.addSouls(n)) or 0
 end
--- What a payment adds to its line: nothing when nothing was paid.
-function G.soulsSaid(n) return (n or 0) > 0 and ". " .. ns.plural(n, "Soul") or "" end
 function G.addRunSouls(n)
     if not (G.soulsOn() and n and n > 0) then return 0 end
     n = ns.soulRoom(ns.souls(db), "runs", n, ns.soulMost("runsday"), G.serverNow())
@@ -7346,13 +7345,14 @@ function G.vwEnd()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing changes" end
     local r = ns.vowEnd(db, G.serverNow())
+    local full = false
     if r.souls > 0 then
-        local s = ns.souls(db)
-        ns.earnSouls(s, r.souls, G.serverNow())
+        r.souls = ns.earnSouls(ns.souls(db), r.souls, G.serverNow())   -- the record keeps what was paid
+        full = r.souls <= 0
         G.soulSound("legendary")
     end
     G.vwDraw()
-    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or r.late and ". Today's hands are paid" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
+    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or full and ". Today's Souls are earned" or r.late and ". Today's hands are paid" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
 end
 function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
@@ -9402,8 +9402,8 @@ function G.cityHeard(d, what, zone, sender, now)
     -- Those in the raid at the last kill are paid, once a week.
     if what == "done" and G.cityMates() >= ns.CITY_MATES and G.cityWith(sender) and not ns.cityPaid(db, now) then
         ns.cityBook(db).paidAt = now
-        G.addSoulsOnce(ns.CITY_SOULS)
-        G.alert("cityraid", ("City raid done: %d enemies killed in %s. %d Souls"):format(ns.CITY_KILLS, zone, ns.CITY_SOULS), {subject = zone .. now})
+        local got = G.addSoulsOnce(ns.CITY_SOULS)
+        G.alert("cityraid", ("City raid done: %d enemies killed in %s%s"):format(ns.CITY_KILLS, zone, G.soulsSaid(got)), {subject = zone .. now})
         G.markEarned(ns.earnMark(db, "cityraider", now))
     end
     if G.drawTracker then pcall(G.drawTracker, "leaders") end

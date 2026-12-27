@@ -107,8 +107,8 @@ function G.ntPay(def, id)
     if not G.soulsOn() or G.soulsFull() then return "" end
     local souls = ns.pvePay(db, def, G.serverNow(), id)
     if souls <= 0 then return "" end
-    G.addSouls(souls)
-    return (". %d Souls for you"):format(souls)
+    local said = G.soulsSaid(G.addSouls(souls))
+    return said ~= "" and said .. " for you" or ""
 end
 
 -- The form: Race night and Guild contest beside the Guild hunt. ----------------------------------------------------------------
@@ -359,7 +359,7 @@ function G.ntBingoCheck()
             local paid, souls = "", ns.pveNum(db, "bingo-souls")
             if mine[i] and not b.paid[i] and G.soulsOn() and not G.soulsFull() and souls > 0 and n < ns.pveNum(db, "bingo-lines") then
                 b.paid[i], n = true, n + 1
-                G.addSouls(souls)
+                souls = G.addSouls(souls) or 0
                 paid = ". " .. ns.plural(souls, "Soul") .. " for you"
             end
             if not b.told[i] or paid ~= "" then

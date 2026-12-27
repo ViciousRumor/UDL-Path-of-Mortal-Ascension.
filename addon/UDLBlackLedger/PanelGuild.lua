@@ -2054,14 +2054,14 @@ function G.draftPayout(week)
     local pay = ns.draftPay(db, week, me)
     if not pay then return end
     local champion, points = ns.draftChampion(db, week)
+    local got = G.addSouls(pay.souls)
     if pay.champion then
         G.markEarned(ns.earnMark(db, "draftchampion", G.serverNow(), "week" .. week))
-        G.alert("draftchampion", ("You are Draft Champion with %s. %s"):format(ns.plural(points, "point"), ns.plural(pay.souls, "Soul")), {subject = "champ" .. week})
+        G.alert("draftchampion", ("You are Draft Champion with %s%s"):format(ns.plural(points, "point"), G.soulsSaid(got)), {subject = "champ" .. week})
     else
         G.alert("draftchampion", ("Draft Champion: %s with %s%s"):format(champion, ns.plural(points, "point"),
-            pay.drafted > 0 and (". You were drafted %d time%s: %d Souls"):format(pay.drafted, pay.drafted == 1 and "" or "s", pay.souls) or ""), {subject = "champ" .. week})
+            pay.drafted > 0 and (". You were drafted %d time%s%s"):format(pay.drafted, pay.drafted == 1 and "" or "s", (tonumber(got) or 0) > 0 and ": " .. ns.plural(got, "Soul") or "") or ""), {subject = "champ" .. week})
     end
-    if pay.souls > 0 then G.addSouls(pay.souls) end
 end
 
 function G.onGameHeard(kind, r, own)
@@ -2074,8 +2074,8 @@ function G.onGameHeard(kind, r, own)
             local on = G.featureOn("oracle")
             if r.won then
                 G.returnSouls(r.staked)
-                G.addSouls(r.souls - r.staked)
-                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.souls), {subject = r.p.id}) end
+                local got = G.addSouls(r.souls - r.staked) or 0
+                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.staked + got), {subject = r.p.id}) end
                 local rec = ns.games(db).seer[mine]
                 if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
             elseif on then
