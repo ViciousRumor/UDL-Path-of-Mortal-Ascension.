@@ -24541,4 +24541,14 @@ do
     ns.draftTrim(d2, now, "Rumor"); check(g.oracle.mine and not g.oracle.other, "a stake not returned yet keeps its prophecy")
     g.oracle.mine.stakes.Rumor.paid = true; ns.draftTrim(d2, now, "Rumor"); check(not g.oracle.mine, "and lets it go once returned")
 end
+do
+    -- 0.253.0: in practice a sign-up of one character alerts the one you play.
+    local G = PVE.open(rumor); slash(rumor, "practice squire")
+    local from, heard, alert = G.practiceReceiver(G.practice.as.name), {}, G.alert
+    G.alert = function(kind, text) heard[#heard+1] = kind .. ": " .. text end
+    from(rumor.ns.buildPremade("post", "Duskhelm", {id = "Duskhelm-1", bg = "Warsong Gulch", start = G.serverNow() + 1200}, G.serverNow()), "Duskhelm")
+    G.alert = alert; local text = table.concat(heard, " | ")
+    check(text:find("premade: Sign-up: Warsong Gulch", 1, true) and text:find("led by Duskhelm", 1, true), "the sign-up alert comes in practice: " .. text)
+    PVE.close(rumor)
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
