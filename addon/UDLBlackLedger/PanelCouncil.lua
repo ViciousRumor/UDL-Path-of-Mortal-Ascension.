@@ -343,7 +343,7 @@ end
 -- shared: afterReceive
 function propose(json, to, label)
     -- 0.253.0: another Officer proposed the same already. This adds a seal to it and starts no second proposal.
-    local row = ns.openProposal(db, json)
+    local row = ns.openProposal(db, json, roster)
     if row then
         assert(not sealedByMe(row.entry), "Your seal is on this already. It waits for the others under Seals")
         G.sealJoined = G.sealRow(row)

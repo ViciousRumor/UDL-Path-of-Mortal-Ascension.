@@ -24678,6 +24678,38 @@ do
     g.oracle.mine.stakes.Rumor.paid = true; ns.draftTrim(d2, now, "Rumor"); check(not g.oracle.mine, "and lets it go once returned")
 end
 do
+    -- 0.253.0: what a second look at these rules found.
+    local ns, now = rumor.ns, rumor.ns.panelEnv.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Initiate"}}
+    local function iso(back) return ns.timestamp(now - (back or 0)) end
+    -- A hunter's addon tells its claims at each login. Copies of one claim take one place.
+    local d = {}
+    local function claim(id) return ns.receive(d, ns.buildBountyClaim({id = id}, "Bone", {target = "Foe", zone = "", at = now - 60, witnesses = {}, source = "honorable kill"}, now), "Bone", "Rumor", crew) end
+    for _ = 1, 20 do for i = 1, 6 do check(claim("Away" .. i) == "bounty-waiting", "a claim told again waits") end end
+    check(#d.bountyPending.Away1 == 1 and claim("New") == "bounty-waiting" and #d.bountyPending.New == 1, "six claims told twenty times leave room for the next")
+    -- A bounty kept from 0.252.0, where an earlier kill took the claim after the gold was paid.
+    d = {bounties = {B = {id = "B", placer = "Morth", target = "Foe", gold = 5, status = "Open", placedAt = iso(86400), expiresOn = iso(-86400):sub(1, 10), paid = true, paidClaim = "B|bone", claim = "B|vigil",
+        claims = {["B|bone"] = {hunter = "Bone", killedAt = iso(60)}, ["B|vigil"] = {hunter = "Vigil", killedAt = iso(90)}}}}}
+    ns.bountyBoard(d, iso():sub(1, 10)); check(d.bounties.B.claim == "B|bone", "the board names the hunter who was paid")
+    -- One who left as a Squire and started again as an Initiate. The old promotion comes late, or once more.
+    local admit = ns.buildAdmission({character = "Bone", reviewer = "Hollow", reference = "R", admittedOn = iso(5 * 86400):sub(1, 10), now = now - 5 * 86400})
+    local rise = ns.buildPromotion({character = "Bone", from = "Initiate", mentor = "Morth", reviewer = "Hollow", reference = "R", effectiveOn = iso(20 * 86400):sub(1, 10), now = now - 20 * 86400})
+    local again = ns.buildPromotion({character = "Bone", from = "Initiate", mentor = "Vigil", reviewer = "Hollow", reference = "R", effectiveOn = iso():sub(1, 10), now = now})
+    for _, order in ipairs({{admit, rise}, {rise, admit}, {rise, admit, rise}}) do
+        for _, me in ipairs({"Rumor", "Bone"}) do
+            d = {}
+            for _, json in ipairs(order) do check(ns.receive(d, json, "Hollow", me, crew, true), "taken") end
+            check(d.members.bone.rank == "Initiate" and d.members.bone.entry == iso(5 * 86400):sub(1, 10) and (me == "Rumor" or d.udlRank == "Initiate"), "the old promotion does not come back, in any order")
+        end
+    end
+    check(ns.receive(d, again, "Hollow", "Bone", crew, true) == "promotion" and d.udlRank == "Squire" and d.mentor == "Vigil", "a new promotion does")
+    -- A proposal whose maker left Inner Council never takes effect, so another Officer's is its own.
+    local function credit(by) return '{"schema":"udl.favor-credit","version":1,"character":"Bone","favor":5,"authorization":{"reviewer":"' .. by .. '","reference":"' .. by .. '"}}' end
+    d = {seals = {K = {json = credit("Hollow"), sealers = {Hollow = "Officer"}, receivedAt = now}}}
+    check(ns.openProposal(d, credit("Rumor"), crew) and not ns.openProposal(d, credit("Rumor"), {Rumor = crew.Rumor, Hollow = {rank = "Knight"}}) and not ns.openProposal(d, credit("Rumor"), {Rumor = crew.Rumor}),
+        "only a proposal that can still take effect is joined")
+end
+do
     -- 0.253.0: in practice a sign-up of one character alerts the one you play.
     local G = PVE.open(rumor); slash(rumor, "practice squire")
     local from, heard, alert = G.practiceReceiver(G.practice.as.name), {}, G.alert

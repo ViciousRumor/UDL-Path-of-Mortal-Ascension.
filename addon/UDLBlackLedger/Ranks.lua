@@ -222,6 +222,8 @@ function ns.receiveRank(db, record, sender, me, roster)
         db.members[key] = member
         if ns.sameName(record.character, me) then db.rankEntry, db.rankMet = entryDay, nil end
     end
+    -- 0.253.0: a promotion from before the day the member started again is of their old time, however late it comes.
+    if held > 0 and held < want and tostring(entryDay) < tostring(member.entry or "") then return "promotion", key end
     if held == want or (held > want and tostring(entryDay) <= tostring(member.entry or db.rankEntry or "")) then return record.schema == "udl.admission" and "admission" or "promotion", key end
     member.rank, member.entry, member.met = rank, entryDay, nil
     member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
