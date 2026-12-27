@@ -150,6 +150,9 @@
 | Lists one member can fill | Established by owner decision, December 27, 2026 | Guild runs: 100, and one member loses their own first above 50. Enemy names: 1000, and one member loses their own first above 500. Kill on Sight names stay. One recruiter brings at most 1000 Interested names and 200 guests. |
 | Daily tasks: when a day ends | Established by owner decision, December 27, 2026 | A day ends at the member's own midnight, as Whispers do. No deed counts for two days. |
 | Guild questions: answers | Established by owner decision, December 27, 2026 | One member gives a question at most three answers. A question holds twenty. |
+| A day on a Recruit activity | Established by owner decision, December 27, 2026 | A Knight may name a day. It reminds the Recruit once. Nothing counts a day that passed. |
+| Mentor Evaluation: scale | Established by owner decision, December 27, 2026 | The sliders keep the handbook's scale of 0 to 10. |
+| Send a word | Established by owner decision, December 27, 2026 | Inner Council may send a member a short private word. Only that member keeps it, for 30 days. |
 | Ready replies | Established by owner decision, December 27, 2026 | Any Inner Council member's addon may pass a ready reply on while its author is away. Only Inner Council writes them. |
 | A member admitted again | Established by owner decision, December 27, 2026 | Admitted again on the day of the recorded entry, the record written later counts. |
 | Duty steps | Established by owner decision, December 27, 2026 | The five jobs and 21 lines of docs/drafts/duty-steps.md are approved word for word. |

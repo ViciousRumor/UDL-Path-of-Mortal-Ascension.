@@ -988,6 +988,7 @@ function G.refresh()
     G.activityHeading:SetText(current and ("Recruit activities" .. G.ofCount(G.activity, #given)) or "No Recruit activities yet")
     G.activityDetails(current and G.describeActivity(current.a) or "Give a Recruit a voluntary activity. Recruits earn no Favor. The activity helps them learn the guild.")
     local template = ns.RECRUIT_TEMPLATES[G.template]
+    G.dueDraw()
     views.activities.template:SetText(template and ("Template: " .. template.name) or "Template: your own")
     views.activities.ack:SetShown(current ~= nil and current.a.report ~= nil and not current.a.ack)
 
@@ -1013,7 +1014,7 @@ function G.refresh()
         if a.proof and a.proof ~= "" then lines[#lines+1] = "• Proof: " .. safeText(a.proof) end
         lines[#lines+1] = "• " .. (a.report and ("Your report: " .. safeText(a.report)) or "No report yet. Send report tells the Knight")
         if a.ack then lines[#lines+1] = "• Acknowledged by " .. safeText(a.ackBy) .. (a.ackNote and a.ackNote ~= "" and (": " .. safeText(a.ackNote)) or "") end
-        lines[#lines+1] = "• Given " .. safeText(tostring(a.assignedAt or ""):sub(1, 10)) .. ". No Favor"
+        lines[#lines+1] = "• Given " .. safeText(tostring(a.assignedAt or ""):sub(1, 10)) .. ". No Favor" .. G.dueFact(a, true)
         local todo = 0
         for _, r in ipairs(mine) do if not r.a.report then todo = todo + 1 end end
         G.myHeading:SetText(("%d activit%s, %d to do"):format(#mine, #mine == 1 and "y" or "ies", todo))
@@ -3490,7 +3491,9 @@ function G.bookSet(mode) G.bookMode = mode; G.bookName:SetText(""); refresh(); r
 
 -- 0.234.0: My guild record as cards: rank history, your other characters, the Blood Pact, your birthday. One fact to a row.
 function G.myRecordModern(r, mine, bd)
-    local rows = {"Rank history:"}
+    -- 0.257.0: a word Inner Council sent from Watch stands first, while it is kept.
+    local rows = G.wordLines()
+    rows[#rows+1] = "Rank history:"
     rows[#rows+1] = ("• %s, your rank now"):format(safeText(tostring(mine.rankName or mine.rank or "no guild rank")))
     for _, c in ipairs(r.ranks) do rows[#rows+1] = ("• %s, was %s. Changed %s"):format(safeText(c.to), safeText(c.from), date("%d %b %Y", c.at)) end
     rows[#rows+1] = "• First seen in the guild by your Black Ledger: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet")
@@ -3544,9 +3547,14 @@ end
 
 function G.chooseDate(when)
     local target = G.dateTarget or UDLBlackLedgerEventDate
+    -- 0.257.0: a day past the last one its box takes is not chosen.
+    local last = target.udlLastDay and target.udlLastDay()
+    if last and tostring(when) > last then return end
     target:SetText(when)
     target.udlGiven = nil   -- a date the member picked is theirs, as typed words are
     if target == UDLBlackLedgerEventDate then G.datePick:SetText(G.dateLabel(when)) end
+    -- The game does not count a day set from the calendar as typed, so a box that keeps what is typed is told here.
+    if target.udlPicked then target.udlPicked(target, when) end
     G.dateMenu:Hide()
 end
 

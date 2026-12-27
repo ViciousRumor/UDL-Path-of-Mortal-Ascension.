@@ -3954,6 +3954,10 @@ function G.runsPartRows(part)
         for i, rc in ipairs(ns.runs(db).list) do
             if i > 10 then break end
             out[#out + 1] = {safeText(rc.place), date("%d %b", rc.start), rc.minutes .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
+            if G.runProofOn() then
+                local proof = ns.runProofOf(db, rc)
+                out[#out].proof, out[#out].file = proof and "Saved" or "None", proof and proof.file or nil
+            end
         end
         return out
     end
@@ -3964,6 +3968,133 @@ function G.runsPartRows(part)
     end
     return out
 end
+-- Run proof (0.257.0, the owner's answer "Build them"). The Proof column of My runs and the line under it. A run with a
+-- boss down gets its proof as it ends: by itself while Auto proof is on and you have a Path, as every other deed does, and
+-- after one click on One click proof otherwise. The logic is Proof.lua's (ns.runProofOf, ns.runProofDue).
+function G.runProofOn() return db ~= nil and db.ui ~= nil and G.featureOn("runproof") end
+-- "auto": saved by itself. "ask": asked once. nil: the question has nowhere to show, so nothing is asked.
+function G.runProofWay()
+    if db.ui.autoProof ~= false and db.path then return "auto" end
+    if G.pieceGet("proof", "show") and db.ui.trackersOff ~= true then return "ask" end
+    return nil
+end
+-- The deed on your Path this dungeon belongs to, as a sacrifice there finds it. nil when there is none.
+function G.runProofQuest(place)
+    local want = tostring(place or ""):gsub("^The ", "")
+    return G.pathQuest(function(q) local d = ns.questDungeon(q); return d ~= nil and d:gsub("^The ", "") == want end)
+end
+-- Called when a run is over (Trackers.lua wraps G.rpRunOver). Says what it did: "auto", "ask" or nil.
+function G.runProofEnd(recap)
+    if not (G.runProofOn() and ns.runProofDue(db, recap, time())) then return nil end
+    local way = G.runProofWay()
+    if not way then return nil end
+    local run = {start = recap.start, place = recap.place, line = ns.runProofLine(recap)}
+    local id = G.runProofQuest(recap.place)
+    if way == "ask" then return G.proofAsk(id, "run", run) and "ask" or nil end
+    -- One picture every 20 seconds at most, as for every proof the addon takes by itself.
+    if G.lastAutoProof and time() - G.lastAutoProof < 20 or G.proof and G.proof.mode == "stamp" then return nil end
+    if not pcall(G.captureProof, id, "run", run) then return nil end
+    G.lastAutoProof = time()
+    return "auto"
+end
+-- The columns of a part's table: its heads and where each starts.
+function G.runsHeads(part)
+    local heads = G.RUNS_HEADS[part]
+    if part ~= "mine" or not G.runProofOn() then return heads, G.RUNS_COLS end
+    local out = {}
+    for i, h in ipairs(heads) do out[i] = h end
+    out[#out + 1] = "PROOF"
+    return out, G.RUNS_PROOF_COLS
+end
+-- The chip in the Proof column of one row. word nil: the row has none.
+function G.runsProofChip(row, word, file, x)
+    if not row.proof then
+        if not word then return end
+        row.proof = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        row.proof:SetJustifyH("LEFT")
+        if row.proof.SetWordWrap then row.proof:SetWordWrap(false) end
+        row.proofAt = row:CreateTexture(nil, "BACKGROUND")
+        row.proofAt:SetPoint("TOPLEFT", row.proof, "TOPLEFT", -7, 3)
+        row.proofAt:SetPoint("BOTTOMRIGHT", row.proof, "BOTTOMRIGHT", 7, -3)
+        row.proofEdge = ns.skinBox(row, row.proofAt, "BORDER", 3, "EdgeSmall")
+    end
+    row.proof:SetShown(word ~= nil); row.proofEdge:SetShown(word ~= nil)
+    row.proofFile = word and file or nil
+    if not word then return end
+    local C = ns.MODERN_COLORS
+    local look = G.RUNS_PROOF_CHIPS[word] or G.RUNS_PROOF_CHIPS.None
+    local edge, words = C[look[1]], C[look[2]]
+    row.proof:SetText(word)
+    row.proof:SetTextColor(words[1], words[2], words[3])
+    row.proof:ClearAllPoints()
+    row.proof:SetPoint("LEFT", row, "LEFT", x + 7, 0)
+    row.proofEdge:Fit(G.lookRound(7))
+    row.proofEdge:SetColor(edge[1], edge[2], edge[3], 1)
+end
+-- Under the pointer, a row with a saved proof says which file it is.
+function G.runsProofTip(row)
+    if not (row.proofFile and GameTooltip) then return nil end
+    GameTooltip:SetOwner(row, "ANCHOR_TOP")
+    GameTooltip:AddLine("Proof saved as " .. row.proofFile, ns.goldText())
+    GameTooltip:AddLine("Upload it from your Screenshots folder. Not verified until Inner Council says so.", ns.bodyText(true))
+    GameTooltip:Show()
+    return row.proofFile
+end
+
+-- Start a run (0.257.0, the owner's answer "Build them"). A run starts by itself when you enter a dungeon or raid, as it
+-- always did, and this button never starts, stops or times one. It adds the one thing the addon cannot know before you
+-- are inside: that you are going, and where. One pick puts you on Looking for group for that dungeon (udl.lfg, as I'm
+-- ready sends it). Nothing is sent before that pick.
+function G.startRunOn() return db ~= nil and db.ui ~= nil and me ~= nil and G.featureOn("startrun") end
+-- The dungeons of your level, those that fit the most guildmates online first.
+function G.startRunPlaces()
+    local level, out = G.unLevel(), {}
+    for place, range in pairs(ns.DUNGEON_LEVELS) do
+        if level >= range[1] and level <= range[2] then
+            local x = {place = place, from = range[1], to = range[2], fit = 0}
+            for name, m in pairs(roster) do
+                local l = tonumber(m.level) or 0
+                if m.online and l >= range[1] and l <= range[2] and not ns.sameName(name, me) then x.fit = x.fit + 1 end
+            end
+            out[#out + 1] = x
+        end
+    end
+    table.sort(out, function(a, b) if a.fit ~= b.fit then return a.fit > b.fit end return a.place < b.place end)
+    return out
+end
+function G.startRunGo(place)
+    assert(G.startRunOn(), "Start a run is off in Settings, Feature switches")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(ns.DUNGEON_LEVELS[place], "The Black Ledger does not know that dungeon")
+    assert(not ns.runs(db).active, "You are in a run now. It started by itself when you entered")
+    assert(not G.instanceKind(), "You are inside an instance, where guild messages wait. Start a run once you are out")
+    assert(G.practice or G.groupSize() < 2 or G.fillLeads(), "Only the group leader starts a run for the group")
+    courier.broadcast(ns.buildLfg(me, "Dungeon", place, ns.LFG_MINUTES))
+    db.lfgUntil = time() + ns.LFG_MINUTES * 60
+    db.lfgStay = G.featureOn("readystays") and G.groupSize() < 2 and {kind = "Dungeon", note = place} or nil
+    return ("You are on Looking for group for %s for %d minutes. The run is timed by itself once you enter"):format(place, ns.LFG_MINUTES)
+end
+function G.startRunBox()
+    return G.pveBox({key = "startrun", title = "Start a run", line = "Pick a dungeon and the guild sees you are going. The run is timed by itself once you enter", rows = function()
+        local out = {}
+        for _, x in ipairs(G.startRunPlaces()) do
+            out[#out + 1] = {text = ("%s: %s online fit"):format(x.place, x.fit == 1 and "1 other" or x.fit .. " others"),
+                buttons = {{"Go", function() return G.startRunGo(x.place) end, true, nil, "Puts you on Looking for group for this dungeon for 30 minutes"}}}
+        end
+        if #out == 0 then return {{text = "No dungeon suits your level yet"}} end
+        return out
+    end})
+end
+-- The button. Inside a run there is nothing to add, and it says so.
+function G.startRunClick()
+    assert(G.startRunOn(), "Start a run is off in Settings, Feature switches")
+    local a = ns.runs(db).active
+    if a then return ("Your run of %s started by itself %d min ago. It ends when you leave"):format(safeText(a.place), math.max(0, math.floor((time() - a.start) / 60))) end
+    assert(not G.instanceKind(), "You are inside an instance, where guild messages wait. Start a run once you are out")
+    G.startRunBox()
+    return "Pick a dungeon. The run is timed by itself once you enter"
+end
+
 -- Which parts have something to show. The first always has.
 function G.runsHave()
     local have = {all = true}
@@ -3994,10 +4125,19 @@ function G.runsLook()
             if G.skin then pcall(G.skin, b) end
             R.pills[i] = b
         end
+        -- 0.257.0: Start a run stands at the right end of the pills, as the approved picture shows.
+        R.start = G.lsButton(R.bar, 20)
+        R.start.helpName, R.start.helpParent = "Start a run", view
+        R.start:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+        R.start:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        R.start:Hide()
         R.pane = CreateFrame("Frame", nil, view)
         R.fill = ns.skinBox(R.pane, R.pane, "BACKGROUND", 1, "Fill"):Section()
         R.edge = ns.skinBox(R.pane, R.pane, "BACKGROUND", 2, "Edge"):Section()
-        for i = 1, 6 do R.heads[i] = R.pane:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall") end
+        for i = 1, 7 do R.heads[i] = R.pane:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall") end
+        R.note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        R.note:SetJustifyH("LEFT")
+        R.note:Hide()
         R.rule = R.pane:CreateTexture(nil, "ARTWORK")
         R.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
         R.rule:SetHeight(1)
@@ -4022,18 +4162,32 @@ function G.runsLook()
     end
     if type(y) == "number" and y ~= R.set then R.base = y end
     local base = R.base or -26
-    if pills and p then
+    -- 0.257.0: the row stands for the pills, or for Start a run alone while no run is recorded.
+    local start = G.startRunOn()
+    local bar = pills or start
+    if bar and p then
         R.set = base - 28
         area:SetPoint(p, rel, rp, x, R.set)
     else
         if R.set and p and y == R.set then area:SetPoint(p, rel, rp, x, base) end
         R.set = nil
     end
-    R.bar:SetShown(pills)
-    if pills then
+    R.bar:SetShown(bar)
+    R.start:SetShown(bar and start)
+    if bar then
         R.bar:ClearAllPoints()
         R.bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, base)
-        R.bar:SetPoint("RIGHT", view, "RIGHT", -33, 0)
+        R.bar:SetPoint("RIGHT", view, "RIGHT", part ~= "all" and 0 or -32, 0)   -- it ends where the table ends, or the cards of the list
+    end
+    if bar and start then
+        G.lsFit(R.start, "Start a run", G.startRunClick)
+        R.start:ClearAllPoints()
+        -- With no pills it stands where the first one would, as a lone button does on every screen.
+        local side = pills and "TOPRIGHT" or "TOPLEFT"
+        R.start:SetPoint(side, R.bar, side, 0, 0)
+    end
+    for _, b in ipairs(R.pills) do if not pills then b:Hide() end end
+    if pills then
         local at = 0
         for i, b in ipairs(R.pills) do
             local shown = have[b.key] == true
@@ -4063,21 +4217,34 @@ function G.runsLook()
     if tabled then area:Hide(); R.hid = true elseif R.hid then area:Show(); R.hid = nil end
     R.pane:SetShown(tabled)
     R.fill:SetShown(tabled); R.edge:SetShown(tabled)
+    -- 0.257.0: under My runs, one line on how a run's proof is saved. The table gives it its room, and takes it back.
+    local noted = tabled and part == "mine" and G.runProofOn()
+    R.note:SetShown(noted)
     if not tabled then return end
     R.pane:ClearAllPoints()
     R.pane:SetPoint("TOPLEFT", view, "TOPLEFT", 0, R.set or base)
-    R.pane:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, 0)
+    R.pane:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, noted and 18 or 0)
+    if noted then
+        R.note:SetText(ns.runProofNote(G.runProofWay()))
+        R.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+        R.note:ClearAllPoints()
+        R.note:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 4, 2)
+    end
     R.fill:Fit(G.lookNow().card); R.edge:Fit(G.lookNow().card)
     R.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); R.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
     local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber((view:GetWidth())) or 552
     if W < 300 then W = 552 end
     W = W - 24
-    local inner, cols = W - 24, G.RUNS_COLS
+    local inner = W - 24
+    local heads, cols = G.runsHeads(part)
     for i, h in ipairs(R.heads) do
-        h:SetText(G.RUNS_HEADS[part][i])
-        h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-        h:ClearAllPoints()
-        h:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 12 + math.floor(inner * cols[i]), -10)
+        h:SetShown(heads[i] ~= nil)
+        if heads[i] then
+            h:SetText(heads[i])
+            h:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 12 + math.floor(inner * cols[i]), -10)
+        end
     end
     R.rule:ClearAllPoints()
     R.rule:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 8, -28)
@@ -4101,6 +4268,9 @@ function G.runsLook()
             row.rule:SetHeight(1)
             row.rule:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 7, 0)
             row.rule:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -7, 0)
+            row:EnableMouse(true)
+            row:SetScript("OnEnter", function(self) pcall(G.runsProofTip, self) end)
+            row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             R.rows[i] = row
         end
         row:ClearAllPoints()
@@ -4114,6 +4284,7 @@ function G.runsLook()
             t:SetPoint("LEFT", row, "LEFT", 11 + math.floor(inner * cols[c]), 0)
             t:SetWidth(math.floor(inner * (cols[c + 1] - cols[c])) - 6)
         end
+        G.runsProofChip(row, cells.proof, cells.file, 11 + math.floor(inner * (cols[7] or 1)))
         row.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
         row.rule:SetShown(i < #list)
         row:Show()

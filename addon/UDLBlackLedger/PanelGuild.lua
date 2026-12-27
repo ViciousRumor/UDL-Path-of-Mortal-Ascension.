@@ -711,14 +711,16 @@ end
 
 -- 0.234.0: a notice is one row on one panel. A ring is not read yet, a check is read. Its first sentence
 -- stands out, its day is at the right, and "New" marks one you had not opened.
-function G.noticesModern(rows, council)
+-- 0.257.0: a notice with a title shows the title in that place and its words whole after it. Inner Council also sees a
+-- notice's last day. asMember: drawn as a member who has not read it sees it, for Post Notice's Preview.
+function G.noticesModern(rows, council, asMember)
     local C = ns.MODERN_COLORS
     local function hex(c) return ("|cff%02x%02x%02x"):format(c[1] * 255 + .5, c[2] * 255 + .5, c[3] * 255 + .5) end
     local bright, soft, gold = hex(C.text), hex(C.muted), hex(C.gold)
     local lines, at = {}, {}
     for _, n in ipairs(rows) do
         local reads = db.noticeReads and db.noticeReads[n.id]
-        local read = (reads and reads[tostring(me):lower()]) or ns.sameName(n.author, me)
+        local read = not asMember and ((reads and reads[tostring(me):lower()]) or ns.sameName(n.author, me))
         local parts = {}
         for part in (tostring(n.text) .. "\n"):gmatch("([^\n]*)\n") do
             part = part:gsub("^%s+", ""):gsub("%s+$", "")
@@ -727,6 +729,7 @@ function G.noticesModern(rows, council)
         local first = parts[1] or ""
         local head, rest = first:match("^(.-[%.!?])%s+(.+)$")
         head = head or first
+        if type(n.title) == "string" and n.title ~= "" then head, rest = safeText(n.title), first ~= "" and first or nil end
         local line = bright .. head .. "|r  " .. soft .. "From " .. safeText(n.author) .. (rest and (". " .. rest) or "") .. "|r"
         lines[#lines+1] = (read and "[x] " or "[ ] ") .. line
         at[line] = (read and "" or (gold .. "New|r  ")) .. G.noteDay(n.postedAt)
@@ -734,6 +737,7 @@ function G.noticesModern(rows, council)
         if council then
             local seen, notYet = ns.noticeReaders(db, n, roster)
             lines[#lines+1] = "      " .. soft .. ("Read by %d of %d"):format(#seen, #seen + #notYet)
+                .. (n.showUntil and (". Shows until " .. G.noteDay(n.showUntil)) or "")
                 .. (#notYet > 0 and (". Not yet: " .. safeText(table.concat(notYet, ", "))) or "") .. "|r"
         end
     end
@@ -775,12 +779,92 @@ function G.refreshNotices()
         end
     end
     G.postNoticeHelp:SetText("Write a notice for the whole guild. Members see it under Guild, Guild Notices, and you see who has read it.")
-    -- The box starts right under that line, with no empty band between them.
-    local box = _G.UDLBlackLedgerNoticeInputScroll
-    if box then
-        local high = math.max(14, tonumber((G.postNoticeHelp:GetStringHeight())) or 14)
-        box:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 1, -(high + 10))
+    G.noticeForm()
+end
+
+-- 0.257.0: what Post Notice would send now: the words, and the title and last day where their switches are on.
+-- Preview and Post notice both ask here, so what is shown is what goes.
+function G.noticeJson()
+    local title = G.featureOn("noticetitle") and G.noticeTitle:GetText() or ""
+    local last = G.featureOn("noticeuntil") and G.noticeUntil:GetText() or ""
+    assert(last == "" or last >= G.today(), "The last day is past. Pick another, or right-click it to clear")
+    return ns.buildGuildNotice({author = me, title = title, text = G.postNoticeInput:GetText(), showUntil = last})
+end
+-- Guild messages wait inside an instance, and the screen says so.
+function G.noticeSentLine(first)
+    if not G.practice and G.holdGuild() then return first .. " It waits here and goes to the guild when you leave this instance." end
+    return first .. " Members online now see it. Others receive it when they log in."
+end
+-- The notice as a member who has not read it sees it on Guild Notices. False when it cannot be posted as it stands.
+function G.noticePreviewDraw()
+    local ok, json = pcall(G.noticeJson)
+    if not ok then return false end
+    local r = ns.decode(json)
+    local page, link = G.noticesModern({{id = r.id, author = r.author, title = r.title, text = r.text, postedAt = r.postedAt, showUntil = r.showUntil}}, false, true)
+    local last = r.showUntil and ("It shows until " .. G.dateLabel(r.showUntil) .. ".") or ("It shows for " .. ns.HALL_KEEP_DAYS .. " days.")
+    G.noticePreviewPage("As members will see it on Guild Notices:\n" .. page .. "\n" .. last .. " Nothing is sent yet.", link)
+    return true
+end
+-- Post Notice as a form, like New event: one panel, a label and its control on each row, the notice down to the foot,
+-- and the buttons on the panel's last line. A row whose switch is off is not there, and the rest moves up.
+function G.noticeForm()
+    local v, L = views.postnotice, G.noticeLabels
+    if not (v and L and v.post and db) then return end
+    local C = ns.MODERN_COLORS
+    if not v.mBack then
+        v.mBack = CreateFrame("Frame", nil, v)
+        v.mBack.fill = ns.skinBox(v, v.mBack, "BACKGROUND", 1, "Fill"):Section()
+        v.mBack.edge = ns.skinBox(v, v.mBack, "BACKGROUND", 2, "Edge"):Section()
     end
+    local b = v.mBack
+    b.fill:Fit(G.lookNow().card); b.edge:Fit(G.lookNow().card)
+    b.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); b.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    b.fill:SetShown(true); b.edge:SetShown(true)
+    if UDLFontHighlight then for _, f in pairs(L) do f:SetFontObject(UDLFontHighlight) end end
+    local function at(x, corner, px, py, w, h)
+        x:ClearAllPoints()
+        x:SetPoint(corner, v, corner, px, py)
+        if w then x:SetWidth(w) end
+        if h then x:SetHeight(h) end
+    end
+    local W = tonumber(v:GetWidth()) or 0
+    if W < 300 then W = 552 end
+    local X, R = 130, 10                       -- where the controls begin, and the room at the right
+    local wide = W - X - R
+    local top = math.max(14, tonumber((G.postNoticeHelp:GetStringHeight())) or 14) + 6
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", v, "TOPLEFT", 0, -top); b:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", 0, 0)
+    local y, step = top + 7, 27
+    local titled, dated, looked = G.featureOn("noticetitle"), G.featureOn("noticeuntil"), G.featureOn("noticepreview")
+    L.title:SetShown(titled); G.noticeTitle:SetShown(titled)
+    if titled then
+        at(L.title, "TOPLEFT", R, -y - 4); at(G.noticeTitle, "TOPLEFT", X + 6, -y - 1, wide - 6)
+        y = y + step
+    end
+    L.last:SetShown(dated); G.noticeUntilPick:SetShown(dated)
+    if dated then
+        -- With no day picked the button names the last day a notice can show: the day it is dropped anyway.
+        local day = G.noticeUntil:GetText() or ""
+        G.noticeUntilPick:SetText(day ~= "" and G.dateLabel(day) or (G.dateLabel(ns.shiftDay(G.today(), ns.HALL_KEEP_DAYS)) .. ", the longest"))
+        at(L.last, "TOPLEFT", R, -y - 4); at(G.noticeUntilPick, "TOPLEFT", X, -y, wide)
+        y = y + step
+    elseif G.dateMenu and G.dateTarget == G.noticeUntil then G.dateMenu:Hide() end
+    if not looked then G.noticePreviewOn = nil end
+    if G.noticePreviewOn and not G.noticePreviewDraw() then G.noticePreviewOn = nil end
+    local showing = G.noticePreviewOn and true or false
+    at(L.text, "TOPLEFT", R, -y - 4)
+    for _, area in ipairs({_G.UDLBlackLedgerNoticeInputScroll, _G.UDLBlackLedgerNoticePreviewScroll}) do
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", X + 1, -y - 1); area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -R - 22, 38)
+    end
+    _G.UDLBlackLedgerNoticeInputScroll:SetShown(not showing)
+    _G.UDLBlackLedgerNoticePreviewScroll:SetShown(showing)
+    v.preview:SetShown(looked)
+    v.preview:SetText(showing and "Edit" or "Preview")
+    at(v.post, "BOTTOMRIGHT", -R, 8, 120, 22)
+    if looked then at(v.preview, "BOTTOMRIGHT", -R - 126, 8, 90, 22) end
+    -- Set from the right too: a button set from the left is moved to the screen's own edge, off this panel's margin.
+    at(v.withdraw, "BOTTOMRIGHT", R + 140 - W, 8, 140, 22)
 end
 
 -- Attendance: the event's organizer, or an Officer or the Arch Lich, takes it from the game's group list.
@@ -868,8 +952,9 @@ function G.newsFrom(kind, reason)
             text = tostring(e.organizer) .. " posted " .. tostring(e.title) .. " for " .. tostring(e.startsAt) .. "."}) end
     elseif kind == "guild-notice" then
         local n = db.guildNotices and db.guildNotices[reason]
-        if n and not n.withdrawn then local_({key = "notice:" .. reason, kind = "notice", subject = n.author,
-            text = tostring(n.author) .. ": " .. tostring(n.text):sub(1, 90)}) end
+        -- 0.257.0: not past its own last day, and its title first where it has one.
+        if ns.noticeShown(n, G.today()) then local_({key = "notice:" .. reason, kind = "notice", subject = n.author,
+            text = tostring(n.author) .. ": " .. ((n.title and (tostring(n.title) .. ". ") or "") .. tostring(n.text)):sub(1, 90)}) end
     elseif kind == "poll" then
         local p = db.polls and db.polls[reason]
         if p and not p.closed then local_({key = "poll:" .. reason, kind = "poll", subject = p.by, text = "Guild poll: " .. tostring(p.question)}) end
@@ -3078,6 +3163,7 @@ function G.newTable(opts)
             used = used + 1
             local head = t.row(used)
             head.group, head.member = g.title, false
+            if head.act then head.act:Hide() end
             for _, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
             head.detail:Hide()
             local hc = head.cells[opts.columns[1][1]]
@@ -3097,6 +3183,7 @@ function G.newTable(opts)
                     used = used + 1
                     local e = t.row(used)
                     e.group, e.member = false, false
+                    if e.act then e.act:Hide() end
                     for _, fs in pairs(e.cells) do fs:SetText(""); fs:Hide() end
                     e.detail:Hide()
                     local c = e.cells[opts.columns[1][1]]
@@ -3130,12 +3217,27 @@ function G.newTable(opts)
                         fontFor(r.detail)
                         r.detail:ClearAllPoints()
                         r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -20)
-                        r.detail:SetWidth(width - 24)
+                        -- 0.257.0: an open row may carry one small button at the right of its details (item.act = {words, run}).
+                        local actW = 0
+                        if item.act then
+                            if not r.act then
+                                r.act = G.lsButton(r, 18)
+                                r.act.helpParent = v
+                                r.act:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+                                r.act:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+                            end
+                            r.act.helpName = item.act[1]
+                            actW = G.lsFit(r.act, item.act[1], item.act[2]) + 10
+                            r.act:ClearAllPoints()
+                            r.act:SetPoint("TOPRIGHT", r, "TOPRIGHT", -4, -20)
+                            r.act:Show()
+                        elseif r.act then r.act:Hide() end
+                        r.detail:SetWidth(width - 24 - actW)
                         r.detail:SetText(item.detail)
                         r.detail:SetTextColor(.80, .76, .70)
                         r.detail:Show()
-                        h = 24 + (tonumber((r.detail:GetStringHeight())) or 14)
-                    else r.detail:Hide() end
+                        h = 24 + math.max(item.act and 18 or 0, tonumber((r.detail:GetStringHeight())) or 14)
+                    else r.detail:Hide(); if r.act then r.act:Hide() end end
                     shade = not shade
                     if item.selected then r.band:SetVertexColor(.55, .38, .12, .35)
                     else r.band:SetVertexColor(1, 1, 1, shade and .035 or 0) end
@@ -3148,6 +3250,7 @@ function G.newTable(opts)
             used = used + 1
             local f = t.row(used)
             f.group, f.member = false, false
+            if f.act then f.act:Hide() end
             for _, fs in pairs(f.cells) do fs:SetText(""); fs:Hide() end
             fontFor(f.detail)
             f.detail:ClearAllPoints()
@@ -3210,7 +3313,8 @@ function G.refreshWatch()
             local text, sortValue = describe(a)
             local cells, sort = G.memberCells(a.name, text, sortValue)
             local detail = known[a.name] and ns.rosterDetail(known[a.name]) or {}
-            rows[#rows+1] = {id = a.name, cells = cells, sort = sort, detail = #detail > 0 and table.concat(detail, "\n") or "Nothing more on record."}
+            -- 0.257.0: Send a word, on the member's own row (G.wordAct, PanelPeople.lua).
+            rows[#rows+1] = {id = a.name, cells = cells, sort = sort, detail = #detail > 0 and table.concat(detail, "\n") or "Nothing more on record.", act = G.wordAct(a.name)}
         end
         return {title = title, empty = empty, rows = rows}
     end
@@ -3419,11 +3523,13 @@ function G.fillDateMenu()
     G.dateTitle:SetText(ns.MONTH_NAMES[m] .. " " .. y)
     local today = G.realmNow():sub(1, 10)
     local chosen = (G.dateTarget or UDLBlackLedgerEventDate):GetText()
+    -- 0.257.0: a box may name the last day it takes. Later days are greyed like past ones.
+    local last = G.dateTarget and G.dateTarget.udlLastDay and G.dateTarget.udlLastDay()
     for i, cell in ipairs(ns.monthGrid(y, m)) do
         local b = G.dateDays[i]
         b.date = cell.date
         b.text:SetText(cell.d)
-        local past = cell.date < today
+        local past = cell.date < today or (last ~= nil and cell.date > last)
         b.past = past
         b:EnableMouse(not past)
         if cell.date == chosen then b.mark:SetVertexColor(.55, .38, .12, .9)

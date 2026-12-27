@@ -600,3 +600,138 @@ function G.peopleWhatDo(lines)
     end
     return lines
 end
+
+-- 0.257.0: the controls the approved pictures show on people's screens (owner: "Build them"). People.lua holds the rules.
+-- A day on a Recruit activity.
+function G.dueOn() return G.featureOn("activitydue") end
+function G.dueTyped()
+    local day = G.dueOn() and G.dueBox:GetText() or ""
+    return day ~= "" and day or nil
+end
+function G.dueClear()
+    G.dueBox:SetText("")
+    if G.dateMenu and G.dateMenu:IsShown() and G.dateTarget == G.dueBox then G.dateMenu:Hide() end
+    G.dueDraw()
+end
+function G.dueDraw()
+    local on = G.dueOn()
+    G.dueLabel:SetShown(on); G.duePick:SetShown(on)
+    if not on and G.dateMenu and G.dateTarget == G.dueBox then G.dateMenu:Hide() end
+    G.duePick:SetText(ns.dayWords(G.dueBox:GetText() or "") or "No day")
+end
+-- What a line about an activity says of its day. Nothing when it has none.
+function G.dueFact(a) return G.dueOn() and type(a) == "table" and ns.dayOk(a.due) and (". Day: " .. ns.dayWords(a.due)) or "" end
+-- The one reminder, to the Recruit alone.
+function G.dueCheck()
+    if not (db and me and G.dueOn()) then return end
+    local today = G.today()
+    if not ns.dayOk(today) then return end
+    for _, r in ipairs(G.activityRows(function(a) return ns.sameName(a.recruit, me) end)) do
+        if ns.dueRemind(r.a, today) then
+            r.a.dueTold = true
+            G.notice("records", ("Black Ledger: %s is for %s. No day is ever held against you"):format(tostring(r.a.title), r.a.due == today and "today" or "tomorrow"))
+        end
+    end
+end
+
+-- The figures on top of a Member Record. Returns the height they take.
+function G.recordFigures(f, character, width)
+    local host, cells = f.content, {}
+    if G.featureOn("recordfigures") and character and character ~= "" then cells = ns.memberFigures(db, roster, character, myRank(), G.today()) end
+    if #cells < 2 then cells = {} end   -- one figure alone would stand across the whole page
+    f.figs = f.figs or {}
+    local C, gap = ns.MODERN_COLORS, 8
+    local colW = (width + gap) / math.max(1, #cells)
+    for i = 1, math.max(#cells, #f.figs) do
+        local c, cell = f.figs[i], cells[i]
+        if not c then
+            c = {value = host:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge"), label = host:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")}
+            f.figs[i] = c
+        end
+        c.value:SetShown(cell ~= nil); c.label:SetShown(cell ~= nil)
+        if cell then
+            local box, x = G.lookCard(host, i), (i - 1) * colW
+            box.at:ClearAllPoints()
+            box.at:SetPoint("TOPLEFT", host, "TOPLEFT", x, -4)
+            box.at:SetPoint("BOTTOMRIGHT", host, "TOPLEFT", x + colW - gap, -4 - G.FIG_TALL)
+            c.value:SetText(tostring(cell[1])); c.label:SetText(cell[2])
+            c.value:SetTextColor(C.gold[1], C.gold[2], C.gold[3]); c.label:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+            c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", box.at, "TOPLEFT", 10, G.textStep() > 0 and -3 or -6)
+            c.label:ClearAllPoints(); c.label:SetPoint("BOTTOMLEFT", box.at, "BOTTOMLEFT", 10, G.textStep() > 0 and 4 or 7)
+        end
+    end
+    G.lookCardsHide(host, #cells + 1)
+    return #cells > 0 and G.FIG_TALL + 10 or 0
+end
+
+-- A score of Mentor Evaluation on a slider. The box it stands for stays the one that holds the score.
+function G.scoreSlider(host, box, key, field)
+    local s
+    local function set(v) box:SetText(tostring(v)) end
+    s = G.stSlider(host, {name = "Score", from = 0, to = 10, step = 1, get = function() return ns.evalScore(G.formDraft(key)[field]) or 0 end, set = set,
+        show = function(v) return (s and s.touched or ns.evalScore(G.formDraft(key)[field])) and ("%d of 10"):format(v) or "Not scored" end})
+    s:HookScript("OnValueChanged", function(self, v, user) if user then self.touched = true; self.paint(G.stRound(v, self.spec)) end end)
+    -- These stand on the page itself, not on a panel: the track takes the border color, so an unscored one is seen.
+    G.modernTint(s.track, ns.MODERN_COLORS.border); G.modernTint(s.well, ns.MODERN_COLORS.control)
+    s:SetScript("OnMouseUp", function(self)
+        self.touched = nil
+        set(self.at or 0)
+        self.paint(self.at or 0)
+    end)
+    return s
+end
+function G.scorePlace(box, host, x, y, wide, value)
+    local s, on = box.score, G.featureOn("evalsliders")
+    s:SetShown(on); s.words:SetShown(on); box:SetShown(not on)
+    if not on then return end
+    s:ClearAllPoints()
+    s:SetPoint("TOPLEFT", host, "TOPLEFT", x, -y - 2)
+    s:SetWidth(math.max(60, wide - 74))
+    s.words:ClearAllPoints()
+    s.words:SetPoint("TOPRIGHT", host, "TOPLEFT", x + wide, -y - 3)
+    local v = ns.evalScore(value) or 0
+    s.at = v
+    s:SetValue(v)
+    s.paint(v)
+end
+
+-- A word from Inner Council to a member on Watch.
+function G.wordAct(name)
+    if not (G.featureOn("watchword") and G.pveIC()) or ns.sameName(name, me) then return nil end
+    return {"Send a word", function() return G.wordBox(name) end}
+end
+function G.wordBox(name)
+    G.pveBox({key = "sendword", title = "Send a word", line = "To " .. safeText(name) .. " alone. It stays on their guild record for " .. ns.WORD_DAYS .. " days", rows = function()
+        return {{input = "Word", ok = "Send", closes = true, tip = "Goes to this member's Black Ledger. Nobody else sees it.", fn = function() return G.wordSend(name, G.boxText("Word")) end}}
+    end})
+    return "Write your word, then Send"
+end
+function G.wordSend(name, text)
+    assert(G.featureOn("watchword"), "Send a word is off in Settings, Feature switches")
+    assert(G.pveIC(), "Only Inner Council sends a word from Watch")
+    text = tostring(text or ""):gsub("[%c|]", " "):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(text ~= "", "Write your word first")
+    assert(#text <= ns.WORD_TEXT, "Keep it to " .. ns.WORD_TEXT .. " letters")
+    local to
+    for n in pairs(roster) do if ns.sameName(n, name) then to = n end end
+    assert(to, "That member is not in the guild now")
+    G.wordCount = (G.wordCount or 0) + 1
+    G.pvePost("udl.word", {id = ("%x%d"):format(G.serverNow(), G.wordCount), to = to, text = text}, {[to] = true})
+    return "Your word to " .. safeText(ns.shortName(to)) .. (G.heldInside() and " goes out when you leave this instance" or " is on its way")
+end
+function G.wordHeard(info)
+    if info.own or info.what ~= "word" then return end
+    local w = ns.pvePart(db, "words")[info.key]
+    if w then G.notice("records", ("Black Ledger: a word from %s: %s"):format(tostring(ns.shortName(w.from)), tostring(w.text))) end
+end
+-- On My guild record, while a word is kept.
+function G.wordLines()
+    local rows = {}
+    if not G.featureOn("watchword") then return rows end
+    for _, w in ipairs(ns.wordsIn(db, G.serverNow())) do
+        if #rows == 0 then rows[1] = "A word from Inner Council:" end
+        rows[#rows + 1] = ("• %s, %s: %s"):format(safeText(ns.shortName(w.from)), date("%d %b", w.at), safeText(w.text))
+    end
+    if #rows > 0 then rows[#rows + 1] = "" end
+    return rows
+end

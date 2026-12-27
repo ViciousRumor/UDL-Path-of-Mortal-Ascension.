@@ -116,6 +116,8 @@ ns.WORDS = {
     {"The Blooding", "A Recruit's first world PvP, led by a Knight: First Blood, The Watch, The Answer. A Squire may help", "Order"},
     {"Asks", "Ask the guild for anything: an item, a craft or a hand. An ask stays 7 days and its owner closes it", "Looking for group"},
     {"Where is my proof", "One line after you send proof: how long it waits, the seals so far and your usual wait", "Deed evidence"},
+    {"Run proof", "A stamped screenshot taken in a run or as it ends. My runs says Saved or None. A claim, never verification", "Dungeons and raids"},
+    {"Start a run", "Puts you on Looking for group for one dungeon. The run itself is timed from the moment you enter", "Dungeons and raids"},
     {"Code square", "A small square under your proof stamp that a phone can read. It is a claim, never verification", "Deed evidence"},
     {"Ready to rise", "A member who meets every requirement for the next rank. Inner Council gets one notice and decides", "Ranks"},
     {"Streak paused", "One missed day pauses a Devotion or Omen streak. A second too soon resets it. Inner Council sets the days", "Whispers of Myrkul"},

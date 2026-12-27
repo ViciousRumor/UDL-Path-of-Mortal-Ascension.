@@ -412,6 +412,7 @@ G.TRACKERS = {
         if p.mode == "stamp" then
             local out = {{"Proof for the Black Ledger", "gold"}, {i.questName}, {i.branch}, {i.character .. ", " .. i.rank},
                 {date("%Y-%m-%d %H:%M:%S", p.at)}, {"<Undead Lords>"}}
+            if i.runLine then table.insert(out, 3, {i.runLine}) end   -- 0.257.0: the proof of a run says the run
             if i.code then table.insert(out, 3, {"Evidence code " .. i.code, "gold"}) end
             -- 0.236.0 (idea 237): with no code square, the same facts stand as one text line.
             local line = G.stampFallback and G.stampFallback()
@@ -3413,5 +3414,8 @@ G.drawTrackers = function(...)
     pcall(G.enemyDraw); pcall(G.proofAskDraw)
     return a, b
 end
+-- 0.257.0: a run that is over gets its proof (PanelPvE.lua, G.runProofEnd): by itself, or after one click.
+G.oldRunProofOver = G.rpRunOver
+function G.rpRunOver(recap) pcall(G.runProofEnd, recap); return G.oldRunProofOver(recap) end
 for i = 1, 9 do _G["BINDING_NAME_UDLBLACKLEDGER_PIN" .. i] = "Open pinned screen " .. i end
 function UDLBlackLedger_Pin(i) G.pinGo(i) end

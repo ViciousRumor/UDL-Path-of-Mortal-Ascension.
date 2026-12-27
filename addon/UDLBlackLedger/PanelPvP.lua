@@ -1056,6 +1056,7 @@ function G.onScore()
     local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
     local recap = ns.battlegroundRecap(rows, me, G.zoneName(), won, time())
     if not recap then return end
+    recap.mates = #G.groupGuildmates()   -- 0.257.0: how many guildmates were in your group as it ended
     ns.addRecap(db, recap)
     pcall(G.capMatch)
     local band = ns.warbandOf(db, me)
@@ -1680,7 +1681,7 @@ end
 -- state, down to the foot of the screen. The pills pick ours or the contested ones. The first shows all, as before.
 -- One place of the table: a keep or outpost of Overlord.
 function G.wfSiteRow(s, guild)
-    local e = {place = s.name .. " (" .. ns.warfrontKindName(s.kind) .. ")", note = "", ours = ns.sameGuild(s.holder, guild), contested = s.status == "in_progress"}
+    local e = {place = s.name .. " (" .. ns.warfrontKindName(s.kind) .. ")", note = "", ours = ns.sameGuild(s.holder, guild), contested = s.status == "in_progress", site = s}
     e.held = s.holder ~= "" and (s.holder .. (s.faction and (", " .. s.faction) or "")) or (s.status == "held" and "Not known" or "No one")
     e.state = (e.contested and "Contested") or (s.status == "held" and (e.ours and "Ours" or "Theirs")) or "Free"
     if e.contested and s.attacker ~= "" then e.note = (s.holder ~= "" and "Attacked by " or "Being taken by ") .. s.attacker end
@@ -1693,12 +1694,38 @@ function G.wfZoneRow(z)
     e.state = (e.contested and "Contested") or ((z.status == "captured" or z.status == "held") and "Held") or (word:sub(1, 1):upper() .. word:sub(2))
     return e
 end
+-- 0.257.0: the button on a keep's or outpost's row: {words, what it does}. nil: a point of a front has no spot to show.
+function G.wfAct(e)
+    if not (e.site and G.featureOn("frontbuttons")) then return nil end
+    if e.contested and ns.huntedSeat(roster, me) then return {"Rally here", function() return G.wfRally(e.site) end} end
+    return {"Show on map", function() return G.wfShow(e.site) end}
+end
+function G.wfShow(s)
+    local set = G.waypointTo({mapID = s.mapID, x = s.x, y = s.y, name = s.name})
+    if not G.practice then G.showMap(s.mapID) end
+    return set and set ~= "practice" and "A pin is set on " .. safeText(s.name) or safeText(s.name) .. " is on the map"
+end
+-- The guild rally point, on the place itself. The same record the Arch Lich and Officers send from where they stand.
+function G.wfRally(s)
+    assert(not G.heldInside(), "Guild messages wait inside an instance. Rally the guild once you are out")
+    local said = G.setRally({zone = s.name, map = s.mapID, x = s.x, y = s.y})
+    pcall(G.waypointTo, {mapID = s.mapID, x = s.x, y = s.y, name = s.name})
+    return said
+end
+-- The world map on this zone. Not in combat: the game keeps its own windows then.
+function G.showMap(mapID)
+    if not (mapID and WorldMapFrame) or InCombatLockdown and InCombatLockdown() then return false end
+    if WorldMapFrame.IsShown and not WorldMapFrame:IsShown() and ToggleWorldMap then pcall(ToggleWorldMap) end
+    if WorldMapFrame.SetMapID then pcall(WorldMapFrame.SetMapID, WorldMapFrame, mapID) end
+    return true
+end
 function G.wfWide(fs, words)
     fs:SetText(words)
     return (tonumber((fs:GetStringWidth())) or #words * 6.5) * 1.04
 end
 -- The words beside a place on its row: who holds it, the state chip, and a short note. e nil: the row is no place.
-function G.wfRowLook(r, e, cols)
+function G.wfRowLook(r, e, cols, actW)
+    if r.wfGo then r.wfGo:Hide() end
     if not r.wfHeld then
         if not e then return end
         r.wfHeld = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
@@ -1732,6 +1759,17 @@ function G.wfRowLook(r, e, cols)
     r.wfEdge:SetColor(edge[1], edge[2], edge[3], 1)
     if fill then r.wfFill:SetColor(fill[1], fill[2], fill[3], 1) end
     r.wfFill:SetShown(fill and true or false)
+    if not e.act then return end
+    if not r.wfGo then
+        r.wfGo = G.lsButton(r, 18)
+        r.wfGo.helpParent = views.warfront
+        r.wfGo:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+        r.wfGo:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    r.wfGo.helpName = e.act[1]
+    G.lsFit(r.wfGo, e.act[1], e.act[2])
+    r.wfGo:SetWidth(actW - 8)
+    r.wfGo:ClearAllPoints(); r.wfGo:SetPoint("TOPRIGHT", r, "TOPRIGHT", -6, -1)
 end
 function G.refreshWarfront()
     local view = views.warfront
@@ -1797,6 +1835,9 @@ function G.refreshWarfront()
     for _, e in ipairs(shown) do
         wide[1] = math.max(wide[1], G.wfWide(M.meter, e.place)); wide[2] = math.max(wide[2], G.wfWide(M.meter, e.held))
     end
+    local actW = 0
+    for _, e in ipairs(shown) do e.act = G.wfAct(e); if e.act then actW = math.max(actW, math.ceil(G.wfWide(M.meter, e.act[1])) + 30) end end
+    W = W - actW
     local cols = {18}
     cols[2] = math.max(math.floor(W * .36), math.ceil(18 + wide[1] + 16))
     cols[3] = math.max(math.floor(W * .64), math.ceil(cols[2] + wide[2] + 16))
@@ -1895,7 +1936,7 @@ function G.refreshWarfront()
     for _, r in ipairs(G.wfDetails(nil, "rows")) do
         local e
         if r:IsShown() and type(r.raw) == "string" and r.raw:sub(1, #G.WF_PLACE) == G.WF_PLACE then n = n + 1; e = shown[n] end
-        G.wfRowLook(r, e, cols)
+        G.wfRowLook(r, e, cols, actW)
     end
 end
 
@@ -2834,14 +2875,16 @@ function G.crownTooltip(tt, unit)
 end
 
 -- The guild rally point: set by the Arch Lich or an Officer where they stand.
-function G.setRally()
+-- at (0.257.0): {zone, map, x, y} of a place on War fronts. None: where you stand.
+function G.setRally(at)
     assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers set the rally point.")
     local map, x, y = G.myMapSpot()
+    if at then map, x, y = at.map, at.x, at.y end
     assert(map, "Your position cannot be read here. Stand in the open world.")
-    local json = ns.buildCrown(me, "rally", {zone = G.zoneName(), map = map, x = x * 10000, y = y * 10000}, G.serverNow())
+    local json = ns.buildCrown(me, "rally", {zone = at and at.zone or G.zoneName(), map = map, x = x * 10000, y = y * 10000}, G.serverNow())
     ns.receiveCrown(db, ns.decode(json), me, roster, time())
     if courier and G.guildOK() then courier.broadcast(json) end
-    return "Guild rally point set in " .. G.zoneName() .. "."
+    return at and "Guild rally point set on " .. safeText(at.zone) .. "." or "Guild rally point set in " .. G.zoneName() .. "."
 end
 
 -- The Wraith Walk: from your death to your revival, every enemy you see is told to the guild as a Wraith sighting.
@@ -9720,7 +9763,10 @@ function G.figCells(key)
         return {{ns.warTotals(db, now - 7 * 86400).kills, "your honor kills, 7 days"}, {open, "bounties open"}, {#(G.kosNames()), "on Kill on Sight"}}
     elseif key == "souls" then
         local s = ns.souls(db)
-        return {{s.held, "Souls you hold"}, {ns.earnedSince(s, now - 7 * 86400), "earned in 7 days"}, {s.earned, "earned in all"}}
+        local cells = {{s.held, "Souls you hold"}, {ns.earnedSince(s, now - 7 * 86400), "earned in 7 days"}, {s.earned, "earned in all"}}
+        -- 0.257.0: the picture's gold. The addon holds none, so it is what others still owe you.
+        if me and G.featureOn("goldowed") then cells[4] = {ns.payOwedTo(db, me), "gold owed to you"} end
+        return cells
     elseif key == "battlegrounds" then
         local week = ns.recapTotals(db, now - 7 * 86400)
         return {{week.matches, "matches"}, {week.wins, "won"}, {week.hk, "honorable kills"}}
@@ -9738,7 +9784,7 @@ function G.figDraw()
         if view and area and (on or F) then
             if not F then
                 F = {cells = {}}
-                for i = 1, 3 do
+                for i = 1, 4 do
                     F.cells[i] = {value = view:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge"), label = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")}
                 end
                 view.figLook = F
@@ -9757,9 +9803,15 @@ function G.figDraw()
                 local width = tonumber(view:GetWidth()) or 0
                 if width < 300 then width = 552 end
                 local gap = 8
-                local colW = (width + gap) / 3
+                local colW = (width + gap) / #cells
                 local top = key == "worldpvp" and -26 or base
-                for i, c in ipairs(F.cells) do
+                for i = #cells + 1, #F.cells do   -- 0.257.0: a fourth figure whose switch went off
+                    F.cells[i].value:Hide(); F.cells[i].label:Hide()
+                    local box = view.lookCards and view.lookCards[20 + i]
+                    if box then box.drop:SetShown(false); box.fill:SetShown(false); box.edge:SetShown(false) end
+                end
+                for i = 1, #cells do
+                    local c = F.cells[i]
                     local box = G.lookCard(view, 20 + i)
                     local bx = (i - 1) * colW
                     box.at:ClearAllPoints()
@@ -10320,10 +10372,28 @@ end
 -- old: the function that writes the page (Trackers.lua).
 function G.battlegroundsCells(r)
     local n = function(v) return tonumber(v) or 0 end
+    if G.featureOn("matchrecap") then   -- 0.257.0: the rest stands in the recap. A match from before kept no count of guildmates.
+        return {date("%d %b %H:%M", r.at), safeText(tostring(r.place or "Battleground")),
+            r.won == true and "Won" or r.won == false and "Lost" or "Not known", tostring(n(r.kb)), tostring(tonumber(r.mates) or "Not kept"),
+            go = function() return G.matchRecap(r) end}
+    end
     return {date("%d %b %H:%M", r.at), safeText(tostring(r.place or "Battleground")),
         r.won == true and "Won" or r.won == false and "Lost" or "Not known",
         ("%d (#%d of %d)"):format(n(r.kb), n(r.kbPlace), n(r.players)), ("%d (#%d)"):format(n(r.hk), n(r.hkPlace)),
         tostring(n(r.deaths)), tostring(n(r.honor))}
+end
+-- 0.257.0: one match, all it kept, in a small window.
+function G.matchRecap(r)
+    local n = function(v) return tonumber(v) or 0 end
+    G.pveBox({key = "matchrecap", title = "Match recap", line = date("%d %b %H:%M", r.at) .. ", " .. safeText(tostring(r.place or "Battleground")), rows = function()
+        local out = {{text = "Result: " .. (r.won == true and "Won" or r.won == false and "Lost" or "Not known")},
+            {text = ("Killing blows: %d, place %d of %d"):format(n(r.kb), n(r.kbPlace), n(r.players))},
+            {text = ("Honorable kills: %d, place %d of %d"):format(n(r.hk), n(r.hkPlace), n(r.players))},
+            {text = "Deaths: " .. n(r.deaths)}, {text = "Honor: " .. n(r.honor)}}
+        if tonumber(r.mates) then out[#out + 1] = {text = "Guildmates in your group: " .. n(r.mates)} end
+        return out
+    end})
+    return "The recap is open"
 end
 function G.battlegroundsModern(old)
     local L = G.battlegroundsLook or {y = {}}
@@ -10369,13 +10439,16 @@ function G.battlegroundsTable()
     end
     local C = ns.MODERN_COLORS
     local wide, found, head, title = {0, 0, 0, 0, 0, 0, 0}, {}, nil, nil
+    local goW, most = 0, 1
     for _, r in ipairs(rows) do
         if r:IsShown() and r.raw == "Recent matches:" then title = r end
         if not r.bgHook then
             r.bgHook = true
             r:HookScript("OnClick", function() pcall(G.battlegroundsTable) end)
         end
-        local cells = r:IsShown() and r.raw and (L.at[r.raw] or (r.raw == G.BG_HEAD_LINE and G.BG_HEADS)) or nil
+        local heads = G.featureOn("matchrecap") and G.BG_RECAP_HEADS or G.BG_HEADS
+        local cells = r:IsShown() and r.raw and (L.at[r.raw] or (r.raw == G.BG_HEAD_LINE and heads)) or nil
+        if r.bgGo then r.bgGo:Hide() end
         if cells and not r.bgCols then
             r.bgCols = {}
             for i = 1, 7 do
@@ -10386,15 +10459,21 @@ function G.battlegroundsTable()
             end
         end
         if cells then
-            local isHead = cells == G.BG_HEADS
+            local isHead = cells == heads
             if isHead then head = r else found[#found + 1] = r end
             local font, size, flags = r.text:GetFont()
             for i, t in ipairs(r.bgCols) do
                 if type(font) == "string" then t:SetFont(font, (tonumber(size) or 12) - (isHead and 2 or 0), flags) end
-                t:SetText(cells[i])
+                t:SetText(cells[i] or "")
                 local c = (isHead or i == 1) and C.muted or (i == 3 and cells[i] == "Won") and C.gold or C.text
                 t:SetTextColor(c[1], c[2], c[3])
-                wide[i] = math.max(wide[i], tonumber((t:GetStringWidth())) or (#cells[i] * 6))
+                if cells[i] then wide[i] = math.max(wide[i], tonumber((t:GetStringWidth())) or (#cells[i] * 6)); most = math.max(most, i) end
+            end
+            r.bgOpen = not isHead and cells.go or nil
+            if r.bgOpen then
+                if not r.bgGo then r.bgGo = G.lsButton(r, 18); r.bgGo.helpName, r.bgGo.helpParent = "Recap", views.battlegrounds end
+                goW = math.max(goW, G.lsFit(r.bgGo, "Recap", r.bgOpen) + 8)
+                r.bgGo:ClearAllPoints(); r.bgGo:SetPoint("RIGHT", r, "RIGHT", -6, 0)
             end
         elseif r.bgCols then
             for _, t in ipairs(r.bgCols) do t:Hide() end
@@ -10416,15 +10495,15 @@ function G.battlegroundsTable()
     local W = (tonumber(area and area:GetWidth()) or 520) - 4
     local sum = 0
     for i = 1, 7 do sum = sum + wide[i] end
-    local left, right = 18, 12
-    local gap = math.max(6, math.min(40, math.floor((W - left - right - sum) / 6)))
+    local left, right = 18, 12 + goW
+    local gap = math.max(6, math.min(40, math.floor((W - left - right - sum) / math.max(1, most - 1))))
     for _, r in ipairs(found) do
         local x = left
         r.text:SetText("")
         for i, t in ipairs(r.bgCols) do
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", r, "TOPLEFT", x, r == head and -5 or -3)
-            t:Show()
+            t:SetShown(i <= most)
             x = x + wide[i] + gap
         end
     end
@@ -10511,7 +10590,7 @@ function G.intelCells(e, now)
     local cls = e.class and (e.class:sub(1, 1) .. e.class:sub(2):lower()) or "Unknown class"
     local level = tonumber(e.level)
     local race = full and e.race and ns.cardPieceOn(db.ui, "race") and (e.race .. " ") or ""
-    local seen = full and ns.cardPieceOn(db.ui, "range") and e.range and now - (e.rangeAt or 0) <= 10 and e.range
+    local seen = full and ns.cardPieceOn(db.ui, "range") and e.range and now - (e.rangeAt or 0) <= 10 and (G.INTEL_FAR[e.range] or e.range)
     if not seen then
         local src = tostring(e.source or "")
         seen = G.INTEL_SOURCES[src] or (src:find("target", 1, true) and "Group target") or "In sight"
@@ -10526,6 +10605,13 @@ function G.intelCells(e, now)
     return {safeText(e.name), race .. cls .. " " .. (level and (level < 0 and "??" or tostring(level)) or "?"),
         e.guild and e.guild ~= "" and safeText(e.guild) or "Not known", safeText(seen),
         (e.kos and "Kill on Sight" or (e.band or "Low")) .. " " .. tostring(e.score or 0)}, safeText(table.concat(more, ", "))
+end
+-- 0.257.0: the chip at the end of the pill row. It shows the Enemy alerts choice of Settings, and a click changes that same choice.
+function G.intelAlertsFlip()
+    db.ui.intelOff = not db.ui.intelOff
+    G.saveShared()
+    refresh()
+    return db.ui.intelOff and "Enemy alerts are off. Nearby enemies are not read and no enemy alert sounds." or "Enemy alerts are on."
 end
 function G.intelModern()
     local view = views.intel
@@ -10547,6 +10633,17 @@ function G.intelModern()
             if G.skin then pcall(G.skin, b) end
             L.pills[i] = b
         end
+        L.chip = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
+        L.chip:SetText("Alerts on")
+        L.chip:SetSize(G.INTEL_CHIP_WIDE, 20)
+        L.chip.helpName, L.chip.helpParent = "Alerts on", view
+        L.chip:SetScript("OnClick", function()
+            local ok, said = pcall(G.undoRun, "Alerts on", G.intelAlertsFlip)
+            status:SetText(safeText(ok and said or ns.plainError(said) or ""))
+        end)
+        L.chip:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+        L.chip:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        if G.skin then pcall(G.skin, L.chip) end
         for i, words in ipairs(G.INTEL_HEADS) do
             local h = L.host:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
             h:SetText(words)
@@ -10566,7 +10663,8 @@ function G.intelModern()
     -- The pills, in a row at the top left. The chosen one wears the soft crimson and a gold line.
     local x, need = 0, {}
     for i, b in ipairs(L.pills) do need[i] = math.ceil(G.wordsWidth(b)) + 26 end
-    need = G.evenWidths(need, tonumber((view:GetWidth())) or 552, 6)   -- 0.253.0: one width
+    -- 0.257.0: the pills leave the end of their row to the chip.
+    need = G.evenWidths(need, (tonumber((view:GetWidth())) or 552) - G.INTEL_CHIP_WIDE - 6, 6)   -- 0.253.0: one width
     for i, b in ipairs(L.pills) do
         local w = need[i]
         b:SetWidth(w)
@@ -10578,6 +10676,16 @@ function G.intelModern()
             local fill, edge = b.key == part and C.soft or C.control, b.key == part and C.gold or C.border
             b.udlDark:SetColor(fill[1], fill[2], fill[3], 1); b.udlDarkEdge:SetColor(edge[1], edge[2], edge[3], 1)
         end
+    end
+    -- The chip: a gold line while enemy alerts are on, a plain one while they are off.
+    local alerts = db.ui.intelOff ~= true
+    L.chip:SetText(alerts and "Alerts on" or "Alerts off")
+    L.chip:ClearAllPoints()
+    L.chip:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -24)
+    pcall(G.paintSkin, L.chip)
+    if L.chip.udlDark and L.chip.udlDarkEdge then
+        local edge = alerts and C.gold or C.border
+        L.chip.udlDark:SetColor(C.control[1], C.control[2], C.control[3], 1); L.chip.udlDarkEdge:SetColor(edge[1], edge[2], edge[3], 1)
     end
     -- The foot: one muted line above the buttons. It hangs under the page, so it moves with it when the buttons take two lines.
     local area = _G.UDLBlackLedgerIntelScroll
@@ -10595,7 +10703,8 @@ function G.intelModern()
     local list, shown, tall = {}, 0, {}
     if near then
         local now = time()
-        local all = ns.intelNearby(G.nearby, db, now, G.intelLevel("player"))
+        -- 0.257.0: with enemy alerts off nothing is read, so the table lists no one and says why.
+        local all = alerts and ns.intelNearby(G.nearby, db, now, G.intelLevel("player")) or {}
         for i, e in ipairs(all) do
             if i > 10 then break end
             local cells, more = G.intelCells(e, now)
@@ -10674,7 +10783,8 @@ function G.intelModern()
             r.rule:SetPoint("RIGHT", view, "RIGHT", -10, 0)
             r.rule:SetShown(i < shown or shown < #list)
         end
-        local words = #list == 0 and "No enemy players in sight." or shown < #list and ("%d more on Everything."):format(#list - shown) or ""
+        local words = not alerts and "Enemy alerts are off, so nearby enemies are not read."
+            or #list == 0 and "No enemy players in sight." or shown < #list and ("%d more on Everything."):format(#list - shown) or ""
         L.none:SetText(words)
         L.none:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
         L.none:ClearAllPoints()

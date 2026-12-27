@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.257.0"] = "New buttons on fourteen places, such as Start a run, Show on map, Recap, a notice's Preview and a day for an activity",
     ["0.256.0"] = "Type /bl and a screen's name to open it, words you did not send stay after a reload, and each Settings page can be reset",
     ["0.255.0"] = "A group kill counts once on a ground, tournaments can be cancelled, and a kill before a withdrawal still pays",
     ["0.254.0"] = "Seals can be withdrawn, verified quests carry over, and Souls that found the day full wait",
@@ -291,6 +292,12 @@ end
 -- Hover help: one line for every button ---------------------------------------------------------------------
 -- Keyed by the button's name, or the part before its colon. "screen|name" wins over the plain name.
 ns.BUTTON_HELP = {
+    ["Alerts on"] = "Turns your enemy alerts off or on. The same choice stands in Settings.",
+    ["Activity day"] = "Picks a day. The Recruit is reminded once and nothing counts it. Right-click for none.",
+    ["Send a word"] = "Whispers a short private word to this member's Black Ledger. Nobody else sees it.",
+    ["Recap"] = "Shows all this match kept: places, honorable kills, deaths and honor.",
+    ["Show on map"] = "Sets a pin on this place and opens the map there.",
+    ["Rally here"] = "Sets the guild rally point here, and a pin for you. The whole guild sees it.",
     ["Reset this page"] = "Puts your own choices on this page back to the start. Undo takes it back.",
     ["Previous"] = "Shows the one before.", ["Next"] = "Shows the next one.",
     ["Import approved Path"] = "Reads the approved Path pasted in the box and makes it yours.",
@@ -311,6 +318,10 @@ ns.BUTTON_HELP = {
     ["Cite attendance"] = "Adds an event you attended to this evidence.",
     ["Post notice"] = "Posts the notice in the box to the guild.",
     ["Withdraw my latest"] = "Takes back the last notice you posted.",
+    ["Preview"] = "Shows the notice as members will see it. Nothing is sent. Select it again to edit.",
+    ["Show until"] = "Picks the last day the notice shows. Right-click clears it. 60 days at most.",
+    ["Post to the Board"] = "Posts this Decree to the whole guild. Members read it on Guild Notices.",
+    ["decree|Save draft"] = "Keeps this Decree on this character. Nothing is sent.",
     ["< News"] = "Shows the news item before.", ["News >"] = "Shows the next news item.",
     ["Say welcome"] = "Welcomes the new member in guild chat.",
     ["Announce in guild chat"] = "Says this news item in guild chat.",
@@ -325,6 +336,7 @@ ns.BUTTON_HELP = {
     ["Thank"] = "Thanks a guildmate who helped you today.",
     ["For"] = "Chooses what you are up for.",
     ["I'm ready"] = "Puts you on the list for 30 minutes, or takes you off.",
+    ["Start a run"] = "Pick a dungeon and the guild sees you are going. The run is timed once you enter.",
     ["Strike"] = "Knights and Inner Council: a strike in 10 minutes at your map pin, or where you stand.",
     ["End strike"] = "Ends the strike for everyone.",
     ["Raise the Banner"] = "Knights and Inner Council: calls every member to you for 30 minutes.",

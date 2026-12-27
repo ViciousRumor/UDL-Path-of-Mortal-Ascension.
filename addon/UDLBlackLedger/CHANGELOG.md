@@ -1,5 +1,26 @@
 # The Black Ledger: changes
 
+## 0.257.0
+- **The controls the approved pictures show.** Each has its own switch in Settings, Feature switches, and starts on.
+
+PvP
+- War fronts: Show on map on each keep and outpost. A contested one has Rally here for Inner Council.
+- Battlegrounds: Recap on each match, and a With guildmates column. Matches from before say Not kept.
+- Souls of the Slain: the gold owed to you.
+- Enemy intelligence: How far, in three steps, and Alerts on or off at the top.
+
+Dungeons
+- Start a run: pick a dungeon and the guild sees you are going.
+- My runs has a Proof column. As a run ends its proof is saved, or asked for in one click.
+
+Guild
+- Post Notice: a Title, Show until and Preview.
+- Write a Decree: Save draft, and Post to the Board for Inner Council.
+- Recruit Activities: a day for an activity. It reminds the Recruit once and nothing counts it.
+- Member Record: four figures on top. A Knight sees the two everyone in the guild can see.
+- Mentor Evaluation: a slider for each score, 0 to 10.
+- Watch: open a member and select Send a word. It is a short private word from Inner Council.
+
 ## 0.256.0
 - **The owner's answers of December 27, part three.** Screens and words.
 

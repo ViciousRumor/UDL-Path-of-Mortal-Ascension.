@@ -179,6 +179,14 @@ ns.addFeature({key = "recruitmeet", name = "Meet new players", line = "Tonight's
 ns.addFeature({key = "recruittalk", name = "Talk with new players", line = "For recruiters: the Interested tab, ready replies and past members", group = "Guild"})
 ns.addFeature({key = "recruitplay", name = "Play with new players", line = "Guests on Calendar events, and Good company or Avoid after a run", group = "Guild"})
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council picks the Knights and Squires who recruit", group = "Guild"})
+-- 0.257.0: the controls the final look draws on Post Notice and Write a Decree. Each leaves its screen when it is off.
+-- Their group is Order, like the Council's other tools, so Simple mode never holds them back. A notice's title and last
+-- day are read by every addon whatever these say: the switches only take the control off the writer's own screen.
+ns.addFeature({key = "noticetitle", name = "Notice title", line = "Post Notice has a Title box. The title stands first on Guild Notices", group = "Order"})
+ns.addFeature({key = "noticeuntil", name = "Notice last day", line = "Post Notice has Show until. After that day the notice shows nowhere", group = "Order"})
+ns.addFeature({key = "noticepreview", name = "Notice preview", line = "Post Notice shows a notice as members will see it, before it is sent", group = "Order"})
+ns.addFeature({key = "decreedraft", name = "Decree draft button", line = "Write a Decree has Save draft. The Decree stays on this character", group = "Order"})
+ns.addFeature({key = "decreepost", name = "Decree to the guild", line = "Inner Council posts a finished Decree to the guild. It shows on Guild Notices", group = "Order"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together become one", group = "Getting around"})
 ns.addFeature({key = "fitrows", name = "Rows that fit", line = "Buttons too wide for the window move to a second line", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time", group = "Getting around"})
@@ -878,6 +886,12 @@ ns.addFeature({key = "elitequests", name = "Elite quest groups", line = "Elite q
 ns.addFeature({key = "grouppace", name = "Group pace", line = "Asks a dungeon group how fast to go and shows only the slowest pick", group = "PvE"})
 ns.addFeature({key = "firstrun", name = "First run bonus", line = "Souls for everyone when a member finishes a dungeon for the first time", group = "PvE"})
 ns.addFeature({key = "whatwrong", name = "What went wrong", line = "One vote after a wipe. Only the top answer shows, never who voted", group = "PvE"})
+-- 0.257.0: two controls of the approved picture of Dungeons and raids, each with its own switch.
+ns.addFeature({key = "frontbuttons", name = "War front buttons", line = "Each keep and outpost has Show on map. A contested one has Rally here for Officers", group = "PvP"})
+ns.addFeature({key = "matchrecap", name = "Match recap button", line = "Recap on each match, and how many guildmates were in your group", group = "PvP"})
+ns.addFeature({key = "goldowed", name = "Gold owed to you", line = "Souls of the Slain counts the bounty gold you earned and were not yet paid", group = "PvP"})
+ns.addFeature({key = "startrun", name = "Start a run", line = "A button on Dungeons and raids: pick a dungeon and the guild sees you are going", group = "PvE", head = "Dungeons and groups"})
+ns.addFeature({key = "runproof", name = "Run proof", line = "A Proof column on My runs. As a run ends its proof is saved, by itself or in a click", group = "PvE", head = "Dungeons and groups"})
 ns.addFeature({key = "rescuer", name = "Right rescuer", line = "Calls to Arms reach guildmates who can win the fight first, nearest first", group = "PvP", trackers = {"rescue"}})
 ns.addFeature({key = "gametests", name = "Game tests", line = "Counts what the game lets the addon read. /bl gametest shows the answers", group = "Getting around"})
 ns.addFeature({key = "whatdo", name = "What do I do", line = "The five things to do at your rank, at the top of Home", group = "Getting around"})

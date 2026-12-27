@@ -101,12 +101,20 @@ function ns.buildRecruitActivity(input)
     assert(#proof <= 1000, "Keep the proof note shorter")
     local at = ns.timestamp(input.now)
     local id = ("RA-%s-%s"):format(recruit:lower(), at:gsub("[^%d]", ""))
-    return "{" .. table.concat({
+    local parts = {
         '"schema":"udl.recruit-activity"', '"version":1', '"id":' .. ns.quote(id),
         '"recruit":' .. ns.quote(recruit), '"knight":' .. ns.quote(knight), '"title":' .. ns.quote(title),
         '"objectives":' .. ns.quote(objectives), '"proof":' .. ns.quote(proof), '"assignedAt":' .. ns.quote(at),
         '"favor":0', '"authority":"Voluntary activity, no Favor"',
-    }, ",") .. "}"
+    }
+    -- 0.257.0: a day the Knight named, or none. Without one the record is what it always was.
+    if input.due ~= nil and input.due ~= "" then
+        assert(ns.dayOk(input.due), "Pick the day from the list, or leave it empty")
+        assert(input.due >= (input.today or at:sub(1, 10)), "Pick today or a later day, or leave it empty")
+        assert(ns.dueFits(input.due, at), "Pick a day within a year, or leave it empty")
+        parts[#parts + 1] = '"due":' .. ns.quote(input.due)
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
 end
 
 function ns.buildRecruitReport(activityJson, recruit, report, now)
@@ -149,9 +157,11 @@ function ns.receiveRecruit(db, json, record, sender, me, roster)
         if record.favor ~= 0 then return nil, "Recruit activities carry no Favor" end
         local recruitRank = roster[ns.shortName(record.recruit)] and roster[ns.shortName(record.recruit)].rank
         if recruitRank and recruitRank ~= "Recruit" then return nil, "only Recruits receive Recruit activities" end
+        -- 0.257.0: a day that is no day, or far from the day it was given, is refused with its activity.
+        if record.due ~= nil and not ns.dueFits(record.due, record.assignedAt) then return nil, "the day named is not a day" end
         if entry then return "activity", record.id end
         db.activities[record.id] = {json = ns.minify(json), recruit = record.recruit, knight = record.knight,
-            title = record.title, objectives = record.objectives, proof = record.proof, assignedAt = record.assignedAt}
+            title = record.title, objectives = record.objectives, proof = record.proof, assignedAt = record.assignedAt, due = record.due}
         return "activity", record.id
     end
     if not entry then return nil, "no such activity here" end
