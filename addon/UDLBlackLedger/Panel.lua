@@ -3602,7 +3602,7 @@ end, rows = function(c, compact)
     local out, thief = {}, ns.crown(c.db).thief
     for i, f in ipairs(ns.huntedLadder(c.db)) do
         if i > (compact and 2 or 5) then break end
-        out[i] = {f.name, right = (thief and ns.sameName(thief, f.name) and "Crown-thief, " or "") .. ("%d kills, %d deaths"):format(f.kills, f.falls), chip = ns.tierName(f.tier)}
+        out[i] = {f.name, right = (thief and ns.sameName(thief, f.name) and "Crown-thief, " or "") .. (ns.plural(f.kills, "kill") .. ", " .. ns.plural(f.falls, "death")), chip = ns.tierName(f.tier)}
     end
     if #out == 0 then out[1] = "No enemy on the ladder yet." end
     local s = ns.hunted(c.db).skulls[1]

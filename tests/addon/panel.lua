@@ -4190,7 +4190,7 @@ do
     check(#hours == 24 and sum == 3 and #ns.busiestHours(hours, 3) == 1 and #ns.pressureBar(hours) == 26, "a 24-hour bar of when a zone is busy")
     VP.apply()
     local wr = ns.warRoomText(vdb.ui, VP.warCtx())
-    check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kills, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
+    check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kill, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
         and wr:find("Guild fights:", 1, true) and wr:find("Bounties:", 1, true) and wr:find("Your week:", 1, true), "the War Room shows every panel")
     local link
     for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == "Zone pressure" then link = r end end
@@ -14939,7 +14939,7 @@ do
     local function row(text) for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == text then return r end end end
     check(VP.wrArea.shown and not VP.wrFlat.shown, "the War Room is on cards")
     check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls held" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
-    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 deaths", "the Hunted with their tier")
+    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 death", "the Hunted with their tier")
     check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
     local l = ns.warLayout(ui)
     check(l.order[1] == "warmissions" and l.order[2] == "trespass" and l.order[3] == "hunted" and l.order[4] == "crown" and l.order[5] == "bounties" and l.order[6] == "wars", "what to do today leads, then the mockup's three panels")
@@ -22780,6 +22780,14 @@ end
         ns.soulsShut = nil
         ns.setFeature(db.ui, "souls", true)
         sd.room = nil
+        do
+            local real = ns.soulMost
+            ns.soulMost = function() return 0 end
+            check(G.soulsTodayLine() == "Today: no limit on Souls.", "no limit is said once: " .. G.soulsTodayLine())
+            ns.soulMost = function(k) return k == "runsday" and 25 or 0 end
+            check(G.soulsTodayLine() == "Today: no limit on Souls. Kills no limit, kill bonuses no limit, dungeons 0 of 25.", "one limit stays named: " .. G.soulsTodayLine())
+            ns.soulMost = real
+        end
         check(G.soulsTodayLine() == "Today: 0 of 50 Souls. Kills 0 of 25, kill bonuses 0 of 15, dungeons 0 of 25.", "the Souls screen says what today gave and may give: " .. G.soulsTodayLine())
         check(not G.soulsFull() and not G.soulsFull("runs"), "an empty day has room")
         check(G.addRunSouls(20) == 20 and G.addRunSouls(20) == 5 and G.soulsFull("runs") and not G.soulsFull(), "dungeons are full at 25, the day is not")
