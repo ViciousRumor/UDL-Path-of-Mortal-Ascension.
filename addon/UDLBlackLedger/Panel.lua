@@ -1320,13 +1320,19 @@ for _, key in ipairs({"chronicles", "activities", "decree", "memberrecord", "eva
     G.RANK_SCREENS[key] = {["Inner Council"] = true, Knight = true}
 end
 
+G.RIGHT_SCREENS = {
+    -- Recruitment is for Knights and above (owner decision, December 12, 2026), and for whom Inner Council gave the right.
+    recruitment = function() return G.featureOn("recruitrights") and (ns.mayRecruit(db, me, myRank()) or false) or myRank() == "Knight" or myRank() == "Inner Council" end,
+    placebounty = function() return ns.canPlaceBounty(db, myRank()) and true or false end,
+}
+
 function refresh()
     if not db then return end
     if G.nav and G.rankShut(G.nav.view) then
-        local title = G.titles[G.nav.view] or "That screen"
+        local title, right = G.titles[G.nav.view] or "That screen", G.RIGHT_SCREENS[G.nav.view]
         G.nav, activeView = {tab = "home"}, nil
         G.apply()
-        status:SetText(title .. " is not for your guild rank")
+        status:SetText(title .. (right and " is closed. You no longer hold that right" or " is not for your guild rank"))
         return
     end
     G.featureCardsBack()
@@ -1368,8 +1374,7 @@ function refresh()
     cards.roster:SetShown(myRank() ~= nil)
     cards.activities:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
-    -- Recruitment is for Knights and above (owner decision, December 12, 2026).
-    cards.recruitment:SetShown(G.featureOn("recruitrights") and (ns.mayRecruit(db, me, myRank()) or false) or myRank() == "Knight" or myRank() == "Inner Council")
+    cards.recruitment:SetShown(G.RIGHT_SCREENS.recruitment())
     cards.decree:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.memberrecord:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.evaluation:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
@@ -1395,7 +1400,7 @@ function refresh()
     cards.membernotes:SetShown(myRank() == "Inner Council")
     cards.rosterbook:SetShown(myRank() == "Inner Council")
     cards.postnotice:SetShown(myRank() == "Inner Council")
-    cards.placebounty:SetShown(ns.canPlaceBounty(db, myRank()))
+    cards.placebounty:SetShown(G.RIGHT_SCREENS.placebounty())
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.reviews:SetShown(myRank() ~= nil and G.featureOn("reviews"))
@@ -5861,11 +5866,24 @@ views.council.outcome = action(views.council, 148, 170, "Decision: Approved", fu
     outcomeIndex = outcomeIndex % #outcomes + 1
     refresh()
 end)
+-- 0.254.0 (owner, Decide 194): what three seals approved, the Arch Lich alone undoes, and never once its Favor is authorized.
+function G.undoCheck(kept, outcome, credited, what)
+    if kept == "Verified" then assert(outcome ~= "Verified", "This " .. what .. " is already verified") end
+    local why = ns.undoRefused(kept, {status = outcome}, me, roster, credited)
+    assert(why ~= ns.UNDO_FAVOR, "The Favor for this " .. what .. " is authorized. That stands.")
+    assert(not why, "Three seals approved this " .. what .. ". Only the Arch Lich can undo it.")
+end
+-- The line an Arch Lich reads on something approved, so the way back is known.
+function G.undoLine(kept, credited)
+    if not (kept == "Approved" or kept == "Verified") or credited or not ns.archLich(roster, me) then return "" end
+    return "\n\nThree seals " .. (kept == "Approved" and "approved" or "verified") .. " this. As Arch Lich you alone can take it back: write the reason, then choose Revision required or Rejected."
+end
 G.councilSend = function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
     local row = entries("asCouncil")[councilIndex]
     assert(row, "Select a Path in the list first")
+    G.undoCheck(row.entry.status, outcomes[outcomeIndex], nil, "Path")
     -- The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
     local json = ns.buildDecision(row.entry.plan, nil, {outcome = outcomes[outcomeIndex],
         reference = G.refText(referenceInput, ns.decode(row.entry.plan).character), notes = decisionNotes:GetText(), reviewer = me})
@@ -5916,7 +5934,7 @@ action(views.deeds, 296, 130, "Send judgment", function()
     assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
     local row = petitionRows()[deedIndex]
     assert(row, "Select a deed in the list first")
-    assert(row.entry.status ~= "Verified", "This deed is already verified")
+    G.undoCheck(row.entry.status, judgmentOutcomes[judgmentIndex], row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued[row.key], "deed")
     if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
         reference = G.refText(deedReference, row.entry.character), notes = deedNotes:GetText(), reviewer = me,
@@ -6019,6 +6037,7 @@ views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council",
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = epicRows()[epicIndexSel]
     assert(row and not row.own, "Choose a Squire you mentor")
+    assert(not ns.chaptersStand(db.epics and db.epics[row.draftId]), "These chapters are approved. You send new ones only if Inner Council sends them back.")
     local entry = db.received[row.draftId]
     local chapters, benefit, evidence = parseEpicText(epicEditor:GetText())
     local json = ns.buildEpicCustomization(entry.decision, {mentor = me, chapters = chapters, benefit = benefit,
@@ -6067,9 +6086,11 @@ action(views.trials, 296, 130, "Send to Squire", function()
     assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
     local row = trialRows()[trialIndex]
     assert(row, "Select an Epic Quest first")
-    local offered = row.entry.status == "Offered"
-    assert(row.entry.status ~= "Verified", "This Epic Quest is already verified")
+    local offered = row.entry.status == "Offered" or row.entry.status == "Verified"
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
+    local okKept, keptReview = pcall(ns.decode, row.entry.review or "")
+    G.undoCheck(offered and row.entry.status or okKept and type(keptReview) == "table" and keptReview.status or row.entry.status, choices[trialOutcome],
+        row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued["epic|" .. row.draftId], "Epic Quest")
     local input = {outcome = choices[trialOutcome], reviewer = me, reference = G.refText(trialReference, row.entry.character), notes = trialNotes:GetText()}
     local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
     local members = {[ns.shortName(row.entry.character)] = true}
@@ -6309,8 +6330,8 @@ action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     assert(myRank() == "Inner Council", "Only Inner Council judges campaign deeds")
     local row = cdeedRow()
     assert(row, "Select a campaign deed first")
-    assert(row.deed.status ~= "Verified", "This campaign deed is already verified")
     local outcomes = {"Verified", "Revision required", "Rejected"}
+    G.undoCheck(row.deed.status, outcomes[cdeedOutcome], row.deed.credit or row.deed.creditProposed or db.creditsIssued and db.creditsIssued["campaign|" .. row.key], "campaign deed")
     local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
         reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character), notes = UDLBlackLedgerCDeedNotes:GetText()})
     local members = {[ns.shortName(row.deed.character)] = true, [row.deed.leader] = true}
@@ -6778,6 +6799,15 @@ views.seals.seal = action(views.seals, 124, 120, "Seal", function()
     refresh()
     return msg
 end)
+-- 0.254.0 (owner, Decide 198): the member who proposed it may withdraw it while a seal is still missing.
+views.seals.withdraw = action(views.seals, 556, 140, "Withdraw proposal", function()
+    local row = ns.pendingSeals(db)[sealIndex]
+    assert(row, "Select a line in the list first")
+    local msg = G.sealWithdraw(row)
+    refresh()
+    return msg
+end)
+views.seals.withdraw:Hide()
 -- 0.128.0 (owner, Decide row 150): seal every record still waiting on you. Each seal is your own act, two rounds kept.
 views.seals.sealAll = action(views.seals, 402, 150, "Seal all waiting", function()
     local msg = G.sealAllWaiting()
@@ -8016,6 +8046,11 @@ afterReceive = function(kind, reason)
         local n = db.guildNotices and db.guildNotices[reason]
         if n and not n.withdrawn and not ns.sameName(n.author, me) then
             G.notice("guild", "Black Ledger: guild notice from " .. tostring(n.author) .. ": " .. tostring(n.text):sub(1, 120))
+        end
+    elseif kind == "seal-withdrawn" then
+        local e = db.seals and db.seals[reason]
+        if e and e.withdrawn and e.json and not ns.sameName(e.withdrawn, me) then
+            G.notice("seals", "Black Ledger: " .. tostring(e.withdrawn) .. " withdrew a proposal about " .. tostring(e.subject) .. ". Nothing takes effect.")
         end
     elseif kind == "seal" and not (roster[me] and roster[me].seat) then
         return -- a copy an older version sent early: a member is told once the seals are complete

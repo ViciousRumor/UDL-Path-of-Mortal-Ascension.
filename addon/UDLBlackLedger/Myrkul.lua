@@ -259,12 +259,22 @@ local ALL_CLASSES = {"Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "S
 -- 0.239.0 (idea 243): one pause a week for a streak. s: the streak's record (streak, bestStreak, pauseDay, resetDay).
 -- first: the first missed day. missed: how many in a row. One missed day is forgiven when no pause was used
 -- in the 7 days before it. Anything more resets the streak. The best streak is never touched.
-ns.STREAK_PAUSE_DAYS = 7
+-- 0.254.0 (owner, Decide 263): the 7 days are a number Inner Council sets. A streak has one pause in that many days.
+ns.STREAK_PAUSE_DAYS = 7   -- the setting itself is in Comfort.lua, which loads after Pve.lua
+function ns.streakPauseDays()
+    local d = ns.pveDb and ns.pveDb()
+    return ns.pveNum(d, "streakpause")
+end
+-- How the texts name it: "a week" while it is 7 days.
+function ns.streakSpan(week, days)
+    local n = ns.streakPauseDays()
+    return n == 7 and week or days:format(n)
+end
 function ns.streakMiss(s, first, missed)
     s.bestStreak = math.max(tonumber(s.bestStreak) or 0, tonumber(s.streak) or 0)
     if s.pauseDay == first then missed = missed - 1; first = first + 1 end   -- this day was already forgiven
     if missed <= 0 then return "paused" end
-    if missed == 1 and (not s.pauseDay or first - s.pauseDay >= ns.STREAK_PAUSE_DAYS) then
+    if missed == 1 and (not s.pauseDay or first - s.pauseDay >= ns.streakPauseDays()) then
         s.pauseDay = first
         return "paused"
     end
@@ -274,7 +284,7 @@ end
 -- Days until the next pause is ready. 0: it is ready now.
 function ns.streakPauseIn(s, day)
     if not s.pauseDay then return 0 end
-    return math.max(0, s.pauseDay + ns.STREAK_PAUSE_DAYS - day)
+    return math.max(0, s.pauseDay + ns.streakPauseDays() - day)
 end
 function ns.whispers(db)
     db.whispers = type(db.whispers) == "table" and db.whispers or {}

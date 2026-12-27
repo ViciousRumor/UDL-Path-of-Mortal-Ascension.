@@ -194,7 +194,7 @@ function ns.noteWarEvent(db, record, sender, now)
     end
     -- The Crown of Bones and Wraith assists (Crown.lua).
     if ns.crownNoteEvent then
-        local ok, changes = pcall(ns.crownNoteEvent, db, record, sender, now, ns.me)
+        local ok, changes = pcall(ns.crownNoteEvent, db, record, sender, now, ns.me, ns.crownGone)
         if ok and ns.crownHook then for _, c in ipairs(changes) do pcall(ns.crownHook, c, sender) end end
         if ok and ns.scribeNote then for _, c in ipairs(changes) do pcall(ns.scribeLine, db, "crown", c, sender, now) end end
     end

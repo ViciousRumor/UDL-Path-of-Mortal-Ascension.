@@ -276,6 +276,8 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local deed = deeds[key] or {character = a.character, questId = a.questId, campaign = a.campaign, leader = a.leader,
             operationCreatedAt = a.operationCreatedAt}
         if ns.keptIsNewer(deed.judgment, record) then return "campaign-judgment", key end
+        local why = ns.undoRefused(deed.status, record, sender, roster, deed.credit or db.creditsIssued and db.creditsIssued["campaign|" .. key])
+        if why then return nil, why end
         deed.judgment, deed.status = minified, record.status
         deeds[key] = deed
         return "campaign-judgment", key
@@ -295,6 +297,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
             return "campaign-credit", key
         end
         if myRank == "Inner Council" then
+            if deed and ns.takenBack(deed.status) then return nil, "the campaign deed is not verified now" end
             if deed then deed.credit = minified end
             db.creditsIssued = db.creditsIssued or {}
             db.creditsIssued["campaign|" .. key] = true

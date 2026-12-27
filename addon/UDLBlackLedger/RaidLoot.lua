@@ -16,7 +16,7 @@ for i, r in ipairs(ns.RAID_RULES) do r.i = i; ns.RAID_RULE_BY[r.key] = r end
 ns.RAID_EARLY, ns.RAID_LATE = 60, 600   -- minutes before and after its start in which a raid is tonight's
 
 ns.addPveSet({key = "sr-items", name = "Soft Reserve: items each", line = "How many items a member may reserve for one raid", choices = {1, 2, 3, 4, 5}, default = 1, feature = "raidloot"})
-ns.addPveSet({key = "sr-bonus", name = "Soft Reserve: bonus", line = "Added to a roll for each past raid you reserved the item and did not get it", choices = {5, 10, 15, 20, 25, 50}, default = 10, feature = "raidloot"})
+ns.addPveSet({key = "sr-bonus", name = "Soft Reserve: bonus", line = "Added to a roll for each past raid you attended, reserved the item and did not get it", choices = {5, 10, 15, 20, 25, 50}, default = 10, feature = "raidloot"})
 ns.addPveSet({key = "roll-souls", name = "Souls roll: an item", line = "Souls a member pays to roll on a raid item. Only the winner pays", choices = {0, 25, 50, 75, 100, 150, 200}, default = 100, feature = "raidloot"})
 ns.addPveSet({key = "roll-top", name = "Souls roll: a top item", line = "Souls for an item the leader marks as a top item", choices = {0, 50, 100, 150, 200, 250, 300, 400, 500}, default = 250, feature = "raidloot"})
 ns.ROLL_HOLD = 12 * 3600     -- Souls paid for a roll return after this long with no word of who won
@@ -177,11 +177,26 @@ function ns.raidTonight(db, now, who, mark)
     return best, best and ns.raidRule(db, best), bestMine
 end
 
+-- 0.254.0 (owner, Decide 216): how a reserve stands that names a time before the raid. seen: the realm time it arrived here,
+-- at: the server time. nil: in time. "late": after the raid began. "refused": long after it, by an addon that was there.
+function ns.reserveCame(db, rule, seen, at)
+    if not (rule and seen and seen >= rule.starts) then return nil end
+    local since = (ns.whenToMinutes(seen) - ns.whenToMinutes(rule.starts)) * 60
+    return at and ns.tooLate(db, at - since, at) and "refused" or "late"
+end
 -- Reserves: a member's own, made before the start. Everyone sees them.
 ns.addPveRecord("udl.raid-reserve", {feature = "raidloot", keep = 45 * 86400, heard = "rlHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     if not (type(r.event) == "string" and type(r.items) == "table" and #r.items <= 10 and ns.validWhen(r.when)) then return nil, "invalid reserve" end
     local rule = ns.raidRule(db, r.event)
     if rule and r.when >= rule.starts then return nil, "The raid has started, so reserves are closed" end
+    -- 0.254.0 (owner, Decide 216): the time a reserve names is not enough. seen: when it arrived, by this addon's own clock.
+    local seen = not ctx.own and ns.realmWhen and ns.realmWhen() or nil
+    if seen and not ns.validWhen(seen) then seen = nil end
+    local kept = (ns.pvePart(db, "reserves")[r.event] or {})[low(ctx.who)]
+    local came = ns.reserveCame(db, rule, seen, ctx.now)
+    if came == "refused" then return nil, "This reserve arrived too long after the raid began" end
+    -- One that was here in time is not replaced once the raid has begun.
+    if came and kept and not ns.reserveCame(db, rule, kept.seen, kept.seenAt) then return r.event, "known" end
     local items = {}
     for i, x in ipairs(r.items) do
         if type(x) ~= "table" or type(x.i) ~= "string" or x.i == "" then return nil, "invalid reserve" end
@@ -191,7 +206,7 @@ ns.addPveRecord("udl.raid-reserve", {feature = "raidloot", keep = 45 * 86400, he
     all[r.event] = all[r.event] or {}
     local old = all[r.event][low(ctx.who)]
     if old and old.at >= r.at then return r.event, "known" end
-    all[r.event][low(ctx.who)] = {who = ctx.who, items = items, when = r.when, at = r.at}
+    all[r.event][low(ctx.who)] = {who = ctx.who, items = items, when = r.when, at = r.at, seen = seen, seenAt = seen and ctx.now or nil}
     return r.event, "new"
 end})
 -- What a member reserved for a raid, cut to what its rule allows and only when it was made in time.
@@ -199,9 +214,16 @@ function ns.reservesOf(db, event, who)
     local rule, all = ns.raidRule(db, event), ns.pvePart(db, "reserves")[event] or {}
     local r = all[low(who)]
     if not (rule and isRule(rule.rule) and r and r.when < rule.starts) then return {} end
+    -- 0.254.0: one that arrived before the raid's rule did is checked here against its start.
+    if ns.reserveCame(db, rule, r.seen, r.seenAt) == "refused" then return {} end
     local out = {}
     for i = 1, math.min(rule.n, #r.items) do out[i] = r.items[i] end
     return out
+end
+-- True for a reserve that names a time before the raid but arrived after it began. The loot master is told.
+function ns.reserveLate(db, event, who)
+    local r = (ns.pvePart(db, "reserves")[event] or {})[low(who)]
+    return r ~= nil and ns.reserveCame(db, ns.raidRule(db, event), r.seen, r.seenAt) ~= nil
 end
 -- item -> who reserved it, most wanted first: {item, id, who = {names}}.
 function ns.reserveList(db, event)
@@ -773,6 +795,7 @@ end
 
 -- Soft Reserve with bonus: past raids in which this member reserved the item, was there, and did not get it.
 -- Winning the item starts the count again.
+-- 0.254.0 (owner, Decide 214): only a raid with the member on its attendance list counts. One with no list counted before.
 function ns.missedReserves(db, who, item, id, starts)
     local won, there = "", {}
     for _, x in ipairs(ns.raidLines(db)) do
@@ -790,7 +813,7 @@ function ns.missedReserves(db, who, item, id, starts)
     end
     local n = 0
     for event, r in pairs(ns.pvePart(db, "rules")) do
-        if r.rule == "srb" and r.starts < starts and r.starts > won and not (there[event] and not there[event][low(who)]) and not ns.raidWasOff(db, event) then
+        if r.rule == "srb" and r.starts < starts and r.starts > won and there[event] and there[event][low(who)] and not ns.raidWasOff(db, event) then
             for _, x in ipairs(ns.reservesOf(db, event, who)) do if ns.sameItem(x.item, x.id, item, id) then n = n + 1 break end end
         end
     end
@@ -830,6 +853,9 @@ function ns.raidRank(db, up, there, rankOf)
             row.note = roll and (bonus > 0 and ("rolled %d and %d bonus"):format(roll, bonus) or ("rolled %d"):format(roll)) or bonus > 0 and ("no roll yet, %d bonus"):format(bonus) or "no roll yet"
             row.passes = up.need[k] == false or nil   -- shown behind the note (G.rlNote)
             row.why = (open and "Nobody reserved it, " or "Reserved it, ") .. row.note
+            if not open and ns.reserveLate(db, up.event, n) then
+                row.note, row.why = row.note .. ", reserve came late", row.why .. ". The reserve arrived after the raid began"
+            end
         elseif up.rule == "souls" then
             -- Only a roll made after paying counts.
             row.score = up.rolls[k]

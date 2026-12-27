@@ -88,7 +88,18 @@ end
 
 function ns.storePath(db, path)
     if not db.path or db.path.id ~= path.id or db.path.rank ~= path.rank then
-        db.judgments = {}
+        -- 0.254.0 (owner, Decide 203): a new Path of the same rank keeps the quests Inner Council verified, where it holds them too.
+        local old, kept, on = db.path or db.pathUndone, {}, {}
+        for _, id in ipairs(path.quests or {}) do on[id] = true end
+        if old and old.rank == path.rank and old.id ~= path.id then
+            for id, j in pairs(db.judgments or {}) do
+                if on[id] and j.status == "Verified" then j.from = j.from or old.id; kept[id] = j end
+            end
+        elseif old and old.rank == path.rank then
+            -- The same Path approved again after the Arch Lich took its approval back.
+            for id, j in pairs(db.judgments or {}) do if on[id] and j.status == "Verified" then kept[id] = j end end
+        end
+        db.judgments, db.pathUndone = kept, nil
         -- 0.253.0: what was sent for the old Path is not sent for this one.
         db.sentPetitions, db.sentAt = nil, nil
         -- Honorable kills from here on count toward this Path.

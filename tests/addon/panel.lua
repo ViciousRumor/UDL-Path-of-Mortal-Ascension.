@@ -828,7 +828,7 @@ check(note, "Inner Council's deed screen shows the confirmation")
 
 -- Ranks: Inner Council admits the Recruit Bone in game.
 rumor.click("Ranks")
-rumor.line("Bone Recruit", "Admit")
+rumor.line("Bone Recruit", "Open")
 check(rumor.button("Admit as Initiate").shown and not rumor.button("Record promotion").shown, "a Recruit can be admitted, not promoted")
 singleLine = {}
 for _, w in ipairs(rumor.env.frames) do
@@ -8636,6 +8636,88 @@ do
     w.petitions[key].status, w.petitions[key].judgment = nil, nil
     hear(w, ruled("Verified", now - 600), "Rumor", "Rumor")
     check(w.petitions[key].status == "Verified", "a verified deed stays verified")
+    -- 0.254.0 (owner, Decide 194): what three seals approved, the Arch Lich alone undoes.
+    crew.Grave, crew.Dusk = {rank = "Inner Council", seat = "Arch Lich"}, {rank = "Inner Council", seat = "Officer"}
+    local function send(p, outcome, who, at) return ns.buildDecision(p, nil, {outcome = outcome, reference = "r", notes = "why", reviewer = who, now = at}) end
+    local function ruledBy(who, outcome, at) return ns.buildJudgment(deedOf("first"), {outcome = outcome, reviewer = who, reference = "r", notes = "more", now = at}) end
+    local u, kind, why = {judgments = {}, ui = {}}
+    hear(u, decide(new, now - 4000), "Rumor", "Vigil")
+    kind, why = hear(u, send(new, "Revision required", "Dusk", now - 100), "Dusk", "Vigil")
+    check(kind == nil and why == ns.UNDO_ARCH and u.path and u.decisions[draftId].status == "Approved", "an Officer cannot take a sealed approval back: " .. tostring(why))
+    u.judgments[u.path.quests[1]] = {status = "Verified", recordedAt = "x"}
+    check(hear(u, send(new, "Revision required", "Grave", now - 90), "Grave", "Vigil") == "decision" and u.path == nil and u.pathUndone
+        and u.decisions[draftId].status == "Revision required", "the Arch Lich can, and the Path is put aside")
+    hear(u, decide(new, now - 50), "Rumor", "Vigil")
+    check(u.path and u.path.id == draftId and not u.pathUndone and u.judgments[u.path.quests[1]], "approved again, it keeps what was verified")
+    local cu = {}
+    hear(cu, new, "Vigil", "Rumor"); hear(cu, decide(new, now - 4000), "Rumor", "Rumor")
+    kind, why = hear(cu, send(new, "Rejected", "Dusk", now - 100), "Dusk", "Rumor")
+    check(kind == nil and why == ns.UNDO_ARCH and cu.received[draftId].status == "Approved", "Inner Council's addons keep the approval too")
+    check(hear(cu, send(new, "Rejected", "Grave", now - 90), "Grave", "Rumor") == "decision" and cu.received[draftId].status == "Rejected", "and take the Arch Lich's word")
+    local a = {judgments = {}, ui = {}}
+    hear(a, decide(ash, now - 8000), "Rumor", "Ash")
+    check(hear(a, ruledBy("Rumor", "Verified", now - 600), "Rumor", "Ash") == "judgment" and a.judgments[id].status == "Verified", "the deed is verified")
+    kind, why = hear(a, ruledBy("Dusk", "Rejected", now - 100), "Dusk", "Ash")
+    check(kind == nil and why == ns.UNDO_ARCH and a.judgments[id].status == "Verified", "an Officer cannot take a verified deed back: " .. tostring(why))
+    a.credits = {[id] = {favor = 1}}
+    kind, why = hear(a, ruledBy("Grave", "Rejected", now - 90), "Grave", "Ash")
+    check(kind == nil and why == ns.UNDO_FAVOR and a.judgments[id].status == "Verified", "authorized Favor stands, also for the Arch Lich: " .. tostring(why))
+    a.credits = nil
+    check(hear(a, ruledBy("Grave", "Rejected", now - 90), "Grave", "Ash") == "judgment" and a.judgments[id].status == "Rejected", "the Arch Lich takes a verified deed back")
+    kind, why = hear(w, ruledBy("Dusk", "Revision required", now + 50), "Dusk", "Rumor")
+    check(kind == nil and why == ns.UNDO_ARCH and w.petitions[key].status == "Verified", "Inner Council's addons keep the verified deed")
+    w.creditsIssued = {[key] = true}
+    kind, why = hear(w, ruledBy("Grave", "Revision required", now + 60), "Grave", "Rumor")
+    check(kind == nil and why == ns.UNDO_FAVOR, "and its Favor, once authorized")
+    w.creditsIssued = nil
+    check(hear(w, ruledBy("Grave", "Revision required", now + 60), "Grave", "Rumor") == "judgment" and w.petitions[key].status == "Revision required", "and take the Arch Lich's word on it")
+    check(deed.status == "Revision required" and hear(k, judge("Verified", now - 400), "Rumor", "Rumor") == "campaign-judgment" and deed.status == "Verified", "the campaign deed is verified")
+    kind, why = hear(k, ns.buildCampaignJudgment(proof, nil, {outcome = "Rejected", reviewer = "Dusk", reference = "r", notes = "more", now = now - 300}), "Dusk", "Rumor")
+    check(kind == nil and why == ns.UNDO_ARCH and deed.status == "Verified", "an Officer cannot take a verified campaign deed back")
+    check(hear(k, ns.buildCampaignJudgment(proof, nil, {outcome = "Rejected", reviewer = "Grave", reference = "r", notes = "more", now = now - 300}), "Grave", "Rumor") == "campaign-judgment"
+        and deed.status == "Rejected", "the Arch Lich can")
+    local yes = ns.buildEpicJudgment(two, {outcome = "Verified", reviewer = "Rumor", reference = "r", now = now - 3400})
+    check(hear(r, yes, "Rumor", "Rumor") == "epic" and e.status == "Verified" and r.members.vigil.epicVerified, "the Epic Quest is verified")
+    kind, why = hear(r, ns.buildEpicJudgment(two, {outcome = "Rejected", reviewer = "Dusk", reference = "r", notes = "no", now = now - 3300}), "Dusk", "Rumor")
+    check(kind == nil and why == ns.UNDO_ARCH and e.status == "Verified", "an Officer cannot take a verified Epic Quest back")
+    check(hear(r, ns.buildEpicJudgment(two, {outcome = "Rejected", reviewer = "Grave", reference = "r", notes = "no", now = now - 3300}), "Grave", "Rumor") == "epic"
+        and e.status == "Rejected" and not r.members.vigil.epicVerified, "the Arch Lich can, and it no longer counts")
+    -- 0.254.0 (owner, Decide 205): approved chapters stand. A Mentor sends new ones only after they were sent back.
+    do
+        local m = {}
+        local function chaptersAt(benefit, at) return ns.buildEpicCustomization(approved, {mentor = "Morth", chapters = chapters, benefit = benefit, evidence = "e", reference = "x", questId = ns.questsFor("Squire", "Epic")[1], now = at}) end
+        local first, second, third, fourth = chaptersAt("b1", now - 3900), chaptersAt("b2", now - 3850), chaptersAt("b3", now - 3700), chaptersAt("b4", now - 3500)
+        hear(m, new, "Vigil", "Rumor"); hear(m, approved, "Rumor", "Rumor"); hear(m, first, "Morth", "Rumor")
+        check(not ns.chaptersStand(m.epics[draftId]) and hear(m, second, "Morth", "Rumor") == "epic" and m.epics[draftId].customization == ns.minify(second), "chapters not decided yet can be sent again")
+        hear(m, ns.buildEpicReview(second, {outcome = "Approved", reviewer = "Rumor", reference = "r", now = now - 3800}), "Rumor", "Rumor")
+        check(ns.chaptersStand(m.epics[draftId]), "approved chapters stand")
+        local kind, why = hear(m, third, "Morth", "Rumor")
+        check(kind == nil and tostring(why):find("these chapters are approved", 1, true) and m.epics[draftId].customization == ns.minify(second), "new chapters over approved ones are refused: " .. tostring(why))
+        hear(m, ns.buildEpicReview(second, {outcome = "Revision required", reviewer = "Grave", reference = "r", notes = "more", now = now - 3600}), "Grave", "Rumor")
+        check(not ns.chaptersStand(m.epics[draftId]) and hear(m, fourth, "Morth", "Rumor") == "epic" and m.epics[draftId].customization == ns.minify(fourth), "sent back, new chapters are taken")
+        check(ns.chaptersStand({status = "Offered"}) and ns.chaptersStand({status = "Verified"}) and not ns.chaptersStand(nil) and not ns.chaptersStand({status = "Customized"}), "an offered or verified Epic Quest keeps its chapters")
+    end
+    -- 0.254.0 (owner, Decide 203): a new Path of the same rank keeps the verified quests it holds too.
+    local s = {judgments = {}, ui = {}}
+    hear(s, decide(old, now - 8000), "Rumor", "Vigil")
+    local oldId, keepId, sentBack = s.path.id, s.path.quests[1], s.path.quests[2]
+    local function squireDeed(q) return ns.toJson({schema = "udl.deed-petition", version = 1, status = "Submitted", authority = "Unverified manual record", character = "Vigil", rank = "Squire", draftId = oldId, questId = q, evidence = "seen"}) end
+    local verdict = ns.buildJudgment(squireDeed(keepId), {outcome = "Verified", reviewer = "Rumor", reference = "r", now = now - 7000, picks = ns.pathPicked and nil})
+    check(hear(s, verdict, "Rumor", "Vigil") == "judgment", "a quest of the first Path is verified")
+    s.judgments[sentBack], s.judgments.gone = {status = "Revision required", recordedAt = "x"}, {status = "Verified", recordedAt = "x"}
+    hear(s, decide(new, now - 4000), "Rumor", "Vigil")
+    check(s.path.id ~= oldId and s.judgments[keepId] and s.judgments[keepId].from == oldId and not s.judgments.gone and not s.judgments[sentBack], "verified quests carry over to the new Path, and nothing else")
+    local newId = s.path.id
+    local c2 = {petitions = {}}
+    hear(c2, old, "Vigil", "Rumor"); hear(c2, decide(old, now - 8000), "Rumor", "Rumor"); hear(c2, new, "Vigil", "Rumor"); hear(c2, decide(new, now - 4000), "Rumor", "Rumor")
+    c2.petitions.a = {character = "Vigil", rank = "Squire", draftId = oldId, questId = keepId, status = "Verified", credit = "{}"}
+    c2.petitions.b = {character = "Vigil", rank = "Squire", draftId = oldId, questId = "not-on-it", status = "Verified", credit = "{}"}
+    c2.petitions.c = {character = "Vigil", rank = "Initiate", draftId = "x", questId = keepId, status = "Verified"}
+    local gates = ns.councilReadiness(c2, "Vigil", "Squire").gates
+    local seen
+    for _, g in ipairs(gates) do if g.name:find("verified: 1 /", 1, true) then seen = true end end
+    check(ns.approvedPlan(c2, "Vigil", "Squire") == newId and seen, "Inner Council counts it for the new Path too")
+    check(ns.deedCounts(c2.petitions.b, "Vigil", "Squire", newId, ns.decode(new)) == false and ns.deedCounts(c2.petitions.c, "Vigil", "Squire", newId, ns.decode(new)) == false, "a quest not on the new Path, or of another rank, does not")
     do
         local G, keepDb = rumor.ns.panelEnv.G, rumor.ns.panelEnv.db.received
         rumor.ns.panelEnv.db.received = {[d.draftId] = {status = "Approved", character = "Ash", rank = "Initiate", plan = ash, decision = decide(ash, now - 8000)}}
@@ -10530,7 +10612,7 @@ do
     VP.treeClick({questId = first, treeOath = true})
     check(VP.planCleared == nil and db.planChoices[first], "a new pick ends the undo")
     check(not plan.savePlan.shown, "Save my plan is for Recruits only")
-    check(VP.planSave():find("Proof opens at Initiate", 1, true) and db.planSavedAt, "Save my plan keeps the plan and says when proof opens")
+    check(VP.planSave():find("It counts from Initiate, when proof opens", 1, true) and db.planSavedAt, "Save my plan keeps the plan and says from when it counts")
     -- Branch icons.
     check(VP.branchIconName(1) == "Default" and VP.branchIcon(1) == VP.TREE_ICONS.Terror, "a branch starts on its default icon")
     VP.branchIconNext(1)
@@ -10758,8 +10840,16 @@ do
         d.epics = {}; hear(back); hear(approved)
         check(e().status == "Revision required" and e().review == ns.minify(approved) and offer("more") == "epic" and e().status == "Offered", "a judgment that comes before its approval still lets the Squire offer again")
         d.epics = {}; hear(approved)
-        hear(rec("udl.epic-review", "Revision required", T0 + 10, {customization = cust}))
-        check(offer() == nil and e().status == "Revision required", "chapters that were sent back are still not offered")
+        -- 0.254.0 (owner, Decide 194): only the Arch Lich sends approved chapters back.
+        local function sendBack(by)
+            local r = ns.decode(rec("udl.epic-review", "Revision required", T0 + 10, {customization = cust}))
+            r.review.reviewer = by
+            local json = ns.toJson(r)
+            return ns.receiveEpic(d, json, ns.decode(json), by, "Rumor", crew)
+        end
+        local kind, why = sendBack("Rumor")
+        check(kind == nil and tostring(why):find("Only the Arch Lich can undo it", 1, true) and e().status ~= "Revision required", "an Officer does not send approved chapters back: " .. tostring(why))
+        check(sendBack("Grave") == "epic" and offer() == nil and e().status == "Revision required", "chapters that the Arch Lich sent back are still not offered: " .. tostring(e().status))
     end
     -- A campaign's reference may hold a bracket.
     do
@@ -18417,13 +18507,18 @@ do
     -- The bonus: past raids, reserved, there, not won.
     local function old(event, day) hear("Rumor", "udl.raid-rule", {event = event, rule = "srb", n = 1, bonus = 10, when = day .. " 10:00", starts = day .. " 20:00", title = "x", place = "x", org = "Morth"}); hear("Vigil", "udl.raid-reserve", {event = event, items = {{i = "Blade", id = 5}}, when = day .. " 12:00"}) end
     old("EV-1", "2027-01-01"); old("EV-2", "2027-01-08")
+    -- 0.254.0 (owner, Decide 214): only a raid with the member on its attendance list counts.
+    check(ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") == 0, "a raid with no attendance list adds nothing")
+    local function came(event, day, who, num) return hear("Grave", "udl.raid-line", {k = "come", who = who, event = event, day = day, n = num, b = 3}, nil, T0 + num) end
+    check(came("EV-1", "2027-01-01", {"Vigil"}, 1) == "pve" and ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") == 1, "a raid with the member on its list does")
+    came("EV-2", "2027-01-08", {"Vigil"}, 2)
     check(ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") == 2 and ns.missedReserves(d, "Morth", "Blade", 5, "2027-01-15 20:00") == 0, "two raids missed")
     up.rolls, up.need = {vigil = 45, morth = 60}, {}; rows = ns.raidRank(d, up, {"Vigil", "Morth"}); check(rows[1].who == "Vigil" and rows[1].score == 65 and rows[1].why == "Reserved it, rolled 45 and 20 bonus", rows[1].why)
     -- The book: numbered lines, gaps, corrections.
     local n = 0
     local function line(who, f, at, num) n = num or n + 1; f.n, f.b, f.day, f.event = n, 7, f.day or "2027-01-15", f.event or "EV-r"; return hear(who, "udl.raid-line", f, nil, at or T0 + n) end
     check(line("Rumor", {k = "come", who = {"Morth", "Rumor"}, pts = 10, event = "EV-2", day = "2027-01-08"}) == "pve", "attendance")
-    check(ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") == 1, "a raid you did not attend adds nothing")
+    check(ns.missedReserves(d, "Vigil", "Blade", 5, "2027-01-15 20:00") == 2, "a second list of the same raid takes nobody off")
     line("Rumor", {k = "boss", boss = "Onyxia", who = {"Morth", "Vigil"}, pts = 5}); line("Rumor", {k = "item", item = "Blade", id = 5, to = "Morth", why = "Most points", rule = "dkp", pts = 12})
     check(ns.dkp(d, "Morth") == 3 and ns.dkp(d, "Vigil") == 5 and ns.dkpList(d)[1].who == "Rumor", "points are the sum of the lines")
     kind, info = line("Rumor", {k = "give", who = {"Vigil"}, pts = 9, why = "late"}, nil, 6); check(info.what == "gap" and ns.dkp(d, "Vigil") == 5, "a missing number waits")
@@ -18431,7 +18526,7 @@ do
     kind, info = line("Rumor", {k = "give", who = {"Vigil"}, pts = 100, why = "x"}, nil, 4); check(info.what == "known" and ns.dkp(d, "Vigil") == 16, "a line is never written over")
     n = 6; line("Rumor", {k = "fix", ob = "rumor|7", of = 6, why = "Wrong member"}); check(ns.dkp(d, "Vigil") == 7, "a correction takes it back")
     local lines = ns.raidLines(d); local fixed; for _, x in ipairs(lines) do if x.void then fixed = x end end
-    check(#lines == 7 and fixed and ns.raidLineText(fixed):find("+9 points. late. Corrected by Rumor: Wrong member", 1, true), "and both lines stay: " .. ns.raidLineText(fixed))
+    check(#lines == 9 and fixed and ns.raidLineText(fixed):find("+9 points. late. Corrected by Rumor: Wrong member", 1, true), "and both lines stay: " .. ns.raidLineText(fixed))
     n = 0
     check(line("Vigil", {k = "item", item = "Ring", to = "Bone", why = "x", rule = "srb"}) == nil and line("Morth", {k = "item", item = "Ring", to = "Bone", why = "x", rule = "dkp"}, nil, 1) == nil and line("Morth", {k = "come", who = {"Morth"}, pts = 5}, nil, 1) == nil, "a member writes nothing")
     check(line("Morth", {k = "item", item = "Ring", to = "Bone", why = "Reserved it", rule = "srb"}, nil, 1) == "pve" and ns.raidSum(d, "EV-r").items == 2, "the raid's leader writes a Soft Reserve")
@@ -19792,6 +19887,8 @@ do
         ns.pvePart(d, "plans")[id] = {event = id, starts = "2027-01-0" .. i .. " 20:00", raid = {}, groups = {}, bench = {"Vigil"}, will = {}, by = "Morth", at = 1}
         ns.pvePart(d, "rules")[id] = {rule = "srb", n = 1, bonus = 10, starts = "2027-01-0" .. i .. " 20:00", org = "Morth", at = 1, log = {}}
         ns.pvePart(d, "reserves")[id] = {vigil = {who = "Vigil", items = {{item = "Blade"}}, when = "2027-01-01 10:00", at = 1}}
+        -- 0.254.0: the bonus counts a raid with the member on its attendance list.
+        ns.receivePve(d, "", {schema = "udl.raid-line", version = 1, by = "Rumor", at = 1, k = "come", who = {"Vigil"}, event = id, day = "2027-01-0" .. i, n = i, b = 1}, "Rumor", "Vigil", {Rumor = {rank = "Inner Council"}, Vigil = crew.Vigil, Morth = crew.Morth}, 10)
     end
     local function owed() return ns.benchOwed(d, "Vigil", "2027-01-09 20:00") .. " " .. ns.missedReserves(d, "Vigil", "Blade", nil, "2027-01-09 20:00") end
     check(owed() == "4 2", "two raids: " .. owed())
@@ -26329,5 +26426,442 @@ do
     hear("Bone", "udl.war-event", {kind = "kill", enemy = "Foe", zone = "Durotar", week = ns.weekKey(now - 7 * 86400), at = ns.timestamp(now - 9)})
     local weeks = ns.guildWar(d).enemies.Foe.week
     check(count(weeks) == 2 and weeks[ns.weekKey(now)].weKilled == 5 and weeks[ns.weekKey(now - 7 * 86400)].weKilled == 1, "no made-up week: " .. count(weeks))
+end
+do
+    -- 0.254.0: the owner's answers of December 27, 2026 on seals, ranks, Paths and Souls (Decide 198 to 216, 263 and 267).
+    local ns = rumor.ns
+    local R, H, A = rumor.ns.panelEnv, hollow.ns.panelEnv, grave.ns.panelEnv
+    local G, db, env = R.G, R.db, rumor.env
+    local click = function(b) b.scripts.OnClick(b, "LeftButton") end
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+
+    -- Decide 198: the member who proposed a record may withdraw it while a seal is missing.
+    local json = ns.minify(ns.buildConductWarning({member = "Vigil", reason = "Withdraw test reason", reference = "BL-WD", by = "Rumor"}))
+    local key = ns.fingerprint(json)
+    G.propose(json, {Vigil = true}, "Conduct warning"); network()
+    check(db.seals[key] and H.db.seals[key] and A.db.seals[key], "the proposal is with Inner Council")
+    check(ns.canWithdraw(db.seals[key], "Rumor") == true and not ns.canWithdraw(H.db.seals[key], "Hollow"), "only the member who proposed it may withdraw it")
+    local kind, why = ns.receiveWithdraw(A.db, ns.decode(ns.buildWithdraw(key, "Hollow")), "Hollow", "Grave", A.roster)
+    check(kind == nil and why == "Only the member who proposed it withdraws it" and not A.db.seals[key].withdrawn, "another Officer's withdrawal is refused: " .. tostring(why))
+    check(ns.receiveWithdraw({}, ns.decode(ns.buildWithdraw(key, "Morth")), "Morth", "Grave", A.roster) == nil, "a Knight withdraws nothing")
+    G.lsOpen = nil; G.openView("seals")
+    local mine
+    for _, row in ipairs(G.lsSeals("seals").rows) do if row.acts[1][1] == "Withdraw proposal" then mine = row end end
+    check(mine and mine.acts[2][1] == "Open" and #G.lsSeals("seals").rows == #ns.pendingSeals(db), "the Seals list offers Withdraw proposal on what I proposed")
+    local theirs = 0
+    for _, row in ipairs(H.G.lsSeals("seals").rows) do if row.acts[1][1] == "Withdraw proposal" then theirs = theirs + 1 end end
+    check(theirs == 0, "and to nobody else")
+    for i, row in ipairs(ns.pendingSeals(db)) do if row.key == key then G.lsOpenPage("seals", function() R.sealIndex = i end) end end
+    check(R.views.seals.withdraw.shown and R.sealDetails and true, "its page has the button too")
+    local hSaid, hNotice = {}, H.G.notice
+    H.G.notice = function(k, t, ...) hSaid[#hSaid + 1] = tostring(t); return hNotice(k, t, ...) end
+    click(R.views.seals.withdraw); network()
+    G.lsBackToList()
+    H.G.notice = hNotice
+    check(db.seals[key].withdrawn == "Rumor" and db.seals[key].done, "the proposal is withdrawn on its maker's addon")
+    check(H.db.seals[key].withdrawn and A.db.seals[key].withdrawn, "and on every Inner Council addon")
+    check(table.concat(hSaid, "|"):find("Rumor withdrew a proposal about Vigil. Nothing takes effect.", 1, true), "an Officer is told: " .. table.concat(hSaid, "|"))
+    local listed = false
+    for _, row in ipairs(ns.pendingSeals(H.db)) do listed = listed or row.key == key end
+    check(not listed, "it awaits no seal any more")
+    kind, why = ns.receiveSeal(A.db, ns.decode(ns.buildSeal(json, {Vigil = true})), "Hollow", "Grave", A.roster)
+    check(kind == nil and why == "this proposal was withdrawn" and A.db.seals[key].withdrawn == "Rumor", "a seal that comes afterwards is refused: " .. tostring(why))
+    check(not (vigil.ns.panelEnv.db.seals and vigil.ns.panelEnv.db.seals[key]), "the member it was about holds nothing")
+    check(ns.canWithdraw(db.seals[key], "Rumor") == false, "it is withdrawn once")
+    do
+        -- The withdrawal may arrive before the proposal. Only its maker's word stops it.
+        local late, other = {}, {}
+        check(ns.receiveWithdraw(late, ns.decode(ns.buildWithdraw(key, "Rumor")), "Rumor", "Grave", A.roster) == "seal-withdrawn", "a withdrawal that comes first is kept")
+        kind, why = ns.receiveSeal(late, ns.decode(ns.buildSeal(json, {Vigil = true})), "Rumor", "Grave", A.roster)
+        check(kind == nil and why == "this proposal was withdrawn", "and the proposal that follows is refused")
+        ns.receiveWithdraw(other, ns.decode(ns.buildWithdraw(key, "Hollow")), "Hollow", "Grave", A.roster)
+        check(ns.receiveSeal(other, ns.decode(ns.buildSeal(json, {Vigil = true})), "Rumor", "Grave", A.roster) == "seal" and not other.seals[key].withdrawn, "another Officer cannot block a proposal that way")
+        local full = {json = json, sealers = {Rumor = "Officer", Hollow = "Officer", Grave = "Arch Lich"}, to = {}}
+        check(ns.sealsComplete(full) and select(2, ns.canWithdraw(full, "Rumor")) == "All three seals are on it. It cannot be withdrawn", "with three seals on it nothing is withdrawn")
+    end
+    for _, c in ipairs({R, H, A}) do c.db.seals[key] = nil end
+
+    -- Decide 199: Discipline goes back to no after each proposal.
+    do
+        local hb = G.hbIndex
+        G.hbIndex = -4; pcall(R.showView, "handbook")
+        local P = G.subPanes.handbook.rulings
+        local before = {}
+        for k in pairs(db.seals or {}) do before[k] = true end
+        P.title:SetText("Loot order"); P.text:SetText("Main characters roll first on raid gear."); P.reason:SetText("One clear rule for every raid.")
+        P.discipline = true
+        local ok, msg = pcall(G.rulingPropose)
+        check(ok and P.discipline == false and P.kind.text == "Discipline: no", "after a ruling is proposed, Discipline is no again: " .. tostring(msg))
+        network()
+        for _, c in ipairs({R, H, A}) do for k in pairs(c.db.seals or {}) do if not before[k] and c.db.seals[k].schema == "udl.ruling" then c.db.seals[k] = nil end end end
+        G.hbIndex = hb; pcall(R.refresh)
+    end
+
+    -- Decide 204: The Last Rite comes last.
+    do
+        local last = "UDL-I-0109"
+        check(ns.catalog[last] and ns.catalog[last].finalStep, "The Last Rite is the Initiate's last step")
+        local open, reason = ns.treeEvidenceOpen(last, {a = true}, nil, {"a", "b", last})
+        check(open == false and reason == "The Last Rite comes last. 1 of 2 of your other quests are verified.", "its proof waits for the other quests: " .. tostring(reason))
+        check(ns.treeEvidenceOpen(last, {a = true, b = true}, nil, {"a", "b", last}) == true, "and opens when they are all verified")
+        check(ns.treeEvidenceOpen(last, {}, nil, nil) == true, "with no Path to read, nothing is held")
+    end
+
+    -- Decide 201: an Officer by guild rank who is off the sealed seat list walks no Path from an old record.
+    do
+        local row, held = R.roster[R.me], db.udlRank
+        local unlisted, dup = row.unlisted, row.duplicate
+        db.udlRank, row.unlisted, row.duplicate = "Initiate", "Officer", nil
+        check(G.pathRank() == "Knight", "an Officer off the seat list has no Path rank: " .. tostring(G.pathRank()))
+        row.unlisted = nil
+        db.udlRank, row.unlisted, row.duplicate = held, unlisted, dup
+    end
+
+    -- Decide 202: a screen opened by a right closes when the right is gone.
+    do
+        local right = G.RIGHT_SCREENS
+        check(type(right.recruitment) == "function" and type(right.placebounty) == "function", "Recruitment and Place a bounty are opened by a right")
+        local keep = right.placebounty
+        G.openView("placebounty")
+        check(G.nav.view == "placebounty", "an Officer opens Place a bounty")
+        right.placebounty = function() return false end
+        R.refresh()
+        check(G.nav.view == nil and R.status:GetText():find("is closed. You no longer hold that right", 1, true), "it closes when the right is gone: " .. tostring(R.status:GetText()))
+        check(G.rankShut("placebounty") == true, "and stays shut")
+        right.placebounty = keep
+        check(G.rankShut("placebounty") == false, "with the right back it opens again")
+    end
+
+    -- Decide 208: the Crown's holder leaves the guild.
+    do
+        local cdb, T = {}, 1800000000
+        local function ev(what, by, enemy, at, gone) return ns.crownNoteEvent(cdb, {kind = what, enemy = enemy}, by, T + at, "Rumor", gone) end
+        ev("kill", "Bone", "Foeone", 0)
+        check(ns.crown(cdb).holder == "Bone", "Bone holds the Crown")
+        local out = ev("kill", "Bone", "Foetwo", 30, function() return true end)
+        check(ns.crown(cdb).holder == "Bone", "the holder's own kill never frees it")
+        out = ev("kill", "Morth", "Foethree", 60, function(n) return n == "Bone" end)
+        check(out[1] and out[1].kind == "left" and ns.crownText(out[1]) == "Bone left the guild. The Crown of Bones is unclaimed", "a holder who left the guild frees the Crown: " .. tostring(out[1] and ns.crownText(out[1])))
+        check(out[2] and out[2].kind == "claim" and ns.crown(cdb).holder == "Morth" and ns.crown(cdb).reigns[1].how == "left", "and that kill claims it")
+        check(ns.crownLeft({}, T) == nil, "no holder, nothing to free")
+        -- On the minute watch, after five minutes out of the guild. Never in practice.
+        check(ns.crownGone("Nobodyhere") == true and ns.crownGone(R.me) == false, "who is not on the roster is gone")
+        local keepCrown, keepAt, realTime = db.crown, G.crownAt, env.time
+        local t0 = env.time()
+        db.crown = nil
+        local c = ns.crown(db)
+        c.holder, c.since = "Nobodyhere", t0 - 100
+        ns.setFeature(db.ui, "crown", true)
+        G.crownAt, G.crownGoneName = nil, nil
+        G.crownTick()
+        check(c.holder == "Nobodyhere" and G.crownGoneName == "Nobodyhere", "the watch waits first")
+        local practice = G.practice
+        G.practice = {}
+        check(ns.crownGone("Nobodyhere") == false, "nothing is freed in practice")
+        G.practice = practice
+        env.time = function() return t0 + 301 end
+        G.crownAt = nil; G.crownTick()
+        check(ns.crown(db).holder == nil and ns.crown(db).reigns[1].how == "left", "after five minutes the Crown is unclaimed")
+        env.time = realTime
+        db.crown, G.crownAt, G.crownGoneName = keepCrown, keepAt, nil
+    end
+
+    -- Decide 210: what comes once and found the day full waits for a day with room.
+    do
+        local keep = {}
+        for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do keep[k] = ns.PVE_SET_BY[k].default; ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].real end
+        local s = ns.souls(db)
+        local room, shut, on, owed, times = s.room, ns.soulsShut, db.ui.features and db.ui.features.souls, s.owed, s.times
+        ns.soulsShut = nil
+        ns.setFeature(db.ui, "souls", true)
+        s.room, s.owed, s.times = nil, nil, nil
+        G.addSouls(40)
+        local got = G.addSoulsOnce(ns.CITY_SOULS)
+        local words = G.soulsWait("city|test", ns.CITY_SOULS, got, "City raid")
+        check(got == 10 and words == ". 15 Souls wait for tomorrow: today's are earned" and ns.soulsOwed(s) == 15, "what the full day did not pay waits: " .. tostring(got) .. tostring(words))
+        check(G.soulsTodayLine():find("15 Souls wait for a day with room.", 1, true), "Souls of the Slain says what waits: " .. G.soulsTodayLine())
+        check(G.soulsSettle() == 0 and ns.soulsOwed(s) == 15, "nothing more is paid on the full day")
+        local said, notice = {}, G.notice
+        G.notice = function(k, t, ...) said[#said + 1] = tostring(t) end
+        s.room.day = "2000-01-01"
+        local held = s.held
+        check(G.soulsSettle() == 15 and s.held == held + 15 and ns.soulsOwed(s) == 0 and s.owed["city|test"] == nil, "the next day pays it")
+        check(said[1] == "Black Ledger: City raid, 15 Souls that waited for a day with room.", "and says so: " .. tostring(said[1]))
+        check(G.soulsSettle() == 0, "once")
+        -- A dungeon bonus waits under the dungeon limit, and a First run bonus past the day's bonus runs takes one of the next day's.
+        s.room = nil
+        check(G.addRunSouls(25) == 25 and G.addRunSouls(10) == 0, "dungeons are full for the day")
+        G.soulsWait("first|a", 10, 0, "First run bonus", "runs")
+        check(G.soulsSettle() == 0 and ns.soulsOwed(s) == 10, "a dungeon bonus waits while dungeons are full")
+        s.room.day = "2000-01-01"
+        check(G.soulsSettle() == 10 and ns.soulRoomUsed(s, "runs") == 10, "and counts as dungeon Souls on the day it is paid")
+        s.times = nil
+        for _ = 1, ns.FIRST_RUNS_DAY do ns.soulTimes(s, "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) end
+        G.soulsWait("first|b", 10, 0, "First run bonus", "firstrun")
+        check(G.soulsSettle() == 0 and ns.soulsOwed(s) == 10, "past the day's bonus runs it waits")
+        s.times.day = "2000-01-01"
+        check(G.soulsSettle() == 10 and ns.soulTimesUsed(s, "firstrun", G.serverNow()) == 1, "and takes one of the next day's bonus runs")
+        check(ns.soulsOwe(s, "x", 0, "x") == 0 and ns.soulsOwe(s, "x", -5, "x") == 0 and s.owed.x == nil, "nothing waits when all was paid")
+        G.notice = notice
+        for k, v in pairs(keep) do ns.PVE_SET_BY[k].default = v end
+        s.room, ns.soulsShut, s.owed, s.times = room, shut, owed, times
+        ns.setFeature(db.ui, "souls", on ~= false)
+    end
+
+    -- Decide 267: the City raid pays only those who stand in that city.
+    do
+        local heard, mates, with, zone, alert, paid = G.cityHeard, G.cityMates, G.cityWith, G.zoneName, G.alert, db.cityRaid
+        local marks = ns.copyTable(ns.marks(db))
+        local said, practice = {}, G.practice
+        G.practice = nil
+        ns.setFeature(db.ui, "cityraid", true)
+        G.cityMates, G.cityWith = function() return 12 end, function() return true end
+        G.alert = function(k, t) said[#said + 1] = k .. ":" .. tostring(t) end
+        db.cityRaid = nil
+        local now = env.time()
+        G.zoneName = function() return "Durotar" end
+        G.cityHeard(db, "done", "Stormwind City", "Morth", now)
+        check(not ns.cityPaid(db, now) and #said == 0, "a member in another zone is not paid for the raid")
+        G.zoneName = function() return "Ironforge" end
+        G.cityHeard(db, "done", "Stormwind City", "Morth", now)
+        check(not ns.cityPaid(db, now), "nor one in another capital")
+        G.zoneName = function() return "Stormwind City" end
+        G.cityHeard(db, "done", "Stormwind City", "Morth", now)
+        check(ns.cityPaid(db, now) and tostring(said[1]):find("cityraid:City raid done: 10 enemies killed in Stormwind City", 1, true), "one who stands in that city is: " .. tostring(said[1]))
+        G.cityHeard, G.cityMates, G.cityWith, G.zoneName, G.alert, db.cityRaid, G.practice = heard, mates, with, zone, alert, paid, practice
+        db.marks = marks
+    end
+
+    -- Decide 263: the days one streak pause covers are Inner Council's to set.
+    do
+        local set = ns.pvePart(db, "set")
+        local was = set.streakpause
+        set.streakpause = nil
+        check(ns.PVE_SET_BY.streakpause and ns.streakPauseDays() == 7 and ns.streakSpan("a week", "every %d days") == "a week", "7 days at first")
+        local w = {streak = 5, bestStreak = 5}
+        check(ns.streakMiss(w, 100, 1) == "paused" and ns.streakPauseIn(w, 103) == 4, "one missed day pauses, and the next pause is 7 days on")
+        check(ns.streakMiss(w, 104, 1) == "reset", "a second within 7 days resets")
+        set.streakpause = {v = 3, by = "Grave", at = 1}
+        w = {streak = 5, bestStreak = 5}
+        check(ns.streakPauseDays() == 3 and ns.streakMiss(w, 100, 1) == "paused" and ns.streakMiss(w, 104, 1) == "paused", "set to 3 days, a miss four days later is paused too")
+        check(ns.streakSpan("a week", "every %d days") == "every 3 days" and ns.streakSpan("this week", "within %d days") == "within 3 days", "and the lines say 3 days")
+        local d2 = {whispers = {streak = 4, bestStreak = 4, lastDone = G.localDay(G.serverNow()), day = G.localDay(G.serverNow())}}
+        ns.setFeature(db.ui, "kindstreaks", true)
+        check(G.kindLine("whispers", d2) == "One missed day every 3 days pauses your streak. Your pause is ready.", "the streak line follows the setting: " .. tostring(G.kindLine("whispers", d2)))
+        set.streakpause = was
+    end
+
+    -- Decide 216: a record that arrives long after its closing time is refused, by an addon that was there to hear it in time.
+    do
+        local set, T = ns.pvePart(db, "set"), 1800000000
+        local was, on = set.lategrace, ns.pve(db).on
+        set.lategrace = nil
+        check(ns.PVE_SET_BY.lategrace and ns.lateGrace() == 24 * 3600, "24 hours at first")
+        db.pve.on = nil
+        check(not ns.tooLate(db, T, T + 30 * 3600), "an addon that was away judges nothing late")
+        ns.onMark(db, T + 3600); ns.onMark(db, T + 3660); ns.onMark(db, T + 3720)
+        check(#db.pve.on == 1 and db.pve.on[1][1] == T + 3600 and db.pve.on[1][2] == T + 3720, "minutes in a row are one stay")
+        ns.onMark(db, T + 9000)
+        check(#db.pve.on == 2 and ns.wasOn(db, T, T + 100) == false and ns.wasOn(db, T + 3700, T + 3800), "a gap starts a new one")
+        check(ns.tooLate(db, T, T + 25 * 3600) and not ns.tooLate(db, T, T + 23 * 3600), "one that was there refuses after the hours allowed, not before")
+        for i = 1, 100 do ns.onMark(db, T + 20000 + i * 1000) end
+        check(#db.pve.on == 80, "the stays it keeps end")
+        -- An Oracle stake and a Draft pick.
+        local crew = {Grave = {rank = "Inner Council", seat = "Arch Lich"}, Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}}
+        local g = {pve = {on = {{T, T + 40 * 86400}}}}
+        local away = {}
+        local function game(to, who, f, now) f.by = who; return ns.receiveGame(to, f, who, crew, now, "Rumor") end
+        for _, to in ipairs({g, away}) do
+            check(game(to, "Grave", {kind = "prophecy", id = "p1", type = "ask", subject = "Will the gate fall?", closes = T + 3 * 86400, at = T}, T) == "game-prophecy", "a prophecy")
+        end
+        local function stake(to, who, now) return game(to, who, {kind = "stake", id = "p1", side = "yes", souls = 10, mult = 120, at = T + 3600}, now) end
+        check(stake(g, "Vigil", T + 3700) == "game-stake", "a stake in time is taken")
+        check(stake(g, "Morth", T + 47 * 3600) == "game-stake", "one that arrives within the hours allowed too")
+        kind, why = stake(g, "Bone", T + 49 * 3600)
+        check(kind == nil and why == "this stake arrived too long after stakes closed" and not ns.games(g).oracle.p1.stakes.Bone, "one that arrives long after stakes closed is refused: " .. tostring(why))
+        check(stake(away, "Bone", T + 49 * 3600) == "game-stake", "an addon that was away takes it as before")
+        local week = ns.mondayWeek(T) + 1
+        local start = ns.mondayStart(week)
+        local function pick(to, who, whom, now) return game(to, who, {kind = "pick", week = week, pick = whom, at = start + 3600}, now) end
+        g.pve.on = {{start, start + 6 * 86400}}
+        check(pick(g, "Vigil", "Morth", start + 4000) == "game-pick", "a pick on Monday is taken")
+        kind, why = pick(g, "Morth", "Vigil", start + (ns.DRAFT_PICK_DAYS + 1) * 86400 + 60)
+        check(kind == nil and why == "this pick arrived too long after picking closed", "a pick that arrives long after picking closed is refused: " .. tostring(why))
+        check(pick(away, "Morth", "Vigil", start + (ns.DRAFT_PICK_DAYS + 1) * 86400 + 60) == "game-pick", "an addon that was away takes it")
+        set.lategrace = {v = 72, by = "Grave", at = 1}
+        check(pick(g, "Morth", "Vigil", start + (ns.DRAFT_PICK_DAYS + 1) * 86400 + 60) == "game-pick", "with more hours allowed it is taken")
+        set.lategrace = nil
+        -- A Soft Reserve.
+        local pd, realm = {pve = {on = {{T, T + 40 * 86400}}}}, ns.realmWhen
+        local function pve(who, schema, f, now) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or T; return ns.receivePve(pd, "", ns.decode(ns.toJson(f)), who, "Rumor", {Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}}, now or T + 86400) end
+        ns.realmWhen = function() return "2027-01-14 12:00" end
+        pve("Rumor", "udl.raid-rule", {event = "EV-L", rule = "sr", n = 1, bonus = 10, when = "2027-01-14 10:00", starts = "2027-01-15 20:00", title = "Onyxia", place = "Onyxia's Lair", org = "Morth"})
+        ns.realmWhen = function() return "2027-01-15 19:00" end
+        check(pve("Morth", "udl.raid-reserve", {event = "EV-L", items = {{i = "Blade", id = 5}}, when = "2027-01-15 18:00"}) == "pve" and not ns.reserveLate(pd, "EV-L", "Morth"), "a reserve that arrives before the raid is in time")
+        ns.realmWhen = function() return "2027-01-15 22:00" end
+        local _, info = pve("Morth", "udl.raid-reserve", {event = "EV-L", items = {{i = "Ring"}}, when = "2027-01-15 19:59", at = T + 50})
+        check(info and info.what == "known" and ns.reservesOf(pd, "EV-L", "Morth")[1].item == "Blade", "one kept in time is not replaced once the raid began")
+        check(pve("Bone", "udl.raid-reserve", {event = "EV-L", items = {{i = "Ring"}}, when = "2027-01-15 19:30"}) == "pve" and ns.reserveLate(pd, "EV-L", "Bone") and #ns.reservesOf(pd, "EV-L", "Bone") == 1, "one that arrives soon after the start still counts, and is marked")
+        local rows = ns.raidRank(pd, {token = 1, rule = "sr", event = "EV-L", item = "Ring", need = {}, rolls = {bone = 50}, votes = {}}, {"Bone", "Morth"})
+        check(rows[1] and rows[1].who == "Bone" and rows[1].note == "rolled 50, reserve came late" and rows[1].why:find("The reserve arrived after the raid began", 1, true), "the loot master reads that it came late: " .. tostring(rows[1] and rows[1].note))
+        ns.realmWhen = function() return "2027-01-17 09:00" end
+        kind, info = pve("Vigil", "udl.raid-reserve", {event = "EV-L", items = {{i = "Blade", id = 5}}, when = "2027-01-15 19:30"}, T + 86400)
+        check(kind == nil and info == "This reserve arrived too long after the raid began", "one that arrives a day and more after the start is refused: " .. tostring(info))
+        pd.pve.on = nil
+        check(pve("Vigil", "udl.raid-reserve", {event = "EV-L", items = {{i = "Blade", id = 5}}, when = "2027-01-15 19:30"}, T + 86400) == "pve" and #ns.reservesOf(pd, "EV-L", "Vigil") == 1, "an addon that was away takes it")
+        ns.realmWhen = realm
+        -- Decide 214: the bonus counts a raid with the member on its attendance list.
+        local bd = {}
+        local function raid(event, day, list)
+            ns.pvePart(bd, "rules")[event] = {rule = "srb", n = 1, bonus = 10, starts = day .. " 20:00", org = "Morth", at = 1, log = {}}
+            ns.pvePart(bd, "reserves")[event] = {vigil = {who = "Vigil", items = {{item = "Blade"}}, when = day .. " 10:00", at = 1}}
+            if list then ns.receivePve(bd, "", {schema = "udl.raid-line", version = 1, by = "Rumor", at = 1, k = "come", who = list, event = event, day = day, n = #ns.raidLines(bd) + 1, b = 1}, "Rumor", "Vigil", {Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}, 10) end
+        end
+        raid("B1", "2027-01-01", {"Vigil", "Morth"}); raid("B2", "2027-01-08", {"Morth"}); raid("B3", "2027-01-10", nil)
+        check(ns.missedReserves(bd, "Vigil", "Blade", nil, "2027-01-15 20:00") == 1, "of three raids only the one with Vigil on its list adds to the bonus: " .. ns.missedReserves(bd, "Vigil", "Blade", nil, "2027-01-15 20:00"))
+        set.lategrace, db.pve.on = was, on
+    end
+
+    -- Decide 200, 206 and 207: the words on Ranks and on the plan.
+    do
+        local src = {}
+        for _, f in ipairs({"PanelCouncil.lua", "PanelPath.lua"}) do local h = io.open("addon/UDLBlackLedger/" .. f); src[f] = h:read("*a"); h:close() end
+        check(src["PanelCouncil.lua"]:find("No promotion to Squire is recorded here.", 1, true) and src["PanelCouncil.lua"]:find("set their guild rank back to Initiate", 1, true), "Ranks says how to set a rank raised by hand right")
+        check(src["PanelPath.lua"]:find("Plan saved on this character. It counts from Initiate, when proof opens", 1, true), "a Recruit's saved plan says it counts from Initiate")
+    end
+end
+do
+    -- 0.254.0: faults found in its review: a part roster, a withdrawal that crosses the third seal, Favor on a deed taken back, one run with two bonuses.
+    local ns = rumor.ns
+    local R, H, A, V = rumor.ns.panelEnv, hollow.ns.panelEnv, grave.ns.panelEnv, vigil.ns.panelEnv
+    local G, db, env = R.G, R.db, rumor.env
+    local function part(name, fn)
+        local ok, err = pcall(fn)
+        check(ok, name .. ": " .. tostring(err))
+    end
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+
+    -- F2: the Crown is freed while its holder is still in the guild, when the roster this addon read lacks their row.
+    part("F2 crown", function()
+        local keepCrown, keepAt, keepGone, realTime, realInfo = db.crown, G.crownAt, G.crownGoneName, env.time, env.GetGuildRosterInfo
+        local on = ns.featureOn(db.ui, "crown")
+        local t0 = env.time()
+        db.crown = nil
+        local c = ns.crown(db)
+        c.holder, c.since = "Vigil", t0 - 100
+        ns.setFeature(db.ui, "crown", true)
+        check(ns.crownGone("Vigil") == false, "F2 setup: Vigil is on the roster")
+        -- The game gives every row but Vigil's, as when a row is not read or the roster is still coming in.
+        env.GetGuildRosterInfo = function(i)
+            local name, a, b, c2, d, e, f, g, h = realInfo(i)
+            if name and name:find("^Vigil") then return nil end
+            return name, a, b, c2, d, e, f, g, h
+        end
+        rumor.ns.panel.refreshRosterNow()
+        local rows = 0
+        for _ in pairs(R.roster) do rows = rows + 1 end
+        check(ns.crownGone("Vigil") == false, "F2: a holder whose roster row was not read is not called gone from the guild")
+        local out = ns.crownNoteEvent(db, {kind = "kill", enemy = "Hpfoe"}, "Morth", t0, R.me, ns.crownGone)
+        check(ns.crown(db).holder == "Vigil", "F2: Morth's kill does not take the Crown from Vigil, who is in the guild: holder " .. tostring(ns.crown(db).holder) .. ", first change " .. tostring(out[1] and out[1].kind))
+        -- The minute watch.
+        db.crown = nil
+        c = ns.crown(db)
+        c.holder, c.since = "Vigil", t0 - 100
+        G.crownAt, G.crownGoneName = nil, nil
+        G.crownTick()
+        env.time = function() return t0 + 301 end
+        G.crownAt = nil; G.crownTick()
+        check(ns.crown(db).holder == "Vigil", "F2: after five minutes of that roster Vigil still holds the Crown: holder " .. tostring(ns.crown(db).holder))
+        env.time, env.GetGuildRosterInfo = realTime, realInfo
+        rumor.ns.panel.refreshRosterNow()
+        check(ns.crownGone("Vigil") == false, "F2 after: with the whole roster back Vigil is in the guild")
+        db.crown, G.crownAt, G.crownGoneName = keepCrown, keepAt, keepGone
+        ns.setFeature(db.ui, "crown", on)
+    end)
+
+    -- F3: a withdrawal that crosses the third seal leaves Inner Council's addons apart for good.
+    part("F3 race", function()
+        local json = ns.minify(ns.buildConductWarning({member = "Vigil", reason = "race reason", reference = "BL-RACE", by = "Rumor"}))
+        local key = ns.fingerprint(json)
+        G.propose(json, {Vigil = true}, "Conduct warning"); network()
+        local function row(c) for _, r in ipairs(ns.pendingSeals(c.db)) do if r.key == key then return r end end end
+        check(row(H) and row(A), "F3 setup: the proposal is with Hollow and Grave")
+        H.G.sealRow(row(H)); network()
+        -- Grave seals and Rumor withdraws in the same moment: neither has heard the other yet.
+        local saidA = A.G.sealRow(row(A))
+        local saidR = G.sealWithdraw(row(R))
+        network(); network()
+        local function state(c)
+            local e = c.db.seals and c.db.seals[key]
+            local warned = 0
+            for _ in pairs(c.db.conduct and c.db.conduct.vigil or {}) do warned = warned + 1 end
+            if not e then return "nothing, warnings kept " .. warned end
+            local n = 0
+            for _ in pairs(e.sealers or {}) do n = n + 1 end
+            return (e.withdrawn and "withdrawn" or e.done and "in effect" or e.held and "held" or "open") .. " with " .. n .. " seals, warnings kept " .. warned
+        end
+        local eff = {}
+        for i, c in ipairs({R, H, A}) do local e = c.db.seals[key]; eff[i] = e and e.done and not e.withdrawn or false end
+        check(eff[1] == eff[2] and eff[2] == eff[3], "F3: after a withdrawal crosses the third seal, Rumor, Hollow and Grave agree whether the warning took effect. Rumor: " .. state(R) .. ". Hollow: " .. state(H) .. ". Grave: " .. state(A) .. ". Vigil: " .. state(V))
+        for _, c in ipairs({R, H, A, V}) do
+            if c.db.seals then c.db.seals[key] = nil end
+            if c.db.conduct and c.db.conduct.vigil then for id, w in pairs(c.db.conduct.vigil) do if w.reference == "BL-RACE" then c.db.conduct.vigil[id] = nil end end end
+        end
+    end)
+
+    -- F4: one Officer's withdrawals of proposals that never came have no limit.
+    part("F4 tombstones", function()
+        local gns = grave.ns
+        local before, after = 0, 0
+        for _ in pairs(A.db.seals or {}) do before = before + 1 end
+        for i = 1, 400 do gns.receiveWithdraw(A.db, gns.decode(gns.buildWithdraw("race-nothing-" .. i, "Hollow")), "Hollow", "Grave", A.roster) end
+        for _ in pairs(A.db.seals or {}) do after = after + 1 end
+        check(after - before <= 40, "F4: one Officer's withdrawals of proposals that never came add a limited number of entries: " .. (after - before))
+        for k in pairs(A.db.seals) do if k:find("^race%-nothing%-") then A.db.seals[k] = nil end end
+    end)
+
+    -- F5: Favor proposed before the Arch Lich took a verification back is authorized afterwards, on a rejected deed.
+    part("F5 favor", function()
+        local q = ns.questsFor("Squire", "Mandatory")[1]
+        local t = env.time()
+        local pet = ns.toJson({schema = "udl.deed-petition", version = 1, status = "Submitted", authority = "Unverified manual record", character = "Vigil", rank = "Squire", draftId = "race-draft", questId = q, evidence = "seen it done"})
+        local yes = ns.buildJudgment(pet, {outcome = "Verified", reviewer = "Rumor", reference = "r1", now = t - 600})
+        local no = ns.buildJudgment(pet, {outcome = "Rejected", reviewer = "Grave", reference = "r2", notes = "taken back", now = t - 300})
+        local credit = ns.buildCredit(yes, {reviewer = "Rumor", reference = "r3", now = t - 500})
+        local w = {}
+        local k1, y1 = ns.receive(w, yes, "Rumor", "Grave", A.roster, true)
+        local k2, y2 = ns.receive(w, no, "Grave", "Grave", A.roster)
+        local k3, y3 = ns.receive(w, credit, "Rumor", "Grave", A.roster, true)
+        local key = ns.petitionKey(ns.decode(pet))
+        local e = w.petitions and w.petitions[key] or {}
+        check(k1 == "judgment" and k2 == "judgment" and e.status == "Rejected", "F5 setup: verified, then taken back by the Arch Lich: " .. tostring(y1) .. " " .. tostring(y2))
+        check(not (e.status == "Rejected" and (e.credit or w.creditsIssued and w.creditsIssued[key])), "F5: Favor is not authorized on a deed the Arch Lich took back: " .. tostring(k3) .. " " .. tostring(y3))
+    end)
+
+    -- F8: First run bonuses of one run that wait each take one of the next day's two bonus runs.
+    part("F8 first run", function()
+        local keep = {}
+        for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do keep[k] = ns.PVE_SET_BY[k].default; ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].real end
+        local s = ns.souls(db)
+        local room, shut, on, owed, times = s.room, ns.soulsShut, db.ui.features and db.ui.features.souls, s.owed, s.times
+        ns.soulsShut = nil
+        ns.setFeature(db.ui, "souls", true)
+        s.room, s.owed, s.times = nil, nil, nil
+        local notice = G.notice
+        G.notice = function() end
+        for _ = 1, ns.FIRST_RUNS_DAY do ns.soulTimes(s, "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) end
+        -- A third run today in which two members had their first run: both bonuses wait.
+        G.soulsWait("first|bone|x|tank", 10, 0, "First run bonus", "firstrun", 77)
+        G.soulsWait("first|ghoul|x|healer", 5, 0, "First run bonus", "firstrun", 77)
+        s.times.day = "2000-01-01"
+        if s.room then s.room.day = "2000-01-01" end
+        local paid = G.soulsSettle()
+        local used = ns.soulTimesUsed(s, "firstrun", G.serverNow())
+        check(paid == 15 and used == 1, "F8: the two bonuses of one run take one of the next day's bonus runs, as on the day itself: paid " .. tostring(paid) .. ", runs used " .. tostring(used))
+        G.notice = notice
+        for k, v in pairs(keep) do ns.PVE_SET_BY[k].default = v end
+        s.room, ns.soulsShut, s.owed, s.times = room, shut, owed, times
+        ns.setFeature(db.ui, "souls", on ~= false)
+    end)
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -197,6 +197,39 @@ function ns.addPveSet(def)   -- key, name, line, choices, default, feature. name
     ns.PVE_SET_BY[def.key] = def
     return def
 end
+-- 0.254.0 (owner, Decide 216): an Oracle stake, a Draft pick or a Soft Reserve that arrives long after its closing time is
+-- refused, whatever time it names. An edited addon could name an earlier time. The hours are Inner Council's to set.
+ns.addPveSet({key = "lategrace", name = "Late records: hours allowed", line = "A stake, Draft pick or reserve that arrives later than this after closing is refused",
+    choices = {6, 12, 24, 48, 72, 168}, default = 24})
+function ns.lateGrace()
+    local d = ns.pveDb and ns.pveDb()
+    return ns.pveNum(d, "lategrace") * 3600
+end
+-- When this addon was running: {from, to} in server time, the newest last. Marked once a minute.
+-- A record can only be called late by an addon that was there to hear it in time. One that was away takes it as before,
+-- so nobody is refused for a break.
+function ns.onMark(db, now)
+    local p = ns.pve(db)
+    p.on = type(p.on) == "table" and p.on or {}
+    local last = p.on[#p.on]
+    if type(last) == "table" and now >= (tonumber(last[2]) or 0) and now - (tonumber(last[2]) or 0) <= 300 then last[2] = now
+    elseif type(last) ~= "table" or now > (tonumber(last[2]) or 0) then
+        p.on[#p.on+1] = {now, now}
+        while #p.on > 80 do table.remove(p.on, 1) end
+    end
+end
+function ns.wasOn(db, from, to)
+    local on = type(db) == "table" and type(db.pve) == "table" and type(db.pve.on) == "table" and db.pve.on or {}
+    for _, s in ipairs(on) do
+        if type(s) == "table" and (tonumber(s[1]) or 0) <= to and (tonumber(s[2]) or 0) >= from then return true end
+    end
+    return false
+end
+-- closed: when it had to be made. now: when it arrived here.
+function ns.tooLate(db, closed, now)
+    local grace = ns.lateGrace()
+    return now > closed + grace and ns.wasOn(db, closed, closed + grace)
+end
 function ns.pveSay(key, v)
     local def = ns.PVE_SET_BY[key]
     return def.names and def.names[v] or (def.words or "%s"):format(tostring(v))

@@ -12,15 +12,15 @@ function G.kindLine(kind, from)
     local best = math.max(tonumber(s.bestStreak) or 0, s.streak)
     if s.streak == 0 then
         if s.resetDay and today - s.resetDay <= 7 then
-            return ("Your streak reset after a second missed %s in a week. Best %d stays on record."):format(unit, best)
+            return ("Your streak reset after a second missed %s %s. Best %d stays on record."):format(unit, ns.streakSpan("in a week", "within %d days"), best)
         end
         return nil
     end
     if s.pauseDay and today - s.pauseDay <= 1 then
-        return ("A missed %s paused your streak at %d. Miss another this week and it resets."):format(unit, s.streak)
+        return ("A missed %s paused your streak at %d. Miss another %s and it resets."):format(unit, s.streak, ns.streakSpan("this week", "within %d days"))
     end
     local wait = ns.streakPauseIn(s, today)
-    if wait == 0 then return ("One missed %s a week pauses your streak. Your pause is ready."):format(unit) end
+    if wait == 0 then return ("One missed %s %s pauses your streak. Your pause is ready."):format(unit, ns.streakSpan("a week", "every %d days")) end
     return ("Pause used. Ready again in %s. A missed %s before then resets the streak."):format(ns.plural(wait, "day"), unit)
 end
 

@@ -1,5 +1,48 @@
 # The Black Ledger: changes
 
+## 0.254.0
+- **The owner's answers of December 27, part one.** Seals, ranks, Paths and Souls.
+- **Inner Council updates together.** An addon on 0.253.0 does not hear a withdrawal or an undo by the Arch Lich.
+
+Seals
+- What three seals approved, only the Arch Lich takes back: a Path, a deed, a campaign deed or an Epic Quest. An Officer's later rejection of it is refused.
+- Once the Favor for it is authorized, it stands.
+- The member who proposed a record can withdraw it while a seal is missing. Seals has Withdraw proposal on the list and on its page. Nothing takes effect.
+- A third seal given before the withdrawal arrived stands, and the proposal takes effect for everyone.
+- Favor no longer lands on a deed that was sent back or rejected.
+- On a ruling, Discipline goes back to no after each proposal.
+
+Ranks
+- A Squire raised by hand: Ranks says to set the guild rank back to Initiate, then to record the promotion.
+- The button beside a Recruit on Ranks is Open. It admits nobody by itself.
+- An Officer who is not on the sealed seat list gets no Path screens and no Path trackers from an old record.
+- Recruitment and Place a bounty close when you no longer hold that right.
+
+Paths
+- A new Path at the same rank keeps the quests that are verified, and their Favor.
+- The Last Rite opens for proof when every other quest of the Path is verified.
+- A Mentor sends new chapters only after Inner Council sent them back.
+- A Recruit's plan says that it counts from Initiate.
+
+Souls
+- A City raid or a First run bonus that found the day full waits. A later day pays it, under that day's limits. Souls of the Slain says how many wait.
+- The City raid pays only members who stand in that city.
+- When the holder of the Crown of Bones leaves the guild, the Crown is unclaimed. The next kill by a member claims it.
+- The Soft Reserve bonus counts only raids with you on the attendance list.
+
+Late records
+- An Oracle stake, a Draft pick or a Soft Reserve that arrives more than 24 hours after it closed is refused.
+- An addon that was not running in those hours takes it as before. A break costs nobody anything.
+- A Soft Reserve that arrives after the raid began is marked for the loot master: reserve came late.
+
+Guild switches and amounts
+- Late records: hours allowed. 24 at first.
+- Streaks: days for one pause. 7 at first.
+
+Written down
+- The Policy Register says what the addon uses: Hunted Souls 2, 3, 5, 10 and 20, Oracle stakes of 5, 10 or 20 at x1.2 to x1.5, a last word of 5 to 25, Black List 10 and Shield of the Fallen 15 at most.
+- The Reaping pays 10 Souls for a new best. The entry of 0.194.0 said 5.
+
 ## 0.253.0
 - **Checked at every rank.** Every screen, button and command was tried as each rank, in a simulated game. This version is what that found.
 - **Update together, before January 1.** The week that holds New Year is one week now. 0.252.0 splits it, so a Progress Report started on December 31 would leave your editor.
@@ -657,7 +700,7 @@ Fixes
 
 ## 0.194.0
 - **The Reaping.** Start your own 30 minutes at any time, alone or with your group. A quest scores 1, an honorable kill 2, a rare 3 and a dungeon boss 3.
-- Beat your own best score for 5 Souls, once a day. The first score sets your best and pays nothing. You may stop early, and your score so far counts.
+- Beat your own best score for 5 Souls, once a day. Since 0.230.0 a new best pays 10 Souls. The first score sets your best and pays nothing. You may stop early, and your score so far counts.
 - The Leaderboard shows this week's best scores of members who chose to appear on it.
 - **Rested Souls.** After 3 days or more away, your first hour back pays 1 more Soul each time Souls are paid, 10 at most, for each character. Only you see it.
 - To try it alone: /bl practice reaping, /bl practice rested.

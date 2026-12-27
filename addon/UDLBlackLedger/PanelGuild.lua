@@ -506,6 +506,7 @@ function G.realmNow()
     if G.scanning then G.scanSaid = said end
     return said
 end
+function ns.realmWhen() return G.realmNow() end
 function G.realmRead()
     local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and safely(C_DateAndTime.GetCurrentCalendarTime)
     -- 0.253.0: early at login the game may have no date yet. A year 0 would put every event and note in the past.
