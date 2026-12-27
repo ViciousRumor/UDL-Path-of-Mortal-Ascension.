@@ -6628,6 +6628,17 @@ do
     end
     check(V.nav.view == "handbook", "the guide is the open screen")
     V.exportPop:Hide()
+    -- A sign-up posted twice in one second: one goes out, and the answer is words.
+    local board, sentOut, oldCast = vns.premades(vdb), 0, vns.panelEnv.courier.broadcast
+    local had = {}
+    for id in pairs(board) do had[id] = true end
+    vns.setFeature(vdb.ui, "premades", true)
+    vns.panelEnv.courier.broadcast = function() sentOut = sentOut + 1 end
+    local pok, pwhy = pcall(V.premadePost, "Alterac Valley 20")
+    local pok2, pwhy2 = pcall(V.premadePost, "Alterac Valley 20")
+    vns.panelEnv.courier.broadcast = oldCast
+    check(pok and not pok2 and sentOut == 1 and tostring(pwhy2):find("You just posted a sign-up", 1, true), "a second click posts nothing and says so: " .. tostring(pwhy) .. " / " .. tostring(pwhy2))
+    for id in pairs(board) do if not had[id] then board[id] = nil end end
     -- The splash with every line off says why it does not show.
     local oldLines = vns.splashLines
     vns.splashLines = function() return {} end

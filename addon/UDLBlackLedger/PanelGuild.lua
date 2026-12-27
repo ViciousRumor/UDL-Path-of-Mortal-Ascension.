@@ -2565,7 +2565,8 @@ function G.premadeSend(kind, t)
     local now = G.serverNow()
     local json = ns.buildPremade(kind, me, t, now)
     local k, why = ns.receivePremade(db, json, ns.decode(json), me, roster, now)
-    assert(k and k ~= "premade-old", why or "Not saved")
+    assert(k ~= "premade-old", "You just posted a sign-up")   -- 0.253.0: a second click showed the sign-up's inner number
+    assert(k, why or "Not saved")
     courier.broadcast(json)
     if G.nav and G.nav.view == "lfg" then pcall(refresh) end
     return k
