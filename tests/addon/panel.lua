@@ -13268,7 +13268,11 @@ do
     check(vdb.guildBattles[id].status == "Challenge" and not (vdb.events or {})["EV-" .. id], "the guild knows, and nothing is on the Calendar yet")
     check(math.abs(rdb.guildBattles[id].start - RP.serverNow() - 86400) <= 60, "the start is a day from now")
     check(not pcall(MP.battleAccept, mdb.guildBattles[id]), "a Knight cannot accept it")
+    local told, rAlert = {}, RP.alert   -- 0.253.0: Rumor wrote it, and hears that Grave accepted it
+    RP.alert = function(key, t, opt) told[#told+1] = key .. ": " .. t; return rAlert(key, t, opt) end
     GP.battleAccept(gdb.guildBattles[id]); network()
+    RP.alert = rAlert
+    check(#told > 0 and table.concat(told, " | "):find("battlenew: <Silver Oath> accepted our guild battle", 1, true), "who wrote the challenge hears that it is accepted: " .. table.concat(told, " | "))
     check(vdb.guildBattles[id].status == "Accepted" and vdb.events["EV-" .. id].title == "Guild battle: <Silver Oath>" and vdb.events["EV-" .. id].size == 10 and vdb.events["EV-" .. id].notes:find("scout", 1, true), "another Inner Council member accepts it, and it is on the Calendar for sign-ups")
     local json = ns.buildSignup(vdb.events["EV-" .. id], "Vigil", "Damage", "Coming", "", clock)
     check(ns.receiveCalendar(vdb, json, ns.decode(json), "Vigil", "Vigil", rosterOf()) == "signup", "members sign up")

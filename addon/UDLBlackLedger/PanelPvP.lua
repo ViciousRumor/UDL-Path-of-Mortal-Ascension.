@@ -5265,7 +5265,8 @@ end
 function G.onBattle(kind, id)
     local b = ns.battles(db)[id]
     if not b or not G.battleOn() then return end
-    if kind == "battle" and not ns.sameName(b.by, me) and b.start > G.serverNow() then
+    -- 0.253.0: who wrote the challenge hears an answer of someone else too.
+    if kind == "battle" and not (b.status == "Challenge" and ns.sameName(b.by, me)) and b.start > G.serverNow() then
         if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, b.when .. G.ownText(b.when)))
         elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, b.when .. G.ownText(b.when)), {subject = b.id})
         else G.notice("guild", ("Black Ledger: the guild battle with <%s> is called off."):format(b.guild)) end
