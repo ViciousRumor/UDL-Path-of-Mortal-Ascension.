@@ -493,6 +493,7 @@ end
 
 -- What one member may leave waiting for Inner Council, far above what a member does. Nothing with a decision ever goes.
 ns.PATHS_MOST, ns.PETITIONS_MOST = 40, 300
+ns.WITNESS_MOST = 300
 function ns.keepOpen(book, who, when, most)
     local rows = {}
     for key, e in pairs(book) do
@@ -852,10 +853,20 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if not (ns.sameName(record.witness, sender) and nonempty(record.id, 40) and type(record.confirmed) == "boolean") then
             return nil, "not the witness's own answer"
         end
+        if ns.sameName(record.member, sender) then return nil, "nobody is their own witness" end
         db.witness = db.witness or {}
         local key = tostring(record.member):lower() .. "|" .. record.id
         db.witness[key] = db.witness[key] or {}
         db.witness[key][sender] = record.confirmed
+        -- 0.253.0: past this many answers of one member, those about nobody's evidence here go.
+        local n, about = 0, {}
+        for _, a in pairs(db.witness) do if a[sender] ~= nil then n = n + 1 end end
+        if n > ns.WITNESS_MOST then
+            for _, p in pairs(db.petitions or {}) do about[tostring(p.character):lower()] = true end
+            for id, a in pairs(db.witness) do
+                if id ~= key and not about[id:match("^(.-)|")] then a[sender] = nil; if not next(a) then db.witness[id] = nil end end
+            end
+        end
         return "witness-answer", key
     elseif record.schema == "udl.epic-customization" or record.schema == "udl.epic-review" or record.schema == "udl.epic-judgment" then
         return ns.receiveEpic(db, json, record, sender, me, roster)
