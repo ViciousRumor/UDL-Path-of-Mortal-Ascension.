@@ -507,8 +507,9 @@ function G.realmNow()
     return said
 end
 function G.realmRead()
-    local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
-    if t and t.year then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
+    local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and safely(C_DateAndTime.GetCurrentCalendarTime)
+    -- 0.253.0: early at login the game may have no date yet. A year 0 would put every event and note in the past.
+    if G.readable(t) and type(t) == "table" and G.readable(t.year) and (tonumber(t.year) or 0) > 2000 then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
     return date("%Y-%m-%d %H:%M")
 end
 
@@ -605,7 +606,7 @@ function G.blizzardOn(y, m, d)
     local base = C_Calendar.GetMonthInfo and C_Calendar.GetMonthInfo(0)
     if not (base and base.year) then
         local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
-        base = t and {year = t.year, month = t.month}
+        base = type(t) == "table" and t.year and t.month and {year = t.year, month = t.month}
     end
     if not base then return nil end
     local offset = (y - base.year) * 12 + (m - base.month)
@@ -4247,6 +4248,7 @@ function startCourier()
         G.refreshSoon()
         return kind, reason
     end)
+    courier.back()
     C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else pcall(G.practiceRead); courier.flush(1) end end)
     -- The guild map.
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.POS_PREFIX) end
@@ -4257,7 +4259,7 @@ function startCourier()
     C_Timer.NewTicker(1, function() G.timed("scans", G.scanTick) end)
     C_Timer.NewTicker(0.1, function() G.timed("heartbeat", G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
-    if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
+    if C_Calendar and C_Calendar.OpenCalendar then pcall(C_Calendar.OpenCalendar) end
     C_Timer.After(15, function() pcall(G.sendHello); G.askGuild() end)
     C_Timer.After(40, function() pcall(G.battleCatchUp) end)
     C_Timer.After(45, function() pcall(G.syncLogin) end)
@@ -5521,7 +5523,8 @@ end
 -- 0.202.0: records are dated by the PC's clock, and other members' addons refuse one dated a day ahead. A clock an hour or
 -- more away from the game's is said once at login.
 function G.clockWarn()
-    local off = GetServerTime and time() - GetServerTime() or 0
+    local at = GetServerTime and safely(GetServerTime)
+    local off = G.readable(at) and type(at) == "number" and time() - at or 0
     if math.abs(off) < ns.CLOCK_OFF then return false end
     print(("|cffbb9a6eBlack Ledger:|r Your PC's clock is %d hours %s. Set it in Windows so the guild accepts your records."):format(
         math.floor(math.abs(off) / 3600 + .5), off > 0 and "ahead" or "behind"))

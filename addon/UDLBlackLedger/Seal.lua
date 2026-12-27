@@ -256,8 +256,11 @@ end
 -- 0.117.0: where the three seals stand on one member's Path, as one line.
 function ns.pathSealLine(db, character)
     for _, entry in pairs(db.seals or {}) do
-        local ok, r = pcall(ns.decode, entry.json)
-        if ok and not entry.done and not entry.held and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
+        -- 0.253.0: only an open proposal on a Path is read. Every finished one was read too, once for each petition on the list.
+        local open = not entry.done and not entry.held and type(entry.json) == "string" and entry.json:find("udl.ascension-council-review", 1, true)
+        local ok, r
+        if open then ok, r = pcall(ns.decode, entry.json) end
+        if ok and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
             local arch, officers = ns.sealCount(entry)
             return ("Arch Lich %d of %d, Officers %d of %d"):format(math.min(arch, ns.SEALS.archLich), ns.SEALS.archLich,
                 math.min(officers, ns.SEALS.officers), ns.SEALS.officers), arch + officers

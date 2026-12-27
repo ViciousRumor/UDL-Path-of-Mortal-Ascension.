@@ -16,6 +16,8 @@ local RETRY = 120          -- seconds before sending again to a recipient who ha
 local RETRY_MAX = 3600     -- after a few tries with no answer, the wait doubles up to an hour
 local FAST_TRIES = 3       -- tries at the plain wait before it starts to grow
 local EXPIRE = 14 * 86400  -- give up after two weeks
+local LEFT = 3600           -- a guild message that a reload stopped goes within an hour
+local LEFT_MAX = 200        -- of these at most
 local PARTIAL = 600        -- forget an incomplete record after ten minutes
 
 local function short(name)
@@ -181,15 +183,51 @@ function ns.newCourier(db, env, onReceive)
         local about = tostring(json):match('"schema"%s*:%s*"udl%.(%a+)')
         about = about == "vote" and "poll" or about == "rite" and "blooding" or about
         if into == courier.queue then before(about) end
+        -- whole: every part of this message, for a reload before the last one left (courier.leave).
+        local whole = {at = env.now(), undo = hold and true or nil}
         for part = 1, parts do
             -- A Call to Arms goes to the front.
-            table.insert(into, into == courier.queue and about == "call" and part or #into + 1, {about = about, GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))})
+            whole[part] = ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))
+            table.insert(into, into == courier.queue and about == "call" and part or #into + 1, {about = about, whole = whole, GUILD, whole[part]})
         end
         if hold then
             hold.sent = hold.sent + 1
             hold.order[#hold.order+1] = into
         end
         return id
+    end
+
+    -- 0.253.0: guild messages leave one a second and live in memory only, so a reload lost those that still waited.
+    -- What waited out the undo time counts for as long as a record by whisper. The rest is news of the moment, and a Call to
+    -- Arms is over after its five minutes.
+    -- The message goes whole again under its own name: who has it already takes no notice, who has a part gets the rest.
+    function courier.leave()
+        local list, had = {}, {}
+        for _, message in ipairs(courier.queue) do
+            local w = message.whole
+            if w and not had[w] and #list < LEFT_MAX then
+                had[w] = true
+                local e = {at = w.at, undo = w.undo, about = message.about}
+                for i, text in ipairs(w) do e[i] = text end
+                list[#list+1] = e
+            end
+        end
+        db.unsent = list[1] and list or nil
+        return #list
+    end
+    function courier.back()
+        local list, now, n = db.unsent, env.now(), 0
+        db.unsent = nil
+        for _, e in ipairs(type(list) == "table" and list or {}) do
+            local at = type(e) == "table" and tonumber(e.at)
+            if at and at <= now and now - at <= (e.about == "call" and (ns.CALL_LASTS or 300) or e.undo and EXPIRE or LEFT) then
+                n = n + 1
+                for _, text in ipairs(e) do
+                    if type(text) == "string" and #text <= 255 and text:sub(1, 2) == "B:" then courier.queue[#courier.queue+1] = {about = e.about, whole = e, GUILD, text} end
+                end
+            end
+        end
+        return n
     end
 
     -- Low messages (0.175.0): guild sightings. They leave only when nothing else waits, so they never delay a Call to

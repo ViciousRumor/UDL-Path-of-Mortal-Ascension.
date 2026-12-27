@@ -2435,6 +2435,15 @@ function G.undoSettle()
     G.undoLetGo(p)
 end
 
+-- 0.253.0: you reload or log out. What Undo held back is let go, and what the guild has not heard yet is kept for the
+-- next login.
+function G.leaveNow()
+    pcall(G.undoSettle)
+    local run = db and ns.runs(db).active
+    if run then run.out = time() end
+    if courier and not G.practice then courier.leave() end
+end
+
 function G.undoShow()
     local p = G.undoPending
     G.undoBtn:SetShown(p ~= nil)
@@ -2523,6 +2532,7 @@ end
 
 -- Once a minute: The Watch, escorts arriving, the weekly Chronicle, drill reminders, the queue reminder.
 function G.fightTick(now)
+    if (G.warTrimAt or 0) < now - 3600 then G.warTrimAt = now; pcall(ns.warTrim, db, now) end
     local b, role = ns.myBlooding(db, me)
     if b and role == "recruit" and ns.isGround(G.zoneName()) then
         local grouped = false
@@ -5016,7 +5026,7 @@ end
 function G.saveShared()
     local account = G.account()
     if not (account.shared and db and db.ui) then return end
-    account.ui = account.ui or {}
+    account.ui = type(account.ui) == "table" and account.ui or {}
     -- 0.253.0: a choice put back to the first one is stored as nothing, so it is noted for the other characters.
     account.unset = {}
     for _, key in ipairs(G.SHARED_KEYS) do
@@ -5027,7 +5037,7 @@ end
 
 function G.loadShared()
     local account = G.account()
-    if not (account.shared and account.ui and db and db.ui) then return end
+    if not (account.shared and type(account.ui) == "table" and db and db.ui) then return end
     local unset = type(account.unset) == "table" and account.unset or {}
     for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil or unset[key] then db.ui[key] = account.ui[key] end end
 end

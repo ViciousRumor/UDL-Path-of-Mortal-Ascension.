@@ -26079,6 +26079,118 @@ do
     PVE.close(rumor)
 end
 do
+    -- 0.253.0: a reload or logout keeps what the guild has not heard yet.
+    local ns, now, sent, db = rumor.ns, 1797000000, {}, {}
+    local function courier(book, ear)
+        return ns.newCourier(book, {now = function() return now end, random = function() return 7 end, roster = function() return {Rumor = {rank = "Inner Council"}} end, send = function() end,
+            sendGuild = function(_, text) sent[#sent+1] = text end}, ear or function() end)
+    end
+    local long = '{"schema":"udl.notice","text":"' .. ("Raid tonight "):rep(40) .. '"}'
+    local c = courier(db); c.broadcast(long); c.flush(1)
+    check(c.leave() == 1 and #db.unsent == 1 and #sent == 1, "one message still waits, kept once")
+    now = now + 600; c = courier(db); check(c.back() == 1 and db.unsent == nil, "it is back in the queue, and no longer saved")
+    c.flush(99)
+    local heard, bone = {}, nil
+    bone = courier({}, function(json) heard[#heard+1] = json; return true end)
+    for _, text in ipairs(sent) do bone.onMessage(ns.PREFIX, text, "Rumor-Forever") end
+    check(#heard == 1 and heard[1] == long, "the guild hears it once and whole, not " .. #heard .. " times")
+    check(c.leave() == 0 and db.unsent == nil, "nothing is kept once all is sent")
+    local function after(json, wait, undo)
+        local d = {}; c = courier(d); c.broadcast(json); for _, m in ipairs(c.queue) do m.whole.undo = undo end; c.leave(); now = now + wait
+        return courier(d).back()
+    end
+    check(after(long, 3600) == 1 and after(long, 3601) == 0, "news waits an hour")
+    check(after(long, 14 * 86400, true) == 1 and after(long, 14 * 86400 + 1, true) == 0, "what Undo held waits two weeks")
+    check(after('{"schema":"udl.call","n":1}', 300) == 1 and after('{"schema":"udl.call","n":1}', 301) == 0, "a Call to Arms is over after five minutes")
+    c = courier({unsent = {5, {}, {at = "x"}, {at = now, 7, "C:1"}}}); c.back(); check(#c.queue == 0, "damaged leftovers send nothing")
+end
+do
+    -- 0.253.0: log out during a sample pressed twice: your own records are what is saved, and the queue is kept.
+    local ns, G, e, db = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv, rumor.env.UDLBlackLedgerCharDB
+    local function press(key) for _, t in ipairs(ns.TESTS) do if t.key == key then t.run() end end end
+    local real = ns.sights(db)
+    press("sightings"); press("sightings"); press("needs"); press("people")
+    check(db.sights ~= real and ns.pvePart(db, "needs")["sample#1"] and ns.rulings(db).sample1, "the samples stand")
+    e.courier.broadcast('{"schema":"udl.notice","text":"left"}')
+    rumor.event("PLAYER_LOGOUT")
+    check(db.sights == real and not ns.pvePart(db, "needs")["sample#1"] and not ns.rulings(db).sample1 and not ns.pvePart(db, "brought")["n:sample one"], "no sample is saved")
+    local found; for _, m in ipairs(db.unsent or {}) do if table.concat(m):find("left", 1, true) then found = true end end
+    check(found, "what the guild has not heard is saved at log out"); db.unsent = nil; G.openTab("home")
+end
+do
+    -- 0.253.0: a run ends when you log out inside, not when you come back the next day.
+    local ns, G, db, game = rumor.ns, rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB, rumor.env.game
+    local kept, was = db.runs, {game.inInstance, game.kind, game.instanceName}
+    local function last(gap, inside)
+        db.runs = {list = {}}
+        game.inInstance, game.kind, game.instanceName = true, "party", "Stratholme"
+        G.trackRun(); ns.runs(db).active.start = clock - 1200; G.leaveNow(); clock = clock + gap
+        if not inside then game.inInstance, game.kind, game.instanceName = false, "none", nil end
+        G.trackRun()
+        local r = ns.runs(db); return r.list[1] and r.list[1].minutes, r.active
+    end
+    local minutes, active = last(9 * 3600, false); check(minutes == 20 and not active, "20 minutes, not " .. tostring(minutes))
+    minutes, active = last(9 * 3600, true); check(minutes == 20 and active and active.start == clock and not active.out, "the next day inside is a new run")
+    minutes, active = last(60, true); check(minutes == nil and active and active.start == clock - 1260 and not active.out, "a short break inside goes on with the run")
+    minutes = last(1200, false); check(minutes == 20, "back outside: it ended as you left")
+    db.runs, game.inInstance, game.kind, game.instanceName = kept, was[1], was[2], was[3]; db.unsent = nil
+end
+do
+    -- 0.253.0: a damaged part of the saved data starts empty, and the rest stays.
+    local ns = rumor.ns
+    local db, n = ns.mendSaved({bounties = true, souls = {held = "many", log = 5, earned = 40}, members = {Bone = {rank = "Recruit"}, Morth = 7}, judgments = {{reference = "A"}, 3, {}},
+        outbox = {a = {json = "{}", created = 5, to = {}}, b = {json = 5}}, ui = {scale = "big", hidden = 4, theme = "x"}, udlRank = {}})
+    check(n == 10, "ten parts dropped, not " .. n)
+    check(db.bounties == nil and db.souls.held == nil and db.souls.log == nil and db.souls.earned == 40, "the damaged book goes, a good number stays")
+    check(db.members.Bone.rank == "Recruit" and db.members.Morth == nil and #db.judgments == 1 and db.outbox.a and not db.outbox.b, "damaged rows go, good rows stay")
+    check(db.ui.scale == nil and db.ui.hidden == nil and db.ui.theme == "x" and db.udlRank == nil, "and so do settings")
+    check(ns.mendSaved("broken") == nil and ns.mendSaved(nil) == nil, "no table at all starts anew")
+    -- Healthy data loses nothing: every member's own, and an empty entry that means something.
+    for _, c in ipairs({vigil, morth, rumor, bone, hollow, grave, ghoul}) do
+        local _, lost = ns.mendSaved(c.env.UDLBlackLedgerCharDB); check(lost == 0, "whole data loses nothing, not " .. lost)
+    end
+    local full = {}
+    for _, k in ipairs(ns.SAVED_BOOKS) do full[k] = {} end
+    for _, k in ipairs(ns.SAVED_ROWS) do full[k] = ns.SAVED_HOLDS[k] and {} or {EV = {}} end
+    full.path, full.decreeDraft = nil, nil
+    local before = ns.toJson(full); local _, none = ns.mendSaved(full)
+    check(none == 0 and full.signups.EV and full.members.EV and full.witness.EV and full.thanksLog and ns.toJson(full) == before, "empty tables stay, not " .. none .. " gone")
+end
+do
+    -- 0.253.0: the game has no date or time yet.
+    local G, e = rumor.ns.panelEnv.G, rumor.env
+    local d, server, at = e.C_DateAndTime, e.GetServerTime, nil
+    for _, t in ipairs({{year = 0, month = 0, monthDay = 0, hour = 0, minute = 0}, false, "x"}) do
+        e.C_DateAndTime = {GetCurrentCalendarTime = function() return t end}; at = G.realmRead()
+        check(at:find("^20%d%d%-%d%d%-%d%d "), "a date stands in, not " .. tostring(at))
+    end
+    e.C_DateAndTime = d
+    for _, said in ipairs({false, "x"}) do e.GetServerTime = function() return said end; check(select(2, pcall(G.clockWarn)) == false, "no server time, no warning about your clock") end
+    e.GetServerTime = server
+end
+do
+    -- 0.253.0: the books of enemies stay within a limit, and what matters stays.
+    local ns, now, DAY = rumor.ns, 1797000000, 86400
+    local db = {ui = {}}; local g, w = ns.guildWar(db), ns.warRecord(db)
+    for i = 1, ns.ENEMIES_KEPT + 50 do
+        g.enemies["Foe" .. i] = {killedUs = 1, weKilled = 0, week = {[ns.weekKey(now)] = {killedUs = 1, weKilled = 0}, ["2026-01-05"] = {killedUs = 1, weKilled = 0}}, victims = {}, lastSeen = now - 40 * DAY - i}
+        w.enemies["Foe" .. i] = {killedMe = 1, iKilled = 0, lastSeen = now - i}
+    end
+    g.kos.Foe1050 = {by = "Rumor", at = now}; g.enemies.Foe1049.killedUs = 9
+    ns.warTrim(db, now)
+    local n, mine = 0, 0; for _ in pairs(g.enemies) do n = n + 1 end; for _ in pairs(w.enemies) do mine = mine + 1 end
+    check(n == ns.ENEMIES_KEPT, "the guild's book is back at its limit, not " .. n)
+    check(g.enemies.Foe1050 and g.enemies.Foe1049 and not g.enemies.Foe1048 and g.enemies.Foe1, "Kill on Sight, the worst and the latest stay, the oldest goes")
+    check(mine == ns.ENEMIES_KEPT + 50, "nobody met this month goes")
+    check(g.enemies.Foe1.week[ns.weekKey(now)] and not g.enemies.Foe1.week["2026-01-05"], "old weeks are let go")
+    -- The seal line reads open proposals only.
+    local read, decode = 0, ns.decode
+    ns.decode = function(...) read = read + 1; return decode(...) end
+    local seals = {}; for i = 1, 30 do seals[i] = {done = true, sealers = {}, json = '{"schema":"udl.ascension-council-review"}'} end
+    local line = ns.pathSealLine({seals = seals}, "Bone"); ns.decode = decode
+    check(line:find("^None yet") and read == 0, "no finished seal is read")
+end
+do
     -- 0.253.0: what the third look at these rules found: whose word counts, and what one member may fill.
     local ns, now = rumor.ns, rumor.ns.panelEnv.time()
     local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}}

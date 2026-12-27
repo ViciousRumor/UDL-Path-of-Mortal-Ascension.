@@ -1051,8 +1051,13 @@ function G.trackRun()
     local active = ns.runs(db).active
     local inRun = inside and (kind == "party" or kind == "raid")
     -- 0.228.0: a death and the run back as a ghost do not end the run. It ends when you leave alive.
+    -- 0.253.0: you logged out in there. After half an hour, or when you come back outside, the run ended as you left. It
+    -- used to go on through the night, and the guild read of a run of 561 minutes.
+    local out = active and tonumber(active.out)
+    if out and time() - out > ns.RUN_AWAY then active.ended = out; G.finishRun(); active, out = nil, nil end
     if active and not inRun and UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
-    if active and (not inRun or active.place ~= place) then G.finishRun() end
+    if active and (not inRun or active.place ~= place) then active.ended = out; G.finishRun()
+    elseif active then active.out = nil end
     if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
     if inRun then ns.runRanks(db, G.groupRanks()) end
 end
@@ -8049,7 +8054,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
-    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); return end
+    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
@@ -8095,7 +8100,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         pcall(G.hookTooltip)
         pcall(G.hookRosterExtras)
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
-        G.account().characters = G.account().characters or {}
+        G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
         G.account().characters[me:lower()] = me
         C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
@@ -8109,8 +8114,8 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         G.lastHK = G.honorKills()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
-        refreshRoster()
-        startObserver()
+        pcall(refreshRoster)
+        pcall(startObserver)
         local imported, unreadable, outgoing = ns.importInbox(db, UnitName("player"), ns.inbox)
         for _, json in ipairs(outgoing or {}) do
             local record = ns.decode(json)
@@ -8133,7 +8138,8 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if loaded ~= addonName then return end
-    _G.UDLBlackLedgerCharDB = UDLBlackLedgerCharDB or {judgments={}}
+    _G.UDLBlackLedgerCharDB = ns.mendSaved(UDLBlackLedgerCharDB) or {judgments={}}
+    if type(UDLBlackLedgerAccountDB) ~= "table" then _G.UDLBlackLedgerAccountDB = nil end
     db = UDLBlackLedgerCharDB
     db.judgments = db.judgments or {}
     G.defaults()

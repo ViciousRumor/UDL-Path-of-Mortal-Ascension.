@@ -13,6 +13,7 @@ function ns.runs(db)
     return db.runs
 end
 
+ns.RUN_AWAY = 1800   -- logged out in a dungeon for longer than this ends the run
 function ns.runStart(db, now, place, kind, with)
     local r = ns.runs(db)
     r.active = {place = place, kind = kind, start = now, bosses = {}, deaths = 0, loot = {}, with = {}}
@@ -99,6 +100,7 @@ function ns.runEnd(db, now)
     local r = ns.runs(db)
     local a = r.active
     r.active = nil
+    if a and a.ended then now = a.ended end   -- the moment you logged out in there
     if not a or now - a.start < MIN_SECONDS then return nil end
     local recap = {place = a.place, kind = a.kind, start = a.start, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
         bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with, role = a.role, fell = a.mdFell or nil}
