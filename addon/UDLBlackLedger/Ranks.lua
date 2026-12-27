@@ -156,19 +156,29 @@ function ns.myReadiness(db, rank)
         verified = verified, credited = credited, epicVerified = db.epicVerified, picks = path and path.picks})
 end
 
+-- 0.253.0: the Path a member walks at this rank, as Inner Council holds it: of several approved, the one approved last.
+function ns.approvedDraft(db, character, rank)
+    local key, draft, last
+    for id, entry in pairs(db.received or {}) do
+        if entry.status == "Approved" and entry.rank == rank and ns.sameName(entry.character, character) then
+            local ok, d = pcall(ns.decode, entry.plan or "")
+            local okR, r = pcall(ns.decode, entry.decision or "")
+            local at = okR and type(r) == "table" and type(r.review) == "table" and tostring(r.review.recordedAt or "") or ""
+            if ok and type(d) == "table" and (not last or at > last or at == last and tostring(id) > tostring(key)) then key, draft, last = id, d, at end
+        end
+    end
+    return draft, key
+end
+
 -- What an Inner Council member's addon knows about another member.
 function ns.councilReadiness(db, character, rank)
     local member = db.members and db.members[character:lower()] or {}
-    local quests, draftId, picks
-    for key, entry in pairs(db.received or {}) do
-        if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
-            local ok, draft = pcall(ns.decode, entry.plan)
-            if ok then
-                quests, draftId, picks = {}, key, draft.mandatoryPicks == true
-                for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
-                    for _, id in ipairs(list) do quests[#quests+1] = id end
-                end
-            end
+    local quests, picks
+    local draft, draftId = ns.approvedDraft(db, character, rank)
+    if draft then
+        quests, picks = {}, draft.mandatoryPicks == true
+        for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
+            for _, id in ipairs(list) do quests[#quests+1] = id end
         end
     end
     local verified, credited = {}, {}

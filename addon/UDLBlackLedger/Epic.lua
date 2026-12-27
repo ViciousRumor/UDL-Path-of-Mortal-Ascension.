@@ -167,9 +167,13 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
+        -- 0.253.0: a decision that comes late never undoes a newer one, or the judgment of what was offered since.
+        local kept = db.epics and db.epics[c.draftId]
+        if kept and ns.keptIsNewer(kept.judgment, record) then kept.review = kept.review or minified; return "epic", c.draftId end
+        if kept and (kept.review == minified or ns.keptIsNewer(kept.review, record)) then return "epic", c.draftId end
         local entry = epicEntry(db, c.draftId, c)
         entry.customization = ns.jsonPart(minified, "customization")
-        entry.review, entry.status = minified, record.status
+        entry.review, entry.status, entry.judgment = minified, record.status, nil
         return "epic", c.draftId
     elseif record.schema == "udl.epic-judgment" then
         local c = record.packet and record.packet.review and record.packet.review.customization
@@ -177,6 +181,8 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
+        local kept = db.epics and db.epics[c.draftId]
+        if kept and ns.keptIsNewer(kept.judgment, record) then return "epic", c.draftId end
         local entry = epicEntry(db, c.draftId, c)
         entry.judgment, entry.status = minified, record.status
         if record.status == "Verified" then
@@ -203,8 +209,9 @@ function ns.receiveEpicPetition(db, json, record, sender, me, roster)
     -- 0.228.0: only an Epic Quest whose sealed approval this addon holds can be offered.
     local on = db.epics and db.epics[c.draftId]
     if not (on and on.review) then return nil, "no approved Epic Quest on file here" end
-    -- It is the Squire's own, and one that was sent back is not offered.
-    if not ns.sameName(on.character, sender) or on.status == "Revision required" or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
+    -- It is the Squire's own, and one whose chapters were sent back is not offered. 0.253.0: an offering that was sent
+    -- back is offered again, as the Squire is asked to.
+    if not ns.sameName(on.character, sender) or on.status == "Revision required" and not on.judgment or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
     local entry = on
     if entry.status == "Verified" then return "epic", c.draftId end
     entry.petition, entry.status = ns.minify(json), "Offered"

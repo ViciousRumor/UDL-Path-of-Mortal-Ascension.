@@ -73,10 +73,26 @@ function ns.advanceOperation(operationJson, input)
         .. ns.quote(ns.timestamp(input.now)) .. "}"
     local min = ns.minify(operationJson)
     min = min:gsub('"status":"[^"]*"', '"status":' .. ns.quote(next), 1)
-    local history = min:match('"history":(%b[])')
-    if history then
-        local inner = history:sub(2, -2)
-        min = min:gsub('"history":%b[]', function() return '"history":[' .. inner .. (inner ~= "" and "," or "") .. entry .. "]" end, 1)
+    -- 0.253.0: words in quotes do not count, so a reference may hold a bracket.
+    local _, from = min:find('"history":[', 1, true)
+    if from then
+        local pos, depth = from + 1, 1
+        while depth > 0 do
+            local at = assert(min:find('["%[%]]', pos), "This campaign's record is damaged")
+            local ch = min:sub(at, at)
+            pos = at + 1
+            if ch == "[" then depth = depth + 1 elseif ch == "]" then depth = depth - 1
+            else
+                while true do
+                    local stop = assert(min:find('["\\]', pos), "This campaign's record is damaged")
+                    pos = stop + 1
+                    if min:sub(stop, stop) == '"' then break end
+                    pos = pos + 1
+                end
+            end
+        end
+        local inner = min:sub(from + 1, pos - 2)
+        min = min:sub(1, from) .. inner .. (inner ~= "" and "," or "") .. entry .. min:sub(pos - 1)
     else
         min = min:sub(1, -2) .. ',"history":[' .. entry .. "]}"
     end
@@ -253,6 +269,8 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
             return nil, "not for this character"
         end
         local key = assignmentKey(a)
+        -- 0.253.0: a judgment that comes late never undoes a newer one.
+        if deeds[key] and ns.keptIsNewer(deeds[key].judgment, record) then return "campaign-judgment", key end
         local deed = deeds[key] or {character = a.character, questId = a.questId, campaign = a.campaign, leader = a.leader,
             operationCreatedAt = a.operationCreatedAt}
         deed.judgment, deed.status = minified, record.status

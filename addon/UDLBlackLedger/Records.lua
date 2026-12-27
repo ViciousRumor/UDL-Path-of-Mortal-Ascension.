@@ -287,6 +287,8 @@ local function keptIsNewer(keptJson, record)
     return type(a) == "string" and type(b) == "string" and a > b
 end
 
+ns.keptIsNewer = keptIsNewer
+
 local function petitionKey(p)
     return (tostring(p.character):lower() .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId))
 end
@@ -674,7 +676,12 @@ function ns.receive(db, json, sender, me, roster, sealed)
                 reference=record.review.reference, from=sender, receivedAt=time()}
             if record.status == "Approved" then
                 local okPath, path = pcall(ns.approvedPath, record, me)
-                if okPath then ns.storePath(db, path) end
+                -- 0.253.0: an approval that comes late, or back from the guild, never takes the place of a newer Path
+                -- or puts back the Path of a rank the member has passed.
+                local now = db.path
+                local passed = okPath and path.rank == "Initiate" and myRank == "Squire"
+                local older = okPath and now and now.id ~= path.id and tostring(now.recordedAt or "") > path.recordedAt
+                if okPath and not passed and not older then ns.storePath(db, path) end
             end
             return "decision", key
         end
