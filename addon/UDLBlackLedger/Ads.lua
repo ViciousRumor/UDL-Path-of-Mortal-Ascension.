@@ -242,6 +242,8 @@ function ns.receiveSermon(db, record, sender, me, roster, now)
             end
         end
         if #mine == 0 then return nil, "no part for you" end
+        -- 0.253.0: a part from another member never takes the Sermon you lead.
+        if db.sermon and db.sermon.lead then return nil, "you lead a Sermon" end
         local cast = {}
         for i, c in ipairs(record.cast) do if i <= 5 then cast[i] = tostring(c) end end
         db.sermon = {id = tostring(record.id), by = short(sender), title = trim(record.title):sub(1, 40), total = total, done = 0, cast = cast, mine = mine, at = now}

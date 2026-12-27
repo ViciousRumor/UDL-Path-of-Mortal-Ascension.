@@ -14841,6 +14841,47 @@ do
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 do
+    -- 0.253.0: the week that holds New Year is one week, in the draft, on the report and on Watch.
+    local ns = vigil.ns
+    local function at(y, m, d, h) return os.time({year = y, month = m, day = d, hour = h or 12}) end
+    check(ns.chronicleWeek(at(2026, 12, 28, 0)) == "2026-W52" and ns.chronicleWeek(at(2026, 12, 29)) == "2026-W52" and ns.chronicleWeek(at(2027, 1, 3, 23)) == "2026-W52", "Monday December 28 to Sunday January 3 is one week: " .. ns.chronicleWeek(at(2027, 1, 2)))
+    check(ns.chronicleWeek(at(2027, 1, 4, 0)) == "2027-W01" and ns.chronicleWeek(at(2026, 12, 27, 23)) == "2026-W51", "the weeks beside it keep their names")
+    local wd = {chronicles = {x = {character = "Bone", week = ns.chronicleWeek(at(2026, 12, 29))}}}
+    local _, _, late = ns.watchList(wd, {Bone = {rank = "Recruit"}}, at(2027, 1, 8))
+    check(#late == 0, "a report of December 29 is last week's on January 8")
+    _, _, late = ns.watchList(wd, {Bone = {rank = "Recruit"}}, at(2027, 1, 12))
+    check(#late == 1 and late[1].name == "Bone", "and overdue a week later")
+    -- 0.253.0: an answer to a question that is full says so, and is not sent.
+    local VP, vdb = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
+    local kept, asked = vdb.questions, VP.askSelected
+    local full = {}
+    for i = 1, 20 do full[i] = {from = "Morth", text = "Answer " .. i} end
+    vdb.questions = {q1 = {from = "Bone", text = "Where?", at = "x", seen = vigil.env.time(), answers = full}}
+    VP.askSelected = "q1"; VP.askBox:SetText("In Undercity")
+    VP.answerIt.scripts.OnClick(VP.answerIt)
+    check(#full == 20 and VP.askBox:GetText() == "In Undercity", "a full question keeps your words in the box")
+    full[20] = nil
+    VP.answerIt.scripts.OnClick(VP.answerIt)
+    check(#full == 20 and full[20].text == "In Undercity" and VP.askBox:GetText() == "", "with room it is taken and the box is clear")
+    network()
+    vdb.questions, VP.askSelected = kept, asked
+    -- 0.253.0: a second Sermon of the same leader ends the first for its readers, and nobody takes the one you lead.
+    local RP, mdb, rdb = rumor.ns.panel, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    for _, c in ipairs({vigil, morth, rumor}) do c.env.UDLBlackLedgerCharDB.sermon = nil; c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruitmeet", true) end
+    RP.sermonStart("One", "1: A.\n2: B.", {"Morth", "Vigil"}); network()
+    check(vdb.sermon and vdb.sermon.title == "One", "the first is on")
+    clock = clock + 1
+    RP.sermonStart("Two", "1: A.\n2: B.", {"Morth", "Rumor"}); network()
+    check(not vdb.sermon and mdb.sermon and mdb.sermon.title == "Two" and rdb.sermon.title == "Two" and rdb.sermon.lead, "the second ends the first for who is not in it")
+    local other = {id = "Morth-9", title = "Three", cast = {"Rumor", "Morth"}, lines = {{who = "Rumor", text = "A."}, {who = "Morth", text = "B."}}}
+    local r = {Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
+    check(not ns.receiveSermon(rdb, ns.decode(ns.buildSermonPart("Morth", other, "Rumor")), "Morth", "Rumor", r, clock) and rdb.sermon.title == "Two" and rdb.sermon.lead, "the leader keeps Skip and Stop")
+    check(ns.receiveSermon(vdb, ns.decode(ns.buildSermonPart("Morth", {id = "Morth-9", title = "Three", cast = {"Vigil", "Morth"}, lines = {{who = "Vigil", text = "A."}}}, "Vigil")), "Morth", "Vigil", r, clock) == "sermon" and vdb.sermon.title == "Three", "who leads none still gets a part")
+    RP.sermonLine("stop"); network()
+    check(not rdb.sermon and not mdb.sermon, "and Stop ends it")
+    vdb.sermon = nil
+end
+do
     -- 0.157.0: recruiting, step 2: Talk (Talk.lua), rule by rule.
     local ns = vigil.ns
     local DAY, now = 86400, 10000000

@@ -14,8 +14,9 @@ local function trim(value)
 end
 
 -- The week a moment falls in, Monday to Sunday, as "2026-W50".
+-- 0.253.0: named by the noon of its Monday, so the week that holds New Year stays one week.
 function ns.chronicleWeek(seconds)
-    return date("%Y-W%W", seconds or time())
+    return date("%Y-W%W", ns.weekStart(seconds) + 43200)
 end
 
 -- Start of the week (Monday 00:00 local time) containing a moment.
