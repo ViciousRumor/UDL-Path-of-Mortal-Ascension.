@@ -251,6 +251,10 @@ function ns.receiveGuildBounty(db, json, r, sender, me, roster, now)
             c.paid[low(r.by)] = p
         elseif type(r.claim) == "string" then
             b.early = b.early or {}
+            -- 0.253.0: word of payment waits for so many claims and no more.
+            local n = 0
+            for _ in pairs(b.early) do n = n + 1 end
+            if #r.claim > 120 or not b.early[r.claim] and n >= ns.GB_CLAIMS_MAX then return nil, "too many wait" end
             b.early[r.claim] = b.early[r.claim] or {}
             b.early[r.claim][low(r.by)] = p
         else return nil, "invalid record" end

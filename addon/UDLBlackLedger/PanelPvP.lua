@@ -546,7 +546,12 @@ function G.onGroupMessage(text, channel, sender)
     if kind == "T" then
         if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
             if t and t.token == token and not t.ms then t.ms = math.floor(((GetTime and GetTime() or time()) - t.at) * 1000 + .5) end
-        elseif G.featureOn("gametests") then G.groupSend(ns.groupTestText("R", token)) end
+        elseif G.featureOn("gametests") then
+            -- 0.253.0: one answer to each member every 3 seconds. A flood of asks once made the whole group answer each.
+            local who, now = ns.shortName(sender), time()
+            G.groupAnswered = G.groupAnswered or {}
+            if now - (G.groupAnswered[who] or 0) >= 3 then G.groupAnswered[who] = now; G.groupSend(ns.groupTestText("R", token)) end
+        end
     elseif t and t.token == token and not t.done and not ns.sameName(ns.shortName(sender), ns.shortName(me)) then
         t.others = t.others + 1
     end
@@ -2651,7 +2656,7 @@ function G.crownTick()
     risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
     if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
         local s = ns.souls(db)
-        if G.miAwake() and ns.soulTimes(s, "glory", ns.pveNum(db, "crownday"), G.serverNow()) then ns.earnSouls(s, ns.CROWN_SOULS) end
+        if G.miAwake() and ns.soulTimes(s, "glory", ns.pveNum(db, "crownday"), G.serverNow()) then ns.earnSouls(s, ns.CROWN_SOULS, G.serverNow()) end
     end
     if (c.mine.reign or 0) >= ns.CROWN_MARK then G.markEarned(ns.earnMark(db, "crownbearer", now)) end
     pcall(G.crownStatus)
@@ -7285,7 +7290,7 @@ function G.vwEnd()
     local r = ns.vowEnd(db, G.serverNow())
     if r.souls > 0 then
         local s = ns.souls(db)
-        ns.earnSouls(s, r.souls)
+        ns.earnSouls(s, r.souls, G.serverNow())
         G.soulSound("legendary")
     end
     G.vwDraw()
