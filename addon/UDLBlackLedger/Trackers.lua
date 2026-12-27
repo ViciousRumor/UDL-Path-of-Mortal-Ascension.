@@ -890,7 +890,7 @@ local function cardLay(f, i, row, y, o)
     c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, o.alpha)
     c.edge:SetColor(t.border[1], t.border[2], t.border[3], o.alpha)
     c.fill:SetShown(true); c.edge:SetShown(true)
-    local x, right = 12, 10
+    local x, right, under = 12, 10, 0
     c.dot:SetShown(d.class ~= nil)
     if d.class then
         local rgb = G.classColor({class = d.class})
@@ -912,7 +912,17 @@ local function cardLay(f, i, row, y, o)
         if d.red then c.chip:SetTextColor(ns.hue("bad", 1, .55, .48)) else c.chip:SetTextColor(U.gold[1], U.gold[2], U.gold[3]) end
         c.chip:ClearAllPoints()
         c.chip:SetPoint("RIGHT", c.at, "RIGHT", -right - 4, 0)
-        right = right + (tonumber((c.chip:GetStringWidth())) or #d.chip * 6) + 20
+        local chip = (tonumber((c.chip:GetStringWidth())) or #d.chip * 6) + 20
+        -- 0.253.0: a name too long to stand beside its pill keeps the line, and the pill goes under it.
+        local name, long = fs:GetText(), ""
+        for word in tostring(d.name or name or ""):gmatch("%S+") do if #word > #long then long = word end end
+        fs:SetText(long)
+        if (tonumber((fs:GetUnboundedStringWidth())) or 0) > math.max(40, o.width - x - right - chip) then
+            under = o.text + 6
+            c.chip:ClearAllPoints()
+            c.chip:SetPoint("BOTTOMRIGHT", c.at, "BOTTOMRIGHT", -right - 4, 6)
+        else right = right + chip end
+        fs:SetText(name)
     end
     G.lookPill(f, c.chip, d.chip ~= nil)
     local wide = math.max(40, o.width - x - right)
@@ -933,6 +943,7 @@ local function cardLay(f, i, row, y, o)
         c.sub:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - o.text - 6 - down)
         down = down + wrapped(c.sub, o.text)
     end
+    down = down + under
     if down > 0 then h = h + down; c.at:SetSize(o.width - 10, h) end
     return h
 end
@@ -1258,6 +1269,55 @@ function G.setTrackerPart(host, part, shown)
     G.drawTracker(host)
 end
 
+-- 0.253.0: a tracker nobody moved takes the first free place at the right, then in the next column to the left.
+-- Every place counts from the top right of the screen. It moves again only when another tracker reaches it.
+local function trackerFree(ui, f, key, scale)
+    local W, H = tonumber((UIParent:GetWidth())) or 0, tonumber((UIParent:GetHeight())) or 0
+    local w, h, mine = (tonumber((f:GetWidth())) or 230) * scale, (tonumber((f:GetHeight())) or 60) * scale, ui.trackers[key].slot
+    local fresh, others = not f:IsShown(), {}
+    for k, x in pairs(G.trackerFrames) do
+        local s = ui.trackers[k]
+        if k ~= key and x:IsShown() and not x.dragging and s then
+            local z = tonumber(G.trackerOpt(ui, s, "scale")) or 1
+            local ow, oh = (tonumber((x:GetWidth())) or 230) * z, (tonumber((x:GetHeight())) or 60) * z
+            if type(s.point) == "table" then
+                local r, t = x:GetRight(), x:GetTop()
+                if type(r) == "number" and type(t) == "number" then others[#others+1] = {r * z - W, t * z - H, ow, oh} end
+            elseif x.freeAt and (fresh or s.slot < mine) then others[#others+1] = {x.freeAt[1], x.freeAt[2], ow, oh} end
+        end
+    end
+    local function clear(x, y, room)
+        if x - w < -W or y - h < -H then return false end
+        for _, o in ipairs(others) do
+            if x > o[1] - o[3] and x - w < o[1] and y > o[2] - math.max(o[4], room) and y - math.max(h, room) < o[2] then return false end
+        end
+        return true
+    end
+    local at = f.freeAt
+    if at and not (fresh and at.layout) and clear(at[1], at[2], 0) then return at end
+    -- Room to grow first. On a full screen as close as they fit, and last beside the map as well.
+    for pass, room in ipairs({G.layoutOn and 0 or 102, 0, 0}) do
+        local ys = {-200, pass == 3 and -20 or nil}
+        for _, o in ipairs(others) do ys[#ys+1] = o[2] - math.max(o[4], room) - 8 end
+        table.sort(ys, function(a, b) return a > b end)
+        for x = -40, w - W, -(w + 20) do
+            for _, y in ipairs(ys) do
+                if y <= (pass == 3 and x < -250 and -20 or -200) and clear(x, y, room) then return {x, y, layout = G.layoutOn} end
+            end
+        end
+    end
+    return at or {-40, -200 - (mine - 1) * 110, layout = G.layoutOn}
+end
+-- A title stays on its one line beside the buttons: its letters get smaller until it fits.
+local function fitTitle(f, font, size, room)
+    local wide = f.title.GetUnboundedStringWidth and tonumber((f.title:GetUnboundedStringWidth())) or 0
+    while wide > room and size > 6 do
+        size = size - 1
+        f.title:SetFont(font, size, "")
+        wide = tonumber((f.title:GetUnboundedStringWidth())) or 0
+    end
+    return size
+end
 function G.drawTracker(key)
     if G.practice and G.practice.acting then return end   -- 0.168.0: a practice guildmate, not you
     local ui = G.trackerUi()
@@ -1354,6 +1414,16 @@ function G.drawTracker(key)
     local names = 0
     for _, row in ipairs(carded and rows or {}) do if row.card or (def.names and row[3] ~= nil) then names = names + 1 end end
     countPill(f, (G.layoutOn or key == "wanted" or key == "pvp") and 0 or names, top and -86 or -66)
+    if not mini then
+        -- No taller than its bar. On a narrow tracker the title goes before the count.
+        local font, size, left = head or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", math.min(16, o("text")), own and 25 or 8
+        f.title:SetFont(font, size, "")
+        if fitTitle(f, font, size, width - left + (f.titleInset or -66)) < 9 and f.count and f.count:IsShown() then
+            countPill(f, 0, top and -86 or -66)
+            f.title:SetFont(font, size, "")
+            fitTitle(f, font, size, width - left + f.titleInset)
+        end
+    end
     if look and not G.layoutOn then rows = ns.trackerRows(def, rows, s.hide, parts and MOST or o("lines")) end
     local n, tall = 0, carded and 3 or 0
     local cardLook = carded and {width = width, text = o("text"), alpha = math.min(1, o("alpha") + .1), head = head, body = text}
@@ -1440,14 +1510,15 @@ function G.drawTracker(key)
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point
-    local spot = type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or ("slot" .. tostring(s.slot))
+    local scale = tonumber(o("scale")) or 1
+    if type(p) == "table" then f.freeAt = nil elseif not f.dragging then f.freeAt = trackerFree(ui, f, key, scale) end
+    local spot = type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or f.freeAt and ("free|%s|%s|%s"):format(f.freeAt[1], f.freeAt[2], scale)
     if not f.dragging and f.placedAt ~= spot then
         f:ClearAllPoints()
         if type(p) == "table" then
             f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
         else
-            -- Stacked down the right side until moved.
-            f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -200 - (s.slot - 1) * 110)
+            f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", f.freeAt[1] / scale, f.freeAt[2] / scale)
         end
         f.placedAt = spot
     end
@@ -2124,7 +2195,7 @@ G.slash.setup = function(rest)
     verb = verb:lower()
     local run = ({save = function() return G.saveProfile(name) end, use = function() return G.useProfile(name) end,
         copy = G.copySetup, paste = function() G.openPasteSetup(); return "Paste a setup, then select Use this setup." end,
-        reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(db, time()); return "Your settings are backed up." end,
+        reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(G.state(), time()); return "Your settings are backed up." end,
         restore = G.restoreSettingsBackup})[verb] or function() G.setupAsk(true); return "Setup is open: two questions, then done." end
     local ok, msg = pcall(run)
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))

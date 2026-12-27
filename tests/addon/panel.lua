@@ -4238,6 +4238,69 @@ do
     vdb.pressure = nil
 end
 do
+    -- 0.253.0: outside the window. Unmoved trackers stand apart, and titles and names fit.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    local ui = G.trackerUi()
+    local kept, on = ns.copyTable(ui.trackers), ui.trackersOff
+    local W, H = env.UIParent.width, env.UIParent.height
+    env.UIParent.width, env.UIParent.height, env.geometry, ui.trackersOff = 1920, 1080, true, nil
+    -- Layout mode shows every tracker. Each has its own place, all of it on the screen, on a wide and on a small screen.
+    for _, s in pairs(ui.trackers) do s.point, s.opts, s.minimized = nil, nil, nil end
+    for _, t in pairs(G.trackerFrames) do t:Hide(); t.freeAt = nil end
+    for _, size in ipairs({{1920, 1080}, {1365, 768}}) do
+        rawset(env.UIParent, "GetWidth", function() return size[1] end); rawset(env.UIParent, "GetHeight", function() return size[2] end)
+        G.layoutOn = true; G.drawTrackers(); G.layoutOn = false
+        local list, off, over = {}, 0, 0
+        for _, f in pairs(G.trackerFrames) do if f:IsShown() and f.freeAt then list[#list+1] = {f.freeAt[1] - f.width, f.freeAt[1], f.freeAt[2] - f.height, f.freeAt[2]} end end
+        for i, a in ipairs(list) do
+            if a[1] < -size[1] or a[3] < -size[2] then off = off + 1 end
+            for j = i + 1, #list do local b = list[j]; if a[1] < b[2] and b[1] < a[2] and a[3] < b[4] and b[3] < a[4] then over = over + 1 end end
+        end
+        check(#list > 30 and off == 0 and over == 0, ("%d trackers on %d x %d: %d off the screen, %d on another"):format(#list, size[1], size[2], off, over))
+    end
+    rawset(env.UIParent, "GetWidth", nil); rawset(env.UIParent, "GetHeight", nil)
+    -- One alone takes the first place, whatever its number. It stays there while it shows.
+    for _, s in pairs(ui.trackers) do s.shown = false end
+    G.drawTrackers()
+    ui.trackers.path.shown = true; G.drawTracker("path")
+    local f = G.trackerFrames.path
+    local _, _, _, x, y = f:GetPoint(1)
+    check(f.shown and x == -40 and y == -200, "a tracker alone takes the first place: " .. tostring(y))
+    ui.trackers.path.opts = {scale = 2}; G.drawTracker("path")
+    _, _, _, x, y = f:GetPoint(1)
+    check(x == -20 and y == -100, "at twice the size it stands in the same place")
+        -- A title gets smaller letters until it fits beside the buttons.
+    ui.trackers.path.opts = {width = 160, text = 20}
+    rawset(f.title, "GetUnboundedStringWidth", function(self) return #self.text * self.fontSize end)
+    G.drawTracker("path")
+    check(f.title.fontSize == 12 and #f.title.text * 13 > 160 - 8 - 66, "a long title fits its line: " .. tostring(f.title.fontSize))
+    ui.trackers.path.opts.width = 420; G.drawTracker("path")
+    check(f.title.fontSize == 16, "with room it is as tall as its bar allows")
+    rawset(f.title, "GetUnboundedStringWidth", nil)
+    -- A name too long to stand beside its pill keeps its line, and the pill goes under it.
+    local def, lines = G.TRACKER_BY.path, G.TRACKER_BY.path.lines
+    def.lines = function() return {{"Wondermammow", "red", card = {name = "Wondermammow", sub = "0 kills", chip = "Kill on sight", red = true}}} end
+    ui.trackers.path.opts = {width = 230, text = 20, cards = true}
+    G.drawTracker("path")
+    local chip, line = f.cards[1].chip, f.lines[1]
+    rawset(chip, "GetStringWidth", function() return 110 end)
+    rawset(line, "GetUnboundedStringWidth", function(self) return #self.text * 9 end)
+    G.drawTracker("path"); local low = f.height
+    check(chip:GetPoint(1) == "BOTTOMRIGHT" and line.width == 230 - 12 - 10 and line.text == "Wondermammow", "the pill stands under a long name")
+    ui.trackers.path.opts.width = 420; G.drawTracker("path")
+    check(chip:GetPoint(1) == "RIGHT" and f.height == low - 26, "and beside it when there is room")
+    rawset(line, "GetUnboundedStringWidth", nil); rawset(chip, "GetStringWidth", nil)
+    def.lines = lines
+    for k in pairs(ui.trackers) do ui.trackers[k] = kept[k] end
+    ui.trackersOff = on
+    for _, t in pairs(G.trackerFrames) do t.placedAt, t.freeAt = "", nil end
+    G.drawTrackers()
+    -- /bl setup backup.
+    local saved = ns.copyTable(db.settingsBackups or {})
+    check(G.slash.setup("backup") == true and env.printed[#env.printed]:find("Your settings are backed up", 1, true), "/bl setup backup makes a backup")
+    env.UIParent.width, env.UIParent.height, env.geometry = W, H, nil
+end
+do
     -- Wars and the Black List (0.83.0): declared with three seals, counted from the kill reports.
     local RP, rdb, vdb, vns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, vigil.ns
     local now = vigil.env.time()
