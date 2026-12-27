@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.262.0
+- **Unfinished business works in practice.** For Inner Council, as before. Your practice character tells the practice guild its list, and switching it off takes the list away.
+- In practice the list is the one for the level of the practice dungeon run, not for your own level.
+
 ## 0.261.0
 - **Practice mode covers ten smaller gaps.** For Inner Council, as before. Nothing in practice reaches the guild or your own records.
 - `/bl practice heard [name]` now also lists what that practice guildmate was told: each alert, and each question that would have opened.

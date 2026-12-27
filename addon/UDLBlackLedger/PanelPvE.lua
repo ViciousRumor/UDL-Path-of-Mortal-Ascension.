@@ -2641,10 +2641,11 @@ function G.unDraw()
     if G.nav and (G.nav.view == "runs" or not G.nav.view) and frame:IsShown() then pcall(refresh) end
 end
 function G.unOnline(name) return G.gatherOnline(name) end
-function G.unList(all) return ns.unfinList(db, G.unLevel(), all) end
+-- 0.262.0: a practice character is the level every practice run is made for, so its list is told to the practice guild.
+function G.unList(all) return ns.unfinList(db, G.practiceSends() and not G.unSampleLevel and G.mdLevel() or G.unLevel(), all) end
 -- Tell the guild your list when it changed. Private, or hidden entries, are never sent.
 function G.unTell(force)
-    if not G.unOn() or G.unSample or G.practice or not (courier and roster[me]) then return end
+    if not G.unOn() or G.unSample or G.practice and not G.practiceSends() or not (courier and roster[me]) then return end
     local b, now = ns.unfinBook(db), time()
     local list = b.private and {} or G.unList()
     local json = ns.buildUnfinished(me, list, G.serverNow())
@@ -2753,7 +2754,7 @@ end
 -- 0.255.0 (Decide 228): off means nobody sees it. With the switch off, the guild is told once to drop your list.
 -- Inside an instance the message waits, as all guild messages do. Back on, the list is shared again as before.
 function G.unOffTell()
-    if G.unSample or G.practice or not (courier and roster[me]) then return end
+    if G.unSample or G.practice and not G.practiceSends() or not (courier and roster[me]) then return end
     local b = ns.unfinBook(db)
     local json = ns.buildUnfinished(me, {}, G.serverNow())
     local empty = json:gsub('"at":%d+', "")
@@ -2770,7 +2771,7 @@ function G.unTickNow()
     if (G.unTickAt or 0) > time() - 10 then return end
     G.unTickAt = time()
     ns.unfinTrim(db, time(), G.serverNow())
-    if G.practice then return end
+    if G.practice and not G.practiceSends() then return end
     if ns.unfinSeed(db, me) > 0 then G.unDraw() end
     pcall(G.unTell)
 end
