@@ -5686,7 +5686,7 @@ function G.formBands()
     local w, list, mine = G.wbWidgets, ns.openWarbands(db), ns.warbandOf(db, me)
     for i = 2, 6 do w[i]:SetShown(mine == nil) end
     w[7]:SetShown(#list > 1); w[8]:SetShown(mine == nil and #list > 0)
-    w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil)
+    w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil or ns.warbandWaits(db, me) ~= nil)
 end
 -- The week's three grounds, one list after the other.
 function G.groundsPress(got)

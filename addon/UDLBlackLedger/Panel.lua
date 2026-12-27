@@ -3258,11 +3258,13 @@ G.wbWidgets = {G.wbList, G.wbName, G.wbName.label,
     action(views.battlegrounds, 0, 110, "Role: Damage", function() G.wbRoleNext(); refresh() end),
     action(views.battlegrounds, 114, 60, "Join", function()
         local w = G.wbSelected(); assert(w, "No warband to join")
+        -- 0.253.0: a second Join put you at the end of the waiting list.
+        assert(ns.warbandWaits(db, me) ~= w, "You are on the waiting list already. Leave takes you off it")
         G.wbSend(ns.buildWarbandMove(me, w.id, "join", G.wbRoleNow(), time()))
-        return "You are in " .. w.name .. "."
+        return ns.warbandWaits(db, me) == w and w.name .. " is full. You are on its waiting list" or "You are in " .. w.name .. "."
     end),
     action(views.battlegrounds, 178, 60, "Leave", function()
-        local w = ns.warbandOf(db, me); assert(w, "You are in no warband")
+        local w = ns.warbandOf(db, me) or ns.warbandWaits(db, me); assert(w, "You are in no warband")
         G.wbSend(ns.buildWarbandMove(me, w.id, "leave", nil, time()))
         return "You left " .. w.name .. "."
     end)}

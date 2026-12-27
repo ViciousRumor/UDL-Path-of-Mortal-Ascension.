@@ -7447,8 +7447,13 @@ function G.qpTick()
         G.qpSayAt, G.qpOffAt = nil, nil
         G.qpDraw()
     end
+    -- 0.253.0: after a reload the wait is told on. One that nobody was told of for 20 minutes is over.
+    if b.mine and not G.qpSayAt then
+        if now - (b.mine.said or b.mine.since) > ns.QUEUE_KEEP then b.mine = nil; G.qpDraw() else G.qpSayAt = time() end
+    end
     if G.qpSayAt and time() >= G.qpSayAt then
         G.qpSayAt = b.mine and time() + ns.QUEUE_AGAIN or nil
+        if b.mine then b.mine.said = now end
         if b.mine and not b.private then G.qpSend("wait", b.mine) elseif G.qpOffAt then G.qpSend("off") end
         G.qpOffAt = nil
     end
@@ -7537,14 +7542,16 @@ function G.qpOwnRow()
     if not mine and G.groupSize() > 0 then return nil end
     return {mine and ("You wait alone for %s. Select to change it"):format(mine.bg) or ns.queueBook(G.qpDb()).last and ("Waiting alone again? Select for %s"):format(ns.queueBook(G.qpDb()).last) or "Waiting alone for a battleground? Select to say which", nil, "qpset:"}
 end
+-- Hidden takes your wait back from the guild. Shared again tells it at once.
+function G.qpHide()
+    local b = ns.queueBook(db)
+    if not b.private and b.mine then G.qpSend("off") end
+    b.private = not b.private or nil
+    if b.mine then G.qpSayAt = time() end
+    G.qpDraw()
+end
 function G.qpSettings()
-    G.settingChoice("Queue partner", "Shared", function()
-        local b = ns.queueBook(db)
-        if not b.private and b.mine then G.qpSend("off") end
-        b.private = not b.private or nil
-        if b.mine then G.qpSayAt = time() end
-        G.qpDraw()
-    end, function() return "Members waiting alone for the same battleground hear of each other", ns.queueBook(db).private and "Hidden" or "Shared" end)
+    G.settingChoice("Queue partner", "Shared", G.qpHide, function() return "Members waiting alone for the same battleground hear of each other", ns.queueBook(db).private and "Hidden" or "Shared" end)
 end
 function G.qpCmd(rest)
     local word = tostring(rest or ""):lower():match("^%s*(.-)%s*$")
@@ -7555,8 +7562,7 @@ function G.qpCmd(rest)
     end
     if word == "off" then return G.qpSet(nil) end
     if word == "hide" then
-        ns.queueBook(db).private = not ns.queueBook(db).private or nil
-        G.qpSend("off"); G.qpDraw()
+        G.qpHide()
         return ns.queueBook(db).private and "Your queue is hidden, and you hear of nobody" or "Guildmates waiting for the same battleground are told"
     end
     return G.qpSet(assert(ns.queueGround(word), "Say warsong, arathi, alterac, hide or off"))

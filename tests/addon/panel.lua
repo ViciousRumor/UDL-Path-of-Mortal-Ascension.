@@ -15545,6 +15545,1920 @@ do
     G.vwSample, G.qpSample = nil, nil
     check(G.moreCheckLine():find("by hand", 1, true), "a line in the check")
 end
+do
+    -- 0.253.0: battlegrounds and organized PvP, read line by line.
+    local function pe(c) return c.ns.panelEnv, c.ns.panelEnv.G, c.env.UDLBlackLedgerCharDB end
+    local ve, VG, vdb = pe(vigil)
+    local me2, MG, mdb = pe(morth)
+    local re, RG, rdb = pe(rumor)
+    local ns = vigil.ns
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        kept[c] = {d.tourneys, d.warbands, d.queue, d.guildBattles, d.events, d.attendance, c.env.game.kind, c.env.game.inInstance, c.ns.panelEnv.G.alert, c.ns.panelEnv.G.groupSize, c.ns.panelEnv.G.qpSayAt}
+        d.tourneys, d.warbands, d.queue, d.guildBattles = nil, nil, nil, nil
+        c.env.game.kind, c.env.game.inInstance = "none", false
+        for _, k in ipairs({"duels", "warbands", "queuepartner", "guildbattles"}) do ns.setFeature(d.ui, k, true) end
+    end
+    local heard = {}
+    VG.alert = function(key, t) heard[#heard+1] = key .. ": " .. t end
+    MG.alert, RG.alert = VG.alert, VG.alert
+    local R = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Grave = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local now = clock
+
+    -- Queue partner: the wait goes on after a reload, and Shared tells it again.
+    VG.groupSize = function() return 0 end
+    local sent, cast = {}, ve.courier.broadcast
+    ve.courier.broadcast = function(json) local r = ns.decode(json); if r.schema == "udl.queue-wait" then sent[#sent+1] = r.kind end end
+    VG.qpSet("Warsong Gulch"); VG.qpSayAt = 0; VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "you say that you wait: " .. table.concat(sent, ","))
+    VG.qpSayAt = nil; clock = clock + 60; VG.qpTick()
+    check(table.concat(sent, ",") == "wait,wait" and vdb.queue.mine, "after a reload the wait is told on")
+    sent = {}; VG.qpCmd("hide"); VG.qpTick()
+    check(table.concat(sent, ",") == "off" and vdb.queue.private, "hidden: taken back")
+    sent = {}; check(VG.qpCmd("hide"):find("are told", 1, true), "shared again"); VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "shared again is told at once: " .. table.concat(sent, ","))
+    sent = {}; VG.qpSayAt = nil; clock = clock + ns.QUEUE_KEEP + 1; VG.qpTick()
+    check(#sent == 0 and not vdb.queue.mine, "a wait nobody was told of for 20 minutes is over")
+    ve.courier.broadcast = cast
+
+    -- Warbands: the waiting list.
+    local full = ns.decode(ns.buildWarband("Morth", "Night Fangs", "Any", 5, 0, clock))
+    ns.receiveWarband(vdb, full, "Morth", R, clock)
+    local w = vdb.warbands[full.id]
+    for i = 1, 4 do w.members[#w.members+1] = {name = "Mate" .. i, role = "Damage"} end
+    VG.openView("battlegrounds")
+    local join, leave = VG.wbWidgets[9], VG.wbWidgets[10]
+    check(join.shown and not leave.shown, "you may join")
+    join:GetScript("OnClick")(join)
+    check(#w.waiting == 1 and ve.status:GetText():find("full. You are on its waiting list", 1, true), "a full warband says that you wait: " .. tostring(ve.status:GetText()))
+    ns.receiveWarband(vdb, ns.decode(ns.buildWarbandMove("Bone", w.id, "join", "Damage", clock)), "Bone", R, clock)
+    join:GetScript("OnClick")(join)
+    check(w.waiting[1].name == "Vigil" and w.waiting[2].name == "Bone", "a second Join keeps your place")
+    check(leave.shown, "you can leave the waiting list")
+    leave:GetScript("OnClick")(leave)
+    check(#w.waiting == 1 and w.waiting[1].name == "Bone" and #w.members == 5, "and you are off it")
+
+    for c, k in pairs(kept) do
+        local G = c.ns.panel
+        G.alert, G.questInvite, c.env.game.inInstance, c.env.game.kind = k.alert, k.invite, k.inside, k.kind
+        c.env.UDLBlackLedgerCharDB.cap, G.capPaid = nil, nil
+        G.askDone("queue")
+    end
+end
+
+do
+    -- 0.152.0: Nobody left out (Left.lua), rule by rule.
+    local ns = rumor.ns
+    local r = {Duskhelm = {rank = "Inner Council"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Vigil = {rank = "Squire"}, Ghoul = {rank = "Recruit"}}
+    -- The new member's own count.
+    local own = {}
+    check(not ns.leftNote(own, "Squire", "2026-01-01"), "only Recruits and Initiates count their days")
+    ns.leftNote(own, "Recruit", "2026-01-01"); ns.leftNote(own, "Recruit", "2026-01-01"); ns.leftNote(own, "Recruit", "2026-01-05")
+    local m = ns.leftNote(own, "Recruit", "2026-01-08")
+    check(m.days == 3 and not m.grouped and ns.leftNote(own, "Recruit", "2026-01-08", true).grouped == "2026-01-08", "days online, and the day they played with a guildmate")
+    check(not ns.leftNote(own, "Recruit", "2026-01-16"), "the count ends after 14 days")
+    -- Who keeps it.
+    local d = {}
+    local function hear(db, me, from, mm, mentor, at, by) return ns.receiveNewcomer(db, ns.decode(ns.buildNewcomer(by or from, mm, mentor, at or 100)), from, me, r) end
+    check(hear(d, "Morth", "Bone", {days = 3}, "") == "newcomer" and not hear({}, "Vigil", "Bone", {days = 3}, "") and hear({}, "Vigil", "Bone", {days = 3}, "Vigil"), "Knights, Inner Council and the Mentor keep it, others do not")
+    check(not hear({}, "Bone", "Bone", {days = 3}, "") and not hear({}, "Morth", "Bone", {days = 3}, "", 100, "Ghoul") and not hear(d, "Morth", "Bone", {days = 9}, "", 50), "never the member, never for another, nothing older")
+    -- The state, day by day.
+    check(not ns.leftState(d, "Bone", nil, "2026-01-08") and not ns.leftState(d, "Bone", "2026-01-01", "2026-01-16"), "only in the first 14 days of a member seen joining")
+    check(ns.leftState(d, "Ghoul", "2026-01-01", "2026-01-10") == "unknown" and ns.leftText("unknown", 9) == "New, day 10. Not enough information", "without a Black Ledger there is not enough information")
+    check(ns.leftState(d, "Bone", "2026-01-01", "2026-01-07") == "early" and ns.leftState(d, "Bone", "2026-01-01", "2026-01-08") == "alone", "alone after 7 days and 3 days online")
+    d.left.members.bone.days = 2
+    check(ns.leftState(d, "Bone", "2026-01-01", "2026-01-12") == "early", "not with fewer days online")
+    d.left.members.bone.days, d.left.members.bone.grouped = 5, "2026-01-03"
+    check(ns.leftState(d, "Bone", "2026-01-01", "2026-01-12") == "grouped", "nor after a group with a guildmate")
+    -- Who hears it.
+    check(ns.leftFor({mentor = "Vigil"}, "Vigil", "Squire") and ns.leftFor({mentor = "Vigil"}, "Morth", "Knight") and not ns.leftFor({mentor = "Vigil"}, "Duskhelm", "Inner Council"), "the Mentor and Knights")
+    check(ns.leftFor({}, "Duskhelm", "Inner Council") and not ns.leftFor({}, "Morth", "Knight"), "Inner Council when there is no Mentor")
+    -- Inner Council's days: the newest change stands, whoever made it.
+    local function rule(from, w, o, a, at) local j = ns.buildLeftRule(from, {watch = w, online = o, after = a}, at); return ns.receiveLeftRule(d, j, ns.decode(j), from, r) end
+    check(not rule("Morth", 21, 2, 5, 10) and not rule("Duskhelm", 13, 2, 5, 10) and rule("Duskhelm", 21, 2, 5, 10) == "newcomer-rule" and not rule("Duskhelm", 14, 3, 7, 9) and ns.leftRule(d).watch == 21, "Inner Council only, from the listed numbers, and never an older one")
+    -- A take is not kept by the member, nor by those who never hear of it.
+    local function take(db, me, from) local j = ns.buildLeftTake(from, "Bone", 100); return ns.receiveLeftTake(db, j, ns.decode(j), from, me, r) end
+    check(take(d, "Morth", "Duskhelm") == "newcomer-take" and not take(d, "Morth", "Vigil") and not take({}, "Bone", "Duskhelm") and not take({}, "Vigil", "Duskhelm"), "the first take stands, and the new member never hears of it")
+
+    -- In game: Bone is new, and Rumor and Grave are Inner Council.
+    local bdb, alerts, invited, said, kept = bone.env.UDLBlackLedgerCharDB, {}, {}, {}, {}
+    local RP, GP, BP, MP = rumor.ns.panel, grave.ns.panel, bone.ns.panel, morth.ns.panel
+    for _, c in ipairs({rumor, grave, bone, morth}) do
+        local G, x = c.ns.panel, c.env.UDLBlackLedgerCharDB
+        kept[c] = {alert = G.alert, invite = G.questInvite, inside = c.env.game.inInstance, kind = c.env.game.kind, joined = x.joinedOn, chat = c.env.SendChatMessage, mates = G.groupGuildmates}
+        x.left, x.joinedOn = nil, {bone = {name = "Bone", day = c.ns.shiftDay(G.today(), -8)}}
+        c.env.game.inInstance, c.env.game.kind = false, "none"
+        c.ns.setFeature(x.ui, "leftout", true)
+        G.alert = function(key, text) alerts[#alerts+1] = c.name .. " " .. key .. ": " .. text end
+        G.questInvite = function(name) invited[#invited+1] = c.name .. " " .. name; return "Invited " .. name end
+        c.env.SendChatMessage = function(text) said[#said+1] = text end
+        G.groupGuildmates = function() return {} end
+        G.leftAt, G.leftSent, G.leftAsks = nil, nil, nil
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    local mentor = bdb.mentor
+    bdb.mentor = nil
+    bdb.left = {mine = {from = BP.today(), last = "", days = 3}}
+    check(RP.leftNoteText("Bone"):find("Not enough information", 1, true) and not RP.leftWaits("Bone"), "not called left out before their addon speaks")
+    BP.leftTick(); network()
+    check(rumor.env.UDLBlackLedgerCharDB.left.members.bone.days == 4, "their own addon says the days")
+    RP.leftAt, GP.leftAt, MP.leftAt = nil, nil, nil
+    RP.leftTick(); GP.leftTick(); MP.leftTick()
+    local all = table.concat(alerts, "\n")
+    check(all:find("Rumor leftout: Bone", 1, true) and all:find("Grave leftout: Bone", 1, true) and not all:find("Morth", 1, true) and not all:find("Bone leftout", 1, true), "no Mentor: Inner Council hears it, and never the member")
+    check(RP.askNow and RP.askNow.buttons[1][1] == "Invite" and RP.askNow.buttons[2][1] == "Whisper" and not BP.leftNoteText("Bone"), "Invite and Whisper, and nothing on the member's own line")
+    alerts = {}
+    RP.leftAt = nil; RP.leftTick()
+    check(#alerts == 0, "once")
+    RP.openView("roster"); RP.rosterOpen.Bone = true; rumor.ns.panelEnv.refresh()
+    local shown
+    for _, row in ipairs(RP.rosterRows) do if row.leftA and row.leftA:IsShown() then shown = row.member end end
+    check(shown == "Bone", "the open line on the Roster has both buttons")
+    check(RP.askNow.buttons[1][2]() == "Invited Bone" and invited[1] == "Rumor Bone", "the click invites"); network()
+    check(not GP.askNow and not GP.leftWaits("Bone") and GP.leftNoteText("Bone"):find("Rumor is on it", 1, true) and not pcall(GP.leftTake, "Bone", "invite"), "and it clears for the others")
+    check(#said == 0 and not (bdb.left.taken and next(bdb.left.taken)), "never in chat, and never on the new member's side")
+    -- Two of Inner Council change the days. The newest stands.
+    local a = RP.leftSetRule("after"); network(); clock = clock + 5
+    check(GP.leftSetRule("after") == grave.ns.cycleNext(ns.LEFT_STEPS.after, a), "the second change starts from the first"); network()
+    check(ns.leftRule(rumor.env.UDLBlackLedgerCharDB).after == ns.leftRule(grave.env.UDLBlackLedgerCharDB).after and not pcall(MP.leftSetRule, "after"), "both follow the newest, and a Knight cannot")
+    for c, k in pairs(kept) do
+        local G, x = c.ns.panel, c.env.UDLBlackLedgerCharDB
+        G.alert, G.questInvite, G.groupGuildmates, c.env.game.inInstance, c.env.game.kind, x.joinedOn, c.env.SendChatMessage, x.left = k.alert, k.invite, k.mates, k.inside, k.kind, k.joined, k.chat, nil
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    bdb.mentor = mentor
+end
+
+do
+    -- 0.152.0: both in practice, with one player.
+    local RP, env = rumor.ns.panel, rumor.env
+    env.SlashCmdList.UDLBLACKLEDGER("practice")
+    env.SlashCmdList.UDLBLACKLEDGER("practice duskhelm")
+    local function step(word) local ok, why = RP.practiceSlash(word); check(ok, tostring(why)); return tostring(why) end
+    check(step("capped"):find("Step 1", 1, true) and RP.capHand() and #RP.capRows(9) >= 2, "practice: the tick, and who to ask")
+    check(step("capped"):find("will queue", 1, true) and RP.capRows(9)[1][4] == "Invite", "a yes")
+    check(step("capped"):find("5 bonus Souls", 1, true), "a match lost still pays")
+    check(step("capped"):find("asks you", 1, true) and RP.capYes(RP.askNow and RP.askNow.line:match("^(%S+)")), "and being asked")
+    for _, want in ipairs({"Not enough information", "too early", "Invite or Whisper", "cleared for you", "Nothing more"}) do check(step("newcomer"):find(want, 1, true), "practice newcomer: " .. want) end
+    env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.153.0: Debt of Mercy (Mercy.lua), rule by rule.
+    local ns = vigil.ns
+    local r = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}}
+    local NOW, DAY = 1766361600, ns.timestamp(1766361600):sub(1, 10)
+    local d = {}
+    local function give(from, enemy, why, at, now, by) local j = ns.buildMercy(by or from, enemy, why, "Mage", at); return ns.receiveMercy(d, j, ns.decode(j), from, r, now or NOW, DAY) end
+    local function stop(from, enemy, at, now, by) local j = ns.buildMercyEnd(by or from, enemy, at); return ns.receiveMercy(d, j, ns.decode(j), from, r, now or NOW, DAY) end
+    local function on(enemy, now) return ns.mercyOn(d, enemy, now or NOW, DAY) end
+    check(#ns.MERCY_REASONS == 3 and ns.MERCY_REASONS[1] == "Let me live" and ns.MERCY_REASONS[2] == "Helped me" and ns.MERCY_REASONS[3] == "Fair fight", "three reasons")
+    check(give("Bone", "Ashford", "Shared a campfire", NOW - 100) == "mercy" and on("ashford").by == "Bone", "any member may spare, with a reason of their own")
+    check(ns.mercyLine(on("Ashford"), NOW) == "Spared by Bone: Shared a campfire. 23 h left" and ns.mercyLeft(on("Ashford"), NOW + 86400 - 700) == "10 min left", "who, why and the time left")
+    check(not on("Ashford", NOW - 100 + 86400), "over after 1 day")
+    check(not give("Bone", "Coldwell", "", NOW) and not give("Bone", "Coldwell", "x", NOW, nil, "Morth") and not give("Nobody", "Coldwell", "x", NOW) and not give("Bone", "Coldwell", "x", NOW + 900) and not give("Bone", "Coldwell", "x", NOW - 86400), "a reason, one's own word, a member, and a date within the day")
+    -- Three at a time.
+    give("Bone", "Coldwell", "Fair fight", NOW - 90); give("Bone", "Dunmoor", "Fair fight", NOW - 80)
+    check(not give("Bone", "Eastman", "Fair fight", NOW - 70) and give("Vigil", "Eastman", "Fair fight", NOW - 70) == "mercy" and #ns.mercyList(d, NOW, DAY) == 4, "3 at a time for each member")
+    -- Who may take one back.
+    check(not ns.mercyMayEnd(on("Ashford"), "Vigil", "Squire") and ns.mercyMayEnd(on("Ashford"), "Bone", "Recruit") and ns.mercyMayEnd(on("Ashford"), "Morth", "Knight") and ns.mercyMayEnd(on("Ashford"), "Rumor", "Inner Council"), "the giver, Knights and Inner Council")
+    stop("Vigil", "Ashford", NOW - 60)
+    check(on("Ashford"), "another member's word ends nothing")
+    check(stop("Bone", "Ashford", NOW - 60) == "mercy-end" and not on("Ashford"), "the giver's does")
+    check(not give("Bone", "Ashford", "Shared a campfire", NOW - 100) and not on("Ashford"), "the old mark cannot come back")
+    check(give("Bone", "Ashford", "Again", NOW - 50) == "mercy" and stop("Morth", "Ashford", NOW - 40) == "mercy-end", "a new one can, and a Knight ends it")
+    check(stop("Rumor", "Coldwell", NOW - 40) == "mercy-end" and not on("Coldwell"), "so does Inner Council")
+    -- An end that arrives before its mark, as catch-up may bring them.
+    stop("Morth", "Fenwick", NOW - 20)
+    check(not give("Vigil", "Fenwick", "Helped me", NOW - 30) and give("Vigil", "Fenwick", "Helped me", NOW - 10) == "mercy", "an end that comes first still counts, by its date")
+    -- Kill on Sight, the Black List and an open bounty.
+    ns.guildWar(d).kos.Gray = {by = "Morth", note = "", at = NOW}
+    check(not give("Vigil", "Gray", "x", NOW) and ns.mercyBlocked(d, "gray", NOW, DAY) == "is on Kill on Sight", "nobody on Kill on Sight")
+    ns.guildWar(d).kos.Fenwick = {by = "Morth", note = "", at = NOW}
+    check(not on("Fenwick"), "and one added later is no longer spared")
+    ns.guildWar(d).kos.Fenwick = nil
+    local black = ns.onBlacklist
+    ns.onBlacklist = function(_, n) return n:lower() == "harrow" and {name = "Harrow"} or nil end
+    check(not give("Vigil", "Harrow", "x", NOW) and ns.mercyBlocked(d, "Harrow", NOW, DAY) == "is on the Black List", "nobody on the Black List")
+    ns.onBlacklist = black
+    d.bounties = {b1 = {status = "Open", target = "Irons", expiresOn = "2099-01-01", placedAt = "2025-01-01"}}
+    check(not give("Vigil", "Irons", "x", NOW) and ns.mercyBlocked(d, "Irons", NOW, DAY) == "has an open bounty", "nobody with an open bounty")
+    d.bounties = nil
+    -- A kill on a member ends it, only in the open world and with the killer known.
+    local function death(enemy, extra) local x = {kind = "death", enemy = enemy, guess = 0, stamp = NOW}; for k, v in pairs(extra or {}) do x[k] = v end; return ns.mercyEvent(d, x, "Morth", NOW) end
+    check(not death("Dunmoor", {bg = 1}) and not death("Dunmoor", {inst = 1}) and not death("Dunmoor", {duel = 1}) and not death("Dunmoor", {guess = 1}) and not death("Dunmoor", {kind = "kill"}) and not death("Dunmoor", {stamp = NOW - 500}) and on("Dunmoor"), "not a battleground, a duel, a guess, our own kill or one before the mark")
+    check(death("Dunmoor") and not on("Dunmoor") and not give("Bone", "Dunmoor", "Fair fight", NOW - 80), "a kill on a member ends it at once, for good")
+    -- What is sent to someone who comes online.
+    local mine = ns.myMercyRecords(d, "Bone", NOW)
+    local ends, marks = 0, 0
+    for i, j in ipairs(mine) do local x = ns.decode(j); check(x.by == "Bone", "only in one's own name"); if x.schema == "udl.mercy-end" then ends = ends + 1; check(marks == 0, "ends go first") else marks = marks + 1 end end
+    check(ends == 4 and marks == 0, "the giver sends every end of their marks, a Knight's too: " .. ends)
+    -- The nameplate: its own mark, not green, and the strike number stays.
+    local k = ns.MARK_KIND.spared
+    local c = ns.markConf({}, "spared")
+    check(k and k.icon == "raid5" and c.tint == "none" and c.size == 22 and c.place == "above" and c.on, "a mark of its own, the Moon, with no tint")
+    ns.kosBook(d)
+    check(ns.plateKinds(d, "Eastman", NOW, DAY, {})[1] == "spared" and ns.plateKinds(d, "Eastman", NOW, DAY, {spared = false})[1] ~= "spared", "shown while the switch is on")
+
+    -- In game, between Vigil, Morth and Rumor.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local kept, alerts, spoken, target = {}, {}, {}, nil
+    for _, x in ipairs({vigil, morth, rumor}) do
+        local G = x.ns.panel
+        kept[x] = {alert = G.alert, enemy = G.enemyIn, inside = x.env.game.inInstance, kind = x.env.game.kind, chat = x.env.SendChatMessage}
+        x.env.UDLBlackLedgerCharDB.mercy = nil
+        x.env.game.inInstance, x.env.game.kind = false, "none"
+        x.ns.setFeature(x.env.UDLBlackLedgerCharDB.ui, "mercy", true)
+        G.alert = function(key, text) alerts[#alerts+1] = x.name .. " " .. key .. ": " .. text end
+        G.enemyIn = function() if target then return target, "Mage", "Silver Oath" end end
+        x.env.SendChatMessage = function(t) spoken[#spoken+1] = t end
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    local vdb, mdb, rdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    check(not pcall(VP.mercyPress, ""), "a target is needed")
+    target = "Emberfall"
+    VP.mercyPress("")
+    check(VP.askNow and #VP.askNow.buttons == 3 and VP.askNow.line:find("Emberfall", 1, true) and not VP.mercyGet("Emberfall"), "three reasons to choose from, and nothing before the click")
+    VP.askNow.buttons[2][2](); network()
+    check(MP.mercyGet("Emberfall").why == "Helped me" and MP.mercyGet("Emberfall").by == "Vigil" and table.concat(alerts, "\n"):find("Morth mercy: Vigil spares Emberfall", 1, true), "the guild sees it")
+    check(not pcall(MP.mercyPress, "Let me live"), "not twice")
+    local tip = {}
+    local enemyUnit = morth.env.UnitIsEnemy
+    morth.env.UnitIsEnemy = function() return true end
+    MP.enemyTooltip({AddLine = function(_, l) tip[#tip+1] = l end}, "target")
+    morth.env.UnitIsEnemy = enemyUnit
+    check(tip[1] and tip[1]:find("^Spared by Vigil: Helped me%. 2[34] h left$"), "on the tooltip: " .. tostring(tip[1]))
+    MP.openView("worldpvp"); VP.openView("worldpvp")
+    local row
+    for _, l in ipairs(MP.mercyRows()) do if l:find("Emberfall", 1, true) then row = l end end
+    local fn, name = MP.mercyRowClick(row)
+    check(fn and name == "Take back" and VP.mercyRowClick(row), "a Knight and the giver have Take back")
+    check(not bone.ns.panel.mercyRowClick(row), "others do not")
+    fn(); network()
+    check(not VP.mercyGet("Emberfall") and not RP.mercyGet("Emberfall"), "taken back for all")
+    alerts = {}
+    VP.mercyTell(); MP.mercyTell(); network()
+    check(not VP.mercyGet("Emberfall") and not MP.mercyGet("Emberfall"), "and catch-up does not bring it back")
+    check(pcall(VP.mercyPress, "He waved first") and VP.mercyGet("Emberfall").why == "He waved first", "a typed reason, on a new mark"); network()
+    check(RP.mercyGet("Emberfall"), "heard by all")
+    -- A member attacks: nothing is lost, and nobody is told.
+    local souls, said = ns.souls(vdb).held, #spoken
+    local at = VP.serverNow()
+    local ok = ns.noteWarEvent(vdb, {kind = "kill", enemy = "Emberfall", at = ns.timestamp(at), week = "2026-01"}, "Vigil", at)
+    check(ok and ns.souls(vdb).held == souls and #spoken == said and VP.mercyGet("Emberfall"), "attacking them costs nothing and tells nobody")
+    -- They kill a member.
+    alerts = {}
+    clock = clock + 60
+    at = VP.serverNow()
+    ns.noteWarEvent(vdb, {kind = "death", enemy = "Emberfall", guess = 0, stamp = at, guild = "Silver Oath", at = ns.timestamp(at + 1), week = "2026-01", zone = "Arathi Highlands"}, "Morth", at)
+    check(not VP.mercyGet("Emberfall") and table.concat(alerts, "\n"):find("Vigil mercyover: Emberfall killed Morth. The mercy of Vigil is over", 1, true), "over at once, and said")
+    check(ns.kosFind(vdb, "Emberfall") and not pcall(VP.mercyPress, "x"), "Kill on Sight takes over")
+    target = "Fairchild"
+    vigil.env.game.inInstance, vigil.env.game.kind = true, "party"
+    check(not pcall(VP.mercyPress, "x"), "open world only")
+    vigil.env.game.inInstance, vigil.env.game.kind = false, "none"
+    ns.setFeature(vdb.ui, "mercy", false)
+    check(not pcall(VP.mercyPress, "x") and #VP.mercyRows() == 0 and not VP.mercyGet("Emberfall"), "the switch turns it off")
+    ns.setFeature(vdb.ui, "mercy", true)
+    for x, k2 in pairs(kept) do
+        local G = x.ns.panel
+        G.alert, G.enemyIn, x.env.game.inInstance, x.env.game.kind, x.env.SendChatMessage = k2.alert, k2.enemy, k2.inside, k2.kind, k2.chat
+        x.env.UDLBlackLedgerCharDB.mercy = nil
+        if G.askNow then G.askDone(G.askNow.key) end
+    end
+    -- In practice, with one player.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    for i, want in ipairs({"you spare Emberlock", "spares Ashford", "is on Kill on Sight", "took Emberlock's mercy back", "The mercy ended at once"}) do
+        local good, why = RP.practiceSlash("spare")
+        check(good and tostring(why):find(want, 1, true), "practice step " .. i .. ": " .. tostring(why))
+        if i == 1 then check(RP.mercyGet("Emberlock") and RP.mkKindFor(RP.PRACTICE_UNIT) == "spared", "the mark is on the nameplate") end
+    end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.154.0: Favor and Souls by member (Tally.lua), rule by rule.
+    local ns = vigil.ns
+    local r = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}}
+    local d = {}
+    local function hear(from, t, private, at, all, by) return ns.receiveTotals(d, ns.decode(ns.buildTotals(by or from, t, private, at)), from, "Vigil", r, 1000, all) end
+    check(hear("Bone", {held = 12, earned = 12}, false, 900) == "totals" and ns.tallyLine(ns.tallyOf(d, "Bone", "Vigil")) == "No Favor, 12 Souls", "a Recruit has Souls and no Favor")
+    check(hear("Morth", {favor = 240, target = 500, held = 455, earned = 610}, false, 900) and ns.tallyLine(ns.tallyOf(d, "Morth", "Vigil")) == "240 of 500 Favor, 455 Souls", "Favor against its target, and Souls held")
+    check(not hear("Morth", {held = 1, earned = 1}, false, 800) and not hear("Morth", {held = 1, earned = 1}, false, 950, false, "Bone") and not hear("Nobody", {held = 1, earned = 1}, false, 950) and not hear("Vigil", {held = 1, earned = 1}, false, 950) and not hear("Morth", {held = 1, earned = 1}, false, 2000), "nothing old, for another, from outside, your own or dated ahead")
+    check(hear("Morth", {favor = 250, target = 500, held = 455, earned = 610}, true, 950, false) == "totals" and ns.tallyLine(ns.tallyOf(d, "Morth", "Vigil")) == "Favor private, 455 Souls" and not d.tally.members.morth.favor, "private Favor is not kept by others, and Souls stay in sight")
+    check(hear("Morth", {favor = 250, target = 500, held = 455, earned = 610}, true, 960, true) and ns.tallyOf(d, "Morth", "Vigil", true).favor == 250 and not ns.tallyOf(d, "Morth", "Vigil", false).favor, "Inner Council and Mentors see them")
+    check(select(2, ns.tallyOf(d, "Rumor", "Vigil")) == "not shared", "nothing heard is said so")
+    check(ns.tallySeesAll("Inner Council") and ns.tallySeesAll("Knight", true) and not ns.tallySeesAll("Knight", false) and not ns.tallySeesAll("Squire"), "everyone: Inner Council, and a Mentor")
+    for i = 1, 9 do check(ns.tallyFollow(d, "Member" .. i), "follow " .. i) end
+    check(not pcall(ns.tallyFollow, d, "Member10") and ns.tallyFollow(d, "member3") == false and ns.tallyFollow(d, "Member10") and ns.tallyFollows(d, "Member10"), "9 at most, and one can be dropped")
+    local all = ns.tallyAll(d, "Vigil", r)
+    check(#all == 4 and all[1].name == "Morth" and all[2].name == "Bone" and all[3].name == "Vigil" and all[4].name == "Rumor" and all[4].why == "not shared", "everyone, most Favor first")
+    -- Showing totals changes none.
+    local before = ns.souls(d).held
+    check(before == 0 and not d.credits, "it awards nothing")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local kept = {}
+    for _, x in ipairs({vigil, morth, rumor}) do
+        kept[x] = {inside = x.env.game.inInstance, kind = x.env.game.kind, view = x.env.UDLBlackLedgerCharDB.ui.rosterTally}
+        x.env.UDLBlackLedgerCharDB.tally = nil
+        x.env.game.inInstance, x.env.game.kind = false, "none"
+        x.ns.setFeature(x.env.UDLBlackLedgerCharDB.ui, "tally", true)
+        x.ns.panel.tallyToldAt = nil
+    end
+    local vdb, rdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    VP.tallyTell(true); MP.tallyTell(true); network()
+    local mine = ns.tallyMine(vdb, "Vigil")
+    check(RP.tallyFor("Vigil").held == mine.held and RP.tallyFor("Vigil").favor == mine.favor, "Vigil's own totals reach the guild")
+    check(#VP.tallyRows(10) == 0, "no tracker before you follow someone")
+    VP.tallyFollow("Morth")
+    local rows = VP.tallyRows(10)
+    check(#rows == 2 and rows[1][1]:find("^Vigil: ") and rows[2][1]:find("^Morth: ") and rows[2][4] == "Drop", "you first, then those you follow")
+    check(not pcall(VP.tallyFollow, "Vigil") and not pcall(VP.tallyFollow, "Stranger") and not pcall(VP.tallyMode), "guild members only, and everyone is not for all")
+    MP.tallyShare(); network()
+    check(VP.tallyRows(10)[2][1]:find("^Morth: Favor private, %d+ Souls$") and RP.tallyFor("Morth").private, "private: hidden from Vigil, open to Inner Council")
+    MP.tallyShare(); network()
+    -- Inner Council: the tracker and the Roster show everyone.
+    check(RP.tallyMode():find("everyone", 1, true) and #RP.tallyRows(10) >= 3, "everyone on the tracker")
+    rdb.ui.rosterTally = true
+    RP.openView("roster"); rumor.ns.panelEnv.refresh()
+    check(RP.tallyButton:IsShown() and RP.rosterHeads[5].text:GetText():find("^Favor") and RP.rosterHeads[6].text:GetText():find("^Souls"), "the Roster shows Favor and Souls for everyone")
+    local seen
+    for _, row in ipairs(RP.rosterRows) do if row.member and row.member:find("^Vigil") then seen = row.cells.ledger:GetText() end end
+    check(seen == tostring(mine.held), "Vigil's Souls in their column: " .. tostring(seen))
+    rdb.ui.rosterTally = kept[rumor].view
+    VP.openView("roster"); vigil.ns.panelEnv.refresh()
+    check(not VP.tallyButton:IsShown(), "a Squire has no such button")
+    VP.rosterOpen.Morth = true; vigil.ns.panelEnv.refresh()
+    local follow
+    for _, row in ipairs(VP.rosterRows) do if row.member == "Morth" and row.tallyB and row.tallyB:IsShown() then follow = row.tallyB:GetText() end end
+    check(follow == "Unfollow", "Follow on a member's open line: " .. tostring(follow))
+    VP.rosterOpen.Morth = nil
+    -- A Mentor sees everyone.
+    local wasLeft = vdb.left
+    vdb.left = {members = {bone = {name = "Bone", days = 1, mentor = "Vigil", at = 1}}, taken = {}, told = {}}
+    check(VP.tallySeesAll(), "a Mentor sees everyone")
+    vdb.left = wasLeft
+    ns.setFeature(vdb.ui, "tally", false)
+    check(#VP.tallyRows(10) == 0 and not VP.tallyText("Morth") and not pcall(VP.tallyFollow, "Morth"), "the switch turns it off")
+    ns.setFeature(vdb.ui, "tally", true)
+    for x, k in pairs(kept) do x.env.UDLBlackLedgerCharDB.tally = nil; x.env.game.inInstance, x.env.game.kind = k.inside, k.kind end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    for i, want in ipairs({"you follow Ashgrave", "show everyone", "Mournel made Favor private"}) do
+        local ok, why = RP.practiceSlash("totals")
+        check(ok and tostring(why):find(want, 1, true), "practice totals " .. i .. ": " .. tostring(why))
+    end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+
+do
+    -- 0.155.0: Settings in pages, one part of the list at a time.
+    local VP, RP, ns = vigil.ns.panel, rumor.ns.panel, vigil.ns
+    local by = {}
+    for _, s in ipairs(VP.settingSections) do by[s.text] = s end
+    -- Every name on a page is a section, and each stands once.
+    local count = {}
+    for _, g in ipairs(ns.MODERN_SETTINGS) do
+        for _, p in ipairs(g.pills or {{g.name, g.sections}}) do
+            check(p[1] ~= "" and #p[2] > 0, "a page has a name and sections")
+            for _, n in ipairs(p[2]) do count[n] = (count[n] or 0) + 1; check(by[n], n .. " is a section") end
+        end
+    end
+    for n in pairs(by) do check(count[n] == 1, n .. " stands on one page") end
+    -- Untouched: the first page is open, and nothing of the others.
+    VP.stAt = nil
+    VP.openTab("settings"); VP.layout()
+    check(VP.lookFailed == nil, "Settings drew: " .. tostring(VP.lookFailed))
+    check(by.Window.host:IsShown() and not by.Trackers.host:IsShown() and not by["Nameplate marks"].host:IsShown() and not by["This character"].host:IsShown(), "only the first page is open")
+    -- The list on the left names every page. A click opens one, with its sections under its name.
+    local function links() local out = {}; for _, b in ipairs(VP.settingLinks) do if b:IsShown() then out[#out+1] = b.label:GetText() end end return table.concat(out, "|") end
+    local function link(text) for _, b in ipairs(VP.settingLinks) do if b:IsShown() and b.label:GetText() == text then return b end end end
+    for _, g in ipairs(ns.MODERN_SETTINGS) do check(link(g.name), "the list has " .. g.name) end
+    link("PvP").scripts.OnClick(link("PvP"))
+    check(by["Nameplate marks"].host:IsShown() and not by.Window.host:IsShown() and links():find("PvP|Nearby enemies|Nameplate marks", 1, true), "a click opens its page, and the list has its sections: " .. links())
+    -- Nothing overlaps: the sections follow each other.
+    local last = 0
+    for _, s in ipairs(VP.stSections()) do check(s.y >= last and s.label:IsShown(), s.text .. " stands under the one before it"); last = s.y + s.tall end
+    check(VP.settingsContent:GetHeight() >= last, "the page holds them all")
+    link("Dungeons").scripts.OnClick(link("Dungeons"))
+    check(not by["Nameplate marks"].host:IsShown() and by["Leader calls"].host:IsShown() and not links():find("Nameplate marks", 1, true), "another page takes its place")
+    -- The way in from elsewhere opens the page it needs.
+    VP.settingsGoto("Nameplate marks")
+    check(by["Nameplate marks"].host:IsShown() and by["Nameplate marks"].y > 0, "a link to a section opens its page")
+    VP.settingsGoto("Trackers")
+    check(by.Trackers.host:IsShown() and VP.stAt.group == 1, "and its pill")
+    -- Practice shows only to those who may use it.
+    RP.settingsGoto("Practice"); VP.settingsGoto("Practice")
+    local rp
+    for _, s in ipairs(RP.settingSections) do if s.text == "Practice" then rp = s end end
+    check(rp.host:IsShown() == (RP.canPractice() and true or false) and by.Characters.host:IsShown() and not by.Practice.host:IsShown(), "Practice is for those who may use it")
+    VP.stGo(1, 1); RP.stGo(1, 1)
+    VP.openTab("home"); RP.openTab("home")
+end
+do
+    -- 0.156.0: recruiting, step 1: Meet (Ads.lua), rule by rule.
+    local ns = vigil.ns
+    local r = {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Hollow = {rank = "Inner Council"}}
+    local d, now = {}, 1000000
+    local function hear(json, from, at) return ns.receiveAds(d, json, ns.decode(json), from, "Vigil", r, at or now) end
+    -- The wait: 15 minutes for one channel in one zone, 10 to 60 as Inner Council sets it.
+    check(hear(ns.buildAdPost("Morth", "Trade", "Orgrimmar", now), "Morth") == "ad-post" and ns.adLeft(d, "Trade", "Orgrimmar", now) == 15, "a post holds the channel for 15 minutes")
+    check(ns.adLeft(d, "Trade", "Orgrimmar", now + 60) == 14 and select(2, ns.adLeft(d, "Trade", "Orgrimmar", now + 60)) == "Morth", "Ready in 14 min, and who posted")
+    check(ns.adLeft(d, "Trade", "Undercity", now) == 0 and ns.adLeft(d, "General", "Orgrimmar", now) == 0 and ns.adLeft(d, "Trade", "Orgrimmar", now + 900) == 0, "another zone, another channel and later are free")
+    check(not hear(ns.buildAdPost("Bone", "LFG", "Orgrimmar", now), "Morth") and not hear(ns.buildAdPost("Krag", "LFG", "Orgrimmar", now), "Krag") and not hear(ns.buildAdPost("Morth", "Party", "Orgrimmar", now), "Morth")
+        and not hear(ns.buildAdPost("Morth", "LFG", "Orgrimmar", now + 900), "Morth") and not hear(ns.buildAdPost("Morth", "Trade", "Orgrimmar", now - 5), "Morth"), "not for others, strangers, Party, the future or an older post")
+    check(hear(ns.buildAdSetup("Rumor", "wait", {minutes = 30}, now), "Rumor") == "ad-setup" and ns.adWait(d) == 30 and ns.adLeft(d, "Trade", "Orgrimmar", now) == 30, "Inner Council sets the wait")
+    check(not hear(ns.buildAdSetup("Rumor", "wait", {minutes = 5}, now + 1), "Rumor") and not hear(ns.buildAdSetup("Rumor", "wait", {minutes = 90}, now + 1), "Rumor") and not hear(ns.buildAdSetup("Morth", "wait", {minutes = 10}, now + 1), "Morth"),
+        "10 to 60, and only Inner Council")
+    -- Guild nights: off by default, one member changes it, the newest change stands.
+    local M8, M9 = ns.RECRUITMENT[8].text, ns.RECRUITMENT[9].text
+    check(not ns.nightsOn(d) and ns.withNights(d, 8, M8) == M8 and not M8:find("nights", 1, true) and not M9:find("nights", 1, true), "off: the ads say nothing of nights")
+    check(not pcall(ns.checkNights, true, "  ") and not pcall(ns.checkNights, true, ("x"):rep(41)) and pcall(ns.checkNights, false, ""), "never on while empty, 40 letters at most")
+    check(not hear(ns.buildAdSetup("Rumor", "nights", {on = true, text = " "}, now), "Rumor") and not hear(ns.buildAdSetup("Morth", "nights", {on = true, text = "Tuesday"}, now), "Morth"), "an empty one or a Knight's is refused")
+    check(hear(ns.buildAdSetup("Rumor", "nights", {on = true, text = ("N"):rep(40)}, now), "Rumor") and hear(ns.buildAdSetup("Hollow", "nights", {on = true, text = "Tuesday and Thursday, 8 PM ET"}, now + 5), "Hollow"), "two of Inner Council change it")
+    check(not hear(ns.buildAdSetup("Rumor", "nights", {on = false, text = "Monday"}, now + 2), "Rumor") and ns.nightsOn(d) == "Tuesday and Thursday, 8 PM ET", "the newest change stands, whatever arrives last")
+    check(ns.withNights(d, 8, M8):find("New to roleplay is fine. Guild nights: Tuesday and Thursday, 8 PM ET. Whisper me and ride", 1, true) and ns.withNights(d, 9, M9):find("by deeds. Guild nights: Tuesday and Thursday, 8 PM ET. Whisper me with", 1, true),
+        "on: the line stands before Whisper me in 8 and 9")
+    check(ns.withNights(d, 1, ns.RECRUITMENT[1].text) == ns.RECRUITMENT[1].text and ns.withNights(d, 8, "") == "" and ns.withNights(d, 8, ("x"):rep(230)) == ("x"):rep(230), "not in 1 to 7, not in a blank one, and never past 255")
+    check(hear(ns.buildAdSetup("Rumor", "nights", {on = false, text = "Tuesday and Thursday, 8 PM ET"}, now + 9), "Rumor") and not ns.nightsOn(d) and d.ads.nights.text ~= "", "off keeps the text")
+    -- Two changes in the same second end the same on every addon.
+    local a, b = {}, {}
+    local x, y = ns.buildAdSetup("Rumor", "nights", {on = true, text = "One"}, now), ns.buildAdSetup("Hollow", "nights", {on = true, text = "Two"}, now)
+    ns.receiveAds(a, x, ns.decode(x), "Rumor", "V", r, now); ns.receiveAds(a, y, ns.decode(y), "Hollow", "V", r, now)
+    ns.receiveAds(b, y, ns.decode(y), "Hollow", "V", r, now); ns.receiveAds(b, x, ns.decode(x), "Rumor", "V", r, now)
+    check(ns.nightsOn(a) == ns.nightsOn(b), "two changes at once end the same everywhere")
+    local full = {ads = {nights = {on = true, text = ("N"):rep(40), at = 1}}}
+    for _, i in ipairs({8, 9}) do
+        local t = ns.withNights(full, i, ns.RECRUITMENT[i].text)
+        check(#t <= 255 and t:find("Guild nights: ", 1, true), "message " .. i .. " fits with the longest nights: " .. #t)
+    end
+    check(ns.RECRUITMENT[8].topic == "Ride with us" and ns.RECRUITMENT[9].topic == "Earn your rank" and ns.RECRUITMENT[10].text == "" and M8:find("^Horde RP PVP, US%.") and M9:find("Serving Myrkul since 1994", 1, true), "the owner's wording")
+    local texts = {ns.HELP_LINE, ns.PRACTICE_SCENE, ns.seatAd("Stratholme", "Healer")}
+    for _, l in ipairs(ns.RECRUITMENT) do texts[#texts+1] = l.text end
+    for _, t in ipairs(texts) do for _, w in ipairs({"work", "family", "real life", "job"}) do check(not t:lower():find("%f[%a]" .. w .. "%f[%A]"), "no " .. w .. " in an ad or a line") end end
+
+    -- Tonight's ad.
+    local cd = {}
+    check(ns.nextEvent(cd, "2026-12-22 19:00") == nil, "no event, no ad")
+    local ej = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Stratholme: Main Gate", startsAt = "2026-12-24 20:00", size = 5, clock = 1})
+    ns.receiveCalendar(cd, ej, ns.decode(ej), "Morth", "Vigil", r)
+    local e = ns.nextEvent(cd, "2026-12-22 19:00")
+    local su = ns.buildSignup({id = e.id}, "Morth", "Tank", "Coming", "", 1)
+    ns.receiveCalendar(cd, su, ns.decode(su), "Morth", "Vigil", r)
+    -- 19:00 in New York in winter is midnight in UTC.
+    local utc = ns.whenToMinutes("2026-12-23 00:00") * 60
+    local ad = ns.tonightAd(cd, e, "2026-12-22 19:00", utc)
+    check(ad == "Horde RP PVP. <Undead Lords>: Stratholme: Main Gate. Thursday, 8:00 PM ET. Open: 1 healer, 3 damage. Whisper me to ride with us.", "the ad: " .. ad)
+    check(ns.zoneWord("2026-07-01 20:00", ns.whenToMinutes("2026-07-02 00:00") * 60) == "ET" and ns.zoneWord("2026-07-01 20:00", ns.whenToMinutes("2026-07-02 03:00") * 60) == "PT"
+        and ns.zoneWord("2026-01-05 20:00", ns.whenToMinutes("2026-01-05 19:00") * 60) == "realm time" and ns.zoneWord("2026-03-08 12:00", ns.whenToMinutes("2026-03-08 17:00") * 60) == "CT", "the time zone in summer, in winter and elsewhere")
+    e.title = ("Long "):rep(19); check(#ns.tonightAd(cd, e, "2026-12-01 19:00", utc) <= 255 and ns.tonightAd(cd, e, "2026-12-01 19:00", utc):find("Thursday, December 24, 8:00 PM", 1, true), "always within 255, with the date when far off")
+    e.cancelled = true; check(ns.nextEvent(cd, "2026-12-22 19:00") == nil, "a cancelled event has no ad")
+    -- Open seats.
+    check(ns.seatWanted("Dungeon", 5, {{role = "Tank"}, {role = "Damage"}, {role = "Damage"}, {role = "Damage"}}) == "Healer" and ns.seatWanted("Dungeon", 5, {{role = "Healer"}, {role = "Damage"}}) == "Tank"
+        and ns.seatWanted("Dungeon", 5, {{}, {role = "Tank"}}) == "Any role" and ns.seatWanted("Dungeon", 5, {{}, {}, {}, {}, {}}) == nil and ns.seatWanted("Battleground", 10, {{role = "Healer"}, {role = "Healer"}}) == "Damage", "the role a short group needs")
+    check(ns.udlGroup(4, 2) and not ns.udlGroup(5, 2) and not ns.udlGroup(1, 1), "a UDL group: two of its own, and half of it")
+    check(ns.seatAd("Stratholme", "Healer") == "LF healer for Stratholme with <Undead Lords>, Horde RP PVP. Whisper me.", "the place, the role and the guild")
+    -- The Sermon.
+    for _, bad in ipairs({"", "1: Alone.", "1: A.\n1: B.", "1: A.\n3: B.", "Kneel\n2: B.", "6: A.\n1: B.", "1: " .. ("x"):rep(201) .. "\n2: B."}) do check(not pcall(ns.readScene, bad), "refused scene: " .. bad:sub(1, 12)) end
+    local lines, parts = ns.readScene("1: Kneel.\n\n2*: kneels.\n1: Rise.")
+    check(#lines == 3 and parts == 2 and lines[2].emote and lines[2].text == "kneels." and not lines[3].emote, "a scene is read")
+    for i = 1, 3 do check(ns.scene({}, i).text == "" and ns.scene({}, i).title == "Scene " .. i, "starter scene " .. i .. " is blank") end
+    -- A stranger you helped.
+    local near = {krag = {name = "Krag", at = now - 5}, dura = {name = "Dura", at = now - 20}, old = {name = "Old", at = now - 90}}
+    check(ns.helpedWho(d, near, now).name == "Krag" and not near.old, "the newest fight within a minute")
+    ns.helpedNote(d, "Krag", now)
+    check(ns.helpedBefore(d, "Krag") and ns.helpedWho(d, near, now).name == "Dura", "once for each stranger")
+    check(#ns.HELP_LINE <= 120 and not ns.HELP_LINE:find("Undead", 1, true), "a friendly line, and no sales pitch")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local mdb, rdb, vdb = morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        kept[c] = {inside = c.env.game.inInstance, kind = c.env.game.kind, clock = c.env.GetServerTime, chat = c.env.chat, zone = c.env.game.zone, send = c.env.SendChatMessage, events = c.env.UDLBlackLedgerCharDB.events}
+        c.env.game.zone = "Orgrimmar"
+        -- Older tests leave their own SendChatMessage behind.
+        c.env.SendChatMessage = function(text, kind, _, channel) c.env.chat[#c.env.chat+1] = {text = text, kind = kind, channel = channel} end
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = nil, {}, false, "none"
+        c.env.UDLBlackLedgerCharDB.ads, c.env.UDLBlackLedgerCharDB.sermon, c.env.UDLBlackLedgerCharDB.events, c.env.UDLBlackLedgerCharDB.myRecruit = nil, nil, {}, nil
+        c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruitmeet", true)
+        c.ns.panel.lastPost = {}
+    end
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    MP.openView("recruitment"); RP.openView("recruitment"); morth.ns.panelEnv.refresh()
+    check(not MP.recruitCards[0].shown and MP.tonight() == nil, "with no event there is no Tonight's ad")
+    check(MP.adCard.shown and not MP.adCard.switch.shown and RP.adCard.switch.shown and RP.adCard.text.shown, "only Inner Council has the switch and the box")
+    MP.postRecruit(8, "Yell"); network()
+    check(morth.env.chat[1].text == M8 and morth.env.chat[1].kind == "YELL", "off: message 8 as it is written")
+    local ok, why = pcall(RP.postRecruit, 9, "Yell")
+    check(not ok and tostring(why):find("Ready in 15 min", 1, true) and #rumor.env.chat == 0, "every recruiter waits for that channel: " .. tostring(why) .. " " .. MP.zoneName() .. " " .. RP.zoneName() .. " " .. tostring(next(ns.adBook(rdb).posts)))
+    clock = clock + 61
+    check(RP.adReady("Yell") == 14 and MP.adStatus():find("Yell: Ready in 14 min", 1, true), "Ready in 14 min")
+    RP.adDraw(); check(RP.recruitCards[1].post.Yell.text == "14 min" and RP.recruitCards[1].post.General.text == "General", "the button shows the minutes")
+    rumor.env.game.zone = "Undercity"
+    check(RP.adReady("Yell") == 0, "another zone is free")
+    rumor.env.game.zone = "Orgrimmar"
+    check(not pcall(MP.nightsSet, true, "Tuesday") and not pcall(MP.adWaitNext), "a Knight changes neither")
+    check(not pcall(RP.nightsSet, true, " "), "nights cannot be on while empty")
+    RP.nightsSet(true, "Tuesday, 8 PM ET"); network()
+    check(ns.nightsOn(mdb) == "Tuesday, 8 PM ET" and MP.adText(8):find("Guild nights: Tuesday, 8 PM ET. Whisper me", 1, true), "every recruiter's addon follows")
+    clock = clock + 900
+    MP.postRecruit(8, "Yell"); network()
+    check(morth.env.chat[2].text:find("Guild nights: Tuesday", 1, true), "and posts it")
+    RP.nightsSet(false, "Tuesday, 8 PM ET"); network()
+    check(not ns.nightsOn(mdb) and mdb.ads.nights.text == "Tuesday, 8 PM ET" and MP.adText(8) == M8, "off again: the text is kept, the ad is plain")
+    RP.adWaitNext(); network()
+    check(ns.adWait(mdb) == 20 and #ns.myAdRecords(rdb, "Rumor", true, clock) == 2 and #ns.myAdRecords(mdb, "Morth", false, clock) == 1, "20 minutes for all, and told again to those who log in")
+    -- Blank 8 and 9 sealed earlier show the new wording; a member's own words stay.
+    mdb.recruitLines, kept.lines = {}, mdb.recruitLines
+    for i, l in ipairs(ns.RECRUITMENT) do mdb.recruitLines[i] = {channel = l.channel, topic = (i == 8 or i == 9) and "Message " .. i or l.topic, text = (i == 8 or i == 9) and "" or "Sealed line " .. i .. " for the guild"} end
+    check(MP.lines()[8].text == M8 and MP.lines()[9].topic == "Earn your rank" and MP.lines()[1].text:find("^Sealed line 1"), "sealed blanks show the new messages, and the sealed ones stay")
+    mdb.recruitLines = kept.lines
+    -- Tonight's ad on the screen, edited by the recruiter, and gone with its event.
+    local json = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Scholomance", startsAt = ns.shiftDay(MP.realmNow(), 1), size = 5, id = "EV-ad-1"})
+    ns.receiveCalendar(mdb, json, ns.decode(json), "Morth", "Morth", morth.ns.panelEnv.roster or r)
+    morth.ns.panelEnv.refresh()
+    check(MP.recruitCards[0].shown and MP.recruitCards[0].box:GetText():find("Scholomance", 1, true) and not MP.recruitCards[0].propose.shown, "Tonight's ad stands first")
+    MP.recruitCards[0].box:SetText("Scholomance tomorrow, bring your bones. Whisper me."); MP.recruitCards[0].box.scripts.OnTextChanged(MP.recruitCards[0].box, true)
+    clock = clock + 1200
+    MP.postRecruit(0, "Yell"); network()
+    check(morth.env.chat[3].text == "Scholomance tomorrow, bring your bones. Whisper me.", "the recruiter's words are posted")
+    mdb.events = {}; morth.ns.panelEnv.refresh()
+    check(not MP.recruitCards[0].shown, "and it hides with the event")
+    json = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Maraudon", startsAt = ns.shiftDay(MP.realmNow(), 1), size = 5, id = "EV-ad-2"})
+    ns.receiveCalendar(mdb, json, ns.decode(json), "Morth", "Morth", r)
+    morth.ns.panelEnv.refresh()
+    check(MP.recruitText(0):find("Maraudon", 1, true), "words written for one event are not kept for the next")
+    mdb.events = {}
+    -- Open seats: any group leader, in LFG, and on the shared wait.
+    local venv = vigil.env
+    local keepV = {venv.UnitGroupRolesAssigned, venv.IsInGroup, venv.UnitIsGroupLeader, VP.groupGuildmates, venv.game.party, venv.GetInstanceInfo, venv.GetChannelName}
+    venv.game.party, venv.game.inInstance, venv.game.kind = {"Morth", "Krag"}, true, "party"
+    venv.GetInstanceInfo = function() return "Stratholme" end
+    venv.IsInGroup, venv.UnitIsGroupLeader = function() return true end, function() return true end
+    venv.UnitGroupRolesAssigned = function(u) return ({player = "TANK", party1 = "DAMAGER", party2 = "DAMAGER"})[u] end
+    VP.groupGuildmates = function() return {"Morth"} end
+    venv.GetChannelName = function(i) if i == 1 then return 4, "LookingForGroup" end return 0 end
+    local s = VP.seatNow()
+    check(s and s.place == "Stratholme" and s.role == "Healer" and s.open == 2 and VP.seatRows()[1][1]:find("^Offer the seat in LFG: healer, Stratholme") and VP.seatRows()[1][3] == "seat:lfg", "a short group offers its seat")
+    check(VP.capLineClick("seat:lfg") and venv.chat[1].text == "LF healer for Stratholme with <Undead Lords>, Horde RP PVP. Whisper me." and venv.chat[1].channel == 4, "a Squire who leads may use it")
+    check(not VP.seatRows()[1][3] and not pcall(VP.seatOffer) and #venv.chat == 1, "and it obeys the wait")
+    venv.UnitIsGroupLeader = function() return false end
+    check(not VP.seatNow(), "only the leader")
+    venv.UnitIsGroupLeader = function() return true end
+    VP.groupGuildmates = function() return {} end
+    check(not VP.seatNow(), "not for a group of strangers")
+    venv.UnitGroupRolesAssigned, venv.IsInGroup, venv.UnitIsGroupLeader, VP.groupGuildmates, venv.game.party, venv.GetInstanceInfo, venv.GetChannelName = unpack(keepV, 1, 7)
+    venv.game.inInstance, venv.game.kind = false, "none"
+    -- The Sermon: Rumor leads, Morth and Vigil speak.
+    check(not pcall(RP.sermonStart, "Test", "1: A.\n2: B.", {"Morth", "Morth"}) and not pcall(RP.sermonStart, "Test", "1: A.\n2: B.", {"Morth"}) and not pcall(RP.sermonStart, "Test", "1: A.\n2: B.", {"Morth", "Stranger"}), "each part needs a different guild member")
+    RP.sermonStart("The Tithe", "1: Kneel, all of you.\n2*: kneels.\n1: Rise.\n2: We rise.", {"Morth", "Vigil"}); network()
+    check(#mdb.sermon.mine == 2 and #vdb.sermon.mine == 2 and not mdb.sermon.lead and not vdb.sermon.mine[1].text:find("Kneel", 1, true), "each member holds only their own lines")
+    local mr, vr = MP.sermonRows(10), VP.sermonRows(10)
+    check(mr[2][1] == "Your line, now:" and mr[3][1]:find("Kneel, all of you", 1, true) and #mr == 3 and MP.sermonTurn() == "Say it" and vr[2][1] == "Your next line:" and not VP.sermonTurn(), "only your next line, and Say it on your turn")
+    check(not pcall(VP.sermonSay), "nobody speaks out of turn")
+    local before = #morth.env.chat
+    MP.sermonSay(); network()
+    check(#morth.env.chat == before + 1 and morth.env.chat[#morth.env.chat].kind == "SAY" and VP.sermonTurn() == "Say it", "a click says the line and cues the next")
+    VP.sermonSay(); network()
+    check(venv.chat[#venv.chat].kind == "EMOTE" and venv.chat[#venv.chat].text == "kneels.", "an emote is an emote")
+    check(not pcall(MP.sermonLine, "skip"), "only the leader skips")
+    RP.sermonLine("skip"); network()
+    check(VP.sermonTurn() == "Say it" and mdb.sermon.done == 3 and #MP.sermonRows(10) == 2, "the leader skips a line")
+    check(not ns.receiveSermon(vdb, ns.decode(ns.buildSermonCue("Bone", vdb.sermon.id, 4)), "Bone", "Vigil", r, clock) and not ns.receiveSermon(vdb, ns.decode(ns.buildSermonCue("Morth", vdb.sermon.id, 0, true)), "Morth", "Vigil", r, clock), "nobody outside the cast moves it, and only the leader stops it")
+    RP.sermonLine("stop"); network()
+    check(not mdb.sermon and not vdb.sermon and not rdb.sermon and #VP.sermonRows(10) == 0, "and stops it for all")
+    -- Its event, its box and its scenes.
+    json = ns.buildEvent({organizer = "Rumor", kind = "Sermon", place = "Undercity", startsAt = ns.shiftDay(RP.realmNow(), 1), size = 40, id = "EV-sermon"})
+    ns.receiveCalendar(rdb, json, ns.decode(json), "Rumor", "Rumor", r)
+    RP.event, RP.calLastEvent = 1, nil
+    RP.openView("calendar"); rumor.ns.panelEnv.refresh()
+    check(rumor.ns.panelEnv.views.calendar.sermon.shown and RP.sermonOpen(rdb.events["EV-sermon"]) and RP.sermonBox:IsShown(), "Sermon opens the leader's box")
+    RP.sermonBox.title:SetText("The Tithe"); RP.sermonBox.text:SetText("1: Kneel.\n2: We kneel.")
+    check(RP.sermonSave():find("saved", 1, true) and rdb.scenes[1].title == "The Tithe", "a scene is saved")
+    RP.sermonScene(1); RP.sermonScene(-1)
+    check(RP.sermonBox.text:GetText() == "1: Kneel.\n2: We kneel.", "and comes back")
+    RP.sermonBox.text:SetText("no parts here"); check(not pcall(RP.sermonSave), "a scene that cannot be read is not saved")
+    RP.sermonBox:Hide(); rdb.scenes = nil
+    check(not MP.sermonMay(rdb.events["EV-sermon"]), "another member does not lead it")
+    -- A stranger you helped: seen in a fight, an enemy dies, one click whispers.
+    local menv = morth.env
+    local keepM = {menv.UnitExists, menv.UnitIsPlayer, menv.UnitIsFriend, menv.UnitName, menv.UnitAffectingCombat, menv.UnitFactionGroup, MP.groupFrame and MP.groupFrame:IsShown(), menv.issecretvalue, mdb.gameTest, mdb.ui.groupAskOff}
+    mdb.gameTest, mdb.ui.groupAskOff = nil, nil
+    if MP.groupFrame then MP.groupFrame:Hide() end
+    morth.ns.setFeature(mdb.ui, "gametests", true)
+    local real = menv.UnitName
+    menv.UnitExists, menv.UnitIsPlayer, menv.UnitIsFriend = function(u) return u == "nameplate3" end, function() return true end, function() return true end
+    menv.UnitName = function(u) if u == "nameplate3" then return "Krag" end return real(u) end
+    menv.UnitFactionGroup = function() return "Horde" end
+    menv.UnitAffectingCombat = function() return true end
+    MP.strangers, MP.kills, MP.strangerNoted, MP.inCombat, MP.helpedWait = {}, nil, nil, true, nil
+    MP.strangerSee("nameplate3")
+    check(MP.strangers.krag and ns.gameTestAnswer(mdb, "stranger") == true, "a friendly stranger in a fight is seen, and the game test counts it")
+    before = #menv.chat
+    MP.helpedKill("Dawnbrand")
+    check(MP.helpedWait and not (MP.askNow and MP.askNow.key == "helped"), "the question waits for your own fight")
+    MP.inCombat = nil; MP.helpedTry()
+    check(MP.askNow and MP.askNow.key == "helped" and #menv.chat == before, "then it asks, and nothing is sent yet")
+    MP.askNow.buttons[1][2]()
+    check(menv.chat[#menv.chat].kind == "WHISPER" and menv.chat[#menv.chat].text == ns.HELP_LINE and mdb.ads.kind.krag, "a click whispers one friendly line")
+    MP.strangers = {krag = {name = "Krag", at = clock}}; MP.helpedKill("Stillwater")
+    check(not MP.askNow and not MP.helpedWait, "never twice for one stranger")
+    check(MP.helpedRows()[1][4] == "Send" and MP.killRows()[2]:find("Killed Stillwater in ", 1, true) and MP.killRowClick(MP.killRows()[2]), "the kill line has the button when the game shows nothing")
+    check(not pcall(MP.helpedClick), "and it needs a friendly player in your target")
+    menv.game.inInstance, menv.game.kind = true, "pvp"; MP.kills = nil; MP.helpedKill("Emberlock")
+    check(not MP.kills, "open world only"); menv.game.inInstance, menv.game.kind = false, "none"
+    menv.issecretvalue = function(v) return v == "hidden" end
+    menv.UnitAffectingCombat = function() return "hidden" end
+    MP.strangerNoted, mdb.gameTest, MP.strangers = nil, nil, {}
+    MP.strangerSee("nameplate3")
+    check(ns.gameTestAnswer(mdb, "stranger") == false and not MP.strangers.krag, "a hidden fight counts as blocked")
+    -- The other two game tests: who whispered, and a group member with no guild.
+    MP.onGameTest("CHAT_MSG_WHISPER", "secret words", "Krag")
+    check(ns.gameTestAnswer(mdb, "whisper") == true and not ns.sameName(tostring(mdb.gameTest.whisper.last), "Krag"), "who whispered can be read, and no name is kept")
+    mdb.gameTest = nil; MP.onGameTest("CHAT_MSG_WHISPER", "x", "hidden"); check(ns.gameTestAnswer(mdb, "whisper") == false, "hidden: blocked")
+    menv.game.inInstance, menv.game.kind = true, "party"; mdb.gameTest = nil; MP.onGameTest("CHAT_MSG_WHISPER", "x", "Krag"); check(ns.gameTestAnswer(mdb, "whisper") == nil, "inside, it is not tested")
+    menv.game.inInstance, menv.game.kind = false, "none"
+    local keepG = {menv.GetGuildInfo, menv.game.party, MP.groupSize}
+    menv.UnitExists = function(u) return u == "party1" or u == "party2" end
+    menv.UnitName = function(u) return ({party1 = "Krag", party2 = "Bone"})[u] or real(u) end
+    menv.GetGuildInfo = function(u) if u == "party2" or u == "player" then return "Undead Lords" end end
+    MP.groupSize = function() return 3 end
+    check(MP.gameTestCmd("guild"):find("^Works") and mdb.gameTest.noguild.last == 1, "a member with no guild reads as none")
+    menv.GetGuildInfo = function(u) if u == "player" then return "Undead Lords" end return "hidden" end
+    mdb.gameTest = nil; check(MP.gameTestCmd("guild"):find("^Blocked") and ns.gameTestAnswer(mdb, "noguild") == false, "a hidden guild is blocked")
+    menv.GetGuildInfo, menv.game.party, MP.groupSize = keepG[1], keepG[2], keepG[3]
+    menv.UnitExists, menv.UnitIsPlayer, menv.UnitIsFriend, menv.UnitName, menv.UnitAffectingCombat, menv.UnitFactionGroup = keepM[1], keepM[2], keepM[3], keepM[4], keepM[5], keepM[6]
+    menv.issecretvalue, mdb.gameTest, mdb.ui.groupAskOff = keepM[8], keepM[9], keepM[10]
+    MP.strangers, MP.kills, MP.strangerNoted = {}, nil, nil
+    -- The switch: the tools go, and the shared wait stays.
+    ns.setFeature(mdb.ui, "recruitmeet", false)
+    morth.ns.setFeature(mdb.ui, "recruitmeet", false)
+    mdb.events = {["EV-ad-2"] = ns.decode(json)}
+    MP.openView("recruitment"); morth.ns.panelEnv.refresh()
+    check(not MP.adCard.shown and not MP.recruitCards[0].shown and not MP.seatNow() and #MP.helpedRows() == 0, "the switch hides the tools")
+    MP.lastPost, clock = {}, clock + 3700
+    MP.postRecruit(1, "Yell"); check(not pcall(MP.postRecruit, 2, "Yell"), "and the guild's wait still holds")
+    morth.ns.setFeature(mdb.ui, "recruitmeet", true)
+    for c, k in pairs(kept) do
+        if type(c) == "table" then
+            c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = k.clock, k.chat, k.inside, k.kind
+            c.env.SendChatMessage, c.env.game.zone = k.send, k.zone
+            c.env.UDLBlackLedgerCharDB.ads, c.env.UDLBlackLedgerCharDB.events, c.ns.panel.lastPost = nil, k.events, {}
+        end
+    end
+    -- Practice: all six steps with one player, and nothing leaves the practice.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    local sent = #rumor.env.chat
+    for i, want in ipairs({"when they are ready again", "Messages 8 and 9", "Tonight's ad is ready", "needs a healer", "Say it", "one friendly line"}) do
+        local ok, why = RP.practiceSlash("meet")
+        check(ok and tostring(why):find(want, 1, true), "practice meet " .. i .. ": " .. tostring(why))
+        if i == 4 then check(pcall(RP.seatOffer), "the practice seat is offered") end
+        if i == 5 then
+            RP.sermonSay(); clock = clock + 3; RP.adTick()
+            check(RP.sermonTurn() == "Say it", "the practice reader answers, and it is your turn")
+            RP.sermonSay(); clock = clock + 3; RP.adTick()
+            check(not RP.sermonTurn(), "and the scene ends")
+        end
+        if i == 6 then check(RP.askNow and RP.askNow.key == "helped", "the box offers the line"); RP.askNow.buttons[1][2]() end
+    end
+    check(#rumor.env.chat == sent, "practice says nothing in real chat")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.157.0: recruiting, step 2: Talk (Talk.lua), rule by rule.
+    local ns = vigil.ns
+    local DAY, now = 86400, 10000000
+    local r = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight", online = true}, Rumor = {rank = "Inner Council", online = true}, Hollow = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local d = {}
+    local function put(db, who, e, at)
+        local x = {by = who, name = "Krag", class = "Warrior", level = 32, status = "New", recruiter = "", added = now, changed = now}
+        for k, v in pairs(e or {}) do x[k] = v end
+        return ns.receiveInterested(db, ns.decode(ns.buildInterested(x)), who, "Rumor", r, at or x.changed)
+    end
+    check(put(d, "Morth") == "interested" and ns.talkLine(d.talk.people.krag, now + 7200) == "Krag, 32 Warrior. New, waiting 2 h. Nobody has them yet", "a new player, and how long they waited: " .. ns.talkLine(d.talk.people.krag, now + 7200))
+    check(not put(d, "Bone", {name = "Dura"}) and not ns.receiveInterested({}, ns.decode(ns.buildInterested({by = "Morth", name = "Dura", status = "New", changed = now})), "Morth", "Vigil", r, now), "only recruiters send it, and only recruiters keep it")
+    check(not put(d, "Morth", {name = "Dura", changed = now + 5000}, now) and not put(d, "Morth", {name = "Two Words", changed = now}) , "not from the future, not a sentence")
+    -- I've got this: one recruiter, the first of two, free after 3 days without a change.
+    local a, b = {}, {}
+    local one, two = {recruiter = "Morth", claimed = now + 5, changed = now + 5}, {recruiter = "Rumor", claimed = now + 6, changed = now + 6}
+    put(a, "Morth", one); put(a, "Rumor", two); put(b, "Rumor", two); put(b, "Morth", one)
+    check(a.talk.people.krag.recruiter == "Morth" and b.talk.people.krag.recruiter == "Morth", "two at once: the first has them on every addon")
+    local e = a.talk.people.krag
+    check(ns.talkHolder(e, now + 3 * DAY) == "Morth" and ns.talkHolder(e, now + 5 + 3 * DAY) == nil, "free after 3 days with no change")
+    check(put(a, "Rumor", {recruiter = "Rumor", claimed = now + 4 * DAY, changed = now + 4 * DAY}) and a.talk.people.krag.recruiter == "Rumor", "then another may take them")
+    check(put(a, "Rumor", {recruiter = "", claimed = 0, changed = now + 4 * DAY + 9}) and ns.talkHolder(a.talk.people.krag, now + 4 * DAY + 9) == nil, "or they are let go")
+    -- 60 days, and Do not contact stays.
+    put(a, "Morth", {name = "Dura", status = "Do not contact"}); put(a, "Morth", {name = "Zog", status = "Not now"})
+    ns.talkTrim(a, now + 61 * DAY)
+    check(not a.talk.people.zog and a.talk.people.dura, "names leave after 60 days, Do not contact stays")
+    check(not put(a, "Morth", {name = "Zog", status = "Not now"}, now + 61 * DAY) and put({}, "Morth", {name = "Dura", status = "Do not contact"}, now + 61 * DAY), "and an old name does not come back")
+    -- The roster marks Joined.
+    put(d, "Morth", {recruiter = "Morth", claimed = now + 1, changed = now + 1})
+    local joined = ns.talkJoin(d, {Krag = {rank = "Recruit"}}, now + 50)
+    check(#joined == 1 and d.talk.people.krag.status == "Joined" and ns.talkHolder(d.talk.people.krag, now + 30 * DAY) == "Morth", "Joined by the roster, and their recruiter is kept")
+    -- Answers and the event that fits. No number anywhere.
+    check(ns.tick("PvP", "Raids", ns.TALK_ENJOYS) == "PvP,Raids" and ns.tick("PvP,Raids", "PvP", ns.TALK_ENJOYS) == "Raids" and not ns.ticked("Raids", "Raid"), "ticks")
+    local cd = {}
+    for i, x in ipairs({{"Raid", "Molten Core", "2026-12-23 20:00"}, {"Dungeon", "Stratholme", "2026-12-24 20:00"}, {"Dungeon", "Scholomance", "2026-12-25 20:00"}}) do
+        local j = ns.buildEvent({organizer = "Morth", kind = x[1], place = x[2], startsAt = x[3], size = 5, clock = i})
+        ns.receiveCalendar(cd, j, ns.decode(j), "Morth", "Rumor", r)
+    end
+    local function fit(enjoy, nights) local ev = ns.talkEvent(cd, {enjoy = enjoy, nights = nights}, "2026-12-22 12:00"); return ev and ev.place end
+    check(fit("Dungeons", "") == "Stratholme" and fit("Dungeons", "5") == "Scholomance" and fit("", "3") == "Molten Core" and fit("PvP", "") == nil and fit("", "") == nil and fit("Raids,Dungeons", "4") == "Stratholme", "the next event that fits")
+    -- Ready replies.
+    local rep = ns.TALK_REPLIES
+    check(#rep == 5 and rep[1].name == "Our nights" and rep[2].name == "What we do" and rep[3].name == "How ranks work" and rep[4].name == "Discord" and rep[5].name == "Ride with us", "the five replies")
+    check(ns.replyText(cd, rep[1]) == nil and ns.replyText(cd, rep[2]) == rep[2].text, "Our nights is hidden while Guild nights are off, and nothing else is")
+    local j = ns.buildAdSetup("Rumor", "nights", {on = true, text = "Tuesday, 8 PM ET"}, now); ns.receiveAds(cd, j, ns.decode(j), "Rumor", "Rumor", r, now)
+    check(ns.replyText(cd, rep[1]) == "We ride together on these nights. Guild nights: Tuesday, 8 PM ET.", "on, it carries them")
+    local function reply(who, key, text, at) local x = ns.buildReply(who, key, text, at); return ns.receiveReply(cd, x, ns.decode(x), who, r, now) end
+    check(reply("Rumor", "what", "We hunt.", now) and ns.replyText(cd, rep[2]) == "We hunt." and not reply("Hollow", "what", "Late", now - 1) and not reply("Morth", "what", "Mine", now + 1) and not reply("Rumor", "other", "x", now + 1)
+        and not reply("Rumor", "ride", ("x"):rep(201), now + 1), "Inner Council edits them, the newest stands")
+    check(reply("Hollow", "what", "", now + 2) and ns.replyText(cd, rep[2]) == rep[2].text, "emptied, the first words come back")
+    for _, list in ipairs({ns.TALK_REPLIES, ns.TALK_ASKS}) do for _, x in ipairs(list) do
+        check(#x.text <= 200, "short: " .. x.name)
+        for _, w in ipairs({"work", "family", "real life", "job"}) do check(not x.text:lower():find("%f[%a]" .. w .. "%f[%A]"), "no " .. w .. " in " .. x.name) end
+    end end
+    check(#rep[1].text + #" Guild nights: ." + ns.NIGHTS_MAX <= 255 and ns.TALK_REPLY_MAX + #" Guild nights: ." + ns.NIGHTS_MAX <= 257, "replies fit one whisper")
+    -- Past members: Inner Council's addons only.
+    local function past(who, me, at, status) return ns.receivePast(cd, ns.decode(ns.buildPast({by = who, name = "Wulfgar", rank = "Knight", era = "Ultima Online", status = status or "Not contacted", at = at})), who, me, r, now) end
+    check(past("Hollow", "Rumor", now) == "past-member" and not past("Hollow", "Morth", now + 1) and not past("Morth", "Rumor", now + 1) and not past("Hollow", "Rumor", now), "only between Inner Council")
+    check(ns.pastWelcome(cd.talk.past.wulfgar) == "Welcome back, Wulfgar, Knight in Ultima Online. Undead Lords remembers its own." and not ns.pastWelcome(cd.talk.past.wulfgar):find("Favor"), "the welcome names their history and promises nothing")
+    local names = ns.readPast("Morwen, Officer, the first years, 1996\n\n  Old Tom  \n")
+    check(#names == 2 and names[1].rank == "Officer" and names[1].era == "the first years, 1996" and names[2].name == "Old Tom" and not pcall(ns.readPast, " \n"), "names are read, one on each line")
+    past("Hollow", "Rumor", now + 9, "Off"); check(#ns.pastList(cd) == 0 and cd.talk.past.wulfgar, "taken off, and it stays off")
+    -- Who tells a recruiter that came on line.
+    check(#ns.tellsFor({{by = "Rumor"}, {by = "Gone"}, {by = "Morth"}}, "Morth", {"Rumor", "Morth"}) == 2 and #ns.tellsFor({{by = "Rumor"}, {by = "Gone"}, {by = "Morth"}}, "Rumor", {"Rumor", "Morth"}) == 1, "each change is told once")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local mdb, rdb, vdb = morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        kept[c] = {inside = c.env.game.inInstance, kind = c.env.game.kind, clock = c.env.GetServerTime, chat = c.env.chat, send = c.env.SendChatMessage, events = c.env.UDLBlackLedgerCharDB.events, ask = c.env.UDLBlackLedgerCharDB.ui.groupAskOff}
+        -- Older tests leave their own SendChatMessage behind.
+        c.env.SendChatMessage = function(text, kind, _, channel) c.env.chat[#c.env.chat+1] = {text = text, kind = kind, channel = channel} end
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = nil, {}, false, "none"
+        c.env.UDLBlackLedgerCharDB.ads, c.env.UDLBlackLedgerCharDB.talk, c.env.UDLBlackLedgerCharDB.events, c.env.UDLBlackLedgerCharDB.ui.groupAskOff = nil, nil, {}, nil
+        c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruittalk", true)
+        c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruitmeet", true)
+        c.ns.panel.lastPost = {}
+        if c.ns.panel.groupFrame then c.ns.panel.groupFrame:Hide() end
+        c.ns.panel.askNow, c.ns.panel.inCombat = nil, nil
+    end
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    -- A whisper: only after your ad, only from outside, only once, and never its words.
+    MP.onStrangerWhisper("Krag", nil)
+    check(not MP.askNow and not MP.talkWait, "no ad, no question")
+    MP.postRecruit(8, "Yell")
+    MP.onStrangerWhisper("Rumor", nil); check(not MP.askNow, "not for a guildmate")
+    morth.env.game.inInstance, morth.env.game.kind = true, "party"; MP.onStrangerWhisper("Krag", nil); check(not MP.askNow, "not inside")
+    morth.env.game.inInstance, morth.env.game.kind = false, "none"
+    MP.inCombat = true; MP.onStrangerWhisper("Krag", nil); check(not MP.askNow and MP.talkWait, "it waits for your fight")
+    MP.inCombat = nil; MP.talkTry()
+    check(MP.askNow and MP.askNow.key == "interested" and MP.askNow.title == "Add Krag to Interested?", "asked once")
+    MP.askNow.buttons[2][2](); MP.onStrangerWhisper("Krag", nil)
+    check(not MP.askNow and not MP.talkGet("Krag"), "No means no, and no second question")
+    mdb.ads.last = clock - 901; MP.onStrangerWhisper("Dura", nil); check(not MP.askNow, "15 minutes only")
+    mdb.ads.kind = {dura = clock - 60}; MP.onStrangerWhisper("Dura", nil)
+    check(MP.askNow and MP.askNow.line:find("a friendly line", 1, true), "or an answer to a friendly line")
+    MP.askNow.buttons[1][2](); network()
+    check(MP.talkGet("Dura") and RP.talkGet("Dura") and not VP.talkGet("Dura"), "recruiters have the name, a Squire does not")
+    VP.onStrangerWhisper("Zog", nil); check(not VP.askNow and not VP.talkOn(), "a member who may not recruit sees none of it")
+    for k in pairs(MP.talkGet("Dura")) do check(not ({text = 1, words = 1, whisper = 1})[k], "no whisper is kept") end
+    -- The tab, with real buttons.
+    MP.recruitTab = "interested"; MP.openView("recruitment"); MP.talkPick = "Dura"; morth.ns.panelEnv.refresh()
+    local card = MP.talkPane.card
+    local function press(P, what, value) for _, b in ipairs(P.talkPane.card.buttons) do if b.what == what and (value == nil or b.value == value or type(value) == "table" and b.value.name == value.name) then b.scripts.OnClick(b) return b end end end
+    check(MP.talkPane.shown and card.shown and not MP.recruitCards[1].shown and not MP.adCard.shown, "the Interested tab takes the place of the ads")
+    local n = #morth.env.chat
+    check(not pcall(MP.talkDo, "ask", ns.TALK_ASKS[1]) and #morth.env.chat == n, "nobody writes to a player they have not taken")
+    press(MP, "take"); network()
+    check(ns.sameName(RP.talkGet("Dura").recruiter, "Morth") and not select(1, RP.talkMine(RP.talkGet("Dura"))), "I've got this gives them to one recruiter")
+    RP.talkPick = "Dura"; check(not pcall(RP.talkDo, "take"), "and nobody else takes them")
+    press(MP, "ask", ns.TALK_ASKS[2]); network()
+    check(morth.env.chat[#morth.env.chat].kind == "WHISPER" and morth.env.chat[#morth.env.chat].text == "Which nights do you play?" and RP.talkGet("Dura").status == "Talking", "a click sends the question, and New becomes Talking")
+    press(MP, "nights", "2"); press(MP, "enjoy", "Raids"); press(MP, "bottom", "yes"); network()
+    check(RP.talkGet("Dura").nights == "2" and RP.talkGet("Dura").enjoy == "Raids" and RP.talkGet("Dura").bottom == "yes", "the answers reach the recruiters")
+    check(not press(MP, "reply", ns.TALK_REPLIES[1]).shown, "Our nights is not there while Guild nights are off")
+    RP.nightsSet(true, "Tuesday, 8 PM ET"); network(); morth.ns.panelEnv.refresh()
+    check(press(MP, "reply", ns.TALK_REPLIES[1]).shown and morth.env.chat[#morth.env.chat].text:find("Guild nights: Tuesday, 8 PM ET", 1, true), "and is while they are on")
+    RP.replySave("ride", "Ride with us tonight."); network()
+    press(MP, "reply", ns.TALK_REPLIES[5]); check(morth.env.chat[#morth.env.chat].text == "Ride with us tonight.", "Inner Council's words are sent")
+    check(not pcall(MP.replySave, "ride", "Mine"), "a Knight does not edit them")
+    check(card.invite:GetText() == "/ginvite Dura", "the invite line is ready to copy")
+    -- Friends: the same recruiter and the same first event.
+    MP.talkAdd("Krag", "by hand", "WARRIOR", 30); network()
+    MP.talkPick = "Dura"; MP.talkDo("link"); MP.talkSelect("Krag"); network()
+    check(RP.talkGet("Krag").friends == RP.talkGet("Dura").friends and ns.sameName(RP.talkGet("Krag").recruiter, "Morth") and MP.talkFriends(MP.talkGet("Krag"))[1] == "Dura", "friends share a recruiter")
+    local json = ns.buildEvent({organizer = "Morth", kind = "Raid", place = "Molten Core", startsAt = ns.shiftDay(MP.realmNow(), 1), size = 40, id = "EV-talk"})
+    ns.receiveCalendar(mdb, json, ns.decode(json), "Morth", "Morth", r)
+    MP.talkPick = "Dura"
+    if MP.talkGet("Dura").nights ~= "" then MP.talkDo("nights", "2") end
+    morth.ns.panelEnv.refresh(); check(card.eventLine.text:find("^Fits: Molten Core"), "an event is suggested")
+    MP.talkDo("event"); network()
+    check(RP.talkGet("Krag").event == "EV-talk" and RP.talkGet("Dura").event == "EV-talk", "and the same first event")
+    -- Do not contact.
+    MP.talkPick = "Krag"; MP.talkDo("status", "Do not contact")
+    n = #morth.env.chat
+    check(not pcall(MP.talkDo, "ask", ns.TALK_ASKS[1]) and #morth.env.chat == n, "Do not contact means no whisper")
+    -- A recruiter who comes on line is told, and a member who is not one is not.
+    rdb.talk.people = {}; MP.talkTell("Rumor"); network(); check(RP.talkGet("Dura") and RP.talkGet("Krag"), "a recruiter catches up")
+    MP.talkTell("Vigil"); network(); check(not VP.talkGet("Dura"), "a Squire is not told")
+    -- Past members stay with Inner Council.
+    RP.recruitTab = "interested"; RP.talkFold = "past"; RP.openView("recruitment"); rumor.ns.panelEnv.refresh()
+    check(RP.talkPane.folds[2].shown and RP.talkPane.pastBox.shown and not MP.talkPane.folds[2].shown, "the past members section is Inner Council's")
+    RP.pastAdd("Bonewright, Knight, Ultima Online"); network()
+    check(#ns.pastList(rdb) == 1 and #ns.pastList(mdb) == 0 and #ns.pastList(vdb) == 0, "and so are the names")
+    check(not pcall(MP.pastAdd, "Tom"), "a Knight adds none")
+    check(RP.pastClick("Bonewright"):find("Contacted$"), "the status moves on")
+    local roster = rumor.ns.panelEnv.roster
+    roster.Bonewright = {name = "Bonewright", rank = "Recruit", online = true}
+    n = #rumor.env.chat; RP.pastBack()
+    check(RP.askNow and RP.askNow.key == "pastback" and #rumor.env.chat == n, "a return is offered a welcome, not sent")
+    RP.askNow.buttons[1][2]()
+    check(rumor.env.chat[#rumor.env.chat].kind == "GUILD" and rumor.env.chat[#rumor.env.chat].text:find("Knight in Ultima Online", 1, true) and ns.pastList(rdb)[1].status == "Back", "a click welcomes them")
+    RP.pastBack(); check(not RP.askNow, "once"); roster.Bonewright = nil
+    -- The switch.
+    morth.ns.setFeature(mdb.ui, "recruittalk", false); morth.ns.panelEnv.refresh()
+    check(not MP.talkPane.shown and MP.recruitCards[1].shown and not MP.recruitTabButtons[2].shown, "off: the ads alone")
+    morth.ns.setFeature(mdb.ui, "recruittalk", true)
+    for c, k in pairs(kept) do
+        local db = c.env.UDLBlackLedgerCharDB
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = k.clock, k.chat, k.inside, k.kind
+        c.env.SendChatMessage = k.send
+        db.ads, db.talk, db.events, db.ui.groupAskOff, db.pastAsked, c.ns.panel.lastPost, c.ns.panel.recruitTab, c.ns.panel.talkPick, c.ns.panel.talkFold = nil, nil, k.events, k.ask, nil, {}, "ads", nil, nil
+    end
+    -- Practice: all seven steps with one player.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    local sent = #rumor.env.chat
+    for i, want in ipairs({"add them to Interested", "has waited 2 h", "is suggested", "How ranks work is sent", "one first event", "marked them Joined", "names their history"}) do
+        local ok, why = RP.practiceSlash("talk")
+        check(ok and tostring(why):find(want, 1, true), "practice talk " .. i .. ": " .. tostring(why))
+        if i == 1 or i == 7 then check(RP.askNow, "the box shows " .. i); RP.askNow.buttons[1][2]() end
+    end
+    check(#rumor.env.chat == sent and not rdb.talk, "practice sends nothing and keeps nothing")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.158.0: recruiting, step 3: Play (Play.lua), rule by rule.
+    local ns = vigil.ns
+    local DAY, now = 86400, 10000000
+    local r = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local d = {}
+    local ej = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Stratholme", startsAt = "2026-12-24 20:00", size = 5, id = "EV-g"})
+    ns.receiveCalendar(d, ej, ns.decode(ej), "Morth", "Vigil", r)
+    local function guest(who, name, role, at, off, id) local j = ns.buildGuest(who, id or "EV-g", name, role, at or now, off); return ns.receiveGuest(d, j, ns.decode(j), who, r, now) end
+    for i, n in ipairs({"Vigil", "Bone"}) do local su = ns.buildSignup({id = "EV-g"}, n, i == 1 and "Tank" or "Damage", "Coming", "", i); ns.receiveCalendar(d, su, ns.decode(su), n, "Vigil", r) end
+    check(guest("Morth", "Krag", "Healer") == "guest" and not guest("Bone", "Dura", "Tank") and not guest("Morth", "Vigil", "Tank") and not guest("Morth", "Two Words", "Tank", now, nil, ""), "a recruiter adds a guest, never a member")
+    local e = d.events["EV-g"]
+    local ros = ns.eventRoster(d, e)
+    check(ros.confirmed == 3 and ros.members == 2 and #ros.coming == 2 and ros.roles.Healer == 1 and #ros.guests == 1, "a guest takes a seat and fills a role, and is not among the members")
+    check(ns.openRoles("Dungeon", 5, ros.roles) == "2 damage", "open roles count them: " .. tostring(ns.openRoles("Dungeon", 5, ros.roles)))
+    e.size = 2; ros = ns.eventRoster(d, e); check(ros.waiting == 1 and ros.confirmed == 2, "a full event keeps the guest's seat"); e.size = 5
+    d.attendance = nil
+    local start = ns.whenToMinutes("2026-12-24 20:00")
+    check(ns.guestDue(d, "Morth", start - 11) == nil and ns.guestDue(d, "Morth", start - 10) == "soon" and ns.guestDue(d, "Rumor", start - 5) == nil, "the reminder is 10 minutes before, for their own recruiter")
+    check(ns.guestDue(d, "Morth", start + 30) == nil and ns.guestDue(d, "Morth", start + 30, true) == "after" and ns.guestDue(d, "Morth", start + 120) == "after", "the question comes after the run, or two hours after the start")
+    d.guests["EV-g"].krag.asked = true; check(ns.guestDue(d, "Morth", start + 200) == nil, "once")
+    check(guest("Morth", "Krag", "Healer", now + 1, true) and #ns.guestsOf(d, "EV-g") == 0 and ns.eventRoster(d, e).confirmed == 2, "a guest is taken off again")
+    ns.guestTrim(d, now + 15 * DAY); check(next(d.guests) == nil, "guests leave after 14 days")
+    -- Good company: two members, a player with no guild.
+    local g = {}
+    local function good(who, name, guild) local j = ns.buildGoodStranger(who, {name = name, class = "Warrior", level = 30, title = "Stratholme"}, now):sub(1, -2) .. ',"guild":' .. ns.quote(guild) .. "}"; return ns.receiveGoodStranger(g, ns.decode(j), who, r, now, true) end
+    check(good("Vigil", "Krag", "none") == "good-stranger" and good("Vigil", "Krag", "none") == "good-stranger" and not (g.talk and g.talk.people.krag), "one member, twice, is one mark")
+    g.ui = {features = {recruittalk = false}}
+    check(good("Bone", "Grok", "none") and good("Vigil", "Grok", "none") == "good-stranger" and #g.goodStrangers >= 1, "with Interested off the name stays on the old list")
+    for i = #g.goodStrangers, 1, -1 do if g.goodStrangers[i].name == "Grok" then table.remove(g.goodStrangers, i) end end
+    g.ui = nil
+    check(good("Bone", "Krag", "none") == "company" and g.talk.people.krag.from == "Bone and Vigil" and g.talk.people.krag.status == "New" and #g.goodStrangers == 0, "two members put them on Interested, with both names")
+    good("Vigil", "Dura", "has"); check(good("Bone", "Dura", "has") == "good-stranger" and not g.talk.people.dura, "not a player who has a guild")
+    check(not good("Vigil", "Morth", "none"), "not a guildmate")
+    -- Avoid.
+    local a = {}
+    local function report(who, name, reason, at, off) local j = ns.buildAvoid(who, name, reason, at or now, off); return ns.receiveAvoid(a, j, ns.decode(j), who, r, at or now) end
+    local function remove(who, name, at) local j = ns.buildAvoidRemove(who, name, at); return ns.receiveAvoid(a, j, ns.decode(j), who, r, at) end
+    check(not pcall(ns.avoidReason, " ") and not report("Vigil", "Zog", ""), "sharing needs a reason")
+    check(report("Vigil", "Zog", "Left the group") == "avoid" and ns.avoidLine(a, "Zog", now) == "1 report: Left the group", "one member shows as 1 report")
+    report("Vigil", "Zog", "Left the group", now + 1); check(#ns.avoidReports(a, "Zog", now + 1) == 1, "one member is one report, however often")
+    report("Bone", "Zog", "Harassment", now + 2); check(ns.avoidLine(a, "Zog", now + 2) == "Guild warning, 2 reports: Left the group. Harassment", "two make a guild warning")
+    check(not report("Vigil", "Morth", "Harassment") , "not for guildmates")
+    local kf = ns.kosFind; ns.kosFind = function(_, n) return n == "Dawnbrand" end
+    check(not report("Vigil", "Dawnbrand", "Harassment"), "not for enemy players"); ns.kosFind = kf
+    check(report("Bone", "Zog", "", now + 3, true) and #ns.avoidReports(a, "Zog", now + 3) == 1, "the reporter takes it back")
+    check(not remove("Vigil", "Zog", now + 4) and remove("Morth", "Zog", now + 4) and ns.avoidLine(a, "Zog", now + 4) == nil, "a Squire cannot remove a name, a Knight can")
+    check(not report("Vigil", "Zog", "Left the group", now + 1) and #ns.avoidReports(a, "Zog", now + 4) == 0, "an older report does not come back")
+    check(report("Vigil", "Zog", "Harassment", now + 9) and #ns.avoidReports(a, "Zog", now + 9) == 1, "a newer one counts")
+    check(#ns.avoidReports(a, "Zog", now + 91 * DAY) == 0, "shared names expire after 90 days")
+    ns.avoidTrim(a, now + 91 * DAY); check(next(a.avoid.shared) == nil and next(a.avoid.removed) == nil, "and leave the saved data")
+    check(ns.shiftWhen("2026-12-31 23:55", 10) == "2027-01-01 00:05" and ns.shiftWhen("2026-12-22 00:05", -10) == "2026-12-21 23:55", "minutes across midnight")
+    check(not ns.GUEST_JOIN:lower():find("work") and #ns.GUEST_JOIN <= 255, "the guest lines")
+
+    -- In game.
+    local VP, MP, RP = vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local mdb, rdb, vdb = morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB
+    local kept, prints = {}, {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local x = c.env.UDLBlackLedgerCharDB
+        kept[c] = {inside = c.env.game.inInstance, kind = c.env.game.kind, clock = c.env.GetServerTime, chat = c.env.chat, send = c.env.SendChatMessage, events = x.events, ask = x.ui.groupAskOff, alert = c.ns.panel.alert, good = x.goodStrangers}
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind = nil, {}, false, "none"
+        c.env.SendChatMessage = function(text, kind, _, channel) c.env.chat[#c.env.chat+1] = {text = text, kind = kind, channel = channel} end
+        x.talk, x.events, x.ui.groupAskOff, x.goodStrangers, x.avoid, x.guests = nil, {}, nil, nil, nil, nil
+        for _, k in ipairs({"recruittalk", "recruitmeet", "recruitplay"}) do c.ns.setFeature(x.ui, k, true) end
+        prints[c] = {}
+        c.ns.panel.alert = function(key, text) if key == "guest" or key == "avoid" then table.insert(prints[c], key .. ": " .. text) end return true end
+        if c.ns.panel.groupFrame then c.ns.panel.groupFrame:Hide() end
+        c.ns.panel.askNow, c.ns.panel.inCombat, c.ns.panel.companyNow, c.ns.panel.ride, c.ns.panel.guestOver = nil, nil, nil, nil, nil
+    end
+    -- A guest on the Calendar, seen by all, asked about once.
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    local json = ns.buildEvent({organizer = "Morth", kind = "Dungeon", place = "Scholomance", startsAt = ns.shiftWhen(MP.realmNow(), 9), size = 5, id = "EV-play"})
+    for _, x in ipairs({mdb, vdb, rdb}) do ns.receiveCalendar(x, json, ns.decode(json), "Morth", "Morth", r) end
+    MP.openView("calendar"); MP.event, MP.calLastEvent, MP.role = 1, nil, 2; morth.ns.panelEnv.refresh()
+    check(morth.ns.panelEnv.views.calendar.guest.shown and MP.guestName:IsShown(), "a recruiter sees Add guest")
+    MP.guestName:SetText("Krag"); MP.guestClick("Krag"); network()
+    check(#ns.guestsOf(vdb, "EV-play") == 1 and MP.eventDetails(mdb.events["EV-play"]):find("Guest: Krag (Healer)", 1, true) and MP.talkGet("Krag").status == "Guest", "the guild sees the guest, and Interested reads Guest")
+    check(not pcall(VP.guestAdd, "Dura") and not VP.guestMay(vdb.events["EV-play"]), "a Squire adds none")
+    MP.guestTick(); MP.guestTick()
+    check(#prints[morth] == 1 and prints[morth][1]:find("guest: Krag rides with you in 9 min: Scholomance", 1, true), "one reminder: " .. tostring(prints[morth][1]))
+    mdb.events["EV-play"].startsAt = ns.shiftWhen(MP.realmNow(), -5); MP.guestTick(); check(not MP.askNow, "not in the middle of the run")
+    MP.guestOver = {at = clock, met = {}}; MP.guestTick()
+    check(MP.askNow and MP.askNow.key == "guest" and #MP.askNow.buttons == 3 and #morth.env.chat == 0, "afterward it asks, and sends nothing")
+    MP.askNow.buttons[1][2](); MP.guestTick(); network()
+    check(not MP.askNow and morth.env.chat[1].kind == "WHISPER" and morth.env.chat[1].text == ns.GUEST_JOIN, "a click asks them to join, once")
+    -- After a run: who was with you, read as far as the game shows.
+    local env = vigil.env
+    local keepV = {env.UnitExists, env.UnitName, env.UnitClass, env.GetGuildInfo, VP.groupSize, env.issecretvalue, env.UnitLevel}
+    local real = env.UnitName
+    env.UnitExists = function(u) return u == "party1" or u == "party2" or u == "party3" end
+    env.UnitName = function(u) return ({party1 = "Zog", party2 = "Morth", party3 = "hidden"})[u] or real(u) end
+    env.UnitClass = function() return "Rogue", "ROGUE" end
+    env.UnitLevel = function() return 31 end
+    env.issecretvalue = function(v) return v == "hidden" end
+    env.GetGuildInfo = function(u) if u == "player" then return "Undead Lords" end end
+    VP.groupSize = function() return 4 end
+    env.game.inInstance, env.game.kind = true, "party"
+    VP.companySee(); clock = clock + 400; VP.companySee()
+    check(VP.ride and VP.ride.n == 1 and VP.ride.met.zog.none, "only those outside the guild, and only names the game shows")
+    env.game.inInstance, env.game.kind = false, "none"
+    VP.companySee()
+    check(VP.companyBox and VP.companyBox:IsShown() and VP.companyBox.rows[1].one:IsShown() and not VP.companyBox.rows[2].one:IsShown(), "the box opens after the run")
+    VP.companyBox.rows[1].one.scripts.OnClick(VP.companyBox.rows[1].one); network()
+    check(#mdb.goodStrangers == 1 and not MP.talkGet("Zog") and not vdb.goodStrangers, "Good company goes to recruiters only")
+    RP.companySend({name = "Zog", class = "ROGUE", level = 31, none = true}, "Stratholme"); network()
+    check(MP.talkGet("Zog") and RP.talkGet("Zog") and MP.talkGet("Zog").from == "Rumor and Vigil", "the second mark puts Zog on Interested")
+    -- Avoid: private first.
+    local before = #vigil.env.chat
+    VP.companyNow = {mode = "run", place = "Stratholme", page = 1, list = {{name = "Dura", none = true}}}
+    VP.companyDraw(true)
+    VP.companyBox.rows[1].two.scripts.OnClick(VP.companyBox.rows[1].two)
+    check(VP.companyBox.keep:IsShown() and VP.companyBox.share:IsShown(), "Avoid asks why")
+    VP.companyBox.share.scripts.OnClick(VP.companyBox.share); network(); check(not ns.avoidLine(mdb, "Dura", clock), "no reason, no sharing")
+    VP.companyBox.keep.scripts.OnClick(VP.companyBox.keep); network()
+    check(ns.avoidLine(vdb, "Dura", clock) == "You avoid them" and not ns.avoidLine(mdb, "Dura", clock), "private by default")
+    VP.avoidShare({name = "Dura"}, "Took loot unfairly"); network()
+    check(ns.avoidLine(mdb, "Dura", clock) == "1 report: Took loot unfairly", "shared with a reason")
+    check(not pcall(VP.avoidShare, {name = "Morth"}, "Harassment"), "never a guildmate")
+    -- The quiet warning: a line for you alone.
+    prints[morth] = {}
+    MP.avoidWarn("Dura", "whispered you"); MP.avoidWarn("Dura", "whispered you")
+    check(#prints[morth] == 1 and prints[morth][1] == "avoid: Dura whispered you. 1 report: Took loot unfairly" and #morth.env.chat == 1, "one quiet line, and nothing is posted")
+    check(ns.alertConf({}, "avoid").sound == false and ns.alertConf({}, "avoid").banner == false, "no sound and no banner")
+    MP.talkAdd("Dura", "by hand"); MP.recruitTab = "interested"; MP.openView("recruitment"); morth.ns.panelEnv.refresh()
+    local seen; for _, b in ipairs(MP.talkPane.rows) do if b.shown and b.text.text:find("Dura", 1, true) and b.text.text:find("1 report", 1, true) then seen = true end end
+    check(seen, "and it shows on Interested")
+    check(not pcall(VP.avoidRemove, "Dura"), "a Squire cannot remove a name")
+    clock = clock + 5; MP.avoidRemove("Dura"); network()
+    check(#ns.avoidReports(vdb, "Dura", clock) == 0 and #ns.avoidReports(rdb, "Dura", clock) == 0, "a Knight removes it for all")
+    clock = clock + 5; VP.avoidShare({name = "Dura"}, "Harassment"); network(); clock = clock + 5
+    VP.avoidBack("Dura"); network(); check(not ns.avoidLine(mdb, "Dura", clock) and not ns.avoidLine(vdb, "Dura", clock), "the reporter takes it back for all")
+    -- The switch.
+    vigil.ns.setFeature(vdb.ui, "recruitplay", false)
+    check(not VP.playOn() and not VP.avoidWarn("Dura", "x") and not pcall(VP.avoidCmd, ""), "off is off"); vigil.ns.setFeature(vdb.ui, "recruitplay", true)
+    if VP.companyBox then VP.companyBox:Hide() end
+    env.UnitExists, env.UnitName, env.UnitClass, env.GetGuildInfo, VP.groupSize, env.issecretvalue, env.UnitLevel = keepV[1], keepV[2], keepV[3], keepV[4], keepV[5], keepV[6], keepV[7]
+    for c, k in pairs(kept) do
+        local x = c.env.UDLBlackLedgerCharDB
+        c.env.GetServerTime, c.env.chat, c.env.game.inInstance, c.env.game.kind, c.env.SendChatMessage = k.clock, k.chat, k.inside, k.kind, k.send
+        x.talk, x.events, x.ui.groupAskOff, x.goodStrangers, x.avoid, x.guests, c.ns.panel.alert, c.ns.panel.recruitTab, c.ns.panel.talkPick = nil, k.events, k.ask, k.good, nil, nil, k.alert, "ads", nil
+    end
+    -- Practice: all eight steps with one player.
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    local sent = #rumor.env.chat
+    for i, want in ipairs({"has the healer's seat", "told to invite Krag", "asks once", "Select Good company", "with both names", "Keep private or Share", "Two reports make a guild warning", "Only you see the warning"}) do
+        local ok, why = RP.practiceSlash("play")
+        check(ok and tostring(why):find(want, 1, true), "practice play " .. i .. ": " .. tostring(why))
+        if i == 3 then check(RP.askNow and RP.askNow.key == "guest", "the box asks"); RP.askNow.buttons[3][2]() end
+        if i == 5 then check(RP.talkGet("Krag") and RP.talkGet("Krag").from:find(" and ", 1, true), "Krag is on Interested") end
+    end
+    check(#rumor.env.chat == sent and not rdb.avoid, "practice sends nothing and keeps nothing")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.253.0: practice walks one after another. Talk took Krag into the guild, and play then failed with an error.
+    local RP, slash = rumor.ns.panel, rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice"); slash("practice graveth")
+    for _ = 1, 7 do check(RP.practiceSlash("talk"), "practice talk walks") end
+    check(rumor.ns.panelEnv.roster.Krag, "talk ends with Krag in the practice guild")
+    for i, want in ipairs({"has the healer's seat", "told to invite Krag", "asks once"}) do
+        local ok, why = RP.practiceSlash("play")
+        check(ok and tostring(why):find(want, 1, true), "play after talk, step " .. i .. ": " .. tostring(why))
+    end
+    RP.askNow = nil
+    check(RP.practiceSlash("talk") and not rumor.ns.panelEnv.roster.Krag and RP.askNow, "a second talk asks about Krag again")
+    -- Rise together walked with the steps of Rise again, so every step was the countdown.
+    slash("practice mournel")
+    for i, want in ipairs({"fell in one place", "released and run", "all three are back", "the countdown runs"}) do
+        local ok, why = RP.practiceSlash("rise")
+        check(ok and tostring(why):find(("Step %d of 4"):format(i), 1, true) and tostring(why):find(want, 1, true), "practice rise " .. i .. ": " .. tostring(why))
+    end
+    slash("practice end")
+end
+do
+    -- 0.159.0: recruiting, step 4: Stay (Stay.lua), rule by rule.
+    local ns = vigil.ns
+    local function score(with, friends) return ns.weekScore(ns.weekNames(with), ns.weekNames(friends)) end
+    check(score("", "") == 0 and score("Morth", "") == 1 and score("Morth,Rumor,Vigil", "") == 3 and score("A,B,C,D", "") == 3, "three different guildmates")
+    check(score("Dura", "Dura") == 1 and score("Dura,Zog,Krag", "Dura,Zog,Krag") == 2 and select(2, score("Dura,Zog,Krag", "Dura,Zog,Krag")) == true and score("Dura,Zog,Morth", "Dura,Zog") == 3, "friends count, but one must be new to them")
+    local m = {}
+    check(ns.weekMet(m, "Morth") and not ns.weekMet(m, "morth") and #m.with == 1, "the same guildmate counts once")
+    local r = {Bone = {rank = "Recruit", level = 30, online = true}, Vigil = {rank = "Squire", level = 34, online = true}, Morth = {rank = "Knight", level = 60, online = true}, Rumor = {rank = "Inner Council", level = 31, online = true},
+        Hollow = {rank = "Inner Council", level = 30}, Zed = {rank = "Initiate", level = 28, online = true}}
+    local d = {}
+    check(ns.weekMine(d, "2026-12-22") == nil, "not without a first day")
+    ns.leftBook(d).mine = {from = "2026-12-20", last = "2026-12-22", days = 3, with = {"Morth"}}
+    check(ns.weekMine(d, "2026-12-22").score == 1 and ns.weekMine(d, "2026-12-22").day == 3 and ns.weekMine(d, "2027-01-10") == nil, "the goal while they are new")
+    d.left.mine.with = {"Morth", "Rumor", "Vigil"}
+    check(ns.weekMine(d, "2026-12-26").done and ns.weekMine(d, "2026-12-27") == nil, "done, and gone after the week")
+    -- Who may tell a new member about their recruiter and friends.
+    local function tell(who, name, me, friends, at) return ns.receiveRecruited(d, ns.decode(ns.buildRecruited(who, name, friends or {}, at or 5)), who, me, r) end
+    check(tell("Morth", "Bone", "Bone", {"Zed"}) == "recruited" and d.left.recruited.by == "Morth" and d.left.recruited.friends[1] == "Zed", "their recruiter tells them")
+    check(not tell("Zed", "Bone", "Bone") and not tell("Morth", "Vigil", "Vigil") and not tell("Morth", "Bone", "Zed") and not tell("Morth", "Bone", "Bone", {}, 1), "nobody else, and only the new member hears")
+    -- Happy to help: by their own choice, on line, near their level.
+    local function help(who, on, at) return ns.receiveHelper(d, ns.decode(ns.buildHelper(who, on, at or 1)), who, r) end
+    local week = {with = {}}
+    check(#ns.weekHelpers(d, week, "Bone", r) == 0, "nobody is named without their choice")
+    help("Vigil", true); help("Morth", true); help("Rumor", true); help("Hollow", true); help("Bone", true)
+    local h = ns.weekHelpers(d, week, "Bone", r)
+    check(#h == 2 and h[1].name == "Rumor" and h[2].name == "Vigil", "on line and near their level, the nearest first")
+    check(#ns.weekHelpers(d, {with = {"Rumor"}}, "Bone", r) == 1, "not those they already played with")
+    help("Vigil", false, 2); check(#ns.weekHelpers(d, week, "Bone", r) == 1 and not help("Vigil", true, 1), "a member turns it off again")
+    -- What the others read.
+    local function hear(db, me, mm, mentor) return ns.receiveNewcomer(db, ns.decode(ns.buildNewcomer("Bone", mm, mentor, 100)), "Bone", me, r) end
+    local k, v = {}, {}
+    check(hear(k, "Morth", {days = 3, grouped = "2026-12-22", score = 2}) == "newcomer", "a Knight hears the count")
+    local state, age, mm = ns.leftState(k, "Bone", "2026-12-20", "2026-12-22")
+    check(ns.leftText(state, age, nil, mm.score) == "New, day 3. Played with 2 of 3 guildmates" and ns.leftText(state, age, nil, 3):find("First week done", 1, true), "the progress in words")
+    check(ns.leftText(ns.leftState({}, "Bone", "2026-12-20", "2026-12-22"), 2) == "New, day 3. Not enough information", "without their Black Ledger there is not enough information")
+    check(not hear(v, "Vigil", {days = 3}), "a Squire hears nothing")
+    v.talk = {people = {bone = {name = "Bone", recruiter = "Vigil"}}}
+    check(hear(v, "Vigil", {days = 3}) == "newcomer" and ns.leftFor({mentor = "Morth"}, "Vigil", "Squire", true) and not ns.leftFor({mentor = "Morth"}, "Vigil", "Squire"), "unless they brought them: the recruiter is one of those reminded")
+
+    -- In game: Bone is new, Rumor brought them, Vigil is happy to help.
+    local BP, RP, VP, MP = bone.ns.panel, rumor.ns.panel, vigil.ns.panel, morth.ns.panel
+    local bdb, rdb, vdb, mdb = bone.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local kept = {}
+    for _, c in ipairs({bone, rumor, vigil, morth}) do
+        local x = c.env.UDLBlackLedgerCharDB
+        kept[c] = {clock = c.env.GetServerTime, left = x.left, joined = x.joinedOn, inside = c.env.game.inInstance, kind = c.env.game.kind, mates = c.ns.panel.groupGuildmates}
+        c.env.GetServerTime, x.left, x.talk, c.env.game.inInstance, c.env.game.kind, c.ns.panel.leftSent, c.ns.panel.leftAt = nil, nil, nil, false, "none", nil, nil
+        for _, f in ipairs({"leftout", "recruittalk"}) do c.ns.setFeature(x.ui, f, true) end
+    end
+    local today = BP.today()
+    for _, x in ipairs({rdb, mdb}) do x.joinedOn = {bone = {name = "Bone", day = today}} end
+    local e = {by = "Rumor", name = "Bone", status = "New", recruiter = "Rumor", claimed = clock, added = clock, changed = clock}
+    ns.receiveInterested(rdb, ns.decode(ns.buildInterested(e)), "Rumor", "Rumor", {Rumor = {rank = "Inner Council"}}, clock)
+    ns.receiveInterested(rdb, ns.decode(ns.buildInterested({by = "Rumor", name = "Ghoul", status = "New", recruiter = "Rumor", claimed = clock, added = clock, changed = clock})), "Rumor", "Rumor", {Rumor = {rank = "Inner Council"}}, clock)
+    rdb.talk.people.bone.friends, rdb.talk.people.ghoul.friends = "x-1", "x-1"
+    BP.groupGuildmates = function() return {} end
+    BP.leftTick(); network()
+    check(BP.week() and BP.week().score == 0 and BP.weekRows(10)[1][1] == "Play with 3 different guildmates: 0 of 3", "the new member sees one goal")
+    ns.talkJoin(rdb, rumor.ns.panelEnv.roster, clock); RP.stayTold = nil; RP.stayTell(); network()
+    check(rdb.talk.people.bone.status == "Joined" and bdb.left.recruited and bdb.left.recruited.by == "Rumor" and bdb.left.recruited.friends[1] == "Ghoul", "they learn who brought them and which friends came")
+    check(not VP.helpNewOn(), "Happy to help is off until chosen")
+    VP.helpNewSet(true); network()
+    check(VP.helpNewOn() and #BP.weekRows(10) == 2 and BP.weekRows(10)[2][1]:find("^Vigil, level 60, is happy to help") and BP.weekRows(10)[2][4] == "Whisper", "a helper is named with a button")
+    local sent = #bone.env.chat; BP.weekWhisper("Vigil"); check(#bone.env.chat == sent, "which sends nothing by itself")
+    BP.groupGuildmates = function() return {"Ghoul"} end
+    local function tick(s) clock = clock + s; BP.leftAt = nil; BP.leftTick(); network() end
+    tick(1); check(BP.week().score == 0, "a moment together is not playing together")
+    tick(310); check(BP.week().score == 1, "five minutes are")
+    BP.groupGuildmates = function() return {"Morth", "Vigil"} end
+    tick(1); tick(310)
+    check(BP.week().done and #BP.weekRows(10) == 2, "one friend and two others: done")
+    check(RP.leftNoteText("Bone"):find("First week done", 1, true) and MP.leftNoteText("Bone"):find("First week done", 1, true) and not VP.leftNoteText("Bone") and not BP.leftNoteText("Bone"), "their recruiter, Knights and Inner Council see it, others do not")
+    local lines = {}; BP.weekSteps(lines)
+    check(table.concat(lines, "\n"):find("Your recruiter: Rumor", 1, true) and table.concat(lines, "\n"):find("Played with: Ghoul, Morth, Vigil", 1, true), "First Steps shows it")
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    RP.recruitTab = "interested"; RP.openView("recruitment"); rumor.ns.panelEnv.refresh()
+    local seen; for _, b in ipairs(RP.talkPane.rows) do if b.shown and b.text.text:find("^\226\128\162 Bone") and b.text.text:find("First week done", 1, true) then seen = true end end
+    check(seen, "and Interested shows it to the recruiter")
+    -- One reminder: Nobody left out goes to the recruiter as well, and there is no second one.
+    rdb.left = nil; rdb.joinedOn = {bone = {name = "Bone", day = ns.shiftDay(today, -8)}}
+    ns.leftBook(rdb).members.bone = {name = "Bone", days = 4, mentor = "Morth", at = clock}
+    check(RP.leftWaits("Bone") == true, "after 7 days alone the recruiter is reminded beside the Mentor")
+    rdb.talk.people.bone.recruiter = ""; check(not RP.leftWaits("Bone"), "another member of Inner Council is not, while there is a Mentor")
+    bone.ns.setFeature(bdb.ui, "leftout", false); check(not BP.week() and #BP.weekRows(10) == 0, "one switch for all of it"); bone.ns.setFeature(bdb.ui, "leftout", true)
+    for c, k2 in pairs(kept) do
+        local x = c.env.UDLBlackLedgerCharDB
+        c.env.GetServerTime, x.left, x.joinedOn, x.talk, c.env.game.inInstance, c.env.game.kind, c.ns.panel.groupGuildmates, c.ns.panel.recruitTab = k2.clock, k2.left, k2.joined, nil, k2.inside, k2.kind, k2.mates, "ads"
+    end
+    -- Practice: the new member's side, the watcher's side, and the whole way from the ad to the first week, with one player.
+    local count = #rumor.env.chat
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    for who, wants in pairs({bonewick = {"your goal is on First Steps", "1 of 3", "The goal is done"}, graveth = {"Not enough information", "Played with 1 of 3", "First week done"}}) do
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("practice " .. who)
+        for i, want in ipairs(wants) do
+            local ok, why = RP.practiceSlash("stay")
+            check(ok and tostring(why):find(want, 1, true), "practice stay " .. who .. " " .. i .. ": " .. tostring(why))
+        end
+    end
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice graveth")
+    for i, want in ipairs({"your ad is in General", "Select Add", "the first question is sent", "healer's seat", "Ask to join", "marked them Joined", "1 of 3 guildmates", "The first week is done"}) do
+        local ok, why = RP.practiceSlash("journey")
+        check(ok and tostring(why):find(want, 1, true), "practice journey " .. i .. ": " .. tostring(why))
+        if i == 2 or i == 5 then check(RP.askNow, "the box shows " .. i); RP.askNow.buttons[1][2]() end
+        if i == 6 then check(RP.talkGet("Krag").status == "Joined", "Krag joined") end
+        if i == 8 then
+            local found; for _, b in ipairs(RP.talkPane.rows) do if b.shown and b.text.text:find("Krag", 1, true) and b.text.text:find("First week done", 1, true) then found = true end end
+            check(found, "the whole way ends on Interested")
+        end
+    end
+    check(#rumor.env.chat == count and not rdb.talk, "practice sends nothing and keeps nothing")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
+end
+do
+    -- 0.160.0: the main button crimson, the War Room on cards and tracker rows on cards.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local ui, now = vdb.ui, env.time()
+    local kept = {cards = ui.skinCards, room = ui.warroom, bounties = vdb.bounties, hunted = vdb.hunted, crown = vdb.crown, souls = vdb.souls, nearby = VP.nearby, intel = VP.intelList, war = vdb.guildWar, counts = VP.counts}
+    ui.skinCards = nil
+    for _, k in ipairs({"skins", "warroom", "souls", "hunted", "crown", "enemycard"}) do ns.setFeature(ui, k, true) end
+    VP.layout()
+    -- The buttons.
+    local b = env.CreateFrame("Button")
+    rawset(b, "Left", b:CreateTexture())
+    VP.skin(b)
+    local function art() return b.udlDark.parts[5].texturePath end
+    check(b.udlDark.shown and art():find("Tab$") and not (b.udlGlow and b.udlGlow.shown), "a button with words has the dark face")
+    b.udlMain = true; VP.paintSkin(b)
+    check(b.udlDark.shown and art():find("TabOn$") and b.udlGlow.shown, "the main one is crimson, with its glow")
+    b.udlMain = nil; VP.paintSkin(b)
+    check(art():find("Tab$") and not b.udlGlow.shown, "and dark again")
+    -- The War Room.
+    ui.warroom = nil
+    vdb.bounties = {a = {id = "a", status = "Open", target = "Bigfoe", gold = 60, placedAt = "1", expiresOn = "2099-01-01"}, b = {id = "b", status = "Open", target = "Smallfoe", gold = 25, placedAt = "2", expiresOn = "2099-01-01"}}
+    vdb.hunted = nil
+    ns.hunted(vdb).foes = {Topfoe = {name = "Topfoe", class = "ROGUE", might = 12, kills = 12, falls = 1, tier = 4, peak = 4, since = 1}}
+    vdb.souls = nil
+    ns.souls(vdb).held, ns.souls(vdb).earned = 14, 212
+    VP.openView("warroom")
+    local function row(text) for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == text then return r end end end
+    check(VP.wrArea.shown and not VP.wrFlat.shown, "the War Room is on cards")
+    check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls held" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
+    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 deaths", "the Hunted with their tier")
+    check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
+    local l = ns.warLayout(ui)
+    check(l.order[1] == "warmissions" and l.order[2] == "trespass" and l.order[3] == "hunted" and l.order[4] == "crown" and l.order[5] == "bounties" and l.order[6] == "wars", "what to do today leads, then the mockup's three panels")
+    ns.moveWarPanel(ui, "crown", -1)
+    check(ns.warLayout(ui).order[3] == "crown", "and the order stays the member's own")
+    check(not ns.warRoomText(ui, VP.warCtx()):find("Crown", 1, true), "the plain list keeps the Crown on its first line only")
+    row("Bounties").scripts.OnClick(row("Bounties"))
+    check(VP.nav.view == "bounties", "a card's heading opens its screen")
+    check(ns.warTileFlip(ui, "pot") == false, "a number can go")
+    VP.openView("warroom")
+    check(VP.wrTiles[1].name.text == "Souls earned" and not VP.wrTiles[4].n.shown, "and the rest take its room")
+    ui.soulsOff = true; VP.openView("warroom"); VP.refreshWarRoom()
+    check(VP.wrTiles[1].name.text == "Kills today", "with Souls off their numbers leave")
+    ui.soulsOff = nil
+    -- The trackers.
+    VP.nearby = {}
+    for _, e in ipairs({{"Bigfoe", "MAGE", 58}, {"Topfoe", "ROGUE", 60}, {"Plainfoe", "HUNTER", 57}}) do ns.noteEnemy(VP.nearby, {name = e[1], class = e[2], level = e[3], guild = "Sample Guild", source = "nameplate"}, now) end
+    VP.intelList = ns.intelNearby(VP.nearby, vdb, now, 60)
+    ui.trackersOff = nil
+    ui.trackers.nearby.shown = true
+    VP.drawTracker("nearby")
+    local f = VP.trackerFrames.nearby
+    local function card(name) for i, fs in ipairs(f.lines) do if fs.shown and fs.text == name then return f.cards[i], i end end end
+    check(f.shown and card("Bigfoe") and card("Bigfoe").chip.text == "Bounty 60" and card("Topfoe").chip.text == "Warlord" and not card("Plainfoe").chip.shown, "each enemy on a card with the reason to act")
+    check(card("Plainfoe").sub.text:find("Hunter 57", 1, true) and card("Plainfoe").sub.text:find("Sample Guild", 1, true) and card("Plainfoe").dot.shown, "what they are on the line under the name")
+    check(f.count.shown and f.count.text == "3", "and how many on the bar")
+    local tall = f:GetHeight()
+    VP.setTrackerOpt("nearby", "cards", false)
+    check(f.lines[1].text:find("  ", 1, true) and not f.cards[1].sub.shown and not f.count.shown, "this tracker alone goes back to lines")
+    VP.setTrackerOpt("nearby", "cards", nil)
+    check(f:GetHeight() == tall and f.count.shown, "and returns")
+    ui.trackerCards = false; VP.drawTracker("nearby")
+    check(not f.count.shown, "all of them can")
+    ui.trackerCards = true
+    -- Put back.
+    ui.skinCards, ui.warroom = kept.cards, kept.room
+    vdb.bounties, vdb.hunted, vdb.crown, vdb.souls, vdb.guildWar = kept.bounties, kept.hunted, kept.crown, kept.souls, kept.war
+    VP.nearby, VP.intelList, VP.counts = kept.nearby, kept.intel, kept.counts
+    VP.layout()
+end
+do
+    -- 0.161.0: the login splash and the rows of Settings on cards.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local ui = vdb.ui
+    local kept = {cards = ui.skinCards, splash = ui.splash, alerts = ui.alerts}
+    ui.skinCards, ui.alerts = nil, nil
+    ns.setFeature(ui, "skins", true); ns.setFeature(ui, "splash", true)
+    VP.layout()
+    local function split(kind, text) return table.concat({ns.splashSplit({kind = kind, text = text})}, " | ") end
+    check(split("waiting", "Waiting for you: 2 Seals") == "Waiting for you | 2 Seals" and split("waiting", "Nothing is waiting for you") == "Waiting for you | Nothing right now", "a heading and its fact")
+    check(split("next", "Next: Your next Oath: Bane of Casters") == "Next step | Your next Oath: Bane of Casters" and split("news", "War with <A>: us 1, them 2") == "News | War with <A>: us 1, them 2", "a fact keeps its own words")
+    for _, p in ipairs(ns.SPLASH_PIECES) do check(ns.splashSplit({kind = p.key, text = "x"}) ~= nil, "every line has a heading: " .. p.key) end
+    check(VP.runTest("splash"), "the sample splash shows")
+    local f = VP.spFrame
+    check(f.title.text:find("^Welcome back, ") and f.sub.shown and f.sub.text:find("Favor to your next rank", 1, true), "it greets the member, with rank and Favor under it")
+    check(f.rows[1].head.text == "Since you were away" and f.rows[1].body.text:find("2 Kill on Sight", 1, true) and not f.rows[1].text.shown and f.lookCards[1].fill.shown, "each line is a card")
+    check(f.go.shown and f.shut.shown, "with its two buttons")
+    f.shut.scripts.OnClick(f.shut)
+    check(not f.shown, "Close closes it")
+    VP.runTest("splash"); env.UDLBlackLedgerFrame:Hide()
+    f.go.scripts.OnClick(f.go)
+    check(not f.shown and env.UDLBlackLedgerFrame.shown, "Open the Ledger opens the window")
+    ns.splashConf(ui).cards = false
+    VP.runTest("splash")
+    check(f.rows[1].text.shown and not f.rows[1].head.shown and not f.go.shown and not f.lookCards[1].fill.shown, "the member may have plain lines")
+    ns.splashConf(ui).cards = nil
+    VP.spHide()
+    -- Settings.
+    check(ns.alertSummary(ui, "warhorn") ~= "" , "an alert says what it does")
+    local key = ns.ALERTS[1].key
+    ns.setAlertLevel(ui, key, "Off")
+    check(ns.alertSummary(ui, key) == "Nothing shows", "off")
+    ns.setAlertLevel(ui, key, "Full")
+    local c = ns.alertConf(ui, key)
+    c.sound, c.banner, c.chat, c.speech = false, true, true, false
+    check(ns.alertSummary(ui, key) == "Banner, chat line", "and its parts in one line")
+    VP.settingsGoto("Alert center")
+    VP.refreshSettings()
+    local found, two
+    for _, fs in pairs(VP.settingLabels) do
+        if fs.text and fs.text:find(ns.ALERTS[1].name .. "\n", 1, true) then found = fs.text end
+        if fs.text and fs.text:find("Souls of the Slain\n", 1, true) then two = fs.text end
+    end
+    check(found and found:find("Banner, chat line", 1, true), "its row in the alert center shows them under its name")
+    check(two, "and a feature switch has its fact under its name")
+    -- One panel for a whole section, and none for a row.
+    local center
+    for _, s in ipairs(VP.settingSections) do if s.text == "Alert center" then center = s end end
+    local pool = VP.settingsContent.lookCards
+    check(center.host:IsShown() and center.host.lookCards[1].fill.shown and not (pool and pool[1] and pool[1].fill.shown), "its section is one panel")
+    ui.skinCards = false; VP.layout(); VP.refreshSettings()
+    check(center.host:IsShown() and not center.host.lookCards[1].fill.shown, "and has none with section cards off")
+    ui.skinCards, ui.splash, ui.alerts = kept.cards, kept.splash, kept.alerts
+    VP.stGo(1, 1)
+    VP.layout(); VP.refreshSettings()
+end
+do
+    -- The cards follow the member's font set, on screens that are not open too.
+    local VP, env, ui = vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB.ui
+    local was = ui.fonts
+    VP.openView("warroom"); VP.runTest("splash"); VP.spHide()
+    ui.fonts = "Game"; VP.applyFonts()
+    local left = 0
+    for fs in pairs(VP.cardFaces) do local p = tostring(rawget(fs, "fontPath")); if p:find("Metamorphous", 1, true) or p:find("AlegreyaSans", 1, true) then left = left + 1 end end
+    check(next(VP.cardFaces) and left == 0, "the game's fonts reach every card: " .. left)
+    ui.fonts = was; VP.applyFonts()
+    check(tostring(rawget(VP.wrTiles[1].n, "fontPath")):find("AlegreyaSans", 1, true), "and the guild's come back")
+end
+do
+    -- 0.162.0: eight PvP trackers inside the ones they belong with, and the profiles in the kept trackers.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local ui, now = vdb.ui, env.time()
+    local kept = {trackers = ui.trackers, merge = ui.features.partmerge, moved = ui.partsMoved, profile = ui.profile, quiet = ui.pvpQuiet, off = ui.trackersOff,
+        souls = vdb.souls, phyl = vdb.phylactery, nearby = VP.nearby, intel = VP.intelList, last = VP.intelLast, mu = VP.muSample, lw = VP.lastWordLines, war = vdb.war,
+        fight = VP.fightList, ferry = ns.ferryList, wanted = ns.mostWanted, combat = VP.inCombat, pieces = ui.pieces, wars = VP.warSample}
+    ui.trackersOff, VP.inCombat, ui.pieces = nil, false, nil
+    for _, k in ipairs({"skins", "souls", "phylactery", "lastword", "bloodmoon", "wars", "trackerlook"}) do ns.setFeature(ui, k, true) end
+    local on = {}
+    for _, p in ipairs(ns.TRACKER_MERGE_ORDER) do on[p] = true end
+    for p in pairs(ns.TRACKER_MERGES) do check(on[p] and VP.TRACKER_BY[p] and VP.TRACKER_BY[ns.TRACKER_MERGES[p]], "each merge has an order and both trackers: " .. p); on[p] = nil end
+    check(next(on) == nil, "and nothing else")
+    -- The move: once, and the kept tracker keeps its own.
+    local m = {features = {}, partsMoved = true, trackers = {souls = {shown = false}, phylactery = {shown = true, point = {"TOP", "TOP", 1, 2}, opts = {text = 15}},
+        lastword = {shown = true, point = {"LEFT", "LEFT", 3, 4}}, war = {shown = true}, bloodmoon = {shown = true, point = {"TOP", "TOP", 9, 9}}, hunt = {shown = false}, leaders = {shown = false}, marking = {shown = false},
+        nearby = {shown = false, point = {"TOP", "TOP", 5, 5}}, intelalert = {shown = true, point = {"TOP", "TOP", 6, 6}}}}
+    check(ns.mergeParts(m) and m.trackers.souls.shown and m.trackers.souls.point[3] == 1 and m.trackers.souls.opts.text == 15, "a hidden tracker is shown when its part was, in that part's place and look")
+    check(m.trackers.war.point == nil and not m.trackers.hunt.shown and m.trackers.nearby.shown and m.trackers.nearby.point[3] == 5, "one that was shown, or has a place, keeps its own")
+    check(m.trackers.phylactery.shown and m.trackers.phylactery.point[3] == 1 and not ns.mergeParts(m), "the old keys stay, and the move runs once")
+    m.trackers.souls.shown = false
+    check(not ns.mergeParts(m) and m.trackers.souls.shown == false, "a tracker hidden after it stays hidden")
+    -- Profiles.
+    local keys = {}
+    for _, t in ipairs(VP.TRACKERS) do keys[#keys+1] = t.key end
+    for _, p in ipairs(ns.PROFILES) do for _, k in ipairs(p.trackers) do check(VP.TRACKER_BY[k] and not ns.TRACKER_MERGES[k], p.name .. " names kept trackers: " .. k) end end
+    local pu = {features = {}, trackers = {}}
+    ns.applyProfile(pu, ns.PROFILE_BY.hunter, keys)
+    check(pu.trackers.pvp.shown and pu.trackers.nearby.shown and pu.trackers.souls.shown and pu.trackers.lastword.shown and not pu.trackers.hunt.shown, "Hunter shows the kept trackers, and their parts follow")
+    ns.applyProfile(pu, {key = "custom:Old", trackers = {"ferry", "marking"}}, keys)
+    check(pu.trackers.fights.shown and pu.trackers.hunt.shown and not pu.trackers.souls.shown, "a profile you saved before shows the trackers its old ones moved into")
+    check(table.concat(ns.profileFrom(pu, "New").trackers, ",") == "fights,hunt" and table.concat(ns.setupRecord(pu, "x").trackers, ",") == "fights,hunt", "one saved now names the kept ones")
+    pu.features.partmerge = false
+    ns.applyProfile(pu, ns.PROFILE_BY.dungeon, keys)
+    check(pu.trackers.dungeon.shown and pu.trackers.marking.shown and pu.trackers.run.shown and not pu.trackers.wanted.shown, "with Merged parts off a profile shows each tracker")
+    -- On screen. Every tracker shown.
+    ui.features.partmerge, ui.partsMoved, ui.trackers = true, nil, {}
+    VP.trackerUi()
+    for _, s in pairs(ui.trackers) do s.shown = true end
+    local function frameOf(k) return VP.trackerFrames[k] end
+    local function has(k, text) for _, fs in ipairs(frameOf(k).lines) do if fs.shown and tostring(fs.text):find(text, 1, true) then return fs end end end
+    local function up(k) return frameOf(k) and frameOf(k).shown and true or false end
+    -- Souls: the total, the Phylactery and the last word.
+    vdb.souls, vdb.phylactery = nil, nil
+    VP.phylSample = nil
+    ns.souls(vdb).held, ns.souls(vdb).run, ns.souls(vdb).runAt = 14, 2, env.time()
+    ns.phylactery(vdb).now = {id = "x", stake = 20, made = 1, state = "ready", mates = {morth = "Morth"}, words = {}, gone = {}}
+    VP.lastWordLines = function() return {{"Avenge me on Gankor: 20 Souls", "gold"}} end
+    VP.drawTrackers()
+    check(up("souls") and not up("phylactery") and not up("lastword"), "the Phylactery and The last word are in Souls")
+    check(has("souls", "14 Souls") and has("souls", "Phylactery: 20 Souls in it. Enter with Morth") and has("souls", "The last word") and has("souls", "Avenge me on Gankor"), "with every line they had")
+    check(not frameOf("souls").actionButton and frameOf("souls").title.text == "Souls", "and no Bank button")
+    ns.souls(vdb).held, ns.souls(vdb).run = 0, 0
+    ns.phylactery(vdb).now = nil
+    VP.drawTracker("lastword")
+    check(up("souls") and frameOf("souls").title.text == "The last word" and not has("souls", "Phylactery"), "a part alone lends its title, and drawing it draws its tracker")
+    VP.setTracker("lastword", false)
+    check(not up("souls") and ui.trackers.souls.shown and not VP.trackerShown("lastword") and VP.trackerShown("souls"), "one part can be hidden, the rest stay on")
+    local seen
+    for _, p in ipairs(VP.trackerPartsNow("souls")) do if p.kind == "part:lastword" then seen = p end end
+    check(seen and seen.hidden and seen.name == "The last word", "the tracker's choices list it as hidden")
+    VP.trackerPartFlip("souls", seen)
+    check(up("souls") and VP.trackerShown("lastword"), "and bring it back")
+    -- Guild fights: a request to join stands on top, and each button does its own work.
+    VP.fightList = function() return {{name = "Morth", enemies = 3}} end
+    ns.ferryList = function() return {{name = "Bone"}} end
+    local asked = {}
+    local fj, fi = VP.ferryJoin, VP.ferryInvite
+    VP.ferryJoin = function(n) asked[#asked+1] = "join " .. n; return "ok" end
+    VP.ferryInvite = function(n) asked[#asked+1] = "invite " .. n; return "ok" end
+    VP.drawTracker("ferry")
+    local lb = frameOf("fights").lineButtons
+    check(up("fights") and not up("ferry") and frameOf("fights").lines[1].text:find("Bone asks to join", 1, true) and lb[1].text == "Invite" and lb[2].text == "Join", "Soul Ferry is on top of Guild fights, with Invite and Join")
+    lb[1].scripts.OnClick(lb[1]); lb[2].scripts.OnClick(lb[2])
+    check(asked[1] == "invite Bone" and asked[2] == "join Morth", "each button does what it did")
+    VP.ferryJoin, VP.ferryInvite = fj, fi
+    -- Nearby enemies: the alert on top for its 8 seconds, in an instance too.
+    VP.nearby, VP.intelList = {}, {}
+    VP.intelLast = {text = "Rogue near you", at = now, kind = "stealth", name = "Topfoe"}
+    VP.drawTracker("intelalert"); VP.enemyDraw()
+    check(VP.enemyPiece.shown and VP.enemyPiece.name.text == "TOPFOE IS IN STEALTH" and not up("nearby") and not up("intelalert"), "the enemy alert is a card of its own, and no tracker says it twice")
+    VP.pieceSet("enemy", "show", false)
+    VP.drawTracker("intelalert"); VP.enemyDraw()
+    check(not VP.enemyPiece.shown, "the card can be off")
+    check(up("nearby") and not up("intelalert") and has("nearby", "Rogue near you") and frameOf("nearby").title.text == "Enemy alert", "then the enemy alert shows in Nearby enemies")
+    VP.intelLast.at = now - 60
+    VP.drawTracker("nearby")
+    check(not up("nearby"), "and leaves with nothing near")
+    -- World PvP: Most Wanted under a heading, all ten when the member wants ten, with its own button.
+    ns.mostWanted = function(_, _, _, n) local out = {}; for i = 1, n do out[i] = {name = "Foe" .. i, class = "MAGE", killedUs = i, tags = {}} end return out end
+    ui.wantedCount = 10
+    VP.drawTracker("pvp")
+    check(up("pvp") and not up("wanted") and has("pvp", "Most Wanted, top 10") and has("pvp", "Foe10") and has("pvp", "Last 24 h"), "Most Wanted is in World PvP, all ten names")
+    check(frameOf("pvp").topButton.shown and not (frameOf("pvp").count and frameOf("pvp").count.shown), "with its top 3, 5 or 10 button")
+    ui.wantedCount = nil
+    VP.drawTracker("pvp")
+    check(has("pvp", "Foe3") and not has("pvp", "Foe4") and not frameOf("pvp").lines[14].shown, "fewer names take fewer lines")
+    ns.mostWanted = function() return {} end
+    VP.drawTracker("pvp")
+    check(not has("pvp", "Most Wanted") and not has("pvp", "Nobody this week") and not frameOf("pvp").topButton.shown, "with nobody wanted it says nothing")
+    -- War: the Blood Moon alone, then with a war.
+    VP.warSample = nil
+    VP.muSample = {ui = ui, bloodMoon = {by = "Rumor", at = VP.serverNow() - 1500, kills = {Morth = 4}, seen = {}}}
+    VP.drawTracker("bloodmoon")
+    check(up("war") and has("war", "The Blood Moon is up"), "the Blood Moon shows in War")
+    -- Lists: settings, search and the gear show the kept trackers.
+    local listed = {}
+    for _, it in ipairs(ns.searchToggles(ui, VP.TRACKERS, {})) do if it.kind == "Tracker" then listed[it.key] = true end end
+    check(listed.souls and listed.war and not listed.ferry and not listed.bloodmoon, "search lists the kept trackers")
+    local gear = {}
+    for _, r in ipairs(ns.gearRows("souls", ui, VP.TRACKERS, {})) do if r.kind == "tracker" then gear[r.key] = (gear[r.key] or 0) + 1 end end
+    check(gear.souls == 1 and gear.fights == 1 and not gear.phylactery and not gear.ferry, "a screen's gear lists each once")
+    VP.refreshSettings()
+    local row
+    for _, fs in pairs(VP.settingLabels) do if fs.text == "Asking to join, part of Guild fights" then row = fs end end
+    check(row, "Settings says where a merged tracker is")
+    check(VP.lookCmd("ferry") == "Asking to join is in the Guild fights tracker: its choices are open" and VP.trackerMenu.key == "fights", "/bl look finds it")
+    VP.trackerMenu:Hide()
+    check(VP.runTest("pvptrackers") and up("nearby"), "/bl test pvptrackers names them and shows a sample")
+    -- Off, each stands alone again.
+    ui.features.partmerge = false
+    ns.souls(vdb).held, ns.souls(vdb).run, ns.souls(vdb).runAt = 14, 2, env.time(); ns.phylactery(vdb).now = {id = "x", stake = 20, made = 1, state = "ready", mates = {morth = "Morth"}, words = {}, gone = {}}
+    VP.drawTrackers()
+    check(up("souls") and up("phylactery") and up("lastword") and up("ferry") and not has("souls", "Avenge me") and frameOf("souls").title.text == "Souls", "Merged parts off: every tracker stands alone")
+    -- Put back.
+    ui.trackers, ui.features.partmerge, ui.partsMoved, ui.profile, ui.pvpQuiet, ui.trackersOff = kept.trackers, kept.merge, kept.moved, kept.profile, kept.quiet, kept.off
+    vdb.souls, vdb.phylactery, vdb.war, ui.pieces = kept.souls, kept.phyl, kept.war, kept.pieces
+    VP.nearby, VP.intelList, VP.intelLast, VP.muSample, VP.lastWordLines, VP.fightList, VP.inCombat, VP.warSample = kept.nearby, kept.intel, kept.last, kept.mu, kept.lw, kept.fight, kept.combat, kept.wars
+    ns.ferryList, ns.mostWanted = kept.ferry, kept.wanted
+    VP.drawTrackers()
+end
+do
+    -- 0.163.0: names merged and cut on Take stock. No shown list uses an old one, and Search leads from it to the new.
+    local ns, VP = vigil.ns, vigil.ns.panel
+    local texts = {}
+    local function add(where, t) if type(t) == "string" then texts[#texts+1] = {where, t} end end
+    for _, f in ipairs(ns.FEATURES) do add("switch", f.name); add("switch", f.line) end
+    for _, a in ipairs(ns.ALERTS) do add("alert", a.name) end
+    for _, t in ipairs(VP.TRACKERS) do add("tracker", t.title) end
+    for k, l in pairs(ns.HELP) do for _, x in ipairs(l) do add("help " .. k, x) end end
+    for k, l in pairs(ns.BUTTON_HELP) do add("button", k); add("button", l) end
+    for _, w in ipairs(ns.WORDS) do add("word", w[1]); add("word", w[2]) end
+    for _, s in ipairs(VP.settingSections) do add("setting", s.text) end
+    -- These words also have another meaning that stays: a rite of the Bone Deck, a chapter of the Epic Quest, sharing.
+    local other = {Rites = true, Chapter = true, Premade = true, Seer = true, ["Share all"] = true}
+    for _, o in ipairs(ns.OLD_NAMES) do
+        check(ns.WORD_BY[o[1]:lower()] == nil and ns.WORD_BY[o[2]:lower()], o[1] .. " is gone and " .. o[2] .. " explains it")
+        if not other[o[1]] then
+            for _, t in ipairs(texts) do check(not t[2]:lower():find(o[1]:lower(), 1, true), t[1] .. " still says " .. o[1] .. ": " .. t[2]) end
+        end
+        local hit
+        for _, h in ipairs(VP.findSearch(o[1])) do if h.kind == "Word" and h.text == o[1] then hit = h end end
+        check(hit and hit.key == o[2] and hit.label == o[1] .. ": now under " .. o[2], "Search finds the old name " .. o[1])
+        if hit then VP.findGo(hit); check(VP.nav.view == "words" and VP.wordFocus == o[2] and anyText(vigil, ns.wordLine(o[2])), "and opens " .. o[2]) end
+    end
+    check(#ns.OLD_NAMES == 27, "27 old names are known to Search")
+    -- The top Bloodrush step, from this addon and from an older one.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    for _, step in ipairs({ns.RUSH_TOP, "Myrkul's Chosen"}) do
+        check(ns.soulLine({kind = "rush", by = "Bone", rush = step}) == "Bone is at the top step of a Bloodrush", "the guild hears of the top step")
+    end
+    -- A request to join your fight names the tracker it is on.
+    local ui = vdb.ui
+    local merge, auto, said = ui.features.partmerge, ui.ferryAuto, {}
+    local notice = VP.notice
+    VP.notice = function(_, t) said[#said+1] = t end
+    ui.ferryAuto = nil
+    ui.features.partmerge = nil; VP.onFerryAsk("Bone")
+    ui.features.partmerge = false; VP.onFerryAsk("Bone")
+    VP.notice, ui.features.partmerge, ui.ferryAuto = notice, merge, auto
+    check(said[1]:find("Select Invite on the Guild fights tracker.", 1, true) and said[2]:find("Select Invite on the Asking to join tracker.", 1, true), "it says where Invite is: " .. tostring(said[1]))
+    -- The Saga Book's buttons.
+    VP.openView("saga")
+    check(ns.buttonHelp("saga", VP.sgMode.helpName, VP.sgMode:GetText()) == "Chooses a guild night, your week or a search.", "the Saga Book's Show button has its own line")
+    VP.wordFocus = nil
+end
+
+do
+    -- 0.164.0: Rise together (Rise.lua), rule by rule.
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb, mdb = env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local d = {}
+    local r = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Rumor = {rank = "Inner Council"}}
+    local function yards(a, b) if a.mapID ~= b.mapID then return nil end return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) * 2000 end
+    local spot = {mapID = 1424, x = .5, y = .5, zone = "Hillsbrad Foothills"}
+    local function hear(from, kind, more, at, by)
+        local s = {}
+        for k, v in pairs(spot) do s[k] = v end
+        for k, v in pairs(more or {}) do s[k] = v end
+        return ns.receiveRise(d, ns.decode(ns.buildRise(by or from, kind, s, at or 1000)), from, r, 1000)
+    end
+    check(hear("Vigil", "dead") == "rise" and hear("Morth", "run", {x = .52}) and hear("Bone", "back", {x = .9}), "each tells where they are")
+    check(not hear("Morth", "back", nil, 800) and not hear("Morth", "back", nil, 1000, "Bone") and not hear("Nobody", "back") and not hear("Rumor", "up") and not hear("Bone", "sing"), "nothing old, for others, from outside or unknown")
+    local list = ns.riseNear(d, spot, 1000, yards)
+    check(#list == 2 and list[1].name == "Morth" and list[2].name == "Vigil", "only those who fell near you, the running before the unreleased")
+    check(not hear("Rumor", "count", {ends = 1010}), "the living start no countdown")
+    check(hear("Vigil", "back", {wait = 20}) and hear("Morth", "back", {x = .52}) and ns.riseBack(ns.riseNear(d, spot, 1000, yards)) == 2, "both are back")
+    check(ns.riseEnds(ns.riseNear(d, spot, 1000, yards), 1000, 10) == 1022 and ns.riseEnds({}, 1000, 10) == 1010, "the countdown waits for whom the game still holds")
+    check(hear("Vigil", "count", {ends = 1010}) and not hear("Morth", "count", {ends = 1012}) and not hear("Morth", "stop") and not hear("Vigil", "count", {ends = 900}) and hear("Vigil", "stop") and not ns.riseBook(d).count, "one countdown, and only its owner stops it")
+    check(#ns.riseNear(d, spot, 1000 + ns.RISE_KEEP + 1, yards) == 0, "a silent member leaves the list")
+    check(ns.riseLine({name = "Bone", state = "run", ready = 0}, 5) == "Bone, still running" and ns.riseLine({name = "Bone", state = "back", ready = 15}, 5) == "Bone, back, can rise in 10 s", "one line for each")
+    check(ns.riseTold({"Bone"}, 9, "") == "Bone will rise in 9 s" and ns.riseTold({"Bone", "Morth", "Vigil"}, 9, "Ashenvale") == "Bone and 2 others rise in 9 s in Ashenvale", "what the living hear")
+
+    -- Between members: Vigil and Morth fall side by side, Rumor lives in the same zone.
+    local kept, alerts, big = {}, {}, {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local e, G = c.env, c.ns.panel
+        kept[c] = {dead = e.UnitIsDeadOrGhost, ghost = e.UnitIsGhost, inside = e.game.inInstance, kind = e.game.kind, zone = e.game.zone, map = e.game.map, pos = e.game.pos, alert = G.alert, show = G.leadShow, lead = G.intelLevel}
+        e.game.inInstance, e.game.kind, e.game.zone, e.game.map, e.game.pos = false, "none", "Hillsbrad Foothills", 1424, {x = .5, y = .5}
+        G.alert = function(key, text) alerts[#alerts+1] = c.name .. " " .. key .. ": " .. text end
+        G.leadShow = function(_, text) big[#big+1] = c.name .. " " .. text end
+        G.rise = nil
+        ns.setFeature(e.UDLBlackLedgerCharDB.ui, "risetogether", true)
+    end
+    local function said(list, text) return table.concat(list, "\n"):find(text, 1, true) ~= nil end
+    local MP, RP = morth.ns.panel, rumor.ns.panel
+    local state = {}
+    for _, c in ipairs({vigil, morth}) do
+        c.env.UnitIsDeadOrGhost = function(u) if u == "player" then return state[c] ~= nil end return kept[c].dead(u) end
+        c.env.UnitIsGhost = function(u) return u == "player" and state[c] == "ghost" end
+    end
+    VP.riseTick(); network()
+    check(VP.rise == nil and #VP.riseRows() == 0, "the living see nothing")
+    state[vigil], state[morth] = "dead", "dead"
+    morth.env.game.pos = {x = .51, y = .5}
+    VP.riseTick(); MP.riseTick(); network()
+    local rows = VP.riseRows()
+    check(rows[1][1] == "Rise together: 0 of 2 back" and not rows[1][3] and rows[2][1]:find("not released", 1, true), "both lie there")
+    check(not pcall(VP.riseStart), "no countdown before you are back")
+    state[vigil], state[morth] = "ghost", "ghost"
+    env.game.pos, morth.env.game.pos = {x = .9, y = .9}, {x = .9, y = .9}
+    VP.riseTick(); MP.riseTick(); network()
+    check(VP.riseRows()[2][1]:find("still running", 1, true), "both run")
+    -- Without the game's word, the distance to the body says it. With it, the game wins.
+    env.game.pos = {x = .5, y = .505}
+    VP.riseTick()
+    check(VP.rise.state == "back", "near enough to the body counts as back")
+    VP.riseReach = false; VP.riseTick(); check(VP.rise.state == "run", "the game's own word wins")
+    VP.riseReach = true; VP.riseTick(); network()
+    MP.riseHere(); network()
+    check(MP.rise.state == "back" and said(alerts, "Morth riseready: All 2 are back"), "by hand too, and the last one hears that all are back")
+    VP.riseTick()
+    check(VP.riseRows()[1][3] == "count", "the Count button")
+    check(VP.riseStart():find("^Rise in 1%d s"), "started"); network()
+    check(MP.riseCount() and MP.riseCount().ends == VP.riseCount().ends and not pcall(MP.riseStart), "one countdown for both, to the same second")
+    check(said(alerts, "Rumor riseliving: ") and said(alerts, "Hillsbrad Foothills") and not said(alerts, "Morth riseliving"), "the living nearby hear it, the dead see it")
+    MP.riseTick()
+    check(said(big, "Morth Rise in "), "large on the screen")
+    local ends = VP.riseCount().ends
+    ns.riseBook(vdb).count.ends = VP.serverNow()
+    VP.riseTick()
+    check(said(big, "Vigil RISE") and VP.riseRows()[1][1] == "Rise now. Click Resurrect", "zero")
+    -- The addon never resurrects anyone.
+    for _, f in ipairs({"PanelPvP.lua", "Rise.lua", "Panel.lua"}) do
+        local h = io.open("addon/UDLBlackLedger/" .. f); local text = h:read("*a"); h:close()
+        check(not text:find("RetrieveCorpse", 1, true), f .. " never clicks Resurrect")
+    end
+    state[vigil] = nil; VP.riseTick(); network()
+    check(VP.rise == nil and #MP.riseRows() == 0, "alive again, the list is over")
+    -- A dungeon has none of it.
+    state[vigil], env.game.inInstance, env.game.kind = "dead", true, "party"
+    VP.riseTick(); check(VP.rise == nil, "open world only")
+    state[vigil], state[morth], env.game.inInstance, env.game.kind = nil, nil, false, "none"
+    MP.riseTick(); network()
+
+    -- Strike together.
+    d = {}
+    local function sk(kind, from, s, at, now, by) local j = ns.buildStrike(kind, by or from, s, at or 1000); return ns.receiveStrike(d, j, ns.decode(j), from, r, now or 1000) end
+    local S = {id = "Morth-1", mapID = 1424, x = .6, y = .2, place = "Tarren Mill", land = 1600}
+    check(not sk("mark", "Vigil", S) and not sk("mark", "Bone", S) and not sk("mark", "Morth", {id = "a", mapID = 1, x = .1, y = .1, place = "x", land = 9999}) and sk("mark", "Morth", S) == "strike", "a Knight calls it, within the hour")
+    check(sk("mark", "Morth", S) == "strike-known" and not sk("mark", "Rumor", {id = "Rumor-1", mapID = 1424, x = .1, y = .1, place = "x", land = 1500}), "one strike at a time")
+    check(not sk("move", "Vigil", {id = "Morth-1", land = 2000}) and sk("move", "Rumor", {id = "Morth-1", land = 1900}, 1001) and d.strike.land == 1900 and not sk("move", "Morth", {id = "Morth-1", land = 1500}, 900), "its leader or Inner Council moves it")
+    check(sk("join", "Vigil", {id = "Morth-1", secs = 300, n = 3}) and sk("join", "Bone", {id = "Morth-1", secs = 1200, n = 1}) and d.strike.joins.vigil.n == 3 and not sk("join", "Vigil", {id = "other", secs = 1}), "members join it")
+    local joins, less = ns.strikeJoins(d.strike, 1000)
+    check(joins[1].name == "Bone" and joins[1].late == 300 and less == 5 and ns.strikeJoinLine(joins[1]) == "Bone, 20 min away, late by 5 min" and ns.strikeJoinLine(joins[2]) == "Vigil and 2 more, 5 min away", "the leader sees the slowest first")
+    check(sk("leave", "Bone", {id = "Morth-1"}) and not sk("leave", "Bone", {id = "Morth-1"}) and not sk("off", "Vigil", {id = "Morth-1"}) and sk("off", "Morth", {id = "Morth-1"}) and not ns.strikeNow(d, 1000), "and calls it off")
+    local w = {land = 1000}
+    check(ns.strikeWhen(w, 300, 100) == "Leave in 10 min. 5 min on the way" and ns.strikeWhen(w, 300, 705) == "Leave now. 5 min on the way" and select(2, ns.strikeWhen(w, 300, 800)) == "red" and ns.strikeWhen(w, 5, 900) == "You are there. Strike in 2 min"
+        and ns.strikeWhen(w, nil, 100):find("not known", 1, true) and ns.strikeWhen(w, 300, 1000) == "Strike now", "when to leave, in one line")
+    check(ns.strikeSpeed("epic", 10) == 14 and ns.strikeSpeed("level", 41) == 11.2 and ns.strikeSpeed(nil, 20) == 7 and ns.strikeSecs(700, 7) == 115 and ns.strikeSecs(nil, 7) == nil, "speed by choice or level, and roads are longer")
+    -- Between members.
+    vdb.strike, mdb.strike = nil, nil
+    for _, c in ipairs({vigil, morth, rumor}) do c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "strike", true); c.env.UDLBlackLedgerCharDB.strike = nil end
+    alerts = {}
+    env.game.pos, morth.env.game.pos = {x = .5, y = .5}, {x = .6, y = .5}
+    check(not pcall(VP.skMark, 10), "a Squire calls none")
+    check(MP.skMark(12):find("in 12 min", 1, true)); network()
+    check(vdb.strike and vdb.strike.by == "Morth" and said(alerts, "Vigil strike: Morth calls a strike at Hillsbrad Foothills. Leave in "), "every member hears where and when to leave")
+    rows = VP.skRows(9)
+    check(rows[1][1] == "Strike at Hillsbrad Foothills, by Morth" and rows[2][4] == "I'm in" and rows[3][1] == "200 yards in a straight line. An estimate", "on the tracker")
+    check(VP.skLine("skin"):find("You are in", 1, true)); network()
+    check(mdb.strike.joins.vigil and MP.skRows(9)[4][4] == "+5 min", "the leader sees who is in")
+    local land = mdb.strike.land
+    check(MP.skLine("skadd"):find("Strike in", 1, true)); network()
+    check(vdb.strike.land == land + 300 and said(alerts, "Vigil strike: The strike at Hillsbrad Foothills is now in"), "5 more minutes for everyone")
+    vdb.ui.strikePace, vdb.strike.land = "foot", VP.serverNow() + 30
+    VP.skTick()
+    check(said(alerts, "Vigil strikeleave: Leave now for") and said(big, "Vigil Leave now"), "told once when it is time")
+    local n = #alerts; VP.skTick(); check(#alerts == n, "and only once")
+    check(#VP.skMarks() == 1 and VP.trackerFeatureOff("banner") == false, "a mark on the maps")
+    VP.openView("guildmap"); MP.openView("guildmap"); 
+    check(not VP.skButton:IsShown() and MP.skButton:IsShown() and MP.skButton:GetText() == "End strike", "the button is for its leader")
+    check(MP.skToggle():find("called off", 1, true)); network()
+    check(not VP.skNow() and #VP.skRows(9) == 0, "called off for all")
+    -- A tracker stays while one of its features is on.
+    ns.setFeature(vdb.ui, "banner", false)
+    check(not VP.trackerFeatureOff("banner"), "Strike together keeps the Banner tracker")
+    ns.setFeature(vdb.ui, "strike", false)
+    check(VP.trackerFeatureOff("banner") and VP.skNow() == nil, "both off, and it leaves")
+    ns.setFeature(vdb.ui, "banner", true); ns.setFeature(vdb.ui, "strike", true)
+
+    -- Runs with.
+    d = {}
+    local day = 86400
+    local function saw(name, others, t) local near = {}; for i, o in ipairs(others) do near[i] = {name = o, lastSeen = t} end; near.me = {name = name, lastSeen = t}; return ns.companySaw(d, name, near, t) end
+    check(saw("Kelra", {"Joon"}, day) == 1 and saw("Kelra", {"Joon"}, day + 500) == 0 and saw("Joon", {"Kelra"}, 2 * day) == 1 and #ns.companyOf(d, "Kelra", 2 * day) == 0, "once a day, and not before 3 days")
+    check(saw("Kelra", {"Joon", "Vex"}, 3 * day) == 2 and ns.companyOf(d, "Kelra", 3 * day)[1].name == "Joon" and ns.companyOf(d, "Joon", 3 * day)[1].name == "Kelra", "3 days, and both know it")
+    check(saw("Solo", {}, 3 * day) == 0 and saw("Kelra", {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"}, 4 * day) == 0, "alone or in a crowd says nothing")
+    check(#ns.companyOf(d, "Kelra", 70 * day) == 0, "forgotten after 60 days")
+    ns.companyTrim(d, 70 * day); check(next(d.company) == nil, "and cleared")
+    check(ns.companyNames({{name = "A"}, {name = "B"}}, 2) == "A and B" and ns.companyNames({{name = "A"}, {name = "B"}, {name = "C"}}, 2) == "A, B and 1 more", "names in one line")
+    ns.setFeature(vdb.ui, "runswith", true)
+    vdb.company = nil
+    local now, near = env.time(), VP.nearby
+    for i = 3, 1, -1 do ns.companySaw(vdb, "Stabsworth", {{name = "Stabsworth", lastSeen = now - i * day}, {name = "Healina", lastSeen = now - i * day}}, now - i * day) end
+    VP.nearby = {Stabsworth = {name = "Stabsworth", lastSeen = now}}
+    alerts = {}
+    VP.coSaw("Stabsworth", true)
+    check(said(alerts, "Vigil runswith: Stabsworth is near. Usually runs with Healina"), "an alert says who comes along")
+    alerts = {}
+    VP.nearby.Healina = {name = "Healina", lastSeen = now}
+    VP.coSaw("Stabsworth", true)
+    check(#alerts == 0, "not when they are in sight already")
+    local _, second = VP.ecCard({name = "Stabsworth", class = "ROGUE", level = 60})
+    check(second and second:find("runs with Healina", 1, true), "on their card")
+    ns.cardPieceFlip(vdb.ui, "company")
+    _, second = VP.ecCard({name = "Stabsworth", class = "ROGUE", level = 60})
+    check(not (second or ""):find("runs with", 1, true), "and the member can hide it there"); ns.cardPieceFlip(vdb.ui, "company")
+    check(table.concat(ns.enemyTipLines(vdb, "Stabsworth", now, VP.today()), "\n"):find("Usually runs with Healina", 1, true), "and in the tooltip")
+    env.game.inInstance, env.game.kind = true, "pvp"
+    local before = vdb.company.stabsworth.with.healina.n
+    VP.coSaw("Stabsworth", true); check(vdb.company.stabsworth.with.healina.n == before, "a battleground says nothing about friends")
+    env.game.inInstance, env.game.kind = false, "none"
+    check(VP.coCmd("Stabsworth"):find("Healina", 1, true) and VP.coCmd("clear"):find("forgotten", 1, true) and not vdb.company, "/bl runswith")
+    VP.nearby = near
+    -- The test commands and the check line.
+    for _, k in ipairs({"rise", "strike", "runswith"}) do slash(vigil, "test " .. k) end
+    check(#VP.riseRows() == 4 and VP.skRows(9)[1][1]:find("Tarren Mill", 1, true) and VP.skLine("skin"):find("Sample", 1, true), "samples show, and send nothing")
+    VP.riseSample, VP.skSample = nil, nil
+    check(VP.fieldCheckLine():find("Rise and strike together", 1, true), "a line in the check")
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local e, G, k = c.env, c.ns.panel, kept[c]
+        e.UnitIsDeadOrGhost, e.UnitIsGhost, e.game.inInstance, e.game.kind, e.game.zone, e.game.map, e.game.pos, G.alert, G.leadShow = k.dead, k.ghost, k.inside, k.kind, k.zone, k.map, k.pos, k.alert, k.show
+        G.rise, G.riseReach, G.riseHand, G.riseShown = nil, nil, nil, nil
+        e.UDLBlackLedgerCharDB.strike, e.UDLBlackLedgerCharDB.company = nil, nil
+    end
+
+    -- In practice, alone, as an Officer.
+    local GP, renv = rumor.ns.panel, rumor.env
+    slash(rumor, "practice"); slash(rumor, "practice duskhelm")
+    check(GP.practice and GP.practice.as.name == "Duskhelm", "practice as a Knight")
+    for i = 1, 4 do local ok, why = GP.practiceSlash("rise"); check(ok, "rise step " .. i .. ": " .. tostring(why)) end
+    check(GP.riseCount(), "the countdown runs in practice")
+    GP.practice.riseDead = nil; GP.riseTick()
+    for i = 1, 5 do local ok, why = GP.practiceSlash("strike"); check(ok, "strike step " .. i .. ": " .. tostring(why)) end
+    local ok, why = GP.practiceSlash("runswith"); check(ok and tostring(why):find("Dawnbrand", 1, true), "runs with: " .. tostring(why))
+    slash(rumor, "practice end")
+    check(not GP.practice and not renv.UDLBlackLedgerCharDB.strike and not renv.UDLBlackLedgerCharDB.company, "nothing of it reaches the real records")
+end
+
+do
+    -- 0.165.0: narrow and wide places. tests/addon/fit.lua measures every screen; here are the rules it leans on.
+    local ns, VP = vigil.ns, vigil.ns.panel
+    local G, P = ns.panelEnv.G, ns.panelEnv
+    local tab = G.tabFrames.mypath
+    check(G.drawJourney(tab, -48, 400) >= 64 and G.journey.chips[1].width == 86, "four rank boxes share a narrow row")
+    check(G.drawJourney(tab, -48, 1200) == 64 and G.journey.chips[1].width == 124, "a wide window keeps them as drawn")
+    local def
+    for _, t in ipairs(ns.TESTS or {}) do if t.key == "fit" then def = t end end
+    if def then check(def.about:find("opens every screen", 1, true) ~= nil, "/bl test fit opens every screen") end
+end
+
+do
+    -- 0.166.0: PvP cards (Vows.lua), Queue partner (Queue.lua) and Blind spots (Roads.lua).
+    local ns, VP, env = vigil.ns, vigil.ns.panel, vigil.env
+    local vdb = env.UDLBlackLedgerCharDB
+    local G, now = ns.panelEnv.G, ns.panelEnv.G.serverNow()
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local d = {}
+    check(not pcall(ns.vowStart, d, {}, 100), "an empty hand cannot start")
+    ns.vowToggle(d, "alone"); ns.vowToggle(d, "above"); ns.vowToggle(d, "alone"); ns.vowToggle(d, "night"); ns.vowToggle(d, "alone")
+    check(#d.vows.draft == 3 and not pcall(ns.vowToggle, d, "nope") and not pcall(ns.vowToggle, d, "pot"), "cards go in and out")
+    local h = ns.vowStart(d, d.vows.draft, 100)
+    check(#h.cards == 3 and h.cards[1] == "alone" and not pcall(ns.vowStart, d, {"alone"}, 100), "one hand at a time")
+    check(ns.vowKill(h, nil, 30, 10) == "unknown" and ns.vowKill(h, 25, 30, 10) == "low" and h.kills == 0 and h.souls == 0, "hidden levels and kills far below you never count")
+    check(ns.vowKill(h, 32, 30, 10) == "counts" and ns.vowKill(h, -1, 30, 10) == "counts" and ns.vowPay(h, 200) == 0, "a skull counts, and two kills pay nothing")
+
+    local how, broke = ns.vowKill(h, 30, 30, 20)
+    check(how == "counts" and broke == "above" and h.broken.above and h.kills == 3 and ns.vowPay(h, 200) == 10, "a kill at your level breaks Giant's Bane, and Lone Grave pays")
+    ns.vowKill(h, 31, 30, 30); ns.vowKill(h, 31, 30, 30)
+    check(ns.vowPay(h, 200) == 25, "Lone Grave kept: a quarter of 100 Souls")
+    for t = 100, 3600, 100 do ns.vowTick(h, {}, t) end
+    check(#ns.vowTick(h, {}, 3700) == 0 and ns.vowPay(h, 3700) == 50, "and one hour outside")
+    check(#ns.vowTick(h, {town = true}, 3800) == 0, "after which a town breaks nothing")
+    local r = ns.vowEnd(d, 3800)
+    check(r.souls == 20 and #r.kept == 2 and not d.vows.hand and ns.vowRecordLine(r) == "Lone Grave, Giant's Bane, Long Night: 2 of 3 kept, 5 kills, 20 Souls", "a finished hand")
+    h = ns.vowStart(d, {"alone", "night"}, 5000)
+    local out = ns.vowTick(h, {group = true, town = true}, 5010)
+    check(#out == 2 and #ns.vowTick(h, {group = true, town = true}, 5011) == 0, "a group and a town break them once")
+    d.vows.hand = nil; h = ns.vowStart(d, {"night"}, 5000); check(ns.vowTick(h, {}, 5400)[1] == "night", "and so does being away")
+    local ro = {Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
+    local function offer(by, cards, at, from) return ns.receiveVows(d, ns.decode(ns.buildVows(by, cards, at)), from or by, ro, 1000) end
+    check(offer("Morth", {"alone", "above", "pot"}, 1000) == "pvp-cards" and #ns.vowOffer(d, 1000).cards == 1 and not offer("Morth", {"alone"}, 1000) and not offer("Morth", {"above"}, 600) and not offer("Morth", {"above"}, 1000, "Vigil")
+        and ns.vowOffer(d, 2000) == nil, "offers: nothing for one alone, nothing old, nothing for others")
+
+    -- On the screen, with your own kills.
+    vdb.vows = nil
+    local savedSize, savedRest = G.groupSize, env.IsResting
+    G.groupSize = function() return 0 end
+    env.IsResting = function() return false end
+    env.game.inInstance, env.game.kind = false, "none"
+    G.bd.pvp = nil; G.openView("bonedeck")
+    check(anyText(vigil, "PvP cards: rules for the open world. Select to see them"), "the Bone Deck leads to them")
+    slash(vigil, "pvpcards"); check(G.bd.pvp and anyText(vigil, "Lone Grave (Hunt alone): Stay out of every group. +25% Souls"), "its other side")
+    slash(vigil, "pvpcards lone"); slash(vigil, "pvpcards giant"); check(#vdb.vows.draft == 2 and G.bdMain:GetText() == "Take the cards" and G.bdMain:IsShown(), "picked by name")
+    G.bdMain.scripts.OnClick(G.bdMain)
+    check(vdb.vows.hand and G.bdMain:GetText() == "End the hand" and #G.vwRows() == 1, "taken, and on the Souls tracker")
+    local s = ns.souls(vdb)
+    s.held = 40
+
+    check(G.vwKill(ns.panelEnv.G.intelLevel("player") and ns.panelEnv.G.intelLevel("player") + 3 or 63, 100):find("kill 1", 1, true), "a kill joins the hand")
+    G.groupSize = function() return 1 end; G.vwTick()
+    check(vdb.vows.hand.broken.alone and #G.vwRows() == 2, "a group breaks Lone Grave")
+    local mine = G.intelLevel("player") or 60
+    G.vwKill(-1, 100); G.vwKill(-1, 100)
+    check(G.vwEnd():find("1 of 2 kept, 3 kills, 20 Souls", 1, true) and s.held == 60, "the kept card pays")
+    s.held = 0
+    G.groupSize = function() return 0 end
+    G.bd.pvp = nil
+
+    -- Queue partner.
+    check(ns.queueGround("wsg") == "Warsong Gulch" and ns.queueGround("ara") == "Arathi Basin" and not ns.queueGround("") and not ns.queueGround("molten"), "battlegrounds by name")
+    check(ns.queueNext(nil, 25) == "Warsong Gulch" and ns.queueNext("Arathi Basin", 25) == nil and ns.queueNext("Arathi Basin", 60) == "Alterac Valley" and ns.queueNext(nil, 9) == nil, "each click the next one your level opens")
+    d = {}
+    local function q(by, kind, w, at, from) return ns.receiveQueue(d, ns.decode(ns.buildQueue(by, kind, w, at or 1000)), from or by, "Vigil", ro, 1000) end
+    check(q("Morth", "wait", {bg = "Warsong Gulch", since = 580}) and q("Rumor", "wait", {bg = "Arathi Basin", since = 900}) and not q("Vigil", "wait", {bg = "Warsong Gulch", since = 1})
+        and not q("Morth", "wait", {bg = "Molten Core", since = 1}) and not q("Morth", "wait", {bg = "Warsong Gulch", since = 1}, 1000, "Rumor") and not q("Nobody", "wait", {bg = "Warsong Gulch", since = 1}), "each speaks for themselves")
+    check(#ns.queueMates(d, 1000) == 0, "you hear of nobody until you wait")
+    d.queue.mine = {bg = "Warsong Gulch", since = 990}
+    check(#ns.queueMates(d, 1000) == 1 and ns.queueMates(d, 1000)[1].name == "Morth" and ns.queueMinutes(ns.queueMates(d, 1000)[1], 1000) == "7 min", "the same battleground only")
+    d.queue.private = true; check(#ns.queueMates(d, 1000) == 0, "hidden, you hear of nobody"); d.queue.private = nil
+    check(not q("Morth", "yes") and #ns.queueMates(d, 3000) == 0, "no answer without an ask, and a wait runs out")
+    d.queue.asked.morth = {name = "Morth", at = 1000}; check(q("Morth", "yes") and d.queue.asked.morth.yes and q("Morth", "off") and not d.queue.waits.morth, "yes, and no longer waiting")
+    vdb.queue = nil
+    check(G.qpSet("Warsong Gulch"):find("told", 1, true) and G.qpSayAt, "you say it by hand")
+    local mdb = morth.env.UDLBlackLedgerCharDB
+    mdb.queue = nil
+    local MG = morth.ns.panelEnv.G
+    local msize = MG.groupSize; MG.groupSize = function() return 0 end
+    MG.qpSet("Warsong Gulch"); MG.qpSayAt = 0; MG.qpTick(); network(); network()
+    check(#ns.queueMates(vdb, G.serverNow()) == 1 and #G.qpRows(5) == 1 and G.qpRows(5)[1][1]:find("^Morth waits alone for Warsong Gulch"), "Morth waits too, and you hear of it")
+    G.openView("lfg"); check(anyText(vigil, "You wait alone for Warsong Gulch. Select to change it"), "your own line on Looking for group")
+    check(G.qpAsk("Morth"):find("asked", 1, true) and not pcall(G.qpAsk, "Morth"), "one ask"); network(); network()
+    check(mdb.queue.asks.vigil and MG.qpYes("Vigil"):find("knows", 1, true), "Morth says yes"); network(); network()
+    check(G.qpRows(5)[1][3] == "qpinvite:Morth", "then you invite with a click")
+    G.groupSize = function() return 2 end
+    G.qpTick(); check(not vdb.queue.mine and #ns.queueMates(vdb, G.serverNow()) == 0, "in a group the wait is over")
+    G.groupSize, MG.groupSize, env.IsResting = savedSize, msize, savedRest
+
+    -- Blind spots.
+    for _, zone in ipairs(ns.GROUND_ZONES) do
+        local n = #ns.roadsOf({}, zone)
+        check(n >= 3 and n <= 5, zone .. " has 3 to 5 roads")
+        for _, road in ipairs(ns.roadsOf({}, zone)) do check(road.x > 0 and road.x < 1 and road.y > 0 and road.y < 1 and ns.roadNamed({}, zone, road.name).n == road.n, road.name .. " stands on its map") end
+    end
+    local function yards(a, b) if a.mapID ~= b.mapID then return nil end return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) * 2000 end
+    local list, blind = ns.roadsWatched({}, "Arathi Highlands", {{mapID = 1417, x = .22, y = .32}, {mapID = 1424, x = .74, y = .33}}, yards)
+    check(#blind == 3 and list[1].watched and ns.roadsLine(list, blind) == "1 of 4 roads watched. Nobody at Thandol Span, Refuge Pointe, Hammerfall", "watched by who is near, on that map")
+    d = {}
+    local function road(by, n, x, at) return ns.receiveRoad(d, ns.decode(ns.buildRoad(by, "Arathi Highlands", n, x, .5, at or 1000)), by, ro, 1000) end
+    check(not road("Morth", 1, .3) and road("Rumor", 1, .3) == "road" and not road("Rumor", 1, .4, 900) and not road("Rumor", 9, .3) and ns.roadsOf(d, "Arathi Highlands")[1].x == .3, "only Inner Council moves a road, and the latest stands")
+    local zones = ns.groundsFor(vdb, env.time())
+    local oldZone, oldYards = G.zoneName, G.spotYards
+    G.spotYards = yards
+    G.zoneName = function() return zones[1] end
+    check(#G.rdRows(9) >= 1 and G.rdRows(9)[1][3]:find("^road:") and G.rdClick(G.rdRows(9)[1][3]) and G.rdClick(zones[1]) == nil, "the tracker pins one")
+    check(#G.rdMarks() >= 9, "marks for this week's three grounds"); vdb.ui.roadMarks = false; check(#G.rdMarks() == 0, "and a switch for the marks"); vdb.ui.roadMarks = nil
+    G.openView("grounds"); check(anyText(vigil, "roads watched. Nobody at"), "a line on Claimed Grounds")
+    ns.setFeature(vdb.ui, "blindspots", false); check(#G.rdRows(9) == 0 and #G.rdMarks() == 0 and G.rdLine(zones[1]) == nil, "off, it is gone"); ns.setFeature(vdb.ui, "blindspots", true)
+    G.zoneName, G.spotYards = oldZone, oldYards
+    for _, k in ipairs({"pvpcards", "queue", "blindspots"}) do slash(vigil, "test " .. k) end
+    G.vwSample, G.qpSample = nil, nil
+    check(G.moreCheckLine():find("by hand", 1, true), "a line in the check")
+end
+do
+    -- 0.253.0: battlegrounds and organized PvP, read line by line.
+    local function pe(c) return c.ns.panelEnv, c.ns.panelEnv.G, c.env.UDLBlackLedgerCharDB end
+    local ve, VG, vdb = pe(vigil)
+    local me2, MG, mdb = pe(morth)
+    local re, RG, rdb = pe(rumor)
+    local ns = vigil.ns
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        kept[c] = {d.tourneys, d.warbands, d.queue, d.guildBattles, d.events, d.attendance, c.env.game.kind, c.env.game.inInstance, c.ns.panelEnv.G.alert, c.ns.panelEnv.G.groupSize, c.ns.panelEnv.G.qpSayAt}
+        d.tourneys, d.warbands, d.queue, d.guildBattles = nil, nil, nil, nil
+        c.env.game.kind, c.env.game.inInstance = "none", false
+        for _, k in ipairs({"duels", "warbands", "queuepartner", "guildbattles"}) do ns.setFeature(d.ui, k, true) end
+    end
+    local heard = {}
+    VG.alert = function(key, t) heard[#heard+1] = key .. ": " .. t end
+    MG.alert, RG.alert = VG.alert, VG.alert
+    local R = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Grave = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local now = clock
+
+    -- Queue partner: the wait goes on after a reload, and Shared tells it again.
+    VG.groupSize = function() return 0 end
+    local sent, cast = {}, ve.courier.broadcast
+    ve.courier.broadcast = function(json) local r = ns.decode(json); if r.schema == "udl.queue-wait" then sent[#sent+1] = r.kind end end
+    VG.qpSet("Warsong Gulch"); VG.qpSayAt = 0; VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "you say that you wait: " .. table.concat(sent, ","))
+    VG.qpSayAt = nil; clock = clock + 60; VG.qpTick()
+    check(table.concat(sent, ",") == "wait,wait" and vdb.queue.mine, "after a reload the wait is told on")
+    sent = {}; VG.qpCmd("hide"); VG.qpTick()
+    check(table.concat(sent, ",") == "off" and vdb.queue.private, "hidden: taken back")
+    sent = {}; check(VG.qpCmd("hide"):find("are told", 1, true), "shared again"); VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "shared again is told at once: " .. table.concat(sent, ","))
+    sent = {}; VG.qpSayAt = nil; clock = clock + ns.QUEUE_KEEP + 1; VG.qpTick()
+    check(#sent == 0 and not vdb.queue.mine, "a wait nobody was told of for 20 minutes is over")
+    ve.courier.broadcast = cast
+
+    -- Warbands: the waiting list.
+    local full = ns.decode(ns.buildWarband("Morth", "Night Fangs", "Any", 5, 0, clock))
+    ns.receiveWarband(vdb, full, "Morth", R, clock)
+    local w = vdb.warbands[full.id]
+    for i = 1, 4 do w.members[#w.members+1] = {name = "Mate" .. i, role = "Damage"} end
+    VG.openView("battlegrounds")
+    local join, leave = VG.wbWidgets[9], VG.wbWidgets[10]
+    check(join.shown and not leave.shown, "you may join")
+    join:GetScript("OnClick")(join)
+    check(#w.waiting == 1 and ve.status:GetText():find("full. You are on its waiting list", 1, true), "a full warband says that you wait: " .. tostring(ve.status:GetText()))
+    ns.receiveWarband(vdb, ns.decode(ns.buildWarbandMove("Bone", w.id, "join", "Damage", clock)), "Bone", R, clock)
+    join:GetScript("OnClick")(join)
+    check(w.waiting[1].name == "Vigil" and w.waiting[2].name == "Bone", "a second Join keeps your place")
+    check(leave.shown, "you can leave the waiting list")
+    leave:GetScript("OnClick")(leave)
+    check(#w.waiting == 1 and w.waiting[1].name == "Bone" and #w.members == 5, "and you are off it")
+
+    -- Tournaments.
+    local function cup(name, at, state, fighters)
+        local id = "TR-morth-" .. name
+        vdb.tourneys = vdb.tourneys or {}
+        vdb.tourneys[id] = {id = id, organizer = "Morth", name = name, format = "single", bestOf = 1, rule = "", place = "", at = at, fighters = fighters, losses = {}, rounds = {}, state = state}
+        return vdb.tourneys[id]
+    end
+    cup("Old", clock - 30, "Sign-ups", {"Vigil"}); cup("New", clock, "Sign-ups", {"Bone"})
+    VG.openView("duels")
+    check(VG.dgJoin.shown and VG.dgQuit.shown, "you may sign up for one and out of another")
+    VG.dgQuit:GetScript("OnClick")(VG.dgQuit)
+    check(#vdb.tourneys["TR-morth-Old"].fighters == 0 and #vdb.tourneys["TR-morth-New"].fighters == 1 and not VG.dgQuit.shown, "Sign out takes you out of the one you are in")
+    vdb.tourneys["TR-morth-New"].state = "Running"; vdb.tourneys["TR-morth-New"].rounds = {{{id = "1-1", a = "Bone", b = "Rumor"}}}
+    VG.refreshDuels(); check(VG.dgJoin.shown and VG.cupOpen(false).name == "Old", "a newer one that runs does not hide the sign-up of another")
+    local old = ns.copyTable(vdb.tourneys["TR-morth-Old"])
+    mdb.tourneys = {[old.id] = old}
+    check(MG.myTourney(true) == old, "its organizer has it open"); old.at = clock - ns.TOURNEY_KEEP
+    check(MG.myTourney(true) == nil, "after 14 days it is over, and the organizer can post the next")
+    -- Three fighters left: one match and a bye are no final.
+    local three = cup("Cup", clock, "Running", {"Vigil", "Bone", "Rumor"}); three.rounds[1] = ns.tourneyPair(three)
+    heard = {}; VG.announced = VG.announced or {}
+    VG.warReceived("tourney-move", three.id)
+    check(#heard == 1 and heard[1]:find("^tourney: Semi%-final: Vigil vs Bone"), "with a bye it is a semi-final: " .. tostring(heard[1]))
+    -- Two champions in one season, one name inside the other.
+    local info = ns.seasonInfo(vdb, ns.season(clock).n)
+    local had = info.champions; info.champions = {"Bone (Cup 2)"}
+    three.state, three.champion = "Done", "Rumor"; VG.warReceived("tourney-move", three.id); VG.warReceived("tourney-move", three.id)
+    check(table.concat(info.champions, ";") == "Bone (Cup 2);Rumor (Cup)", "each champion once: " .. table.concat(info.champions, ";"))
+    info.champions = had
+    -- The organizer hears of a duel. In a best of 3 one win decides nothing.
+    local best = {id = "TR-morth-9", organizer = "Morth", name = "Best", format = "single", bestOf = 3, rule = "", place = "", at = clock, fighters = {"Vigil", "Bone"}, losses = {}, rounds = {{{id = "1-1", a = "Vigil", b = "Bone"}}}, state = "Running"}
+    mdb.tourneys = {[best.id] = best}; heard = {}
+    MG.onSystemLine("Vigil has defeated Bone in a duel"); MG.onSystemLine("Bone has defeated Vigil in a duel"); MG.onSystemLine("Vigil has defeated Bone in a duel")
+    check(table.concat(heard, ";") == "tourney: Vigil beat Bone. Best of 3: 2 wins decide the match;tourney: Bone beat Vigil. Best of 3: 2 wins decide the match;tourney: Vigil beat Bone. Confirm with Won: Vigil on Duel Grounds", "two wins decide: " .. table.concat(heard, ";"))
+    -- The drill note goes to the last drill that was held.
+    mdb.events = {a = {id = "a", kind = "Drill", organizer = "Morth", startsAt = "2020-01-01 20:00"}, b = {id = "b", kind = "Drill", organizer = "Morth", startsAt = "2020-01-02 20:00", cancelled = true},
+        c = {id = "c", kind = "Drill", organizer = "Morth", startsAt = "2099-01-01 20:00"}}
+    mdb.attendance = {a = {names = {"Vigil"}}}
+    local e, who = MG.lastDrill()
+    check(e and e.id == "a" and who[1] == "Vigil", "not one to come and not a cancelled one: " .. tostring(e and e.id))
+
+    -- Guild battles: called off is the last word in either order, and the writer hears the answer.
+    local b = {id = "gb-1-x", by = "Rumor", guild = "Silver Oath", zone = "Ashenvale", map = 0, x = 0, y = 0, radius = 0, when = "2099-01-02 20:00", start = clock + 5000, minutes = 60, team = 10, rules = "", status = "Challenge", at = clock}
+    local yes, off = ns.copyTable(b), ns.copyTable(b)
+    yes.status, yes.accepter, yes.at, off.status, off.at = "Accepted", "Grave", clock + 9, "Off", clock + 5
+    for _, order in ipairs({{yes, off}, {off, yes}}) do
+        local d = {}
+        ns.receiveBattle(d, ns.decode(ns.buildBattle(b, "Rumor")), "Rumor", R, clock)
+        for _, x in ipairs(order) do ns.receiveBattle(d, ns.decode(ns.buildBattle(x, "Grave")), "Grave", R, clock) end
+        check(d.guildBattles[b.id].status == "Off", "called off, whichever comes first")
+    end
+    rdb.guildBattles = {[b.id] = yes}; heard = {}; RG.onBattle("battle", b.id)
+    check(#heard == 1 and heard[1]:find("^battlenew: <Silver Oath> accepted our guild battle"), "who wrote the challenge hears that another marked it accepted")
+
+    -- The buttons say what they do.
+    check(ns.buttonHelp("duels", "Start") == "Closes the sign-ups and draws the bracket. It needs 4 fighters." and ns.buttonHelp("duels", "Send drill note"):find("everyone who attended", 1, true)
+        and ns.buttonHelp("battlegrounds", "Save"):find("warband", 1, true) and ns.buttonHelp("feedback", "Save") == "Saves the change.", "Start, Send drill note and Save")
+
+    for c, k in pairs(kept) do
+        local d, g = c.env.UDLBlackLedgerCharDB, c.ns.panelEnv.G
+        d.tourneys, d.warbands, d.queue, d.guildBattles, d.events, d.attendance = k[1], k[2], k[3], k[4], k[5], k[6]
+        c.env.game.kind, c.env.game.inInstance, g.alert, g.groupSize, g.qpSayAt = k[7], k[8], k[9], k[10], k[11]
+        g.cupWins = nil
+    end
+    clock = now
+end
 
 do
     -- 0.167.0: Loot agreement (Loot.lua), One person deep (Lean.lua) and practice behind its switch.
