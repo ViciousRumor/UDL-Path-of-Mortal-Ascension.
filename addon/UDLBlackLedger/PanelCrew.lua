@@ -612,7 +612,7 @@ function G.cwThank(name, i)
     if not G.practice then
         assert(courier, "The Black Ledger is still starting")
         courier.post(ns.buildThanks(me, target, ns.THANKS[i].name, time()), {[target] = true}, "Thanks")
-        if G.observer then G.observer.add("thanks", "Thanked " .. target, {name = target}) end
+        G.logDeed("thanks", "Thanked " .. target, {name = target})
     end
     ns.pvePart(db, "thankgave")[ns.lowName(name)] = ns.dayKey(time())
     x.done = true
@@ -1011,7 +1011,7 @@ function G.needClose()
     end
     if helper and courier and G.observer and not again then
         courier.post(ns.buildThanks(me, helper, "Helped with: " .. e.text, time()), {[helper] = true}, "Thanks")
-        G.observer.add("thanks", "Thanked " .. helper, {name = helper})
+        G.logDeed("thanks", "Thanked " .. helper, {name = helper})
     end
     P.helper:SetText("")
     P.picked = nil

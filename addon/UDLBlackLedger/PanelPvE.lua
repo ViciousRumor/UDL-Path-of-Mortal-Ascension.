@@ -1724,6 +1724,186 @@ function G.practiceRun()
     return true, G.practiceSay(("Step %d of %d: %s."):format(P.runStep, #ns.PRACTICE_RUN, line) .. (P.runStep < #ns.PRACTICE_RUN and " Next: /bl practice run" or ""))
 end
 
+-- Practice (0.260.0): a whole dungeon run alone, with the practice guildmate and one more. The run, the Bone Deck hand,
+-- the wipe, the loot, a member who leaves and the Rite Record all go through the code a real party uses.
+-- While fn runs, the game answers about the group as the practice party would: you lead it, inside, and messages go.
+function G.practiceDungeonParty(P, fn)
+    local env, was, door = ns.panelEnv, {}, db.ui.riteAtDoor
+    local names = {"GetNumGroupMembers", "UnitName", "IsInGroup", "IsInRaid", "UnitIsGroupLeader", "InChatMessagingLockdown", "C_ChatInfo"}
+    for _, k in ipairs(names) do was[k] = rawget(env, k) end
+    local unitName, chat = UnitName, C_ChatInfo
+    local function no() return false end
+    rawset(env, "GetNumGroupMembers", function() return #P.party + 1 end)
+    rawset(env, "UnitName", function(unit, ...)
+        local i = type(unit) == "string" and tonumber(unit:match("^party(%d)$"))
+        if i then return P.party[i] end
+        return unitName(unit, ...)
+    end)
+    rawset(env, "IsInGroup", function() return true end)
+    rawset(env, "IsInRaid", no)
+    rawset(env, "UnitIsGroupLeader", function(unit) return unit == "player" end)
+    rawset(env, "InChatMessagingLockdown", no)
+    rawset(env, "C_ChatInfo", setmetatable({InChatMessagingLockdown = no}, {__index = chat}))
+    db.ui.riteAtDoor = nil
+    local ok, said = pcall(fn)
+    db.ui.riteAtDoor = door
+    for _, k in ipairs(names) do rawset(env, k, was[k]) end
+    return ok, said
+end
+-- The practice wire is carried now: what was sent arrives, and the answers come back.
+function G.practiceDungeonPump(n) for _ = 1, n do pcall(G.practiceTick) end end
+-- The others in the practice party, each as themselves and in records of their own.
+function G.practiceDungeonEach(P, fn) for _, name in ipairs(P.party or {}) do G.practiceAs(name, fn) end end
+-- The practice run starts anew or is over: no hand, no run and no search for anyone who was in it, and no party.
+function G.practiceDungeonClear(P, also)
+    local d, item, names = P.dungeonRun, ns.PRACTICE_DUNGEON_ITEM, {[P.as.name] = true}
+    for _, name in ipairs(d and d.all or {}) do names[name] = true end
+    for _, name in ipairs(also or {}) do names[name] = true end
+    local function clear()
+        ns.rites(db).hand = nil
+        ns.runs(db).active = nil
+        if d and d.fill then ns.fillBook(db).mine = nil end
+        if d and d.marked and me == d.who and ns.wantRemove(db, item.name, item.id) then G.rsDirty = time() end
+    end
+    for name in pairs(names) do
+        if name == me then clear() else G.practiceAs(name, clear) end
+    end
+    if d then
+        if d.spare and P.roster[d.spare] then P.roster[d.spare].level = d.spareLevel end
+        if d.fill then pcall(G.askDone, "fill"); P.fillPlace, P.fillLocks, P.fillRaid = nil, nil, nil end
+        G.ntPretend = nil
+    end
+    P.party, P.dungeonRun = nil, nil
+    G.groupReset()
+end
+function G.practiceDungeon()
+    local P, step, n = G.practiceStep("dungeon", ns.PRACTICE_DUNGEON, G.featureOn("bonedeck"), "Bone Deck")
+    if not P then return false, step end
+    local place, item, d, line = "Deadmines", ns.PRACTICE_DUNGEON_ITEM, P.dungeonRun, nil
+    local def, r = ns.DUNGEON_BOSSES[place], ns.rites(db)
+    local mate, other = ns.practiceMate(P.as.name), P.as.name == "Mournel" and "Ashgrave" or "Mournel"
+    local function gone(what)
+        P.steps.dungeon.n = 0
+        G.practiceDungeonClear(P)
+        G.groupDraw(); G.riteDraw()
+        return false, "The practice " .. what .. " is gone. Type /bl practice dungeon to start again."
+    end
+    if step ~= "door" then
+        if not (d and d.who == P.as.name and P.party and P.party == d.party and ns.runs(db).active == d.run) then return gone("run") end
+        if step ~= "hand" and step ~= "leave" and not (ns.riteLive(r.hand) and r.hand.mine and r.hand.id == d.hand) then return gone("hand") end
+    end
+    if step == "door" then
+        G.practiceDungeonClear(P, {mate, other})
+        local start = time() - 600
+        d = {who = P.as.name, all = {P.as.name, mate, other}, party = {mate, other}}
+        P.dungeonRun, P.party = d, d.party
+        d.run = ns.runStart(db, start, place, "party", d.party)
+        d.run.role = G.firstRole()
+        -- Each of the others keeps the run in records of their own, as their own addon would.
+        for _, name in ipairs(d.party) do
+            local with = {}
+            for _, o in ipairs(d.all) do if o ~= name then with[#with+1] = o end end
+            G.practiceAs(name, function() ns.runStart(db, start, place, "party", with) end)
+        end
+        local level, classes = G.mdLevel(), {}
+        for i, name in ipairs(d.all) do classes[i] = P.roster[name] and P.roster[name].classFile end
+        G.ntPretend = {place = place, size = #d.all, races = {}, levels = {level, level, level}, lead = level, classes = classes}
+        if G.rsOn("wantedgear") and not ns.wantFind(db, item.name, item.id) then
+            d.marked = pcall(G.rsWantSave, {name = item.name, id = item.id, place = place}, true)
+        end
+        local asked = G.paceMaybe("practice")
+        G.groupHeard(ns.paceText(1, 2), mate); G.groupHeard(ns.paceText(2, 1), other)
+        line = ("you stand at the %s door with %s and %s. You go in, and the run has begun%s%s"):format(place, mate, other,
+            asked and ". Pick your pace" or "", d.marked and (". %s is on your Wanted gear"):format(item.name) or "")
+    elseif step == "hand" then
+        r.draft = {cards = {}}
+        for i, k in ipairs(ns.PRACTICE_DUNGEON_CARDS) do r.draft.cards[i] = k end
+        local ok, said = G.practiceDungeonParty(P, G.riteLock)
+        if not (ok and r.hand) then P.steps.dungeon.n = n - 1; return false, "The hand did not lock. " .. G.pveWords(said):gsub("%.$", "") .. "." end
+        local hand, names = r.hand, {}
+        d.hand = hand.id
+        -- The hand reaches the others, each accepts it as themselves, and their answers come back.
+        G.practiceDungeonPump(2)
+        G.practiceDungeonEach(P, G.riteAccept)
+        G.practiceDungeonPump(3)
+        if not hand.live then return gone("hand") end
+        for i, k in ipairs(hand.cards) do names[i] = ns.riteCard(k).name end
+        G.openView("bonedeck")
+        line = ("you lead, and locked a hand of %s: %s. %s and %s accepted, and the Rite has begun"):format(ns.plural(#names, "card"), table.concat(names, ", "), mate, other)
+    elseif step == "boss" or step == "last" then
+        local boss, at = step == "boss" and def.bosses[1] or def.final, time()
+        if ns.runBoss(db, boss, at) then pcall(G.onDungeonBoss, boss) end
+        G.practiceDungeonEach(P, function() ns.runBoss(db, boss, at) end)
+        local lines = G.riteHandLines(db, true)
+        line = ("%s is dead%s. The Rite counts %s"):format(boss, step == "last" and ", the last boss" or "", (lines[#lines] or ""):match("^[^.]*"))
+    elseif step == "wipe" then
+        -- Each death is counted where a real one is: in the run, in the hand, and it ends the Souls combo.
+        ns.runDeath(db); G.riteDied(); pcall(G.soulDeath)
+        G.practiceDungeonEach(P, function() ns.runDeath(db); G.riteDied() end)
+        local votes, parts = G.featureOn("whatwrong"), {"the group wiped"}
+        if votes then G.wipeNow(); G.groupHeard(ns.voteText(1, 1), mate); G.groupHeard(ns.voteText(2, 1), other) end
+        -- A witnessed card: one of the others saw it broken and reports it, as their own addon would.
+        G.practiceAs(mate, function() return G.riteReport("norest") end)
+        G.practiceDungeonPump(3)
+        for _, k in ipairs(ns.riteCards(r.hand)) do
+            local x = r.hand.broken[k]
+            if x then parts[#parts+1] = ("%s is broken: %s"):format(ns.riteCard(k).name, x.why) end
+        end
+        if votes then parts[#parts+1] = "Two voted on what went wrong, and your vote is the third" end
+        line = table.concat(parts, ". ")
+    elseif step == "loot" then
+        local parts = {}
+        if G.ltOn() and not G.rlRaidRule() then
+            local b = G.groupBook()
+            if not b.loot then pcall(G.ltRule, db.ui.lastLoot or 1) end
+            if b.loot then
+                G.ltHeard(ns.lootText("agree", 1, b.loot.rule), mate); G.ltHeard(ns.lootText("agree", 2, b.loot.rule), other)
+                G.ltShow(20)
+                parts[1] = "the loot rule stands beside the roll for 20 seconds: " .. ns.LOOT_RULES[b.loot.rule].line
+            end
+        end
+        local wanted = G.rsOn("wantedgear") and ns.wantFind(db, item.name, item.id) ~= nil
+        pcall(G.onRunEvent, "CHAT_MSG_LOOT", ("You receive loot: |cffffffff|Hitem:%d::::::::20:::::|h[%s]|h|r."):format(item.id, item.name))
+        parts[#parts+1] = ("%s looted %s%s"):format(#parts > 0 and "You" or "you", item.name, wanted and not ns.wantFind(db, item.name, item.id) and ", and it left your Wanted gear" or "")
+        line = table.concat(parts, ". ")
+    elseif step == "left" then
+        local who = table.remove(d.party)
+        G.practiceAs(who, function() ns.runEnd(db, time()) end)
+        if G.ntPretend then
+            G.ntPretend.size = #d.party + 1
+            table.remove(G.ntPretend.levels); table.remove(G.ntPretend.classes)
+        end
+        line = who .. " left the group"
+        if G.fillOn() then
+            -- One practice character is of a level for this dungeon while the run lasts, so somebody can fill in.
+            local lo, hi = ns.fillRange(place)
+            for _, c in ipairs(ns.PRACTICE_CAST) do
+                local m = P.roster[c.name]
+                if lo and m and not d.spare and not ns.riteHas(d.all, c.name) then d.spare, d.spareLevel, m.level = c.name, m.level, math.floor((lo + hi) / 2) end
+            end
+            d.fill, P.fillPlace, P.fillLocks, P.fillRaid = true, place, {}, {}
+            for _, name in ipairs(d.all) do if name ~= who then P.fillRaid[ns.lowName(name)] = {name = name} end end
+            ns.fillBook(db).mine = nil
+            local can = G.fillLeft({{name = who}}, place)
+            line = line .. (can > 0 and (". %s online can fill in. Current run has Ask all"):format(ns.plural(can, "guildmate")) or ". Current run looks for a fill-in")
+        else line = line .. ". Raid fill-ins is off in Settings, so nobody is looked for" end
+    else
+        G.practiceDungeonEach(P, function() ns.runEnd(db, time()) end)
+        G.finishRun()
+        -- The Rite Record reaches the others, and they keep it in records of their own.
+        G.practiceDungeonPump(3)
+        local rec = r.records[1]
+        rec = rec and rec.id == d.hand and rec or nil
+        G.practiceDungeonClear(P)
+        G.openView("bonedeck")
+        line = ("you left the %s, and the run is closed. %s"):format(place, rec and ("Rite Record kept: %s. %s"):format(ns.riteRecordLine(rec),
+            rec.souls > 0 and ("Paid: %s to %s, in practice only"):format(ns.plural(rec.souls, "Soul"), P.as.name) or "No Souls were paid this time") or "No Rite Record was kept")
+    end
+    G.groupDraw(); G.riteDraw()
+    if frame:IsShown() then refresh() end
+    return G.practiceTold("dungeon", n, #ns.PRACTICE_DUNGEON, line)
+end
+
 function G.groupSettings()
     G.settingRow("Your dungeon group", true)
     G.settingChoice("Group questions", "In a box", function() db.ui.groupAskOff = not db.ui.groupAskOff or nil end,
@@ -1770,7 +1950,7 @@ end
 function G.gather(id)
     assert(G.featureOn("elitequests"), "Elite quest groups is off in Settings, Feature switches")
     assert(not G.gatherSample, "This is a sample")
-    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
     local quest
     for _, e in ipairs(G.gatherNeeds()) do if e.id == tonumber(id) then quest = e end end
     assert(quest, "Nobody online needs that quest now")
@@ -2455,7 +2635,7 @@ function G.unTell(force)
 end
 function G.unAsk(place)
     assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
-    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
     local s
     for _, x in ipairs(G.unList(true)) do if x.place == place then s = x end end
     assert(s, "That dungeon is not on your list")
@@ -2784,7 +2964,7 @@ end
 function G.capAsk(name)
     assert(G.capOn(), "Past the cap is off in Settings, Feature switches")
     if G.capSample then return "Sample: nothing is sent" end
-    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
     local found
     for _, m in ipairs((ns.capNeedy(db, G.serverNow(), G.capOnline))) do if ns.sameName(m.name, name) then found = m end end
     assert(found, tostring(name) .. " is not on the list")

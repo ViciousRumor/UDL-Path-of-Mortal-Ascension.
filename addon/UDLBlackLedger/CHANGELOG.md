@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.260.0
+- **Practice mode tests far more alone.** For Inner Council, as before. Nothing in practice reaches the guild or your own records.
+- `/bl practice away [name]` sends a practice guildmate offline. `/bl practice back [name]` brings them back, and they are told what they missed.
+- `/bl practice inside` puts you in a dungeon where guild messages wait. The addon refuses what it refuses in a real one.
+- `/bl practice heard [name]` lists what that practice guildmate's addon got from you.
+- `/bl practice dungeon` walks a whole Deadmines run in eight steps: Bone Deck hand, boss, wipe, loot, someone leaving, the Rite Record.
+- `/bl practice pact`, `/bl practice warden` and `/bl practice lure` walk the Blood Pact, the Wardens and the Lure.
+- `/bl practice seals` walks the three seals: two practice seat holders seal, one gives no seal, you withdraw.
+- Fixed: a proposal you sealed no longer tells you that it awaits your seal.
+- Fixed: a dead Bait is not bitten again when a Snap ends.
+- Fixed: a thanks given in practice went into your own game log. A practice refusal was sometimes said twice.
+
 ## 0.259.0
 - **A line never says the guild is told while your message still waits.** It says when you leave, or after the fight.
 - Changed lines: cancel an event, place a bounty, who may place bounties, Kill on Sight rule and strikes taken off.

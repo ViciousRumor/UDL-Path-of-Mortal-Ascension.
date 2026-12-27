@@ -3114,6 +3114,181 @@ function G.pactTooltip(tt, unit)
     if p then tt:AddLine(("Blood Pact: %s with %s"):format(select(2, ns.pactLevel(p, time())), partner), .86, .32, .28) end
 end
 
+-- Practice: the Blood Pact fights for one player, in six steps (0.260.0, /bl practice pact). The practice guildmate
+-- swears, fights beside you, falls and avenges you. Every count, vow and Soul comes from the real code around this
+-- walk, and all of it lands on the practice characters' records.
+
+-- What the real bond code decides while fn runs: each change the character you play hears, with the Souls it paid
+-- them, and the vow it opens for the guildmate. Practice drops a guildmate's vow once they have heard of the death.
+function G.practicePactHear(P, mate, fn)
+    local was, got = ns.bondHook, {}
+    if not (P and G.practice == P) then got.err = "Practice is off."; return got end
+    ns.bondHook = function(x, sender)
+        local s = not P.acting and ns.souls(db)
+        local held = s and s.held
+        if was then was(x, sender) end
+        if s then got[x.kind] = {x = x, paid = s.held - held, n = (got[x.kind] and got[x.kind].n or 0) + 1}
+        elseif P.acting == mate and x.kind == "vowopen" and G.vow then got.mateVow = G.vow end
+    end
+    local ok, err = pcall(fn)
+    ns.bondHook = was
+    if not ok then got.err = err end
+    return got
+end
+-- For one fight a practice character stands where the game says you stand: on the guild map, and in your zone on the
+-- practice roster. So the real range check answers as it does for a partner beside you. on = false takes both back.
+function G.practicePactNear(P, name, on)
+    local m = P and G.practice == P and P.roster[name]
+    if not m then return end
+    m.zone = on and G.zoneName() or nil
+    local map, x, y = G.myMapSpot()
+    if G.gm then G.gm.receive(on and map and ns.encodePosition({mapID = map, x = x, y = y, class = m.classFile, level = m.level}) or "O", name, me, roster, time()) end
+end
+-- The guildmate kills as a pact partner. G.practiceMateKill shares a kill without the pact and vow marks, so this asks
+-- the real G.bondKillExtra for them first. near: you stand beside them. vow: the vow the real code opened for them.
+function G.practicePactMateKill(P, mate, e, near, vow)
+    local player, zone = me, G.zoneName()
+    return G.practiceAs(mate, function()
+        local extra = {}
+        G.vow = vow
+        if near then G.practicePactNear(P, player, true) end
+        pcall(G.bondKillExtra, e.name, extra)
+        if near then G.practicePactNear(P, player, false) end
+        ns.warKill(db, time(), e.name, e.class, zone, e.guild ~= "" and e.guild or nil, {})
+        G.shareWar("kill", e.name, e.class, zone, e.guild, nil, extra)
+        return extra
+    end)
+end
+function G.practicePact()
+    local P, step, n = G.practiceStep("pact", ns.PRACTICE_PACT, G.featureOn("pacts"), "Blood Pacts")
+    if not P then return false, step end
+    local mate, of, zone = ns.practiceMate(P.as.name), #ns.PRACTICE_PACT, G.zoneName()
+    local ok, err, line = true, nil, nil
+    -- to: the step the next /bl practice pact starts after. As a rule the same step comes again.
+    local function stop(why, to) P.steps.pact.n = to or n - 1; return false, (tostring(why):gsub("^.-:%d+: ", "")) end
+    local function hear(fn)
+        local got = G.practicePactHear(P, mate, fn)
+        if got.err then ok, err = false, got.err end
+        return got
+    end
+    -- Practice only: the 7 days after a broken practice pact are lifted for the two of you, so the walk can repeat.
+    -- Only the practice characters' records are touched, never your own.
+    local function free()
+        for _, d in pairs(P.dbs) do
+            local broke = ns.bonds(d).broke
+            broke[ns.shortName(me):lower()], broke[ns.shortName(mate):lower()] = nil, nil
+        end
+    end
+    local kind = G.instanceKind()
+    if kind == "pvp" or kind == "arena" then return stop("A Blood Pact counts fights outside battlegrounds and arenas. Walk this in the open world.") end
+    G.practiceNoUndo()   -- what the walk sends goes at once, as every practice command does
+    local p, partner = G.pactMine()
+    if step ~= "swear" and not (p and ns.sameName(partner, mate)) then
+        return stop(("You have no practice Blood Pact with %s. Type /bl practice pact to swear one."):format(mate), 0)
+    end
+    if step == "swear" then
+        free()
+        if p and not ns.sameName(partner, mate) then return stop(("You have a practice Blood Pact with %s. Type /bl pact break, then /bl practice pact."):format(partner)) end
+        local theirs, other = ns.pactOf(db, mate)
+        if theirs and not p then return stop(("%s has a practice Blood Pact with %s. /bl practice reset clears the practice records."):format(mate, other)) end
+        line = ("you and %s are sworn already"):format(mate)
+        if not p then
+            -- The walk has the guildmate answer at once, by the deed that answers an offer two seconds later.
+            local off = P.mateOff
+            P.mateOff = true
+            ok, err = pcall(function() G.pactOffer(mate); G.practiceTick() end)   -- your offer reaches every practice character
+            P.mateOff = off
+            if not ok then return stop(err) end
+            if not G.pactMine() then G.practiceMateDo({deed = "pact", mate = mate, from = me, d = {}}); G.practiceTick() end   -- their oath reaches you
+            if not G.pactMine() then return stop("The pact did not stand. Type /bl practice pact to offer it again.") end
+            line = ("you offered %s a Blood Pact and they swore too"):format(mate)
+        end
+        G.openView("myrecord")
+        line = ("%s. %s. My guild record and the Blood Pact tracker show it"):format(line, G.pactLines(true)[1])
+    elseif step == "kill" then
+        local e = ns.practiceEnemy("dawnbrand")
+        G.practicePactNear(P, mate, true)
+        if not G.memberNear(mate, ns.PACT_RANGE) then
+            G.practicePactNear(P, mate, false)
+            return stop(("The game gives no position here, so %s is not seen within %d yards. Set Bond range to Same zone in Settings."):format(mate, ns.PACT_RANGE))
+        end
+        local marks
+        local heard = hear(function()
+            ok, err = G.practiceEnemy(e.name)
+            if ok then ok, err = G.practiceKill() end
+            G.practiceTick()   -- your report reaches every practice character
+            -- The game credits the partner too. Their report of the same enemy inside ns.PACT_SAME seconds adds nothing.
+            if ok then ok, marks = G.practicePactMateKill(P, mate, e, true); err = marks; G.practiceTick() end
+        end)
+        G.practicePactNear(P, mate, false)
+        if ok == false then return stop(err) end
+        if not (heard.pactkill and marks.pact == 1) then return stop("The kill did not count for the pact. One enemy counts once in 30 seconds. Type /bl practice pact again in a moment.") end
+        line = ("you and %s killed %s side by side. Both reported it inside %d seconds and it counted %s. %s"):format(mate, e.name, ns.PACT_SAME,
+            heard.pactkill.n == 1 and "once" or heard.pactkill.n .. " times", G.pactLines(true)[2])
+    elseif step == "fall" then
+        local e = ns.practiceEnemy("stillwater")
+        local heard = hear(function()
+            ok, err = G.practiceEnemy(e.name)
+            -- The guildmate dies to it: a death on their practice record, shared as every death is.
+            if ok then
+                ok, err = G.practiceAs(mate, function()
+                    ns.warDeath(db, time(), e.name, e.class, zone, true, e.guild ~= "" and e.guild or nil, {})
+                    G.shareWar("death", e.name, e.class, zone, e.guild)
+                end)
+            end
+            G.practiceTick()   -- it reaches you, and the real code opens your vow
+        end)
+        if ok == false then return stop(err) end
+        if not (heard.vowopen and G.vow and ns.sameName(G.vow.enemy, e.name)) then return stop("No vow opened. Type /bl practice pact to try again.") end
+        line = ("%s. %s"):format(ns.bondText(heard.vowopen.x), G.pactLines(true)[2])
+    elseif step == "vow" then
+        local v = G.vow
+        if not (v and v.till >= time()) then return stop(("The %d seconds of the vow are over. Type /bl practice pact and %s falls again."):format(ns.PACT_VOW, mate), 2) end
+        local paidToday = ns.soulTimesUsed(ns.souls(db), "vow|" .. v.enemy, G.serverNow()) > 0
+        local heard = hear(function()
+            if not (P.enemy and P.enemy.near and ns.sameName(P.enemy.name, v.enemy)) then ok, err = G.practiceEnemy(v.enemy) end
+            if ok then ok, err = G.practiceKill() end
+            G.practiceTick()   -- the guildmate hears that you kept it
+        end)
+        if ok == false then return stop(err) end
+        if not heard.vow then return stop("The kill did not keep the vow. Type /bl practice pact again in a moment.") end
+        local souls = heard.vow.paid
+        line = ("Vow kept: %s is dead. %s. %s"):format(v.enemy, souls > 0 and ns.plural(souls, "Soul") .. " on your practice record"
+            or paidToday and "No Souls this time, a vow pays once a day for each enemy" or "No Souls this time", G.pactLines(true)[2])
+    elseif step == "avenged" then
+        local e = ns.practiceEnemy("emberlock")
+        -- The walk has the guildmate avenge you at once, with the vow the real code opens for them.
+        local off = P.mateOff
+        P.mateOff = true
+        local heard = hear(function()
+            ok, err = G.practiceEnemy(e.name)
+            if ok then ok, err = G.practiceDeath() end
+            G.practiceTick()   -- your death reaches them
+        end)
+        P.mateOff = off
+        if ok == false then return stop(err) end
+        local vow = heard.mateVow
+        if not vow then return stop(("No vow opened for %s. Type /bl practice pact to try again."):format(mate)) end
+        heard = hear(function()
+            ok, err = G.practicePactMateKill(P, mate, e, false, vow)
+            if P.enemy and P.enemy.name == e.name then P.enemy.near = false end
+            G.practiceTick()   -- their kill reaches you, and the real code tells you the vow was kept
+        end)
+        if ok == false then return stop(err) end
+        if not heard.vow then return stop(("%s did not keep the vow. Type /bl practice pact to try again."):format(mate)) end
+        line = ("%s killed you. %s. %s"):format(e.name, ns.bondText(heard.vow.x), G.pactLines(true)[2])
+    else
+        ok, err = pcall(G.pactBreak)
+        if not ok then return stop(err) end
+        G.practiceTick()   -- every practice character hears it
+        free()
+        line = ("%s in the real game. Practice lifts that wait, so the walk can start over"):format((tostring(err):gsub("%.$", "")))
+    end
+    G.bondDraw()
+    if frame:IsShown() then refresh() end
+    return G.practiceTold("pact", n, of, line)
+end
+
 -- A kill: was the partner near, and does it keep a vow?
 function G.bondKillExtra(victim, extra)
     if not G.featureOn("pacts") then return end
@@ -3202,6 +3377,8 @@ function G.onBondHeard(kind, r, own)
             G.wardenAsk(r.by)
         end
     elseif kind == "bond-warden-seal" then
+        -- 0.260.0: another seat holder answered. The question about this member closes here too.
+        if G.askNow and G.askNow.key == "warden" and G.askNow.who and ns.sameName(G.askNow.who, r.member) then G.askDone("warden") end
         if G.featureOn("wardens") and ns.sameName(r.member, me) then
             G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set your watch on the War Room"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now})
             if r.ok and G.handsOn() then G.handsAdd("watch", "Set your Warden watch", function() G.watchPick(); return true end) end
@@ -3513,9 +3690,9 @@ function G.wardenTick(now)
                 near = d ~= nil and d ~= false and d <= ns.WARDEN_RANGE
             end
             if near then
-                c.tried = true
                 -- ok: arrived within 40 yards of the call's spot, which a fled save needs.
-                pcall(G.bondSend, "arrive", {to = c.by, ok = spot and 1 or nil})
+                -- 0.260.0: an arrival that could not be sent is tried again, not lost.
+                c.tried = pcall(G.bondSend, "arrive", {to = c.by, ok = spot and 1 or nil}) or nil
             end
         end
     end
@@ -3533,6 +3710,204 @@ function G.wardenTick(now)
         G.watchSentAt = now
         pcall(G.watchSendNow, w)
     end
+end
+
+-- Practice (0.260.0): the Wardens of the Veil walked alone, in steps. You are made a Warden, stand watch, hear your
+-- practice guildmate's Call to Arms first, arrive and save them. Then the roles turn and you see the caller's side.
+-- Every record goes the real way: G.wardenCmd, G.watchCmd, G.callToArms, G.wardenTick, the kill and the receive code.
+function G.practiceWarden()
+    local P, step, n = G.practiceStep("warden", ns.PRACTICE_WARDEN, G.featureOn("wardens"), "Wardens of the Veil")
+    if not P then return false, step end
+    local of, who, mate, now, b = #ns.PRACTICE_WARDEN, me, ns.practiceMate(P.as.name), time(), ns.bonds(db)
+    local key, mkey = ns.shortName(who):lower(), ns.shortName(mate):lower()
+    local again = "The next /bl practice warden"
+    -- to: the step the next /bl practice warden runs when this one cannot be done. Without it, this step again.
+    local function stop(why, to)
+        P.steps.warden.n = (to or n) - 1
+        why = tostring(why):gsub("^.-:%d+: ", "")
+        if why:find("answered already", 1, true) then why = "Leaving and asking again in the same second is not taken. Type /bl practice warden again" end
+        why = "Practice: " .. why:gsub("^Practice: ", "")
+        status:SetText(safeText(why))
+        return false, why
+    end
+    local function done(line)
+        G.bondDraw()
+        if frame:IsShown() then refresh() end
+        return G.practiceTold("warden", n, of, line)
+    end
+    -- What the real code tells you by alert while fn runs. What a practice guildmate would be told stays unsaid.
+    local function told(fn)
+        local real, got = G.alert, {}
+        G.alert = function(k, text, opt)
+            if not P.acting then got[k] = (got[k] and got[k] .. ". " or "") .. tostring(text) end
+            return real(k, text, opt)
+        end
+        local ok, err = pcall(fn)
+        G.alert = real
+        return got, ok, err
+    end
+    if G.instanceKind() then return stop("The Wardens walk is for the open world only") end
+    -- The seat holder who approves: the first who is neither you nor your practice guildmate.
+    local seat
+    for _, c in ipairs(ns.PRACTICE_CAST) do
+        if not seat and c.name ~= who and c.name ~= mate and ns.huntedSeat(roster, c.name) then seat = c.name end
+    end
+    if (step == "watch" or step == "call" or step == "arrive" or step == "save") and not G.wardenMine() then
+        return stop("You are not a Warden. " .. again .. " asks to join", 1)
+    end
+    if step == "join" then
+        -- You ask, the request goes round, and a seat holder approves: both are the real commands.
+        local asked, got, ok, err = not G.wardenMine(), {}, true, nil
+        if asked then
+            got, ok, err = told(function()
+                G.wardenCmd("join")
+                G.practiceTick()
+                assert(G.practiceAs(seat, function() return G.wardenCmd("approve " .. who) end))
+                G.practiceTick()
+            end)
+        end
+        if not ok then return stop(err) end
+        local w = G.wardenMine()
+        if not w then return stop("The approval has not reached you. Type /bl practice warden again") end
+        local _, rank = ns.wardenRank(w.saves)
+        G.openView("warroom")
+        return done(asked and ("you asked to join the Wardens of the Veil. %s. Your rank is %s"):format(got.wardenask or seat .. " approved you", rank)
+            or ("you are a Warden of the Veil already, rank %s, so nothing was asked"):format(rank))
+    elseif step == "watch" then
+        local ok, err = pcall(G.watchCmd, "now")
+        G.practiceTick()
+        if not (ok and ns.onWatch(db, who, time())) then return stop(ok and "The watch did not start. Type /bl practice warden again" or err) end
+        G.openView("warroom")
+        return done(("you stand watch for %s. The War Room and the Wardens tracker say: %s"):format(ns.plural(ns.WARDEN_STAND / 3600, "hour"), G.wardenLines(true)[1]))
+    elseif step == "call" then
+        if not ns.onWatch(db, who, now) then return stop("Your watch is over. " .. again .. " starts it again", 2) end
+        if db.ui.wardenFirst == false then return stop("Wardens first is off in Settings, so no call would reach you first. Turn it on, then type /bl practice warden") end
+        local old = db.calls and db.calls[mkey]
+        local since = old and old.heardAt and now - old.heardAt
+        if since and since >= 0 and since < ns.ARMS_GAP then
+            return stop(("%s called to arms less than %d seconds ago, and a second call that soon is not heard. Type /bl practice warden again in %s"):format(mate, ns.ARMS_GAP, ns.plural(ns.ARMS_GAP - since, "second")))
+        end
+        local last, ok, err = b.calls[1], nil, nil
+        if G.featureOn("rescuer") then ok, err = G.practiceCall()
+        else
+            -- /bl practice call belongs to Right rescuer. With that switch off the guildmate calls the same way from here.
+            if not (P.enemy and P.enemy.near) then G.practiceEnemy("") end
+            G.practiceShift = function(pos) return pos and pos.mapID and {mapID = pos.mapID, x = math.min(.99, pos.x + .02), y = pos.y} or pos end
+            ok, err = G.practiceAs(mate, G.callToArms)
+            G.practiceShift = nil
+        end
+        if not ok then return stop(err) end
+        G.practiceTick()
+        local c, call = b.calls[1], db.calls and db.calls[mkey]
+        if not c or c == last or not ns.sameName(c.by, mate) then return stop("The call did not reach you. Type /bl practice warden again in a moment") end
+        if not (call and call.heard and ns.wardenFirst(db, mate, who, now, roster) == "watch") then return stop("The call was held back, so you did not hear it first. Type /bl practice warden again") end
+        return done(("%s called to arms%s. You are on watch, so you heard it at once. %s"):format(mate, c.zone ~= "" and " from " .. c.zone or "",
+            G.featureOn("rescuer") and ("With Right rescuer on, everyone else hears it in turns, %d to %d seconds later, unless someone is coming by then"):format(ns.RESCUE_HEAD, ns.RESCUE_LAST)
+                or ("Everyone else hears it after %d seconds, if no Warden has arrived by then"):format(ns.WARDEN_FIRST)))
+    elseif step == "arrive" then
+        local c
+        for _, x in ipairs(b.calls) do if not c and ns.sameName(x.by, mate) then c = x end end
+        if not (c and now - c.at <= ns.WARDEN_ANSWER) then
+            return stop(("No Call to Arms by %s from the last %d minutes is open. %s has %s call again"):format(mate, ns.WARDEN_ANSWER / 60, again, mate), 3)
+        end
+        local byZone = false
+        local got = told(function()
+            -- The real check as it stands: within 40 yards of the call's spot, or in its zone when no spot is known.
+            if not c.arrived[key] then G.wardenTick(now) end
+            if not c.arrived[key] and not c.tried then
+                -- Practice cannot walk you to the spot. Bond range set to Same zone is the real way without one, for this one check.
+                local was = db.ui.bondZoneOnly
+                db.ui.bondZoneOnly = true
+                pcall(G.wardenTick, now)
+                db.ui.bondZoneOnly = was
+                byZone = c.arrived[key] ~= nil
+            end
+        end)
+        G.practiceTick()
+        local secs, near = c.arrived[key], nil
+        if not secs then
+            return stop(("Your arrival was not counted. It needs you in %s, where %s called. %s has %s call again"):format(c.zone ~= "" and c.zone or "the caller's zone", mate, again, mate), 3)
+        end
+        for _, s in ipairs(b.saves) do if ns.sameName(s.warden, who) and ns.sameName(s.caller, mate) then near = s.near end end
+        return done(("%s. %s. A kill within %d minutes of arriving is a save"):format(
+            got.wardenarrive and "you arrived. " .. got.wardenarrive or ("your arrival was counted before this step, %d s after the call"):format(secs),
+            byZone and ("The addon does not see you within %d yards of the call's spot, so practice counted it by zone, as Bond range set to Same zone does"):format(ns.WARDEN_RANGE)
+                or near and ("You stood within %d yards of the call's spot"):format(ns.WARDEN_RANGE) or "It counted by zone",
+            ns.WARDEN_SAVE / 60))
+    elseif step == "save" then
+        local s
+        for _, x in ipairs(b.saves) do if ns.sameName(x.warden, who) and ns.sameName(x.caller, mate) and now - x.at <= ns.WARDEN_SAVE then s = x end end
+        if not s then
+            return stop(("No arrival of yours at a call by %s waits for a kill. It was over %d minutes ago, or the save is made. %s has %s call again"):format(mate, ns.WARDEN_SAVE / 60, again, mate), 3)
+        end
+        local ok, err = true, nil
+        if not (P.enemy and P.enemy.near) then ok, err = G.practiceEnemy("") end
+        if not ok then return stop(err) end
+        local e, mine = P.enemy, b.mine
+        local had, paidOut = mine.saves, ns.soulTimesUsed(ns.souls(db), "save|" .. mate, G.serverNow()) >= ns.SOUL_PAIR
+        local got = told(function() ok, err = G.practiceKill() end)
+        G.practiceTick()
+        if not ok then return stop(err) end
+        local said = got.wardensave
+        if mine.saves == had or not said then return stop(("The kill of %s was not counted as a save. Type /bl practice warden to kill the next enemy"):format(e.name)) end
+        if paidOut and not said:find("Soul", 1, true) then said = said .. (". No Souls this time: one caller pays the same Warden %d times a day"):format(ns.SOUL_PAIR) end
+        return done(("you killed %s within %d minutes of arriving. %s"):format(e.name, ns.WARDEN_SAVE / 60, said))
+    elseif step == "turn" then
+        local sentAt, off, ok, err = G.watchSentAt, P.mateOff, true, nil
+        -- Your practice guildmate joins as you did, and stands watch.
+        if not ns.isWarden(P.dbs[mate], mate) then
+            ok, err = G.practiceAs(mate, function() return G.wardenCmd("join") end)
+            G.practiceTick()
+            if ok then ok, err = G.practiceAs(seat, function() return G.wardenCmd("approve " .. mate) end) end
+            G.practiceTick()
+            -- You hold a seat and were asked too. Another seat holder has answered, so that question closes.
+            if ns.huntedSeat(roster, who) then pcall(G.askDone, "warden") end
+        end
+        if ok then ok, err = G.practiceAs(mate, function() return G.watchCmd("now") end) end
+        G.practiceTick()
+        G.watchSentAt = sentAt
+        if not ok then return stop(err) end
+        if not (P.enemy and P.enemy.near) then G.practiceEnemy("") end
+        local e, zone, got = P.enemy, G.zoneName(), nil
+        P.mateOff = true   -- the walk plays the guildmate's part itself, so their usual answer stays out
+        got, ok, err = told(function()
+            assert(e and e.near, "No practice enemy is near")
+            G.callToArms()   -- your own call, the real one
+            G.practiceTick()
+            local mine = db.calls and db.calls[key]
+            assert(G.practiceAs(mate, function()
+                local c = db.calls and db.calls[key]
+                assert(c and mine and c.at == mine.at, "Your call has not reached " .. mate .. ". Type /bl practice warden again in a minute")
+                -- The practice wire leaves the Wardens' book out, so the call is written into theirs as G.onCall does.
+                ns.bondCallHeard(db, c.by, c.zone, time(), c.mapID and c.mapID > 0 and c or nil)
+                assert(ns.wardenFirst(db, c.by, mate, time(), roster) == "watch", mate .. " is not on watch")
+                local held = G.heldCalls
+                G.heldCalls = {}   -- calls held for you are yours to hear, not theirs
+                pcall(G.wardenTick, time())   -- the real arrival, as them
+                G.heldCalls = held
+                assert(ns.bonds(db).calls[1].arrived[mkey], mate .. " could not arrive")
+            end))
+            G.practiceTick()   -- the arrival reaches you
+            local killed, why = G.practiceMateKill(mate, e, zone)
+            assert(killed, why)
+            e.near = false
+            G.practiceTick()   -- and so does the kill
+        end)
+        P.mateOff, G.watchSentAt = off, sentAt
+        if not ok then return stop(err) end
+        local w = b.wardens[mkey]
+        if not (got.wardenarrive and got.wardensave and w and (w.saves or 0) > 0) then return stop(mate .. " came, but the save did not reach your record. Type /bl practice warden again in a minute") end
+        return done(("the roles turn. %s, now a Warden on watch, heard your Call to Arms first, came and killed %s. You were told: %s. %s"):format(mate, e.name, got.wardenarrive, got.wardensave))
+    end
+    -- leave: both of you leave the real way, so the next walk asks and is approved again.
+    local ok, err = true, nil
+    if G.wardenMine() then ok, err = pcall(G.wardenCmd, "leave") end
+    if ok and ns.isWarden(P.dbs[mate], mate) then ok, err = G.practiceAs(mate, function() return G.wardenCmd("leave") end) end
+    G.practiceTick()
+    if not ok then return stop(err) end
+    pcall(G.handsDrop, "watch", "Set your Warden watch")   -- the question a new Warden gets has nothing left to ask
+    G.openView("warroom")
+    return done(("you and %s left the Wardens of the Veil, so the next walk starts fresh. Your record keeps your saves as a Warden: %d. Type /bl practice warden to walk it again"):format(mate, b.mine.saves))
 end
 
 -- The Lure.
@@ -3617,6 +3992,8 @@ end
 function G.lureWatch(now)
     local l, role = G.lureMine()
     if not (l and role == "bait") or db.ui.lureKeyOnly or not G.featureOn("lure") then return end
+    -- 0.260.0: a dead Bait is not bitten again.
+    if UnitIsDeadOrGhost and G.readableOr(UnitIsDeadOrGhost("player")) == true then return end
     for name, e in pairs(G.nearby or {}) do
         if type(e) == "table" and (e.targetingMe or 0) >= now - 3 and not (l.bite and l.bite.biters[ns.shortName(e.name or name)]) then
             pcall(G.lureBite, e.name or name)
@@ -3629,6 +4006,135 @@ function G.lureCombat()
     if name then G.can.combatEnemy = true end
     local l, role = G.lureMine()
     if name and l and role == "bait" and not db.ui.lureKeyOnly and G.featureOn("lure") then pcall(G.lureBite, name) end
+end
+
+-- Practice (0.260.0): the Lure alone, in seven steps (ns.PRACTICE_LURE). You are the Bait. The practice guildmate and one
+-- more practice character are the Snares, each with their own records. Every step runs the real command, bite, kill,
+-- death and tick, and what it sends reaches the practice characters at once instead of a second later.
+function G.practiceLure()
+    local P, step, n = G.practiceStep("lure", ns.PRACTICE_LURE, G.featureOn("lure"), "The Lure")
+    if not P then return false, step end
+    local function stop(why, back) P.steps.lure.n = back or n - 1; return false, (tostring(why):gsub("^.-:%d+: ", "")) end
+    local kind = G.instanceKind()
+    if kind == "pvp" or kind == "arena" then return stop("The Lure is for the open world. A kill in a battleground or an arena is no catch.") end
+    local mate, other = ns.practiceMate(P.as.name), P.as.name == "Sorrowin" and "Lichvane" or "Sorrowin"
+    local l, role = G.lureMine()
+    if step ~= "open" and not (l and (step == "roles" or role == "bait")) then return stop("Your practice Lure is closed, or you are not its Bait. Type /bl practice lure to start again.", 0) end
+    local ok, err, line = true, nil, nil
+    local noCatch = "That kill was no catch. Type /bl practice lure again in a moment."
+    local function gave(got) return got > 0 and ns.plural(got, "Soul") or "no Souls: today's limit is reached, or Souls are off" end
+    -- The practice enemy is dead or has left. One that stays keeps you in its target, and the watch calls the bite again.
+    local function gone() if P.enemy then P.enemy.near = false; G.nearby[P.enemy.name] = nil end end
+    -- A practice enemy turns on you. The watch that runs each second sees it and calls the bite. With Lure bite on Key only
+    -- the watch does nothing and the key calls it. Pressed after the watch, the key only answers that the Snap is running.
+    -- Then it looks away: one that kept you in its target would start a new Snap by itself when this one runs out.
+    local function bite(word)
+        local fine, why = G.practiceEnemy(word)
+        if not fine then return false, why end
+        local e = P.enemy
+        e.targetingMe = true
+        pcall(G.intelSee, G.PRACTICE_UNIT, "nameplate")
+        pcall(G.lureWatch, time())
+        e.targeted = true
+        fine, why = pcall(G.lureCmd, "bite")
+        e.targeted, e.targetingMe = false, false
+        G.practiceTick()
+        return fine, why
+    end
+    -- A member's addon ticks every second, and a practice character's does not. Here each one's tick runs: yours with its
+    -- alert and Clean bonus, the Snares' the same in silence, and who is not in the Lure only counts it.
+    local function ticks()
+        pcall(G.bondTick)
+        for _, name in ipairs({mate, other}) do G.practiceAs(name, G.bondTick) end
+        for _, d in pairs(P.dbs) do ns.lureTick(d, time()) end
+    end
+    -- A Snap is over 90 seconds after its bite. No clock is touched: the bite and its catches move back together in every
+    -- practice character's own records, as G.practiceApart moves deaths, and the ticks write the report. Returns the report
+    -- and your Souls from it, or the report alone when the Snap had run out by itself.
+    local function snapEnd()
+        if not l.bite then return l.reports and l.reports[1] end
+        for _, d in pairs(P.dbs) do
+            local theirs = ns.bonds(d).lures[l.id]
+            local b = theirs and theirs.bite
+            local by = b and b.at + ns.LURE_SNAP - time() or 0
+            if by > 0 then
+                b.at = b.at - by
+                for enemy, at in pairs(b.fell) do b.fell[enemy] = at - by end
+            end
+        end
+        local had = ns.souls(db).held
+        ticks()
+        return l.reports and l.reports[1], ns.souls(db).held - had
+    end
+    local function bonus(r, got)
+        if got > 0 then return "The Clean bonus paid you " .. ns.plural(got, "Soul") end
+        return r.grade == "Clean" and not r.baitDied and "The Clean bonus paid " .. gave(0) or "No Clean bonus: " .. (r.baitDied and "the Bait died" or "a biter got away")
+    end
+    ticks()   -- a Snap that ran out since the last step has its report in every practice character's records
+    if step == "open" then
+        gone()
+        if l then ok, err = pcall(G.lureCmd, ns.sameName(l.leader, me) and "close" or "leave") end   -- one from before
+        if ok then ok, err = pcall(G.lureCmd, "open gatherer") end
+        l = ok and G.lureMine()
+        G.practiceTick()
+        G.openView("warroom")
+        line = l and "you opened a Lure where you stand. The War Room and the Lure tracker show it: " .. ns.lureLine(l, time())
+    elseif step == "roles" then
+        ok, err = pcall(G.lureCmd, "bait")
+        for _, name in ipairs({mate, other}) do
+            if ok then
+                ok, err = G.practiceAs(name, function()
+                    local old = G.lureMine()
+                    if old and old.id ~= l.id then G.lureCmd(ns.sameName(old.leader, me) and "close" or "leave") end
+                    return G.bondSend("lure-join", {id = l.id, role = "snare"})
+                end)
+            end
+        end
+        G.practiceTick()
+        line = ("you are the Bait. %s and %s joined as Snares. The tracker says: %s"):format(mate, other, ns.lureLine(l, time()))
+    elseif step == "bite" then
+        ok, err = bite("dawnbrand")
+        line = "Dawnbrand turned on you, so the Lure is bitten and the Snares are called. " .. ns.lureLine(l, time())
+    elseif step == "snare" then
+        if not l.bite then ok, err = bite("dawnbrand") end   -- the Snap ran out, so it bites again
+        local foe, had = P.enemy and P.enemy.near and P.enemy or ns.practiceEnemy("dawnbrand"), ns.souls(db).held
+        if ok then ok, err = G.practiceMateKill(mate, foe, G.zoneName()) end
+        gone()
+        G.practiceTick()
+        if ok and not (l.bite and l.bite.fell[foe.name]) then ok, err = false, noCatch end
+        line = ("%s killed %s inside the Snap, and that is a catch. As the Bait you got %s"):format(mate, foe.name, gave(ns.souls(db).held - had))
+    elseif step == "catch" then
+        ok, err = bite("stillwater")
+        local mine, had = ns.bonds(db).mine, ns.souls(db).held
+        local catches = mine.catches
+        if ok then ok, err = G.practiceKill() end
+        G.practiceTick()
+        if ok and mine.catches == catches then ok, err = false, noCatch end
+        line = ("Stillwater turned on you too, and you killed it inside the Snap: a catch of your own. Your Souls went from %d to %d: the catch, and all else the kill paid"):format(had, ns.souls(db).held)
+    elseif step == "report" then
+        local r, got = snapEnd()
+        if not r then return stop("No Snap has run. Type /bl practice lure to start again.", 0) end
+        line = got and ("the Snap ended. %s. %s. The Lure is set again"):format(ns.lureReportLine(r), bonus(r, got))
+            or ("the Snap ran out by itself, and its report came then. %s. The Lure is set again"):format(ns.lureReportLine(r))
+    else
+        local off = P.mateOff
+        P.mateOff = true   -- the guildmate would avenge you inside the Snap, and that catch would make it no Eaten Lure
+        ok, err = bite("emberlock")
+        if ok then ok, err = G.practiceDeath() end
+        gone()
+        G.practiceTick()
+        P.mateOff = off
+        if ok then
+            local r, got = snapEnd()
+            ok, err = pcall(G.lureCmd, "close")
+            G.practiceTick()
+            line = r and ("Emberlock bit and killed you, and no Snare struck. %s. %s. The Lure is closed"):format(ns.lureReportLine(r), bonus(r, got or 0))
+        end
+    end
+    G.bondDraw()
+    if frame:IsShown() then refresh() end
+    if not (ok and line) then return stop(not ok and err or "The Lure did not open. Type /bl practice lure again.") end
+    return G.practiceTold("lure", n, #ns.PRACTICE_LURE, line)
 end
 
 function G.bondTick()
@@ -5583,7 +6089,7 @@ function G.jobGive(name, text)
 end
 function G.jobSend()
     local w = G.jobMine()
-    assert(G.practice or not G.instanceKind(), "Send jobs before the match. Guild messages wait in here")
+    assert(G.practiceOpen() or not G.instanceKind(), "Send jobs before the match. Guild messages wait in here")
     assert(ns.jobCount(w) > 0, "Give a job first")
     local to, n = {}, 0
     for _, m in ipairs(w.members) do if not ns.sameName(m.name, me) then to[m.name] = true; n = n + 1 end end
@@ -5597,7 +6103,7 @@ end
 function G.jobDid(name)
     local w = G.jobMine()
     assert(w.played, "Tick jobs after the match")
-    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Tick them outside")
+    assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Tick them outside")
     assert(ns.jobOf(w, name), name .. " had no job")
     local k = ns.shortName(name):lower()
     w.did = w.did or {}
@@ -5820,7 +6326,7 @@ function G.bmAsk(e)
     assert(G.bmOn(), "Bring me there is off in Settings, Feature switches")
     e = assert(e or G.bmEvent(), "No guild event is on now")
     assert(G.bmIsOn(e), "That event is not on now")
-    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
     assert(G.practice or G.groupSize() <= 1, "Leave your group first, then you can be invited")
     local b, now = ns.bringBook(db), G.serverNow()
     assert(not (b.mine and now - b.mine.at < ns.BRING_GAP), "You asked a moment ago")
@@ -6319,7 +6825,7 @@ end
 function G.mercyGive(name, why, class)
     assert(G.mercyOnNow(), "Debt of Mercy is off in Settings, Feature switches")
     assert(courier, "Not ready yet. Try again in a moment.")
-    assert(G.practice or not G.instanceKind(), "Open world only. Guild messages wait in here")
+    assert(G.practiceOpen() or not G.instanceKind(), "Open world only. Guild messages wait in here")
     assert(name, "Target an enemy player first")
     why = tostring(why or ""):gsub("^%s+", ""):gsub("%s+$", "")
     assert(why ~= "", "Add a reason")
@@ -7494,7 +8000,7 @@ end
 function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing is sent" end
-    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
     local b, cards, to, n = ns.vowBook(db), {}, {}, 0
     for _, k in ipairs(b.hand and b.hand.cards or b.draft) do if not ns.VOW_CARD_BY[k].solo then cards[#cards+1] = k end end
     assert(#cards > 0, "Pick a card your group can keep")
@@ -7669,7 +8175,7 @@ end
 function G.qpAsk(name)
     assert(G.qpOn(), "Queue partner is off in Settings, Feature switches")
     if G.qpSample then return "Sample: nothing is sent" end
-    assert(G.practice or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
     local b, now, found = ns.queueBook(db), G.serverNow(), nil
     for _, w in ipairs(ns.queueMates(db, now)) do if ns.sameName(w.name, name) then found = w end end
     assert(found, tostring(name) .. " no longer waits")
