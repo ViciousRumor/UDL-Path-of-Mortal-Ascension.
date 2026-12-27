@@ -634,12 +634,12 @@ function G.eventDetails(e)
     if e.notes and e.notes ~= "" then lines[#lines+1] = "    " .. safeText(e.notes) end
     G.huntMore(e, lines)
     lines[#lines+1] = ("    Coming %d of %d - Tank %d - Healer %d - Damage %d%s"):format(r.confirmed, e.size,
-        r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" - %d waiting"):format(r.waiting) or "")
+        r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" - Standby %d"):format(r.waiting) or "")
     for _, g in ipairs(r.guests or {}) do lines[#lines+1] = "      Guest: " .. safeText(g.name) .. " (" .. g.role .. ") - asked by " .. safeText(g.by) end
     for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
         for _, sgn in ipairs(group[2]) do
             lines[#lines+1] = "      " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
-                .. (sgn.waiting and " - waiting" or "") .. (group[1] ~= "Declined" and G.fillSignNote(e, sgn.character) and (" - " .. G.fillSignNote(e, sgn.character)) or "") .. (sgn.note and sgn.note ~= "" and (" - " .. safeText(sgn.note)) or "")
+                .. (sgn.waiting and " - Standby" or "") .. (group[1] ~= "Declined" and G.fillSignNote(e, sgn.character) and (" - " .. G.fillSignNote(e, sgn.character)) or "") .. (sgn.note and sgn.note ~= "" and (" - " .. safeText(sgn.note)) or "")
         end
     end
     local standby = {}
@@ -2581,10 +2581,13 @@ end
 function G.premadePost(text)
     local bg, mins = tostring(text or ""):match("^%s*(.-)%s*(%d*)%s*$")
     assert(bg and bg ~= "", "Name the battleground, like Warsong Gulch 20 for one in 20 minutes")
+    -- 0.255.0 (owner, Decide 224): a typing slip made a sign-up nobody could match. The line names the ones to pick from.
+    bg = assert(ns.premadeGround(bg), "Name one of these, then the minutes: " .. table.concat(ns.premadeGrounds(), ", "))
     mins = math.max(1, math.min(tonumber(mins) or 15, ns.PREMADE_AHEAD / 60))
     local now = G.serverNow()
     G.premadeSend("post", {id = ns.shortName(me) .. "-" .. now, bg = bg, start = now + mins * 60})
-    return ("Sign-up posted: %s in %d min. The guild is told"):format(bg, mins)
+    -- 0.255.0 (Decide 230): inside an instance the sign-up waits until you leave.
+    return ("Sign-up posted: %s in %d min. The guild is told%s"):format(bg, mins, G.heldInside() and " when you leave" or G.holdGuild() and " after the fight" or "")
 end
 
 -- Catch-up on login: Kill on Sight names and gank marks from one or two guildmates who were online.
@@ -3223,6 +3226,7 @@ function G.onCallNow(sender, onWatch)
 end
 
 function G.choosePlace(kind, place)
+    G.placeHeld = nil   -- 0.255.0: a new choice takes the place of the one held for another kind
     UDLBlackLedgerEventPlace:SetText(place.name)
     G.placePick:SetText(place.name)
     -- No list sets Other, Drill or Duel night. Other keeps its kind at any place, the other two at a town or a zone.
@@ -3283,6 +3287,7 @@ end
 
 -- Right-click puts Where, Kind and Group size back to how a new event starts.
 function G.clearPlace()
+    G.placeHeld = nil
     UDLBlackLedgerEventPlace:SetText("")
     G.placePick:SetText(G.PLACE_PROMPT)
     G.kind, G.size = 1, 1
@@ -5556,12 +5561,30 @@ function G.kindPress()
         if (name ~= ns.HUNT_KIND or G.huntOn()) and not G.ntKindOff(name) then open[#open+1] = name end
     end
     G.pickList("Kind", "What the event is. Other fits anything, with a title", open, ns.EVENT_KINDS[first], function(name)
+        -- 0.255.0 (Decide 232): the place you picked stays. Stepping through the kinds between used to clear or change it.
+        local box = UDLBlackLedgerEventPlace
+        local mine = box:GetText()
+        if G.placeHeld and mine == G.placeHeld.shown then mine = G.placeHeld.place end
+        G.placeHeld = nil
         -- The form steps there, so each kind sets Where as it always did.
         for _ = 1, #ns.EVENT_KINDS do
             if ns.EVENT_KINDS[G.kind] == name then break end
             G.kindNext()
         end
+        if mine == "" then return end
+        -- A kind with no use for your place shows its own. Yours is held and comes back with the next kind that can use it.
+        if G.placeFits(name, mine) then box:SetText(mine)
+        elseif box:GetText() ~= mine then G.placeHeld = {place = mine, shown = box:GetText()} end
+        G.placePick:SetText(box:GetText() ~= "" and box:GetText() or G.PLACE_PROMPT)
     end)
+end
+-- Can an event of this kind be at this place. A contest is anywhere, a hunt is in a zone, a race is in a dungeon.
+-- Anywhere is no place for a dungeon, raid, battleground or sermon.
+function G.placeFits(kind, place)
+    if kind == ns.CONTEST_KIND then return false end
+    if kind == ns.HUNT_KIND then return G.huntPlaced(place) end
+    if kind == ns.RACE_KIND then return G.ntDungeon(place) end
+    return ns.BRING_KINDS[kind] == true or place ~= ns.HUNT_ANY
 end
 
 -- Previous and Next show only where there is more than one to step through. n: how many the screen holds.
@@ -5733,6 +5756,13 @@ function G.formDuels(org)
     -- 0.253.0: each looks for its own tournament, so a newer one never hides the sign-up of another.
     G.dgJoin:SetShown(G.cupOpen(false) ~= nil); G.dgQuit:SetShown(G.cupOpen(true) ~= nil)
     G.dgCancel:SetShown(org and now ~= nil)
+    -- 0.255.0: Cancel tournament, for its organizer and Inner Council, while no form is open. It stands first on the
+    -- line when New tournament is away, and beside it otherwise.
+    if G.dgOff then
+        G.dgOff:SetShown(now == nil and #G.cupsToCancel() > 0)
+        G.dgOff:ClearAllPoints()
+        G.dgOff:SetPoint("BOTTOMLEFT", views.duels, "BOTTOMLEFT", (org and mine == nil) and 134 or 0, 35)
+    end
     if not org then return end
     local match = G.openMatch(mine)
     for i = 1, 6 do w[i]:SetShown(now == "cup") end

@@ -1,5 +1,29 @@
 # The Black Ledger: changes
 
+## 0.255.0
+- **The owner's answers of December 27, part two.** PvP, dungeons and events.
+- **Everyone updates together.** An addon on 0.254.0 counts wars and grounds the old way, so its scores can differ.
+
+PvP
+- Claimed Grounds: a kill your group shares moves the ground once. Everyone who shared it still fought there.
+- Wars and the Black List count the open world only. Inner Council can switch battleground kills on for the guild.
+- A guildmate cannot go on Kill on Sight.
+- A bounty: a kill made before its placer withdrew it still counts, and can be claimed.
+- A duel tournament has Cancel tournament, for its organizer and Inner Council. It asks first. A cancelled one has no winner.
+- A warband leaves the list 6 hours after its time.
+- A battleground sign-up takes known names only. Capitals do not matter, and wsg, ab and av work.
+
+Dungeons and groups
+- Rise again says the number of wipes that Inner Council set.
+- Looking for group: changing For tells the guild again after 5 seconds.
+- Switching off Unfinished business takes your list off guildmates' addons.
+- One member can no longer fill the guild's run list, its enemy names, a recruiter's Interested list or the guest list.
+
+Events
+- An event or a sign-up made inside a dungeon says that the guild is told when you leave.
+- Event details say Standby everywhere.
+- New event keeps the place when you change its kind.
+
 ## 0.254.0
 - **The owner's answers of December 27, part one.** Seals, ranks, Paths and Souls.
 - **Inner Council updates together.** An addon on 0.253.0 does not hear a withdrawal or an undo by the Arch Lich.

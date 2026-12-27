@@ -3009,8 +3009,15 @@ ns.addTest({key = "medals", about = "Medals: a first try, a dungeon with no deat
     G.alert("medal", "Sample: First try: Baron Rivendare died on the first pull. 3 Souls", {force = true})
     return "A sample banner shows. Nothing is paid"
 end})
+-- 0.255.0 (Decide 226): a new number for Rise again is in its texts before the screen is drawn again.
+G.oldMdSetHeard = G.pveSetHeard
+function G.pveSetHeard(info)
+    pcall(G.mdSay)
+    return G.oldMdSetHeard(info)
+end
 ns.addTest({key = "riseagain", about = "Rise again: a boss dies after two wipes", run = function()
-    G.alert("riseagain", "Sample: Baron Rivendare is dead. It held 2 Souls for you", {force = true})
+    local held = math.min(2, ns.pveNum(db, "riseMost")) * ns.pveNum(db, "riseSouls")
+    G.alert("riseagain", ("Sample: Baron Rivendare is dead. It held %s for you"):format(ns.plural(held, "Soul")), {force = true})
     return "A sample line shows. Nothing is paid"
 end})
 ns.addTest({key = "trophies", about = "Zone trophies: every rare in a zone is dead", run = function()

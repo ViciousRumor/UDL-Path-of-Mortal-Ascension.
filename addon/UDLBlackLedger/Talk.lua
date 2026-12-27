@@ -5,6 +5,7 @@ local _, ns = ...
 ns.TALK_STATUS = {"New", "Talking", "Guest", "Joined", "Not now", "Do not contact"}
 ns.TALK_KEEP = 60 * 86400                        -- names leave after this long without a change. Do not contact stays
 ns.TALK_HOLD = 3 * 86400                         -- I've got this frees up after this long without a change
+ns.TALK_MOST = 1000                              -- names one recruiter's addon may bring to yours (0.255.0, Decide 225)
 ns.TALK_ASK = 900                                -- a whisper this soon after your ad brings the question
 ns.TALK_ASKS = {
     {key = "enjoy", name = "What do you enjoy?", text = "What do you enjoy? PvP, dungeons, raids or roleplay?"},
@@ -80,8 +81,23 @@ function ns.receiveInterested(db, record, sender, me, roster, now)
     local old = b.people[k]
     if old and not newer(e, old) then return nil, "already newer" end
     b.people[k] = e
+    -- 0.255.0 (Decide 225): via is whose addon first brought the name to yours. It is kept here and never sent.
+    e.via = old and old.via or not old and short(sender) or nil
+    ns.talkMost(db, e.via)
+    if not b.people[k] then return nil, "this recruiter's list is full" end
     ns.talkJoin(db, roster, now)
     return "interested", {e = b.people[k], first = not old, from = sender}
+end
+-- What one recruiter's addon may bring. Recruiters pass on each other's names, so the name written on an entry does not
+-- say who sent it. Over the limit the names that addon brought leave, the longest unchanged first. Do not contact goes
+-- last. A name kept before this version says nothing about who brought it, and stays.
+function ns.talkMost(db, via)
+    if not via then return end
+    local b, rows = ns.talkBook(db), {}
+    for k, e in pairs(b.people) do
+        if e.via == via then rows[#rows+1] = {at = e.status == "Do not contact" and math.huge or e.changed, key = k, drop = function() b.people[k] = nil end} end
+    end
+    ns.newestStay(rows, ns.TALK_MOST)
 end
 -- The roster marks Joined by itself, the same on every recruiter's addon.
 function ns.talkJoin(db, roster, now)

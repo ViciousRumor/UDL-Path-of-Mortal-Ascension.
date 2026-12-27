@@ -49,7 +49,7 @@ function G.bountyState(b, today, short)
         if ns.gbOpen(b, now) then return "Open until " .. b.expiresOn, "Guild bounty" end
         return #ns.gbTaken(b) >= b.shares and "Every kill claimed" or "Expired", "Closed"
     end
-    if b.status == "Withdrawn" then return "Withdrawn", "Closed" end
+    if b.status == "Withdrawn" and not ns.bountyOwed(b) then return "Withdrawn", "Closed" end   -- 0.255.0: a kill before it still counts
     if b.status == "Removed" then return "Removed by " .. safeText(b.closedBy or "Inner Council"), "Closed" end
     if c and b.auto then return "Claimed by " .. safeText(c.hunter) .. (short and "" or G.lateText(b)), "Claimed" end
     if c then
@@ -1652,7 +1652,8 @@ function G.sendKos(add, name, reason)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings. Turn it on to change the guild's list.")
     if not add then
-        assert(myRank() ~= "Inner Council" or ns.kosFind(db, name), name .. " is not on the Kill on Sight list.")   -- a rank without the right is told that instead
+        -- 0.255.0: a guildmate's name is hidden from the list, and Inner Council can still take it off.
+        assert(myRank() ~= "Inner Council" or ns.kosFind(db, name) or ns.kosMate(name, roster), name .. " is not on the Kill on Sight list.")   -- a rank without the right is told that instead
     end
     local json = ns.buildKos(me, name, add, reason or "", ns.kosStamp(db, name, G.serverNow()))
     local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster)
@@ -2390,9 +2391,41 @@ end
 function G.myTourney(org)
     local best
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" and not ns.tourneyOld(t, time()) and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+        if t.state ~= "Done" and t.state ~= "Cancelled" and not ns.tourneyOld(t, time()) and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
     end
     return best
+end
+-- 0.255.0 (owner, Decide 221): the tournaments this member may call off, newest first. Their own, and for Inner Council
+-- every one that is not over.
+function G.cupsToCancel()
+    local out, council = {}, myRank() == "Inner Council"
+    for _, t in pairs(ns.tourneys(db)) do
+        if t.state ~= "Done" and t.state ~= "Cancelled" and not ns.tourneyOld(t, time()) and (council or ns.sameName(t.organizer, me)) then out[#out+1] = t end
+    end
+    table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end return tostring(a.id) < tostring(b.id) end)
+    return out
+end
+function G.cupCancel(t)
+    assert(t and ns.tourneys(db)[t.id] == t and t.state ~= "Done" and t.state ~= "Cancelled", "That tournament is over already")
+    G.tourneySend(ns.buildTourneyMove(me, t.id, "cancel"))
+    return t.name .. " is cancelled. It has no winner."
+end
+-- One question before it happens, in the box where breaking a pact asks. Its answer is what the status line says.
+function G.cupCancelPress()
+    local list = G.cupsToCancel()
+    assert(#list > 0, "No tournament to cancel")
+    local rows, row, one = {}, nil, #list == 1
+    local function add(text, fn)
+        if not row or #row.buttons == 2 then row = {buttons = {}}; rows[#rows+1] = row end
+        row.buttons[#row.buttons+1] = {text, fn, true}
+    end
+    for i, t in ipairs(list) do
+        if i <= 9 then add(one and "Cancel it" or "Cancel " .. t.name, function() return G.cupCancel(t) end) end
+    end
+    add(one and "Keep it" or "Keep them", function() return "Nothing was cancelled" end)
+    G.pveBox({key = "cupoff", title = "Cancel tournament", rows = function() return rows end,
+        line = (one and list[1].name or "The one you pick") .. " ends now with no winner. No mark is given for it"})
+    return ""
 end
 -- The newest tournament with open sign-ups that you are in, or are not in yet.
 function G.cupOpen(joined)
@@ -2421,7 +2454,7 @@ function G.refreshDuels()
     rows[#rows+1] = "Tournaments:"
     local any = false
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" and not ns.tourneyOld(t, now) or (t.at or 0) > now - 7 * 86400 then
+        if t.state ~= "Done" and t.state ~= "Cancelled" and not ns.tourneyOld(t, now) or (t.at or 0) > now - 7 * 86400 then
             any = true
             for _, l in ipairs(ns.tourneyLines(t)) do rows[#rows+1] = "  " .. safeText(l) end
         end
@@ -2436,7 +2469,7 @@ function G.refreshDuels()
     G.formDuels(org)
     -- The list takes the room the forms leave.
     local area = _G.UDLBlackLedgerDuelScroll
-    if area then area:SetPoint("BOTTOMRIGHT", views.duels, "BOTTOMRIGHT", -26, G.duelsFoot(org, G.formNow.duels and 128 or org and 72 or 40)) end
+    if area then area:SetPoint("BOTTOMRIGHT", views.duels, "BOTTOMRIGHT", -26, G.duelsFoot(org, G.formNow.duels and 128 or (org or G.dgOff and G.dgOff:IsShown()) and 72 or 40)) end
     G.dgFormatBtn:SetText(G.dgFormat == "single" and "1 loss out" or "2 losses out")
     G.dgBestBtn:SetText("Best of " .. G.dgBest)
     G.dgAskBtn:SetText("Against: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))

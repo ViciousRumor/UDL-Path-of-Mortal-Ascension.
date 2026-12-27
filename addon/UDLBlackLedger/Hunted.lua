@@ -128,6 +128,11 @@ end
 -- A war event from a member. Returns what changed, for the screen to announce:
 -- {kind = "rise"|"fall"|"ended"|"broken"|"skull", name, from, to, by}
 ns.HUNTED_ONE_DEATH = 30   -- seconds in which kills of one enemy by different members are one death
+-- 0.255.0: the one test for a group kill, asked by the ladder and by Claimed Grounds. at: when the first of the group told of
+-- this death. by: who told of it so far, in small letters. A member who tells of the enemy again tells of a new death.
+function ns.oneDeath(at, by, who, now)
+    return at ~= nil and now >= at and now - at <= ns.HUNTED_ONE_DEATH and not (by or {})[who]
+end
 function ns.huntedNoteEvent(db, record, sender, now)
     local h = ns.hunted(db)
     local name = short(record.enemy)
@@ -156,7 +161,7 @@ function ns.huntedNoteEvent(db, record, sender, now)
     -- 0.201.0: a group is credited together, and each member's addon tells of the same death. It costs the enemy one fall.
     if kind == "kill" then
         local who = by:lower()
-        if f.fellAt and now - f.fellAt <= ns.HUNTED_ONE_DEATH and now >= f.fellAt and not (f.fellBy or {})[who] then
+        if ns.oneDeath(f.fellAt, f.fellBy, who, now) then
             f.fellBy = f.fellBy or {}
             f.fellBy[who] = true
             return out

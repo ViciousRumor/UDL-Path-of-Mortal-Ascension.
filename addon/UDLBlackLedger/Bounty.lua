@@ -167,6 +167,20 @@ local function receiveRule(db, json, record, sender, roster)
     return "bounty-rule", record.open and "open" or "closed"
 end
 
+-- 0.255.0 (owner, Decide 220): the hunter did the work while the bounty stood. A kill made at or before the moment its
+-- placer withdrew a placed bounty still claims it, as a kill before the closing of a guild bounty does (GuildBounty.lua).
+-- Both times are whole dates and times as ns.timestamp writes them. A bounty Inner Council removed takes no claim.
+function ns.bountyStoodAt(b, killedAt)
+    local shape = "^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d"
+    return b.status == "Withdrawn" and not b.auto and type(killedAt) == "string" and type(b.updatedAt) == "string"
+        and killedAt:find(shape) ~= nil and b.updatedAt:find(shape) ~= nil and killedAt <= b.updatedAt
+end
+-- Whether a placed bounty's gold is promised: it is open, or it was withdrawn after the kill that holds its claim.
+function ns.bountyOwed(b)
+    if b.status == "Open" then return true end
+    local c = b.claim and b.claims and b.claims[b.claim]
+    return c ~= nil and ns.bountyStoodAt(b, c.killedAt)
+end
 function ns.receiveBounty(db, json, record, sender, me, roster, today)
     if record.version ~= 1 then return nil, "invalid record" end
     db.bounties = db.bounties or {}
@@ -234,7 +248,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         if ns.sameName(record.hunter, b.placer) then return nil, "the placer cannot claim their own bounty" end
         if type(record.id) ~= "string" or type(record.killedAt) ~= "string" then return nil, "invalid claim" end
         if record.killedAt < b.placedAt and not b.auto then return nil, "the kill came before the bounty" end
-        if b.status ~= "Open" and not b.auto then return nil, "bounty is closed" end
+        if b.status ~= "Open" and not b.auto and not ns.bountyStoodAt(b, record.killedAt) then return nil, "bounty is closed" end
         b.claims = b.claims or {}
         if b.claims[record.id] then return "bounty-claim", record.id end
         -- 0.253.0: one claim for each hunter, for a kill on a real date before the bounty ran out.

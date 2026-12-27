@@ -26864,4 +26864,759 @@ do
         ns.setFeature(db.ui, "souls", on ~= false)
     end)
 end
+do
+    -- hp7: a second pair of eyes on 0.255.0 (Decide 217 to 232). Each check tries a trap the build could have missed.
+    local ns = rumor.ns
+    local R, V, M = rumor.ns.panelEnv, vigil.ns.panelEnv, morth.ns.panelEnv
+    local now = R.time()
+    local vdb, mdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    -- No middle dot, long dash, arrow or ellipsis in a line, and no three dots.
+    local function plain(text)
+        text = tostring(text or "")
+        for _, bad in ipairs({"\194\183", "\226\128\148", "\226\128\147", "\226\134\146", "\226\128\166", ("."):rep(3)}) do
+            if text:find(bad, 1, true) then return false end
+        end
+        return true
+    end
+    local function inside(c, kind) c.env.game.inInstance, c.env.game.kind = kind ~= nil, kind or "none" end
+
+    do -- Decide 225: a limit for each member on the lists one member could fill. Each holds where it is heard.
+        local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}
+        local function count(list, by, field) local n = 0; for _, x in pairs(list) do if x[field or "by"] == by then n = n + 1 end end return n end
+        local function size(t) local n = 0; for _ in pairs(t) do n = n + 1 end return n end
+        -- Guild runs: 100 for the guild, and one member cannot push the others out.
+        local d, seq = {}, 0
+        local function run(db, by) seq = seq + 1; return ns.receiveRun(db, {by = by, place = "Hp7 place " .. seq, kind = "party", minutes = 30, bosses = {}, with = {}, start = now - 900000 + seq * 1000}, by, crew, now) end
+        for _ = 1, 120 do run(d, "Bone") end
+        check(#d.guildRuns == ns.RUNS_KEPT and ns.RUNS_KEPT == 100, "225: the guild's list still holds 100 runs: " .. #d.guildRuns)
+        for _ = 1, 10 do run(d, "Vigil") end
+        for _ = 1, 60 do run(d, "Bone") end
+        check(#d.guildRuns == 100 and count(d.guildRuns, "Vigil") == 10 and count(d.guildRuns, "Bone") == 90, "225: 60 more runs from one member push out none of another's: Vigil " .. count(d.guildRuns, "Vigil"))
+        check(d.guildRuns[1].by == "Bone" and d.guildRuns[1].place == "Hp7 place " .. seq, "225: the member's newest run is in, their own oldest went")
+        for _ = 1, 45 do run(d, "Vigil") end
+        check(count(d.guildRuns, "Vigil") == 50 and count(d.guildRuns, "Bone") == 50, "225: two busy members end with half each: Vigil " .. count(d.guildRuns, "Vigil") .. ", Bone " .. count(d.guildRuns, "Bone"))
+        local few = {}
+        for _ = 1, 80 do run(few, "Bone") end
+        check(#few.guildRuns == 80, "225: under the list's size nothing goes, whoever holds how many: " .. #few.guildRuns)
+        local even = {}
+        for _ = 1, 50 do run(even, "Bone") end
+        for _ = 1, 50 do run(even, "Vigil") end
+        local oldest = even.guildRuns[100].place
+        run(even, "Morth")
+        check(#even.guildRuns == 100 and count(even.guildRuns, "Morth") == 1 and even.guildRuns[100].place ~= oldest and count(even.guildRuns, "Bone") == 49, "225: nobody over their share, the oldest run of all goes as before")
+        -- Enemy names in the guild's war record.
+        local keepE, keepT, keepG, keepK = ns.ENEMIES_MEMBER, ns.TALK_MOST, ns.GUESTS_MOST, ns.ENEMIES_KEPT
+        ns.ENEMIES_MEMBER, ns.TALK_MOST, ns.GUESTS_MOST, ns.ENEMIES_KEPT = 5, 3, 2, 10
+        local w, letters = {ui = {}}, "abcdefghijklmnopqrstuvwxyz"
+        local function met(by, name, at) return ns.noteWarEvent(w, {kind = "kill", enemy = name, zone = "Hillsbrad Foothills", at = tostring(at)}, by, at) end
+        local book = ns.guildWar(w)
+        book.enemies.Oldfoe = {killedUs = 1, weKilled = 0, week = {}, victims = {}, lastSeen = now - 5000}
+        for i = 1, 3 do met("Vigil", "Realfoe" .. letters:sub(i, i), now - 4000 + i) end
+        met("Bone", "Marked", now - 3000); book.kos.Marked = {by = "Rumor", note = "hp7", at = now}
+        for i = 1, 12 do met("Bone", "Madeup" .. letters:sub(i, i), now - 2000 + i) end
+        check(ns.ENEMIES_MEMBER * 2 == ns.ENEMIES_KEPT and keepE * 2 == keepK, "225: one member's share is half of the book")
+        check(count(book.enemies, "Bone", "from") == 6 and book.enemies.Madeupl and book.enemies.Madeuph and not book.enemies.Madeupg, "225: one member brings 5 names, their newest: " .. count(book.enemies, "Bone", "from"))
+        check(count(book.enemies, "Vigil", "from") == 3 and book.enemies.Oldfoe and book.enemies.Marked, "225: names of others, names from before and Kill on Sight names stay")
+        met("Bone", "Realfoea", now - 1000)
+        check(book.enemies.Realfoea.from == "Vigil" and book.enemies.Realfoea.weKilled == 2, "225: a name counts for who brought it first")
+        -- A recruiter's Interested list.
+        local t, n = {}, 0
+        local function put(sender, by, name, status, back)
+            n = n + 1
+            local at = now - (back or 500) + n
+            return ns.receiveInterested(t, ns.decode(ns.buildInterested({by = by, name = name, status = status or "New", recruiter = "", added = at, changed = at})), sender, "Rumor", crew, now)
+        end
+        check(put("Hollow", "Hollow", "Hera") == "interested" and put("Hollow", "Hollow", "Herb") == "interested", "225: a recruiter's names are heard")
+        local people = ns.talkBook(t).people
+        put("Morth", "Morth", "Stay", "Do not contact", 900)
+        for i = 1, 6 do put("Morth", "Morth", "Mine" .. letters:sub(i, i)) end
+        check(size(people) == 5 and people.stay and people.minef and people.minee and not people.mined, "225: one recruiter brings 3 names, the newest, and Do not contact goes last: " .. size(people))
+        for i = 1, 6 do put("Morth", "Hollow", "Passed" .. letters:sub(i, i)) end
+        check(size(people) == 5 and people.hera and people.herb, "225: names passed on under another recruiter's name count for who sent them: " .. size(people))
+        local kind, why = put("Morth", "Morth", "Tooold", nil, 800)
+        check(kind == nil and why == "this recruiter's list is full" and not people.tooold, "225: an older name over the limit is refused: " .. tostring(why))
+        check(people.hera.via == "Hollow" and not ns.buildInterested(people.hera):find("via", 1, true), "225: who brought a name is kept here and never sent")
+        -- A recruiter's guests.
+        local g = {}
+        local function guest(who, event, name, at) local j = ns.buildGuest(who, event, name, "Damage", at); return ns.receiveGuest(g, j, ns.decode(j), who, crew, now) end
+        check(guest("Hollow", "EV-a", "Hguest", now - 90) == "guest", "225: a guest is heard")
+        for i = 1, 4 do guest("Morth", "EV-" .. letters:sub(i, i), "Mguest" .. letters:sub(i, i), now - 80 + i) end
+        local left = 0
+        for _, l in pairs(g.guests) do left = left + count(l, "Morth") end
+        check(left == 2 and g.guests["EV-a"].hguest and g.guests["EV-d"].mguestd and not g.guests["EV-b"], "225: one recruiter has 2 guests, the newest, and another's stays: " .. left)
+        ns.ENEMIES_MEMBER, ns.TALK_MOST, ns.GUESTS_MOST, ns.ENEMIES_KEPT = keepE, keepT, keepG, keepK
+    end
+
+    do -- Decide 226: Rise again says the number that is set, wherever it is read, and what it says is what is held.
+        local G, db = R.G, R.db
+        local set = ns.pvePart(db, "set")
+        local wasMost, wasSouls = set.riseMost, set.riseSouls
+        local function line() return tostring(ns.FEATURE_BY.riseagain.line) end
+        local function guide()
+            for _, sec in ipairs(ns.pveGuide.sections) do
+                for _, l in ipairs(sec.lines or {}) do if type(l) == "string" and l:find("^Rise again: ") then return l end end
+            end
+            return ""
+        end
+        local function says(text) return line():find(text, 1, true) ~= nil and ns.WORD_BY["rise again"][2]:find(text, 1, true) ~= nil and guide():find(text, 1, true) ~= nil end
+        set.riseMost, set.riseSouls = nil, nil; G.mdTick()
+        check(says("adds a Soul for that boss, 3 at most"), "226: as it comes, the three texts read as before: " .. line())
+        set.riseMost = {v = 4, by = "Grave", at = now}; G.mdTick()
+        check(says("4 at most") and not line():find("3 at most", 1, true) and not guide():find("3 at most", 1, true), "226: 4 wipes set, and the switch, the word list and the Dungeon guide say 4: " .. line())
+        set.riseMost = {v = 1, by = "Grave", at = now}; G.mdTick()
+        check(says("1 at most") and plain(line()), "226: 1 wipe set says 1: " .. line())
+        set.riseMost, set.riseSouls = {v = 4, by = "Grave", at = now}, {v = 2, by = "Grave", at = now}; G.mdTick()
+        local x = {boss = "Hp7 boss", last = ns.RISE_LEAST, rise = 0}
+        for _ = 1, 6 do ns.riseWipe(db, x) end
+        local held = ns.riseHeld(db, "Hp7 place", x, now)
+        check(held == 8 and says("adds 2 Souls for that boss, 4 wipes at most"), "226: 2 Souls a wipe and 4 wipes: the line says it and the boss holds 8: " .. held .. ", " .. line())
+        set.riseSouls = {v = 0, by = "Grave", at = now}; G.mdTick()
+        check(ns.riseHeld(db, "Hp7 place", x, now) == 0 and says("adds no Souls") and not line():find("adds a Soul", 1, true) and plain(line()), "226: set to 0 Souls, it no longer promises a Soul: " .. line())
+        -- A member who is not Inner Council hears the new number: their texts follow without a reload.
+        local vns, vset = vigil.ns, vigil.ns.pvePart(vdb, "set")
+        local vMost, vSouls = vset.riseMost, vset.riseSouls
+        vset.riseMost, vset.riseSouls = {v = 2, by = "Grave", at = now}, nil
+        V.G.pveSetHeard({what = "new", key = "riseMost", who = "Grave"})
+        check(vns.FEATURE_BY.riseagain.line:find("2 at most", 1, true) ~= nil and vns.WORD_BY["rise again"][2]:find("2 at most", 1, true) ~= nil, "226: a Squire's addon says the new number when it hears it: " .. vns.FEATURE_BY.riseagain.line)
+        vset.riseMost, vset.riseSouls = vMost, vSouls; V.G.mdTick()
+        set.riseMost, set.riseSouls = wasMost, wasSouls; G.mdTick()
+    end
+
+    do -- Decide 231: Standby everywhere in an event's details.
+        local G, db = R.G, R.db
+        db.signups = db.signups or {}
+        local e = {id = "EV-hp7-standby", title = "Hp7 run", kind = "Dungeon", place = "Wailing Caverns", startsAt = "2030-01-01 20:00", size = 1, organizer = "Morth", notes = ""}
+        db.signups[e.id] = {vigil = {character = "Vigil", role = "Tank", status = "Coming", signedAt = "2029-12-01 10:00", note = ""},
+            bone = {character = "Bone", role = "Damage", status = "Coming", signedAt = "2029-12-01 11:00", note = ""}}
+        local ok, text = pcall(G.eventDetails, e)
+        text = tostring(text)
+        check(ok and text:find("Standby 1", 1, true) and text:find("Coming: Bone (Damage) - Standby", 1, true) and text:find("Standby: Bone (Damage)", 1, true), "231: the count, the row and the list say Standby: " .. text)
+        check(ok and not text:lower():find("waiting", 1, true), "231: and waiting is said nowhere in the details")
+        db.signups[e.id] = nil
+    end
+
+    do -- Decide 229 and 230: posted inside an instance, the line says that it waits. Outside it says what it said.
+        local G, venv, vns = V.G, vigil.env, vigil.ns
+        if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
+        local wasIn, wasKind, keepKind, keepSize, wasNav = venv.game.inInstance, venv.game.kind, G.kind, G.size, G.nav
+        local wasPremades = vns.featureOn(vdb.ui, "premades", true)
+        local made = {}
+        local function post(place, time)
+            G.openView("postevent")
+            for i, k in ipairs(vns.EVENT_KINDS) do if k == "Dungeon" then G.kind = i end end
+            venv.UDLBlackLedgerEventPlace:SetText(place)
+            venv.UDLBlackLedgerEventDate:SetText("2030-02-01")
+            venv.UDLBlackLedgerEventTime:SetText(time)
+            local b = V.views.postevent.post
+            b.scripts.OnClick(b, "LeftButton")
+            for id, e in pairs(vdb.events) do if e.place == place and e.startsAt == "2030-02-01 " .. time then made[id] = true end end
+            return tostring(V.status:GetText())
+        end
+        local function has(d, time) for _, e in pairs(d.events or {}) do if e.startsAt == "2030-02-01 " .. time then return true end end return false end
+        inside(vigil, nil); clock = clock + 5
+        check(post("Wailing Caverns", "20:01") == "Event posted to the guild. Members sign up on the Calendar.", "229: outside, the line is as it was: " .. tostring(V.status:GetText()))
+        network()
+        inside(vigil, "party"); clock = clock + 5
+        local said = post("Wailing Caverns", "20:02")
+        check(said == "The event waits. The guild is told when you leave." and plain(said), "229: inside a dungeon it says that it waits: " .. said)
+        network()
+        check(has(mdb, "20:01") and not has(mdb, "20:02"), "229: and it does wait")
+        inside(vigil, nil); network()
+        check(has(mdb, "20:02"), "229: the guild is told when Vigil leaves")
+        -- The game can say that messages pass inside. Then nothing waits, and the line must not say it does.
+        vns.setFeature(vdb.ui, "premades", true)
+        local board = vns.premades(vdb)
+        local had = {}
+        for id in pairs(board) do had[id] = true end
+        local chat = venv.C_ChatInfo
+        local wasLock = chat and chat.InChatMessagingLockdown
+        if chat then
+            chat.InChatMessagingLockdown = function() return false end
+            inside(vigil, "party"); clock = clock + 5
+            said = post("Wailing Caverns", "20:03"); network()
+            check(has(mdb, "20:03") and said == "Event posted to the guild. Members sign up on the Calendar.", "229: inside with messages open, it goes at once and says posted: " .. said)
+            -- And the game can hold messages outside an instance. The event waits then too.
+            chat.InChatMessagingLockdown = function() return true end
+            inside(vigil, nil); clock = clock + 5
+            said = post("Wailing Caverns", "20:04"); network()
+            check(not has(mdb, "20:04"), "229: messages locked outside an instance: the event waits")
+            check(said == "The event waits. The guild is told after the fight." and plain(said), "229: so the line must not say it was posted to the guild: " .. said)
+            local lok, lline = pcall(G.premadePost, "Arathi Basin 20")
+            check(lok and lline == "Sign-up posted: Arathi Basin in 20 min. The guild is told after the fight", "230: nor does the sign-up say the guild is told now: " .. tostring(lline))
+            chat.InChatMessagingLockdown = wasLock
+            network()
+        end
+        -- 230: the battleground sign-up.
+        inside(vigil, "party"); clock = clock + 5
+        local ok, line = pcall(G.premadePost, "Warsong Gulch 20")
+        check(ok and line == "Sign-up posted: Warsong Gulch in 20 min. The guild is told when you leave" and plain(line), "230: inside, the sign-up says the guild is told when you leave: " .. tostring(line))
+        inside(vigil, nil); network(); clock = clock + 5
+        for id in pairs(board) do if not had[id] then pcall(G.premadeSend, "cancel", {id = id}) end end
+        network(); clock = clock + 5
+        ok, line = pcall(G.premadePost, "Warsong Gulch 20")
+        check(ok and line == "Sign-up posted: Warsong Gulch in 20 min. The guild is told", "230: outside it says what it said: " .. tostring(line))
+        network()
+        for id in pairs(board) do if not had[id] then pcall(G.premadeSend, "cancel", {id = id}) end end
+        network()
+        for _, c in pairs(clients) do
+            local d = c.env.UDLBlackLedgerCharDB
+            for id in pairs(made) do
+                if d.events then d.events[id] = nil end
+                if d.signups then d.signups[id] = nil end
+            end
+            for id in pairs(c.ns.premades(d)) do if id:find("^Vigil%-") and not had[id] then c.ns.premades(d)[id] = nil end end
+        end
+        vns.setFeature(vdb.ui, "premades", wasPremades)
+        venv.game.inInstance, venv.game.kind, G.kind, G.size = wasIn, wasKind, keepKind, keepSize
+        for _, f in ipairs({venv.UDLBlackLedgerEventPlace, venv.UDLBlackLedgerEventTitle, venv.UDLBlackLedgerEventNotes}) do f:SetText("") end
+        G.placeHeld = nil
+        if wasNav and wasNav.view then G.openView(wasNav.view) end
+    end
+
+    do -- Decide 232: in New event, a Kind picked after Where keeps the place.
+        local G, venv, vns = V.G, vigil.env, vigil.ns
+        local box, keepKind, keepSize, wasNav = venv.UDLBlackLedgerEventPlace, G.kind, G.size, G.nav
+        G.openView("postevent")
+        local function kind() return vns.EVENT_KINDS[G.kind] end
+        local function pickKind(name) G.kindPress(); vigil.pick(name) end
+        local function place(list, n)
+            local seen = 0
+            for _, p in ipairs(vns.EVENT_PLACES[list]) do if p.name then seen = seen + 1; if seen == n then return p end end end
+        end
+        local dungeon, raid = place("Dungeon", 1), place("Raid", 1)
+        G.clearPlace(); G.choosePlace("Dungeon", dungeon)
+        check(kind() == "Dungeon" and box:GetText() == dungeon.name, "232: Where picks the place and its kind")
+        pickKind("Raid")
+        check(kind() == "Raid" and box:GetText() == dungeon.name, "232: Kind picked after Where keeps the place: " .. box:GetText())
+        pickKind("Other")
+        check(kind() == "Other" and box:GetText() == dungeon.name, "232: Other keeps it: " .. box:GetText())
+        pickKind("Duel night"); pickKind("Drill"); pickKind("Sermon"); pickKind("Battleground")
+        check(kind() == "Battleground" and box:GetText() == dungeon.name and G.placePick:GetText() == dungeon.name, "232: so does every kind stepped through: " .. box:GetText())
+        if not G.ntKindOff(vns.CONTEST_KIND) then
+            pickKind(vns.CONTEST_KIND)
+            check(box:GetText() == vns.HUNT_ANY, "232: a Guild contest is anywhere")
+            pickKind("Dungeon")
+            check(box:GetText() == dungeon.name, "232: and the place comes back with the next kind: " .. box:GetText())
+            -- A place picked while another was held: the new one counts.
+            pickKind(vns.CONTEST_KIND); G.choosePlace("Raid", raid); pickKind("Dungeon")
+            check(box:GetText() == raid.name, "232: a place picked later is not undone by the one before it: " .. box:GetText())
+            -- Close form and Clear forget a held place.
+            G.choosePlace("Dungeon", dungeon); pickKind(vns.CONTEST_KIND); G.clearPlace(); pickKind("Other"); pickKind("Dungeon")
+            check(box:GetText() == "", "232: a cleared form holds no place: " .. box:GetText())
+        end
+        if G.huntOn() then
+            G.clearPlace(); G.choosePlace("Dungeon", dungeon); pickKind(vns.HUNT_KIND); pickKind("Raid")
+            check(box:GetText() == dungeon.name, "232: through a Guild hunt and back, the place is kept: " .. box:GetText())
+        end
+        -- With no place picked, the kinds do what they did.
+        G.clearPlace(); pickKind("Other")
+        check(box:GetText() == vns.HUNT_ANY, "232: Other with no place is Anywhere, as before")
+        pickKind("Dungeon")
+        check(box:GetText() == "", "232: and a dungeon still asks for its place: " .. box:GetText())
+        G.clearPlace(); G.boxHide()
+        G.kind, G.size = keepKind, keepSize
+        if wasNav and wasNav.view then G.openView(wasNav.view) end
+    end
+
+    do -- Decide 227: For changed while on the list is told to the guild, once, with the time that is left.
+        local G, env = V.G, vigil.env
+        local keep = {vdb.lfgUntil, vdb.lfgStay, vdb.lfgTold, vdb.ui.lfgKind, G.lfgForAt, G.lfgNote:GetText(), G.groupSize, G.instanceKind, G.practice}
+        local function press() local b = G.lfgKind; b.scripts.OnClick(b, "LeftButton") end
+        local function tick(secs) clock = clock + secs; G.lfgTickAt = nil; G.lfgTick(); network() end
+        local function seen() return mdb.lfg and mdb.lfg.Vigil end
+        G.groupSize, G.instanceKind = function() return 0 end, function() return nil end
+        vdb.ui.lfgKind = "Anything"; G.lfgNote:SetText("hp7 note")
+        vdb.lfgUntil, vdb.lfgStay, vdb.lfgTold, G.lfgForAt = nil, nil, nil, nil
+        G.lfgSet(true); network()
+        check(seen() and seen().kind == "Anything" and seen().note == "hp7 note", "227: Vigil is on the list for Anything")
+        local runsOut = seen() and seen().expires or 0
+        clock = clock + 600
+        press(); tick(1)
+        check(seen().kind == "Anything", "227: nothing is sent while For is being stepped")
+        tick(6)
+        check(seen().kind == "Dungeon" and seen().note == "hp7 note", "227: For changed, and the guild sees it with the same note: " .. tostring(seen().kind))
+        check(seen().expires > clock and seen().expires - runsOut < 60, "227: with the time that was left, not a new half hour: " .. (seen().expires - runsOut))
+        check(vdb.lfgStay == nil or vdb.lfgStay.kind == "Dungeon", "227: what is sent again later is the new For")
+        -- Stepped all the way round to where it was: nothing to tell.
+        local at = seen().at
+        press(); press(); press(); press(); tick(6)
+        check(seen().kind == "Dungeon" and seen().at == at, "227: For back where it was sends nothing")
+        -- Inside an instance it waits, and goes when Vigil is out.
+        G.instanceKind = function() return "party" end
+        press(); tick(6)
+        check(seen().kind == "Dungeon", "227: inside an instance the change waits")
+        G.instanceKind = function() return nil end
+        tick(1)
+        check(seen().kind == "Raid", "227: and is told outside: " .. tostring(seen().kind))
+        -- In practice mode nothing reaches the guild.
+        G.practice = true
+        press(); tick(6)
+        check(seen().kind == "Raid", "227: practice mode tells the guild nothing")
+        G.practice = keep[9]
+        -- Off the list before the five seconds are over: the change must not put Vigil back on.
+        vdb.ui.lfgKind = "Raid"; G.lfgForAt = nil
+        press(); G.lfgSet(false); network(); tick(6)
+        check(seen() == nil, "227: off the list, a change of For sends nothing and does not put Vigil back")
+        press(); tick(6)
+        check(seen() == nil and vdb.lfgUntil == nil, "227: nor does For changed while off the list")
+        vdb.lfgUntil, vdb.lfgStay, vdb.lfgTold, vdb.ui.lfgKind, G.lfgForAt = keep[1], keep[2], keep[3], keep[4], keep[5]
+        G.lfgNote:SetText(keep[6] or ""); G.groupSize, G.instanceKind = keep[7], keep[8]
+    end
+
+    do -- Decide 228: Unfinished business switched off takes your list off the guild at once.
+        local vns, G = vigil.ns, V.G
+        local wasV, wasM, wasLevel, wasTold, wasTick = vdb.unfinished, mdb.unfinished, G.unSampleLevel, G.unToldAt, G.unTickAt
+        local wasOn = vns.featureOn(vdb.ui, "unfinished", true)
+        local key = "unfinished:vigil"
+        local wasKept = vdb.kept and vdb.kept[key]
+        local others, known = {}, {}
+        for name, c in pairs(clients) do
+            local d = c.env.UDLBlackLedgerCharDB
+            others[name] = d.unfinished and d.unfinished.members and d.unfinished.members.Vigil
+            known[name] = d.keptKnown and d.keptKnown[key]
+        end
+        local function holds(d) return d.unfinished and d.unfinished.members and d.unfinished.members.Vigil ~= nil end
+        local function keptTold()
+            for _, j in ipairs(vns.keptRecords(vdb, V.time(), "Squire")) do if j:find('"udl.unfinished"', 1, true) then return j end end
+        end
+        vdb.unfinished, mdb.unfinished = nil, nil
+        G.unSampleLevel = 60
+        vns.setFeature(vdb.ui, "unfinished", true)
+        for place in pairs(vns.DUNGEON_LEVELS) do if place ~= "Scholomance" and place ~= "Stratholme" then vns.unfinTick(vdb, place) end end
+        inside(vigil, nil)
+        G.unToldAt = nil; G.unTell(true); network()
+        check(holds(mdb), "228: Morth holds Vigil's list")
+        -- Switched off inside a dungeon: the message waits there, and it is not forgotten.
+        inside(vigil, "party")
+        vns.setFeature(vdb.ui, "unfinished", false)
+        G.unTickNow(); network()
+        check(holds(mdb), "228: inside a dungeon the word waits")
+        inside(vigil, nil)
+        G.unTickNow(); network()
+        check(not holds(mdb), "228: outside, the list is off Morth's addon at the next scan")
+        local told = keptTold()
+        check(told ~= nil, "228: who was away is told when they come online")
+        local away = {}
+        vns.receive(away, vns.buildUnfinished("Vigil", G.unList(), G.serverNow() - 50), "Vigil", "Bone", V.roster)
+        check(holds(away) or #G.unList() == 0, "228: a member who was away holds the list")
+        if told then vns.receive(away, told, "Vigil", "Bone", V.roster) end
+        check(not holds(away), "228: and loses it when they hear the word")
+        -- Back on in the same second: the list is shared again, and the old word is not told to who comes online.
+        vns.setFeature(vdb.ui, "unfinished", true)
+        G.unToldAt, G.unTickAt = nil, nil; G.unTell(true); network()
+        check(holds(mdb), "228: switched on again, the list is shared again")
+        check(keptTold() == nil, "228: and the word that took it off is not sent again while the switch is on")
+        -- Off a second time in the same second: the same record as before must still take the list off.
+        vns.setFeature(vdb.ui, "unfinished", false)
+        G.unTickNow(); network()
+        check(not holds(mdb), "228: off a second time takes it off again")
+        -- Nothing more goes out while it stays off.
+        local cast, n = V.courier.broadcast, 0
+        V.courier.broadcast = function(...) n = n + 1; return cast(...) end
+        for _ = 1, 5 do clock = clock + 30; G.unTickNow() end
+        V.courier.broadcast = cast
+        check(n == 0, "228: it is told once, not at every scan: " .. n)
+        network()
+        -- Back as it was.
+        vns.setFeature(vdb.ui, "unfinished", wasOn)
+        vdb.unfinished, mdb.unfinished, G.unSampleLevel, G.unToldAt, G.unTickAt = wasV, wasM, wasLevel, wasTold, wasTick
+        if vdb.kept then vdb.kept[key] = wasKept end
+        for name, c in pairs(clients) do
+            local d = c.env.UDLBlackLedgerCharDB
+            if d.unfinished and d.unfinished.members and c ~= vigil and c ~= morth then d.unfinished.members.Vigil = others[name] end
+            if d.keptKnown then d.keptKnown[key] = known[name] end
+        end
+    end
+end
+do
+    -- hp2: 0.255.0, the owner's answers on PvP: a group kill on Claimed Grounds, battleground kills in wars, a guildmate on
+    -- Kill on Sight, a bounty withdrawn after the kill, Cancel tournament, old warbands and sign-up names (Decide 217 to 222, 224).
+    local ns = rumor.ns
+    local R, M, V = rumor.ns.panelEnv, morth.ns.panelEnv, vigil.ns.panelEnv
+    local G, db, env = R.G, R.db, rumor.env
+    local now = R.time()
+    local click = function(b) b.scripts.OnClick(b, "LeftButton") end
+    local crew = {}
+    for _, n in ipairs({"Rumor", "Grave", "Hollow"}) do crew[n] = {rank = "Inner Council", seat = "Officer", online = true} end
+    crew.Grave.seat = "Arch Lich"
+    for _, n in ipairs({"Vigil", "Ghoul", "Bone"}) do crew[n] = {rank = n == "Vigil" and "Squire" or "Recruit", online = true} end
+    crew.Morth = {rank = "Knight", online = true}
+    local function fresh() return {ui = {}, judgments = {}} end
+    local function hear(d, json, from) return ns.receive(d, json, from, "Rumor", crew) end
+    local function copy(t) if type(t) ~= "table" then return t end local out = {}; for k, v in pairs(t) do out[k] = v end return out end
+    -- What this block changes on the real characters goes back at its end.
+    local back = {}
+    local function later(fn) back[#back + 1] = fn end
+    local function need(P, pns, key)
+        if P.G.featureOn(key) then return end
+        local ui, had = P.db.ui, P.db.ui.features
+        local was = type(had) == "table" and had[key] or nil
+        pns.setFeature(ui, key, true)
+        later(function() if had == nil then ui.features = nil else had[key] = was end end)
+    end
+    for _, c in ipairs({rumor, morth, vigil}) do if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end end
+
+    -- Decide 217: one enemy killed by a group moves a ground by one kill, whatever order the reports come in.
+    local function item217()
+        local week = ns.resetWeekStart(now)
+        local function ground()
+            local d = fresh()
+            ns.grounds(d).picks[tostring(week)] = {zones = {"Ashenvale", "Hillsbrad Foothills", "Stranglethorn Vale"}, at = now}
+            return d, ns.groundZone(d, week, "Ashenvale")
+        end
+        local function kill(d, by, enemy, at) return ns.groundNoteEvent(d, {kind = "kill", enemy = enemy, zone = "Ashenvale"}, by, at) end
+        local five = {"Rumor", "Morth", "Vigil", "Bone", "Ghoul"}
+        local d, z = ground()
+        local hit
+        for i, who in ipairs(five) do hit = kill(d, who, "Onefoe", now + i) end
+        check(z.kills == 1 and #z.log == 1, "five members on one enemy move a ground by one kill: " .. z.kills)
+        check(hit and hit.zone == "Ashenvale" and hit.net == 1, "the fifth report still says where the ground stands")
+        check(ns.groundStatus(z, now + 10).members == 5, "and all five fought there: " .. ns.groundStatus(z, now + 10).members)
+        local e, y = ground()
+        for i = #five, 1, -1 do kill(e, five[i], "Onefoe-Forever", now + 6 - i) end
+        check(y.kills == 1 and ns.groundStatus(y, now + 10).members == 5, "the same reports in the other order count the same: " .. y.kills)
+        kill(d, "Rumor", "Onefoe", now + 8)
+        check(z.kills == 2, "the same member telling of the enemy again tells of a new death: " .. z.kills)
+        kill(d, "Hollow", "Onefoe", now + 9)
+        check(z.kills == 2, "which a groupmate's report joins: " .. z.kills)
+        kill(d, "Grave", "Onefoe", now + 8 + ns.HUNTED_ONE_DEATH + 1)
+        check(z.kills == 3, "a report after the 30 seconds is a new death: " .. z.kills)
+        kill(d, "Morth", "Otherfoe", now + 8 + ns.HUNTED_ONE_DEATH + 2)
+        check(z.kills == 4, "another enemy at the same moment counts by itself: " .. z.kills)
+        ns.groundNoteEvent(d, {kind = "death", enemy = "Onefoe", zone = "Ashenvale"}, "Bone", now + 50)
+        ns.groundNoteEvent(d, {kind = "death", enemy = "Onefoe", zone = "Ashenvale"}, "Ghoul", now + 51)
+        check(z.deaths == 2, "two members killed are two deaths, as before")
+        -- The ladder and the grounds ask the same question.
+        check(ns.HUNTED_ONE_DEATH == 30 and ns.oneDeath(now, {rumor = true}, "morth", now + 30) and not ns.oneDeath(now, {rumor = true}, "morth", now + 31)
+            and not ns.oneDeath(now, {rumor = true}, "rumor", now + 5) and not ns.oneDeath(nil, nil, "morth", now), "one test tells a group kill, 30 seconds from the first report")
+        local h = fresh()
+        ns.huntedNoteEvent(h, {kind = "death", enemy = "Laddfoe", zone = "Durotar"}, "Bone", now - 10)
+        ns.huntedNoteEvent(h, {kind = "death", enemy = "Laddfoe", zone = "Durotar"}, "Ghoul", now - 9)
+        ns.huntedNoteEvent(h, {kind = "kill", enemy = "Laddfoe", zone = "Durotar"}, "Rumor", now)
+        ns.huntedNoteEvent(h, {kind = "kill", enemy = "Laddfoe", zone = "Durotar"}, "Morth", now + 4)
+        local f = ns.hunted(h).foes.Laddfoe
+        check(f and f.fellAt == now and f.fellBy and f.fellBy.rumor and f.fellBy.morth, "the Hunted ladder joins them by that test: " .. tostring(f and f.fellAt) .. " " .. tostring(now) .. " " .. tostring(f and f.fellBy and next(f.fellBy)))
+    end
+    item217()
+
+    -- Decide 218: wars and the Black List count the open world only, with a switch like the Hunted ladder's.
+    local function item218()
+        local function warDb()
+            local d = fresh()
+            local function score() return {total = 0, members = {}, zones = {}, days = {}} end
+            ns.wars(d).W1 = {id = "W1", guild = "Silver Oath", goal = "open", declaredAt = now - 100, by = "Rumor", status = "Active", us = score(), them = score(), seen = {}, slain = {}}
+            d.blacklist[tostring(ns.season(now).n)] = {{name = "Blackfoe", reason = "a test", by = "Rumor", at = now - 100}}
+            return d, d.wars.W1
+        end
+        local d, w = warDb()
+        local bgKill = {kind = "kill", enemy = "Blackfoe", guild = "Silver Oath", zone = "Warsong Gulch", bg = 1}
+        local bgDeath = {kind = "death", enemy = "Blackfoe", guild = "Silver Oath", zone = "Warsong Gulch", bg = 1}
+        check(#ns.warNoteEvent(d, bgKill, "Morth", now) == 0 and #ns.warNoteEvent(d, bgDeath, "Morth", now) == 0 and w.us.total == 0 and w.them.total == 0 and not next(w.slain),
+            "a battleground kill or death counts for no war and no Black List name")
+        ns.seasonNoteEvent(d, bgKill, now)
+        check(not ns.seasonInfo(d, ns.season(now).n).blSlain.blackfoe and ns.seasonInfo(d, ns.season(now).n).kills == 1, "nor for the season's Black List names slain, while the guild's kills count as before")
+        local hits = ns.warNoteEvent(d, {kind = "kill", enemy = "Blackfoe", guild = "Silver Oath", zone = "Durotar"}, "Morth", now + 1)
+        check(#hits == 2 and hits[1].kind == "blacklist" and hits[2].kind == "warkill" and w.us.total == 1 and w.slain.blackfoe, "the open world counts as it did")
+        d.ui = d.ui or {}
+        d.ui.warBg = true
+        check(ns.warBgOut(d, bgKill), "a member's own switch changes nothing: each addon counts the war, so the guild has one answer")
+        ns.pvePart(d, "set").warbg = {v = 1, by = "Rumor", at = now}
+        hits = ns.warNoteEvent(d, {kind = "death", enemy = "Otherfoe", guild = "Silver Oath", zone = "Arathi Basin", bg = 1}, "Bone", now + 2)
+        check(#hits == 1 and hits[1].kind == "wardeath" and w.them.total == 1, "with the switch on, battlegrounds count")
+        ns.seasonNoteEvent(d, bgKill, now + 3)
+        check(ns.seasonInfo(d, ns.season(now).n).blSlain.blackfoe, "for the season too")
+        -- A kill tagged with a war afterwards is still the kill that was told.
+        local t, tw = warDb()
+        ns.noteWarEvent(t, {kind = "kill", enemy = "Tagfoe", zone = "Warsong Gulch", guild = "", bg = 1, at = ns.timestamp(now)}, "Morth", now)
+        local kind, got = ns.receiveWarTag(t, {by = "Morth", enemy = "Tagfoe", guild = "Silver Oath", zone = "Warsong Gulch"}, "Morth", crew, now + 5)
+        check(kind == "war-tag" and #got == 0 and tw.us.total == 0, "a tag on a battleground kill counts for no war: " .. tostring(kind))
+        ns.noteWarEvent(t, {kind = "kill", enemy = "Openfoe", zone = "Durotar", guild = "", at = ns.timestamp(now)}, "Morth", now + 6)
+        kind, got = ns.receiveWarTag(t, {by = "Morth", enemy = "Openfoe", guild = "Silver Oath", zone = "Durotar"}, "Morth", crew, now + 8)
+        check(kind == "war-tag" and #got == 1 and tw.us.total == 1, "a tag on an open world kill counts as it did")
+        -- The switch is Inner Council's, under Guild switches and amounts, off until they turn it on.
+        local def = ns.PVE_SET_BY.warbg
+        check(def and def.default == 0 and #def.choices == 2 and def.names[0] == "Off" and def.names[1] == "On" and #def.line <= 110, "it is a guild amount, Off at first")
+        check(ns.pveNum(db, "warbg") == 0, "and Off here")
+    end
+    item218()
+
+    -- Decide 219: a guildmate's name never goes on Kill on Sight, typed or heard, and one already there is not shown.
+    local function item219()
+        local line = "Vigil is in the guild. A guildmate cannot go on Kill on Sight"
+        local d = fresh()
+        local kind, why = hear(d, ns.buildKos("Hollow", "vigil", true, "a slip of the hand", now), "Hollow")
+        check(kind == nil and why == line and not ns.kosFind(d, "Vigil"), "a guildmate's name heard from another addon is refused: " .. tostring(why))
+        check(hear(d, ns.buildKos("Hollow", "Realfoe", true, "ganked a Recruit", now), "Hollow") == "kos" and ns.kosFind(d, "Realfoe"), "an enemy's name goes on as before")
+        check(ns.kosTake(d, {{k = "add", e = "Morth", by = "Hollow", note = "a slip", at = now}, {k = "add", e = "Twofoe", by = "Hollow", note = "camped the gate", at = now}}, "Hollow", "Rumor", crew, now, false) == 1
+            and not ns.kosFind(d, "Morth") and ns.kosFind(d, "Twofoe") and not (ns.kosBook(d).names.morth or {}).add, "a catch-up brings no guildmate either")
+        local old = fresh()
+        local facts = {}
+        for name, k in pairs({Bone = {by = "Hollow", note = "from an old list", at = now - 50}}) do facts[#facts + 1] = ("%s~%s~%s~%d"):format(name, k.by, k.note, k.at) end
+        local asked = {Hollow = true}
+        ns.receiveCatchup(old, {by = "Hollow", to = "Rumor", kos = table.concat(facts, ";")}, "Hollow", "Rumor", crew, now, asked)
+        check(not ns.kosFind(old, "Bone") and not ns.guildWar(old).kos.Bone, "nor does an older version's list")
+        -- A name that was on the list before its owner joined: hidden, not lost, and Inner Council can take it off.
+        local e = fresh()
+        e.ui.features = {autokos = true, autobounty = true, strikes = true}
+        ns.kosBook(e).names.ghoul = {name = "Ghoul", add = {by = "Hollow", note = "before they joined", at = now - 500}}
+        ns.guildWar(e).kos.Bone = {by = "Hollow", note = "kept by an older version", at = now - 400}
+        ns.kosFact(e, {k = "death", e = "Morth", v = "Vigil", g = "Silver Oath", z = "Durotar", at = now - 300}, now)
+        ns.kosFact(e, {k = "death", e = "Wildfoe", v = "Vigil", g = "Silver Oath", z = "Durotar", at = now - 200}, now)
+        ns.kosSettle(e, now)
+        check(not ns.kosFind(e, "Ghoul") and not ns.kosFind(e, "Bone") and not ns.kosFind(e, "Morth"), "a guildmate today is on no list: by hand, from an older version or automatic")
+        check(ns.kosFind(e, "Wildfoe") and ns.kosOpenBounty(e, "Wildfoe"), "an enemy who killed a member is listed with a bounty, as before")
+        check(not ns.kosOpenBounty(e, "Morth"), "and no bounty stands open on a guildmate")
+        check(ns.kosBook(e).names.ghoul.add and ns.kosBook(e).names.morth, "what was told stays in the book")
+        local hook = ns.kosRoster
+        ns.kosRoster = function() return {Rumor = crew.Rumor, Hollow = crew.Hollow} end
+        ns.kosSettle(e, now)
+        check(ns.kosFind(e, "Ghoul") and ns.kosFind(e, "Bone"), "a name is listed again once its owner is in the guild no more")
+        ns.kosRoster = hook
+        ns.kosSettle(e, now)
+        check(ns.kosRoster() == R.roster and not ns.kosFind(e, "Ghoul"), "the roster is the panel's own")
+        check(hear(e, ns.buildKos("Hollow", "Ghoul", false, "", now), "Hollow") == "kos", "Inner Council takes a hidden name off")
+        ns.kosRoster = function() return {Rumor = crew.Rumor, Hollow = crew.Hollow} end
+        ns.kosSettle(e, now + 1)
+        check(not ns.kosFind(e, "Ghoul") and ns.kosFind(e, "Bone"), "and it stays off")
+        ns.kosRoster = hook
+        check(ns.kosMate("vigil-forever", crew) == "Vigil" and ns.kosMate("Nobody", crew) == nil and ns.kosMate("", crew) == nil, "a name is matched as the roster spells it")
+        -- Typed on World PvP: one plain line, and nothing is sent.
+        local sync, text = db.ui.kosSync, G.kosName:GetText()
+        db.ui.kosSync = nil
+        local cast, sent = R.courier.broadcast, 0
+        R.courier.broadcast = function(json) sent = sent + 1 end
+        G.kosName:SetText("Vigil: a slip of the hand")
+        click(G.kosAdd)
+        R.courier.broadcast = cast
+        check(R.status:GetText() == line and sent == 0 and not ns.kosFind(db, "Vigil"), "typing a guildmate's name is refused in one line: " .. tostring(R.status:GetText()))
+        check(tostring(select(2, pcall(G.sendKos, true, "morth", "another slip"))):find("Morth is in the guild", 1, true), "in any capitals")
+        G.kosName:SetText(text or "")
+        db.ui.kosSync = sync
+    end
+    item219()
+
+    -- Decide 220: a kill made while the bounty stood still claims it when its placer withdrew before the claim came.
+    local function item220()
+        local today = ns.timestamp(now - 86400 - 600):sub(1, 10)
+        local placed = ns.buildBounty({placer = "Morth", target = "Foe", gold = "50", reason = "", days = 7, today = today, clock = now - 86400 - 600})
+        local id = ns.decode(placed).id
+        local off = ns.closeBounty(placed, "Withdrawn", "Morth", now - 60)
+        local function B(d, json, from) return ns.receiveBounty(d, json, ns.decode(json), from, "Rumor", crew, ns.timestamp(now):sub(1, 10)) end
+        local function claim(who, at) return ns.buildBountyClaim({id = id}, who, {target = "Foe", zone = "Durotar", at = at, witnesses = {}, source = "honorable kill"}, now) end
+        local a = {}
+        check(B(a, placed, "Morth") == "bounty" and B(a, off, "Morth") == "bounty" and a.bounties[id].status == "Withdrawn", "a bounty is placed and withdrawn")
+        local kind, why = B(a, claim("Ghoul", now - 30), "Ghoul")
+        check(kind == nil and why == "bounty is closed" and not ns.bountyOwed(a.bounties[id]), "a kill after the withdrawal claims nothing: " .. tostring(why))
+        kind, why = B(a, claim("Bone", now - 120), "Bone")
+        local b = a.bounties[id]
+        check(kind == "bounty-claim" and b.claim == id .. "|bone" and b.status == "Withdrawn", "a kill before the withdrawal still counts: " .. tostring(why))
+        check(ns.bountyOwed(b) and #ns.payDebts(a, "Morth") == 1 and ns.payDebts(a, "Morth")[1].gold == 50 and ns.payDebts(a, "Morth")[1].hunter == "Bone", "its placer owes the gold as for any claimed bounty")
+        check(ns.bountyLate(b, now + 5 * 86400, 3) == 5, "and late gold is counted for it")
+        local state, cap = G.bountyState(b, ns.timestamp(now):sub(1, 10))
+        check(state:find("^Claimed by Bone") and cap == "Claimed", "the board says who claimed it: " .. tostring(state))
+        check(B(a, claim("Vigil", now - 60), "Vigil") == "bounty-claim" and b.claim == id .. "|bone", "a kill in the very second of the withdrawal counts, and the first kill has the claim")
+        -- The other order: the claim first, the withdrawal after it. Both addons agree.
+        local c = {}
+        B(c, placed, "Morth"); B(c, claim("Bone", now - 120), "Bone"); B(c, off, "Morth")
+        check(c.bounties[id].status == "Withdrawn" and ns.bountyOwed(c.bounties[id]) and #ns.payDebts(c, "Morth") == 1 and (G.bountyState(c.bounties[id], today)):find("^Claimed by Bone"), "the same when the claim came first")
+        local e = {}
+        B(e, placed, "Morth"); B(e, off, "Morth")
+        check((G.bountyState(e.bounties[id], today)) == "Withdrawn" and #ns.payDebts(e, "Morth") == 0 and not ns.bountyOwed(e.bounties[id]), "a withdrawn bounty nobody claimed promises nothing")
+        -- What the claim must still be: the hunter's own, on this enemy, not before the bounty, a whole date and time.
+        check(select(2, B(e, claim("Bone", now - 2 * 86400), "Bone")) == "the kill came before the bounty", "a kill dated before the bounty is refused as before")
+        check(select(2, B(e, claim("Bone", now - 120), "Ghoul")) == "not the hunter's own claim", "so is a claim in another's name")
+        local short = claim("Bone", now - 120):gsub('"killedAt":"[^"]*"', '"killedAt":"' .. ns.timestamp(now - 60):sub(1, 11) .. '"')
+        check(select(2, B(e, short, "Bone")) == "bounty is closed" and not e.bounties[id].claim, "a time cut short to read as early is no claim")
+        -- A bounty Inner Council removed takes no claim.
+        local r = {}
+        B(r, placed, "Morth")
+        check(B(r, ns.closeBounty(placed, "Removed", "Rumor", now - 60), "Rumor") == "bounty" and r.bounties[id].status == "Removed", "Inner Council removes a bounty")
+        check(select(2, B(r, claim("Bone", now - 120), "Bone")) == "bounty is closed" and not ns.bountyOwed(r.bounties[id]), "and a kill before that claims nothing")
+        -- The hunter's own addon: the withdrawal came between the kill and the offering.
+        local said, notice, cast = {}, G.notice, R.courier.broadcast
+        G.notice = function(_, text) said[#said + 1] = text end
+        R.courier.broadcast = function() end
+        db.bounties = db.bounties or {}
+        local mine = {id = "HP2J", placer = "Morth", target = "Foe", gold = 50, status = "Withdrawn", placedAt = ns.timestamp(now - 3600), updatedAt = ns.timestamp(now + 30), expiresOn = ns.timestamp(now + 86400):sub(1, 10)}
+        db.bounties.HP2J = mine
+        G.claimBounty(mine, {name = "Foe", zone = "Durotar", at = now, with = {}, source = "honorable kill"})
+        db.bounties.HP2J = nil
+        G.notice, R.courier.broadcast = notice, cast
+        check(said[1] == "Black Ledger: bounty claimed! Foe offered to Myrkul. Morth pledged 50 gold.", "the hunter is told the claim counts: " .. tostring(said[1]))
+    end
+    item220()
+
+    -- Decide 221: its organizer or Inner Council cancels a tournament. It has no winner.
+    local function item221()
+        local function cup(d, name, at, start)
+            local json = ns.buildTourney("Morth", name, "single", 1, "", "", at)
+            local id = ns.decode(json).id
+            hear(d, json, "Morth")
+            for _, f in ipairs({"Vigil", "Bone", "Ghoul", "Hollow"}) do hear(d, ns.buildTourneyMove(f, id, "join"), f) end
+            if start then hear(d, ns.buildTourneyMove("Morth", id, "start", {seed = 7}), "Morth") end
+            return id, ns.tourneys(d)[id]
+        end
+        local a = fresh()
+        local id, t = cup(a, "Ash Cup", now - 50)
+        local kind, why = hear(a, ns.buildTourneyMove("Vigil", id, "cancel"), "Vigil")
+        check(kind == nil and why == "only the organizer or Inner Council cancels a tournament" and t.state == "Sign-ups", "a fighter cancels nothing: " .. tostring(why))
+        check(hear(a, ns.buildTourneyMove("Morth", id, "cancel"), "Bone") == nil and t.state == "Sign-ups", "nor does a cancel sent in the organizer's name")
+        local off = ns.buildTourneyMove("Morth", id, "cancel")
+        check(hear(a, off, "Morth") == "tourney-move" and t.state == "Cancelled" and t.cancelledBy == "Morth" and t.champion == nil, "its organizer cancels it")
+        check(hear(a, off, "Morth") == "tourney-known", "heard again it changes nothing")
+        check(select(2, hear(a, ns.buildTourneyMove("Rumor", id, "join"), "Rumor")) == "the tournament was cancelled" and select(2, hear(a, ns.buildTourneyMove("Morth", id, "start", {seed = 1}), "Morth")) == "the tournament was cancelled"
+            and #t.rounds == 0 and #t.fighters == 4, "nothing more happens in it")
+        check(ns.tourneyLines(t)[1] == "Ash Cup, single elimination, best of 1. Cancelled by Morth. No winner", "its line says so: " .. ns.tourneyLines(t)[1])
+        check(ns.buildTourneyState(t):find('"started":false', 1, true) and ns.buildTourneyState(t):find('"cancelled":true,"cancelledBy":"Morth"', 1, true), "its whole record says it never started")
+        local away = fresh()
+        check(hear(away, ns.buildTourneyState(t), "Morth") == "tourney-move" and ns.tourneys(away)[id].state == "Cancelled" and ns.tourneys(away)[id].cancelledBy == "Morth" and #ns.tourneys(away)[id].fighters == 4,
+            "who was away hears of it cancelled")
+        check(ns.keep(a, off, now) and #ns.keptRecords(a, now) == 1 and ns.keptRecords(a, now)[1] == off, "the cancel is told again to who comes online")
+        t.state = "Sign-ups"; check(#ns.keptRecords(a, now) == 0, "only while it stands"); t.state = "Cancelled"
+        -- Inner Council cancels a running one, and its organizer's addon, which missed that, cannot bring it back.
+        local c = fresh()
+        local id2, t2 = cup(c, "Bone Cup", now - 40, true)
+        local org = fresh()
+        local _, o2 = cup(org, "Bone Cup", now - 40, true)
+        check(t2.state == "Running" and ns.buildTourneyState(t2) == ns.buildTourneyState(o2), "a bracket runs")
+        check(hear(c, ns.buildTourneyMove("Hollow", id2, "cancel"), "Hollow") == "tourney-move" and t2.state == "Cancelled" and t2.cancelledBy == "Hollow", "Inner Council cancels it")
+        local m = o2.rounds[1][1]
+        check(select(2, hear(c, ns.buildTourneyMove("Morth", id2, "result", {match = m.id, winner = m.a}), "Morth")) == "the tournament was cancelled", "a result afterwards is refused")
+        check(ns.nextMatch(c, "Vigil") == nil, "and no match is called")
+        check(hear(c, ns.buildTourneyState(o2), "Morth") == "tourney-known" and ns.tourneys(c)[id2].state == "Cancelled", "the organizer's older bracket leaves it cancelled")
+        hear(org, ns.buildTourneyMove("Morth", id2, "result", {match = m.id, winner = m.a}), "Morth")
+        check(hear(c, ns.buildTourneyState(o2), "Morth") == "tourney-move" and ns.tourneys(c)[id2].state == "Cancelled" and ns.tourneys(c)[id2].cancelledBy == "Hollow" and ns.tourneys(c)[id2].champion == nil,
+            "also when it holds a result more")
+        -- One that reached its champion is over: nothing cancels it, and its organizer's finished bracket stands.
+        local function win(d, tt) local x; for _, r in ipairs(tt.rounds[#tt.rounds]) do if not r.winner then x = x or r end end; return hear(d, ns.buildTourneyMove("Morth", tt.id, "result", {match = x.id, winner = x.a}), "Morth") end
+        while o2.state ~= "Done" do win(org, o2) end
+        check(o2.champion and select(2, hear(org, ns.buildTourneyMove("Hollow", id2, "cancel"), "Hollow")) == "the tournament is over" and o2.state == "Done", "a finished tournament is not cancelled")
+        check(hear(c, ns.buildTourneyState(o2), "Morth") == "tourney-move" and ns.tourneys(c)[id2].state == "Done" and ns.tourneys(c)[id2].champion == o2.champion, "and what its organizer finished first stands everywhere")
+        check(not ns.buildTourneyState(o2):find("cancelled", 1, true), "a bracket that was never cancelled says nothing of it")
+
+        -- On Duel Grounds, with the real characters.
+        local cs, kept = {rumor, morth, vigil, bone, hollow, grave, ghoul}, {}
+        for _, x in ipairs(cs) do
+            local P = x.ns.panelEnv
+            kept[x] = {t = P.db.tourneys, kept = copy(P.db.kept), known = copy(P.db.keptKnown), seq = P.db.keptSeq, alert = P.G.alert, form = P.G.formNow.duels}
+            P.db.tourneys = {}
+            P.G.formNow.duels = nil
+        end
+        local told = {}
+        for _, x in ipairs({morth, vigil, bone}) do x.ns.panelEnv.G.alert = function(key, text) told[#told + 1] = x.name .. ": " .. tostring(key) .. ": " .. tostring(text); return true end end
+        need(R, rumor.ns, "duels"); need(M, morth.ns, "duels"); need(V, vigil.ns, "duels")
+        local post = morth.ns.buildTourney("Morth", "Hp2 Cup", "single", 1, "", "", M.time())
+        local cid = ns.decode(post).id
+        M.G.tourneySend(post); network()
+        V.G.tourneySend(vigil.ns.buildTourneyMove("Vigil", cid, "join")); network()
+        check(ns.tourneys(db)[cid] and #ns.tourneys(db)[cid].fighters == 1, "a tournament is posted and a fighter signs up")
+        M.G.openView("duels"); V.G.openView("duels"); G.openView("duels")
+        local start, new = M.G.dgOrgWidgets[14], M.G.dgOrgWidgets[13]
+        local _, _, _, mx, my = M.G.dgOff:GetPoint(1)
+        check(M.G.dgOff.shown and M.G.dgOff.text == "Cancel tournament" and start.shown and not new.shown, "its organizer sees Cancel tournament beside Start")
+        check(mx == 0 and my == select(5, start:GetPoint(1)) and M.G.dgOff:GetHeight() == start:GetHeight(), "on the same line, first on it: " .. tostring(mx) .. ", " .. tostring(my))
+        check(not V.G.dgOff.shown and V.G.dgQuit.shown, "a fighter sees none")
+        local _, _, _, rx, ry = G.dgOff:GetPoint(1)
+        local nx = select(4, G.dgOrgWidgets[13]:GetPoint(1))
+        check(G.dgOff.shown and G.dgOrgWidgets[13].shown and nx == 0 and rx >= nx + G.dgOrgWidgets[13]:GetWidth() and rx <= 134 and ry == select(5, G.dgOrgWidgets[13]:GetPoint(1)), "Inner Council sees it beside New tournament: " .. tostring(rx))
+        check(G.dgOff.udlMain ~= true and M.G.dgOff.udlMain ~= true, "it is a dark button")
+        check(ns.BUTTON_HELP["Cancel tournament"] and ns.buttonHelp("duels", "Cancel tournament") == ns.BUTTON_HELP["Cancel tournament"], "it has its hover line")
+        -- One question first. Keep it changes nothing.
+        click(G.dgOff)
+        check(G.box and G.box.shown and G.box.spec.title == "Cancel tournament" and ns.tourneys(db)[cid].state == "Sign-ups", "a click asks before anything happens")
+        check(G.box.line.text == "Hp2 Cup ends now with no winner. No mark is given for it", "the question names it: " .. tostring(G.box.line.text))
+        rumor.pick("Keep it"); network()
+        check(not G.box.shown and ns.tourneys(db)[cid].state == "Sign-ups" and M.G.dgOff.shown, "Keep it keeps it")
+        click(G.dgOff); rumor.pick("Cancel it")
+        check(ns.tourneys(db)[cid].state == "Cancelled" and R.status:GetText() == "Hp2 Cup is cancelled. It has no winner.", "Cancel it cancels it: " .. tostring(R.status:GetText()))
+        network()
+        local mt, vt = ns.tourneys(M.db)[cid], ns.tourneys(V.db)[cid]
+        check(mt.state == "Cancelled" and vt.state == "Cancelled" and mt.cancelledBy == "Rumor" and mt.champion == nil, "it is cancelled for everyone")
+        local all = table.concat(told, " | ")
+        check(all:find("Morth: tourney: Hp2 Cup was cancelled by Rumor. It has no winner", 1, true) and all:find("Vigil: tourney: Hp2 Cup was cancelled by Rumor. It has no winner", 1, true) and not all:find("Bone:", 1, true),
+            "its organizer and its fighters are told once: " .. all)
+        M.refresh(); V.refresh(); R.refresh()
+        check(not M.G.dgOff.shown and M.G.dgOrgWidgets[13].shown and not M.G.dgOrgWidgets[14].shown, "its organizer may post the next")
+        check(not V.G.dgQuit.shown and not V.G.dgJoin.shown and not G.dgOff.shown, "and nobody signs up or out of it")
+        check(anyText(morth, "Hp2 Cup, single elimination, best of 1. Cancelled by Rumor. No winner"), "the list says who cancelled it")
+        local again = false
+        for _, j in ipairs(ns.keptRecords(db, R.time(), "Inner Council")) do again = again or j:find('"kind":"cancel"', 1, true) ~= nil end
+        check(again, "and the member who cancelled tells it to who comes online")
+        check(tostring(select(2, pcall(G.cupCancelPress))):find("No tournament to cancel", 1, true), "with none left there is nothing to cancel")
+        if G.box and G.box.shown then G.boxHide() end
+        for _, x in ipairs(cs) do
+            local P, k = x.ns.panelEnv, kept[x]
+            P.db.tourneys, P.db.kept, P.db.keptKnown, P.db.keptSeq, P.G.alert, P.G.formNow.duels = k.t, k.kept, k.known, k.seq, k.alert, k.form
+        end
+    end
+    item221()
+
+    -- Decide 222: an open warband leaves the list 6 hours after its time. Its record stays.
+    local function item222()
+        local d = fresh()
+        local posted = now - 5 * 3600
+        local band = ns.buildWarband("Ghoul", "Old Guard", "Any", 10, 0, posted)
+        local id = ns.decode(band).id
+        check(ns.receiveWarband(d, ns.decode(band), "Ghoul", crew, posted) == "warband" and ns.receiveWarband(d, ns.decode(ns.buildWarbandMove("Bone", id, "join", "Healer", posted + 60)), "Bone", crew, posted + 60) == "warband-move", "a warband is posted and joined")
+        check(ns.WARBAND_HIDE_HOURS == 6, "the 6 hours have a name")
+        check(#ns.openWarbands(d, now) == 1 and #ns.openWarbands(d) == 1 and ns.warbandOf(d, "Bone", now) and ns.warbandLive(ns.warbands(d)[id], posted + 6 * 3600 - 1), "5 hours after its time it is on the list")
+        check(#ns.openWarbands(d, posted + 6 * 3600) == 0 and ns.warbandLive(ns.warbands(d)[id], posted + 6 * 3600) == false, "6 hours after its time it is off the list")
+        check(ns.warbands(d)[id] and ns.warbands(d)[id].open == true and #ns.warbands(d)[id].members == 2, "its record stays as it was")
+        check(ns.warbandOf(d, "Bone", posted + 6 * 3600) == nil and ns.warbandOf(d, "Ghoul", posted + 6 * 3600) == nil, "and its members are free to join the next")
+        ns.warbands(d).LATER = {id = "LATER", leader = "Morth", name = "Night Fangs", bg = "Any", size = 10, startsAt = now + 7200, at = now - 86400, members = {{name = "Morth", role = "Damage"}}, waiting = {{name = "Vigil", role = "Damage"}},
+            record = {won = 0, lost = 0}, open = true}
+        check(#ns.openWarbands(d, now + 7200 + 6 * 3600 - 1) == 1 and ns.warbandWaits(d, "Vigil", now) and #ns.openWarbands(d, now + 7200 + 6 * 3600) == 0 and not ns.warbandWaits(d, "Vigil", now + 7200 + 6 * 3600),
+            "one with a start counts from its start")
+        ns.warbands(d).LATER = nil
+        check(ns.keep(d, band, posted) and #ns.keptRecords(d, now) == 1 and #ns.keptRecords(d, posted + 6 * 3600) == 0, "it is told to who comes online for the same 6 hours")
+        -- The Battlegrounds list.
+        need(R, rumor.ns, "warbands")
+        local all = ns.warbands(db)
+        local at = G.serverNow()
+        all.HP2OLD = {id = "HP2OLD", leader = "Ghoul", name = "Hp2 Old Band", bg = "Any", size = 10, startsAt = 0, at = at - 6 * 3600, members = {{name = "Ghoul", role = "Damage"}}, waiting = {}, record = {won = 0, lost = 0}, open = true}
+        all.HP2NEW = {id = "HP2NEW", leader = "Bone", name = "Hp2 Live Band", bg = "Any", size = 10, startsAt = 0, at = at - 6 * 3600 + 60, members = {{name = "Bone", role = "Damage"}}, waiting = {}, record = {won = 0, lost = 0}, open = true}
+        G.openView("battlegrounds")
+        check(G.wbList.text:find("Hp2 Live Band", 1, true) and not G.wbList.text:find("Hp2 Old Band", 1, true), "the screen lists the live one and not the old one")
+        check(all.HP2OLD ~= nil, "and deletes nothing")
+        all.HP2OLD, all.HP2NEW = nil, nil
+        R.refresh()
+    end
+    item222()
+
+    -- Decide 224: a battleground sign-up names a battleground the addon knows.
+    local function item224()
+        local names = ns.premadeGrounds()
+        check(#names == #ns.EVENT_PLACES.Battleground and #names >= 3 and names[1] == "Warsong Gulch", "the names are the Calendar's battlegrounds")
+        check(ns.premadeGround("warsong gulch") == "Warsong Gulch" and ns.premadeGround(" Arathi Basin ") == "Arathi Basin" and ns.premadeGround("alt") == "Alterac Valley" and ns.premadeGround("wsg") == "Warsong Gulch"
+            and ns.premadeGround("av") == "Alterac Valley", "a name is known whole, by its first letters or by its short form")
+        check(ns.premadeGround("Warsng Gulch") == nil and ns.premadeGround("a") == nil and ns.premadeGround("") == nil and ns.premadeGround("Any") == nil, "a slip, a start two share and nothing are no name")
+        for _, n in ipairs(names) do check(ns.premadeGround(n:upper()) == n, n .. " is known") end
+        local d = fresh()
+        local function post(id, bg) local json = ns.buildPremade("post", "Morth", {id = "Morth-" .. id, bg = bg, start = now + 600}, now); return ns.receivePremade(d, json, ns.decode(json), "Morth", crew, now) end
+        local kind, why = post(1, "Warsng Gulch")
+        check(kind == nil and why == "not a battleground the addon knows" and not ns.premades(d)["Morth-1"], "a sign-up heard with any other text is refused: " .. tostring(why))
+        check(post(2, "arathi basin") == "premade-post" and ns.premades(d)["Morth-2"].bg == "Arathi Basin", "a known name is kept as the addon spells it")
+        check(ns.premadeLine(ns.premades(d)["Morth-2"], now, "Vigil"):find("Sign-up: Arathi Basin, ", 1, true), "and shown so")
+        -- Typed: one line that names the battlegrounds, and nothing is posted.
+        local line = "Name one of these, then the minutes: " .. table.concat(names, ", ")
+        local send, got = G.premadeSend, nil
+        G.premadeSend = function(kind2, t) got = t.bg; return "premade-post" end
+        local ok, msg = pcall(G.premadePost, "Warsng Gulch 20")
+        check(not ok and tostring(msg):sub(-#line) == line and got == nil, "a typing slip is refused with the names: " .. tostring(msg))
+        local note = G.lfgNote:GetText()
+        G.lfgNote:SetText("Blackrock 15")
+        click(G.muPost)
+        check(R.status:GetText() == line and got == nil and #line < 110, "the button says the same line: " .. tostring(R.status:GetText()))
+        check(G.premadePost("wsg 20") == "Sign-up posted: Warsong Gulch in 20 min. The guild is told" and got == "Warsong Gulch", "a short form posts the whole name")
+        check(G.premadePost("Alterac Valley") == "Sign-up posted: Alterac Valley in 15 min. The guild is told" and got == "Alterac Valley", "a whole name posts as before")
+        check(tostring(select(2, pcall(G.premadePost, "  "))):find("Name the battleground, like Warsong Gulch 20 for one in 20 minutes", 1, true), "an empty box asks for a name as before")
+        G.premadeSend = send
+        G.lfgNote:SetText(note or "")
+    end
+    item224()
+
+    for i = #back, 1, -1 do back[i]() end
+    for _, c in ipairs({rumor, morth, vigil}) do c.ns.panelEnv.G.openTab("home") end
+    R.status:SetText("")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

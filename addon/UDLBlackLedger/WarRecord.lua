@@ -149,7 +149,9 @@ function ns.noteWarEvent(db, record, sender, now)
     g.seen[key] = now
     -- 0.142.0: one death is counted once, even when it is sent again with another time on it.
     if ns.deathCounts and ns.deathCounts(record) and ns.deathKnown(db, sender, tonumber(record.stamp)) then return "war-event", name end
+    local fresh = g.enemies[name] == nil
     local e = g.enemies[name] or {killedUs = 0, weKilled = 0, week = {}, victims = {}}
+    if fresh then e.from = short(sender) end   -- 0.255.0: whose report brought the name here, for ns.warMemberTrim
     if record.class and record.class ~= "" then e.class = record.class end
     if record.guild and record.guild ~= "" then e.guild = record.guild end
     -- 0.253.0: a week there was. A made-up one filled the enemy's list and showed nowhere.
@@ -171,7 +173,9 @@ function ns.noteWarEvent(db, record, sender, now)
         e.week[week].weKilled = e.week[week].weKilled + 1
     end
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
+    e.lastBg = tonumber(record.bg) == 1 or nil   -- 0.255.0: for a war tag on this report (Wars.lua)
     g.enemies[name] = e
+    if fresh then ns.warMemberTrim(db, e.from) end
     if ns.kosSpell and ns.kosSpell(db, record.enemy) then ns.kosSettle(db) end
     if ns.mercyEvent then pcall(ns.mercyEvent, db, record, sender, now) end
     if ns.kosEvent then pcall(ns.kosEvent, db, record, sender, now) end
@@ -218,6 +222,20 @@ function ns.noteWarEvent(db, record, sender, now)
     return "war-event", name
 end
 
+-- 0.255.0 (Decide 225): what one member brings to the guild's book of enemies. A name counts for the member whose report
+-- brought it here. While the book holds more than ns.ENEMIES_KEPT, a member who brought over half of that loses their own
+-- names first, the longest unseen first, so made-up names cannot push out the names others met.
+-- Names on Kill on Sight stay. A name written before this version says nothing about who brought it, and stays too.
+ns.ENEMIES_MEMBER = 500
+function ns.warMemberTrim(db, who)
+    local g, rows, n = guildWar(db), {}, 0
+    for name, e in pairs(g.enemies) do
+        n = n + 1
+        if e.from == who and not g.kos[name] then rows[#rows+1] = {at = tonumber(e.lastSeen) or 0, key = name, drop = function() g.enemies[name] = nil end} end
+    end
+    if n > ns.ENEMIES_KEPT then ns.newestStay(rows, math.max(ns.ENEMIES_MEMBER, #rows - (n - ns.ENEMIES_KEPT))) end
+end
+
 -- 0.253.0: both books of enemies grew with every name for as long as the guild plays. Over the limit, those met least
 -- and not seen for a month go first. Names on Kill on Sight and names with your own note stay. Weeks gone by are not read.
 ns.ENEMIES_KEPT = 1000
@@ -262,7 +280,7 @@ function ns.receiveWar(db, json, record, sender, me, roster, now)
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
         -- 0.142.0: dated, so the newest action wins (Strikes.lua).
-        return ns.kosHand(db, record, sender, member.rank, now)
+        return ns.kosHand(db, record, sender, member.rank, now, roster)
     end
     return nil, "unknown"
 end

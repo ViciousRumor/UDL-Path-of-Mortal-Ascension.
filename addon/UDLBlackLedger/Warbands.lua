@@ -90,22 +90,30 @@ function ns.warbandCheck(w)
     if #w.waiting > 0 then out[#out+1] = #w.waiting .. " waiting" end
     return out
 end
-function ns.warbandOf(db, me)
+-- 0.255.0 (owner, Decide 222): an open warband leaves the list this many hours after its time, so old ones never push the
+-- live ones down. Its record stays. Its time is its start, or the moment it was posted when it names no start. A member
+-- of one that left the list is in no warband, so they can join or name the next.
+ns.WARBAND_HIDE_HOURS = 6
+function ns.warbandLive(w, now)
+    now = now or (GetServerTime and GetServerTime() or time())
+    return w.open and now < math.max(tonumber(w.startsAt) or 0, tonumber(w.at) or 0) + ns.WARBAND_HIDE_HOURS * 3600 or false
+end
+function ns.warbandOf(db, me, now)
     for _, w in pairs(ns.warbands(db)) do
-        if w.open then for _, m in ipairs(w.members) do if ns.sameName(m.name, me) then return w end end end
+        if ns.warbandLive(w, now) then for _, m in ipairs(w.members) do if ns.sameName(m.name, me) then return w end end end
     end
     return nil
 end
 -- The open warband whose waiting list you are on.
-function ns.warbandWaits(db, me)
+function ns.warbandWaits(db, me, now)
     for _, w in pairs(ns.warbands(db)) do
-        if w.open then for _, m in ipairs(w.waiting) do if ns.sameName(m.name, me) then return w end end end
+        if ns.warbandLive(w, now) then for _, m in ipairs(w.waiting) do if ns.sameName(m.name, me) then return w end end end
     end
     return nil
 end
-function ns.openWarbands(db)
+function ns.openWarbands(db, now)
     local out = {}
-    for _, w in pairs(ns.warbands(db)) do if w.open then out[#out+1] = w end end
+    for _, w in pairs(ns.warbands(db)) do if ns.warbandLive(w, now) then out[#out+1] = w end end
     table.sort(out, function(a, b) return a.at < b.at end)
     return out
 end

@@ -103,7 +103,7 @@ function ns.buildTourney(me, name, format, bestOf, rule, place, now)
         .. ',"name":' .. ns.quote(name) .. ',"format":' .. ns.quote(format) .. ',"bestOf":' .. bestOf .. ',"rule":' .. ns.quote(rule)
         .. ',"place":' .. ns.quote(place) .. ',"at":' .. math.floor(now) .. "}"
 end
--- kind: join, leave, start (with a seed), result (match id and winner), done.
+-- kind: join, leave, start (with a seed), result (match id and winner), cancel (0.255.0).
 function ns.buildTourneyMove(me, id, kind, fields)
     local parts = {'{"schema":"udl.tourney-move","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)}
     for _, k in ipairs({"seed", "match", "winner"}) do if fields and fields[k] then parts[#parts+1] = ',"' .. k .. '":' .. ns.quote(tostring(fields[k])) end end
@@ -162,8 +162,9 @@ function ns.buildTourneyState(t)
     end end
     return '{"schema":"udl.tourney-state","version":1,"id":' .. ns.quote(t.id) .. ',"by":' .. ns.quote(t.organizer) .. ',"name":' .. ns.quote(t.name)
         .. ',"format":' .. ns.quote(t.format) .. ',"bestOf":' .. (t.bestOf == 3 and 3 or 1) .. ',"rule":' .. ns.quote(t.rule) .. ',"place":' .. ns.quote(t.place)
-        .. ',"at":' .. math.floor(t.at) .. ',"started":' .. (t.state == "Sign-ups" and "false" or "true")
-        .. ',"fighters":[' .. table.concat(fighters, ",") .. '],"won":[' .. table.concat(won, ",") .. "]}"
+        .. ',"at":' .. math.floor(t.at) .. ',"started":' .. (#t.rounds > 0 and "true" or "false")   -- 0.255.0: one cancelled before its start never started
+        .. ',"fighters":[' .. table.concat(fighters, ",") .. '],"won":[' .. table.concat(won, ",") .. "]"
+        .. (t.state == "Cancelled" and (',"cancelled":true,"cancelledBy":' .. ns.quote(t.cancelledBy or "")) or "") .. "}"
 end
 -- 0.253.0: one that never got its fighters or its last match is over after this long, so its organizer can post the next.
 function ns.tourneyOld(t, now) return now - (tonumber(t.at) or 0) >= ns.TOURNEY_KEEP end
@@ -204,6 +205,12 @@ function ns.receiveTourneyState(db, record, sender, roster, now, me)
             tourneyWon(t, m, name)
         end
     end
+    -- 0.255.0 (owner, Decide 221): a cancelled tournament stays cancelled, whatever its organizer's addon still holds. One
+    -- its organizer finished before the word came stays finished: nothing is cancelled once it has its champion.
+    if t.state ~= "Done" and (record.cancelled == true or old and old.state == "Cancelled") then
+        t.state, t.champion = "Cancelled", nil
+        t.cancelledBy = old and old.cancelledBy or type(record.cancelledBy) == "string" and record.cancelledBy ~= "" and short(record.cancelledBy):sub(1, 40) or nil
+    end
     if old and ns.buildTourneyState(old) == ns.buildTourneyState(t) then return "tourney-known", t.id end
     all[t.id] = t
     return (old or t.state ~= "Sign-ups") and "tourney-move" or "tourney", t.id
@@ -223,6 +230,16 @@ function ns.receiveTourney(db, record, sender, roster, now)
     local t = all[record.id]
     if not t then return nil, "no such tournament" end
     local name, isOrg = short(sender), ns.sameName(t.organizer, sender)
+    -- 0.255.0 (owner, Decide 221): its organizer or Inner Council calls a tournament off. It has no winner, nothing is
+    -- paid for it and nothing more happens in it. One that has its champion stays as it ended.
+    if record.kind == "cancel" then
+        if not (isOrg or member.rank == "Inner Council") then return nil, "only the organizer or Inner Council cancels a tournament" end
+        if t.state == "Cancelled" then return "tourney-known", record.id end
+        if t.state == "Done" then return nil, "the tournament is over" end
+        t.state, t.champion, t.cancelledBy = "Cancelled", nil, name
+        return "tourney-move", record.id
+    end
+    if t.state == "Cancelled" then return nil, "the tournament was cancelled" end
     if record.kind == "join" or record.kind == "leave" then
         if t.state ~= "Sign-ups" then return nil, "sign-ups are closed" end
         -- A sign-up told again keeps its place.
@@ -265,7 +282,8 @@ function ns.nextMatch(db, me, only)
 end
 function ns.tourneyLines(t)
     local out = {("%s, %s elimination, best of %d%s. %s"):format(t.name, t.format, t.bestOf, t.rule ~= "" and (", " .. t.rule) or "",
-        t.state == "Done" and ("Champion: " .. tostring(t.champion)) or t.state)}
+        t.state == "Done" and ("Champion: " .. tostring(t.champion))
+            or t.state == "Cancelled" and ("Cancelled" .. ((t.cancelledBy or "") ~= "" and (" by " .. t.cancelledBy) or "") .. ". No winner") or t.state)}
     if t.state == "Sign-ups" then out[#out+1] = ("  %d signed up: %s"):format(#t.fighters, table.concat(t.fighters, ", ")) end
     for r, round in ipairs(t.rounds) do
         local parts = {}

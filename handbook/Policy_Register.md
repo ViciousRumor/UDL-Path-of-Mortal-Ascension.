@@ -140,6 +140,14 @@
 | Streaks: the days for one pause | Established by owner decision, December 27, 2026 | A streak has one pause in 7 days. Inner Council can change the 7. |
 | City raid: where you stand | Established by owner decision, December 27, 2026 | The City raid pays only members of the raid group who stand in that city at the tenth kill. |
 | The Reaping | Established by owner decision, December 27, 2026 | A new best pays 10 Souls, once a day. Older text said 5. |
+| Claimed Grounds: a group kill | Established by owner decision, December 27, 2026 | One enemy death told by several members within 30 seconds moves a ground by one kill. Each of them counts as a fighter there. |
+| Wars and the Black List: battlegrounds | Established by owner decision, December 27, 2026 | Kills and deaths in a battleground do not count. Inner Council can switch them on for the guild. |
+| Kill on Sight: guildmates | Established by owner decision, December 27, 2026 | The name of a member of the guild cannot go on the list. |
+| A bounty withdrawn by its placer | Established by owner decision, December 27, 2026 | A kill made at or before the withdrawal can still be claimed. A bounty Inner Council removed takes no claim. |
+| Duel tournaments: cancelling | Established by owner decision, December 27, 2026 | The organizer or Inner Council may cancel one that is not finished. It has no winner. |
+| Warbands: how long they show | Established by owner decision, December 27, 2026 | A warband leaves the list 6 hours after its time. |
+| Battleground sign-ups: names | Established by owner decision, December 27, 2026 | Only battlegrounds the addon knows. |
+| Lists one member can fill | Established by owner decision, December 27, 2026 | Guild runs: 100, and one member loses their own first above 50. Enemy names: 1000, and one member loses their own first above 500. Kill on Sight names stay. One recruiter brings at most 1000 Interested names and 200 guests. |
 
 ## Source precedence
 

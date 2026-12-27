@@ -25,7 +25,7 @@ function ns.payDebts(db, me)
             if b.auto then
                 local p = ns.myPledge(b, me)
                 if p and not p.paid then d.gold, d.kind = p.gold, "pledge" end
-            elseif b.status == "Open" and not b.paid and ns.sameName(b.placer, me) then
+            elseif ns.bountyOwed(b) and not b.paid and ns.sameName(b.placer, me) then   -- 0.255.0: also withdrawn after the kill
                 d.gold = b.gold + ((b.revenge and ns.sameName(c.hunter, b.victim or "")) and b.revenge or 0)
                 d.kind = "placed"
             end
@@ -103,7 +103,7 @@ end
 -- Days a claimed bounty has waited for gold, or nil when it is paid or not late yet.
 function ns.bountyLate(b, now, days)
     local c = b.claim and b.claims and b.claims[b.claim]
-    if not c or b.paid or not b.auto and b.status ~= "Open" then return nil end
+    if not c or b.paid or not b.auto and not ns.bountyOwed(b) then return nil end
     if b.auto and #ns.bountyPledges(b, true) == 0 then return nil end
     local n = daysSince(c.killedAt, now)
     return n >= days and n or nil
