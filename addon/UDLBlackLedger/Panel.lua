@@ -3863,7 +3863,7 @@ function G.refreshRuns()
     local recs = ns.guildRecords(db)
     if #recs == 0 then rows[#rows+1] = "  None yet." end
     for _, g in ipairs(recs) do
-        rows[#rows+1] = ("  %s: %d min, %d boss%s, led by %s%s"):format(safeText(g.place), g.minutes, #g.bosses, #g.bosses == 1 and "" or "es",
+        rows[#rows+1] = ("  %s: %d min, %d boss%s, led by %s%s"):format(safeText(g.place), ns.saneCount(g.minutes), #g.bosses, #g.bosses == 1 and "" or "es",
             safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
     end
     rows[#rows+1] = ""

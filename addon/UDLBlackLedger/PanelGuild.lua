@@ -3180,6 +3180,7 @@ end
 -- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
 function G.callToArms()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.practice or not G.guildGone, G.LOCKED_TEXT)   -- 0.253.0: the key said sent on a character outside the guild
     -- 0.253.0: a call made inside waited, and rang when its caller came out again.
     assert(G.practice or not G.holdGuild(), "Guild messages wait in here, so nobody would hear you. Call outside")
     assert(time() - (G.lastCall or 0) >= 60, "You called the guild less than a minute ago")

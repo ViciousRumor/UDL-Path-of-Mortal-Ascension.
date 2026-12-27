@@ -12799,7 +12799,7 @@ do
     VP.gameTestCmd("group"); later()
     check(ns.gameTestAnswer(vdb, "fight") == false and ns.gameTestAnswer(vdb, "group") == true, "in a fight it is a test of its own, blocked when nothing is heard")
     env.sent = {}
-    VP.groupAnswered = {Morth = vigil.env.time() + 500}   -- the computer's clock was set back since
+    VP.groupReplied = {Morth = vigil.env.time() + 500}   -- the computer's clock was set back since
     vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, "T:77", "PARTY", "Morth-Forever")
     check(#env.sent == 1 and env.sent[1][2] == "R:77", "a guildmate's test is answered")
     env.sent = {}
@@ -25321,6 +25321,12 @@ do
     E.IsInInstance = inside
     E.UDLBlackLedger_CallToArms()
     check(tostring(lines[2]):find("Call to arms sent to the guild", 1, true) and d.calls.rumor, "outside it goes: " .. tostring(lines[2]))
+    -- On a character outside the guild it says so and sends nothing.
+    local gone = G.guildGone
+    G.lastCall, G.guildGone, d.calls.rumor = nil, true, nil
+    E.UDLBlackLedger_CallToArms()
+    check(tostring(lines[3]):find("serves <Undead Lords> alone", 1, true) and G.lastCall == nil and not d.calls.rumor, "outside the guild nothing is called: " .. tostring(lines[3]))
+    G.guildGone = gone
     G.lastCall, E.print, d.calls.rumor = call, printed, nil
     -- Escort duty: one you are too low for does not hide the next, and an ended one stays ended.
     local list, send, took, lvl = d.escorts, G.esSend, nil, pe.roster.Rumor.level
@@ -25741,11 +25747,11 @@ do
     check(count(ns.games(d).draft) == 0, "no Draft week that was made up")
     -- The group's test line: a flood of asks gets one answer.
     do
-        local e = rumor.ns.panelEnv; local G, sent = e.G, 0; local was, held, practice = G.groupSend, G.groupAnswered, G.practice
-        G.groupSend, G.groupAnswered, G.practice = function() sent = sent + 1 end, nil, nil
+        local e = rumor.ns.panelEnv; local G, sent = e.G, 0; local was, held, practice = G.groupSend, G.groupReplied, G.practice
+        G.groupSend, G.groupReplied, G.practice = function() sent = sent + 1 end, nil, nil
         for i = 1, 20 do G.onGroupMessage("T:" .. i, "PARTY", "Bone") end
         check(sent == 1, "one answer, not " .. sent); G.onGroupMessage("T:21", "PARTY", "Ghoul"); check(sent == 2, "and one to another member")
-        G.groupSend, G.groupAnswered, G.practice = was, held, practice
+        G.groupSend, G.groupReplied, G.practice = was, held, practice
     end
     -- Away for more than 30 days: your open stake waits for you.
     local g = ns.games({}); local old = now - 40 * 86400
