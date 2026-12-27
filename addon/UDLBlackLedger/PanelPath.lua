@@ -3211,6 +3211,9 @@ function G.practiceReceiver(name)
             if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
             -- 0.260.0: a Bone Deck message tells the practice character too.
             if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
+            -- 0.261.0: an ask for an invite tells the practice character too.
+            if kind == "bringme" then pcall(G.onBring, reason) end
+            if kind == "layer-ask" then pcall(G.onLayerAsk, reason) end
         end
         if kind and kind ~= "witness-query" and kind ~= "recover-request" and G.featureOn("practicelines") then
             G.notice("records", ("Black Ledger practice: %s received %s from %s."):format(name, ns.practiceWhat(kind), sender))
@@ -3233,7 +3236,7 @@ function G.practiceGot(name, kind, reason, json, sender)
         return
     end
     g.n[from] = (g.n[from] or 0) + 1
-    g[#g+1] = {from = from, line = ns.practiceGotLine(kind, ns.decode(json))}
+    g[#g+1] = {from = from, line = ns.practiceGotLine(kind, ns.decode(json)), kind = kind, reason = reason, sender = sender}
     if #g > ns.PRACTICE_GOT_MAX then table.remove(g, 1) end
 end
 
@@ -3338,6 +3341,114 @@ function G.practiceInside(word)
 end
 
 -- /bl practice heard [name]: what a practice guildmate's addon took from you in this practice, newest first.
+-- 0.261.0: what a practice guildmate was told about records of yours. Each record is read once more as them, on a
+-- copy of their records, the way the one you play is told. Every alert and question is caught, not shown, and
+-- what the reading changed on this screen is put back. list: {kind, reason, sender} each. Gives a list of lists.
+function G.practiceCopy(t, seen)
+    if type(t) ~= "table" then return t end
+    seen = seen or {}
+    if seen[t] then return seen[t] end
+    local c = {}
+    seen[t] = c
+    for k, v in pairs(t) do c[k] = G.practiceCopy(v, seen) end
+    return c
+end
+function G.practiceCatch(text)
+    local c = G.practice and G.practice.catch
+    if not c or text == nil then return end
+    text = tostring(text):gsub("^Black Ledger: ", "")
+    if #c < ns.PRACTICE_TOLD_MAX and c[#c] ~= text then c[#c+1] = text end
+end
+function G.practiceToldBy(name, list)
+    local P, out = G.practice, {}
+    if not (P and P.dbs[name]) or #list == 0 then return out end
+    -- This screen's own notes: each value, and one level inside each plain table, is put back afterwards.
+    local keep, inside = {}, {}
+    for k, v in pairs(G) do
+        if type(v) ~= "function" then
+            keep[k] = v
+            if type(v) == "table" and getmetatable(v) == nil and type(rawget(v, 0)) ~= "userdata" then
+                local c = {}
+                for a, b in pairs(v) do c[a] = b end
+                inside[v] = c
+            end
+        end
+    end
+    local copy = G.practiceCopy(P.dbs[name])
+    G.practiceAs(name, function()
+        db, courier = copy, nil
+        G.announced, G.gm = {}, nil
+        for i, x in ipairs(list) do
+            P.catch = {}
+            pcall(afterReceive, x.kind, x.reason)
+            if not ns.sameName(x.sender, me) then pcall(G.heardBonds, x.kind, x.reason, x.sender) end
+            if type(x.kind) == "string" and x.kind:find("^premade%-") then pcall(G.onPremadeHeard, x.kind, x.reason) end
+            if type(x.kind) == "string" and x.kind:find("^rite%-") then pcall(G.onRiteHeard, x.kind, x.reason, x.sender) end
+            out[i] = P.catch
+        end
+    end)
+    P.catch = nil
+    for k, v in pairs(G) do if type(v) ~= "function" and keep[k] == nil then G[k] = nil end end
+    for k, v in pairs(keep) do if G[k] ~= v then G[k] = v end end
+    for t, c in pairs(inside) do
+        for a in pairs(t) do if c[a] == nil then t[a] = nil end end
+        for a, b in pairs(c) do if t[a] ~= b then t[a] = b end end
+    end
+    return out
+end
+-- 0.261.0: true while what you send goes to the practice guild only: you play a practice character on its own courier.
+function G.practiceSends()
+    local P = G.practice
+    return type(P) == "table" and type(P.couriers) == "table" and courier ~= nil and courier == P.couriers[me]
+end
+-- 0.261.0: /bl practice samelayer. Your practice guildmate cannot see you and asks for an invite, as /bl layer does.
+-- Being asked to come to your layer is the last step of /bl practice golayer.
+function G.practiceSameLayer()
+    local P, why = G.practiceStep("samelayer", {"ask"}, G.featureOn("samelayer"), "Same layer?")
+    if not P then return false, why end
+    local mate, to, now = ns.practiceMate(P.as.name), me, G.serverNow()
+    if P.away and P.away[mate] then return false, mate .. " is offline. Bring them back with /bl practice back." end
+    G.practiceAs(mate, function() courier.post(ns.buildLayerAsk(me, to, now), {[to] = true}, "Same layer") end)
+    for _ = 1, 3 do pcall(G.practiceTick) end
+    if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    if frame:IsShown() then refresh() end
+    if not G.lyAsks[mate] then return false, mate .. " asked, and the ask did not arrive." end
+    return true, G.practiceSay(mate .. " cannot see you and asked for an invite. The Same layer tracker has Invite. In practice nobody is invited.")
+end
+-- 0.261.0: /bl practice group. Every practice guildmate who is online is in your group, until you leave it.
+-- The party of a walk comes first. Take attendance, the Blooding and an escort's Arrived read it, and nothing else does.
+function G.practiceGroup()
+    local P = G.practice
+    if not P then return nil end
+    if P.party then return P.party end
+    if not P.grouped then return nil end
+    local out = {}
+    for _, c in ipairs(ns.PRACTICE_CAST) do
+        if not ns.sameName(c.name, me) and not (P.away and P.away[c.name]) then out[#out+1] = c.name end
+    end
+    return out
+end
+-- That guildmate is in your group: the game's own group, or the practice one.
+function G.groupedWith(name)
+    for _, n in ipairs(G.practiceGroup() or G.groupGuildmates()) do if ns.sameName(n, name) then return true end end
+    return false
+end
+function G.practiceGroupWord(word)
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if word ~= "" and word ~= "on" and word ~= "off" then return false, "Type /bl practice group to form it, and /bl practice group off to leave." end
+    if word == "off" and not P.grouped then return false, "You are in no practice group. Type /bl practice group to form one." end
+    if P.grouped and word ~= "on" then
+        P.grouped = nil
+        return true, G.practiceSay("you left the practice group.")
+    end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    P.grouped = true
+    local with = G.practiceGroup()
+    if #with == 0 then P.grouped = nil; return false, "Every practice guildmate is offline. Bring one back with /bl practice back." end
+    return true, G.practiceSay(("you are in a group with %s. Take attendance, the Blooding and Arrived count them. /bl practice group off leaves."):format(table.concat(with, ", ")))
+end
 function G.practiceHeardBy(word)
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
@@ -3347,12 +3458,20 @@ function G.practiceHeardBy(word)
     if not c then return false, "No practice character called " .. safeText(word) .. "." end
     if c.name == me then return false, "That is you. Name a practice guildmate, like " .. ns.practiceMate(me) .. "." end
     local g = P.got and P.got[c.name] or {n = {}, no = {}, why = {}}
-    local total, shown = g.n[me] or 0, 0
+    local total, shown, rows = g.n[me] or 0, 0, {}
     for i = #g, 1, -1 do
         if shown < ns.PRACTICE_GOT_SHOWN and g[i].from == me then
             shown = shown + 1
-            print("|cffbb9a6eBlack Ledger:|r " .. safeText(g[i].line))
+            rows[shown] = g[i]
         end
+    end
+    -- 0.261.0: under each record, what they were told about it. Read oldest first, listed newest first.
+    local old = {}
+    for i = #rows, 1, -1 do old[#old+1] = rows[i] end
+    local told = G.practiceToldBy(c.name, old)
+    for i, x in ipairs(rows) do
+        print("|cffbb9a6eBlack Ledger:|r " .. safeText(x.line))
+        for _, t in ipairs(told[#rows + 1 - i] or {}) do print("|cffbb9a6eBlack Ledger:|r    " .. c.name .. " is told: " .. safeText(t)) end
     end
     local line = total == 0 and (c.name .. "'s addon heard nothing from you yet.")
         or ("%s's addon heard %s from you%s."):format(c.name, ns.plural(total, "record"), shown > 0 and shown < total and (". The newest %s listed"):format(shown == 1 and "one is" or shown .. " are") or shown > 1 and ", newest first" or "")

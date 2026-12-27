@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.261.0
+- **Practice mode covers ten smaller gaps.** For Inner Council, as before. Nothing in practice reaches the guild or your own records.
+- `/bl practice heard [name]` now also lists what that practice guildmate was told: each alert, and each question that would have opened.
+- `/bl practice group` puts every practice guildmate who is online in your group. `/bl practice group off` leaves it.
+- With a practice group, Take attendance counts them, a Recruit's kill counts for First Blood, and Arrived thanks your escorts.
+- `/bl practice samelayer`: your practice guildmate cannot see you and asks for an invite. Invite invites nobody in practice.
+- `/bl practice dungeon` has nine steps. The new one is a second wipe on the same boss: What went wrong asks once a boss.
+- At the door of the practice dungeon a Knight or Officer has Marking duty, and with Hands-free on First time here is asked.
+- `/bl practice raidloot`: one reserve arrives after the start, and the item box reads reserve came late beside that name.
+- On the Looking for group list in practice, a changed For is told to the practice guild again.
+- Fixed: in `/bl practice raidloot` a reserve made in time read as late when the steps were typed within a minute.
+
 ## 0.260.0
 - **Practice mode tests far more alone.** For Inner Council, as before. Nothing in practice reaches the guild or your own records.
 - `/bl practice away [name]` sends a practice guildmate offline. `/bl practice back [name]` brings them back, and they are told what they missed.

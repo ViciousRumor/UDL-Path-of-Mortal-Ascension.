@@ -3540,9 +3540,8 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
     end, 31),
     action(views.lfg, 568, 80, "Arrived", function()
         local e = G.myEscort(); assert(e, "You asked for no escort")
-        local inGroup, list = {}, {}
-        for _, n in ipairs(G.groupGuildmates()) do inGroup[n:lower()] = true end
-        for name in pairs(e.escorts) do if inGroup[name:lower()] then list[#list+1] = name end end
+        local list = {}
+        for name in pairs(e.escorts) do if G.groupedWith(name) then list[#list+1] = name end end   -- 0.261.0: or /bl practice group
         assert(#list > 0, "Your escort must be in your group when you arrive")
         local deaths = 0
         for _, d in ipairs(ns.warRecord(db).deaths) do if d.at >= e.at then deaths = deaths + 1 end end
@@ -7587,11 +7586,12 @@ ns.addTest({key = "search", about = "Search for phylactery: the action, and a sw
     return n .. " results for phylactery, " .. #(G.findResults or {}) .. " for souls. Select a Switch, Tracker or Alert row to change it there"
 end})
 -- 0.108.0: while a practice guildmate acts, nothing of theirs shows on your screen.
+-- 0.261.0: /bl practice heard reads it instead, through G.practiceCatch.
 G.PRACTICE_UNIT = "nameplate40"
 G.oldPracticeAlert, G.oldPracticeNotice, G.oldPracticeBig = G.alert, G.notice, G.bigAlert
-function G.alert(key, text, opt) if G.practice and G.practice.acting then return nil, "practice guildmate" end return G.oldPracticeAlert(key, text, opt) end
-function G.notice(kind, text) if G.practice and G.practice.acting then return end return G.oldPracticeNotice(kind, text) end
-function G.bigAlert(text, color) if G.practice and G.practice.acting then return end return G.oldPracticeBig(text, color) end
+function G.alert(key, text, opt) if G.practice and G.practice.acting then G.practiceCatch(text); return nil, "practice guildmate" end return G.oldPracticeAlert(key, text, opt) end
+function G.notice(kind, text) if G.practice and G.practice.acting then G.practiceCatch(text); return end return G.oldPracticeNotice(kind, text) end
+function G.bigAlert(text, color) if G.practice and G.practice.acting then G.practiceCatch(text); return end return G.oldPracticeBig(text, color) end
 ns.addTest({key = "practice", about = "In practice: an enemy comes near, you kill it, the next kills you, and your practice guildmate avenges you", run = function()
     if not G.practice then return "Practice is off. Type /bl practice first. For Inner Council" end
     G.practiceEnemy("")

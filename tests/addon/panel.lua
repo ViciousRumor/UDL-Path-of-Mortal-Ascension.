@@ -29961,8 +29961,8 @@ do
     local function step(i, words)
         local ok, said = G.practiceSlash("dungeon")
         said = tostring(said)
-        return ok and said:find(("Step %d of 8: "):format(i), 1, true) ~= nil and said:find(words, 1, true) ~= nil
-            and (said:find("Next: /bl practice dungeon", 1, true) ~= nil) == (i < 8), said
+        return ok and said:find(("Step %d of 9: "):format(i), 1, true) ~= nil and said:find(words, 1, true) ~= nil
+            and (said:find("Next: /bl practice dungeon", 1, true) ~= nil) == (i < 9), said
     end
 
     -- Outside practice, and with a switch off, the walk does nothing and says why.
@@ -29986,7 +29986,7 @@ do
     -- 1. The door: the real slash command starts the run for all three, each in records of their own.
     slash("practice dungeon")
     local run = ns.runs(pdb).active
-    check(printed():find("Practice: Step 1 of 8: you stand at the Deadmines door with Duskhelm and Mournel", 1, true) and printed():find("Next: /bl practice dungeon", 1, true),
+    check(printed():find("Practice: Step 1 of 9: you stand at the Deadmines door with Duskhelm and Mournel", 1, true) and printed():find("Next: /bl practice dungeon", 1, true),
         "/bl practice dungeon prints the first step and names the next: " .. printed())
     check(me == "Ashgrave" and run and run.place == "Deadmines" and #run.with == 2 and #P.party == 2 and ns.runs(mdb).active and ns.runs(mdb).active.place == "Deadmines"
         and ns.runs(odb).active and #ns.runs(odb).active.with == 2, "step 1: the run is active for you and both practice mates")
@@ -30013,6 +30013,9 @@ do
     check(fine and #run.bosses == 1 and run.bosses[1].name == "Rhahk'Zor" and #ns.runs(mdb).active.bosses == 1 and #ns.runs(odb).active.bosses == 1, "step 3: one boss is down in every run: " .. said)
 
     -- 4. The wipe: your death breaks the Chain, and a mate reports the witnessed card.
+    local asks, oldAsk, wasEach = 0, G.groupAsk, rui.wipeEach
+    G.groupAsk = function(kind, force) if kind == "wipe" then asks = asks + 1 end return oldAsk(kind, force) end
+    rui.wipeEach = nil
     fine, said = step(4, "The Unbroken Chain is broken: Ashgrave died. No Rest is broken: Duskhelm reported it broken")
     check(fine and hand.broken.chain and hand.broken.chain.why == "Ashgrave died" and hand.deaths == 3 and run.deaths == 1
         and heard("ritebroken: The Unbroken Chain is broken: Ashgrave died"), "step 4: your death breaks The Unbroken Chain, and all three deaths are counted: " .. said)
@@ -30021,35 +30024,42 @@ do
     check(ns.rites(mdb).hand.broken.chain and ns.rites(mdb).hand.broken.norest and ns.rites(odb).hand.broken.norest and ns.rites(odb).hand.deaths == 3, "step 4: the mates' hands hold the same breaks")
     check(row("What went wrong: 2 of 3 votes") and G.wipeVote(1) and row("What went wrong: Pull too big"), "step 4: two mates voted, your vote is the third, and the answer shows")
 
-    -- 5. Loot: the agreed rule beside the roll, and the real loot line takes the item off Wanted gear.
-    fine, said = step(5, "looted Linen Cloth, and it left your Wanted gear")
-    check(fine and not ns.wantFind(pdb, "Linen Cloth", 2589) and heard("wantgot: You have Linen Cloth. It is off your Wanted gear") and #run.loot == 0, "step 5: the loot line takes Linen Cloth off Wanted gear: " .. said)
+    -- 5. A second wipe on the same boss (0.261.0): asked once a boss, and Current run still takes your vote.
+    fine, said = step(5, "the group wiped again on the same boss. What went wrong asks once a boss, so it does not ask again. Current run still has Vote")
+    check(fine and asks == 1 and run.deaths == 2 and hand.deaths == 6 and #G.gp.wipes == 2 and ns.runs(mdb).active.deaths == 2,
+        "step 5: the second wipe is counted, and What went wrong asked once: " .. said .. ", asks " .. asks .. ", deaths " .. run.deaths .. "/" .. hand.deaths .. "/" .. tostring(ns.runs(mdb).active.deaths) .. ", wipes " .. #G.gp.wipes)
+    local again = row("What went wrong: 2 of 3 votes")
+    check(again and again[4] == "Vote" and G.wipeVote(2) and row("What went wrong: ")[4] == "Change", "step 5: Current run has Vote for the second wipe, and takes it")
+
+    -- 6. Loot: the agreed rule beside the roll, and the real loot line takes the item off Wanted gear.
+    fine, said = step(6, "looted Linen Cloth, and it left your Wanted gear")
+    check(fine and not ns.wantFind(pdb, "Linen Cloth", 2589) and heard("wantgot: You have Linen Cloth. It is off your Wanted gear") and #run.loot == 0, "step 6: the loot line takes Linen Cloth off Wanted gear: " .. said)
     check(G.gp.loot and ns.lootLine(G.gp, G.groupSize()):find("All agree", 1, true) and G.ltBar and G.ltBar:IsShown() and said:find("the loot rule stands beside the roll", 1, true),
-        "step 5: all three agreed on the loot rule, and it stands beside the roll")
+        "step 6: all three agreed on the loot rule, and it stands beside the roll")
 
-    -- 6. One leaves: the fill-in search opens.
-    fine, said = step(6, "Mournel left the group. 1 guildmate online can fill in")
+    -- 7. One leaves: the fill-in search opens.
+    fine, said = step(7, "Mournel left the group. 1 guildmate online can fill in")
     local mine = ns.fillBook(pdb).mine
-    check(fine and #P.party == 1 and P.party[1] == mate and G.groupSize() == 2 and not ns.runs(odb).active and ns.runs(mdb).active, "step 6: Mournel is out of the party and out of the run: " .. said)
+    check(fine and #P.party == 1 and P.party[1] == mate and G.groupSize() == 2 and not ns.runs(odb).active and ns.runs(mdb).active, "step 7: Mournel is out of the party and out of the run: " .. said)
     check(mine and mine.place == "Deadmines" and mine.gone[1].name == "Mournel" and #G.fillWho() == 1 and G.fillWho()[1].name == "Bonewick" and row("Fill-in, Any: 1 can come")
-        and heard("fillneeded: Mournel left. 1 online can fill in"), "step 6: the fill-in search names who left and who can come")
+        and heard("fillneeded: Mournel left. 1 online can fill in"), "step 7: the fill-in search names who left and who can come")
 
-    -- 7. The last boss.
-    fine, said = step(7, "Edwin VanCleef is dead, the last boss. The Rite counts 2 bosses down, 6 Souls so far")
-    check(fine and #run.bosses == 2 and #ns.runs(mdb).active.bosses == 2 and ns.rites(pdb).hand == hand, "step 7: the last boss is down and the Rite still runs: " .. said)
+    -- 8. The last boss.
+    fine, said = step(8, "Edwin VanCleef is dead, the last boss. The Rite counts 2 bosses down, 6 Souls so far")
+    check(fine and #run.bosses == 2 and #ns.runs(mdb).active.bosses == 2 and ns.rites(pdb).hand == hand, "step 8: the last boss is down and the Rite still runs: " .. said)
 
-    -- 8. You leave: the run closes, the Rite Record is kept and paid, and the mates receive it.
+    -- 9. You leave: the run closes, the Rite Record is kept and paid, and the mates receive it.
     local held, mheld = ns.souls(pdb).held, ns.souls(mdb).held
-    fine, said = step(8, "Rite Record kept: Deadmines, 3 cards, Four Who Fight kept, 2 bosses, 10 min, 6 Souls. Paid: 6 Souls to Ashgrave, in practice only")
+    fine, said = step(9, "Rite Record kept: Deadmines, 3 cards, Four Who Fight kept, 2 bosses, 10 min, 6 Souls. Paid: 6 Souls to Ashgrave, in practice only")
     local rec = ns.rites(pdb).records[1]
-    check(fine and rec and rec.id == hand.id and #rec.kept == 1 and rec.kept[1] == "four" and rec.bosses == 2 and rec.deaths == 3 and rec.cleared and rec.souls == 6
-        and heard("riterecord: Rite Record: Deadmines"), "step 8: the Rite Record is kept, and the line says what was kept and paid: " .. said)
+    check(fine and rec and rec.id == hand.id and #rec.kept == 1 and rec.kept[1] == "four" and rec.bosses == 2 and rec.deaths == 6 and rec.cleared and rec.souls == 6
+        and heard("riterecord: Rite Record: Deadmines"), "step 9: the Rite Record is kept, and the line says what was kept and paid: " .. said .. ", deaths " .. tostring(rec and rec.deaths))
     check(not ns.rites(pdb).hand and not ns.runs(pdb).active and ns.runs(pdb).list[1].place == "Deadmines" and #ns.runs(pdb).list[1].bosses == 2 and ns.souls(pdb).held - held == 6
-        and not P.party and not P.dungeonRun, "step 8: the hand and the run are closed, and 6 practice Souls are paid")
+        and not P.party and not P.dungeonRun, "step 9: the hand and the run are closed, and 6 practice Souls are paid")
     check(ns.rites(mdb).records[1] and ns.rites(mdb).records[1].id == rec.id and ns.rites(mdb).guild[1].id == rec.id and not ns.rites(mdb).hand and not ns.runs(mdb).active
         and ns.rites(odb).records[1] and ns.rites(odb).records[1].id == rec.id and not ns.rites(odb).hand and ns.souls(mdb).held == mheld,
-        "step 8: both mates received the Rite Record in records of their own, and no Souls")
-    check(P.roster.Bonewick.level == 60 and not ns.fillBook(pdb).mine and not P.fillRaid and not G.ntPretend and not row("Fill-in"), "step 8: the fill-in search and the practice party are gone")
+        "step 9: both mates received the Rite Record in records of their own, and no Souls")
+    check(P.roster.Bonewick.level == 60 and not ns.fillBook(pdb).mine and not P.fillRaid and not G.ntPretend and not row("Fill-in"), "step 9: the fill-in search and the practice party are gone")
     check(#ns.runs(rdb).list == real.runs and ns.runs(rdb).active == real.active and #ns.rites(rdb).records == real.records and #ns.rites(rdb).guild == real.guild
         and ns.rites(rdb).hand == real.hand and ns.souls(rdb).held == real.souls and #ns.wants(rdb) == real.wants and #re.sent == real.sent
         and G.can.bossEvents == saved.bosses and G.can.lootRoll == saved.roll, "Rumor's real records hold no run, hand, Rite Record, Wanted item or Souls from it, and nothing was sent")
@@ -30057,13 +30067,16 @@ do
     -- A second walk starts cleanly and ends the same way.
     clock = clock + 700
     local all = true
-    for i = 1, 8 do
+    rui.wipeEach = true   -- 0.261.0: set to Every wipe, the second wipe asks again
+    for i = 1, 9 do
         fine, said = step(i, "")
         all = all and fine
+        if i == 5 then all = all and said:find("What went wrong is set to Every wipe, so it asks again", 1, true) ~= nil and asks == 3 end
         if i == 2 then all = all and ns.rites(pdb).hand ~= nil and ns.rites(pdb).hand.live and ns.rites(pdb).hand.id ~= rec.id and next(ns.rites(pdb).hand.broken) == nil end
     end
     check(all and #ns.rites(pdb).records == 2 and ns.rites(pdb).records[1].id ~= rec.id and ns.rites(pdb).records[1].souls == 6 and #ns.rites(mdb).records == 2
-        and not ns.rites(pdb).hand and not ns.runs(pdb).active and #ns.runs(pdb).list == 2, "a second full walk keeps a second Rite Record: " .. tostring(said))
+        and not ns.rites(pdb).hand and not ns.runs(pdb).active and #ns.runs(pdb).list == 2, "a second full walk keeps a second Rite Record: " .. tostring(said) .. ", asks " .. asks)
+    G.groupAsk, rui.wipeEach = oldAsk, wasEach
 
     -- A hand that cannot lock, and a hand dropped in the middle: the walk says so, and starts again from the door.
     clock = clock + 700
@@ -30264,5 +30277,229 @@ do
     realUi.features, realUi.practiceMode, realUi.bondZoneOnly, realUi.wardenFirst = saved.features, saved.mode, saved.zoneOnly, saved.first
     realUi.view, realUi.tab, env.UDLBlackLedgerFrame.shown, realUi.soulsOff, ns.soulsShut = saved.view, saved.tab, saved.shown, saved.soulsOff, saved.shut
     env.game.zone, env.game.inInstance, env.game.kind, env.game.map, env.game.pos, env.GetGuildInfo, env.IsInGuild = saved.zone, saved.inside, saved.kind, saved.map, saved.pos, saved.info, saved.inGuild
+end
+do
+    -- 0.261.0: the smaller practice gaps. One person reads what a practice guildmate was told, forms a practice group for
+    -- attendance, an escort and the Blooding, is asked for an invite, and sees a changed For reach the practice guild.
+    local RP, rdb, re = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, rumor.env
+    local rns = rumor.ns
+    local _, PE = PVE.open(rumor)
+    -- Types /bl practice and the words. Gives back what the command answered and every chat line it printed.
+    local function typed(words)
+        local at, out = #re.printed, {}
+        local ok, line = re.SlashCmdList.UDLBLACKLEDGER("practice " .. words)
+        for i = at + 1, #re.printed do out[#out+1] = tostring(re.printed[i]) end
+        return ok, tostring(line), table.concat(out, "\n")
+    end
+    -- Everything a table holds, as one line, so a change anywhere in it shows.
+    local function sig(t, seen)
+        if type(t) ~= "table" then return tostring(t) end
+        seen = seen or {}
+        if seen[t] then return "<seen>" end
+        seen[t] = true
+        local keys, at, out = {}, {}, {}
+        for k in pairs(t) do keys[#keys+1] = tostring(k); at[tostring(k)] = k end
+        table.sort(keys)
+        for _, k in ipairs(keys) do out[#out+1] = k .. "=" .. sig(t[at[k]], seen) end
+        return "{" .. table.concat(out, ",") .. "}"
+    end
+    local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end return n end
+    local function ticks() for _ = 1, 3 do RP.practiceTick() end end
+    local function said() return PE.status and tostring(PE.status.text) or "" end
+    local keep = {zone = re.game.zone, party = re.game.party, features = rns.copyTable(rdb.ui.features), mode = rdb.ui.practiceMode, shown = re.UDLBlackLedgerFrame.shown,
+        store = re.UDLBlackLedgerPracticeDB, lfgKind = rdb.ui.lfgKind, info = re.GetGuildInfo, inGuild = re.IsInGuild, invite = re.InviteUnit, party2 = re.C_PartyInfo,
+        inside = re.game.inInstance, kind = re.game.kind}
+    re.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    re.IsInGuild = function() return true end
+    re.game.inInstance, re.game.kind = false, nil
+    for _, k in ipairs({"practiceworld", "samelayer", "firstrun", "bonedeck", "raidloot", "grouppace", "whatwrong", "wantedgear", "souls"}) do rns.setFeature(rdb.ui, k, true) end
+    rns.setFeature(rdb.ui, "practicelines", false); rns.setFeature(rdb.ui, "handsfree", false)
+    if not RP.practiceShown() then RP.practiceSwitch() end
+    if RP.practice then typed("end") end
+    typed("reset")
+
+    -- Outside practice the new words do nothing, and nothing you send counts as practice.
+    local ok, line = typed("group")
+    local ok2, line2 = typed("samelayer")
+    check(ok == false and ok2 == false and line == "Practice is off. Type /bl practice first." and line2 == line and not RP.practice and not RP.practiceSends() and RP.practiceGroup() == nil,
+        "outside practice, group and samelayer are refused: " .. line .. " / " .. line2)
+
+    -- Rumor plays the Squire. The practice guildmate is the Knight, Duskhelm.
+    typed("squire"); typed("mate off")
+    local P = RP.practice
+    local ddb, realCourier = P.dbs.Duskhelm, P.real.courier
+    local real = {sent = #re.sent, queue = #realCourier.queue, outbox = count(rdb.outbox), size = RP.groupSize(), attendance = count(rdb.attendance), escorts = count(rns.escorts(rdb)),
+        bloodings = count(rns.bloodings(rdb))}
+    local all
+
+    -- 1. heard also lists what the practice guildmate was told. Reading it changes nothing.
+    re.game.zone = "Tanaris"
+    RP.callToArms(); ticks()
+    local before, ask, calls = sig(ddb), RP.askNow, sig(RP.heldCalls)
+    ok, line, all = typed("heard")
+    check(ok and all:find("Black Ledger:|r    Duskhelm is told: CALL TO ARMS! Mournel needs help in Tanaris.", 1, true) and line == "Practice: Duskhelm's addon heard 1 record from you.",
+        "heard names the alert the practice guildmate got: " .. all)
+    check(sig(ddb) == before and RP.askNow == ask and sig(RP.heldCalls) == calls and P.catch == nil and PE.me == "Mournel" and PE.db == P.dbs.Mournel and PE.courier == P.couriers.Mournel,
+        "reading it leaves the guildmate's records, your questions and the held calls as they were, and you are still the Squire")
+    ok, line, all = typed("heard recruit")
+    check(ok and all:find("Bonewick is told: CALL TO ARMS! Mournel needs help in Tanaris.", 1, true), "and for any practice character: " .. all)
+    -- A question their addon would have opened is named, and it is not opened on your screen.
+    check(pcall(RP.pactOffer, "Duskhelm"), "a Blood Pact is offered"); ticks()
+    before = sig(ddb)
+    ok, line, all = typed("heard")
+    check(ok and all:find("Duskhelm is told: Mournel offers you a Blood Pact", 1, true) and all:find("Duskhelm is told: A question: Mournel offers you a Blood Pact", 1, true)
+        and line == "Practice: Duskhelm's addon heard 2 records from you, newest first.", "a question is listed as a question: " .. all)
+    check(RP.askNow == ask and sig(ddb) == before and not RP.boxIs("pact"), "and nothing opened, and nothing changed")
+
+    -- 2. The practice group.
+    ok, line = typed("group off")
+    ok2, line2 = typed("group maybe")
+    check(ok == false and line == "You are in no practice group. Type /bl practice group to form one." and ok2 == false
+        and line2 == "Type /bl practice group to form it, and /bl practice group off to leave." and RP.practiceGroup() == nil and not RP.groupedWith("Duskhelm"),
+        "no group yet, and a wrong word says how: " .. line .. " / " .. line2)
+    ok, line = typed("group")
+    check(ok and line == "Practice: you are in a group with Bonewick, Ashgrave, Duskhelm, Graveth, Sorrowin, Lichvane. Take attendance, the Blooding and Arrived count them. /bl practice group off leaves."
+        and RP.groupedWith("Duskhelm") and not RP.groupedWith("Mournel") and not RP.groupedWith("Nobody"), "group puts every practice guildmate in your group: " .. line)
+    check(RP.groupSize() == real.size and #RP.groupMates() == 0 and P.party == nil, "nothing else reads it: the group of the game is as it was")
+    typed("away knight")
+    check(not RP.groupedWith("Duskhelm") and #RP.practiceGroup() == 5, "one who is offline is not in the group")
+    typed("back knight")
+    P.party = {"Ashgrave"}
+    check(RP.practiceGroup() == P.party and not RP.groupedWith("Duskhelm") and RP.groupedWith("Ashgrave"), "the party of a walk comes first")
+    P.party = nil
+    ok, line = typed("group")
+    check(ok and line == "Practice: you left the practice group." and RP.practiceGroup() == nil and not RP.groupedWith("Duskhelm"), "typed again, you leave it: " .. line)
+
+    -- 3. Take attendance counts the practice group.
+    local id = "EV-practice-261"
+    local json = rns.buildEvent({id = id, organizer = PE.me, kind = "Drill", place = "Durotar", title = "Practice drill", startsAt = rns.shiftWhen(RP.realmNow(), 10), size = 10, notes = "Practice"})
+    rns.receiveCalendar(PE.db, json, rns.decode(json), PE.me, PE.me, P.roster)
+    local e = PE.db.events[id]
+    local okA, whyA = pcall(RP.takeAttendance, e)
+    check(not okA and tostring(whyA):find("You are not in a group. In practice, type /bl practice group first", 1, true), "without a group attendance says how to form one: " .. tostring(whyA))
+    typed("group")
+    okA, whyA = pcall(RP.takeAttendance, e); ticks()
+    local mine, theirs = PE.db.attendance and PE.db.attendance[id], ddb.attendance and ddb.attendance[id]
+    check(okA and whyA == "Attendance taken: 7 present at Practice drill." and mine and count(mine.present) == 7 and mine.present.duskhelm and mine.present.mournel
+        and theirs and count(theirs.present) == 7, "with the group, you and six practice guildmates attended: " .. tostring(whyA))
+    typed("group off")
+
+    -- 4. An escort: Arrived thanks the escort who is in your practice group.
+    RP.openView("lfg"); RP.esFrom:SetText("Hillsbrad Foothills"); RP.esTo:SetText("Undercity")
+    rumor.click("Escort needed")
+    typed("knight"); ticks(); RP.openView("lfg")
+    local eid
+    for k in pairs(rns.escorts(PE.db)) do eid = k end
+    rumor.click("Take")
+    check(eid and said() == "You escort Mournel from Hillsbrad Foothills to Undercity. Group with them.", "the practice Knight takes the escort: " .. said())
+    typed("squire"); ticks(); RP.openView("lfg")
+    rumor.click("Arrived")
+    check(said() == "Your escort must be in your group when you arrive" and rns.escorts(PE.db)[eid].state == "Under way", "without a group Arrived is refused: " .. said())
+    typed("group")
+    rumor.click("Arrived"); RP.undoSettle(); ticks()
+    check(said() == "Arrived. Your escorts are thanked with Souls." and rns.escorts(PE.db)[eid].state == "Arrived" and rns.escorts(ddb)[eid].state == "Arrived",
+        "with the group it ends the escort for both: " .. said())
+    typed("group off")
+
+    -- 5. The Blooding: a Recruit's kill counts for First Blood with the Knight in the practice group.
+    typed("knight"); RP.openView("blooding")
+    RP.blRecruits:SetText("Bonewick"); rumor.click("Begin the Blooding")
+    typed("recruit"); ticks()
+    local b = rns.myBlooding(PE.db, "Bonewick")
+    check(said() ~= "" and b and b.knight == "Duskhelm" and PE.me == "Bonewick", "the practice Knight leads the Recruit's Blooding")
+    RP.riteOnKill("Dawnbrand")
+    check(b and b.claims.Bonewick.blood == nil, "a kill without the Knight in your group claims nothing")
+    typed("group"); typed("away knight")
+    RP.riteOnKill("Dawnbrand")
+    check(b and b.claims.Bonewick.blood == nil, "nor with the Knight offline")
+    typed("back knight")
+    RP.riteOnKill("Dawnbrand"); ticks()
+    local led = b and rns.bloodings(ddb)[b.id]
+    check(b and b.claims.Bonewick.blood ~= nil and led and led.claims.Bonewick.blood ~= nil, "with the Knight in the practice group First Blood is claimed, and the Knight's addon holds the claim")
+    typed("group off")
+
+    -- 6. Same layer?: the practice guildmate asks for an invite, and nobody is invited.
+    typed("squire")
+    rns.setFeature(rdb.ui, "samelayer", false)
+    ok, line = typed("samelayer")
+    check(ok == false and line:find("^Same layer%? is off in Settings, ") and count(RP.lyAsks) == 0, "with the switch off the word says so: " .. line)
+    rns.setFeature(rdb.ui, "samelayer", true)
+    typed("away knight")
+    ok, line = typed("samelayer")
+    check(ok == false and line == "Duskhelm is offline. Bring them back with /bl practice back." and count(RP.lyAsks) == 0, "an offline guildmate asks nothing: " .. line)
+    typed("back knight")
+    ok, line = typed("samelayer")
+    check(ok and line == "Practice: Duskhelm cannot see you and asked for an invite. The Same layer tracker has Invite. In practice nobody is invited." and RP.lyAsks.Duskhelm ~= nil
+        and RP.lyAsking()[1] == "Duskhelm" and RP.layerAction() == "Invite Duskhelm", "the ask arrives as a real one does, and the tracker has Invite: " .. line)
+    local invited = 0
+    re.InviteUnit = function() invited = invited + 1 end
+    re.C_PartyInfo = setmetatable({InviteUnit = function() invited = invited + 1 end}, {__index = keep.party2})
+    local okI, whyI = pcall(RP.layerInvite, "Duskhelm")
+    re.InviteUnit, re.C_PartyInfo = keep.invite, keep.party2
+    check(okI and whyI == "In the real game this invites Duskhelm" and invited == 0 and RP.lyAsks.Duskhelm == nil, "Invite invites nobody in practice, and the ask is done: " .. tostring(whyI))
+
+    -- 7. On the Looking for group list, a changed For is told to the practice guild again.
+    RP.openView("lfg")
+    PE.db.lfgUntil, PE.db.lfgStay, PE.db.lfgTold, RP.lfgForAt = nil, nil, nil, nil
+    rdb.ui.lfgKind = "Anything"
+    RP.lfgSet(true); ticks()
+    local was = ddb.lfg and ddb.lfg.Mournel
+    local runsOut = was and was.expires or 0
+    check(was and was.kind == "Anything", "the practice guild holds you for Anything")
+    RP.lfgKind.scripts.OnClick(RP.lfgKind, "LeftButton")
+    clock = clock + 6; RP.lfgTickAt = nil; RP.lfgTick(); ticks()
+    local now = ddb.lfg and ddb.lfg.Mournel
+    check(RP.practiceSends() and now and now.kind == "Dungeon" and now.expires - runsOut < 60, "For changed is told to the practice guild, with the time that was left: " .. tostring(now and now.kind))
+    RP.lfgSet(false); ticks()
+
+    -- 8. Raid loot: a reserve that arrives after the start reads reserve came late, and the one made in time does not.
+    local lines = {}
+    for i = 1, 5 do ok, lines[i] = typed("raidloot") end
+    check(lines[4]:find("the raid started. The rule is locked and reserves are closed. A reserve by Graveth arrived only now", 1, true)
+        and lines[5]:find("Duskhelm reserved it and rolled 57. Bonewick rolled 91 but did not reserve it. Graveth rolled 31, and the box reads reserve came late", 1, true),
+        "the walk says which reserve came late: " .. lines[4] .. " / " .. lines[5])
+    local rows = RP.rlRows()
+    check(#rows == 2 and rows[1].who == "Duskhelm" and rows[1].note == "rolled 57" and rows[1].why == "Reserved it, rolled 57" and rows[2].who == "Graveth"
+        and rows[2].note == "rolled 31, reserve came late" and rows[2].why:find("The reserve arrived after the raid began", 1, true),
+        "the reserve made in time stands first without the note, typed as fast as you like: " .. tostring(rows[1] and rows[1].note) .. " / " .. tostring(rows[2] and rows[2].note))
+    PVE.has(PVE.box(rumor), "Graveth: rolled 31, reserve came late"); PVE.has(PVE.box(rumor), "Duskhelm: rolled 57\n")
+    ok, line = typed("raidloot")
+    RP.rlBook("items")
+    check(line:find("Duskhelm should get it", 1, true), "and the item goes to who reserved in time: " .. line)
+    PVE.has(PVE.box(rumor), "Practice Blade to Duskhelm"); PVE.has(PVE.box(rumor), "Reserved it, rolled 57 ("); PVE.lacks(PVE.box(rumor), "arrived after the raid began")
+    for _ = 7, 11 do typed("raidloot") end
+    RP.boxHide()
+
+    -- 9. The dungeon door: a Knight has Marking duty, and with Hands-free on First time here is asked.
+    rns.setFeature(rdb.ui, "handsfree", true)
+    typed("knight")
+    ok, line = typed("dungeon")
+    local duty, run = RP.markingDuty(PE.db), rns.runs(PE.db).active
+    check(ok and line:find("Step 1 of 9: you stand at the Deadmines door with Graveth and Mournel", 1, true) and line:find("First time in Deadmines waits for you. Marking duty: you mark for Mournel.", 1, true),
+        "the door line names both: " .. line)
+    check(duty and #duty.members == 1 and duty.members[1] == "Mournel" and duty.progress.place == "Deadmines" and run.ranks.Mournel == "Squire" and run.ranks.Graveth == "Inner Council",
+        "the run notes the ranks of the others, so the Knight has Marking duty")
+    local waits = false
+    for _, x in ipairs(RP.handsNow()) do waits = waits or x.key == "firsttime" and x.title == "First time in Deadmines?" end
+    check(waits, "and First time in Deadmines waits on Waiting for you")
+    rns.setFeature(rdb.ui, "handsfree", false)
+    typed("initiate")
+    ok, line = typed("dungeon")
+    check(ok and line:find("Step 1 of 9: you stand at the Deadmines door", 1, true) and not line:find("Marking duty", 1, true) and not line:find("First time in", 1, true)
+        and RP.markingDuty(PE.db) == nil, "an Initiate has no Marking duty, and without Hands-free nothing waits: " .. line)
+    RP.practiceDungeonClear(P)
+
+    -- Nothing reached the real guild or Rumor's own records.
+    check(#re.sent == real.sent and #realCourier.queue == real.queue and count(rdb.outbox) == real.outbox and count(rdb.attendance) == real.attendance
+        and count(rns.escorts(rdb)) == real.escorts and count(rns.bloodings(rdb)) == real.bloodings, "nothing was sent to the real guild, and Rumor's own records hold none of it")
+    RP.endPractice()
+    typed("reset")
+    check(PE.db == rdb and not RP.practice and not RP.practiceSends() and RP.practiceGroup() == nil and count(RP.lyAsks) == 0, "practice over: you are yourself, in no practice group, with no ask left")
+    RP.boxHide()
+    if RP.groupFrame then RP.groupFrame:Hide() end
+    rdb.ui.features, rdb.ui.practiceMode, rdb.ui.lfgKind = keep.features, keep.mode, keep.lfgKind
+    re.game.zone, re.game.party, re.UDLBlackLedgerPracticeDB = keep.zone, keep.party, keep.store
+    re.GetGuildInfo, re.IsInGuild, re.game.inInstance, re.game.kind = keep.info, keep.inGuild, keep.inside, keep.kind
+    if re.UDLBlackLedgerFrame.shown ~= keep.shown then re.SlashCmdList.UDLBLACKLEDGER("") end
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

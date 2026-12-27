@@ -1411,7 +1411,8 @@ function G.wipeNow()
     local place, boss = G.bbFighting()
     local key, asked = tostring(boss or place or ""), b.wipeAsked or {}
     b.wipeAsked = asked
-    if #G.groupMates() >= ns.WIPE_VOTES - 1 and (db.ui.wipeEach or G.practice or not asked[key]) then asked[key] = true; G.groupAsk("wipe") end
+    -- 0.261.0: practice asks at every wipe, but the dungeon walk follows your setting, so asked once can be seen.
+    if #G.groupMates() >= ns.WIPE_VOTES - 1 and (db.ui.wipeEach or G.practice and not G.practice.dungeonRun or not asked[key]) then asked[key] = true; G.groupAsk("wipe") end
     G.groupDraw()
 end
 function G.wipeVote(i)
@@ -1799,6 +1800,9 @@ function G.practiceDungeon()
         P.dungeonRun, P.party = d, d.party
         d.run = ns.runStart(db, start, place, "party", d.party)
         d.run.role = G.firstRole()
+        -- 0.261.0: the ranks of the others, as a real run notes them, so a Knight has Marking duty.
+        d.run.ranks = {}
+        for _, name in ipairs(d.party) do d.run.ranks[name] = P.roster[name] and P.roster[name].rank or nil end
         -- Each of the others keeps the run in records of their own, as their own addon would.
         for _, name in ipairs(d.party) do
             local with = {}
@@ -1813,8 +1817,13 @@ function G.practiceDungeon()
         end
         local asked = G.paceMaybe("practice")
         G.groupHeard(ns.paceText(1, 2), mate); G.groupHeard(ns.paceText(2, 1), other)
-        line = ("you stand at the %s door with %s and %s. You go in, and the run has begun%s%s"):format(place, mate, other,
-            asked and ". Pick your pace" or "", d.marked and (". %s is on your Wanted gear"):format(item.name) or "")
+        -- 0.261.0: with Hands-free on, First time here is asked as it is at a real door.
+        pcall(G.handsFirst)
+        local duty = G.markingDuty(db)
+        line = ("you stand at the %s door with %s and %s. You go in, and the run has begun%s%s%s%s"):format(place, mate, other,
+            asked and ". Pick your pace" or "", d.marked and (". %s is on your Wanted gear"):format(item.name) or "",
+            G.groupBook().handsFirst == d.run.start and ". First time in " .. place .. " waits for you" or "",
+            duty and not duty.hunt and ". Marking duty: you mark for " .. table.concat(duty.members, ", ") or "")
     elseif step == "hand" then
         r.draft = {cards = {}}
         for i, k in ipairs(ns.PRACTICE_DUNGEON_CARDS) do r.draft.cards[i] = k end
@@ -1851,6 +1860,19 @@ function G.practiceDungeon()
         end
         if votes then parts[#parts+1] = "Two voted on what went wrong, and your vote is the third" end
         line = table.concat(parts, ". ")
+    elseif step == "again" then
+        -- 0.261.0: the same boss wipes the group once more. What went wrong asks once a boss, or at every wipe if you set it so.
+        ns.runDeath(db); G.riteDied(); pcall(G.soulDeath)
+        G.practiceDungeonEach(P, function() ns.runDeath(db); G.riteDied() end)
+        G.practiceDungeonPump(3)
+        if not G.featureOn("whatwrong") then line = "the group wiped again. What went wrong is off in Settings, so nothing is asked"
+        else
+            -- The box of the first wipe closes as it would after a while, so a new one can be told from it.
+            if G.groupFrame and G.groupFrame.kind == "wipe" then G.groupFrame:Hide() end
+            G.wipeNow(); G.groupHeard(ns.voteText(1, 2), mate); G.groupHeard(ns.voteText(2, 2), other)
+            line = "the group wiped again on the same boss. " .. (db.ui.wipeEach and "What went wrong is set to Every wipe, so it asks again"
+                or "What went wrong asks once a boss, so it does not ask again. Current run still has Vote")
+        end
     elseif step == "loot" then
         local parts = {}
         if G.ltOn() and not G.rlRaidRule() then
@@ -2556,6 +2578,7 @@ end
 
 -- The one ask box shows any question with its buttons, so there are never two boxes. Your pace or a vote is never pushed aside.
 function G.askOne(q)
+    if G.practice and G.practice.catch then G.practiceCatch("A question: " .. tostring(q.line or q.title)); return nil end   -- 0.261.0: read for a practice guildmate, not asked
     if not q.waited and G.handsOn() and not ns.HANDS_POP[q.key] then
         if db.ui.groupAskOff then return nil end
         return G.handsAdd(q.key, q.title, function() q.waited = true; return G.askOne(q) end)

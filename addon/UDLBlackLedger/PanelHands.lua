@@ -19,6 +19,7 @@ function G.handsDrop(key, title)
 end
 -- open: a function that shows the box, and gives back nothing when it could not.
 function G.handsAdd(key, title, open, keep)
+    if G.practice and G.practice.catch then G.practiceCatch("A question waits: " .. tostring(title)); return nil end   -- 0.261.0: read for a practice guildmate, not asked
     if key == "wipe" or key == "pace" then G.handsDrop(key) else G.handsDrop(key, title) end
     local list = G.handsNow()
     if #list == 0 and (G.handsTold or 0) < time() - 600 then G.handsTold = nil end
@@ -361,7 +362,8 @@ end
 -- Inside an instance it waits, as the renewal does.
 function G.lfgForTick()
     local at, now = G.lfgForAt, time()
-    if not at or now - at < 5 or G.practice or not (db and courier and me) then return end
+    -- 0.261.0: as a practice character it goes to the practice guild, and only there.
+    if not at or now - at < 5 or G.practice and not G.practiceSends() or not (db and courier and me) then return end
     local told, kind = db.lfgTold, db.ui.lfgKind or "Anything"
     if not (db.lfgUntil and db.lfgUntil > now) or told and told.kind == kind then G.lfgForAt = nil return end
     if G.instanceKind() then return end
