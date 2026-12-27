@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.262.0"] = "For Inner Council: in practice, Unfinished business is told to the practice guild",
     ["0.261.0"] = "For Inner Council: practice mode has a group, a second wipe, and what a practice guildmate was told",
     ["0.260.0"] = "A proposal you sealed no longer asks for your seal again, and a dead Bait is not bitten a second time",
     ["0.259.0"] = "In a dungeon, a line says when the guild is told: when you leave, or after the fight",

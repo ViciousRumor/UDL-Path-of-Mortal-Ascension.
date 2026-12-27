@@ -30489,6 +30489,39 @@ do
         and RP.markingDuty(PE.db) == nil, "an Initiate has no Marking duty, and without Hands-free nothing waits: " .. line)
     RP.practiceDungeonClear(P)
 
+    -- 0.262.0: Unfinished business is told to the practice guild, and switching it off takes the list away.
+    typed("squire")
+    rns.setFeature(rdb.ui, "unfinished", true)
+    local mine = RP.unList()
+    local hasDeadmines = false
+    for _, x in ipairs(mine) do hasDeadmines = hasDeadmines or x.place == "Deadmines" end
+    check(#mine > 0 and hasDeadmines, "in practice the list is the one of a practice run's level, whatever your own level is: " .. #mine)
+    local wasSample = RP.unSample   -- a sample from /bl test lasts 20 seconds, and no timer ends it here
+    RP.unSample, RP.unToldAt = nil, nil
+    RP.unTell(true); ticks()
+    local theirs = rns.unfinBook(ddb).members.Mournel
+    check(theirs and theirs.list.Deadmines ~= nil, "the practice guildmate holds your list")
+    rns.setFeature(rdb.ui, "unfinished", false)
+    RP.unTickNow(); ticks()
+    check(rns.unfinBook(ddb).members.Mournel == nil, "switched off, your list leaves the practice guildmate")
+    rns.setFeature(rdb.ui, "unfinished", true)
+    RP.unSample = wasSample
+    -- A drill note reaches those who attended once its Undo wait is over.
+    typed("knight"); typed("group")
+    local drill = "EV-practice-262"
+    json = rns.buildEvent({id = drill, organizer = PE.me, kind = "Drill", place = "Durotar", title = "Knight drill", startsAt = rns.shiftWhen(RP.realmNow(), 10), size = 10, notes = "Practice"})
+    rns.receiveCalendar(PE.db, json, rns.decode(json), PE.me, PE.me, P.roster)
+    RP.takeAttendance(PE.db.events[drill]); RP.undoSettle(); ticks()
+    RP.openView("duels")
+    pcall(rumor.click, "Send drill note")
+    RP.dgNote:SetText("Good work tonight")
+    rumor.click("Send drill note")
+    check(said() == "Drill note sent to 6.", "the drill note goes to the six who attended: " .. said())
+    RP.undoSettle(); ticks()
+    ok, line, all = typed("heard squire")
+    check(ok and all:find("Mournel is told: Drill note from Duskhelm: Good work tonight", 1, true), "and a practice guildmate is told the note: " .. all)
+    typed("group off")
+
     -- Nothing reached the real guild or Rumor's own records.
     check(#re.sent == real.sent and #realCourier.queue == real.queue and count(rdb.outbox) == real.outbox and count(rdb.attendance) == real.attendance
         and count(rns.escorts(rdb)) == real.escorts and count(rns.bloodings(rdb)) == real.bloodings, "nothing was sent to the real guild, and Rumor's own records hold none of it")
