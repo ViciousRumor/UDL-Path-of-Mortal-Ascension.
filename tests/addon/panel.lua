@@ -17844,6 +17844,17 @@ do
     local sec; for _, s in ipairs(G.settingSections) do if s.text == "Raid night" then sec = s end end
     check(sec and sec.rows == 1 and sec.label:GetText():find("^Raid night, %d+ of %d+ on$"), "folded, one row: " .. tostring(sec and sec.label:GetText()))
     G.settingsGoto("Raid night"); check(G.headOpen("Raid night") and sec.rows == 1 + #rns.headFeatures("Raid night"), "a search opens it: " .. sec.rows)
+    -- 0.253.0: on the page itself the heading keeps its count, and the names of its switches fold with it.
+    do
+        local all, up = #rns.headFeatures("Raid night"), 0
+        PE.refresh(); check(sec.label:GetText() == ("RAID NIGHT, %d OF %d ON"):format(all, all), "the count stands on the page: " .. tostring(sec.label:GetText()))
+        for _, n in pairs(sec.stNames) do if n:IsShown() then up = up + 1 end end
+        check(up == all, "open, every name: " .. up)
+        G.headSet("Raid night", false); PE.refresh(); up = 0
+        for _, n in pairs(sec.stNames) do if n:IsShown() then up = up + 1 end end
+        check(up == 0 and sec.rows == 1, "folded, no name is left over the next heading: " .. up)
+        G.headSet("Raid night", true); PE.refresh()
+    end
     G.headAll(pdb().ui, "Raid night", false); check(not G.featureOn("raidloot"), "All off"); G.headAll(pdb().ui, "Raid night", true); check(G.featureOn("raidloot"), "All on")
     local hit; for _, it in ipairs(rns.searchToggles(pdb().ui, {}, {})) do if it.key == "raidloot" then hit = it end end
     check(hit and hit.section == "Raid night" and hit.label == "Raid loot rules: On", "Search finds the switch")
