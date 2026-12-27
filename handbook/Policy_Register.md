@@ -122,6 +122,7 @@
 | No Boss rites | Established by owner decision, December 26, 2026 | The addon has no scenes for a group to speak before a boss. The Boss rite was removed in 0.252.0. |
 | A cancelled Race night or Guild contest has no winner | Established by owner decision, December 26, 2026 | When the event is cancelled before its winner is told, nobody is named and nobody is paid. Before, whoever led at that moment won. |
 | A race group's time and a race tie | Established by owner decision, December 26, 2026 | The slowest time that a group's members report for the same bosses counts, no longer the fastest, so one member alone cannot make a group win. When only two members report and they saw different bosses, the lower result counts. When two groups end with the same result on the same second, both win and both are paid, as in a Guild contest. |
+| Race night results close 30 minutes after the end | Established by owner decision, December 27, 2026 | A group that leaves its dungeon later than that is not counted. If fewer than two groups sent a result in time, the race has no winner. |
 
 ## Source precedence
 
