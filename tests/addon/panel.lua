@@ -4335,6 +4335,51 @@ do
     env.C_NamePlate, env.UnitExists, G.enemyIn, crown.thief, G.crownPlated, G.featureOn = plates, exists, enemyIn, thief, nil, feature
 end
 do
+    -- 0.253.0: the boxes outside the window: none covers another, and all can be reached.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    local W, H = env.UIParent.width, env.UIParent.height
+    env.UIParent.width, env.UIParent.height, env.geometry = 1920, 1080, true
+    -- Boxes that ask at the same time stand under each other.
+    local ask, off, at, boxAt, combat = db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat
+    for _, k in ipairs({"groupFrame", "shareFrame", "setupFrame", "foldFrame", "box"}) do if G[k] then G[k]:Hide() end end
+    db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat = true, nil, nil, nil, false
+    local share = G.shareAsk()
+    local function q(key) return {key = key, waited = true, title = "Ask " .. key, line = "A line", buttons = {{"Yes", function() return "ok" end}}} end
+    local group = G.askOne(q("fill"))
+    local box = G.pveBox({key = "sampleq", title = "Sample", line = "A line", rows = function() return {{"One"}} end})
+    check(share:GetTop() == 904 and group:GetTop() == share:GetBottom() - 6 and box:GetTop() == group:GetBottom() - 6, "three boxes, one under the other")
+    share:Hide(); G.askOne(q("fill"))
+    check(group:GetTop() == 802, "an open box does not jump when it is asked again")
+    -- A question of three lines moves its button down, and the box grows with it.
+    local tall = group.height
+    rawset(group.line, "GetStringHeight", function() return 40 end); G.groupFill()
+    check(select(5, group.buttons[1]:GetPoint(1)) == -68 and group.height == tall + 14, "a long question never runs under its buttons")
+    rawset(group.line, "GetStringHeight", nil); G.groupFill()
+    -- In combat no new question comes, so the open box keeps its own and still closes when that is answered.
+    G.inCombat = true
+    check(G.askOne({key = "queue", title = "Later", line = "", buttons = {}}) == nil and G.askNow.key == "fill", "the box keeps its question in combat")
+    G.askDone("fill")
+    check(not group:IsShown(), "and its answer closes it")
+    G.boxHide()
+    db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat, G.askNow = ask, off, at, boxAt, combat, nil
+    -- The box after a run whose place is not known.
+    local met = G.companyNow
+    G.companyNow = {mode = "run", list = {}, page = 1}
+    check(pcall(G.companyDraw, true) and G.companyBox.line.text:find("^Your last run%. "), "the box after a run opens without a place")
+    G.companyNow = met; G.companyBox:Hide()
+    -- A box dragged on a bigger screen can still be reached on a smaller one.
+    for name, make in pairs({groupFrame = G.groupFrameMake, ltBar = G.ltBarMake, companyBox = G.companyMake, card = function() return G.cardMake("UDLBlackLedgerTestCard", "testCardAt", 200, 1) end}) do
+        local old, held = G[name], false
+        G[name] = nil
+        local real = env.CreateFrame
+        env.CreateFrame = function(...) local w = real(...); rawset(w, "SetClampedToScreen", function(_, v) held = held or v == true end); return w end
+        make()
+        env.CreateFrame, G[name] = real, old
+        check(held, name .. " stays on the screen")
+    end
+    env.UIParent.width, env.UIParent.height, env.geometry = W, H, nil
+end
+do
     -- Wars and the Black List (0.83.0): declared with three seals, counted from the kill reports.
     local RP, rdb, vdb, vns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, vigil.ns
     local now = vigil.env.time()

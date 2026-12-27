@@ -1440,6 +1440,7 @@ function G.groupFrameMake()
     if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
@@ -1478,13 +1479,13 @@ function G.groupFill()
     local f = G.groupFrame
     if not (f and f.kind) then return end
     for _, h in ipairs(f.heads or {}) do h:Hide() end
-    local n = 0
+    local n, more = 0, 0   -- more: a question longer than two lines moves its buttons down
     local function put(row, col, cols, text, act, closes, on)
         n = n + 1
         local b, w = f.buttons[n], math.floor((330 - 20 - (cols - 1) * 4) / cols)
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 or -44) - (row - 1) * 24)
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 - more or -44) - (row - 1) * 24)
         b:SetText(on and ("> " .. text) or text)
         b.act, b.closes = act, closes
         b:Show()
@@ -1495,6 +1496,7 @@ function G.groupFill()
         local q = G.askNow
         f.title:SetText(q.title)
         f.line:SetText(safeText(q.line))
+        more = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 26))
         for i, x in ipairs(q.buttons) do put(1, i, #q.buttons, x[1], x[2], true) end
         rows = 1.4
     elseif f.kind == "wipe" then
@@ -1534,7 +1536,7 @@ function G.groupFill()
         if rows > before and (pace or stay) then f.title:SetText("Pace, time and loot rule") end
     end
     for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
-    f:SetHeight(50 + rows * 24)
+    f:SetHeight(50 + rows * 24 + more)
     pcall(G.lookPanel, f, f.bg)
     for i = 1, n do pcall(G.skin, f.buttons[i]) end
 end
@@ -1548,10 +1550,9 @@ function G.groupAsk(kind, force)
     -- A vote takes the place of an open pace box, and any question of the group the place of an ask.
     if f:IsShown() and f.kind ~= kind and (kind == "pace" or kind == "loot" and f.kind == "wipe") and not force then return f end
     f.kind, f.at = kind, time()
-    f:ClearAllPoints()
     local at = db.ui.groupAskAt
-    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -176) end
     G.groupFill()
+    if type(at) == "table" then f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else G.askPlace(f, f:IsShown()) end
     f:Show()
     return f
 end
@@ -2362,8 +2363,10 @@ function G.askOne(q)
     end
     local f = G.groupFrame
     if f and f:IsShown() and f.kind ~= "ask" then return nil end
+    local was = G.askNow
     G.askNow = q
     local shown = G.groupAsk("ask", q.waited)
+    if not shown then G.askNow = was end   -- 0.253.0: in combat the box keeps the question it shows
     -- The box leaves by itself. What was asked stays on its tracker and screen.
     if shown then C_Timer.After(90, function() if G.askNow == q then G.askDone(q.key) end end) end
     return shown
@@ -3137,6 +3140,7 @@ function G.companyMake()
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
@@ -3198,7 +3202,7 @@ function G.companyDraw(open)
     local pages = math.max(1, math.ceil(#list / #f.rows))
     c.page = (c.page - 1) % pages + 1
     f.title:SetText(c.mode == "run" and "Who was in your group?" or "Names to avoid")
-    f.line:SetText(safeText(c.mode == "run" and c.place .. ". Skipping is fine. Nobody you mark is told" or #list == 0 and "No names. Only you see your own marks" or "Shared names leave after 90 days"))
+    f.line:SetText(safeText(c.mode == "run" and (c.place or "Your last run") .. ". Skipping is fine. Nobody you mark is told" or #list == 0 and "No names. Only you see your own marks" or "Shared names leave after 90 days"))
     local y, rank = -46, myRank()
     for i, r in ipairs(f.rows) do
         local m = list[(c.page - 1) * #f.rows + i]
@@ -3804,6 +3808,7 @@ function G.ltBarMake()
     if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
