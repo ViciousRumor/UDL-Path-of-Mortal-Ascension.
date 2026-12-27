@@ -6656,6 +6656,12 @@ do
     end
     VP.ezBar.skip.scripts.OnClick(VP.ezBar.skip)
     check(VP.tour == nil and not VP.ezBar.shown and not vdb.ui.tourDone, "Skip tour ends it")
+    -- 0.253.0: the switch ends a tour that is running.
+    slash(vigil, "tour")
+    vns.setFeature(vdb.ui, "tour", false)
+    VP.tourDraw()
+    check(VP.tour == nil and not VP.ezBar.shown, "Guided tour switched off takes the running tour away")
+    vns.setFeature(vdb.ui, "tour", true)
     slash(vigil, "tour")
     for _ = 1, #keys do VP.tourNext() end
     check(VP.tour == nil and vdb.ui.tourDone == true, "walking every screen finishes the tour")
@@ -8965,6 +8971,18 @@ do
     check(not VP.gearPanel.shown, "selecting the gear again closes it")
     VP.openView("settings")
     check(not VP.gear.shown, "Settings has no gear")
+    -- 0.253.0: a switch Inner Council turned off for the guild is refused in the gear and in search too, and yours stays as it was.
+    do
+        local db, gns, was = vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.ns.guildOff
+        local own = db.ui.features.raidloot
+        gns.guildOff = function(key) return key == "raidloot" and {by = "Grave"} or was(key) end
+        db.ui.features.raidloot = false
+        VP.gearFlip({kind = "feature", key = "raidloot", name = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "the gear refuses it and says why")
+        VP.searchFlip({kind = "Switch", key = "raidloot", text = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "and so does search")
+        db.ui.features.raidloot, gns.guildOff = own, was
+    end
     -- The switch.
     VP.openView("souls")
     ns.setFeature(VP.state().ui, "gear", false)
@@ -10820,6 +10838,9 @@ do
     vns.resetSetup(reset, {"waiting", "run"})
     check(reset.features.starter == true and reset.features.souls == nil and not reset.hidden.lfg and reset.trackers.waiting.shown
         and reset.setupAsk == true, "Reset to the start is a new install's setup, and asks the questions again")
+    local fresh = {ui = {}}
+    vns.startNew(fresh)
+    for key, on in pairs(fresh.ui.features) do check(reset.features[key] == on, "Reset to the start has the switch of a new install: " .. key) end
     -- On Vigil: a named setup, the offer, copy and paste.
     local keepUi = {}
     for k, v in pairs(vdb.ui) do keepUi[k] = v end

@@ -5071,6 +5071,8 @@ function G.tourBar()
 end
 
 function G.tourDraw()
+    -- 0.253.0: switched off in Settings, a tour that is running or offered ends.
+    if G.tour and not G.featureOn("tour") then G.tour = nil end
     local t = G.tour
     -- One thing at a time: the offer waits until the setup window is closed.
     if not t or t.offer and G.setupFrame and G.setupFrame:IsShown() then if G.ezBar then G.ezBar:Hide() end return end
@@ -5299,6 +5301,7 @@ function G.ezTick()
     pcall(G.tourOffer)
     if (G.rankReadyAt or 0) < now - 60 then G.rankReadyAt = now; pcall(G.rankReadyTick) end
     if G.tour and not frame:IsShown() and not G.tour.offer then G.tourEnd(false) end
+    if G.tour and not G.featureOn("tour") then G.tourDraw() end
 end
 
 function G.ezCmd(word, rest)
