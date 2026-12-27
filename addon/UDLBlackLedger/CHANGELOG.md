@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.263.0
+- **More lines tell the truth inside a dungeon.** Guild messages wait in there. Ten lines said the guild knew already. Now they end with The guild is told when you leave, or after the fight.
+- They are: the Blood Moon, sparing an enemy, Kill on Sight, the guild rally point, Ask the guild, the guild setup, and four more.
+- Right after login, 26 buttons said Guild messages are held, try again outside. The guild was only not read yet. They now say Still reading your guild.
+- In practice, an escort works on any route. Before, it needed a route through a contested zone.
+
 ## 0.262.0
 - **Unfinished business works in practice.** For Inner Council, as before. Your practice character tells the practice guild its list, and switching it off takes the list away.
 - In practice the list is the one for the level of the practice dungeon run, not for your own level.
