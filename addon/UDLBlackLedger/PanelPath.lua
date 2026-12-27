@@ -74,7 +74,7 @@ function G.readinessModern(result, rank, extra)
     local bw = b.open:IsShown() and (G.modernWide(b.open:GetFontString() or b.small) + 28) or 0
     if bw > 0 then bw = math.max(bw, 130) end
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
+    b:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
     b:SetPoint("RIGHT", view, "RIGHT", -32, 0)
     local room = math.max(60, (tonumber(view:GetWidth()) or 520) - 32 - 40 - (bw > 0 and bw + 16 or 8))
     b.small:ClearAllPoints(); b.small:SetPoint("TOPLEFT", b, "TOPLEFT", 40, -7); b.small:SetWidth(room)
@@ -87,7 +87,7 @@ function G.readinessModern(result, rank, extra)
     local c = G.lookCard(view, 1)
     c.at:ClearAllPoints(); c.at:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0); c.at:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
     c.edge:SetColor(C.border[1], C.border[2], C.border[3], 1)
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(h + 8))
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(h + 8))
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 4)   -- no buttons stand under it
     local soft = ("|cff%02x%02x%02x"):format(C.muted[1] * 255, C.muted[2] * 255, C.muted[3] * 255)
     local rows, at = {"Requirements:"}, {}
@@ -2002,7 +2002,7 @@ function G.pathListDraw(path)
         end
     end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.path, "TOPLEFT", 3, -top)
+    area:SetPoint("TOPLEFT", views.path, "TOPLEFT", 0, -top)
     area:SetPoint("BOTTOMRIGHT", views.path, "BOTTOMRIGHT", -26, 38)
     local m = ns.MODERN_COLORS.muted
     local soft = ("|cff%02x%02x%02x"):format(m[1] * 255, m[2] * 255, m[3] * 255)
@@ -2235,7 +2235,7 @@ function refreshFavor()
         G.favorModern(false)
         local area = _G.UDLBlackLedgerFavorScroll
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 3, -26)
+        area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 0, -26)
         area:SetPoint("BOTTOMRIGHT", views.favor, "BOTTOMRIGHT", -26, 48)
         favorDetails("Your Favor appears here once Inner Council approves your Path.")
         return
@@ -2266,7 +2266,7 @@ function G.epicModern(row, epic, mentorMode, squireMode, count)
             L.head:Hide(); L.note:Hide(); L.rule:Hide()
             G.lookCardsHide(view, 1)
             area:ClearAllPoints()
-            area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
+            area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -26)
             area:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -26, -170)
         end
         return false
@@ -3374,7 +3374,7 @@ function G.modernDeedLay()
     local up, edge = 42, -26
     local function span(area, parent, top, bottom, point)
         if not area then return end
-        area:SetPoint("TOPLEFT", parent, "TOPLEFT", 3, top)
+        area:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
         area:SetPoint("BOTTOMRIGHT", parent, point or "BOTTOMRIGHT", -26, bottom)
     end
     span(_G.UDLBlackLedgerEvidenceInputScroll, ev, -52, -138 + up, "TOPRIGHT")

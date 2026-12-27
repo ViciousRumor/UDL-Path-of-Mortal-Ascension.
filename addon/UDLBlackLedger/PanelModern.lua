@@ -288,9 +288,8 @@ function G.modernShell(width, height)
         local b = G.tabButtons[tab.key]
         if b:IsShown() then row[#row+1] = {b, tab.key} end
     end
-    -- Every tab the same width. Pixels left over are shared between the two ends of the row.
-    local w = ns.modernTabWidth(#row, width)
-    local x = D.tabPad + math.floor((width - 2 * D.tabPad - (#row * w + math.max(0, #row - 1) * D.tabGap)) / 2)
+    -- Every tab the same width. 0.253.0: not rounded, so the row ends on the line where the screens under it end.
+    local x, w = D.tabPad, (width - 2 * D.tabPad - math.max(0, #row - 1) * D.tabGap) / math.max(1, #row)
     for i, it in ipairs(row) do
         local b = it[1]
         b:ClearAllPoints()

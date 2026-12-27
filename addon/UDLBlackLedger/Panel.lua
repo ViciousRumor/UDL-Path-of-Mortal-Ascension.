@@ -109,20 +109,20 @@ end
 ns.docks = {height = 64, notes = {}, labels = {}, byView = {}}
 function ns.docks.note(view, detailsArea, detailsBottom, noteArea, noteTop, middle, foot)
     noteArea:ClearAllPoints()
-    noteArea:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 3, foot or 40)
+    noteArea:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 1, foot or 40)
     noteArea:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot or 40)
     noteArea:SetHeight(ns.docks.height)
     for _, row in ipairs(middle or {}) do
         local object, x, y, wide = row[1], row[2], row[3], row[4]
         object:ClearAllPoints()
-        object:SetPoint("TOPLEFT", noteArea, "TOPLEFT", x - 3, y - noteTop)
+        object:SetPoint("TOPLEFT", noteArea, "TOPLEFT", x - 1, y - noteTop)
         if wide then
             object:SetPoint("TOPRIGHT", noteArea, "TOPRIGHT", 26, y - noteTop)
             if object.SetWordWrap then object:SetWordWrap(false) end   -- 0.165.0: one line, so it never runs over the box below
         end
     end
     detailsArea:ClearAllPoints()
-    detailsArea:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
+    detailsArea:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -26)
     detailsArea:SetPoint("BOTTOMRIGHT", noteArea, "TOPRIGHT", 0, detailsBottom - noteTop)
     ns.docks.notes[#ns.docks.notes + 1] = noteArea
     ns.docks.byView[view] = {details = detailsArea, note = noteArea, offset = detailsBottom - noteTop}
@@ -131,7 +131,7 @@ end
 function ns.docks.setTop(view, top)
     local d = ns.docks.byView[view]
     d.details:ClearAllPoints()
-    d.details:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -top)
+    d.details:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
     d.details:SetPoint("BOTTOMRIGHT", d.note, "TOPRIGHT", 0, d.offset)
 end
 
@@ -183,7 +183,7 @@ outcomeIndex = 1
 planHeading = label(views.plan, 0, "UDLFontNormalLarge")
 planSummary = label(views.plan, -26)
 mentorInput = field(views.plan, 160, -48, 150)
-electiveArea = scrollArea(views.plan, "UDLBlackLedgerElectiveScroll", -100, 48)
+electiveArea = scrollArea(views.plan, "UDLBlackLedgerElectiveScroll", -100, 48, nil, 3)
 electiveContent = CreateFrame("Frame", nil, electiveArea)
 electiveContent:SetSize(1, 1)
 electiveArea:SetScrollChild(electiveContent)
@@ -252,7 +252,7 @@ function G.ranksPlace(withMentor)
     rankMentor:ClearAllPoints(); rankMentor:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 170, 40)
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -26)
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", 0, -26)
         area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, ref + 28)
     end
 end
@@ -336,7 +336,7 @@ function G.opsPlace(isNew)
     at(G.opOld, 372, -142, 44); at(_G.UDLBlackLedgerOpMember, 426, -138, 40)
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -26)
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", 0, -26)
         if isNew then area:SetPoint("BOTTOMRIGHT", v, "TOPRIGHT", -26, -132) else area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 68) end
     end
 end
@@ -407,7 +407,7 @@ notesDetails = scrollText(views.mentornotes, "UDLBlackLedgerMentorNotesScroll", 
 G.NOTE_HEIGHT, G.MENTOR_NOTE_HEIGHT, G.dockedNotes = ns.docks.height, ns.docks.height, ns.docks.notes
 G.rosterHeading = label(views.roster, 0, "UDLFontNormalLarge")
 -- The roster is a table: one row per member under a header per rank; a member's row opens to more.
-G.rosterArea = scrollArea(views.roster, "UDLBlackLedgerRosterScroll", -50, 40, "BOTTOMRIGHT")
+G.rosterArea = scrollArea(views.roster, "UDLBlackLedgerRosterScroll", -50, 40, "BOTTOMRIGHT", 3)
 G.rosterContent = CreateFrame("Frame", nil, G.rosterArea)
 G.rosterContent:SetSize(1, 1)
 G.rosterArea:SetScrollChild(G.rosterContent)
@@ -513,7 +513,7 @@ UDLBlackLedgerRecruitReference:SetPoint("BOTTOMLEFT", views.recruitment, "BOTTOM
 G.event, G.role, G.kind, G.size, G.announced, G.lastSyncReply = 1, nil, 1, 1, {}, 0
 G.calHeading = label(views.calendar, 0, "UDLFontNormalLarge")
 -- The selected day's details sit below the month grid; the grid's height follows the window.
-G.calArea = scrollArea(views.calendar, "UDLBlackLedgerCalendarScroll", -300, 102)
+G.calArea = scrollArea(views.calendar, "UDLBlackLedgerCalendarScroll", -300, 102, nil, 3)
 G.calContent = CreateFrame("Frame", nil, G.calArea)
 G.calContent:SetSize(1, 1)
 G.calArea:SetScrollChild(G.calContent)
@@ -1776,7 +1776,7 @@ function G.questFoot()
     local top = one and -28 or -53
     local foot = lines and (5 + lines * 26 + 2) or select(5, area:GetPoint(2))
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
     area.udlLift = nil
 end
@@ -2499,8 +2499,8 @@ G.ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
 G.wantedButtons = {}
 for i, n in ipairs(G.WANTED_COUNTS) do
     local b = CreateFrame("Button", nil, views.worldpvp, "UIPanelButtonTemplate")
-    b:SetSize(70, 22)
-    b:SetPoint("TOPRIGHT", views.worldpvp, "TOPRIGHT", -6 - (#G.WANTED_COUNTS - i) * 74, -2)
+    b:SetSize(70, 20)
+    b:SetPoint("TOPRIGHT", views.worldpvp, "TOPRIGHT", -(#G.WANTED_COUNTS - i) * 74, 1)
     b:SetText("Top " .. n)
     b:SetScript("OnClick", function() G.setWantedCount(n) end)
     G.wantedButtons[i] = b
@@ -3147,7 +3147,7 @@ function G.refreshIntel()
     local area = _G.UDLBlackLedgerIntelScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.intel, "TOPLEFT", 3, -26)
+        area:SetPoint("TOPLEFT", views.intel, "TOPLEFT", 0, -26)
         area:SetPoint("BOTTOMRIGHT", views.intel, "BOTTOMRIGHT", -26, on and 70 or 40)
     end
 end
@@ -3203,7 +3203,7 @@ function G.refreshBattlegrounds()
     local on = G.featureOn("warbands")
     for _, w in ipairs(G.wbWidgets or {}) do w:SetShown(on) end
     local area = _G.UDLBlackLedgerBattlegroundsScroll
-    if area then area:ClearAllPoints(); area:SetPoint("TOPLEFT", views.battlegrounds, "TOPLEFT", 3, -26); area:SetPoint("BOTTOMRIGHT", views.battlegrounds, "BOTTOMRIGHT", -26, on and 98 or 40) end
+    if area then area:ClearAllPoints(); area:SetPoint("TOPLEFT", views.battlegrounds, "TOPLEFT", 0, -26); area:SetPoint("BOTTOMRIGHT", views.battlegrounds, "BOTTOMRIGHT", -26, on and 98 or 40) end
     if not on then return end
     local list = ns.openWarbands(db)
     G.wbSel = math.max(1, math.min(G.wbSel, math.max(1, #list)))
@@ -5447,7 +5447,7 @@ G.once(function()
     local area = G.noteText.GetParent and G.noteText:GetParent()
     if type(area) == "table" and area.ClearAllPoints then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.membernotes, "BOTTOMLEFT", 3, 128)
+        area:SetPoint("TOPLEFT", views.membernotes, "BOTTOMLEFT", 1, 128)
         area:SetPoint("BOTTOMRIGHT", views.membernotes, "BOTTOMRIGHT", -26, 64)
     end
     local l = views.membernotes:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
@@ -5587,7 +5587,7 @@ G.once(function()
         e:SetVertexColor(.73, .64, .57, 1)
     end
 end)
-G.placeArea = scrollArea(G.placeMenu, "UDLBlackLedgerPlaceScroll", -6, 6)
+G.placeArea = scrollArea(G.placeMenu, "UDLBlackLedgerPlaceScroll", -6, 6, nil, 3)
 G.placeContent = CreateFrame("Frame", nil, G.placeArea)
 G.placeContent:SetSize(300, 1)
 G.placeArea:SetScrollChild(G.placeContent)
@@ -5672,7 +5672,7 @@ G.timeMenu:SetFrameLevel(60)
 G.timeMenu:EnableMouse(true)
 G.timeMenu:Hide()
 G.once(function() G.popupSkin(G.timeMenu) end)
-G.timeArea = scrollArea(G.timeMenu, "UDLBlackLedgerTimeScroll", -6, 6)
+G.timeArea = scrollArea(G.timeMenu, "UDLBlackLedgerTimeScroll", -6, 6, nil, 3)
 G.timeContent = CreateFrame("Frame", nil, G.timeArea)
 G.timeContent:SetSize(96, #G.TIMES * 18)
 G.timeArea:SetScrollChild(G.timeContent)
@@ -6415,10 +6415,10 @@ function G.refreshGuildMap()
     local headH, rowH = math.max(22, size + 10), math.max(26, size + 14)
     local card = G.lookCard(view, 1)
     card.at:ClearAllPoints()
-    card.at:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
+    card.at:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
     card.at:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -32, -(headH + 2 * rowH + 4))
     m.head:ClearAllPoints()
-    m.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -5)
+    m.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 13, -5)
     local nameW = 0
     for i, r in ipairs(m.rows) do
         r.name:SetText(words[i][1]); r.name:SetWordWrap(false)
@@ -6428,7 +6428,7 @@ function G.refreshGuildMap()
     for i, r in ipairs(m.rows) do
         local y = -(headH + (i - 1) * rowH)
         r.name:ClearAllPoints()
-        r.name:SetPoint("LEFT", card.at, "TOPLEFT", 10, y - rowH / 2)
+        r.name:SetPoint("LEFT", card.at, "TOPLEFT", 13, y - rowH / 2)
         r.name:SetWidth(nameW + 2)
         local b = buttons[i]
         local word = G.switchWord(words[i][3])
@@ -6441,7 +6441,7 @@ function G.refreshGuildMap()
         r.fact:SetPoint("LEFT", r.name, "RIGHT", 10, 0)
         r.fact:SetPoint("RIGHT", b, "LEFT", -8, 0)
         -- A fact too long for its line at a large text size is left out: the name and the switch say it.
-        local room = (tonumber(view:GetWidth()) or 0) - 36 - 10 - (nameW + 2) - 10 - 8 - 76 - 8
+        local room = (tonumber(view:GetWidth()) or 0) - 32 - 13 - (nameW + 2) - 10 - 8 - 76 - 8
         r.fact:SetShown(room <= 0 or G.modernWide(r.fact) <= room)
         r.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], .55)
@@ -6459,7 +6459,7 @@ function G.refreshGuildMap()
     G.mapHeading:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
     G.mapHeading:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -top)
     if own then top = top + math.max(22, size + 12) end
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -top)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
 end
 

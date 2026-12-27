@@ -3958,7 +3958,7 @@ function G.runsLook()
         R.rule = R.pane:CreateTexture(nil, "ARTWORK")
         R.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
         R.rule:SetHeight(1)
-        R.area = scrollArea(R.pane, "UDLBlackLedgerRunsTableScroll", -29, 5)
+        R.area = scrollArea(R.pane, "UDLBlackLedgerRunsTableScroll", -29, 5, nil, 3)
         R.area:ClearAllPoints()
         R.area:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 1, -29)
         R.area:SetPoint("BOTTOMRIGHT", R.pane, "BOTTOMRIGHT", -25, 5)   -- the scroll bar stands inside the panel
