@@ -1025,7 +1025,7 @@ function G.planQuestCard(id, progress, locked)
     local right = {"|cffd8c5a7PROOF|r", safeText(q.evidence ~= "" and q.evidence or "Inner Council says what proof it needs"), "", "|cffd8c5a7GOOD TO KNOW|r"}
     right[#right+1] = oath and ("%s, the %d Favor row"):format(branch.name, q.favor) or (branch.name .. ", a Mandatory quest")
     right[#right+1] = "Counts once. Binding when Inner Council seals your Path"
-    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rankNow = G.pathRank()
     if rankNow == "Recruit" then right[#right+1] = "You are planning ahead. Proof opens at Initiate" end
     card.right = table.concat(right, "\n")
     local stub = {questId = id, treeOath = oath}
@@ -1207,7 +1207,7 @@ function G.planSave()
 end
 
 function G.planIsRecruit()
-    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rankNow = G.pathRank()
     return rankNow == "Recruit"
 end
 
@@ -2029,7 +2029,7 @@ end
 
 function refreshPlan()
     -- A recorded admission or promotion counts even before an officer changes the guild rank.
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rank = G.pathRank()
     if rank == "Initiate" or rank == "Squire" then planRank = rank end
     if planRank == "Squire" and db.mentor and mentorInput:GetText() == "" then mentorInput:SetText(db.mentor) end
     planRank = planRank or "Initiate"
@@ -2107,7 +2107,7 @@ end
 -- Readiness has gates to show an Initiate or a Squire without one.
 function G.noPathEmpty(d, screen)
     if d.path then return nil end
-    local rank = d.udlRank or myRank()
+    local rank = G.pathRank()
     if rank == "Initiate" or rank == "Squire" then
         if screen == "readiness" then return nil end
         if cards.plan and cards.plan:IsShown() then
@@ -3280,7 +3280,7 @@ end
 -- Send evidence: one function for the page's button and the main button. The draft goes once it is sent.
 function G.sendEvidence()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
-    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rankNow = G.pathRank()
     assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
     local treeOpen, why = G.gateFor(current())
     assert(treeOpen, why)

@@ -124,7 +124,7 @@ function refreshDeeds()
 end
 
 function refreshReadiness()
-    local rank = (db.path and db.path.rank) or db.udlRank or myRank()
+    local rank = (db.path and db.path.rank) or G.pathRank()
     pcall(G.readinessModern)   -- the plain page first: it stays for a member with no rank to rise to
     if rank ~= "Initiate" and rank ~= "Squire" then
         readinessHeading:SetText("Promotion Readiness")
@@ -159,7 +159,16 @@ function refreshRanks()
         return
     end
     ranksHeading:SetText(safeText(row.name) .. " - " .. row.rank .. G.ofCount(rankIndex, #rows))
-    if row.rank == "Recruit" then
+    -- 0.253.0: what is recorded already is not asked for again.
+    local ahead, since = ns.rankAhead(db, row.name, row.rank)
+    if G.rankWaiting(row.name) then
+        for _, b in ipairs({views.ranks.admit, views.ranks.promote, views.ranks.confirm}) do b:Hide() end
+        ranksDetails("This is recorded and waits for seals.\n• The Arch Lich and two Officers seal it under Seals\n• Change their guild rank after the third seal")
+    elseif ahead then
+        views.ranks.promote:Hide(); views.ranks.confirm:Hide()
+        ranksDetails(("%s since %s, with three seals.\n• Change their guild rank to %s in the guild window%s"):format(ahead, safeText(since), ahead,
+            row.rank == "Recruit" and "\n• Admit them again only if they left the guild and came back" or ""))
+    elseif row.rank == "Recruit" then
         ranksDetails("A Recruit.\n• Inner Council admits Recruits as Initiates with no requirements\n• Admitting records today as the Initiate's entry date\n• Then change their guild rank to Initiate")
     else
         local member = db.members and db.members[row.name:lower()]
@@ -626,6 +635,7 @@ function G.lsRanks(key)
             local ok, r = pcall(ns.councilReadiness, db, row.name, row.rank)
             left, act = ok and G.lsLeft(r) or "", ok and r.ready and "Promote" or "Open"
         end
+        if ns.rankAhead(db, row.name, row.rank) then left, act = "Sealed. Change the guild rank", "Open" end
         if G.rankWaiting(row.name) then left, act = "Waits for seals", "Open" end
         out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
             open = open, acts = {{act, open}}}

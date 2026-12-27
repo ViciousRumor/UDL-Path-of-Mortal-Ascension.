@@ -3667,7 +3667,7 @@ end
 
 function G.whatDoLines()
     if not (ns.whatDo and G.featureOn("whatdo")) then return {} end
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local rank = G.pathRank() or "Recruit"
     return ns.whatDo[rank] or ns.whatDo.Recruit or {}
 end
 
@@ -4047,6 +4047,10 @@ function refreshRoster()
         pcall(G.rosterBookTick, ch)
     end
     ns.applySeats(db or {}, roster, duplicates)
+    if db then
+        ns.rankMeets(db, roster)
+        if db.udlRank and myRank() == db.udlRank then db.rankMet = db.udlRank end
+    end
     G.duplicates = duplicates
     if courier then courier.pump() end
     G.refreshSoon()

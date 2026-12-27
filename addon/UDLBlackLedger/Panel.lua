@@ -1221,7 +1221,7 @@ function G.treeTooltipLines(n)
     lines[#lines+1] = {"Objectives:", ns.goldText()}
     for _, o in ipairs(q.objectives) do lines[#lines+1] = {"• " .. G.bullet(o), ns.bodyText(true)} end
     if q.evidence and q.evidence ~= "" then lines[#lines+1] = {"Evidence: " .. q.evidence, .6, .8, 1, true} end
-    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rankNow = G.pathRank()
     if rankNow == "Recruit" then lines[#lines+1] = {"Planning ahead: deed evidence opens once Inner Council admits you as an Initiate.", 1, .7, .4, true} end
     if q.category == "Elective" then
         local b = ns.branchOf(q.activity)
@@ -1301,8 +1301,24 @@ function G.notice(kind, text)
     end
 end
 
+-- 0.253.0: the screens only some ranks have. One that is open when the rank goes, or was kept from before a reload, closes.
+G.RANK_SCREENS = {examine = {Knight = true}}
+for _, key in ipairs({"council", "deeds", "ranks", "trials", "operations", "cdeeds", "orderexams", "ordermentor", "seals", "watch", "membernotes", "rosterbook", "postnotice"}) do
+    G.RANK_SCREENS[key] = {["Inner Council"] = true}
+end
+for _, key in ipairs({"chronicles", "activities", "decree", "memberrecord", "evaluation", "service"}) do
+    G.RANK_SCREENS[key] = {["Inner Council"] = true, Knight = true}
+end
+
 function refresh()
     if not db then return end
+    if G.nav and G.rankShut(G.nav.view) then
+        local title = G.titles[G.nav.view] or "That screen"
+        G.nav, activeView = {tab = "home"}, nil
+        G.apply()
+        status:SetText(title .. " is not for your guild rank")
+        return
+    end
     G.featureCardsBack()
     refreshPlan()
     refreshExamine()
@@ -1331,7 +1347,7 @@ function refresh()
     cards.deeds:SetShown(myRank() == "Inner Council")
     cards.ranks:SetShown(myRank() == "Inner Council")
     cards.trials:SetShown(myRank() == "Inner Council")
-    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rankNow = G.pathRank()
     cards.chronicle:SetShown(rankNow == "Recruit" or rankNow == "Initiate" or rankNow == "Squire" or rankNow == nil)
     cards.chronicles:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.operations:SetShown(myRank() == "Inner Council")
@@ -1379,10 +1395,10 @@ function refresh()
     local hasCampaign = next(db.campaigns or {}) ~= nil
     cards.campaign:SetShown((rankNow == "Initiate" or rankNow == "Squire") and (hasCampaign or #deedRowsWhere(function(d) return ns.sameName(d.character, me) end) > 0))
     cards.epic:SetShown(#epicRows() > 0)
-    local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council" or myRank() == "Recruit")   -- 0.204.0: a Recruit has no Path yet
+    local member = db.path ~= nil or not (rankNow == "Knight" or rankNow == "Inner Council" or rankNow == "Recruit")   -- 0.204.0: a Recruit has no Path yet
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
     cards.mentor:SetShown(#entries("asMentor") > 0)
-    cards.plan:SetShown(myRank() ~= "Knight" and myRank() ~= "Inner Council")
+    cards.plan:SetShown(rankNow ~= "Knight" and rankNow ~= "Inner Council")
     pcall(G.applyFeatureCards)
     local path = db and db.path
     local id = current()
@@ -1451,6 +1467,7 @@ G.alertLast = {}
 function G.alert(key, text, opt)
     opt = opt or {}
     if not (db and db.ui) then return nil end
+    if G.guildGone and not opt.force then return nil, "not in the guild" end
     text = G.cleanLine(text)
     local def = ns.ALERT_BY[key]
     -- 0.200.0: on the Quiet profile, a member who picked PvP reads these in chat. Any other quiet profile says nothing.
@@ -1492,7 +1509,7 @@ function G.findIndex()
     for _, s in ipairs(G.settingSections or {}) do if not (s.only and not s.only()) then items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end end
     -- 0.105.0: a switch, a tracker or an alert is changed in the result. Oaths are found too.
     for _, it in ipairs(ns.searchToggles(db.ui, G.TRACKERS or {}, G.shapeTrackersShown())) do items[#items+1] = it end
-    local rankNow = db.path and db.path.rank or ((db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or nil
+    local rankNow = db.path and db.path.rank or ({Initiate = "Initiate", Squire = "Squire"})[G.pathRank() or ""]
     for _, it in ipairs(ns.searchOaths(rankNow)) do items[#items+1] = it end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
     for _, w in ipairs(ns.WORDS or {}) do if not ns.aboutPractice(w[3]) or G.practiceSeen() then items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end end
@@ -5944,8 +5961,13 @@ views.ranks.admit = action(views.ranks, 288, 160, "Admit as Initiate", function(
     assert(row and row.rank == "Recruit", "Choose a Recruit")
     assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
     sendRankRecord(ns.buildAdmission({character = row.name, reviewer = me, reference = G.refText(rankReference, row.name)}), row.name)
-    return safeText(row.name) .. " admitted. Now change their guild rank to Initiate."
+    return G.rankSaid(row.name, "Initiate")
 end)
+-- 0.253.0: a record that still waits for seals admits nobody, so the guild rank is not to be changed yet.
+function G.rankSaid(name, rank)
+    if G.rankWaiting(name) then return safeText(name) .. " to " .. rank .. " waits for seals. Change their guild rank after the third seal." end
+    return safeText(name) .. " is " .. (rank == "Initiate" and "an " or "a ") .. rank .. ". Now change their guild rank in the guild window."
+end
 -- 0.228.0: true while an admission or promotion of this member still waits for seals, so it is not recorded twice.
 function G.rankWaiting(name)
     for _, row in ipairs(ns.pendingSeals(db)) do
@@ -5965,7 +5987,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
         reference = G.refText(rankReference, row.name)}), row.name, mentor)
-    return safeText(row.name) .. " promoted to " .. ns.NEXT_RANK[row.rank] .. ". Now change their guild rank in the roster."
+    return G.rankSaid(row.name, ns.NEXT_RANK[row.rank])
 end)
 
 -- Epic Quest actions (Mentor and Squire)
@@ -6067,7 +6089,7 @@ action(views.chronicle, 0, 150, "Add week's log", function()
 end)
 action(views.chronicle, 154, 100, "Publish", function()
     assert(courier, "Not ready yet. Try again in a moment.")
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local rank = G.pathRank() or "Recruit"
     local week = ns.chronicleWeek()
     if G.featureOn("autoreport") then db.chronicleLog = ns.weekLogSummary(db) end
     local json = ns.buildChronicle({character = me, rank = rank, week = week, text = chronicleEditor:GetText(), log = db.chronicleLog})
@@ -6091,7 +6113,7 @@ end)
 action(views.chronicle, 472, 136, "Copy for Discord", function()
     local week = ns.chronicleWeek()
     local published = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local rank = G.pathRank() or "Recruit"
     local text = chronicleEditor:GetText()
     local log = db.chronicleLog or (published and published.log) or ""
     G.exportParts = ns.chronicleForBoard({character = me, rank = rank, week = week, text = text, log = log})
@@ -8130,6 +8152,8 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     word = word:lower()
     if word == "practice" and not (G.canPractice and G.canPractice()) then word = "" end   -- to a member it is no command at all
     if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" and word ~= "oracle" and not G.SLASH_KEEPS[word] then rest = rest:lower() end
+    -- 0.253.0: outside the guild no command runs. Check still does.
+    if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return "locked" end
     if word ~= "" and G.slash and G.slash[word] then return G.undoRun(word, function() return G.slash[word](rest) end, "slash") end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end

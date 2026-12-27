@@ -1072,7 +1072,7 @@ function G.inBattleground()
     return inside and kind == "pvp" or false
 end
 
-function G.huntRank() return (db and (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or (roster[me] and roster[me].rank) end
+function G.huntRank() return db and G.pathRank() or nil end
 
 function G.onHuntKill()
     if not (db and G.inBattleground() and ns.huntLive()) then return end
@@ -3805,7 +3805,7 @@ end
 function G.oathFound()
     if G.pfSample then return G.pfSample.oath end
     if not (db and me and G.featureOn("oathfind")) then return nil end
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rank = G.pathRank()
     if rank ~= "Initiate" and rank ~= "Squire" then return nil end
     local skip, done = G.ofSkip()
     return (ns.oathFindToday(db, rank, G.serverNow(), G.today(), skip, done))
@@ -6487,6 +6487,7 @@ function G.practiceTalk()
         G.recruitTab = "interested"
         if step == "whisper" then
             b.people, b.asked = {}, {}
+            roster.Krag, roster.Wulfgar = nil, nil   -- 0.253.0: a second walk meets them as strangers again
             ns.adBook(db).last = now
             G.talkHeard("Krag", "Warrior")
             line = "Krag, a stranger, whispered you after your ad. The box asks once: add them to Interested?"

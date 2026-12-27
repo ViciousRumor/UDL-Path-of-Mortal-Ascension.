@@ -144,7 +144,7 @@ end
 -- Oaths on your Path with proof saved this week and not sent, or with more proof asked for.
 function G.waitProofs(out)
     if not (db.path and G.featureOn("prooflines")) then return end
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    local rank = G.pathRank()
     if rank == "Recruit" then return end
     local fresh, n = {}, 0
     for _, r in ipairs(ns.proofs(db)) do if r.questId and r.state == "Captured" and time() - (r.at or 0) < ns.WAIT_PROOF then fresh[r.questId] = true end end
@@ -391,7 +391,7 @@ function G.waitActs(out)
     end
 end
 function G.waitReport(out)
-    if not (G.featureOn("reportline") and db.udlRank == "Squire") or not (G.reportNow or ns.reportDue(time())) then return end
+    if not (G.featureOn("reportline") and G.pathRank() == "Squire") or not (G.reportNow or ns.reportDue(time())) then return end
     local c = db.chronicles and db.chronicles[ns.chronicleKey(me, ns.chronicleWeek())]
     if not (c and c.delivery) then out[#out+1] = {"Progress Report: not sent", "gold", "view:chronicle", "Open", tip = "Add one line and publish"} end
 end
@@ -445,7 +445,7 @@ end
 -- The Oath that needs you: more proof asked for first, then proof to send, then one still to do.
 function G.nextOath()
     local best, at
-    for _, id in ipairs(db.path and db.path.quests or {}) do
+    for _, id in ipairs((G.walkedPath() or {}).quests or {}) do
         local n = ns.catalog[id] and ({["Revision asked"] = 1, ["Proof taken"] = 2, ["Open"] = 3, ["Rejected"] = 4})[G.deedStateOf(id)]
         if n and (not at or n < at) then best, at = ns.catalog[id].name, n end
     end
