@@ -6687,6 +6687,126 @@ do
     unV(); unM()
 end
 
+-- 0.253.0, every button and command pressed: a command says what it did, and only what it did.
+do
+    local V, vns, env = vigil.ns.panel, vigil.ns, vigil.env
+    local vdb = vns.panelEnv.db
+    local function slash(text) local n = #env.printed; env.SlashCmdList.UDLBLACKLEDGER(text); return table.concat(env.printed, "\n", n + 1) end
+    local keptScale, keptLock, keptDnd, keptUnder = vdb.ui.scale, V.trackerUi().trackerLocked, vdb.ui.dndUntil, vdb.ui.quietUnder
+    -- A note.
+    check(slash("note Nobodyhere"):find("no note on Nobodyhere", 1, true), "a note that is not there is not said to be removed")
+    check(slash("note xyzzy Camps Durotar"):find("note saved on xyzzy", 1, true) and vns.enemyNote(vdb, "Xyzzy") == "Camps Durotar", "a note typed in small letters is the same enemy's")
+    check(slash("note XYZZY Fled twice"):find("note saved", 1, true) and vns.enemyNote(vdb, "Xyzzy") == "Fled twice" and vns.enemyNote(vdb, "xyzzy") == "Fled twice", "and is written over, not doubled")
+    check(slash("note Xyzzy"):find("note on Xyzzy removed", 1, true) and vns.enemyNote(vdb, "xyzzy") == nil, "one that is there is removed")
+    V.kosName:SetText("Nobodyhere")
+    local ok, why = pcall(V.saveEnemyNote)
+    check(not ok and why:find("There is no note on Nobodyhere", 1, true), "the screen's button says so too")
+    V.kosName:SetText("")
+    -- The scale.
+    vdb.ui.scale = 1
+    check(slash("scale"):find("like /bl scale 1.2. It is 1 now.", 1, true) and vdb.ui.scale == 1, "scale alone tells the scale")
+    check(slash("scale 0.8"):find("scale is 0.8.", 1, true) and vdb.ui.scale == 0.8, "a number sets it and says so")
+    check(slash("scale 5"):find("scale is 2.", 1, true) and vdb.ui.scale == 2, "too large a number gives the largest")
+    vdb.ui.scale = keptScale; V.layout()
+    -- On and off mean on and off.
+    vdb.ui.dndUntil = nil
+    check(slash("dnd off"):find("Alerts are back on", 1, true) and vdb.ui.dndUntil == nil, "dnd off never mutes")
+    slash("dnd on"); slash("dnd on")
+    check(vdb.ui.dndUntil ~= nil, "dnd on twice stays on")
+    slash("dnd")
+    check(vdb.ui.dndUntil == nil, "dnd alone switches")
+    V.trackerUi().trackerLocked = false
+    check(slash("lock off"):find("trackers unlocked", 1, true) and V.trackerUi().trackerLocked == false, "lock off never locks")
+    slash("lock on"); slash("lock on")
+    check(V.trackerUi().trackerLocked == true, "lock on twice stays locked")
+    vdb.ui.dndUntil, V.trackerUi().trackerLocked = keptDnd, keptLock
+    local oldMine, oldMark, oldOut, did = V.ldMyCamp, V.ldCampMark, V.ldCampOut, {}
+    V.ldCampMark, V.ldCampOut = function() did[#did+1] = "mark"; return "marked" end, function() did[#did+1] = "out"; return "out" end
+    V.ldMyCamp = function() return nil end
+    check(slash("campfire off"):find("You marked no campfire", 1, true) and #did == 0, "campfire off marks none")
+    slash("campfire on")
+    V.ldMyCamp = function() return {name = "Vigil"} end
+    check(slash("campfire on"):find("Your campfire is marked already", 1, true) and #did == 1 and did[1] == "mark", "campfire on takes none off")
+    slash("campfire off")
+    check(#did == 2 and did[2] == "out", "campfire off takes it off")
+    V.ldMyCamp, V.ldCampMark, V.ldCampOut = oldMine, oldMark, oldOut
+    -- A quiet night's list.
+    local oldAlone = V.ldAlone
+    vns.setFeature(vdb.ui, "quietnight", true)
+    V.ldAlone = function() return {{text = "Whisper: Lay eyes on 3 enemies."}, {text = "Fish"}} end
+    check(slash("quiet"):find("Alone you could: 1. Whisper: Lay eyes on 3 enemies. 2. Fish", 1, true), "its lines end in one period")
+    V.ldAlone, vdb.ui.quietUnder = oldAlone, keptUnder
+    -- Interested: a player's name, as it was typed.
+    local R = rumor.ns.panel
+    local function rslash(text) local n = #rumor.env.printed; rumor.env.SlashCmdList.UDLBLACKLEDGER(text); return table.concat(rumor.env.printed, "\n", n + 1) end
+    local oldPut, put = R.talkPut, nil
+    R.talkPut = function(e) put = e; return e end
+    for _, w in ipairs({"5", "%s", "Bad:Name"}) do check(rslash("interested " .. w):find("A player's name has letters only", 1, true) and not put, "not a name: " .. w) end
+    check(rslash("interested Newface"):find("Newface is on Interested", 1, true) and put.name == "Newface", "the name keeps its capital")
+    R.talkPut, R.talkPick = oldPut, nil
+    rumor.ns.talkBook(rumor.ns.panelEnv.db).asked.newface = nil
+    -- Back never leads to the screen it is pressed on.
+    if not env.UDLBlackLedgerFrame.shown then slash("") end
+    V.openView("daily")
+    V.history[#V.history+1] = {tab = V.nav.tab, view = "lfg"}
+    V.history[#V.history+1] = {tab = V.nav.tab, view = "daily"}
+    V.goBack()
+    check(V.nav.view == "lfg", "Back leaves the open screen at the first press")
+    -- What a screen opened leaves with it, and with the window.
+    local win = env.UDLBlackLedgerFrame
+    local function both() V.pickList("Sample pick", "One of two", {"One", "Two"}, nil, function() end); V.exportParts = {"text"}; V.showExport(1) end
+    both()
+    check(V.boxIs("pick") and V.box.shown and V.exportPop.shown, "a list of choices and the copy box are open")
+    V.apply()
+    check(V.box.shown and V.exportPop.shown, "drawing the same screen again keeps them")
+    V.openView("daily")
+    check(not V.box.shown and not V.exportPop.shown, "another screen closes both")
+    both()
+    win:Hide()
+    if win.scripts.OnHide and V.box.shown then win.scripts.OnHide(win) end
+    check(not V.box.shown and not V.exportPop.shown, "closing the window closes both")
+    V.pveBox({key = "sampleown", title = "Own", line = "Own", rows = function() return {{"A line"}} end})
+    V.leavePlace()
+    check(V.box.shown, "a box with a life of its own stays")
+    V.boxHide()
+    -- A command that opens something in the window opens the window.
+    for _, w in ipairs({"setup copy", "alert", "guide"}) do
+        win:Hide(); slash(w)
+        check(win.shown, "/bl " .. w .. " opens the window")
+    end
+    check(V.nav.view == "handbook", "the guide is the open screen")
+    V.exportPop:Hide()
+    -- A sign-up posted twice in one second: one goes out, and the answer is words.
+    local board, sentOut, oldCast = vns.premades(vdb), 0, vns.panelEnv.courier.broadcast
+    local had = {}
+    for id in pairs(board) do had[id] = true end
+    vns.setFeature(vdb.ui, "premades", true)
+    vns.panelEnv.courier.broadcast = function() sentOut = sentOut + 1 end
+    local pok, pwhy = pcall(V.premadePost, "Alterac Valley 20")
+    local pok2, pwhy2 = pcall(V.premadePost, "Alterac Valley 20")
+    vns.panelEnv.courier.broadcast = oldCast
+    check(pok and not pok2 and sentOut == 1 and tostring(pwhy2):find("You just posted a sign-up", 1, true), "a second click posts nothing and says so: " .. tostring(pwhy) .. " / " .. tostring(pwhy2))
+    for id in pairs(board) do if not had[id] then board[id] = nil end end
+    -- The splash with every line off says why it does not show.
+    local oldLines = vns.splashLines
+    vns.splashLines = function() return {} end
+    V.openTab("settings"); V.refreshSettings()
+    local function find(f, words) if rawget(f, "text") == words and f.scripts.OnClick then return f end for _, k in ipairs(rawget(f, "kids") or {}) do local x = find(k, words); if x then return x end end end
+    local sb = find(win, "Show the splash")
+    if sb then sb.scripts.OnClick(sb) end
+    check(sb and tostring(vns.panelEnv.status.text):find("Every line of the splash is turned off", 1, true), "Show the splash says why nothing shows: " .. tostring(sb and vns.panelEnv.status.text))
+    vns.splashLines = oldLines
+    -- An empty box never proposes to remove a Gatekeeper nobody named.
+    local rdb, rns = rumor.ns.panelEnv.db, rumor.ns
+    local keptGate, oldName = rdb.gatekeeper, rns.gatekeeperName
+    if not R.gateBox then rns.setFeature(rdb.ui, "concerns", true); R.openView("watch"); R.watchGate() end
+    rns.gatekeeperName = function() return nil end
+    R.gateBox:SetText("")
+    local gok, gwhy = pcall(R.gatekeeperPropose)
+    check(not gok and tostring(gwhy):find("Nobody is Gatekeeper. Write a member's name first", 1, true), "an empty box with no Gatekeeper proposes nothing: " .. tostring(gwhy))
+    rns.gatekeeperName, rdb.gatekeeper = oldName, keptGate
+end
+
 do
     -- Ease (0.96.0): What should I do now, search, the tour, the login line, hover help, key bindings, WeakAuras, the display bar,
     -- AtlasLoot, the shopping list and chat links.

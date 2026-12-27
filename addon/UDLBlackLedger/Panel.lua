@@ -7397,6 +7397,7 @@ end
 G.stOldApply = G.apply
 function G.apply()
     pcall(G.stSync, true)
+    pcall(G.placeChanged)
     local r = G.stOldApply()
     if ns.stream.on then pcall(G.stWalk, frame) end
     pcall(G.stCover)
@@ -7802,7 +7803,7 @@ G.cards = cards
 G.views = views
 
 frame:SetScript("OnShow", function() if not G.opening then G.layout() end; pcall(G.refreshMiniBar) end)
-frame:HookScript("OnHide", function() pcall(G.refreshMiniBar) end)
+frame:HookScript("OnHide", function() pcall(G.refreshMiniBar); pcall(G.leavePlace) end)
 UIParent:HookScript("OnSizeChanged", function()
     if frame:IsShown() then G.layout() end
 end)
@@ -8155,7 +8156,7 @@ _G.SLASH_UDLBLACKLEDGER1 = "/blackledger"
 _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
 -- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
-G.SLASH_KEEPS = {want = true, raidloot = true, job = true}
+G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true}
 SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")

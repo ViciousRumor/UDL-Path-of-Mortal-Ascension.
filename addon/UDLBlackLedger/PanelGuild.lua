@@ -2568,7 +2568,8 @@ function G.premadeSend(kind, t)
     local now = G.serverNow()
     local json = ns.buildPremade(kind, me, t, now)
     local k, why = ns.receivePremade(db, json, ns.decode(json), me, roster, now)
-    assert(k and k ~= "premade-old", why or "Not saved. Try again in a moment.")
+    assert(k ~= "premade-old", "You just posted a sign-up")   -- 0.253.0: a second click showed the sign-up's inner number
+    assert(k, why or "Not saved. Try again in a moment.")
     courier.broadcast(json)
     if G.nav and G.nav.view == "lfg" then pcall(refresh) end
     return k
@@ -2720,6 +2721,7 @@ function G.muCmd(word, rest)
         return n == 0 and "No guildmate with the Black Ledger is online to ask" or ("Asked %d guildmate%s for what you missed"):format(n, n == 1 and "" or "s")
     end
     local sub, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    sub = sub:lower()
     if sub == "invite" then return G.premadeInvite() end
     if sub == "cancel" then local p = assert(G.premadeMine(), "You lead no sign-up"); G.premadeSend("cancel", {id = p.id}); return "Sign-up cancelled" end
     if sub == "join" or sub == "leave" then
@@ -3297,6 +3299,19 @@ end
 
 function G.closePopups(except)
     for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu, G.memberMenu}) do if f and f ~= except then f:Hide() end end
+end
+
+-- 0.253.0: what a screen opened leaves with it: its menus, its list of choices and the copy box. They stayed over the next
+-- screen, and a list of choices stayed after the window closed. Boxes with a life of their own (key other than pick) stay.
+function G.leavePlace()
+    G.closePopups()
+    if G.exportPop then G.exportPop:Hide() end
+    if G.boxHide then G.boxHide("pick") end
+end
+function G.placeChanged()
+    local at = G.nav and (tostring(G.nav.tab) .. "/" .. tostring(G.nav.view)) or ""
+    if G.placeNow and G.placeNow ~= at then G.leavePlace() end
+    G.placeNow = at
 end
 
 function G.dateLabel(text)
@@ -4975,6 +4990,7 @@ function G.talkAdd(name, how, class, level)
     assert(G.talkOn(), "Only recruiters keep the Interested list")
     name = ns.shortName(ns.adTrim(name))
     assert(name ~= "" and not name:find("%s"), "Write the player's name first")
+    assert(not name:find("[%d%p]"), "A player's name has letters only")
     assert(not G.inGuild(name), name .. " is already in the guild")
     local old = G.talkGet(name)
     assert(not old, old and name .. " is already on the list: " .. old.status or "")
