@@ -325,7 +325,7 @@ function ns.gamesSample(db, now, me)
     local week = ns.mondayWeek(now)
     g.oracle = {
         s1 = {id = "s1", by = "Grave", type = "bane", subject = "Kethrak", text = "Will Kethrak fall this week?", at = now - 3600, closes = now + 3 * 86400,
-            stakes = {Morth = {side = "yes", souls = 25, mult = 180, at = now - 3000}, Bone = {side = "no", souls = 10, mult = 250, at = now - 2000}}},
+            stakes = {Morth = {side = "yes", souls = 20, mult = 150, at = now - 3000}, Bone = {side = "no", souls = 10, mult = 120, at = now - 2000}}},
         s2 = {id = "s2", by = "Grave", type = "ask", subject = "Was Tarren Mill the best guild fight this week?", text = "Was Tarren Mill the best guild fight this week?",
             at = now - 4 * 86400, closes = now - 86400, stakes = {[short(me)] = {side = "yes", souls = 10, mult = 200, at = now - 3 * 86400, paid = true}},
             result = "yes", sealedBy = "Grave", sealedAt = now - 86400},
