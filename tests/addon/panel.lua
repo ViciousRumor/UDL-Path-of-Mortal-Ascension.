@@ -17178,6 +17178,7 @@ do
     env.C_DateAndTime.GetCurrentCalendarTime = function() asked = asked + 1; return {year = 2026, month = 12, monthDay = 11, hour = 20, minute = minute} end
     G.keptOne, G.keptBad = function() said[#said+1] = G.realmNow() end, function() error("a scan that fails") end
     G.SCANS = {"keptOne", "keptOne", "keptBad"}
+    G.refreshDue = nil   -- a redraw left waiting by an earlier check would read the clock too
     G.scanTick(); minute = 1; G.scanTick(); minute = 2
     check(table.concat(said, ",") == "2026-12-11 20:00,2026-12-11 20:00,2026-12-11 20:01,2026-12-11 20:01" and asked == 2, "one answer for each scan: " .. table.concat(said, ",") .. " asked " .. asked)
     check(G.realmNow() == "2026-12-11 20:02", "after a scan the clock is read again")
