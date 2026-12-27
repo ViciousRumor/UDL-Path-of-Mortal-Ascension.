@@ -9660,7 +9660,7 @@ function G.soulsModern()
         right[rows[1]] = ("%d of %d min"):format(math.floor(passed / 60), math.floor(ns.HUNGER_LENGTH / 60))
         G.soulsBarOn = passed / ns.HUNGER_LENGTH
     else
-        rows[1] = "Myrkul's Hunger rests. It wakes four times a day for 20 minutes. " .. G.hungerNext(server) .. "."
+        rows[1] = "Myrkul's Hunger rests. It wakes four times a day for 20 minutes. " .. G.hungerNext(server):gsub("%.$", "") .. "."
     end
     if G.haulOn() then
         rows[#rows+1] = ""
