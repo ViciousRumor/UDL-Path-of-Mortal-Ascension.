@@ -2468,7 +2468,13 @@ function G.onSystemLine(text)
     local t = G.myTourney(true)
     local m = G.openMatch(t)
     if m and ((ns.sameName(m.a, winner) and ns.sameName(m.b, loser)) or (ns.sameName(m.b, winner) and ns.sameName(m.a, loser))) then
-        G.alert("tourney", ("%s beat %s. Confirm with Won: %s on Duel Grounds"):format(winner, loser, winner), {subject = m.id})
+        -- 0.253.0: in a best of 3 the first win does not decide the match.
+        local key, by = t.id .. m.id .. m.a .. m.b, ns.sameName(m.a, winner) and m.a or m.b
+        G.cupWins = G.cupWins or {}
+        local wins = G.cupWins[key] or {}
+        G.cupWins[key] = wins
+        wins[by] = (wins[by] or 0) + 1
+        G.alert("tourney", (t.bestOf == 3 and wins[by] < 2 and "%s beat %s. Best of 3: 2 wins decide the match" or "%s beat %s. Confirm with Won: %s on Duel Grounds"):format(winner, loser, winner), {subject = m.id})
     end
 end
 

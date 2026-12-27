@@ -2538,9 +2538,11 @@ end
 
 -- Your last drill and who attended, from the Calendar's attendance.
 function G.lastDrill()
-    local best
+    local best, now = nil, G.realmNow()
     for _, e in pairs(db.events or {}) do
-        if e.kind == "Drill" and ns.sameName(e.organizer, me) and (not best or tostring(e.startsAt or "") > tostring(best.startsAt or "")) then best = e end
+        -- 0.253.0: not one to come, nor one that was cancelled.
+        local held = not e.cancelled and (tostring(e.startsAt or "") <= now or (db.attendance or {})[e.id] ~= nil)
+        if held and e.kind == "Drill" and ns.sameName(e.organizer, me) and (not best or tostring(e.startsAt or "") > tostring(best.startsAt or "")) then best = e end
     end
     if not best then return nil, {} end
     local who = {}

@@ -2353,7 +2353,17 @@ end
 function G.myTourney(org)
     local best
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+        if t.state ~= "Done" and not ns.tourneyOld(t, time()) and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+    end
+    return best
+end
+-- The newest tournament with open sign-ups that you are in, or are not in yet.
+function G.cupOpen(joined)
+    local best
+    for _, t in pairs(ns.tourneys(db)) do
+        local listed = false
+        for _, f in ipairs(t.fighters) do listed = listed or ns.sameName(f, me) end
+        if t.state == "Sign-ups" and listed == joined and not ns.tourneyOld(t, time()) and (not best or t.at > best.at) then best = t end
     end
     return best
 end
@@ -2374,7 +2384,7 @@ function G.refreshDuels()
     rows[#rows+1] = "Tournaments:"
     local any = false
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" or (t.at or 0) > now - 7 * 86400 then
+        if t.state ~= "Done" and not ns.tourneyOld(t, now) or (t.at or 0) > now - 7 * 86400 then
             any = true
             for _, l in ipairs(ns.tourneyLines(t)) do rows[#rows+1] = "  " .. safeText(l) end
         end
@@ -5265,7 +5275,8 @@ end
 function G.onBattle(kind, id)
     local b = ns.battles(db)[id]
     if not b or not G.battleOn() then return end
-    if kind == "battle" and not ns.sameName(b.by, me) and b.start > G.serverNow() then
+    if kind == "battle" and b.start > G.serverNow() then
+        if b.status == "Challenge" and ns.sameName(b.by, me) then return G.battleDraw() end
         if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, b.when .. G.ownText(b.when)))
         elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, b.when .. G.ownText(b.when)), {subject = b.id})
         else G.notice("guild", ("Black Ledger: the guild battle with <%s> is called off."):format(b.guild)) end
@@ -7489,8 +7500,13 @@ function G.qpTick()
         G.qpSayAt, G.qpOffAt = nil, nil
         G.qpDraw()
     end
+    -- 0.253.0: after a reload the wait is told on. One that nobody was told of for 20 minutes is over.
+    if b.mine and not G.qpSayAt then
+        if now - (b.mine.said or b.mine.since) > ns.QUEUE_KEEP then b.mine = nil; G.qpDraw() else G.qpSayAt = time() end
+    end
     if G.qpSayAt and time() >= G.qpSayAt then
         G.qpSayAt = b.mine and time() + ns.QUEUE_AGAIN or nil
+        if b.mine then b.mine.said = now end
         if b.mine and not b.private then G.qpSend("wait", b.mine) elseif G.qpOffAt then G.qpSend("off") end
         G.qpOffAt = nil
     end
@@ -7579,14 +7595,16 @@ function G.qpOwnRow()
     if not mine and G.groupSize() > 0 then return nil end
     return {mine and ("You wait alone for %s. Select to change it"):format(mine.bg) or ns.queueBook(G.qpDb()).last and ("Waiting alone again? Select for %s"):format(ns.queueBook(G.qpDb()).last) or "Waiting alone for a battleground? Select to say which", nil, "qpset:"}
 end
+-- Hidden takes your wait back from the guild. Shared again tells it at once.
+function G.qpHide()
+    local b = ns.queueBook(db)
+    if not b.private and b.mine then G.qpSend("off") end
+    b.private = not b.private or nil
+    if b.mine then G.qpSayAt = time() end
+    G.qpDraw()
+end
 function G.qpSettings()
-    G.settingChoice("Queue partner", "Shared", function()
-        local b = ns.queueBook(db)
-        if not b.private and b.mine then G.qpSend("off") end
-        b.private = not b.private or nil
-        if b.mine then G.qpSayAt = time() end
-        G.qpDraw()
-    end, function() return "Members waiting alone for the same battleground hear of each other", ns.queueBook(db).private and "Hidden" or "Shared" end)
+    G.settingChoice("Queue partner", "Shared", G.qpHide, function() return "Members waiting alone for the same battleground hear of each other", ns.queueBook(db).private and "Hidden" or "Shared" end)
 end
 function G.qpCmd(rest)
     local word = tostring(rest or ""):lower():match("^%s*(.-)%s*$")
@@ -7597,8 +7615,7 @@ function G.qpCmd(rest)
     end
     if word == "off" then return G.qpSet(nil) end
     if word == "hide" then
-        ns.queueBook(db).private = not ns.queueBook(db).private or nil
-        G.qpSend("off"); G.qpDraw()
+        G.qpHide()
         return ns.queueBook(db).private and "Your queue is hidden, and you hear of nobody" or "Guildmates waiting for the same battleground are told"
     end
     return G.qpSet(assert(ns.queueGround(word), "Say warsong, arathi, alterac, hide or off"))

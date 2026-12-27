@@ -15935,6 +15935,126 @@ do
     G.vwSample, G.qpSample = nil, nil
     check(G.moreCheckLine():find("by hand", 1, true), "a line in the check")
 end
+do
+    -- 0.253.0: battlegrounds and organized PvP, read line by line.
+    local function pe(c) return c.ns.panelEnv, c.ns.panelEnv.G, c.env.UDLBlackLedgerCharDB end
+    local ve, VG, vdb = pe(vigil)
+    local me2, MG, mdb = pe(morth)
+    local re, RG, rdb = pe(rumor)
+    local ns = vigil.ns
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        kept[c] = {d.tourneys, d.warbands, d.queue, d.guildBattles, d.events, d.attendance, c.env.game.kind, c.env.game.inInstance, c.ns.panelEnv.G.alert, c.ns.panelEnv.G.groupSize, c.ns.panelEnv.G.qpSayAt}
+        d.tourneys, d.warbands, d.queue, d.guildBattles = nil, nil, nil, nil
+        c.env.game.kind, c.env.game.inInstance = "none", false
+        for _, k in ipairs({"duels", "warbands", "queuepartner", "guildbattles"}) do ns.setFeature(d.ui, k, true) end
+    end
+    local heard = {}
+    VG.alert = function(key, t) heard[#heard+1] = key .. ": " .. t end
+    MG.alert, RG.alert = VG.alert, VG.alert
+    local R = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Grave = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local now = clock
+
+    -- Queue partner: the wait goes on after a reload, and Shared tells it again.
+    VG.groupSize = function() return 0 end
+    local sent, cast = {}, ve.courier.broadcast
+    ve.courier.broadcast = function(json) local r = ns.decode(json); if r.schema == "udl.queue-wait" then sent[#sent+1] = r.kind end end
+    VG.qpSet("Warsong Gulch"); VG.qpSayAt = 0; VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "you say that you wait: " .. table.concat(sent, ","))
+    VG.qpSayAt = nil; clock = clock + 60; VG.qpTick()
+    check(table.concat(sent, ",") == "wait,wait" and vdb.queue.mine, "after a reload the wait is told on")
+    sent = {}; VG.qpCmd("hide"); VG.qpTick()
+    check(table.concat(sent, ",") == "off" and vdb.queue.private, "hidden: taken back")
+    sent = {}; check(VG.qpCmd("hide"):find("are told", 1, true), "shared again"); VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "shared again is told at once: " .. table.concat(sent, ","))
+    sent = {}; VG.qpSayAt = nil; clock = clock + ns.QUEUE_KEEP + 1; VG.qpTick()
+    check(#sent == 0 and not vdb.queue.mine, "a wait nobody was told of for 20 minutes is over")
+    ve.courier.broadcast = cast
+
+    -- Warbands: the waiting list.
+    local full = ns.decode(ns.buildWarband("Morth", "Night Fangs", "Any", 5, 0, clock))
+    ns.receiveWarband(vdb, full, "Morth", R, clock)
+    local w = vdb.warbands[full.id]
+    for i = 1, 4 do w.members[#w.members+1] = {name = "Mate" .. i, role = "Damage"} end
+    VG.openView("battlegrounds")
+    local join, leave = VG.wbWidgets[9], VG.wbWidgets[10]
+    check(join.shown and not leave.shown, "you may join")
+    join:GetScript("OnClick")(join)
+    check(#w.waiting == 1 and ve.status:GetText():find("full. You are on its waiting list", 1, true), "a full warband says that you wait: " .. tostring(ve.status:GetText()))
+    ns.receiveWarband(vdb, ns.decode(ns.buildWarbandMove("Bone", w.id, "join", "Damage", clock)), "Bone", R, clock)
+    join:GetScript("OnClick")(join)
+    check(w.waiting[1].name == "Vigil" and w.waiting[2].name == "Bone", "a second Join keeps your place")
+    check(leave.shown, "you can leave the waiting list")
+    leave:GetScript("OnClick")(leave)
+    check(#w.waiting == 1 and w.waiting[1].name == "Bone" and #w.members == 5, "and you are off it")
+
+    -- Tournaments.
+    local function cup(name, at, state, fighters)
+        local id = "TR-morth-" .. name
+        vdb.tourneys = vdb.tourneys or {}
+        vdb.tourneys[id] = {id = id, organizer = "Morth", name = name, format = "single", bestOf = 1, rule = "", place = "", at = at, fighters = fighters, losses = {}, rounds = {}, state = state}
+        return vdb.tourneys[id]
+    end
+    cup("Old", clock - 30, "Sign-ups", {"Vigil"}); cup("New", clock, "Sign-ups", {"Bone"})
+    VG.openView("duels")
+    check(VG.dgJoin.shown and VG.dgQuit.shown, "you may sign up for one and out of another")
+    VG.dgQuit:GetScript("OnClick")(VG.dgQuit)
+    check(#vdb.tourneys["TR-morth-Old"].fighters == 0 and #vdb.tourneys["TR-morth-New"].fighters == 1 and not VG.dgQuit.shown, "Sign out takes you out of the one you are in")
+    vdb.tourneys["TR-morth-New"].state = "Running"; vdb.tourneys["TR-morth-New"].rounds = {{{id = "1-1", a = "Bone", b = "Rumor"}}}
+    VG.refreshDuels(); check(VG.dgJoin.shown and VG.cupOpen(false).name == "Old", "a newer one that runs does not hide the sign-up of another")
+    local old = ns.copyTable(vdb.tourneys["TR-morth-Old"])
+    mdb.tourneys = {[old.id] = old}
+    check(MG.myTourney(true) == old, "its organizer has it open"); old.at = clock - ns.TOURNEY_KEEP
+    check(MG.myTourney(true) == nil, "after 14 days it is over, and the organizer can post the next")
+    -- Three fighters left: one match and a bye are no final.
+    local three = cup("Cup", clock, "Running", {"Vigil", "Bone", "Rumor"}); three.rounds[1] = ns.tourneyPair(three)
+    heard = {}; VG.announced = VG.announced or {}
+    VG.warReceived("tourney-move", three.id)
+    check(#heard == 1 and heard[1]:find("^tourney: Semi%-final: Vigil vs Bone"), "with a bye it is a semi-final: " .. tostring(heard[1]))
+    -- Two champions in one season, one name inside the other.
+    local info = ns.seasonInfo(vdb, ns.season(clock).n)
+    local had = info.champions; info.champions = {"Bone (Cup 2)"}
+    three.state, three.champion = "Done", "Rumor"; VG.warReceived("tourney-move", three.id); VG.warReceived("tourney-move", three.id)
+    check(table.concat(info.champions, ";") == "Bone (Cup 2);Rumor (Cup)", "each champion once: " .. table.concat(info.champions, ";"))
+    info.champions = had
+    -- The organizer hears of a duel. In a best of 3 one win decides nothing.
+    local best = {id = "TR-morth-9", organizer = "Morth", name = "Best", format = "single", bestOf = 3, rule = "", place = "", at = clock, fighters = {"Vigil", "Bone"}, losses = {}, rounds = {{{id = "1-1", a = "Vigil", b = "Bone"}}}, state = "Running"}
+    mdb.tourneys = {[best.id] = best}; heard = {}
+    MG.onSystemLine("Vigil has defeated Bone in a duel"); MG.onSystemLine("Bone has defeated Vigil in a duel"); MG.onSystemLine("Vigil has defeated Bone in a duel")
+    check(table.concat(heard, ";") == "tourney: Vigil beat Bone. Best of 3: 2 wins decide the match;tourney: Bone beat Vigil. Best of 3: 2 wins decide the match;tourney: Vigil beat Bone. Confirm with Won: Vigil on Duel Grounds", "two wins decide: " .. table.concat(heard, ";"))
+    -- The drill note goes to the last drill that was held.
+    mdb.events = {a = {id = "a", kind = "Drill", organizer = "Morth", startsAt = "2020-01-01 20:00"}, b = {id = "b", kind = "Drill", organizer = "Morth", startsAt = "2020-01-02 20:00", cancelled = true},
+        c = {id = "c", kind = "Drill", organizer = "Morth", startsAt = "2099-01-01 20:00"}}
+    mdb.attendance = {a = {names = {"Vigil"}}}
+    local e, who = MG.lastDrill()
+    check(e and e.id == "a" and who[1] == "Vigil", "not one to come and not a cancelled one: " .. tostring(e and e.id))
+
+    -- Guild battles: called off is the last word in either order, and the writer hears the answer.
+    local b = {id = "gb-1-x", by = "Rumor", guild = "Silver Oath", zone = "Ashenvale", map = 0, x = 0, y = 0, radius = 0, when = "2099-01-02 20:00", start = clock + 5000, minutes = 60, team = 10, rules = "", status = "Challenge", at = clock}
+    local yes, off = ns.copyTable(b), ns.copyTable(b)
+    yes.status, yes.accepter, yes.at, off.status, off.at = "Accepted", "Grave", clock + 9, "Off", clock + 5
+    for _, order in ipairs({{yes, off}, {off, yes}}) do
+        local d = {}
+        ns.receiveBattle(d, ns.decode(ns.buildBattle(b, "Rumor")), "Rumor", R, clock)
+        for _, x in ipairs(order) do ns.receiveBattle(d, ns.decode(ns.buildBattle(x, "Grave")), "Grave", R, clock) end
+        check(d.guildBattles[b.id].status == "Off", "called off, whichever comes first")
+    end
+    rdb.guildBattles = {[b.id] = yes}; heard = {}; RG.onBattle("battle", b.id)
+    check(#heard == 1 and heard[1]:find("^battlenew: <Silver Oath> accepted our guild battle"), "who wrote the challenge hears that another marked it accepted")
+
+    -- The buttons say what they do.
+    check(ns.buttonHelp("duels", "Start") == "Closes the sign-ups and draws the bracket. It needs 4 fighters." and ns.buttonHelp("duels", "Send drill note"):find("everyone who attended", 1, true)
+        and ns.buttonHelp("battlegrounds", "Save"):find("warband", 1, true) and ns.buttonHelp("feedback", "Save") == "Saves the change.", "Start, Send drill note and Save")
+
+    for c, k in pairs(kept) do
+        local d, g = c.env.UDLBlackLedgerCharDB, c.ns.panelEnv.G
+        d.tourneys, d.warbands, d.queue, d.guildBattles, d.events, d.attendance = k[1], k[2], k[3], k[4], k[5], k[6]
+        c.env.game.kind, c.env.game.inInstance, g.alert, g.groupSize, g.qpSayAt = k[7], k[8], k[9], k[10], k[11]
+        g.cupWins = nil
+    end
+    clock = now
+end
 
 do
     -- 0.167.0: Loot agreement (Loot.lua), One person deep (Lean.lua) and practice behind its switch.

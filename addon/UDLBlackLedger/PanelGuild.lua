@@ -5671,10 +5671,9 @@ function G.formWars(council)
 end
 function G.formDuels(org)
     local now, w = G.formNow.duels, G.dgOrgWidgets
-    local mine, any = G.myTourney(true), G.myTourney(false)
-    local signing, joined = any and any.state == "Sign-ups", false
-    for _, f in ipairs(signing and any.fighters or {}) do joined = joined or ns.sameName(type(f) == "table" and f.name or f, me) end
-    G.dgJoin:SetShown(signing and not joined or false); G.dgQuit:SetShown(joined)
+    local mine = G.myTourney(true)
+    -- 0.253.0: each looks for its own tournament, so a newer one never hides the sign-up of another.
+    G.dgJoin:SetShown(G.cupOpen(false) ~= nil); G.dgQuit:SetShown(G.cupOpen(true) ~= nil)
     G.dgCancel:SetShown(org and now ~= nil)
     if not org then return end
     local match = G.openMatch(mine)
@@ -5690,7 +5689,7 @@ function G.formBands()
     local w, list, mine = G.wbWidgets, ns.openWarbands(db), ns.warbandOf(db, me)
     for i = 2, 6 do w[i]:SetShown(mine == nil) end
     w[7]:SetShown(#list > 1); w[8]:SetShown(mine == nil and #list > 0)
-    w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil)
+    w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil or ns.warbandWaits(db, me) ~= nil)
 end
 -- The week's three grounds, one list after the other.
 function G.groundsPress(got)
