@@ -20885,6 +20885,24 @@ do
     G.enemyIn, e.UnitIsDeadOrGhost, G.shareWar, G.bondOnKill, G.lastVictim, G.lastVictimAt, G.bigAlert = kept.en, kept.dead, kept.share, kept.bl, kept.last, kept.at, kept.alert
 end
 do
+    -- 0.253.0: the soul board's week turns on Monday, and the week before stays for the Draft and the Oracle.
+    local ns = vigil.ns
+    local mon = ns.mondayStart(ns.mondayWeek(1800000000))
+    local d = {ui = {}}
+    local function bank(who, day, n) ns.noteSoul(d, {kind = "bank", amount = n, at = mon + day * 86400 + 60}, who, mon + day * 86400 + 60) end
+    local function on(day) local out = {} for _, b in ipairs(ns.soulBoard(d, mon + day * 86400 + 120)) do out[#out+1] = b.name .. " " .. b.souls end return table.concat(out, ", ") end
+    bank("Vigil", 0, 20); bank("Vigil", 3, 10); bank("Vigil", 6, 5)
+    check(on(0) == "Vigil 35" and on(6) == "Vigil 35" and on(7) == "", "Monday to Sunday is one week: " .. on(0) .. " | " .. on(6) .. " | " .. on(7))
+    check(ns.draftPoints(d, "Vigil", ns.mondayWeek(mon)) == math.floor(35 / 10), "the Draft counts the Souls of the whole week: " .. tostring(ns.draftPoints(d, "Vigil", ns.mondayWeek(mon))))
+    bank("Vigil", 7, 8); bank("Vigil", 6, 6)
+    check(on(7) == "Vigil 8" and on(6) == "Vigil 41", "a late report counts for its own week: " .. on(7) .. " | " .. on(6))
+    bank("Vigil", 14, 1); bank("Vigil", 6, 7)
+    check(on(14) == "Vigil 1" and on(7) == "Vigil 8" and on(6) == "", "two weeks are kept")
+    -- A clock set back does not keep a kill combo alive.
+    local s = {run = 5, runAt = 10000}
+    check(ns.comboLeft(s, 10000) == 900 and ns.comboLeft(s, 10890) == 10 and ns.comboLeft(s, 9990) == 900 and ns.comboLeft(s, 5000) == 0, "a combo ends when the clock goes back")
+end
+do
     -- 0.192.0: Medals, Rise again and Zone trophies.
     local ns, e = vigil.ns, vigil.env
     local G, T0 = ns.panelEnv.G, 1800000000
