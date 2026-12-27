@@ -216,6 +216,34 @@ function ns.noteWarEvent(db, record, sender, now)
     return "war-event", name
 end
 
+-- 0.253.0: both books of enemies grew with every name for as long as the guild plays. Over the limit, those met least
+-- and not seen for a month go first. Names on Kill on Sight and names with your own note stay. Weeks gone by are not read.
+ns.ENEMIES_KEPT = 1000
+function ns.warTrim(db, now)
+    local g, w = guildWar(db), ns.warRecord(db)
+    local weeks = {[ns.weekKey(now - 7 * 86400)] = true, [ns.weekKey(now)] = true, [ns.weekKey(now + 7 * 86400)] = true}
+    for _, e in pairs(g.enemies) do
+        for week in pairs(e.week or {}) do if not weeks[week] then e.week[week] = nil end end
+    end
+    local function trim(book, a, b, stays)
+        local n, old = 0, {}
+        for name, e in pairs(book) do
+            n = n + 1
+            local seen = tonumber(e.lastSeen) or 0
+            if seen < now - 30 * 86400 and not stays(name) then old[#old+1] = {name = name, met = (tonumber(e[a]) or 0) + (tonumber(e[b]) or 0), seen = seen} end
+        end
+        if n <= ns.ENEMIES_KEPT then return end
+        table.sort(old, function(x, y)
+            if x.met ~= y.met then return x.met < y.met end
+            if x.seen ~= y.seen then return x.seen < y.seen end
+            return x.name < y.name
+        end)
+        for i = 1, math.min(#old, n - ns.ENEMIES_KEPT) do book[old[i].name] = nil end
+    end
+    trim(g.enemies, "killedUs", "weKilled", function(name) return g.kos[name] ~= nil end)
+    trim(w.enemies, "killedMe", "iKilled", function(name) return ns.enemyNote(db, name) ~= nil end)
+end
+
 function ns.receiveWar(db, json, record, sender, me, roster, now)
     now = now or time()
     local member = roster[sender]

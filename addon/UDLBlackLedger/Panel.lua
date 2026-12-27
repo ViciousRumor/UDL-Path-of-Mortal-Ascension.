@@ -1045,8 +1045,13 @@ function G.trackRun()
     local active = ns.runs(db).active
     local inRun = inside and (kind == "party" or kind == "raid")
     -- 0.228.0: a death and the run back as a ghost do not end the run. It ends when you leave alive.
+    -- 0.253.0: you logged out in there. After half an hour, or when you come back outside, the run ended as you left. It
+    -- used to go on through the night, and the guild read of a run of 561 minutes.
+    local out = active and tonumber(active.out)
+    if out and time() - out > ns.RUN_AWAY then active.ended = out; G.finishRun(); active, out = nil, nil end
     if active and not inRun and UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
-    if active and (not inRun or active.place ~= place) then G.finishRun() end
+    if active and (not inRun or active.place ~= place) then active.ended = out; G.finishRun()
+    elseif active then active.out = nil end
     if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
     if inRun then ns.runRanks(db, G.groupRanks()) end
 end
@@ -4716,6 +4721,7 @@ ns.addTest({key = "camping", about = "The camping card for a sample enemy, for 3
     return "The card shows for 30 seconds. Its buttons send nothing"
 end})
 ns.addTest({key = "sightings", about = "Guild sightings: three sample enemies on Enemy intelligence for 30 seconds", run = function()
+    G.sampleOver()   -- 0.253.0: pressed twice, the second one took the first one's enemies for yours and left them there
     local now, real = G.serverNow(), db
     local kept = ns.sights(db)
     real.sights = {dawnbrand = {name = "Dawnbrand", level = 60, class = "PALADIN", guild = "Silver Hand", zone = "Durotar", mapID = 1, x = .42, y = .31, by = "Morth", at = now - 60},
@@ -4724,7 +4730,7 @@ ns.addTest({key = "sightings", about = "Guild sightings: three sample enemies on
     G.alert("tracked", "Sample: Dawnbrand seen near here: Durotar, 42, 31, by Morth", {force = true})
     G.openView("intel")
     G.sightSample = true
-    C_Timer.After(30, function()
+    G.sampleEnds(30, function()
         G.sightSample = nil
         real.sights = kept
         if frame:IsShown() then refresh() end
@@ -4940,7 +4946,7 @@ ns.addTest({key = "people", about = "People: a sample ruling in the Handbook and
     br["n:sample one"] = {name = "Sample one", source = "A guild event", at = now - 40 * 86400, joined = now - 40 * 86400}
     ns.rulings(db).sample1 = {id = "sample1", title = "Sample: main characters roll first", text = "In guild raids a main character rolls before an alt.",
         reason = "Members asked for one clear rule.", discipline = false, at = now - 3 * 86400}
-    C_Timer.After(60, function()
+    G.sampleEnds(60, function()
         br["n:sample one"], ns.rulings(db).sample1 = nil, nil
         if frame and frame:IsShown() then pcall(refresh) end
     end)
@@ -4963,7 +4969,7 @@ ns.addTest({key = "needs", about = "Ask the guild: puts two sample asks on Looki
     local all, now = ns.pvePart(db, "needs"), G.serverNow()
     all["sample#1"] = {owner = "Sample member", kind = ns.NEED_KINDS[2], text = "Sample: a Runecloth Bag, I have the cloth", at = now - 3600}
     all["sample#2"] = {owner = "Sample member", kind = ns.NEED_KINDS[3], text = "Sample: a hand with an elite quest", at = now - 2 * 86400}
-    C_Timer.After(60, function() all["sample#1"], all["sample#2"] = nil, nil; if G.needPane and G.needPane:IsShown() then pcall(G.needDraw) end end)
+    G.sampleEnds(60, function() all["sample#1"], all["sample#2"] = nil, nil; if G.needPane and G.needPane:IsShown() then pcall(G.needDraw) end end)
     G.needTab = "asks"
     G.openView("lfg")
     return "Two sample asks stand on Looking for group, Asks, for 60 seconds. They are on this computer only."
@@ -8028,7 +8034,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
-    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); return end
+    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
@@ -8074,7 +8080,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         pcall(G.hookTooltip)
         pcall(G.hookRosterExtras)
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
-        G.account().characters = G.account().characters or {}
+        G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
         G.account().characters[me:lower()] = me
         C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
@@ -8088,8 +8094,8 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         G.lastHK = G.honorKills()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
-        refreshRoster()
-        startObserver()
+        pcall(refreshRoster)
+        pcall(startObserver)
         local imported, unreadable, outgoing = ns.importInbox(db, UnitName("player"), ns.inbox)
         for _, json in ipairs(outgoing or {}) do
             local record = ns.decode(json)
@@ -8112,7 +8118,8 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if loaded ~= addonName then return end
-    _G.UDLBlackLedgerCharDB = UDLBlackLedgerCharDB or {judgments={}}
+    _G.UDLBlackLedgerCharDB = ns.mendSaved(UDLBlackLedgerCharDB) or {judgments={}}
+    if type(UDLBlackLedgerAccountDB) ~= "table" then _G.UDLBlackLedgerAccountDB = nil end
     db = UDLBlackLedgerCharDB
     db.judgments = db.judgments or {}
     G.defaults()
