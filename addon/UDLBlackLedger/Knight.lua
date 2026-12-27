@@ -63,6 +63,8 @@ function ns.keepForExamination(db, json, record)
     entry.json, entry.receivedAt = fresh, time()
     entry.character, entry.rank, entry.questId = record.character, record.rank, record.questId
     db.examinations[key] = entry
+    -- 0.253.0: what one member leaves waiting here ends. The ones examined stay.
+    ns.keepOpen(db.examinations, record.character, "receivedAt", ns.PETITIONS_MOST)
     return "examination-request", key
 end
 
@@ -169,7 +171,8 @@ function ns.receiveNoteShare(db, record, sender, me, myRank, senderRank, sealed)
     if record.version ~= 1 or type(record.noteId) ~= "string" or type(record.character) ~= "string" then return nil, "invalid record" end
     local isConsent = record.schema == "udl.mentor-note-consent"
     if isConsent then
-        if not ns.sameName(record.mentor, sender) then return nil, "not the Mentor who wrote the note" end
+        -- 0.253.0: the note's own id names its Mentor too, so nobody else's consent takes the place of theirs.
+        if not ns.sameName(record.mentor, sender) or not record.noteId:lower():find("|" .. sender:lower() .. "|", 1, true) then return nil, "not the Mentor who wrote the note" end
     else
         if not sealed then return nil, "needs the seals of the Arch Lich and two Officers" end
         if senderRank ~= "Inner Council" or not ns.sameName(record.approver, sender) then return nil, "not the sender's own approval" end

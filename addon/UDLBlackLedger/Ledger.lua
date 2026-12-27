@@ -80,9 +80,17 @@ function ns.judgment(path, row)
     return p.questId, {status=row.status, reference=review.reference, notes=review.notes, recordedAt=review.recordedAt}
 end
 
+function ns.pathIsNext(db, path, me, guildRank)
+    local held, order = db.path, ns.RANK_ORDER
+    if held and held.rank == path.rank and held.id ~= path.id and (held.recordedAt or "") > path.recordedAt then return false end
+    return (order[path.rank] or 0) >= (order[ns.rankAhead(db, me, guildRank) or guildRank or ""] or 0)
+end
+
 function ns.storePath(db, path)
     if not db.path or db.path.id ~= path.id or db.path.rank ~= path.rank then
         db.judgments = {}
+        -- 0.253.0: what was sent for the old Path is not sent for this one.
+        db.sentPetitions, db.sentAt = nil, nil
         -- Honorable kills from here on count toward this Path.
         path.killsBaseline = db.logState and db.logState.kills or nil
         path.storedAt = time()

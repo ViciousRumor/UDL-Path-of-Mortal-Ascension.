@@ -9,6 +9,7 @@ ns.GUEST_JOIN = "You rode well with us. Would you like to join <Undead Lords>?"
 ns.GUEST_AGAIN = "Good to have you with us. Ride with us again?"
 ns.AVOID_REASONS = {"Took loot unfairly", "Left the group", "Harassment"}
 ns.AVOID_KEEP = 90 * 86400                       -- shared names expire
+ns.AVOID_NAMES = 200                             -- names one member may share
 ns.AVOID_MAX = 60                                -- letters in a typed reason
 ns.COMPANY_NEED = 2                              -- members who mark the same guildless player before recruiters see them on Interested
 ns.PRACTICE_PLAY = {"guest", "soon", "after", "company", "second", "avoid", "share", "warn"}
@@ -141,6 +142,11 @@ function ns.receiveAvoid(db, json, record, sender, roster, now)
     local old = b.shared[k][by]
     if old and at <= old.at then return nil, "already newer" end
     b.shared[k][by] = {name = name, by = short(sender), reason = reason, at = at, off = off or nil, json = json}
+    local rows = {}
+    for n, list in pairs(b.shared) do
+        if list[by] then rows[#rows+1] = {at = list[by].at, key = n, drop = function() list[by] = nil; if not next(list) then b.shared[n] = nil end end} end
+    end
+    ns.newestStay(rows, ns.AVOID_NAMES)
     return "avoid", name
 end
 -- The reports that stand: in date, not taken back, and newer than a removal.

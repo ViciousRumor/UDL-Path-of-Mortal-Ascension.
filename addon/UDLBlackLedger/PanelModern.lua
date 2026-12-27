@@ -288,9 +288,8 @@ function G.modernShell(width, height)
         local b = G.tabButtons[tab.key]
         if b:IsShown() then row[#row+1] = {b, tab.key} end
     end
-    -- Every tab the same width. Pixels left over are shared between the two ends of the row.
-    local w = ns.modernTabWidth(#row, width)
-    local x = D.tabPad + math.floor((width - 2 * D.tabPad - (#row * w + math.max(0, #row - 1) * D.tabGap)) / 2)
+    -- Every tab the same width. 0.253.0: not rounded, so the row ends on the line where the screens under it end.
+    local x, w = D.tabPad, (width - 2 * D.tabPad - math.max(0, #row - 1) * D.tabGap) / math.max(1, #row)
     for i, it in ipairs(row) do
         local b = it[1]
         b:ClearAllPoints()
@@ -360,7 +359,8 @@ function G.modernHero(parent, top)
     -- With What should I do now off the card has nothing to say, and must not say that nothing waits.
     if not G.featureOn("whatnow") then h:Hide() return top, 0 end
     local pick = G.whatNow()
-    local fav = db.path and ns.favorSummary(db)
+    local path = G.walkedPath()
+    local fav = path and ns.favorSummary(db)
     local ring = fav and fav.target and true or false
     h:ClearAllPoints()
     h:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
@@ -387,7 +387,7 @@ function G.modernHero(parent, top)
     -- Words too long for one line go in the text face, which is narrower, so nothing is cut short.
     local room = (tonumber(parent:GetWidth()) or 552) - x + right
     h.words:SetFontObject(G.modernWide(h.words) > room and UDLFontHighlight or UDLFontNormalLarge)
-    local rank = db.path and safeText(db.path.rank or "") or ""
+    local rank = path and safeText(path.rank or "") or ""
     h.line:SetText(ring and (("%d of %d Favor"):format(fav.total, fav.target.total) .. (rank ~= "" and (" on the " .. rank .. " Path") or ""))
         or (pick and "Select Open, or this card, to go there." or "Open a tab above to look around."))
     h.line:SetTextColor(C.muted[1], C.muted[2], C.muted[3])

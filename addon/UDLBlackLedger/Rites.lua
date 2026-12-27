@@ -11,6 +11,7 @@ ns.RITE_BOSS_SOULS = 2        -- Souls for each boss before the cards
 ns.RITE_HAND_MAX = 5          -- cards in one hand
 ns.RITE_ACCEPT = 300          -- seconds the party has to accept a hand
 ns.RITE_LASTS = 6 * 3600      -- a hand never outlives this
+ns.RITE_LEADER_MOST = 100      -- Rite Records kept of one leader
 ns.RITE_WEEKS_KEPT = 12       -- past Weekly Rites kept
 ns.RITE_CLEAR_BOSSES = 4      -- bosses that count as a clear where the final boss is not known
 ns.RITE_DOOR_WAIT = 300       -- seconds a door hand's leader waits for the party to leave and report
@@ -291,6 +292,9 @@ function ns.riteKeep(db, rec, now)
     for _, g in ipairs(r.guild) do if g.id == rec.id then return false end end
     table.insert(r.guild, 1, rec)
     if ns.scribeLine then pcall(ns.scribeLine, db, "rite", rec, rec.leader, now) end
+    -- 0.253.0: one leader takes a third of the list at most.
+    local n = 0
+    for i = 1, #r.guild do if r.guild[i] and ns.sameName(r.guild[i].leader, rec.leader) then n = n + 1; if n > ns.RITE_LEADER_MOST then table.remove(r.guild, i); break end end end
     local oldest = ns.riteWeek(now) - ns.RITE_WEEKS_KEPT
     for i = #r.guild, 1, -1 do
         local g = r.guild[i]
@@ -323,6 +327,8 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         for _, n in ipairs(party) do if ns.sameName(n, me) then mine = true end end
         if not mine or ns.sameName(sender, me) then return "rite-none" end
         if hand and ns.riteLive(hand) and hand.id ~= id then return "rite-none" end
+        -- 0.253.0: a hand stays with the one who dealt it.
+        if hand and hand.id == id and not ns.sameName(hand.leader, sender) then return "rite-none" end
         r.hand = ns.riteNewHand(id, by, split(record.cards), tostring(record.place or ""):sub(1, 60), party, now, tonumber(record.week), tonumber(record.replay) == 1,
             tonumber(record.door) == 1)
         return "rite-hand", r.hand
@@ -333,6 +339,8 @@ function ns.receiveRite(db, record, sender, roster, now, me)
             deaths = math.max(0, math.floor(tonumber(record.deaths) or 0)), start = tonumber(record.start) or now, at = now,
             week = tonumber(record.week), replay = tonumber(record.replay) == 1 or nil, cleared = tonumber(record.cleared) == 1 or nil}
         if not ns.sameName(rec.leader, sender) then return nil, "only the leader sends a Rite Record" end
+        -- 0.253.0: only the one who dealt your hand closes it, and pays its Souls.
+        if hand and hand.id == id and not ns.sameName(hand.leader, sender) then return nil, "only the leader sends a Rite Record" end
         for _, k in ipairs(split(record.cards)) do if ns.riteCard(k) and not has(rec.cards, k) then rec.cards[#rec.cards+1] = k end end
         for _, k in ipairs(split(record.kept)) do if has(rec.cards, k) and not has(rec.kept, k) then rec.kept[#rec.kept+1] = k end end
         for i, n in ipairs(split(record.party)) do if i <= 40 then rec.with[#rec.with+1] = n:sub(1, 40) end end

@@ -1336,7 +1336,7 @@ function G.firstTick(kind)
     local was = b.myFirst and b.myFirst.kind
     local tick = {kind = was == kind and "none" or kind, role = G.firstRole(), place = ns.placeKey(a.place)}
     if tick.kind ~= "none" then
-        assert(ns.firstOK(db, me, tick, a.start - 60, true), tick.kind == "here" and "Your records show an earlier run here" or ("Your records show an earlier run here as " .. tick.role))
+        assert(ns.firstOK(db, me, tick, ns.runBegan(db, a.place, a.start, a.bosses) - 60, true), tick.kind == "here" and "Your records show an earlier run here" or ("Your records show an earlier run here as " .. tick.role))
         db.firstRuns = type(db.firstRuns) == "table" and db.firstRuns or {}
         assert(not db.firstRuns[ns.shortName(me):lower() .. "|" .. tick.place .. "|" .. tick.role], "This bonus was paid before")
     end
@@ -1357,9 +1357,10 @@ function G.firstPayAll()
     local b = G.gp
     if not (b and b.done and G.featureOn("firstrun")) then return 0 end
     local d, n = b.done, 0
+    local began = d.began or d.start   -- 0.253.0: a run left and entered again is one run, not an earlier one
     local function pay(name, tick, mine)
         if ns.placeKey(tick.place) ~= d.place or not (mine or d.with[name:lower()]) then return end
-        if not ns.firstOK(db, name, tick, d.start - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
+        if not ns.firstOK(db, name, tick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
         -- 0.230.0: the bonus pays in two runs a day.
         if d.paid == nil and not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
@@ -1377,7 +1378,7 @@ function G.groupBossDown(name)
     if not (a and G.gp and not G.gp.done and ns.isFinalBoss(a.place, name)) then return end
     local with = {}
     for _, m in ipairs(G.practice and G.practice.party or G.groupGuildmates()) do with[m:lower()] = true end
-    G.gp.done = {place = ns.placeKey(a.place), at = time(), start = a.start, with = with}
+    G.gp.done = {place = ns.placeKey(a.place), at = time(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
     G.firstPayAll()
 end
 
@@ -1440,6 +1441,7 @@ function G.groupFrameMake()
     if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
@@ -1478,14 +1480,15 @@ function G.groupFill()
     local f = G.groupFrame
     if not (f and f.kind) then return end
     for _, h in ipairs(f.heads or {}) do h:Hide() end
-    local n = 0
+    local n, more = 0, 0   -- more: a question longer than two lines moves its buttons down
     local function put(row, col, cols, text, act, closes, on)
         n = n + 1
         local b, w = f.buttons[n], math.floor((330 - 20 - (cols - 1) * 4) / cols)
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 or -44) - (row - 1) * 24)
-        b:SetText(on and ("> " .. text) or text)
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 - more or -44) - (row - 1) * 24)
+        b:SetText(text)
+        b.udlPick, b.udlFirst = on and true or false, false
         b.act, b.closes = act, closes
         b:Show()
     end
@@ -1495,7 +1498,9 @@ function G.groupFill()
         local q = G.askNow
         f.title:SetText(q.title)
         f.line:SetText(safeText(q.line))
+        more = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 26))
         for i, x in ipairs(q.buttons) do put(1, i, #q.buttons, x[1], x[2], true) end
+        if G.boxYes(q.buttons) then f.buttons[1].udlFirst = true end
         rows = 1.4
     elseif f.kind == "wipe" then
         f.title:SetText("What went wrong?")
@@ -1534,9 +1539,9 @@ function G.groupFill()
         if rows > before and (pace or stay) then f.title:SetText("Pace, time and loot rule") end
     end
     for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
-    f:SetHeight(50 + rows * 24)
+    f:SetHeight(50 + rows * 24 + more)
     pcall(G.lookPanel, f, f.bg)
-    for i = 1, n do pcall(G.skin, f.buttons[i]) end
+    for i = 1, n do G.boxLook(f.buttons[i], f.buttons[i].udlPick, f.buttons[i].udlFirst) end
 end
 -- Show the box, unless the member wants the questions on the tracker only.
 function G.groupAsk(kind, force)
@@ -1548,10 +1553,9 @@ function G.groupAsk(kind, force)
     -- A vote takes the place of an open pace box, and any question of the group the place of an ask.
     if f:IsShown() and f.kind ~= kind and (kind == "pace" or kind == "loot" and f.kind == "wipe") and not force then return f end
     f.kind, f.at = kind, time()
-    f:ClearAllPoints()
     local at = db.ui.groupAskAt
-    if type(at) == "table" then f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else f:SetPoint("TOP", UIParent, "TOP", 0, -176) end
     G.groupFill()
+    if type(at) == "table" then f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else G.askPlace(f, f:IsShown()) end
     f:Show()
     return f
 end
@@ -2017,13 +2021,21 @@ function G.fillLeads()
     local lead = UnitIsGroupLeader("player")
     return not G.readable(lead) or lead == true
 end
+-- Who may look for a fill-in: the leader, or a raid assistant with the Invites job, as the game lets both invite.
+function G.fillMay()
+    if G.fillLeads() then return true end
+    local e = G.rpTonight()
+    return e ~= nil and G.rpJob(e.id, "invites") and _G.UnitIsGroupAssistant ~= nil and G.readableOr(_G.UnitIsGroupAssistant("player")) == true
+end
 -- The raid event of today at most 6 hours around now, for the place and the roles members signed up as.
 function G.fillEvent(place)
     local now = ns.whenToMinutes(G.realmNow())
+    local best, gap
     for _, e in pairs(db.events or {}) do
-        if e.kind == "Raid" and not e.cancelled and math.abs(ns.whenToMinutes(e.startsAt) - now) <= 360 and (not place or ns.samePlace(e.place, place)) then return e end
+        local off = math.abs(ns.whenToMinutes(e.startsAt) - now)
+        if e.kind == "Raid" and not e.cancelled and off <= 360 and (not place or ns.samePlace(e.place, place)) and (not best or off < gap or off == gap and e.id < best.id) then best, gap = e, off end
     end
-    return nil
+    return best
 end
 function G.fillPlace()
     if G.practice and G.practice.fillPlace then return G.practice.fillPlace end
@@ -2054,7 +2066,7 @@ end
 -- Look for a member: from the Calendar, the Dungeons and raids screen or /bl fill healer.
 function G.fillOpen(place, role)
     assert(G.fillOn(), "Raid fill-ins is off in Settings, Feature switches")
-    assert(G.fillLeads(), "Only the raid leader looks for fill-ins, because the leader invites")
+    assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, looks for fill-ins")
     place = assert(place or G.fillPlace(), "Go into the raid first, or choose a raid on the Calendar")
     ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = time(), asked = {}, yes = {}, invited = {}}
     G.fillDraw()
@@ -2070,7 +2082,7 @@ function G.fillRole()
 end
 function G.fillAsk()
     assert(not G.fillSample, "This is a sample")
-    assert(G.fillLeads(), "Only the raid leader asks, because the leader invites")
+    assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, asks")
     local m, now = assert(ns.fillBook(db).mine, "You are not looking for a fill-in"), time()
     assert(now - (m.askedAt or 0) >= ns.FILL_GAP, "You asked a moment ago")
     assert(G.practice or G.chatLocked() ~= true, "Messages wait during this fight. Whisper them, or ask again after it")
@@ -2101,7 +2113,7 @@ function G.fillWhisperTo(name)
     error("That member is no longer listed")
 end
 function G.fillInvite(name)
-    assert(G.fillLeads(), "Only the raid leader invites")
+    assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, invites")
     local m = ns.fillBook(db).mine
     local msg = G.practice and ("In the real game this invites " .. name) or G.questInvite(name)
     if m then m.invited[name:lower()] = true end
@@ -2362,8 +2374,10 @@ function G.askOne(q)
     end
     local f = G.groupFrame
     if f and f:IsShown() and f.kind ~= "ask" then return nil end
+    local was = G.askNow
     G.askNow = q
     local shown = G.groupAsk("ask", q.waited)
+    if not shown then G.askNow = was end   -- 0.253.0: in combat the box keeps the question it shows
     -- The box leaves by itself. What was asked stays on its tracker and screen.
     if shown then C_Timer.After(90, function() if G.askNow == q then G.askDone(q.key) end end) end
     return shown
@@ -2603,7 +2617,7 @@ function G.unRunRows(rows, go)
     if hidden > 0 then put(G.unAll and "Leave hidden ones out" or ("Show %d hidden"):format(hidden), "all:") end
     rows[#rows+1] = ""
 end
--- /bl unfinished lists them. ask 1, hide 1, done 1 and private do what they say.
+-- /bl unfinished lists them. ask 1, hide 1, done 1 and private do what they say. A dungeon's name does as well as its number.
 function G.unCmd(rest)
     assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
     local word, arg = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
@@ -2614,7 +2628,10 @@ function G.unCmd(rest)
     end
     local list = G.unList()
     if word == "ask" or word == "hide" or word == "done" then
-        local s = assert(list[tonumber(arg) or 1], "There is no number " .. arg)
+        local s = list[arg == "" and 1 or tonumber(arg) or 0]
+        -- 0.253.0: a name picks that dungeon. Before, any name picked number 1.
+        if not s and not tonumber(arg) then for _, x in ipairs(list) do if not s and x.place:lower():find(arg, 1, true) then s = x end end end
+        assert(s, tonumber(arg) and "There is no number " .. arg or arg == "" and "Nothing left unfinished at your level" or "No unfinished dungeon at your level is named " .. arg)
         return G.unClick((word == "done" and "tick" or word) .. ":" .. s.place)
     end
     if #list == 0 then return "Nothing left unfinished at your level" end
@@ -2789,11 +2806,16 @@ end
 function G.capMatch(names)
     if not G.capOn() or G.capPaid then return nil end
     G.capPaid = true
+    -- 0.253.0: a reload on the final scoreboard forgets capPaid, and the same match paid again.
+    local b, now, first = ns.capBook(db), G.serverNow(), not G.capAsked
+    local was = b.match
+    b.match, G.capAsked = {zone = G.zoneName(), at = now}, true
+    if first and not G.practice and type(was) == "table" and was.zone == b.match.zone and math.abs(now - (tonumber(was.at) or 0)) < ns.CAP_SAME then return nil end
     local who, left = ns.capBonus(db, (G.capMe()), names or G.groupGuildmates(), G.today(), G.serverNow())
     if not who then return nil end
     local souls = ns.pveNum(db, "capsouls")
-    G.addSouls(souls)
-    G.alert("capbonus", ("You are capped and helped %s: %d bonus Souls. %d more today"):format(who, souls, left))
+    local got = G.addSouls(souls) or 0
+    G.alert("capbonus", ("You are capped and helped %s%s. %d more today"):format(who, got > 0 and ": " .. ns.plural(got, "bonus Soul") or "", left))
     return who
 end
 -- Rows for the tracker and the screen: {text, color, id, button}.
@@ -3137,6 +3159,7 @@ function G.companyMake()
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
@@ -3198,7 +3221,7 @@ function G.companyDraw(open)
     local pages = math.max(1, math.ceil(#list / #f.rows))
     c.page = (c.page - 1) % pages + 1
     f.title:SetText(c.mode == "run" and "Who was in your group?" or "Names to avoid")
-    f.line:SetText(safeText(c.mode == "run" and c.place .. ". Skipping is fine. Nobody you mark is told" or #list == 0 and "No names. Only you see your own marks" or "Shared names leave after 90 days"))
+    f.line:SetText(safeText(c.mode == "run" and (c.place or "Your last run") .. ". Skipping is fine. Nobody you mark is told" or #list == 0 and "No names. Only you see your own marks" or "Shared names leave after 90 days"))
     local y, rank = -46, myRank()
     for i, r in ipairs(f.rows) do
         local m = list[(c.page - 1) * #f.rows + i]
@@ -3441,6 +3464,7 @@ function G.practicePlay()
         for i, e in ipairs(G.events()) do if e.id == id then G.event, G.calLastEvent = i, nil end end
     end
     local function guest(minutes) event(minutes); if #ns.guestsOf(db, id) == 0 then local json = ns.buildGuest(me, id, "Krag", "Healer", G.serverNow()); ns.receiveGuest(db, json, ns.decode(json), me, roster, G.serverNow()) end end
+    roster.Krag = nil   -- 0.253.0: an earlier practice walk may have taken Krag into the guild. Here Krag is a stranger
     local ok, err = pcall(function()
         if step == "guest" then
             db.guests = nil
@@ -3803,6 +3827,7 @@ function G.ltBarMake()
     if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
@@ -3958,7 +3983,7 @@ function G.runsLook()
         R.rule = R.pane:CreateTexture(nil, "ARTWORK")
         R.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
         R.rule:SetHeight(1)
-        R.area = scrollArea(R.pane, "UDLBlackLedgerRunsTableScroll", -29, 5)
+        R.area = scrollArea(R.pane, "UDLBlackLedgerRunsTableScroll", -29, 5, nil, 3)
         R.area:ClearAllPoints()
         R.area:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 1, -29)
         R.area:SetPoint("BOTTOMRIGHT", R.pane, "BOTTOMRIGHT", -25, 5)   -- the scroll bar stands inside the panel

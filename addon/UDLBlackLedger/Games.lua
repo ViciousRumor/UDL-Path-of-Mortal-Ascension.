@@ -252,10 +252,11 @@ function ns.draftPay(db, week, me)
     local champion = ns.sameName(short(d.final.champion), short(me))
     return {champion = champion, drafted = drafted, souls = (champion and ns.DRAFT_CHAMPION_SOULS or 0) + drafted * ns.DRAFT_PICKED_SOULS}
 end
-function ns.draftTrim(db, now)
+-- 0.253.0: a prophecy that still holds your own stake stays until the stake is paid or returned, however long you were away.
+function ns.draftTrim(db, now, me)
     local g, oldest = ns.games(db), ns.mondayWeek(now) - 8
     for w in pairs(g.draft) do if w <= oldest then g.draft[w] = nil end end
-    for id, p in pairs(g.oracle) do if (p.result and p.sealedAt < now - 30 * 86400) or p.closes < now - 30 * 86400 then g.oracle[id] = nil end end
+    for id, p in pairs(g.oracle) do local mine = me and p.stakes[short(me)]; if mine and not mine.paid and not p.result then mine = true elseif (p.result and p.sealedAt < now - 30 * 86400) or p.closes < now - 30 * 86400 then g.oracle[id] = nil end end
 end
 
 -- Records ---------------------------------------------------------------------------------------------------
@@ -293,6 +294,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         return "game-seal", seal(db, p, side, by, math.min(now, at), me)
     elseif kind == "pick" then
         local week = tonumber(record.week) or -1
+        if week ~= ns.mondayWeek(now) and week ~= ns.mondayWeek(now) - 1 then return "game-none" end   -- 0.253.0: no made-up week
         local ok, found = ns.draftCanPick(db, week, by, record.pick, roster, at)
         if not ok then return "game-none" end
         local d = ns.draftOf(db, week)
@@ -323,7 +325,7 @@ function ns.gamesSample(db, now, me)
     local week = ns.mondayWeek(now)
     g.oracle = {
         s1 = {id = "s1", by = "Grave", type = "bane", subject = "Kethrak", text = "Will Kethrak fall this week?", at = now - 3600, closes = now + 3 * 86400,
-            stakes = {Morth = {side = "yes", souls = 25, mult = 180, at = now - 3000}, Bone = {side = "no", souls = 10, mult = 250, at = now - 2000}}},
+            stakes = {Morth = {side = "yes", souls = 20, mult = 150, at = now - 3000}, Bone = {side = "no", souls = 10, mult = 120, at = now - 2000}}},
         s2 = {id = "s2", by = "Grave", type = "ask", subject = "Was Tarren Mill the best guild fight this week?", text = "Was Tarren Mill the best guild fight this week?",
             at = now - 4 * 86400, closes = now - 86400, stakes = {[short(me)] = {side = "yes", souls = 10, mult = 200, at = now - 3 * 86400, paid = true}},
             result = "yes", sealedBy = "Grave", sealedAt = now - 86400},

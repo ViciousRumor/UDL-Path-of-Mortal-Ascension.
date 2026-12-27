@@ -109,9 +109,10 @@ function ns.pairScan(db, me)
                 if role == want then
                     local x = book[who] or {n = 0, keys = {}}
                     book[who] = x
-                    local key = ns.placeKey(g.place) .. math.floor((g.start or 0) / 600)
-                    if not (x.keys[key] or x.last and x.last == g.start) then
-                        x.keys[key], x.last, x.n, x.role, n = true, g.start, x.n + 1, mine, n + 1
+                    local began = g.first or g.start
+                    local key = ns.placeKey(g.place) .. math.floor((began or 0) / 600)
+                    if not (x.keys[key] or x.last and x.last == began) then
+                        x.keys[key], x.last, x.n, x.role, n = true, began, x.n + 1, mine, n + 1
                         if ns.sameName(g.by, who) then x.name = g.by end
                         for w in pairs(g.reporters or {}) do if low(w) == who then x.name = w end end
                     end

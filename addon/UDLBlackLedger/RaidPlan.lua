@@ -115,11 +115,26 @@ function ns.planPlace(p, name)
     return has(p.bench, name) and "bench" or nil
 end
 
+-- 0.253.0: raids that were called off. The Calendar forgets them a day later, and nobody sat out or missed an item there.
+ns.CALLED_OFF_MOST = 100   -- for each organizer
+function ns.raidCalledOff(db, e)
+    if e.kind ~= "Raid" then return end
+    local all, rows = ns.pvePart(db, "calledoff"), {}
+    all[e.id] = {by = e.organizer, starts = e.startsAt}
+    for id, x in pairs(all) do if ns.sameName(x.by, e.organizer) then rows[#rows+1] = {at = x.starts, key = id, drop = function() all[id] = nil end} end end
+    ns.newestStay(rows, ns.CALLED_OFF_MOST)
+end
+function ns.raidWasOff(db, event)
+    local e = db.events and db.events[event]
+    return e ~= nil and e.cancelled == true or ns.pvePart(db, "calledoff")[event] ~= nil
+end
+function ns.planWill(p, name) return has(p.will, name) ~= nil end   -- who offered to sit out
+
 -- Fair bench: how often this member signed up and got no place since they last had one, before a day. A dungeon group counts
 -- one, sitting out counts two, and choosing to sit out counts nothing.
 function ns.benchOwed(db, name, before)
     local list, owed = {}, 0
-    for _, p in pairs(ns.pvePart(db, "plans")) do if p.starts < before then list[#list+1] = p end end
+    for _, p in pairs(ns.pvePart(db, "plans")) do if p.starts < before and not ns.raidWasOff(db, p.event) then list[#list+1] = p end end
     table.sort(list, function(a, b) return a.starts > b.starts end)
     for _, p in ipairs(list) do
         local at = ns.planPlace(p, name)

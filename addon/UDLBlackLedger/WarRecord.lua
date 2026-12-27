@@ -152,7 +152,9 @@ function ns.noteWarEvent(db, record, sender, now)
     local e = g.enemies[name] or {killedUs = 0, weKilled = 0, week = {}, victims = {}}
     if record.class and record.class ~= "" then e.class = record.class end
     if record.guild and record.guild ~= "" then e.guild = record.guild end
-    local week = type(record.week) == "string" and record.week or ns.weekKey(now)
+    -- 0.253.0: a week there was. A made-up one filled the enemy's list and showed nowhere.
+    local week = ns.weekKey(now)
+    for back = 1, 4 do if record.week == ns.weekKey(now - back * 7 * 86400) then week = record.week; break end end
     e.week[week] = e.week[week] or {killedUs = 0, weKilled = 0}
     if record.kind == "death" then
         e.killedUs = e.killedUs + 1
@@ -214,6 +216,34 @@ function ns.noteWarEvent(db, record, sender, now)
     -- Forget the counted-event keys after two weeks.
     for k, t in pairs(g.seen) do if t < now - 14 * 86400 then g.seen[k] = nil end end
     return "war-event", name
+end
+
+-- 0.253.0: both books of enemies grew with every name for as long as the guild plays. Over the limit, those met least
+-- and not seen for a month go first. Names on Kill on Sight and names with your own note stay. Weeks gone by are not read.
+ns.ENEMIES_KEPT = 1000
+function ns.warTrim(db, now)
+    local g, w = guildWar(db), ns.warRecord(db)
+    local weeks = {[ns.weekKey(now - 7 * 86400)] = true, [ns.weekKey(now)] = true, [ns.weekKey(now + 7 * 86400)] = true}
+    for _, e in pairs(g.enemies) do
+        for week in pairs(e.week or {}) do if not weeks[week] then e.week[week] = nil end end
+    end
+    local function trim(book, a, b, stays)
+        local n, old = 0, {}
+        for name, e in pairs(book) do
+            n = n + 1
+            local seen = tonumber(e.lastSeen) or 0
+            if seen < now - 30 * 86400 and not stays(name) then old[#old+1] = {name = name, met = (tonumber(e[a]) or 0) + (tonumber(e[b]) or 0), seen = seen} end
+        end
+        if n <= ns.ENEMIES_KEPT then return end
+        table.sort(old, function(x, y)
+            if x.met ~= y.met then return x.met < y.met end
+            if x.seen ~= y.seen then return x.seen < y.seen end
+            return x.name < y.name
+        end)
+        for i = 1, math.min(#old, n - ns.ENEMIES_KEPT) do book[old[i].name] = nil end
+    end
+    trim(g.enemies, "killedUs", "weKilled", function(name) return g.kos[name] ~= nil end)
+    trim(w.enemies, "killedMe", "iKilled", function(name) return ns.enemyNote(db, name) ~= nil end)
 end
 
 function ns.receiveWar(db, json, record, sender, me, roster, now)
@@ -304,15 +334,21 @@ function ns.rivals(db, field, limit)
 end
 
 -- Your own notes on enemy players. They stay on this character and are never sent to anyone.
+-- The name a note is kept under. Typed in small letters it is still the same enemy.
+function ns.noteName(notes, name)
+    name = short(name)
+    if notes[name] == nil then for n in pairs(notes) do if ns.sameName(n, name) then return n end end end
+    return name
+end
 function ns.enemyNote(db, name)
     local w = ns.warRecord(db)
-    return w.notes and w.notes[short(name)] or nil
+    return w.notes and w.notes[ns.noteName(w.notes, name)] or nil
 end
 function ns.setEnemyNote(db, name, text)
     local w = ns.warRecord(db)
     w.notes = type(w.notes) == "table" and w.notes or {}
     text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 120)
-    w.notes[short(name)] = text ~= "" and text or nil
+    w.notes[ns.noteName(w.notes, name)] = text ~= "" and text or nil
     return text ~= ""
 end
 

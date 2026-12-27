@@ -13,6 +13,7 @@ function ns.runs(db)
     return db.runs
 end
 
+ns.RUN_AWAY = 1800   -- logged out in a dungeon for longer than this ends the run
 function ns.runStart(db, now, place, kind, with)
     local r = ns.runs(db)
     r.active = {place = place, kind = kind, start = now, bosses = {}, deaths = 0, loot = {}, with = {}}
@@ -67,6 +68,23 @@ function ns.runContinues(db, place, start, bosses)
     end
     return nil
 end
+-- 0.253.0: when the run you are in began, visits before this one included.
+function ns.runBegan(db, place, start, bosses)
+    local last = ns.runContinues(db, place, start, bosses)
+    if not last then return start end
+    local began, had, on = last.start, {}, false
+    for _, list in ipairs({bosses or {}, last.bosses}) do for _, b in ipairs(list) do had[type(b) == "table" and b.name or b] = true end end
+    for _, rc in ipairs(ns.runs(db).list) do
+        if on and rc.place == place then
+            if began - ((rc.start or 0) + (rc.minutes or 0) * 60) >= ns.RUN_AGAIN then return began end
+            for _, b in ipairs(rc.bosses) do if had[b] or ns.isFinalBoss and ns.isFinalBoss(place, b) then return began end end
+            for _, b in ipairs(rc.bosses) do had[b] = true end
+            if #rc.bosses > 0 then began = rc.start end
+        end
+        on = on or rc == last
+    end
+    return began
+end
 function ns.runDeath(db)
     local a = ns.runs(db).active
     if a then a.deaths = a.deaths + 1 end
@@ -99,6 +117,7 @@ function ns.runEnd(db, now)
     local r = ns.runs(db)
     local a = r.active
     r.active = nil
+    if a and a.ended then now = a.ended end   -- the moment you logged out in there
     if not a or now - a.start < MIN_SECONDS then return nil end
     local recap = {place = a.place, kind = a.kind, start = a.start, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
         bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with, role = a.role, fell = a.mdFell or nil}
@@ -164,6 +183,21 @@ local function noteRole(g, sender, role)
     g.roles[ns.shortName(sender):lower()] = role
 end
 
+-- 0.253.0: two reports of one place at the same time, for over a minute.
+function ns.runOverlap(a, b)
+    local s, t = tonumber(a.start) or 0, tonumber(b.start) or 0
+    return s > 0 and t > 0 and math.min(s + (a.minutes or 0) * 60, t + (b.minutes or 0) * 60) - math.max(s, t) > 60
+end
+-- One member came late or came back, so the starts are far apart: the same run when both ended together and share a member.
+local function sameEnd(g, r, sender)
+    if not ns.runOverlap(g, r) or math.abs(g.start + (g.minutes or 0) * 60 - r.start - r.minutes * 60) >= 600 then return false end
+    local there = {[ns.shortName(sender):lower()] = true}
+    for _, n in ipairs(r.with) do there[ns.shortName(n):lower()] = true end
+    if there[ns.shortName(g.by):lower()] then return true end
+    for _, n in ipairs(g.with or {}) do if there[ns.shortName(n):lower()] then return true end end
+    return false
+end
+-- The third value: this run was known, with its end boss down.
 function ns.receiveRun(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own runs" end
@@ -176,17 +210,37 @@ function ns.receiveRun(db, record, sender, roster, now)
     for i, b in ipairs(record.bosses) do if i <= 30 and type(b) == "string" then bosses[#bosses+1] = b:sub(1, 60) end end
     local minutes = math.min(9999, math.max(1, math.floor(tonumber(record.minutes) or 1)))
     local deaths = math.min(9999, math.max(0, math.floor(tonumber(record.deaths) or 0)))
-    for _, g in ipairs(db.guildRuns) do
-        if g.place == record.place and math.abs((g.start or 0) - start) < 600 then
+    for i, n in ipairs(record.with) do if i <= 40 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
+    local this = {start = start, minutes = minutes, with = with}
+    for at, g in ipairs(db.guildRuns) do
+        local near = math.abs((g.start or 0) - start) < 600
+        if g.place == record.place and (near or sameEnd(g, this, sender)) then
+            local known = false
+            for _, b in ipairs(g.bosses) do known = known or #(g.with or {}) > 0 and ns.isFinalBoss and ns.isFinalBoss(g.place, b) or false end
             g.reporters = g.reporters or {}
             g.reporters[ns.shortName(sender)] = true
             noteRole(g, sender, record.role)
             -- 0.228.0: the report with more bosses brings its own time and deaths, so no record mixes two.
-            if #bosses > #g.bosses then g.bosses, g.minutes, g.deaths = bosses, minutes, deaths end
-            return "run", record.place
+            local fuller = #bosses > #g.bosses
+            if not near then
+                fuller = fuller or #bosses == #g.bosses and start < g.start
+                local have = {}
+                g.with = g.with or {}
+                for _, n in ipairs(g.with) do have[ns.shortName(n):lower()] = true end
+                for _, n in ipairs(with) do if #g.with < 40 and not have[ns.shortName(n):lower()] then g.with[#g.with+1] = n end end
+            end
+            if fuller then g.bosses, g.minutes, g.deaths = bosses, minutes, deaths end
+            if fuller and not near then
+                -- The start goes with its minutes, and the list stays newest first.
+                g.first, g.start = g.first or g.start, start   -- first: the start it was heard with
+                table.remove(db.guildRuns, at)
+                local spot = 1
+                while db.guildRuns[spot] and (db.guildRuns[spot].start or 0) > start do spot = spot + 1 end
+                table.insert(db.guildRuns, spot, g)
+            end
+            return "run", record.place, known
         end
     end
-    for i, n in ipairs(record.with) do if i <= 40 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
     -- Newest first, also when an older run is heard late.
     local spot = 1
     while db.guildRuns[spot] and (db.guildRuns[spot].start or 0) > start do spot = spot + 1 end

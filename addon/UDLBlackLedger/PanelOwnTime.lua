@@ -58,7 +58,7 @@ function G.reapOver(quiet)
     local o = ns.reapEnd(db, G.serverNow(), G.soulsOn())
     if not o then return nil end
     if auto and not (o.first or o.beat) then quiet = true end   -- one you did not start only speaks up for a new best
-    if o.souls > 0 then G.addSouls(o.souls) end
+    o.souls = G.addSouls(o.souls) or 0   -- what the day's top let through is what is said
     if not quiet or o.souls > 0 then G.alert("reaping", ns.reapWords(o), {subject = "reap" .. o.start}) end
     G.reapDraw()
     return o
@@ -123,7 +123,7 @@ function G.reapBox()
     assert(G.reapOn(), "The Reaping is off in Settings, Feature switches")
     return G.pveBox({key = "reaping", title = "The Reaping", line = function() return G.reapRules() end, rows = function()
         local r, same = G.reapNow(), ns.pveNum(db, "reap-same")
-        local gold, dim = {.94, .84, .56}, {.66, .61, .54}
+        local gold, dim = {.847, .773, .655}, {.66, .61, .54}
         if r then
             return {{text = ("Score %d, %s"):format(r.score, G.reapClock(r)), color = gold}, {text = G.reapParts(r)}, {text = G.reapBest()},
                 {buttons = {{"Stop early", function() return G.reapStop() end, false, false, "Your score so far counts."}}}}

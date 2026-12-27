@@ -102,4 +102,5 @@ function ns.capBonus(db, capped, names, day, now)
     b.bonus.n = b.bonus.n + 1
     return who, ns.CAP_A_DAY - b.bonus.n
 end
+ns.CAP_SAME = 300   -- seconds: after a reload, the end of a match in the same battleground this soon is the same match
 ns.PRACTICE_CAP = {"tick", "yes", "match", "asked"}

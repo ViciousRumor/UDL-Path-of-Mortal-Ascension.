@@ -223,7 +223,8 @@ function G.ldQuest(id, map, zone)
     local now = G.serverNow()
     local n = ns.pvePay(db, ns.ZONE_PAY, now, "q" .. tostring(id))
     if n > 0 then
-        G.addSouls(n)
+        n = G.addSouls(n) or 0
+        if n <= 0 then return 0 end   -- the day is full, and that has its own alert
         G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today"):format(ns.plural(n, "Soul"), w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests")), {subject = "q" .. tostring(id)})
     end
     return n
@@ -300,8 +301,8 @@ function G.ldCampPay(with)
     if not G.soulsOn() then return 0 end
     local n = ns.pvePay(db, ns.CAMP_PAY, G.serverNow(), "day")
     if n > 0 then
-        G.addSouls(n)
-        G.alert("guildcamp", ("You sat at a campfire with %s: %s"):format(with, ns.plural(n, "Soul")), {subject = "paid"})
+        n = G.addSouls(n) or 0
+        G.alert("guildcamp", ("You sat at a campfire with %s%s"):format(with, n > 0 and ": " .. ns.plural(n, "Soul") or ""), {subject = "paid"})
         G.ldCampDraw()
     end
     return n
@@ -607,6 +608,8 @@ function G.ldTick()
     if (G.ldTellAt or 0) <= time() - 20 then G.ldTellAt = time(); pcall(G.ldChartTell) end
 end
 function G.ldCmd(word, rest)
+    if word == "campfire" and rest == "off" then assert(G.ldMyCamp(), "You marked no campfire") end
+    if word == "campfire" and rest == "on" then assert(not G.ldMyCamp(), "Your campfire is marked already") end
     if word == "campfire" then return G.ldCampToggle() end
     if word == "zones" then
         assert(G.ldZonesOn(), "Chart the world and Zone of the week are off in Settings, " .. ns.FEATURE_BY.zoneweek.head)
@@ -627,7 +630,7 @@ function G.ldCmd(word, rest)
         return "Quiet night: when fewer than " .. db.ui.quietUnder .. " members are online"
     end
     local out = {}
-    for i, x in ipairs(G.ldAlone()) do out[i] = i .. ". " .. x.text end
+    for i, x in ipairs(G.ldAlone()) do out[i] = i .. ". " .. x.text:gsub("%.$", "") end
     return "Alone you could: " .. table.concat(out, ". ")
 end
 

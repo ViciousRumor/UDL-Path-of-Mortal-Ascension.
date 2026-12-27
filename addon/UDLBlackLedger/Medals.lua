@@ -148,7 +148,7 @@ function ns.trophyTake(db, map, now)
 end
 
 ns.PRACTICE_MEDALS = {"first", "fell", "chain", "best"}
-ns.PRACTICE_RISE = {"wipe", "short", "more", "kill", "again"}
+ns.PRACTICE_RISEAGAIN = {"wipe", "short", "more", "kill", "again"}
 ns.PRACTICE_TROPHY = {"list", "kill", "all", "council"}
 
 ns.addFeature({key = "medals", name = "Medals", line = "A banner and a sound for a first try, a dungeon with no deaths and a new best time", group = "PvE", head = "Bosses"})

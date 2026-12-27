@@ -143,7 +143,7 @@ function ns.busiestHours(hours, n)
     return out
 end
 function ns.pressureLine(z)
-    return ("%s: %d seen, %d kills, %d deaths"):format(z.zone, z.seen, z.kill, z.death)
+    return ("%s: %d seen, %s, %s"):format(z.zone, z.seen, ns.plural(z.kill, "kill"), ns.plural(z.death, "death"))
 end
 
 -- Private K/D -------------------------------------------------------------------------------------------------------

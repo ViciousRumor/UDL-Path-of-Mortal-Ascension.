@@ -329,7 +329,7 @@ function refreshService()
         comments = r.comments, attended = #attended}
     -- Tiles: three across, two rows.
     local width = math.max(300, (tonumber(views.service:GetWidth()) or 600))
-    local tileW = math.floor((width - 2 * 8) / 3)
+    local tileW = (width - 2 * 8) / 3
     for i, t in ipairs(G.serviceTiles) do
         local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
         t:ClearAllPoints()
@@ -784,16 +784,14 @@ function G.refreshDecree()
     G.formIntro(G.decreeIntro, G.decreeArea)
     for _, r in ipairs(G.decreeRows) do
         r.label:ClearAllPoints()
-        r.label:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", 0, -y - 4)
-        r.label:SetWidth(labelW - 8)
-        r.label:SetJustifyH("LEFT")
+        G.formLabelAt(r.label, G.decreeContent, 0, y, labelW - 8)
         local x = labelW
         local n = #r.build
         for _, w in ipairs(r.build) do
             w:ClearAllPoints()
             if w.boxHeight then
-                local wide = (w.picker and 30) or 0
-                local each = math.floor((width - labelW - (n - 1) * 8) / n) - wide
+                local wide = (w.picker and 28) or 0
+                local each = (width - labelW - (n - 1) * 8) / n - wide
                 if r.build[2] == ui.sacredPick and w == ui.sacred then each = width - labelW - 58 end
                 if w.multi then
                     w.bg:ClearAllPoints()
@@ -979,20 +977,17 @@ function G.refreshForm(key)
         if r.heading then
             r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 6)
             r.label:SetWidth(width)
-        else
-            r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 4)
-            r.label:SetWidth(labelW - 8)
-        end
-        r.label:SetJustifyH("LEFT")
+            r.label:SetJustifyH("LEFT")
+        else G.formLabelAt(r.label, f.content, 0, y, labelW - 8) end
         local x, n = labelW, #r.build
-        local each = math.floor((width - labelW - (n - 1) * 8) / math.max(1, n))
+        local each = (width - labelW - (n - 1) * 8) / math.max(1, n)
         for _, w in ipairs(r.build) do
             w:ClearAllPoints()
             if w.formKind == "calc" then
                 w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y - 4)
                 w:SetWidth(width - labelW)
             elseif w.formKind == "box" then
-                local wide = type(w.picker) == "table" and 30 or 0
+                local wide = type(w.picker) == "table" and 28 or 0
                 local boxW = each - wide
                 if w.multi == true then
                     w.bg:ClearAllPoints()
@@ -1243,6 +1238,7 @@ function G.buildSettings()
         G.trackerSwitches[def.key] = bShow
         local bLook
         bLook = G.settingButton(row, 474, 80, "Choices", function() G.showTrackerOptions(ns.trackerHost(ui(), def.key) or def.key, bLook) end)
+        bLook.udlNarrow = 80   -- 0.253.0: one that stands alone is as wide as the others
         local bReset = G.settingButton(row, 300, 60, "Reset", function() G.resetTracker(def.key) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local s = G.trackerUi().trackers[def.key]
@@ -1533,10 +1529,14 @@ function G.buildSettings()
     for _, kind in ipairs(G.NOTICE_KINDS) do if kind ~= "records" then kinds[#kinds+1] = kind end end
     for i, kind in ipairs(kinds) do
         if i == 2 then G.settingRow("Each kind of notice: its sound, and its color when it flashes mid-screen.") end
-        local _, row = G.settingRow(G.NOTICE_NAMES[kind])
-        G.noticeButtons[kind] = G.settingButton(row, 110, 76, "On", function()
-            ui().notices[kind] = ui().notices[kind] == false
-        end)
+        local function flip() ui().notices[kind] = ui().notices[kind] == false end
+        local row
+        if kind == "records" then
+            G.noticeButtons[kind] = G.settingChoice(G.NOTICE_NAMES[kind], "On", flip, function() return "A chat line when one arrives or is answered", G.switchWord(ui().notices[kind] ~= false) end)
+        else
+            row = select(2, G.settingRow(G.NOTICE_NAMES[kind]))
+            G.noticeButtons[kind] = G.settingButton(row, 110, 76, "On", flip)
+        end
         -- Records are chat lines only, so they have no sound or color.
         if kind ~= "records" then
             local bSnd = G.settingButton(row, 190, 122, "Its own sound", function() local s = ns.lookSoundNext(ui(), kind); if s then G.playSound(s) end end)
@@ -1697,6 +1697,7 @@ end
 -- Opens the page of one line. set: what the line's button chooses on that page first.
 function G.lsOpenPage(key, set, box)
     G.lsOpen = key
+    if G.picks then G.picks[key] = nil end
     if set then set() end
     refresh()
     if box and box.SetFocus and box:IsShown() then box:SetFocus() end
@@ -1747,7 +1748,7 @@ function G.lsPane(key)
     P.rule = P:CreateTexture(nil, "ARTWORK")
     P.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
     P.rule:SetHeight(1)
-    P.area = scrollArea(P, "UDLBlackLedgerList_" .. key, -4, 4)
+    P.area = scrollArea(P, "UDLBlackLedgerList_" .. key, -4, 4, nil, 3)
     P.content = CreateFrame("Frame", nil, P.area)
     P.content:SetSize(1, 1)
     P.area:SetScrollChild(P.content)
@@ -1793,10 +1794,16 @@ function G.lsInk(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
 -- The pills over a list. Returns how far down the list starts under them.
 function G.lsPills(P, spec, y)
     local C, at = ns.MODERN_COLORS, 0
+    local need = {}
     for i, pill in ipairs(spec.pills or {}) do
-        local b = P.pills[i]
-        if not b then b = G.lsButton(P, 20); P.pills[i] = b end
-        local w = G.lsFit(b, pill[2], pill[3])
+        if not P.pills[i] then P.pills[i] = G.lsButton(P, 20) end
+        need[i] = G.lsFit(P.pills[i], pill[2], pill[3])
+    end
+    local room = tonumber(P:GetWidth()) or 0
+    need = G.evenWidths(need, room > 200 and room or 552, 6)   -- 0.253.0: one width
+    for i, pill in ipairs(spec.pills or {}) do
+        local b, w = P.pills[i], need[i]
+        b:SetWidth(w)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", P, "TOPLEFT", at, -y)
         at = at + w + 6
@@ -1811,7 +1818,7 @@ function G.lsPills(P, spec, y)
     return spec.pills and y + 28 or y
 end
 -- One line of the list. Returns its height.
-function G.lsDrawRow(r, e, W, cols)
+function G.lsDrawRow(r, e, W, cols, wides)
     local near = G.near(2)
     local C = ns.MODERN_COLORS
     local right = 10
@@ -1819,6 +1826,11 @@ function G.lsDrawRow(r, e, W, cols)
         local act, b = e.acts and e.acts[k], r.acts[k]
         if act then
             local w = G.lsFit(b, act[1], act[2], act[3])
+            -- 0.253.0: the buttons of one column are as wide as the widest of them.
+            if wides then
+                wides[k] = math.max(wides[k] or 0, w)
+                if w < wides[k] then w = wides[k]; b:SetWidth(w) end
+            end
             b:ClearAllPoints()
             b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right, near - 4)
             right = right + w + 6
@@ -1937,7 +1949,7 @@ function G.lsDrawPane(key, spec)
     end
     -- The bar of a list that fits takes no room, so its buttons reach the panel's edge.
     local H = tonumber((P:GetHeight())) or 0
-    local tall = 0
+    local tall, wides = 0, {}
     local function draw(wide)
         tall = 0
         for i, e in ipairs(spec.rows) do
@@ -1946,7 +1958,7 @@ function G.lsDrawPane(key, spec)
             r:EnableMouse(e.open and true or false)
             r:ClearAllPoints(); r:SetPoint("TOPLEFT", P.content, "TOPLEFT", 0, -tall)
             r:Show()
-            local h = G.lsDrawRow(r, e, wide, cols)
+            local h = G.lsDrawRow(r, e, wide, cols, wides)
             r:SetSize(wide, h)
             r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
             r.rule:SetShown(i < #spec.rows)
@@ -1954,6 +1966,7 @@ function G.lsDrawPane(key, spec)
         end
     end
     draw(W - 2)
+    draw(W - 2)   -- again: the widest button of a column is known now
     local bar = tall > (H > 0 and H - top - low - 5 or 260)
     if bar then draw(W - 27) end
     for i = #spec.rows + 1, #P.rows do P.rows[i]:Hide() end
@@ -2008,7 +2021,7 @@ function G.lsPanel(view, area, up, on, left)
     if area and on then
         local card = G.lookCard(view, 40)
         card.at:ClearAllPoints()
-        card.at:SetPoint("TOPLEFT", area, "TOPLEFT", -(left or 3), up)
+        card.at:SetPoint("TOPLEFT", area, "TOPLEFT", -(left or 0), up)
         card.at:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, -3)
     elseif view.lookCards and view.lookCards[40] then
         local c = view.lookCards[40]

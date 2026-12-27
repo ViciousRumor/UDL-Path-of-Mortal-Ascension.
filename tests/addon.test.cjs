@@ -48,6 +48,11 @@ test('The panel files share one environment and the screen files only define fun
  for(const name of seen.keys()){
   if(new RegExp('^function '+name.replace('.','\\.')+'\\(','m').test(panel))assert.fail(name+' is defined again in Panel.lua');
  }
+ // 0.253.0: a list kept under the name of a function takes the function's place the first time it is filled.
+ for(const f of [...screens,'Panel.lua','Trackers.lua'])read(addon+f).split(/\r?\n/).forEach((l,i)=>{
+  const m=/\b(G\.[A-Za-z_]\w*)\s*=\s*\1\s+or\s+\{/.exec(l);
+  if(m)assert.ok(!seen.has(m[1]),f+':'+(i+1)+' '+m[1]+' is a function in '+seen.get(m[1]));
+ });
  assert.ok(seen.size>700,'the screen files hold the panel\'s functions');
 });
 

@@ -53,6 +53,13 @@ function ns.reviewerOf(record)
     return record.approver or record.reviewer or record.by
 end
 
+-- The chapters inside a final offering, or the assignment inside a campaign deed.
+function ns.deepPart(record)
+    local deep = type(record.packet) == "table" and type(record.packet.review) == "table" and record.packet.review.customization
+        or type(record.petition) == "table" and record.petition.assignment
+    return type(deep) == "table" and deep or nil
+end
+
 -- The member a record is about, for display.
 function ns.subjectOf(record)
     if record.schema == "udl.recruitment-lines" or record.schema == "udl.ruling" then return "the whole guild" end
@@ -63,6 +70,9 @@ function ns.subjectOf(record)
     if record.schema == "udl.war-truce" then return tostring(record.id) end
     if record.schema == "udl.blacklist" then return tostring(record.name) end
     if record.schema == "udl.order-review" then return tostring(record.knight) .. " on " .. tostring(record.member) end
+    -- 0.253.0: the final offering and a campaign deed carry the member one part deeper.
+    local deep = ns.deepPart(record)
+    if deep and type(deep.character) == "string" then return deep.character end
     for _, field in ipairs({"self", "draft", "petition", "customization"}) do
         local part = field == "self" and record or record[field]
         if type(part) == "table" and type(part.character) == "string" then return part.character end
@@ -118,6 +128,15 @@ function ns.sealsWanted(entry)
     local more = ns.SEALS.officers - officers
     if more > 0 then wanted[#wanted+1] = more .. (more == 1 and " Officer" or " Officers") end
     return table.concat(wanted, " and ")
+end
+
+-- 0.253.0: what a record still waits for, in words. With all three seals on it may still wait, and then it says for what.
+function ns.sealsLeft(entry)
+    local wanted = ns.sealsWanted(entry)
+    if wanted ~= "" then return "Still needs " .. wanted .. "." end
+    if entry.held then return "All three seals are on it, but it is not taken here yet: " .. tostring(entry.held) .. "." end
+    local ok, r = pcall(ns.decode, entry.json)
+    return "All three seals are on it. It takes effect here once the seal of " .. tostring(ok and ns.reviewerOf(r) or "its maker") .. " arrives."
 end
 
 -- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
@@ -237,8 +256,11 @@ end
 -- 0.117.0: where the three seals stand on one member's Path, as one line.
 function ns.pathSealLine(db, character)
     for _, entry in pairs(db.seals or {}) do
-        local ok, r = pcall(ns.decode, entry.json)
-        if ok and not entry.done and not entry.held and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
+        -- 0.253.0: only an open proposal on a Path is read. Every finished one was read too, once for each petition on the list.
+        local open = not entry.done and not entry.held and type(entry.json) == "string" and entry.json:find("udl.ascension-council-review", 1, true)
+        local ok, r
+        if open then ok, r = pcall(ns.decode, entry.json) end
+        if ok and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
             local arch, officers = ns.sealCount(entry)
             return ("Arch Lich %d of %d, Officers %d of %d"):format(math.min(arch, ns.SEALS.archLich), ns.SEALS.archLich,
                 math.min(officers, ns.SEALS.officers), ns.SEALS.officers), arch + officers
@@ -246,6 +268,42 @@ function ns.pathSealLine(db, character)
     end
     return "None yet. It needs the Arch Lich and two Officers", 0
 end
+
+-- 0.253.0: the open proposal that says the same as this record. Only who wrote it, when and under which reference may differ.
+-- What must change is the member's to read, so a decision that sends something back is the same only with the same notes.
+-- 0.253.0: who wrote it, when and under which reference, for the kinds that keep them outside the review. Everything else
+-- must be the same: another note, piece of work or week is a proposal of its own.
+local SAID = {
+    ["udl.mentor-note-approval"] = {approver = true, reference = true, approvedAt = true},
+    ["udl.chronicle-share"] = {by = true, at = true},
+    ["udl.council-seats"] = {by = true, reference = true, recordedAt = true},
+    ["udl.gatekeeper"] = {by = true, at = true, id = true},   -- the id is only the time
+}
+local function sentBack(r) return r.status ~= "Approved" and r.status ~= "Verified" and type(r.review) == "table" and r.review.notes or nil end
+local function same(a, b, top)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    local said = top and (SAID[a.schema] or {})
+    local function skip(k) return top and (k == "review" or k == "authorization" or said[k]) end
+    for k, v in pairs(a) do if not skip(k) and not same(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil and not skip(k) then return false end end
+    return true
+end
+-- One whose maker left Inner Council can never take effect, so nobody is sent to it.
+function ns.openProposal(db, json, roster)
+    local ok, r = pcall(ns.decode, json)
+    if not (ok and ns.SEAL_ONCE[r.schema]) then return nil end
+    for _, row in ipairs(ns.pendingSeals(db)) do
+        local okR, other = pcall(ns.decode, row.entry.json)
+        local maker = okR and roster and tostring(ns.reviewerOf(other)):lower()
+        for name, m in pairs(maker and roster or {}) do if m.seat and name:lower() == maker then maker = nil break end end
+        if okR and not maker and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
+    end
+end
+ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,
+    ["udl.epic-review"] = true, ["udl.epic-judgment"] = true, ["udl.campaign-judgment"] = true}
+
+-- 0.253.0: and what else two Officers may propose about one matter.
+for _, schema in ipairs({"udl.order-review", "udl.mentor-note-approval", "udl.chronicle-share", "udl.council-seats", "udl.gatekeeper"}) do ns.SEAL_ONCE[schema] = true end
 
 function ns.pendingSeals(db)
     local rows = {}
@@ -277,6 +335,8 @@ local LABELS = {
     ["udl.blacklist"] = "Change the Black List",
     ["udl.ruling"] = "Publish a ruling",
     ["udl.gatekeeper"] = "Name the Gatekeeper",
+    ["udl.conduct-warning"] = "Give a conduct warning",
+    ["udl.council-seats"] = "Set who holds the seats",
 }
 
 function ns.describeSeal(entry)
@@ -284,7 +344,7 @@ function ns.describeSeal(entry)
     if not ok then return "Unreadable record" end
     local lines = {(LABELS[r.schema] or r.schema) .. " - " .. tostring(ns.subjectOf(r))}
     if r.schema == "udl.promotion" then lines[1] = lines[1] .. " to " .. tostring(r.rank) end
-    local questId = r.questId or (type(r.petition) == "table" and r.petition.questId)
+    local questId = r.questId or (type(r.petition) == "table" and r.petition.questId) or (ns.deepPart(r) or {}).questId
     local quest = questId and ns.catalog[questId]
     if quest then lines[#lines+1] = tostring(quest.name) .. " - " .. tostring(questId) end
     if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor - " .. tostring(r.category) end
@@ -305,6 +365,14 @@ function ns.describeSeal(entry)
         lines[#lines+1] = tostring(r.text)
         lines[#lines+1] = "Reason: " .. tostring(r.reason)
     end
+    -- 0.253.0: nobody seals a warning without its reason, or a seat list without its names.
+    if r.schema == "udl.conduct-warning" then lines[#lines+1] = "Reason: " .. tostring(r.reason) end
+    if r.schema == "udl.council-seats" then
+        lines[#lines+1] = "Arch Lich: " .. tostring(r.archLich)
+        local names = {}
+        for i, n in ipairs(type(r.officers) == "table" and r.officers or {}) do names[i] = tostring(n) end
+        lines[#lines+1] = "Officers: " .. table.concat(names, ", ")
+    end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
         for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
     end
@@ -314,6 +382,6 @@ function ns.describeSeal(entry)
     local sealers = {}
     for _, name in ipairs(nameList(entry.sealers)) do sealers[#sealers+1] = name .. " (" .. entry.sealers[name] .. ")" end
     lines[#lines+1] = "\nSealed by: " .. table.concat(sealers, ", ")
-    lines[#lines+1] = entry.done and "Complete." or ("Still needs " .. ns.sealsWanted(entry) .. ".")
+    lines[#lines+1] = entry.done and "Complete." or ns.sealsLeft(entry)
     return table.concat(lines, "\n")
 end

@@ -84,9 +84,25 @@ function describePetition(entry)
     return table.concat(rows, "\n")
 end
 
+-- 0.253.0: the line that is open stays the open one while records arrive and the list moves. Returns its place now.
+-- id: what names a row for good. gone: called when it left the list, so nothing said about it counts for the next.
+function G.keepPick(key, rows, index, id, gone)
+    G.picks = G.picks or {}
+    local last = G.picks[key]
+    if last and last.index == index and not (rows[index] and id(rows[index]) == last.id) then
+        local at
+        for i, row in ipairs(rows) do if id(row) == last.id then at = i end end
+        if at then index = at elseif gone then gone() end
+    end
+    index = math.max(1, math.min(index, #rows))
+    G.picks[key] = rows[index] and {index = index, id = id(rows[index])} or nil
+    return index
+end
+function G.rowKey(row) return row.key end
+
 function refreshCouncil()
     local rows = entries("asCouncil")
-    councilIndex = math.max(1, math.min(councilIndex, #rows))
+    councilIndex = G.keepPick("council", rows, councilIndex, G.rowKey)
     G.steps("council", #rows)
     local row = rows[councilIndex]
     councilHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
@@ -112,7 +128,7 @@ end
 
 function refreshDeeds()
     local rows = petitionRows()
-    deedIndex = math.max(1, math.min(deedIndex, #rows))
+    deedIndex = G.keepPick("deeds", rows, deedIndex, G.rowKey)
     G.steps("deeds", #rows)
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
@@ -124,7 +140,7 @@ function refreshDeeds()
 end
 
 function refreshReadiness()
-    local rank = (db.path and db.path.rank) or db.udlRank or myRank()
+    local rank = (db.path and db.path.rank) or G.pathRank()
     pcall(G.readinessModern)   -- the plain page first: it stays for a member with no rank to rise to
     if rank ~= "Initiate" and rank ~= "Squire" then
         readinessHeading:SetText("Promotion Readiness")
@@ -143,7 +159,7 @@ end
 function refreshRanks()
     if G.pagesWait and not views.ranks:IsShown() then return end   -- 0.170.3
     local rows = rankRows()
-    rankIndex = math.max(1, math.min(rankIndex, #rows))
+    rankIndex = G.keepPick("ranks", rows, rankIndex, function(r) return r.name .. " " .. r.rank end, function() rankConfirmed = false end)
     G.steps("ranks", #rows)
     local row = rows[rankIndex]
     views.ranks.admit:SetShown(row and row.rank == "Recruit" or false)
@@ -159,7 +175,16 @@ function refreshRanks()
         return
     end
     ranksHeading:SetText(safeText(row.name) .. " - " .. row.rank .. G.ofCount(rankIndex, #rows))
-    if row.rank == "Recruit" then
+    -- 0.253.0: what is recorded already is not asked for again.
+    local ahead, since = ns.rankAhead(db, row.name, row.rank)
+    if G.rankWaiting(row.name) then
+        for _, b in ipairs({views.ranks.admit, views.ranks.promote, views.ranks.confirm}) do b:Hide() end
+        ranksDetails("This is recorded and waits for seals.\n• The Arch Lich and two Officers seal it under Seals\n• Change their guild rank after the third seal")
+    elseif ahead then
+        views.ranks.promote:Hide(); views.ranks.confirm:Hide()
+        ranksDetails(("%s since %s, with three seals.\n• Change their guild rank to %s in the guild window%s"):format(ahead, safeText(since), ahead,
+            row.rank == "Recruit" and "\n• Admit them again only if they left the guild and came back" or ""))
+    elseif row.rank == "Recruit" then
         ranksDetails("A Recruit.\n• Inner Council admits Recruits as Initiates with no requirements\n• Admitting records today as the Initiate's entry date\n• Then change their guild rank to Initiate")
     else
         local member = db.members and db.members[row.name:lower()]
@@ -170,7 +195,7 @@ end
 
 function refreshTrials()
     local rows = trialRows()
-    trialIndex = math.max(1, math.min(trialIndex, #rows))
+    trialIndex = G.keepPick("trials", rows, trialIndex, function(r) return r.draftId end)
     G.steps("trials", #rows)
     local row = rows[trialIndex]
     local offered = row and (row.entry.status == "Offered" or row.entry.status == "Verified")
@@ -218,7 +243,7 @@ function refreshOperations()
     local op = row.op
     local nextState = ns.CAMPAIGN_STATES[({Prepared = 2, Scheduled = 3, Active = 4, ["Under Review"] = 5})[op.status] or 6]
     views.operations.advance:SetText(nextState and ("Advance to " .. nextState) or "Concluded")
-    local rank = memberRank(UDLBlackLedgerOpMember:GetText())
+    local rank = memberRank(G.peopleName(UDLBlackLedgerOpMember:GetText()) or "")
     local quests = (rank == "Initiate" or rank == "Squire") and ns.campaignQuests(op.campaign, rank) or {}
     campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
     local quest = ns.catalog[quests[campaignQuestIndex] or ""]
@@ -233,7 +258,7 @@ end
 
 function refreshCampaignDeeds()
     local rows = deedRowsWhere(function(d) return d.petition ~= nil end)
-    cdeedIndex = math.max(1, math.min(cdeedIndex, #rows))
+    cdeedIndex = G.keepPick("cdeeds", rows, cdeedIndex, G.rowKey)
     G.steps("cdeeds", #rows)
     local row = rows[cdeedIndex]
     local outcomes = {"Verified", "Revision required", "Rejected"}
@@ -245,7 +270,7 @@ end
 
 function refreshSeals()
     local rows = ns.pendingSeals(db)
-    sealIndex = math.max(1, math.min(sealIndex, #rows))
+    sealIndex = G.keepPick("seals", rows, sealIndex, G.rowKey)
     G.steps("seals", #rows)
     local row = rows[sealIndex]
     local seat = roster[me] and roster[me].seat
@@ -278,7 +303,7 @@ function G.sealRow(row)
     courier.post(wrapper, recipients, "Seal")
     if afterReceive then afterReceive(kind, reason) end
     return row.entry.done and "Sealed. The seals are complete and the record takes effect."
-        or ("Sealed. Still needs " .. ns.sealsWanted(row.entry) .. ".")
+        or ("Sealed. " .. ns.sealsLeft(row.entry))
 end
 
 -- Records still waiting on this character's seal.
@@ -309,7 +334,8 @@ function G.proofStrength(entry)
     local logged = ns.parseLogLines(evidence)
     for _, item in ipairs(logged) do
         local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
-        for _, answer in pairs(answers) do if answer == true then return "witnessed" end end
+        -- 0.253.0: only the word of one the log names, never the member's own.
+        for _, name in ipairs(item.with) do if answers[name] == true and not ns.sameName(name, entry.character) then return "witnessed" end end
     end
     for _ in pairs(ns.parseMatches(evidence)) do return "matched" end
     if #logged > 0 then return "log only" end
@@ -333,6 +359,13 @@ end
 -- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
 -- shared: afterReceive
 function propose(json, to, label)
+    -- 0.253.0: another Officer proposed the same already. This adds a seal to it and starts no second proposal.
+    local row = ns.openProposal(db, json, roster)
+    if row then
+        assert(not sealedByMe(row.entry), "Your seal is on this already. It waits for the others under Seals")
+        G.sealJoined = G.sealRow(row)
+        return "seal"
+    end
     local wrapper, recipients, kind, reason = ns.seal(db, json, to, me, roster)
     courier.post(wrapper, recipients, label)
     if afterReceive then afterReceive(kind, reason) end
@@ -530,7 +563,7 @@ function G.lsSeals(key)
         local mine = sealedByMe(row.entry)
         local arch, officers = ns.sealCount(row.entry)
         local function open() return G.lsOpenPage(key, function() sealIndex = i end) end
-        out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub(" %- ", ", ")), open = open, done = mine,
+        out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
             chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
             acts = mine and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
     end
@@ -562,6 +595,11 @@ function G.lsCouncil(key)
     end
     return {rows = out, foot = "Approve adds your seal. The Path is live after three seals.", empty = "Paths from Recruits, Initiates and Squires arrive here by themselves."}
 end
+-- 0.253.0: what a deed gives on the member's own Path: a picked Mandatory quest gives a pick's Favor.
+function G.deedFavor(e)
+    local _, plan = ns.approvedPlan(db, e.character, e.rank)
+    return ns.questFavor(e.questId, plan and plan.mandatoryPicks == true)
+end
 function G.lsDeeds(key)
     local part, out, wait, judged = G.LIST_PART[key] or "wait", {}, 0, 0
     for i, row in ipairs(petitionRows()) do
@@ -579,7 +617,7 @@ function G.lsDeeds(key)
                 return function() return G.lsOpenPage(key, function() deedIndex = i; judgmentIndex = pick or judgmentIndex end, box) end
             end
             out[#out + 1] = {name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status and "check" or "ring",
-                sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. q.favor .. " Favor") or ""),
+                sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. G.deedFavor(e) .. " Favor") or ""),
                 chip = e.status and (e.credit and "Favor given" or safeText(e.status)) or nil,
                 acts = e.status and {{"Open", open()}} or {{"Ask for a fix", open(2, deedNotes)}, {"Verify", open(1)}}}
         end
@@ -626,6 +664,7 @@ function G.lsRanks(key)
             local ok, r = pcall(ns.councilReadiness, db, row.name, row.rank)
             left, act = ok and G.lsLeft(r) or "", ok and r.ready and "Promote" or "Open"
         end
+        if ns.rankAhead(db, row.name, row.rank) then left, act = "Sealed. Change the guild rank", "Open" end
         if G.rankWaiting(row.name) then left, act = "Waits for seals", "Open" end
         out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
             open = open, acts = {{act, open}}}
@@ -672,7 +711,7 @@ function G.lsBook(key)
     local out = spec.rows
     local function pill(part, words) spec.pills[#spec.pills + 1] = {part, words, function() return G.bookSet(part) end} end
     pill("log", "History"); pill("inactive", "Inactive " .. #inactive); pill("bans", "Bans " .. #bans); pill("birthdays", "Birthdays")
-    if G.lnOn() then pill("deep", "Rests on one") end
+    if G.lnOn() then pill("deep", "One person deep") end
     local function pick(name) return function() G.bookName:SetText(name); refresh() end end
     if mode == "log" then
         spec.heads, spec.cols = {"When", "Who", "What"}, {0, .20, .42}

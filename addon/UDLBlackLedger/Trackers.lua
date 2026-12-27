@@ -352,7 +352,7 @@ G.TRACKERS = {
                 local st
                 if credit then st = "done"
                 elseif j and j.status == "Verified" then st = "verified"
-                elseif j and (j.status == "Revision required" or j.status == "Rejected") then st = "fix"
+                elseif j and (j.status == "Revision required" or j.status == "Rejected") and ns.deedState(db, id, true) ~= "Sent" then st = "fix"
                 elseif db.sentPetitions and db.sentPetitions[id] then st = "sent"
                 elseif G.gateFor and not G.gateFor(id) then st = "locked"
                 else st = "open" end
@@ -890,7 +890,7 @@ local function cardLay(f, i, row, y, o)
     c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, o.alpha)
     c.edge:SetColor(t.border[1], t.border[2], t.border[3], o.alpha)
     c.fill:SetShown(true); c.edge:SetShown(true)
-    local x, right = 12, 10
+    local x, right, under = 12, 10, 0
     c.dot:SetShown(d.class ~= nil)
     if d.class then
         local rgb = G.classColor({class = d.class})
@@ -912,7 +912,17 @@ local function cardLay(f, i, row, y, o)
         if d.red then c.chip:SetTextColor(ns.hue("bad", 1, .55, .48)) else c.chip:SetTextColor(U.gold[1], U.gold[2], U.gold[3]) end
         c.chip:ClearAllPoints()
         c.chip:SetPoint("RIGHT", c.at, "RIGHT", -right - 4, 0)
-        right = right + (tonumber((c.chip:GetStringWidth())) or #d.chip * 6) + 20
+        local chip = (tonumber((c.chip:GetStringWidth())) or #d.chip * 6) + 20
+        -- 0.253.0: a name too long to stand beside its pill keeps the line, and the pill goes under it.
+        local name, long = fs:GetText(), ""
+        for word in tostring(d.name or name or ""):gmatch("%S+") do if #word > #long then long = word end end
+        fs:SetText(long)
+        if (tonumber((fs:GetUnboundedStringWidth())) or 0) > math.max(40, o.width - x - right - chip) then
+            under = o.text + 6
+            c.chip:ClearAllPoints()
+            c.chip:SetPoint("BOTTOMRIGHT", c.at, "BOTTOMRIGHT", -right - 4, 6)
+        else right = right + chip + 5 end   -- 0.253.0: the quiet line keeps 8 from the pill, it kept 3
+        fs:SetText(name)
     end
     G.lookPill(f, c.chip, d.chip ~= nil)
     local wide = math.max(40, o.width - x - right)
@@ -933,6 +943,7 @@ local function cardLay(f, i, row, y, o)
         c.sub:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - o.text - 6 - down)
         down = down + wrapped(c.sub, o.text)
     end
+    down = down + under
     if down > 0 then h = h + down; c.at:SetSize(o.width - 10, h) end
     return h
 end
@@ -1258,6 +1269,55 @@ function G.setTrackerPart(host, part, shown)
     G.drawTracker(host)
 end
 
+-- 0.253.0: a tracker nobody moved takes the first free place at the right, then in the next column to the left.
+-- Every place counts from the top right of the screen. It moves again only when another tracker reaches it.
+local function trackerFree(ui, f, key, scale)
+    local W, H = tonumber((UIParent:GetWidth())) or 0, tonumber((UIParent:GetHeight())) or 0
+    local w, h, mine = (tonumber((f:GetWidth())) or 230) * scale, (tonumber((f:GetHeight())) or 60) * scale, ui.trackers[key].slot
+    local fresh, others = not f:IsShown(), {}
+    for k, x in pairs(G.trackerFrames) do
+        local s = ui.trackers[k]
+        if k ~= key and x:IsShown() and not x.dragging and s then
+            local z = tonumber(G.trackerOpt(ui, s, "scale")) or 1
+            local ow, oh = (tonumber((x:GetWidth())) or 230) * z, (tonumber((x:GetHeight())) or 60) * z
+            if type(s.point) == "table" then
+                local r, t = x:GetRight(), x:GetTop()
+                if type(r) == "number" and type(t) == "number" then others[#others+1] = {r * z - W, t * z - H, ow, oh} end
+            elseif x.freeAt and (fresh or s.slot < mine) then others[#others+1] = {x.freeAt[1], x.freeAt[2], ow, oh} end
+        end
+    end
+    local function clear(x, y, room)
+        if x - w < -W or y - h < -H then return false end
+        for _, o in ipairs(others) do
+            if x > o[1] - o[3] and x - w < o[1] and y > o[2] - math.max(o[4], room) and y - math.max(h, room) < o[2] then return false end
+        end
+        return true
+    end
+    local at = f.freeAt
+    if at and not (fresh and at.layout) and clear(at[1], at[2], 0) then return at end
+    -- Room to grow first. On a full screen as close as they fit, and last beside the map as well.
+    for pass, room in ipairs({G.layoutOn and 0 or 102, 0, 0}) do
+        local ys = {-200, pass == 3 and -20 or nil}
+        for _, o in ipairs(others) do ys[#ys+1] = o[2] - math.max(o[4], room) - 8 end
+        table.sort(ys, function(a, b) return a > b end)
+        for x = -40, w - W, -(w + 20) do
+            for _, y in ipairs(ys) do
+                if y <= (pass == 3 and x < -250 and -20 or -200) and clear(x, y, room) then return {x, y, layout = G.layoutOn} end
+            end
+        end
+    end
+    return at or {-40, -200 - (mine - 1) * 110, layout = G.layoutOn}
+end
+-- A title stays on its one line beside the buttons: its letters get smaller until it fits.
+local function fitTitle(f, font, size, room)
+    local wide = f.title.GetUnboundedStringWidth and tonumber((f.title:GetUnboundedStringWidth())) or 0
+    while wide > room and size > 6 do
+        size = size - 1
+        f.title:SetFont(font, size, "")
+        wide = tonumber((f.title:GetUnboundedStringWidth())) or 0
+    end
+    return size
+end
 function G.drawTracker(key)
     if G.practice and G.practice.acting then return end   -- 0.168.0: a practice guildmate, not you
     local ui = G.trackerUi()
@@ -1296,7 +1356,7 @@ function G.drawTracker(key)
     local sample = false
     if G.layoutOn or (preview and key ~= "proof") then sample, hide = hide, false end
     local mini = s.minimized and not (G.layoutOn or preview)
-    if hide then if f then f:Hide() end return end
+    if hide or G.guildGone then if f then f:Hide() end return end
     local function o(name) return G.trackerOpt(ui, s, name) end
     local look = ns.featureOn(ui, "trackerlook")
     local tint = look and ns.pickOf(ns.ALERT_COLORS, o("tint"))
@@ -1354,6 +1414,16 @@ function G.drawTracker(key)
     local names = 0
     for _, row in ipairs(carded and rows or {}) do if row.card or (def.names and row[3] ~= nil) then names = names + 1 end end
     countPill(f, (G.layoutOn or key == "wanted" or key == "pvp") and 0 or names, top and -86 or -66)
+    if not mini then
+        -- No taller than its bar. On a narrow tracker the title goes before the count.
+        local font, size, left = head or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", math.min(16, o("text")), own and 25 or 8
+        f.title:SetFont(font, size, "")
+        if fitTitle(f, font, size, width - left + (f.titleInset or -66)) < 9 and f.count and f.count:IsShown() then
+            countPill(f, 0, top and -86 or -66)
+            f.title:SetFont(font, size, "")
+            fitTitle(f, font, size, width - left + f.titleInset)
+        end
+    end
     if look and not G.layoutOn then rows = ns.trackerRows(def, rows, s.hide, parts and MOST or o("lines")) end
     local n, tall = 0, carded and 3 or 0
     local cardLook = carded and {width = width, text = o("text"), alpha = math.min(1, o("alpha") + .1), head = head, body = text}
@@ -1384,7 +1454,7 @@ function G.drawTracker(key)
             -- With a color blind palette, a danger line says so with a mark as well.
             local words = ns.paletteNow and row[2] == "red" and ("! " .. row[1]) or row[1]
             fs:SetText(ns.streamText and ns.streamText(words) or words)
-            if row[2] == "gold" then fs:SetTextColor(.94, .84, .56)
+            if row[2] == "gold" then fs:SetTextColor(.847, .773, .655)
             elseif row[2] == "red" then fs:SetTextColor(ns.hue("bad", 1, .45, .40))
             else fs:SetTextColor(.90, .86, .79) end
             fs:Show()
@@ -1440,14 +1510,15 @@ function G.drawTracker(key)
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point
-    local spot = type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or ("slot" .. tostring(s.slot))
+    local scale = tonumber(o("scale")) or 1
+    if type(p) == "table" then f.freeAt = nil elseif not f.dragging then f.freeAt = trackerFree(ui, f, key, scale) end
+    local spot = type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or f.freeAt and ("free|%s|%s|%s"):format(f.freeAt[1], f.freeAt[2], scale)
     if not f.dragging and f.placedAt ~= spot then
         f:ClearAllPoints()
         if type(p) == "table" then
             f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
         else
-            -- Stacked down the right side until moved.
-            f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -200 - (s.slot - 1) * 110)
+            f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", f.freeAt[1] / scale, f.freeAt[2] / scale)
         end
         f.placedAt = spot
     end
@@ -1610,7 +1681,7 @@ function G.resetTrackers()
     local ui = G.trackerUi()
     if not ui then return end
     -- 0.133.0: the settings as they were are kept as a backup first.
-    if ns.featureOn(ui, "setupbackups") then ns.backupSettings(G.state(), time()) end
+    if ns.featureOn(ui, "setupbackups") then ns.backupSettings(G.ownRecords(), time()) end
     for _, s in pairs(ui.trackers) do s.point, s.minimized, s.opts, s.hide = nil, nil, nil, nil end
     ui.trackerScale, ui.trackerAlpha, ui.trackerText, ui.trackerWidth, ui.trackerLines, ui.trackerTint = 1, .85, 12, 230, LINES, "game"
     G.drawTrackers()
@@ -1827,7 +1898,14 @@ function G.showTrackerOptions(key, anchor)
     local own = ns.iconChoice(ui, "tracker", key)
     m.icon:SetText("Icon beside the title: " .. (own and ns.iconPlain(own) or "none"))
     m.icon:SetShown(ns.featureOn(ui, "iconlook"))
-    m.reset:SetShown(ns.trackerChanged(s))
+    -- With nothing to reset, Undo and Close share its place.
+    local changed = ns.trackerChanged(s) and true or false
+    m.reset:SetShown(changed)
+    local _, _, _, _, foot = m.close:GetPoint(1)
+    m.undo:SetWidth(changed and 50 or 77)
+    m.close:SetWidth(changed and 50 or 77)
+    m.undo:SetPoint("TOPLEFT", changed and 226 or 172, foot)
+    m.close:SetPoint("TOPLEFT", changed and 280 or 253, foot)
     local parts = G.trackerPartsNow(key)
     for i, b in ipairs(m.parts) do
         local p = parts[i]
@@ -1860,13 +1938,31 @@ if C_Timer and C_Timer.NewTicker then
 end
 
 -- Slash commands: /blackledger <word>. Plain /blackledger opens or closes the window.
+G.HELP_FIRST = {
+    "/bl - open or close the Black Ledger",
+    "/bl now - what to do next",
+    "/bl waiting - open the first line on Waiting for you",
+    "/bl search and a word - find a screen, a setting or a member",
+    "/bl undo - take back what you just sent, while its Undo button counts down",
+    "/bl tour - the guided tour. /bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
+    "/bl reset - put the window and trackers back where they started",
+    "/bl help and a word - the commands about it, like /bl help raid. /bl help all shows every command",
+}
 G.slash = {
-    help = function()
+    -- 0.253.0: /bl help is the few a member needs. A word shows the lines about it, and all shows every line.
+    help = function(rest)
+        local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local shown = 0
+        local function say(line) print("|cffbb9a6eBlack Ledger:|r " .. line); shown = shown + 1 end
+        if want == "" then
+            for _, line in ipairs(G.HELP_FIRST) do say(line) end
+            return "help"
+        end
         for _, line in ipairs({
             "/blackledger - open or close the Black Ledger",
-            "/blackledger pvp | pve | daily | lfg | wanted | board | settings - open that screen",
+            "/blackledger pvp, pve, daily, lfg, wanted, board or settings - open that screen",
             "/blackledger trackers - hide or show all trackers",
-            "/blackledger tracker <daily|goal|pvp|wanted|lfg|run|waiting> - show or hide one tracker",
+            "/blackledger tracker daily, goal, pvp, wanted, lfg, run or waiting - show or hide one tracker",
             "/blackledger lock - lock or unlock the trackers",
             "/blackledger mini - close the window and show the status pill",
             "/blackledger scale <0.6-2> - the window's scale",
@@ -1941,7 +2037,7 @@ G.slash = {
             "/bl quickbounty - a bounty on your target, as the key does. /bl undo takes it back",
             "/bl track Name - a map pin where the guild last saw an enemy. /bl track stop",
             "/bl test - sample alerts and screens for each feature",
-            "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
+            "/blackledger practice <rank>, end or reset - Inner Council: play every rank alone",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
@@ -2051,7 +2147,10 @@ G.slash = {
             "/bl practice gather - five steps through an elite quest group: asked, gather, answers, a stranger, passing on",
             "/bl practice run - five steps through a dungeon group: pace, first run, a wipe, the final boss, leaving",
             "/bl practice kos - six steps through automatic Kill on Sight, guild strikes and bounties, alone",
-        }) do if not ns.aboutPractice(line) or G.practiceShown() then print("|cffbb9a6eBlack Ledger:|r " .. line) end end
+        }) do
+            if (want == "all" or line:lower():find(want, 1, true)) and (not ns.aboutPractice(line) or G.practiceShown()) then say(line) end
+        end
+        if shown == 0 then say("No command is about that. /bl search and a word looks through every screen and setting") end
         return "help"
     end,
     trackers = function()
@@ -2067,10 +2166,10 @@ G.slash = {
         G.setTracker(rest, not G.trackerShown(rest))
         return "tracker"
     end,
-    lock = function()
+    lock = function(rest)
         local ui = G.trackerUi(); if not ui then return end
         G.clearTrackerOpt("locked")
-        ui.trackerLocked = not ui.trackerLocked
+        if rest == "on" then ui.trackerLocked = true elseif rest == "off" then ui.trackerLocked = false else ui.trackerLocked = not ui.trackerLocked end
         print("|cffbb9a6eBlack Ledger:|r trackers " .. (ui.trackerLocked and "locked." or "unlocked."))
         return "lock"
     end,
@@ -2079,6 +2178,7 @@ G.slash = {
         local name, text = tostring(rest or ""):match("^%s*(%S+)%s*(.*)$")
         if not (db and name) then print("|cffbb9a6eBlack Ledger:|r /blackledger note <Name> <your note>"); return end
         name = name:gsub(":$", "")
+        if text == "" and not ns.enemyNote(db, name) then print("|cffbb9a6eBlack Ledger:|r no note on " .. G.cleanLine(name) .. "."); return end
         local kept = ns.setEnemyNote(db, name, text)
         print("|cffbb9a6eBlack Ledger:|r " .. (kept and ("note saved on " .. name .. ". Only you can see it.") or ("note on " .. name .. " removed.")))
         return "note"
@@ -2087,9 +2187,11 @@ G.slash = {
     scale = function(rest)
         local db = G.state()
         local n = tonumber(rest)
-        if not (db and db.ui and n) then return end
+        if not (db and db.ui) then return end
+        if not n then print("|cffbb9a6eBlack Ledger:|r type a number from 0.6 to 2, like /bl scale 1.2. It is " .. (tonumber(db.ui.scale) or 1) .. " now."); return "scale" end
         db.ui.scale = G.clamp(n, 0.6, 2)
         if G.layout then G.layout() end
+        print(("|cffbb9a6eBlack Ledger:|r The window's scale is %s. /bl scale takes 0.6 to 2."):format(("%.2f"):format(tonumber(db.ui.scale) or 1):gsub("%.?0+$", "")))
         return "scale"
     end,
     reset = function()
@@ -2124,13 +2226,13 @@ G.slash.setup = function(rest)
     verb = verb:lower()
     local run = ({save = function() return G.saveProfile(name) end, use = function() return G.useProfile(name) end,
         copy = G.copySetup, paste = function() G.openPasteSetup(); return "Paste a setup, then select Use this setup." end,
-        reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(db, time()); return "Your settings are backed up." end,
+        reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(G.ownRecords(), time()); return "Your settings are backed up." end,
         restore = G.restoreSettingsBackup})[verb] or function() G.setupAsk(true); return "Setup is open: two questions, then done." end
     local ok, msg = pcall(run)
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
     return ok
 end
-G.slash.dnd = function() print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle()); return "dnd" end
+G.slash.dnd = function(rest) print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle(rest)); return "dnd" end
 BINDING_NAME_UDLBLACKLEDGER_PROFILE = "Next Black Ledger profile"
 BINDING_NAME_UDLBLACKLEDGER_DND = "Mute Black Ledger alerts for one hour"
 function UDLBlackLedger_NextProfile() G.slash.profile("") end
@@ -2232,6 +2334,8 @@ G.slash.lastword = function(rest) return say(G.pfCmd, "lastword", rest) end
 G.slash.oath = function(rest) return say(G.pfCmd, "oath", rest) end
 G.slash.match = function(rest) return say(G.pfCmd, "match", rest) end
 G.slash.now = function(rest) return say(G.ezCmd, "now", rest) end
+-- 0.253.0: which version this is, for a member who reports a fault.
+G.slash.version = function() say(function() return "Version " .. (G.myVersion or "unknown") end) return "version" end
 G.slash.tour = function(rest) return say(G.ezCmd, "tour", rest) end
 G.slash.link = function(rest) return say(G.ezCmd, "link", rest) end
 G.slash.shop = function(rest) return say(G.ezCmd, "shop", rest) end
@@ -2244,7 +2348,7 @@ G.slash.attunements = G.slash.keys
 G.slash.briefing = function(rest) return say(G.kyCmd, "briefing " .. tostring(rest or "")) end
 G.slash.ready = function() return say(G.kyCmd, "ready") end
 G.slash.bonedeck = G.slash.rite
-G.slash.guide = function(rest) G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
+G.slash.guide = function(rest) if not UDLBlackLedgerFrame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
 BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"
 function UDLBlackLedger_LureBite() G.slash.lure("bite") end
 BINDING_NAME_UDLBLACKLEDGER_WRAITH = "Send what your Wraith sees to the guild"

@@ -165,6 +165,8 @@ function ns.buildTourneyState(t)
         .. ',"at":' .. math.floor(t.at) .. ',"started":' .. (t.state == "Sign-ups" and "false" or "true")
         .. ',"fighters":[' .. table.concat(fighters, ",") .. '],"won":[' .. table.concat(won, ",") .. "]}"
 end
+-- 0.253.0: one that never got its fighters or its last match is over after this long, so its organizer can post the next.
+function ns.tourneyOld(t, now) return now - (tonumber(t.at) or 0) >= ns.TOURNEY_KEEP end
 function ns.myTourneys(db, me, now)
     local out = {}
     for _, t in pairs(ns.tourneys(db)) do
@@ -253,7 +255,7 @@ function ns.receiveTourney(db, record, sender, roster, now)
 end
 function ns.nextMatch(db, me, only)
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state == "Running" and (not only or t == only) then
+        if t.state == "Running" and (not only or t == only) and not ns.tourneyOld(t, time()) then
             for _, m in ipairs(t.rounds[#t.rounds] or {}) do
                 if not m.winner and (ns.sameName(m.a, me) or ns.sameName(m.b, me)) then return t, m end
             end

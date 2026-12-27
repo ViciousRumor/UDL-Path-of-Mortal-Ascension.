@@ -74,13 +74,13 @@ function G.ntReady(b, now)
     if not G.ntOutAt then return false end
     return ns.nightReady(b, me, now, G.ntOutAt, old)
 end
-function G.ntOffRows(e) return G.serverNow() >= e.from and {{text = "Cancelled. No winner", color = {.94, .84, .56}}} or {} end
+function G.ntOffRows(e) return G.serverNow() >= e.from and {{text = "Cancelled. No winner", color = {.847, .773, .655}}} or {} end
 function G.ntToldAt(e) return ns.shiftWhen(e.ends, ns.NIGHT_SETTLE / 60):sub(12, 16) end
 -- After the end, until the winner is told: when that is.
 function G.ntToldRow(e, b, out)
     local now = G.serverNow()
     if now <= e.to or b and b.told then return end
-    out[#out+1] = {text = now < e.to + ns.NIGHT_SETTLE and ("The winner is told at %s"):format(G.ntToldAt(e)) or "Waiting for every result. The winner is told then", color = {.94, .84, .56}}
+    out[#out+1] = {text = now < e.to + ns.NIGHT_SETTLE and ("The winner is told at %s"):format(G.ntToldAt(e)) or "Waiting for every result. The winner is told then", color = {.847, .773, .655}}
 end
 -- Just before that, one who signed up says whose results it holds, so who was away knows what is missing. One who came out of an
 -- instance or online later says it once it has listened long enough, for the time that everyone was away.
@@ -107,8 +107,8 @@ function G.ntPay(def, id)
     if not G.soulsOn() or G.soulsFull() then return "" end
     local souls = ns.pvePay(db, def, G.serverNow(), id)
     if souls <= 0 then return "" end
-    G.addSouls(souls)
-    return (". %d Souls for you"):format(souls)
+    local said = G.soulsSaid(G.addSouls(souls))
+    return said ~= "" and said .. " for you" or ""
 end
 
 -- The form: Race night and Guild contest beside the Guild hunt. ----------------------------------------------------------------
@@ -174,10 +174,10 @@ function G.ntRaceRows(e)
     if not (e.kind == ns.RACE_KIND and e.from and G.evStays("racenight", e)) then return {} end
     if e.cancelled and not (G.ntRace(e) or {}).won then return G.ntOffRows(e) end
     local out, now, teams = {}, G.serverNow(), ns.raceTeams(G.ntRace(e))
-    if now < e.from then return {{text = ("Every group enters at %s, and the clock starts then"):format(G.ntClock(e)), color = {.94, .84, .56}}} end
+    if now < e.from then return {{text = ("Every group enters at %s, and the clock starts then"):format(G.ntClock(e)), color = {.847, .773, .655}}} end
     if #teams == 0 then out[1] = {text = now <= e.to and "The race is on. Results come as groups leave" or "No group sent a result" .. ((G.ntRace(e) or {}).told and "" or " yet")} end
     local first, even = ns.raceFirst(teams)   -- groups that are even stand in one row
-    if first then out[#out+1] = {text = "1. " .. safeText(ns.raceLine(first)), color = {.94, .84, .56}} end
+    if first then out[#out+1] = {text = "1. " .. safeText(ns.raceLine(first)), color = {.847, .773, .655}} end
     for i = even + 1, math.min(#teams, 8) do out[#out+1] = {text = ("%d. %s"):format(i, safeText(ns.raceLine(teams[i])))} end
     if #teams == 1 and (G.ntRace(e) or {}).told then out[#out+1] = {text = "One group came back. A win needs two groups"} end
     G.ntToldRow(e, G.ntRace(e), out)
@@ -263,7 +263,7 @@ function G.ntContest(e) return ns.pvePart(db, "contests")[e.id] end
 function G.ntContestRows(e)
     if not (e.kind == ns.CONTEST_KIND and e.from and G.evStays("contest", e)) then return {} end
     if e.cancelled and not (G.ntContest(e) or {}).won then return G.ntOffRows(e) end
-    local out, now, board = {{text = ("Counts: %s, looted from %s to %s"):format(safeText(ns.contestName(e.count)), G.ntClock(e), G.ntClock(e, true)), color = {.94, .84, .56}}}, G.serverNow(), ns.contestBoard(G.ntContest(e))
+    local out, now, board = {{text = ("Counts: %s, looted from %s to %s"):format(safeText(ns.contestName(e.count)), G.ntClock(e), G.ntClock(e, true)), color = {.847, .773, .655}}}, G.serverNow(), ns.contestBoard(G.ntContest(e))
     if now < e.from then return out end
     if #board == 0 then out[2] = {text = "Nothing counted yet"} end
     for i, x in ipairs(board) do if i <= 8 then out[#out+1] = {text = ("%d. %s, %d"):format(i, safeText(x.by), x.n)} end end
@@ -359,7 +359,7 @@ function G.ntBingoCheck()
             local paid, souls = "", ns.pveNum(db, "bingo-souls")
             if mine[i] and not b.paid[i] and G.soulsOn() and not G.soulsFull() and souls > 0 and n < ns.pveNum(db, "bingo-lines") then
                 b.paid[i], n = true, n + 1
-                G.addSouls(souls)
+                souls = G.addSouls(souls) or 0
                 paid = ". " .. ns.plural(souls, "Soul") .. " for you"
             end
             if not b.told[i] or paid ~= "" then

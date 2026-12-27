@@ -1021,7 +1021,7 @@ if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKL
 rumor.click("Campaigns")
 rumor.env.UDLBlackLedgerOpStart:SetText("2026-12-01")
 rumor.env.UDLBlackLedgerOpEnd:SetText("2026-12-31")
-rumor.env.UDLBlackLedgerOpLeader:SetText("Morth")
+rumor.env.UDLBlackLedgerOpLeader:SetText("morth")
 rumor.env.UDLBlackLedgerOpObjectives:SetText("Raid the crossroads twice a week.")
 rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1")
 rumor.click("Prepare campaign")
@@ -1032,7 +1032,7 @@ for _, step in ipairs({"Scheduled", "Active"}) do
 end
 local opKey, op = next(council.campaigns)
 check(op.status == "Active", "the campaign is active")
-rumor.env.UDLBlackLedgerOpMember:SetText("Bone")
+rumor.env.UDLBlackLedgerOpMember:SetText("bone")
 rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1-BONE")
 rumor.click("Assign")
 network()
@@ -1757,6 +1757,22 @@ do
     gui3.scale = 1
     G3.loadShared()
     check(math.abs(gui3.scale - kept) < 1e-9, "another character loads them")
+    -- 0.253.0: a choice put back to the first one reaches the other characters too, and one made outside Settings is kept.
+    local keepPalette, keepAccent = gui3.palette, gui3.accent
+    gui3.palette, gui3.accent = nil, nil
+    G3.saveShared()
+    gui3.palette, gui3.accent = "redgreen", "Bone"
+    G3.loadShared()
+    check(gui3.palette == nil and gui3.accent == nil, "the standard palette and accent are shared as well")
+    account.unset = nil
+    gui3.palette = "redgreen"
+    G3.loadShared()
+    check(gui3.palette == "redgreen", "a choice an older version did not share is left alone")
+    gui3.palette, gui3.accent = keepPalette, keepAccent
+    ghoul.env.SlashCmdList.UDLBLACKLEDGER("scale 1.3")
+    ghoul.event("PLAYER_LOGOUT")
+    check(math.abs(account.ui.scale - 1.3) < 1e-9, "a size set with /bl scale is shared at log out")
+    gui3.scale = kept; G3.saveShared()
 end
 -- Guild Map choices: dot size, names, pausing sharing in PvP.
 do
@@ -2906,6 +2922,108 @@ do
     morth.env.GetGuildInfo, morth.env.IsInGuild, morth.env.print = nil, nil, oldPrint
 end
 do
+    -- 0.253.0: a member who leaves the guild is out of it at once: no window, no trackers, no alerts, no commands.
+    local G, env, oldPrint, printed = morth.ns.panel, morth.env, morth.env.print, {}
+    local keep = {env.GetGuildInfo, env.IsInGuild, G.drawTrackers}
+    env.GetGuildInfo, env.IsInGuild = function() return "Undead Lords", "Knight", 2 end, function() return true end
+    G.applyGuildLock()
+    local drawn = 0
+    G.drawTrackers = function(...) drawn = drawn + 1 return keep[3](...) end
+    env.print = function(t) printed[#printed+1] = tostring(t) end
+    env.GetGuildInfo, env.IsInGuild = function() return nil end, function() return false end
+    check(G.guildState() == "locked", "no guild is locked, not still reading: " .. tostring(G.guildState()))
+    G.applyGuildLock()
+    check(G.guildGone and drawn == 1, "the trackers are drawn again when the guild is gone: " .. drawn)
+    for key, f in pairs(G.trackerFrames or {}) do check(not f.shown, "no tracker stays outside the guild: " .. key) end
+    check(env.SlashCmdList.UDLBLACKLEDGER("next") == "locked" and printed[#printed]:find("serves <Undead Lords> alone", 1, true), "a command outside the guild says why it does nothing")
+    env.GetGuildInfo, env.IsInGuild = function() return "Undead Lords", "Knight", 2 end, function() return true end
+    G.applyGuildLock()
+    check(not G.guildGone and drawn == 2, "back in the guild the trackers come back: " .. drawn)
+    env.GetGuildInfo, env.IsInGuild, G.drawTrackers, env.print = keep[1], keep[2], keep[3], oldPrint
+end
+do
+    -- 0.253.0: in another guild its roster is never read, the pill goes, and no window or line opens by itself.
+    local G, env, pe = morth.ns.panel, morth.env, morth.ns.panelEnv
+    local db, keep = pe.db, {env.GetGuildInfo, G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow, env.UDLBlackLedgerFrame.shown}
+    local called, news = 0, #(db.news or {})
+    G.loginLine = function() called = called + 1 end
+    G.spShow = function() called = called + 1 return {} end
+    table.insert(guild, {name = "Boneman-Forever", rank = "Member", index = 3, online = true})
+    env.UDLBlackLedgerFrame:Hide()
+    env.GetGuildInfo = function() return "Bone Lords", "Member", 3 end
+    pe.refreshRoster()
+    check(next(pe.roster) == nil and #(db.news or {}) == news and not (db.knownMembers or {}).boneman, "another guild's roster is not read, and none of its members reach the news")
+    G.applyGuildLock()
+    check(not G.miniBar.shown, "the pill is gone outside the guild")
+    G.onLauncherClick("RightButton")
+    check(not (G.menuPiece and G.menuPiece.shown) and not env.UDLBlackLedgerFrame.shown, "and a right click on the minimap button opens no menu")
+    pe.roster = {Morth = {rank = "Officer", index = 1}}   -- a roster read before the game named the guild
+    G.ezLogin, G.ezTickAt, G.ezStart, G.spTried, G.spStart = nil, nil, 1, nil, 1
+    G.ezTick(); G.spTick()
+    check(called == 0 and not G.ezLogin and not G.spTried, "no login line, question or splash outside the guild")
+    table.remove(guild)
+    env.GetGuildInfo = keep[1]
+    G.applyGuildLock(); pe.refreshRoster()
+    check(pe.roster.Morth and G.miniBar.shown, "back in the guild the roster and the pill are back")
+    G.ezLogin, G.ezTickAt, G.spTried, G.loginLine, G.spShow = keep[2], keep[3], keep[4], keep[5], keep[6]
+    if keep[7] then env.UDLBlackLedgerFrame:Show() end
+end
+do
+    -- 0.253.0: a rank that goes takes its open screen along, also when the screen was kept from before a reload.
+    local pe, G = hollow.ns.panelEnv, hollow.ns.panel
+    local seat
+    for _, m in ipairs(guild) do if m.name == "Hollow-Forever" then seat = m end end
+    local rank, index = seat.rank, seat.index
+    if not hollow.env.UDLBlackLedgerFrame.shown then hollow.env.SlashCmdList.UDLBLACKLEDGER() end
+    for _, key in ipairs({"council", "deeds", "ranks", "seals", "membernotes", "postnotice", "decree"}) do
+        seat.rank, seat.index = rank, index; hollow.event("GUILD_ROSTER_UPDATE")
+        G.openView(key)
+        check(G.nav.view == key and pe.views[key].shown, "an Officer opens " .. key)
+        seat.rank, seat.index = "Squire", 3; hollow.event("GUILD_ROSTER_UPDATE"); pe.refresh()
+        check(G.nav.view == nil and not pe.views[key].shown, key .. " closes when the rank is gone")
+        check(pe.status:GetText():find("is not for your guild rank", 1, true), key .. " says why it closed: " .. pe.status:GetText())
+    end
+    G.nav = {tab = "council", view = "seals"}; G.apply()
+    check(G.nav.view == nil and not pe.views.seals.shown, "nor does it open from before a reload")
+    seat.rank, seat.index = "Knight", 2; hollow.event("GUILD_ROSTER_UPDATE"); G.openView("decree")
+    check(G.nav.view == "decree", "a Knight keeps the screens a Knight has")
+    seat.rank, seat.index = rank, index; hollow.event("GUILD_ROSTER_UPDATE"); G.openView("seals")
+    check(G.nav.view == "seals", "and an Officer theirs"); G.openTab("home")
+end
+do
+    -- 0.253.0: which rank a member's own Path follows, as the guild rank and the sealed record come and go.
+    local pe, G = vigil.ns.panelEnv, vigil.ns.panel
+    local d, seat = pe.db, nil
+    for _, m in ipairs(guild) do if m.name == "Vigil-Forever" then seat = m end end
+    local rank, index, held, met, path, book, seats = seat.rank, seat.index, d.udlRank, d.rankMet, d.path, d.rosterBook, d.seatList
+    d.seatList = nil   -- a sealed seat list without Vigil would give the Officer no standing
+    local function at(guildRank, i, record, was) seat.rank, seat.index = guildRank, i; d.udlRank, d.rankMet = record, was; vigil.event("GUILD_ROSTER_UPDATE") return G.pathRank() end
+    check(at("Recruit", 5, "Initiate") == "Initiate", "an admission counts before the guild rank follows")
+    check(at("Initiate", 4, "Initiate") == "Initiate" and d.rankMet == "Initiate", "then the guild rank meets it")
+    check(at("Recruit", 5, "Initiate", "Initiate") == "Recruit", "a Recruit again after that is a Recruit")
+    check(at("Squire", 3, "Knight") == "Knight", "a Knight by record plans no Squire Path")
+    d.path = {rank = "Initiate", quests = {"UDL-I-0001"}, approvalReference = "x"}
+    check(at("Squire", 3, "Squire") == "Squire" and G.walkedPath() == d.path, "a Squire walks their Path")
+    check(at("Knight", 2, "Squire") == "Knight" and G.walkedPath() == nil, "a Knight set by hand walks no old Path")
+    check(at("Officer", 1, "Initiate") == "Inner Council" and G.walkedPath() == nil, "nor does an Officer: " .. tostring(G.pathRank()) .. " " .. tostring(G.walkedPath()))
+    seat.rank, seat.index, d.udlRank, d.rankMet, d.path = rank, index, held, met, path; d.seatList = seats; vigil.event("GUILD_ROSTER_UPDATE"); d.rosterBook = book
+end
+do
+    -- 0.253.0: a sealed admission is not asked for again, and one who left and came back is.
+    local ns_ = rumor.ns
+    local d = {members = {ghoul = {rank = "Initiate", entry = "2026-12-01"}}}
+    check(ns_.rankAhead(d, "Ghoul", "Recruit") == "Initiate" and select(2, ns_.rankAhead(d, "Ghoul", "Recruit")) == "2026-12-01", "sealed, and the guild rank is behind")
+    check(not ns_.unadmittedRecruit(d, "Ghoul", {Ghoul = {rank = "Recruit"}}), "no second admission while the guild rank is behind")
+    ns_.rankMeets(d, {Ghoul = {rank = "Initiate"}})
+    check(d.members.ghoul.met == "Initiate" and ns_.rankAhead(d, "Ghoul", "Recruit") == nil, "once met, nothing is behind")
+    check(ns_.unadmittedRecruit(d, "Ghoul", {Ghoul = {rank = "Recruit"}}), "who came back as a Recruit waits for an admission")
+    check(rumor.ns.panel.rankSaid("Nobody", "Initiate") == "Nobody is an Initiate. Now change their guild rank in the guild window.", "a sealed one names the next step")
+    local was = rumor.ns.panel.rankWaiting
+    rumor.ns.panel.rankWaiting = function() return true end
+    check(rumor.ns.panel.rankSaid("Nobody", "Initiate") == "Nobody to Initiate waits for seals. Change their guild rank after the third seal.", "one that waits does not send you to the guild window")
+    rumor.ns.panel.rankWaiting = was
+end
+do
     -- Records: back up, restore and undo, and recover from the guild.
     local ns_ = vigil.ns
     local tricky = {a = "pipes | and ; braces {} and 100% and\nlines", n = 12, f = 0.25, neg = -3, yes = true, no = false, list = {"x", "y z"}}
@@ -3419,6 +3537,7 @@ do
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
     rumor.env.UDLBlackLedgerKosName:SetText("Shadowstab")
+    check(not pcall(rumor.ns.panelEnv.G.sendKos, false, "Nobodyknown", ""), "0.253.0: a name that is not on the list is not taken off it")
     rumor.click("Take off list")
     network()
     check(not vigil.ns.guildWar(vdb).kos.Shadowstab, "Inner Council takes a name off for everyone")
@@ -4117,7 +4236,7 @@ do
     check(#hours == 24 and sum == 3 and #ns.busiestHours(hours, 3) == 1 and #ns.pressureBar(hours) == 26, "a 24-hour bar of when a zone is busy")
     VP.apply()
     local wr = ns.warRoomText(vdb.ui, VP.warCtx())
-    check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kills, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
+    check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kill, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
         and wr:find("Guild fights:", 1, true) and wr:find("Bounties:", 1, true) and wr:find("Your week:", 1, true), "the War Room shows every panel")
     local link
     for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == "Zone pressure" then link = r end end
@@ -4163,6 +4282,151 @@ do
     check(VP.runTest("warroom") and VP.runTest("pressure") and VP.runTest("kd"), "/bl test warroom, pressure and kd run")
     vigil.ns.heat["Sample Member"] = nil
     vdb.pressure = nil
+end
+do
+    -- 0.253.0: outside the window. Unmoved trackers stand apart, and titles and names fit.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    local ui = G.trackerUi()
+    local kept, on = ns.copyTable(ui.trackers), ui.trackersOff
+    local W, H = env.UIParent.width, env.UIParent.height
+    env.UIParent.width, env.UIParent.height, env.geometry, ui.trackersOff = 1920, 1080, true, nil
+    -- Layout mode shows every tracker. Each has its own place, all of it on the screen, on a wide and on a small screen.
+    local features = ui.features
+    ui.features = ns.copyTable(features or {}); ui.features.partmerge = true
+    for _, s in pairs(ui.trackers) do s.point, s.opts, s.minimized, s.shown = nil, nil, nil, false end
+    for _, t in pairs(G.trackerFrames) do t:Hide(); t.freeAt = nil end
+    for _, size in ipairs({{1920, 1080}, {1365, 768}}) do
+        rawset(env.UIParent, "GetWidth", function() return size[1] end); rawset(env.UIParent, "GetHeight", function() return size[2] end)
+        G.layoutOn = true; G.drawTrackers(); G.layoutOn = false
+        local list, off, over = {}, 0, 0
+        for _, f in pairs(G.trackerFrames) do if f:IsShown() and f.freeAt then list[#list+1] = {f.freeAt[1] - f.width, f.freeAt[1], f.freeAt[2] - f.height, f.freeAt[2]} end end
+        for i, a in ipairs(list) do
+            if a[1] < -size[1] or a[3] < -size[2] then off = off + 1 end
+            for j = i + 1, #list do local b = list[j]; if a[1] < b[2] and b[1] < a[2] and a[3] < b[4] and b[3] < a[4] then over = over + 1 end end
+        end
+        check(#list > 30 and off == 0 and over == 0, ("%d trackers on %d x %d: %d off the screen, %d on another"):format(#list, size[1], size[2], off, over))
+    end
+    rawset(env.UIParent, "GetWidth", nil); rawset(env.UIParent, "GetHeight", nil)
+    -- One alone takes the first place, whatever its number. It stays there while it shows.
+    for _, s in pairs(ui.trackers) do s.shown = false end
+    G.drawTrackers()
+    ui.trackers.path.shown = true; G.drawTracker("path")
+    local f = G.trackerFrames.path
+    local _, _, _, x, y = f:GetPoint(1)
+    check(f.shown and x == -40 and y == -200, "a tracker alone takes the first place: " .. tostring(y))
+    ui.trackers.path.opts = {scale = 2}; G.drawTracker("path")
+    _, _, _, x, y = f:GetPoint(1)
+    check(x == -20 and y == -100, "at twice the size it stands in the same place")
+        -- A title gets smaller letters until it fits beside the buttons.
+    ui.trackers.path.opts = {width = 160, text = 20}
+    rawset(f.title, "GetUnboundedStringWidth", function(self) return #self.text * self.fontSize end)
+    G.drawTracker("path")
+    check(f.title.fontSize == 12 and #f.title.text * 13 > 160 - 8 - 66, "a long title fits its line: " .. tostring(f.title.fontSize))
+    ui.trackers.path.opts.width = 420; G.drawTracker("path")
+    check(f.title.fontSize == 16, "with room it is as tall as its bar allows")
+    rawset(f.title, "GetUnboundedStringWidth", nil)
+    -- A name too long to stand beside its pill keeps its line, and the pill goes under it.
+    local def, lines = G.TRACKER_BY.path, G.TRACKER_BY.path.lines
+    def.lines = function() return {{"Wondermammow", "red", card = {name = "Wondermammow", sub = "0 kills", chip = "Kill on sight", red = true}}} end
+    ui.trackers.path.opts = {width = 230, text = 20, cards = true}
+    G.drawTracker("path")
+    local chip, line = f.cards[1].chip, f.lines[1]
+    rawset(chip, "GetStringWidth", function() return 110 end)
+    rawset(line, "GetUnboundedStringWidth", function(self) return #self.text * 9 end)
+    G.drawTracker("path"); local low = f.height
+    check(chip:GetPoint(1) == "BOTTOMRIGHT" and line.width == 230 - 12 - 10 and line.text == "Wondermammow", "the pill stands under a long name")
+    ui.trackers.path.opts.width = 420; G.drawTracker("path")
+    check(chip:GetPoint(1) == "RIGHT" and f.height == low - 26, "and beside it when there is room")
+    rawset(line, "GetUnboundedStringWidth", nil); rawset(chip, "GetStringWidth", nil)
+    def.lines = lines
+    for k in pairs(ui.trackers) do ui.trackers[k] = kept[k] end
+    ui.trackersOff = on
+    ui.features = features
+    for _, t in pairs(G.trackerFrames) do t.placedAt, t.freeAt = "", nil end
+    G.drawTrackers()
+    -- /bl setup backup.
+    local saved = ns.copyTable(db.settingsBackups or {})
+    check(G.slash.setup("backup") == true and env.printed[#env.printed]:find("Your settings are backed up", 1, true), "/bl setup backup makes a backup")
+    env.UIParent.width, env.UIParent.height, env.geometry = W, H, nil
+end
+do
+    -- 0.253.0: a quiet hour is quiet, and nothing on a nameplate stands on another mark.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    -- Do not disturb: an enemy alert and a guild notice make no sound and no banner. The chat line stays.
+    local sounds, banners, spoken = 0, 0, 0
+    local oldSound, oldFile, oldBig, oldSay, oldVoice, oldFlood = rawget(env, "PlaySound"), rawget(env, "PlaySoundFile"), G.bigAlert, G.speak, G.vcSay, G.floodOK
+    env.PlaySound = function() sounds = sounds + 1 end
+    G.bigAlert, G.speak, G.vcSay, G.floodOK = function() banners = banners + 1 end, function() spoken = spoken + 1 end, function() return false end, function() return true end
+    local was = {db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.dndUntil, db.ui.quietInInstances}
+    db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.quietInInstances = true, true, true, true, nil
+    db.ui.dndUntil = env.time() + 60
+    G.intelAlert("Kill on Sight: Quietfoe near you", "kos", "Quietfoe")
+    G.notice("sightings", "Black Ledger: Quietfoe was seen.")
+    check(sounds == 0 and banners == 0 and spoken == 0, ("do not disturb: %d sounds, %d banners, %d spoken"):format(sounds, banners, spoken))
+    check(G.intelLast.name == "Quietfoe" and env.printed[#env.printed]:find("Quietfoe was seen", 1, true), "the tracker and the chat line still tell it")
+    db.ui.dndUntil = nil
+    G.intelAlert("Kill on Sight: Loudfoe near you", "kos", "Loudfoe")
+    G.notice("sightings", "Black Ledger: Loudfoe was seen.")
+    check(sounds == 2 and banners == 2 and spoken == 1, "and both are back after it")
+    db.ui.bigAlerts, db.ui.intelSpeech, db.ui.intelSound, db.ui.sounds, db.ui.dndUntil, db.ui.quietInInstances = was[1], was[2], was[3], was[4], was[5], was[6]
+    env.PlaySound, env.PlaySoundFile, G.bigAlert, G.speak, G.vcSay, G.floodOK = oldSound, oldFile, oldBig, oldSay, oldVoice, oldFlood
+    -- The word Crown-thief stands over the mark of the same nameplate.
+    local plate, plates, crown, enemyIn, exists = env.CreateFrame("Frame"), rawget(env, "C_NamePlate"), ns.crown(db), G.enemyIn, rawget(env, "UnitExists")
+    local thief, feature = crown.thief, G.featureOn
+    G.featureOn = function() return true end
+    plate.udlMark = plate:CreateTexture(); plate.udlMark:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+    env.C_NamePlate = {GetNamePlateForUnit = function(u) return u == "nameplate1" and plate or nil end}
+    env.UnitExists, G.enemyIn, crown.thief = function(u) return u == "nameplate1" end, function() return "Thiefy" end, "Thiefy"
+    G.crownPlates()
+    check(plate.udlCrown and plate.udlCrown.shown and select(2, plate.udlCrown:GetPoint(1)) == plate.udlMark, "Crown-thief stands over the mark")
+    plate.udlMark:Hide(); G.crownPlates()
+    check(select(2, plate.udlCrown:GetPoint(1)) == plate, "and right on the nameplate without one")
+    env.C_NamePlate, env.UnitExists, G.enemyIn, crown.thief, G.crownPlated, G.featureOn = plates, exists, enemyIn, thief, nil, feature
+end
+do
+    -- 0.253.0: the boxes outside the window: none covers another, and all can be reached.
+    local ns, G, env, db = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    local W, H = env.UIParent.width, env.UIParent.height
+    env.UIParent.width, env.UIParent.height, env.geometry = 1920, 1080, true
+    -- Boxes that ask at the same time stand under each other.
+    local ask, off, at, boxAt, combat = db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat
+    for _, k in ipairs({"groupFrame", "shareFrame", "setupFrame", "foldFrame", "box"}) do if G[k] then G[k]:Hide() end end
+    db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat = true, nil, nil, nil, false
+    local share = G.shareAsk()
+    local function q(key) return {key = key, waited = true, title = "Ask " .. key, line = "A line", buttons = {{"Yes", function() return "ok" end}}} end
+    local group = G.askOne(q("fill"))
+    local box = G.pveBox({key = "sampleq", title = "Sample", line = "A line", rows = function() return {{"One"}} end})
+    check(share:GetTop() == 904 and group:GetTop() == share:GetBottom() - 6 and box:GetTop() == group:GetBottom() - 6, "three boxes, one under the other")
+    share:Hide(); G.askOne(q("fill"))
+    check(group:GetTop() == 802, "an open box does not jump when it is asked again")
+    -- A question of three lines moves its button down, and the box grows with it.
+    local tall = group.height
+    rawset(group.line, "GetStringHeight", function() return 40 end); G.groupFill()
+    check(select(5, group.buttons[1]:GetPoint(1)) == -68 and group.height == tall + 14, "a long question never runs under its buttons")
+    rawset(group.line, "GetStringHeight", nil); G.groupFill()
+    -- In combat no new question comes, so the open box keeps its own and still closes when that is answered.
+    G.inCombat = true
+    check(G.askOne({key = "queue", title = "Later", line = "", buttons = {}}) == nil and G.askNow.key == "fill", "the box keeps its question in combat")
+    G.askDone("fill")
+    check(not group:IsShown(), "and its answer closes it")
+    G.boxHide()
+    db.ui.shareAsk, db.ui.groupAskOff, db.ui.groupAskAt, db.ui.pveBoxAt, G.inCombat, G.askNow = ask, off, at, boxAt, combat, nil
+    -- The box after a run whose place is not known.
+    local met = G.companyNow
+    G.companyNow = {mode = "run", list = {}, page = 1}
+    check(pcall(G.companyDraw, true) and G.companyBox.line.text:find("^Your last run%. "), "the box after a run opens without a place")
+    G.companyNow = met; G.companyBox:Hide()
+    -- A box dragged on a bigger screen can still be reached on a smaller one.
+    for name, make in pairs({groupFrame = G.groupFrameMake, ltBar = G.ltBarMake, companyBox = G.companyMake, card = function() return G.cardMake("UDLBlackLedgerTestCard", "testCardAt", 200, 1) end}) do
+        local old, held = G[name], false
+        G[name] = nil
+        local real = env.CreateFrame
+        env.CreateFrame = function(kind, title, ...) local w = real(kind, title and title .. "Again", ...); rawset(w, "SetClampedToScreen", function(_, v) held = held or v == true end); return w end
+        make()
+        env.CreateFrame, G[name] = real, old
+        check(held, name .. " stays on the screen")
+    end
+    env.UIParent.width, env.UIParent.height, env.geometry = W, H, nil
 end
 do
     -- Wars and the Black List (0.83.0): declared with three seals, counted from the kill reports.
@@ -6448,7 +6712,7 @@ do
     -- The welcome and the sample.
     check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has a tour and three first Oaths")
     VP.openView("firststeps")
-    check(anyText(vigil, "WHERE THINGS ARE") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
+    check(anyText(vigil, "WHERE THINGS ARE") and anyText(vigil, "Your first three quests"), "First Steps opens with the welcome")
     vns.setFeature(vdb.ui, "welcome", false)
     VP.openView("firststeps")
     check(not anyText(vigil, "WHERE THINGS ARE"), "the welcome hides with its switch")
@@ -6464,6 +6728,126 @@ do
         if type(m) == "table" and m.at then m.at = m.at - 7200; m.endTold = true end
     end
     unV(); unM()
+end
+
+-- 0.253.0, every button and command pressed: a command says what it did, and only what it did.
+do
+    local V, vns, env = vigil.ns.panel, vigil.ns, vigil.env
+    local vdb = vns.panelEnv.db
+    local function slash(text) local n = #env.printed; env.SlashCmdList.UDLBLACKLEDGER(text); return table.concat(env.printed, "\n", n + 1) end
+    local keptScale, keptLock, keptDnd, keptUnder = vdb.ui.scale, V.trackerUi().trackerLocked, vdb.ui.dndUntil, vdb.ui.quietUnder
+    -- A note.
+    check(slash("note Nobodyhere"):find("no note on Nobodyhere", 1, true), "a note that is not there is not said to be removed")
+    check(slash("note xyzzy Camps Durotar"):find("note saved on xyzzy", 1, true) and vns.enemyNote(vdb, "Xyzzy") == "Camps Durotar", "a note typed in small letters is the same enemy's")
+    check(slash("note XYZZY Fled twice"):find("note saved", 1, true) and vns.enemyNote(vdb, "Xyzzy") == "Fled twice" and vns.enemyNote(vdb, "xyzzy") == "Fled twice", "and is written over, not doubled")
+    check(slash("note Xyzzy"):find("note on Xyzzy removed", 1, true) and vns.enemyNote(vdb, "xyzzy") == nil, "one that is there is removed")
+    V.kosName:SetText("Nobodyhere")
+    local ok, why = pcall(V.saveEnemyNote)
+    check(not ok and why:find("There is no note on Nobodyhere", 1, true), "the screen's button says so too")
+    V.kosName:SetText("")
+    -- The scale.
+    vdb.ui.scale = 1
+    check(slash("scale"):find("like /bl scale 1.2. It is 1 now.", 1, true) and vdb.ui.scale == 1, "scale alone tells the scale")
+    check(slash("scale 0.8"):find("scale is 0.8.", 1, true) and vdb.ui.scale == 0.8, "a number sets it and says so")
+    check(slash("scale 5"):find("scale is 2.", 1, true) and vdb.ui.scale == 2, "too large a number gives the largest")
+    vdb.ui.scale = keptScale; V.layout()
+    -- On and off mean on and off.
+    vdb.ui.dndUntil = nil
+    check(slash("dnd off"):find("Alerts are back on", 1, true) and vdb.ui.dndUntil == nil, "dnd off never mutes")
+    slash("dnd on"); slash("dnd on")
+    check(vdb.ui.dndUntil ~= nil, "dnd on twice stays on")
+    slash("dnd")
+    check(vdb.ui.dndUntil == nil, "dnd alone switches")
+    V.trackerUi().trackerLocked = false
+    check(slash("lock off"):find("trackers unlocked", 1, true) and V.trackerUi().trackerLocked == false, "lock off never locks")
+    slash("lock on"); slash("lock on")
+    check(V.trackerUi().trackerLocked == true, "lock on twice stays locked")
+    vdb.ui.dndUntil, V.trackerUi().trackerLocked = keptDnd, keptLock
+    local oldMine, oldMark, oldOut, did = V.ldMyCamp, V.ldCampMark, V.ldCampOut, {}
+    V.ldCampMark, V.ldCampOut = function() did[#did+1] = "mark"; return "marked" end, function() did[#did+1] = "out"; return "out" end
+    V.ldMyCamp = function() return nil end
+    check(slash("campfire off"):find("You marked no campfire", 1, true) and #did == 0, "campfire off marks none")
+    slash("campfire on")
+    V.ldMyCamp = function() return {name = "Vigil"} end
+    check(slash("campfire on"):find("Your campfire is marked already", 1, true) and #did == 1 and did[1] == "mark", "campfire on takes none off")
+    slash("campfire off")
+    check(#did == 2 and did[2] == "out", "campfire off takes it off")
+    V.ldMyCamp, V.ldCampMark, V.ldCampOut = oldMine, oldMark, oldOut
+    -- A quiet night's list.
+    local oldAlone = V.ldAlone
+    vns.setFeature(vdb.ui, "quietnight", true)
+    V.ldAlone = function() return {{text = "Whisper: Lay eyes on 3 enemies."}, {text = "Fish"}} end
+    check(slash("quiet"):find("Alone you could: 1. Whisper: Lay eyes on 3 enemies. 2. Fish", 1, true), "its lines end in one period")
+    V.ldAlone, vdb.ui.quietUnder = oldAlone, keptUnder
+    -- Interested: a player's name, as it was typed.
+    local R = rumor.ns.panel
+    local function rslash(text) local n = #rumor.env.printed; rumor.env.SlashCmdList.UDLBLACKLEDGER(text); return table.concat(rumor.env.printed, "\n", n + 1) end
+    local oldPut, put = R.talkPut, nil
+    R.talkPut = function(e) put = e; return e end
+    for _, w in ipairs({"5", "%s", "Bad:Name"}) do check(rslash("interested " .. w):find("A player's name has letters only", 1, true) and not put, "not a name: " .. w) end
+    check(rslash("interested Newface"):find("Newface is on Interested", 1, true) and put.name == "Newface", "the name keeps its capital")
+    R.talkPut, R.talkPick = oldPut, nil
+    rumor.ns.talkBook(rumor.ns.panelEnv.db).asked.newface = nil
+    -- Back never leads to the screen it is pressed on.
+    if not env.UDLBlackLedgerFrame.shown then slash("") end
+    V.openView("daily")
+    V.history[#V.history+1] = {tab = V.nav.tab, view = "lfg"}
+    V.history[#V.history+1] = {tab = V.nav.tab, view = "daily"}
+    V.goBack()
+    check(V.nav.view == "lfg", "Back leaves the open screen at the first press")
+    -- What a screen opened leaves with it, and with the window.
+    local win = env.UDLBlackLedgerFrame
+    local function both() V.pickList("Sample pick", "One of two", {"One", "Two"}, nil, function() end); V.exportParts = {"text"}; V.showExport(1) end
+    both()
+    check(V.boxIs("pick") and V.box.shown and V.exportPop.shown, "a list of choices and the copy box are open")
+    V.apply()
+    check(V.box.shown and V.exportPop.shown, "drawing the same screen again keeps them")
+    V.openView("daily")
+    check(not V.box.shown and not V.exportPop.shown, "another screen closes both")
+    both()
+    win:Hide()
+    if win.scripts.OnHide and V.box.shown then win.scripts.OnHide(win) end
+    check(not V.box.shown and not V.exportPop.shown, "closing the window closes both")
+    V.pveBox({key = "sampleown", title = "Own", line = "Own", rows = function() return {{"A line"}} end})
+    V.leavePlace()
+    check(V.box.shown, "a box with a life of its own stays")
+    V.boxHide()
+    -- A command that opens something in the window opens the window.
+    for _, w in ipairs({"setup copy", "alert", "guide"}) do
+        win:Hide(); slash(w)
+        check(win.shown, "/bl " .. w .. " opens the window")
+    end
+    check(V.nav.view == "handbook", "the guide is the open screen")
+    V.exportPop:Hide()
+    -- A sign-up posted twice in one second: one goes out, and the answer is words.
+    local board, sentOut, oldCast = vns.premades(vdb), 0, vns.panelEnv.courier.broadcast
+    local had = {}
+    for id in pairs(board) do had[id] = true end
+    vns.setFeature(vdb.ui, "premades", true)
+    vns.panelEnv.courier.broadcast = function() sentOut = sentOut + 1 end
+    local pok, pwhy = pcall(V.premadePost, "Alterac Valley 20")
+    local pok2, pwhy2 = pcall(V.premadePost, "Alterac Valley 20")
+    vns.panelEnv.courier.broadcast = oldCast
+    check(pok and not pok2 and sentOut == 1 and tostring(pwhy2):find("You just posted a sign-up", 1, true), "a second click posts nothing and says so: " .. tostring(pwhy) .. " / " .. tostring(pwhy2))
+    for id in pairs(board) do if not had[id] then board[id] = nil end end
+    -- The splash with every line off says why it does not show.
+    local oldLines = vns.splashLines
+    vns.splashLines = function() return {} end
+    V.openTab("settings"); V.refreshSettings()
+    local function find(f, words) if rawget(f, "text") == words and f.scripts.OnClick then return f end for _, k in ipairs(rawget(f, "kids") or {}) do local x = find(k, words); if x then return x end end end
+    local sb = find(win, "Show the splash")
+    if sb then sb.scripts.OnClick(sb) end
+    check(sb and tostring(vns.panelEnv.status.text):find("Every line of the splash is turned off", 1, true), "Show the splash says why nothing shows: " .. tostring(sb and vns.panelEnv.status.text))
+    vns.splashLines = oldLines
+    -- An empty box never proposes to remove a Gatekeeper nobody named.
+    local rdb, rns = rumor.ns.panelEnv.db, rumor.ns
+    local keptGate, oldName = rdb.gatekeeper, rns.gatekeeperName
+    if not R.gateBox then rns.setFeature(rdb.ui, "concerns", true); R.openView("watch"); R.watchGate() end
+    rns.gatekeeperName = function() return nil end
+    R.gateBox:SetText("")
+    local gok, gwhy = pcall(R.gatekeeperPropose)
+    check(not gok and tostring(gwhy):find("Nobody is Gatekeeper. Write a member's name first", 1, true), "an empty box with no Gatekeeper proposes nothing: " .. tostring(gwhy))
+    rns.gatekeeperName, rdb.gatekeeper = oldName, keptGate
 end
 
 do
@@ -6526,8 +6910,26 @@ do
     check(VP.tour and VP.tour.at == 1 and #VP.tour.keys == #keys and anyText(vigil, "Tour 1 of " .. #keys .. ": "), "Start tour opens the first screen with its facts")
     VP.ezBar.next.scripts.OnClick(VP.ezBar.next)
     check(VP.tour.at == 2 and anyText(vigil, "Tour 2 of " .. #keys .. ": "), "Next screen moves on")
+    -- 0.253.0: the tour goes tab by tab, and never comes back to a tab it left.
+    do
+        local left, now, back = {}, nil, nil
+        for _, key in ipairs(keys) do
+            local tab = VP.tabOf[key]
+            if tab ~= now then if left[tab] then back = key end if now then left[now] = true end now = tab end
+        end
+        check(VP.tabOf[keys[1]] == "mypath" and not back, "the tour starts on the Path tab and walks tab by tab: " .. tostring(back))
+        local from = #vigil.env.printed
+        slash(vigil, "version")
+        check(vigil.env.printed[from + 1]:find("Version " .. VP.myVersion, 1, true), "/bl version says which one this is")
+    end
     VP.ezBar.skip.scripts.OnClick(VP.ezBar.skip)
     check(VP.tour == nil and not VP.ezBar.shown and not vdb.ui.tourDone, "Skip tour ends it")
+    -- 0.253.0: the switch ends a tour that is running.
+    slash(vigil, "tour")
+    vns.setFeature(vdb.ui, "tour", false)
+    VP.tourDraw()
+    check(VP.tour == nil and not VP.ezBar.shown, "Guided tour switched off takes the running tour away")
+    vns.setFeature(vdb.ui, "tour", true)
     slash(vigil, "tour")
     for _ = 1, #keys do VP.tourNext() end
     check(VP.tour == nil and vdb.ui.tourDone == true, "walking every screen finishes the tour")
@@ -7011,9 +7413,12 @@ do
     slash(vigil, "lastword 10 Nobody")
     network()
     check(vs.held == 70 and vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "a second last word names the enemy by hand")
+    local said, keepPrint = "", vigil.env.print
+    vigil.env.print = function(...) said = said .. tostring((...)) .. "\n" end
     slash(vigil, "lastword end")
+    vigil.env.print = keepPrint
     network()
-    check(vs.held == 80 and heard("lastword: Nobody killed Nobody for you in time. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
+    check(vs.held == 80 and heard("lastword: Nobody killed Nobody for you in time. Your 10 Souls return") == 0 and said:find("taken back. Your 10 Souls return", 1, true) and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
     later()
     vs.times = nil
     slash(vigil, "lastword 10 Latefoe")
@@ -7452,7 +7857,9 @@ do
     scan(env.UDLBlackLedgerFrame)
     check(#leaks == 0 and masked, "the window shows numbers, not names: " .. table.concat(leaks, " | "))
     VP.openView("council")
-    check(VP.stCoverFrame and VP.stCoverFrame.shown ~= false and anyText(vigil, "Streamer mode: this screen is hidden"), "a Council screen is covered")
+    check(VP.nav.view ~= "council", "a Squire has no Council screen at all")
+    VP.openView("myrecord")
+    check(VP.stCoverFrame and VP.stCoverFrame.shown ~= false and anyText(vigil, "Streamer mode: this screen is hidden"), "a private screen is covered")
     VP.openView("roster")
     check(VP.stCoverFrame.shown == false, "an open screen is not")
     VP.openView("evidence")
@@ -8110,6 +8517,208 @@ do
     ns.catalog["T-1"], ns.catalog["T-2"] = nil, nil; ns.questsChanged()
 end
 do
+    -- 0.253.0: the Path, the Epic Quest and the campaigns hold whatever order records arrive in.
+    local ns, now = vigil.ns, 1797000000
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council", seat = "Officer"}, Ash = {rank = "Initiate"}, Bone = {rank = "Recruit"}}
+    local realTime = vigil.env.time
+    vigil.env.time = function(t) return t and realTime(t) or now end
+    local function plan(who, rank, at)
+        local r, picks, set, per, legacy = ns.PICK_RULES[rank], {}, {}, {0, 0, 0}, 0
+        local function add(id)
+            if set[id] or #picks >= r.picks then return end
+            local q = ns.catalog[id]
+            set[id] = true; picks[#picks+1] = id
+            per[ns.branchOf(q.activity)] = per[ns.branchOf(q.activity)] + 1
+            if q.activity == "Legacy" then legacy = legacy + 1 end
+        end
+        local pool = ns.pickable(rank)
+        for _, id in ipairs(pool) do if ns.catalog[id].activity == "Legacy" and legacy < r.legacy then add(id) end end
+        for _, id in ipairs(pool) do if per[ns.branchOf(ns.catalog[id].activity)] < r.perBranch then add(id) end end
+        for _, id in ipairs(pool) do add(id) end
+        local oaths, chosen, favor = {}, {}, 0
+        for _ = 1, 20 do
+            for _, id in ipairs(ns.questsFor(rank, "Elective")) do
+                if favor < ns.PICK_TARGETS[rank].oath and not chosen[id] and ns.treeCanAdd(rank, id, chosen) then
+                    chosen[id] = true; oaths[#oaths+1] = id; favor = favor + ns.catalog[id].favor
+                end
+            end
+        end
+        return ns.buildPlan({rank = rank, character = who, picks = picks, electives = oaths, mentor = rank == "Squire" and "Morth" or nil, now = at})
+    end
+    local function decide(p, at) return ns.buildDecision(p, nil, {outcome = "Approved", reference = "r", reviewer = "Rumor", now = at}) end
+    local function hear(db, json, from, me) return ns.receive(db, json, from, me, crew, true) end
+    -- A Path heard late.
+    local old, new, low = plan("Vigil", "Squire", now - 9000), plan("Vigil", "Squire", now - 5000), plan("Vigil", "Initiate", now - 9500)
+    local db = {judgments = {}, ui = {}}
+    check(hear(db, decide(old, now - 8000), "Rumor", "Vigil") == "decision" and db.path.rank == "Squire", "the Path is loaded")
+    db.sentPetitions, db.sentAt = {x = "y"}, {x = 1}
+    check(hear(db, decide(new, now - 4000), "Rumor", "Vigil") == "decision" and db.path.id == ns.decode(new).draftId, "a newer Path takes its place")
+    check(not db.sentPetitions and not db.sentAt, "nothing is sent yet for a new Path")
+    hear(db, decide(low, now - 9400), "Rumor", "Vigil")
+    check(db.path.rank == "Squire", "a late Initiate approval does not replace a Squire's Path")
+    local db2 = {judgments = {}, ui = {}}
+    hear(db2, decide(new, now - 4000), "Rumor", "Vigil"); hear(db2, decide(old, now - 8000), "Rumor", "Vigil")
+    check(db2.path.id == ns.decode(new).draftId, "an older approval that comes late does not replace the newer Path")
+    -- Inner Council counts the newest of two approved Paths, in any order.
+    for _, order in ipairs({{old, new}, {new, old}}) do
+        local c = {}
+        for _, p in ipairs(order) do hear(c, decide(p, p == old and now - 8000 or now - 4000), "Rumor", "Rumor") end
+        check(ns.approvedPlan(c, "Vigil", "Squire") == ns.decode(new).draftId, "the newest approved Path counts")
+    end
+    -- A picked Mandatory quest gives a pick's Favor on the Member Record too.
+    local c, ash, want = {petitions = {}}, plan("Ash", "Initiate", now - 9000), 0
+    hear(c, decide(ash, now - 8000), "Rumor", "Rumor")
+    local d = ns.decode(ash)
+    for _, id in ipairs(d.mandatoryQuestIds) do
+        c.petitions[ns.petitionKey({character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id})] = {character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id, status = "Verified", credit = "{}"}
+        want = want + ns.questFavor(id, true)
+    end
+    check(tostring(ns.prefillRecord(c, "Ash", crew).mandatoryFavor) == tostring(want), "the Member Record counts " .. want)
+    -- The Epic Quest.
+    local approved, chapters = decide(new, now - 4000), {}
+    for i = 1, 6 do chapters[i] = "do " .. i end
+    local draftId = ns.decode(new).draftId
+    local cust = ns.buildEpicCustomization(approved, {mentor = "Morth", chapters = chapters, benefit = "b", evidence = "e", reference = "x", questId = ns.questsFor("Squire", "Epic")[1], now = now - 3900})
+    local review = ns.buildEpicReview(cust, {outcome = "Approved", reviewer = "Rumor", reference = "r", now = now - 3800})
+    local function offer(text, at) return ns.buildEpicPetition(review, {done = {1, 1, 1, 1, 1, 1}, evidence = text, now = at}) end
+    local one, two = offer("one", now - 3700), offer("two", now - 3500)
+    local back = ns.buildEpicJudgment(one, {outcome = "Revision required", reviewer = "Rumor", reference = "r", notes = "more", now = now - 3600})
+    local r = {}
+    hear(r, new, "Vigil", "Rumor"); hear(r, approved, "Rumor", "Rumor")
+    for _, m in ipairs({{cust, "Morth"}, {review, "Rumor"}, {one, "Vigil"}, {back, "Rumor"}}) do check(hear(r, m[1], m[2], "Rumor") == "epic", "an Epic Quest record is heard") end
+    local e = r.epics[draftId]
+    local again = {}
+    for _, m in ipairs({{new, "Vigil"}, {approved, "Rumor"}, {cust, "Morth"}, {review, "Rumor"}, {one, "Vigil"}, {back, "Rumor"}}) do hear(again, m[1], m[2], "Rumor") end
+    check(hear(again, two, "Vigil", "Rumor") == "epic", "a final offering that was sent back is taken again")
+    hear(r, one, "Vigil", "Rumor"); hear(r, cust, "Morth", "Rumor"); hear(r, review, "Rumor", "Rumor")
+    check(e.status == "Revision required" and e.judgment and e.review, "records heard again do not undo the judgment")
+    check(hear(r, two, "Vigil", "Rumor") == "epic" and e.status == "Offered" and not e.judgment, "a final offering that was sent back can come again")
+    hear(r, ns.buildEpicReview(cust, {outcome = "Approved", reviewer = "Rumor", reference = "again", now = now - 3000}), "Rumor", "Rumor")
+    check(e.petition and e.status == "Offered", "the same chapters approved twice keep the offering")
+    check(ns.subjectOf(ns.decode(back)) == "Vigil", "a seal on the final judgment names the Squire")
+    -- New chapters are not done yet.
+    local v = {judgments = {}, ui = {}, epicDone = {true}}
+    hear(v, approved, "Rumor", "Vigil"); hear(v, review, "Rumor", "Vigil")
+    check(v.epicDone == nil, "ticks of older chapters go")
+    v.epicDone = {true}; hear(v, review, "Rumor", "Vigil")
+    check(v.epicDone, "ticks stay when the same chapters are heard again")
+    -- A note's consent is its Mentor's alone.
+    crew.Hollow = {rank = "Knight"}
+    local consent = {schema = "udl.mentor-note-consent", version = 1, noteId = "bl-1|Morth|1", character = "Vigil", mentor = "Hollow"}
+    check(ns.receiveNoteShare({}, consent, "Hollow", "Vigil", "Squire", "Knight", true) == nil, "nobody consents for another Mentor's note")
+    consent.mentor, consent.noteId = "Morth", ns.noteId({draft = {draftId = "bl-1"}, note = {mentor = "Morth", recordedAt = "1"}})
+    check(ns.receiveNoteShare({}, consent, "Morth", "Vigil", "Squire", "Knight", true) == "note-share", "the note's own Mentor does")
+    -- A campaign deed keeps its newest judgment.
+    local quest
+    for id, q in pairs(ns.catalog) do if q.category == "Campaign" and q.rank == "Squire" and (not quest or id < quest) then quest = id end end
+    local op = ns.toJson({schema = "udl.campaign-operation", status = "Active", campaign = ns.catalog[quest].campaign, createdAt = ns.timestamp(now - 900), leader = "Morth"})
+    local given = ns.buildAssignment(op, {rank = "Squire", questId = quest, character = "Vigil", reviewer = "Rumor", reference = "r", now = now - 800})
+    local proof = ns.buildCampaignPetition(given, {evidence = "one", now = now - 700})
+    local function judge(outcome, at) return ns.buildCampaignJudgment(proof, nil, {outcome = outcome, reviewer = "Rumor", reference = "r", notes = "more", now = at}) end
+    local k = {}
+    hear(k, given, "Rumor", "Rumor"); hear(k, judge("Revision required", now - 500), "Rumor", "Rumor")
+    check(hear(k, proof, "Vigil", "Rumor") == "campaign-petition", "the evidence is heard")
+    local _, deed = next(k.campaignDeeds)
+    check(deed.status == "Revision required" and deed.judgment and deed.petition, "evidence that comes after its judgment keeps it")
+    hear(k, judge("Rejected", now - 600), "Rumor", "Rumor")
+    check(deed.status == "Revision required", "an older judgment does not replace a newer one")
+    check(ns.subjectOf(ns.decode(judge("Verified", now))) == "Vigil", "a seal on a campaign deed names the member")
+    -- A deed sent again waits for a new decision, also when the old one is heard late.
+    local id = d.mandatoryQuestIds[1]
+    local function deedOf(text) return ns.toJson({schema = "udl.deed-petition", version = 1, status = "Submitted", authority = "Unverified manual record", character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id, evidence = text}) end
+    local function ruled(outcome, at) return ns.buildJudgment(deedOf("first"), {outcome = outcome, reviewer = "Rumor", reference = "r", notes = "more", now = at}) end
+    local w, key = {}, ns.petitionKey({character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id})
+    hear(w, ash, "Ash", "Rumor"); hear(w, decide(ash, now - 8000), "Rumor", "Rumor")
+    check(hear(w, deedOf("second"), "Ash", "Rumor") == "petition" and hear(w, ruled("Revision required", now - 600), "Rumor", "Rumor") == "judgment", "both are heard")
+    check(w.petitions[key].status == nil and w.petitions[key].judgment == nil, "a late decision on older evidence leaves the new evidence waiting")
+    hear(w, ruled("Revision required", now + 5), "Rumor", "Rumor")
+    check(w.petitions[key].status == "Revision required", "a decision made after it counts")
+    w.petitions[key].status, w.petitions[key].judgment = nil, nil
+    hear(w, ruled("Verified", now - 600), "Rumor", "Rumor")
+    check(w.petitions[key].status == "Verified", "a verified deed stays verified")
+    do
+        local G, keepDb = rumor.ns.panelEnv.G, rumor.ns.panelEnv.db.received
+        rumor.ns.panelEnv.db.received = {[d.draftId] = {status = "Approved", character = "Ash", rank = "Initiate", plan = ash, decision = decide(ash, now - 8000)}}
+        check(G.deedFavor({character = "Ash", rank = "Initiate", questId = id}) == ns.questFavor(id, true), "Deeds shows a pick's Favor")
+        check(G.deedFavor({character = "Nobody", rank = "Initiate", questId = id}) == ns.catalog[id].favor, "and the quest's own without picks")
+        rumor.ns.panelEnv.db.received = keepDb
+    end
+    check(ns.deedState({judgments = {[id] = {status = "Revision required", storedAt = 5}}, sentPetitions = {[id] = "x"}, sentAt = {[id] = 9}}, id, true) == "Sent", "evidence sent again is Sent")
+    -- What one member may leave with a Knight for examination ends, and what the Knight examined stays.
+    local x = {}
+    for i = 1, ns.PETITIONS_MOST + 5 do
+        local rec = {character = "Vigil", rank = "Squire", draftId = ("d%04d"):format(i), questId = quest}
+        ns.keepForExamination(x, "{}", rec)
+        if i == 1 then x.examinations[ns.petitionKey(rec)].sent = true end
+    end
+    local held = 0
+    for _ in pairs(x.examinations) do held = held + 1 end
+    check(held == ns.PETITIONS_MOST + 1 and x.examinations[ns.petitionKey({character = "Vigil", rank = "Squire", draftId = "d0001", questId = quest})], "a Knight keeps no more than the limit, " .. held)
+    vigil.env.time = realTime
+end
+do
+    -- 0.253.0: an Oath reads locked by the Marrow picked for this Path, and a Marrow quest's tooltip says each line once.
+    local ns, G, vdb = vigil.ns, vigil.ns.panelEnv.G, vigil.env.UDLBlackLedgerCharDB
+    local saved, savedJ = vdb.path, vdb.judgments
+    local r, picks, per = ns.PICK_RULES.Squire, {}, {0, 0, 0}
+    for _, id in ipairs(ns.pickable("Squire")) do
+        local b = ns.branchOf(ns.catalog[id].activity)
+        if per[b] < 5 and #picks < r.picks then per[b] = per[b] + 1; picks[#picks+1] = id end
+    end
+    local oath
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do if not oath and ns.treeCanAdd("Squire", id, {}) then oath = id end end
+    local quests, judged = {}, {}
+    for _, id in ipairs(picks) do quests[#quests+1] = id; judged[id] = {status = "Verified"} end
+    quests[#quests+1] = oath
+    vdb.path = {id = "p", character = "Vigil", rank = "Squire", quests = quests, picks = true, mandatory = picks, recordedAt = "2026-01-01T00:00:00.000Z", storedAt = 0}
+    vdb.judgments = judged
+    check(G.gateFor(oath) and not ns.treeEvidenceOpen(oath, G.verifiedSet()), "the Oath is open by the picks alone")
+    local env = ns.panelEnv
+    local rank, planning = env.planRank, G.treePlanning
+    env.planRank, G.treePlanning = "Squire", nil
+    G.drawPlanTreeFull()
+    local found = false
+    for _, n in pairs(G.treeNodes) do if n.shown and n.questId == oath then found = true; check(not n.workLocked, "the Bone Tree shows it open") end end
+    check(found, "the Oath is on the Bone Tree")
+    -- The Epic Quest's Favor counts on the way to Knight, and a closed deed names what it waits for.
+    local credit, before = vdb.epicCredit, nil
+    vdb.epicCredit = nil; before = tonumber(G.journeyText(3, "Squire"):match("(%d+) / %d+ Favor"))
+    vdb.epicCredit = "{}"
+    check(tonumber(G.journeyText(3, "Squire"):match("(%d+) / %d+ Favor")) == before + 100, "the Epic Quest's 100 Favor is counted")
+    vdb.epicCredit, vdb.judgments = credit, {}
+    local _, why = G.gateFor(oath)
+    for _, view in ipairs({"memberrecord", "evaluation", "decree"}) do
+        check(env.views[view] and not ns.buttonHelp(view, "Clear", "Clear"):find("plan", 1, true), "Clear on " .. view .. " says what it empties")
+    end
+    check(why and G.answerText(oath):find(why, 1, true), "a closed Oath says why")
+    -- The list of the Path shows a pick's Favor.
+    local open, input = G.pathOpen, ns.panelEnv.pathInput
+    local typed = input:GetText()
+    G.pathOpen = nil; input:SetText("")
+    G.pathListDraw(vdb.path)
+    local list, take, wrong, n = G.pathList, nil, 0, 0
+    G.pathList = function(words, f) take = {words, f} end
+    G.pathListDraw(vdb.path)
+    G.pathList, G.pathOpen = list, open; input:SetText(typed or "")
+    for line in take[1]:gmatch("[^\n]+") do
+        local seg = {}
+        if take[2](line:sub(5), seg) then
+            n = n + 1
+            if n <= #picks and seg.right ~= "15 Favor" then wrong = wrong + 1 end
+        end
+    end
+    check(n == #quests and wrong == 0, "a pick shows 15 Favor on My Path, " .. wrong .. " of " .. n .. " do not")
+    -- An offering on its way is said.
+    local epics = vdb.epics
+    vdb.epics = {p = {petition = "{}"}}
+    check(env.describeEpic({own = true, draftId = "p"}):find("Your final offering is sent", 1, true), "the Squire reads that the offering is sent")
+    vdb.epics = epics
+    local seen = {}
+    for _, l in ipairs(G.treeTooltipLines({questId = picks[1]})) do check(not seen[l[1]], "the tooltip says it once: " .. tostring(l[1])); seen[l[1]] = true end
+    env.planRank, G.treePlanning = rank, planning
+    vdb.path, vdb.judgments = saved, savedJ
+end
+do
     -- Alliance leaders (proposed December 17, 2026): a dead leader in the target waits for the sacrifice.
     local vdb = vigil.env.UDLBlackLedgerCharDB
     check(vigil.ns.leaderLive(), "leader kills are on: their Oaths are approved")
@@ -8224,9 +8833,11 @@ do
     check(shots == 1, "the screenshot is taken once the stamp is up")
     local rec = vdb.proofs[1]
     check(rec and rec.state == "Pending" and rec.file:match("^WoWScrnShot_%d%d%d%d%d%d_%d%d%d%d%d%d%.jpg$"), "the record waits for the game, with the file name the game will use")
+    check(not VP.miniBar.shown, "the status pill is not in the picture")
     vigil.event("SCREENSHOT_SUCCEEDED")
     runTimers()
     check(rec.state == "Captured" and vigil.env.UDLBlackLedgerFrame.shown and VP.trackerFrames.path.shown, "once saved, the windows come back")
+    check(VP.miniBar.shown, "and the pill too")
     check(trackerHas("Proof saved") and trackerHas(rec.file) and trackerHas("Post it in the proof channel in Discord."), "the notice names the file and the proof channel")
     local told = false
     for _, l in ipairs(vigil.env.printed) do if l:find(rec.file, 1, true) and l:find("Screenshots folder", 1, true) then told = true end end
@@ -8414,6 +9025,41 @@ do
     check(math.abs(vui.scale - 1.3) < 1e-9, "/blackledger scale sets the window's scale")
     vigil.env.SlashCmdList.UDLBLACKLEDGER("reset")
     check(vui.scale == 1 and vui.trackerWidth == 230, "/blackledger reset puts things back")
+end
+-- 0.253.0: short help in chat, a word it does not know, one name for Simple mode, and words that match what the addon does.
+do
+    local G, ns, f = vigil.ns.panel, vigil.ns, vigil.env.UDLBlackLedgerFrame
+    local out, keep = {}, vigil.env.print
+    vigil.env.print = function(...) out[#out+1] = tostring((...)) end
+    local function said(text) for i = #out, 1, -1 do out[i] = nil end vigil.env.SlashCmdList.UDLBLACKLEDGER(text); return #out, table.concat(out, "\n") end
+    local n, all = said("help")
+    check(n == 8 and all:find("/bl help all", 1, true) and all:find("/bl search", 1, true), "/bl help is eight lines: " .. n)
+    n, all = said("help raid")
+    local about = n > 1 and n < 25
+    for _, line in ipairs(out) do about = about and line:lower():find("raid", 1, true) ~= nil and not line:find("/bl practice", 1, true) end
+    check(about, "/bl help raid shows only lines about raids: " .. n)
+    n, all = said("help all")
+    check(n > 80 and not all:find("|[prgl][a-z]*|") and not all:find("|run", 1, true), "/bl help all shows them all, with no word the game would eat: " .. n)
+    n, all = said("help zzqq")
+    check(n == 1 and all:find("No command is about that", 1, true), "a word nothing is about says so")
+    n, all = said("calendr")
+    check(n == 1 and all:find("no command is called that", 1, true) and all:find("/bl search calendr", 1, true) and f.shown, "a word it does not know says so and leaves the window open")
+    local was = G.state().ui.scale
+    n, all = said("scale")
+    check(n == 1 and all:find("/bl scale 1.2", 1, true) and G.state().ui.scale == was, "/bl scale with no number says what to type")
+    n = said("practice")
+    check(n == 0 and not f.shown, "/bl practice is still nothing of its own to a member")
+    vigil.env.print = keep
+    vigil.env.SlashCmdList.UDLBLACKLEDGER()
+    check(f.shown, "/bl alone opens the window")
+    check(ns.FEATURE_BY.starter.name == "Simple mode" and ns.wordFind("Start small") == nil, "Simple mode has one name")
+    check(ns.BUTTON_HELP["Set the goal"]:find("Knights", 1, true) == nil and ns.BUTTON_HELP["Name Gatekeeper"], "a button's help names who may press it")
+    local tips = ""
+    for _, t in ipairs(ns.SPLASH_TIPS) do tips = tips .. t[1] .. "\n" end
+    check(tips:find("Sacrifice to Myrkul within two minutes", 1, true) and not tips:find("targeting them", 1, true), "the bounty tip says how a claim works")
+    check(table.concat(ns.HELP.path, " "):find("Load the approval", 1, true) == nil and table.concat(ns.HELP.warroom, " "):find("says Open", 1, true) == nil, "the ? facts match the screens")
+    G.openView("daily")
+    check(anyText(vigil, "new in", true) and not anyText(vigil, "UTC"), "Daily tasks counts down to the new ones")
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.
@@ -8835,6 +9481,18 @@ do
     check(not VP.gearPanel.shown, "selecting the gear again closes it")
     VP.openView("settings")
     check(not VP.gear.shown, "Settings has no gear")
+    -- 0.253.0: a switch Inner Council turned off for the guild is refused in the gear and in search too, and yours stays as it was.
+    do
+        local db, gns, was = vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.ns.guildOff
+        local own = db.ui.features.raidloot
+        gns.guildOff = function(key) return key == "raidloot" and {by = "Grave"} or was(key) end
+        db.ui.features.raidloot = false
+        VP.gearFlip({kind = "feature", key = "raidloot", name = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "the gear refuses it and says why")
+        VP.searchFlip({kind = "Switch", key = "raidloot", text = "Raid loot rules"})
+        check(db.ui.features.raidloot == false and vigil.ns.panelEnv.status:GetText():find("is turned off by Inner Council.", 1, true), "and so does search")
+        db.ui.features.raidloot, gns.guildOff = own, was
+    end
     -- The switch.
     VP.openView("souls")
     ns.setFeature(VP.state().ui, "gear", false)
@@ -9443,7 +10101,7 @@ do
     ui.features.starter = nil
     VP.openView("path")
     check(cards.worldpvp.shown and cards.runs.shown and cards.polls.shown, "Start small off: every screen is back")
-    check(ns.wordFind("Start small") ~= nil and ns.wordFind("Report from the game log") ~= nil, "the new names are in Words and names")
+    check(ns.wordFind("Simple mode") ~= nil and ns.wordFind("Report from the game log") ~= nil, "the new names are in Words and names")
     -- The Quiet profile reaches the trackers of a new install.
     local tui = {trackers = {}, startQuiet = true}
     local keys = {}
@@ -10019,6 +10677,29 @@ do
     cv.sealPath.scripts.OnClick(cv.sealPath)
     local line, n = rns.pathSealLine(rdb, "Vigil")
     check(n >= 1 and line:find("Officers 1 of 2", 1, true) and re.status.text:find("proposed", 1, true), "Seal this Path proposes the approval and the line counts the seals")
+    do
+        -- 0.253.0: the same approval is not proposed twice. A second press is told so, and another Officer's press is a seal.
+        local function new() local list = {}; for k, x in pairs(rdb.seals) do if not before[k] then list[#list + 1] = x end end return list end
+        cv.sealPath.scripts.OnClick(cv.sealPath)
+        check(#new() == 1 and re.status.text == "Your seal is on this already. It waits for the others under Seals", "a second press starts no second proposal: " .. tostring(re.status.text))
+        local entry = new()[1]
+        entry.sealers = {Hollow = "Officer"}
+        singleLine[2]:SetText("another reference")
+        cv.sealPath.scripts.OnClick(cv.sealPath)
+        check(#new() == 1 and select(2, rns.pathSealLine(rdb, "Vigil")) == 2, "another Officer's approval is the second seal on the same proposal")
+        check(re.status.text:find("was proposed already. Sealed. Still needs the Arch Lich", 1, true), "it says so: " .. tostring(re.status.text))
+        check(not rns.openProposal(rdb, (entry.json:gsub('"status":"Approved"', '"status":"Other"'))), "a record that says something else is its own proposal")
+        local back = entry.json:gsub('"status":"Approved"', '"status":"Other"')
+        local kept = entry.json
+        entry.json = back
+        check(rns.openProposal(rdb, back) and not rns.openProposal(rdb, (back:gsub('"notes":"', '"notes":"Also this. '))), "two Officers who ask for different changes make two proposals")
+        entry.json = kept
+        local warn = rns.describeSeal({json = rns.buildConductWarning({member = "Vigil", reason = "Left a raid without a word", reference = "R1", by = "Rumor"}), sealers = {Rumor = "Officer"}})
+        check(warn:find("Give a conduct warning - Vigil\nReason: Left a raid without a word\n", 1, true) == 1, "a warning to seal says what it is for: " .. warn)
+        local seats = rns.describeSeal({json = rns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R2", by = "Rumor"}), sealers = {Rumor = "Officer"}})
+        check(seats:find("Set who holds the seats", 1, true) == 1 and seats:find("Arch Lich: Grave\nOfficers: Rumor, Hollow\n", 1, true), "a seat list to seal names the seats: " .. seats)
+        for _, line in ipairs(RP.lsSeals("seals").rows) do check(not line.sub:find("..", 1, true), "one full stop is enough: " .. line.sub) end
+    end
     for k in pairs(rdb.seals or {}) do if not before[k] then rdb.seals[k] = nil end end
     -- The Mentor.
     re.mentorIndex = 999
@@ -10037,6 +10718,141 @@ do
     rdb.received[KEY] = keepEntry
     re.councilIndex, re.mentorIndex = keepIndex, keepMentor
     re.refresh()
+end
+
+do
+    -- 0.253.0: Inner Council's records, whatever order they come in, and the line that is open stays the open one.
+    local ns, G = rumor.ns, rumor.ns.panelEnv.G
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council", seat = "Officer"},
+        Hollow = {rank = "Inner Council", seat = "Officer"}, Grave = {rank = "Inner Council", seat = "Arch Lich"}}
+    local T0 = 1765400000
+    -- The Epic Quest: what was sent back is offered again, and a decision that comes late undoes nothing.
+    do
+        local function review(status, at, by) return {outcome = status, status = status, reviewer = by or "Rumor", role = "Inner Council", reference = "R", notes = "", recordedAt = ns.timestamp(at)} end
+        local cust = {schema = "udl.epic-customization", version = 1, draftId = "bl-1-Vigil", character = "Vigil", mentor = "Morth"}
+        local function rec(schema, status, at, extra)
+            local r = {schema = schema, version = 1, status = status, favorAwarded = false, review = review(status, at)}
+            for k, v in pairs(extra) do r[k] = v end
+            return ns.toJson(r)
+        end
+        local approved = rec("udl.epic-review", "Approved", T0, {customization = cust})
+        local packet = {schema = "udl.epic-petition", version = 1, character = "Vigil", review = ns.decode(approved)}
+        local back = rec("udl.epic-judgment", "Revision required", T0 + 100, {packet = packet})
+        local good = rec("udl.epic-judgment", "Verified", T0 + 200, {packet = packet})
+        local d = {epics = {}}
+        local function hear(json) return ns.receiveEpic(d, json, ns.decode(json), "Rumor", "Rumor", crew) end
+        local function offer(more)
+            local p = {evidence = more}
+            for k, v in pairs(packet) do p[k] = v end
+            return ns.receiveEpicPetition(d, ns.toJson(p), p, "Vigil", "Rumor", crew)
+        end
+        local e = function() return d.epics["bl-1-Vigil"] end
+        check(hear(approved) == "epic" and offer() == "epic" and e().status == "Offered", "an approved Epic Quest is offered")
+        hear(approved); check(e().status == "Offered", "the same approval once more leaves the offering")
+        hear(back); check(e().status == "Revision required", "it is sent back")
+        offer(); check(e().status == "Revision required", "the offering already judged, heard again, changes nothing")
+        check(offer("more") == "epic" and e().status == "Offered", "and offered again: " .. tostring(e().status))
+        hear(good); hear(back)
+        check(e().status == "Verified", "an older judgment that comes late undoes nothing: " .. tostring(e().status))
+        hear(approved); check(e().status == "Verified" and e().judgment, "nor does the approval before it")
+        d.epics = {}; hear(back); hear(approved)
+        check(e().status == "Revision required" and e().review == ns.minify(approved) and offer("more") == "epic" and e().status == "Offered", "a judgment that comes before its approval still lets the Squire offer again")
+        d.epics = {}; hear(approved)
+        hear(rec("udl.epic-review", "Revision required", T0 + 10, {customization = cust}))
+        check(offer() == nil and e().status == "Revision required", "chapters that were sent back are still not offered")
+    end
+    -- A campaign's reference may hold a bracket.
+    do
+        local op = ns.buildOperation({campaign = ns.CAMPAIGNS[1], start = "2026-12-01", ["end"] = "2026-12-31", leader = "Morth", objectives = "o", reviewer = "Rumor", reference = "R"})
+        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "Thread [12 \\ \"a"})
+        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "next"})
+        local ok, r = pcall(ns.decode, op)
+        check(ok and #r.history == 2 and r.history[1].reference:find("Thread [12", 1, true) and r.history[2].reference == "next" and r.status == "Active", "a bracket in a reference does no harm: " .. tostring(r))
+    end
+    -- Recovery: more than one message holds goes in several, and what is refused is tried again.
+    do
+        local d = {received = {p = {character = "Vigil", decision = '{"schema":"x","n":0}'}}, petitions = {}}
+        for i = 1, 60 do d.petitions[i] = {character = "Vigil", judgment = ns.toJson({schema = "y", n = i, text = ("a"):rep(900)})} end
+        local out, n = ns.receiveRecoverRequest(d, ns.decode(ns.buildRecoverRequest("Vigil", T0)), "Vigil", "Rumor", crew, T0)
+        local parts, held = 0, 0
+        ns.sendRecovered(out, function(json) parts = parts + 1; held = held + #ns.decode(json).records; check(#json < 32000, "each part fits one message: " .. #json) end)
+        check(n == 61 and held == 61 and parts == 3, "a whole Path comes back in three parts: " .. parts .. " with " .. held)
+        local vd = {recovery = {askedAt = clock}}
+        local json = '{"schema":"udl.favor-credit"}'
+        local bundle = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":[' .. ns.quote(json) .. "]}"
+        ns.receive(vd, bundle, "Hollow", "Vigil", crew, false); ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
+        check(vd.recovery.applied[json] == "refused" and vd.recovery.seen[json].rumor and vd.recovery.seen[json].hollow, "a refused record is kept to try again")
+    end
+    -- The approval of an older Path that comes late leaves the newer one.
+    do
+        local seen
+        for _, e in pairs(rumor.env.UDLBlackLedgerCharDB.received) do if e.status == "Approved" and e.decision and e.rank == "Squire" then seen = e end end
+        check(seen, "an approved Squire Path to test with")
+        for at, stays in pairs({["2099-01-01T00:00:00Z"] = true, ["2000-01-01T00:00:00Z"] = false}) do
+            local d = {path = {id = "bl-2-Vigil", rank = "Squire", recordedAt = at, quests = {}}}
+            local kind, why = ns.receive(d, seen.decision, ns.decode(seen.decision).review.reviewer, seen.character, crew, true)
+            check(kind == "decision" and (d.path.id == "bl-2-Vigil") == stays, "only an older Path is replaced: " .. tostring(why) .. " " .. d.path.id)
+        end
+    end
+    -- Of two approved Paths the one approved last counts.
+    do
+        local function path(at) return {status = "Approved", rank = "Squire", character = "Vigil", plan = '{"at":' .. at .. "}", decision = ns.toJson({review = {recordedAt = ns.timestamp(at)}})} end
+        for _, ids in ipairs({{"a", "b", "c"}, {"c", "b", "a"}, {"b", "c", "a"}}) do
+            local d = {received = {[ids[1]] = path(T0), [ids[2]] = path(T0 + 900), [ids[3]] = path(T0 + 5)}}
+            local key, draft = ns.approvedPlan(d, "vigil", "Squire")
+            check(key == ids[2] and draft.at == T0 + 900, "the Path approved last counts: " .. tostring(key))
+        end
+    end
+    -- Seals: two Officers, one review of a Knight's work. All three seals on and still waiting says for what.
+    do
+        local function work(by, at) return ns.toJson({schema = "udl.order-review", version = 1, kind = "k", knight = "Morth", member = "Vigil", at = 5, review = {outcome = "Approved", reviewer = by, reference = by, notes = "", recordedAt = ns.timestamp(at)}}) end
+        local d = {seals = {x = {json = work("Rumor", T0), sealers = {Rumor = true}}}}
+        check(ns.openProposal(d, work("Hollow", T0 + 60)), "a second Officer joins the review of a Knight's work")
+        d.seals.x.json = ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R1", by = "Rumor", clock = T0})
+        check(ns.openProposal(d, ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R2", by = "Hollow", clock = T0 + 60})), "and the same seat list")
+        check(not ns.openProposal(d, ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Bone"}, reference = "R2", by = "Hollow", clock = T0 + 60})), "another seat list is its own proposal")
+        local e = {json = d.seals.x.json, sealers = {Grave = "Arch Lich", Hollow = "Officer", Bone = "Officer"}}
+        check(ns.sealsLeft(e) == "All three seals are on it. It takes effect here once the seal of Rumor arrives.", ns.sealsLeft(e))
+        e.held = "invalid record"
+        check(ns.sealsLeft(e) == "All three seals are on it, but it is not taken here yet: invalid record.", ns.sealsLeft(e))
+        -- What differs in anything but who, when and the reference is its own proposal: a note above all.
+        local function alone(a, b) d.seals.x.json = a; return not ns.openProposal(d, b) end
+        local function note(at, mentor, who, by, when) return ns.buildNoteApproval(ns.toJson({draft = {draftId = "bl-1-Vigil", character = who or "Vigil"},
+            note = {mentor = mentor or "Morth", recordedAt = ns.timestamp(at)}}), by or "Rumor", by or "Rumor", when or T0) end
+        check(not alone(note(T0), note(T0, nil, nil, "Hollow", T0 + 60)), "two approvals of one Mentor note are one")
+        check(alone(note(T0), note(T0 + 60)) and alone(note(T0), note(T0, "Ash")) and alone(note(T0), note(T0, nil, "Bone")), "another note, Mentor or Squire is its own proposal")
+        local function week(who, w, by) return ns.buildChronicleShare({character = who, week = w, shared = true, by = by, now = T0}) end
+        check(not alone(week("Vigil", "2026-W50", "Rumor"), week("Vigil", "2026-W50", "Hollow")) and alone(week("Vigil", "2026-W50", "Rumor"), week("Vigil", "2026-W51", "Rumor"))
+            and alone(week("Vigil", "2026-W50", "Rumor"), week("Bone", "2026-W50", "Rumor")), "so is another week or member")
+        local gate = ns.buildGatekeeper
+        check(not alone(gate("Rumor", "Morth", T0), gate("Hollow", "Morth", T0 + 60)) and alone(gate("Rumor", "Morth", T0), gate("Rumor", "Bone", T0)), "and another Gatekeeper")
+        check(alone(work("Rumor", T0), (work("Rumor", T0):gsub('"member":"Vigil"', '"member":"Bone"'))), "and the work on another member")
+        check(alone('{"schema":"udl.favor-credit","id":"a"}', '{"schema":"udl.favor-credit","id":"b"}'), "an id counts for every other record")
+        e.sealers = {Rumor = "Officer"}; check(ns.sealsLeft(e):find("^Still needs the Arch Lich"), ns.sealsLeft(e))
+    end
+    -- The open line follows its member. One that is gone takes "I checked this" with it.
+    do
+        local gone, id = 0, function(r) return r end
+        local function keep(rows, i) return G.keepPick("test", rows, i, id, function() gone = gone + 1 end) end
+        check(keep({"b", "c"}, 2) == 2 and keep({"a", "b", "c"}, 2) == 3 and gone == 0, "a new line above leaves the open one open")
+        check(keep({"a", "b", "c"}, 1) == 1 and keep({"b", "c"}, 1) == 1 and gone == 1, "one that left the list is gone")
+        G.picks.test = nil
+        local re, rdb = rumor.ns.panelEnv, rumor.env.UDLBlackLedgerCharDB
+        local was, at = rdb.received, re.councilIndex
+        local plan
+        for _, e in pairs(was) do if e.status == "Approved" and e.rank == "Squire" then plan = e.plan end end
+        rdb.received = {two = {plan = plan, asCouncil = true, character = "Vigil", rank = "Squire", receivedAt = 5}}
+        G.picks.council = nil; re.councilIndex = 1; re.refreshCouncil()
+        rdb.received.one = {plan = plan, asCouncil = true, character = "Bone", rank = "Initiate", receivedAt = 1}
+        re.refreshCouncil()
+        check(re.entries("asCouncil")[re.councilIndex].key == "two", "the open Path stays Vigil's when another comes in above it")
+        rdb.received, re.councilIndex, G.picks.council = was, at, nil
+        re.refreshCouncil()
+    end
+    -- Watch: the last report of December is older than the first of January.
+    check(G.reportAge("2027-W01") < G.reportAge("2026-W52") and G.reportAge("2026-W52") < G.reportAge("2026-W51") and G.reportAge("2026-W51") < G.reportAge(nil), "Last report sorts over a new year")
+    -- A Knight's name in any letter case.
+    check(G.knightTyped(" morth ") == "Morth" and G.knightTyped("") == "" and not pcall(G.knightTyped, "Vigil") and not pcall(G.knightTyped, "Nobodyhere"), "a Knight is named as the roster writes it")
 end
 
 -- 0.118.0: the slim title bar and the emblem's size.
@@ -10381,18 +11197,20 @@ do
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, true) end
         c.env.geometry = true
         local G = c.ns.panel
-        -- The month's name is a label as wide as the screen, so its words are what counts beside the buttons of its row.
-        -- The harness counts six pixels a letter, and the line under Enemy intelligence is in the small font, under five.
-        rawset(G.calHeading, "GetStringWidth", function(self) return #self.text * 6 end)
-        rawset(G.calHeading, "GetRight", function(self) return self:GetLeft() + self:GetStringWidth() end)
-        G.openView("intel")
-        local foot = c.ns.panelEnv.views.intel.intelLook.foot
-        rawset(foot, "GetRight", function(self) return self:GetLeft() + #self.text * 5 end)
+        -- 0.253.0: nothing is helped along here, so /bl test fit says the same. The month's name still counts where its words are:
+        -- with a longer one it would run under the buttons of its row.
         local fit, bad = G.fitCheck(c.ns.MODERN.width, c.ns.MODERN.height)
         local names = {}
         for _, b in ipairs(bad) do names[#names+1] = b.key .. ": " .. b.why end
         check(#fit > 30 and #bad == 0, c.ns.panelEnv.me .. "'s screens fit: " .. table.concat(names, "; "))
-        rawset(G.calHeading, "GetStringWidth", nil); rawset(G.calHeading, "GetRight", nil); rawset(foot, "GetRight", nil)
+        local said = c.ns.TEST_BY.fit.run()
+        check(said == ("Screens that fit: %d of %d."):format(#fit, #fit), "/bl test fit says so too: " .. tostring(said))
+        G.openView("calendar")
+        check(#G.fitProblems("calendar") == 0, "the month's name is measured where it stands")
+        local month = G.calHeading:GetText()
+        G.calHeading:SetText(("December "):rep(6))
+        check((G.fitProblems("calendar")[1] or ""):find("December .* sits over a button"), "and one that runs under the buttons is still named")
+        G.calHeading:SetText(month)
         c.env.geometry = nil
         for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, false) end
     end
@@ -10667,6 +11485,9 @@ do
     vns.resetSetup(reset, {"waiting", "run"})
     check(reset.features.starter == true and reset.features.souls == nil and not reset.hidden.lfg and reset.trackers.waiting.shown
         and reset.setupAsk == true, "Reset to the start is a new install's setup, and asks the questions again")
+    local fresh = {ui = {}}
+    vns.startNew(fresh)
+    for key, on in pairs(fresh.ui.features) do check(reset.features[key] == on, "Reset to the start has the switch of a new install: " .. key) end
     -- On Vigil: a named setup, the offer, copy and paste.
     local keepUi = {}
     for k, v in pairs(vdb.ui) do keepUi[k] = v end
@@ -10685,7 +11506,7 @@ do
     local f = VP.foldOffer()
     local offered = VP.foldList and #VP.foldList or 0
     if offered > 0 then
-        check(f.shown and f.title.text:find("you never opened this month", 1, true), "the monthly question names how many")
+        check(f.shown and f.title.text:find("never opened this month", 1, true), "the monthly question names how many")
         f.yes.scripts.OnClick(f.yes)
         check(not f.shown and vdb.ui.folded and next(vdb.ui.folded) ~= nil, "Fold them away folds them")
         check(vns.unfold(vdb.ui) == offered, "Bring them back brings every folded screen back")
@@ -10712,6 +11533,19 @@ do
     vigil.ns.panelEnv.refresh()
 end
 
+do
+    -- 0.253.0: a sample that stands among your records never stays: not when it is shown twice, and not when you log out meanwhile.
+    local G, ns, pe = vigil.ns.panel, vigil.ns, vigil.ns.panelEnv
+    local db, keep = pe.db, pe.db.sights
+    local mine = {realfoe = {name = "Realfoe", level = 60, zone = "Durotar", mapID = 1, x = .4, y = .3, by = "Morth", at = G.serverNow()}}
+    db.sights = mine
+    G.runTest("sightings"); G.runTest("sightings"); G.runTest("people"); G.runTest("needs")
+    check(db.sights.dawnbrand and ns.rulings(db).sample1 and (not G.featureOn("needs") or ns.pvePart(db, "needs")["sample#1"]), "the samples stand")
+    vigil.event("PLAYER_LOGOUT")
+    check(db.sights == mine and mine.realfoe and not mine.dawnbrand, "your own sightings are back at log out")
+    check(not ns.rulings(db).sample1 and not ns.pvePart(db, "brought")["n:sample one"] and not ns.pvePart(db, "needs")["sample#1"], "and no sample is saved")
+    db.sights = keep
+end
 -- 0.131.0: the guild setup, settings backups, and the rank ready alert.
 do
     local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
@@ -10740,6 +11574,19 @@ do
     check(vns.backupSettings(db, 1000, 72000) and not vns.backupSettings(db, 2000, 72000), "one backup a day")
     for i = 1, 12 do vns.backupSettings(db, 1000 + i * 100000) end
     check(#db.settingsBackups == 10 and db.settingsBackups[1].at > db.settingsBackups[2].at, "ten backups at most, newest first")
+    -- 0.253.0: /bl setup backup keeps one, and in practice it is kept with your own records.
+    do
+        local kept = rdb.settingsBackups
+        rdb.settingsBackups = nil
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        check(#(rdb.settingsBackups or {}) == 1, "/bl setup backup keeps a backup")
+        check(RP.startPractice("Knight"), "practice starts")
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        local persona = rumor.ns.panelEnv.db
+        check(persona ~= rdb and #(persona.settingsBackups or {}) == 0 and #rdb.settingsBackups == 2, "a backup made in practice is yours, not the practice character's")
+        RP.endPractice()
+        rdb.settingsBackups = kept
+    end
     db.settingsBackups[3].ui.width = 512
     db.ui.width = 900
     vns.restoreSettings(db, 3, 99999999)
@@ -10850,6 +11697,8 @@ do
     VP.showTrackerOptions("pvp")
     local m, f = VP.trackerMenu, VP.trackerFrames.pvp
     check(m.shown and f and f.shown and not m.reset.shown, "a hidden tracker shows while its choices are open")
+    check(m.undo:GetWidth() == m.close:GetWidth() and select(4, m.undo:GetPoint(1)) == 172 and select(4, m.close:GetPoint(1)) == 172 + m.undo:GetWidth() + 4
+        and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "without Reset, Undo and Close leave no hole and end at the edge")
     local function part(name) for _, b in ipairs(m.parts) do if b.shown and b.part and b.part.name == name then return b end end end
     local function says(text) for _, l in ipairs(f.lines) do if l.shown and tostring(l.text):find(text, 1, true) then return true end end return false end
     check(part("Last 24 h") and part("The first line") and says("Last 24 h") and m.width == 616, "its lines are listed beside its look")
@@ -10858,6 +11707,7 @@ do
     check(not says("Last 24 h") and says("7 days") and part("Last 24 h").text == "Hidden: Last 24 h", "selecting a line hides it at once")
     m.color.scripts.OnClick(m.color); m.color.scripts.OnClick(m.color)
     check(m.color.text == "Color: Gold" and m.reset.shown, "the color steps through the list")
+    check(m.undo:GetWidth() == 50 and select(4, m.undo:GetPoint(1)) == 226 and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "with Reset, three small buttons end at the edge")
     VP.setTrackerOpt("pvp", "lines", 1)
     check(says("Streak") and not says("7 days"), "Lines at most keeps the first ones")
     m.undo.scripts.OnClick(m.undo)
@@ -11247,6 +12097,7 @@ do
     real.pump(); real.flush(20)
     check(#env.sent == 0 and queued() == q and #RP.undoPending.order == 2, "what it sends waits")
     check(RP.undoNow():find("Undone: Sample send. Nothing was sent", 1, true) and outbox() == before and queued() == q and rdb.undoList[1] == one and not RP.undoBtn.shown, "Undo drops it unsent and puts the records back")
+    check(rumor.ns.panelEnv.status:GetText():find("Undone: Sample send", 1, true), "0.253.0: the line at the bottom of the window says so, by the command too")
     check(RP.undoNow() == "Nothing to undo", "once only")
     -- Left alone, it goes when the time is over. The next action lets the one before go.
     RP.undoRun("Sample send", function() real.post('{"schema":"udl.sample"}', {Vigil = true}, "Sample") end)
@@ -12083,6 +12934,7 @@ do
     VP.gameTestCmd("group"); later()
     check(ns.gameTestAnswer(vdb, "fight") == false and ns.gameTestAnswer(vdb, "group") == true, "in a fight it is a test of its own, blocked when nothing is heard")
     env.sent = {}
+    VP.groupReplied = {Morth = vigil.env.time() + 500}   -- the computer's clock was set back since
     vigil.event("CHAT_MSG_ADDON", ns.GROUP_PREFIX, "T:77", "PARTY", "Morth-Forever")
     check(#env.sent == 1 and env.sent[1][2] == "R:77", "a guildmate's test is answered")
     env.sent = {}
@@ -12338,6 +13190,14 @@ do
     -- First run: only the member's own tick, checked first.
     vdb.runs.list = {{place = "The Deadmines", bosses = {"Rhahk'Zor"}, start = clock - 90000, minutes = 30}}
     check(select(2, pcall(VP.firstTick, "here")):find("earlier run here", 1, true), "your own records are checked first")
+    do -- 0.253.0: stepping out and coming back is the same run, so the bonus is not lost.
+        local a = ns.runs(vdb).active
+        vdb.runs.list = {{place = a.place, bosses = {"Rhahk'Zor"}, start = a.start - 1500, minutes = 20}}
+        check(VP.firstTick("here"):find("10 Souls", 1, true) and VP.firstTick("here") == "Taken off", "back in the same run, it is still your first time")
+        a.bosses = {{name = "Rhahk'Zor", at = a.start}}
+        check(not pcall(VP.firstTick, "here"), "the same boss again means there was an earlier run")
+        a.bosses = {}; go()
+    end
     vdb.runs.list = {}
     check(BP.firstTick("here"):find("10 Souls", 1, true), "Bone ticks First time here")
     go()
@@ -12769,7 +13629,11 @@ do
     check(vdb.guildBattles[id].status == "Challenge" and not (vdb.events or {})["EV-" .. id], "the guild knows, and nothing is on the Calendar yet")
     check(math.abs(rdb.guildBattles[id].start - RP.serverNow() - 86400) <= 60, "the start is a day from now")
     check(not pcall(MP.battleAccept, mdb.guildBattles[id]), "a Knight cannot accept it")
+    local told, rAlert = {}, RP.alert   -- 0.253.0: Rumor wrote it, and hears that Grave accepted it
+    RP.alert = function(key, t, opt) told[#told+1] = key .. ": " .. t; return rAlert(key, t, opt) end
     GP.battleAccept(gdb.guildBattles[id]); network()
+    RP.alert = rAlert
+    check(#told > 0 and table.concat(told, " | "):find("battlenew: <Silver Oath> accepted our guild battle", 1, true), "who wrote the challenge hears that it is accepted: " .. table.concat(told, " | "))
     check(vdb.guildBattles[id].status == "Accepted" and vdb.events["EV-" .. id].title == "Guild battle: <Silver Oath>" and vdb.events["EV-" .. id].size == 10 and vdb.events["EV-" .. id].notes:find("scout", 1, true), "another Inner Council member accepts it, and it is on the Calendar for sign-ups")
     local json = ns.buildSignup(vdb.events["EV-" .. id], "Vigil", "Damage", "Coming", "", clock)
     check(ns.receiveCalendar(vdb, json, ns.decode(json), "Vigil", "Vigil", rosterOf()) == "signup", "members sign up")
@@ -13129,6 +13993,12 @@ do
     for place in pairs(ns.DUNGEON_BOSSES) do local r = ns.DUNGEON_LEVELS[place]; check(r and r[1] < r[2] and r[2] <= 60, "a level range for " .. place) end
     local u = {runs = {list = {{place = "The Deadmines", start = 1, bosses = {"Rhahk'Zor", "Sneed", "Gilnid"}, minutes = 9}}}, guildRuns = {{place = "Wailing Caverns", by = "Bone", with = {"Bone", "Vigil"}, bosses = {"Kresh"}}, {place = "Ragefire Chasm", by = "Bone", with = {"Bone"}, bosses = {"Bazzalan"}}}}
     check(ns.unfinSeed(u, "Vigil") == 4 and ns.unfinSeed(u, "Vigil") == 0, "your own runs and the guild runs you were in are counted, once")
+    do -- 0.253.0: you left early, so the bosses the group killed after that are still yours to do.
+        local e = {runs = {list = {{place = "Deadmines", start = 1000, minutes = 20, bosses = {"Rhahk'Zor"}}}}, guildRuns = {{place = "Deadmines", by = "Bone", with = {"Vigil"}, start = 1000, minutes = 60, bosses = {"Rhahk'Zor", "Edwin VanCleef"}}}}
+        check(ns.unfinSeed(e, "Vigil") == 1 and not ns.unfinState(e, "Deadmines").finished, "a boss that fell after you left is not ticked")
+        e.guildRuns[1].start = 90000
+        check(ns.unfinSeed(e, "Vigil") == 1 and ns.unfinState(e, "Deadmines").finished, "another run you were in still counts")
+    end
     local list = ns.unfinList(u, 18)
     local names = {}
     for _, s in ipairs(list) do names[#names+1] = s.place end
@@ -13199,6 +14069,17 @@ do
     ns.setFeature(vdb.ui, "unfinished", true)
     check(ns.TEST_BY.unfinished.run():find("samples", 1, true) and VP.unHomeLine():find("Morth and 1 more need it too", 1, true), "/bl test unfinished shows samples")
     VP.unSample = nil
+    do -- 0.253.0: a dungeon's name picks that dungeon, never number 1.
+        ns.unfinBook(vdb).hidden = {}
+        local first, second = VP.unList()[1].place, VP.unList()[2] and VP.unList()[2].place
+        check(first == "Scholomance" or first == "Stratholme", "the first on the list: " .. first)
+        VP.unCmd("hide " .. first); local left = VP.unList()[1].place
+        check(left ~= first and left == second, "its name hides it: " .. left)
+        VP.unHide(first)
+        check(VP.unCmd("done " .. second:lower()) == second .. ": all bosses ticked" and VP.unList()[1].place == first and not VP.unList()[2], "a name ticks the dungeon named, not number 1")
+        check(select(2, pcall(VP.unCmd, "done nowhere")):find("No unfinished dungeon at your level is named nowhere", 1, true) and VP.unList()[1].place == first, "an unknown name ticks nothing")
+        check(select(2, pcall(VP.unCmd, "done 9")):find("There is no number 9", 1, true), "nor does a number off the list")
+    end
     vdb.unfinished, mdb.unfinished = wasV, wasM
     VP.alert, MP.alert, VP.unOnline = vAlert, mAlert, wasOnline
     -- Practice, one player.
@@ -14332,6 +15213,47 @@ do
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 do
+    -- 0.253.0: the week that holds New Year is one week, in the draft, on the report and on Watch.
+    local ns = vigil.ns
+    local function at(y, m, d, h) return os.time({year = y, month = m, day = d, hour = h or 12}) end
+    check(ns.chronicleWeek(at(2026, 12, 28, 0)) == "2026-W52" and ns.chronicleWeek(at(2026, 12, 29)) == "2026-W52" and ns.chronicleWeek(at(2027, 1, 3, 23)) == "2026-W52", "Monday December 28 to Sunday January 3 is one week: " .. ns.chronicleWeek(at(2027, 1, 2)))
+    check(ns.chronicleWeek(at(2027, 1, 4, 0)) == "2027-W01" and ns.chronicleWeek(at(2026, 12, 27, 23)) == "2026-W51", "the weeks beside it keep their names")
+    local wd = {chronicles = {x = {character = "Bone", week = ns.chronicleWeek(at(2026, 12, 29))}}}
+    local _, _, late = ns.watchList(wd, {Bone = {rank = "Recruit"}}, at(2027, 1, 8))
+    check(#late == 0, "a report of December 29 is last week's on January 8")
+    _, _, late = ns.watchList(wd, {Bone = {rank = "Recruit"}}, at(2027, 1, 12))
+    check(#late == 1 and late[1].name == "Bone", "and overdue a week later")
+    -- 0.253.0: an answer to a question that is full says so, and is not sent.
+    local VP, vdb = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB
+    local kept, asked = vdb.questions, VP.askSelected
+    local full = {}
+    for i = 1, 20 do full[i] = {from = "Morth", text = "Answer " .. i} end
+    vdb.questions = {q1 = {from = "Bone", text = "Where?", at = "x", seen = vigil.env.time(), answers = full}}
+    VP.askSelected = "q1"; VP.askBox:SetText("In Undercity")
+    VP.answerIt.scripts.OnClick(VP.answerIt)
+    check(#full == 20 and VP.askBox:GetText() == "In Undercity", "a full question keeps your words in the box")
+    full[20] = nil
+    VP.answerIt.scripts.OnClick(VP.answerIt)
+    check(#full == 20 and full[20].text == "In Undercity" and VP.askBox:GetText() == "", "with room it is taken and the box is clear")
+    network()
+    vdb.questions, VP.askSelected = kept, asked
+    -- 0.253.0: a second Sermon of the same leader ends the first for its readers, and nobody takes the one you lead.
+    local RP, mdb, rdb = rumor.ns.panel, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    for _, c in ipairs({vigil, morth, rumor}) do c.env.UDLBlackLedgerCharDB.sermon = nil; c.ns.setFeature(c.env.UDLBlackLedgerCharDB.ui, "recruitmeet", true) end
+    RP.sermonStart("One", "1: A.\n2: B.", {"Morth", "Vigil"}); network()
+    check(vdb.sermon and vdb.sermon.title == "One", "the first is on")
+    clock = clock + 1
+    RP.sermonStart("Two", "1: A.\n2: B.", {"Morth", "Rumor"}); network()
+    check(not vdb.sermon and mdb.sermon and mdb.sermon.title == "Two" and rdb.sermon.title == "Two" and rdb.sermon.lead, "the second ends the first for who is not in it")
+    local other = {id = "Morth-9", title = "Three", cast = {"Rumor", "Morth"}, lines = {{who = "Rumor", text = "A."}, {who = "Morth", text = "B."}}}
+    local r = {Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Vigil = {rank = "Squire"}}
+    check(not ns.receiveSermon(rdb, ns.decode(ns.buildSermonPart("Morth", other, "Rumor")), "Morth", "Rumor", r, clock) and rdb.sermon.title == "Two" and rdb.sermon.lead, "the leader keeps Skip and Stop")
+    check(ns.receiveSermon(vdb, ns.decode(ns.buildSermonPart("Morth", {id = "Morth-9", title = "Three", cast = {"Vigil", "Morth"}, lines = {{who = "Vigil", text = "A."}}}, "Vigil")), "Morth", "Vigil", r, clock) == "sermon" and vdb.sermon.title == "Three", "who leads none still gets a part")
+    RP.sermonLine("stop"); network()
+    check(not rdb.sermon and not mdb.sermon, "and Stop ends it")
+    vdb.sermon = nil
+end
+do
     -- 0.157.0: recruiting, step 2: Talk (Talk.lua), rule by rule.
     local ns = vigil.ns
     local DAY, now = 86400, 10000000
@@ -14378,6 +15300,12 @@ do
     check(ns.replyText(cd, rep[1]) == nil and ns.replyText(cd, rep[2]) == rep[2].text, "Our nights is hidden while Guild nights are off, and nothing else is")
     local j = ns.buildAdSetup("Rumor", "nights", {on = true, text = "Tuesday, 8 PM ET"}, now); ns.receiveAds(cd, j, ns.decode(j), "Rumor", "Rumor", r, now)
     check(ns.replyText(cd, rep[1]) == "We ride together on these nights. Guild nights: Tuesday, 8 PM ET.", "on, it carries them")
+    do
+        -- 0.253.0: the longest words of Inner Council and the longest nights still fit one chat line.
+        local x = {talk = {replies = {nights = {text = ("w"):rep(ns.TALK_REPLY_MAX), at = 1}}}, ads = {nights = {on = true, text = ("n"):rep(ns.NIGHTS_MAX)}}}
+        local line = ns.replyText(x, rep[1])
+        check(line and #line <= 255 and line:find(("n"):rep(ns.NIGHTS_MAX) .. ".", 1, true), "one chat line: " .. tostring(line and #line))
+    end
     local function reply(who, key, text, at) local x = ns.buildReply(who, key, text, at); return ns.receiveReply(cd, x, ns.decode(x), who, r, now) end
     check(reply("Rumor", "what", "We hunt.", now) and ns.replyText(cd, rep[2]) == "We hunt." and not reply("Hollow", "what", "Late", now - 1) and not reply("Morth", "what", "Mine", now + 1) and not reply("Rumor", "other", "x", now + 1)
         and not reply("Rumor", "ride", ("x"):rep(201), now + 1), "Inner Council edits them, the newest stands")
@@ -14667,6 +15595,26 @@ do
     rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end")
 end
 do
+    -- 0.253.0: practice walks one after another. Talk took Krag into the guild, and play then failed with an error.
+    local RP, slash = rumor.ns.panel, rumor.env.SlashCmdList.UDLBLACKLEDGER
+    slash("practice"); slash("practice graveth")
+    for _ = 1, 7 do check(RP.practiceSlash("talk"), "practice talk walks") end
+    check(rumor.ns.panelEnv.roster.Krag, "talk ends with Krag in the practice guild")
+    for i, want in ipairs({"has the healer's seat", "told to invite Krag", "asks once"}) do
+        local ok, why = RP.practiceSlash("play")
+        check(ok and tostring(why):find(want, 1, true), "play after talk, step " .. i .. ": " .. tostring(why))
+    end
+    RP.askNow = nil
+    check(RP.practiceSlash("talk") and not rumor.ns.panelEnv.roster.Krag and RP.askNow, "a second talk asks about Krag again")
+    -- Rise together walked with the steps of Rise again, so every step was the countdown.
+    slash("practice mournel")
+    for i, want in ipairs({"fell in one place", "released and run", "all three are back", "the countdown runs"}) do
+        local ok, why = RP.practiceSlash("rise")
+        check(ok and tostring(why):find(("Step %d of 4"):format(i), 1, true) and tostring(why):find(want, 1, true), "practice rise " .. i .. ": " .. tostring(why))
+    end
+    slash("practice end")
+end
+do
     -- 0.159.0: recruiting, step 4: Stay (Stay.lua), rule by rule.
     local ns = vigil.ns
     local function score(with, friends) return ns.weekScore(ns.weekNames(with), ns.weekNames(friends)) end
@@ -14801,7 +15749,7 @@ do
     check(art():find("Tab$") and not b.udlGlow.shown, "and dark again")
     -- The War Room.
     ui.warroom = nil
-    vdb.bounties = {a = {id = "a", status = "Open", target = "Bigfoe", gold = 60, placedAt = "1", expiresOn = "2099-01-01"}, b = {id = "b", status = "Open", target = "Smallfoe", gold = 25, placedAt = "2", expiresOn = "2099-01-01"}}
+    vdb.bounties = {a = {id = "a", status = "Open", target = "Bigfoe", gold = 60, placedAt = ns.timestamp(now - 20), expiresOn = "2099-01-01"}, b = {id = "b", status = "Open", target = "Smallfoe", gold = 25, placedAt = ns.timestamp(now - 10), expiresOn = "2099-01-01"}}
     vdb.hunted = nil
     ns.hunted(vdb).foes = {Topfoe = {name = "Topfoe", class = "ROGUE", might = 12, kills = 12, falls = 1, tier = 4, peak = 4, since = 1}}
     vdb.souls = nil
@@ -14810,7 +15758,7 @@ do
     local function row(text) for _, r in ipairs(VP.wrRows) do if r.shown and r.left.text == text then return r end end end
     check(VP.wrArea.shown and not VP.wrFlat.shown, "the War Room is on cards")
     check(VP.wrTiles[1].n.text == "14" and VP.wrTiles[1].name.text == "Souls held" and VP.wrTiles[2].n.text == "212" and VP.wrTiles[4].name.text == "Calls answered", "four numbers on top")
-    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 deaths", "the Hunted with their tier")
+    check(row("Topfoe") and row("Topfoe").chip.text == "Warlord" and row("Topfoe").right.text == "12 kills, 1 death", "the Hunted with their tier")
     check(row("Bigfoe").right.text == "60 gold" and row("Smallfoe"), "each open bounty with its gold")
     local l = ns.warLayout(ui)
     check(l.order[1] == "warmissions" and l.order[2] == "trespass" and l.order[3] == "hunted" and l.order[4] == "crown" and l.order[5] == "bounties" and l.order[6] == "wars", "what to do today leads, then the mockup's three panels")
@@ -15416,6 +16364,126 @@ do
     G.vwSample, G.qpSample = nil, nil
     check(G.moreCheckLine():find("by hand", 1, true), "a line in the check")
 end
+do
+    -- 0.253.0: battlegrounds and organized PvP, read line by line.
+    local function pe(c) return c.ns.panelEnv, c.ns.panelEnv.G, c.env.UDLBlackLedgerCharDB end
+    local ve, VG, vdb = pe(vigil)
+    local me2, MG, mdb = pe(morth)
+    local re, RG, rdb = pe(rumor)
+    local ns = vigil.ns
+    local kept = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        kept[c] = {d.tourneys, d.warbands, d.queue, d.guildBattles, d.events, d.attendance, c.env.game.kind, c.env.game.inInstance, c.ns.panelEnv.G.alert, c.ns.panelEnv.G.groupSize, c.ns.panelEnv.G.qpSayAt}
+        d.tourneys, d.warbands, d.queue, d.guildBattles = nil, nil, nil, nil
+        c.env.game.kind, c.env.game.inInstance = "none", false
+        for _, k in ipairs({"duels", "warbands", "queuepartner", "guildbattles"}) do ns.setFeature(d.ui, k, true) end
+    end
+    local heard = {}
+    VG.alert = function(key, t) heard[#heard+1] = key .. ": " .. t end
+    MG.alert, RG.alert = VG.alert, VG.alert
+    local R = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Grave = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local now = clock
+
+    -- Queue partner: the wait goes on after a reload, and Shared tells it again.
+    VG.groupSize = function() return 0 end
+    local sent, cast = {}, ve.courier.broadcast
+    ve.courier.broadcast = function(json) local r = ns.decode(json); if r.schema == "udl.queue-wait" then sent[#sent+1] = r.kind end end
+    VG.qpSet("Warsong Gulch"); VG.qpSayAt = 0; VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "you say that you wait: " .. table.concat(sent, ","))
+    VG.qpSayAt = nil; clock = clock + 60; VG.qpTick()
+    check(table.concat(sent, ",") == "wait,wait" and vdb.queue.mine, "after a reload the wait is told on")
+    sent = {}; VG.qpCmd("hide"); VG.qpTick()
+    check(table.concat(sent, ",") == "off" and vdb.queue.private, "hidden: taken back")
+    sent = {}; check(VG.qpCmd("hide"):find("are told", 1, true), "shared again"); VG.qpTick()
+    check(table.concat(sent, ",") == "wait", "shared again is told at once: " .. table.concat(sent, ","))
+    sent = {}; VG.qpSayAt = nil; clock = clock + ns.QUEUE_KEEP + 1; VG.qpTick()
+    check(#sent == 0 and not vdb.queue.mine, "a wait nobody was told of for 20 minutes is over")
+    ve.courier.broadcast = cast
+
+    -- Warbands: the waiting list.
+    local full = ns.decode(ns.buildWarband("Morth", "Night Fangs", "Any", 5, 0, clock))
+    ns.receiveWarband(vdb, full, "Morth", R, clock)
+    local w = vdb.warbands[full.id]
+    for i = 1, 4 do w.members[#w.members+1] = {name = "Mate" .. i, role = "Damage"} end
+    VG.openView("battlegrounds")
+    local join, leave = VG.wbWidgets[9], VG.wbWidgets[10]
+    check(join.shown and not leave.shown, "you may join")
+    join:GetScript("OnClick")(join)
+    check(#w.waiting == 1 and ve.status:GetText():find("full. You are on its waiting list", 1, true), "a full warband says that you wait: " .. tostring(ve.status:GetText()))
+    ns.receiveWarband(vdb, ns.decode(ns.buildWarbandMove("Bone", w.id, "join", "Damage", clock)), "Bone", R, clock)
+    join:GetScript("OnClick")(join)
+    check(w.waiting[1].name == "Vigil" and w.waiting[2].name == "Bone", "a second Join keeps your place")
+    check(leave.shown, "you can leave the waiting list")
+    leave:GetScript("OnClick")(leave)
+    check(#w.waiting == 1 and w.waiting[1].name == "Bone" and #w.members == 5, "and you are off it")
+
+    -- Tournaments.
+    local function cup(name, at, state, fighters)
+        local id = "TR-morth-" .. name
+        vdb.tourneys = vdb.tourneys or {}
+        vdb.tourneys[id] = {id = id, organizer = "Morth", name = name, format = "single", bestOf = 1, rule = "", place = "", at = at, fighters = fighters, losses = {}, rounds = {}, state = state}
+        return vdb.tourneys[id]
+    end
+    cup("Old", clock - 30, "Sign-ups", {"Vigil"}); cup("New", clock, "Sign-ups", {"Bone"})
+    VG.openView("duels")
+    check(VG.dgJoin.shown and VG.dgQuit.shown, "you may sign up for one and out of another")
+    VG.dgQuit:GetScript("OnClick")(VG.dgQuit)
+    check(#vdb.tourneys["TR-morth-Old"].fighters == 0 and #vdb.tourneys["TR-morth-New"].fighters == 1 and not VG.dgQuit.shown, "Sign out takes you out of the one you are in")
+    vdb.tourneys["TR-morth-New"].state = "Running"; vdb.tourneys["TR-morth-New"].rounds = {{{id = "1-1", a = "Bone", b = "Rumor"}}}
+    VG.refreshDuels(); check(VG.dgJoin.shown and VG.cupOpen(false).name == "Old", "a newer one that runs does not hide the sign-up of another")
+    local old = ns.copyTable(vdb.tourneys["TR-morth-Old"])
+    mdb.tourneys = {[old.id] = old}
+    check(MG.myTourney(true) == old, "its organizer has it open"); old.at = clock - ns.TOURNEY_KEEP
+    check(MG.myTourney(true) == nil, "after 14 days it is over, and the organizer can post the next")
+    -- Three fighters left: one match and a bye are no final.
+    local three = cup("Cup", clock, "Running", {"Vigil", "Bone", "Rumor"}); three.rounds[1] = ns.tourneyPair(three)
+    heard = {}; VG.announced = VG.announced or {}
+    VG.warReceived("tourney-move", three.id)
+    check(#heard == 1 and heard[1]:find("^tourney: Semi%-final: Vigil vs Bone"), "with a bye it is a semi-final: " .. tostring(heard[1]))
+    -- Two champions in one season, one name inside the other.
+    local info = ns.seasonInfo(vdb, ns.season(clock).n)
+    local had = info.champions; info.champions = {"Bone (Cup 2)"}
+    three.state, three.champion = "Done", "Rumor"; VG.warReceived("tourney-move", three.id); VG.warReceived("tourney-move", three.id)
+    check(table.concat(info.champions, ";") == "Bone (Cup 2);Rumor (Cup)", "each champion once: " .. table.concat(info.champions, ";"))
+    info.champions = had
+    -- The organizer hears of a duel. In a best of 3 one win decides nothing.
+    local best = {id = "TR-morth-9", organizer = "Morth", name = "Best", format = "single", bestOf = 3, rule = "", place = "", at = clock, fighters = {"Vigil", "Bone"}, losses = {}, rounds = {{{id = "1-1", a = "Vigil", b = "Bone"}}}, state = "Running"}
+    mdb.tourneys = {[best.id] = best}; heard = {}
+    MG.onSystemLine("Vigil has defeated Bone in a duel"); MG.onSystemLine("Bone has defeated Vigil in a duel"); MG.onSystemLine("Vigil has defeated Bone in a duel")
+    check(table.concat(heard, ";") == "tourney: Vigil beat Bone. Best of 3: 2 wins decide the match;tourney: Bone beat Vigil. Best of 3: 2 wins decide the match;tourney: Vigil beat Bone. Confirm with Won: Vigil on Duel Grounds", "two wins decide: " .. table.concat(heard, ";"))
+    -- The drill note goes to the last drill that was held.
+    mdb.events = {a = {id = "a", kind = "Drill", organizer = "Morth", startsAt = "2020-01-01 20:00"}, b = {id = "b", kind = "Drill", organizer = "Morth", startsAt = "2020-01-02 20:00", cancelled = true},
+        c = {id = "c", kind = "Drill", organizer = "Morth", startsAt = "2099-01-01 20:00"}}
+    mdb.attendance = {a = {names = {"Vigil"}}}
+    local e, who = MG.lastDrill()
+    check(e and e.id == "a" and who[1] == "Vigil", "not one to come and not a cancelled one: " .. tostring(e and e.id))
+
+    -- Guild battles: called off is the last word in either order, and the writer hears the answer.
+    local b = {id = "gb-1-x", by = "Rumor", guild = "Silver Oath", zone = "Ashenvale", map = 0, x = 0, y = 0, radius = 0, when = "2099-01-02 20:00", start = clock + 5000, minutes = 60, team = 10, rules = "", status = "Challenge", at = clock}
+    local yes, off = ns.copyTable(b), ns.copyTable(b)
+    yes.status, yes.accepter, yes.at, off.status, off.at = "Accepted", "Grave", clock + 9, "Off", clock + 5
+    for _, order in ipairs({{yes, off}, {off, yes}}) do
+        local d = {}
+        ns.receiveBattle(d, ns.decode(ns.buildBattle(b, "Rumor")), "Rumor", R, clock)
+        for _, x in ipairs(order) do ns.receiveBattle(d, ns.decode(ns.buildBattle(x, "Grave")), "Grave", R, clock) end
+        check(d.guildBattles[b.id].status == "Off", "called off, whichever comes first")
+    end
+    rdb.guildBattles = {[b.id] = yes}; heard = {}; RG.onBattle("battle", b.id)
+    check(#heard == 1 and heard[1]:find("^battlenew: <Silver Oath> accepted our guild battle"), "who wrote the challenge hears that another marked it accepted")
+
+    -- The buttons say what they do.
+    check(ns.buttonHelp("duels", "Start") == "Closes the sign-ups and draws the bracket. It needs 4 fighters." and ns.buttonHelp("duels", "Send drill note"):find("everyone who attended", 1, true)
+        and ns.buttonHelp("battlegrounds", "Save"):find("warband", 1, true) and ns.buttonHelp("feedback", "Save") == "Saves the change.", "Start, Send drill note and Save")
+
+    for c, k in pairs(kept) do
+        local d, g = c.env.UDLBlackLedgerCharDB, c.ns.panelEnv.G
+        d.tourneys, d.warbands, d.queue, d.guildBattles, d.events, d.attendance = k[1], k[2], k[3], k[4], k[5], k[6]
+        c.env.game.kind, c.env.game.inInstance, g.alert, g.groupSize, g.qpSayAt = k[7], k[8], k[9], k[10], k[11]
+        g.cupWins = nil
+    end
+    clock = now
+end
 
 do
     -- 0.167.0: Loot agreement (Loot.lua), One person deep (Lean.lua) and practice behind its switch.
@@ -15496,7 +16564,7 @@ do
     check(ns.hushPractice("Nothing was sent. /bl practice talk walks through each part") == "Nothing was sent." and ns.hushPractice("In practice, an enemy") == nil and ns.aboutPractice("Practice duels with guildmates") == false, "only what speaks of practice mode goes")
     local out, oldPrint = {}, env.print
     env.print = function(...) out[#out+1] = tostring((...)) end
-    slash(vigil, "help"); slash(vigil, "test"); slash(vigil, "words")
+    slash(vigil, "help all"); slash(vigil, "test"); slash(vigil, "words")
     env.print = oldPrint
     check(#out > 40 and not table.concat(out, "\n"):find("/bl practice", 1, true) and not table.concat(out, "\n"):find(" practice,", 1, true), "a member reads nothing of it")
     local seen = false
@@ -15849,7 +16917,7 @@ do
     G.setTracker("lfg", true); G.trackerUseTick()
     s.trackerUse.lfg.used, s.trackerUse.lfg.days, s.foldAskedAt = env.time() - 40 * 86400, 12, nil
     check(G.foldOffer() and G.foldAnswer(false):find("Asked again in a month", 1, true) and G.trackerShown("lfg") and not G.foldOffer(), "Keep them keeps it, and waits a month")
-    check(ns.TEST_BY.foldaway.run() and G.foldFrame.title.text == "Fold away 1 screen and 1 tracker you did not use this month?", "/bl test foldaway shows both")
+    check(ns.TEST_BY.foldaway.run() and G.foldFrame.title.text == "Fold away 1 screen and 1 tracker not used this month?", "/bl test foldaway shows both")
     G.foldFrame.no.scripts.OnClick(G.foldFrame.no)
     G.setTracker("lfg", keep.shown)
     s.trackerUse, s.foldedTrackers, s.foldAskedAt, s.openedSince, s.trackersOff, u.lfg.minimized = keep.use, keep.folded, keep.asked, keep.since, keep.off, keep.mini
@@ -17136,9 +18204,24 @@ function PVE.box(c)   -- every word in the box now
     out[1] = tostring(f.title:GetText()) .. "\n" .. (f.line:IsShown() and tostring(f.line:GetText()) or "")
     for _, r in ipairs(f.rows) do
         if r.fs:IsShown() then out[#out+1] = tostring(r.fs:GetText()) end
-        for _, b in ipairs(r.btn) do if b:IsShown() then out[#out+1] = "[" .. tostring(b:GetText()) .. "]" end end
+        for _, b in ipairs(r.btn) do if b:IsShown() then out[#out+1] = (b.udlOpen and "[> " or "[") .. tostring(b:GetText()) .. "]" end end
     end
     return table.concat(out, "\n")
+end
+-- 0.253.0: the pop-ups look like the window: heading font, the addon's x, round text boxes, a pick in soft red, one main button.
+function PVE.looks(c)
+    local G = c.ns.panelEnv.G
+    local f, main = G.box, 0
+    local file, head = f.title:GetFont(), G.fontFiles()
+    check(not head or file == head, "the title has the heading font: " .. tostring(file))
+    check(f.close.lookIcon ~= nil, "the close button is the addon's x")
+    for _, x in pairs(f.inputs) do if x:IsShown() and rawget(x, "Left") then check(rawget(x, "udlSkinned") == true, "its text box is round") end end
+    for _, r in ipairs(f.rows) do for _, b in ipairs(r.btn) do if b:IsShown() then
+        check(not tostring(b:GetText()):find("^> "), "no mark before " .. tostring(b:GetText()))
+        if b.udlMain then main = main + 1; check(not b.udlOpen, "a pick is not the main button") end
+    end end end
+    check(main <= 1, "one main button at most: " .. main)
+    return main
 end
 function PVE.press(c, text, near)   -- the first button with this text, in the row whose words hold near
     local f = c.ns.panelEnv.G.box
@@ -17529,7 +18612,7 @@ do
     do
         G.pveSet("loot-edge", 2); G.pveSet("loot-mats", 1); local ev = pdb().events["EV-practice-raid"]
         G.rlRuleBox(ev); PVE.has(PVE.box(rumor), "Members before guests. Crafting materials: rolled at the end"); PVE.press(rumor, "Pick", "Soft Reserve with bonus")
-        G.pveSet("loot-edge", 0); G.pveSet("loot-mats", 0); local r1 = rns.raidRule(pdb(), ev.id); check(r1.edge == 2 and r1.mats == 1, "kept with the rule")
+        G.pveSet("loot-edge", 0); G.pveSet("loot-mats", 0); local r1 = rns.raidRule(pdb(), ev.id); check(r1.edge == 2 and r1.mats == 1, "kept with the rule"); G.rlRuleBox(ev); PVE.has(PVE.box(rumor), "[> Pick]"); G.pveSet("loot-edge", 2); G.pveSet("loot-mats", 1); G.rlRuleBox(ev); PVE.has(PVE.box(rumor), "[> Picked]"); PVE.press(rumor, "Picked"); G.pveSet("loot-edge", 0); G.pveSet("loot-mats", 0)
         G.rlRuleBox(ev); PVE.lacks(PVE.box(rumor), "Crafting materials"); G.boxHide(); PE.refresh(); PVE.has(PVE.cal(rumor), "Members before guests. Crafting materials: rolled at the end")
         PVE.step(G.practiceRaidLoot, "Pick the loot addon this raid uses"); check(G.boxIs("raidaddon"), "its box")
         check(PVE.press(rumor, "Pick", "None, the Black Ledger") and not G.boxIs("raidaddon"), "picked"); PE.refresh(); PVE.has(PVE.cal(rumor), "Loot addon: None, the Black Ledger\n[Change]")
@@ -17605,7 +18688,7 @@ do
         e.C_Timer.After = function(s, fn) waits[#waits+1] = fn end
         G.itemWait, G.itemTries = nil, nil
         G.rlLeadBox("EV-practice-raid"); G.rlUp("EV-practice-raid", LINK)
-        G.boxFill(); check(G.box.title:GetText() == "Sample Leaf" and #waits >= 1, "the plain name until the game has read it")
+        G.boxFill(); check(G.box.title:GetText() == "[Sample Leaf]" and #waits >= 1, "the name in brackets until the game has read it")
         known = true; G.itemWait = nil; G.boxFill(); check(G.box.title:GetText() == "|T777:14:14|t " .. LINK and G.box.link:IsShown(), "then the link: " .. G.box.title:GetText())
         for i, t in ipairs(G.itemTips()) do
             t.SetHyperlink = function(_, l) set[i] = l end; t.SetInventoryItem = function(_, u, n) set[i] = u .. n end; t:Hide()
@@ -17684,7 +18767,7 @@ do
     -- The leader's own item: nobody reserved it, so all who need it roll.
     G.rlLeadBox("EV-practice-raid"); PVE.fill(rumor, "Item", "|cff0070dd|Hitem:18703::::::::60|h[Sample Leaf]|h|r"); check(PVE.press(rumor, "Put up"), "put up")
     PVE.has(PVE.box(rumor), "Nobody here reserved it, so all who need it roll")
-    check(PVE.box(rumor):find("^Sample Leaf\n") and PVE.box(rumor):find("Who should get it\n[Say it]\n[Drop]", 1, true) and PVE.box(rumor):find("Nobody wants it\n[Write]", 1, true), "the item is the title, so it is never cut: " .. PVE.box(rumor))
+    check(PVE.box(rumor):find("^%[Sample Leaf%]\n") and PVE.box(rumor):find("Who should get it\n[Say it]\n[Drop]", 1, true) and PVE.box(rumor):find("Nobody wants it\n[Write]", 1, true), "the item is the title, so it is never cut: " .. PVE.box(rumor))
     local mate = G.practice.party[1]; G.rlRoll(); G.rlRolled(mate, 1); G.rlRolled(mate, 100); PVE.has(PVE.box(rumor), mate .. ": rolled 1\n", "the first roll counts")
     check(G.TRACKER_BY.run and G.groupRows({}, 8)[1][1]:find("Sample Leaf is up. First: ", 1, true), "the Current run tracker names the first: " .. tostring((G.groupRows({}, 8)[1] or {})[1]))
     check(PVE.press(rumor, "Give"), "give"); check(G.rl == nil and rns.raidLines(pdb())[1].l.item == "Sample Leaf" and rns.raidLines(pdb())[1].l.id == 18703, "written down")
@@ -17715,6 +18798,17 @@ do
     local sec; for _, s in ipairs(G.settingSections) do if s.text == "Raid night" then sec = s end end
     check(sec and sec.rows == 1 and sec.label:GetText():find("^Raid night, %d+ of %d+ on$"), "folded, one row: " .. tostring(sec and sec.label:GetText()))
     G.settingsGoto("Raid night"); check(G.headOpen("Raid night") and sec.rows == 1 + #rns.headFeatures("Raid night"), "a search opens it: " .. sec.rows)
+    -- 0.253.0: on the page itself the heading keeps its count, and the names of its switches fold with it.
+    do
+        local all, up = #rns.headFeatures("Raid night"), 0
+        PE.refresh(); check(sec.label:GetText() == ("RAID NIGHT, %d OF %d ON"):format(all, all), "the count stands on the page: " .. tostring(sec.label:GetText()))
+        for _, n in pairs(sec.stNames) do if n:IsShown() then up = up + 1 end end
+        check(up == all, "open, every name: " .. up)
+        G.headSet("Raid night", false); PE.refresh(); up = 0
+        for _, n in pairs(sec.stNames) do if n:IsShown() then up = up + 1 end end
+        check(up == 0 and sec.rows == 1, "folded, no name is left over the next heading: " .. up)
+        G.headSet("Raid night", true); PE.refresh()
+    end
     G.headAll(pdb().ui, "Raid night", false); check(not G.featureOn("raidloot"), "All off"); G.headAll(pdb().ui, "Raid night", true); check(G.featureOn("raidloot"), "All on")
     local hit; for _, it in ipairs(rns.searchToggles(pdb().ui, {}, {})) do if it.key == "raidloot" then hit = it end end
     check(hit and hit.section == "Raid night" and hit.label == "Raid loot rules: On", "Search finds the switch")
@@ -17809,7 +18903,7 @@ do
     G.rlReserve(ev, {{item = "Mine"}})
     for _, rule in ipairs({"dkp", "lc"}) do
         local words = rule == "dkp" and "You have 0 raid points\n[I want it]\n[Pass]" or "Say if you want it\n[I want it]\n[Pass]"
-        PVE.has(put(rule, "Test Ring"), words); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
+        PVE.has(put(rule, "Test Ring"), words); check(PVE.looks(rumor) == 1, "one main button"); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
         check(PVE.press(rumor, "I want it") and G.rl.need[my] == true and G.boxIs("raidlead"), rule .. ": asked, and the box stays")
         PVE.has(PVE.box(rumor), "[> I want it]\n[Pass]"); PVE.has(PVE.box(rumor), PE.me .. (rule == "dkp" and ": 0 points\n[Give]" or ": 0 votes\n[Vote]\n[Give]")); PVE.has(PE.status:GetText(), "Your name is on the list")
         check(PVE.press(rumor, "Pass") and G.rl.need[my] == false and G.boxIs("raidlead"), rule .. ": passed"); PVE.has(PVE.box(rumor), "[I want it]\n[> Pass]"); PVE.lacks(PVE.box(rumor), PE.me .. ": ")
@@ -17831,7 +18925,7 @@ do
         G.rl = nil; G.practiceHear(mate, "udl.raid-reserve", {event = ev, items = {{i = "Theirs"}}, when = G.realmNow()})
         PVE.has(put(rule, "Theirs"), "They reserved it and roll\n" .. mate .. ": no roll yet"); PVE.lacks(PVE.box(rumor), "[Roll]"); PVE.lacks(PVE.box(rumor), "[Pass]"); G.rlOver()
     end
-    PVE.has(put("souls", "Test Helm"), "[Pay and roll]"); PVE.lacks(PVE.box(rumor), "I want it"); PVE.lacks(PVE.box(rumor), "[Roll]"); G.rlOver()
+    PVE.has(put("souls", "Test Helm"), "[Pay and roll]"); PVE.looks(rumor); G.rlRuleBox(rumor.ns.panelEnv.db.events[ev] or {id = ev, title = "Test", startsAt = G.realmNow()}); PVE.looks(rumor); PVE.has(PVE.box(rumor), "[> "); G.rlReserveBox(ev); PVE.looks(rumor); G.rlBook("items"); PVE.looks(rumor); PVE.has(PVE.box(rumor), "[> Items]"); PVE.lacks(PVE.box(rumor), "I want it"); PVE.lacks(PVE.box(rumor), "[Roll]"); G.rlOver()
     PVE.close(rumor)
     -- Three real addons: what the leader asks reaches the others, and all have the same order.
     local cs, keep, heard = {rumor, vigil, morth}, {}, {}
@@ -18654,6 +19748,94 @@ do
     RG.msShow, RG.msStart, RG.spAwaySince, RG.msDone, rdb.pve = show, start, since, was, keep
 end
 do
+    -- 0.253.0, raids, as a Squire with practice off: what the event, the tracker and the boxes say.
+    local ns, env, G = vigil.ns, vigil.env, vigil.ns.panelEnv.G
+    local db, _, me = vigil.ns.panel.state()
+    check(not G.practice and me == "Vigil", "practice is off")
+    local keep = {pve = db.pve, events = db.events, signups = db.signups, now = G.realmNow, alert = G.alert, post = G.pvePost, active = ns.runs(db).active, leads = G.fillLeads, helper = env.UnitIsGroupAssistant, conf = ns.alertConf}
+    local at, day = "2027-01-15 21:10", "2027-01-15 "
+    G.realmNow = function() return at end
+    G.alert = function() return true end
+    ns.runs(db).active = nil
+    local function raid(id, place, starts, org) return {id = id, organizer = org or "Morth", kind = "Raid", title = id, place = place, startsAt = starts, size = 10, updatedAt = "1"} end
+    local function sign(id, who, role) db.signups[id] = db.signups[id] or {}; db.signups[id][who:lower()] = {character = who, role = role or "Damage", status = "Coming", signedAt = "1"} end
+    local function row(rows, words) for _, r in ipairs(rows) do if r.text:find(words, 1, true) then return r end end end
+    local function said(rows) local out = {}; for i, r in ipairs(rows) do out[i] = r.text end return table.concat(out, " / ") end
+    db.pve, db.signups = {}, {}
+    -- Two raids in one evening: the later one does not take the tracker of the raid you are in.
+    db.events = {A = raid("A", "Molten Core", day .. "20:00"), B = raid("B", "Onyxia's Lair", day .. "22:00")}
+    check(G.rpTonight().id == "A", "the one that has started")
+    sign("B", "Vigil"); check(G.rpTonight().id == "B", "the one you signed up for")
+    ns.runs(db).active = {place = "Molten Core", kind = "raid", start = 1, bosses = {}, with = {}}; check(G.rpTonight().id == "A", "the one you stand in")
+    ns.runs(db).active = nil; db.signups = {}; at = day .. "22:00"; check(G.rpTonight().id == "B", "both started: the later one")
+    -- The boss card tells of the next raid, not of yesterday's.
+    at = "2027-01-16 12:00"; db.events = {A = raid("A", "Molten Core", day .. "20:00"), C = raid("C", "Molten Core", "2027-01-20 20:00")}
+    ns.pvePart(db, "bossjobs").x = {event = "A", boss = "Lucifron", jobs = {vigil = "Interrupt"}, at = 1}; ns.pvePart(db, "bossjobs").y = {event = "C", boss = "Lucifron", jobs = {vigil = "Off tank"}, at = 1}
+    check(table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/") == "Your job on 01-20: Off tank", table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/"))
+    -- Sitting out: who offered is not promised the next place, and too few is not too many.
+    at = day .. "12:00"; db.events = {A = raid("A", "Molten Core", day .. "20:00")}; sign("A", "Vigil")
+    local plan = {event = "A", title = "A", starts = day .. "20:00", raid = {"Morth"}, groups = {}, bench = {"Vigil", "Bone"}, will = {"Vigil"}, by = "Morth", at = 1}
+    check(G.rpPlaceLine(plan, "Vigil") == "sitting out, as you offered" and G.rpPlaceLine(plan, "Bone") == "sitting out. You are first in line next time", "sitting out")
+    plan.raid, plan.bench, plan.will, plan.groups = {}, {}, {}, {{"Vigil", "Morth"}}; ns.pvePart(db, "plans").A = plan
+    local rows = G.rpEventRows(db.events.A); check(row(rows, "You may offer to sit out") and not row(rows, "More are coming"), said(rows))
+    for i = 1, 11 do sign("A", "Mate" .. i) end
+    rows = G.rpEventRows(db.events.A); check(row(rows, "More are coming than there are places") and not row(rows, "You may offer"), said(rows))
+    -- A raid that was called off: nobody sat out, and no reserve was missed, also once the Calendar forgot it.
+    local crew = {Vigil = {rank = "Squire", online = true}, Morth = {rank = "Knight", online = true}}
+    local d = {ui = {}, events = {}, signups = {}}
+    local function event(id, starts, cancelled)
+        local json = ns.buildEvent({id = id, organizer = "Morth", kind = "Raid", place = "Molten Core", title = id, startsAt = starts, size = 10, clock = 1, cancelled = cancelled, cancelledBy = cancelled and "Morth" or nil})
+        return ns.receiveCalendar(d, json, ns.decode(json), "Morth", "Vigil", crew)
+    end
+    for i, id in ipairs({"E1", "E2"}) do
+        event(id, "2027-01-0" .. i .. " 20:00")
+        ns.pvePart(d, "plans")[id] = {event = id, starts = "2027-01-0" .. i .. " 20:00", raid = {}, groups = {}, bench = {"Vigil"}, will = {}, by = "Morth", at = 1}
+        ns.pvePart(d, "rules")[id] = {rule = "srb", n = 1, bonus = 10, starts = "2027-01-0" .. i .. " 20:00", org = "Morth", at = 1, log = {}}
+        ns.pvePart(d, "reserves")[id] = {vigil = {who = "Vigil", items = {{item = "Blade"}}, when = "2027-01-01 10:00", at = 1}}
+    end
+    local function owed() return ns.benchOwed(d, "Vigil", "2027-01-09 20:00") .. " " .. ns.missedReserves(d, "Vigil", "Blade", nil, "2027-01-09 20:00") end
+    check(owed() == "4 2", "two raids: " .. owed())
+    check(event("E2", "2027-01-02 20:00", true) == "event" and d.events.E2.cancelled and owed() == "2 1", "one is called off: " .. owed())
+    check(#ns.upcomingEvents(d, "2027-01-08 12:00") == 0 and d.events.E2 == nil and owed() == "2 1", "and stays so: " .. owed())
+    for i = 1, 120 do event(("F%03d"):format(i), ("2027-03-01 %02d:%02d"):format(math.floor(i / 60), i % 60), true) end
+    local n = 0; for _ in pairs(ns.pvePart(d, "calledoff")) do n = n + 1 end; check(n == ns.CALLED_OFF_MOST, "a hundred for each organizer: " .. n)
+    -- Soft Reserve: one item once, and a pass that everyone reads.
+    G.pvePost = function(schema, f) if schema == "udl.raid-reserve" then ns.pvePart(db, "reserves")[f.event] = {vigil = {who = "Vigil", items = {{item = f.items[1].i}}, when = at, at = 1}} end end
+    ns.pvePart(db, "rules").A = {rule = "sr", n = 2, bonus = 0, starts = day .. "20:00", org = "Morth", title = "A", at = 1, log = {}}
+    G.rlReserveAdd("A", "Blade"); local fine, why = pcall(G.rlReserveAdd, "A", "blade"); check(not fine and tostring(why):find("You reserved that item already", 1, true), "twice: " .. tostring(why))
+    local up = {token = 1, rule = "sr", event = "A", item = "Blade", need = {vigil = false}, rolls = {}, votes = {}}
+    check(G.rlNote(ns.raidRank(db, up, {"Vigil", "Morth"})[1]) == "passes", "who passes is not waited for"); up.rolls.vigil = 40; check(G.rlNote(ns.raidRank(db, up, {"Vigil"})[1]) == "rolled 40, passes", "also after a roll")
+    up.need = {}; check(G.rlNote(ns.raidRank(db, up, {"Vigil"})[1]) == "rolled 40", "and nothing else changes")
+    -- A first raider's question stands on the event until it is answered, also with its alert off.
+    local boxes, box, sent = 0, G.pveBox, {}
+    G.pveBox = function() boxes = boxes + 1 end; G.pvePost = function(schema, f, to) sent[#sent+1] = schema .. " " .. tostring(f.yes) .. " " .. next(to) end
+    ns.pvePart(db, "pupils")["A|bone"] = {who = "Bone", event = "A", title = "A", starts = day .. "20:00", at = 1}
+    ns.alertConf = function(ui, key) if key == "raidbuddy" or key == "raidagain" then return {on = false} end return keep.conf(ui, key) end
+    G.rbAskHeard({key = "A|bone"}); check(boxes == 0, "its alert is off, so no box")
+    ns.pvePart(db, "again").A = {of = "Z", left = {"One"}, who = {"Vigil"}, title = "A", place = "x", starts = day .. "20:00", by = "Morth", at = 1}; db.signups = {}
+    G.rpAgainHeard({what = "new", key = "A"}); check(boxes == 0, "nor for a second night")
+    ns.alertConf = keep.conf; G.rbAskHeard({key = "A|bone"}); check(boxes == 1, "on: the box")
+    rows = G.rbEventRows(db.events.A); check(#rows == 1 and rows[1].text == "Bone asks you to be their raid buddy" and rows[1].buttons[1][1] == "Yes" and rows[1].buttons[2][1] == "Not this time", said(rows))
+    rows[1].buttons[1][2](); check(sent[1] == "udl.buddy-answer true Bone" and #G.rbEventRows(db.events.A) == 0, "answered: " .. tostring(sent[1]))
+    G.pveBox = box
+    -- The Invites job finds fill-ins, as its line says, once the leader made its holder an assistant.
+    at = day .. "19:45"; G.fillLeads = function() return false end
+    env.UnitIsGroupAssistant = function() return true end; check(not G.fillMay(), "an assistant without the job")
+    ns.pvePart(db, "jobs").A = {list = {invites = "Vigil"}, by = "Morth", at = 1}; check(G.fillMay() and pcall(G.fillOpen, "Molten Core") and ns.fillBook(db).mine.place == "Molten Core", "with it")
+    env.UnitIsGroupAssistant = function() return false end; fine, why = pcall(G.fillOpen, "Molten Core"); check(not fine and tostring(why):find("or a raid assistant with the Invites job", 1, true), "no assistant yet: " .. tostring(why))
+    ns.fillBook(db).mine = nil
+    -- Attendance: who waited for a place is not called absent.
+    do
+        local e = raid("S", "Molten Core", day .. "20:00"); e.size = 2
+        local a = {events = {S = e}, signups = {S = {}}, attendance = {S = {present = {morth = true}, names = {morth = "Morth"}}}}
+        for i, n in ipairs({"Morth", "Bone", "Vigil"}) do a.signups.S[n:lower()] = {character = n, role = "Damage", status = "Coming", signedAt = tostring(i)} end
+        local _, absent, unsigned = ns.attendanceCompare(a, e); check(table.concat(absent, ",") == "Bone" and #unsigned == 0, "absent: " .. table.concat(absent, ","))
+    end
+    -- Two raids of today: the nearer one names the place, the same on each look.
+    db.events.B = raid("B", "Onyxia's Lair", day .. "23:00"); check(G.fillEvent().id == "A", "the nearer"); at = day .. "22:45"; check(G.fillEvent().id == "B", "and later the other")
+    db.pve, db.events, db.signups, G.realmNow, G.alert, G.pvePost, ns.runs(db).active, G.fillLeads, env.UnitIsGroupAssistant = keep.pve, keep.events, keep.signups, keep.now, keep.alert, keep.post, keep.active, keep.leads, keep.helper
+end
+do
     -- 0.182.1: buttons stand in equal places, in every window.
     local G = rumor.ns.panel
     local function fake(words, box)
@@ -19207,7 +20389,7 @@ do
     PVE.step(G.practiceWanted, "you picked Longest wait goes first"); PVE.has(track(), "Practice Blade: "); PVE.has(track(), " 6, " .. rns.shortName(PE.me) .. " 3, "); check(G.ltRow()[1]:find("Longest wait goes first", 1, true) and G.ltRow()[1]:find("All agree", 1, true), "agreed: " .. G.ltRow()[1])
     PVE.step(G.practiceWanted, "the boss fell"); check(G.ltBar.shown and G.ltBar.text:GetText():find("Loot: Longest wait goes first\nPractice Blade: ", 1, true), "beside the roll: " .. tostring(G.ltBar.text:GetText())); G.ltShow(5, 1); check(not G.ltBar.text:GetText():find("\n", 1, true), "another rule stands alone")
     local labels = {}; G.ltFill(function(row, col, cols, name) labels[#labels+1] = row .. "/" .. col .. "/" .. cols .. " " .. name end, 0); check(table.concat(labels, ",") == "1/1/2 Need to wear,1/2/2 One Need each,2/1/2 All Greed,2/2/2 Ask first,3/1/1 Longest wait goes first,4/1/1 Say it in party chat", "the fifth rule has a row of its own: " .. table.concat(labels, ","))
-    G.groupAsk("pace", true); check(G.groupFrame.shown and G.groupFrame.buttons[15]:IsShown() and G.groupFrame.buttons[14]:GetText() == "> Longest wait goes first", "the group box holds them all: " .. tostring(G.groupFrame.buttons[14]:GetText())); G.groupFrame:Hide()
+    G.groupAsk("pace", true); check(G.groupFrame.shown and G.groupFrame.buttons[15]:IsShown() and G.groupFrame.buttons[14]:GetText() == "Longest wait goes first" and G.groupFrame.buttons[14].udlOpen, "the group box holds them all: " .. tostring(G.groupFrame.buttons[14]:GetText())); G.groupFrame:Hide()
     PVE.step(G.practiceWanted, "It left your list by itself"); heard("wantgot: You have Practice Blade after 3 runs. It is off your Wanted gear"); check(#rns.wants(PE.db) == 0, "off the list")
     -- Who can use this.
     PVE.step(G.practiceWhoUse, "sample gear lies in your bags"); PVE.has(PVE.box(rumor), "Practice Boots, from level 55\n    Ashgrave, Rogue 60\n[Whisper]"); PVE.has(PVE.box(rumor), "    Duskhelm, Paladin 60, wants it"); PVE.lacks(PVE.box(rumor), "Practice Robe")
@@ -20756,6 +21938,76 @@ do
     G.enemyIn, e.UnitIsDeadOrGhost, G.shareWar, G.bondOnKill, G.lastVictim, G.lastVictimAt, G.bigAlert = kept.en, kept.dead, kept.share, kept.bl, kept.last, kept.at, kept.alert
 end
 do
+    -- 0.253.0: the soul board's week turns on Monday, and the week before stays for the Draft and the Oracle.
+    local ns = vigil.ns
+    local mon = ns.mondayStart(ns.mondayWeek(1800000000))
+    local d = {ui = {}}
+    local function bank(who, day, n) ns.noteSoul(d, {kind = "bank", amount = n, at = mon + day * 86400 + 60}, who, mon + day * 86400 + 60) end
+    local function on(day) local out = {} for _, b in ipairs(ns.soulBoard(d, mon + day * 86400 + 120)) do out[#out+1] = b.name .. " " .. b.souls end return table.concat(out, ", ") end
+    bank("Vigil", 0, 20); bank("Vigil", 3, 10); bank("Vigil", 6, 5)
+    check(on(0) == "Vigil 35" and on(6) == "Vigil 35" and on(7) == "", "Monday to Sunday is one week: " .. on(0) .. " | " .. on(6) .. " | " .. on(7))
+    check(ns.draftPoints(d, "Vigil", ns.mondayWeek(mon)) == math.floor(35 / 10), "the Draft counts the Souls of the whole week: " .. tostring(ns.draftPoints(d, "Vigil", ns.mondayWeek(mon))))
+    bank("Vigil", 7, 8); bank("Vigil", 6, 6)
+    check(on(7) == "Vigil 8" and on(6) == "Vigil 41", "a late report counts for its own week: " .. on(7) .. " | " .. on(6))
+    bank("Vigil", 14, 1); bank("Vigil", 6, 7)
+    check(on(14) == "Vigil 1" and on(7) == "Vigil 8" and on(6) == "", "two weeks are kept")
+    -- A clock set back does not keep a kill combo alive.
+    local s = {run = 5, runAt = 10000}
+    check(ns.comboLeft(s, 10000) == 900 and ns.comboLeft(s, 10890) == 10 and ns.comboLeft(s, 9990) == 900 and ns.comboLeft(s, 5000) == 0, "a combo ends when the clock goes back")
+end
+do
+    -- 0.253.0: a stake taken back with Undo returns, also when Souls were earned in between.
+    local ns, now = vigil.ns, 1800000000
+    local d = {ui = {}}
+    local s = ns.souls(d)
+    ns.earnSouls(s, 30, now)
+    local seen = ns.journalStart({d})
+    ns.spendSouls(s, 20)
+    local changes = ns.journalEnd(seen)
+    ns.earnSouls(s, 4, now)
+    ns.journalUndo(changes)
+    check(s.held == 34 and s.earned == 34 and s.spent == 0, "the stake is back and the kill stays: " .. s.held .. " " .. s.earned .. " " .. s.spent)
+end
+do
+    -- 0.253.0: an alert names the Souls that were paid, not those the day's top held back.
+    local ns, e = vigil.ns, vigil.env
+    local G, db = ns.panelEnv.G, e.UDLBlackLedgerCharDB
+    local kept, said = {souls = db.souls, alert = G.alert, cap = db.cap, paid = G.capPaid, asked = G.capAsked, me = G.capMe, bonus = ns.capBonus, zone = G.zoneName}, {}
+    G.alert = function(key, text) said[key] = text end
+    local now, most = G.serverNow(), {}
+    for _, k in ipairs({"soulsday", "killsday", "bonusday", "runsday"}) do most[k] = ns.PVE_SET_BY[k].default; ns.PVE_SET_BY[k].default = ns.PVE_SET_BY[k].real end
+    local function left(n)   -- a new day with room for n more Souls
+        db.souls = nil
+        local s = ns.souls(db)
+        ns.earnSouls(s, ns.soulMost("soulsday") - n, now)
+        said = {}
+        return s
+    end
+    left(0); check(G.soulsSaid(G.addSouls(5)) == "" and G.soulsSaid(nil) == "", "nothing paid, nothing said")
+    left(1); check(G.soulsSaid(G.addSouls(5)) == ". 1 Soul", "one paid, one said")
+    left(2); check(G.addBonusSouls(5) == 2, "a bonus is cut by the day too")
+    left(2); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 2 Souls", "match goal, cut: " .. tostring(said.matchgoal))
+    left(0); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. Today's Souls are earned", "match goal, full: " .. tostring(said.matchgoal))
+    left(9); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 3 Souls", "match goal, paid: " .. tostring(said.matchgoal))
+    local s = left(4)
+    local had = s.held
+    G.onGameHeard("game-seal", {souls = 30, staked = 20, won = true, p = {id = "full", result = "yes"}})
+    check(s.held == had + 24 and said.oraclepaid == "The bones said Yes. Your 20 Souls return as 24", "the Oracle: " .. tostring(said.oraclepaid) .. " " .. (s.held - had))
+    -- The cap bonus: a reload on the final scoreboard is the same match.
+    db.cap, G.capPaid, G.capAsked = nil, nil, nil
+    G.capMe = function() return true, 1000, 1000 end
+    G.zoneName = function() return "Warsong Gulch" end
+    ns.capBonus = function() return "Morth", 2 end
+    left(3); check(G.capMatch({"Morth"}) == "Morth" and said.capbonus == "You are capped and helped Morth: 3 bonus Souls. 2 more today", "paid, and what was paid is said: " .. tostring(said.capbonus))
+    left(40); G.capPaid, G.capAsked = nil, nil
+    local was = ns.souls(db).held
+    check(G.capMatch({"Morth"}) == nil and ns.souls(db).held == was, "a reload does not pay the same match again")
+    G.capPaid = nil
+    check(G.capMatch({"Morth"}) == "Morth" and ns.souls(db).held > was, "the next match pays")
+    for k, n in pairs(most) do ns.PVE_SET_BY[k].default = n end
+    db.souls, G.alert, db.cap, G.capPaid, G.capAsked, G.capMe, ns.capBonus, G.zoneName = kept.souls, kept.alert, kept.cap, kept.paid, kept.asked, kept.me, kept.bonus, kept.zone
+end
+do
     -- 0.192.0: Medals, Rise again and Zone trophies.
     local ns, e = vigil.ns, vigil.env
     local G, T0 = ns.panelEnv.G, 1800000000
@@ -21589,7 +22841,11 @@ do
     local lp = R.state().ui.lastPace
     for _, who in ipairs({"practice officer", "practice squire"}) do
         slash(who)
-        for i = 1, 8 do local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why)) end
+        for i = 1, 8 do
+            local good, why = R.practiceClicks(); check(good, who .. " step " .. i .. ": " .. tostring(why))
+            -- 0.253.0: a practice Squire was told to play a Squire.
+            if who == "practice squire" then check(not tostring(why):find("Play a practice", 1, true), "a practice Squire is a Squire: " .. tostring(why)) end
+        end
         if R.boxHide then R.boxHide() end
     end
     slash("practice end"); check(R.state().ui.lastPace == lp, "practice keeps your own pace")
@@ -22296,6 +23552,32 @@ end
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Sneed"}) == list[1], "back inside within two hours, new bosses: the same run")
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + ns.RUN_AGAIN, {"Sneed"}) == nil, "after two hours it is a new run")
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Rhahk'Zor"}) == nil, "the same boss again means a new run")
+        do -- 0.253.0: when the run began, and first time here after stepping out.
+            check(ns.runBegan(runs, "Deadmines", 2800, {"Sneed"}) == 1000 and ns.runBegan(runs, "Deadmines", 2800, {"Rhahk'Zor"}) == 2800, "a run entered again began with its first visit")
+            check(ns.runBegan({runs = {list = {{place = "Deadmines", start = 2800, minutes = 10, bosses = {"Sneed"}}, list[1]}}}, "Deadmines", 4000, {"Gilnid"}) == 1000, "over two visits too")
+            check(ns.runBegan({runs = {list = {{place = "Deadmines", start = 2800, minutes = 10, bosses = {"Sneed"}}, {place = "Deadmines", start = 1000, minutes = 20, bosses = {"Sneed"}}}}}, "Deadmines", 4000, {}) == 2800, "a boss killed in both visits parts them")
+        end
+        do -- 0.253.0: who came late, or came back, reports the same run.
+            local crew = {Bone = {}, Vigil = {}, Morth = {}, Ghoul = {}}
+            local T, final = 1765400000, "Edwin VanCleef"
+            local function told(order)
+                local d = {ui = {}}
+                local r = {
+                    all = {by = "Bone", place = "Deadmines", minutes = 60, bosses = {"Rhahk'Zor", "Sneed", final}, with = {"Vigil"}, start = T},
+                    late = {by = "Morth", place = "Deadmines", minutes = 30, bosses = {"Sneed", final}, with = {"Bone"}, start = T + 1800},
+                    nextRun = {by = "Bone", place = "Deadmines", minutes = 8, bosses = {final}, with = {"Vigil"}, start = T + 3610},
+                    other = {by = "Ghoul", place = "Deadmines", minutes = 30, bosses = {final}, with = {"Rumor"}, start = T + 1800}}
+                for _, k in ipairs(order) do ns.receiveRun(d, r[k], r[k].by, crew, T + 3700) end
+                return d
+            end
+            for _, order in ipairs({{"all", "late"}, {"late", "all"}, {"late", "all", "late", "all"}}) do
+                local d = told(order); local g = d.guildRuns[1]
+                check(#d.guildRuns == 1 and g.start == T and g.minutes == 60 and #g.bosses == 3 and g.reporters.Morth and g.reporters.Bone, "one run in the list, the whole one: " .. table.concat(order, " "))
+                check(ns.masteryBook(d).Deadmines.n == 1, "and one clear for Dungeon mastery: " .. table.concat(order, " "))
+            end
+            check(#told({"all", "nextRun"}).guildRuns == 2 and ns.masteryBook(told({"all", "nextRun"})).Deadmines.n == 2, "a quick next run is a run of its own")
+            check(#told({"all", "other"}).guildRuns == 2 and ns.masteryBook(told({"all", "other"})).Deadmines.n == 2, "another group at the same time too")
+        end
         -- The whisper count stands before the text.
         check(ns.whisperLine({slot = "hard", text = "Five souls before midnight", need = 5, have = 2}):find("2 of 5: Five souls before midnight$"),
             "a whisper's count comes before its text")
@@ -22486,7 +23768,7 @@ end
         db.seals.testwait.held = "later"; check(G.rankWaiting("Bone") == false, "one set aside is not waiting"); db.seals.testwait = nil
         -- The pop-ups open clear of the folded window, and the camping card is wide enough.
         check(ns.PLAN_PAGE_LEAST == 236, "the ready check knows the height it needs")
-        local f = G.campMake and G.campMake(); check(f and f.width == 384, "the camping card is 384 wide: " .. tostring(f and f.width))
+        local f = G.campMake and G.campMake(); check(f and f.width == 388, "the camping card is 388 wide: " .. tostring(f and f.width))
         -- A run does not end while you are dead outside.
         local dead, inst, runs = e.UnitIsDeadOrGhost, {e.game.inInstance, e.game.kind, e.game.instanceName}, db.runs
         db.runs = nil
@@ -22636,6 +23918,14 @@ end
         ns.soulsShut = nil
         ns.setFeature(db.ui, "souls", true)
         sd.room = nil
+        do
+            local real = ns.soulMost
+            ns.soulMost = function() return 0 end
+            check(G.soulsTodayLine() == "Today: no limit on Souls.", "no limit is said once: " .. G.soulsTodayLine())
+            ns.soulMost = function(k) return k == "runsday" and 25 or 0 end
+            check(G.soulsTodayLine() == "Today: no limit on Souls. Kills no limit, kill bonuses no limit, dungeons 0 of 25.", "one limit stays named: " .. G.soulsTodayLine())
+            ns.soulMost = real
+        end
         check(G.soulsTodayLine() == "Today: 0 of 50 Souls. Kills 0 of 25, kill bonuses 0 of 15, dungeons 0 of 25.", "the Souls screen says what today gave and may give: " .. G.soulsTodayLine())
         check(not G.soulsFull() and not G.soulsFull("runs"), "an empty day has room")
         check(G.addRunSouls(20) == 20 and G.addRunSouls(20) == 5 and G.soulsFull("runs") and not G.soulsFull(), "dungeons are full at 25, the day is not")
@@ -22649,7 +23939,7 @@ end
         for k, v in pairs(keep) do ns.PVE_SET_BY[k].default = v end
         sd.room, ns.soulsShut = room, shut
         ns.setFeature(db.ui, "souls", on ~= false)
-        check(G.soulsTodayLine():find("no limit", 1, true), "with no top the line says no limit")
+        check(G.soulsTodayLine() == "Today: no limit on Souls.", "with no top the line says so once: " .. G.soulsTodayLine())
         -- Amounts that fit under the bonus top.
         check(ns.PVE_SET_BY.blacksouls.default == 10 and ns.PVE_SET_BY.shieldmost.default == 15, "a Black List kill pays 10 and the Shield 15 at most, inside the 15 a day")
     end
@@ -23667,6 +24957,8 @@ end
         check(#KEYS == 15, "15 screens open with a list")
         for _, f in ipairs(FIELDS) do db[f] = {} end
         bk.log, bk.bans = {}, {}
+        local knights = pe.G.RANK_SCREENS.examine
+        pe.G.RANK_SCREENS.examine = nil   -- Examinations is a Knight's screen. Its list is measured here all the same
         for _, key in ipairs(KEYS) do
             local P = open(key)
             if key ~= "operations" and key ~= "activities" and key ~= "ranks" and key ~= "rosterbook" then
@@ -23748,6 +25040,7 @@ end
         check(P.rows[1]:IsShown() and not P.rows[2]:IsShown() and P.rows[1].acts[1]:GetText() == "Open", "Judged shows the one judged deed")
         P.pills[1].scripts.OnClick(P.pills[1])
         for _, key in ipairs({"watch", "service", "decree", "membernotes", "postnotice", "reviews", "blooding"}) do open(key) end
+        pe.G.RANK_SCREENS.examine = knights
         for _, f in ipairs(FIELDS) do db[f] = was[f] end
         bk.log, bk.bans = wasLog, wasBans
         G.practice, G.lsOpen, G.lsAt = wasPractice, nil, nil
@@ -23997,6 +25290,10 @@ do
     check(e and e:IsShown() and e.name:GetText() == "GAPFOE IS NEAR" and e.chip:IsShown() and e.what:GetText() == "Rogue 60" and e.pay:GetText() == "Bounty 25 gold", "the alert says who, how strong and what is on their head")
     check(not G.TRACKER_BY.intelalert.only(db), "the old alert tracker stays quiet")
     G.proofHiding = true; G.piecesDraw(); check(not e:IsShown(), "a proof's picture has no pieces in it"); G.proofHiding = nil
+    -- 0.253.0: the window is closed for the picture, and the pill does not stand in for it.
+    pe.frame:Hide(); G.refreshMiniBar(); check(G.miniBar:IsShown(), "the pill stands in for the closed window")
+    G.proofHiding = true; G.piecesDraw(); check(not G.miniBar:IsShown(), "but not in a proof's picture"); G.proofHiding = nil
+    G.piecesDraw(); env.SlashCmdList.UDLBLACKLEDGER("")
     G.pieceSet("enemy", "show", false); check(not e:IsShown() and G.TRACKER_BY.intelalert.only(db), "switched off, the tracker speaks again"); G.pieceSet("enemy", "show", true)
     G.intelLast.at = G.intelLast.at - 60; G.piecesDraw(); check(not e:IsShown(), "it goes by itself")
     -- One click proof: only with Auto proof off.
@@ -24093,9 +25390,10 @@ do
     end
     local r = ns.readSetupText("BLSETUP1|Old|f=bingo:1,bossrite:1|g=|t=|h=|q=0"); check(r and r.features.bingo == true and r.features.bossrite == nil, "an old setup text leaves it out")
     db.ui.features = had
-    -- The word does what any unknown word does: it opens the window, and closes it.
+    -- The word does what any unknown word does: it says so, and the window stays as it is (0.253.0).
     for _, word in ipairs({"bossrite", "nosuchword"}) do
-        frame:Hide(); slash(word); check(frame:IsShown(), word .. " opens the window"); slash(word); check(not frame:IsShown(), word .. " closes it")
+        frame:Hide(); check(slash(word) == "unknown" and not frame:IsShown(), word .. " does not open the window")
+        frame:Show(); check(slash(word) == "unknown" and frame:IsShown(), word .. " does not close it"); frame:Hide()
     end
     check(ns.TEST_BY.nosuchword == nil and G.runTest("bossrite") == nil and G.runTest("nosuchword") == nil, "no sample by that name")
 end
@@ -24110,6 +25408,25 @@ do
     check(countOf("Title\nWarlord:\n  Venmira\n    her words\n  Plain", function(t) return t:find("Venmira") or t:find("words") end) == 1, "and lines that open something")
     check(countOf("Title\nBlood Pact:\n\226\128\162 No Blood Pact yet\n  Breaking one waits") == 0, "no pact yet counts as none")
     check(countOf("Title\nLines:\n> One\n  Two\n  Three") == 3, "a list with a chosen line counts every line")
+    check(countOf("Title\nOracle:\n  Stake 5 to 20 Souls.\n> One\n  Best record: no one yet.") == 1, "but not the sentences around it (0.253.0)")
+    check(countOf("Title\nBingo:\n  0 of 25\n\226\128\162 Open the bingo card") == 0, "nor a line that only opens a page")
+    for _, l in ipairs({"Levels 50 to 60 (yours): none yet. Inner Council picks one", "You have not begun. Select to set your step", "Link up to five characters that level together"}) do
+        check(countOf("Title\nThis one:\n\226\128\162 " .. l) == 0, "nor a line that says how to begin: " .. l)
+    end
+    G.openView("settings"); G.settingsGoto("Trackers"); G.settingsFit()
+    local wides, choices = {}, 0
+    for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "Choices" and w.udlNarrow then choices = choices + 1; wides[math.floor(w:GetWidth() + .5)] = true end end
+    local one = next(wides)
+    check(choices > 30 and one and next(wides, one) == nil, "every Choices button in Trackers has one width (0.253.0)")
+    local rec, notices = G.choiceButtons["Records"], pe.db.ui.notices
+    local before = notices.records
+    check(rec and rec.scripts.OnClick, "Records under Notices is a switch with its own line")
+    rec.scripts.OnClick(rec); G.refreshSettings(); local first = notices.records ~= false
+    rec.scripts.OnClick(rec); G.refreshSettings()
+    check(first ~= (notices.records ~= false) and rec:GetText() == G.switchWord(notices.records ~= false), "and it turns and says so")
+    notices.records = before
+    G.openView("souls"); pe.refresh()
+    check(not anyText(rumor, "without warning") and (anyText(rumor, "It wakes four times a day for 20 minutes. Next: ") or anyText(rumor, "The first to slay one feeds it") or anyText(rumor, "Fed by")), "Souls of the Slain names the next Hunger, as the War Room does")
     check(countOf("Title\nActive wars, 1 of 2:\n\226\128\162 One") == 0, "a heading that counts itself has no second count")
     check(ns.battleWhen({when = "2026-12-28 20:00"}) == "28 Dec 20:00" and ns.battleWhen({when = "soon"}) == "soon", "a battle's start reads as a date")
     -- A long name stays on its poster.
@@ -24124,6 +25441,235 @@ do
     for r, name in pairs(G.settingName) do if name == ns.FEATURE_BY.lockouts.name and G.settingMeta[r] and G.settingMeta[r].gone then row = r end end
     check(row and G.settingMeta[row].gone() == (ns.switchHost(db.ui, "lockouts") ~= nil), "a merged switch leaves the list")
     check(G.bnField.udlHint and G.groundPickField.udlHint, "both boxes say what goes in them")
+    G.openTab("home")
+end
+-- 0.253.0: one left line, one right line and one middle for what stands together.
+do
+    local G, ns, db, pe, env = rumor.ns.panelEnv.G, rumor.ns, rumor.ns.panelEnv.db, rumor.ns.panelEnv, rumor.env
+    local frame, was = env.UDLBlackLedgerFrame, db.ui.textSize
+    if not frame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    env.geometry = true
+    local function near(a, b) return a and b and math.abs(a - b) < .6 end
+    local function middle(f) return (f:GetTop() + f:GetBottom()) / 2 end
+    G.openView("daily"); G.layout()
+    -- The tabs begin and end where the screens under them do.
+    local first, last
+    for _, tab in ipairs(G.TABS) do local b = G.tabButtons[tab.key]; if b:IsShown() then first, last = first or b, b end end
+    check(near(first:GetLeft() - frame:GetLeft(), 12) and near(frame:GetRight() - last:GetRight(), 12), "the tabs' row ends 12 in on both sides")
+    -- The buttons on the title's line, and what they stand beside.
+    check(near(G.toolsToggle:GetTop(), G.back:GetTop()) and near(G.toolsToggle:GetTop(), G.header:GetTop()), "Options and Back stand at the top of the title's line")
+    -- Lists begin on the screen's own left line.
+    local seen = 0
+    for _, d in ipairs({{"daily", "UDLBlackLedgerDailyScroll"}, {"handbook", "UDLBlackLedgerHandbookScroll"}, {"wars", "UDLBlackLedgerWarsScroll"}, {"battlegrounds", "UDLBlackLedgerBattlegroundsScroll"}, {"intel", "UDLBlackLedgerIntelScroll"}, {"path", "UDLBlackLedgerPathScroll"}}) do
+        local area = env[d[2]]
+        G.openView(d[1]); G.layout()
+        if area and area:IsShown() then seen = seen + 1; check(near(area:GetLeft(), pe.views[d[1]]:GetLeft()), d[1] .. " begins on the screen's left line: " .. tostring(area:GetLeft() - pe.views[d[1]]:GetLeft())) end
+    end
+    check(seen >= 4, "enough lists were looked at: " .. seen)
+    -- The panel behind a page begins there too, and the month's name stands on the middle of its buttons.
+    G.openView("guildnotices"); G.layout()
+    local back = pe.views.guildnotices.pageBack
+    check(back and near(back:GetLeft(), pe.views.guildnotices:GetLeft()), "the panel behind Guild Notices begins on the left line")
+    G.openView("calendar"); G.layout()
+    check(near(G.calHeading:GetTop() - 7, middle(G.calToday) + 1), "the month's name stands beside Today: " .. tostring(G.calHeading:GetTop()) .. ", " .. tostring(middle(G.calToday)))
+    -- Columns fill the row to its end.
+    for _, W in ipairs({552, 551, 560}) do local n, w, gap = G.footColumns(W); check(near(n * w + (n - 1) * gap, W), "columns fill " .. W) end
+    G.openView("worldpvp"); G.layout()
+    check(near(G.wantedButtons[3]:GetRight(), pe.views.worldpvp:GetRight()), "Top 10 ends where the screen does")
+    G.openView("daily"); G.layout()
+    check(G.thankButton:GetHeight() == 22, "Thank is as high as its boxes")
+    G.openView("watch"); pe.refresh()
+    if G.gateButton then check(G.gateButton:GetHeight() == 22, "Name Gatekeeper is as high as its box") end
+    -- The buttons of one list are one width.
+    local W, r1, r2 = {}
+    local host = env.CreateFrame("Frame")
+    host:SetSize(500, 200)
+    local keepFit = G.lsFit
+    G.lsFit = function(b, text) local w = #text * 10; b:SetText(text); b:SetWidth(w); b:Show(); return w end
+    local function row() return {acts = {env.CreateFrame("Button", nil, host), env.CreateFrame("Button", nil, host)}, chip = host:CreateFontString(), chipEdge = {SetShown = function() end}, mark = host:CreateTexture(), name = host:CreateFontString(), sub = host:CreateFontString()} end
+    r1, r2 = row(), row()
+    for _ = 1, 2 do
+        pcall(G.lsDrawRow, r1, {acts = {{"Admit", print}}, name = "A"}, 400, nil, W)
+        pcall(G.lsDrawRow, r2, {acts = {{"Open", print}}, name = "B"}, 400, nil, W)
+    end
+    check(r1.acts[1]:GetWidth() == 50 and r2.acts[1]:GetWidth() == 50, "Admit and Open are one width: " .. tostring(r1.acts[1]:GetWidth()) .. ", " .. tostring(r2.acts[1]:GetWidth()))
+    G.lsFit = keepFit
+    -- A name with no room beside its chip takes the line, and the chip's word follows it.
+    G.openView("warroom"); pe.refresh()
+    local r, look = G.wrRow(1), {text = "text", head = "head", size = 12}
+    for _, fs in ipairs({r.left, r.chip}) do rawset(fs, "GetStringWidth", function(self) return #tostring(self.text or "") * 10 end) end
+    G.wrPut(r, {"Mwammwoggmum", chip = "Warlord"}, 0, 0, 180, look)
+    check(r.left:GetText() == "Mwammwoggmum, Warlord" and not r.chip:IsShown(), "a long name keeps clear of its chip: " .. tostring(r.left:GetText()))
+    G.wrPut(r, {"Bone", chip = "Warlord"}, 0, 0, 180, look)
+    check(r.left:GetText() == "Bone" and r.chip:IsShown() and r.chip:GetText() == "Warlord", "a short one stands beside it")
+    for _, fs in ipairs({r.left, r.chip}) do rawset(fs, "GetStringWidth", nil) end
+    -- What stands beside a line follows the text size: down with the first line's middle.
+    local function besideAt(size)
+        db.ui.textSize = size; G.applyFonts(); G.openView("battlegrounds"); pe.refresh()
+        for _, x in ipairs(G.bgDetails(nil, "rows")) do if x.beside then return x.beside end end
+    end
+    local small, large = besideAt(12), besideAt(22)
+    check(small and large and small - large == 6, "marks and counts stand 6 lower at the largest text: " .. tostring(small) .. ", " .. tostring(large))
+    -- The small ones: widths in steps, labels level with their box, menus that end inside the window.
+    local function sums(need, room, gap) return table.concat(G.evenWidths(need, room, gap), " ") end
+    check(sums({50, 60, 70}, 300, 5) == "70 70 70", "buttons side by side are one width where they fit: " .. sums({50, 60, 70}, 300, 5))
+    check(sums({40, 100, 50}, 210, 5) == "50 100 50", "else the short ones share what the long one leaves: " .. sums({40, 100, 50}, 210, 5))
+    check(sums({80, 80, 80}, 200, 5) == "80 80 80", "none is made narrower than its words")
+    check(G.widthStep(97) == 120 and G.widthStep(144) == 144 and G.widthStep(173) == 200 and G.widthStep(240) == 240, "a button in Settings has one of five widths")
+    G.openView("settings"); G.stGo(1, 1); G.refreshSettings(); pcall(G.layout)
+    local seen, odd = {}, {}
+    for _, s in ipairs(G.settingSections) do
+        local even, wide = G.stEven(s, G.stPicks())
+        if next(even) and wide ~= G.widthStep(wide) then odd[#odd + 1] = s.text .. " " .. wide end
+        seen[#seen + 1] = wide
+    end
+    check(#seen > 20 and #odd == 0, "every panel's buttons stand on a step: " .. table.concat(odd, ", "))
+    for _, key in ipairs({"memberrecord", "decree"}) do
+        G.openView(key); pcall(G.layout)
+        local off, n = {}, 0
+        for _, r in ipairs(key == "decree" and G.decreeRows or G.FORMS[key].rowList) do
+            local first = r.build and r.build[1]
+            if not r.heading and first and not first.multi and first.formKind ~= "calc" then
+                local _, _, _, _, ly = r.label:GetPoint(1)
+                local _, _, _, _, by = first:GetPoint(1)
+                local h = r.label:GetStringHeight()
+                if first:GetObjectType() == "Button" then by = by - 1 end
+                n = n + 1
+                if h <= 20 and math.abs((ly - h / 2) - (by - 10)) > .6 then off[#off + 1] = r.label:GetText() end
+            end
+        end
+        check(n > 4, key .. ": its rows were read: " .. n)
+        check(#off == 0, key .. ": each label is level with its box: " .. table.concat(off, ", "))
+    end
+    -- Back from a break names each line.
+    local name, rest = ns.splashSplit({text = "Rank news: you are Squire"})
+    check(name == "Rank news" and rest == "You are Squire", "Back from a break keeps the name of each line")
+    name, rest = ns.splashSplit({text = "Select here to close"})
+    check(name == "" and rest == "Select here to close", "a line with no name is whole")
+    -- A menu under a box in a list stands on the screen, not in the list, which would cut it off.
+    local function fake(parent, kind, top, bottom)
+        return {GetParent = function() return parent end, GetObjectType = function() return kind end, GetTop = function() return top end, GetBottom = function() return bottom end}
+    end
+    local view = fake(frame, "Frame", 480, 20)
+    local box = fake(fake(fake(view, "ScrollFrame", 400, 100), "Frame", 400, 0), "EditBox", 152, 130)
+    local menu = {}
+    function menu:SetParent(p) self.parent = p end
+    function menu:ClearAllPoints() end
+    function menu:SetHeight(h) self.high = h end
+    function menu:SetPoint(...) self.at = {...} end
+    function menu:SetFrameLevel() end
+    local top, bottom = rawget(frame, "GetTop"), rawget(frame, "GetBottom")
+    rawset(frame, "GetTop", function() return 500 end); rawset(frame, "GetBottom", function() return 0 end)
+    G.menuAt(menu, box, -6, 196)
+    check(menu.parent == view and menu.at[1] == "BOTTOMLEFT" and menu.high == 196, "a calendar with no room under its box opens upward")
+    G.menuAt(menu, box, -6, 260, 110)
+    check(menu.at[1] == "TOPLEFT" and menu.high == 120, "a list of names under its box ends inside the window: " .. tostring(menu.high))
+    rawset(frame, "GetTop", top); rawset(frame, "GetBottom", bottom)
+    db.ui.textSize = was; G.applyFonts(); env.geometry = nil; pe.refresh(); G.openTab("home")
+end
+-- 0.253.0: world PvP says what happened, and its buttons do what they say.
+do
+    local ns, G, d, pe = rumor.ns, rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB, rumor.ns.panelEnv
+    local now, clockWas = rumor.env.time(), nil
+    local said, told, was = {}, {}, {notice = G.notice, alert = G.alert, most = ns.soulMost, times = ns.souls(d).times, best = ns.souls(d).best, shut = ns.soulsShut, sync = d.ui.features}
+    G.notice = function(_, text) said[#said+1] = text end
+    G.alert = function(key, text) told[key] = text return true end
+    for _, k in ipairs({"souls", "calls", "wardens", "lure"}) do ns.setFeature(d.ui, k, true) end
+    -- A placed bounty that ended, one that another hunter had first, and one that is yours.
+    local function placed(id, over)
+        local b = {id = id, placer = "Morth", target = "Foe", gold = 50, status = "Open", placedAt = ns.timestamp(now - 3600), updatedAt = ns.timestamp(now - 3600), expiresOn = ns.timestamp(now + 86400):sub(1, 10)}
+        for k, v in pairs(over or {}) do b[k] = v end
+        d.bounties[id] = b
+        said = {}
+        G.claimBounty(b, {name = "Foe", zone = "Durotar", at = now, with = {}, source = "honorable kill"})
+        d.bounties[id] = nil
+        return tostring(said[1])
+    end
+    check(placed("J1", {status = "Withdrawn"}) == "Black Ledger: Foe offered to Myrkul. No bounty claimed: bounty is closed.", "a withdrawn bounty promises no gold: " .. said[1])
+    check(placed("J2", {claim = "J2|bone", claims = {["J2|bone"] = {hunter = "Bone", killedAt = ns.timestamp(now - 60), witnesses = {}}}}) == "Black Ledger: another hunter claimed Foe first.", "nor one another hunter had first: " .. said[1])
+    check(placed("J3") == "Black Ledger: bounty claimed! Foe offered to Myrkul. Morth pledged 50 gold.", "your own claim says the gold: " .. said[1])
+    -- The Souls in a line are the Souls that were paid.
+    local s, full = ns.souls(d), false
+    ns.soulMost = function(key) if full then return key == "bonusday" and 1 or 0 end return 0 end
+    ns.soulsShut = nil
+    local function lines()
+        told, s.times = {}, nil
+        table.insert(ns.bonds(d).calls, 1, {by = "Bone", zone = "Durotar", at = now, arrived = {}})
+        G.bondOnKill("Foe", "Durotar")
+        G.bondHook({kind = "save", warden = "Rumor", caller = "Bone", how = "kill", enemy = "Foe"}, "Rumor")
+        G.onBondHeard("bond-arrive", {warden = "Rumor", caller = "Bone", secs = 20, fast = true})
+        G.bondHook({kind = "catch", by = "Rumor", enemy = "Foe", lure = {bait = "Bone", snares = {"Rumor"}}}, "Rumor")
+        table.remove(ns.bonds(d).calls, 1)
+        return table.concat({tostring(told.callanswered), tostring(told.wardensave), tostring(told.wardenarrive), tostring(told.lurecatch)}, "; ")
+    end
+    local got = lines()
+    check(got == "You answered Bone's Call to Arms: Foe is dead. 3 Souls; You saved Bone. 5 Souls; You reached Bone in 20 s. Fast response: 2 Souls; The Lure caught Foe. Killed by Rumor. 2 Souls", "paid: " .. got)
+    ns.soulRoom(s, "bonus", 1, 1, now); full = true
+    local held = s.held
+    got = lines()
+    check(s.held == held and got == "You answered Bone's Call to Arms: Foe is dead; You saved Bone; You reached Bone in 20 s; The Lure caught Foe. Killed by Rumor", "a full day pays nothing and says nothing of Souls: " .. got)
+    ns.soulMost, ns.soulsShut, s.times, s.best = was.most, was.shut, was.times, was.best
+    if s.room then s.room.n.bonus = nil end
+    G.notice, G.alert = was.notice, was.alert
+    -- The stamps on Bounties read as dates.
+    local b = {id = "J4", placer = "Morth", target = "Stampfoe", gold = 5, status = "Open", placedAt = ns.timestamp(now), expiresOn = "2099-01-01", claims = {x = {hunter = "Bone", killedAt = ns.timestamp(now), zone = "Durotar", witnesses = {}}}}
+    d.sightings = d.sightings or {}; d.sightings[ns.bountyName("Stampfoe")] = {by = "Bone", zone = "Durotar", at = ns.timestamp(now)}
+    local text = table.concat(G.bountyModernLines(b, G.today()), "\n")
+    d.sightings[ns.bountyName("Stampfoe")] = nil
+    local day = rumor.env.date("%d %b %H:%M", now)
+    check(text:find("Last seen in Durotar by Bone at " .. day, 1, true) and text:find("Killing blow by Bone in Durotar at " .. day, 1, true) and not text:find("000Z", 1, true), "a bounty's times read as dates: " .. text)
+    -- /bl warden opens the screen its words name.
+    G.openView("home"); G.wardenCmd("")
+    check(G.nav.view == "warroom", "/bl warden opens the War Room: " .. tostring(G.nav.view))
+    -- A poster's Bounty button follows the rank and the placing rule, and opens the form for one enemy.
+    local list, may = ns.blacklistNow, ns.canPlaceBounty
+    ns.blacklistNow = function() return {{name = "Gankor", reason = "Kills recruits"}} end
+    ns.canPlaceBounty = function() return false end
+    G.openView("wars"); pe.refresh()
+    check(G.blPosters[1].shown and not G.blPosters[1].bounty.shown, "no Bounty on a poster for who may not place one")
+    ns.canPlaceBounty = may; pe.refresh()
+    check(G.blPosters[1].bounty.shown, "and it comes back")
+    G.placeGuild = true
+    G.blPosters[1].bounty.scripts.OnClick(G.blPosters[1].bounty)
+    check(not G.placeGuild and G.placeWho.text == "Enemy player" and rumor.env.UDLBlackLedgerBountyTarget:GetText() == "Gankor", "a poster's Bounty is on that enemy, not on a guild of that name")
+    ns.blacklistNow = list
+    G.placeGuild = true
+    G.kosName:SetText("Gankor"); G.openView("worldpvp"); G.wpBounty.scripts.OnClick(G.wpBounty)
+    check(not G.placeGuild and G.placeWho.text == "Enemy player", "Place a bounty draws the form it will send: " .. tostring(G.placeWho.text))
+    G.kosName:SetText(""); rumor.env.UDLBlackLedgerBountyTarget:SetText("")
+    -- A Call to Arms from inside would ring late, so it is not sent. The key says why.
+    local E, lines, inside, call, printed = rumor.env, {}, rumor.env.IsInInstance, G.lastCall, rumor.env.print
+    G.lastCall, E.print = nil, function(t) lines[#lines+1] = tostring(t) end
+    E.IsInInstance = function() return true, "party" end
+    if d.calls then d.calls.rumor = nil end
+    E.UDLBlackLedger_CallToArms()
+    check(lines[1] == "Black Ledger: Guild messages wait in here, so nobody would hear you. Call outside" and G.lastCall == nil and not (d.calls and d.calls.rumor), "no Call to Arms from inside: " .. tostring(lines[1]))
+    E.IsInInstance = inside
+    E.UDLBlackLedger_CallToArms()
+    check(tostring(lines[2]):find("Call to arms sent to the guild", 1, true) and d.calls.rumor, "outside it goes: " .. tostring(lines[2]))
+    -- On a character outside the guild it says so and sends nothing.
+    local gone = G.guildGone
+    G.lastCall, G.guildGone, d.calls.rumor = nil, true, nil
+    E.UDLBlackLedger_CallToArms()
+    check(tostring(lines[3]):find("serves <Undead Lords> alone", 1, true) and G.lastCall == nil and not d.calls.rumor, "outside the guild nothing is called: " .. tostring(lines[3]))
+    G.guildGone = gone
+    G.lastCall, E.print, d.calls.rumor = call, printed, nil
+    -- Escort duty: one you are too low for does not hide the next, and an ended one stays ended.
+    local list, send, took, lvl = d.escorts, G.esSend, nil, pe.roster.Rumor.level
+    d.escorts = {A = {id = "A", by = "Bone", from = "Orgrimmar", to = "Undercity", level = 58, at = now - 9, escorts = {}, state = "Open"},
+        B = {id = "B", by = "Ghoul", from = "Orgrimmar", to = "Undercity", level = 10, at = now - 5, escorts = {}, state = "Open"}}
+    G.esSend, pe.roster.Rumor.level = function(json) took = ns.decode(json).id end, 60
+    local ok, why = pcall(G.esWidgets[7].act or G.esWidgets[7].scripts.OnClick, G.esWidgets[7])
+    check(took == "B", "Take takes the one you may: " .. tostring(took) .. " " .. tostring(why))
+    G.esSend, pe.roster.Rumor.level = send, lvl
+    local function move(kind, who) return ns.receiveEscort(d, ns.decode(ns.buildEscortMove(who, "B", kind)), who, {Ghoul = {level = 10}, Rumor = {level = 60}}, "Rumor", now) end
+    check(move("take", "Rumor") == "escort-move" and move("cancel", "Ghoul") == "escort-done" and move("take", "Rumor") == nil and d.escorts.B.state == "Cancelled", "a late Take opens no ended escort: " .. d.escorts.B.state)
+    d.escorts = list
+    -- A guild written as <Guild> is that guild.
+    local war = ns.decode(ns.buildWarDeclare("Rumor", " <Silver Oath> ", "They camp recruits", "kills", 50, nil, now))
+    check(war.guild == "Silver Oath" and war.id == ("war-%d-silveroath"):format(now), "a war on <Silver Oath> is on Silver Oath: " .. war.guild)
+    local w = {wars = {x = {id = "x", guild = "Silver Oath", status = "Active", declaredAt = now, us = {total = 0}, them = {total = 0}, slain = {}}}}
+    check(ns.warOn(w, "<silver oath>") == w.wars.x and ns.warOn(w, "<>") == nil, "and a truce finds it")
     G.openTab("home")
 end
 -- 0.247.0: text size, section cards, corner size and compact lists work on every screen.
@@ -24455,5 +26001,333 @@ do
     G.lastSyncReply = 0; pcall(due[2]); check(sent > was, "and it comes")
     pe.courier.broadcast, rumor.env.C_Timer.After = cast, after
     pe.db.kept, pe.db.keptKnown = nil, nil
+end
+do
+    -- 0.253.0: what a member with a changed addon could take over, count up or fill.
+    local ns, now = rumor.ns, rumor.ns.panelEnv.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}}
+    local function hear(d, who, schema, f, by, me)
+        f.schema, f.version = schema, 1
+        f[by or "by"] = f[by or "by"] or who
+        return ns.receive(d, ns.toJson(f), who, me or "Rumor", crew)
+    end
+    local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end; return n end
+    local function iso(back) return ns.timestamp(now - (back or 0)) end
+    -- What one member wrote stays theirs.
+    local d = {}
+    check(hear(d, "Bone", "udl.question", {id = "Q", text = "Where?", at = iso(60)}, "from") == "question" and hear(d, "Ghoul", "udl.question", {id = "Q", text = "Changed", at = iso()}, "from") == nil
+        and d.questions.Q.from == "Bone" and d.questions.Q.text == "Where?", "nobody takes over another member's question")
+    check(hear(d, "Bone", "udl.review-ask", {id = "R", to = "Rumor", question = "Why?", at = now - 60}) == "review-ask" and hear(d, "Ghoul", "udl.review-ask", {id = "R", to = "Rumor", question = "Changed", at = now}) == nil
+        and ns.reviews(d).inbox.R.question == "Why?", "nor their request for a review")
+    local function comment(who, text) return hear(d, who, "udl.chronicle-comment", {character = "Vigil", week = "2026-W50", id = "C", text = text, commentedAt = iso()}, "author") end
+    check(comment("Rumor", "Good") == "comment" and comment("Morth", "Changed") == nil and comment("Rumor", "Better") == "comment" and select(2, next(d.chronicles)).comments.C.text == "Better", "nor a comment on a Progress Report")
+    local function present(who, organizer, back) return hear(d, who, "udl.attendance", {eventId = "EV", organizer = organizer, title = "Raid", startsAt = "2026-01-01 20:00", present = {who}, takenAt = iso(back)}) end
+    check(present("Morth", "Morth", 60) == "attendance" and present("Ghoul", "Ghoul", 0) == nil and d.attendance.EV.organizer == "Morth" and d.attendance.EV.present.morth, "nor who was at their event, once it left the Calendar")
+    check(present("Morth", "Morth", 30) == "attendance" and present("Rumor", "Morth", 0) == "attendance" and d.attendance.EV.by == "Rumor", "its organizer and Inner Council still correct it")
+    -- Thanks count three a week, in weeks there were.
+    d = {}
+    local function thank(week) return hear(d, "Bone", "udl.thanks", {to = "Rumor", reason = "Fun", week = week, at = iso()}, "from") end
+    for i = 1, 5 do check((thank(ns.weekKey(now)) == "thanks") == (i <= 3), "thanks " .. i) end
+    check(thank("x") == nil and thank("2020-01-06") == nil and thank(ns.weekKey(now + 30 * 86400)) == nil and thank(ns.timestamp(now):sub(1, 10) .. "x") == nil, "no made-up week")
+    check(thank(ns.weekKey(now - 7 * 86400)) == "thanks" and d.thanksTotal == 4 and #d.thanksLog == 4 and count(d.thanked) == 2, "last week's thanks count: " .. tostring(d.thanksTotal))
+    -- A bounty: what was promised stays, and each hunter claims once.
+    d = {}
+    local function bounty(who, id, f)
+        f.id, f.target, f.gold, f.status = id, f.target or "Foe", f.gold or 5, f.status or "Open"
+        f.placedAt, f.updatedAt, f.expiresOn = f.placedAt or iso(3 * 86400), f.updatedAt or iso(3 * 86400), f.expiresOn or ns.timestamp(now + 86400):sub(1, 10)
+        return hear(d, who, "udl.bounty", f, "placer")
+    end
+    local function claim(who, id, back) return hear(d, who, "udl.bounty-claim", {bountyId = "B", id = id or "B|" .. who:lower(), target = "Foe", source = "honorable kill", killedAt = iso(back or 3600)}, "hunter") end
+    check(bounty("Morth", "Bad", {expiresOn = "9999"}) == nil and bounty("Morth", "Bad", {placedAt = "x"}) == nil and d.bounties.Bad == nil, "a bounty has real dates")
+    check(bounty("Morth", "Long", {expiresOn = "9999-01-01", placedAt = iso(62 * 86400)}) == "bounty" and bounty("Morth", "Last", {expiresOn = "9999-01-01", placedAt = iso(60 * 86400)}) == "bounty", "a far date is heard")
+    ns.bountyBoard(d, ns.timestamp(now):sub(1, 10)); check(not d.bounties.Long and d.bounties.Last, "and leaves the board 61 days after it was placed")
+    check(bounty("Morth", "B", {gold = 500}) == "bounty" and bounty("Morth", "B", {gold = 1, target = "Other", updatedAt = iso(10)}) == "bounty" and d.bounties.B.gold == 500 and d.bounties.B.target == "Foe", "the promised gold and the name stay")
+    check(claim("Bone", "mine") == nil and claim("Bone") == "bounty-claim" and claim("Bone", "B|ghoul", 7200) == nil and count(d.bounties.B.claims) == 1, "one claim for each hunter")
+    check(claim("Vigil", nil, 1800) == "bounty-claim" and d.bounties.B.claim == "B|bone", "the first kill has it")
+    check(hear(d, "Morth", "udl.bounty-paid", {bountyId = "B", claimId = "B|bone", paidAt = iso(60)}, "placer") == "bounty-paid" and claim("Ghoul", nil, 9000) == "bounty-claim" and d.bounties.B.claim == "B|bone",
+        "an earlier kill told after the gold was paid takes nothing")
+    check(bounty("Morth", "B", {status = "Withdrawn", gold = 1, updatedAt = iso(5)}) == "bounty" and d.bounties.B.status == "Withdrawn" and d.bounties.B.gold == 500, "closing it changes nothing else")
+    check(bounty("Morth", "Over", {placedAt = iso(9 * 86400), updatedAt = iso(9 * 86400), expiresOn = ns.timestamp(now - 5 * 86400):sub(1, 10)}) == "bounty"
+        and select(2, hear(d, "Bone", "udl.bounty-claim", {bountyId = "Over", id = "Over|bone", target = "Foe", source = "honorable kill", killedAt = iso(60)}, "hunter")) == "the bounty had run out", "a kill after it ran out is no claim")
+    -- What one member may fill, and a second member still gets in.
+    d = {}
+    for i = 1, ns.BOUNTY_WAIT_MOST + 5 do hear(d, "Bone", "udl.bounty-claim", {bountyId = "W" .. i, id = "W" .. i .. "|bone", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") end
+    check(count(d.bountyPending) == ns.BOUNTY_WAIT_MOST and hear(d, "Ghoul", "udl.bounty-claim", {bountyId = "G", id = "G|ghoul", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") == "bounty-waiting", "claims for no bounty end: " .. count(d.bountyPending))
+    for _, list in pairs(d.bountyPending) do for _, item in ipairs(list) do item.at = item.at - 15 * 86400 end end
+    check(hear(d, "Bone", "udl.bounty-claim", {bountyId = "New", id = "New|bone", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") == "bounty-waiting" and count(d.bountyPending) == 1, "what waited two weeks goes")
+    for i = 1, ns.SIGHTINGS_MOST + 5 do hear(d, "Bone", "udl.bounty-sighting", {target = "Foe" .. i, zone = "Durotar", at = iso(i)}) end
+    check(count(d.sightings) == ns.SIGHTINGS_MOST and d.sightings.foe1, "sightings end, the newest stay")
+    for i = 1, ns.QUESTIONS_MOST + 5 do hear(d, "Bone", "udl.question", {id = "Q" .. i, text = "x", at = iso(i)}, "from") end
+    check(count(d.questions) == ns.QUESTIONS_MOST and d.questions.Q1, "and questions")
+    for i = 1, ns.READS_MOST + 5 do hear(d, "Bone", "udl.notice-read", {noticeId = "N" .. i, readAt = iso(i)}, "reader") end
+    check(count(d.noticeReads) == ns.READS_MOST and d.noticeReads.N1, "and receipts for notices nobody posted")
+    for i = 1, ns.WARBANDS_MOST + 5 do hear(d, "Bone", "udl.warband", {id = "WB" .. i, name = "x", size = 1e9, at = now - i}) end
+    check(count(ns.warbands(d)) == ns.WARBANDS_MOST and ns.warbands(d).WB1.size == 40, "and warbands, of a size there is")
+    for i = 1, ns.ESCORTS_MOST + 5 do hear(d, "Bone", "udl.escort", {id = "ES" .. i, from = ("a"):rep(500), to = "b", level = 10, at = now - i}) end
+    check(count(ns.escorts(d)) == ns.ESCORTS_MOST and #ns.escorts(d).ES1.from == 60, "and asks for an escort")
+    local paths = {done = {character = "Vigil", status = "Approved", madeAt = "2020"}, judged = {character = "Vigil", decision = "x", madeAt = "2020"}, other = {character = "Morth", madeAt = "2020"}}
+    for i = 1, 8 do paths["P" .. i] = {character = "Vigil", madeAt = iso(i)} end
+    ns.keepOpen(paths, "Vigil", "madeAt", 5); check(count(paths) == 8 and paths.done and paths.judged and paths.other and paths.P5 and not paths.P6, "Paths end, and none with a decision goes")
+    local week = ns.mondayWeek(now)
+    hear(d, "Bone", "udl.bonegame", {kind = "pick", week = week + 50, pick = "Morth", at = now}); hear(d, "Bone", "udl.bonegame", {kind = "pick", week = week - 9, pick = "Morth", at = ns.mondayStart(week - 9) + 60})
+    check(count(ns.games(d).draft) == 0, "no Draft week that was made up")
+    -- The group's test line: a flood of asks gets one answer.
+    do
+        local e = rumor.ns.panelEnv; local G, sent = e.G, 0; local was, held, practice = G.groupSend, G.groupReplied, G.practice
+        G.groupSend, G.groupReplied, G.practice = function() sent = sent + 1 end, nil, nil
+        for i = 1, 20 do G.onGroupMessage("T:" .. i, "PARTY", "Bone") end
+        check(sent == 1, "one answer, not " .. sent); G.onGroupMessage("T:21", "PARTY", "Ghoul"); check(sent == 2, "and one to another member")
+        G.groupSend, G.groupReplied, G.practice = was, held, practice
+    end
+    -- Away for more than 30 days: your open stake waits for you.
+    local g = ns.games({}); local old = now - 40 * 86400
+    local d2 = {games = g}
+    g.oracle.mine = {id = "mine", type = "ask", subject = "x", text = "x", at = old, closes = old + 86400, stakes = {Rumor = {side = "yes", souls = 20, mult = 200, at = old}}}
+    g.oracle.other = {id = "other", type = "ask", subject = "x", text = "x", at = old, closes = old + 86400, stakes = {Bone = {side = "yes", souls = 20, mult = 200, at = old}}}
+    ns.draftTrim(d2, now, "Rumor"); check(g.oracle.mine and not g.oracle.other, "a stake not returned yet keeps its prophecy")
+    g.oracle.mine.stakes.Rumor.paid = true; ns.draftTrim(d2, now, "Rumor"); check(not g.oracle.mine, "and lets it go once returned")
+end
+do
+    -- 0.253.0: what a second look at these rules found.
+    local ns, now = rumor.ns, rumor.ns.panelEnv.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Initiate"}}
+    local function iso(back) return ns.timestamp(now - (back or 0)) end
+    -- A hunter's addon tells its claims at each login. Copies of one claim take one place.
+    local d = {}
+    local function claim(id) return ns.receive(d, ns.buildBountyClaim({id = id}, "Bone", {target = "Foe", zone = "", at = now - 60, witnesses = {}, source = "honorable kill"}, now), "Bone", "Rumor", crew) end
+    for _ = 1, 20 do for i = 1, 6 do check(claim("Away" .. i) == "bounty-waiting", "a claim told again waits") end end
+    check(#d.bountyPending.Away1 == 1 and claim("New") == "bounty-waiting" and #d.bountyPending.New == 1, "six claims told twenty times leave room for the next")
+    -- A bounty kept from 0.252.0, where an earlier kill took the claim after the gold was paid.
+    d = {bounties = {B = {id = "B", placer = "Morth", target = "Foe", gold = 5, status = "Open", placedAt = iso(86400), expiresOn = iso(-86400):sub(1, 10), paid = true, paidClaim = "B|bone", claim = "B|vigil",
+        claims = {["B|bone"] = {hunter = "Bone", killedAt = iso(60)}, ["B|vigil"] = {hunter = "Vigil", killedAt = iso(90)}}}}}
+    ns.bountyBoard(d, iso():sub(1, 10)); check(d.bounties.B.claim == "B|bone", "the board names the hunter who was paid")
+    -- One who left as a Squire and started again as an Initiate. The old promotion comes late, or once more.
+    local admit = ns.buildAdmission({character = "Bone", reviewer = "Hollow", reference = "R", admittedOn = iso(5 * 86400):sub(1, 10), now = now - 5 * 86400})
+    local rise = ns.buildPromotion({character = "Bone", from = "Initiate", mentor = "Morth", reviewer = "Hollow", reference = "R", effectiveOn = iso(20 * 86400):sub(1, 10), now = now - 20 * 86400})
+    local again = ns.buildPromotion({character = "Bone", from = "Initiate", mentor = "Vigil", reviewer = "Hollow", reference = "R", effectiveOn = iso():sub(1, 10), now = now})
+    for _, order in ipairs({{admit, rise}, {rise, admit}, {rise, admit, rise}}) do
+        for _, me in ipairs({"Rumor", "Bone"}) do
+            d = {}
+            for _, json in ipairs(order) do check(ns.receive(d, json, "Hollow", me, crew, true), "taken") end
+            check(d.members.bone.rank == "Initiate" and d.members.bone.entry == iso(5 * 86400):sub(1, 10) and (me == "Rumor" or d.udlRank == "Initiate"), "the old promotion does not come back, in any order")
+        end
+    end
+    check(ns.receive(d, again, "Hollow", "Bone", crew, true) == "promotion" and d.udlRank == "Squire" and d.mentor == "Vigil", "a new promotion does")
+    -- A proposal whose maker left Inner Council never takes effect, so another Officer's is its own.
+    local function credit(by) return '{"schema":"udl.favor-credit","version":1,"character":"Bone","favor":5,"authorization":{"reviewer":"' .. by .. '","reference":"' .. by .. '"}}' end
+    d = {seals = {K = {json = credit("Hollow"), sealers = {Hollow = "Officer"}, receivedAt = now}}}
+    check(ns.openProposal(d, credit("Rumor"), crew) and not ns.openProposal(d, credit("Rumor"), {Rumor = crew.Rumor, Hollow = {rank = "Knight"}}) and not ns.openProposal(d, credit("Rumor"), {Rumor = crew.Rumor}),
+        "only a proposal that can still take effect is joined")
+end
+do
+    -- 0.253.0: in practice a sign-up of one character alerts the one you play.
+    local G = PVE.open(rumor); rumor.env.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    local from, heard, alert = G.practiceReceiver(G.practice.as.name), {}, G.alert
+    G.alert = function(kind, text) heard[#heard+1] = kind .. ": " .. text end
+    from(rumor.ns.buildPremade("post", "Duskhelm", {id = "Duskhelm-1", bg = "Warsong Gulch", start = G.serverNow() + 1200}, G.serverNow()), "Duskhelm")
+    G.alert = alert; local text = table.concat(heard, " | ")
+    check(text:find("premade: Sign-up: Warsong Gulch", 1, true) and text:find("led by Duskhelm", 1, true), "the sign-up alert comes in practice: " .. text)
+    PVE.close(rumor)
+end
+do
+    -- 0.253.0: a reload or logout keeps what the guild has not heard yet.
+    local ns, now, sent, db = rumor.ns, 1797000000, {}, {}
+    local function courier(book, ear)
+        return ns.newCourier(book, {now = function() return now end, random = function() return 7 end, roster = function() return {Rumor = {rank = "Inner Council"}} end, send = function() end,
+            sendGuild = function(_, text) sent[#sent+1] = text end}, ear or function() end)
+    end
+    local long = '{"schema":"udl.notice","text":"' .. ("Raid tonight "):rep(40) .. '"}'
+    local c = courier(db); c.broadcast(long); c.flush(1)
+    check(c.leave() == 1 and #db.unsent == 1 and #sent == 1, "one message still waits, kept once")
+    now = now + 600; c = courier(db); check(c.back() == 1 and db.unsent == nil, "it is back in the queue, and no longer saved")
+    c.flush(99)
+    local heard, bone = {}, nil
+    bone = courier({}, function(json) heard[#heard+1] = json; return true end)
+    for _, text in ipairs(sent) do bone.onMessage(ns.PREFIX, text, "Rumor-Forever") end
+    check(#heard == 1 and heard[1] == long, "the guild hears it once and whole, not " .. #heard .. " times")
+    check(c.leave() == 0 and db.unsent == nil, "nothing is kept once all is sent")
+    local function after(json, wait, undo)
+        local d = {}; c = courier(d); c.broadcast(json); for _, m in ipairs(c.queue) do m.whole.undo = undo end; c.leave(); now = now + wait
+        return courier(d).back()
+    end
+    check(after(long, 3600) == 1 and after(long, 3601) == 0, "news waits an hour")
+    check(after(long, 14 * 86400, true) == 1 and after(long, 14 * 86400 + 1, true) == 0, "what Undo held waits two weeks")
+    check(after('{"schema":"udl.call","n":1}', 300) == 1 and after('{"schema":"udl.call","n":1}', 301) == 0, "a Call to Arms is over after five minutes")
+    c = courier({unsent = {5, {}, {at = "x"}, {at = now, 7, "C:1"}}}); c.back(); check(#c.queue == 0, "damaged leftovers send nothing")
+end
+do
+    -- 0.253.0: log out during a sample pressed twice: your own records are what is saved, and the queue is kept.
+    local ns, G, e, db = rumor.ns, rumor.ns.panelEnv.G, rumor.ns.panelEnv, rumor.env.UDLBlackLedgerCharDB
+    local function press(key) for _, t in ipairs(ns.TESTS) do if t.key == key then t.run() end end end
+    G.samplesBack()   -- a sample an earlier block left showing is not this member's own list
+    local real = ns.sights(db)
+    check(not real.dawnbrand, "the list to keep is the member's own")
+    press("sightings"); press("sightings"); press("needs"); press("people")
+    check(db.sights ~= real and ns.pvePart(db, "needs")["sample#1"] and ns.rulings(db).sample1, "the samples stand")
+    e.courier.broadcast('{"schema":"udl.notice","text":"left"}')
+    rumor.event("PLAYER_LOGOUT")
+    check(db.sights == real and not ns.pvePart(db, "needs")["sample#1"] and not ns.rulings(db).sample1 and not ns.pvePart(db, "brought")["n:sample one"], "no sample is saved")
+    local found; for _, m in ipairs(db.unsent or {}) do if table.concat(m):find("left", 1, true) then found = true end end
+    check(found, "what the guild has not heard is saved at log out"); db.unsent = nil; G.openTab("home")
+end
+do
+    -- 0.253.0: a run ends when you log out inside, not when you come back the next day.
+    local ns, G, db, game = rumor.ns, rumor.ns.panelEnv.G, rumor.env.UDLBlackLedgerCharDB, rumor.env.game
+    local kept, was = db.runs, {game.inInstance, game.kind, game.instanceName}
+    local function last(gap, inside)
+        db.runs = {list = {}}
+        game.inInstance, game.kind, game.instanceName = true, "party", "Stratholme"
+        G.trackRun(); ns.runs(db).active.start = clock - 1200; G.leaveNow(); clock = clock + gap
+        if not inside then game.inInstance, game.kind, game.instanceName = false, "none", nil end
+        G.trackRun()
+        local r = ns.runs(db); return r.list[1] and r.list[1].minutes, r.active
+    end
+    local minutes, active = last(9 * 3600, false); check(minutes == 20 and not active, "20 minutes, not " .. tostring(minutes))
+    minutes, active = last(9 * 3600, true); check(minutes == 20 and active and active.start == clock and not active.out, "the next day inside is a new run")
+    minutes, active = last(60, true); check(minutes == nil and active and active.start == clock - 1260 and not active.out, "a short break inside goes on with the run")
+    minutes = last(1200, false); check(minutes == 20, "back outside: it ended as you left")
+    db.runs, game.inInstance, game.kind, game.instanceName = kept, was[1], was[2], was[3]; db.unsent = nil
+end
+do
+    -- 0.253.0: a damaged part of the saved data starts empty, and the rest stays.
+    local ns = rumor.ns
+    local db, n = ns.mendSaved({bounties = true, souls = {held = "many", log = 5, earned = 40}, members = {Bone = {rank = "Recruit"}, Morth = 7}, judgments = {{reference = "A"}, 3, {}},
+        outbox = {a = {json = "{}", created = 5, to = {}}, b = {json = 5}}, ui = {scale = "big", hidden = 4, theme = "x"}, udlRank = {}})
+    check(n == 10, "ten parts dropped, not " .. n)
+    check(db.bounties == nil and db.souls.held == nil and db.souls.log == nil and db.souls.earned == 40, "the damaged book goes, a good number stays")
+    check(db.members.Bone.rank == "Recruit" and db.members.Morth == nil and #db.judgments == 1 and db.outbox.a and not db.outbox.b, "damaged rows go, good rows stay")
+    check(db.ui.scale == nil and db.ui.hidden == nil and db.ui.theme == "x" and db.udlRank == nil, "and so do settings")
+    check(ns.mendSaved("broken") == nil and ns.mendSaved(nil) == nil, "no table at all starts anew")
+    -- Healthy data loses nothing: every member's own, and an empty entry that means something.
+    for _, c in ipairs({vigil, morth, rumor, bone, hollow, grave, ghoul}) do
+        local _, lost = ns.mendSaved(c.env.UDLBlackLedgerCharDB); check(lost == 0, "whole data loses nothing, not " .. lost)
+    end
+    local full = {}
+    for _, k in ipairs(ns.SAVED_BOOKS) do full[k] = {} end
+    for _, k in ipairs(ns.SAVED_ROWS) do full[k] = ns.SAVED_HOLDS[k] and {} or {EV = {}} end
+    full.path, full.decreeDraft = nil, nil
+    local before = ns.toJson(full); local _, none = ns.mendSaved(full)
+    check(none == 0 and full.signups.EV and full.members.EV and full.witness.EV and full.thanksLog and ns.toJson(full) == before, "empty tables stay, not " .. none .. " gone")
+end
+do
+    -- 0.253.0: the game has no date or time yet.
+    local G, e = rumor.ns.panelEnv.G, rumor.env
+    local d, server, at = e.C_DateAndTime, e.GetServerTime, nil
+    for _, t in ipairs({{year = 0, month = 0, monthDay = 0, hour = 0, minute = 0}, false, "x"}) do
+        e.C_DateAndTime = {GetCurrentCalendarTime = function() return t end}; at = G.realmRead()
+        check(at:find("^20%d%d%-%d%d%-%d%d "), "a date stands in, not " .. tostring(at))
+    end
+    e.C_DateAndTime = d
+    for _, said in ipairs({false, "x"}) do e.GetServerTime = function() return said end; check(select(2, pcall(G.clockWarn)) == false, "no server time, no warning about your clock") end
+    e.GetServerTime = server
+end
+do
+    -- 0.253.0: the books of enemies stay within a limit, and what matters stays.
+    local ns, now, DAY = rumor.ns, 1797000000, 86400
+    local db = {ui = {}}; local g, w = ns.guildWar(db), ns.warRecord(db)
+    for i = 1, ns.ENEMIES_KEPT + 50 do
+        g.enemies["Foe" .. i] = {killedUs = 1, weKilled = 0, week = {[ns.weekKey(now)] = {killedUs = 1, weKilled = 0}, ["2026-01-05"] = {killedUs = 1, weKilled = 0}}, victims = {}, lastSeen = now - 40 * DAY - i}
+        w.enemies["Foe" .. i] = {killedMe = 1, iKilled = 0, lastSeen = now - i}
+    end
+    g.kos.Foe1050 = {by = "Rumor", at = now}; g.enemies.Foe1049.killedUs = 9
+    ns.warTrim(db, now)
+    local n, mine = 0, 0; for _ in pairs(g.enemies) do n = n + 1 end; for _ in pairs(w.enemies) do mine = mine + 1 end
+    check(n == ns.ENEMIES_KEPT, "the guild's book is back at its limit, not " .. n)
+    check(g.enemies.Foe1050 and g.enemies.Foe1049 and not g.enemies.Foe1048 and g.enemies.Foe1, "Kill on Sight, the worst and the latest stay, the oldest goes")
+    check(mine == ns.ENEMIES_KEPT + 50, "nobody met this month goes")
+    check(g.enemies.Foe1.week[ns.weekKey(now)] and not g.enemies.Foe1.week["2026-01-05"], "old weeks are let go")
+    -- The seal line reads open proposals only.
+    local read, decode = 0, ns.decode
+    ns.decode = function(...) read = read + 1; return decode(...) end
+    local seals = {}; for i = 1, 30 do seals[i] = {done = true, sealers = {}, json = '{"schema":"udl.ascension-council-review"}'} end
+    local line = ns.pathSealLine({seals = seals}, "Bone"); ns.decode = decode
+    check(line:find("^None yet") and read == 0, "no finished seal is read")
+end
+do
+    -- 0.253.0: what the third look at these rules found: whose word counts, and what one member may fill.
+    local ns, now = rumor.ns, rumor.ns.panelEnv.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}}
+    local d
+    local function hear(who, schema, f, by)
+        f.schema, f.version = schema, 1
+        f[by or "by"], f.at = f[by or "by"] or who, f.at or now
+        return ns.receive(d, ns.toJson(f), who, "Rumor", crew)
+    end
+    local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end; return n end
+    -- The Bone Deck: only the one who dealt the hand changes or closes it.
+    d = {}
+    local function rite(who, kind, f) f.kind, f.id = kind, f.id or "H"; return hear(who, "udl.bonerite", f) end
+    local function record(who, id) return rite(who, "record", {id = id, leader = who, place = "Deadmines", bosses = 40, minutes = 5, start = now}) end
+    check(rite("Morth", "hand", {cards = "chain", party = "Morth,Bone,Rumor", place = "Deadmines"}) == "rite-hand", "a hand is dealt")
+    check(rite("Bone", "hand", {cards = "coin", party = "Morth,Bone,Rumor", place = "Deadmines"}) == "rite-none" and ns.rites(d).hand.leader == "Morth", "nobody deals it over")
+    check(record("Bone") == nil and ns.rites(d).hand and #ns.rites(d).records == 0, "nor closes it, with Souls for bosses nobody killed")
+    check(record("Morth") == "rite-record" and not ns.rites(d).hand and #ns.rites(d).records == 1, "its leader closes it")
+    for i = 1, ns.RITE_LEADER_MOST + 5 do record("Bone", "B" .. i) end
+    check(#ns.rites(d).guild == ns.RITE_LEADER_MOST + 1 and ns.rites(d).guild[1].id == "B" .. ns.RITE_LEADER_MOST + 5 and ns.rites(d).guild[#ns.rites(d).guild].id == "H", "one leader fills a part of the list")
+    -- Witnesses: never the member themselves, and only one the log names.
+    d = {}
+    local function answer(who, id, member) return hear(who, "udl.witness-answer", {id = id, member = member or "Vigil", confirmed = true}, "witness") end
+    check(answer("Vigil", "L1") == nil and answer("Morth", "L1") == "witness-answer", "nobody is their own witness")
+    d.petitions = {x = {character = "Vigil"}}
+    for i = 1, ns.WITNESS_MOST + 5 do answer("Bone", "X" .. i, "Nobody" .. i) end
+    check(answer("Bone", "L1") == "witness-answer" and count(d.witness) < ns.WITNESS_MOST and d.witness["vigil|L1"].Bone and d.witness["vigil|L1"].Morth, "answers about nobody's evidence go: " .. count(d.witness))
+    do
+        local G, real = rumor.ns.panelEnv.G, ns.parseLogLines
+        local db = rumor.ns.panelEnv.db; local held = db.witness
+        ns.parseLogLines = function() return {{id = "L9", with = {"Morth", "Vigil"}}} end
+        local entry = {character = "Vigil", json = '{"evidence":"x"}'}
+        db.witness = {["vigil|L9"] = {Bone = true, Vigil = true}}; local other = G.proofStrength(entry)
+        db.witness = {["vigil|L9"] = {Morth = true}}; local named = G.proofStrength(entry)
+        db.witness, ns.parseLogLines = held, real
+        check(other ~= "witnessed" and named == "witnessed", "a proof is witnessed by one the log names: " .. tostring(other) .. ", " .. tostring(named))
+    end
+    -- Two Knights take a new member at once: the first stands, whichever is heard first.
+    for _, order in ipairs({{"Morth", "Hollow"}, {"Hollow", "Morth"}}) do
+        d = {}
+        for _, who in ipairs(order) do hear(who, "udl.newcomer-take", {name = "Bone", at = who == "Morth" and now - 5 or now}) end
+        check(ns.leftBook(d).taken.bone.by == "Morth", "the first take stands")
+    end
+    check(hear("Morth", "udl.newcomer-take", {name = "Nobody"}) == nil and count(ns.leftBook(d).taken) == 1, "a name that is no member is not taken")
+    -- A bonus needs a guildmate's word, and nobody turns that word to another run.
+    d = {}
+    local function phyl(who, f) return hear(who, "udl.phyl", f) end
+    phyl("Vigil", {what = "paid", id = "R1", bonus = 5, at = now - 700, with = "Morth"}); phyl("Morth", {what = "word", id = "R1", to = "Vigil", word = "ok"})
+    ns.tallyBook(d).members.morth = {name = "Morth", at = now}   -- was online since, so silence is no excuse
+    check(ns.phylUnproven(d, "Vigil", now) == 0, "a confirmed bonus counts")
+    phyl("Bone", {what = "word", id = "R1", to = "Ghoul", word = "no"})
+    check(ns.phylUnproven(d, "Vigil", now) == 0, "and still does after another's word")
+    ns.phylactery(d).words.R1 = {at = now, to = "vigil", by = {morth = "ok"}}; phyl("Bone", {what = "word", id = "R1", to = "Ghoul", word = "no"})
+    check(ns.phylUnproven(d, "Vigil", now) == 0, "also a word kept from 0.252.0")
+    for i = 1, ns.PHYL_MOST + 5 do phyl("Bone", {what = "word", id = "W" .. i, to = "Ghoul", word = "ok"}) end
+    check(count(ns.phylactery(d).words) <= ns.PHYL_MOST + 1 and ns.phylactery(d).words.R1.by.morth, "words end, and none of another member")
+    -- What one member may fill.
+    d = {}
+    for n = 1, 4 do
+        local f = {place = "Deadmines", bosses = {"Rhahk'Zor"}, secs = {900 - n}, at = now + n}
+        for i = 1, 20 do f.bosses[i + 1], f.secs[i + 1] = "Made up " .. n .. "." .. i, 100 end
+        check(hear("Bone", "udl.ghost", f) == "ghost", "times are heard")
+    end
+    check(count(ns.ghosts(d).Deadmines) == ns.GHOST_ODD + 1 and ns.ghosts(d).Deadmines["Rhahk'Zor"].s == 896 and ns.ghosts(d).Deadmines["Made up 4.1"], "made-up bosses end, a real one stays")
+    for i = 1, ns.AVOID_NAMES + 5 do hear("Bone", "udl.avoid", {name = "Foe" .. string.char(97 + math.floor(i / 26), 97 + i % 26), reason = "x", at = now - i}) end
+    check(count(ns.avoidBook(d).shared) == ns.AVOID_NAMES and ns.avoidBook(d).shared.foeab, "names to avoid end: " .. count(ns.avoidBook(d).shared))
+    for i = 1, ns.MERCY_ENDS + 5 do hear("Bone", "udl.mercy-end", {enemy = "Foe" .. i, at = now - i}) end
+    check(count(ns.mercyBook(d).ends) == ns.MERCY_ENDS and ns.mercyBook(d).ends["foe1|bone"], "ends of mercy end: " .. count(ns.mercyBook(d).ends))
+    local function hunt(who, id, from) return hear(who, "udl.hunt-list", {id = id, place = "Anywhere", title = "x", from = from, to = from + 3600, list = ""}) end
+    for i = 1, ns.HUNT_UNKNOWN + 5 do hunt("Bone", "HU" .. i, now - 7200 - i) end
+    check(count(ns.hunts(d)) == ns.HUNT_UNKNOWN and ns.hunts(d).HU1 and hunt("Ghoul", "HG", now - 90000) == "hunt", "hunts nobody planned end, another member's is heard: " .. count(ns.hunts(d)))
+    d.events = {EV = {id = "EV", kind = ns.HUNT_KIND, from = now - 990000, to = now - 986400, place = "Anywhere"}}
+    check(hunt("Bone", "EV", now - 990000) == "hunt" and ns.hunts(d).EV, "one on the Calendar always")
+    for i = 1, ns.VOUCH_MOST + 5 do hear("Morth", "udl.vouch", {forName = "Vigil", role = "tank", place = "Place " .. i, on = true, pid = ns.nameId("Morth"), at = now - i}) end
+    local slots = select(2, next(ns.pvePart(d, "vouches"))) or {}
+    check(count(slots) == ns.VOUCH_MOST and slots["tank|Place 1"], "vouches end: " .. count(slots))
+    for i = 1, 105 do hear("Bone", "udl.day-ready", {day = "Day " .. i, yes = true, role = "Tank", at = now - i}) end
+    check(count(ns.pvePart(d, "dayready")) == 100 and ns.pvePart(d, "dayready")["Day 1"], "answers for a day end: " .. count(ns.pvePart(d, "dayready")))
+    for i = 1, 55 do hear("Bone", "udl.quest-help", {title = "Quest " .. i, place = "Durotar", at = now - i}) end
+    check(count(ns.pvePart(d, "helpasks")) == 50 and ns.pvePart(d, "helpasks")["bone|" .. ns.unlockKey("Quest 1")], "asks for quest help end: " .. count(ns.pvePart(d, "helpasks")))
+    -- A fight counts in a week there was.
+    for i = 1, 5 do hear("Bone", "udl.war-event", {kind = "kill", enemy = "Foe", zone = "Durotar", week = "Week " .. i, at = ns.timestamp(now - i)}) end
+    hear("Bone", "udl.war-event", {kind = "kill", enemy = "Foe", zone = "Durotar", week = ns.weekKey(now - 7 * 86400), at = ns.timestamp(now - 9)})
+    local weeks = ns.guildWar(d).enemies.Foe.week
+    check(count(weeks) == 2 and weeks[ns.weekKey(now)].weKilled == 5 and weeks[ns.weekKey(now - 7 * 86400)].weKilled == 1, "no made-up week: " .. count(weeks))
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
