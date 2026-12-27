@@ -1624,6 +1624,24 @@ function G.helpLines(key)
 end
 
 -- /bl test: sample alerts and screens for each feature, with made-up data that is never saved or sent.
+-- 0.253.0: a sample that stands among your saved records for a while. back takes it out again: after that many seconds,
+-- before the same sample stands a second time, and at log out, so it never stays in the saved records.
+function G.sampleStands(key, seconds, back)
+    G.samplesUp = G.samplesUp or {}
+    G.samplesUp[key] = back
+    C_Timer.After(seconds, function() if G.samplesUp[key] == back then G.sampleBack(key) end end)
+end
+function G.sampleBack(key)
+    local back = G.samplesUp and G.samplesUp[key]
+    if not back then return false end
+    G.samplesUp[key] = nil
+    pcall(back)
+    return true
+end
+function G.samplesBack()
+    for key in pairs(ns.copyTable(G.samplesUp or {})) do G.sampleBack(key) end
+    pcall(G.wrSampleEnd)
+end
 function G.runTest(word)
     word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if word == "" then

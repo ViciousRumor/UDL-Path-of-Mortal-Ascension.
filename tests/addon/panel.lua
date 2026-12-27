@@ -10849,6 +10849,19 @@ do
     vigil.ns.panelEnv.refresh()
 end
 
+do
+    -- 0.253.0: a sample that stands among your records never stays: not when it is shown twice, and not when you log out meanwhile.
+    local G, ns, pe = vigil.ns.panel, vigil.ns, vigil.ns.panelEnv
+    local db, keep = pe.db, pe.db.sights
+    local mine = {realfoe = {name = "Realfoe", level = 60, zone = "Durotar", mapID = 1, x = .4, y = .3, by = "Morth", at = G.serverNow()}}
+    db.sights = mine
+    G.runTest("sightings"); G.runTest("sightings"); G.runTest("people"); G.runTest("needs")
+    check(db.sights.dawnbrand and ns.rulings(db).sample1 and (not G.featureOn("needs") or ns.pvePart(db, "needs")["sample#1"]), "the samples stand")
+    vigil.event("PLAYER_LOGOUT")
+    check(db.sights == mine and mine.realfoe and not mine.dawnbrand, "your own sightings are back at log out")
+    check(not ns.rulings(db).sample1 and not ns.pvePart(db, "brought")["n:sample one"] and not ns.pvePart(db, "needs")["sample#1"], "and no sample is saved")
+    db.sights = keep
+end
 -- 0.131.0: the guild setup, settings backups, and the rank ready alert.
 do
     local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
