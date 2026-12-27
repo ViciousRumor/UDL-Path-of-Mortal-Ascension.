@@ -14,9 +14,10 @@ local SKIP = {backupPrevious = true, restoreParts = true}
 
 -- 0.253.0: a saved file that is damaged. One part of the wrong kind stopped the whole window, with no way out but
 -- deleting the file. Such a part is dropped at login and starts empty, and every other record stays.
--- ns.SAVED_BOOKS are always tables. In ns.SAVED_ROWS every entry is a table with something in it.
+-- ns.SAVED_BOOKS are always tables. In ns.SAVED_ROWS every entry is a table. An
+-- empty record in a list goes too, while an empty entry under a name stays: an event nobody signed up for has one.
 ns.SAVED_BOOKS, ns.SAVED_ROWS = {}, {}
-for name in ([[account ads after askSeen avengers avoid awayMemo backupPrevious banner birthdays blacklist bloodMoon board bonds bountyPending
+for name in ([[ads after askSeen avengers avoid awayMemo backupPrevious banner birthdays blacklist bloodMoon board bonds bountyPending
     bountyRule bringme camp cap chronicleDrafts chronicleOptOut cityRaid company creditsIssued crown daily decreeDraft duels entryDrafts epicCredit
     epicDone escortPairs escorts evidenceCodes evidenceDrafts fillin firstRuns firstSteps folded frames games gameTest gatekeeper gather gatesOpened
     ghost ghostCleared ghostMine goals goodStrangers grounds guests guildSetup guildWar handbookRead heard hunt hunted intel jobLists joinedOn
@@ -70,7 +71,7 @@ function ns.mendSaved(db)
         local rows, list = db[k], type(db[k]) == "table" and #db[k] or 0
         if rows then
             for i = list, 1, -1 do if type(rows[i]) ~= "table" or next(rows[i]) == nil then table.remove(rows, i); n = n + 1 end end
-            for id, row in pairs(rows) do if type(row) ~= "table" or next(row) == nil then rows[id] = nil; n = n + 1 end end
+            for id, row in pairs(rows) do if type(row) ~= "table" then rows[id] = nil; n = n + 1 end end
         end
     end
     for k, parts in pairs(ns.SAVED_PARTS) do

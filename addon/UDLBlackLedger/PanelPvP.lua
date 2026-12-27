@@ -75,7 +75,7 @@ function G.bountyCards(rows, today)
     local W = tonumber(v:GetWidth()) or 0
     if W < 300 then W = 549 end
     local gap, pad = 8, 8
-    local w = math.floor((W - gap * (per - 1)) / per)
+    local w = (W - gap * (per - 1)) / per
     -- The cards follow the member's text size a little way, so three still stand side by side.
     local ts = G.clamp(db.ui.textSize or 12, 10, 14)
     local first = math.floor((G.bounty - 1) / per) * per
@@ -144,7 +144,7 @@ function G.bountyCards(rows, today)
     -- The facts of the open bounty start under the cards.
     local area = _G.UDLBlackLedgerBountyScroll
     if area then
-        area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, on and -(tall + 8) or -26)
+        area:SetPoint("TOPLEFT", v, "TOPLEFT", 0, on and -(tall + 8) or -26)
         area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 40)
     end
     return on and tall or 0
@@ -152,6 +152,8 @@ end
 
 -- Under the cards: the open bounty, the hunters, who may place, and the outside bounties, each under
 -- its own heading.
+-- A record's own stamp as a member reads it, in their own time.
+function G.stampSaid(at) local t = ns.stampTime(at); return t and date("%d %b %H:%M", t) or safeText(at) end
 function G.bountyModernLines(selected, today)
     -- Only another addon's bounties are open: the page says the guild has none.
     local lines = not selected and #G.outsideOpen() > 0 and {"Guild bounties:", "  No bounty is open.", ""} or {}
@@ -176,10 +178,10 @@ function G.bountyModernLines(selected, today)
                     c and ns.sameName(c.hunter, selected.victim or "") and ". Owed: the victim took their revenge" or "")
             end
             local seen = db.sightings and db.sightings[ns.bountyName(selected.target)]
-            if seen then lines[#lines+1] = "  Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. safeText(seen.at) end
+            if seen then lines[#lines+1] = "  Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. G.stampSaid(seen.at) end
             for _, c in pairs(selected.claims or {}) do
                 local ok, named = ns.claimWitnessed(c)
-                lines[#lines+1] = "  Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. safeText(c.killedAt)
+                lines[#lines+1] = "  Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. G.stampSaid(c.killedAt)
                 lines[#lines+1] = named > 0 and ("  %d of %d named witnesses confirmed for %s"):format(ok, named, safeText(c.hunter))
                     or ("  No witnesses named for " .. safeText(c.hunter))
             end
@@ -550,7 +552,7 @@ function G.onGroupMessage(text, channel, sender)
             -- 0.253.0: one answer to each member every 3 seconds. A flood of asks once made the whole group answer each.
             local who, now = ns.shortName(sender), time()
             G.groupAnswered = G.groupAnswered or {}
-            if now - (G.groupAnswered[who] or 0) >= 3 then G.groupAnswered[who] = now; G.groupSend(ns.groupTestText("R", token)) end
+            if math.abs(now - (G.groupAnswered[who] or 0)) >= 3 then G.groupAnswered[who] = now; G.groupSend(ns.groupTestText("R", token)) end
         end
     elseif t and t.token == token and not t.done and not ns.sameName(ns.shortName(sender), ns.shortName(me)) then
         t.others = t.others + 1
@@ -770,6 +772,16 @@ end
 
 function G.soulsOn() return db ~= nil and db.ui ~= nil and db.ui.soulsOff ~= true end
 
+-- 0.253.0: the next Myrkul's Hunger and its time, the same words on the War Room and on Souls of the Slain.
+function G.hungerNext(now)
+    local today = now - now % 86400
+    for d = 0, 1 do
+        for _, n in ipairs(ns.hungerDay(today + d * 86400)) do
+            if n.start > now then return ("Next: %s at %s"):format(ns.hungerText(n), date("%H:%M", n.start)) end
+        end
+    end
+    return "No Hunger today."
+end
 function G.serverNow() return GetServerTime and GetServerTime() or time() end
 
 -- Our own sounds, with the raid warning sound if the game cannot play the file.
@@ -836,7 +848,7 @@ function G.revenantCheck(list)
         local r = ns.revenantOf(db, e.name)
         if r and time() - (G.revenantAlerted[e.name] or 0) >= ns.REVENANT_REALERT then
             G.revenantAlerted[e.name] = time()
-            G.soulSound("revenant")
+            if not G.hushed() then G.soulSound("revenant") end
             G.intelAlert(("REVENANT: %s returns. Killed %d of us"):format(e.name, r.killedUs), "revenant", e.name)
             G.shareSoul("revenant", {enemy = e.name, zone = G.zoneName()})
         end
@@ -1154,8 +1166,13 @@ function G.claimBounty(bounty, entry)
     local at = bounty.auto and G.serverNow() - (time() - entry.at) or entry.at
     local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = at, witnesses = entry.with, source = entry.source})
     local kind, id = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    if not kind then
+        -- 0.253.0: withdrawn, run out or refused: nothing was claimed, and it says so.
+        G.notice("bounties", ("Black Ledger: %s offered to Myrkul. No bounty claimed: %s."):format(entry.name, tostring(id)))
+        return
+    end
     courier.broadcast(json)
-    if not bounty.auto then
+    if not bounty.auto and bounty.claim == id then
         G.notice("bounties", "Black Ledger: bounty claimed! " .. entry.name .. " offered to Myrkul. " .. tostring(bounty.placer) .. " pledged " .. bounty.gold .. " gold.")
         return
     end
@@ -1165,10 +1182,10 @@ function G.claimBounty(bounty, entry)
     end
     local worth = bounty.paysSouls and G.soulsOn() and bounty.souls or 0
     local souls = ns.killBest(db, entry.name, entry.at, worth)
-    if souls > 0 then G.addBonusSouls(souls) end
+    local paid = G.addBonusSouls(souls)
     local list, gold = ns.bountyPledges(bounty, true)
     G.notice("bounties", ("Black Ledger: bounty claimed! %s offered to Myrkul. %s.%s"):format(entry.name,
-        souls > 0 and ns.plural(souls, "Soul") or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
+        paid > 0 and ns.plural(paid, "Soul") or souls > 0 and "No more bonus Souls today" or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
         #list > 0 and (" %d gold pledged by %d member%s, mailed by each."):format(gold, #list, #list == 1 and "" or "s") or ""))
 end
 
@@ -1436,9 +1453,9 @@ function G.makePoster()
     p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
     p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 6)
     p.bounty:SetSize(84, 20)
-    p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))
     p.bounty:SetText("Bounty")
     p.bounty:SetScript("OnClick", function(self)
+        G.placeGuild = nil
         showView("placebounty")
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)
@@ -1576,6 +1593,7 @@ function G.saveEnemyNote()
     end
     name = name and name:gsub("%s+$", "") or ""
     assert(name ~= "", "Type Name: your note, or target the enemy and type the note.")
+    assert(note ~= "" or ns.enemyNote(db, name), "There is no note on " .. name .. ". Type Name: your note")
     local kept = ns.setEnemyNote(db, name, note)
     G.kosName:SetText("")
     refresh()
@@ -1600,7 +1618,7 @@ function G.sendKos(add, name, reason)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings. Turn it on to change the guild's list.")
     if not add then
-        assert(ns.kosFind(db, name), name .. " is not on the Kill on Sight list.")
+        assert(myRank() ~= "Inner Council" or ns.kosFind(db, name), name .. " is not on the Kill on Sight list.")   -- a rank without the right is told that instead
     end
     local json = ns.buildKos(me, name, add, reason or "", ns.kosStamp(db, name, G.serverNow()))
     local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster)
@@ -1830,7 +1848,7 @@ function G.refreshWarfront()
     if M.top ~= top then
         M.top = top
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 8)
     end
     G.wfDetails(table.concat(lines, "\n"))
@@ -1921,7 +1939,7 @@ function G.drawBlackList(list)
                 G.blPosters[i] = p
             end
             p:ClearAllPoints()
-            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 6 + ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
+            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
             p:SetSize(w, h)
             p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
             p.name:SetText(safeText(e.name))
@@ -1935,6 +1953,7 @@ function G.drawBlackList(list)
             for _, war in ipairs(ns.activeWars(db)) do if war.slain[e.name:lower()] then slain = true end end
             p.count:SetText(slain and "Slain in war" or "")
             p.bounty.target = e.name
+            p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))   -- 0.253.0: each time, as ranks and the placing rule change
             p:Show()
         elseif p then p:Hide() end
     end
@@ -1942,7 +1961,7 @@ function G.drawBlackList(list)
     local area = _G.UDLBlackLedgerWarsScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 3, rows > 0 and -(32 + rows * (h + gap) + 2) or -26)
+        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 0, rows > 0 and -(32 + rows * (h + gap) + 2) or -26)
         area:SetPoint("BOTTOMRIGHT", views.wars, "BOTTOMRIGHT", -26, myRank() == "Inner Council" and 124 or 40)
     end
 end
@@ -2335,7 +2354,17 @@ end
 function G.myTourney(org)
     local best
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+        if t.state ~= "Done" and not ns.tourneyOld(t, time()) and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+    end
+    return best
+end
+-- The newest tournament with open sign-ups that you are in, or are not in yet.
+function G.cupOpen(joined)
+    local best
+    for _, t in pairs(ns.tourneys(db)) do
+        local listed = false
+        for _, f in ipairs(t.fighters) do listed = listed or ns.sameName(f, me) end
+        if t.state == "Sign-ups" and listed == joined and not ns.tourneyOld(t, time()) and (not best or t.at > best.at) then best = t end
     end
     return best
 end
@@ -2356,7 +2385,7 @@ function G.refreshDuels()
     rows[#rows+1] = "Tournaments:"
     local any = false
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" or (t.at or 0) > now - 7 * 86400 then
+        if t.state ~= "Done" and not ns.tourneyOld(t, now) or (t.at or 0) > now - 7 * 86400 then
             any = true
             for _, l in ipairs(ns.tourneyLines(t)) do rows[#rows+1] = "  " .. safeText(l) end
         end
@@ -2686,9 +2715,14 @@ function G.crownPlates()
             if mark and not plate.udlCrown then
                 G.crownPlated = true
                 plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
-                plate.udlCrown:SetPoint("BOTTOM", plate, "TOP", 0, 2)
                 plate.udlCrown:SetText("Crown-thief")
                 plate.udlCrown:SetTextColor(ns.hue("warn", 1, .72, .25))
+            end
+            if mark then
+                -- 0.253.0: over the coin or skull when one stands above the nameplate, never on it.
+                local m = plate.udlMark
+                plate.udlCrown:ClearAllPoints()
+                plate.udlCrown:SetPoint("BOTTOM", m and m:IsShown() and m:GetPoint(1) == "BOTTOM" and m or plate, "TOP", 0, 2)
             end
             if plate.udlCrown then plate.udlCrown:SetShown(mark and true or false) end
         end
@@ -2833,7 +2867,10 @@ end
 function G.soulsTodayLine()
     local s = ns.souls(db)
     local function part(k, set) local most = ns.soulMost(set); return most > 0 and ("%d of %d"):format(ns.soulRoomUsed(s, k), most) or "no limit" end
-    return ("Today: %s Souls. Kills %s, kill bonuses %s, dungeons %s."):format(part("all", "soulsday"), part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
+    local top = part("all", "soulsday")
+    top = top == "no limit" and "no limit on Souls" or top .. " Souls"
+    if ns.soulMost("soulsday") <= 0 and ns.soulMost("killsday") <= 0 and ns.soulMost("bonusday") <= 0 and ns.soulMost("runsday") <= 0 then return "Today: no limit on Souls." end
+    return ("Today: %s. Kills %s, kill bonuses %s, dungeons %s."):format(top, part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
 end
 -- 0.230.0: kill bonuses share one top for the day, and so does what dungeons pay. Returns what was paid.
 function G.addBonusSouls(n, once)
@@ -2841,6 +2878,8 @@ function G.addBonusSouls(n, once)
     n = ns.soulRoom(ns.souls(db), "bonus", n, ns.soulMost("bonusday"), G.serverNow())
     return (once and G.addSoulsOnce(n) or not once and G.addSouls(n)) or 0
 end
+-- What a payment adds to its line: nothing when nothing was paid.
+function G.soulsSaid(n) return (n or 0) > 0 and ". " .. ns.plural(n, "Soul") or "" end
 function G.addRunSouls(n)
     if not (G.soulsOn() and n and n > 0) then return 0 end
     n = ns.soulRoom(ns.souls(db), "runs", n, ns.soulMost("runsday"), G.serverNow())
@@ -2951,9 +2990,9 @@ function G.bondOnKill(victim, zone)
     if ikind == "pvp" or ikind == "arena" or ikind == "party" or ikind == "raid" then return end
     local call = ns.answerCall(db, me, zone, victim, time())
     if not call then return end
-    G.addBonusSouls(ns.CALL_SOULS, true)
+    local souls = G.addBonusSouls(ns.CALL_SOULS, true)   -- 0.253.0: the line names what was paid, here and below
     pcall(G.whisperEvent, "call", {zone = zone, enemy = victim})
-    G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead. %d Souls"):format(call.by, victim, ns.CALL_SOULS), {subject = call.by .. call.at})
+    G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead%s"):format(call.by, victim, G.soulsSaid(souls)), {subject = call.by .. call.at})
 end
 
 function G.bondHook(x, sender)
@@ -2986,8 +3025,8 @@ function G.bondHook(x, sender)
             table.insert(m.saveLog, 1, {caller = x.caller, at = now, how = x.how})
             while #m.saveLog > 80 do table.remove(m.saveLog) end
             local pays = ns.soulTimes(ns.souls(db), "save|" .. x.caller, ns.SOUL_PAIR, G.serverNow())
-            if pays then G.addBonusSouls(ns.WARDEN_SAVE_SOULS) end
-            G.alert("wardensave", ("You saved %s%s"):format(x.caller, pays and (". %d Souls"):format(ns.WARDEN_SAVE_SOULS) or ""), {subject = x.caller .. now})
+            local souls = pays and G.addBonusSouls(ns.WARDEN_SAVE_SOULS) or 0
+            G.alert("wardensave", ("You saved %s%s"):format(x.caller, G.soulsSaid(souls)), {subject = x.caller .. now})
             local w = b.wardens[ns.shortName(me):lower()]
             if w and ns.wardenRank(w.saves) >= #ns.WARDEN_RANKS then G.markEarned(ns.earnMark(db, "keeper", now)) end
         elseif ns.sameName(x.caller, me) then
@@ -2999,8 +3038,8 @@ function G.bondHook(x, sender)
         if not role then return end
         local souls = (ns.sameName(x.by, me) and ns.LURE_CATCH_SOULS or 0) + (role == "bait" and ns.soulTimes(ns.souls(db), "bait|" .. x.enemy, ns.SOUL_SAME, G.serverNow()) and ns.LURE_BAIT_SOULS or 0)
         if ns.sameName(x.by, me) then m.catches = m.catches + 1 end
-        G.addBonusSouls(souls)
-        G.alert("lurecatch", ns.bondText(x) .. (souls > 0 and (". %d Souls"):format(souls) or ""), {subject = x.enemy .. now})
+        souls = G.addBonusSouls(souls)
+        G.alert("lurecatch", ns.bondText(x) .. G.soulsSaid(souls), {subject = x.enemy .. now})
         local tier = ns.huntedTier and ns.huntedTier(db, x.enemy) or 0
         if tier >= 3 then G.alert("trapsprung", ("Trap sprung: the Lure caught %s, a %s of The Hunted"):format(x.enemy, ns.HUNTED_TIERS[tier].name), {subject = x.enemy .. now}) end
     end
@@ -3033,8 +3072,8 @@ function G.onBondHeard(kind, r, own)
             if ns.sameName(r.warden, me) then
                 ns.bonds(db).mine.answers = ns.bonds(db).mine.answers + 1
                 local pays = r.fast and ns.soulTimes(ns.souls(db), "fast|" .. r.caller, ns.SOUL_PAIR, G.serverNow())
-                if pays then G.addBonusSouls(ns.WARDEN_FAST_SOULS) end
-                G.alert("wardenarrive", ("You reached %s in %d s%s"):format(r.caller, r.secs, pays and (". Fast response: %d Souls"):format(ns.WARDEN_FAST_SOULS) or ""), {subject = r.caller .. now})
+                local souls = pays and G.addBonusSouls(ns.WARDEN_FAST_SOULS) or 0
+                G.alert("wardenarrive", ("You reached %s in %d s%s"):format(r.caller, r.secs, souls > 0 and ". Fast response: " .. ns.plural(souls, "Soul") or ""), {subject = r.caller .. now})
             end
         end
     elseif kind == "bond-save" then
@@ -3079,7 +3118,7 @@ function G.wardenCmd(rest)
         G.bondSend("warden-seal", {member = name, ok = word == "approve" and 1 or 0})
         return word == "approve" and (name .. " is a Warden of the Veil.") or (name .. " is off the Wardens.")
     end
-    G.openView("worldpvp")
+    G.openView("warroom")
     return "Join, leave, approve and set a watch on the War Room, under Wardens of the Veil"
 end
 
@@ -3463,8 +3502,8 @@ function G.bondTick()
             local m = ns.bonds(db).mine
             local bonus = r.grade == "Clean" and not r.baitDied and ns.soulTimes(ns.souls(db), "clean", ns.SOUL_SAME, G.serverNow())
             if r.grade == "Clean" then m.cleans = m.cleans + 1 end
-            if bonus then G.addBonusSouls(ns.LURE_CLEAN_SOULS) end
-            G.alert("lurereport", ns.lureReportLine(r) .. (bonus and (". %d Souls"):format(ns.LURE_CLEAN_SOULS) or ""), {subject = r.id .. r.at})
+            local souls = bonus and G.addBonusSouls(ns.LURE_CLEAN_SOULS) or 0
+            G.alert("lurereport", ns.lureReportLine(r) .. G.soulsSaid(souls), {subject = r.id .. r.at})
             if m.cleans >= ns.LURE_MARK then G.markEarned(ns.earnMark(db, "spider", now)) end
         end
         G.bondDraw()
@@ -3874,7 +3913,8 @@ function G.lwSettle(force)
         -- Paid back. Kept so that a kill from before this moment, heard later from the avenger, takes it again.
         rec.back, rec.endedAt = true, now
         ns.returnSouls(s, rec.stake)
-        G.alert("lastword", ("Nobody killed %s for you in time. Your %d Souls return"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"})
+        -- 0.253.0: taken back by hand, the command's own answer is the one line.
+        if not force then G.alert("lastword", ("Nobody killed %s for you in time. Your %d Souls return"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"}) end
         G.lwDraw()
         return "back"
     end
@@ -3967,7 +4007,8 @@ function G.pfCmd(word, rest)
         end
         if sub == "end" then
             assert(ns.lastWordMine(db, me), "You have no last word standing")
-            return G.lwSettle(true) == "paid" and "Your last word was already avenged" or "Your last word is taken back"
+            local stake = ns.lastWordMine(db, me).stake
+            return G.lwSettle(true) == "paid" and "Your last word was already avenged" or ("Your last word is taken back. Your %d Souls return"):format(stake)
         end
         return G.lwLeave(rest)
     end
@@ -4405,7 +4446,7 @@ function G.spShow(given, again)
 end
 
 function G.spTick()
-    if not (db and db.ui and me) then return end
+    if not (db and db.ui and me) or G.guildGone then return end
     local now = time()
     G.spStart = G.spStart or now
     -- When this character was last in the game, for Since you were away. Read once, then kept fresh.
@@ -4522,7 +4563,7 @@ function G.buildSightSettings(ui)
     G.settingChoice("Quiet night", "Under 5 online", function() ui().quietUnder = ns.cycleNext(ns.QUIET_UNDER, G.ldUnder()) end,
         function() return "Quiet night: three things to do alone when few are online", "Under " .. G.ldUnder() .. " online" end)
     local _, rShow = G.settingRow("See it now")
-    G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
+    G.settingButton(rShow, 300, 220, "Show the splash", function() assert(#G.spShow() > 0, "Every line of the splash is turned off") end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         for i, p in ipairs(ns.SPLASH_PIECES) do G.piecePaint(lineButtons[i], p.name, ns.splashPieceOn(ui(), p.key)) end
     end
@@ -5235,7 +5276,9 @@ end
 function G.onBattle(kind, id)
     local b = ns.battles(db)[id]
     if not b or not G.battleOn() then return end
-    if kind == "battle" and not ns.sameName(b.by, me) and b.start > G.serverNow() then
+    -- 0.253.0: who wrote the challenge hears an answer of someone else too.
+    if kind == "battle" and b.start > G.serverNow() then
+        if b.status == "Challenge" and ns.sameName(b.by, me) then return G.battleDraw() end
         if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, b.when .. G.ownText(b.when)))
         elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, b.when .. G.ownText(b.when)), {subject = b.id})
         else G.notice("guild", ("Black Ledger: the guild battle with <%s> is called off."):format(b.guild)) end
@@ -6591,17 +6634,29 @@ function G.wrPut(r, row, x, y, width, look)
     r:EnableMouse(r.open ~= nil or r.act ~= nil)
     local head = row.head
     say(r.left, row[1], head and look.head or look.text, look.size - (head and 1 or 0), head and G.theme().accent or U.text)
-    say(r.chip, row.chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
-    G.lookPill(r, r.chip, row.chip ~= nil)
+    -- 0.253.0: a name too long to stand beside its chip takes the whole line, and the chip's word follows it.
+    local words, chip = row[1], row.chip
+    if chip then
+        local most = 0
+        for word in tostring(words):gmatch("%S+") do
+            say(r.left, word, look.text, look.size, U.text)
+            most = math.max(most, tonumber((r.left:GetStringWidth())) or 0)
+        end
+        say(r.chip, chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
+        if most > width - (tonumber((r.chip:GetStringWidth())) or 0) - 22 then words, chip = words .. ", " .. chip, nil end
+        say(r.left, words, look.text, look.size, U.text)
+    end
+    say(r.chip, chip, look.head or look.text, math.max(8, look.size - 3), U.gold)
+    G.lookPill(r, r.chip, chip ~= nil)
     local taken = 0
-    if row.chip then taken = (tonumber((r.chip:GetStringWidth())) or #row.chip * 7) + 22 end
+    if chip then taken = (tonumber((r.chip:GetStringWidth())) or #chip * 7) + 22 end
     say(r.right, row.right, look.text, look.size - 1, row.gold and U.gold or U.muted)
     r.right:ClearAllPoints()
     r.right:SetPoint("TOPRIGHT", -taken, -4)
     if row.right then
         local with = taken + (tonumber((r.right:GetStringWidth())) or #row.right * 6) + 8
         if width - with < 90 then
-            say(r.left, row[1] .. ", " .. row.right, look.text, look.size, U.text)
+            say(r.left, words .. ", " .. row.right, look.text, look.size, U.text)
             say(r.right, nil, look.text, look.size - 1, U.muted)
         else taken = with end
     end
@@ -6637,9 +6692,9 @@ function G.wrDraw()
     end
     -- The numbers.
     local tiles = ns.warTilesShown(ui)
-    local w = #tiles > 0 and math.floor((W - gap * (#tiles - 1)) / #tiles) or 0
+    local w = #tiles > 0 and (W - gap * (#tiles - 1)) / #tiles or 0
     for i, def in ipairs(tiles) do
-        local t, x = G.wrTile(i), 2 + (i - 1) * (w + gap)
+        local t, x = G.wrTile(i), (i - 1) * (w + gap)
         local ok, n = pcall(def.value, ctx)
         for _, fs in ipairs({t.n, t.name}) do fs:ClearAllPoints(); fs:Show() end
         G.face(t.n, 21); G.face(t.name, math.min(look.size - 1, #tiles > 4 and 12 or 14))
@@ -6654,7 +6709,7 @@ function G.wrDraw()
     -- The panels, each on its card, in the shorter column.
     local two = W >= 400
     local lw = two and math.floor((W - gap) * 1.25 / 2.25) or W
-    local cols = {{x = 2, w = lw, y = y}, two and {x = 2 + lw + gap, w = W - lw - gap, y = y} or nil}
+    local cols = {{x = 0, w = lw, y = y}, two and {x = lw + gap, w = W - lw - gap, y = y} or nil}
     local compact = ns.warLayout(ui).compact
     for _, p in ipairs(ns.warPanelsShown(ui)) do
         local col = cols[2] and cols[2].y < cols[1].y and cols[2] or cols[1]
@@ -7447,8 +7502,13 @@ function G.qpTick()
         G.qpSayAt, G.qpOffAt = nil, nil
         G.qpDraw()
     end
+    -- 0.253.0: after a reload the wait is told on. One that nobody was told of for 20 minutes is over.
+    if b.mine and not G.qpSayAt then
+        if now - (b.mine.said or b.mine.since) > ns.QUEUE_KEEP then b.mine = nil; G.qpDraw() else G.qpSayAt = time() end
+    end
     if G.qpSayAt and time() >= G.qpSayAt then
         G.qpSayAt = b.mine and time() + ns.QUEUE_AGAIN or nil
+        if b.mine then b.mine.said = now end
         if b.mine and not b.private then G.qpSend("wait", b.mine) elseif G.qpOffAt then G.qpSend("off") end
         G.qpOffAt = nil
     end
@@ -7537,14 +7597,16 @@ function G.qpOwnRow()
     if not mine and G.groupSize() > 0 then return nil end
     return {mine and ("You wait alone for %s. Select to change it"):format(mine.bg) or ns.queueBook(G.qpDb()).last and ("Waiting alone again? Select for %s"):format(ns.queueBook(G.qpDb()).last) or "Waiting alone for a battleground? Select to say which", nil, "qpset:"}
 end
+-- Hidden takes your wait back from the guild. Shared again tells it at once.
+function G.qpHide()
+    local b = ns.queueBook(db)
+    if not b.private and b.mine then G.qpSend("off") end
+    b.private = not b.private or nil
+    if b.mine then G.qpSayAt = time() end
+    G.qpDraw()
+end
 function G.qpSettings()
-    G.settingChoice("Queue partner", "Shared", function()
-        local b = ns.queueBook(db)
-        if not b.private and b.mine then G.qpSend("off") end
-        b.private = not b.private or nil
-        if b.mine then G.qpSayAt = time() end
-        G.qpDraw()
-    end, function() return "Members waiting alone for the same battleground hear of each other", ns.queueBook(db).private and "Hidden" or "Shared" end)
+    G.settingChoice("Queue partner", "Shared", G.qpHide, function() return "Members waiting alone for the same battleground hear of each other", ns.queueBook(db).private and "Hidden" or "Shared" end)
 end
 function G.qpCmd(rest)
     local word = tostring(rest or ""):lower():match("^%s*(.-)%s*$")
@@ -7555,8 +7617,7 @@ function G.qpCmd(rest)
     end
     if word == "off" then return G.qpSet(nil) end
     if word == "hide" then
-        ns.queueBook(db).private = not ns.queueBook(db).private or nil
-        G.qpSend("off"); G.qpDraw()
+        G.qpHide()
         return ns.queueBook(db).private and "Your queue is hidden, and you hear of nobody" or "Guildmates waiting for the same battleground are told"
     end
     return G.qpSet(assert(ns.queueGround(word), "Say warsong, arathi, alterac, hide or off"))
@@ -7705,6 +7766,7 @@ function G.cardMake(name, place, width, rows)
     if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
     f:EnableMouse(true)
     f:SetMovable(true)
+    f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
@@ -8464,7 +8526,8 @@ function G.campBounty()
         return msg
     end
     assert(offer == "place", "A bounty on " .. c.name .. " is open already")
-    -- Opens the form with the name written in. You send it there.
+    -- Opens the form with the name written in. You send it there. 0.253.0: on one enemy, not a whole guild.
+    G.placeGuild = nil
     if frame:IsShown() then showView("placebounty") else G.openView("placebounty") end
     if UDLBlackLedgerBountyTarget then UDLBlackLedgerBountyTarget:SetText(c.name) end
     G.campHide()
@@ -9593,7 +9656,7 @@ function G.figDraw()
                 local width = tonumber(view:GetWidth()) or 0
                 if width < 300 then width = 552 end
                 local gap = 8
-                local colW = math.floor((width + gap) / 3)
+                local colW = (width + gap) / 3
                 local top = key == "worldpvp" and -26 or base
                 for i, c in ipairs(F.cells) do
                     local box = G.lookCard(view, 20 + i)
@@ -9647,7 +9710,7 @@ function G.soulsModern()
         right[rows[1]] = ("%d of %d min"):format(math.floor(passed / 60), math.floor(ns.HUNGER_LENGTH / 60))
         G.soulsBarOn = passed / ns.HUNGER_LENGTH
     else
-        rows[1] = "Myrkul's Hunger rests. Four times a day it wakes without warning, for 20 minutes."
+        rows[1] = "Myrkul's Hunger rests. It wakes four times a day for 20 minutes. " .. G.hungerNext(server):gsub("%.$", "") .. "."
     end
     if G.haulOn() then
         rows[#rows+1] = ""
@@ -9854,6 +9917,7 @@ function G.worldpvpRow(M, i)
     r.bounty:SetSize(58, 18)
     r.bounty:SetText("Bounty")
     r.bounty:SetScript("OnClick", function(self)
+        G.placeGuild = nil
         showView("placebounty")
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)
@@ -10041,7 +10105,7 @@ function G.worldpvpModern(wanted)
     local area = _G.UDLBlackLedgerWorldPvpScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, shown and (top - headHigh - n * rowHigh - 6 - 8) or top)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, shown and (top - headHigh - n * rowHigh - 6 - 8) or top)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
     end
     for i, b in ipairs(G.wantedButtons or {}) do
@@ -10103,7 +10167,7 @@ function G.warroomModern()
     if not (on or view.mRoomLine) then return end
     if not view.mRoomHint then
         view.mRoomHint = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-        view.mRoomHint:SetPoint("TOPLEFT", view, "TOPLEFT", 5, -4)
+        view.mRoomHint:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -4)
         view.mRoomHint:SetJustifyH("LEFT")
         view.mRoomHint:SetText("Select a panel name to open its screen")
     end
@@ -10112,7 +10176,7 @@ function G.warroomModern()
     view.mRoomHint:SetShown(on)
     if view.mRoomLine ~= on then
         view.mRoomLine = on
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, on and -24 or 0)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, on and -24 or 0)
     end
 end
 
@@ -10278,8 +10342,8 @@ function G.battlegroundsFoot()
         L.high = {w[4], w[5], w[6], w[7], w[2], w[3]}
     end
     local C = ns.MODERN_COLORS
-    L.note:SetText(db.ui.bgAlerts ~= false and "A recap shows by itself when a match ends. Turn that off in Settings, Alerts."
-        or "The recap on screen is off. Turn it on in Settings, Alerts.")
+    L.note:SetText(db.ui.bgAlerts ~= false and "A recap shows by itself when a match ends. Turn that off in Settings, Screen messages."
+        or "The recap on screen is off. Turn it on in Settings, Screen messages.")
     L.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     local function any(list)
         for _, x in ipairs(list) do if x:IsShown() then return true end end
@@ -10536,7 +10600,7 @@ function G.intelModern()
     local text = raw and G.intelSplit(raw[1], part, withSeen) or nil
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -areaTop)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -areaTop)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, footY)
         if raw and text == "" then L.hid = true; area:Hide() elseif L.hid then L.hid = nil; area:Show() end
     end

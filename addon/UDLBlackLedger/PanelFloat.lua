@@ -575,7 +575,9 @@ function G.stDress(s, room)
     local C, picks = ns.MODERN_COLORS, (s.text == "Feature switches" or #ns.headFeatures(s.text) > 0) and {} or G.stPicks()
     local nameW, at, step = 124, 140, ns.MODERN_ROW
     G.face(s.label, 11, true)
-    s.label:SetText(s.text:upper())
+    s.label:SetText((s.counted or s.text):upper())
+    -- With a large font the shorter count, so the heading never runs under its buttons.
+    if s.countedShort and (tonumber((s.label:GetStringWidth())) or 0) > 280 then s.label:SetText(s.countedShort:upper()) end
     s.label:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
     s.label:ClearAllPoints()
     s.label:SetPoint("TOPLEFT", s.host, "TOPLEFT", 11, -11)
@@ -661,6 +663,8 @@ function G.stDress(s, room)
             elseif pick and shown[1] then G.stPickRow(s, shown[1], pick, name, room, at, y) end
         end
     end
+    -- 0.253.0: the names of a folded heading fold with it.
+    for k, n in pairs(s.stNames or {}) do if k >= s.rows then n:Hide() end end
     s.host:SetWidth(room)
     local cards = G.lookNow().cards
     s.tall = deep + 6
@@ -980,7 +984,8 @@ function G.pillDraw()
     p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
     p.panel.show(true)
     local on = G.pieceGet("pill", "show")
-    bar:SetShown(not frame:IsShown() or on and not G.proofHiding or false)
+    -- 0.253.0: away for a proof's picture and outside the guild, also while the window is closed.
+    bar:SetShown((on or not frame:IsShown()) and not G.proofHiding and not G.guildGone)
 end
 
 -- An enemy worth knowing about: who, how strong, and what is on their head. The game tells an addon no distance.
@@ -1155,6 +1160,7 @@ function G.menuShow(anchor)
 end
 -- What a right click on the button by the minimap does. True says the click is taken.
 function G.menuRight(anchor)
+    if G.guildGone then return false end   -- 0.253.0: outside the guild the click says why nothing opens
     G.menuShow(anchor)
     return true
 end

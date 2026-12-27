@@ -152,7 +152,9 @@ function ns.noteWarEvent(db, record, sender, now)
     local e = g.enemies[name] or {killedUs = 0, weKilled = 0, week = {}, victims = {}}
     if record.class and record.class ~= "" then e.class = record.class end
     if record.guild and record.guild ~= "" then e.guild = record.guild end
-    local week = type(record.week) == "string" and record.week or ns.weekKey(now)
+    -- 0.253.0: a week there was. A made-up one filled the enemy's list and showed nowhere.
+    local week = ns.weekKey(now)
+    for back = 1, 4 do if record.week == ns.weekKey(now - back * 7 * 86400) then week = record.week; break end end
     e.week[week] = e.week[week] or {killedUs = 0, weKilled = 0}
     if record.kind == "death" then
         e.killedUs = e.killedUs + 1
@@ -332,15 +334,21 @@ function ns.rivals(db, field, limit)
 end
 
 -- Your own notes on enemy players. They stay on this character and are never sent to anyone.
+-- The name a note is kept under. Typed in small letters it is still the same enemy.
+function ns.noteName(notes, name)
+    name = short(name)
+    if notes[name] == nil then for n in pairs(notes) do if ns.sameName(n, name) then return n end end end
+    return name
+end
 function ns.enemyNote(db, name)
     local w = ns.warRecord(db)
-    return w.notes and w.notes[short(name)] or nil
+    return w.notes and w.notes[ns.noteName(w.notes, name)] or nil
 end
 function ns.setEnemyNote(db, name, text)
     local w = ns.warRecord(db)
     w.notes = type(w.notes) == "table" and w.notes or {}
     text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 120)
-    w.notes[short(name)] = text ~= "" and text or nil
+    w.notes[ns.noteName(w.notes, name)] = text ~= "" and text or nil
     return text ~= ""
 end
 

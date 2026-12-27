@@ -53,6 +53,13 @@ function ns.reviewerOf(record)
     return record.approver or record.reviewer or record.by
 end
 
+-- The chapters inside a final offering, or the assignment inside a campaign deed.
+function ns.deepPart(record)
+    local deep = type(record.packet) == "table" and type(record.packet.review) == "table" and record.packet.review.customization
+        or type(record.petition) == "table" and record.petition.assignment
+    return type(deep) == "table" and deep or nil
+end
+
 -- The member a record is about, for display.
 function ns.subjectOf(record)
     if record.schema == "udl.recruitment-lines" or record.schema == "udl.ruling" then return "the whole guild" end
@@ -63,6 +70,9 @@ function ns.subjectOf(record)
     if record.schema == "udl.war-truce" then return tostring(record.id) end
     if record.schema == "udl.blacklist" then return tostring(record.name) end
     if record.schema == "udl.order-review" then return tostring(record.knight) .. " on " .. tostring(record.member) end
+    -- 0.253.0: the final offering and a campaign deed carry the member one part deeper.
+    local deep = ns.deepPart(record)
+    if deep and type(deep.character) == "string" then return deep.character end
     for _, field in ipairs({"self", "draft", "petition", "customization"}) do
         local part = field == "self" and record or record[field]
         if type(part) == "table" and type(part.character) == "string" then return part.character end
@@ -259,12 +269,15 @@ local function same(a, b, top)
     for k in pairs(b) do if a[k] == nil and not (top and (k == "review" or k == "authorization")) then return false end end
     return true
 end
-function ns.openProposal(db, json)
+-- One whose maker left Inner Council can never take effect, so nobody is sent to it.
+function ns.openProposal(db, json, roster)
     local ok, r = pcall(ns.decode, json)
     if not (ok and ns.SEAL_ONCE[r.schema]) then return nil end
     for _, row in ipairs(ns.pendingSeals(db)) do
         local okR, other = pcall(ns.decode, row.entry.json)
-        if okR and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
+        local maker = okR and roster and tostring(ns.reviewerOf(other)):lower()
+        for name, m in pairs(maker and roster or {}) do if m.seat and name:lower() == maker then maker = nil break end end
+        if okR and not maker and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
     end
 end
 ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,
@@ -309,7 +322,7 @@ function ns.describeSeal(entry)
     if not ok then return "Unreadable record" end
     local lines = {(LABELS[r.schema] or r.schema) .. " - " .. tostring(ns.subjectOf(r))}
     if r.schema == "udl.promotion" then lines[1] = lines[1] .. " to " .. tostring(r.rank) end
-    local questId = r.questId or (type(r.petition) == "table" and r.petition.questId)
+    local questId = r.questId or (type(r.petition) == "table" and r.petition.questId) or (ns.deepPart(r) or {}).questId
     local quest = questId and ns.catalog[questId]
     if quest then lines[#lines+1] = tostring(quest.name) .. " - " .. tostring(questId) end
     if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor - " .. tostring(r.category) end

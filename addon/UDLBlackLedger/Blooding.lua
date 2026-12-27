@@ -170,6 +170,7 @@ function ns.receiveEscort(db, record, sender, roster, me, now)
     local e = all[record.id]
     if not e then return nil, "no such escort" end
     if record.kind == "take" then
+        if e.state == "Arrived" or e.state == "Cancelled" then return nil, "that escort is over" end   -- 0.253.0: heard late, it opened it again
         if not ns.mayEscort(e, member.level) then return nil, "escorts are 10 levels higher, unless the route crosses a contested zone" end
         e.escorts[short(sender)] = true
         e.state = "Under way"

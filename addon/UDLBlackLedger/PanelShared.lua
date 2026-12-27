@@ -8,15 +8,16 @@ function safeText(text)
     return (tostring(text):gsub("|", "||"))
 end
 
-function scrollArea(parent, name, top, bottom, bottomPoint)
+-- 0.253.0: it begins on the line where the title, the tiles and the foot's buttons begin. left: inside a card of its own.
+function scrollArea(parent, name, top, bottom, bottomPoint, left)
     local area = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
-    area:SetPoint("TOPLEFT", parent, "TOPLEFT", 3, top)
+    area:SetPoint("TOPLEFT", parent, "TOPLEFT", left or 0, top)
     area:SetPoint("BOTTOMRIGHT", parent, bottomPoint or "BOTTOMRIGHT", -26, bottom)
     return area
 end
 
 function editor(parent, name, top, bottom, bottomPoint, onChange)
-    local area = scrollArea(parent, name .. "Scroll", top, bottom, bottomPoint)
+    local area = scrollArea(parent, name .. "Scroll", top, bottom, bottomPoint, 1)   -- its rim is 1 wide
     local background = area:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints(area)
     background:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -314,12 +315,15 @@ function richParse(value, book, link)
                 if kk == "gap" or kk == "header" then break end
                 local deep = tostring(out[k].raw or ""):find("^%s%s%s%s") ~= nil
                 local opens = kk == "indent" and not deep and link and (link(out[k].text, out[k]) or link(out[k].raw, out[k]))
-                if opens or LISTED[kk] and not (kk == "bullet" and deep) then n = n + 1; only = out[k]; chosen = chosen or kk == "chosen"
-                elseif kk == "indent" then plain = plain + 1 end
+                -- 0.253.0: a line that only opens a page, and a sentence under the list, are no entries.
+                if tostring(out[k].text):find("^Open [Tt]he ") then
+                elseif opens or LISTED[kk] and not (kk == "bullet" and deep) then n = n + 1; only = out[k]; chosen = chosen or kk == "chosen"
+                elseif kk == "indent" and not tostring(out[k].text):find("%.$") then plain = plain + 1 end
             end
             if chosen then n = n + plain end
             if seg.text:find("%d+ of %d+") then n = 0 end
-            if n == 1 and G.saysEmpty(only.text) then n = 0 end
+            local alone = n == 1 and tostring(only.raw or only.text) or ""   -- a line that says nothing is there, or how to begin
+            if n == 1 and (G.saysEmpty(only.text) or alone:find(": none yet", 1, true) or alone:find("You have not begun", 1, true) or alone:find("Link up to", 1, true)) then n = 0 end
             seg.count = n
         end
     end
@@ -382,14 +386,16 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         if G.pagesWait and area:IsVisible() == false then waits = (keep and waits ~= "new") and "keep" or "new" return end
         waits = nil
         if ns.stream and ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
-        local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
+        -- 0.253.0: the page starts at the window's left line. Its cards stand on that line, its rows 3 in.
+        local side = 3
+        local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4 - side)
         local font, size, flags = text:GetFont()
         local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
             G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
         if same and times >= 2 then return end
         times, drawn = same and times + 1 or 1, now
-        content:SetWidth(width)
+        content:SetWidth(width + side)
         local segs = richParse(value, book, linker)
         -- 0.141.0: each section is a card, its heading in gold and its count in a pill. Section cards off: a plain page.
         local cards = G.lookNow and G.lookNow().cards
@@ -398,12 +404,14 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             if not open then return end
             local c = G.lookCard(content, n)
             c.at:ClearAllPoints()
-            c.at:SetPoint("TOPLEFT", content, "TOPLEFT", 1, -open)
+            c.at:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -open)
             c.at:SetPoint("BOTTOMRIGHT", content, "TOPRIGHT", -2, -at)
             open = nil
         end
         local headFont = cards and G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or nil
         local near = G.near(2)
+        -- 0.253.0: what stands beside a line stays on the middle of its first line, at every text size.
+        local drop = math.max(0, math.floor(((tonumber(size) or 12) - 12) * .6 + .5))
         local y, used, folded, stripe, questFolded = 0, 0, false, false, false
         for _, seg in ipairs(segs) do
             if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
@@ -438,10 +446,12 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.go = r.go or false
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
-                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or 4
+                local beside = ((k == "header" or k == "quest") and 0 or near) - drop
+                r.beside = beside
+                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or (open and 10 or 4)
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, (k == "header" or k == "quest") and -3 or near - 3)
-                local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or 6
+                local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or (open and 9 or 6)
                 -- 0.179.0: a row may carry a small button beside its click.
                 if second or r.second then rightPad = rightPad + G.rowSecond(r, second, rightPad) end
                 r.text:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
@@ -470,7 +480,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and (r.goText or ">")) or "")
                 local pill = cards and k == "header" and (seg.count or 0) > 0
                 r.count:ClearAllPoints()
-                r.count:SetPoint("TOPRIGHT", pill and -14 or -8, pill and -5 or -4)
+                r.count:SetPoint("TOPRIGHT", pill and -14 or -8, (pill and -5 or -4) + beside)
                 if pill or r.count.lookPill then G.lookPill(r, r.count, pill) end
                 r.band:ClearAllPoints()
                 r.band:SetPoint("TOPLEFT", open and 4 or 0, 0)
@@ -495,16 +505,16 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) elseif cards then r.mark:SetVertexColor(ns.MODERN_COLORS.gold[1], ns.MODERN_COLORS.gold[2], ns.MODERN_COLORS.gold[3], 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
                     r.mark:Show()
                 elseif k == "bullet" then
-                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, near - 8); r.mark:SetSize(4, 4)
+                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, beside - 8); r.mark:SetSize(4, 4)
                     r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
                 else r.mark:Hide() end
                 r.num:ClearAllPoints()
-                r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, -4)
+                r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, beside - 4)
                 r.num:SetText(k == "num" and seg.num and (seg.num .. ".") or "")
                 r.num:SetTextColor(.91, .76, .48)
                 r.icon:ClearAllPoints()
                 if k == "check" or seg.tick then
-                    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
+                    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, beside - 2)
                     r.icon:SetSize(16, 16)
                     r.icon:SetTexture((seg.done or seg.tick == "x") and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
                     -- The same marks as everywhere. A gold check is done, a ring is not done yet.
@@ -512,7 +522,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.icon:Show()
                 else r.icon:Hide() end
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+                r:SetPoint("TOPLEFT", content, "TOPLEFT", side, -y)
                 r:SetPoint("RIGHT", content, "RIGHT", 0, 0)
                 -- Table rows: the first cell in the row's own text, the others beside it.
                 local tableH
@@ -1096,7 +1106,7 @@ function G.shutLine(key)
             end
         end
     end
-    if G.starterShut(key) then return title .. " is hidden by Start small. Turn Start small off in Settings, Feature switches" end
+    if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
     return title .. " is not open to you yet"
 end
 -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
@@ -1146,6 +1156,29 @@ function G.shareAnswer(yes)
         or "Your place stays private. Settings, Guild Map turns sharing on"
 end
 
+-- 0.253.0: a box that asks opens under the other open ones, never on top of them. keep: it is open and stays where it is.
+function G.askPlace(f, keep)
+    local y = keep and f.askY or nil
+    if not y then
+        y = -176
+        local W, H = tonumber((UIParent:GetWidth())) or 0, tonumber((UIParent:GetHeight())) or 0
+        local w, h = tonumber((f:GetWidth())) or 0, tonumber((f:GetHeight())) or 0
+        local others = {}
+        for _, key in ipairs({"groupFrame", "shareFrame", "setupFrame", "foldFrame", "box"}) do
+            local x = G[key]
+            if x and x ~= f and x:IsShown() then
+                local l, r, b, t = x:GetLeft(), x:GetRight(), x:GetBottom(), x:GetTop()
+                if type(l) == "number" and type(r) == "number" and type(b) == "number" and type(t) == "number" and l < (W + w) / 2 and r > (W - w) / 2 then others[#others+1] = {b - H, t - H} end
+            end
+        end
+        table.sort(others, function(a, b) return a[2] > b[2] end)
+        for _, o in ipairs(others) do if y > o[1] and y - h < o[2] then y = o[1] - 6 end end
+        if y - h < -H then y = -176 end
+        f.askY = y
+    end
+    f:ClearAllPoints()
+    f:SetPoint("TOP", UIParent, "TOP", 0, y)
+end
 function G.shareAsk()
     if not (db and db.ui and db.ui.shareAsk) then return nil end
     local f = G.shareFrame
@@ -1180,6 +1213,7 @@ function G.shareAsk()
     end
     pcall(G.lookPanel, f, f.bg)
     pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    G.askPlace(f, f:IsShown())
     f:Show()
     return f
 end
@@ -1252,6 +1286,7 @@ function G.setupDraw()
     pcall(G.tourDraw)
     pcall(G.lookPanel, f, f.bg)
     for _, b in ipairs(f.buttons) do pcall(G.skin, b) end
+    G.askPlace(f, f:IsShown())
     f:Show()
     return f
 end
@@ -1382,6 +1417,7 @@ function G.foldOffer(force)
     f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Profiles brings them back")
     pcall(G.lookPanel, f, f.bg)
     pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    G.askPlace(f, f:IsShown())
     f:Show()
     return f
 end
@@ -1442,16 +1478,18 @@ function G.publishGuildSetup()
     return "Your setup is now the guild setup. New members are offered it first"
 end
 
+-- 0.253.0: a practice character wears your own settings, so their backups are kept with your records, not with that character's.
+function G.ownRecords() return G.practice and G.practice.real.db or db end
 -- Backups of settings: once a day at login, ten kept. G.backupPick is the one Restore uses.
 function G.settingsBackupTick()
     if not (db and db.ui and G.featureOn("setupbackups")) then return false end
-    return ns.backupSettings(db, time(), 20 * 3600)
+    return ns.backupSettings(G.ownRecords(), time(), 20 * 3600)
 end
 
 function G.restoreSettingsBackup()
-    local list = db.settingsBackups or {}
+    local list = G.ownRecords().settingsBackups or {}
     local i = math.max(1, math.min(G.backupPick or 1, #list))
-    local at = ns.restoreSettings(db, i, time())
+    local at = ns.restoreSettings(G.ownRecords(), i, time())
     G.backupPick = 1
     if G.drawTrackers then G.drawTrackers() end
     refresh(); G.apply()
@@ -1519,8 +1557,9 @@ function G.playSound(name)
     if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
 end
 
-function G.dndToggle()
-    if tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil then db.ui.dndUntil = nil; return "Alerts are back on." end
+-- want: "on" or "off" from the command, which says which one. Anything else switches.
+function G.dndToggle(want)
+    if want == "off" or want ~= "on" and tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil then db.ui.dndUntil = nil; return "Alerts are back on." end
     db.ui.dndUntil = time() + 3600
     return "Do not disturb: every alert is muted for one hour."
 end
@@ -1624,6 +1663,24 @@ function G.helpLines(key)
 end
 
 -- /bl test: sample alerts and screens for each feature, with made-up data that is never saved or sent.
+-- 0.253.0: a sample that stands among your saved records for a while. back takes it out again: after that many seconds,
+-- before the same sample stands a second time, and at log out, so it never stays in the saved records.
+function G.sampleStands(key, seconds, back)
+    G.samplesUp = G.samplesUp or {}
+    G.samplesUp[key] = back
+    C_Timer.After(seconds, function() if G.samplesUp[key] == back then G.sampleBack(key) end end)
+end
+function G.sampleBack(key)
+    local back = G.samplesUp and G.samplesUp[key]
+    if not back then return false end
+    G.samplesUp[key] = nil
+    pcall(back)
+    return true
+end
+function G.samplesBack()
+    for key in pairs(ns.copyTable(G.samplesUp or {})) do G.sampleBack(key) end
+    pcall(G.wrSampleEnd)
+end
 function G.runTest(word)
     word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if word == "" then
@@ -2366,27 +2423,12 @@ function G.undoSettle()
 end
 
 -- 0.253.0: you reload or log out. What Undo held back is let go, and what the guild has not heard yet is kept for the
--- next login. A sample ends, so its made-up lines are not saved.
+-- next login.
 function G.leaveNow()
-    pcall(G.sampleOver)
     pcall(G.undoSettle)
     local run = db and ns.runs(db).active
     if run then run.out = time() end
     if courier and not G.practice then courier.leave() end
-end
--- A sample that stands in your saved data says how to take it out again: after its time, or when you leave before that.
-function G.sampleEnds(seconds, fn)
-    local done
-    local function off() if not done then done = true; fn() end end
-    G.sampleOff = G.sampleOff or {}
-    table.insert(G.sampleOff, 1, off)   -- the last one started ends first
-    G.sampleOff[20] = nil
-    C_Timer.After(seconds, off)
-end
-function G.sampleOver()
-    local off = G.sampleOff or {}
-    G.sampleOff = nil
-    for _, fn in ipairs(off) do pcall(fn) end
 end
 
 function G.undoShow()
@@ -2456,7 +2498,13 @@ function G.onSystemLine(text)
     local t = G.myTourney(true)
     local m = G.openMatch(t)
     if m and ((ns.sameName(m.a, winner) and ns.sameName(m.b, loser)) or (ns.sameName(m.b, winner) and ns.sameName(m.a, loser))) then
-        G.alert("tourney", ("%s beat %s. Confirm with Won: %s on Duel Grounds"):format(winner, loser, winner), {subject = m.id})
+        -- 0.253.0: in a best of 3 the first win does not decide the match.
+        local key, by = t.id .. m.id .. m.a .. m.b, ns.sameName(m.a, winner) and m.a or m.b
+        G.cupWins = G.cupWins or {}
+        local wins = G.cupWins[key] or {}
+        G.cupWins[key] = wins
+        wins[by] = (wins[by] or 0) + 1
+        G.alert("tourney", (t.bestOf == 3 and wins[by] < 2 and "%s beat %s. Best of 3: 2 wins decide the match" or "%s beat %s. Confirm with Won: %s on Duel Grounds"):format(winner, loser, winner), {subject = m.id})
     end
 end
 
@@ -3281,10 +3329,10 @@ function G.myRecordModern(r, mine, bd)
     rows[#rows+1] = ""
     if G.featureOn("pacts") then
         rows[#rows+1] = "Blood Pact:"
-        for _, l in ipairs(G.pactLines()) do rows[#rows+1] = "• " .. safeText(l) end
+        for i, l in ipairs(G.pactLines()) do rows[#rows+1] = (i == 1 and "• " or "  ") .. safeText(l) end
         local board = G.pactBoardLines(5)
         if #board > 0 then rows[#rows+1] = "  Pact board, longest unbroken first" end
-        for _, l in ipairs(board) do rows[#rows+1] = "• " .. safeText(l) end
+        for _, l in ipairs(board) do rows[#rows+1] = "    • " .. safeText(l) end
         rows[#rows+1] = "  Breaking one waits 7 days. Earns Souls and Unbroken. Never Favor."
         rows[#rows+1] = ""
     end
@@ -3302,7 +3350,7 @@ function G.myRecordFoot()
     local function put(x, px, py) x:ClearAllPoints(); x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, py) end
     put(box.label, 0, 12); put(box, 58, 8)
     put(view.saveDay, 156, 5); put(view.clearDay, 280, 5); put(G.pactButton, 404, 5)
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -6)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -6)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
 end
 
@@ -3799,6 +3847,8 @@ function G.goBack()
     -- In a handbook section, Back returns to the handbook's contents first.
     if G.nav and G.nav.view == "handbook" and (G.hbIndex or 0) ~= 0 then G.hbIndex = 0; refresh(); return end
     local last = table.remove(G.history)
+    -- 0.253.0: the place you are at is no way back. Pressing Back did nothing then.
+    while last and G.nav and last.view == G.nav.view and last.tab == G.nav.tab do last = table.remove(G.history) end
     if not last then last = {tab = G.nav and G.nav.tab ~= "settings" and G.nav.tab or "home"} end
     if last.view then G.nav = {tab = last.tab, view = last.view} else G.nav = {tab = last.tab} end
     activeView = G.nav.view
@@ -4493,7 +4543,7 @@ function G.settingsFit()
                 if p.x:GetObjectType() ~= "Button" or p.x.udlSwitch and p.x.udlSwitch.on or p.w <= 30 then plain = false else most = math.max(most, G.wordsWidth(p.x) + 12) end
             end
             local n = #parts
-            local span = math.max(n == 1 and parts[1].x.udlNarrow and 130 or n <= 2 and col or (n == 3 or lead > 4 and (math.floor((col - 4) / 2) + 4) * n - 4 <= room - 8 - lead) and (math.floor((col - 4) / 2) + 4) * n - 4 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
+            local span = math.max(n == 1 and parts[1].x.udlNarrow and (tonumber(parts[1].x.udlNarrow) or 130) or n <= 2 and col or (n == 3 or lead > 4 and (math.floor((col - 4) / 2) + 4) * n - 4 <= room - 8 - lead) and (math.floor((col - 4) / 2) + 4) * n - 4 or room - 8 - math.max(from + shift, lead), n * most + (n - 1) * 4)
             if plain and span <= room - 8 - lead then
                 table.sort(parts, function(a, b) return a.px < b.px end)
                 evenAt, evenW = room - 8 - span, math.floor((span - (n - 1) * 4) / n)
@@ -4701,13 +4751,13 @@ function G.buildFoundationSettings(ui)
     G.settingButton(ps, 428, 130, "Reset to the start", function() print("|cffbb9a6eBlack Ledger:|r " .. G.resetSetup()) end)
     local _, pb = G.settingRow("Settings backups")
     G.settingButton(pb, 274, 60, "Older", function()
-        local n = #(db.settingsBackups or {})
+        local n = #(G.ownRecords().settingsBackups or {})
         G.backupPick = n > 0 and (G.backupPick or 1) % n + 1 or 1
     end)
     G.settingButton(pb, 338, 120, "Restore settings", function() local ok, msg = pcall(G.restoreSettingsBackup); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
-    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(db, time()); G.backupPick = 1 end)
+    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(G.ownRecords(), time()); G.backupPick = 1 end)
     G.settingRefresh[#G.settingRefresh+1] = function()
-        local list = db.settingsBackups or {}
+        local list = G.ownRecords().settingsBackups or {}
         local b = list[math.max(1, math.min(G.backupPick or 1, #list))]
         G.settingLabels[pb]:SetText(b and ("Settings backups: %d. Restore picks %s"):format(#list, date("%d %b %H:%M", b.at)) or "Settings backups: none yet")
     end
@@ -4749,7 +4799,7 @@ function G.tryAlert(key)
 end
 
 function G.resetAlerts()
-    if G.featureOn("setupbackups") then ns.backupSettings(db, time()) end
+    if G.featureOn("setupbackups") then ns.backupSettings(G.ownRecords(), time()) end
     ns.resetAlert(db.ui)
     if G.alertMenu and G.alertMenu:IsShown() then G.alertMenuDraw() end
     return "Every alert has its first look again." .. (G.featureOn("setupbackups") and " Settings, Profiles brings yours back." or "")
@@ -4869,6 +4919,7 @@ end
 
 -- /bl alert and a few letters of its name: opens that alert's choices.
 function G.alertCmd(rest)
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end   -- 0.253.0: it said the Alert center is open with the window closed
     local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if want == "reset" then return G.resetAlerts() end
     if want ~= "" then
@@ -4956,13 +5007,19 @@ function G.saveShared()
     local account = G.account()
     if not (account.shared and db and db.ui) then return end
     account.ui = type(account.ui) == "table" and account.ui or {}
-    for _, key in ipairs(G.SHARED_KEYS) do account.ui[key] = db.ui[key] end
+    -- 0.253.0: a choice put back to the first one is stored as nothing, so it is noted for the other characters.
+    account.unset = {}
+    for _, key in ipairs(G.SHARED_KEYS) do
+        account.ui[key] = db.ui[key]
+        if db.ui[key] == nil then account.unset[key] = true end
+    end
 end
 
 function G.loadShared()
     local account = G.account()
     if not (account.shared and type(account.ui) == "table" and db and db.ui) then return end
-    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil then db.ui[key] = account.ui[key] end end
+    local unset = type(account.unset) == "table" and account.unset or {}
+    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil or unset[key] then db.ui[key] = account.ui[key] end end
 end
 
 -- Hide in combat, open on login, event reminders and big alerts.
@@ -4994,7 +5051,7 @@ end
 
 function G.loginCheck()
     G.applyGuildLock()
-    if not (db and db.ui and db.ui.openOnLogin) or frame:IsShown() then return end
+    if not (db and db.ui and db.ui.openOnLogin) or G.guildGone or frame:IsShown() then return end
     local total = 0
     for _, n in pairs(G.badgeCounts()) do total = total + n end
     if total > 0 then
@@ -5070,6 +5127,8 @@ function G.tourBar()
 end
 
 function G.tourDraw()
+    -- 0.253.0: switched off in Settings, a tour that is running or offered ends.
+    if G.tour and not G.featureOn("tour") then G.tour = nil end
     local t = G.tour
     -- One thing at a time: the offer waits until the setup window is closed.
     if not t or t.offer and G.setupFrame and G.setupFrame:IsShown() then if G.ezBar then G.ezBar:Hide() end return end
@@ -5266,7 +5325,7 @@ function G.ezCheckLines(out)
     out[#out+1] = not AtlasLoot and "  AtlasLoot: not installed. Oaths show no boss loot."
         or G.can.atlas == "shared" and "  AtlasLoot: installed and its loot lists are readable."
         or G.can.atlas == "closed" and "  AtlasLoot: installed, but its loot lists are not readable here. Oaths show no boss loot."
-        or "  AtlasLoot: installed. Point at an Oath that names a boss on the Bone Tree, then check again."
+        or "  AtlasLoot: installed. Point at an Oath that names a boss in Plan my Path, then check again."
     out[#out+1] = G.can.auctionator == "made" and "  Auctionator: the shopping list was made there."
         or not Auctionator and "  Auctionator: not installed. /bl shop lists the items in chat."
         or G.can.auctionator == "closed" and "  Auctionator: installed, but it did not take the list. /bl shop lists the items in chat."
@@ -5276,7 +5335,7 @@ function G.ezCheckLines(out)
 end
 
 function G.ezTick()
-    if not (db and db.ui and me) then return end
+    if not (db and db.ui and me) or G.guildGone then return end
     local now = time()
     if (G.ezTickAt or 0) > now - 5 then return end
     G.ezTickAt = now
@@ -5298,6 +5357,7 @@ function G.ezTick()
     pcall(G.tourOffer)
     if (G.rankReadyAt or 0) < now - 60 then G.rankReadyAt = now; pcall(G.rankReadyTick) end
     if G.tour and not frame:IsShown() and not G.tour.offer then G.tourEnd(false) end
+    if G.tour and not G.featureOn("tour") then G.tourDraw() end
 end
 
 function G.ezCmd(word, rest)
@@ -5982,6 +6042,7 @@ function G.applyGuildLock()
     end
     -- 0.253.0: the trackers go with it, and come back with the guild.
     if changed and G.drawTrackers then pcall(G.drawTrackers) end
+    if changed then pcall(G.piecesDraw) end
 end
 
 -- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.
@@ -6271,13 +6332,14 @@ function G.fitProblems(key)
     local floor = view and body.GetBottom and body:GetBottom()
     if not floor then return nil end
     local edge = body.GetRight and body:GetRight()
-    local buttons, found = {}, {}
+    local buttons, found, own = {}, {}, {}   -- own: the words a button wears
     local function rect(w)
         local l, r, b, t = w.GetLeft and w:GetLeft(), w.GetRight and w:GetRight(), w.GetBottom and w:GetBottom(), w.GetTop and w:GetTop()
-        -- 0.246.0: centered words are as wide as they read, not as wide as the room they stand in.
-        if l and r and w.udlCentered and w.GetStringWidth then
+        -- 0.253.0: words at the left of a wide room are as wide as they read, not as wide as that room.
+        if l and r and w.udlLeftWords then
             local wide = tonumber((w:GetStringWidth())) or 0
-            if wide > 0 and wide < r - l then l, r = (l + r - wide) / 2, (l + r + wide) / 2 end
+            if wide <= 0 then wide = #tostring(w:GetText() or "") * 6 end
+            if wide > 0 and wide < r - l then r = l + wide end
         end
         if l and r and b and t then return l, r, b, t end
     end
@@ -6293,7 +6355,11 @@ function G.fitProblems(key)
             end
         end
     end
-    walk(view, 0, function(x) if x.helpName then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t, x.helpName} end end end)
+    walk(view, 0, function(x)
+        local name = x.helpName or x.square and x.label and x.label:GetText()   -- 0.253.0: the small dark buttons too
+        if x.square and x.label then own[x.label] = true end
+        if name then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t, name} end end
+    end)
     for i, a in ipairs(buttons) do
         for j = i + 1, #buttons do
             local c = buttons[j]
@@ -6309,7 +6375,7 @@ function G.fitProblems(key)
         local name = tostring(text or (x.GetText and x:GetText()) or kind):sub(1, 30)
         if b < floor - 2 then found[#found+1] = name .. " runs past the bottom"; return end
         if edge and r > edge + 2 then found[#found+1] = name .. " runs past the right edge"; return end
-        if x.helpName then return end
+        if x.helpName or x.square or own[x] then return end
         for _, a in ipairs(buttons) do
             if l < a[2] - 1 and r > a[1] + 1 and b < a[4] - 1 and t > a[3] + 1 then found[#found+1] = name .. " sits over a button"; return end
         end
@@ -6736,7 +6802,7 @@ function G.formIntro(text, area)
     local view = area:GetParent() or text.parent
     if type(view) ~= "table" then return end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(26 + math.ceil(h) + 8))
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(26 + math.ceil(h) + 8))
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
 end
 
@@ -6745,7 +6811,7 @@ function G.formButton(b, content, x, y, labelW, width, n)
     b.udlWide = b.udlWide or b:GetWidth() or 100
     local w = math.min(b.udlWide, width - labelW)
     if n then
-        local each = math.floor((width - labelW - (n - 1) * 8) / n)
+        local each = (width - labelW - (n - 1) * 8) / n
         w = each >= G.wordsWidth(b) + 12 and each or width - labelW
     end
     if x > labelW and x + w > width then x, y = labelW, y + 26 end
@@ -6833,7 +6899,7 @@ function G.rowSecond(r, s, pad)
     b:SetText(s.text)
     b:SetSize(w, 15)
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + 2), -2)
+    b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + 2), (r.beside or 0) - 3)
     b:Show()
     return w + 6
 end
@@ -6845,7 +6911,7 @@ end
 function G.footColumns(W, n)
     local gap = 4
     n = n or math.max(3, math.min(12, math.floor((W + gap) / (68 + gap))))
-    return n, math.floor((W - gap * (n - 1)) / n), gap
+    return n, (W - gap * (n - 1)) / n, gap   -- 0.253.0: not rounded, so the last column ends where the screen does
 end
 function G.wordsWidth(x)
     local fs = x.udlLabel and x or x.GetFontString and x:GetFontString()

@@ -88,7 +88,7 @@ ns.DEED_STATE_ROLE = {["Open"] = "warn", ["Revision asked"] = "bad", ["Rejected"
 ns.DEED_NEXT = {["Open"] = "Capture proof, then send it", ["Proof taken"] = "Send your evidence",
     ["Sent"] = "Inner Council has it", ["Revision asked"] = "Inner Council asks for more: read the answer below",
     ["Rejected"] = "Inner Council refused it: read the answer below", ["Verified"] = "Verified. Favor waits on Inner Council",
-    ["Favor authorized"] = "Done. The Favor is authorized", ["Closed"] = "Finish the row below on the Bone Tree first"}
+    ["Favor authorized"] = "Done. The Favor is authorized", ["Closed"] = "Finish the row below on your Path first"}
 
 -- gateOpen: false when the deed's Bone Tree row is not open yet (G.gateFor), nil when not known.
 function ns.deedState(db, id, gateOpen)

@@ -369,8 +369,10 @@ end
 function G.calModern(cellW, gap, padX, gridBottom, week)
     local cv = views.calendar
     -- The month's name in the size of the buttons beside it.
-    G.calHeading.udlCentered = true
+    G.calHeading.udlLeftWords = true
     if UDLFontNormal then G.calHeading:SetFontObject(UDLFontNormal) end
+    -- 0.253.0: on the middle of those buttons.
+    G.calHeading:ClearAllPoints(); G.calHeading:SetPoint("TOPLEFT", cv, "TOPLEFT", 0, -3); G.calHeading:SetPoint("TOPRIGHT", cv, "TOPRIGHT", 0, -3)
     if not cv.mGrid then
         for _, name in ipairs({"mGrid", "mDay"}) do
             local b = CreateFrame("Frame", nil, cv)
@@ -434,6 +436,7 @@ function G.postModern()
         v.mBack.edge = ns.skinBox(v, v.mBack, "BACKGROUND", 2, "Edge"):Section()
         v.mKind = small(v, 10, 0, "Kind")
         v.mHost = small(v, 10, 0, "Your name shows as the host")
+        if v.mHost.SetJustifyH then v.mHost:SetJustifyH("LEFT") end
     end
     local C = ns.MODERN_COLORS
     local b = v.mBack
@@ -754,7 +757,7 @@ function G.refreshNotices()
     if area then
         -- Nothing stands under the page, so its panel reaches the foot.
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.guildnotices, "TOPLEFT", 3, -26)
+        area:SetPoint("TOPLEFT", views.guildnotices, "TOPLEFT", 0, -26)
         area:SetPoint("BOTTOMRIGHT", views.guildnotices, "BOTTOMRIGHT", -26, own and 4 or 48)
         G.pageBack(views.guildnotices, area)
     end
@@ -774,7 +777,7 @@ function G.refreshNotices()
     local box = _G.UDLBlackLedgerNoticeInputScroll
     if box then
         local high = math.max(14, tonumber((G.postNoticeHelp:GetStringHeight())) or 14)
-        box:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 3, -(high + 10))
+        box:SetPoint("TOPLEFT", views.postnotice, "TOPLEFT", 1, -(high + 10))
     end
 end
 
@@ -1103,7 +1106,7 @@ function G.refreshHandbook()
     G.hbNext:SetShown(inSection and G.hbIndex < #list)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, inSection and -54 or -26)
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, inSection and -54 or -26)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     if G.hbIndex == 0 then
         -- The guides in one card and the sections in another. A check is a section already read.
@@ -1182,8 +1185,8 @@ function G.hbShape()
     end
     local H = 34
     bar:ClearAllPoints()
-    bar:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
-    bar:SetPoint("TOPRIGHT", view, "TOPRIGHT", -31, 0)
+    bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
+    bar:SetPoint("TOPRIGHT", view, "TOPRIGHT", -32, 0)
     bar:SetHeight(H)
     local p, d = ns.MODERN_COLORS.panel, ns.MODERN_COLORS.divider
     bar.fill:Fit(G.lookNow().card); bar.edge:Fit(G.lookNow().card)
@@ -1218,7 +1221,7 @@ function G.hbShape()
     local top = H + 6
     if named then top = H + 12 + math.max(16, math.ceil(tonumber((G.hbHeading:GetStringHeight())) or 16)) end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -top)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 4)
     G.hbReadEdge()
 end
@@ -1229,7 +1232,7 @@ function G.hbReadEdge()
         local b = r.second
         if b and b:IsShown() and r.rowKind == "check" then
             b:ClearAllPoints()
-            b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -9, -2)
+            b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -10, (r.beside or 0) - 3)
         end
     end
 end
@@ -1242,7 +1245,7 @@ function G.refreshHandbookPage(page)
     G.hbNext:SetShown(false)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -54)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     G.hbHeading:SetText(safeText(page.name))
     G.hbDetails(safeText(page.text), nil, true)
@@ -1390,7 +1393,7 @@ function G.pollsModern(list, p, council, area)
     end
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, bottom)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, bottom)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
         -- Six long answers may take the whole screen. Then the list is not shown.
         local room = viewH - foot + bottom >= 24
@@ -1488,7 +1491,7 @@ function G.refreshStandings()
     G.standHeading:SetText("")
     local area = _G.UDLBlackLedgerStandingsScroll
     local top = G.standGoalBar(board.goal)
-    if area then area:SetPoint("TOPLEFT", views.standings, "TOPLEFT", 3, top) end
+    if area then area:SetPoint("TOPLEFT", views.standings, "TOPLEFT", 0, top) end
     local rows = {
         "Run of the week:",
         board.run and ("  %s in %s with %s (%d newer member%s along)"):format(safeText(board.run.by), safeText(board.run.place),
@@ -1574,7 +1577,7 @@ function G.dailyModern(st)
     for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
     local width = tonumber(view:GetWidth()) or 0
     if width < 300 then width = 552 end
-    local left, right = 4, 33   -- the cards' own edges on the page
+    local left, right = 0, 32   -- the cards' own edges on the page
     -- Today, its bar and the count.
     G.dailyHeading:SetText("Today")
     m.count:ClearAllPoints(); m.count:SetPoint("TOPRIGHT", view, "TOPRIGHT", -right, -3)
@@ -1616,7 +1619,7 @@ function G.dailyModern(st)
     for _, x in ipairs({who, why, button}) do x.udlFit, x.udlFitSet, x.udlLift = nil, nil, nil; x:ClearAllPoints() end
     who:SetSize(whoW, 20); who:SetPoint("BOTTOMLEFT", m.box, "BOTTOMLEFT", pad + 2, foot)
     why:SetSize(math.max(60, boxW - pad - buttonW - 10 - whyX), 20); why:SetPoint("BOTTOMLEFT", m.box, "BOTTOMLEFT", whyX, foot)
-    button:SetWidth(buttonW); button:SetPoint("LEFT", why, "RIGHT", 10, 0)
+    button:SetSize(buttonW, 22); button:SetPoint("LEFT", why, "RIGHT", 10, 0)
     m.head:ClearAllPoints(); m.head:SetPoint("TOPLEFT", m.box, "TOPLEFT", pad, -6)
     m.hint:SetText("Thanks show on their Daily tasks and count on the Leaderboard")
     m.hint:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
@@ -1625,9 +1628,9 @@ function G.dailyModern(st)
     m.hint:SetWidth(math.max(1, room))
     m.hint:SetShown(G.modernWide(m.hint) <= room)   -- large text: the heading alone
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 3 + boxH)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 3 + boxH)
     -- The page: the tasks, then the thanks that came in.
-    local lines, at = {"The same for every member, new at midnight UTC:"}, {}
+    local lines, at = {("The same for every member, new in %s:"):format(G.spanText(86400 - time() % 86400))}, {}
     for _, task in ipairs(st.tasks) do
         local line = task.text .. (task.goal and ("  (" .. task.progress .. " of " .. task.goal .. ")") or "")
         lines[#lines+1] = (task.done and "[x] " or "[ ] ") .. line
@@ -1960,7 +1963,7 @@ function G.refreshGuide()
     G.guideAllButton:SetText(G.guideAll and "Fold all" or "Open all")
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -54)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     G.hbHeading:SetText(G.guideKind == "pve" and "Dungeon guide" or "PvP guide")
     local text, go = G.guideText()
@@ -1975,7 +1978,7 @@ function G.gameSend(kind, fields)
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.buildGame(me, kind, fields, G.serverNow())
     local k, r = ns.receiveGame(db, ns.decode(json), me, roster, G.serverNow(), me)
-    assert(k and k ~= "game-none", r or "Not saved")
+    assert(k and k ~= "game-none", r or "Not saved. Try again in a moment.")
     courier.broadcast(json)
     pcall(G.onGameHeard, k, r, true)
     return k, r
@@ -2566,7 +2569,8 @@ function G.premadeSend(kind, t)
     local now = G.serverNow()
     local json = ns.buildPremade(kind, me, t, now)
     local k, why = ns.receivePremade(db, json, ns.decode(json), me, roster, now)
-    assert(k and k ~= "premade-old", why or "Not saved")
+    assert(k ~= "premade-old", "You just posted a sign-up")   -- 0.253.0: a second click showed the sign-up's inner number
+    assert(k, why or "Not saved. Try again in a moment.")
     courier.broadcast(json)
     if G.nav and G.nav.view == "lfg" then pcall(refresh) end
     return k
@@ -2653,14 +2657,14 @@ function G.welcomeRows(lines)
     lines[#lines+1] = type(mentor) == "string" and mentor ~= "" and ("Your Mentor: " .. safeText(mentor) .. ".")
         or ("Your Mentor: named when you plan your Path." .. (#knights > 0 and (" Knights online now: " .. table.concat(knights, ", ") .. ".") or " Any Knight will help until then."))
     local oaths = ns.firstOaths(3)
-    if #oaths > 0 then lines[#lines+1] = "Your first three Oaths as an Initiate: " .. safeText(table.concat(oaths, ", ")) .. "." end
+    if #oaths > 0 then lines[#lines+1] = "Your first three quests as an Initiate: " .. safeText(table.concat(oaths, ", ")) .. "." end
     lines[#lines+1] = ""
 end
 
 function G.welcomeAlert(force)
     if not (db and (force or (myRank() == "Recruit" and not db.welcomeTold and G.featureOn("welcome")))) then return end
     db.welcomeTold = true
-    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: a short tour, your Mentor and your first three Oaths", {force = force})
+    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: a short tour, your Mentor and your first three quests", {force = force})
     return true
 end
 
@@ -2718,6 +2722,7 @@ function G.muCmd(word, rest)
         return n == 0 and "No guildmate with the Black Ledger is online to ask" or ("Asked %d guildmate%s for what you missed"):format(n, n == 1 and "" or "s")
     end
     local sub, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    sub = sub:lower()
     if sub == "invite" then return G.premadeInvite() end
     if sub == "cancel" then local p = assert(G.premadeMine(), "You lead no sign-up"); G.premadeSend("cancel", {id = p.id}); return "Sign-up cancelled" end
     if sub == "join" or sub == "leave" then
@@ -3176,6 +3181,8 @@ end
 -- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
 function G.callToArms()
     assert(courier, "Not ready yet. Try again in a moment.")
+    -- 0.253.0: a call made inside waited, and rang when its caller came out again.
+    assert(G.practice or not G.holdGuild(), "Guild messages wait in here, so nobody would hear you. Call outside")
     assert(time() - (G.lastCall or 0) >= 60, "You called the guild less than a minute ago")
     G.lastCall = time()
     local pos = G.gm and G.gm.myPosition()
@@ -3293,6 +3300,19 @@ end
 
 function G.closePopups(except)
     for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu, G.memberMenu}) do if f and f ~= except then f:Hide() end end
+end
+
+-- 0.253.0: what a screen opened leaves with it: its menus, its list of choices and the copy box. They stayed over the next
+-- screen, and a list of choices stayed after the window closed. Boxes with a life of their own (key other than pick) stay.
+function G.leavePlace()
+    G.closePopups()
+    if G.exportPop then G.exportPop:Hide() end
+    if G.boxHide then G.boxHide("pick") end
+end
+function G.placeChanged()
+    local at = G.nav and (tostring(G.nav.tab) .. "/" .. tostring(G.nav.view)) or ""
+    if G.placeNow and G.placeNow ~= at then G.leavePlace() end
+    G.placeNow = at
 end
 
 function G.dateLabel(text)
@@ -3594,7 +3614,7 @@ function G.recruitModernTop(count, council)
         top = -(math.max(14, tonumber(line.GetStringHeight and line:GetStringHeight()) or 14) + 7)
     end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, top)
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, council and 40 or 4)
     area.udlLift = nil
 end
@@ -3607,7 +3627,7 @@ function G.refreshRecruit(rank)
     G.recruitRefLabel:SetShown(council)
     UDLBlackLedgerRecruitReference:SetShown(council)
     G.recruitModernTop(#lines, council)
-    local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 4)
+    local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 6)
     G.recruitContent:SetWidth(width)
     -- 0.157.0: the Interested tab takes the place of the ads.
     if G.recruitTabs() then
@@ -3719,7 +3739,7 @@ function G.drawHomeTiles(parent, rowsTop)
     end
     -- Five or six tiles sit three to a row.
     local cols = width < 520 and 2 or (#shown > 4 and 3 or 4)
-    local tileW = math.floor((width - (cols - 1) * 8) / cols)
+    local tileW = (width - (cols - 1) * 8) / cols
     local rowsUsed = 0
     for i, t in ipairs(shown) do
         local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
@@ -3994,6 +4014,8 @@ end
 
 function refreshRoster()
     if G.practice then return end
+    -- 0.253.0: another guild's roster is never read, so its members never land in the news or the Roster Book.
+    if G.guildState() == "locked" then roster, G.duplicates, G.rosterRead = {}, {}, 0 return end
     local duplicates
     local ok, r, d = pcall(ns.readRoster, me)
     roster, duplicates = ok and r or {}, ok and d or {}
@@ -4002,7 +4024,7 @@ function refreshRoster()
     G.addSelf(roster)
     if db then
         -- 0.228.0: a roster the game has not filled yet is not compared, so the first full one never reads as everyone joining.
-        local ch = G.rosterRead > 0 and ns.rosterChanges(db, roster, time()) or {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
+        local ch = G.rosterRead > 0 and G.guildOK() and ns.rosterChanges(db, roster, time()) or {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
         local function cls(name) local m = roster[name]; return m and (m.classFile or m.class) or nil end
         local function shown(name) local m = roster[name]; return m and m.display or name end
         for _, name in ipairs(ch.joined) do
@@ -4828,6 +4850,8 @@ function G.sermonStart(title, text, names)
     for i, l in ipairs(lines) do s.lines[i] = {who = cast[l.part], text = l.text, emote = l.emote} end
     local mine = {}
     for i, l in ipairs(s.lines) do if ns.sameName(l.who, me) then mine[#mine+1] = {n = i, emote = l.emote, text = l.text} end end
+    -- 0.253.0: the Sermon you still lead ends for its readers first.
+    if db.sermon and db.sermon.lead then G.sermonCue(0, true) end
     db.sermon = {id = s.id, by = ns.shortName(me), title = s.title, total = #s.lines, done = 0, cast = cast, mine = mine, at = time(), lead = s.lines}
     for _, name in ipairs(cast) do if not ns.sameName(name, me) then courier.post(ns.buildSermonPart(me, s, name), {[name] = true}, "Sermon part") end end
     G.onSermon("sermon", db.sermon)
@@ -4970,6 +4994,7 @@ function G.talkAdd(name, how, class, level)
     assert(G.talkOn(), "Only recruiters keep the Interested list")
     name = ns.shortName(ns.adTrim(name))
     assert(name ~= "" and not name:find("%s"), "Write the player's name first")
+    assert(not name:find("[%d%p]"), "A player's name has letters only")
     assert(not G.inGuild(name), name .. " is already in the guild")
     local old = G.talkGet(name)
     assert(not old, old and name .. " is already on the list: " .. old.status or "")
@@ -5670,10 +5695,9 @@ function G.formWars(council)
 end
 function G.formDuels(org)
     local now, w = G.formNow.duels, G.dgOrgWidgets
-    local mine, any = G.myTourney(true), G.myTourney(false)
-    local signing, joined = any and any.state == "Sign-ups", false
-    for _, f in ipairs(signing and any.fighters or {}) do joined = joined or ns.sameName(type(f) == "table" and f.name or f, me) end
-    G.dgJoin:SetShown(signing and not joined or false); G.dgQuit:SetShown(joined)
+    local mine = G.myTourney(true)
+    -- 0.253.0: each looks for its own tournament, so a newer one never hides the sign-up of another.
+    G.dgJoin:SetShown(G.cupOpen(false) ~= nil); G.dgQuit:SetShown(G.cupOpen(true) ~= nil)
     G.dgCancel:SetShown(org and now ~= nil)
     if not org then return end
     local match = G.openMatch(mine)
@@ -5689,7 +5713,7 @@ function G.formBands()
     local w, list, mine = G.wbWidgets, ns.openWarbands(db), ns.warbandOf(db, me)
     for i = 2, 6 do w[i]:SetShown(mine == nil) end
     w[7]:SetShown(#list > 1); w[8]:SetShown(mine == nil and #list > 0)
-    w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil)
+    w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil or ns.warbandWaits(db, me) ~= nil)
 end
 -- The week's three grounds, one list after the other.
 function G.groundsPress(got)

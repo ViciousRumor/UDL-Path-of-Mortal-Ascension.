@@ -37,9 +37,17 @@ function G.gearRowsNow(key)
     return ns.gearRows(key, db.ui, G.TRACKERS or {}, G.shapeTrackersShown())
 end
 
+-- 0.253.0: a switch Inner Council turned off for the guild is not flipped behind the member's back. True when it was refused.
+function G.guildOffSaid(key)
+    if not ns.guildOff(key) then return false end
+    status:SetText((ns.FEATURE_BY[key] and ns.FEATURE_BY[key].name or key) .. " is turned off by Inner Council.")
+    return true
+end
+
 -- One gear row is selected: flip what it names.
 function G.gearFlip(row)
     if row.kind == "feature" then
+        if G.guildOffSaid(row.key) then return row.name end
         ns.setFeature(db.ui, row.key, not ns.featureOn(db.ui, row.key))
         G.saveShared()
     elseif row.kind == "tracker" then
@@ -286,23 +294,23 @@ function G.headerFit()
     for _, b in ipairs(G.groupTabs) do if b:IsShown() then left[#left+1] = b end end
     if G.mainButton:IsShown() then left[#left+1] = G.mainButton end
     local tools = G.pin:IsShown()
-    -- The title's line, from the right. Help is in the title bar.
+    -- The title's line, from the right. Help is in the title bar. 0.253.0: on the middle of the title's letters.
     local x = 0
-    if G.gear:IsShown() then at(G.gear, "TOPRIGHT", -x, 3); G.gear:SetSize(20, 20); x = x + 24 end
-    if G.toolsToggle:IsShown() then at(G.toolsToggle, "TOPRIGHT", -x, 3, 66, 20); x = x + 70 end
+    if G.gear:IsShown() then at(G.gear, "TOPRIGHT", -x, 0); G.gear:SetSize(20, 20); x = x + 24 end
+    if G.toolsToggle:IsShown() then at(G.toolsToggle, "TOPRIGHT", -x, 0, 66, 20); x = x + 70 end
     local float = G.nav and G.floatButton(G.nav.view)   -- 0.243.0
-    if float then at(float, "TOPRIGHT", -x, 3); x = x + float:GetWidth() + 4 end
+    if float then at(float, "TOPRIGHT", -x, 0); x = x + float:GetWidth() + 4 end
     local function space() return (type(W) == "number" and W > 0 and W or 999) - x - 6 - (G.headerTitle.GetStringWidth and tonumber((G.headerTitle:GetStringWidth())) or 0) end
     local room = space()
     -- "Claimed Grounds: War fronts" is "War fronts" in a small window.
     local short = tostring(G.headerTitle:GetText() or ""):match(": (.+)$")
     if room < 66 and short then G.headerTitle:SetText(short); room = space() end
     G.back:SetText(room >= 66 and "< Back" or "<")
-    at(G.back, "TOPRIGHT", -x, 3, room >= 66 and 58 or 24, 20)
+    at(G.back, "TOPRIGHT", -x, 0, room >= 66 and 58 or 24, 20)
     -- The main button alone stands beside Back where there is room.
     local used = x + G.back:GetWidth() + 4
     if #left == 1 and left[1] == G.mainButton and not tools and room - 66 >= G.mainButton:GetWidth() then
-        at(G.mainButton, "TOPRIGHT", -x - 62, 3, nil, 20)
+        at(G.mainButton, "TOPRIGHT", -x - 62, 0, nil, 20)
         left = {}
         used = used + G.mainButton:GetWidth() + 4
     elseif G.mainButton:IsShown() then G.mainButton:SetHeight(22) end
@@ -425,6 +433,7 @@ end
 -- A switch, a tracker or an alert found by search flips where it is found.
 function G.searchFlip(it)
     if it.kind == "Switch" then
+        if G.guildOffSaid(it.key) then return it.key end
         ns.setFeature(db.ui, it.key, not ns.featureOn(db.ui, it.key))
         G.saveShared()
     elseif it.kind == "Tracker" then

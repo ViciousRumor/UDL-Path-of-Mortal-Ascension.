@@ -74,7 +74,7 @@ function G.readinessModern(result, rank, extra)
     local bw = b.open:IsShown() and (G.modernWide(b.open:GetFontString() or b.small) + 28) or 0
     if bw > 0 then bw = math.max(bw, 130) end
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", view, "TOPLEFT", 4, 0)
+    b:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
     b:SetPoint("RIGHT", view, "RIGHT", -32, 0)
     local room = math.max(60, (tonumber(view:GetWidth()) or 520) - 32 - 40 - (bw > 0 and bw + 16 or 8))
     b.small:ClearAllPoints(); b.small:SetPoint("TOPLEFT", b, "TOPLEFT", 40, -7); b.small:SetWidth(room)
@@ -87,7 +87,7 @@ function G.readinessModern(result, rank, extra)
     local c = G.lookCard(view, 1)
     c.at:ClearAllPoints(); c.at:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0); c.at:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
     c.edge:SetColor(C.border[1], C.border[2], C.border[3], 1)
-    area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -(h + 8))
+    area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(h + 8))
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 4)   -- no buttons stand under it
     local soft = ("|cff%02x%02x%02x"):format(C.muted[1] * 255, C.muted[2] * 255, C.muted[3] * 255)
     local rows, at = {"Requirements:"}, {}
@@ -201,6 +201,9 @@ function describeEpic(row, framework)
     elseif epic.review then
         local okR, r = pcall(ns.decode, epic.review)
         if okR then lines[#lines+1] = "\nInner Council decision: " .. safeText(r.status) .. " - " .. safeText(r.review.notes) end
+    end
+    if row.own and epic.petition and not (epic.judgment and ns.jsonPart(epic.judgment, "packet") == ns.minify(epic.petition)) then
+        lines[#lines+1] = "\nYour final offering is sent. Inner Council judges it."
     end
     return table.concat(lines, "\n")
 end
@@ -398,6 +401,7 @@ function G.captureProof(questId, source)
     if G.trackerMenu then G.trackerMenu:Hide() end
     G.proofHiding = true
     if G.drawTrackers then G.drawTrackers() end
+    G.piecesDraw()
     C_Timer.After(0.3, function()
         local p = G.proof
         if not (p and p.mode == "stamp") then return end
@@ -419,6 +423,7 @@ function G.proofDone(ok)
     p.until_ = time() + 30
     G.proofHiding = nil
     if p.shown.frame then frame:Show() end
+    G.piecesDraw()
     if G.drawTrackers then G.drawTrackers() end
     if ok then
         print("|cffbb9a6eBlack Ledger:|r proof saved as " .. p.rec.file .. ". Upload it from your Screenshots folder and post it in the proof channel in Discord.")
@@ -1420,7 +1425,7 @@ function G.drawPlanTiles()
             if progress then
                 local lit = onPath[id]
                 local sent = db.sentPetitions and db.sentPetitions[id]
-                local waits = oath and lit and not verified[id] and not ns.treeEvidenceOpen(id, verified)
+                local waits = oath and lit and not verified[id] and not G.gateFor(id)
                 local key = verified[id] and "verified" or not lit and "off" or waits and "locked" or sent and "sent" or "path"
                 tile(id, key, verified[id] and "Verified by Inner Council." or lit and "On your Path. Click to open it in the Quest journal." or "Not on your Path.",
                     {index = i, lit = lit, workLocked = waits})
@@ -1665,7 +1670,7 @@ function G.drawPlanTreeFull()
                 if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
                 -- Oaths in a locked row are dimmed further, under a key.
                 n.rowLocked = n.treeOath and not progress and not rowOpen and not lit or false
-                n.workLocked = n.treeOath and progress and lit and not verifiedSet[id] and not (ns.treeEvidenceOpen(id, verifiedSet)) or false
+                n.workLocked = n.treeOath and progress and lit and not verifiedSet[id] and not G.gateFor(id) or false
                 n.locked = n.rowLocked or n.workLocked
                 n.icon:SetAlpha(n.rowLocked and .3 or lit and 1 or .55)
                 if lit then n.favor:SetTextColor(ns.hue("good", .55, .85, .6)) else n.favor:SetTextColor(.6, .6, .6) end -- green: this Favor counts toward Oath Favor
@@ -2002,7 +2007,7 @@ function G.pathListDraw(path)
         end
     end
     area:ClearAllPoints()
-    area:SetPoint("TOPLEFT", views.path, "TOPLEFT", 3, -top)
+    area:SetPoint("TOPLEFT", views.path, "TOPLEFT", 0, -top)
     area:SetPoint("BOTTOMRIGHT", views.path, "BOTTOMRIGHT", -26, 38)
     local m = ns.MODERN_COLORS.muted
     local soft = ("|cff%02x%02x%02x"):format(m[1] * 255, m[2] * 255, m[3] * 255)
@@ -2015,7 +2020,7 @@ function G.pathListDraw(path)
         local kind = q and (q.category == "Elective" and "Sworn Oath" or q.category) or nil
         local line = safeText(q and q.name or id) .. (kind and ("  " .. soft .. safeText(kind) .. (q.activity and (", " .. safeText(q.activity)) or "") .. "|r") or "")
         rows[#rows + 1] = (ok and "[x] " or "[ ] ") .. line
-        at[line] = {i, tostring(q and q.favor or 0) .. " Favor"}
+        at[line] = {i, ns.questFavor(id, path.picks) .. " Favor"}   -- 0.253.0: what it gives on this Path
         if ok then done = done + 1 end
     end
     G.pathList(table.concat(rows, "\n"), function(text, seg)
@@ -2235,7 +2240,7 @@ function refreshFavor()
         G.favorModern(false)
         local area = _G.UDLBlackLedgerFavorScroll
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 3, -26)
+        area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 0, -26)
         area:SetPoint("BOTTOMRIGHT", views.favor, "BOTTOMRIGHT", -26, 48)
         favorDetails("Your Favor appears here once Inner Council approves your Path.")
         return
@@ -2266,7 +2271,7 @@ function G.epicModern(row, epic, mentorMode, squireMode, count)
             L.head:Hide(); L.note:Hide(); L.rule:Hide()
             G.lookCardsHide(view, 1)
             area:ClearAllPoints()
-            area:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
+            area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -26)
             area:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -26, -170)
         end
         return false
@@ -2366,7 +2371,7 @@ function G.pageBack(view, area)
     local b = view.pageBack
     if not b then
         b = CreateFrame("Frame", nil, view)
-        b:SetPoint("TOPLEFT", area, "TOPLEFT", -3, 3)
+        b:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 3)   -- 0.253.0: the page itself begins on the left line
         b:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 26, -3)
         if b.SetFrameLevel and view.GetFrameLevel then b:SetFrameLevel(view:GetFrameLevel()) end
         b.fill = ns.skinBox(b, b, "BACKGROUND", 1, "Fill"):Section()
@@ -2467,6 +2472,8 @@ function refreshMyCampaign()
         local okT, t = pcall(ns.decode, deed.testimony or "")
         if okT and t.outcome then lines[#lines+1] = "Testimony (" .. safeText(t.reviewer) .. "): " .. safeText(t.outcome) .. ", " .. safeText(t.observations) end
         if deed.status then lines[#lines+1] = "Status: " .. safeText(deed.status) .. (deed.credit and ", Favor authorized" or "") end
+        local okJ, j = pcall(ns.decode, deed.judgment or "")
+        if deed.status and okJ and type(j.review) == "table" and j.review.notes then lines[#lines+1] = "Inner Council: " .. safeText(j.review.notes) end
     end
     lines[#lines+1] = "Your evidence goes to Inner Council and the appointed Knight."
     myCampaignHeading:SetText(row and ("Your campaign quest" .. G.ofCount(myCampaignIndex, #rows)) or "Grand Campaigns")
@@ -2533,9 +2540,11 @@ end
 
 -- Your last drill and who attended, from the Calendar's attendance.
 function G.lastDrill()
-    local best
+    local best, now = nil, G.realmNow()
     for _, e in pairs(db.events or {}) do
-        if e.kind == "Drill" and ns.sameName(e.organizer, me) and (not best or tostring(e.startsAt or "") > tostring(best.startsAt or "")) then best = e end
+        -- 0.253.0: not one to come, nor one that was cancelled.
+        local held = not e.cancelled and (tostring(e.startsAt or "") <= now or (db.attendance or {})[e.id] ~= nil)
+        if held and e.kind == "Drill" and ns.sameName(e.organizer, me) and (not best or tostring(e.startsAt or "") > tostring(best.startsAt or "")) then best = e end
     end
     if not best then return nil, {} end
     local who = {}
@@ -3025,6 +3034,7 @@ end
 
 -- custom: {title = function(i, n), help = function(i, n)} for text that is not a Discord post.
 function G.showExport(i, custom)
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end   -- 0.253.0: the box stands in the window. /bl setup copy showed nothing with it closed
     G.exportPart, G.exportCustom = i, custom
     G.restoreButton:Hide()
     if G.useSetupButton then G.useSetupButton:Hide() end
@@ -3077,7 +3087,7 @@ function myCampaignRow() return deedRowsWhere(function(d) return ns.sameName(d.c
 function G.journeyText(stage, rank)
     if stage == 1 then return "Tier 1 of 3: you walk with the guild. Inner Council admits Recruits as Initiates." end
     local fav = db.path and ns.favorSummary(db)
-    local favor = (fav and fav.target) and (" - %d / %d Favor"):format(fav.total, fav.target.total) or " - plan your Path under Plan my Path"
+    local favor = (fav and fav.target) and (" - %d / %d Favor"):format(fav.total + (fav.target.epic > 0 and db.epicCredit and fav.target.epic or 0), fav.target.total) or " - plan your Path under Plan my Path"
     if stage == 2 then return "Tier 2 of 3: Initiate" .. favor .. " - at least 30 days of service, then Squire." end
     if stage == 3 then return "Tier 3 of 3: Squire" .. favor .. " - at least three months, your Epic Quest and your Mentor, then Knighthood." end
     return "The Path is walked: " .. tostring(rank) .. ". Lead others along it."
@@ -3324,7 +3334,7 @@ function G.answerText(id)
     local st = G.deedStateOf(id)
     local j = id and db.judgments and db.judgments[id]
     local credit = id and db.credits and db.credits[id]
-    local rows = {(G.featureOn("deedstates") and (ns.deedChip(st) .. " ") or "") .. "Next: " .. ns.DEED_NEXT[st]}
+    local rows = {(G.featureOn("deedstates") and (ns.deedChip(st) .. " ") or "") .. "Next: " .. (st == "Closed" and select(2, G.gateFor(id)) or ns.DEED_NEXT[st])}
     if j then
         rows[#rows+1] = "Answer: " .. safeText(j.status) .. (j.reference and (" - " .. safeText(j.reference)) or "")
         if j.notes and j.notes ~= "" then rows[#rows+1] = safeText(j.notes) end
@@ -3376,7 +3386,7 @@ function G.modernDeedLay()
     local up, edge = 42, -26
     local function span(area, parent, top, bottom, point)
         if not area then return end
-        area:SetPoint("TOPLEFT", parent, "TOPLEFT", 3, top)
+        area:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
         area:SetPoint("BOTTOMRIGHT", parent, point or "BOTTOMRIGHT", -26, bottom)
     end
     span(_G.UDLBlackLedgerEvidenceInputScroll, ev, -52, -138 + up, "TOPRIGHT")

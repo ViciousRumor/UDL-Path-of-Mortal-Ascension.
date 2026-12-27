@@ -124,6 +124,7 @@ end
 -- 232 Vouched roles ---------------------------------------------------------------------------------------------
 ns.VOUCH_ROLES = {tank = "tank", heal = "heal"}
 ns.VOUCH_NEED = 2
+ns.VOUCH_MOST = 300           -- vouches kept of one member
 ns.addFeature({key = "vouches", name = "Vouched roles", line = "Two guildmates who finished a dungeon with you can vouch you can tank or heal it", group = "Guild"})
 -- The dungeons this character finished with a member: its own run list, a boss down, the member in the group.
 function ns.ranWith(db, name)
@@ -153,6 +154,14 @@ ns.addPveRecord("udl.vouch", {feature = "vouches", keep = 90 * DAY, heard = "peo
     local old = all[key][slot][pid]
     if old and old.at >= r.at then return key, "known" end
     all[key][slot][pid] = {name = ctx.who, at = r.at, off = r.on ~= true or nil}
+    local rows = {}
+    for who, slots in pairs(all) do for s, by in pairs(slots) do
+        if by[pid] then rows[#rows+1] = {at = by[pid].at, key = who .. "|" .. s, drop = function()
+            by[pid] = nil
+            if not next(by) then slots[s] = nil; if not next(slots) then all[who] = nil end end
+        end} end
+    end end
+    ns.newestStay(rows, ns.VOUCH_MOST)
     return key, r.on == true and "vouch" or "vouch-back"
 end})
 -- Each role and place a member is vouched for, with how many vouch.

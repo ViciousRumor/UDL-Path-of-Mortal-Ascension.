@@ -81,6 +81,7 @@ ns.PVE_MOST = {
     ["udl.raid-help"] = {part = "helpers", under = "", most = 200}, ["udl.raid-reserve"] = {part = "reserves", under = "", most = 400},
     ["udl.resist-mine"] = {part = "resisttold", under = "who", most = 200}, ["udl.boss-deaths"] = {part = "bossdeaths", under = "who", hide = true, most = 400},
     ["udl.buddy-ask"] = {part = "pupils", who = true, most = 200},
+    ["udl.quest-help"] = {part = "helpasks", who = true, most = 50}, ["udl.day-ready"] = {part = "dayready", under = "", most = 100},
 }
 function ns.pveTrim(db, schema, who)
     local def, rows, me = ns.PVE_MOST[schema], {}, ns.lowName(who)
