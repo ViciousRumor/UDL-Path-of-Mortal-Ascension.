@@ -64,6 +64,7 @@ local function mendList(c)
     end
 end
 
+local PURSE = {held = true, earned = true, spent = true, untold = true}
 function ns.journalUndo(changes)
     for _, c in ipairs(changes) do
         local t, same = c.t, true
@@ -76,7 +77,12 @@ function ns.journalUndo(changes)
             mendList(c)
         else
             -- Only the keys this action changed, and only while they still hold what it wrote.
-            for k, v in next, c.after do if c.before[k] ~= v and t[k] == v then t[k] = c.before[k] end end
+            -- 0.253.0: a purse is a sum. Souls earned since stay, and the stake taken back returns all the same.
+            local purse = tonumber(c.before.held) and tonumber(c.before.spent)
+            for k, v in next, c.after do
+                if c.before[k] ~= v and t[k] == v then t[k] = c.before[k]
+                elseif purse and PURSE[k] and c.before[k] ~= v and tonumber(t[k]) then t[k] = t[k] + (tonumber(c.before[k]) or 0) - v end
+            end
             for k, v in next, c.before do if c.after[k] == nil and t[k] == nil then t[k] = v end end
         end
     end

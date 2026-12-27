@@ -2800,11 +2800,16 @@ end
 function G.capMatch(names)
     if not G.capOn() or G.capPaid then return nil end
     G.capPaid = true
+    -- 0.253.0: a reload on the final scoreboard forgets capPaid, and the same match paid again.
+    local b, now, first = ns.capBook(db), G.serverNow(), not G.capAsked
+    local was = b.match
+    b.match, G.capAsked = {zone = G.zoneName(), at = now}, true
+    if first and not G.practice and type(was) == "table" and was.zone == b.match.zone and math.abs(now - (tonumber(was.at) or 0)) < ns.CAP_SAME then return nil end
     local who, left = ns.capBonus(db, (G.capMe()), names or G.groupGuildmates(), G.today(), G.serverNow())
     if not who then return nil end
     local souls = ns.pveNum(db, "capsouls")
-    G.addSouls(souls)
-    G.alert("capbonus", ("You are capped and helped %s: %d bonus Souls. %d more today"):format(who, souls, left))
+    local got = G.addSouls(souls) or 0
+    G.alert("capbonus", ("You are capped and helped %s%s. %d more today"):format(who, got > 0 and ": " .. ns.plural(got, "bonus Soul") or "", left))
     return who
 end
 -- Rows for the tracker and the screen: {text, color, id, button}.
