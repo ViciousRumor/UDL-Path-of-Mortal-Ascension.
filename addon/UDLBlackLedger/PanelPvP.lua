@@ -6729,6 +6729,8 @@ function G.practiceCalls()
     if not P then return false, "Practice is off. Type /bl practice first." end
     if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
     if not G.leadOn() then return false, "Leader calls are off in Settings, Feature switches." end
+    -- 0.264.0: said in words. Before, this walk stopped with a Lua error inside a dungeon.
+    if G.leadClosed() then return false, "Leader calls work in the open world only. Leave the dungeon first." end
     if P.callWho ~= P.as.name then P.callWho, P.callStep = P.as.name, 0 end
     P.callStep = (P.callStep or 0) % #ns.PRACTICE_CALLS + 1
     local step, mate, b, line = ns.PRACTICE_CALLS[P.callStep], ns.practiceMate(P.as.name), G.leadBook(), nil

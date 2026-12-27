@@ -179,7 +179,16 @@ ns.PRACTICE_TOLD_MAX = 4    -- 0.261.0: alerts listed under one record: what tha
 local GOT = {["udl.call"] = {"Call to Arms", "zone"}, ["udl.call-answer"] = {"Call to Arms answer", "to"}, ["udl.war-event"] = {"World PvP report", "enemy"},
     ["udl.premade"] = {"Warband sign-up", "bg"}, ["udl.bounty"] = {"Bounty", "target"}, ["udl.poll"] = {"Poll", "question"},
     ["udl.guild-goal"] = {"Guild goal", "kind"}, ["udl.event"] = {"Event", "title"}, ["udl.hello"] = {"Hello", "addon"}, ["udl.lfg"] = {"Looking for group", "kind"},
-    ["udl.bond"] = {"Bond", "kind"}, ["udl.kos"] = {"Kill on Sight", "enemy"}, ["udl.run"] = {"Run", "place"}, ["udl.ascension-plan"] = {"Path", "rank"}}
+    ["udl.bond"] = {"Bond", "kind"}, ["udl.kos"] = {"Kill on Sight", "enemy"}, ["udl.run"] = {"Run", "place"}, ["udl.ascension-plan"] = {"Path", "rank"},
+    -- 0.264.0: records whose own word is not the name a member knows.
+    ["udl.bonerite"] = {"Bone Deck", "kind"}, ["udl.bonegame"] = {"Guild games", "kind"}, ["udl.bl-seen"] = {"Black List sighting", "enemy"},
+    ["udl.kos-mine"] = {"Your own Kill on Sight", "enemy"}, ["udl.rite"] = {"Blooding rite", "kind"}, ["udl.ghost"] = {"Ghost run", "place"},
+    ["udl.ghostclear"] = {"Ghost run best time", "place"}, ["udl.bringme"] = {"Bring me there", "place"}, ["udl.fillin"] = {"Raid fill-in", "kind"},
+    ["udl.lastword"] = {"The last word", "enemy"}, ["udl.bloodmoon"] = {"Blood Moon", "kind"}, ["udl.warcamp"] = {"War Camp", "kind"},
+    ["udl.warfront"] = {"War front", "zone"}, ["udl.ferry"] = {"Asking to join", "to"}, ["udl.rise"] = {"Rise together", "kind"},
+    ["udl.strike"] = {"Strike together", "kind"}, ["udl.pvp-cards"] = {"PvP cards", "kind"}, ["udl.keys"] = {"Keys and attunements", "kind"},
+    ["udl.gank"] = {"Attack report", "enemy"}, ["udl.soul"] = {"Souls", "kind"}, ["udl.week-stats"] = {"Week totals", "kind"},
+    ["udl.catchup"] = {"Catch-up", "kind"}, ["udl.catchup-ask"] = {"Catch-up ask", "kind"}, ["udl.questlog"] = {"Quest log", "kind"}}
 local GOT_DETAIL = {"zone", "bg", "title", "place", "boss", "dungeon", "target", "enemy", "question", "name", "character", "to", "kind", "id"}
 -- "Call to Arms: Tanaris"
 function ns.practiceGotLine(kind, record)
