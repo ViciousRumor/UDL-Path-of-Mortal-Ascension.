@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.259.0
+- **A line never says the guild is told while your message still waits.** It says when you leave, or after the fight.
+- Changed lines: cancel an event, place a bounty, who may place bounties, Kill on Sight rule and strikes taken off.
+- Also: War Camp, boss card, boss mark, poll, guild goal, answer to a question and who may recruit.
+- Telling your keys to the guild says Not told while messages are held. Before, it said they were told.
+
 ## 0.258.0
 - **Settings, What it reads is exact now.** Only the words changed, not what the addon reads.
 - New under It reads: professions, reputation, lockouts, the calendar, your place on the map and your gear.

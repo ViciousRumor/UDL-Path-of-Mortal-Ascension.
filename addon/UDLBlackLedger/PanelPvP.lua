@@ -3748,7 +3748,7 @@ function G.markBoss()
     for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
     if next(group) then courier.post(json, group, "Boss mark") end
     refresh()
-    return boss .. (needed and " counts again in " or " is not needed in ") .. place .. ". The guild is told."
+    return boss .. (needed and " counts again in " or " is not needed in ") .. place .. ". " .. G.toldGuild() .. "."
 end
 
 -- The dungeon the group is forming for: named in a group member's looking for group note.
@@ -3878,7 +3878,7 @@ function G.campPlan(text)
     local t = {id = ns.shortName(me) .. "-" .. now, at = now + mins * 60, pieces = pieces,
         place = r and (r.zone ~= "" and ("the rally point, " .. r.zone) or "the rally point") or G.zoneName(), map = r and r.map or map, x = r and r.x or x, y = r and r.y or y}
     G.campSend("plan", t)
-    return ("War Camp planned at %s, in %d min, with %s. The guild is told"):format(t.place, mins, ns.plural(#pieces, "piece"))
+    return ("War Camp planned at %s, in %d min, with %s. %s"):format(t.place, mins, ns.plural(#pieces, "piece"), G.toldGuild())
 end
 
 function G.campToggle(piece)
@@ -4800,8 +4800,7 @@ function G.setBountyRule(open)
     ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
-    return open and "Recruits, Initiates and Squires may now place bounties. The guild is told."
-        or "Only Knights and Inner Council may place bounties now. The guild is told."
+    return (open and "Recruits, Initiates and Squires may now place bounties. " or "Only Knights and Inner Council may place bounties now. ") .. G.toldGuild() .. "."
 end
 
 -- 0.142.0: automatic Kill on Sight, guild strikes and the automatic bounty (Strikes.lua) ------------------------------
@@ -4999,7 +4998,7 @@ function G.clearStrikes(text)
     G.kosName:SetText("")
     pcall(G.mkRepaint)
     refresh()
-    return "<" .. guild .. "> is back to 0 strikes. The guild is told."
+    return "<" .. guild .. "> is back to 0 strikes. " .. G.toldGuild() .. "."
 end
 
 -- The Armory link in the copy box.
@@ -5018,7 +5017,7 @@ end
 
 function G.kosRuleTry(hand)
     local ok, why = pcall(G.setKosRule, hand)
-    status:SetText(ok and "The guild is told." or safeText((tostring(why):gsub("^.-:%d+: ", ""))))
+    status:SetText(ok and (G.toldGuild() .. ".") or safeText((tostring(why):gsub("^.-:%d+: ", ""))))
 end
 
 -- Settings: your own colors and Armory region, and the guild's rule, which Inner Council sets.
