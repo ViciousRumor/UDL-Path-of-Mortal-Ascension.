@@ -88,8 +88,11 @@ function G.mdClear(run)
     if run.mdFell or not run.mdSaw then return end
     return G.mdAward("fell", run, run.place .. " cleared with no deaths", nil, G.mdChain() and "The Unbroken Chain pays for it" or nil)
 end
+-- 0.255.0 (Decide 226): what Rise again says follows the numbers that are set.
+function G.mdSay() if db then return ns.riseAgainSay(db) end end
 function G.mdTick()
     if not (db and db.ui and me) then return end
+    pcall(G.mdSay)
     pcall(G.ztWatch)
     local run = ns.runs(db).active
     if G.practice or not (run and run.kind == "party" and G.mdOn("medals") and G.instanceKind() == "party") then return end
@@ -295,6 +298,7 @@ end
 function G.practiceRiseAgain()
     local P, step, n = G.practiceStep("rise", ns.PRACTICE_RISEAGAIN, G.mdOn("riseagain"), "Rise again")
     if not P then return false, step end
+    pcall(G.mdSay)
     local run, line = ns.runs(db).active, nil
     if step ~= "wipe" and not (run and P.riseRun) then P.steps.rise.n = 0; return false, "The practice raid is gone. Type /bl practice riseagain to start again." end
     local function pull(secs, won)

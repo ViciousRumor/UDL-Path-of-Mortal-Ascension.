@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.255.0"] = "A group kill counts once on a ground, tournaments can be cancelled, and a kill before a withdrawal still pays",
     ["0.254.0"] = "Seals can be withdrawn, verified quests carry over, and Souls that found the day full wait",
     ["0.253.0"] = "Checked at every rank: bounties, seals and screens that follow your guild rank",
     ["0.252.0"] = "Inner Council sets how raid points work, and a tie for an item is rolled again",
@@ -352,6 +353,7 @@ ns.BUTTON_HELP = {
     ["1 loss out"] = "Chooses if one lost match or two puts a member out.", ["2 losses out"] = "Chooses if one lost match or two puts a member out.", ["Best of 1"] = "Chooses how many rounds decide a match.",
     ["Won"] = "Records who won this match.", ["New tournament"] = "Starts a duel tournament. Knights and up.",
     ["Start"] = "Starts it.", ["duels|Start"] = "Closes the sign-ups and draws the bracket. It needs 4 fighters.",
+    ["Cancel tournament"] = "Calls the tournament off. It has no winner. Its organizer or Inner Council. Asks first.",
     ["Send drill note"] = "Sends a note to everyone who attended your last drill.",
     ["Against"] = "Chooses who you want to duel.", ["Looking for a duel"] = "Tells the guild you want a practice duel.",
     ["Sign up"] = "Signs you up.", ["Sign out"] = "Takes your name off.",

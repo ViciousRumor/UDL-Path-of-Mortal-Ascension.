@@ -2254,6 +2254,7 @@ G.lfgKind = action(views.lfg, 0, 150, "For: Anything", function()
     local at = 4
     for i, k in ipairs(ns.LFG_KINDS) do if k == db.ui.lfgKind then at = i end end
     db.ui.lfgKind = ns.LFG_KINDS[at % #ns.LFG_KINDS + 1]
+    G.lfgForAt = time()   -- 0.255.0 (Decide 227): on the list, the guild is told again. G.lfgForTick sends it
     refresh()
 end)
 G.lfgNote = CreateFrame("EditBox", "UDLBlackLedgerLfgNote", views.lfg, "InputBoxTemplate")
@@ -2910,6 +2911,7 @@ end)
 G.blPostButton:Hide()
 ns.warHitHook = G.warHit
 ns.memberClass = function(name) local m = roster[ns.shortName(tostring(name or ""))]; return m and m.class end
+ns.kosRoster = function() return roster end   -- 0.255.0: Kill on Sight never lists a guildmate (Strikes.lua)
 function G.warReceived(kind, reason)
     if kind == "war-sealed" and courier then
         courier.broadcast(reason)
@@ -3374,6 +3376,9 @@ action(views.duels, 114, 130, "Looking for a duel", function()
     return "Online guildmates see you want a duel for 30 minutes."
 end)
 G.dgCancel = action(views.duels, 396, 90, "Close form", function() G.formEnd("duels"); refresh(); return "" end)
+-- 0.255.0 (owner, Decide 221): on the organizer's line, where New tournament stands while they run none.
+G.dgOff = action(views.duels, 134, 130, "Cancel tournament", function() return G.cupCancelPress() end, 30)
+G.dgOff:Hide()
 G.dgJoin = action(views.duels, 248, 70, "Sign up", function()
     local t = assert(G.cupOpen(false), "No tournament is taking sign-ups")
     G.tourneySend(ns.buildTourneyMove(me, t.id, "join")); return "You are signed up for " .. t.name .. "."
@@ -3539,6 +3544,15 @@ function G.warReceived(kind, reason)
         G.cupTold = G.cupTold or {}
         if again and courier and G.guildOK() and (G.cupTold[t.id] or 0) < time() - 10 then G.cupTold[t.id] = time(); courier.broadcast(again) end
         if t then
+            -- 0.255.0: a cancelled tournament is told once to its fighters and its organizer.
+            if t.state == "Cancelled" and not G.announced["off" .. t.id] then
+                G.announced["off" .. t.id] = true
+                local mine = ns.sameName(t.organizer, me)
+                for _, f in ipairs(t.fighters) do mine = mine or ns.sameName(f, me) end
+                if mine and not ns.sameName(t.cancelledBy or "", me) then
+                    G.alert("tourney", ("%s was cancelled%s. It has no winner"):format(t.name, (t.cancelledBy or "") ~= "" and (" by " .. t.cancelledBy) or ""), {subject = t.id .. "off"})
+                end
+            end
             if t.state == "Done" and t.champion then
                 if ns.sameName(t.champion, me) then G.markEarned(ns.earnMark(db, "champion", time(), t.id)) end
                 local info = ns.seasonInfo(db, ns.season(tonumber(t.at) or time()).n)
@@ -6593,6 +6607,7 @@ end, 32)
 views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kindPress() end)
 views.postevent.cancel = action(views.postevent, 432, 90, "Cancel", function()
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
+    G.placeHeld = nil
     G.closePopups()
     showView("calendar")
 end)
@@ -6613,10 +6628,15 @@ views.postevent.post = action(views.postevent, 308, 120, "Post event", function(
     pcall(G.rpPosted, json)
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
     G.placePick:SetText(G.PLACE_PROMPT)
+    G.placeHeld = nil
     -- The Calendar opens on the new event.
     for i, e in ipairs(G.events()) do if e.id == ns.decode(json).id then G.event = i end end
     G.calLastEvent = nil
     showView("calendar")
+    -- 0.255.0 (Decide 229): inside an instance the event waits, and the line says so.
+    if G.heldInside() then return "The event waits. The guild is told when you leave." end
+    -- The game can hold messages outside an instance too. The event waits then as well.
+    if G.holdGuild() then return "The event waits. The guild is told after the fight." end
     return "Event posted to the guild. Members sign up on the Calendar."
 end)
 

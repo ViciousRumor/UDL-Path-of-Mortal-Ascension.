@@ -354,8 +354,25 @@ function G.lfgSet(on)
     courier.broadcast(ns.buildLfg(me, kind, note, on and ns.LFG_MINUTES or 0))
     db.lfgUntil = on and (time() + ns.LFG_MINUTES * 60) or nil
     db.lfgStay = on and G.featureOn("readystays") and G.groupSize() < 2 and {kind = kind, note = note} or nil
+    db.lfgTold = on and {kind = kind, note = note} or nil   -- 0.255.0: what the guild holds of you
+end
+-- 0.255.0 (Decide 227): For changed while you are on the list. The guild is told again once For has stood still for
+-- five seconds, only when it differs from what the guild holds, and with the time you have left, not a new half hour.
+-- Inside an instance it waits, as the renewal does.
+function G.lfgForTick()
+    local at, now = G.lfgForAt, time()
+    if not at or now - at < 5 or G.practice or not (db and courier and me) then return end
+    local told, kind = db.lfgTold, db.ui.lfgKind or "Anything"
+    if not (db.lfgUntil and db.lfgUntil > now) or told and told.kind == kind then G.lfgForAt = nil return end
+    if G.instanceKind() then return end
+    G.lfgForAt = nil
+    local note = told and told.note or db.lfgStay and db.lfgStay.note or G.lfgNote:GetText()
+    courier.broadcast(ns.buildLfg(me, kind, note, math.ceil((db.lfgUntil - now) / 60)))
+    db.lfgTold = {kind = kind, note = note}
+    if db.lfgStay then db.lfgStay.kind = kind end
 end
 function G.lfgTick()
+    pcall(G.lfgForTick)
     local s, now = db and db.lfgStay, time()
     if not s or G.practice or not (courier and me) or (G.lfgTickAt or 0) > now - 5 then return end
     G.lfgTickAt = now

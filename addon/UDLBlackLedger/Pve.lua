@@ -14,7 +14,7 @@ function ns.headFeatures(head)
 end
 -- The switch each box belongs to, by the box's key. With several, the box stays while one of them is on.
 ns.BOX_SWITCH = {
-    zonerares = "chartworld",
+    zonerares = "chartworld", cupoff = "duels",
     raidrule = "raidloot", raidaddon = "raidloot", reserve = "raidloot", reserves = "raidloot", raidlead = "raidloot", raiditem = "raidloot", raidvote = "raidloot", raidpoints = "raidloot", raidbook = "raidloot",
     raidsize = "raidplan", raidplan = "raidplan", raidjobs = "raidplan", raidnote = "raidplan", raidnight = "raidplan", raidagain = "raidplan", ulday = "raidplan", ulready = "raidplan", ulgroups = "raidplan",
     raidbring = "learnrun", buddyask = "learnrun", learnrun = "learnrun", bossplan = "flaskcalls bossjobs resist", bossresist = "resist", bossjobs = "bossjobs", raidend = "lastpull",
@@ -201,6 +201,10 @@ end
 -- refused, whatever time it names. An edited addon could name an earlier time. The hours are Inner Council's to set.
 ns.addPveSet({key = "lategrace", name = "Late records: hours allowed", line = "A stake, Draft pick or reserve that arrives later than this after closing is refused",
     choices = {6, 12, 24, 48, 72, 168}, default = 24})
+-- 0.255.0 (owner, Decide 218): one answer for the whole guild. Each addon counts a war for itself, so a switch of each
+-- member's own would give two members two different scores and two different winners.
+ns.addPveSet({key = "warbg", name = "Wars: battleground kills", line = "Count battleground kills and deaths for wars and the Black List",
+    choices = {0, 1}, default = 0, names = {[0] = "Off", [1] = "On"}})
 function ns.lateGrace()
     local d = ns.pveDb and ns.pveDb()
     return ns.pveNum(d, "lategrace") * 3600

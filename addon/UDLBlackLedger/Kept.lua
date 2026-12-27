@@ -10,7 +10,7 @@ local function on(kind) return function(r) return kind .. ":" .. low(r.by) .. ":
 -- days: how long it counts. key: what it is about, nil when it is not kept. The newest about one thing wins.
 -- council: only while you are Inner Council. still: is it still worth sending. votes: every seat sends the same record, so the seals do the counting.
 -- A warband counts until a few hours after it starts.
-local function bandOn(db, r, now) local w = ns.warbands(db)[r.id]; return w and w.open and now < math.max(w.startsAt or 0, w.at or 0) + 6 * 3600 end
+local function bandOn(db, r, now) local w = ns.warbands(db)[r.id]; return w and ns.warbandLive(w, now) end   -- 0.255.0: the one number (Warbands.lua)
 -- Leaving is told on after the warband closed too, or who was away would see it open.
 local function bandMoved(db, r, now)
     if r.kind == "join" then return bandOn(db, r, now) end
@@ -68,9 +68,19 @@ ns.KEPT = {
         if r.kind == "warden-ask" then return ns.bonds(db).asks[low(r.by)] ~= nil end
         return true
     end},
-    ["udl.tourney-move"] = {days = 14, key = function(r) return (r.kind == "join" or r.kind == "leave") and "cup:" .. low(r.by) .. ":" .. tostring(r.id) or nil end,
-        still = function(db, r) local t = ns.tourneys(db)[r.id]; return t and t.state == "Sign-ups" end},
+    ["udl.tourney-move"] = {days = 14, key = function(r)
+        if r.kind == "cancel" then return "cupoff:" .. low(r.by) .. ":" .. tostring(r.id) end   -- 0.255.0: told to who was away
+        return (r.kind == "join" or r.kind == "leave") and "cup:" .. low(r.by) .. ":" .. tostring(r.id) or nil
+    end, still = function(db, r)
+        local t = ns.tourneys(db)[r.id]
+        if r.kind == "cancel" then return t and t.state == "Cancelled" end
+        return t and t.state == "Sign-ups"
+    end},
     ["udl.warband"] = {days = 7, key = on("warband"), still = bandOn},
+    -- 0.255.0 (Decide 228): Unfinished business switched off. The empty list is told again to who was away, so it is
+    -- off there too. A list with dungeons on it tells itself and is not kept.
+    ["udl.unfinished"] = {days = 30, key = function(r) return tostring(r.list or "") == "" and "unfinished:" .. low(r.by) or nil end,
+        still = function(db) return not ns.featureOn(db.ui, "unfinished") end},
     ["udl.warband-move"] = {days = 7, key = on("warbandmove"), still = bandMoved},
 }
 
@@ -161,7 +171,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if not def or def.votes then return ns.keptReceive(db, json, sender, me, roster, sealed) end
     local have = book(db, "keptKnown")[key]
     if have then
-        if have.f == print1(json) and r.schema ~= "udl.tourney-move" then return "kept-known", key end
+        -- An empty Unfinished business list heard again still takes off a list shared in between.
+        if have.f == print1(json) and r.schema ~= "udl.tourney-move" and r.schema ~= "udl.unfinished" then return "kept-known", key end
         if tonumber(r.at) and have.at and tonumber(r.at) < have.at and r.auto ~= true then return "kept-known", key end
     end
     local kind, reason = ns.keptReceive(db, json, sender, me, roster, sealed)

@@ -216,7 +216,8 @@ function ns.seasonNoteEvent(db, record, now)
     if record.kind ~= "kill" then return end
     local s = ns.seasonInfo(db, ns.season(now).n)
     s.kills = s.kills + 1
-    if ns.onBlacklist and ns.onBlacklist(db, record.enemy, now) then s.blSlain[ns.shortName(tostring(record.enemy)):lower()] = true end
+    -- 0.255.0 (owner, Decide 218): a Black List name slain in a battleground counts only for a member who counts those.
+    if ns.onBlacklist and ns.onBlacklist(db, record.enemy, now) and not (ns.warBgOut and ns.warBgOut(db, record)) then s.blSlain[ns.shortName(tostring(record.enemy)):lower()] = true end
 end
 
 -- The ceremony: drafted when a season ends, for one seat to edit and post as a Guild Notice.

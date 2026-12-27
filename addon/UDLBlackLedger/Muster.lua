@@ -70,6 +70,30 @@ function ns.premades(db)
     db.premades = type(db.premades) == "table" and db.premades or {}
     return db.premades
 end
+-- 0.255.0 (owner, Decide 224): a sign-up names a battleground the addon knows, so everyone can match it. The names are
+-- the Calendar's battlegrounds (Calendar.lua).
+function ns.premadeGrounds()
+    local out = {}
+    for _, p in ipairs(ns.EVENT_PLACES and ns.EVENT_PLACES.Battleground or {}) do out[#out+1] = p.name end
+    return out
+end
+-- The known name a typed one means: the whole name in any capitals, its first letters when only one starts so, or the
+-- short forms a queue takes (wsg, ab, av). nil for anything else.
+function ns.premadeGround(text)
+    local want = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+    if want == "" then return nil end
+    local found, n = nil, 0
+    for _, name in ipairs(ns.premadeGrounds()) do
+        if name:lower() == want then return name end
+        if name:lower():sub(1, #want) == want then found, n = name, n + 1 end
+    end
+    if n == 1 then return found end
+    if n == 0 and ns.queueGround then
+        local short = ns.queueGround(want)
+        for _, name in ipairs(ns.premadeGrounds()) do if name == short then return name end end
+    end
+    return nil
+end
 -- kind: post {id, bg, start}, join {id}, leave {id}, cancel {id}.
 function ns.buildPremade(kind, me, t, now)
     return '{"schema":"udl.premade","version":1,"kind":' .. ns.quote(kind) .. ',"by":' .. ns.quote(me) .. ',"id":' .. ns.quote(t.id)
@@ -87,7 +111,10 @@ function ns.receivePremade(db, json, record, sender, roster, now)
         if record.id:match("^(.-)%-%d+$") ~= who then return nil, "a premade carries its leader's name" end
         local old = list[record.id]
         if old then return "premade-old", record.id end
-        list[record.id] = {id = record.id, by = who, bg = record.bg, start = start, signed = {[who] = true}, json = ns.minify(json)}
+        -- 0.255.0 (owner, Decide 224): known names only, kept as the addon spells them.
+        local bg = #record.bg <= 40 and ns.premadeGround(record.bg)
+        if not bg then return nil, "not a battleground the addon knows" end
+        list[record.id] = {id = record.id, by = who, bg = bg, start = start, signed = {[who] = true}, json = ns.minify(json)}
         return "premade-post", record.id
     end
     local p = list[record.id]
@@ -178,7 +205,8 @@ function ns.receiveCatchup(db, record, sender, me, roster, now, asked)
         for part in tostring(record.kos or ""):gmatch("[^;]+") do
             local name, by, note, at = part:match("^(.-)~(.-)~(.-)~(%d+)$")
             local m = roster[short(by or "")]
-            if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS then
+            if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS
+                and not ns.kosMate(name, roster) then   -- 0.255.0: never a guildmate
                 g.kos[name] = {by = by, note = note:sub(1, 100), at = tonumber(at)}
                 added = added + 1
             end

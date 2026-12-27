@@ -197,6 +197,8 @@ local function sameEnd(g, r, sender)
     for _, n in ipairs(g.with or {}) do if there[ns.shortName(n):lower()] then return true end end
     return false
 end
+-- 0.255.0 (Decide 225): the guild's list holds this many runs, and one member this many of them once it is full.
+ns.RUNS_KEPT, ns.RUNS_MEMBER = 100, 50
 -- The third value: this run was known, with its end boss down.
 function ns.receiveRun(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
@@ -248,7 +250,19 @@ function ns.receiveRun(db, record, sender, roster, now)
         minutes = minutes, deaths = deaths,
         bosses = bosses, with = with, start = start, seen = now, reporters = {[ns.shortName(sender)] = true}})
     noteRole(db.guildRuns[spot], sender, record.role)
-    while #db.guildRuns > 100 do table.remove(db.guildRuns) end
+    -- 0.255.0 (Decide 225): over the list's size, a member who holds more than half of it loses their own oldest run
+    -- first, so one member cannot push the others out. Under the size nothing goes, whoever holds how many.
+    while #db.guildRuns > ns.RUNS_KEPT do
+        local n, last, drop, most, name = {}, {}, #db.guildRuns, ns.RUNS_MEMBER, ""
+        for i, g in ipairs(db.guildRuns) do
+            local who = ns.shortName(tostring(g.by or "")):lower()
+            n[who], last[who] = (n[who] or 0) + 1, i
+        end
+        for who, c in pairs(n) do
+            if c > most or c == most and c > ns.RUNS_MEMBER and who < name then drop, most, name = last[who], c, who end
+        end
+        table.remove(db.guildRuns, drop)
+    end
     if ns.scribeLine and #bosses > 0 then pcall(ns.scribeLine, db, "run", {with = with}, sender, math.min(now, tonumber(record.start) or now)) end
     return "run", record.place
 end

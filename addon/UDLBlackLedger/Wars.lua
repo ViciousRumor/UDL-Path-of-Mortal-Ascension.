@@ -230,8 +230,14 @@ local function bump(s, member, zone, day)
     if zone and zone ~= "" then s.zones[zone] = (s.zones[zone] or 0) + 1 end
     s.days[day] = (s.days[day] or 0) + 1
 end
+-- 0.255.0 (owner, Decide 218): wars and the Black List count the open world only, as the Hunted ladder does, unless this
+-- member counts battlegrounds too (Settings, Wars). A report from a battleground or an arena carries bg = 1.
+function ns.warBgOut(db, record)
+    return tonumber(record.bg) == 1 and ns.pveNum(db, "warbg") ~= 1
+end
 function ns.warNoteEvent(db, record, sender, now)
     local hits = {}
+    if ns.warBgOut(db, record) then return hits end
     local enemy = short(record.enemy)
     if record.kind == "kill" then
         local bl = ns.onBlacklist(db, enemy, now)
@@ -270,7 +276,8 @@ function ns.receiveWarTag(db, record, sender, roster, now)
     if trim(e.guild) ~= "" then return nil, "the game showed this enemy's guild" end
     if not ns.warOn(db, record.guild) then return nil, "no war on that guild" end
     e.guild = trim(record.guild)
-    return "war-tag", ns.warNoteEvent(db, {kind = "kill", enemy = record.enemy, guild = record.guild, zone = record.zone}, sender, now)
+    -- 0.255.0: a tag is for the kill that was told, so a kill in a battleground stays one.
+    return "war-tag", ns.warNoteEvent(db, {kind = "kill", enemy = record.enemy, guild = record.guild, zone = record.zone, bg = e.lastBg and 1 or nil}, sender, now)
 end
 
 -- Black List sightings reach the guild like a Kill on Sight alert.

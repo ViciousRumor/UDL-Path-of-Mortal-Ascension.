@@ -84,6 +84,29 @@ function ns.risePay(db, place, x, now)
     local held = ns.riseHeld(db, place, x, now)
     return held > 0 and ns.pvePay(db, ns.RISE_PAY, now, plain(place) .. "|" .. plain(x.boss)) > 0 and held or 0
 end
+-- 0.255.0 (Decide 226): the texts say the numbers Inner Council set, not always 3. One sentence for the switch in
+-- Settings, its hover tip, the word list and the Dungeon guide. With the settings as they come it reads as it always did.
+function ns.riseAgainWords(db)
+    local souls, most = ns.pveNum(db, "riseSouls"), ns.pveNum(db, "riseMost")
+    if souls == 0 then return "Each wipe on a boss adds no Souls now. Inner Council set Rise again to 0 Souls" end
+    if souls == 1 then return ("Each wipe on a boss adds a Soul for that boss, %d at most. You get them when it dies"):format(most) end
+    return ("Each wipe on a boss adds %d Souls for that boss, %s at most. You get them when it dies"):format(souls, ns.plural(most, "wipe"))
+end
+-- Writes the sentence where it is read. True when it changed.
+function ns.riseAgainSay(db)
+    local s = ns.riseAgainWords(db)
+    if ns.riseAgainSaid == s then return false end
+    ns.riseAgainSaid = s
+    ns.FEATURE_BY.riseagain.line = s
+    local w = ns.WORD_BY and ns.WORD_BY["rise again"]
+    if w then w[2] = s end
+    for _, sec in ipairs(ns.pveGuide and ns.pveGuide.sections or {}) do
+        for i, line in ipairs(sec.lines or {}) do
+            if type(line) == "string" and line:find("^Rise again: ") then sec.lines[i] = "Rise again: " .. s:sub(1, 1):lower() .. s:sub(2) .. "." end
+        end
+    end
+    return true
+end
 
 -- Zone trophies ----------------------------------------------------------------------------------------------------------------
 local function clean(text) return (tostring(text or ""):gsub("[~|%c]", " "):gsub("^%s+", ""):gsub("%s+$", "")) end

@@ -115,7 +115,21 @@ function ns.groundNoteEvent(db, record, sender, now)
     if not on then return nil end
     local z = ns.groundZone(db, week, zone)
     local before = ns.groundStatus(z, now)
-    if record.kind == "kill" then z.kills = z.kills + 1; z.fighters[short(sender)] = true
+    if record.kind == "kill" then
+        z.fighters[short(sender)] = true
+        -- 0.255.0 (owner, Decide 217): a group is credited together, and each member's addon tells of the same death. It moves
+        -- the ground by one kill, in whatever order the reports come, and everyone who told of it fought there.
+        z.slain = type(z.slain) == "table" and z.slain or {}
+        local enemy, who = short(record.enemy):lower(), short(sender):lower()
+        local last = z.slain[enemy]
+        if last and ns.oneDeath(last.at, last.by, who, now) then
+            last.by[who] = true
+            local with = ns.groundStatus(z, now)
+            return {zone = zone, before = before.status, after = with.status, net = with.net}
+        end
+        for name, s in pairs(z.slain) do if now < s.at or now - s.at > ns.HUNTED_ONE_DEATH then z.slain[name] = nil end end
+        z.slain[enemy] = {at = now, by = {[who] = true}}
+        z.kills = z.kills + 1
     elseif record.kind == "death" then z.deaths = z.deaths + 1 else return nil end
     table.insert(z.log, 1, {t = now, d = record.kind == "kill" and 1 or -1})
     while #z.log > 50 do table.remove(z.log) end

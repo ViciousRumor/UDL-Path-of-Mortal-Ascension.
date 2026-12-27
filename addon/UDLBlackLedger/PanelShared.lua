@@ -1006,7 +1006,7 @@ function G.seenIds(view)
     local ids = {}
     if view == "chronicles" then for _, row in ipairs(chronicleRows()) do ids[#ids+1] = row.key .. "|" .. tostring(row.entry.publishedAt) end
     elseif view == "bounties" then
-        for id, b in pairs(db.bounties or {}) do if b.status == "Open" then ids[#ids+1] = id .. "|" .. tostring(b.claim) end end
+        for id, b in pairs(db.bounties or {}) do if ns.bountyOwed(b) then ids[#ids+1] = id .. "|" .. tostring(b.claim) end end
     elseif view == "mentornotes" then for id in pairs(db.mentorNotes or {}) do ids[#ids+1] = id end
     elseif view == "judgments" then for id, j in pairs(db.judgments or {}) do ids[#ids+1] = id .. "|" .. tostring(j.status) end end
     return ids
@@ -6086,6 +6086,8 @@ function G.holdGuild()
     local inside, kind = IsInInstance()
     return inside and (kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" or kind == "scenario") or false
 end
+-- 0.255.0 (Decide 229, 230): inside an instance a guild message waits until you leave, and the line says so.
+function G.heldInside() return G.instanceKind() ~= nil and G.holdGuild() == true end
 
 function G.trial()
     return (IsTrialAccount and IsTrialAccount()) or (IsVeteranTrialAccount and IsVeteranTrialAccount()) or false

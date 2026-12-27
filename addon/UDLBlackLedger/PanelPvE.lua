@@ -2541,8 +2541,24 @@ function G.onUnfinAsk(a)
     elseif a.kind == "yes" then G.alert("unfinyes", ("%s will come to %s. Invite them"):format(a.by, a.place), {subject = a.by}) end
     G.unDraw()
 end
+-- 0.255.0 (Decide 228): off means nobody sees it. With the switch off, the guild is told once to drop your list.
+-- Inside an instance the message waits, as all guild messages do. Back on, the list is shared again as before.
+function G.unOffTell()
+    if G.unSample or G.practice or not (courier and roster[me]) then return end
+    local b = ns.unfinBook(db)
+    local json = ns.buildUnfinished(me, {}, G.serverNow())
+    local empty = json:gsub('"at":%d+', "")
+    if b.toldKey == nil or b.toldKey == empty then return end   -- the guild holds no list of yours
+    if not G.guildOK() or G.holdGuild() then return end
+    b.toldKey = nil
+    courier.broadcast(json)
+end
 function G.unTickNow()
-    if not G.unOn() or (G.unTickAt or 0) > time() - 10 then return end
+    if not G.unOn() then
+        if db and db.ui and me and type(db.unfinished) == "table" and db.unfinished.toldKey ~= nil then pcall(G.unOffTell) end
+        return
+    end
+    if (G.unTickAt or 0) > time() - 10 then return end
     G.unTickAt = time()
     ns.unfinTrim(db, time(), G.serverNow())
     if G.practice then return end

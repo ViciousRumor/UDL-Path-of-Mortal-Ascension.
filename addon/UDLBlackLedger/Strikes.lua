@@ -41,6 +41,20 @@ local function low(name)
 end
 local function guildLow(name) return (trim(name):gsub("^<", ""):gsub(">$", "")):lower() end
 ns.kosLow, ns.guildLow = low, guildLow
+-- 0.255.0 (owner, Decide 219): a guildmate is never an enemy. The roster is the one a caller hands over, or the one the
+-- panel tells of (ns.kosRoster): the guild as the game shows it today.
+local function mateSet(roster)
+    if type(roster) ~= "table" then roster = ns.kosRoster and ns.kosRoster() end
+    local set = {}
+    if type(roster) == "table" then for member in pairs(roster) do set[low(member)] = member end end
+    return set
+end
+-- The member of that name, as the roster spells it, or nil.
+function ns.kosMate(name, roster)
+    local key = low(name)
+    if key == "" then return nil end
+    return mateSet(roster)[key]
+end
 function ns.kosClock() return GetServerTime and GetServerTime() or time() end
 
 -- The time in a record's own stamp, "2026-12-22T14:03:00.000Z", as seconds.
@@ -397,12 +411,17 @@ function ns.kosSettle(db, now)
     end
     for _, s in pairs(byEnemy) do table.sort(s, function(a, b) if a.at ~= b.at then return a.at > b.at end return low(a.v) < low(b.v) end) end
     local want, madeIds = {}, {}
+    local mates = mateSet()
     for key, e in pairs(book.names) do
         local list, gone = byEnemy[key] or {}, e.del and e.del.at or 0
         local last = list[1]
         local byHand = e.add and e.add.at > gone
         local fresh = last and last.at > gone
-        if byHand then
+        -- 0.255.0 (owner, Decide 219): a name that is a guildmate today is not listed and no bounty stands open on it.
+        -- What was told stays in the book, so Inner Council can still take the name off.
+        local mate = mates[key] ~= nil
+        if mate then fresh = false
+        elseif byHand then
             want[e.name] = {by = e.add.by, note = e.add.note, at = e.add.at, book = true}
         elseif fresh and on("autokos") then
             want[e.name] = {by = last.v, note = ("killed %s in %s"):format(last.v, (last.z or "") ~= "" and last.z or "the open world"), at = last.at, auto = true, book = true}
@@ -417,7 +436,7 @@ function ns.kosSettle(db, now)
                 local _, gold = ns.bountyPledges(b)
                 b.kills, b.gold = n, gold
                 b.souls = souls
-                b.status = n > 0 and on("autobounty") and (fresh or gold > 0) and "Open" or "Resting"
+                b.status = n > 0 and not mate and on("autobounty") and (fresh or gold > 0) and "Open" or "Resting"
                 if n > 0 then
                     b.reason = why
                     b.placedAt, b.updatedAt = ns.timestamp(oldest.at), ns.timestamp(last.at)
@@ -596,6 +615,7 @@ local function allowed(db, f, roster, sender, mine)
     -- A name by hand: what a Knight tells everyone at login needs the rule. In a catch-up it stands, for the rule may
     -- have changed since. So does the word of a member who has left.
     if f.k == "add" then
+        if ns.kosMate(f.e, roster) then return false end   -- 0.255.0: never a guildmate
         if mine then return (ns.kosHandOK(db, rank)) end
         return not m or rank == "Knight" or rank == "Inner Council"
     end
@@ -681,13 +701,16 @@ function ns.receiveKos(db, json, record, sender, me, roster, now)
     return record.schema == "udl.kos-rule" and "kos-rule" or "strike-clear", {guild = f.g, by = ns.shortName(sender), note = f.note, new = got == "new"}
 end
 -- A name added or taken off by hand (udl.kos, WarRecord.lua).
-function ns.kosHand(db, record, sender, rank, now)
+function ns.kosHand(db, record, sender, rank, now, roster)
     local at = tonumber(record.t) or ns.stampTime(record.at) or now
     ns.kosSettle(db, now)
     local name, f, shown = first(record.enemy), nil, false
     if record.add then
         local ok, why = ns.kosHandOK(db, rank)
         if not ok then return nil, why end
+        -- 0.255.0 (owner, Decide 219): refused where it is typed and where it is heard.
+        local mate = ns.kosMate(name, roster)
+        if mate then return nil, ns.shortName(mate) .. " is in the guild. A guildmate cannot go on Kill on Sight" end
         -- The spelling the game showed, when this addon has seen the enemy.
         for known in pairs(ns.guildWar(db).enemies) do if known:lower() == name:lower() then name, shown = known, true; break end end
         f = {k = "add", e = name, by = sender, note = tostring(record.note or ""), at = at}
