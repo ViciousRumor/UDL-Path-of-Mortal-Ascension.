@@ -5984,7 +5984,7 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
     assert(ns.councilReadiness(db, row.name, row.rank).ready, "The list above shows a requirement that is not met yet")
     assert(rankConfirmed, "Read the list above, then select I checked this")
-    local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
+    local mentor = row.rank == "Initiate" and G.knightTyped(rankMentor:GetText()) or nil
     sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
         reference = G.refText(rankReference, row.name)}), row.name, mentor)
     return G.rankSaid(row.name, ns.NEXT_RANK[row.rank])
@@ -6228,7 +6228,7 @@ views.operations.prepare = action(views.operations, 348, 150, "Prepare campaign"
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council prepares campaigns")
     local json = ns.buildOperation({campaign = ns.CAMPAIGNS[newCampaign], start = UDLBlackLedgerOpStart:GetText(), ["end"] = UDLBlackLedgerOpEnd:GetText(),
-        leader = UDLBlackLedgerOpLeader:GetText(), objectives = UDLBlackLedgerOpObjectives:GetText(), reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
+        leader = G.knightTyped(UDLBlackLedgerOpLeader:GetText()), objectives = UDLBlackLedgerOpObjectives:GetText(), reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local everyone = {}
     for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
@@ -6240,7 +6240,7 @@ end)
 views.operations.quest = action(views.operations, 124, 220, "Quest", function()
     campaignQuestIndex = campaignQuestIndex + 1
     local row = opRow()
-    local rank = memberRank(UDLBlackLedgerOpMember:GetText())
+    local rank = memberRank(G.peopleName(UDLBlackLedgerOpMember:GetText()) or "")
     local count = row and (rank == "Initiate" or rank == "Squire") and #ns.campaignQuests(row.op.campaign, rank) or 1
     if campaignQuestIndex > count then campaignQuestIndex = 1 end
     refresh()
@@ -6264,7 +6264,8 @@ views.operations.assign = action(views.operations, 488, 100, "Assign", function(
     assert(myRank() == "Inner Council", "Only Inner Council assigns campaign quests")
     local row = opRow()
     assert(row, "Choose a campaign")
-    local member = (UDLBlackLedgerOpMember:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
+    -- 0.253.0: the name as the roster writes it, or the assignment never reaches the member.
+    local member = G.peopleName(UDLBlackLedgerOpMember:GetText()) or ""
     local rank = memberRank(member)
     assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
     local questId = ns.campaignQuests(row.op.campaign, rank)[campaignQuestIndex]

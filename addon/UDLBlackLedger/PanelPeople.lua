@@ -95,6 +95,14 @@ function G.peopleName(typed)
     for name in pairs(roster) do if ns.sameName(name, typed) or name:lower() == typed:lower() then return name end end
     return nil
 end
+-- 0.253.0: a Knight's name as typed, as the roster writes it. Empty stays empty: the record asks for it in its own words.
+function G.knightTyped(typed)
+    local name = G.peopleName(typed)
+    if not name and not tostring(typed or ""):find("%S") then return "" end
+    local rank = name and roster[name].rank
+    assert(rank == "Knight" or rank == "Inner Council", safeText(name or typed) .. (name and " is not a Knight" or " is not on the guild roster") .. ". Choose a Knight, an Officer or the Arch Lich")
+    return name
+end
 function G.streaming() return ns.stream and ns.stream.on and true or false end
 function G.peopleHeard()
     if frame and frame:IsShown() then pcall(refresh) end

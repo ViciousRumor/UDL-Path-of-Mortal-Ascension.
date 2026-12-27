@@ -3136,6 +3136,11 @@ function G.memberCells(name, issue, issueSort)
     }
 end
 
+-- 0.253.0: for the order of Last report, also over a new year. Larger is longer ago, none at all the largest.
+function G.reportAge(week)
+    return week and 1e6 - ((tonumber(week:sub(1, 4)) or 0) * 53 + (tonumber(week:match("W(%d+)")) or 0)) or 1e6
+end
+
 function G.refreshWatch()
     local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
     G.watchHeading:SetText("Watch")
@@ -3161,7 +3166,7 @@ function G.refreshWatch()
         group("Paths with no new deed evidence for 21 days or more", "none", stalled,
             function(a) return a.days .. " days without evidence", a.days end),
         group("Weekly Progress Report missing last week", "none", overdue,
-            function(a) return a.last and ("last report " .. a.last) or "no report yet", a.last and (1000 - (tonumber(a.last:match("W(%d+)")) or 0)) or 9999 end),
+            function(a) return a.last and ("last report " .. a.last) or "no report yet", G.reportAge(a.last) end),
         group("Recruits' first steps", "no Recruits", recruits, function(a)
             local h = db.hellos and db.hellos[a.name:lower()]
             local done, all = tostring(h and h.steps or ""):match("(%d+)/(%d+)")

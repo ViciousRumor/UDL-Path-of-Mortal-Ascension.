@@ -1021,7 +1021,7 @@ if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKL
 rumor.click("Campaigns")
 rumor.env.UDLBlackLedgerOpStart:SetText("2026-12-01")
 rumor.env.UDLBlackLedgerOpEnd:SetText("2026-12-31")
-rumor.env.UDLBlackLedgerOpLeader:SetText("Morth")
+rumor.env.UDLBlackLedgerOpLeader:SetText("morth")
 rumor.env.UDLBlackLedgerOpObjectives:SetText("Raid the crossroads twice a week.")
 rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1")
 rumor.click("Prepare campaign")
@@ -1032,7 +1032,7 @@ for _, step in ipairs({"Scheduled", "Active"}) do
 end
 local opKey, op = next(council.campaigns)
 check(op.status == "Active", "the campaign is active")
-rumor.env.UDLBlackLedgerOpMember:SetText("Bone")
+rumor.env.UDLBlackLedgerOpMember:SetText("bone")
 rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1-BONE")
 rumor.click("Assign")
 network()
@@ -10110,7 +10110,7 @@ do
         cv.sealPath.scripts.OnClick(cv.sealPath)
         check(#new() == 1 and re.status.text == "Your seal is on this already. It waits for the others under Seals", "a second press starts no second proposal: " .. tostring(re.status.text))
         local entry = new()[1]
-        entry.sealers = {Hollow = true}
+        entry.sealers = {Hollow = "Officer"}
         singleLine[2]:SetText("another reference")
         cv.sealPath.scripts.OnClick(cv.sealPath)
         check(#new() == 1 and select(2, rns.pathSealLine(rdb, "Vigil")) == 2, "another Officer's approval is the second seal on the same proposal")
@@ -10145,6 +10145,109 @@ do
     rdb.received[KEY] = keepEntry
     re.councilIndex, re.mentorIndex = keepIndex, keepMentor
     re.refresh()
+end
+
+do
+    -- 0.253.0: Inner Council's records, whatever order they come in, and the line that is open stays the open one.
+    local ns, G = rumor.ns, rumor.ns.panelEnv.G
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council", seat = "Officer"},
+        Hollow = {rank = "Inner Council", seat = "Officer"}, Grave = {rank = "Inner Council", seat = "Arch Lich"}}
+    local T0 = 1765400000
+    -- The Epic Quest: what was sent back is offered again, and a decision that comes late undoes nothing.
+    do
+        local function review(status, at, by) return {outcome = status, status = status, reviewer = by or "Rumor", role = "Inner Council", reference = "R", notes = "", recordedAt = ns.timestamp(at)} end
+        local cust = {schema = "udl.epic-customization", version = 1, draftId = "bl-1-Vigil", character = "Vigil", mentor = "Morth"}
+        local function rec(schema, status, at, extra)
+            local r = {schema = schema, version = 1, status = status, favorAwarded = false, review = review(status, at)}
+            for k, v in pairs(extra) do r[k] = v end
+            return ns.toJson(r)
+        end
+        local approved = rec("udl.epic-review", "Approved", T0, {customization = cust})
+        local packet = {schema = "udl.epic-petition", version = 1, character = "Vigil", review = ns.decode(approved)}
+        local back = rec("udl.epic-judgment", "Revision required", T0 + 100, {packet = packet})
+        local good = rec("udl.epic-judgment", "Verified", T0 + 200, {packet = packet})
+        local d = {epics = {}}
+        local function hear(json) return ns.receiveEpic(d, json, ns.decode(json), "Rumor", "Rumor", crew) end
+        local function offer() return ns.receiveEpicPetition(d, ns.toJson(packet), packet, "Vigil", "Rumor", crew) end
+        local e = function() return d.epics["bl-1-Vigil"] end
+        check(hear(approved) == "epic" and offer() == "epic" and e().status == "Offered", "an approved Epic Quest is offered")
+        hear(approved); check(e().status == "Offered", "the same approval once more leaves the offering")
+        hear(back); check(e().status == "Revision required", "it is sent back")
+        check(offer() == "epic" and e().status == "Offered", "and offered again: " .. tostring(e().status))
+        hear(good); hear(back)
+        check(e().status == "Verified", "an older judgment that comes late undoes nothing: " .. tostring(e().status))
+        hear(approved); check(e().status == "Verified" and e().judgment, "nor does the approval before it")
+        d.epics = {}; hear(approved)
+        hear(rec("udl.epic-review", "Revision required", T0 + 10, {customization = cust}))
+        check(offer() == nil and e().status == "Revision required", "chapters that were sent back are still not offered")
+    end
+    -- A campaign's reference may hold a bracket.
+    do
+        local op = ns.buildOperation({campaign = ns.CAMPAIGNS[1], start = "2026-12-01", ["end"] = "2026-12-31", leader = "Morth", objectives = "o", reviewer = "Rumor", reference = "R"})
+        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "Thread [12 \\ \"a]"})
+        op = ns.advanceOperation(op, {reviewer = "Rumor", reference = "next"})
+        local ok, r = pcall(ns.decode, op)
+        check(ok and #r.history == 2 and r.history[1].reference:find("Thread [12", 1, true) and r.history[2].reference == "next" and r.status == "Active", "a bracket in a reference does no harm: " .. tostring(r))
+    end
+    -- Recovery: more than one message holds goes in several, and what is refused is tried again.
+    do
+        local d = {received = {p = {character = "Vigil", decision = '{"schema":"x","n":0}'}}, petitions = {}}
+        for i = 1, 60 do d.petitions[i] = {character = "Vigil", judgment = ns.toJson({schema = "y", n = i, text = ("a"):rep(900)})} end
+        local out, n = ns.receiveRecoverRequest(d, ns.decode(ns.buildRecoverRequest("Vigil", T0)), "Vigil", "Rumor", crew, T0)
+        local parts, held = 0, 0
+        ns.sendRecovered(out, function(json) parts = parts + 1; held = held + #ns.decode(json).records; check(#json < 32000, "each part fits one message: " .. #json) end)
+        check(n == 61 and held == 61 and parts == 3, "a whole Path comes back in three parts: " .. parts .. " with " .. held)
+        local vd = {recovery = {askedAt = clock}}
+        local json = '{"schema":"udl.favor-credit"}'
+        local bundle = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":[' .. ns.quote(json) .. "]}"
+        ns.receive(vd, bundle, "Hollow", "Vigil", crew, false); ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
+        check(vd.recovery.applied[json] == "refused" and vd.recovery.seen[json].rumor and vd.recovery.seen[json].hollow, "a refused record is kept to try again")
+    end
+    -- Of two approved Paths the one approved last counts.
+    do
+        local function path(at) return {status = "Approved", rank = "Squire", character = "Vigil", plan = '{"at":' .. at .. "}", decision = ns.toJson({review = {recordedAt = ns.timestamp(at)}})} end
+        for _, ids in ipairs({{"a", "b", "c"}, {"c", "b", "a"}, {"b", "c", "a"}}) do
+            local d = {received = {[ids[1]] = path(T0), [ids[2]] = path(T0 + 900), [ids[3]] = path(T0 + 5)}}
+            local draft, key = ns.approvedDraft(d, "vigil", "Squire")
+            check(key == ids[2] and draft.at == T0 + 900, "the Path approved last counts: " .. tostring(key))
+        end
+    end
+    -- Seals: two Officers, one review of a Knight's work. All three seals on and still waiting says for what.
+    do
+        local function work(by, at) return ns.toJson({schema = "udl.order-review", version = 1, kind = "k", knight = "Morth", member = "Vigil", at = 5, review = {outcome = "Approved", reviewer = by, reference = by, notes = "", recordedAt = ns.timestamp(at)}}) end
+        local d = {seals = {x = {json = work("Rumor", T0), sealers = {Rumor = true}}}}
+        check(ns.openProposal(d, work("Hollow", T0 + 60)), "a second Officer joins the review of a Knight's work")
+        d.seals.x.json = ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R1", by = "Rumor", clock = T0})
+        check(ns.openProposal(d, ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Hollow"}, reference = "R2", by = "Hollow", clock = T0 + 60})), "and the same seat list")
+        check(not ns.openProposal(d, ns.buildSeatList({archLich = "Grave", officers = {"Rumor", "Bone"}, reference = "R2", by = "Hollow", clock = T0 + 60})), "another seat list is its own proposal")
+        local e = {json = d.seals.x.json, sealers = {Grave = "Arch Lich", Hollow = "Officer", Bone = "Officer"}}
+        check(ns.sealsLeft(e) == "All three seals are on it. It takes effect here once the seal of Rumor arrives.", ns.sealsLeft(e))
+        e.held = "invalid record"
+        check(ns.sealsLeft(e) == "All three seals are on it, but it is not taken here yet: invalid record.", ns.sealsLeft(e))
+        e.sealers = {Rumor = "Officer"}; check(ns.sealsLeft(e):find("^Still needs the Arch Lich"), ns.sealsLeft(e))
+    end
+    -- The open line follows its member. One that is gone takes "I checked this" with it.
+    do
+        local gone, id = 0, function(r) return r end
+        local function keep(rows, i) return G.keepPick("test", rows, i, id, function() gone = gone + 1 end) end
+        check(keep({"b", "c"}, 2) == 2 and keep({"a", "b", "c"}, 2) == 3 and gone == 0, "a new line above leaves the open one open")
+        check(keep({"a", "b", "c"}, 1) == 1 and keep({"b", "c"}, 1) == 1 and gone == 1, "one that left the list is gone")
+        G.picks.test = nil
+        local re, rdb = rumor.ns.panelEnv, rumor.env.UDLBlackLedgerCharDB
+        local was, at = rdb.received, re.councilIndex
+        local plan = '{"schema":"x"}'
+        rdb.received = {two = {plan = plan, asCouncil = true, character = "Vigil", rank = "Squire", receivedAt = 5}}
+        G.picks.council = nil; re.councilIndex = 1; re.refreshCouncil()
+        rdb.received.one = {plan = plan, asCouncil = true, character = "Bone", rank = "Initiate", receivedAt = 1}
+        re.refreshCouncil()
+        check(re.entries("asCouncil")[re.councilIndex].key == "two", "the open Path stays Vigil's when another comes in above it")
+        rdb.received, re.councilIndex, G.picks.council = was, at, nil
+        re.refreshCouncil()
+    end
+    -- Watch: the last report of December is older than the first of January.
+    check(G.reportAge("2027-W01") < G.reportAge("2026-W52") and G.reportAge("2026-W52") < G.reportAge("2026-W51") and G.reportAge("2026-W51") < G.reportAge(nil), "Last report sorts over a new year")
+    -- A Knight's name in any letter case.
+    check(G.knightTyped(" morth ") == "Morth" and G.knightTyped("") == "" and not pcall(G.knightTyped, "Vigil") and not pcall(G.knightTyped, "Nobodyhere"), "a Knight is named as the roster writes it")
 end
 
 -- 0.118.0: the slim title bar and the emblem's size.

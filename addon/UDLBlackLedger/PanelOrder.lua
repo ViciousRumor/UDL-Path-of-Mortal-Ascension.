@@ -1697,6 +1697,7 @@ end
 -- Opens the page of one line. set: what the line's button chooses on that page first.
 function G.lsOpenPage(key, set, box)
     G.lsOpen = key
+    if G.picks then G.picks[key] = nil end
     if set then set() end
     refresh()
     if box and box.SetFocus and box:IsShown() then box:SetFocus() end
