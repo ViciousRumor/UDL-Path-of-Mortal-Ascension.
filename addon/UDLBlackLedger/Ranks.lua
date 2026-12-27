@@ -6,6 +6,7 @@ local _, ns = ...
 
 local NEXT = {Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"}
 ns.NEXT_RANK = NEXT
+ns.RANK_ORDER = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 5}
 
 local function trim(value)
     return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
@@ -43,7 +44,24 @@ function ns.unadmittedRecruit(db, name, roster)
     local r = roster and roster[ns.shortName(tostring(name or ""))]
     if not (r and r.rank == "Recruit") then return false end
     local m = db.members and db.members[tostring(name):lower()]
-    return not (m and m.entry)
+    if not (m and m.entry) then return true end
+    -- 0.253.0: one who held the recorded rank in the guild and is a Recruit again waits for a new admission.
+    return m.met ~= nil and m.met == m.rank
+end
+
+-- 0.253.0: the guild rank has met the record. From then on a lower guild rank is a demotion or a new start, not a delay.
+function ns.rankMeets(db, roster)
+    for name, m in pairs(roster) do
+        local kept = db.members and db.members[tostring(name):lower()]
+        if kept and kept.rank and kept.rank == m.rank then kept.met = kept.rank end
+    end
+end
+
+-- The rank and day of a sealed admission or promotion the guild rank has not caught up with yet.
+function ns.rankAhead(db, name, guildRank)
+    local m = db.members and db.members[tostring(name):lower()]
+    local has, was = ns.RANK_ORDER[guildRank or ""], m and ns.RANK_ORDER[m.rank or ""]
+    if has and was and was > has and m.met ~= m.rank then return m.rank, m.entry end
 end
 
 -- Inner Council's admission of a Recruit as an Initiate, in the websites' format.
@@ -194,31 +212,32 @@ function ns.receiveRank(db, record, sender, me, roster)
     local member = db.members[key] or {}
     -- 0.228.0: a rank record for a rank the member already holds or has passed changes nothing,
     -- so a second record of the same promotion can never clear the Path of the new rank.
-    local ORDER = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 5}
+    local ORDER = ns.RANK_ORDER
     local held = ORDER[member.rank] or 0
     if ns.sameName(record.character, me) then held = math.max(held, ORDER[db.udlRank] or 0) end
     local want = ORDER[rank] or 0
     -- The same rank with a later day is a member who came back: the day is kept, the Path is not touched.
     if held == want and tostring(entryDay) > tostring(member.entry or "") and member.entry then
-        member.entry = entryDay
+        member.entry, member.met = entryDay, nil
         db.members[key] = member
-        if ns.sameName(record.character, me) then db.rankEntry = entryDay end
+        if ns.sameName(record.character, me) then db.rankEntry, db.rankMet = entryDay, nil end
     end
     if held == want or (held > want and tostring(entryDay) <= tostring(member.entry or db.rankEntry or "")) then return record.schema == "udl.admission" and "admission" or "promotion", key end
-    member.rank, member.entry = rank, entryDay
+    member.rank, member.entry, member.met = rank, entryDay, nil
     member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
     db.members[key] = member
     if ns.sameName(record.character, me) then
-        if record.schema == "udl.promotion" then
+        -- 0.253.0: also for one who left as a Squire and starts again as an Initiate. The old Path is not the new rank's.
+        if record.schema == "udl.promotion" or db.path and db.path.rank ~= rank then
             -- The finished rank's Path and Favor are kept in history; Favor starts again at the new rank.
             db.history = db.history or {}
-            db.history[#db.history+1] = {rank = record.previousRank, path = db.path, judgments = db.judgments,
-                credits = db.credits, promotedOn = record.effectiveOn}
+            db.history[#db.history+1] = {rank = db.path and db.path.rank or record.previousRank, path = db.path, judgments = db.judgments,
+                credits = db.credits, promotedOn = record.effectiveOn or record.admittedOn}
             db.path, db.judgments, db.credits, db.myPlan, db.planChoices, db.sentPetitions = nil, {}, {}, nil, nil, nil
             db.epicVerified, db.epicCredit = nil, nil
             db.mentor = member.mentor
         end
-        db.rankEntry, db.udlRank = entryDay, rank
+        db.rankEntry, db.udlRank, db.rankMet = entryDay, rank, nil
         return record.schema == "udl.admission" and "admission" or "promotion", key
     end
     return record.schema == "udl.admission" and "admission" or "promotion", key

@@ -856,6 +856,29 @@ function myRank()
     return roster[me] and roster[me].rank
 end
 
+-- 0.253.0: the rank this member's own Path follows, asked in one place. A sealed admission or promotion counts before an
+-- Officer changes the guild rank. The guild rank counts when it is Knight or higher, and when it fell after it had met the record.
+function G.pathRank()
+    local mine, held = myRank(), db.udlRank
+    local has, was = ns.RANK_ORDER[mine or ""], ns.RANK_ORDER[held or ""]
+    if not was then return mine end
+    if has and (has >= ns.RANK_ORDER.Knight or db.rankMet == held and has < was) then return mine end
+    return held
+end
+
+-- 0.253.0: true for a screen this member's rank does not have. A rank the game has not told yet shuts nothing.
+function G.rankShut(key)
+    local may = G.RANK_SCREENS[key or ""]
+    if not may or not roster[me] then return false end
+    return not may[myRank() or ""]
+end
+
+-- The approved Path this member still walks. A Knight or Inner Council has none to walk, whatever is still kept.
+function G.walkedPath()
+    local rank = G.pathRank()
+    return rank ~= "Knight" and rank ~= "Inner Council" and db.path or nil
+end
+
 function G.epicFramework(row)
     if G.epicChoices[row.draftId] ~= nil then return G.epicChoices[row.draftId] or nil end
     local entry = db.received and db.received[row.draftId]
@@ -3650,7 +3673,7 @@ function G.homeTileData()
         if ns.addonStatus(db, name, G.myVersion) then have = have + 1 end
     end
     local d = {}
-    local path = db and db.path
+    local path = db and G.walkedPath()
     d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
         label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and m.rank ~= (m.seat or m.rankName) and ("UDL rank: " .. m.rank) or "your guild rank"),
         open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan")
@@ -4196,7 +4219,7 @@ function G.layout()
 end
 
 function G.drawJourney(parent, y, width)
-    local rank = (db and (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or myRank() or "Recruit"
+    local rank = db and G.pathRank() or "Recruit"
     local stage = G.JOURNEY_STAGE[rank] or 1
     local j = G.journey
     if not j then
@@ -4931,6 +4954,7 @@ end
 
 -- 0.170.2: showing the window laid it out, and drawing its screen did so again. Now it is once.
 function G.openWindow()
+    if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return end
     G.opening = true
     local ok, err = pcall(frame.Show, frame)
     G.opening = nil
@@ -4939,6 +4963,7 @@ function G.openWindow()
 end
 
 function G.loginCheck()
+    G.applyGuildLock()
     if not (db and db.ui and db.ui.openOnLogin) or frame:IsShown() then return end
     local total = 0
     for _, n in pairs(G.badgeCounts()) do total = total + n end
@@ -4953,7 +4978,7 @@ end
 -- two more key bindings, WeakAuras events, the display bar, AtlasLoot, the shopping list and chat links.
 function G.whatNow()
     if not (db and me and G.featureOn("whatnow")) then return nil end
-    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local rank = G.pathRank() or "Recruit"
     local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil,
         shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) end}
     if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
@@ -5905,17 +5930,24 @@ function G.guildState()
     local ok, guild = pcall(GetGuildInfo, "player")
     local okIn, inGuild = false, nil
     if type(IsInGuild) == "function" then okIn, inGuild = pcall(IsInGuild) end
-    return ns.guildLock(ok and guild or nil, okIn and (inGuild and true or false) or nil)
+    -- 0.253.0: no guild is a false, not an unknown. Before, a member who left was told "still reading your guild" for good.
+    if okIn then inGuild = inGuild and true or false else inGuild = nil end
+    return ns.guildLock(ok and guild or nil, inGuild)
 end
 
 function G.guildOK() return G.guildState() == "ok" end
 
 -- Leaving the guild closes the window.
 function G.applyGuildLock()
-    if G.guildState() == "locked" and frame:IsShown() then
+    local gone = G.guildState() == "locked"
+    local changed = gone ~= (G.guildGone or false)
+    G.guildGone = gone
+    if gone and frame:IsShown() then
         frame:Hide()
         print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT)
     end
+    -- 0.253.0: the trackers go with it, and come back with the guild.
+    if changed and G.drawTrackers then pcall(G.drawTrackers) end
 end
 
 -- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.

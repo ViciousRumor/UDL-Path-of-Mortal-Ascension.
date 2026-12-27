@@ -2906,6 +2906,78 @@ do
     morth.env.GetGuildInfo, morth.env.IsInGuild, morth.env.print = nil, nil, oldPrint
 end
 do
+    -- 0.253.0: a member who leaves the guild is out of it at once: no window, no trackers, no alerts, no commands.
+    local G, env, oldPrint, printed = morth.ns.panel, morth.env, morth.env.print, {}
+    local keep = {env.GetGuildInfo, env.IsInGuild, G.drawTrackers}
+    local drawn = 0
+    G.drawTrackers = function(...) drawn = drawn + 1 return keep[3](...) end
+    env.print = function(t) printed[#printed+1] = tostring(t) end
+    env.GetGuildInfo, env.IsInGuild = function() return nil end, function() return false end
+    check(G.guildState() == "locked", "no guild is locked, not still reading: " .. tostring(G.guildState()))
+    G.applyGuildLock()
+    check(G.guildGone and drawn == 1, "the trackers are drawn again when the guild is gone: " .. drawn)
+    for key, f in pairs(G.trackerFrames or {}) do check(not f.shown, "no tracker stays outside the guild: " .. key) end
+    check(env.SlashCmdList.UDLBLACKLEDGER("next") == "locked" and printed[#printed]:find("serves <Undead Lords> alone", 1, true), "a command outside the guild says why it does nothing")
+    env.GetGuildInfo, env.IsInGuild = function() return "Undead Lords", "Knight", 2 end, function() return true end
+    G.applyGuildLock()
+    check(not G.guildGone and drawn == 2, "back in the guild the trackers come back: " .. drawn)
+    env.GetGuildInfo, env.IsInGuild, G.drawTrackers, env.print = keep[1], keep[2], keep[3], oldPrint
+end
+do
+    -- 0.253.0: a rank that goes takes its open screen along, also when the screen was kept from before a reload.
+    local pe, G = hollow.ns.panelEnv, hollow.ns.panel
+    local seat
+    for _, m in ipairs(guild) do if m.name == "Hollow-Forever" then seat = m end end
+    local rank, index = seat.rank, seat.index
+    if not hollow.env.UDLBlackLedgerFrame.shown then hollow.env.SlashCmdList.UDLBLACKLEDGER() end
+    for _, key in ipairs({"council", "deeds", "ranks", "seals", "membernotes", "postnotice", "decree"}) do
+        seat.rank, seat.index = rank, index; hollow.event("GUILD_ROSTER_UPDATE")
+        G.openView(key)
+        check(G.nav.view == key and pe.views[key].shown, "an Officer opens " .. key)
+        seat.rank, seat.index = "Squire", 3; hollow.event("GUILD_ROSTER_UPDATE"); pe.refresh()
+        check(G.nav.view == nil and not pe.views[key].shown, key .. " closes when the rank is gone")
+        check(pe.status:GetText():find("is not for your guild rank", 1, true), key .. " says why it closed: " .. pe.status:GetText())
+    end
+    G.nav = {tab = "council", view = "seals"}; G.apply()
+    check(G.nav.view == nil and not pe.views.seals.shown, "nor does it open from before a reload")
+    seat.rank, seat.index = "Knight", 2; hollow.event("GUILD_ROSTER_UPDATE"); G.openView("decree")
+    check(G.nav.view == "decree", "a Knight keeps the screens a Knight has")
+    seat.rank, seat.index = rank, index; hollow.event("GUILD_ROSTER_UPDATE"); G.openView("seals")
+    check(G.nav.view == "seals", "and an Officer theirs"); G.openTab("home")
+end
+do
+    -- 0.253.0: which rank a member's own Path follows, as the guild rank and the sealed record come and go.
+    local pe, G = vigil.ns.panelEnv, vigil.ns.panel
+    local d, seat = pe.db, nil
+    for _, m in ipairs(guild) do if m.name == "Vigil-Forever" then seat = m end end
+    local rank, index, held, met, path = seat.rank, seat.index, d.udlRank, d.rankMet, d.path
+    local function at(guildRank, i, record, was) seat.rank, seat.index = guildRank, i; d.udlRank, d.rankMet = record, was; vigil.event("GUILD_ROSTER_UPDATE") return G.pathRank() end
+    check(at("Recruit", 5, "Initiate") == "Initiate", "an admission counts before the guild rank follows")
+    check(at("Initiate", 4, "Initiate") == "Initiate" and d.rankMet == "Initiate", "then the guild rank meets it")
+    check(at("Recruit", 5, "Initiate", "Initiate") == "Recruit", "a Recruit again after that is a Recruit")
+    check(at("Squire", 3, "Knight") == "Knight", "a Knight by record plans no Squire Path")
+    d.path = {rank = "Initiate", quests = {"UDL-I-0001"}, approvalReference = "x"}
+    check(at("Squire", 3, "Squire") == "Squire" and G.walkedPath() == d.path, "a Squire walks their Path")
+    check(at("Knight", 2, "Squire") == "Knight" and G.walkedPath() == nil, "a Knight set by hand walks no old Path")
+    check(at("Officer", 1, "Initiate") == "Inner Council" and G.walkedPath() == nil, "nor does an Officer")
+    seat.rank, seat.index, d.udlRank, d.rankMet, d.path = rank, index, held, met, path; vigil.event("GUILD_ROSTER_UPDATE")
+end
+do
+    -- 0.253.0: a sealed admission is not asked for again, and one who left and came back is.
+    local ns_ = rumor.ns
+    local d = {members = {ghoul = {rank = "Initiate", entry = "2026-12-01"}}}
+    check(ns_.rankAhead(d, "Ghoul", "Recruit") == "Initiate" and select(2, ns_.rankAhead(d, "Ghoul", "Recruit")) == "2026-12-01", "sealed, and the guild rank is behind")
+    check(not ns_.unadmittedRecruit(d, "Ghoul", {Ghoul = {rank = "Recruit"}}), "no second admission while the guild rank is behind")
+    ns_.rankMeets(d, {Ghoul = {rank = "Initiate"}})
+    check(d.members.ghoul.met == "Initiate" and ns_.rankAhead(d, "Ghoul", "Recruit") == nil, "once met, nothing is behind")
+    check(ns_.unadmittedRecruit(d, "Ghoul", {Ghoul = {rank = "Recruit"}}), "who came back as a Recruit waits for an admission")
+    check(rumor.ns.panel.rankSaid("Nobody", "Initiate") == "Nobody is an Initiate. Now change their guild rank in the guild window.", "a sealed one names the next step")
+    local was = rumor.ns.panel.rankWaiting
+    rumor.ns.panel.rankWaiting = function() return true end
+    check(rumor.ns.panel.rankSaid("Nobody", "Initiate") == "Nobody to Initiate waits for seals. Change their guild rank after the third seal.", "one that waits does not send you to the guild window")
+    rumor.ns.panel.rankWaiting = was
+end
+do
     -- Records: back up, restore and undo, and recover from the guild.
     local ns_ = vigil.ns
     local tricky = {a = "pipes | and ; braces {} and 100% and\nlines", n = 12, f = 0.25, neg = -3, yes = true, no = false, list = {"x", "y z"}}
