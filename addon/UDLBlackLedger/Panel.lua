@@ -4905,7 +4905,7 @@ ns.addTest({key = "rankready", about = "Rank ready: a sample alert that a member
     return "A sample rank ready alert went out. Inner Council hears it once for each member and rank"
 end})
 ns.addTest({key = "backups", about = "Settings backups: how many are kept, and the newest", run = function()
-    local list = db.settingsBackups or {}
+    local list = G.ownRecords().settingsBackups or {}
     return #list == 0 and "No settings backups yet. One is kept each day at login, ten at most"
         or ("%s. Newest %s. Settings, Profiles restores one"):format(ns.plural(#list, "settings backup"), date("%d %b %H:%M", list[1].at))
 end})

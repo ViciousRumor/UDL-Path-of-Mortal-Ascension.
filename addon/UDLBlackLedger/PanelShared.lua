@@ -1442,16 +1442,18 @@ function G.publishGuildSetup()
     return "Your setup is now the guild setup. New members are offered it first"
 end
 
+-- 0.253.0: a practice character wears your own settings, so their backups are kept with your records, not with that character's.
+function G.ownRecords() return G.practice and G.practice.real.db or db end
 -- Backups of settings: once a day at login, ten kept. G.backupPick is the one Restore uses.
 function G.settingsBackupTick()
     if not (db and db.ui and G.featureOn("setupbackups")) then return false end
-    return ns.backupSettings(db, time(), 20 * 3600)
+    return ns.backupSettings(G.ownRecords(), time(), 20 * 3600)
 end
 
 function G.restoreSettingsBackup()
-    local list = db.settingsBackups or {}
+    local list = G.ownRecords().settingsBackups or {}
     local i = math.max(1, math.min(G.backupPick or 1, #list))
-    local at = ns.restoreSettings(db, i, time())
+    local at = ns.restoreSettings(G.ownRecords(), i, time())
     G.backupPick = 1
     if G.drawTrackers then G.drawTrackers() end
     refresh(); G.apply()
@@ -4694,13 +4696,13 @@ function G.buildFoundationSettings(ui)
     G.settingButton(ps, 428, 130, "Reset to the start", function() print("|cffbb9a6eBlack Ledger:|r " .. G.resetSetup()) end)
     local _, pb = G.settingRow("Settings backups")
     G.settingButton(pb, 274, 60, "Older", function()
-        local n = #(db.settingsBackups or {})
+        local n = #(G.ownRecords().settingsBackups or {})
         G.backupPick = n > 0 and (G.backupPick or 1) % n + 1 or 1
     end)
     G.settingButton(pb, 338, 120, "Restore settings", function() local ok, msg = pcall(G.restoreSettingsBackup); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
-    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(db, time()); G.backupPick = 1 end)
+    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(G.ownRecords(), time()); G.backupPick = 1 end)
     G.settingRefresh[#G.settingRefresh+1] = function()
-        local list = db.settingsBackups or {}
+        local list = G.ownRecords().settingsBackups or {}
         local b = list[math.max(1, math.min(G.backupPick or 1, #list))]
         G.settingLabels[pb]:SetText(b and ("Settings backups: %d. Restore picks %s"):format(#list, date("%d %b %H:%M", b.at)) or "Settings backups: none yet")
     end
@@ -4742,7 +4744,7 @@ function G.tryAlert(key)
 end
 
 function G.resetAlerts()
-    if G.featureOn("setupbackups") then ns.backupSettings(db, time()) end
+    if G.featureOn("setupbackups") then ns.backupSettings(G.ownRecords(), time()) end
     ns.resetAlert(db.ui)
     if G.alertMenu and G.alertMenu:IsShown() then G.alertMenuDraw() end
     return "Every alert has its first look again." .. (G.featureOn("setupbackups") and " Settings, Profiles brings yours back." or "")

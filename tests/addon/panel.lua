@@ -10906,6 +10906,19 @@ do
     check(vns.backupSettings(db, 1000, 72000) and not vns.backupSettings(db, 2000, 72000), "one backup a day")
     for i = 1, 12 do vns.backupSettings(db, 1000 + i * 100000) end
     check(#db.settingsBackups == 10 and db.settingsBackups[1].at > db.settingsBackups[2].at, "ten backups at most, newest first")
+    -- 0.253.0: /bl setup backup keeps one, and in practice it is kept with your own records.
+    do
+        local kept = rdb.settingsBackups
+        rdb.settingsBackups = nil
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        check(#(rdb.settingsBackups or {}) == 1, "/bl setup backup keeps a backup")
+        check(RP.startPractice("Knight"), "practice starts")
+        rumor.env.SlashCmdList.UDLBLACKLEDGER("setup backup")
+        local persona = rumor.ns.panelEnv.db
+        check(persona ~= rdb and #(persona.settingsBackups or {}) == 0 and #rdb.settingsBackups == 2, "a backup made in practice is yours, not the practice character's")
+        RP.endPractice()
+        rdb.settingsBackups = kept
+    end
     db.settingsBackups[3].ui.width = 512
     db.ui.width = 900
     vns.restoreSettings(db, 3, 99999999)

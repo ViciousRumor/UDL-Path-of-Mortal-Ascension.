@@ -1610,7 +1610,7 @@ function G.resetTrackers()
     local ui = G.trackerUi()
     if not ui then return end
     -- 0.133.0: the settings as they were are kept as a backup first.
-    if ns.featureOn(ui, "setupbackups") then ns.backupSettings(G.state(), time()) end
+    if ns.featureOn(ui, "setupbackups") then ns.backupSettings(G.ownRecords(), time()) end
     for _, s in pairs(ui.trackers) do s.point, s.minimized, s.opts, s.hide = nil, nil, nil, nil end
     ui.trackerScale, ui.trackerAlpha, ui.trackerText, ui.trackerWidth, ui.trackerLines, ui.trackerTint = 1, .85, 12, 230, LINES, "game"
     G.drawTrackers()
@@ -2124,7 +2124,7 @@ G.slash.setup = function(rest)
     verb = verb:lower()
     local run = ({save = function() return G.saveProfile(name) end, use = function() return G.useProfile(name) end,
         copy = G.copySetup, paste = function() G.openPasteSetup(); return "Paste a setup, then select Use this setup." end,
-        reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(db, time()); return "Your settings are backed up." end,
+        reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(G.ownRecords(), time()); return "Your settings are backed up." end,
         restore = G.restoreSettingsBackup})[verb] or function() G.setupAsk(true); return "Setup is open: two questions, then done." end
     local ok, msg = pcall(run)
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
